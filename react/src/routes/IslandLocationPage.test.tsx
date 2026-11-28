@@ -86,13 +86,59 @@ describe('Wonderwild Forest route, by age band', () => {
       expect(cardRoute).toHaveAttribute('href', '/island/child-1/world/wonderwild-forest');
     },
   );
+});
 
-  it('leaves the bay on its own roadmap, still labelled a preview', async () => {
-    // Promoting that route belongs to Phase 33, not to WF-2.
+/**
+ * Owner decision 2026-11-28: the 3D bay is the bay's front door for Pathfinders and Explorers,
+ * as the castle's is. The bay used to offer two links both labelled "(new!)", the older Phaser
+ * view among them, with the 3D bay framed as an "early 3D preview". Sprouts keep the Phaser view
+ * first (ADR-008). The Phaser view stays reachable for every band until LAI-2202 retires it.
+ */
+describe('Pirate Builder Bay entry, by age band', () => {
+  const BAY_3D = '/island/child-1/explore/pirate-builder-bay';
+  const BAY_PHASER = '/island/child-1/world/pirate-builder-bay';
+
+  it.each(['PATHFINDER', 'EXPLORER'] as const)(
+    'offers a %s the 3D bay as the first action, not as a preview',
+    async (band) => {
+      placeArea.mockReturnValue(null);
+      renderLocation('pirate-builder-bay', band);
+      const walkIn = await screen.findByRole('link', { name: 'Walk into the bay' });
+      expect(walkIn).toHaveAttribute('href', BAY_3D);
+      for (const later of screen.getAllByRole('link', { name: /^Start: |from above/ })) {
+        expect(
+          walkIn.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      }
+      expect(screen.queryByText(/preview|\(new!\)/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'See the bay from above instead' })).toHaveAttribute(
+        'href',
+        BAY_PHASER,
+      );
+    },
+  );
+
+  it('keeps the Phaser view first for a Sprout, with the 3D bay plainly offered', async () => {
+    placeArea.mockReturnValue(null);
+    renderLocation('pirate-builder-bay', 'SPROUT');
+    const above = await screen.findByRole('link', { name: 'See the bay from above' });
+    expect(above).toHaveAttribute('href', BAY_PHASER);
+    const walkIn = screen.getByRole('link', { name: 'Walk into the bay' });
+    expect(walkIn).toHaveAttribute('href', BAY_3D);
+    expect(above.compareDocumentPosition(walkIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/preview|\(new!\)/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps a published 3D Area first, ahead of the bay itself', async () => {
+    placeArea.mockReturnValue({
+      regionId: 'treasure-rush-cove',
+      title: 'Treasure Cove',
+      available: true,
+    });
     renderLocation('pirate-builder-bay', 'PATHFINDER');
-    expect(
-      await screen.findByRole('link', { name: /Peek at an early 3D preview/ }),
-    ).toHaveAttribute('href', '/island/child-1/explore/pirate-builder-bay');
+    const explore = await screen.findByRole('link', { name: 'Explore Treasure Cove' });
+    const walkIn = screen.getByRole('link', { name: 'Walk into the bay' });
+    expect(explore.compareDocumentPosition(walkIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

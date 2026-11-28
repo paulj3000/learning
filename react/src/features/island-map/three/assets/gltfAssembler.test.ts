@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { assembleGltfDocument, hexToRgb01, type MeshPart } from './gltfAssembler';

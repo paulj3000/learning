@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { AnimationClip, BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mixamoRig, rootMotionWalk } from './testing/rootMotionRig';

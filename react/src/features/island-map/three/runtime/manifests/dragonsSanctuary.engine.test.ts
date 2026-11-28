@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { SANCTUARY_CHANGE_KEYS, fireRuneChangeKey } from '../../../../dragons-sanctuary/types';
 import type { WorldInteractionContext } from '../../../worldObjects';

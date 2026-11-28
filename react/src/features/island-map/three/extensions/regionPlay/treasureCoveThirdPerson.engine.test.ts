@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Box3, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { read } from '../../../../../api/parse';

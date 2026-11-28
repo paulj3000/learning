@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import type { FirstPersonController } from '@lai/game-engine/movement';
 import { createEngineBridgeExtension } from '../../../game-engine/bridge/engineBridge';
