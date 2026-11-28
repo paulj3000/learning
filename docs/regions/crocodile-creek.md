@@ -127,12 +127,16 @@ clear it. It has two parts:
    portal placement beside the existing creek ford (`CREEK`, the grove path), clear of the stage 2
    stones and Snappy's stand-in. No existing collider, placement, chest or puzzle moves; children's
    progress is unchanged; the five-stage cove and its owner QA (#258) keep working.
-2. **A "go to Place" interaction for Django-served Areas.** Today only TypeScript manifests have a
-   `NAVIGATE` action (for example the castle Writing Room's exit), and region-play interactions
-   (puzzle, chest, NPC, pickup, adventure launch) cannot travel to another Place. The return way is
-   the same interaction at the course's end. This touches the shared region-play host, so it is
-   coordinated with LAI 04 (it should reuse GE-077's navigation target, PR #130) before LAI 01
-   builds it.
+2. **Host handling of the engine's existing portals.** The engine bridge already has
+   `gameplay.portals` (`game/src/components/portals.ts`): a portal emits
+   `PortalRequested { portalId, targetAreaId }` (or `PortalBlocked`), as Firepeak's return lift
+   does. The cove and the course each get one portal on the existing seed path (out:
+   `targetAreaId: "crocodile-creek"`; back: `"treasure-rush-cove"`). LAI 01 adds the region-play
+   handling: on `PortalRequested`, navigate to `locationWorldPath(childId, targetAreaId)`
+   (`runtime/locationWorldPath.ts`, on `main`; the route takes the Area id, so no Place lookup and
+   no engine change). The "Take the jungle trail" prompt reuses the existing focus and action
+   prompt, as chests do. LAI 04 reviews; any change to `portals.ts` (none expected) goes to LAI 04
+   first (agreed 2026-11-28).
 
 Until both are cleared, a child reaches the course from its Place in the Realm UI.
 
@@ -147,7 +151,7 @@ Until both are cleared, a child reaches the course from its Place in the Realm U
 | The Bouncing Coconut | ER-04 | LAI 04 | The high-nest ledge and the canopy zone that scopes it, as geometry |
 | A secret | none for the cavern itself; ER-02 for the crate-covered entrance | (LAI 04 for ER-02) | **Build now:** the tunnel and secret cavern geometry with an `exploration.discovery.found` zone, entered from behind the waterfall edge; ER-02 later hides the main entrance behind crates |
 | Decoy stones | ER-01 (a decoy only means something when landing answers) | LAI 04 | Positions chosen and validated as data; added to the scene with ER-01 |
-| The cove portal | LAI 05 and owner clearance; LAI 04 for the shared "go to Place" interaction | LAI 05, LAI 04 | Nothing in the cove until cleared (see above) |
+| The cove portal | LAI 05 and owner clearance (the engine portals already exist; LAI 01 adds the host handling, LAI 04 reviews) | LAI 05 | Nothing in the cove until cleared (see above) |
 | Pip at the trailhead | Review of the draft above (NPC release) | NPC Manager owner, owner | The draft above; apply it to Pip's release once reviewed |
 | Platforming settings tuning | ER-06 and the settings storage (#135) | LAI 04, LAI 06 | Per-setting values from the design, section 9, as data |
 | Models and sounds | #137 | LAI 07 | The 7 Creek cues are listed in `treasure_rush_cues.py`; stand-ins stay |
