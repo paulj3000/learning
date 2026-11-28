@@ -61,7 +61,7 @@ nice-to-have; **P2** later courses.
 | `tr2-doubloon` | Doubloon trails (about 20 per course) | Model, under 300 tris, instanced | Pickup radius only | Idle spin (engine-driven, still under reduced motion) | CC0 or commissioned | No (gap) | P0 | Recoloured `collectible-gem` or a STAR stand-in |
 | `tr2-stepping-stone` (numbered face via decal) | L1 number stones | Model plus numeral/dot decals | Layout box 1.2 x 1.2 m | None; glow by material | CC0 or generated | No (STONE stand-in today) | P0 | STONE stand-in with a numeral label |
 | `tr2-snappy` | Snappy the crocodile | Rigged character | Layout collider when he is a bridge | Idle (sleep), ReactHappy (tail splash), Activate (roll over into a bridge), Celebrate | Commissioned or CC0 | No (ANIMAL stand-in) | P0 | ANIMAL stand-in |
-| `tr2-spring-lily` | Bounce pads | Model | Layout box | Activate (squash) | CC0 or generated | No | P0 | Platform box with a ring |
+| `tr2-spring-lily` | Bounce pads (1.6 x 1.6 m tops as built) | Model | Layout box | Activate (squash) | CC0 or generated | No | P0 | Platform box with a ring |
 | `tr2-lily-raft` | Moving platforms | Model | Layout box | None | CC0 or generated | No | P1 | `lily-pad` scaled or a box |
 | `tr2-pattern-pad` | L2 pattern bounce pads with a symbol or number face | Model plus decals | Layout box | Activate | CC0 or generated | No | P0 | Pad box with a label |
 | `tr2-coconut-bell` | L3 grotto bells (head bump) | Model | Layout box | Activate (swing) | CC0 or generated | No (LANTERN stand-in) | P0 | LANTERN stand-in |
@@ -91,7 +91,7 @@ retry and complete; quest complete) remain required. 2.0 adds:
 |---|---|---|---|---|
 | `sfx.player.jump`, `sfx.player.land` | Jump feel (already optional cues) | Mono MP3, under 0.4 s | P0 | Silence |
 | `sfx.platform.bounce` | Bounce pads (already optional) | Mono | P0 | Silence |
-| `sfx.course.checkpoint` | Flag reached (already optional) | Mono | P0 | Silence |
+| `sfx.platform.checkpoint` | Flag reached (the existing optional cue; there is no `sfx.course.*` id) | Mono | P0 | Silence |
 | `sfx.player.recover` | Recovery (already optional) | Mono, gentle | P0 | Silence |
 | `sfx.collect.doubloon` | Doubloon pickup (reserved `coin` cue exists) | Mono, a short rising chime; pitch steps along a trail | P0 | Silence |
 | `sfx.water.splash` | Falling in the creek | Mono, soft | P0 | Silence |
