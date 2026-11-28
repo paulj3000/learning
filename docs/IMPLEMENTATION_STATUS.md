@@ -37,9 +37,9 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
-## React test suite speed: Node environment for logic tests (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `ab1abce`, no Trello card; owner-directed)
+## React test suite speed: Node environment for logic tests (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `ab1abce`, `main` `f075950` merged in, no Trello card; owner-directed, owner authorized the merge)
 
-Status: Development Complete on the branch; not merged (awaiting the owner's go-ahead). Details:
+Status: Development Complete; merged to `main` on the owner's instruction. Details:
 [TESTING_STRATEGY.md](TESTING_STRATEGY.md), "React suite environments".
 
 - `react/vite.config.ts`: Vitest projects `dom` (jsdom, `*.test.tsx`) and `node` (`*.test.ts`,
@@ -54,6 +54,56 @@ Status: Development Complete on the branch; not merged (awaiting the owner's go-
   gain), `css: false` (8 s, breaks three accessibility tests), `isolate: false` (not tried: module
   state and `vi.mock` would leak between files), a fourth worker (14 s faster but contends with
   everything else on the shared machine; `--maxWorkers=4` remains available).
+
+## LAI-07 environmental image assets and materials, LAI-ENV-01 to 03 (2026-11-27 to 28, `feature/environmental-image-assets`, `main` `c14392b0` merged in); Development Complete for the Django side, NOT merged
+
+- 2026-11-28:
+  - The owner approved D-1 to D-4. The D-3 licence gate applies to environmental images and
+    materials only (`licences.py`); the legacy follow-up is Trello #283.
+  - ADR-074 records the decision (number reserved by PR #117, which the owner merged).
+  - LAI 04 agreed the contract on Trello #273, with amendments A1 to A4 applied.
+  - `region_catalog` treats published materials as deliverable.
+
+- Design, audit and capability matrix, contract `env-assets/1` (draft), LAI 04 decisions E-1 to
+  E-10, owner decisions D-1 to D-4, staff guide and the Treasure Rush pilot list:
+  [ENVIRONMENT_ASSETS.md](ENVIRONMENT_ASSETS.md). Library changes: `ASSET_LIBRARY.md` section 29.
+- Built:
+  - `ImageProfile`: roles, colour space, alpha, tiling, sprite and decal sizing, sheets and sky
+    layouts.
+  - The `material` kind and `MaterialDefinition`, an ADR-047 authorable kind.
+  - `hasAlpha` and `colourModel` recorded at upload.
+  - Provenance fields on the admin upload.
+  - Resolver `render` blocks and material entries.
+  - The `materials` dependency provider (AUTHORITATIVE, indirect usages followed).
+  - The data purpose as the default for material-map conversion.
+  - Admin pages and role groups.
+- Migration: `assets.0006`, two new tables, nothing destructive.
+- No `react/` or `game/` change. Rendering is LAI 04's (#276 to #278); the pilot is LAI 01's
+  (#279).
+- Not done:
+  - KTX2 for standalone images (ADR-070 gates).
+  - A local runner for image conversion (D-2).
+  - A global licence publish gate (D-3 limits it to environmental assets; legacy remediation is #283).
+- Tests: `apps/assets/tests/test_environment_assets.py`, plus 6 existing assertions updated for
+  the two new metadata fields. Final results are in PR #116.
+
+## LAI-07 asset intake checklist: one sourcing list for missing audio and models (2026-11-27, `docs/asset-intake-checklist`, `main` `d812ad71`)
+
+Docs only; no code, seed or asset changed. Trello #244, #246, #247.
+
+- New `docs/ASSET_INTAKE_CHECKLIST.md`: 92 audio files (Treasure Rush 30, Storykeeper Castle 18,
+  Firepeak 19, North Pole 25) and 84 model or image definitions (Firepeak 38, North Pole 46),
+  none present in any environment. Each row gives the asset id, type, format and limits, realm,
+  required or optional, licence rules and the upload, seed and publish recipe. Ids were checked
+  against `CueSpec.asset_id` and the seed tables, not only the realm docs.
+- There is no command-line upload for a single new file; Django Admin is the upload path, and the
+  realm's seed command then wires it in (section 2).
+- Reported, not resolved: the realms disagree on audio format (MP3 or Ogg) and loudness targets
+  (section 1.3); `docs/ASSET_LICENCES.md` has no audio section yet; `FIREPEAK_AUDIO_INVENTORY.md`
+  still says `puzzleComplete` and `restoration` are never raised, but on `main` they are
+  (`puzzleSolveCues`); `north_pole_cues.py` marks `fragment` and `star_restored` `wired=False`
+  although the client raises both, and `crystalCollect` fires on every North Pole pickup.
+- Checks: `make docs-check`. No tests apply (no code).
 
 ## Backend test suite speed: module content baseline and parallel pytest (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `e13e03b`, `main` `7ba5425` merged in, no Trello card; owner-directed, owner authorized the merge)
 
