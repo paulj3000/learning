@@ -35,7 +35,7 @@ Moving platforms, bounces and the canopy are optional fun, as the engine require
 
 | Design element | Waiting on |
 |---|---|
-| Answering by landing on a stone, bouncing on a pad, or a head bump under a bell | ER-01 (#134). The puzzle layer also needs one item to map to two entities, so a stone and its post both answer. That is LAI 01's change once ER-01 lands |
+| Answering by landing on a stone, bouncing on a pad, or a head bump under a bell | ER-01 (#134, PR #144). No puzzle-layer change: each stone is a `gameplay.targets` entry whose `entityId` is its post's id (`{entityId: 'cc-post-c', platformId: 'cc-stone-3', via: ['LAND']}`), so a landing submits the same option as the post (LAI 04) |
 | Breakable crates and the secret tunnel and cavern | ER-02 (#134) |
 | Rolling logs (the logs are static and low today) | ER-03 (#134) and the ADR-059 amendment (owner O-6) |
 | The Bouncing Coconut and the high-nest gem | ER-04 (#134) |
@@ -85,3 +85,72 @@ cd lai
   - the bootstrap.
 - `react/src/features/content-export/crocodileCreekContent.test.ts`: integrity, the Place, the Pearl rule and no new keepsake, distinct keys, copy.
 - `react/src/features/region-play/crocodileCreekRegion.test.ts`: the manifest validates; the engine-bridge capabilities; learning targets bound and drawn; the bridge mounts with nothing refused; a creek splash returns the child to the bank; a stone is safe.
+
+## Pip's trailhead story point (draft for his NPC release)
+
+Status: **draft, not applied.** Pip's NPC release is NPC Manager content (`lai/apps/npcs/pip_content.py`,
+`seed_npc_pip`), a coordination hotspot, so this is written here for review before it changes his
+release. The cove placement (`cove-pip`) is unchanged.
+
+| Field | Draft value |
+|---|---|
+| NPC | `pirate-pip` (the same NPC; a second placement, as Firepeak's Kindle has two spots) |
+| Place | `crocodile-creek` |
+| `placement_key` | `creek-trailhead` |
+| Position | (-4.0, 25.5), west of the trailhead path. The low logs are west of x 1.5 and the walk-round route is on the east side, so Pip never blocks a route |
+| Facing | South (+z), toward the child arriving at the trailhead checkpoint (0, 28) |
+| Behaviour | `STATIONARY`, `facePlayer: true`. Reactions: `adventure.started` wave, `treasure.found` and `adventure.completed` celebrate (Wave until a Celebrate clip exists, #124). **No `FOLLOW`, no `GUIDE`**: Pip never follows, runs alongside or teleports with the child |
+| Interaction radius | 2.5 m (as at the cove) |
+| `spawn_conditions` | none: he always stands at the trailhead in this Place. His lines change by world change instead (below) |
+
+Dialogue nodes (short, readable aloud, no em dashes, nothing private asked, no time pressure):
+
+| Node | Shown when | Sprouts | Pathfinders and Explorers |
+|---|---|---|---|
+| `creek-welcome` | No `CROCODILE_CREEK_STONES_CROSSED` | "Ahoy! Snappy needs help. Hop over the logs, or walk round them!" | "Ahoy! Grumblebeard's crew knocked Snappy's stepping stones out of order. Jump the logs, or walk round them, and help Snappy cross the creek." |
+| `creek-how-to-jump` | Child asks "How do I jump?" | "Press Jump to hop. You can walk round too." | "Press Jump to hop over a log. You can always walk round instead." Add "Hold Jump for a bigger jump" only once ER-05 (jump cut) is on |
+| `creek-hint` | Child asks for a hint | "Look at the sign by the water. Find the first one!" | "Look at the creek sign. It tells you which number comes first." |
+| `creek-onward` | `STONES_CROSSED` present, `TREASURE_FOUND` absent | "Snappy's bridge is up! Up the steps you go!" | "Snappy's bridge is up! Climb the ravine steps, or bounce up to the treehouse." |
+| `creek-well-done` | `CROCODILE_CREEK_TREASURE_FOUND` present | "You found Snappy's treasure! Hooray!" | "You found Snappy's treasure. Well done, explorer! The trail back to the cove is open." |
+| `creek-again` | Treasure found, a later visit | "Back again? The stones have new numbers!" | "Back for another go? The stones have new numbers today. Nothing to win twice, just fun." |
+
+Optional `puzzleLine` nodes (intro and completeMessage) for `cc-number-stones`, `cc-pattern-pads`
+and `cc-grotto-bells` can be added to the same release; until then each puzzle's title is its
+intro, as in the cove.
+
+## Cove-to-Creek trail portal: clearance request (LAI 05)
+
+The portal changes the accepted Treasure Cove, so it is not built until LAI 05 (and the owner)
+clear it. It has two parts:
+
+1. **Cove layout version 11** (`lai/apps/regions/treasure_cove_layout.py`): a "Jungle trail"
+   portal placement beside the existing creek ford (`CREEK`, the grove path), clear of the stage 2
+   stones and Snappy's stand-in. No existing collider, placement, chest or puzzle moves; children's
+   progress is unchanged; the five-stage cove and its owner QA (#258) keep working.
+2. **A "go to Place" interaction for Django-served Areas.** Today only TypeScript manifests have a
+   `NAVIGATE` action (for example the castle Writing Room's exit), and region-play interactions
+   (puzzle, chest, NPC, pickup, adventure launch) cannot travel to another Place. The return way is
+   the same interaction at the course's end. This touches the shared region-play host, so it is
+   coordinated with LAI 04 (it should reuse GE-077's navigation target, PR #130) before LAI 01
+   builds it.
+
+Until both are cleared, a child reaches the course from its Place in the Realm UI.
+
+## Increment 2 plan (toward the slice gate, Trello #285)
+
+| Gate item | Dependency | Owner of the dependency | What LAI 01 builds before it merges |
+|---|---|---|---|
+| Answering by landing, bouncing or bumping | ER-01, PR #144 | LAI 04 | The `gameplay.targets` list as a tested data constant (stone to post, pad to pad, bell to bell), not yet emitted into the scene; add it the day #144 is on `main` |
+| Breakable crates (obstacle type 2) | ER-02 | LAI 04 | Crate spots (the trailhead tutorial crate, the treehouse crate, the ravine-wall stack) as data; the tunnel mouth stays a solid wall until breakables exist |
+| Rolling logs (obstacle type 3) | ER-03 and ADR-078 (PR #139) | LAI 04 | The log lane, the chute position and the three safe alcoves as geometry now (the alcoves are useful nooks even without logs); the logs stay static |
+| Doubloon trails | #141 (security fix), then the `DOUBLOON` pickup category (#135, regions 0011) | LAI 06 | The 20 spots are already data (`DOUBLOON_SPOTS`); a placement builder and its tests are prepared, not called |
+| The Bouncing Coconut | ER-04 | LAI 04 | The high-nest ledge and the canopy zone that scopes it, as geometry |
+| A secret | none for the cavern itself; ER-02 for the crate-covered entrance | (LAI 04 for ER-02) | **Build now:** the tunnel and secret cavern geometry with an `exploration.discovery.found` zone, entered from behind the waterfall edge; ER-02 later hides the main entrance behind crates |
+| Decoy stones | ER-01 (a decoy only means something when landing answers) | LAI 04 | Positions chosen and validated as data; added to the scene with ER-01 |
+| The cove portal | LAI 05 and owner clearance; LAI 04 for the shared "go to Place" interaction | LAI 05, LAI 04 | Nothing in the cove until cleared (see above) |
+| Pip at the trailhead | Review of the draft above (NPC release) | NPC Manager owner, owner | The draft above; apply it to Pip's release once reviewed |
+| Platforming settings tuning | ER-06 and the settings storage (#135) | LAI 04, LAI 06 | Per-setting values from the design, section 9, as data |
+| Models and sounds | #137 | LAI 07 | The 7 Creek cues are listed in `treasure_rush_cues.py`; stand-ins stay |
+
+Swings and vines are not planned: they await an owner decision.
+
