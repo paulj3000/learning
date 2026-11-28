@@ -120,6 +120,14 @@ export type MovementEvent =
       /** Platforms: a bounce pad threw the child up, to about `height` metres. */
       type: 'LAUNCHED';
       height: number;
+    }
+  | {
+      /**
+       * TR2 ER-01: the child's head hit the underside of `box` while rising (the rise stopped).
+       * Raised once per bump, never for being carried up into a box.
+       */
+      type: 'HEAD_BUMPED';
+      box: Box3;
     };
 
 export interface FirstPersonControllerOptions {
@@ -288,6 +296,8 @@ export class FirstPersonController {
   private walkedSpeed = 0;
   private readonly lastSafe = new Vector3();
   private events: MovementEvent[] = [];
+  /** The box `ceilingHeight` last found lowest above the head (for `HEAD_BUMPED`). */
+  private ceilingBox: Box3 | null = null;
 
   constructor(options: FirstPersonControllerOptions = {}) {
     this.locomotion = resolveLocomotion({
@@ -1017,6 +1027,7 @@ export class FirstPersonController {
       if (ceiling !== null && next + this.bodyHeight > ceiling) {
         next = Math.max(before, ceiling - this.bodyHeight);
         this.verticalSpeed = 0;
+        if (this.ceilingBox) this.events.push({ type: 'HEAD_BUMPED', box: this.ceilingBox });
       }
     }
 
@@ -1076,12 +1087,15 @@ export class FirstPersonController {
   /** The lowest jumpable or overhead-solid underside above the head at (x, z), or `null`. */
   private ceilingHeight(x: number, z: number, headY: number): number | null {
     let lowest: number | null = null;
+    this.ceilingBox = null;
     for (const box of this.colliders) {
       if (!this.jumpable.has(box) && this.solidClassOf(box) !== 'OVERHEAD') continue;
       if (!this.standsOver(box, x, z)) continue;
       const bottom = box.min.y;
-      if (bottom >= headY - CONTACT_EPSILON && (lowest === null || bottom < lowest))
+      if (bottom >= headY - CONTACT_EPSILON && (lowest === null || bottom < lowest)) {
         lowest = bottom;
+        this.ceilingBox = box;
+      }
     }
     return lowest;
   }
