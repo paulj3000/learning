@@ -81,7 +81,7 @@ def test_unpublished_launch_points_are_not_offered_or_startable(a, status):
 
 def test_the_existing_bootstrap_contract_is_unchanged_apart_from_the_new_key(a):
     """Additive keys only: `launchPoints` (ADR-041), `puzzles`, `catalog` and each NPC's
-    `dialogue` (ADR-047, LAI-0812, FP-2)."""
+    `dialogue` (ADR-047, LAI-0812, FP-2), and `doubloons` (TR2-06, O-5)."""
     client, child = a
     body = client.get(f"{base(child)}regions/{REGION}/").json()
     assert set(body) == {
@@ -96,6 +96,7 @@ def test_the_existing_bootstrap_contract_is_unchanged_apart_from_the_new_key(a):
         "session",
         "worldChanges",
         "launchPoints",
+        "doubloons",
     }
     assert set(body["region"]) == {"regionId", "title", "locationSlug", "version", "scene"}
 
