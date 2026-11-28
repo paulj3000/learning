@@ -37,6 +37,27 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
+## LAI-06 TR2-06 doubloons, O-8 and the Phase 3 rule (2026-11-28, `feature/TR2-06-doubloons`, stacked on `feature/TR2-06-protected-cove-keys`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decisions O-5 and O-8). Doubloons must not ship before #141.
+
+- `WorldObjectPlacement.pickup_category` (`regions/0011_doubloon_pickups`): `DOUBLOON` is a
+  rewardless pickup with its own key, enforced by `clean` and a database constraint.
+- Scoring: a doubloon is never a pickup fact (no COINS) and never a star goal.
+- The region bootstrap serves `doubloons: {found, total}` per Area, and each object carries a
+  `doubloon` flag.
+- O-8: `collectors.granted_rules` skips a grant whose items were all already owned through
+  another rule, so the Palm Grove Pearl from Snappy's chest pays nothing twice under any policy.
+- The Phase 3 compatibility rule is specified in `docs/scoring/INTERACTIVE_LEARNING.md` 4.3:
+  the stage key carries over, one puzzle per key, replay is practice, rewards once, no history
+  rewritten.
+- Tests (PostgreSQL 18): new `scoring/tests/test_doubloons.py`, 15 tests.
+  - The model and constraint; pickup once with nothing granted; found N of M.
+  - No pickup fact, coins or star goals; the ledger unchanged after collecting every doubloon.
+  - Not forgeable.
+  - The O-8 cases, including a paying policy; 3 of them fail without the collector change.
+
 ## LAI-06 TR2-06 P0: region play keys refused by the generic world-change write (2026-11-28, `feature/TR2-06-protected-cove-keys`, `main` `622e8ada`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello

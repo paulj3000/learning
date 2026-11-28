@@ -98,7 +98,13 @@ def object_entry(entry) -> dict:
     """A placement, and for a pickup (TR-14) whether this child has picked it up."""
     placement = entry["placement"]
     data = ObjectSerializer(placement).data
-    data.update({"pickup": placement.is_pickup, "collected": entry["collected"]})
+    data.update(
+        {
+            "pickup": placement.is_pickup,
+            "collected": entry["collected"],
+            "doubloon": placement.is_doubloon,  # TR2-06: counted, never rewarded
+        }
+    )
     return data
 
 
@@ -309,6 +315,7 @@ class BootstrapSerializer(serializers.Serializer):
             "session": SessionSerializer(state["session"]).data if state["session"] else None,
             "worldChanges": WorldChangeSerializer(state["world_changes"], many=True).data,
             "launchPoints": [launch_point(p) for p in state.get("launch_points", [])],
+            "doubloons": state.get("doubloons", {"found": 0, "total": 0}),
         }
 
 
