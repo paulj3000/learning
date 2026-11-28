@@ -134,6 +134,14 @@ export interface ObjectPlacement extends PlacedEntity {
   pickup: boolean;
   /** TR-14: whether this child has picked it up. */
   collected: boolean;
+  /** TR2-06 (O-5): an exploration collectible, counted in `doubloons`, never a reward. */
+  doubloon: boolean;
+}
+
+/** TR2-06 (O-5): this Area's doubloons the child has found, out of how many there are. */
+export interface DoubloonCount {
+  found: number;
+  total: number;
 }
 
 /** How a chest appears (TR-14). `HIDDEN` is not drawn until it may be opened. */
@@ -245,6 +253,8 @@ export interface RegionBootstrap {
   /** This 3D Area's puzzles for the child's age band (ADR-047, LAI-0812). */
   puzzles: PuzzleState[];
   catalog: RegionCatalog;
+  /** TR2-06: "found N of M" for this Area; 0 of 0 from older servers. */
+  doubloons: DoubloonCount;
 }
 
 export type LaunchObjectKind = 'NPC' | 'CHEST' | 'DOOR' | 'SIGN' | 'OTHER';
