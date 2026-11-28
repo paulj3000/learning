@@ -44,6 +44,24 @@ describe('3D Area puzzles in the play API (ADR-047, LAI-0812)', () => {
     expect(region.npcs[0].dialogue).toEqual([]);
   });
 
+  it('reads the parent’s platforming setting, and an older server as Standard (TR2-06)', async () => {
+    const platforming = { setting: 'CHALLENGE', easiestAllowed: 'STANDARD' };
+    const { api } = setup(
+      jsonResponse(200, bootstrapJson({ platforming })),
+      jsonResponse(200, bootstrapJson()),
+      jsonResponse(
+        200,
+        bootstrapJson({ platforming: { setting: 'TURBO', easiestAllowed: 'RELAXED' } }),
+      ),
+    );
+    expect((await api.getRegion('treasure-rush-cove')).platforming).toEqual(platforming);
+    expect((await api.getRegion('treasure-rush-cove')).platforming).toEqual({
+      setting: 'STANDARD',
+      easiestAllowed: 'RELAXED',
+    });
+    await expect(api.getRegion('treasure-rush-cove')).rejects.toThrow();
+  });
+
   it('reads Firepeak’s puzzles, dialogue and catalog', async () => {
     const { api } = setup(jsonResponse(200, firepeakBootstrapJson()));
     const region = await api.getRegion('firepeak-volcano');

@@ -4899,6 +4899,48 @@ evidence writers). If the engine event `learning.answer.submitted` should carry 
 that is a separate, additive change to the v1 contract owned by LAI 04 (with its Django
 validator), not part of this decision.
 
+## ADR-NNN: Per-child platforming setting (Relaxed, Standard, Challenge), parent-owned and independent of age band and mastery
+
+Status: Proposed (LAI 06, TR2-06, GitHub #135, Trello #292). Its number is reserved by PR #142
+(the second of the two Treasure Rush 2.0 rows); the placeholder is replaced once that reservation
+is on `main`. Owner decision O-3 (2026-11-28, recorded on PR #138) approved the direction. The
+engine side is LAI 04's ER-06 (#134). Fits ADR-075 (child sign-in, LAI 08 #119) as agreed with LAI
+08 on 2026-11-28.
+
+**Context.** Treasure Rush 2.0 has real platforming. How hard the jumps are is a motor dial, not
+a learning dial: a four-year-old may jump well and an eight-year-old may not. Today motor assist
+follows the age band only (`game/src/sdk/profiles.ts`), and no per-child setting exists.
+
+**Decision.**
+
+1. A child has one platforming setting: `RELAXED`, `STANDARD` or `CHALLENGE`. The default is
+   **Standard for every child**, whatever the band (O-3). It is independent of the age band and of
+   mastery; neither dial reads the other.
+2. It is stored in `game_sessions.ChildGameplaySettings`, one row per child (`ChildOwnedModel`,
+   deleted with the child), migration `game_sessions 0010_child_gameplay_settings`. No row means
+   the defaults. The same record may later hold the camera preference (LAI-JMP-01d).
+3. The parent controls the persistent setting through
+   `GET|PATCH /api/v1/children/<id>/gameplay-settings/`. The route is deny by default: no token is
+   401, another family's child is 404, the game runtime cookie and a child session get 401 (it is
+   not on the child sign-in allowlist). Writes are closed and validated.
+4. The game reads the setting from the region bootstrap it already loads
+   (`platforming: {setting, easiestAllowed}`), read-only. The engine applies it
+   (`platformingBySetting`, ER-06): gaps, platform speeds, coyote and buffer windows, the commit
+   dwell, hazards and optional routes.
+5. **Temporary easier choice, evaluated and adopted in this form:** the parent also sets
+   `easiestAllowed` (default `RELAXED`). In the game the child may pick an easier setting for the
+   current visit only, never easier than `easiestAllowed` and never harder than the parent's
+   setting. The choice is client state: it is never saved and needs no child write route.
+   Setting `easiestAllowed` equal to the setting turns the choice off.
+6. An easier setting never reduces evidence, mastery, stars or rewards. Grading, evidence,
+   mastery, rewards and scoring never read the setting; a structural test pins the only readers
+   (the settings API and the region bootstrap), and identical play under Relaxed and Challenge
+   records identically.
+
+**Consequences.** Parents get one simple control; children can ease a hard course without asking
+and without losing anything. Changing the default or adding a child-saved setting is a new
+decision. The parent dashboard control (UI) is separate work.
+
 ## ADR-080: North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes
 
 Status: Accepted (architecture). Owner approval in principle 2026-11-23; the acceptance takes

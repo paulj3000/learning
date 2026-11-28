@@ -121,6 +121,26 @@ Only a deliberate learning action is graded; movement never is (owner decision O
   carried arrival, a respawn and an early step-off produce no commit) are LAI 04's (ER-01), and
   the puzzle layer tests (commits build the same submission as `ACTION`) are LAI 01's.
 
+### 2.5 Platforming setting (TR2-06, #135; ADR-NNN, Proposed)
+
+Owner decision O-3 (2026-11-28): Relaxed, Standard and Challenge; default Standard for every
+child; independent of age band and mastery; the parent controls the persistent setting.
+
+- Storage: `game_sessions.ChildGameplaySettings` (`platforming`, `easiest_allowed`), one row per
+  child, deleted with the child. No row means Standard, with Relaxed allowed for a visit.
+- Parent API: `GET|PATCH /api/v1/children/<id>/gameplay-settings/` returns
+  `{platforming, easiestAllowed, saved}`. No token is 401; another family's or an unknown child is
+  404. The game runtime cookie and a child session (ADR-075, not on its allowlist) get 401. Unknown
+  fields or values, an empty body, and an `easiestAllowed` harder than `platforming` are 400 and
+  nothing is saved.
+- The engine reads `platforming: {setting, easiestAllowed}` from the region bootstrap
+  (`GET children/<id>/regions/<region>/`), read-only. An older server sends none, and the client
+  reads that as Standard with Relaxed allowed (`react/src/api/play/parse.ts`).
+- The child's "make jumps easier" choice is for the current visit only, between `easiestAllowed`
+  and the setting, and is never saved.
+- What it never changes: grading, evidence, support levels, mastery, stars, rewards and the
+  ledger. Tests: `lai/apps/game_sessions/tests/test_gameplay_settings.py`.
+
 ## 3. Progression rules
 
 | Situation | What happens |
