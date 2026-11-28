@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAX_COLLISION_STEP, type MoveInput, DEFAULT_LOCOMOTION } from '@lai/game-engine/movement';
 import { coveSceneJson } from '../../../../test/playFixtures';

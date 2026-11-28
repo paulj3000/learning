@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Object3D, Sprite } from 'three';
 import { read } from '../../../../../api/parse';
 import * as parse from '../../../../../api/play/parse';

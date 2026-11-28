@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { castleTaleExtension } from '../../extensions/castleTale/castleTaleScene';
 import { ARCHWAYS, ROOMS } from '../../storykeeperCastleRegion';

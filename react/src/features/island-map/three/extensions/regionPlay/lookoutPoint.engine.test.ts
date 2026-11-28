@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { read } from '../../../../../api/parse';
 import * as parse from '../../../../../api/play/parse';
 import { bootstrapJson, coveSceneJson } from '../../../../../test/playFixtures';

@@ -1,5 +1,5 @@
 {
-  "contentDigest": "728f9212b0def90c6d41abecb47b7a71c51512dee5688ad861b86ca8fb5a395f",
+  "contentDigest": "48bb362e69826692fdf3c5f5489dc323235670fb3ebbb222559e489d0e070b3a",
   "exportTool": {
     "name": "lai-content-export",
     "version": "1.0.0"
@@ -22,11 +22,11 @@
     {
       "counts": {
         "adventures": 29,
-        "learningObjectives": 32,
+        "learningObjectives": 33,
         "wonderWallQuestions": 4
       },
       "path": "adventures.json",
-      "sha256": "7fee075d27fbc3e499ea2b285ce9d1eb4b055ce04457fcc7b078e7342cf92262"
+      "sha256": "c32322490f99757bd1e0aedc1c0e0e702f8713f607551a4bc1961297af204ad9"
     },
     {
       "counts": {
