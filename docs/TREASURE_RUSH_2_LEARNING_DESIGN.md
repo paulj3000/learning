@@ -145,7 +145,7 @@ unverified.** LAI 06 should add a test before 2.0 adds many new pickup keys.
 
 ## 10. Educational objectives by course
 
-All codes exist in the catalog on `main` (31 objectives, `learningObjectives.ts`).
+All codes exist in the catalog on `main` (33 objectives since #124, `learningObjectives.ts`).
 
 | Course | Objectives |
 |---|---|

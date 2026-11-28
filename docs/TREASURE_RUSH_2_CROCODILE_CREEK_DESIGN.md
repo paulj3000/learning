@@ -152,7 +152,7 @@ Each mechanic follows the four beats of the principles (introduce, practise, com
 | Crate C3 and the Bouncing Coconut | In the treehouse. Breaking it gives the slice's one power-up (section 8) | Breakables, power-up: new (LAI 04) |
 | High nest (optional) | A ledge reachable only with the Coconut; holds the slice's rare gem | Exists once the power-up exists |
 | **L2 Pattern pads** | At the top of the ravine, three bounce pads show a number or a symbol group; the totem shows a pattern with a gap. Bouncing on the pad that continues the pattern launches the child to the Waterfall Ledge and opens the waterfall gate. A wrong pad gives a small, kind hop and a hint | Bounce: exists. Bounce-to-commit choice: **new** (same contract as L1) |
-| Accessible lift | Beside the pads, a step-on lift. Standing on a pad and pressing the action button commits the choice without bouncing; a correct choice raises the lift to the same ledge | Lifts and plates: exist |
+| Accessible way up | Stairs beside the pads (as built in increment 1, PR #147). The engine allows moving platforms only on optional routes, so the step-on lift is an optional extra. Standing at a pad and pressing the action button commits the choice without bouncing | Stairs: exist; the lift exists as an optional route |
 | Crate C4 and the secret tunnel | A cracked crate stack in the ravine wall hides a tunnel mouth; breaking it opens the tunnel to the secret cavern | Breakables: new; the tunnel itself is static geometry |
 
 ### S4 Waterfall Grotto: reward (about 1 to 2 minutes)
@@ -192,7 +192,7 @@ bump in order). Skill codes are existing catalog objectives, checked with
 | L2 | Bounce on the pad that continues the pattern | `CHOOSE_ANSWER` (`CARDS`) | What comes next: star, moon, star, ? (symbols) | 2, 4, 6, ? ; 10, 20, 30, ? | 3, 6, 9, ? ; 4, 8, 12, ? (times tables as patterns) | `patterns`; Explorers' times-table variants `multiplication-facts` |
 | L3 | Ring bells in order by head-bump | `ORDER_SEQUENCE` (`SWITCHES`) | Ring 1, 2, 3 dots | Count back from 5; by fives | Multiples of 4 or 6 in order | `counting-sets`, `patterns`, `multiplication-facts` |
 
-Every code above is one of the 31 catalog objectives on `main` (`learningObjectives.ts`). There is
+Every code above is one of the 33 catalog objectives on `main` (`learningObjectives.ts`). There is
 no `skip-counting` objective: skip-counting is taught as `patterns` (Pathfinders) and
 `multiplication-facts` (Explorers). If the owner wants a distinct objective, LAI 06 adds it to the
 catalog the way `position-and-direction` was added (#124). No new puzzle kind is needed: the
@@ -327,3 +327,17 @@ the two is open (GE-076). The slice uses **only the engine bridge** (`gameplay.p
 12. Reduced motion, mute and keyboard-only play work.
 13. Existing children's Treasure Cove progress is unchanged.
 14. The owner records whether it felt like a game first.
+
+## 15. Increment 1 as built (PR #147, 2026-11-28)
+
+Increment 1 is on `feature/tr2-crocodile-creek-slice` (draft PR #147). It builds the unblocked parts
+on existing engine-bridge components. Details: `docs/regions/crocodile-creek.md` on that branch.
+
+| Design | As built | Why |
+|---|---|---|
+| L1 answers by landing on the stones | The ground-level **number posts** carry the answers through the action button; the stones are an unlabelled jump route | Landing commits wait for ER-01, and today a puzzle option maps to one entity. When ER-01 lands, the puzzle layer lets one option map to a stone **and** its post |
+| An accessible lift beside the pads | Stairs; the lifts are optional | Moving platforms are allowed only on optional routes |
+| Decoy stones | Not yet | Added with ER-01 |
+| A course completion key | The chest key `CROCODILE_CREEK_TREASURE_FOUND` doubles as the completion record | One fewer key; the chest is the course's end |
+| Chest opens only by the bells | Also has per-band fallback questions, asked only if the bells puzzle is ever unpublished | The chest model requires them (as the cove's chests do) |
+
