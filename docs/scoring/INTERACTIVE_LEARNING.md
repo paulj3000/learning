@@ -88,7 +88,7 @@ mathematics mastery.
   an object sends no count. The engine event field is not set yet: it needs #114's types, and
   the claim will carry the same count once #114 is on `main`.
 
-### 2.4 Gameplay submissions (TR2-06, #135; ADR-NNN, Proposed)
+### 2.4 Gameplay submissions (TR2-06, #135; ADR-076, Proposed)
 
 Only a deliberate learning action is graded; movement never is (owner decision O-4,
 2026-11-28; learning design section 3).

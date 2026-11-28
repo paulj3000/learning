@@ -727,7 +727,7 @@ def solve_puzzle(
     hint count and only marks the evidence as supported; correctness, the world change, rewards
     and XP never depend on it.
 
-    `commit_method` (TR2-06, ADR-NNN) is how a gameplay commit chose the answer, stored on the
+    `commit_method` (TR2-06, ADR-076) is how a gameplay commit chose the answer, stored on the
     attempt for analytics only. Nothing here reads it: the same submission grades, records
     evidence and earns exactly the same whatever it says.
     """
