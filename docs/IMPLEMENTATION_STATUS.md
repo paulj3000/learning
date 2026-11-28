@@ -57,6 +57,24 @@ Owner bug report and decision (2026-11-28): the bay's Place page offered two lin
 - Deferred to merge readiness: full lint and format, the full unit suite, the build, and
   Playwright/browser checks of the 3D bay.
 
+## React test suite speed: Node environment for logic tests (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `ab1abce`, `main` `f075950` merged in, no Trello card; owner-directed, owner authorized the merge)
+
+Status: Development Complete; merged to `main` on the owner's instruction. Details:
+[TESTING_STRATEGY.md](TESTING_STRATEGY.md), "React suite environments".
+
+- `react/vite.config.ts`: Vitest projects `dom` (jsdom, `*.test.tsx`) and `node` (`*.test.ts`,
+  `server/`, `infra/`). 56 logic tests that need a DOM gained `// @vitest-environment jsdom`;
+  `src/test/setup.ts` loads jest-dom only with a DOM. Test configuration only; no application
+  code and no dependency changed.
+- Evidence: the 398 files moved to Node ran the same number of tests per file under jsdom and
+  Node; full suite 6,603 of 6,603 passing; `npm run typecheck` exit 0; oxlint and Prettier clean
+  on the changed files.
+- Measured on 4 CPUs: 3 min 37 s before, 2 min 8 to 15 s after (environment setup 288 s to 88 s,
+  setup files 44 s to 15 s, summed across workers). Tried and not adopted: the `threads` pool (no
+  gain), `css: false` (8 s, breaks three accessibility tests), `isolate: false` (not tried: module
+  state and `vi.mock` would leak between files), a fourth worker (14 s faster but contends with
+  everything else on the shared machine; `--maxWorkers=4` remains available).
+
 ## LAI-07 environmental image assets and materials, LAI-ENV-01 to 03 (2026-11-27 to 28, `feature/environmental-image-assets`, `main` `c14392b0` merged in); Development Complete for the Django side, NOT merged
 
 - 2026-11-28:

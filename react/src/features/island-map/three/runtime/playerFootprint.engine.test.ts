@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ALL_CHECKPOINTS } from '../../../discovery/checkpoints';
 import { arrivalIn, CASTLE_DOORS, castleRoomAt } from '../castleLayout';

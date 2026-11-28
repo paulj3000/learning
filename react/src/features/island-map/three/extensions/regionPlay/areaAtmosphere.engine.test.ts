@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { AmbientLight, DirectionalLight, type Object3D } from 'three';
 import { read } from '../../../../../api/parse';

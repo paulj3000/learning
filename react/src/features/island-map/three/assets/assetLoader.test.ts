@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { InstancedMesh, LOD, type Mesh, type MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
