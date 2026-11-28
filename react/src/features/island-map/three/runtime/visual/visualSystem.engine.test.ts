@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { Mesh, MeshStandardMaterial, PointLight, Points, type Texture } from 'three';
 import { mount as mountEngine } from '../testing/engineHarness';

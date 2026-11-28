@@ -54,6 +54,44 @@ Status: Development Complete on its branch, not merged, not owner-accepted (GitH
   `AreaPuzzleLayerChoice.test.tsx` and `useRegionPlay.test.tsx`; existing solve assertions take
   the new options argument. Deferred to merge readiness: full suites, browser and Playwright checks.
 
+## Pirate Builder Bay 3D front door (2026-11-28, `claude/tender-clarke-pqx79b`); Development Complete, NOT merged
+
+Owner bug report and decision (2026-11-28): the bay's Place page offered two links, both labelled
+"(new!)", one of them the older Phaser view, with the 3D bay framed as an "early 3D preview".
+`react/src/routes/IslandLocationPage.tsx` now follows the castle's pattern (#99):
+- Pathfinders and Explorers: **"Walk into the bay"** (`/explore/pirate-builder-bay`, the 3D bay)
+  is the first action, above the adventure's Start link. The Phaser view stays as
+  "See the bay from above instead".
+- Sprouts (ADR-008): the Phaser view stays first ("See the bay from above"), with "Walk into the
+  bay" as a plainly worded second link.
+- A published Django 3D Area (Treasure Cove, ADR-041) still comes first. No route is removed.
+- Tests: `IslandLocationPage.test.tsx` covers the bay for every band plus the Area ordering, and
+  drops the old "still labelled a preview" check (24 of 24 pass); `tsc -p tsconfig.app.json` is clean.
+- **Conflict recorded, not resolved:** `docs/DJANGO_MIGRATION_ROADMAP.md` LAI-2202 makes the 3D
+  default only after a parity check against the 8 interactions of the 2D table and the Phase 33
+  golden path. The owner decided to promote it ahead of that check. LAI-2202's parity check is
+  still open, and the Phaser view is not retired.
+- Deferred to merge readiness: full lint and format, the full unit suite, the build, and
+  Playwright/browser checks of the 3D bay.
+
+## React test suite speed: Node environment for logic tests (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `ab1abce`, `main` `f075950` merged in, no Trello card; owner-directed, owner authorized the merge)
+
+Status: Development Complete; merged to `main` on the owner's instruction. Details:
+[TESTING_STRATEGY.md](TESTING_STRATEGY.md), "React suite environments".
+
+- `react/vite.config.ts`: Vitest projects `dom` (jsdom, `*.test.tsx`) and `node` (`*.test.ts`,
+  `server/`, `infra/`). 56 logic tests that need a DOM gained `// @vitest-environment jsdom`;
+  `src/test/setup.ts` loads jest-dom only with a DOM. Test configuration only; no application
+  code and no dependency changed.
+- Evidence: the 398 files moved to Node ran the same number of tests per file under jsdom and
+  Node; full suite 6,603 of 6,603 passing; `npm run typecheck` exit 0; oxlint and Prettier clean
+  on the changed files.
+- Measured on 4 CPUs: 3 min 37 s before, 2 min 8 to 15 s after (environment setup 288 s to 88 s,
+  setup files 44 s to 15 s, summed across workers). Tried and not adopted: the `threads` pool (no
+  gain), `css: false` (8 s, breaks three accessibility tests), `isolate: false` (not tried: module
+  state and `vi.mock` would leak between files), a fourth worker (14 s faster but contends with
+  everything else on the shared machine; `--maxWorkers=4` remains available).
+
 ## LAI-07 environmental image assets and materials, LAI-ENV-01 to 03 (2026-11-27 to 28, `feature/environmental-image-assets`, `main` `c14392b0` merged in); Development Complete for the Django side, NOT merged
 
 - 2026-11-28:
@@ -138,8 +176,8 @@ Status: Development Complete; merged to `main` on the owner's direct instruction
 
 ## LAI-06 #102 interactive learning scoring (2026-11-26, `feature/interactive-learning-scoring`, base `41ee7320`)
 
-Status: **Development Complete on its branch**, not merged, not owner-accepted (GitHub #102, Trello
-#258). Design and compatibility notes: [scoring/INTERACTIVE_LEARNING.md](scoring/INTERACTIVE_LEARNING.md).
+Status: **merged to `main`** by the owner as `1e4d5e40` (PR #111, 2026-11-28), not owner-accepted
+(GitHub #102, Trello #258). Design and compatibility notes: [scoring/INTERACTIVE_LEARNING.md](scoring/INTERACTIVE_LEARNING.md).
 
 - Three new graded 3D Area puzzle kinds reuse the AreaPuzzle, PuzzleAttempt, SkillEvidence and
   mastery pipeline: `NAVIGATE_ROUTE` (directions on a grid map, BFS-checked route), `SORT_ITEMS`
@@ -163,9 +201,18 @@ Status: **Development Complete on its branch**, not merged, not owner-accepted (
   `game_sessions`, `education`, `scoring`, `quests`, `inventory` and `progression`: 1846 passed,
   2 skipped, 0 failed.
 - Deferred to merge readiness: full lint and format, full suites, browser and Playwright checks.
-- Owner decisions open: a new `position-and-direction` objective (interim
-  `following-instructions`); LAI 04's optional `hintsUsed` gameplay-event field; 3D scenes for the
-  new kinds (a separate LAI 01 and LAI 04 ticket).
+- Owner decisions (2026-11-27), all made:
+  - The new `position-and-direction` objective, "Using directions and positions on a map"
+    (numeracy), was meant for #111. #111 merged before it was pushed, so it is a follow-up
+    branch, `feature/position-and-direction-objective`: `learningObjectives.ts`, the content
+    export (33 objectives) and the count test. `NAVIGATE_ROUTE` and the cove map's compass clues (`cove-treasure-map` p2, e1, e2,
+    e4) name it. The snapshot `treasure_cove_stages.json` is regenerated.
+  - LAI 04's optional `hintsUsed` event field is PR #114, with Django's validator in lockstep. The
+    host wiring is LAI 06's follow-up PR, after this one.
+  - The 3D scenes for the new kinds are #112 (Trello #260, LAI 01 and LAI 04).
+  - The two migrations are approved.
+- `main` `e13e03bd` (#109) was merged into #111 with a merge commit (`68de9cd5`). The only
+  conflict was this file, and both sides' entries are kept.
 
 ## LAI-01 Treasure Rush gameplay redesign (#102, Trello #258; 2026-11-26, `feature/treasure-rush-gameplay-redesign`, `main` `41ee7320`, merged `d812ad71` 2026-11-27)
 

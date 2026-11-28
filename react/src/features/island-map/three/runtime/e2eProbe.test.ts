@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { installE2EProbe } from './e2eProbe';
