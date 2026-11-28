@@ -1,4 +1,4 @@
-"""The child's gameplay settings API (TR2-06, #135; ADR-NNN; owner decision O-3).
+"""The child's gameplay settings API (TR2-06, #135; ADR-077; owner decision O-3).
 
 `GET|PATCH /api/v1/children/<child_id>/gameplay-settings/`
 

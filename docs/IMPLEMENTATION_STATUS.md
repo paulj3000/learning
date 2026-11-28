@@ -40,7 +40,7 @@ to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 ## LAI-06 TR2-06 per-child platforming setting (2026-11-28, `feature/TR2-06-platforming-settings`, stacked on `feature/TR2-06-gameplay-submissions`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
-TR2-06 #292; owner decision O-3). ADR-NNN Proposed (number reserved by PR #142).
+TR2-06 #292; owner decision O-3). ADR-077 Proposed (number reserved by PR #142, merged).
 
 - `game_sessions.ChildGameplaySettings` (migration `0010_child_gameplay_settings`): `RELAXED`,
   `STANDARD` (default) or `CHALLENGE`, plus `easiest_allowed` (default `RELAXED`) for the child's

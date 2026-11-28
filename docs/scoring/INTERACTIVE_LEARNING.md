@@ -121,7 +121,7 @@ Only a deliberate learning action is graded; movement never is (owner decision O
   carried arrival, a respawn and an early step-off produce no commit) are LAI 04's (ER-01), and
   the puzzle layer tests (commits build the same submission as `ACTION`) are LAI 01's.
 
-### 2.5 Platforming setting (TR2-06, #135; ADR-NNN, Proposed)
+### 2.5 Platforming setting (TR2-06, #135; ADR-077, Proposed)
 
 Owner decision O-3 (2026-11-28): Relaxed, Standard and Challenge; default Standard for every
 child; independent of age band and mastery; the parent controls the persistent setting.

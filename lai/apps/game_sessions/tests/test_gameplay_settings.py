@@ -1,4 +1,4 @@
-"""The per-child platforming setting (TR2-06, #135; ADR-NNN; owner decision O-3).
+"""The per-child platforming setting (TR2-06, #135; ADR-077; owner decision O-3).
 
 Parent-controlled and deny-by-default: no token is 401, another family's child is 404, and the
 game runtime's cookie (and, once ADR-075 lands, a child session) cannot reach the route. The game

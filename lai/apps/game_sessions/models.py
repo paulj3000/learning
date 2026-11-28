@@ -581,7 +581,7 @@ class PuzzleAttempt(ChildOwnedModel):
 
 
 class PlatformingSetting(models.TextChoices):
-    """How hard the jumps are (ADR-NNN, TR2-06; owner decision O-3). Independent of the age band
+    """How hard the jumps are (ADR-077, TR2-06; owner decision O-3). Independent of the age band
     and of mastery: it changes gaps, platform speeds, coyote and buffer windows, the commit dwell
     and which optional routes show, never what is learned or earned."""
 
