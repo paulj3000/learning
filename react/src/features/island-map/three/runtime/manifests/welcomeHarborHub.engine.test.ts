@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FirstPersonController } from '@lai/game-engine/movement';
 import { mount, named, standAt, standingBox, walk, type Drive } from '../testing/engineHarness';
