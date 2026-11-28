@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_CHECKPOINTS } from '../../../../discovery/checkpoints';
 import { getIslandLocation } from '../../../../island/locations';
-import { FOSSIL_RIDGE_CAMP_DECOR } from '../../../fossilRidgeCampDecor';
 import { FOSSIL_RIDGE_CAMP_INTERACTIONS } from '../../../worldObjects';
 import {
   CAMP_SPAWN,
@@ -28,6 +27,15 @@ const BODY_RADIUS = 0.37;
 const GRID_STEP = 0.25;
 /** The toolbox's collider is derived from its kit piece; a generous stand-in for the walk test. */
 const TOOLBOX_HALF = 0.6;
+
+/**
+ * The Phaser camp's decor (`fossilRidgeCampDecor.ts`), copied here because Three.js code may not
+ * import Phaser-only modules (ADR-020 ratchet, `src/test/phaserRetirement.test.ts`).
+ */
+const PHASER_DECOR = [
+  { id: 'fossil-ridge-skeleton', interactionId: 'meet-the-fossil' },
+  { id: 'fossil-ridge-dig-tools', interactionId: 'fossil-ridge-dig-tools' },
+] as const;
 
 const inside = (rect: Omit<Rect, 'id'>, x: number, z: number, pad = 0) =>
   x >= rect.minX - pad && x <= rect.maxX + pad && z >= rect.minZ - pad && z <= rect.maxZ + pad;
@@ -104,11 +112,11 @@ describe('Fossil Ridge Camp manifest (LAI-2206)', () => {
   });
 
   it('places each Phaser decor piece as a prop with the same entity and interaction', () => {
-    for (const decor of FOSSIL_RIDGE_CAMP_DECOR) {
+    for (const decor of PHASER_DECOR) {
       const prop = MANIFEST.props.find((candidate) => candidate.entityId === decor.id);
       expect(prop?.interactionId).toBe(decor.interactionId);
     }
-    expect(MANIFEST.props).toHaveLength(FOSSIL_RIDGE_CAMP_DECOR.length);
+    expect(MANIFEST.props).toHaveLength(PHASER_DECOR.length);
   });
 
   it('opens the exit by walking into the west strip, still to the map until the 3D hub', () => {

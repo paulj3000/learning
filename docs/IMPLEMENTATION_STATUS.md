@@ -67,6 +67,23 @@ models (LAI 07) and the Sprouts route (LAI-2104S B1, PR #129) are still to come.
   Phaser view and the location page do guard it.
 - Checks: see the LAI-2206 Trello card and the PR for the exact commands and results.
 
+## LAI-06 #102 hint count from the host on puzzle solves (2026-11-28, `feature/hints-used-host-wiring`, `main` `6246cfc5`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #102, Trello
+#258; owner decision 2 of 2026-11-27).
+
+- The 3D Area puzzle layer now sends the solve request's optional `hintsUsed` (added by #111):
+  the hints shown before the answer, from the new pure `hintsShown`. It only lowers the evidence
+  support level, and rewards and world changes do not change.
+- Panels report a hint request through `onHintAsked`. Choice questions keep it in
+  `ChoiceState.hintAsked` (new `askChoiceHint`), so it is counted per question.
+  `useRegionPlay.solvePuzzle` and the companion pass the options through to the play API.
+- Not yet: `learning.answer.submitted.hintsUsed` on the emitted claim. That waits for LAI 04's
+  #114 (engine type and Django validator) to reach `main`.
+- Tests: new `areaPuzzleHints.test.ts`; hint cases in `AreaPuzzleLayer.test.tsx`,
+  `AreaPuzzleLayerChoice.test.tsx` and `useRegionPlay.test.tsx`; existing solve assertions take
+  the new options argument. Deferred to merge readiness: full suites, browser and Playwright checks.
+
 ## Pirate Builder Bay 3D front door (2026-11-28, `claude/tender-clarke-pqx79b`); Development Complete, NOT merged
 
 Owner bug report and decision (2026-11-28): the bay's Place page offered two links, both labelled
@@ -105,6 +122,54 @@ Status: Development Complete; merged to `main` on the owner's instruction. Detai
   state and `vi.mock` would leak between files), a fourth worker (14 s faster but contends with
   everything else on the shared machine; `--maxWorkers=4` remains available).
 
+## LAI 05 MVP playability integration (2026-11-26 to 2026-11-28, `integration/20261126-mvp-playability`, GitHub #98 to #103, Trello #254 to #259); all PRs merged, candidate retired, NOT owner accepted
+
+The candidate integrated, from `main` `41ee7320`: #106 (#99 Castle entry), #107 (#98 North Pole
+and #100 Firepeak entry), #110 (region catalog lists every scene asset), #109 and #111 (#102
+Treasure Rush puzzles and scoring; additive migrations regions 0010 and game_sessions 0008),
+#108 (#101 full-screen menus), #105 (README seeds and publishes every Realm) and #104 (#103
+Realms page). All of them are now merged to `main`, and the candidate branch was retired on
+2026-11-28 with owner approval. This record and the owner QA checklist moved to `main` with it.
+
+Integration fixes, carried on the PR branches:
+- #104 against #107 (`RealmExplorerPage.test.tsx`): the resolution keeps every test and
+  assertion from both PRs. #104's North Pole card test uses the village 3D Area Django serves,
+  because #107 offers entry into a Realm with no client hub only through a published Area
+  (#104 `09d9b79f`).
+- Heart of Firepeak was labelled twice (found by LAI 03): `placeCopy()` gave the
+  `firepeak-volcano` card the `firepeak-heart` Place's title. The Volcano now keeps Django's
+  title, and a test renders both Firepeak Places on `/realms` (#104 `a34bdddf`).
+- #111's scoring test copied a key that #109's `cove-treasure-map` already records (LAI 06,
+  `41ba33f9`).
+- The two Playwright acceptance specs still expected the old "Realm Explorer" heading: fixed by
+  PR #121 (merged). Further stale expectations in the same specs, from #104's destination cards,
+  are listed in #121 and remain open.
+
+Root causes, recorded on the issues:
+- #98: every non-home Realm was sent to the client hub, which knows only client-registered
+  worlds, so North Pole showed "could not find".
+- #100: an Area counted as playable only if it had a chest, and both Firepeak Areas have
+  puzzles only.
+- #99: the 3D castle was offered only as a preview link, and the adventure ignored the age band.
+- Seed data: README step 7 seeded and published only Treasure Rush (PR #105).
+
+Evidence:
+- **EC2 full-unit, final candidate** (run 46092205713 on `038f4ca5`, tree `1c24fc47`, gate
+  MERGE-OK): makemigrations check passed; Django 5749 passed and 3 skipped; python-repo 3641
+  passed and 62 skipped; engine 705 of 705; React 6603 of 6603. An earlier run on `95c82f86`
+  (46068614497) was incomplete: Django used about 124 of the 150 budget minutes and React was
+  stopped. Run 45924441573 on `94346a5a` passed before #104 and #105 joined.
+- **Local:** Django on PostgreSQL 18 for the changed apps (1925 passed on `8cae4172` apart from
+  the #111 test fixed in `41ba33f9`; scoring 296 of 296 on `94346a5a`); migrate on fresh and
+  seeded databases; the Islands API per age band; Vitest for the Realm Explorer, realms,
+  region-play and regionPlay folders (804 of 804 on `038f4ca5`); typecheck, Prettier, oxlint,
+  ruff and the docs check clean.
+- **CI** on #104's `a34bdddf`: typecheck/lint/unit/build, Python/Django/PostgreSQL and
+  end-to-end passed.
+
+Not yet run: the Playwright acceptance specs and the owner's browser QA on `main`
+(`docs/qa/MVP_PLAYABILITY_OWNER_QA.md`). Unit tests are not acceptance.
+
 ## LAI-07 environmental image assets and materials, LAI-ENV-01 to 03 (2026-11-27 to 28, `feature/environmental-image-assets`, `main` `c14392b0` merged in); Development Complete for the Django side, NOT merged
 
 - 2026-11-28:
@@ -136,6 +201,32 @@ Status: Development Complete; merged to `main` on the owner's instruction. Detai
   - A global licence publish gate (D-3 limits it to environmental assets; legacy remediation is #283).
 - Tests: `apps/assets/tests/test_environment_assets.py`, plus 6 existing assertions updated for
   the two new metadata fields. Final results are in PR #116.
+
+## LAI 04 Phaser retirement audit, Phase 2 (2026-11-27, `feature/threejs-phaser-retirement`, `main` `41ee7320`)
+
+- Audit and plan: `docs/engineering/game-engine/phaser-retirement-audit.md`. Migration measured at
+  27% (13 of 48 per-world gates). Seven Phaser routes still mount; 10 files import `phaser`.
+  Welcome Harbor's 3D region has none of the 12 Phaser harbor interactions; two discoveries
+  (`harbor-tide-pool`, `harbor-keepers-door`) and Bolt's `metBolt` quest flag are granted only in
+  Phaser; every 3D exit to "the harbor" lands in the Phaser harbor. Fossil Ridge Camp and Bolt's
+  Workshop have no Three.js region. Nothing was removed.
+- Ratchet: `react/src/test/phaserRetirement.test.ts` pins the Phaser importers, the
+  Phaser-mounting routes and each world's replacement, and keeps Phaser-only modules out of
+  Three.js code.
+- Engine fixes: GE-L12 (`createStandardEngine` rejects when disposed during setup) and GE-L13
+  (checkpoint recovery never moves backwards within a course).
+- LAI-2301R: `react/src/test/phaserParity.test.ts` checks the six converted worlds against their
+  Phaser tables (id, action, requirements) and world changes; remaining gaps are listed by ticket
+  and may only shrink. Measure now 35% (17 of 48 gates).
+- Sprouts groundwork independent of O6: `movementSpecForProfile` in `game/src/sdk/profiles.ts`
+  (not wired). O6 options in the audit section 10; LAI-2104S waits for the owner.
+- Owners recorded (owner, 2026-11-27): LAI 04 LAI-2201, LAI-2205, GE-077; LAI 01 Pirate Builder
+  Bay; LAI 03 Wonderwild Forest and Fossil Ridge Camp; Bolt's Workshop unowned until MVP
+  acceptance. `tasks/TASK_TRACKER.md` LAI-2101 to 2103 reconciled with GE-002 to GE-075.
+- Tests: `phaserRetirement` 8 and `phaserParity` 20 passed; `game/` 714 passed; React
+  `features/game-engine` 134 passed; `npm run typecheck` clean. Deferred: full suites, lint,
+  format, browser, Playwright.
+- Not owner accepted. No Phaser removal is authorized; LAI-2303 and LAI-2304 stay owner gates.
 
 ## LAI-07 asset intake checklist: one sourcing list for missing audio and models (2026-11-27, `docs/asset-intake-checklist`, `main` `d812ad71`)
 
@@ -327,6 +418,25 @@ Owner playtest 2026-11-26. Agent 4 (Game Engine Core), with LAI 01 (Treasure Rus
 - Tests: `test_environment_catalog.py` (4 new, fail on `main`), new
   `test_region_catalog_completeness.py` (North Pole per band through the API, Firepeak volcano and
   heart). PG18 slot 9; no browser tests.
+
+## LAI 04 optional `hintsUsed` on `learning.answer.submitted` (2026-11-27, `feature/GE-hints-used-event-field`, `main` `41ee7320`)
+
+- Owner-approved additive v1 field for LAI 06's interactive learning evidence (issue #102, PR #111):
+  `learning.answer.submitted.hintsUsed?: number`, a non-negative integer; absent means unknown.
+  Evidence only; it never changes what is earned. No emitter sets it yet.
+- Engine validator (`game/src/contracts/gameplayEvents.ts`), golden vectors (valid: 0, 2, absent;
+  invalid: -1, 1.5, "2", null) and `tests/contracts/gameplay-events-v1.json` regenerated; Django's
+  `apps/scoring/engine_events.py` mirrors the optional rule in lockstep (without it the two new
+  valid vectors fail Django's parity test, checked).
+- `ENGINE_API_VERSION` 0.1.0 to 0.2.0 (owner decision 2026-11-27: follow the additive-minor
+  policy), with `game/package.json`, the exact `react` dependency and the lockfile. Because a caret
+  range on 0.x locks the minor, the nine shipped `engineApi` declarations (six locations, Firepeak
+  Heart, North Pole, Treasure Cove) became `>=0.1.0 <1.0.0`; the scaffold emits `>=0.2.0 <1.0.0`;
+  rule recorded in `public-contracts.md` section 1.
+- Tests: game 712 passed; `engine:vectors:check` up to date; `npm run typecheck` clean; React
+  locations, region-play definitions, scoring and game-engine 332 passed; Django
+  `scoring/tests/test_engine_events.py` 77 passed (LAI 06 reviewed and approved the validator,
+  which stays in this PR). Not owner accepted.
 
 ## LAI-01 Treasure Rush final release preparation (2026-11-25, `lai-01/treasure-rush-release-prep`, `main` `05b54d8a`)
 
