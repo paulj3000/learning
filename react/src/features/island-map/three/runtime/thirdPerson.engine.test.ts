@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   Box3,
   BoxGeometry,
