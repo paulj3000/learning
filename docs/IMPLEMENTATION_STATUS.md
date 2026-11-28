@@ -39,7 +39,7 @@ to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
 ## TR2 ER-02 breakable objects, `gameplay.breakables` (2026-11-28, GitHub #134, Trello #287, `feature/TR2-ER02-breakables`, base `622e8ada`)
 
-Development Complete on the branch; not pushed, not merged. Adds the opt-in engine component
+Development Complete; draft PR #140, not merged. Adds the opt-in engine component
 `gameplay.breakables` (`game/src/components/breakables.ts`): a JUMPABLE box that breaks once by
 a landing from above (STOMP; a step-up, side contact, head bump or standing still never breaks
 it) or by the host's action (`BreakablesService.requestBreak`, the chest and door service route).
