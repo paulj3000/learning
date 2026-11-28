@@ -57,7 +57,7 @@ TR2-06 #292; P0 from the owner, relayed by LAI 01 on 2026-11-28).
 
 ## TR2 ER-01 target-commit events (2026-11-28, `feature/TR2-ER01-target-commits`, base `622e8ada`, GitHub #134, Trello #287)
 
-Status: Development Complete on its branch, not merged, not pushed. Not owner accepted.
+Status: Development Complete; draft PR #144, not merged. Not owner accepted.
 
 - New opt-in capability `gameplay.targets` (`game/src/components/targetCommits.ts`): the host lists
   `{entityId, platformId, via: LAND | BOUNCE | BUMP}` targets and an optional `commitDwellSeconds`
