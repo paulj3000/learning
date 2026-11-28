@@ -335,7 +335,7 @@ on existing engine-bridge components. Details: `docs/regions/crocodile-creek.md`
 
 | Design | As built | Why |
 |---|---|---|
-| L1 answers by landing on the stones | The ground-level **number posts** carry the answers through the action button; the stones are an unlabelled jump route | Landing commits wait for ER-01, and today a puzzle option maps to one entity. When ER-01 lands, the puzzle layer lets one option map to a stone **and** its post |
+| L1 answers by landing on the stones | The ground-level **number posts** carry the answers through the action button; the stones are an unlabelled jump route | Landing commits wait for ER-01. When it lands, each stone is an engine target whose `entityId` is its post's id (for example `{entityId: 'cc-post-c', platformId: 'cc-stone-3', via: ['LAND']}`, LAI 04, #144), so a landing submits the same option as the post's action button and the puzzle layer needs no change |
 | An accessible lift beside the pads | Stairs; the lifts are optional | Moving platforms are allowed only on optional routes |
 | Decoy stones | Not yet | Added with ER-01 |
 | A course completion key | The chest key `CROCODILE_CREEK_TREASURE_FOUND` doubles as the completion record | One fewer key; the chest is the course's end |
