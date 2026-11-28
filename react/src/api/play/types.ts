@@ -15,6 +15,19 @@ export type SessionKind = 'ADVENTURE' | 'REGION';
 export type SessionStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'ABANDONED' | 'SAFETY_STOPPED';
 export type SessionAction = 'pause' | 'resume' | 'complete' | 'abandon';
 export type QuestStatus = 'AVAILABLE' | 'ACTIVE' | 'COMPLETED';
+/**
+ * How a gameplay commit chose a puzzle answer (TR2-06, #135). Analytics only: the server stores
+ * it on the attempt and never grades, scores or rewards by it. Falls and recoveries are never
+ * commits and are never sent.
+ */
+export type CommitMethod = 'LAND' | 'BOUNCE' | 'BUMP' | 'CARRY' | 'PRESS' | 'ACTION';
+/** Optional facts about one puzzle answer; each is sent only when the host knows it. */
+export interface SolveOptions {
+  /** Hints the child opened first (issue #102); omit when not counted. */
+  hintsUsed?: number;
+  /** The gameplay commit that chose the answer (TR2-06); omit for the panel UI. */
+  commitMethod?: CommitMethod;
+}
 export type PlacementKind = 'PROP' | 'COLLECTIBLE' | 'SCENERY';
 export type ItemCategory = 'COLLECTIBLE' | 'COSMETIC' | 'QUEST_ITEM' | 'KEEPSAKE';
 export type ChallengeOperation = 'COUNT' | 'ADD' | 'SUBTRACT' | 'MULTIPLY';

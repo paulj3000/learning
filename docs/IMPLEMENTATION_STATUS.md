@@ -37,6 +37,25 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
+## LAI-06 TR2-06 gameplay submission contract (2026-11-28, `feature/TR2-06-gameplay-submissions`, `main` `622e8ada`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decision O-4). ADR-NNN Proposed (number reserved by PR #142).
+
+- `POST .../solve/` takes an optional `commitMethod` (`LAND`, `BOUNCE`, `BUMP`, `CARRY`, `PRESS`,
+  `ACTION`), stored on `PuzzleAttempt.commit_method`; migration
+  `game_sessions 0009_puzzle_attempt_commit_method`. It is analytics only. Graders are unchanged.
+- Tests (PostgreSQL 18): new `game_sessions/tests/test_gameplay_submissions.py` (30 tests).
+  - Identical play with and without commit methods records the same attempts, evidence, support
+    levels, keys, items, rules and scoring facts.
+  - Unknown methods and partial sequences record nothing.
+  - Jump and course claims are never server records. Fall and recovery claims are invalid.
+  - Only the graded paths write `SkillEvidence`.
+- Spec: `docs/scoring/INTERACTIVE_LEARNING.md` section 2.4.
+- Not in scope: the engine commit events (LAI 04, ER-01), the puzzle layer that builds
+  submissions from commits (LAI 01), and a `commitMethod` field on the v1 engine event (LAI 04's,
+  if wanted).
+
 ## LAI-06 #102 hint count from the host on puzzle solves (2026-11-28, `feature/hints-used-host-wiring`, `main` `6246cfc5`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #102, Trello

@@ -4858,6 +4858,47 @@ family. Runtimes (Three.js now, possibly a Unity adapter later) read the same pl
 LAI 04 owns rendering, the scene fields and the client parser for material entries. LAI 01 owns
 the Treasure Rush pilot.
 
+## ADR-NNN: Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only
+
+Status: Proposed (LAI 06, TR2-06, GitHub #135, Trello #292). Its number is reserved by PR #142 (the
+first of the two Treasure Rush 2.0 rows); the placeholder is replaced once that reservation is on
+`main`. Owner decision O-4
+(2026-11-28, recorded on PR #138) approved the direction. Builds on ADR-020 (the engine never
+grades), ADR-047 (versioned puzzle content) and the interactive learning contract (#102,
+`docs/scoring/INTERACTIVE_LEARNING.md`).
+
+**Context.** Treasure Rush 2.0 asks children to answer by playing: landing on a stone, bouncing on
+a pad, bumping a block, carrying an item into a zone, pressing a plate. Movement is not learning.
+A child who misses a jump, falls in the creek or is bumped by a log has made no answer, and must
+never be marked wrong, given a supported result or shown a mistake. The server cannot tell a
+motor slip from a wrong answer, because every graded submission is evidence.
+
+**Decision.**
+
+1. Only a **deliberate commit** builds a submission: `LAND` (grounded on the target for the commit
+   time), `BOUNCE`, `BUMP` (from below), `CARRY` (dropped inside the deposit zone), `PRESS` (until
+   the plate latches) or `ACTION` (the accessible button, available for every target). The engine
+   emits candidate commits as typed events; the puzzle layer (React) turns them into the puzzle's
+   existing submission. The engine never decides correctness.
+2. Falls, recoveries, respawns, carried arrivals, early step-offs and course events are never
+   commits, so they never reach a grader. They stay presentation or `DEFERRED`/`INFORMATIONAL`
+   engine events, and only graded paths write `SkillEvidence`.
+3. The puzzle kinds, schemas and graders are unchanged. A partial sequence is refused (400
+   `invalid_submission`), never graded as wrong.
+4. The solve request may carry `commitMethod` (one of the six). It is stored on
+   `PuzzleAttempt.commit_method` (migration `game_sessions 0009_puzzle_attempt_commit_method`) for
+   analytics only. Grading, evidence, support levels, mastery, rewards, XP and stars never read it,
+   and it is not shown to the child or the parent. An unknown value is a 400 and nothing is
+   recorded.
+5. Support levels are unchanged: hints and earlier wrong tries only. A wrong commit the child
+   undoes before the submission is complete is never sent.
+
+**Consequences.** Gameplay answers produce the same evidence as the panel UI, by test. An engine
+claim cannot become evidence without a new, reviewed writer (a structural test lists the only
+evidence writers). If the engine event `learning.answer.submitted` should carry `commitMethod`,
+that is a separate, additive change to the v1 contract owned by LAI 04 (with its Django
+validator), not part of this decision.
+
 ## ADR-080: North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes
 
 Status: Accepted (architecture). Owner approval in principle 2026-11-23; the acceptance takes

@@ -88,6 +88,39 @@ mathematics mastery.
   an object sends no count. The engine event field is not set yet: it needs #114's types, and
   the claim will carry the same count once #114 is on `main`.
 
+### 2.4 Gameplay submissions (TR2-06, #135; ADR-NNN, Proposed)
+
+Only a deliberate learning action is graded; movement never is (owner decision O-4,
+2026-11-28; learning design section 3).
+
+| Commit method | Counts when | Never a commit |
+|---|---|---|
+| `LAND` | Grounded on the target for the commit time (setting-dependent) | Brushing it mid-air, leaving early, carried onto it by a platform, respawning onto it, falling past it |
+| `BOUNCE` | A launch from the target's bounce pad | A fall onto it cancelled by recovery |
+| `BUMP` | A head bump from below | Hitting it from the side or above |
+| `CARRY` | A carried object dropped inside the deposit zone | Dropped outside; an object falling in by itself |
+| `PRESS` | Standing on a plate until it latches | A plate pressed by a pushed object, unless the puzzle says so |
+| `ACTION` | The action button while focused on the target (the accessible route) | |
+
+- Commits build the existing submissions: `ORDER_SEQUENCE` sends `order` only when it is full
+  (Undo clears the last commit), `CHOOSE_ANSWER` sends one commit, `SORT_ITEMS` and
+  `SHARE_ITEMS` send on "Done", `NAVIGATE_ROUTE` sends on the goal tile. Graders and schemas are
+  unchanged. A partial sequence is a 400 `invalid_submission`, never a wrong answer.
+- `POST .../solve/` takes an optional `commitMethod` (the six values), stored on
+  `PuzzleAttempt.commit_method` (`game_sessions 0009`). It is analytics only: grading,
+  evidence, support levels, mastery, rewards, XP and stars never read it, and no response echoes
+  it. An unknown value (`FALL`, `RECOVERED`, lower case, blank, null) is a 400 and records
+  nothing.
+- Falls, recoveries and respawns are presentation events (`PlayerRecovered`), not in the v1
+  contract, so a claim of one is invalid. `jump.*` and `course.*` claims are `DEFERRED` or
+  `INFORMATIONAL`. Only the graded paths write `SkillEvidence`
+  (`education/services.py`, `progression/stories.py`); a structural test fails on a new writer.
+- Tests: `lai/apps/game_sessions/tests/test_gameplay_submissions.py`. Identical play by the panel
+  UI and by a client sending every commit method records the same attempts, evidence and support
+  levels, world changes, items, rules and scoring facts. The engine tests (a fall past a stone, a
+  carried arrival, a respawn and an early step-off produce no commit) are LAI 04's (ER-01), and
+  the puzzle layer tests (commits build the same submission as `ACTION`) are LAI 01's.
+
 ## 3. Progression rules
 
 | Situation | What happens |

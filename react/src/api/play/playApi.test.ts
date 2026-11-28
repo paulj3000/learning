@@ -79,6 +79,24 @@ describe('3D Area puzzles in the play API (ADR-047, LAI-0812)', () => {
     expect(sent(fetch).body).toEqual({ submission: { variantId: 'v1' }, hintsUsed: 1 });
   });
 
+  it('sends commitMethod only when a gameplay commit chose the answer (TR2-06)', async () => {
+    const { api, fetch } = setup(
+      jsonResponse(200, puzzleOutcomeJson()),
+      jsonResponse(200, puzzleOutcomeJson()),
+    );
+    await api.solvePuzzle(SESSION_ID, 'creek', { variantId: 'v1' }, undefined, {
+      hintsUsed: 0,
+      commitMethod: 'LAND',
+    });
+    expect(sent(fetch).body).toEqual({
+      submission: { variantId: 'v1' },
+      hintsUsed: 0,
+      commitMethod: 'LAND',
+    });
+    await api.solvePuzzle(SESSION_ID, 'creek', { variantId: 'v1' });
+    expect(sent(fetch, 1).body).toEqual({ submission: { variantId: 'v1' } });
+  });
+
   it('reads the skill practised, and an older server without it as null', async () => {
     const skill = { code: 'classification', title: 'Sorting into groups' };
     const { api } = setup(
