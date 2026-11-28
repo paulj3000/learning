@@ -9,11 +9,16 @@ import type { ValidationIssue } from '../core/errors';
 import { atmosphereCapabilities } from '../environment/atmosphere';
 import { environmentVolumesCapability } from '../environment/environmentVolumes';
 import { forceHazardIssues, type EnvironmentVolumesConfig } from '../environment/volumes';
+import {
+  breakablesCapability,
+  validateBreakablesAgainstLayout,
+  type BreakablesConfig,
+} from './breakables';
 import { checkpointsCapability, type CheckpointsConfig } from './checkpoints';
 import { chestsCapability } from './chests';
 import type { GameplayRuntime } from './common';
-import { collectiblesCapability } from './collectibles';
-import { doorsCapability } from './doors';
+import { collectiblesCapability, type CollectiblesConfig } from './collectibles';
+import { doorsCapability, type DoorsConfig } from './doors';
 import { hazardsCapability, type HazardsConfig } from './hazards';
 import { jumpChallengesCapability } from './jumpChallenges';
 import { platformsCapability, type PlatformsConfig } from './platforms';
@@ -33,6 +38,7 @@ export const GAMEPLAY_CAPABILITIES: readonly CapabilityDefinition<never, Gamepla
   hazardsCapability,
   puzzlesCapability,
   jumpChallengesCapability,
+  breakablesCapability,
   environmentVolumesCapability,
   ...atmosphereCapabilities,
 ] as unknown as readonly CapabilityDefinition<never, GameplayRuntime>[];
@@ -51,6 +57,9 @@ export interface GameplayLayout {
   hazards?: HazardsConfig;
   platforms?: PlatformsConfig;
   volumes?: EnvironmentVolumesConfig;
+  breakables?: BreakablesConfig;
+  collectibles?: CollectiblesConfig;
+  doors?: DoorsConfig;
 }
 
 export function validateGameplayLayout(layout: GameplayLayout): ValidationIssue[] {
@@ -110,6 +119,20 @@ export function validateGameplayLayout(layout: GameplayLayout): ValidationIssue[
     for (const problem of forceHazardIssues(layout.volumes.forces, rects)) {
       issues.push(problem);
     }
+  }
+  if (layout.breakables) {
+    issues.push(
+      ...validateBreakablesAgainstLayout({
+        breakables: layout.breakables,
+        collectibleIds: new Set((layout.collectibles?.collectibles ?? []).map((c) => c.id)),
+        doorIds: new Set((layout.doors?.doors ?? []).map((d) => d.id)),
+        requiredPlatformIds: new Set(
+          (layout.platforms?.platforms ?? [])
+            .filter((p) => p.route === 'REQUIRED')
+            .map((p) => p.id),
+        ),
+      }),
+    );
   }
   return issues;
 }

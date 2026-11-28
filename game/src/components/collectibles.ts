@@ -33,6 +33,11 @@ export interface CollectibleSpec {
 export interface CollectibleState {
   spec: CollectibleSpec;
   collected: boolean;
+  /**
+   * Opt-in: hidden and uncollectable (a breakable's reveal, `gameplay.breakables`). Absent or
+   * false behaves exactly as before.
+   */
+  hidden?: boolean;
 }
 export const CollectibleComponent = defineComponent<CollectibleState>('gameplay.collectible');
 
@@ -46,6 +51,9 @@ export interface CollectiblesApi {
   isCollected(id: string): boolean;
   collectedIds(): string[];
   remaining(): number;
+  /** Hides or shows a collectible (breakables). Returns false for an unknown id. */
+  setHidden(id: string, hidden: boolean): boolean;
+  isHidden(id: string): boolean;
   /** Starts a fresh visit: everything is available again. */
   resetVisit(): void;
 }
@@ -107,6 +115,15 @@ export const collectiblesCapability: CapabilityDefinition<CollectiblesConfig, Ga
           .filter((s) => s.collected)
           .map((s) => s.spec.id),
       remaining: () => all().filter((s) => !s.collected).length,
+      setHidden(id, hidden) {
+        const state = all().find((s) => s.spec.id === id);
+        if (!state) {
+          return false;
+        }
+        state.hidden = hidden;
+        return true;
+      },
+      isHidden: (id) => all().find((s) => s.spec.id === id)?.hidden === true,
       resetVisit() {
         for (const state of all()) {
           state.collected = false;
@@ -123,7 +140,7 @@ export const collectiblesCapability: CapabilityDefinition<CollectiblesConfig, Ga
           return;
         }
         for (const state of all()) {
-          if (state.collected) {
+          if (state.collected || state.hidden) {
             continue;
           }
           const { spec } = state;
