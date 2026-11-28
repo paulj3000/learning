@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { Mesh, type MeshStandardMaterial } from 'three';
 import { castleTaleExtension } from '../../extensions/castleTale/castleTaleScene';

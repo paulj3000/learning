@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { mount } from './testing/engineHarness';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
