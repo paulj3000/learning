@@ -37,6 +37,26 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
+## Pirate Builder Bay 3D front door (2026-11-28, `claude/tender-clarke-pqx79b`); Development Complete, NOT merged
+
+Owner bug report and decision (2026-11-28): the bay's Place page offered two links, both labelled
+"(new!)", one of them the older Phaser view, with the 3D bay framed as an "early 3D preview".
+`react/src/routes/IslandLocationPage.tsx` now follows the castle's pattern (#99):
+- Pathfinders and Explorers: **"Walk into the bay"** (`/explore/pirate-builder-bay`, the 3D bay)
+  is the first action, above the adventure's Start link. The Phaser view stays as
+  "See the bay from above instead".
+- Sprouts (ADR-008): the Phaser view stays first ("See the bay from above"), with "Walk into the
+  bay" as a plainly worded second link.
+- A published Django 3D Area (Treasure Cove, ADR-041) still comes first. No route is removed.
+- Tests: `IslandLocationPage.test.tsx` covers the bay for every band plus the Area ordering, and
+  drops the old "still labelled a preview" check (24 of 24 pass); `tsc -p tsconfig.app.json` is clean.
+- **Conflict recorded, not resolved:** `docs/DJANGO_MIGRATION_ROADMAP.md` LAI-2202 makes the 3D
+  default only after a parity check against the 8 interactions of the 2D table and the Phase 33
+  golden path. The owner decided to promote it ahead of that check. LAI-2202's parity check is
+  still open, and the Phaser view is not retired.
+- Deferred to merge readiness: full lint and format, the full unit suite, the build, and
+  Playwright/browser checks of the 3D bay.
+
 ## React test suite speed: Node environment for logic tests (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `ab1abce`, `main` `f075950` merged in, no Trello card; owner-directed, owner authorized the merge)
 
 Status: Development Complete; merged to `main` on the owner's instruction. Details:
