@@ -169,6 +169,67 @@ Nothing punishes a mistake. Stars measure goals done, never speed, hints, attemp
   - `skillPracticed` is absent from older servers and reads as null.
   - A new kind loads but does not render until its scene exists.
 
+### 4.1 Doubloons (TR2-06, #135; owner decision O-5)
+
+- A doubloon is a pickup placement with `pickup_category = "DOUBLOON"`
+  (`regions/0011_doubloon_pickups`): its own `pickup_change_key`, and no `pickup_reward_rule`. The
+  model's `clean` and a database constraint enforce both.
+- Picking one up goes through the existing play API (`collect_pickup`). It records its key once,
+  grants no item and no rule, and a repeat records nothing.
+- Scoring never sees it as a pickup. `collectors._pickup_regions` skips doubloons, so there is
+  no `PICKUP_COLLECTED` fact and no COINS under any pickup rule. `collectors._goals` leaves them
+  out, so they are never star goals and adding doubloons to an Area never lowers its stars.
+- The region bootstrap serves `doubloons: {found, total}` for the Area (one course is one Area,
+  O-1) and marks each object with `doubloon`. A child's count is their own and never resets.
+- A doubloon key is a region play key, so the generic `POST world-changes/` refuses it (#141).
+  Doubloon placements must not ship before #141 is on `main`.
+- Tests: `lai/apps/scoring/tests/test_doubloons.py`.
+
+### 4.2 The same keepsake from a second rule (owner decision O-8)
+
+Snappy's chest in Crocodile Creek (`reward-crocodile-creek-chest`, LAI 01) grants the existing
+Palm Grove Pearl, which the Grove chest (`reward-treasure-cove-grove-chest`) also grants.
+
+- `InventoryItem` is unique per child and item, so the Pearl is never owned twice.
+- `GrantedRule` is unique per child and rule, so replaying either chest grants nothing.
+- **Scoring:** `collectors.granted_rules` yields no `REWARD_RULE_GRANTED` fact for a grant whose
+  items were all already owned through another rule. So no policy, including one that pays per
+  rule grant, pays twice for the Pearl. The development policy has no rule for
+  `REWARD_RULE_GRANTED`, so nothing was paid before either. The creek's own new accomplishments
+  (its puzzles, its Area's stars) are new facts and pay as any puzzle does.
+- Ledger rows are append-only. Dropping a fact never removes an award, so history is unchanged.
+- Tests: the O-8 cases in `test_doubloons.py`. Without the collector change, 3 of them fail.
+
+### 4.3 Phase 3: a course that replaces a cove stage (compatibility rule)
+
+When a Treasure Rush 2.0 course replaces one of the cove's five stages (learning design section
+7), a child who solved the old stage must see the course as completed, may replay it, and
+receives nothing twice. The rule, for LAI 01's course seed and its review:
+
+1. **The stage's world change key carries over.** The course records the replaced stage's key
+   (for example `TREASURE_COVE_GROVE_CHEST_OPENED`) when it is completed, through its final
+   puzzle or its chest. Then the old quest objectives, the next stage's `requiresChangeKeys` and
+   chest requirements, and the Great Storybook keep working unchanged, and a child who has the key
+   sees the course completed.
+2. **No two puzzles share a key** (`AreaPuzzle.world_change_key` is unique). So the stage's old
+   `AreaPuzzle` row is either moved to the course's Area, keeping its id, key and attempts, or
+   retired and its key given to the course's final puzzle in the same reviewed migration.
+   Either way exactly one puzzle records the key, and `puzzle_is_solved` reads it as solved for a
+   child who already has it.
+3. **Replay is practice.** A child with the key replays the course's choose and order puzzles
+   with `practice: true` (graded, nothing recorded). The other puzzles of the course may record
+   their own new keys and `PUZZLE_SOLVED` once, like any new puzzle.
+4. **Rewards are once.** The course chest reuses the stage's reward rule, or a new rule granting
+   the same keepsake (4.2). `GrantedRule` and `InventoryItem` make either once, and 4.2 makes the
+   scoring fact once.
+5. **History is never rewritten.** No world change, item, `GrantedRule`, attempt, evidence row or
+   ledger row is changed or deleted. Moving objectives to a new course completion key needs a
+   data migration, reviewed under the Django migration roadmap gates (learning design section
+   7). Until then, objectives stay on the stage keys.
+6. **Tests, with the Phase 3 PR:** a child who solved the old stage sees the course completed and
+   is granted nothing on replay. A new child completes the course once and records the stage key.
+   The next stage unlocks for both.
+
 ## 5. Shared HUD (LAI 04, GE-101)
 
 - The child sees compact, transient feedback: a one-line toast (`showToast`) and the puzzle

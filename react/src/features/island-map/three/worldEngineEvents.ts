@@ -83,6 +83,13 @@ export type WorldEngineEventMap = {
   PlatformVanished: { platformId: string };
   PlatformAppeared: { platformId: string };
   PlayerBounced: { platformId: string; cue?: string };
+  /**
+   * TR2 ER-01 target commits (engine `gameplay.targets`; the older live runtime never emits
+   * them). Declared here so the parity test keeps both maps identical.
+   */
+  PlayerLandedOn: { entityId: string; platformId: string; commitMethod: 'LAND' };
+  PlayerBouncedFrom: { entityId: string; platformId: string };
+  PlayerBumpedHead: { entityId: string; platformId: string };
   PressurePlatePressed: { plateId: string };
   PressurePlateReleased: { plateId: string };
   PlatformSwitchToggled: { entityId: EntityId; on: boolean };

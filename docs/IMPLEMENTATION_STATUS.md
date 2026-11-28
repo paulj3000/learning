@@ -37,6 +37,27 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
+## LAI-06 TR2-06 doubloons, O-8 and the Phase 3 rule (2026-11-28, `feature/TR2-06-doubloons`, stacked on `feature/TR2-06-protected-cove-keys`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decisions O-5 and O-8). Doubloons must not ship before #141.
+
+- `WorldObjectPlacement.pickup_category` (`regions/0011_doubloon_pickups`): `DOUBLOON` is a
+  rewardless pickup with its own key, enforced by `clean` and a database constraint.
+- Scoring: a doubloon is never a pickup fact (no COINS) and never a star goal.
+- The region bootstrap serves `doubloons: {found, total}` per Area, and each object carries a
+  `doubloon` flag.
+- O-8: `collectors.granted_rules` skips a grant whose items were all already owned through
+  another rule, so the Palm Grove Pearl from Snappy's chest pays nothing twice under any policy.
+- The Phase 3 compatibility rule is specified in `docs/scoring/INTERACTIVE_LEARNING.md` 4.3:
+  the stage key carries over, one puzzle per key, replay is practice, rewards once, no history
+  rewritten.
+- Tests (PostgreSQL 18): new `scoring/tests/test_doubloons.py`, 15 tests.
+  - The model and constraint; pickup once with nothing granted; found N of M.
+  - No pickup fact, coins or star goals; the ledger unchanged after collecting every doubloon.
+  - Not forgeable.
+  - The O-8 cases, including a paying policy; 3 of them fail without the collector change.
+
 ## LAI-06 TR2-06 gameplay submission contract (2026-11-28, `feature/TR2-06-gameplay-submissions`, `main` `622e8ada`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
@@ -73,6 +94,29 @@ TR2-06 #292; P0 from the owner, relayed by LAI 01 on 2026-11-28).
 - Tests: new `progression/tests/test_region_play_keys.py` (29 PostgreSQL tests; 25 fail on
   `main`, all pass with the fix). `docs/security/WORLD_CHANGE_INTEGRITY.md` finding 9 records
   the gap and a residual risk: rows forged before the fix stay, and an audit is an owner decision.
+
+## TR2 ER-01 target-commit events (2026-11-28, `feature/TR2-ER01-target-commits`, base `622e8ada`, GitHub #134, Trello #287)
+
+Status: Development Complete; draft PR #144, not merged. Not owner accepted.
+
+- New opt-in capability `gameplay.targets` (`game/src/components/targetCommits.ts`): the host lists
+  `{entityId, platformId, via: LAND | BOUNCE | BUMP}` targets and an optional `commitDwellSeconds`
+  (default 0.5, validated 0.2 to 2.0). New presentation events `PlayerLandedOn`,
+  `PlayerBouncedFrom`, `PlayerBumpedHead`. With no `gameplay.targets` nothing changes.
+- New controller event `HEAD_BUMPED` (the box above a rising head), mapped in the movement system
+  through `physics.idOfBox` to an `onHeadBumped` option that the standard engine wires to the
+  capability. No new event exists for a non-target bump.
+- Own movement versus carried is a deterministic rule from the canonical transform plus
+  `PlayerLanded` and `PlayerRecovered`: see [target-commits.md](engineering/game-engine/target-commits.md).
+  Dwell override at creation (`TargetCommitDwellOverrideService`) or at runtime
+  (`TargetCommitsService.setCommitDwellSeconds`) for ER-06.
+- Tests: `targetCommits.test.ts` (19: validation, every emit and no-emit case) and
+  `targetCommits.engine.test.ts` (4: real controller walks and jumps onto a target, a raft slides
+  under a standing child, a jump bumps a target's underside).
+- Deferred to merge readiness: full suites, lint and format gates beyond the changed files,
+  Playwright and browser checks. The three events are also declared in the island-map
+  `WorldEngineEventMap` and the engine bridge's forwarded list (the type-level parity check requires
+  every engine event in both maps); the older live runtime never emits them.
 
 ## LAI-06 #102 hint count from the host on puzzle solves (2026-11-28, `feature/hints-used-host-wiring`, `main` `6246cfc5`)
 

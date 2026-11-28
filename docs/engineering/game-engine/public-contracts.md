@@ -96,7 +96,10 @@ together.
 `PlayerLeftZone`, `CourseCheckpointReached`, `PlatformGoalReached`, `PlayerBounced`,
 `PressurePlatePressed`, `PressurePlateReleased`. Their payloads equal the island-map runtime's
 `WorldEngineEventMap`, and a type-level test keeps them equal. Requested addition (Firepeak):
-`PlayerRecovered.hazardId`, which lands in both maps together.
+`PlayerRecovered.hazardId`, which lands in both maps together. Engine-only additions (no
+island-map counterpart, so outside the parity test): `PlayerLandedOn`, `PlayerBouncedFrom` and
+`PlayerBumpedHead` from the opt-in `gameplay.targets` capability, see
+[target-commits.md](target-commits.md).
 
 ## 4. Player, physics and environment
 

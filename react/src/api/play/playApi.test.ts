@@ -44,6 +44,17 @@ describe('3D Area puzzles in the play API (ADR-047, LAI-0812)', () => {
     expect(region.npcs[0].dialogue).toEqual([]);
   });
 
+  it('reads the Area’s doubloon count and flags, and an older server as none (TR2-06)', async () => {
+    const { api } = setup(
+      jsonResponse(200, bootstrapJson({ doubloons: { found: 3, total: 20 } })),
+      jsonResponse(200, bootstrapJson()),
+    );
+    const region = await api.getRegion('treasure-rush-cove');
+    expect(region.doubloons).toEqual({ found: 3, total: 20 });
+    expect(region.objects.every((o) => o.doubloon === false)).toBe(true);
+    expect((await api.getRegion('treasure-rush-cove')).doubloons).toEqual({ found: 0, total: 0 });
+  });
+
   it('reads Firepeak’s puzzles, dialogue and catalog', async () => {
     const { api } = setup(jsonResponse(200, firepeakBootstrapJson()));
     const region = await api.getRegion('firepeak-volcano');
