@@ -1,6 +1,6 @@
 # Treasure Rush 2.0: asset, animation and audio requirements (LAI 07 handoff)
 
-- **Status:** Proposed (Phase 0, LAI 01). A requirements matrix for LAI 07 to source and deliver once the owner approves Phase 1. Nothing is sourced.
+- **Status:** Design direction approved by the owner on 2026-11-28 (decisions O-1 to O-6 and O-8 to O-10, recorded in [the implementation plan](TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md), section 6; O-7, O-11 and O-12 are returned for review). Phase 1 authorized. Not yet implemented. LAI 07 sources and delivers (#137); stand-ins are sufficient for initial course development (owner).
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-28
 - **Related ADRs:** ADR-028 (licensing), ADR-050 (Sound Manager, Proposed), ADR-057 (avatar), ADR-070 (GLB optimization), ADR-074 (environment images)

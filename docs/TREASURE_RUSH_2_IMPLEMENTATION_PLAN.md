@@ -1,6 +1,6 @@
 # Treasure Rush 2.0: audit, reconciliation and implementation plan
 
-- **Status:** Proposed (Phase 0, LAI 01, 2026-11-28). The audit is a record of `main` at `f748db2d`; the plan needs owner approval before Phase 1.
+- **Status:** Design direction approved by the owner on 2026-11-28; Phase 1 authorized (section 6). The audit is a record of `main` at `f748db2d`; live PR states in sections 11 and 13 were rechecked on `main` `395ed1d1`.
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-28
 - **Related ADRs:** ADR-020, ADR-028, ADR-033, ADR-041, ADR-047, ADR-053, ADR-056, ADR-058, ADR-059, ADR-060, ADR-063, ADR-072, ADR-073
@@ -101,7 +101,7 @@ Priority is for Treasure Rush 2.0: P0 slice, P1 main story, P2 later.
 | Gameplay submissions (land, bounce, bump, carry) | Action button only | `AreaPuzzleLayer.tsx` | `AreaPuzzleLayer.test.tsx` | #128, #113 (LAI-JMP-05) | NOT STARTED | The commit contract | LAI 01, LAI 04, LAI 06 | #134, #135 | P0 |
 | 3D scenes for route, sort, share, map pieces | Panels only | | | #112, Trello #260 | NOT STARTED | Scenes | LAI 01, LAI 04 | #134 | P1 |
 | Skill evidence and mastery | `record_puzzle_evidence`, `SkillProgress` | `education/services.py`, `mastery.py` | `test_puzzle_evidence.py` | #111 | COMPLETE | none | LAI 06 | none | P0 |
-| `hintsUsed` from the client | Server side on `main` | PR #127 (React), PR #114 (event) | in the PRs | #102 | IN DEVELOPMENT | Merge | LAI 06, LAI 04 | none | P0 |
+| `hintsUsed` from the client | Server side and the puzzle host on `main` (#127 merged 2026-11-28); the event field is PR #114 | `AreaPuzzleLayer.tsx`, `useRegionPlay.ts`; PR #114 | `areaPuzzleHints.test.ts`; in #114 | #102 | IN DEVELOPMENT (#114 open) | Merge #114 | LAI 04 | none | P0 |
 | Rewards, keepsakes, idempotency | `GrantedRule`, `InventoryItem`, reward rules | `inventory/services.py`; `treasureRushContent.ts` | `test_grants.py` | TR-5 | COMPLETE | none | LAI 06 | none | P0 |
 | Scoring ledger and stars | Append-only ledger; stars by goals | `lai/apps/scoring/` | `test_interactive_learning.py`, `test_engine_events.py` | GE-100, #111 | COMPLETE | Doubloon exclusion | LAI 06 | #135 | P0 |
 | Platforming setting per child | Motor assist by band only (client) | `game/src/sdk/profiles.ts` | profile tests | LAI-JMP-01d | NOT STARTED | Setting, storage, selection (ER-06) | LAI 06, LAI 04 | Owner O-3, ADR | P0 |
@@ -184,22 +184,25 @@ Exact sequence (each step is its own branch and PR; nothing merges without the o
 12. Only after acceptance: TR2-03 (hub, Stolen Map), TR2-04 (Shipwreck Run), then TR2-05 (Temple,
     Sunstone Cavern), then TR2-08 (secrets, abilities, bonus courses).
 
-## 6. Owner decisions required
+## 6. Owner decisions
 
-| Id | Decision | Recommendation |
-|---|---|---|
-| O-1 | Hub-and-course architecture: the cove stays the hub; each course is a new Place with its own 3D Area | Approve (section 4 of the game design) |
-| O-2 | Story and rival: "The Legend of the Sunstone", Captain Grumblebeard, the Clatter Crabs, Snappy | Approve the names and tone, or rename |
-| O-3 | Platforming settings Relaxed, Standard, Challenge: who sets them (parent, child, both), defaults, storage | Parent sets in the dashboard; child may choose "easier" in game; Relaxed for Sprouts by default |
-| O-4 | Gameplay submissions (land, bounce, bump, carry) as a sanctioned way to answer, fulfilling the jumping standard's "Proposed" patterns | Approve, with the action button always available |
-| O-5 | Doubloons as a per-course "found N of M" record that pays no COINS and is not a star goal | Approve |
-| O-6 | Scripted swings and rolling movers without a physics library (ADR-059 currently excludes rolling and ropes) | Approve rolling movers for the slice; defer swings to Phase 3 |
-| O-7 | Short, skippable scripted camera moves for big world changes | Defer to Phase 3 |
-| O-8 | The slice's chest reward: a new course keepsake, or the Palm Grove Pearl when the slice replaces cove stage 2 | A new keepsake for the slice; decide replacement at the gate |
-| O-9 | Whether #128 closes in favour of #136 | Close when Phase 2 starts |
-| O-10 | The Parrot Feather glide clash | No glide in the slice; a glide later under a different name |
-| O-11 | Accepting `GAMEPLAY_DESIGN_PRINCIPLES.md` as Guidance (or a standards amendment) after the slice | Decide at the slice gate |
-| O-12 | Platform budget per Area (64) for the hub's new vertical routes | LAI 04 measures; decide in Phase 3 |
+The owner reviewed Phase 0 on 2026-11-28, approved the design direction and authorized Phase 1.
+
+| Id | Decision | Owner outcome (2026-11-28) | Where recorded |
+|---|---|---|---|
+| O-1 | Hub-and-course architecture | **Approved.** Treasure Cove stays the hub; courses may use separate Places and Areas (ADR-073); do not raise the platform limit just to fit everything into one Area; transitions intuitive and progress-preserving | Game design §4; Creek design §2 |
+| O-2 | Story and Captain Grumblebeard | **Approved.** The Legend of the Sunstone; Grumblebeard is an original, comical antagonist; Pip stays a stationary or scripted guide and never follows | Game design §5, §6 |
+| O-3 | Platforming settings | **Approved.** Relaxed, Standard and Challenge; **default Standard**; independent of age bands and mastery; the parent controls the persistent setting; evaluate a child's temporary easier choice within parent-approved limits; an easier setting never reduces educational achievement | Learning design §4; Creek design §9; ER-06 |
+| O-4 | Gameplay-integrated answers | **Approved.** Deliberate landings, bouncing, head bumps, carrying, depositing and activating; no mandatory conventional quizzes where gameplay can show the objective; accidental collisions, missed jumps, falls, recoveries and incidental contact are never graded | Learning design §3; principles C2 |
+| O-5 | Doubloons | **Approved.** Exploration collectibles; no COINS; never mandatory star goals; a course-level count with persistence; no duplicate permanent rewards; no monetization, paid rewards, loot boxes, leaderboards or streaks | Learning design §5 |
+| O-6 | Scripted rolling obstacles | **Approved.** Scripted rolling logs, barrels and other telegraphed obstacles without a new physics library; LAI 04 coordinates the ADR-059 amendment or successor; no new physics dependency | ER-03; principles C3 |
+| O-7 | Short, skippable scripted camera moves for big world changes (ER-15) | **Not reported by the owner: returned for review.** It is material (the movement documentation rules out forced cinematic camera motion today), so it is not assumed approved. Nothing in Phase 1 or the slice depends on it | ER-15 |
+| O-8 | The slice's chest reward | **Approved with conditions.** Prefer the existing Palm Grove Pearl; preserve existing achievements; no duplicate permanent rewards; replay defined separately from the first-time reward | Creek design §11; learning design §5 |
+| O-9 | GitHub #128 | **Approved.** Consolidate into #136 with every requirement, acceptance criterion, history link and cross-reference; close #128 as superseded only after confirming; update Trello | Done: see section 13 |
+| O-10 | Parrot Feather and gliding | **Approved with modification.** The Parrot Feather keepsake is preserved; the glide ability is named **Windwing Feather**; collectible and ability identities stay distinct | Game design §9 |
+| O-11 | Accept `GAMEPLAY_DESIGN_PRINCIPLES.md` as Guidance for other Realms after the slice | **Not reported: returned for review** at the slice gate | Principles header |
+| O-12 | Platform budget per Area for the hub's new vertical routes | **Not reported: returned for review.** O-1's "do not raise the limit just to fit everything" is followed; LAI 04 measures before any change | ER-16 |
+| (new) | Scripted swings and vines (ER-12) | Not covered by O-6 (rolling obstacles only): returned for review before Phase 3 | ER-12 |
 
 ## 7. Blockers and risks
 
@@ -238,3 +241,81 @@ Exact sequence (each step is its own branch and PR; nothing merges without the o
 - **LAI 05:** section 8 above; Trello TR2-09.
 - **LAI 02, LAI 03:** no requests (owner direction). **LAI 08:** independent; any new child setting
   endpoint follows the child sign-in model of PR #119 once it lands.
+
+## 10. Revised sprint plan
+
+Assumption: two-week sprints with the current agents (LAI 01, 04, 05, 06, 07) working in parallel,
+and owner QA within a week of each gate. The preliminary target was 9 to 12 sprints. The audit
+found that most of the movement, course and grading infrastructure already exists (section 3), so
+the estimate is **8 to 9 sprints**, with 10 as the risk case.
+
+| Sprint | LAI 04 (engine) | LAI 06 (scoring) | LAI 07 (assets) | LAI 01 (content) | LAI 05 | Milestone |
+|---|---|---|---|---|---|---|
+| 1 | ER-01 target commits; ER-05 jump cut; ADR-059 amendment draft | **P0: world-change protection tests, and a fix if needed**; settings and submission ADR drafts | P0 models and cues sourced against stand-ins | Creek Place, Area, layout, learning targets, three puzzles, checkpoints, water, accessible route on existing components (section 13) | In-flight PR sequence (#113, #114, #129) | |
+| 2 | ER-02 breakables; ER-03 rolling movers; ER-04 abilities; ER-06 settings selection | Submission contract; `ChildGameplaySettings` (migration, API, tests); doubloon exclusion from COINS and stars | P0 delivered; P1 started | Consume ER-01 commits in the puzzle layer; crates, logs, the Coconut; doubloon placements once #135 lands | Candidate 1 | |
+| 3 | ER-07 instanced pickups; ER-08 camera assist; ER-09 recovery points | Course counter summary; Pearl and ledger idempotency test; compatibility rule draft | P1 delivered | Polish, tuning per setting and band, tests; playtest build | Slice candidate; full gates | **Alpha: owner slice playtest** |
+| 4 | ER-10 carry; #112 scenes (route, map pieces) with LAI 01 | Carry submissions (`SHARE_ITEMS`, `SORT_ITEMS`) | Hub and wreck assets | Alpha fixes; Pirate Landing hub and the Stolen Map (TR2-03) | Regression | |
+| 5 | #112 scenes (sort, share) | Shipwreck evidence | Wreck, boat, cargo | Shipwreck Run (TR2-04) | Candidate | |
+| 6 | ER-11 rotating mechanisms; ER-14 phase support | Temple evidence | Temple kit | Temple Trials (TR2-05) | Candidate | |
+| 7 | Encounter support; performance pass | Compatibility rules for replaced cove stages | Machine, lighthouse, Grumblebeard | Sunstone Cavern and the lighthouse (TR2-05) | Beta candidate | **Beta: five-chapter main story** |
+| 8 | Bonus support (cannon launches; guided vehicles if chosen) | Bonus evidence | Bonus assets, audio polish | Selected bonus adventures and secrets (TR2-08), the Windwing Feather if chosen | Release candidate | |
+| 9 | Hardening | Hardening | Final art and audio | Release polish | Full acceptance (TR2-09) | **Release** |
+
+What could move the estimate:
+
+| Risk | Effect |
+|---|---|
+| Audio and production models arrive late | Alpha can still be judged on stand-ins, but feel suffers; Release slips |
+| The world-change security check finds a vulnerability | A focused fix comes first in Sprint 1; doubloons wait for it |
+| Engine conflicts with Phaser-retirement work in flight | LAI 05 sequencing; possible one-sprint slip |
+| Swings or vehicles chosen for Release | Adds about one sprint |
+| Owner QA turnaround at each gate | Each week of waiting moves every later milestone |
+
+Remaining courses do not start before the owner accepts the slice (Alpha).
+
+## 11. Dependency matrix (Phase 1 and the slice)
+
+| Work item | Owner | Depends on | Blocks | State (2026-11-28) |
+|---|---|---|---|---|
+| PR #113 (checkpoints never move back) | LAI 04 | none | ER-09 | Open, mergeable |
+| PR #114 (`hintsUsed` on the answer event) | LAI 04 | none | Commit analytics | Open, mergeable |
+| PR #127 (`hintsUsed` from the puzzle host) | LAI 06 | none | none | **Merged** (`395ed1d1`) |
+| PR #129 (Sprouts tap-to-move) | LAI 04 | #113 | ER-08, Sprouts route checks | Open, **conflicts with main** |
+| ADR reservations: gameplay submissions; platforming settings; ADR-059 amendment or successor | LAI 06, LAI 04 | Owner approval (given) | ER-01, ER-03, ER-06, #135 settings | Not started |
+| #135 P0: world-change protection tests | LAI 06 | PostgreSQL | **Doubloon release**, new pickup keys | Not started |
+| ER-01 target commits | LAI 04 | ADR (submissions) | Landing, bounce and bump answers | Not started |
+| ER-02 breakables | LAI 04 | none | Crates, the secret tunnel | Not started |
+| ER-03 rolling movers | LAI 04 | ADR-059 amendment | Rolling logs | Not started |
+| ER-04 abilities | LAI 04 | none | The Bouncing Coconut | Not started |
+| ER-05 jump cut | LAI 04 | none | Game feel | Not started |
+| ER-06 settings selection | LAI 04 | #135 settings storage | Relaxed and Challenge tuning | Not started |
+| ER-07 to ER-09 | LAI 04 | #113 (ER-09), #129 (ER-08) | Slice polish | Not started |
+| #135 submission contract, settings, doubloons | LAI 06 | ADRs | ER-06; doubloons | Not started |
+| #137 P0 assets and cues | LAI 07 | none (stand-ins first) | Feel, not function | Not started |
+| #136 slice content on existing components | LAI 01 | none | Everything above plugs into it | **In development** (section 13) |
+| #136 landing, bounce and bump answers | LAI 01 | ER-01 | Alpha | Waiting |
+| #136 crates, logs, Coconut | LAI 01 | ER-02, ER-03, ER-04 | Alpha | Waiting |
+| #136 doubloons | LAI 01 | #135 P0 security check, doubloon exclusion | Alpha | Waiting |
+| Cove-to-course portal | LAI 01 | A small cove layout change (version 11) | Alpha | Designed, not built |
+| Slice candidate and gates | LAI 05 | All of the above | Alpha | Waiting |
+
+## 12. Active agent assignments
+
+| Agent | Assignment | GitHub | Trello |
+|---|---|---|---|
+| LAI 01 | Functional lead; Crocodile Creek content (#136); design PR #138 | #133, #136, #138 | #285, #286, #288 |
+| LAI 04 | Engine requirements ER-01 to ER-09 first; ADR-059 amendment; in-flight #113, #114, #129 | #134 | #287 |
+| LAI 06 | P0 world-change protection; submission contract; settings; doubloons; reward idempotency | #135 | #292 |
+| LAI 07 | P0 slice assets and cues; coordinates #252, #279, #124 | #137 | #293 |
+| LAI 05 | Integration sequence and gates; verifies live PR state before scheduling | none | #295 |
+| LAI 02, LAI 03 | No requests (owner direction) | | |
+| LAI 08 | Independent; any new child-settings endpoint follows its child sign-in model | | |
+
+## 13. Implementation status
+
+| Item | Status |
+|---|---|
+| Phase 0 design PR #138 | Documentation only; CI green on `c2cfd0a7`; `main` `395ed1d1` merged in; owner decisions recorded. Merge is the owner's (with LAI 05) |
+| #128 consolidated into #136 | Done 2026-11-28: every #128 requirement and acceptance criterion copied into #136; #128 closed as superseded; Trello #284 updated |
+| LAI 01 slice work (unblocked parts) | Started on `feature/tr2-crocodile-creek-slice` (separate from the docs PR): the Place, the 3D Area, layout and engine-bridge capabilities from existing components, learning targets with action-button commits, the three puzzles, checkpoints, water recovery and the accessible route. Landing answers, breakables, rolling logs, the Coconut and doubloons wait for their dependencies (section 11) |
+| Owner playtest | Not possible yet. Nothing is claimed as fun or accepted |

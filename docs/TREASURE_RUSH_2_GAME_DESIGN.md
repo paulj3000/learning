@@ -1,6 +1,6 @@
 # Treasure Rush 2.0: The Legend of the Sunstone (game design)
 
-- **Status:** Proposed (Phase 0, LAI 01, 2026-11-28). Not implemented, not accepted. The story, the rival and every new mechanic need owner review before Phase 1.
+- **Status:** Design direction approved by the owner on 2026-11-28 (decisions O-1 to O-6 and O-8 to O-10, recorded in [the implementation plan](TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md), section 6; O-7, O-11 and O-12 are returned for review). Phase 1 authorized. Not yet implemented.
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-28
 - **Related ADRs:** ADR-005, ADR-011, ADR-013, ADR-020, ADR-028, ADR-033, ADR-041, ADR-047, ADR-053, ADR-059, ADR-063, ADR-073
@@ -95,9 +95,16 @@ the Heart of Firepeak is reached from Firepeak (ADR-073). The hub itself gains v
 
 **Recommendation:** a hybrid. The hub (Pirate Landing and the cove's paths) stays one continuous
 Area and gains vertical routes and doubloon trails in place. The five main courses are discrete
-Places with their own Areas, entered through portals at hub landmarks. The owner decides (O-1).
+Places with their own Areas, entered through portals at hub landmarks.
 
-## 5. Story (proposed, owner review)
+**Owner decision O-1 (approved 2026-11-28):**
+
+- Treasure Cove stays the hub.
+- Courses use separate Places and Areas (ADR-073).
+- The platform limit is not raised to fit the whole adventure into one Area.
+- Course transitions must be intuitive and keep the child's progress.
+
+## 5. Story (approved by the owner, O-2, 2026-11-28)
 
 **Treasure Rush 2.0: The Legend of the Sunstone.** The Sunstone keeps Treasure Cove's lighthouse
 glowing and its tides gentle. **Captain Grumblebeard**, a grumpy but silly pirate, builds a
@@ -123,7 +130,7 @@ before and after 2.0.
 | The child's avatar | Player | Third-person by default (ADR-056), first-person option | Exists; production avatar models missing (LAI-JMP-01e) |
 | **Pip** (pirate) | Story guide and quest giver | **Stationary at designated story points** (hub, each course trailhead, the finale). Introduces, demonstrates a mechanic once, gives a hint when asked, celebrates. **Never follows, runs alongside or teleports with the child.** Uses the NPC Manager's `STATIONARY` behaviour with `facePlayer`, and `spawn_conditions` to appear at the next story point | Exists (`pip_content.py`); story-point placements are new content |
 | **Snappy** (crocodile) | Creek-keeper, comic and friendly | Sleeps, watches, splashes, becomes a bridge; never chases or bites | New character, model missing |
-| **Captain Grumblebeard** (proposed) | Comic rival | Appears at story points only (a balcony, the wreck, the machine); grumbles, slips, sneezes; never fights, threatens or frightens. The finale is a puzzle-platforming encounter with his machine, not combat | Proposed; needs owner review (O-2) |
+| **Captain Grumblebeard** | Original comic rival | Appears at story points only (a balcony, the wreck, the machine); grumbles, slips, sneezes; never fights, threatens or frightens. The finale is a puzzle-platforming encounter with his machine, not combat | Approved (O-2); model and lines not yet designed |
 | Grumblebeard's crew (proposed): the Clatter Crabs | Running gag | Scuttle across paths, drop map pieces; never touch the child | Proposed |
 | Chatty the Parrot | The island's companion (CLAUDE.md section 6) | Unchanged by 2.0. Treasure Rush adds no follower | Exists elsewhere |
 
@@ -177,7 +184,7 @@ slice.
 | Windstone | Double jump | 5 | The controller already supports one air jump when enabled |
 | Turtle Shell | Rolling logs bounce off harmlessly | 5 | Hazard immunity in its zone |
 | Bubble Pearl | Underwater exploration | 5 | Needs swim volumes extended |
-| Parrot Feather glide | Glide | Not planned | **Clash:** the Parrot Feather is already a Pirate's Leap keepsake, and its model is a CC-BY file held unpublished (owner decision 2026-11-25). If a glide is wanted, it needs a different name, such as a "Gull's Gift" |
+| **Windwing Feather** | Glide | 5 | Renamed by the owner (O-10, 2026-11-28). The **Parrot Feather** stays a Pirate's Leap keepsake, unchanged. Collectible identities and ability identities are kept distinct: no ability shares an item id, name or model with a keepsake |
 
 ## 10. Educational interactions
 
@@ -287,8 +294,10 @@ optional, never timed.
 
 - **Learning difficulty:** the existing bands (Sprouts, Pathfinders, Explorers) set numbers,
   symbols, reading load and steps.
-- **Platforming difficulty (proposed):** Relaxed, Standard and Challenge set gaps, speeds, timing
-  windows and which optional routes show. Independent of the band. Parameters for the slice are in
+- **Platforming difficulty (approved, O-3):** Relaxed, Standard and Challenge set gaps, speeds,
+  timing windows and which optional routes show. **Default: Standard.** It is independent of the
+  band and of mastery, and the parent controls the persistent setting. An easier setting never
+  reduces educational achievement. Parameters for the slice are in
   the Creek design, section 9.
 - A missed jump is never recorded as a wrong answer (learning design).
 
@@ -375,7 +384,11 @@ is undone. A wrong learning submission costs nothing and opens the hint ladder a
 | 5 | Secrets, more abilities, bonus courses | Scoped one at a time |
 | 6 | Integration, regression, release acceptance (LAI 05) | Owner acceptance |
 
-The exact sequence and tickets are in the implementation plan.
+Milestones (owner, 2026-11-28): **Alpha** is the owner-approved Crocodile Creek slice (end of
+Phases 1 and 2); **Beta** is the complete five-chapter main story (Phases 3 and 4); **Release** is
+selected bonus adventures, secrets, polish and final acceptance (Phases 5 and 6). The revised
+estimate is 8 to 9 two-week sprints (preliminary target 9 to 12). The sprint plan, dependency
+matrix and assignments are in the implementation plan, sections 10 to 12.
 
 ## 22. Acceptance criteria for Treasure Rush 2.0
 

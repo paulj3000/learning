@@ -1,6 +1,6 @@
 # Gameplay Design Principles: a video game that teaches
 
-- **Status:** Proposed (Treasure Rush 2.0 Phase 0, LAI 01). Not in effect until the owner approves it. Until then the [adventure standards](adventures/README.md) remain the only rules.
+- **Status:** Design direction approved by the owner on 2026-11-28 (decisions O-1 to O-6 and O-8 to O-10, recorded in [the implementation plan](TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md), section 6; O-7, O-11 and O-12 are returned for review). Phase 1 authorized. Not yet implemented. This document is not a Mandatory standard: whether it becomes Guidance for other Realms is open decision O-11. The [adventure standards](adventures/README.md) still apply.
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-28
 - **Related ADRs:** ADR-005, ADR-011, ADR-013, ADR-020, ADR-053, ADR-059, ADR-063 (all existing; this document proposes none)
@@ -98,8 +98,8 @@ Every gameplay-integrated learning interaction in a design document lists:
 
 ## 7. Conflicts with current standards (for the owner)
 
-These principles go further than the adventure standards accepted on 2026-11-18. They are not in
-effect until the owner decides:
+These principles go further than the adventure standards accepted on 2026-11-18. The owner decided
+them on 2026-11-28 (after the table):
 
 | # | Standard says | This direction says | Proposed resolution |
 |---|---|---|---|
@@ -108,6 +108,14 @@ effect until the owner decides:
 | C3 | Jumping standard: tilting, seesaw, rolling and rope mechanics would need an unapproved physics dependency | Rolling logs, swinging vines, rope bridges | Build rolling logs as scripted (kinematic) telegraphed hazards and vines as scripted swings in the existing engine, with no physics dependency; owner confirms. True physics stays out |
 | C4 | Accessibility standard: no jump assist exists; adding one is a proposal for the owner | Relaxed, Standard and Challenge platforming settings | Owner decision O-3 in the implementation plan; ADR in Phase 1 |
 | C5 | Scoring standard: no coins or currency as the centre of play | About 20 collectible doubloons per course | Doubloons are a per-course "found 14 of 20" exploration record, never spent, never compared, never a score; owner confirms |
+
+**Owner decisions, 2026-11-28:**
+
+- **C1** is resolved as proposed: jumping is the main route, and rule 3 stands (a non-jump route always exists).
+- **C2** is approved (O-4). Accidental collisions, missed jumps, falls, recoveries and incidental contact are never graded.
+- **C3** is approved for scripted rolling logs, barrels and other telegraphed obstacles, with no physics dependency (O-6). LAI 04 coordinates the ADR-059 amendment or successor. Scripted swings are not yet decided (ER-12).
+- **C4** is approved (O-3). Relaxed, Standard and Challenge, default Standard, parent-controlled.
+- **C5** is approved (O-5). No COINS and no mandatory star goals.
 
 ## 8. Checklist for a level designer
 

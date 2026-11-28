@@ -1,6 +1,6 @@
 # Treasure Rush 2.0: learning design and gameplay-based assessment
 
-- **Status:** Proposed (Phase 0, LAI 01). The contract below is LAI 01's proposal for LAI 06 to specify and the owner to approve. Nothing is implemented.
+- **Status:** Design direction approved by the owner on 2026-11-28 (decisions O-1 to O-6 and O-8 to O-10, recorded in [the implementation plan](TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md), section 6; O-7, O-11 and O-12 are returned for review). Phase 1 authorized. Not yet implemented. LAI 06 specifies and implements the contract (#135).
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-28
 - **Related ADRs:** ADR-005, ADR-011, ADR-013, ADR-020, ADR-051, ADR-053 (existing). Phase 1 needs a new ADR for gameplay submissions and one for platforming settings (numbers reserved on `main` first; see the implementation plan)
@@ -91,14 +91,15 @@ No grader changes. The puzzle kinds and their schemas stay exactly as #111 defin
 | | Learning band | Platforming setting (proposed) |
 |---|---|---|
 | Values | Sprouts, Pathfinders, Explorers | Relaxed, Standard, Challenge |
-| Set by | The parent profile (existing) | Proposed: the parent in the dashboard, with an in-game "Make jumps easier or harder" choice for the child; owner decision O-3 |
+| Set by | The parent profile (existing) | **The parent controls the persistent setting** (O-3). Proposed for evaluation: the parent also sets an allowed range, and the child may pick an easier setting within it for the current visit only. A visit choice is never saved and never goes outside the parent's range |
 | Stored | `ChildProfile.age_band` | Proposed: a small `ChildGameplaySettings` record (like `ChildAudioSettings`), parent-owned, deny-by-default; the same record can hold the camera preference (LAI-JMP-01d) |
 | Changes | Variant numbers, symbols, reading, steps | Gaps, platform speeds, coyote and buffer windows, commit time, which optional routes show |
 | Applied by | Django (variants per band) | The engine (`platformingBySetting` alongside the existing `platformingByBand`) |
 | Recorded in evidence | Yes (band) | No: the platforming setting never affects learning evidence or mastery |
 
-Default: Relaxed for Sprouts, Standard for Pathfinders and Explorers. A parent can choose any
-combination; neither dial reads the other.
+**Default: Standard for every child** (owner, O-3). A parent can choose any combination, and
+neither dial reads the other. An easier platforming setting never reduces educational achievement:
+evidence, support levels, mastery, stars and rewards are computed exactly as on Standard.
 
 ## 5. Collectibles and rewards
 
@@ -106,7 +107,7 @@ combination; neither dial reads the other.
 |---|---|---|---|
 | Doubloons (about 20 per course) | One `WorldObjectPlacement` pickup each, with its own `pickup_change_key` (the North Pole 34-bell pattern) | No item, no reward rule: the world change is the record | The dev scoring policy pays 10 COINS per COLLECTIBLE pickup and counts pickups as star goals. Doubloons must do neither: exclude them by a pickup category or a policy rule. Show "found 14 of 20" per course only |
 | Rare gems | Pickup with an existing or new KEEPSAKE item | `pickup_reward_rule`, once | New items need catalog content and owner approval of names |
-| Course chests | Existing chests and reward rules (chapter keepsakes) | Once (`GrantedRule`) | A course that replaces a cove stage keeps that stage's keepsake |
+| Course chests | Existing keepsake identities (O-8): Crocodile Creek keeps the Palm Grove Pearl | Once per rule (`GrantedRule`); the item once per child (`InventoryItem`) | A child who already owns the keepsake gets nothing new; LAI 06 confirms the scoring ledger awards nothing twice for the course's own rule; replay grants nothing |
 | Course completion | A new world change key per course | Once | Quest objectives can be moved to it in Phase 3 with a compatibility rule |
 | Power-ups | Client state only, zone-scoped | Nothing persisted | A power-up is never an item and never purchasable |
 

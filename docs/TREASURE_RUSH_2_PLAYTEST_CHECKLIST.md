@@ -1,6 +1,6 @@
 # Treasure Rush 2.0: Crocodile Creek owner playtest checklist
 
-- **Status:** Proposed (Phase 0, LAI 01). For the owner's playtest of the vertical slice in Phase 2. **Nothing here can be played yet.** Every box starts unticked; only the owner ticks a box, and no box is ticked from unit tests.
+- **Status:** Design approved 2026-11-28; the slice is not built. For the owner's playtest of the vertical slice in Phase 2. **Nothing here can be played yet.** Every box starts unticked; only the owner ticks a box, and no box is ticked from unit tests.
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-28
 - **Related ADRs:** ADR-053, ADR-059, ADR-063

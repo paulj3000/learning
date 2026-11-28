@@ -1,6 +1,6 @@
 # Treasure Rush 2.0: Crocodile Creek vertical slice
 
-- **Status:** Proposed (Phase 0 design, LAI 01). Nothing here is implemented. Phases 1 and 2 need owner approval.
+- **Status:** Design direction approved by the owner on 2026-11-28 (decisions O-1 to O-6 and O-8 to O-10, recorded in [the implementation plan](TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md), section 6; O-7, O-11 and O-12 are returned for review). Phase 1 authorized. Not yet implemented. Phase 2 (building the slice for playtest) follows Phase 1's shared work; LAI 01 starts the unblocked parts now.
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-28
 - **Related ADRs:** ADR-020, ADR-041, ADR-047, ADR-053, ADR-059, ADR-063, ADR-073 (precedent: a new Place with its own 3D Area)
@@ -25,7 +25,7 @@ interrupts play.
 | **A. Inside Treasure Cove's 3D Area** (continuous world) | No loading; the creek is already on the grove path | The cove is 72 x 88 m and already holds the landing, grove, beach, ruins, lookout and Pirate's Leap; Pirate's Leap already uses 30 of the 64 platforms an Area may hold, and the slice needs about 35; editing the cove changes the layout under the open #102 owner QA (Trello #258); a slice rollback would mean rolling back the cove |
 | **B. A new Place "Crocodile Creek" with its own 3D Area** (discrete course, the ADR-073 Heart of Firepeak precedent) | Its own 64-platform budget, layout version, performance budget and publication state; the accepted cove and its owner QA stay untouched; the slice can be published to staff only, then to children | A short transition (a trail portal, like Firepeak's `firepeak-return-lift`); a new catalog Location through the content export |
 
-**Recommendation: B.** The cove's existing creek ford (`treasure_cove_layout.CREEK`, the current
+**Approved: B (O-1, 2026-11-28).** The cove's existing creek ford (`treasure_cove_layout.CREEK`, the current
 stage 2) becomes the trailhead: a "Jungle trail" portal placed beside it takes the child into the
 course, and the course's last zone has a portal back to the ford. The current stage 2 keeps working
 unchanged until the owner decides how the slice replaces it (section 11).
@@ -225,11 +225,11 @@ leaves the child where they are, costs nothing, and after two wrong tries offers
 | How long | **Zone-scoped, not timed:** it works while the child is in the canopy and the high-nest zone, and fades when they leave it. No countdown (no time pressure) |
 | What it unlocks | The high nest and its gem (optional) |
 | Accessibility | Never needed for required progress; under Relaxed the high nest also has a ladder |
-| Not chosen | Parrot Feather glide: the Parrot Feather is already a Pirate's Leap keepsake and its model is a held CC-BY file, so a glide power-up would clash with an existing item identity |
+| Not chosen | A glide. A future glide is the **Windwing Feather** (owner, O-10). The Parrot Feather stays a keepsake, and ability and collectible identities stay distinct |
 
-## 9. Platforming settings (proposed)
+## 9. Platforming settings (approved, O-3)
 
-Independent of the learning band (see the learning design).
+Independent of the learning band and of mastery (see the learning design). **Default: Standard.**
 
 | Parameter | Relaxed | Standard | Challenge |
 |---|---|---|---|
@@ -260,6 +260,21 @@ changes are never touched (jumping standard).
 - The slice is a new Place with its own 3D Area, its own world change keys and its own chest. It
   records nothing on Treasure Cove's chests (the shared-rule decision of 2026-11-27 lets a puzzle
   open only a chest in its own Area).
+- **Reward (O-8, approved with conditions):** Snappy's chest keeps the **Palm Grove Pearl**
+  identity. It does not get a new keepsake.
+  - A creek reward rule grants the existing Pearl item.
+  - A child who already owns the Pearl from the cove's grove chest gets no duplicate:
+    `InventoryItem` is unique per child and item, so the grant adds nothing new.
+  - LAI 06 confirms the scoring ledger awards nothing twice for the second rule (#135).
+- **First time versus replay:**
+
+  | | First completion | Replay |
+  |---|---|---|
+  | Chest | Opens with the Pearl, unless already owned; records the course completion world change once | Stays open; shows "You found Snappy's treasure!" and grants nothing |
+  | Learning interactions | Graded; evidence recorded | Practice with new variants; graded for feedback only, nothing recorded or granted (`practice: true`) |
+  | Doubloons, gem, secret | Recorded once each | Stay found; the counter never resets |
+  | Snappy's bridge, the waterfall | Change once (world changes) | Already changed; the course stays playable |
+
 - Existing children keep everything: the cove's stage 2, its chest and the Palm Grove Pearl are
   unchanged while the slice is evaluated.
 - If the owner accepts the slice as the replacement for cove stage 2 (Phase 3), LAI 06 specifies a
