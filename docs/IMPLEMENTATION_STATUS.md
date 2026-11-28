@@ -56,7 +56,9 @@ Status: Development Complete on its branch, not merged, not pushed. Not owner ac
   `targetCommits.engine.test.ts` (4: real controller walks and jumps onto a target, a raft slides
   under a standing child, a jump bumps a target's underside).
 - Deferred to merge readiness: full suites, lint and format gates beyond the changed files,
-  Playwright and browser checks. The island-map parity map is untouched (events are engine only).
+  Playwright and browser checks. The three events are also declared in the island-map
+  `WorldEngineEventMap` and the engine bridge's forwarded list (the type-level parity check requires
+  every engine event in both maps); the older live runtime never emits them.
 
 ## LAI-06 #102 hint count from the host on puzzle solves (2026-11-28, `feature/hints-used-host-wiring`, `main` `6246cfc5`)
 
