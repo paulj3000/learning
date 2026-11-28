@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MoveInput } from '@lai/game-engine/movement';
 import { manifestSpawnPoint } from './manifestWalkability';
