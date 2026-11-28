@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { defaultKtx2, mountAssetPreview, previewCollision } from './mountAssetPreview';
 import { PreviewError } from './previewModelSource';

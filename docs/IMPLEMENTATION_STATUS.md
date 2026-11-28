@@ -37,6 +37,24 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
+## React test suite speed: Node environment for logic tests (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `ab1abce`, no Trello card; owner-directed)
+
+Status: Development Complete on the branch; not merged (awaiting the owner's go-ahead). Details:
+[TESTING_STRATEGY.md](TESTING_STRATEGY.md), "React suite environments".
+
+- `react/vite.config.ts`: Vitest projects `dom` (jsdom, `*.test.tsx`) and `node` (`*.test.ts`,
+  `server/`, `infra/`). 56 logic tests that need a DOM gained `// @vitest-environment jsdom`;
+  `src/test/setup.ts` loads jest-dom only with a DOM. Test configuration only; no application
+  code and no dependency changed.
+- Evidence: the 398 files moved to Node ran the same number of tests per file under jsdom and
+  Node; full suite 6,603 of 6,603 passing; `npm run typecheck` exit 0; oxlint and Prettier clean
+  on the changed files.
+- Measured on 4 CPUs: 3 min 37 s before, 2 min 8 to 15 s after (environment setup 288 s to 88 s,
+  setup files 44 s to 15 s, summed across workers). Tried and not adopted: the `threads` pool (no
+  gain), `css: false` (8 s, breaks three accessibility tests), `isolate: false` (not tried: module
+  state and `vi.mock` would leak between files), a fourth worker (14 s faster but contends with
+  everything else on the shared machine; `--maxWorkers=4` remains available).
+
 ## Backend test suite speed: module content baseline and parallel pytest (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `e13e03b`, `main` `7ba5425` merged in, no Trello card; owner-directed, owner authorized the merge)
 
 Status: Development Complete; merged to `main` on the owner's direct instruction. Details:

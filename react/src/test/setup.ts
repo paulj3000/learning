@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import '@testing-library/jest-dom/vitest';
+// jest-dom's matchers only mean something with a DOM; Node-environment tests skip loading them.
+if (typeof document !== 'undefined') await import('@testing-library/jest-dom/vitest');
 
 /**
  * A narrow `fetch` override for `docs/ROADMAP.md` Phase 34's asset loader
