@@ -160,6 +160,14 @@ export interface ObjectPlacement extends PlacedEntity {
   pickup: boolean;
   /** TR-14: whether this child has picked it up. */
   collected: boolean;
+  /** TR2-06 (O-5): an exploration collectible, counted in `doubloons`, never a reward. */
+  doubloon: boolean;
+}
+
+/** TR2-06 (O-5): this Area's doubloons the child has found, out of how many there are. */
+export interface DoubloonCount {
+  found: number;
+  total: number;
 }
 
 /** How a chest appears (TR-14). `HIDDEN` is not drawn until it may be opened. */
@@ -273,6 +281,8 @@ export interface RegionBootstrap {
   catalog: RegionCatalog;
   /** TR2-06: the parent's platforming setting; Standard, with Relaxed allowed, from older servers. */
   platforming: RegionPlatforming;
+  /** TR2-06: "found N of M" for this Area; 0 of 0 from older servers. */
+  doubloons: DoubloonCount;
 }
 
 export type LaunchObjectKind = 'NPC' | 'CHEST' | 'DOOR' | 'SIGN' | 'OTHER';

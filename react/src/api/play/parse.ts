@@ -126,6 +126,7 @@ function object(r: Reader): ObjectPlacement {
     interactionId: r.field('interactionId').string(),
     pickup: optional(r, 'pickup', (v) => v.boolean(), false),
     collected: optional(r, 'collected', (v) => v.boolean(), false),
+    doubloon: optional(r, 'doubloon', (v) => v.boolean(), false),
   };
 }
 
@@ -270,6 +271,13 @@ export function regionBootstrap(r: Reader): RegionBootstrap {
     catalog: optional(r, 'catalog', regionCatalog, { worldSlug: '', assets: [] }),
     // Added by TR2-06; a server from before it sends none, which is today's behaviour.
     platforming: optional(r, 'platforming', regionPlatforming, DEFAULT_PLATFORMING),
+    // Added by TR2-06; a server from before it has no doubloons.
+    doubloons: optional(
+      r,
+      'doubloons',
+      (v) => ({ found: v.field('found').integer(), total: v.field('total').integer() }),
+      { found: 0, total: 0 },
+    ),
   };
 }
 

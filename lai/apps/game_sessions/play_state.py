@@ -158,6 +158,11 @@ def region_bootstrap(child, region: WorldRegion) -> dict:
         "launch_points": launch_points_for(child, region),
         # TR2-06 (O-3): the parent's platforming setting, for the engine (ER-06) only.
         "platforming": platforming_payload(child),
+        # TR2-06 (O-5): this Area's doubloons, "found N of M". Never a reward or a star goal.
+        "doubloons": {
+            "found": sum(1 for o in objects if o["placement"].is_doubloon and o["collected"]),
+            "total": sum(1 for o in objects if o["placement"].is_doubloon),
+        },
     }
 
 
