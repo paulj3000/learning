@@ -1640,6 +1640,17 @@
       }
     },
     {
+      "id": "reward-crocodile-creek-chest",
+      "itemIds": [
+        "palm-grove-pearl"
+      ],
+      "message": "You found Snappy’s treasure!",
+      "trigger": {
+        "changeKey": "CROCODILE_CREEK_TREASURE_FOUND",
+        "type": "WORLD_CHANGE"
+      }
+    },
+    {
       "id": "np-rule-welcome",
       "itemIds": [
         "np-badge-north-pole-explorer"
