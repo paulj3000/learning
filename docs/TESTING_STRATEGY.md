@@ -11,6 +11,18 @@
 - runtime AI schema validation;
 - redaction utilities.
 
+### React suite environments (2026-11-28)
+
+`react/vite.config.ts` runs Vitest as two projects with the same plugins and setup: `dom`
+(jsdom) for `*.test.tsx` and `node` for `*.test.ts`, including `server/` and `infra/`. A logic
+test that needs a DOM (canvas, Three.js loaders, React hooks, `window`) starts with
+`// @vitest-environment jsdom`, as in `game/`. A missing docblock shows up as a failure, never a
+silent pass: every file moved to Node ran the same number of tests in both environments.
+`src/test/setup.ts` loads the jest-dom matchers only when a DOM exists. Starting jsdom for every
+file was the largest cost: on 4 CPUs the suite went from 3 min 37 s to about 2 min 10 s, with
+6,603 tests passing either way. `css: true` stays on because the accessibility tests check real
+CSS. By-path runs (`npx vitest run --maxWorkers=2 <paths>`) work across both projects.
+
 ## Component tests
 
 - parent authentication states;

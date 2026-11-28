@@ -78,12 +78,31 @@ export default defineConfig(({ mode, command }) => {
       proxy: djangoDevProxy(env),
     },
     test: {
-      environment: 'jsdom',
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       css: true,
-      include: ['src/**/*.{test,spec}.{ts,tsx}', '../server/**/*.test.ts', '../infra/**/*.test.ts'],
       exclude: ['node_modules', 'dist', 'e2e'],
+      // Starting a jsdom environment for every file was most of the suite's time. Component
+      // tests (`.test.tsx`) get jsdom; logic tests (`.test.ts`) run in Node, and one that needs
+      // a DOM opts in with a `// @vitest-environment jsdom` docblock (as `game/` does).
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'dom',
+            environment: 'jsdom',
+            include: ['src/**/*.{test,spec}.tsx'],
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'node',
+            environment: 'node',
+            include: ['src/**/*.{test,spec}.ts', '../server/**/*.test.ts', '../infra/**/*.test.ts'],
+          },
+        },
+      ],
     },
   };
 });
