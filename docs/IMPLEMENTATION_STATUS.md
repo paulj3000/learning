@@ -55,6 +55,29 @@ TR2-06 #292; P0 from the owner, relayed by LAI 01 on 2026-11-28).
   `main`, all pass with the fix). `docs/security/WORLD_CHANGE_INTEGRITY.md` finding 9 records
   the gap and a residual risk: rows forged before the fix stay, and an audit is an owner decision.
 
+## TR2 ER-01 target-commit events (2026-11-28, `feature/TR2-ER01-target-commits`, base `622e8ada`, GitHub #134, Trello #287)
+
+Status: Development Complete; draft PR #144, not merged. Not owner accepted.
+
+- New opt-in capability `gameplay.targets` (`game/src/components/targetCommits.ts`): the host lists
+  `{entityId, platformId, via: LAND | BOUNCE | BUMP}` targets and an optional `commitDwellSeconds`
+  (default 0.5, validated 0.2 to 2.0). New presentation events `PlayerLandedOn`,
+  `PlayerBouncedFrom`, `PlayerBumpedHead`. With no `gameplay.targets` nothing changes.
+- New controller event `HEAD_BUMPED` (the box above a rising head), mapped in the movement system
+  through `physics.idOfBox` to an `onHeadBumped` option that the standard engine wires to the
+  capability. No new event exists for a non-target bump.
+- Own movement versus carried is a deterministic rule from the canonical transform plus
+  `PlayerLanded` and `PlayerRecovered`: see [target-commits.md](engineering/game-engine/target-commits.md).
+  Dwell override at creation (`TargetCommitDwellOverrideService`) or at runtime
+  (`TargetCommitsService.setCommitDwellSeconds`) for ER-06.
+- Tests: `targetCommits.test.ts` (19: validation, every emit and no-emit case) and
+  `targetCommits.engine.test.ts` (4: real controller walks and jumps onto a target, a raft slides
+  under a standing child, a jump bumps a target's underside).
+- Deferred to merge readiness: full suites, lint and format gates beyond the changed files,
+  Playwright and browser checks. The three events are also declared in the island-map
+  `WorldEngineEventMap` and the engine bridge's forwarded list (the type-level parity check requires
+  every engine event in both maps); the older live runtime never emits them.
+
 ## LAI-06 #102 hint count from the host on puzzle solves (2026-11-28, `feature/hints-used-host-wiring`, `main` `6246cfc5`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #102, Trello
