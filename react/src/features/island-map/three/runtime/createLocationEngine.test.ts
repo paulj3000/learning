@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Box3, Group, Mesh, Vector3, type Object3D, type SkinnedMesh } from 'three';
 import { loadAsset } from '../assets/assetLoader';

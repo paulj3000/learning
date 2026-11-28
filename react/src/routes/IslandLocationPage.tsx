@@ -210,6 +210,22 @@ export function IslandLocationPage() {
             Enter the castle
           </Link>
         ) : null}
+        {/*
+          The 3D bay is the bay's front door for Pathfinders and Explorers, as the castle's and the
+          forest's are (owner decision 2026-11-28, ahead of LAI-2202's parity check). Like the
+          castle, the bay's own layout is a bundled manifest, so this sits beside, not instead
+          of, the `area` link above (Treasure Cove, ADR-041). Sprouts keep the Phaser view first
+          (ADR-008) and get the 3D bay as a plainly worded second option below. The Phaser view
+          stays reachable for every band until LAI-2202 and the Sprouts gate (LAI-2303) retire it.
+        */}
+        {location.slug === 'pirate-builder-bay' && childProfile.ageBand !== 'SPROUT' ? (
+          <Link
+            className={styles.startLink}
+            to={locationWorldPath(childId, PIRATE_BUILDER_BAY_REGION_ID)}
+          >
+            Walk into the bay
+          </Link>
+        ) : null}
         {template && isAgeSupported ? (
           <Link
             className={styles.startLink}
@@ -239,15 +255,17 @@ export function IslandLocationPage() {
         ) : null}
         {location.slug === 'pirate-builder-bay' ? (
           <Link className={styles.walkLink} to={`/island/${childId}/world/pirate-builder-bay`}>
-            Try walking around the bay (new!)
+            {childProfile.ageBand === 'SPROUT'
+              ? 'See the bay from above'
+              : 'See the bay from above instead'}
           </Link>
         ) : null}
-        {location.slug === 'pirate-builder-bay' ? (
+        {location.slug === 'pirate-builder-bay' && childProfile.ageBand === 'SPROUT' ? (
           <Link
             className={styles.walkLink}
             to={locationWorldPath(childId, PIRATE_BUILDER_BAY_REGION_ID)}
           >
-            Peek at an early 3D preview (new!)
+            Walk into the bay
           </Link>
         ) : null}
         {/*

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box3, Vector3 } from 'three';
 import type { WorldInteractionContext } from '../../../worldObjects';
