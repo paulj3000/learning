@@ -35,6 +35,12 @@ export interface MovementInputFrame {
   move: MoveInput;
   /** A jump press this step (an edge; held buttons must not repeat). */
   jumpPressed?: boolean;
+  /**
+   * Whether Jump is still held this step (TR2 ER-05). Absent means "held": no jump cut. A
+   * source that reports `false` releases Jump, which cuts a rising jump where the location
+   * enabled `jumpCut`. A press this step holds again.
+   */
+  jumpHeld?: boolean;
   /** Look delta (pointer movement), applied before the step. */
   look?: { dx: number; dy: number };
 }
@@ -134,6 +140,9 @@ export function installMovementSystem(
       }
       if (frame.jumpPressed) {
         controller.pressJump();
+      }
+      if (frame.jumpHeld === false) {
+        controller.releaseJump();
       }
       const before = {
         x: controller.position.x,

@@ -268,6 +268,12 @@ export interface LocationEngine extends ThreeEngineHandle {
    * jumping is off.
    */
   pressJump(): void;
+  /**
+   * TR2 ER-05: the HUD's Jump button was let go. With the location's `jumpCut` on, releasing
+   * while rising shortens the jump; otherwise a no-op. Optional to call: never calling it
+   * keeps today's fixed-height jump.
+   */
+  releaseJump(): void;
   /** The jump tuning this location plays with (`manifest.movement.jump` over the defaults). */
   readonly jump: Readonly<JumpConfiguration>;
   /** Forgets held keys, drags and buttons, e.g. when a panel opens over the scene. */
@@ -1908,6 +1914,9 @@ export function createLocationEngine<R extends RendererLike>(
     extensionApi: (extensionId) => extensionMounts.get(extensionId)?.api,
     pressJump: () => {
       if (!disposed) controller.pressJump();
+    },
+    releaseJump: () => {
+      if (!disposed) controller.releaseJump();
     },
     jump: controller.jump,
     resetInput: () => controls.resetInput(),

@@ -41,6 +41,11 @@ export interface WorldHudProps {
    * while the other jumps. Keyboards use Space and gamepads A/Cross instead.
    */
   onJump?: () => void;
+  /**
+   * TR2 ER-05: the finger left the Jump button. Lets a location with variable-height jump cut a
+   * rising jump short. Optional: without it the button behaves as always held.
+   */
+  onJumpRelease?: () => void;
   /** Child-facing label of the Jump button. Defaults to "Jump". */
   jumpLabel?: string;
   /**
@@ -93,6 +98,7 @@ export function WorldHud({
   showBackpack = true,
   exitLink,
   onJump,
+  onJumpRelease,
   jumpLabel = 'Jump',
   cameraMode = 'first-person',
   onToggleCamera,
@@ -160,6 +166,8 @@ export function WorldHud({
             event.preventDefault();
             onJump();
           }}
+          onPointerUp={() => onJumpRelease?.()}
+          onPointerCancel={() => onJumpRelease?.()}
           // Keyboard or switch activation only (detail 0); a tap already jumped on pointer down.
           onClick={(event) => {
             if (event.detail === 0) onJump();

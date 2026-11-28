@@ -180,6 +180,25 @@ describe('WorldHud Jump button (LAI-JMP-01)', () => {
     expect(onJump).toHaveBeenCalledTimes(1);
   });
 
+  it('reports the finger leaving the button (jump cut), on lift and on cancel', () => {
+    touchScreen(true);
+    const onJumpRelease = vi.fn();
+    render(<WorldHud {...baseProps} onJump={vi.fn()} onJumpRelease={onJumpRelease} />);
+    const button = screen.getByRole('button', { name: 'Jump' });
+    fireEvent.pointerDown(button);
+    expect(onJumpRelease).not.toHaveBeenCalled();
+    fireEvent.pointerUp(button);
+    expect(onJumpRelease).toHaveBeenCalledTimes(1);
+    fireEvent.pointerCancel(button);
+    expect(onJumpRelease).toHaveBeenCalledTimes(2);
+  });
+
+  it('works without a release handler (the button counts as held)', () => {
+    touchScreen(true);
+    render(<WorldHud {...baseProps} onJump={vi.fn()} />);
+    expect(() => fireEvent.pointerUp(screen.getByRole('button', { name: 'Jump' }))).not.toThrow();
+  });
+
   it('can be pressed from a keyboard or switch (a click with no pointer)', () => {
     touchScreen(true);
     const onJump = vi.fn();
