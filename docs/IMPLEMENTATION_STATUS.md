@@ -64,6 +64,24 @@ Status: Development Complete on its branch, not merged, not owner-accepted (GitH
 
 Not owner accepted.
 
+## LAI-06 TR2-06 P0: region play keys refused by the generic world-change write (2026-11-28, `feature/TR2-06-protected-cove-keys`, `main` `622e8ada`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; P0 from the owner, relayed by LAI 01 on 2026-11-28).
+
+- **Confirmed gap.** `protected_changes.registry()` lists export, storybook and castle keys
+  only. The generic `POST world-changes/` accepted every 3D Area chest, puzzle and pickup key.
+  On `main` a forged key showed all five cove chests open and all eleven stage puzzles solved.
+  A forged `COLLECTIBLE_FOUND` pickup row became a scoring pickup fact and quest proof.
+  No item or reward rule was granted, and Pip's quest did not complete.
+- **Fix.** `progression/client_changes.is_region_play_key` refuses (400 `protected_change_key`)
+  any key an `AreaPuzzle`, a non-REPLAY `TreasureChest` or a pickup placement records, at any
+  location and with any source. It reads the region rows, so new course chests and doubloons are
+  covered once seeded. The play API is unchanged.
+- Tests: new `progression/tests/test_region_play_keys.py` (29 PostgreSQL tests; 25 fail on
+  `main`, all pass with the fix). `docs/security/WORLD_CHANGE_INTEGRITY.md` finding 9 records
+  the gap and a residual risk: rows forged before the fix stay, and an audit is an owner decision.
+
 ## LAI-06 #102 hint count from the host on puzzle solves (2026-11-28, `feature/hints-used-host-wiring`, `main` `6246cfc5`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #102, Trello
