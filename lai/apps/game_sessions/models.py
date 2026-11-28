@@ -58,7 +58,7 @@ class Correctness(models.TextChoices):
 
 
 class CommitMethod(models.TextChoices):
-    """How a gameplay commit chose an answer (ADR-NNN, TR2-06; learning design section 3.1).
+    """How a gameplay commit chose an answer (ADR-076, TR2-06; learning design section 3.1).
 
     Analytics metadata only: it never changes grading, evidence, support levels, rewards or XP.
     A movement event (a fall, a recovery, a carried arrival, a respawn) is never a commit, so it

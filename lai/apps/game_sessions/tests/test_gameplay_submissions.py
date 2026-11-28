@@ -1,4 +1,4 @@
-"""The gameplay submission contract (TR2-06, #135; ADR-NNN; learning design section 3).
+"""The gameplay submission contract (TR2-06, #135; ADR-076; learning design section 3).
 
 Only a deliberate learning action is graded; movement never is. The client turns a deliberate
 commit (LAND, BOUNCE, BUMP, CARRY, PRESS, ACTION) into the same submission the panel UI sends, and

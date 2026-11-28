@@ -68,7 +68,7 @@ class PuzzleSubmissionRequest(ClosedSerializer):
     hintsUsed = serializers.IntegerField(
         min_value=0, max_value=MAX_PUZZLE_HINTS, required=False, source="hints_used"
     )
-    #: TR2-06 (ADR-NNN): how a gameplay commit chose the answer. Analytics only; see
+    #: TR2-06 (ADR-076): how a gameplay commit chose the answer. Analytics only; see
     #: `models.CommitMethod`. An unknown value is a 400 and nothing is recorded.
     commitMethod = serializers.ChoiceField(
         choices=CommitMethod.choices, required=False, source="commit_method"

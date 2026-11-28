@@ -24,6 +24,7 @@ so the same key at another location is a second row that satisfied the key-only 
 | 6 | Step adventure runner (`game_sessions/services.py`) | Reviewed. Sessions complete only through the graded answers route; no client view calls `complete_session`. `_apply_world_change_step`, rewards and quest refresh run in the answer transaction and are idempotent. | No change. |
 | 7 | Region play (`play.py`: chests, pickups, puzzles), castle rooms, discoveries, story chapters | Reviewed. All server-graded, locked and idempotent. Castle secret rooms need the recorded discovery. Story completion needs every embedded adventure completed. | No change. Their keys are now protected against the generic POST (castle rooms, quest and discovery keys). |
 | 8 | Story artifacts (`education/views.py`) | Saves narration for the child's own session; grants nothing. It does not require the session to be completed. | No change (no reward or world change). Listed as a low risk. |
+| 9 | `POST world-changes/` with a region play key (TR2-06 P0, #135, 2026-11-28) | Row 7 was incomplete: region play keys live in Django's region tables, not the content export, so the registry never listed them. The generic POST accepted every 3D Area chest, puzzle and pickup key (Treasure Cove's chests, stage puzzles and Old Brass Key; Pirate's Leap's chest, riddle, shell and feather) with any type and source. Verified on PostgreSQL against `main` `622e8ada`: forged keys showed all five cove chests open and all eleven stage puzzles solved, which also unlocks the encounters after them (`required_world_change_key`, `requiresChangeKeys`). A forged `COLLECTIBLE_FOUND` row of an authored pickup key became a scoring `PICKUP_COLLECTED` fact and proof in `scoring.realms.proven_change_keys`. Not exposed: no item or reward rule was granted (`grant_world_change_rewards` pays protected keys only; chest and pickup rules are granted by `play.py` alone), and Pip's quest stayed active after talking to Pip. A child who forged a chest key loses that chest's reward, since the chest then reads as open. | `client_changes.is_region_play_key`: the generic write refuses (400 `protected_change_key`) any key that an `AreaPuzzle`, a non-REPLAY `TreasureChest` or a pickup `WorldObjectPlacement` records, at any location and with any source. It is read from the region rows on each write, so a new course's chests and doubloons are covered as soon as they are seeded, in any status. Tests: `progression/tests/test_region_play_keys.py`. |
 
 ## Protected keys
 
@@ -33,6 +34,16 @@ Derived in `protected_changes.registry()` from trusted data, never hand-listed:
 - every key the quests, stories and discoveries of the verified content export record, which
   includes `GREAT_STORYBOOK_RESTORED*` (and any `GREAT_STORYBOOK_RESTORED...` name by prefix);
 - the castle rooms (`castle-room:<id>`, `castle_rooms.json`).
+
+Region play keys are refused separately (finding 9), because they are Django content, not export
+content: `client_changes.is_region_play_key` reads the region rows. Only `game_sessions.play`
+records them, when it grades the play; nothing may write one through the generic POST.
+
+**Residual risk (finding 9):** rows a client may already have forged before the fix stay where they
+are. A forged row cannot be told apart from a real one by its source alone (the generic POST took
+the child's own session id). A read-only audit (region play keys with no matching correct
+`PuzzleAttempt` or `ChallengeAttempt`, or pickup rows whose source is not a REGION session) is an
+owner decision; nothing is changed or deleted.
 
 Each carries its location, change type and producers: an adventure template slug with the step that
 writes the change, a story slug, or a server-only label.
