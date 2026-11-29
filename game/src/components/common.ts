@@ -62,6 +62,11 @@ export interface HazardRecoveryRequest {
   yaw: number;
   /** Kind, localizable message key. Never a damage or lives message. */
   messageKey: string;
+  /**
+   * ER-09: set only when `NEAREST_POINT` recovery chose an authored recovery point rather than
+   * the checkpoint itself (`checkpointId` still names the checkpoint it belongs after).
+   */
+  recoveryPointId?: string;
 }
 
 export type GameplayPresentationEventMap = {
@@ -101,6 +106,12 @@ export type GameplayPresentationEventMap = {
   RollerStarted: { rollerId: string; laneId: string };
   /** ER-03: the roller reached the lane end and despawned. */
   RollerEnded: { rollerId: string; laneId: string };
+  /**
+   * ER-09: the child entered a hazard authored `surface: 'WATER'` (once per entry), for a splash.
+   * Presentation only; never a claim. The recovery that follows is the ordinary
+   * `HazardRecoveryRequested` and `PlayerRecovered`.
+   */
+  PlayerEnteredWater: { hazardId: string; position: Readonly<Vec3Like> };
 };
 
 export type AllPresentationEvents = EnginePresentationEventMap & GameplayPresentationEventMap;

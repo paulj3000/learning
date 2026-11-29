@@ -24,9 +24,9 @@ import { chestsCapability } from './chests';
 import type { GameplayRuntime } from './common';
 import { collectiblesCapability, type CollectiblesConfig } from './collectibles';
 import { doorsCapability, type DoorsConfig } from './doors';
-import { hazardsCapability, type HazardsConfig } from './hazards';
+import { hazardsCapability, type HazardsConfig, type RecoveryPointSpec } from './hazards';
 import { jumpChallengesCapability } from './jumpChallenges';
-import { platformsCapability, type PlatformsConfig } from './platforms';
+import { platformsCapability, type PlatformsConfig, type PlatformSpec } from './platforms';
 import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
 import { rollersCapability, validateRollersAgainstLayout, type RollersConfig } from './rollers';
@@ -72,6 +72,89 @@ export interface GameplayLayout {
   rollers?: RollersConfig;
   collectibles?: CollectiblesConfig;
   doors?: DoorsConfig;
+}
+
+/** Sampling step along a moving platform's path, metres (finer than any platform's half size). */
+const PATH_SAMPLE_STEP = 0.25;
+
+/**
+ * ER-09: true when `point` is on a moving, falling, bouncing or spinning platform, at any place
+ * along the whole path of a moving one (every segment is sampled, not only the waypoints). "On"
+ * is inside the swept footprint with the feet within 0.5 m above the top.
+ */
+export function pointOnUnstablePlatform(
+  point: { x: number; y: number; z: number },
+  platform: PlatformSpec,
+): boolean {
+  const unstable =
+    platform.moving ||
+    platform.falling ||
+    platform.bounceHeight !== undefined ||
+    platform.spinDegreesPerSecond;
+  if (!unstable) {
+    return false;
+  }
+  const offsets = [{ x: 0, y: 0, z: 0 }];
+  const path = [{ x: 0, y: 0, z: 0 }, ...(platform.moving?.path ?? [])];
+  for (let i = 1; i < path.length; i += 1) {
+    const from = path[i - 1]!;
+    const to = path[i]!;
+    const length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+    const steps = Math.max(1, Math.min(400, Math.ceil(length / PATH_SAMPLE_STEP)));
+    for (let k = 1; k <= steps; k += 1) {
+      const t = k / steps;
+      offsets.push({
+        x: from.x + (to.x - from.x) * t,
+        y: from.y + (to.y - from.y) * t,
+        z: from.z + (to.z - from.z) * t,
+      });
+    }
+  }
+  return offsets.some(
+    (o) =>
+      Math.abs(point.x - (platform.position.x + o.x)) <= platform.size.x / 2 &&
+      Math.abs(point.z - (platform.position.z + o.z)) <= platform.size.z / 2 &&
+      Math.abs(point.y - (platform.position.y + platform.size.y + o.y)) <= 0.5,
+  );
+}
+
+function recoveryPointIssues(
+  points: readonly RecoveryPointSpec[],
+  layout: GameplayLayout,
+  checkpointIds: ReadonlySet<string>,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  for (const point of points) {
+    if (!checkpointIds.has(point.afterCheckpointId)) {
+      issues.push({
+        path: `hazards.recoveryPoints.${point.id}.afterCheckpointId`,
+        message: `checkpoint "${point.afterCheckpointId}" does not exist`,
+      });
+    }
+    for (const platform of layout.platforms?.platforms ?? []) {
+      if (pointOnUnstablePlatform(point.position, platform)) {
+        issues.push({
+          path: `hazards.recoveryPoints.${point.id}`,
+          message: `lies on the path of unstable platform "${platform.id}"; recovery points must be on solid ground`,
+        });
+      }
+    }
+    for (const hazard of layout.hazards?.hazards ?? []) {
+      if (
+        point.position.x >= hazard.rect.minX &&
+        point.position.x <= hazard.rect.maxX &&
+        point.position.z >= hazard.rect.minZ &&
+        point.position.z <= hazard.rect.maxZ &&
+        point.position.y <= hazard.belowY
+      ) {
+        issues.push({
+          path: `hazards.recoveryPoints.${point.id}`,
+          message: `lies inside hazard "${hazard.id}"; a recovery point must be safe`,
+        });
+      }
+    }
+  }
+  return issues;
 }
 
 export function validateGameplayLayout(layout: GameplayLayout): ValidationIssue[] {
@@ -135,6 +218,8 @@ export function validateGameplayLayout(layout: GameplayLayout): ValidationIssue[
       }),
     );
   }
+  issues.push(...recoveryPointIssues(layout.hazards?.recoveryPoints ?? [], layout, checkpointIds));
+
   if (layout.volumes) {
     const rects = hazards.map((h) => h.rect);
     for (const problem of forceHazardIssues(layout.volumes.forces, rects)) {
