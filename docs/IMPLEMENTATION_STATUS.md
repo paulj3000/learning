@@ -1,5 +1,9 @@
 # Implementation Status
 
+> New per-ticket status entries go in [docs/status/](status/README.md), one file per ticket or
+> PR (owner decision, 2026-11-29). This file keeps "Current state" and the history up to
+> 2026-11-29.
+
 ## Current state
 
 Phase 0 foundation, Phase 1 (parent accounts and child profiles), Phase 2
