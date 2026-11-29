@@ -66,6 +66,7 @@ import type { AgeBandValue } from '../../../child-profile/constants';
 import { createGuidedWalk, type GuidedWalk } from './guidedWalk';
 import { isFixedPlatform, walkHazardsOf } from './manifestWalkability';
 import {
+  CameraAssist,
   colliderObstruction,
   lookDirection,
   PlayerCameraController,
@@ -654,6 +655,8 @@ export function createLocationEngine<R extends RendererLike>(
       : manifest.player?.camera,
   );
   const avatarConfig = resolvePlayerAvatar(manifest.player?.avatar);
+  // ER-08: off unless the manifest sets `player.camera.assist.recentre`; never for the guided band.
+  const cameraAssist = new CameraAssist(guided ? null : cameraConfig.assist);
   const playerCamera = new PlayerCameraController(
     cameraConfig,
     initialCameraMode(cameraConfig, options.cameraMode),
@@ -1871,7 +1874,20 @@ export function createLocationEngine<R extends RendererLike>(
       for (const event of platformSystem.consumeEvents()) emitPlatformEvent(event);
     }
 
+    const lookYawBefore = controller.yaw;
+    const lookPitchBefore = controller.pitch;
     controls.update(delta);
+    if (cameraAssist.enabled && !guidedWalk && playerCamera.mode === 'third-person') {
+      // ER-08: opt-in recentre. Any look input this frame (stick, drag, mouse, keys) cancels it.
+      controller.yaw = cameraAssist.update(delta, {
+        yaw: controller.yaw,
+        lookInput:
+          Math.abs(controller.yaw - lookYawBefore) > 1e-6 ||
+          Math.abs(controller.pitch - lookPitchBefore) > 1e-6,
+        velocity: controller.horizontalVelocity,
+        reducedMotion: options.reducedMotion === true,
+      });
+    }
     if (guidedWalk) {
       // No free look: the view turns behind the child, and its tilt stays at the entry angle.
       controller.yaw = guidedWalk.assistYaw(controller.yaw, delta);
@@ -1892,6 +1908,7 @@ export function createLocationEngine<R extends RendererLike>(
           break;
         case 'RECOVERED':
           playerCamera.reset();
+          cameraAssist.reset();
           bus.emit('PlayerRecovered', {
             reason: event.reason,
             ...(platformSystem || bridgeLatestCheckpoint()
