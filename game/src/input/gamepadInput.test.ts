@@ -50,6 +50,24 @@ describe('gamepad input (LAI-JMP-01)', () => {
     expect(reader.read(held, 0.016).jumpPressed).toBe(true);
   });
 
+  it('reports the jump release (jump cut) once, when A/Cross is let go', () => {
+    const reader = new GamepadReader();
+    const held = [pad({ pressed: [GAMEPAD_BUTTON_JUMP] })];
+    expect(reader.read(held, 0.016).jumpReleased).toBe(false);
+    expect(reader.read(held, 0.016).jumpReleased).toBe(false);
+    expect(reader.read([pad()], 0.016).jumpReleased).toBe(true);
+    expect(reader.read([pad()], 0.016).jumpReleased).toBe(false);
+  });
+
+  it('does not report a release for a reset (focus lost) or another button', () => {
+    const reader = new GamepadReader();
+    reader.read([pad({ pressed: [GAMEPAD_BUTTON_JUMP] })], 0.016);
+    reader.reset();
+    expect(reader.read([pad()], 0.016).jumpReleased).toBe(false);
+    reader.read([pad({ pressed: [GAMEPAD_BUTTON_INTERACT] })], 0.016);
+    expect(reader.read([pad()], 0.016).jumpReleased).toBe(false);
+  });
+
   it('reports interact on X/Square, separately from jump', () => {
     const frame = new GamepadReader().read([pad({ pressed: [GAMEPAD_BUTTON_INTERACT] })], 0.016);
     expect(frame.interactPressed).toBe(true);

@@ -733,7 +733,12 @@ export function ThreeLocationWorldView({
               }
             : {})}
           showBackpack={!companionOwnsBackpack}
-          {...(engine?.jump?.enabled ? { onJump: () => engineRef.current?.pressJump?.() } : {})}
+          {...(engine?.jump?.enabled
+            ? {
+                onJump: () => engineRef.current?.pressJump?.(),
+                onJumpRelease: () => engineRef.current?.releaseJump?.(),
+              }
+            : {})}
           {...(cameraMode && engine?.camera?.allowModeSwitch
             ? { cameraMode, onToggleCamera: () => engineRef.current?.toggleCameraMode?.() }
             : {})}

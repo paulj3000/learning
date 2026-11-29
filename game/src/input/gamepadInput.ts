@@ -60,6 +60,8 @@ export interface GamepadFrame {
   lookY: number;
   /** Jump was pressed since the last frame. */
   jumpPressed: boolean;
+  /** The Jump button was let go since the last frame (ER-05 jump cut). */
+  jumpReleased: boolean;
   /** Interact was pressed since the last frame. */
   interactPressed: boolean;
   /** The camera-perspective button was pressed since the last frame. */
@@ -74,6 +76,7 @@ export const NO_GAMEPAD_INPUT: GamepadFrame = Object.freeze({
   lookX: 0,
   lookY: 0,
   jumpPressed: false,
+  jumpReleased: false,
   interactPressed: false,
   cameraTogglePressed: false,
   sprintPressed: false,
@@ -114,6 +117,7 @@ export class GamepadReader {
     let lookX = 0;
     let lookY = 0;
     let jumpPressed = false;
+    let jumpReleased = false;
     let interactPressed = false;
     let cameraTogglePressed = false;
     let sprintPressed = false;
@@ -142,6 +146,10 @@ export class GamepadReader {
 
     // A suppressed button counts again once it has been let go.
     for (const key of this.suppressed) if (!nowHeld.has(key)) this.suppressed.delete(key);
+    // A jump button held last frame and not now: released (a reset does not count).
+    for (const key of this.held) {
+      if (key.endsWith(`:${jump}`) && !nowHeld.has(key)) jumpReleased = true;
+    }
     this.held = nowHeld;
     return {
       forward: clampUnit(forward),
@@ -149,6 +157,7 @@ export class GamepadReader {
       lookX,
       lookY,
       jumpPressed,
+      jumpReleased,
       interactPressed,
       cameraTogglePressed,
       sprintPressed,
