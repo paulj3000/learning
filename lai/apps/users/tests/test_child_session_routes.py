@@ -19,6 +19,7 @@ FORBIDDEN_FRAGMENTS = (
     "ai/history/",
     "ai/safety-events/",
     "coop-sessions/",
+    "gameplay-settings/",  # parent-only platforming setting (ADR-077, LAI 06)
 )
 
 
