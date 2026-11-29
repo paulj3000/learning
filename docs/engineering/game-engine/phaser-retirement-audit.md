@@ -13,7 +13,7 @@ changes are marked **[MVP]**. Method: static reading of routes, views, scenes, m
 interaction tables and tests, with every claim below checked against code; no browser, device or
 Playwright run. Guarded by `react/src/test/phaserRetirement.test.ts` (section 8).
 
-## 1. Migration completion: 35% (17 of 48 gates; 27% at the first audit)
+## 1. Migration completion: 42% (20 of 48 gates; 27% at the first audit)
 
 **Method.** Each of the eight historical Phaser worlds must pass six gates before its Phaser code
 may go. A gate counts only when the repository shows it (code or a passing test), never by
@@ -35,14 +35,15 @@ intent. The percentage is gates met over 48.
 | 3 | Wonderwild Forest | yes | yes | yes (`phaserParity`) | no (Sprouts: Phaser only) | no | no | 3 |
 | 4 | Storykeeper Castle | yes | yes | yes (`castleRebootContracts` C-1) | no **[MVP: yes except Sprouts]** | no | no | 3 |
 | 5 | Dragon's Sanctuary | yes | **no (egg, exit, unlock guard)** | yes (`phaserParity`, gaps listed) | yes (route redirects) | no | no | 3 |
-| 6 | Fossil Ridge Camp | **no** | no | no | no | no | no | 0 |
+| 6 | Fossil Ridge Camp | yes (`fossil-ridge-camp`, #131) | yes (3 of 3 ids, unlock guard) | yes (`phaserParity`, `fossilRidgeCampParity`) | no (Phaser link first; 3D preview, not Sprouts) | no | no | 3 |
 | 7 | Castle Writing Room | yes | yes (3D adds 2) | yes (`castleWritingRoomParity`) | no (test pins Phaser default) | no | no | 3 |
 | 8 | Bolt's Workshop | **no** | no | no | no | no | no | 0 |
-| | **Total** | 6 | 4 | 6 | 1 | 0 | 0 | **17 / 48** |
+| | **Total** | 7 | 5 | 7 | 1 | 0 | 0 | **20 / 48** |
 
 G3 rose from 2 to 6 when `react/src/test/phaserParity.test.ts` (LAI-2301R) landed: it checks
 all six converted worlds against their Phaser tables and world changes, with the remaining gaps
-listed by ticket. Two cruder figures, for comparison: Phaser routes retired 1 of 8 (12.5%, Dragon's Sanctuary);
+listed by ticket. Fossil Ridge Camp (#131, LAI-2206) took G1 to G3 from 6, 4, 6 to 7, 5, 7:
+seven worlds are converted, and only Bolt's Workshop has no Three.js region. Two cruder figures, for comparison: Phaser routes retired 1 of 8 (12.5%, Dragon's Sanctuary);
 Phaser code removed 0 of about 3,770 lines (0%). G5 and G6 are owner and human gates, so no
 engineering work alone passes 75%.
 
@@ -103,17 +104,17 @@ tile colliders, no jumping, no checkpoints, reduced motion for camera lerp and s
 | | Dragon's Sanctuary | Fossil Ridge Camp | Castle Writing Room | Bolt's Workshop |
 |---|---|---|---|---|
 | Phaser | `DragonsSanctuaryWorldView` (**orphaned**), WO 3 ids | `FossilRidgeCampWorldView`; WO:884-915, 3 ids | `CastleWritingRoomWorldView`; WO:931-962, 3 ids | `BoltsWorkshopWorldView`; WO:1010-1040, 3 ids |
-| Three.js | `manifests/dragonsSanctuary.ts` (own table) | **none** | `manifests/castleWritingRoom.ts` (Phaser table + 2) | **none** |
-| Entry / exit | Card page, 3D only; Phaser URL redirects. No exit zone (card link instead) | Phaser walk link; Phaser harbor `fossil-ridge-path` | Both (all bands). 3D exit to **Phaser castle** | Phaser walk link; Phaser harbor `bolts-workshop-path` |
-| Unlock | `DRAGON_OF_EMBER_MOUNTAIN_COMPLETE` in Phaser; **3D manifest has no `entryRequirements`** | `DINOSAUR_EXPEDITION_COMPLETE` | `THE_CASTLES_SECRET_DOOR_COMPLETE` (card) | `ROBOT_RESCUE_COMPLETE` |
+| Three.js | `manifests/dragonsSanctuary.ts` (own table) | `manifests/fossilRidgeCamp.ts` (imports the Phaser table; #131) | `manifests/castleWritingRoom.ts` (Phaser table + 2) | **none** |
+| Entry / exit | Card page, 3D only; Phaser URL redirects. No exit zone (card link instead) | Phaser walk link; non-Sprouts 3D "preview" link (#131); Phaser harbor `fossil-ridge-path`. 3D exit to Phaser harbor | Both (all bands). 3D exit to **Phaser castle** | Phaser walk link; Phaser harbor `bolts-workshop-path` |
+| Unlock | `DRAGON_OF_EMBER_MOUNTAIN_COMPLETE` in Phaser; **3D manifest has no `entryRequirements`** | `DINOSAUR_EXPEDITION_COMPLETE`; 3D `entryRequirements` on the same key (fails closed) | `THE_CASTLES_SECRET_DOOR_COMPLETE` (card) | `ROBOT_RESCUE_COMPLETE` |
 | Adventures | none here | none at this slug (dinosaur arcs at `fossil-ridge`) | write-your-story (`/locations/castle-writing-room/write`) | none here |
 | NPCs | Ember (re-id'd `dragons-sanctuary:talk-to-ember`) | message only | Quill (3D only) | **Bolt (`metBolt`, quest stage)** |
 | World state | 3D adds rune, scale, `FORGE_LIT` | none | none | none |
-| Jumping / recovery / camera | defaults | n/a | optional steps, flat for Sprouts | n/a |
-| Parity tests | `dragonsSanctuaryParity` (vs deleted 3D view) | none | `castleWritingRoomParity` (vs Phaser) | none |
-| Missing | `dragons-sanctuary-egg`, harbor exit, unlock guard | the whole region (LAI-2206) | 3D exit target; default route | the whole region (LAI-2208) |
+| Jumping / recovery / camera | defaults | flat camp, nothing jumpable; trailhead checkpoint; default camera | optional steps, flat for Sprouts | n/a |
+| Parity tests | `dragonsSanctuaryParity` (vs deleted 3D view) | `phaserParity`, `fossilRidgeCampParity` (vs Phaser) | `castleWritingRoomParity` (vs Phaser) | none |
+| Missing | `dragons-sanctuary-egg`, harbor exit, unlock guard | 3D hub exit (LAI-2201, GE-077); LAI 07 models; Sprouts route (LAI-2104S B1); default route | 3D exit target; default route | the whole region (LAI-2208) |
 | Other agents | none recorded | LAI 07 (assets) | LAI 02 | LAI 07 (Bolt model, roll animation); NPC Manager owner |
-| Readiness | Phaser unreachable; gaps then owner | **Not ready** | Ready pending castle gate | **Not ready** (gates a quest) |
+| Readiness | Phaser unreachable; gaps then owner | Region in #131; pending default route, Sprouts, owner | Ready pending castle gate | **Not ready** (gates a quest) |
 
 ## 4. Shared engine capability gaps (`@lai/game-engine`)
 
@@ -154,7 +155,7 @@ age-band accommodation (assist, pads versus markers) exists only in the castle
 | #227 GE-076 | Yes; items 3 to 9 open | Unchanged; cross-link |
 | #168 SC-R10-01/02 | Done (Development Complete) | Writing Room exit still targets the Phaser castle |
 | #169 SC-R10-03 | Blocked (correctly) | Gate C1 to C5 confirmed |
-| #128 LAI-JMP-01b | Yes, at each conversion | Fossil Ridge and Bolt's still Phaser-only |
+| #128 LAI-JMP-01b | Yes, at each conversion | Fossil Ridge Camp decided (flat, nothing jumpable; #131); Bolt's still Phaser-only |
 | #217 GE-030 to 035 | Sprouts guided profile not built | Becomes LAI-2104S (new) |
 
 `tasks/TASK_TRACKER.md` reconciled 2026-11-27 (owner instruction): LAI-2101 done as GE-002;
@@ -172,7 +173,7 @@ not done). Each entry names its commits.
 | LAI-2201 | Welcome Harbor 3D hub parity: the 12 harbor interactions, `BRIDGE_REPAIRED` state, both Phaser-only discoveries | **LAI 04** (owner, 2026-11-27) | P0 for retirement | MVP merged | All 12 ids in 3D; discoveries claimable in 3D; parity test vs `WELCOME_HARBOR_INTERACTIONS` |
 | GE-077 | 3D exits stay in Three.js: `NAVIGATE 'world'` and the Writing Room exit target the 3D hub/castle | **LAI 04** (owner, 2026-11-27); LAI 02 reviews castle | P0 for retirement | LAI-2201 | Exit hrefs; parity tests updated; Phaser routes unchanged |
 | LAI-2205 | Dragon's Sanctuary gaps: egg interaction, exit, `entryRequirements` unlock guard | **LAI 04** (owner, 2026-11-27) | P1 | none (but touches manifests: after MVP) | Direct URL refused before unlock; ids present |
-| LAI-2206 | Fossil Ridge Camp Three.js region (3 interactions, unlock) | **LAI 03** (owner, 2026-11-27); LAI 07 assets | P2 | LAI-2201 hub link | Manifest, parity test, jumping decision (LAI-JMP-01b) |
+| LAI-2206 | Fossil Ridge Camp Three.js region (3 interactions, unlock); region, unlock guard and parity in #131 | **LAI 03** (owner, 2026-11-27); LAI 07 assets | P2 | LAI-2201 hub link | Manifest, parity test, jumping decision (LAI-JMP-01b) |
 | LAI-2208 | Bolt's Workshop Three.js region with Bolt (`metBolt`, quest stage) | **No owner yet**; stays in Backlog until MVP acceptance (owner, 2026-11-27); LAI 07 assets; NPC Manager owner | P1 (quest) | LAI-2201, MVP acceptance | Bolt talk sets `metBolt` in 3D; quest stage 1 reachable |
 | LAI-2104S | Sprouts guided profile in the engine: tap-to-move, assisted camera, no free look, large targets | LAI 04 | P0 for retirement | owner decision O6 (options in section 10). **Not started**; groundwork `movementSpecForProfile` built | Controller tests; profile applied by age band; no realm edits |
 | LAI-2303 | Sprouts playtest (human, APPROVAL) | Owner | P0 | LAI-2104S, 2201, 2202 | Owner record |

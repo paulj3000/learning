@@ -157,7 +157,7 @@ const LEGACY_WORLDS: readonly LegacyWorld[] = [
     phaserView: 'FossilRidgeCampWorldView.tsx',
     phaserRoute: '/fossil-ridge-camp',
     route: 'mounts-phaser',
-    replacementRegionId: null,
+    replacementRegionId: 'fossil-ridge-camp',
   },
   {
     world: 'Castle Writing Room',
