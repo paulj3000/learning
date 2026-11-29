@@ -23,6 +23,7 @@ import {
 import { prefersReducedMotion } from '../../../../../lib/motionPreference';
 import { DEFAULT_RENDER_QUALITY, RENDER_QUALITY_PRESETS } from '../../runtime/visual/renderQuality';
 import { cloneAssetScene } from '../../assets/cloneAsset';
+import { mountInstancedPickups, type InstancedPickups } from './instancedPickups';
 import { mountAreaEffects, type AreaEffectsApi } from './areaEffectsScene';
 import { mountAreaPuzzles, type AreaPuzzleApi } from './areaPuzzleScene';
 import { drawEntity, type Owned } from './areaStandIns';
@@ -384,7 +385,58 @@ export const regionPlaySceneExtension: WorldExtension = {
     // feather, shell, key or gem (`pickupLook.ts`). The holder hovers and turns either way.
     const pickups = new Map<string, Object3D>();
     const collected = new Set<string>();
-    for (const pickup of config.pickups ?? []) {
+    // ER-07 (opt-in): identical pickups drawn instanced, one batch per model or look.
+    let instanced: InstancedPickups | null = null;
+    if (config.instancedPickups) {
+      const batches = new Map<
+        string,
+        {
+          template: Object3D;
+          placements: { id: string; position: { x: number; y: number; z: number } }[];
+          assetId?: string;
+          look: PickupLook;
+        }
+      >();
+      for (const pickup of config.pickups ?? []) {
+        const root = context.entityRoot(pickup.entityId);
+        if (!root) continue;
+        const look = pickup.look ?? 'GEM';
+        const key = pickup.assetId ?? `look:${look}`;
+        let batch = batches.get(key);
+        if (!batch) {
+          batch = {
+            template: PICKUP_BUILDERS[look](own),
+            placements: [],
+            look,
+            ...(pickup.assetId ? { assetId: pickup.assetId } : {}),
+          };
+          batches.set(key, batch);
+        }
+        const at = root.getWorldPosition(new Vector3());
+        batch.placements.push({ id: pickup.entityId, position: at });
+        addBeacon(pickup.entityId, 0.3, () => !collected.has(pickup.entityId));
+      }
+      const mounted = mountInstancedPickups('region-play:pickups', batches);
+      instanced = mounted;
+      context.scene.add(mounted.root);
+      for (const [key, batch] of batches) {
+        if (!batch.assetId) continue;
+        const assetId = batch.assetId;
+        context
+          .loadModel(assetId)
+          .then((asset) => {
+            if (disposed) return;
+            mounted.setTemplate(key, cloneAssetScene(asset.scene));
+          })
+          .catch((error: unknown) => {
+            console.warn(
+              `[region-play] pickups: could not load "${assetId}"; drawing the ${batch.look.toLowerCase()} stand-in`,
+              error,
+            );
+          });
+      }
+    }
+    for (const pickup of instanced ? [] : (config.pickups ?? [])) {
       const root = context.entityRoot(pickup.entityId);
       if (!root) continue;
       const holder = new Group();
@@ -631,6 +683,7 @@ export const regionPlaySceneExtension: WorldExtension = {
       beaconClock += delta;
       tickRunes(delta);
       tickBounces(delta);
+      instanced?.tick(delta, still);
       for (const key of pickups.values()) {
         if (still) break;
         key.position.y = Math.sin(beaconClock * 2.4) * 0.08;
@@ -683,10 +736,15 @@ export const regionPlaySceneExtension: WorldExtension = {
         applyLock(entityId);
       },
       setPickupCollected(entityId) {
-        const key = pickups.get(entityId);
-        if (!key || collected.has(entityId)) return;
+        if (collected.has(entityId)) return;
+        if (instanced) {
+          if (!instanced.setHidden(entityId, true)) return;
+        } else {
+          const key = pickups.get(entityId);
+          if (!key) return;
+          key.removeFromParent();
+        }
         collected.add(entityId);
-        key.removeFromParent();
         context.setFocusable(entityId, false);
       },
       setUnlocked(next) {
@@ -783,6 +841,7 @@ export const regionPlaySceneExtension: WorldExtension = {
         campfireModels.dispose();
         propModels.dispose();
         vegetationModels.dispose();
+        instanced?.dispose();
         water.dispose();
         fireflies.dispose();
         for (const chest of chests.values()) chest.dispose();
