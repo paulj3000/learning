@@ -116,6 +116,7 @@ py-check: py-lint py-format-check django-check migrate-check py-test
 # sections and merge-conflict markers. Standard library only.
 docs-check:
 	$(PY) scripts/check_engineering_docs.py
+	$(PY) scripts/phaser_audit_gates.py
 
 js-check:
 	npm run adr:check
