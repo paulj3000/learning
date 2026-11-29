@@ -167,6 +167,7 @@ export function attachPointerControls(
     }
   };
   const onKeyUp = (event: KeyboardEvent) => {
+    if (isJumpKey(event)) controller.releaseJump();
     keysDown.delete(isJumpKey(event) ? ' ' : event.key.toLowerCase());
   };
   window.addEventListener('keydown', onKeyDown);
@@ -271,6 +272,7 @@ export function attachPointerControls(
     const pad = pads.length > 0 ? gamepads.read(pads, deltaSeconds) : NO_GAMEPAD_INPUT;
     if (pad.lookX !== 0 || pad.lookY !== 0) look(pad.lookX, pad.lookY);
     if (pad.jumpPressed) controller.pressJump();
+    if (pad.jumpReleased) controller.releaseJump();
     if (pad.interactPressed) options.onInteract?.();
     if (pad.cameraTogglePressed) options.onToggleCamera?.();
     if (pad.sprintPressed) padSprintLatched = !padSprintLatched;
