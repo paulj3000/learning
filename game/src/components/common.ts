@@ -89,6 +89,18 @@ export type GameplayPresentationEventMap = {
   AbilityGained: { abilityId: string; pickupId: string };
   /** ER-04: an ability's effect ended (left every zone, or a recovery). Never a time-out. */
   AbilityEnded: { abilityId: string; reason: 'LEFT_ZONES' | 'RECOVERED' };
+  /** ER-03: a roller's warning starts, at least 1.5 s before it rolls (steady under reduced motion). */
+  RollerTelegraphed: {
+    rollerId: string;
+    laneId: string;
+    kind: string;
+    secondsToRoll: number;
+    steadyWarning: boolean;
+  };
+  /** ER-03: the roller starts rolling down its lane. */
+  RollerStarted: { rollerId: string; laneId: string };
+  /** ER-03: the roller reached the lane end and despawned. */
+  RollerEnded: { rollerId: string; laneId: string };
 };
 
 export type AllPresentationEvents = EnginePresentationEventMap & GameplayPresentationEventMap;
