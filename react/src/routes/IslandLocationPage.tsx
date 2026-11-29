@@ -321,7 +321,7 @@ export function IslandLocationPage() {
             className={styles.walkLink}
             to={locationWorldPath(childId, DRAGONS_SANCTUARY_REGION_ID)}
           >
-            Try exploring the sanctuary (new!)
+            Try exploring the sanctuary
           </Link>
         ) : null}
         {location.slug === 'fossil-ridge-camp' ? (
