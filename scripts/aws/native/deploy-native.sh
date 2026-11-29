@@ -142,7 +142,12 @@ log "pending migrations: ${#pending[@]}${pending:+ (${pending[*]})}"
 destructive=$(grep -E '^[[:space:]]+(Remove field|Delete model|Rename field|Rename model|Raw SQL operation)' <<<"$plan" || true)
 # An empty database has no release that could depend on it, and Django's own history contains
 # such operations (contenttypes.0002 removes a field).
-if printf '%s\n' "${pending[@]}" | grep -qx 'contenttypes.0001_initial'; then
+# A loop, not `printf | grep -qx`, which can fail under pipefail (see prune-releases.sh).
+fresh_database=false
+for migration in "${pending[@]}"; do
+    [ "$migration" = contenttypes.0001_initial ] && { fresh_database=true; break; }
+done
+if $fresh_database; then
     [ -z "$destructive" ] || log "new database: applying the full migration history"
     destructive=""
 fi
