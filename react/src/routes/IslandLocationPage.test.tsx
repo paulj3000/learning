@@ -302,3 +302,25 @@ describe('Fossil Ridge Camp route, by age band (LAI-2206)', () => {
     expect(screen.queryByRole('link', { name: /3D camp/ })).not.toBeInTheDocument();
   });
 });
+
+describe("Dragon's Sanctuary walk link, by unlock (LAI-2205)", () => {
+  // Owner decision 2026-11-29: the sanctuary stays locked until the child has unlocked it.
+  // The page uses the same `unlockRequirement` the 3D manifest's `entryRequirements` reads.
+  it('offers no way in before the Ember Mountain story is finished', async () => {
+    renderLocation('dragons-sanctuary', 'PATHFINDER');
+    expect(await screen.findByText(/not been discovered yet/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Try exploring the sanctuary/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers the 3D sanctuary once it is unlocked, without a "(new!)" label', async () => {
+    renderLocation('dragons-sanctuary', 'PATHFINDER', [
+      { changeKey: 'DRAGON_OF_EMBER_MOUNTAIN_COMPLETE' },
+    ]);
+    expect(
+      await screen.findByRole('link', { name: 'Try exploring the sanctuary' }),
+    ).toHaveAttribute('href', '/island/child-1/explore/dragons-sanctuary');
+    expect(screen.queryByText(/\(new!\)/)).not.toBeInTheDocument();
+  });
+});

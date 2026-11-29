@@ -51,7 +51,33 @@ export interface PlayerCameraConfiguration {
    * always off under reduced motion.
    */
   sprintFovBoost: number;
+  /**
+   * ER-08: opt-in recentre assist for platforming. Absent means off (every existing location).
+   * See `cameraAssist.ts`.
+   */
+  assist?: CameraAssistConfiguration;
 }
+
+/** ER-08: gentle auto-recentre of the third-person yaw behind the direction of travel. */
+export interface CameraAssistConfiguration {
+  /** Master switch; `false` is the same as no assist. */
+  recentre: boolean;
+  /** Seconds with no look input before the view starts to turn. */
+  idleSeconds: number;
+  /** Fastest the view may turn, degrees per second. */
+  maxTurnRateDegPerSec: number;
+}
+
+export const DEFAULT_CAMERA_ASSIST: Readonly<CameraAssistConfiguration> = Object.freeze({
+  recentre: false,
+  idleSeconds: 1.5,
+  maxTurnRateDegPerSec: 45,
+});
+
+export const CAMERA_ASSIST_LIMITS = Object.freeze({
+  idleSeconds: { min: 0.5, max: 5 },
+  maxTurnRateDegPerSec: { min: 10, max: 90 },
+});
 
 export interface PlayerAvatarConfiguration {
   /** Draw the child's avatar in third-person. */
@@ -103,9 +129,14 @@ export const AVATAR_LIMITS = Object.freeze({
   rotationOffset: { min: -2 * Math.PI, max: 2 * Math.PI },
 });
 
+/** What a location may author for the camera: any field, and a partial `assist`. */
+export type PlayerCameraOverride = Partial<Omit<PlayerCameraConfiguration, 'assist'>> & {
+  assist?: Partial<CameraAssistConfiguration>;
+};
+
 /** What a manifest may say about how the player is seen. */
 export interface PlayerPresentationSpec {
-  camera?: Partial<PlayerCameraConfiguration>;
+  camera?: PlayerCameraOverride;
   avatar?: Partial<PlayerAvatarConfiguration>;
 }
 
@@ -122,7 +153,7 @@ function finite(value: unknown): value is number {
  * numbers clamped, and the distances kept in order (min <= distance <= max).
  */
 export function resolvePlayerCamera(
-  override?: Partial<PlayerCameraConfiguration> | null,
+  override?: PlayerCameraOverride | null,
 ): PlayerCameraConfiguration {
   const resolved: PlayerCameraConfiguration = { ...DEFAULT_PLAYER_CAMERA };
   if (override) {
@@ -154,8 +185,27 @@ export function resolvePlayerCamera(
       );
     }
   }
+  if (override?.assist && typeof override.assist === 'object') {
+    resolved.assist = resolveCameraAssist(override.assist);
+  }
   resolved.maxDistance = Math.max(resolved.maxDistance, resolved.minDistance);
   resolved.distance = clamp(resolved.distance, resolved.minDistance, resolved.maxDistance);
+  return resolved;
+}
+
+/** The assist settings, defaults filled and numbers clamped. Off unless `recentre` is `true`. */
+export function resolveCameraAssist(
+  override?: Partial<CameraAssistConfiguration> | null,
+): CameraAssistConfiguration {
+  const resolved: CameraAssistConfiguration = { ...DEFAULT_CAMERA_ASSIST };
+  if (!override) return resolved;
+  if (override.recentre === true) resolved.recentre = true;
+  for (const key of ['idleSeconds', 'maxTurnRateDegPerSec'] as const) {
+    const value = override[key];
+    if (finite(value)) {
+      resolved[key] = clamp(value, CAMERA_ASSIST_LIMITS[key].min, CAMERA_ASSIST_LIMITS[key].max);
+    }
+  }
   return resolved;
 }
 
@@ -225,6 +275,22 @@ function checkNumbers(
   return true;
 }
 
+function validateAssist(value: unknown, at: string, issues: PlayerPresentationIssue[]): void {
+  if (!isObject(value)) {
+    issues.push({ path: at, message: 'must be an object' });
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (key === 'recentre') {
+      if (typeof value.recentre !== 'boolean') {
+        issues.push({ path: `${at}.recentre`, message: 'must be true or false' });
+      }
+    } else if (!checkNumbers(value, CAMERA_ASSIST_LIMITS, at, issues, key)) {
+      issues.push({ path: `${at}.${key}`, message: 'is not a camera assist setting' });
+    }
+  }
+}
+
 /**
  * Every problem with an authored `player` block, for the manifest validator
  * and a future Django publish step. Unknown keys are reported, so a typo is
@@ -261,6 +327,8 @@ export function validatePlayerPresentation(
           if (typeof camera[key] !== 'boolean') {
             issues.push({ path: `${at}.${key}`, message: 'must be true or false' });
           }
+        } else if (key === 'assist') {
+          validateAssist(camera.assist, `${at}.assist`, issues);
         } else if (!checkNumbers(camera, CAMERA_LIMITS, at, issues, key)) {
           issues.push({ path: `${at}.${key}`, message: 'is not a camera setting' });
         }
