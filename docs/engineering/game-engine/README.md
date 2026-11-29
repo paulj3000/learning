@@ -18,6 +18,8 @@ standard wins and this set is corrected.
 
 ## Documents
 
+Core documents, in reading order. Feature and component documents are in the table after it.
+
 | Document | What it holds |
 |---|---|
 | [integration-baseline.md](integration-baseline.md) | The current engine baseline SHA realm branches and scoring merge, with its verification and open gaps |
@@ -34,9 +36,25 @@ standard wins and this set is corrected.
 | [raised-solid-clearance.md](raised-solid-clearance.md) | GE-L16: raised Solid collision and walk-under clearance (audit, root cause, rule, tests) |
 | [legacy-retirement-plan.md](legacy-retirement-plan.md) | GE-076: shims, duplicated live code, leaked content, and the gates for removing each |
 | [phaser-retirement-audit.md](phaser-retirement-audit.md) | Phaser retirement: completion measure, runtime dependencies, eight-world parity matrix, engine gaps, Phase 2 tasks and sequence |
-| [target-commits.md](target-commits.md) | TR2 ER-01: the opt-in `gameplay.targets` capability and its `PlayerLandedOn`, `PlayerBouncedFrom`, `PlayerBumpedHead` events, with the own-versus-carried rule |
 | [engine-1.0-acceptance.md](engine-1.0-acceptance.md) | GE-090: entry criteria, merge-readiness gates and the owner QA checklist for Engine 1.0 |
 | [acceptance-requirements.md](acceptance-requirements.md) | Acceptance criteria per work package and the merge gates |
+
+### Feature documents
+
+One row per feature or component document, sorted alphabetically by file name (checked by
+`scripts/check_engineering_docs.py`), so two feature PRs add rows in different places.
+
+| Document | What it holds |
+|---|---|
+| [abilities.md](abilities.md) | TR2 ER-04: the opt-in `gameplay.abilities` component, zone-scoped jump height override, no timer, `AbilityGained` and `AbilityEnded` |
+| [breakables.md](breakables.md) | TR2 ER-02: the opt-in `gameplay.breakables` component, stomp rule, action route, collider removal and reveals |
+| [camera-assist.md](camera-assist.md) | TR2 ER-08: opt-in gentle camera recentre behind the direction of travel (idle delay, bounded rate, off under reduced motion), owner QA required |
+| [guided-movement.md](guided-movement.md) | LAI-2104S B1: Sprouts tap-to-walk: walk grid, path search, reachability helper for realm tests, guided steering, assisted camera, live wiring and limits |
+| [instanced-pickups.md](instanced-pickups.md) | TR2 ER-07: opt-in instanced rendering for many identical pickups, and the trail helper for seeds |
+| [platforming-settings.md](platforming-settings.md) | TR2 ER-06: `platformingBySetting` (Relaxed, Standard, Challenge), the `platformingSetting` engine option, resolution order and what a setting may override |
+| [rolling-movers.md](rolling-movers.md) | TR2 ER-03 (ADR-078): the opt-in `gameplay.rollers` component: scripted, deterministic rolling logs and barrels, telegraph before every roll, contact as hazard recovery |
+| [target-commits.md](target-commits.md) | TR2 ER-01: the opt-in `gameplay.targets` capability and its `PlayerLandedOn`, `PlayerBouncedFrom`, `PlayerBumpedHead` events, with the own-versus-carried rule |
+| [water-recovery.md](water-recovery.md) | TR2 ER-09: the opt-in `surface: 'WATER'` splash event `PlayerEnteredWater` and `recovery: 'NEAREST_POINT'` selection, with the GE-L13 and moving-platform rules |
 
 ## Quick start
 
@@ -59,3 +77,30 @@ not part of production builds).
 - Jumping is a standard capability any adventure may enable. Every required route works without
   jumping. No timers, lives, or loss of progress.
 - No child names, free text, audio or identifiers in events, diagnostics or logs.
+
+## How to add a component
+
+A new gameplay component needs no edit to a shared spot except one sorted line in each list
+below. Follow this and parallel component PRs do not conflict.
+
+1. Put the component in its own file under `game/src/components/` (and its test beside it).
+2. Declare its presentation events in that file by module augmentation, with their doc comments:
+   `declare module './common' { interface GameplayPresentationEventMap { ... } }`. Do not edit
+   `common.ts`.
+3. If it must check its config against other components' configs, add the optional
+   `validateLayout(layout: GameplayLayout): ValidationIssue[]` hook to its capability definition
+   (type `GameplayCapabilityDefinition`, `game/src/components/layout.ts`). Return `[]` when its
+   own config is absent. `validateGameplayLayout` runs the core checks, then every registered
+   hook, in `GAMEPLAY_CAPABILITIES` order. Do not edit `validateGameplayLayout`.
+4. Add one line, in sorted position, to each of: `GAMEPLAY_CAPABILITIES` in
+   `registerGameplayComponents.ts`, the `GameplayLayout` fields in `layout.ts` (if it has a
+   config) and the `export * from` lines in `components/index.ts`. One entry per line;
+   `game/src/components/registration.test.ts` fails on an unsorted or duplicated entry. Install
+   order comes from an adventure's request list and `requires`, not from the array.
+5. Add one row, in sorted position, to the "Feature documents" table above, and document the
+   component in its own file there.
+6. Record status in its own file under [docs/status](../../status/README.md), not in
+   `docs/IMPLEMENTATION_STATUS.md`.
+
+Owner approval, 2026-11-29 (relayed by the owner's PR review session): the hot-file proposal is
+approved.

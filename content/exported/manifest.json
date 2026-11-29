@@ -1,5 +1,5 @@
 {
-  "contentDigest": "678775b39db82c0f762706744f969c5aca2708272fa1f931b4c4202ebd847db6",
+  "contentDigest": "aba3f03b1cc811c871ee03e23f421d5ca6a3d45e96075d46c667a9a9b1db67e1",
   "exportTool": {
     "name": "lai-content-export",
     "version": "1.0.0"
@@ -10,14 +10,14 @@
         "islands": 3
       },
       "path": "islands.json",
-      "sha256": "10188293655b0f4bf45ff00bf3f63bf2b3b89d7cd5814c7d06ab89510b183c5e"
+      "sha256": "42dcff44e624e6626fb18b84a249b0f55cdfaa4a455c3dd92b8d87913a788afe"
     },
     {
       "counts": {
-        "locations": 13
+        "locations": 14
       },
       "path": "locations.json",
-      "sha256": "224507ee8439cf0dcaa649e003d6e9093489a9b1d0d6515003f526777a3213c2"
+      "sha256": "f6bec09724edc03815ecda3a934ed78550939aa26edb00b966588a12262aca55"
     },
     {
       "counts": {
@@ -46,10 +46,10 @@
       "counts": {
         "collectibleSets": 11,
         "items": 117,
-        "rewardRules": 92
+        "rewardRules": 93
       },
       "path": "rewards.json",
-      "sha256": "d02ad8e205f75bd9375d0a0ab0c330cb5ed2b18e47dc873ade406af0cb3e2ec8"
+      "sha256": "df72393f748887ebae00a800a095f8ce202089745360af9f557f5940337dfeae"
     },
     {
       "counts": {
@@ -60,11 +60,11 @@
     },
     {
       "counts": {
-        "checkpoints": 31,
+        "checkpoints": 32,
         "discoveries": 8
       },
       "path": "discoveries.json",
-      "sha256": "01c23e84cb7e7412ffadabd839ddebfbe718d2056a1af7173b9351e7c702c5ca"
+      "sha256": "f5076914c1cbca9de2001447fb092aab7da9baf636a47a45372dad01132aeac1"
     },
     {
       "counts": {
@@ -86,10 +86,10 @@
     {
       "counts": {
         "assets": 114,
-        "locationAssets": 7
+        "locationAssets": 8
       },
       "path": "assets.json",
-      "sha256": "48470848b47e89dcec4f959a984e611694782a57f769c32f284374282c41e6c8"
+      "sha256": "0bf05d19675323cce85d0dedde17a9ceba65cf25fc400c53122ebc08cd09d915"
     }
   ],
   "knownAmbiguities": [

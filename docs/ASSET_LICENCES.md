@@ -139,6 +139,104 @@ The feather is not the Pixor CC0 feather the request named. Modifications: each 
 to its own file, grounded, centred and uniformly scaled (campfire to 1.1 m across with its logs
 child baked in and its texture embedded; feather to 0.55 m tall).
 
+## Treasure Rush 2.0 slice models — served from the asset library, never in this repository (TR2-07, 2026-11-29)
+
+The owner approved the recommended CC0 shortlist on 2026-11-29 (Trello #293; shortlist on GitHub
+#137) and let LAI 07 choose within it. LAI 07 downloaded the GLBs from Poly Pizza on 2026-11-29 and
+checked each page's licence that day. `apps/assets/model_packs.py` declares them (group
+`tr2-creek`) with the SHA-256 of each file, and the importer records this provenance on every
+definition and version (`import_treasure_rush_environment --category tr2-creek`).
+
+**Licence: CC0-1.0** for every model in this section (each Poly Pizza page: "Licence: CC0 1.0").
+Attribution owed: none. The authors are credited anyway in the provenance and in each prepared
+file's `asset.copyright`. The files carry no licence text of their own.
+
+| Asset id | Source | Author | Source GLB (sha256) | Triangles | Prepared size |
+| --- | --- | --- | --- | --- | --- |
+| `tr2-doubloon` | Coin, https://poly.pizza/m/QHZtj94fvh | Quaternius | `7b4e95e9...98569944` | 206 | 0.30 x 0.32 x 0.09 m |
+| `tr2-stepping-stone` | Pebble Square, https://poly.pizza/m/2YtLzwgsWp | Quaternius | `a22dcb68...23d47b8c` | 52 | 1.20 x 0.51 x 1.02 m |
+| `tr2-spring-lily` | Lilypad, https://poly.pizza/m/TI6ukUlsLh | Quaternius | `6982fa85...6c1bd62e` | 372 | 1.20 x 0.22 x 1.19 m |
+| `tr2-pattern-pad` | Landing Pad, https://poly.pizza/m/R5tsCpWwD2 | Kay Lousberg (KayKit) | `13f6b1d5...ee10ccb1` | 478 | 1.20 x 0.24 x 1.20 m |
+| `tr2-coconut-bell` | Coconut Half, https://poly.pizza/m/ufT2tXnLFc | Kenney | `3bb9a52e...7a473c86` | 98 | 0.60 x 0.30 x 0.60 m |
+
+**Selection notes.**
+- **Doubloon.** The shortlist's first coin (https://poly.pizza/m/zsScrcPRgW) has 1,399
+  triangles, over the 300 budget for an instanced pickup, so the second coin was used.
+- **Stepping stone.** Both shortlisted rock paths turned out to be clusters of small stones, not
+  single stones. A single flat Quaternius stone from the same family was used instead (Poly Pizza,
+  CC0, checked the same day).
+- **Coconut bell.** Kenney's coconut half, turned dome up, serves as the bell; no CC0 coconut bell
+  exists.
+- **Rejected:** the Quaternius "Bell" (a ceramic bottle shape) and the CC-BY lily pads, bells and
+  platforms listed on #137.
+
+**Modifications** (recorded per version): each model was extracted to its own file, Y-up,
+grounded, footprint centred and uniformly scaled. The coconut was also rolled 180 degrees.
+Textures were downscaled to at most 512 px, and FBX metalness was removed from the coin and the
+lily. No clips: the spin, squash and swing are drawn by the game.
+
+**Collision:** none. Every model has the profile NONE, DECORATIVE, because the course layout owns
+every collider (ADR-028).
+
+**Faces:** the numbers, dots and symbols on stones and pads are drawn by the engine, never baked
+into a model.
+
+**Published locally** (2026-11-29, local development database only). The models are not on any
+shared environment: uploading there is a staff action (`docs/ASSET_LIBRARY.md` section 19.2).
+
+---
+
+## Audio — served from the asset library, never in this repository (TR2-07, 2026-11-29)
+
+The first audio intake. Same approval as the section above (owner, 2026-11-29, Trello #293). LAI
+07 checked each Freesound page on 2026-11-29: every one shows "Creative Commons 0". Attribution
+owed: none; each author is credited in the provenance.
+
+**Source files.** The Freesound high-quality MP3 previews, which a download without an account
+can reach. The licence covers the sound itself, whichever encoding is downloaded.
+
+**How every file was prepared:** downmixed to mono; cut to the cue's length with a short fade;
+peak-normalised to -3 dBFS (the Treasure Rush effect level); encoded as MP3, 128 kbps, 44.1 kHz;
+metadata stripped.
+
+| Asset id | Source | Author | Source sha256 | Prepared sha256 | Changes beyond the standard |
+| --- | --- | --- | --- | --- | --- |
+| `sfx-player-jump` | https://freesound.org/people/qubodup/sounds/331381/ | qubodup (cleaned from tramppa34's CC0 jump) | `ff028621...ab1e19b0` | `337e6d70...423f1df1` | none (0.30 s) |
+| `sfx-player-land` | https://freesound.org/people/BenjaminNelan/sounds/584442/ | BenjaminNelan | `9d5d8e18...46c42bca` | `bef72b4c...287badcd` | 0.4 s cut round the thud |
+| `sfx-platform-bounce` | https://freesound.org/people/Slanted/sounds/510496/ | Slanted | `4af2d29b...39ecb1ea` | `e9052b0f...d1085cd0` | cut to 0.9 s |
+| `sfx-platform-checkpoint` | https://freesound.org/people/Qvantor/sounds/879785/ | Qvantor | `41faf902...c9e664ba` | `cde96d61...21cd0b94` | cut to 1.0 s |
+| `sfx-player-recover` | https://freesound.org/people/Qvantor/sounds/878621/ | Qvantor | `5753ee99...1aea13f5` | `14b9d486...9adc701a` | cut to 1.0 s |
+| `sfx-collect-doubloon` | https://freesound.org/people/Qvantor/sounds/878614/ | Qvantor | `3a9a66f2...06d2416e` | `6589d4c5...f1239689` | cut to 0.5 s |
+| `sfx-water-splash` | https://freesound.org/people/Robo9418/sounds/841834/ | Robo9418 | `fff26f5c...e0e94956` | `2525adc2...9b298275` | none (0.41 s) |
+| `sfx-crate-break` | https://freesound.org/people/DeltaCode/sounds/667653/ | DeltaCode | `bade1a23...42beb565` | `bb4339f2...38be7a2f` | none (0.66 s) |
+| `sfx-target-commit` | https://freesound.org/people/Qvantor/sounds/878249/ | Qvantor | `c77cc5b6...b9b58d11` | `723ac058...92dc0705` | none (1.0 s) |
+| `sfx-bell-ring-1` | https://freesound.org/people/sgossner/sounds/373580/ (VSCO 2 CE marimba) | sgossner | `90b0b4b3...967da78c` | `c9a525bc...230cf0af` | cut to 1.6 s |
+| `sfx-bell-ring-2` | same sample | sgossner | same | `e519a8d0...70a67919` | pitched up 4 semitones (a major third), cut to 1.6 s |
+| `sfx-bell-ring-3` | same sample | sgossner | same | `c4e135a6...14870065` | pitched up 7 semitones (a fifth), cut to 1.6 s |
+
+**Selection notes.**
+- **Bounce.** The shortlist's first choice, el_boss "Boing (2 of 2)", says it is "remixed" but
+  names no sources, so its chain could not be verified. Slanted's spring boing (the listed
+  alternative) was used instead: its page says it was made in a sampler from three sounds.
+- **Qvantor.** The Qvantor sounds are synthesised. Each page links the public preset in Qvantor's
+  own browser synth (Chisper) that produces it, and none mentions AI. The account is a few weeks
+  old.
+- **Bells.** The marimba pack has no E or G sample. The three bells are one sample pitched up, so
+  they share a timbre and form a C major chord, not a known tune.
+
+**Checks.**
+- Every file passed the Asset Library's audio validation and was published in local development
+  on 2026-11-29.
+- `seed_treasure_rush_sound` wires all twelve. The seven new cue ids (`sfx.collect.doubloon`,
+  `sfx.water.splash`, `sfx.crate.break`, `sfx.target.commit`, `sfx.bell.ring_1` to `_3`) reached
+  `treasure_rush_cues.py` with PR #147.
+
+**Not checked by listening.** Levels and lengths were measured, not heard. A person must listen to
+each file for gentleness, and for any resemblance to a famous game's sound, before staff publish it
+on a shared environment.
+
+---
+
 ## Models — shipped to users
 
 | File | Source | Licence | Attribution owed |

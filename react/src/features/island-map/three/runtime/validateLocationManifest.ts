@@ -18,6 +18,7 @@ import {
 } from './adventureStepBindings';
 import { validateMovementSpec } from '@lai/game-engine/movement';
 import { validatePlatforming } from '../platforms/platformSpec';
+import { validatePlatformingBySetting } from './manifestForSetting';
 import { validatePlayerPresentation } from '@lai/game-engine/camera';
 
 /**
@@ -336,6 +337,11 @@ export function validateLocationManifest(
         issue.message,
       );
     }
+  }
+
+  // TR2 ER-06: each platforming setting's patch, and the platforming it resolves to.
+  for (const issue of validatePlatformingBySetting(manifest, platformingContext)) {
+    report('INVALID_VALUE', issue.path, issue.message);
   }
 
   // LAI-JMP-01a: camera and avatar settings, and that an avatar costume is a real asset.

@@ -29,7 +29,11 @@ import type { AgeBandValue } from '../features/child-profile/constants';
  * is exactly the kind of thing that quietly becomes "primary for everyone".
  */
 
-function renderLocation(slug: string, ageBand: AgeBandValue) {
+function renderLocation(
+  slug: string,
+  ageBand: AgeBandValue,
+  worldChanges: readonly { changeKey: string }[] = [],
+) {
   getChildProfile.mockResolvedValue({
     id: 'child-1',
     nickname: 'Robin',
@@ -37,7 +41,7 @@ function renderLocation(slug: string, ageBand: AgeBandValue) {
     interests: [],
     avatarKey: 'fox',
   });
-  listAllWorldChanges.mockResolvedValue([]);
+  listAllWorldChanges.mockResolvedValue(worldChanges);
   return render(
     <MemoryRouter initialEntries={[`/island/child-1/locations/${slug}`]}>
       <Routes>
@@ -263,4 +267,60 @@ describe('the Writing Room offers each band its own story (#99, same cause)', ()
       expect(screen.queryByText(/not available for your age/)).not.toBeInTheDocument();
     },
   );
+});
+
+describe('Fossil Ridge Camp route, by age band (LAI-2206)', () => {
+  const UNLOCKED = [{ changeKey: 'DINOSAUR_EXPEDITION_COMPLETE' }];
+
+  it.each(['PATHFINDER', 'EXPLORER'] as const)(
+    'offers a %s the 3D camp as a preview, beside the Phaser camp',
+    async (band) => {
+      renderLocation('fossil-ridge-camp', band, UNLOCKED);
+      expect(
+        await screen.findByRole('link', { name: 'Peek at the 3D camp (preview)' }),
+      ).toHaveAttribute('href', '/island/child-1/explore/fossil-ridge-camp');
+      expect(screen.getByRole('link', { name: 'Try exploring the camp (new!)' })).toHaveAttribute(
+        'href',
+        '/island/child-1/world/fossil-ridge-camp',
+      );
+    },
+  );
+
+  it('does not offer a Sprout the 3D camp before the guided profile, and keeps the Phaser camp', async () => {
+    renderLocation('fossil-ridge-camp', 'SPROUT', UNLOCKED);
+    expect(
+      await screen.findByRole('link', { name: 'Try exploring the camp (new!)' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Peek at the 3D camp (preview)' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers no way into either camp before the dinosaur mystery is finished', async () => {
+    renderLocation('fossil-ridge-camp', 'PATHFINDER');
+    expect(await screen.findByText(/not been discovered yet/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /3D camp/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Dragon's Sanctuary walk link, by unlock (LAI-2205)", () => {
+  // Owner decision 2026-11-29: the sanctuary stays locked until the child has unlocked it.
+  // The page uses the same `unlockRequirement` the 3D manifest's `entryRequirements` reads.
+  it('offers no way in before the Ember Mountain story is finished', async () => {
+    renderLocation('dragons-sanctuary', 'PATHFINDER');
+    expect(await screen.findByText(/not been discovered yet/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Try exploring the sanctuary/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers the 3D sanctuary once it is unlocked, without a "(new!)" label', async () => {
+    renderLocation('dragons-sanctuary', 'PATHFINDER', [
+      { changeKey: 'DRAGON_OF_EMBER_MOUNTAIN_COMPLETE' },
+    ]);
+    expect(
+      await screen.findByRole('link', { name: 'Try exploring the sanctuary' }),
+    ).toHaveAttribute('href', '/island/child-1/explore/dragons-sanctuary');
+    expect(screen.queryByText(/\(new!\)/)).not.toBeInTheDocument();
+  });
 });

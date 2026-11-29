@@ -7,9 +7,11 @@ import {
   type LocomotionConfiguration,
 } from './locomotionConfiguration';
 import {
+  JUMP_LIMITS,
   jumpLaunchSpeed,
   resolveJumpConfiguration,
   type JumpConfiguration,
+  type JumpConfigurationOverride,
 } from './jumpConfiguration';
 import {
   classifySolidBox,
@@ -147,7 +149,7 @@ export interface FirstPersonControllerOptions {
   jumpableColliders?: ReadonlySet<Box3>;
   startPosition?: Vector3;
   /** Jump tuning. Missing fields take the defaults (`jumpConfiguration.ts`). */
-  jump?: Partial<JumpConfiguration>;
+  jump?: JumpConfigurationOverride;
   /** Tallest ledge walked up without jumping, metres. */
   stepHeight?: number;
   /** The child's horizontal footprint (radius, skin). Missing fields take the defaults. */
@@ -271,6 +273,8 @@ export class FirstPersonController {
   private readonly isSafeGround: (x: number, y: number, z: number) => boolean;
   private readonly recoveryPoint: () => { x: number; z: number; yaw?: number } | null;
   private jumpConfig: JumpConfiguration;
+  /** Runtime jump height override (TR2 ER-04): null is none; `weight` blends it from the base. */
+  private jumpHeightOverride: { height: number; weight: number } | null = null;
   private environment: EnvironmentQuery | null;
   private readonly maxWalkableSlope: number;
   private climb: ClimbableInfo | null = null;
@@ -285,6 +289,12 @@ export class FirstPersonController {
   private bufferRemaining = 0;
   private pressPending = false;
   private airJumpsUsed = 0;
+  /** Whether Jump is still held (ER-05). True unless the input layer reports a release. */
+  private jumpHeld = true;
+  /** A press-started jump is rising and may still be cut. Cleared by landing, launch, recovery. */
+  private jumpCuttable = false;
+  /** Feet height where the cuttable jump began, for the minimum hop. */
+  private jumpTakeoffY = 0;
   private jumpStartRemaining = 0;
   private landingRemaining = 0;
   /**
@@ -338,13 +348,51 @@ export class FirstPersonController {
     return this.jumpConfig;
   }
 
+  /**
+   * The jump height a jump started now reaches: the configured `jumpHeight`, blended toward
+   * the runtime override (`setJumpHeightOverride`) by its weight. Equals `jump.jumpHeight`
+   * when no override is set.
+   */
+  get effectiveJumpHeight(): number {
+    const base = this.jumpConfig.jumpHeight;
+    const o = this.jumpHeightOverride;
+    return o === null ? base : base + (o.height - base) * o.weight;
+  }
+
+  /**
+   * Sets or clears a runtime jump height override (a zone ability, TR2 ER-04). `height` must be
+   * a finite number within `JUMP_LIMITS.jumpHeight` and `weight` within 0 to 1 (1 is the full
+   * override, 0 the configured jump); anything else changes nothing and returns false.
+   * `null` clears it. It never touches `configureJump` or the configured values, applies to the
+   * next jump started, and a jump already in the air keeps its launch speed.
+   */
+  setJumpHeightOverride(height: number | null, weight = 1): boolean {
+    if (height === null) {
+      this.jumpHeightOverride = null;
+      return true;
+    }
+    const limits = JUMP_LIMITS.jumpHeight;
+    if (
+      !Number.isFinite(height) ||
+      height < limits.min ||
+      height > limits.max ||
+      !Number.isFinite(weight) ||
+      weight < 0 ||
+      weight > 1
+    ) {
+      return false;
+    }
+    this.jumpHeightOverride = weight === 0 ? null : { height, weight };
+    return true;
+  }
+
   /** Whether the child can jump here at all. */
   get jumpEnabled(): boolean {
     return this.jumpConfig.enabled;
   }
 
   /** Replaces the jump tuning (missing fields take the defaults). Turning jumping off drops a pending press. */
-  configureJump(jump: Partial<JumpConfiguration> | undefined): void {
+  configureJump(jump: JumpConfigurationOverride | undefined): void {
     this.jumpConfig = resolveJumpConfiguration(jump);
     if (!this.jumpConfig.enabled) this.clearJumpInput();
   }
@@ -499,12 +547,23 @@ export class FirstPersonController {
   pressJump(): void {
     if (!this.jumpConfig.enabled) return;
     this.pressPending = true;
+    this.jumpHeld = true;
+  }
+
+  /**
+   * Jump was let go (key up, button up, touch end). Only meaningful where `jumpCut` is on:
+   * releasing while rising shortens that jump (ER-05). Input layers that never call it behave
+   * as "held": no cut. A later `pressJump()` holds again.
+   */
+  releaseJump(): void {
+    this.jumpHeld = false;
   }
 
   /** Forgets any pressed or buffered jump (focus lost, a panel opened, a pause). */
   clearJumpInput(): void {
     this.pressPending = false;
     this.bufferRemaining = 0;
+    this.jumpHeld = true;
   }
 
   /** What happened since the last call (jumps, landings, recoveries), oldest first. */
@@ -764,6 +823,7 @@ export class FirstPersonController {
    * surface, damping, and the bed underfoot as a floor. No drowning and no timers.
    */
   private stepSwim(step: number): boolean {
+    this.jumpCuttable = false;
     const { x, y, z } = this.position;
     const surface = this.environment!.waterSurfaceAt(x, z);
     const target = (surface ?? y + SWIM_FLOAT_DEPTH) - SWIM_FLOAT_DEPTH;
@@ -807,6 +867,7 @@ export class FirstPersonController {
    */
   private updateClimb(dt: number, input: MoveInput): void {
     const info = this.climb!;
+    this.jumpCuttable = false;
     this.walkedSpeed = 0;
     this.velocity.set(0, 0, 0);
     this.verticalSpeed = 0;
@@ -934,6 +995,8 @@ export class FirstPersonController {
   launch(height: number): void {
     if (!(height > 0)) return;
     this.verticalSpeed = Math.sqrt(2 * this.jumpConfig.gravity * height);
+    // A bounce is not a held jump: never cut.
+    this.jumpCuttable = false;
     this.onGround = false;
     this.coyoteRemaining = 0;
     this.bufferRemaining = 0;
@@ -987,13 +1050,47 @@ export class FirstPersonController {
     const airJump = !fromGround && !fromCoyote && config.allowDoubleJump && this.airJumpsUsed < 1;
     if (!fromGround && !fromCoyote && !airJump) return;
     if (airJump) this.airJumpsUsed += 1;
-    this.verticalSpeed = jumpLaunchSpeed(config);
+    this.verticalSpeed = jumpLaunchSpeed({
+      gravity: config.gravity,
+      jumpHeight: this.effectiveJumpHeight,
+    });
+    this.jumpCuttable = config.jumpCut.enabled;
+    this.jumpTakeoffY = this.position.y;
     this.onGround = false;
     this.coyoteRemaining = 0;
     this.bufferRemaining = 0;
     this.jumpStartRemaining = JUMP_START_SECONDS;
     this.landingRemaining = 0;
     this.events.push({ type: 'JUMPED', fromCoyote, buffered, airJump });
+  }
+
+  /**
+   * ER-05: Jump released while a press-started jump is still rising. Keeps `cutFactor` of the
+   * upward speed, but not so little that the jump would peak below `minHopMetres` above
+   * take-off. Happens once per jump; a jump that has reached its peak is no longer cuttable.
+   */
+  private applyJumpCut(): void {
+    if (!this.jumpCuttable) return;
+    if (this.verticalSpeed <= 0) {
+      this.jumpCuttable = false;
+      return;
+    }
+    const cut = this.jumpConfig.jumpCut;
+    if (!cut.enabled || this.jumpHeld) return;
+    const gravity = this.jumpConfig.gravity;
+    const risen = Math.max(0, this.position.y - this.jumpTakeoffY);
+    // Speed whose peak, under this controller's substepped gravity (the position follows the
+    // already-decelerated speed, so the peak sits `v * step / 2` under the ideal v² / 2g), still
+    // reaches the minimum hop.
+    const half = PHYSICS_STEP_SECONDS / 2;
+    const minHop = Math.min(cut.minHopMetres, this.effectiveJumpHeight);
+    const remaining = Math.max(0, minHop - risen);
+    const needed = gravity * (half + Math.sqrt(half * half + (2 * remaining) / gravity));
+    this.verticalSpeed = Math.min(
+      this.verticalSpeed,
+      Math.max(this.verticalSpeed * cut.cutFactor, needed),
+    );
+    this.jumpCuttable = false;
   }
 
   /** One vertical substep. Returns true when the child touched down during it. */
@@ -1015,8 +1112,14 @@ export class FirstPersonController {
       }
     }
 
+    this.applyJumpCut();
+    const cut = this.jumpConfig.jumpCut;
+    const gravity =
+      cut.enabled && this.verticalSpeed < 0
+        ? this.jumpConfig.gravity * cut.fallGravityScale
+        : this.jumpConfig.gravity;
     this.verticalSpeed = Math.max(
-      this.verticalSpeed - this.jumpConfig.gravity * step,
+      this.verticalSpeed - gravity * step,
       -this.jumpConfig.maxFallSpeed,
     );
     let next = before + this.verticalSpeed * step;
@@ -1040,6 +1143,7 @@ export class FirstPersonController {
         const impactSpeed = -this.verticalSpeed;
         this.position.y = support;
         this.verticalSpeed = 0;
+        this.jumpCuttable = false;
         this.onGround = true;
         this.airJumpsUsed = 0;
         this.coyoteRemaining = 0;

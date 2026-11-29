@@ -67,3 +67,21 @@ def test_never_publishes_or_assigns():
     assert SoundRelease.objects.count() == 0
     assert SoundAssignment.objects.count() == 0
     assert SoundCue.objects.get().shared is True
+
+
+def test_treasure_rush_2_creek_cues_are_listed_with_their_asset_ids():
+    """LAI 07's Crocodile Creek cues (#137): the asset ids staff upload map to these cue ids."""
+    by_asset = {spec.asset_id: spec for spec in TREASURE_RUSH_CUES}
+    for asset_id in (
+        "sfx-collect-doubloon",
+        "sfx-water-splash",
+        "sfx-crate-break",
+        "sfx-target-commit",
+        "sfx-bell-ring-1",
+        "sfx-bell-ring-2",
+        "sfx-bell-ring-3",
+        "sfx-platform-checkpoint",  # the existing checkpoint cue, reused (no sfx.course.*)
+    ):
+        assert asset_id in by_asset, asset_id
+        assert by_asset[asset_id].wired is False  # optional: never holds up readiness
+    assert "sfx.course.checkpoint" not in {spec.cue_id for spec in TREASURE_RUSH_CUES}

@@ -1,0 +1,2783 @@
+{
+ "assets": [
+  {
+   "assetId": "tr2-number-post",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-pattern-pad",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-coconut-bell",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-snappy",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-stone-mark",
+   "kind": "prop"
+  }
+ ],
+ "chest": {
+  "clue": "Snappy's chest opens by itself when you ring the grotto bells in order.",
+  "entity_id": "cc-snappy-chest",
+  "label": "Snappy's treasure chest",
+  "x": 0.0,
+  "z": -29.5
+ },
+ "placements": [
+  {
+   "asset": "tr2-number-post",
+   "elevation": 0.0,
+   "entity_id": "cc-post-a",
+   "kind": "PROP",
+   "label": "Post A",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 9.5,
+   "z": 9.6
+  },
+  {
+   "asset": "tr2-number-post",
+   "elevation": 0.0,
+   "entity_id": "cc-post-b",
+   "kind": "PROP",
+   "label": "Post B",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 9.5,
+   "z": 7.2
+  },
+  {
+   "asset": "tr2-number-post",
+   "elevation": 0.0,
+   "entity_id": "cc-post-c",
+   "kind": "PROP",
+   "label": "Post C",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 9.5,
+   "z": 4.8
+  },
+  {
+   "asset": "tr2-number-post",
+   "elevation": 0.0,
+   "entity_id": "cc-post-d",
+   "kind": "PROP",
+   "label": "Post D",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 9.5,
+   "z": 2.4
+  },
+  {
+   "asset": "tr2-number-post",
+   "elevation": 0.0,
+   "entity_id": "cc-post-e",
+   "kind": "PROP",
+   "label": "Post E",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 9.5,
+   "z": 0.0
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-a-mark",
+   "kind": "SCENERY",
+   "label": "Stone A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -1.2,
+   "z": 9.6
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-b-mark",
+   "kind": "SCENERY",
+   "label": "Stone B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.6,
+   "z": 7.2
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-c-mark",
+   "kind": "SCENERY",
+   "label": "Stone C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -1.2,
+   "z": 4.8
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-d-mark",
+   "kind": "SCENERY",
+   "label": "Stone D",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.6,
+   "z": 2.4
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-e-mark",
+   "kind": "SCENERY",
+   "label": "Stone E",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -1.2,
+   "z": 0.0
+  },
+  {
+   "asset": "tr2-pattern-pad",
+   "elevation": 1.5,
+   "entity_id": "cc-pad-a",
+   "kind": "PROP",
+   "label": "Pad A",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "x": -3.0,
+   "z": -12.8
+  },
+  {
+   "asset": "tr2-pattern-pad",
+   "elevation": 1.5,
+   "entity_id": "cc-pad-b",
+   "kind": "PROP",
+   "label": "Pad B",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "x": 0.0,
+   "z": -12.8
+  },
+  {
+   "asset": "tr2-pattern-pad",
+   "elevation": 1.5,
+   "entity_id": "cc-pad-c",
+   "kind": "PROP",
+   "label": "Pad C",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "x": 3.0,
+   "z": -12.8
+  },
+  {
+   "asset": "tr2-coconut-bell",
+   "elevation": 0.0,
+   "entity_id": "cc-bell-a",
+   "kind": "PROP",
+   "label": "Bell A",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.8,
+    0.6
+   ],
+   "x": -3.0,
+   "z": -26.0
+  },
+  {
+   "asset": "tr2-coconut-bell",
+   "elevation": 0.0,
+   "entity_id": "cc-bell-b",
+   "kind": "PROP",
+   "label": "Bell B",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.8,
+    0.6
+   ],
+   "x": 0.0,
+   "z": -26.0
+  },
+  {
+   "asset": "tr2-coconut-bell",
+   "elevation": 0.0,
+   "entity_id": "cc-bell-c",
+   "kind": "PROP",
+   "label": "Bell C",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.8,
+    0.6
+   ],
+   "x": 3.0,
+   "z": -26.0
+  },
+  {
+   "asset": "tr2-snappy",
+   "elevation": 0.0,
+   "entity_id": "cc-snappy",
+   "kind": "SCENERY",
+   "label": "Snappy the crocodile",
+   "rotation_y": 0.4,
+   "size": [
+    2.2,
+    0.6,
+    0.8
+   ],
+   "x": -4.5,
+   "z": 6.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "cc-tree-1",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    3.0,
+    0.8
+   ],
+   "x": -12.0,
+   "z": 26.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "cc-tree-2",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    3.0,
+    0.8
+   ],
+   "x": -15.0,
+   "z": 18.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "cc-tree-3",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    3.0,
+    0.8
+   ],
+   "x": 14.0,
+   "z": 25.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "cc-tree-4",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    3.0,
+    0.8
+   ],
+   "x": 16.0,
+   "z": 15.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "cc-tree-5",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    3.0,
+    0.8
+   ],
+   "x": -14.0,
+   "z": -8.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "cc-tree-6",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    3.0,
+    0.8
+   ],
+   "x": -16.0,
+   "z": -12.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "cc-tree-7",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    3.0,
+    0.8
+   ],
+   "x": 16.0,
+   "z": -20.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "cc-tree-8",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    3.0,
+    0.8
+   ],
+   "x": 15.0,
+   "z": -28.0
+  },
+  {
+   "asset": "reed",
+   "elevation": 0.0,
+   "entity_id": "cc-reed-1",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.8,
+    0.4
+   ],
+   "x": 8.0,
+   "z": 11.6
+  },
+  {
+   "asset": "reed",
+   "elevation": 0.0,
+   "entity_id": "cc-reed-2",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.8,
+    0.4
+   ],
+   "x": 8.2,
+   "z": 6.0
+  },
+  {
+   "asset": "reed",
+   "elevation": 0.0,
+   "entity_id": "cc-reed-3",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.8,
+    0.4
+   ],
+   "x": 8.0,
+   "z": -0.4
+  },
+  {
+   "asset": "reed",
+   "elevation": 0.0,
+   "entity_id": "cc-reed-4",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.8,
+    0.4
+   ],
+   "x": -18.0,
+   "z": 11.8
+  },
+  {
+   "asset": "reed",
+   "elevation": 0.0,
+   "entity_id": "cc-reed-5",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.8,
+    0.4
+   ],
+   "x": -9.0,
+   "z": 11.7
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "cc-fern-1",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "x": -9.0,
+   "z": -6.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "cc-fern-2",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "x": -10.0,
+   "z": -12.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "cc-fern-3",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "x": 9.5,
+   "z": -9.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "cc-fern-4",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "x": -4.0,
+   "z": -21.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "cc-fern-5",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "x": 4.5,
+   "z": -21.5
+  },
+  {
+   "asset": "log-fallen",
+   "elevation": 0.0,
+   "entity_id": "cc-log-1-model",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 1.5707963267948966,
+   "size": [
+    7.5,
+    0.3,
+    0.8000000000000007
+   ],
+   "x": -2.25,
+   "z": 22.6
+  },
+  {
+   "asset": "log-fallen",
+   "elevation": 0.0,
+   "entity_id": "cc-log-2-model",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 1.5707963267948966,
+   "size": [
+    7.5,
+    0.35,
+    0.8000000000000007
+   ],
+   "x": -2.25,
+   "z": 19.6
+  }
+ ],
+ "puzzles": [
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Find the rule from the first two numbers.",
+      "Check each step with the rule."
+     ],
+     "itemEntities": {
+      "a": "cc-post-a",
+      "b": "cc-post-b",
+      "c": "cc-post-c",
+      "d": "cc-post-d",
+      "e": "cc-post-e"
+     },
+     "presentation": "PATH",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+       ],
+       "explanation": "3, 6, 9, 12, 15: these are the 3 times table.",
+       "id": "e1",
+       "items": [
+        {
+         "id": "a",
+         "label": "3",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "6",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "9",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "12",
+         "symbol": "star"
+        },
+        {
+         "id": "e",
+         "label": "15",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "Add 3 each time. Start at 3.",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": [
+        "c",
+        "d",
+        "e",
+        "a",
+        "b"
+       ],
+       "explanation": "25, 20, 15, 10, 5: each number is 5 less than the one before.",
+       "id": "e2",
+       "items": [
+        {
+         "id": "a",
+         "label": "10",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "5",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "25",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "20",
+         "symbol": "star"
+        },
+        {
+         "id": "e",
+         "label": "15",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "Count back by 5. Start at 25.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "e",
+        "a",
+        "b",
+        "c",
+        "d"
+       ],
+       "explanation": "2, 4, 8, 16, 32: each number is the last one added to itself.",
+       "id": "e3",
+       "items": [
+        {
+         "id": "a",
+         "label": "4",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "8",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "16",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "32",
+         "symbol": "star"
+        },
+        {
+         "id": "e",
+         "label": "2",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "Each number doubles. Start at 2.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "d",
+        "e",
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "14, 19, 23, 31, 40: compare the tens first, then the ones.",
+       "id": "e4",
+       "items": [
+        {
+         "id": "a",
+         "label": "23",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "31",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "40",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "14",
+         "symbol": "star"
+        },
+        {
+         "id": "e",
+         "label": "19",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "Order the numbers from the smallest to the biggest.",
+       "skill": "comparing-and-ordering-numbers"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Find the first number, then look for the next one.",
+      "Say the numbers out loud."
+     ],
+     "itemEntities": {
+      "a": "cc-post-a",
+      "b": "cc-post-b",
+      "c": "cc-post-c",
+      "d": "cc-post-d"
+     },
+     "presentation": "PATH",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c",
+        "d"
+       ],
+       "explanation": "3 is smallest, then 5, then 7, and 10 is biggest.",
+       "id": "p1",
+       "items": [
+        {
+         "id": "a",
+         "label": "3",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "5",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "7",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "10",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Touch the numbers from the smallest to the biggest.",
+       "skill": "comparing-and-ordering-numbers"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "d",
+        "a"
+       ],
+       "explanation": "2, 4, 6, 8: each number is 2 more than the one before.",
+       "id": "p2",
+       "items": [
+        {
+         "id": "a",
+         "label": "8",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "2",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "4",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "6",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Count by twos. Start at 2.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "c",
+        "d",
+        "a",
+        "b"
+       ],
+       "explanation": "9 is biggest, then 7, then 4, and 2 is smallest.",
+       "id": "p3",
+       "items": [
+        {
+         "id": "a",
+         "label": "4",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "2",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "9",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "7",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Count back. Touch the numbers from the biggest to the smallest.",
+       "skill": "comparing-and-ordering-numbers"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Start with the post that has the fewest.",
+      "Count out loud."
+     ],
+     "itemEntities": {
+      "a": "cc-post-a",
+      "b": "cc-post-b",
+      "c": "cc-post-c"
+     },
+     "presentation": "PATH",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "One, two, three! You counted your way across the creek.",
+       "id": "s1",
+       "items": [
+        {
+         "id": "a",
+         "label": "One dot",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Two dots",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Three dots",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Touch the posts in order: one dot, then two dots, then three dots.",
+       "skill": "counting-sets"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "1 fish, then 2, then 3. Each post has one more fish.",
+       "id": "s2",
+       "items": [
+        {
+         "id": "a",
+         "label": "3 fish",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "1 fish",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "2 fish",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Touch the posts from the fewest fish to the most fish.",
+       "skill": "counting-sets"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "1 frog, then 2, then 3. Snappy counted with you!",
+       "id": "s3",
+       "items": [
+        {
+         "id": "a",
+         "label": "2 frogs",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "3 frogs",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "1 frog",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Touch the posts from the fewest frogs to the most frogs.",
+       "skill": "counting-sets"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "cc-post-a",
+    "cc-post-b",
+    "cc-post-c",
+    "cc-post-d",
+    "cc-post-e"
+   ],
+   "kind": "ORDER_SEQUENCE",
+   "puzzleId": "cc-number-stones",
+   "title": "The Number Stones"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Find the rule from the first two numbers.",
+      "Check it with the next pair."
+     ],
+     "optionEntities": {
+      "a": "cc-pad-a",
+      "b": "cc-pad-b",
+      "c": "cc-pad-c"
+     },
+     "presentation": "CARDS",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": "c",
+       "explanation": "3, 6, 9, 12, 15: the 3 times table.",
+       "id": "e1",
+       "options": [
+        {
+         "id": "a",
+         "label": "13",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "16",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "15",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "3, 6, 9, 12. What comes next?",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": "a",
+       "explanation": "4, 8, 12, 16, 20: the 4 times table.",
+       "id": "e2",
+       "options": [
+        {
+         "id": "a",
+         "label": "20",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "18",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "24",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "4, 8, 12, 16. What comes next?",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": "b",
+       "explanation": "1, 2, 4, 8, 16: each number doubles.",
+       "id": "e3",
+       "options": [
+        {
+         "id": "a",
+         "label": "10",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "16",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "12",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "1, 2, 4, 8. What comes next?",
+       "skill": "patterns"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "How much bigger is each number?",
+      "Add that to the last number."
+     ],
+     "optionEntities": {
+      "a": "cc-pad-a",
+      "b": "cc-pad-b",
+      "c": "cc-pad-c"
+     },
+     "presentation": "CARDS",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": "c",
+       "explanation": "2, 4, 6, 8: count on by twos.",
+       "id": "p1",
+       "options": [
+        {
+         "id": "a",
+         "label": "7",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "9",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "8",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "2, 4, 6. What comes next?",
+       "skill": "patterns"
+      },
+      {
+       "answer": "a",
+       "explanation": "10, 20, 30, 40: count on by tens.",
+       "id": "p2",
+       "options": [
+        {
+         "id": "a",
+         "label": "40",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "31",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "50",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "10, 20, 30. What comes next?",
+       "skill": "patterns"
+      },
+      {
+       "answer": "b",
+       "explanation": "5, 10, 15, 20: count on by fives.",
+       "id": "p3",
+       "options": [
+        {
+         "id": "a",
+         "label": "16",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "20",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "25",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "5, 10, 15. What comes next?",
+       "skill": "patterns"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Say the pattern out loud.",
+      "What came after the last one before?"
+     ],
+     "optionEntities": {
+      "a": "cc-pad-a",
+      "b": "cc-pad-b",
+      "c": "cc-pad-c"
+     },
+     "presentation": "CARDS",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "Star, moon, star, moon, star! The pattern goes round again.",
+       "id": "s1",
+       "options": [
+        {
+         "id": "a",
+         "label": "Star",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "Circle",
+         "symbol": "circle"
+        },
+        {
+         "id": "c",
+         "label": "Heart",
+         "symbol": "heart"
+        }
+       ],
+       "prompt": "Star, moon, star, moon. What comes next?",
+       "skill": "patterns"
+      },
+      {
+       "answer": "b",
+       "explanation": "Circle, square, circle, square, circle! You found the pattern.",
+       "id": "s2",
+       "options": [
+        {
+         "id": "a",
+         "label": "Triangle",
+         "symbol": "triangle"
+        },
+        {
+         "id": "b",
+         "label": "Circle",
+         "symbol": "circle"
+        },
+        {
+         "id": "c",
+         "label": "Star",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Circle, square, circle, square. What comes next?",
+       "skill": "patterns"
+      },
+      {
+       "answer": "c",
+       "explanation": "One, two, three, four! Each pad has one more dot.",
+       "id": "s3",
+       "options": [
+        {
+         "id": "a",
+         "label": "Two dots",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Five dots",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Four dots",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "One dot, two dots, three dots. What comes next?",
+       "skill": "counting-sets"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "cc-pad-a",
+    "cc-pad-b",
+    "cc-pad-c"
+   ],
+   "kind": "CHOOSE_ANSWER",
+   "puzzleId": "cc-pattern-pads",
+   "title": "The Pattern Pads"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Count in steps of the number.",
+      "Check each bell with the rule."
+     ],
+     "itemEntities": {
+      "a": "cc-bell-a",
+      "b": "cc-bell-b",
+      "c": "cc-bell-c"
+     },
+     "presentation": "SWITCHES",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "4, 8, 12: one four, two fours, three fours.",
+       "id": "e1",
+       "items": [
+        {
+         "id": "a",
+         "label": "8",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "12",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "4",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the 4 times table in order. Start at 4.",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "6, 12, 18: one six, two sixes, three sixes.",
+       "id": "e2",
+       "items": [
+        {
+         "id": "a",
+         "label": "18",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "6",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "12",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the 6 times table in order. Start at 6.",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "45 is biggest, then 32, and 27 is smallest.",
+       "id": "e3",
+       "items": [
+        {
+         "id": "a",
+         "label": "45",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "32",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "27",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the numbers from the biggest to the smallest.",
+       "skill": "comparing-and-ordering-numbers"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Find the first number, then the next one.",
+      "Say each number as you ring."
+     ],
+     "itemEntities": {
+      "a": "cc-bell-a",
+      "b": "cc-bell-b",
+      "c": "cc-bell-c"
+     },
+     "presentation": "SWITCHES",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "5, 4, 3: counting back takes one away each time.",
+       "id": "p1",
+       "items": [
+        {
+         "id": "a",
+         "label": "3",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "5",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "4",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Count back from 5. Ring the bells in order.",
+       "skill": "comparing-and-ordering-numbers"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "5, 10, 15: each bell is 5 more.",
+       "id": "p2",
+       "items": [
+        {
+         "id": "a",
+         "label": "10",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "15",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "5",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Count by fives. Ring the bells in order.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "6 is smallest, then 11, and 17 is biggest.",
+       "id": "p3",
+       "items": [
+        {
+         "id": "a",
+         "label": "6",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "11",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "17",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the numbers from the smallest to the biggest.",
+       "skill": "comparing-and-ordering-numbers"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Start with the bell that has the fewest.",
+      "Count out loud as you ring."
+     ],
+     "itemEntities": {
+      "a": "cc-bell-a",
+      "b": "cc-bell-b",
+      "c": "cc-bell-c"
+     },
+     "presentation": "SWITCHES",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "Ding, ding, ding! One, two, three.",
+       "id": "s1",
+       "items": [
+        {
+         "id": "a",
+         "label": "Three dots",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "One dot",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Two dots",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the bells in order: one dot, then two dots, then three dots.",
+       "skill": "counting-sets"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "Small, then middle, then big. You put them in order of size.",
+       "id": "s2",
+       "items": [
+        {
+         "id": "a",
+         "label": "Middle coconut",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Big coconut",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Small coconut",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the bells from the smallest coconut to the biggest.",
+       "skill": "comparing-lengths"
+      },
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "1 shell, then 2, then 3. Each bell has one more shell.",
+       "id": "s3",
+       "items": [
+        {
+         "id": "a",
+         "label": "1 shell",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "2 shells",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "3 shells",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the bells from the fewest shells to the most shells.",
+       "skill": "counting-sets"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "cc-bell-a",
+    "cc-bell-b",
+    "cc-bell-c"
+   ],
+   "kind": "ORDER_SEQUENCE",
+   "puzzleId": "cc-grotto-bells",
+   "title": "The Grotto Bells"
+  }
+ ],
+ "scene": {
+  "answerMarks": {
+   "cc-post-a": [
+    "cc-stone-a-mark"
+   ],
+   "cc-post-b": [
+    "cc-stone-b-mark"
+   ],
+   "cc-post-c": [
+    "cc-stone-c-mark"
+   ],
+   "cc-post-d": [
+    "cc-stone-d-mark"
+   ],
+   "cc-post-e": [
+    "cc-stone-e-mark"
+   ]
+  },
+  "bounds": {
+   "halfExtentX": 20,
+   "halfExtentZ": 32,
+   "wallThickness": 1
+  },
+  "colliders": [
+   {
+    "id": "cc-gate-shallows",
+    "maxX": 20.0,
+    "maxZ": -1.5,
+    "minX": -20.0,
+    "minZ": -2.5
+   },
+   {
+    "id": "cc-gate-waterfall",
+    "maxX": 6.0,
+    "maxZ": -15.3,
+    "minX": -6.0,
+    "minZ": -16.3
+   },
+   {
+    "id": "cc-falls-wall-west",
+    "maxX": -6.0,
+    "maxZ": -15.3,
+    "minX": -20.0,
+    "minZ": -16.3
+   },
+   {
+    "id": "cc-falls-wall-east",
+    "maxX": 20.0,
+    "maxZ": -15.3,
+    "minX": 6.0,
+    "minZ": -16.3
+   },
+   {
+    "id": "cc-log-1",
+    "jumpable": true,
+    "maxX": 1.5,
+    "maxY": 0.3,
+    "maxZ": 23.0,
+    "minX": -6.0,
+    "minY": 0.0,
+    "minZ": 22.2
+   },
+   {
+    "id": "cc-log-2",
+    "jumpable": true,
+    "maxX": 1.5,
+    "maxY": 0.35,
+    "maxZ": 20.0,
+    "minX": -6.0,
+    "minY": 0.0,
+    "minZ": 19.2
+   },
+   {
+    "id": "col-cc-tree-1",
+    "maxX": -11.6,
+    "maxZ": 26.4,
+    "minX": -12.4,
+    "minZ": 25.6
+   },
+   {
+    "id": "col-cc-tree-2",
+    "maxX": -14.6,
+    "maxZ": 18.4,
+    "minX": -15.4,
+    "minZ": 17.6
+   },
+   {
+    "id": "col-cc-tree-3",
+    "maxX": 14.4,
+    "maxZ": 25.4,
+    "minX": 13.6,
+    "minZ": 24.6
+   },
+   {
+    "id": "col-cc-tree-4",
+    "maxX": 16.4,
+    "maxZ": 15.4,
+    "minX": 15.6,
+    "minZ": 14.6
+   },
+   {
+    "id": "col-cc-tree-5",
+    "maxX": -13.6,
+    "maxZ": -7.6,
+    "minX": -14.4,
+    "minZ": -8.4
+   },
+   {
+    "id": "col-cc-tree-6",
+    "maxX": -15.6,
+    "maxZ": -11.6,
+    "minX": -16.4,
+    "minZ": -12.4
+   },
+   {
+    "id": "col-cc-tree-7",
+    "maxX": 16.4,
+    "maxZ": -19.6,
+    "minX": 15.6,
+    "minZ": -20.4
+   },
+   {
+    "id": "col-cc-tree-8",
+    "maxX": 15.4,
+    "maxZ": -27.6,
+    "minX": 14.6,
+    "minZ": -28.4
+   }
+  ],
+  "copy": {
+   "altNavLabel": "Go back to Treasure Cove",
+   "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
+   "loading": "Following the jungle trail to Crocodile Creek."
+  },
+  "crocodileCreekVersion": 2,
+  "effects": {
+   "openings": [
+    {
+     "colliderId": "cc-gate-shallows",
+     "whenChangeKey": "CROCODILE_CREEK_STONES_CROSSED"
+    },
+    {
+     "colliderId": "cc-gate-waterfall",
+     "whenChangeKey": "CROCODILE_CREEK_WATERFALL_OPEN"
+    }
+   ],
+   "standIns": [
+    {
+     "color": 12946255,
+     "entityId": "cc-post-a",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12946255,
+     "entityId": "cc-post-b",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12946255,
+     "entityId": "cc-post-c",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12946255,
+     "entityId": "cc-post-d",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12946255,
+     "entityId": "cc-post-e",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-c-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-d-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-e-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15911244,
+     "entityId": "cc-pad-a",
+     "shape": "SWITCH"
+    },
+    {
+     "color": 15911244,
+     "entityId": "cc-pad-b",
+     "shape": "SWITCH"
+    },
+    {
+     "color": 15911244,
+     "entityId": "cc-pad-c",
+     "shape": "SWITCH"
+    },
+    {
+     "color": 10251068,
+     "entityId": "cc-bell-a",
+     "shape": "LANTERN"
+    },
+    {
+     "color": 10251068,
+     "entityId": "cc-bell-b",
+     "shape": "LANTERN"
+    },
+    {
+     "color": 10251068,
+     "entityId": "cc-bell-c",
+     "shape": "LANTERN"
+    },
+    {
+     "color": 6126138,
+     "entityId": "cc-snappy",
+     "shape": "ANIMAL"
+    }
+   ]
+  },
+  "engineBridge": {
+   "allowEnginePlatforms": true,
+   "capabilities": [
+    {
+     "config": {
+      "checkpoints": [
+       {
+        "courseId": "crocodile-creek",
+        "halfSize": 1.2,
+        "id": "cc-cp-trailhead",
+        "label": "the trailhead",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 28.0
+        },
+        "yaw": 3.142
+       },
+       {
+        "courseId": "crocodile-creek",
+        "halfSize": 1.2,
+        "id": "cc-cp-bank",
+        "label": "the mossy bank",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 13.5
+        },
+        "yaw": 3.142
+       },
+       {
+        "courseId": "crocodile-creek",
+        "halfSize": 1.2,
+        "id": "cc-cp-snappy",
+        "label": "Snappy's rock",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -4.0
+        },
+        "requiresSignalId": "world:CROCODILE_CREEK_STONES_CROSSED",
+        "yaw": 3.142
+       },
+       {
+        "courseId": "crocodile-creek",
+        "halfSize": 1.2,
+        "id": "cc-cp-falls",
+        "label": "the foot of the falls",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -23.0
+        },
+        "requiresSignalId": "world:CROCODILE_CREEK_WATERFALL_OPEN",
+        "yaw": 3.142
+       },
+       {
+        "courseId": "crocodile-creek",
+        "halfSize": 1.2,
+        "id": "cc-cp-grotto",
+        "label": "the grotto edge",
+        "position": {
+         "x": -5.5,
+         "y": 0.0,
+         "z": -27.5
+        },
+        "requiresSignalId": "world:CROCODILE_CREEK_WATERFALL_OPEN",
+        "yaw": 3.142
+       }
+      ],
+      "goals": [
+       {
+        "courseId": "crocodile-creek",
+        "id": "cc-goal-treasure",
+        "rect": {
+         "maxX": 1.5,
+         "maxZ": -28.0,
+         "minX": -1.5,
+         "minZ": -31.0
+        }
+       }
+      ]
+     },
+     "id": "gameplay.checkpoints"
+    },
+    {
+     "config": {
+      "hazards": [
+       {
+        "checkpointId": "cc-cp-bank",
+        "id": "cc-creek-water",
+        "kind": "WATER",
+        "messageKey": "creek.splash",
+        "rect": {
+         "maxX": 7.0,
+         "maxZ": 11.0,
+         "minX": -20.0,
+         "minZ": -1.0
+        }
+       },
+       {
+        "checkpointId": "cc-cp-grotto",
+        "id": "cc-grotto-pool",
+        "kind": "WATER",
+        "messageKey": "creek.splash",
+        "rect": {
+         "maxX": -8.0,
+         "maxZ": -24.0,
+         "minX": -20.0,
+         "minZ": -31.0
+        }
+       }
+      ]
+     },
+     "id": "gameplay.hazards"
+    },
+    {
+     "config": {
+      "challenges": [
+       {
+        "challengeId": "cc-creek-crossing",
+        "optional": false,
+        "routes": [
+         {
+          "goal": {
+           "maxX": -0.6,
+           "maxZ": 0.6,
+           "minX": -1.8,
+           "minZ": -0.6
+          },
+          "kind": "JUMP",
+          "routeId": "cc-creek-stones",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 14.5,
+           "minX": -1.0,
+           "minZ": 12.5
+          }
+         },
+         {
+          "goal": {
+           "maxX": 10.5,
+           "maxZ": 1.0,
+           "minX": 8.5,
+           "minZ": -1.0
+          },
+          "kind": "ACCESSIBLE",
+          "routeId": "cc-creek-reed-walk",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 14.5,
+           "minX": -1.0,
+           "minZ": 12.5
+          }
+         }
+        ]
+       },
+       {
+        "challengeId": "cc-ravine-climb",
+        "optional": false,
+        "routes": [
+         {
+          "goal": {
+           "maxX": 8.8,
+           "maxZ": -10.7,
+           "minX": 7.2,
+           "minZ": -12.3
+          },
+          "kind": "JUMP",
+          "routeId": "cc-ravine-bounce",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": -3.0,
+           "minX": -1.0,
+           "minZ": -5.0
+          }
+         },
+         {
+          "goal": {
+           "maxX": 0.4,
+           "maxZ": -9.5,
+           "minX": -0.4,
+           "minZ": -10.3
+          },
+          "kind": "ACCESSIBLE",
+          "routeId": "cc-ravine-stairs",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": -3.0,
+           "minX": -1.0,
+           "minZ": -5.0
+          }
+         }
+        ]
+       },
+       {
+        "challengeId": "cc-canopy",
+        "optional": true,
+        "routes": [
+         {
+          "goal": {
+           "maxX": 12.3,
+           "maxZ": -12.3,
+           "minX": 9.7,
+           "minZ": -14.9
+          },
+          "kind": "JUMP",
+          "routeId": "cc-canopy-bounce",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": -3.0,
+           "minX": -1.0,
+           "minZ": -5.0
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.jumpChallenges"
+    },
+    {
+     "config": {
+      "platforms": [
+       {
+        "bounceHeight": 2.0,
+        "color": 15911244,
+        "id": "cc-bounce-1",
+        "position": {
+         "x": 6.0,
+         "y": 0.0,
+         "z": 17.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.6,
+         "y": 0.3,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 7249754,
+        "id": "cc-ledge-1",
+        "position": {
+         "x": 9.0,
+         "y": 0.0,
+         "z": 17.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 1.5,
+         "z": 2.4
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-stone-a",
+        "position": {
+         "x": -1.2,
+         "y": 0.0,
+         "z": 9.6
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-stone-b",
+        "position": {
+         "x": 0.6,
+         "y": 0.0,
+         "z": 7.2
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-stone-c",
+        "position": {
+         "x": -1.2,
+         "y": 0.0,
+         "z": 4.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-stone-d",
+        "position": {
+         "x": 0.6,
+         "y": 0.0,
+         "z": 2.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-stone-e",
+        "position": {
+         "x": -1.2,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-stone-decoy-1",
+        "position": {
+         "x": -3.2,
+         "y": 0.0,
+         "z": 8.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-stone-decoy-2",
+        "position": {
+         "x": -3.2,
+         "y": 0.0,
+         "z": 3.6
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 5813096,
+        "id": "cc-raft-1",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 0.0,
+           "z": -3.0
+          }
+         ],
+         "pauseSeconds": 2,
+         "speed": 0.8
+        },
+        "position": {
+         "x": -12.0,
+         "y": -0.2,
+         "z": 9.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 0.4,
+         "z": 2.4
+        }
+       },
+       {
+        "color": 7249754,
+        "id": "cc-raft-islet",
+        "position": {
+         "x": -12.0,
+         "y": 0.0,
+         "z": 4.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 3.0,
+         "y": 0.3,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 5813096,
+        "id": "cc-raft-2",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 0.0,
+           "z": -1.8
+          }
+         ],
+         "pauseSeconds": 2,
+         "speed": 0.8
+        },
+        "position": {
+         "x": -12.0,
+         "y": -0.2,
+         "z": 1.3
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 0.4,
+         "z": 2.4
+        }
+       },
+       {
+        "appearSignalId": "world:CROCODILE_CREEK_STONES_CROSSED",
+        "color": 6126138,
+        "id": "cc-snappy-bridge",
+        "position": {
+         "x": -6.0,
+         "y": 0.0,
+         "z": 5.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.2,
+         "z": 12.0
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-ravine-up-1",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -5.9
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-ravine-up-2",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -6.7
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-ravine-up-3",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -7.5
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.75,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-ravine-up-4",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -8.3
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-ravine-up-5",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -9.1
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-ravine-up-6",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -9.9
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 7249754,
+        "id": "cc-waterfall-ledge",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -12.8
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 12.0,
+         "y": 1.5,
+         "z": 5.0
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-grotto-down-1",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -16.7
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-grotto-down-2",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -17.5
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-grotto-down-3",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -18.3
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-grotto-down-4",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -19.1
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.75,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-grotto-down-5",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -19.9
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-grotto-down-6",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -20.7
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.25,
+         "z": 0.8
+        }
+       },
+       {
+        "bounceHeight": 3.4,
+        "color": 15911244,
+        "id": "cc-bounce-2",
+        "position": {
+         "x": 8.0,
+         "y": 0.0,
+         "z": -4.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.6,
+         "y": 0.3,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "cc-treehouse",
+        "position": {
+         "x": 11.0,
+         "y": 0.0,
+         "z": -5.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 3.0,
+         "y": 3.5,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "cc-rope-plank-1",
+        "position": {
+         "x": 11.0,
+         "y": 3.4,
+         "z": -7.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.1,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "cc-rope-plank-2",
+        "position": {
+         "x": 11.0,
+         "y": 3.4,
+         "z": -9.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.1,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "cc-rope-plank-3",
+        "position": {
+         "x": 11.0,
+         "y": 3.4,
+         "z": -11.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.1,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "cc-canopy-ledge",
+        "position": {
+         "x": 11.0,
+         "y": 0.0,
+         "z": -13.6
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 3.0,
+         "y": 3.5,
+         "z": 2.6
+        }
+       },
+       {
+        "bounceHeight": 2.2,
+        "color": 15911244,
+        "id": "cc-bounce-3",
+        "position": {
+         "x": 8.0,
+         "y": 0.0,
+         "z": -11.5
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.6,
+         "y": 0.3,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 8377328,
+        "id": "cc-geyser",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 2.0,
+           "z": 0.0
+          }
+         ],
+         "pauseSeconds": 3,
+         "speed": 0.8
+        },
+        "position": {
+         "x": 6.0,
+         "y": 0.0,
+         "z": -29.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.2,
+         "z": 2.0
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-falls-ledge",
+        "position": {
+         "x": 9.0,
+         "y": 0.0,
+         "z": -29.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 3.0,
+         "y": 2.2,
+         "z": 3.0
+        }
+       }
+      ]
+     },
+     "id": "gameplay.platforms"
+    },
+    {
+     "config": {
+      "targets": [
+       {
+        "entityId": "cc-post-a",
+        "platformId": "cc-stone-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "cc-post-b",
+        "platformId": "cc-stone-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "cc-post-c",
+        "platformId": "cc-stone-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "cc-post-d",
+        "platformId": "cc-stone-d",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "cc-post-e",
+        "platformId": "cc-stone-e",
+        "via": [
+         "LAND"
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.targets"
+    }
+   ]
+  },
+  "environment": {
+   "backgroundColor": 10475720
+  },
+  "groundAssetId": "ground-tile-moss",
+  "layout": {
+   "ambience": {
+    "fireflies": [],
+    "water": [
+     "cc-creek",
+     "cc-grotto-water"
+    ]
+   },
+   "ambient": [],
+   "colliders": [],
+   "lights": [],
+   "procedural": [],
+   "scenery": [
+    {
+     "area": {
+      "id": "cc-creek:area",
+      "maxX": 7.0,
+      "maxZ": 11.0,
+      "minX": -20.0,
+      "minZ": -1.0
+     },
+     "color": 4100016,
+     "id": "cc-creek",
+     "kind": "FLAT_PLANE",
+     "y": 0.035
+    },
+    {
+     "area": {
+      "id": "cc-grotto-water:area",
+      "maxX": -8.0,
+      "maxZ": -24.0,
+      "minX": -20.0,
+      "minZ": -31.0
+     },
+     "color": 3108751,
+     "id": "cc-grotto-water",
+     "kind": "FLAT_PLANE",
+     "y": 0.035
+    },
+    {
+     "area": {
+      "id": "cc-reed-walk:area",
+      "maxX": 11.0,
+      "maxZ": 11.0,
+      "minX": 8.0,
+      "minZ": -1.0
+     },
+     "color": 11569754,
+     "id": "cc-reed-walk",
+     "kind": "FLAT_PLANE",
+     "y": 0.02
+    }
+   ],
+   "zones": []
+  },
+  "platforming": {
+   "platforms": [],
+   "pressurePlates": [],
+   "recoveryLead": "Splash! Snappy nudged you back.",
+   "zones": [
+    {
+     "enterMessage": "Crocodile Creek! Press Jump to hop the logs, or walk round them. Try the spring lily pad.",
+     "rect": {
+      "id": "cc-zone-trailhead",
+      "maxX": 20.0,
+      "maxZ": 32.0,
+      "minX": -20.0,
+      "minZ": 14.0
+     }
+    },
+    {
+     "enterMessage": "Snappy's Shallows. Walk the reed path and touch the number posts in order. You can jump the stones too.",
+     "rect": {
+      "id": "cc-zone-shallows",
+      "maxX": 20.0,
+      "maxZ": 14.0,
+      "minX": -20.0,
+      "minZ": -2.0
+     }
+    },
+    {
+     "enterMessage": "The Log Ravine. Climb the steps, or bounce up to the treehouse in the trees.",
+     "rect": {
+      "id": "cc-zone-ravine",
+      "maxX": 20.0,
+      "maxZ": -2.0,
+      "minX": -20.0,
+      "minZ": -16.0
+     }
+    },
+    {
+     "enterMessage": "The Waterfall Grotto. Ring the bells in order to find Snappy's treasure.",
+     "rect": {
+      "id": "cc-zone-grotto",
+      "maxX": 20.0,
+      "maxZ": -16.0,
+      "minX": -20.0,
+      "minZ": -32.0
+     }
+    }
+   ]
+  }
+ },
+ "spawn": {
+  "checkpointId": "cc-cp-trailhead",
+  "label": "the trailhead",
+  "x": 0.0,
+  "yaw": 3.141592653589793,
+  "z": 28.0
+ }
+}

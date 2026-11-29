@@ -13,11 +13,14 @@ changes are marked **[MVP]**. Method: static reading of routes, views, scenes, m
 interaction tables and tests, with every claim below checked against code; no browser, device or
 Playwright run. Guarded by `react/src/test/phaserRetirement.test.ts` (section 8).
 
-## 1. Migration completion: 35% (17 of 48 gates; 27% at the first audit)
+## 1. Migration completion (gates met over 48; 27% at the first audit)
 
 **Method.** Each of the eight historical Phaser worlds must pass six gates before its Phaser code
 may go. A gate counts only when the repository shows it (code or a passing test), never by
-intent. The percentage is gates met over 48.
+intent. The percentage is gates met over 48. This document stores no totals:
+`python3 scripts/phaser_audit_gates.py` (run by `make docs-check`) prints them, derived from the
+rows below, and fails when a row's Met count disagrees with its gate cells. A PR edits only its
+own world's row.
 
 | Gate | Met when |
 |---|---|
@@ -30,21 +33,20 @@ intent. The percentage is gates met over 48.
 
 | # | World | G1 | G2 | G3 | G4 | G5 | G6 | Met |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Welcome Harbor | yes | **no (0 of 12 ids)** | yes (`phaserParity`, gaps listed) | no | no | no | 2 |
+| 1 | Welcome Harbor | yes | yes (all 12 ids and `BRIDGE_REPAIRED`, LAI-2201; Development Complete pending review) | yes (`phaserParity`, no gaps) | no | no | no | 3 |
 | 2 | Pirate Builder Bay | yes | yes | yes (`phaserParity`) | no | no | no | 3 |
 | 3 | Wonderwild Forest | yes | yes | yes (`phaserParity`) | no (Sprouts: Phaser only) | no | no | 3 |
 | 4 | Storykeeper Castle | yes | yes | yes (`castleRebootContracts` C-1) | no **[MVP: yes except Sprouts]** | no | no | 3 |
-| 5 | Dragon's Sanctuary | yes | **no (egg, exit, unlock guard)** | yes (`phaserParity`, gaps listed) | yes (route redirects) | no | no | 3 |
-| 6 | Fossil Ridge Camp | **no** | no | no | no | no | no | 0 |
+| 5 | Dragon's Sanctuary | yes | yes (egg, harbor exit and `entryRequirements` unlock guard added, LAI-2205; Development Complete pending review) | yes (`phaserParity`, no gaps) | yes (route redirects) | no | no | 4 |
+| 6 | Fossil Ridge Camp | yes (`fossil-ridge-camp`, #131) | yes (3 of 3 ids, unlock guard) | yes (`phaserParity`, `fossilRidgeCampParity`) | no (Phaser link first; 3D preview, not Sprouts) | no | no | 3 |
 | 7 | Castle Writing Room | yes | yes (3D adds 2) | yes (`castleWritingRoomParity`) | no (test pins Phaser default) | no | no | 3 |
 | 8 | Bolt's Workshop | **no** | no | no | no | no | no | 0 |
-| | **Total** | 6 | 4 | 6 | 1 | 0 | 0 | **17 / 48** |
 
 G3 rose from 2 to 6 when `react/src/test/phaserParity.test.ts` (LAI-2301R) landed: it checks
-all six converted worlds against their Phaser tables and world changes, with the remaining gaps
-listed by ticket. Two cruder figures, for comparison: Phaser routes retired 1 of 8 (12.5%, Dragon's Sanctuary);
-Phaser code removed 0 of about 3,770 lines (0%). G5 and G6 are owner and human gates, so no
-engineering work alone passes 75%.
+every converted world against its Phaser table and world changes, with the remaining gaps
+listed by ticket. Fossil Ridge Camp (#131, LAI-2206) made seven converted worlds; only Bolt's
+Workshop has no Three.js region. G5 and G6 are owner and human gates, so no engineering work
+alone passes 75%.
 
 ## 2. Remaining Phaser runtime dependencies
 
@@ -56,9 +58,9 @@ engineering work alone passes 75%.
 | Phaser-only data | `IM/tilemap.ts`, `*Tilemap.ts`, `zones.ts`, `*Zones.ts`, `decor.ts`, `*Decor.ts`, `gridGeometry.ts`, `npcs.ts`, `worldEvents.ts` (event bus), `PhaserGameContainer.module.css` | No Three.js importer (guarded). Deleted with the last world |
 | Routes mounting Phaser (7) | `AppRoutes.tsx`: `/island/:childId/world` (harbor), `/world/pirate-builder-bay`, `/wonderwild-forest`, `/storykeeper-castle`, `/fossil-ridge-camp`, `/castle-writing-room`, `/bolts-workshop` | `/world/dragons-sanctuary` already redirects to 3D. Route pages `routes/*WorldPage.tsx` (7) |
 | Entry links into Phaser | `routes/WelcomeHarbor.tsx:170` (all bands); `routes/IslandLocationPage.tsx` walk links for the bay, forest, castle, fossil camp, writing room, workshop | [MVP] castle link becomes Sprouts-first / "from above instead" |
-| **3D exits into Phaser** | Every `NAVIGATE 'world'` (WO:446, 596, 774, 873, 916, 1039) renders `/island/:id/world` = Phaser harbor (`three/runtime/WorldActionPanel.tsx:84-88`); the 3D Writing Room exits to Phaser `world/storykeeper-castle` (WO:963) | A child leaving any 3D world lands in Phaser. Pinned by `pirateBuilderBayParity.test.tsx:304` |
-| **Progression only Phaser grants** | Discovery `harbor-tide-pool` (moon-shell; starts quest `the-quiet-places`, the only source of `singing-shell`); discovery `harbor-keepers-door` (rainbow-shell, world change `HARBOR_KEEPERS_DOOR_OPENED`); Bolt NPC `metBolt` flag, stage 1 of quest `sort-the-workshop` (`quests/content/islandQuests.ts:377`) | Retiring the harbor or the workshop before replacement would strand these. No **adventure** is Phaser-only: every template starts from `IslandLocationPage` |
-| Shared stylesheet | `IM/IslandWorldView.module.css` imported by 8 Three.js modules (`ThreeLocationWorldView`, `WorldActionPanel`, `ThreeSandboxWorldView`, castleTale x4, adaptive entrance) | Risk R7. [MVP] edits its `:fullscreen` rules for `WorldStage`. Rename after MVP merges |
+| 3D exits into Phaser (**fixed by GE-077**, 2026-11-28) | Every `NAVIGATE 'world'` (WO:446, 596, 774, 873, 916, 1039) rendered `/island/:id/world` = Phaser harbor (`three/runtime/WorldActionPanel.tsx`); the 3D Writing Room exited to Phaser `world/storykeeper-castle` (WO:963) | Now resolved in 3D by `three/runtime/navigationTarget.ts`: `'world'` goes to the 3D harbor hub, `'world/<slug>'` to `explore/<slug>` when a 3D region exists. The shared tables are unchanged, so Phaser behaves as before. `navigationTarget.test.ts` fails if any 3D exit lands in Phaser |
+| **Progression only Phaser grants** | Discovery `harbor-tide-pool` (moon-shell; starts quest `the-quiet-places`, the only source of `singing-shell`) and discovery `harbor-keepers-door` (rainbow-shell, world change `HARBOR_KEEPERS_DOOR_OPENED`), both now also claimable in the 3D harbor (LAI-2201, same `DiscoveryAction` write and claim); Bolt NPC `metBolt` flag (Phaser only), stage 1 of quest `sort-the-workshop` (`quests/content/islandQuests.ts:377`) | Retiring the workshop before replacement would strand `metBolt` and its quest stage (the harbor discoveries are now in 3D). No **adventure** is Phaser-only: every template starts from `IslandLocationPage` |
+| Shared stylesheet | Was `IM/IslandWorldView.module.css`, imported by 8 Three.js modules (`ThreeLocationWorldView`, `WorldActionPanel`, `ThreeSandboxWorldView`, castleTale x4, adaptive entrance) | **R7 done (2026-11-28):** renamed `IM/WorldView.module.css`. The ratchet now treats a stylesheet named after a Phaser view as Phaser-only |
 | Shared modules that survive | `worldObjects.ts` (interaction tables, single source; also exported to Django by `content-export/build.ts`), `DiscoveryAction`, `NpcConversation`, `useExplorableWorld.ts`, `avatarAppearance.ts` (`three/playerAvatar.ts`), `tideTrial.ts` | Keep. `WELCOME_HARBOR_INTERACTIONS` must stay exported after the Phaser harbor goes |
 | Orphan | `DragonsSanctuaryWorldView.tsx` and `DragonsSanctuaryScene.ts`: no route mounts them (only their own test) | Deletion candidate at LAI-2304; not removed (owner authorization) |
 | Tests | 36 `IM/*.test.*` files cover Phaser views, tilemaps, zones, decor, NPCs, events | Deleted with their modules |
@@ -87,33 +89,33 @@ tile colliders, no jumping, no checkpoints, reduced motion for camera lerp and s
 | Three.js | `manifests/welcomeHarbor.ts`, `/explore/welcome-harbor` | `manifests/pirateBuilderBay.ts` (imports the Phaser table) | `manifests/wonderwildForest.ts` (imports the table; no `.location.ts`) | `manifests/storykeeperCastle.ts` + trophy, observatory, chamber tables |
 | Entry / exit | Card hub links both (all bands). Every 3D and Phaser exit lands on the Phaser harbor | Phaser "Try walking" and 3D "early preview" (all bands). 3D exit to Phaser harbor | Non-Sprouts: 3D first, Phaser "from above". **Sprouts: Phaser only** | Both, 3D labelled preview. [MVP] non-Sprouts 3D "Enter the castle", Sprouts Phaser first |
 | Adventures | `repair-the-moonlight-bridge` start (also on card page) | `repair-the-moonlight-bridge`, `three-planks` (Sprout), `tide-gate` (Explorer) | `buzz-and-the-waggle-dance` (Pathfinder) | `the-storykeepers-tale`; [MVP] `quills-picture-story` Sprout, Explorer Secret Door inside |
-| NPCs | Phaser Chatty follower; 3D Pip only | Pip | Buzz, Chatty | Quill and supporting NPCs (NPC Manager) |
-| Discoveries / rewards | **`harbor-tide-pool`, `harbor-keepers-door`: Phaser only** | none unique | waggle-dance discovery | castle finds, trophies |
-| World state | `BRIDGE_REPAIRED` tiles; **no 3D variant** | `BRIDGE_REPAIRED` scenery requirement | `WAGGLE_DANCE_DISCOVERED` bloom variant | `FIRST_STORY_TOLD` and room states |
+| NPCs | Phaser Chatty follower; 3D Pip plus a stationary Chatty prop (LAI-2201) | Pip | Buzz, Chatty | Quill and supporting NPCs (NPC Manager) |
+| Discoveries / rewards | `harbor-tide-pool`, `harbor-keepers-door`: Phaser and 3D (LAI-2201) | none unique | waggle-dance discovery | castle finds, trophies |
+| World state | `BRIDGE_REPAIRED` tiles; 3D: broken stubs and fallen plank, or the repaired deck (LAI-2201) | `BRIDGE_REPAIRED` scenery requirement | `WAGGLE_DANCE_DISCOVERED` bloom variant | `FIRST_STORY_TOLD` and room states |
 | Jumping | default on, nothing jumpable authored | jumpable crates; bridge recovery tested | default on, nothing authored | per-band: Sprout flat markers, pads for others; non-jump route |
-| Collision / recovery | `colliders: []`; checkpoints | colliders, bridge checkpoints, `bridgeFallRecovery.engine.test.ts` | default | five engine checkpoints; castle checkpoints not yet on `gameplay.checkpoints` (GE-076 item 4) |
+| Collision / recovery | canal, open sea and the broken bridge gap (gated on `BRIDGE_REPAIRED`); checkpoints | colliders, bridge checkpoints, `bridgeFallRecovery.engine.test.ts` | default | five engine checkpoints; castle checkpoints not yet on `gameplay.checkpoints` (GE-076 item 4) |
 | Camera | default | default | default | indoor profile, wall-height tests |
 | Accessibility / touch | HUD list; touch | same | same; Sprout refusal for adventure | `noReticleBands: ['SPROUT']`, HUD equivalence test |
 | Sprouts | no guided profile | no guided profile | no 3D route offered | flat route; playtest C3 open |
 | Parity tests | `welcomeHarborParity` (vs deleted 3D view, not Phaser) | `pirateBuilderBayParity` (vs deleted 3D view) | `wonderwildForestParity` (vs deleted 3D view) | `castleRebootContracts` C-1, `storykeeperCastleParity` |
-| Missing | **All 12 Phaser interactions**: bridge adventure, crossing, 6 location links, Chatty, sign, palm, 2 discoveries; bridge state | Phaser-table parity test | Sprouts 3D route (WF-10); parity test | C2 visual, C3 Sprouts, C4 devices, C5 owner |
+| Missing | Exits still land on Phaser routes (GE-077); Chatty is a still prop, not the Phaser follower; placeholder-quality scenery until LAI 07 models | Phaser-table parity test | Sprouts 3D route (WF-10); parity test | C2 visual, C3 Sprouts, C4 devices, C5 owner |
 | Other agents | none recorded | LAI 01 (Pip, unconfirmed) | none recorded | LAI 02 |
-| Readiness | **Not ready** | Ready pending default route, G3, Sprouts, owner | Ready pending WF-10, G3, owner | Ready pending C2 to C5 |
+| Readiness | Ready pending default route (GE-077), Sprouts, owner (LAI-2201 built, not owner accepted) | Ready pending default route, G3, Sprouts, owner | Ready pending WF-10, G3, owner | Ready pending C2 to C5 |
 
 | | Dragon's Sanctuary | Fossil Ridge Camp | Castle Writing Room | Bolt's Workshop |
 |---|---|---|---|---|
 | Phaser | `DragonsSanctuaryWorldView` (**orphaned**), WO 3 ids | `FossilRidgeCampWorldView`; WO:884-915, 3 ids | `CastleWritingRoomWorldView`; WO:931-962, 3 ids | `BoltsWorkshopWorldView`; WO:1010-1040, 3 ids |
-| Three.js | `manifests/dragonsSanctuary.ts` (own table) | **none** | `manifests/castleWritingRoom.ts` (Phaser table + 2) | **none** |
-| Entry / exit | Card page, 3D only; Phaser URL redirects. No exit zone (card link instead) | Phaser walk link; Phaser harbor `fossil-ridge-path` | Both (all bands). 3D exit to **Phaser castle** | Phaser walk link; Phaser harbor `bolts-workshop-path` |
-| Unlock | `DRAGON_OF_EMBER_MOUNTAIN_COMPLETE` in Phaser; **3D manifest has no `entryRequirements`** | `DINOSAUR_EXPEDITION_COMPLETE` | `THE_CASTLES_SECRET_DOOR_COMPLETE` (card) | `ROBOT_RESCUE_COMPLETE` |
+| Three.js | `manifests/dragonsSanctuary.ts` (own table) | `manifests/fossilRidgeCamp.ts` (imports the Phaser table; #131) | `manifests/castleWritingRoom.ts` (Phaser table + 2) | **none** |
+| Entry / exit | Card page, 3D only; Phaser URL redirects. No exit zone (card link instead) | Phaser walk link; non-Sprouts 3D "preview" link (#131); Phaser harbor `fossil-ridge-path`. 3D exit to Phaser harbor | Both (all bands). 3D exit to **Phaser castle** | Phaser walk link; Phaser harbor `bolts-workshop-path` |
+| Unlock | `DRAGON_OF_EMBER_MOUNTAIN_COMPLETE` in Phaser; **3D manifest has no `entryRequirements`** | `DINOSAUR_EXPEDITION_COMPLETE`; 3D `entryRequirements` on the same key (fails closed) | `THE_CASTLES_SECRET_DOOR_COMPLETE` (card) | `ROBOT_RESCUE_COMPLETE` |
 | Adventures | none here | none at this slug (dinosaur arcs at `fossil-ridge`) | write-your-story (`/locations/castle-writing-room/write`) | none here |
 | NPCs | Ember (re-id'd `dragons-sanctuary:talk-to-ember`) | message only | Quill (3D only) | **Bolt (`metBolt`, quest stage)** |
 | World state | 3D adds rune, scale, `FORGE_LIT` | none | none | none |
-| Jumping / recovery / camera | defaults | n/a | optional steps, flat for Sprouts | n/a |
-| Parity tests | `dragonsSanctuaryParity` (vs deleted 3D view) | none | `castleWritingRoomParity` (vs Phaser) | none |
-| Missing | `dragons-sanctuary-egg`, harbor exit, unlock guard | the whole region (LAI-2206) | 3D exit target; default route | the whole region (LAI-2208) |
+| Jumping / recovery / camera | defaults | flat camp, nothing jumpable; trailhead checkpoint; default camera | optional steps, flat for Sprouts | n/a |
+| Parity tests | `dragonsSanctuaryParity` (vs deleted 3D view) | `phaserParity`, `fossilRidgeCampParity` (vs Phaser) | `castleWritingRoomParity` (vs Phaser) | none |
+| Missing | `dragons-sanctuary-egg`, harbor exit, unlock guard | 3D hub exit (LAI-2201, GE-077); LAI 07 models; Sprouts route (LAI-2104S B1); default route | 3D exit target; default route | the whole region (LAI-2208) |
 | Other agents | none recorded | LAI 07 (assets) | LAI 02 | LAI 07 (Bolt model, roll animation); NPC Manager owner |
-| Readiness | Phaser unreachable; gaps then owner | **Not ready** | Ready pending castle gate | **Not ready** (gates a quest) |
+| Readiness | Phaser unreachable; gaps then owner | Region in #131; pending default route, Sprouts, owner | Ready pending castle gate | **Not ready** (gates a quest) |
 
 ## 4. Shared engine capability gaps (`@lai/game-engine`)
 
@@ -128,7 +130,7 @@ only through the bridge (`react/src/features/game-engine/bridge/engineBridge.ts`
 | Jumping, platforming | Coyote 120 ms, buffer 150 ms, validator rejects jump-only routes | No per-child jump assist (needs owner proposal and ADR per the jumping and accessibility standards); age-band assist only in SDK profiles; GE-L5 geometry-versus-difficulty check absent | Medium-High |
 | Swimming, climbing | `SWIMMING`/`CLIMBING` states, water and ladder volumes | No content uses them; no swim/climb clips live | Low |
 | Character animation | Engine state machine, blending, root motion | Live game uses `three/playerAnimation.ts`/`playerAvatar.ts` (GE-076 item 7) | Medium |
-| Camera, input profiles | First/third person, collision rig, gamepad | **No Sprouts guided tap-to-move profile** (GE-035 deferred to LAI-2104); `guidedSteering` is inert; no input-profile type; no remapping | **High (blocks LAI-2303)** |
+| Camera, input profiles | First/third person, collision rig, gamepad; **partly closed**: Sprouts guided tap-to-move (B1, [guided-movement.md](guided-movement.md)): `guidedSteering` now selects it, assisted third-person camera, no free look | B2 terrain height waits for GE-L14; no input-profile type; no remapping; owner playtest LAI-2303 | Medium (LAI-2303 gate) |
 | Collision, clearance | GE-L16 clearance, step height, slopes | AABB only; turntable collider unrotated; live terrain `groundHeightAt` (GE-L14) | Low-Medium |
 | Checkpoints, recovery | `CheckpointsService`, hazards | GE-L13 fixed here (section 8); castle checkpoints not on engine | Low |
 | NPC interactions | `NpcManagerPort` and a fake | No engine NPC component (proximity, facing); behaviour stays in React NPC Manager | Medium |
@@ -154,7 +156,7 @@ age-band accommodation (assist, pads versus markers) exists only in the castle
 | #227 GE-076 | Yes; items 3 to 9 open | Unchanged; cross-link |
 | #168 SC-R10-01/02 | Done (Development Complete) | Writing Room exit still targets the Phaser castle |
 | #169 SC-R10-03 | Blocked (correctly) | Gate C1 to C5 confirmed |
-| #128 LAI-JMP-01b | Yes, at each conversion | Fossil Ridge and Bolt's still Phaser-only |
+| #128 LAI-JMP-01b | Yes, at each conversion | Fossil Ridge Camp decided (flat, nothing jumpable; #131); Bolt's still Phaser-only |
 | #217 GE-030 to 035 | Sprouts guided profile not built | Becomes LAI-2104S (new) |
 
 `tasks/TASK_TRACKER.md` reconciled 2026-11-27 (owner instruction): LAI-2101 done as GE-002;
@@ -169,14 +171,14 @@ not done). Each entry names its commits.
 | LAI-2301R | Phaser-table parity for every world: id, action, requirements and world changes, gaps listed by ticket | LAI 04 | P1 | none | **Built** (`phaserParity.test.ts`, 20 tests) |
 | LAI-2202 | Pirate Builder Bay: 3D as the default route, Pip, jumping decision, Sprouts route | **LAI 01** (owner, 2026-11-27) | P1 | MVP merged, GE-077 | Default route switch; `phaserParity` stays green |
 | LAI-2203 | Wonderwild Forest: Sprouts 3D route (WF-10), 3D default for every band | **LAI 03** (owner, 2026-11-27) | P1 | MVP merged, LAI-2104S, LAI-2303 | Sprouts reach the 3D forest; `phaserParity` stays green |
-| LAI-2201 | Welcome Harbor 3D hub parity: the 12 harbor interactions, `BRIDGE_REPAIRED` state, both Phaser-only discoveries | **LAI 04** (owner, 2026-11-27) | P0 for retirement | MVP merged | All 12 ids in 3D; discoveries claimable in 3D; parity test vs `WELCOME_HARBOR_INTERACTIONS` |
-| GE-077 | 3D exits stay in Three.js: `NAVIGATE 'world'` and the Writing Room exit target the 3D hub/castle | **LAI 04** (owner, 2026-11-27); LAI 02 reviews castle | P0 for retirement | LAI-2201 | Exit hrefs; parity tests updated; Phaser routes unchanged |
-| LAI-2205 | Dragon's Sanctuary gaps: egg interaction, exit, `entryRequirements` unlock guard | **LAI 04** (owner, 2026-11-27) | P1 | none (but touches manifests: after MVP) | Direct URL refused before unlock; ids present |
-| LAI-2206 | Fossil Ridge Camp Three.js region (3 interactions, unlock) | **LAI 03** (owner, 2026-11-27); LAI 07 assets | P2 | LAI-2201 hub link | Manifest, parity test, jumping decision (LAI-JMP-01b) |
+| LAI-2201 | Welcome Harbor 3D hub parity: the 12 harbor interactions, `BRIDGE_REPAIRED` state, both Phaser-only discoveries | **LAI 04** (owner, 2026-11-27) | P0 for retirement | MVP merged | All 12 ids in 3D; discoveries claimable in 3D; parity test vs `WELCOME_HARBOR_INTERACTIONS` | **Done on `feature/LAI-2201-welcome-harbor-hub` (Development Complete, not merged, not owner accepted):** all 12 ids in `manifests/welcomeHarbor.ts` (imports the Phaser table), repaired-bridge variant, both discoveries claim through `DiscoveryAction`; `GAPS` and `STATE_GAPS` for the harbor removed.
+| GE-077 | 3D exits stay in Three.js: `NAVIGATE 'world'` and the Writing Room exit target the 3D hub/castle | **LAI 04** (owner, 2026-11-27); LAI 02 reviews castle | P0 for retirement | LAI-2201 | **Development Complete (2026-11-28):** `navigationTarget.ts` plus `navigationTarget.test.ts` (every exit of every 3D manifest stays in 3D; the Phaser-only allowlist is empty and shrink-only); bay and Writing Room parity hrefs updated; Phaser routes and tables unchanged |
+| LAI-2205 | Dragon's Sanctuary gaps: egg interaction, exit, `entryRequirements` unlock guard | **LAI 04** (owner, 2026-11-27) | P1 | none (but touches manifests: after MVP) | Direct URL refused before unlock; ids present. **Development Complete pending review** (not owner accepted): see section 8 |
+| LAI-2206 | Fossil Ridge Camp Three.js region (3 interactions, unlock); region, unlock guard and parity in #131 | **LAI 03** (owner, 2026-11-27); LAI 07 assets | P2 | LAI-2201 hub link | Manifest, parity test, jumping decision (LAI-JMP-01b) |
 | LAI-2208 | Bolt's Workshop Three.js region with Bolt (`metBolt`, quest stage) | **No owner yet**; stays in Backlog until MVP acceptance (owner, 2026-11-27); LAI 07 assets; NPC Manager owner | P1 (quest) | LAI-2201, MVP acceptance | Bolt talk sets `metBolt` in 3D; quest stage 1 reachable |
-| LAI-2104S | Sprouts guided profile in the engine: tap-to-move, assisted camera, no free look, large targets | LAI 04 | P0 for retirement | owner decision O6 (options in section 10). **Not started**; groundwork `movementSpecForProfile` built | Controller tests; profile applied by age band; no realm edits |
+| LAI-2104S | Sprouts guided profile in the engine: tap-to-move, assisted camera, no free look, large targets | LAI 04 | P0 for retirement | owner chose B (2026-11-28). **B1 built; B2 pending GE-L14** (section 10, [guided-movement.md](guided-movement.md)); groundwork `movementSpecForProfile` built | Controller tests; profile applied by age band; no realm edits |
 | LAI-2303 | Sprouts playtest (human, APPROVAL) | Owner | P0 | LAI-2104S, 2201, 2202 | Owner record |
-| R7 | Rename `IslandWorldView.module.css` to a neutral name | LAI 04 | P2 | MVP merged (it edits that file) | Imports updated; ratchet list emptied |
+| R7 | Rename `IslandWorldView.module.css` to a neutral name | LAI 04 | P2 | MVP merged (it edits that file) | **Done (2026-11-28):** `WorldView.module.css`; every importer updated; the ratchet forbids Three.js code importing a Phaser-named stylesheet |
 | LAI-2304 | Remove Phaser (APPROVAL) | LAI 04, LAI 05 integrates | after all | every world G1 to G5 | Ratchet inventory empty; package gone |
 
 Handoffs:
@@ -207,7 +209,7 @@ Handoffs:
 **Safe now** (touch no file the MVP candidate changes; owner, 2026-11-27): this audit and its
 ratchet tests; engine defects in `game/src` (GE-L12, GE-L13 done); LAI-2301R (done); Sprouts
 groundwork that does not depend on O6 (`movementSpecForProfile`, done); Trello and docs.
-LAI-2104S itself waits for the owner's O6 choice.
+LAI-2104S: the owner chose B (2026-11-28); B1 is built, B2 waits for GE-L14.
 
 **Wait for MVP acceptance:** anything in `IslandLocationPage.tsx`, `ThreeLocationWorldView.tsx`,
 `WorldStage`, `GameplayMenus`, `IslandWorldView.module.css`, the `*Parity.test.tsx` files or
@@ -224,6 +226,10 @@ default switches.
 | LAI-2301R: Phaser-table parity | `react/src/test/phaserParity.test.ts` | 20 tests pass; listing a covered interaction as a gap fails (shrink-only check) |
 | Sprouts groundwork: `movementSpecForProfile` | `game/src/sdk/profiles.ts`, `sdk/profiles.test.ts` (7 tests) | game 714 passed; game tsc clean. Not wired to any location |
 | Tracker reconciliation | `tasks/TASK_TRACKER.md` LAI-2101 to 2103 | Section 5 |
+| LAI-2205: Dragon's Sanctuary egg, harbor exit, unlock guard | `react/src/features/island-map/three/{dragonsSanctuaryRegion.ts, extensions/sanctuaryArt/*, runtime/manifests/dragonsSanctuary{,.test,Parity.test}.*}`, `react/src/test/phaserParity.test.ts` | Both gaps removed from `GAPS`; `phaserParity`, `phaserRetirement` and the dragons and runtime tests pass; typecheck clean. The exit keeps `NAVIGATE 'world'` (GE-077 retargets it). Not owner accepted |
+| LAI-2201: Welcome Harbor 3D hub parity | `manifests/welcomeHarbor.ts`, `manifests/welcomeHarborHub.test.ts`, `manifests/welcomeHarborHub.engine.test.ts`, `runtime/welcomeHarborDiscoveries.test.tsx`, `react/src/test/phaserParity.test.ts` | Harbor gaps and `BRIDGE_REPAIRED` state gap removed; counts in `docs/IMPLEMENTATION_STATUS.md`; not owner accepted |
+| LAI-2104S B1: Sprouts guided tap-to-move on flat ground | `game/src/navigation/` (walk grid, A*, reachability helper, guided steering, assisted camera), `game/src/input/pointerControls.ts` (opt-in `freeLook`, `onTap`, `shapeInput`), `runtime/createLocationEngine.ts`, `guidedWalk.ts`, `manifestWalkability.ts`, `ThreeLocationWorldView.tsx` (`ageBand`), `docs/engineering/game-engine/guided-movement.md` | game 742 passed (28 new in `navigation.test.ts`); React `island-map`, `game-engine` and `src/test` 2897 passed (26 new); `npm run typecheck` clean. Flat ground only; owner playtest LAI-2303 pending |
+| GE-077: 3D exits stay in Three.js | `three/runtime/navigationTarget.ts`, `navigationTarget.test.ts`, `WorldActionPanel.tsx`, `manifests/index.ts` (`HUB_REGION_ID`), `pirateBuilderBayParity` and `castleWritingRoomParity` hrefs | `island-map/three` plus `src/test`: 203 files, 2493 passed; `npm run typecheck` clean |
 
 ## 9. Recommended sequence
 
@@ -240,7 +246,7 @@ default switches.
 
 ## 10. O6: Sprouts guided tap-to-move, options for the owner
 
-Status: **awaiting the owner's choice**. LAI-2104S does not start until one is picked. Common to
+Status: **owner chose B (2026-11-28); B1 built** (static colliders, platforms and hazard areas on flat ground; B2 terrain height pending GE-L14; see [guided-movement.md](guided-movement.md)). Not owner accepted. The options below are kept as the record. Common to
 all three: no free look; an assisted third-person camera that turns behind the child; large
 interaction targets with a confirm button (no aiming); reduced motion honoured; the existing
 joystick and keyboard stay available. Sprouts difficulty is unchanged (`sdk/profiles.ts`:

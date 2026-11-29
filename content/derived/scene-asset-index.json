@@ -35,6 +35,14 @@
       ]
     },
     {
+      "regionSlug": "fossil-ridge-camp",
+      "assetIds": [
+        "rock",
+        "signpost",
+        "toolbox"
+      ]
+    },
+    {
       "regionSlug": "pirate-builder-bay",
       "assetIds": [
         "bridge-plank-repaired",
@@ -122,12 +130,16 @@
         "roof",
         "door",
         "ground-tile",
+        "bridge-plank-repaired",
+        "bridge-plank",
         "rock",
         "foliage-tree",
         "foliage-tree-lod1",
         "foliage-bush",
         "fence",
         "npc-pip",
+        "companion-chatty",
+        "signpost",
         "collectible-gem"
       ]
     },

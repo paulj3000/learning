@@ -267,7 +267,7 @@ rollback_to() {
 # Remove release directories, keeping the newest $LAI_KEEP_RELEASES healthy ones plus the current
 # and previous release. Never touches the runtime configuration, history or the database.
 prune_releases() {
-    local current_sha previous_sha keep=() dir id
+    local current_sha previous_sha keep=() dir id kept item
     current_sha=$(jq -r '.git_sha // empty' <<<"$(current_record)")
     previous_sha=$(jq -r '.previous_git_sha // empty' <<<"$(current_record)")
     if [ -s "$LAI_HISTORY" ]; then
@@ -279,7 +279,13 @@ prune_releases() {
         [ -d "$dir" ] || continue
         id=$(basename "$dir")
         [[ $id =~ $GIT_SHA_PATTERN ]] || continue
-        printf '%s\n' "${keep[@]}" | grep -qx "$id" && continue
+        # A loop, not `printf | grep -qx`: under pipefail, grep -q exiting at its first match can
+        # give printf a broken pipe, fail the check and prune a kept (even the current) release.
+        kept=false
+        for item in "${keep[@]}"; do
+            [ "$item" = "$id" ] && { kept=true; break; }
+        done
+        $kept && continue
         rm -rf -- "$dir"
         log "pruned release $id"
     done
