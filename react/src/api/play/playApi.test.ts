@@ -44,6 +44,35 @@ describe('3D Area puzzles in the play API (ADR-047, LAI-0812)', () => {
     expect(region.npcs[0].dialogue).toEqual([]);
   });
 
+  it('reads the parent’s platforming setting, and an older server as Standard (TR2-06)', async () => {
+    const platforming = { setting: 'CHALLENGE', easiestAllowed: 'STANDARD' };
+    const { api } = setup(
+      jsonResponse(200, bootstrapJson({ platforming })),
+      jsonResponse(200, bootstrapJson()),
+      jsonResponse(
+        200,
+        bootstrapJson({ platforming: { setting: 'TURBO', easiestAllowed: 'RELAXED' } }),
+      ),
+    );
+    expect((await api.getRegion('treasure-rush-cove')).platforming).toEqual(platforming);
+    expect((await api.getRegion('treasure-rush-cove')).platforming).toEqual({
+      setting: 'STANDARD',
+      easiestAllowed: 'RELAXED',
+    });
+    await expect(api.getRegion('treasure-rush-cove')).rejects.toThrow();
+  });
+
+  it('reads the Area’s doubloon count and flags, and an older server as none (TR2-06)', async () => {
+    const { api } = setup(
+      jsonResponse(200, bootstrapJson({ doubloons: { found: 3, total: 20 } })),
+      jsonResponse(200, bootstrapJson()),
+    );
+    const region = await api.getRegion('treasure-rush-cove');
+    expect(region.doubloons).toEqual({ found: 3, total: 20 });
+    expect(region.objects.every((o) => o.doubloon === false)).toBe(true);
+    expect((await api.getRegion('treasure-rush-cove')).doubloons).toEqual({ found: 0, total: 0 });
+  });
+
   it('reads Firepeak’s puzzles, dialogue and catalog', async () => {
     const { api } = setup(jsonResponse(200, firepeakBootstrapJson()));
     const region = await api.getRegion('firepeak-volcano');
@@ -77,6 +106,24 @@ describe('3D Area puzzles in the play API (ADR-047, LAI-0812)', () => {
       hintsUsed: 1,
     });
     expect(sent(fetch).body).toEqual({ submission: { variantId: 'v1' }, hintsUsed: 1 });
+  });
+
+  it('sends commitMethod only when a gameplay commit chose the answer (TR2-06)', async () => {
+    const { api, fetch } = setup(
+      jsonResponse(200, puzzleOutcomeJson()),
+      jsonResponse(200, puzzleOutcomeJson()),
+    );
+    await api.solvePuzzle(SESSION_ID, 'creek', { variantId: 'v1' }, undefined, {
+      hintsUsed: 0,
+      commitMethod: 'LAND',
+    });
+    expect(sent(fetch).body).toEqual({
+      submission: { variantId: 'v1' },
+      hintsUsed: 0,
+      commitMethod: 'LAND',
+    });
+    await api.solvePuzzle(SESSION_ID, 'creek', { variantId: 'v1' });
+    expect(sent(fetch, 1).body).toEqual({ submission: { variantId: 'v1' } });
   });
 
   it('reads the skill practised, and an older server without it as null', async () => {

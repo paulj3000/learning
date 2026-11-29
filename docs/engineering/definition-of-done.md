@@ -24,7 +24,7 @@ Reached by the assigned agent on its branch. All of these hold:
 2. The relevant unit tests pass (Vitest and pytest by path, `npm run typecheck` when TypeScript
    changed, focused regression tests, and every security and privacy test the change touches),
    as defined in [docs/TESTING_STRATEGY.md](../TESTING_STRATEGY.md).
-3. Documentation is updated: affected docs, [docs/IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md),
+3. Documentation is updated: affected docs, the ticket's status file in [docs/status/](../status/README.md),
    and [tasks/TASK_TRACKER.md](../../tasks/TASK_TRACKER.md) when the ticket is a tracker task.
 4. The work is committed and pushed to the ticket's branch.
 5. Known limitations are documented.

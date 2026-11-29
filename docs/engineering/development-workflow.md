@@ -38,7 +38,7 @@ needs the owner's explicit decision; an agent may prepare it but never performs 
 | 9 | Implementation plan | Agent | Audit | Plan from [`templates/implementation-plan.md`](templates/implementation-plan.md) posted on the card; any stop-and-ask trigger raised here | Agent; owner if a trigger applies |
 | 10 | Development | Agent | Approved plan | Code within the ticket's owned components | Agent |
 | 11 | Unit tests implemented and executed | Agent | Code | New or updated tests; development checks from [`docs/TESTING_STRATEGY.md`](../TESTING_STRATEGY.md) run by path, with real results | Agent |
-| 12 | Documentation updated | Agent | Change | Docs per [`documentation-policy.md`](documentation-policy.md), including [`docs/IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md) | Agent |
+| 12 | Documentation updated | Agent | Change | Docs per [`documentation-policy.md`](documentation-policy.md), including the ticket's status file in [`docs/status/`](../status/README.md) | Agent |
 | 13 | Commit and push | Agent | Passing development checks | Commits with the `Agent: <agent id>` trailer, pushed to the ticket branch | Agent |
 | 14 | Pull request created | Agent | Pushed branch | PR from [`templates/pull-request.md`](templates/pull-request.md) | Agent, unless the card says the owner opens PRs |
 | 15 | Trello updated with evidence | Agent | Pushed commit, PR | Completion report from [`templates/completion-report.md`](templates/completion-report.md): commit SHA, PR link, tests and results, deferred checks, risks; card to Development Complete | Agent |
