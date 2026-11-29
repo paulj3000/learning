@@ -15,10 +15,14 @@ import type { AssetEnvironment } from './assetStorageStack';
  * - No public sign-up (`AllowAdminCreateUserOnly`), no self-service recovery
  *   (`AccountRecovery.NONE`): only Django, on a parent's request, creates
  *   users or sets passwords (`lai/apps/users/child_identity.py`).
- * - One public app client, SRP only, no secret, no OAuth, no hosted UI, no
- *   writable attributes (a child cannot change their own username), token
- *   revocation on, short token lifetimes: the browser exchanges the access
- *   token for a Django child session within minutes and discards it.
+ * - Children sign in through Django only (owner decision OD-10): the one app
+ *   client allows `ADMIN_USER_PASSWORD_AUTH` and nothing else, so no browser
+ *   can sign a child in with the pool directly, and no child ever holds a pool
+ *   token that could change their own password or delete their pool user.
+ *   Django calls `AdminInitiateAuth` with its IAM role, checks the tokens,
+ *   revokes the refresh token and keeps only the identity. No secret (only
+ *   IAM can use the flow), no OAuth, no hosted UI, no writable attributes,
+ *   token revocation on, the shortest token lifetimes.
  * - Django gets a managed policy with exactly the admin calls it makes, on
  *   this pool only.
  *
@@ -36,6 +40,7 @@ export const DJANGO_CHILD_POOL_ACTIONS = [
   'cognito-idp:AdminDisableUser',
   'cognito-idp:AdminEnableUser',
   'cognito-idp:AdminGetUser',
+  'cognito-idp:AdminInitiateAuth',
   'cognito-idp:AdminSetUserPassword',
   'cognito-idp:AdminUpdateUserAttributes',
   'cognito-idp:AdminUserGlobalSignOut',
@@ -80,10 +85,11 @@ export class ChildIdentityStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN,
     });
 
-    this.client = this.userPool.addClient('ChildWebClient', {
-      userPoolClientName: `lai-children-web-${props.envName}`,
+    this.client = this.userPool.addClient('ChildDjangoClient', {
+      userPoolClientName: `lai-children-django-${props.envName}`,
       generateSecret: false,
-      authFlows: { userSrp: true },
+      // Server side only: no SRP, no USER_PASSWORD_AUTH, nothing a browser can call.
+      authFlows: { adminUserPassword: true },
       disableOAuth: true,
       preventUserExistenceErrors: true,
       enableTokenRevocation: true,
@@ -115,11 +121,11 @@ export class ChildIdentityStack extends Stack {
 
     new CfnOutput(this, 'ChildUserPoolId', {
       value: this.userPool.userPoolId,
-      description: 'Django COGNITO_CHILD_USER_POOL_ID and React VITE_COGNITO_CHILD_USER_POOL_ID',
+      description: 'Django COGNITO_CHILD_USER_POOL_ID',
     });
-    new CfnOutput(this, 'ChildWebClientId', {
+    new CfnOutput(this, 'ChildDjangoClientId', {
       value: this.client.userPoolClientId,
-      description: 'Django COGNITO_CHILD_ALLOWED_CLIENT_IDS and React VITE_COGNITO_CHILD_CLIENT_ID',
+      description: 'Django COGNITO_CHILD_CLIENT_ID (the browser never uses the child pool)',
     });
     new CfnOutput(this, 'DjangoChildIdentityPolicyArn', {
       value: this.djangoPolicy.managedPolicyArn,

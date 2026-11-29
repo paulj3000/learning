@@ -51,12 +51,12 @@ describe('ChildIdentityStack', { timeout: 30_000 }, () => {
     expect(schema.map((a) => a.Name)).not.toContain('phone_number');
   });
 
-  it('has one public SRP-only client with short tokens and no writable attributes', () => {
+  it('has one server-only client: admin sign-in, short tokens, no writable attributes', () => {
     const template = synth();
     template.resourceCountIs('AWS::Cognito::UserPoolClient', 1);
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
       GenerateSecret: false,
-      ExplicitAuthFlows: ['ALLOW_USER_SRP_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH'],
+      ExplicitAuthFlows: ['ALLOW_ADMIN_USER_PASSWORD_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH'],
       AllowedOAuthFlowsUserPoolClient: false,
       PreventUserExistenceErrors: 'ENABLED',
       EnableTokenRevocation: true,
@@ -68,6 +68,15 @@ describe('ChildIdentityStack', { timeout: 30_000 }, () => {
       Properties: { WriteAttributes?: string[] };
     };
     expect(client.Properties.WriteAttributes ?? []).toEqual([]);
+    const flows = (client.Properties as { ExplicitAuthFlows: string[] }).ExplicitAuthFlows;
+    for (const browserFlow of [
+      'ALLOW_USER_SRP_AUTH',
+      'ALLOW_USER_PASSWORD_AUTH',
+      'ALLOW_CUSTOM_AUTH',
+      'ALLOW_USER_AUTH',
+    ]) {
+      expect(flows).not.toContain(browserFlow);
+    }
   });
 
   it('grants Django exactly the admin calls it makes, on this pool only', () => {
