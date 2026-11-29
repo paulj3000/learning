@@ -28,6 +28,8 @@ export type SessionFailure =
   /** 403 `child_sign_in_unavailable`: paused, no consent and similar. */
   | 'unavailable'
   | 'throttled'
+  /** 503 `child_identity_unavailable`: the sign-in service is down. */
+  | 'service_unavailable'
   | 'network';
 
 export type SessionResult =
@@ -107,14 +109,15 @@ async function call(
     }
     if (code === 'child_sign_in_unavailable') return { ok: false, failure: 'unavailable' };
   }
+  if (response.status === 503) return { ok: false, failure: 'service_unavailable' };
   if (response.status >= 500) return { ok: false, failure: 'network' };
   return { ok: false, failure: 'no_session' };
 }
 
 export interface ChildSessionApi {
   read(): Promise<SessionResult>;
-  /** Right after Cognito sign-in: trades the child-pool access token for a Django session. */
-  create(accessToken: string, remember: boolean): Promise<SessionResult>;
+  /** Posts the login name and password to Django, which checks them and opens the session. */
+  create(username: string, password: string, remember: boolean): Promise<SessionResult>;
   restore(): Promise<SessionResult>;
   /** Signs out and forgets the remembered device. Never throws. */
   end(csrfToken: string): Promise<void>;
@@ -126,15 +129,13 @@ export function createChildSessionApi(
 ): ChildSessionApi {
   return {
     read: () => call(fetchFn, 'GET', url('', baseUrl), {}),
-    create: (accessToken, remember) =>
+    create: (username, password, remember) =>
       call(
         fetchFn,
         'POST',
         url('', baseUrl),
-        { Authorization: `Bearer ${accessToken}` },
-        {
-          remember,
-        },
+        { 'X-LAI-Child-Sign-In': '1' },
+        { username, password, remember },
       ),
     restore: () => call(fetchFn, 'POST', url('restore/', baseUrl), { 'X-LAI-Child-Sign-In': '1' }),
     async end(csrfToken) {

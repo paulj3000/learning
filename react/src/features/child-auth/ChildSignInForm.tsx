@@ -1,6 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createChildCognitoAuth, isChildCognitoConfigured } from '../../lib/cognito';
 import styles from '../auth/AuthForm.module.css';
 import { CHILD_SIGN_IN_COPY as COPY } from './childSignInCopy';
 import { useChildSession } from './ChildSessionContext';
@@ -12,8 +11,8 @@ export function childHomePath(childId: string): string {
 }
 
 function messageFor(failure: SessionFailure): string {
-  if (failure === 'unavailable') return COPY.unavailable;
   if (failure === 'throttled') return COPY.throttled;
+  if (failure === 'service_unavailable') return COPY.serviceDown;
   if (failure === 'network') return COPY.offline;
   return COPY.askGrownUp;
 }
@@ -25,10 +24,9 @@ interface Props {
 }
 
 /**
- * A child signs in with their own username and password (child Cognito pool, SRP), then trades
- * the pool's access token for a Django child session and throws the Cognito tokens away (they
- * were only ever in memory). Every failure reads the same, "ask your grown-up", and never says
- * which part was wrong.
+ * A child signs in with their own username and password, which go to Django over the
+ * child sign-in endpoint (the browser never holds a child Cognito token). Every refusal reads
+ * the same, "ask your grown-up", and never says which part was wrong.
  */
 export function ChildSignInForm({ headingId, api }: Props) {
   const navigate = useNavigate();
@@ -39,19 +37,6 @@ export function ChildSignInForm({ headingId, api }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!isChildCognitoConfigured) {
-    return (
-      <section className={styles.card} aria-labelledby={headingId}>
-        <h2 className={styles.heading} id={headingId}>
-          {COPY.heading}
-        </h2>
-        <p className={styles.notice} role="status">
-          {COPY.notConfigured}
-        </p>
-      </section>
-    );
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -61,32 +46,20 @@ export function ChildSignInForm({ headingId, api }: Props) {
       return;
     }
     setBusy(true);
-    const auth = createChildCognitoAuth();
+    const secret = password;
+    // The password is not kept past this call, whatever the answer is.
+    setPassword('');
     try {
-      const { nextStep } = await auth.signIn({ username: login, password });
-      if (nextStep.signInStep !== 'DONE') {
-        setError(COPY.askGrownUp);
-        return;
-      }
-      const tokens = await auth.getTokens();
-      if (!tokens) {
-        setError(COPY.askGrownUp);
-        return;
-      }
-      const result = await (api ?? childSessionApi()).create(tokens.accessToken, remember);
+      const result = await (api ?? childSessionApi()).create(login, secret, remember);
       if (!result.ok) {
         setError(messageFor(result.failure));
         return;
       }
       adopt(result.session);
       navigate(childHomePath(result.session.child.id), { replace: true });
-    } catch (caught) {
-      const name = caught instanceof Error ? caught.name : '';
-      setError(name === 'NetworkError' ? COPY.offline : COPY.askGrownUp);
+    } catch {
+      setError(COPY.offline);
     } finally {
-      // The child's Cognito tokens are never kept: Django's session is the only credential.
-      await auth.signOut().catch(() => undefined);
-      setPassword('');
       setBusy(false);
     }
   }
@@ -139,6 +112,7 @@ export function ChildSignInForm({ headingId, api }: Props) {
         />{' '}
         {COPY.rememberLabel}
       </label>
+      <p className={styles.lead}>{COPY.rememberHint}</p>
       <button className={styles.button} type="submit" disabled={busy}>
         {busy ? COPY.submitting : COPY.submit}
       </button>

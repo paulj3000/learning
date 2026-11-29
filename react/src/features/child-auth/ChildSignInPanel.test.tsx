@@ -34,8 +34,9 @@ const ACTIVE: SignInOverview = {
     passwordSetAt: '2026-11-20T10:00:00Z',
     activeSessions: 1,
     rememberedDevices: 1,
+    rememberDeviceAllowed: false,
   },
-  recentChanges: [{ action: 'sign_in_enabled', occurredAt: '2026-11-20T10:00:00Z' }],
+  recentChanges: [{ action: 'SIGN_IN_ENABLED', occurredAt: '2026-11-20T10:00:00Z' }],
 };
 
 function makeApi(
@@ -54,6 +55,10 @@ function makeApi(
     })),
     resume: vi.fn(async () => ACTIVE),
     signOutEverywhere: vi.fn(async () => ACTIVE),
+    setRememberMe: vi.fn(async (_id: string, allowed: boolean) => ({
+      ...ACTIVE,
+      signIn: { ...ACTIVE.signIn!, rememberDeviceAllowed: allowed },
+    })),
     remove: vi.fn(async () => CONSENTED),
     devices: vi.fn(async () => [
       {
@@ -141,6 +146,32 @@ describe('ChildSignInPanel', () => {
     expect(api.signOutEverywhere).toHaveBeenCalledWith('c1');
     await user.click(await screen.findByRole('button', { name: 'Forget device 1' }));
     expect(api.forgetDevice).toHaveBeenCalledWith('c1', 'd1');
+  });
+
+  it('turns remember me on and off, and says that off signs out remembered devices', async () => {
+    const api = makeApi(ACTIVE);
+    const user = userEvent.setup();
+    renderPanel(api);
+    const toggle = await screen.findByLabelText("Allow 'Remember me' on this child's devices");
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/turning it off signs out remembered devices/i)).toBeInTheDocument();
+    await user.click(toggle);
+    await waitFor(() => expect(api.setRememberMe).toHaveBeenCalledWith('c1', true));
+    await waitFor(() => expect(toggle).toBeChecked());
+    await user.click(toggle);
+    await waitFor(() => expect(api.setRememberMe).toHaveBeenCalledWith('c1', false));
+  });
+
+  it('shows no remember me toggle before a sign-in exists', async () => {
+    renderPanel(makeApi(CONSENTED));
+    await screen.findByLabelText('Username');
+    expect(screen.queryByLabelText(/Remember me/)).not.toBeInTheDocument();
+  });
+
+  it('uses password manager friendly autocomplete in the panel', async () => {
+    renderPanel(makeApi(CONSENTED));
+    expect(await screen.findByLabelText('Username')).toHaveAttribute('autocomplete', 'off');
+    expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'new-password');
   });
 
   it('asks to confirm before removing the sign-in', async () => {

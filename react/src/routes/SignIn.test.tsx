@@ -5,9 +5,7 @@ import { SignIn } from './SignIn';
 
 vi.mock('../lib/cognito', () => ({
   cognitoAuth: () => ({ signIn: vi.fn() }),
-  createChildCognitoAuth: vi.fn(),
   isCognitoConfigured: true,
-  isChildCognitoConfigured: true,
 }));
 vi.mock('../features/child-auth/ChildSessionContext', () => ({
   useChildSession: () => ({ status: 'signedOut', child: null, adopt: vi.fn() }),

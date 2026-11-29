@@ -26,17 +26,20 @@ const STATUS_WORDS = {
   SUSPENDED: 'Paused: cannot sign in',
 } as const;
 
+/** Keyed by the API's action codes (`ChildAccountAction` in lai/apps/users/models.py). */
 const CHANGE_LABELS: Record<string, string> = {
-  consent_given: 'Consent given',
-  consent_withdrawn: 'Consent withdrawn',
-  sign_in_enabled: 'Sign-in turned on',
-  sign_in_removed: 'Sign-in removed',
-  username_changed: 'Username changed',
-  password_reset: 'Password reset',
-  sign_in_suspended: 'Sign-in paused',
-  sign_in_resumed: 'Sign-in resumed',
-  signed_out_everywhere: 'Signed out everywhere',
-  device_forgotten: 'Device forgotten',
+  CONSENT_GRANTED: 'Consent given',
+  CONSENT_WITHDRAWN: 'Consent withdrawn',
+  SIGN_IN_ENABLED: 'Sign-in turned on',
+  REVOKED: 'Sign-in removed',
+  LOGIN_NAME_CHANGED: 'Username changed',
+  PASSWORD_SET: 'Password reset',
+  SUSPENDED: 'Sign-in paused',
+  RESUMED: 'Sign-in resumed',
+  SESSIONS_REVOKED: 'Signed out everywhere',
+  DEVICE_REVOKED: 'Device forgotten',
+  REMEMBER_ALLOWED: 'Remember me allowed',
+  REMEMBER_DISALLOWED: 'Remember me turned off',
 };
 
 function when(value: string | null): string {
@@ -491,6 +494,29 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
       {signIn ? (
         <section className={styles.section} aria-labelledby="signin-devices">
           <h2 id="signin-devices">Remembered devices</h2>
+          <label>
+            <input
+              type="checkbox"
+              checked={signIn.rememberDeviceAllowed}
+              disabled={busy}
+              onChange={(event) => {
+                const allowed = event.target.checked;
+                void act(
+                  () => api.setRememberMe(childId, allowed),
+                  allowed ? 'Remember me is allowed.' : 'Remember me is turned off.',
+                  allowed
+                    ? {
+                        title: `Allow remember me for ${nickname}`,
+                        description: `${nickname} will be able to stay signed in on their own devices.`,
+                        confirmLabel: 'Allow remember me',
+                      }
+                    : undefined,
+                );
+              }}
+            />{' '}
+            Allow &apos;Remember me&apos; on this child&apos;s devices
+          </label>
+          <p className={styles.muted}>Turning it off signs out remembered devices.</p>
           {devices.length === 0 ? (
             <p className={styles.muted}>No devices are remembered.</p>
           ) : (

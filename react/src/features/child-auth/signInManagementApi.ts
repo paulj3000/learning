@@ -17,6 +17,7 @@ export interface SignInInfo {
   passwordSetAt: string | null;
   activeSessions: number;
   rememberedDevices: number;
+  rememberDeviceAllowed: boolean;
 }
 
 export interface RecentChange {
@@ -65,6 +66,7 @@ export function parseOverview(data: unknown): SignInOverview {
           passwordSetAt: typeof info.passwordSetAt === 'string' ? info.passwordSetAt : null,
           activeSessions: count(info.activeSessions),
           rememberedDevices: count(info.rememberedDevices),
+          rememberDeviceAllowed: info.rememberDeviceAllowed === true,
         }
       : null;
   const changes = Array.isArray(body.recentChanges) ? body.recentChanges : [];
@@ -98,6 +100,7 @@ export interface SignInManagement {
   suspend(childId: string): Promise<SignInOverview>;
   resume(childId: string): Promise<SignInOverview>;
   signOutEverywhere(childId: string): Promise<SignInOverview>;
+  setRememberMe(childId: string, allowed: boolean): Promise<SignInOverview>;
   remove(childId: string): Promise<SignInOverview>;
   devices(childId: string): Promise<RememberedDevice[]>;
   forgetDevice(childId: string, deviceId: string): Promise<void>;
@@ -105,7 +108,7 @@ export interface SignInManagement {
 
 export function createSignInManagement(client: ApiClient = djangoClient()): SignInManagement {
   const send = async (
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     childId: string,
     rest: string,
     body?: Record<string, unknown>,
@@ -120,6 +123,7 @@ export function createSignInManagement(client: ApiClient = djangoClient()): Sign
     suspend: (id) => send('POST', id, 'sign-in/suspend/'),
     resume: (id) => send('POST', id, 'sign-in/resume/'),
     signOutEverywhere: (id) => send('POST', id, 'sign-in/sign-out-everywhere/'),
+    setRememberMe: (id, allowed) => send('PUT', id, 'sign-in/remember-me/', { allowed }),
     remove: (id) => send('DELETE', id, 'sign-in/'),
     async devices(id) {
       return parseDevices((await client.request('GET', childPath(id, 'sign-in/devices/'))).data);
@@ -141,6 +145,8 @@ export function describeManagementError(error: unknown): string {
       return 'That username cannot be used. Use 4 to 20 lowercase letters, numbers, dots, dashes or underscores, starting with a letter or number, and not the nickname.';
     case 'password_invalid':
       return 'That password cannot be used. Use 8 to 64 characters, with no spaces at the start or end, and do not include the username.';
+    case 'password_too_common':
+      return 'That password is too easy to guess. Please choose a different one.';
     case 'login_name_unavailable':
       return 'That username is already taken. Please choose another.';
     case 'consent_required':

@@ -5,15 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChildSession, ChildSessionApi } from './childSessionApi';
 import { ChildSignInForm } from './ChildSignInForm';
 
-const cognito = vi.hoisted(() => ({
-  signIn: vi.fn(),
-  getTokens: vi.fn(),
-  signOut: vi.fn(),
-}));
-vi.mock('../../lib/cognito', () => ({
-  isChildCognitoConfigured: true,
-  createChildCognitoAuth: () => cognito,
-}));
 const adopt = vi.fn();
 vi.mock('./ChildSessionContext', () => ({
   useChildSession: () => ({ status: 'signedOut', child: null, csrfToken: null, adopt }),
@@ -56,9 +47,6 @@ describe('ChildSignInForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    cognito.signIn.mockResolvedValue({ isSignedIn: true, nextStep: { signInStep: 'DONE' } });
-    cognito.getTokens.mockResolvedValue({ accessToken: 'child-access' });
-    cognito.signOut.mockResolvedValue(undefined);
   });
 
   it('signs in, opens the server session, and routes to the session child', async () => {
@@ -70,43 +58,11 @@ describe('ChildSignInForm', () => {
     await user.click(screen.getByRole('button', { name: 'Start my adventure' }));
 
     expect(await screen.findByText('Realm Explorer')).toBeInTheDocument();
-    expect(cognito.signIn).toHaveBeenCalledWith({
-      username: 'bramble.fox',
-      password: 'correct horse',
-    });
-    expect(sessionApi.create).toHaveBeenCalledWith('child-access', true);
+    expect(sessionApi.create).toHaveBeenCalledWith('bramble.fox', 'correct horse', true);
     expect(adopt).toHaveBeenCalledWith(SESSION);
-    // The child's Cognito session is discarded, and nothing was written to localStorage.
-    expect(cognito.signOut).toHaveBeenCalled();
+    expect(screen.queryByDisplayValue('correct horse')).not.toBeInTheDocument();
     expect(localStorage.length).toBe(0);
-  });
-
-  it('shows ask-your-grown-up copy and clears the password when sign-in fails', async () => {
-    cognito.signIn.mockRejectedValueOnce(
-      Object.assign(new Error('x'), { name: 'NotAuthorizedException' }),
-    );
-    const user = userEvent.setup();
-    renderForm(api());
-    await fill(user);
-    await user.click(screen.getByRole('button', { name: 'Start my adventure' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/ask your grown-up/i);
-    expect(screen.getByLabelText('Password')).toHaveValue('');
-    expect(adopt).not.toHaveBeenCalled();
-  });
-
-  it('treats any challenge other than DONE as an error', async () => {
-    cognito.signIn.mockResolvedValueOnce({
-      isSignedIn: false,
-      nextStep: { signInStep: 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED' },
-    });
-    const sessionApi = api();
-    const user = userEvent.setup();
-    renderForm(sessionApi);
-    await fill(user);
-    await user.click(screen.getByRole('button', { name: 'Start my adventure' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/ask your grown-up/i);
-    expect(sessionApi.create).not.toHaveBeenCalled();
+    expect(sessionStorage.length).toBe(0);
   });
 
   it('says to ask a grown-up when the server refuses the sign-in', async () => {
@@ -120,12 +76,49 @@ describe('ChildSignInForm', () => {
     await waitFor(() => expect(screen.getByLabelText('Password')).toHaveValue(''));
   });
 
-  it('does not call Cognito without a username and password', async () => {
+  it('does not call the server without a username and password', async () => {
+    const sessionApi = api();
     const user = userEvent.setup();
-    renderForm(api());
+    renderForm(sessionApi);
     await user.click(screen.getByRole('button', { name: 'Start my adventure' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/username and your password/i);
-    expect(cognito.signIn).not.toHaveBeenCalled();
+    expect(sessionApi.create).not.toHaveBeenCalled();
+  });
+
+  it('shows the short-break copy when the server pauses sign-in', async () => {
+    const user = userEvent.setup();
+    renderForm(
+      api({ create: vi.fn(async () => ({ ok: false as const, failure: 'throttled' as const })) }),
+    );
+    await fill(user);
+    await user.click(screen.getByRole('button', { name: 'Start my adventure' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Let's take a short break. Please ask your grown-up for help.",
+    );
+  });
+
+  it('shows the calm not-available copy when the service is down', async () => {
+    const user = userEvent.setup();
+    renderForm(
+      api({
+        create: vi.fn(async () => ({
+          ok: false as const,
+          failure: 'service_unavailable' as const,
+        })),
+      }),
+    );
+    await fill(user);
+    await user.click(screen.getByRole('button', { name: 'Start my adventure' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not available right now/i);
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+  });
+
+  it('keeps password manager hints, remember me off by default, and the grown-up hint', () => {
+    renderForm(api());
+    expect(screen.getByLabelText('Username')).toHaveAttribute('autocomplete', 'username');
+    expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password');
+    expect(screen.getByLabelText('Remember me on this device')).not.toBeChecked();
+    expect(screen.getByText('Your grown-up decides whether this works.')).toBeInTheDocument();
   });
 
   it('tells a child to ask their grown-up if they forgot their password', () => {
