@@ -5,6 +5,11 @@ GitHub issue #102, Trello card #258. LAI 01, branch `feature/treasure-rush-gamep
 **Status:** Development Complete when its PR's checks pass. **Not owner-accepted:** the owner plays
 the redesigned adventure before it is accepted.
 
+**Successor proposal (2026-11-28):** Treasure Rush 2.0, a gameplay-first platformer redesign, is
+proposed in [TREASURE_RUSH_2_GAME_DESIGN.md](TREASURE_RUSH_2_GAME_DESIGN.md) (GitHub #133). It does
+not replace this document: the five-stage cove below stays the playable, owner-QA baseline until
+the owner accepts a 2.0 course in its place.
+
 ## Why
 
 The owner's playtest on 2026-11-26 found the cove boring: every chest stopped play with a counting
