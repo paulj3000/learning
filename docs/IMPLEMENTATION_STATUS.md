@@ -1,5 +1,9 @@
 # Implementation Status
 
+> New per-ticket status entries go in [docs/status/](status/README.md), one file per ticket or
+> PR (owner decision, 2026-11-29). This file keeps "Current state" and the history up to
+> 2026-11-29.
+
 ## Current state
 
 Phase 0 foundation, Phase 1 (parent accounts and child profiles), Phase 2
@@ -37,18 +41,124 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
-## LAI 04 R7: the shared world-view stylesheet gets a neutral name (2026-11-28, `feature/GE-R7-neutral-world-stylesheet`, on `feature/threejs-phaser-retirement` `fd3d3974`)
+## LAI-06 #102 hint count on the answer claim (2026-11-28, `feature/hints-used-claim`, `main` `622e8ada`)
 
-- `react/src/features/island-map/IslandWorldView.module.css` (named after the Phaser harbor view)
-  is renamed `WorldView.module.css`. All 17 importers (8 Phaser views, 9 Three.js modules) and
-  `childNavInsets.test.ts` are updated; no rule changed.
-- Ratchet: `phaserRetirement.test.ts` now treats a stylesheet named after a Phaser view as
-  Phaser-only, so Three.js code importing one fails the Phaser-only-module check. The shrink-only
-  importer list is gone (empty). Mutation check: pointing `WorldActionPanel.tsx` back at
-  `IslandWorldView.module.css` fails that test.
-- Tests: `phaserRetirement` 7, `childNavInsets` and every `features/island-map/three` test:
-  194 files, 2404 passed; `npm run typecheck` clean. Deferred: full suites, lint, browser.
-- Not owner accepted.
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #102, Trello
+#258; follow-up to #127 after #114, started on the owner's instruction 2026-11-28).
+
+- `claimsForPuzzleOutcome` takes the solve's options and sets
+  `learning.answer.submitted.hintsUsed` to the count the solve request sent (0 included). It
+  omits the field when the solve did. `RegionPlayCompanion` passes the options through.
+- Tests: `regionPlayClaims.test.ts`, 14/14, including a v1 factory and validator check of a
+  claim with a count. `RegionPlayCompanion` tests run in CI: this worktree's symlinked
+  `node_modules` cannot load them.
+
+## LAI-06 TR2-06 per-child platforming setting (2026-11-28, `feature/TR2-06-platforming-settings`, stacked on `feature/TR2-06-gameplay-submissions`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decision O-3). ADR-077 Proposed (number reserved by PR #142, merged).
+
+- `game_sessions.ChildGameplaySettings` (migration `0010_child_gameplay_settings`): `RELAXED`,
+  `STANDARD` (default) or `CHALLENGE`, plus `easiest_allowed` (default `RELAXED`) for the child's
+  unsaved, current-visit easier choice. Database constraints enforce one row per child, known
+  values and the range.
+- Parent-only `GET|PATCH children/<id>/gameplay-settings/`, deny by default. The region bootstrap
+  serves `platforming: {setting, easiestAllowed}` read-only, and the React client parses it, with
+  an older server read as Standard.
+- Agreed with LAI 08 for ADR-075 (#119): the route stays off `CHILD_SESSION_ROUTES`, and the
+  bootstrap route needs no change. Whichever of #119 and this PR lands second adds
+  `"gameplay-settings/"` to `FORBIDDEN_FRAGMENTS` in `test_child_session_routes.py`.
+- Tests (PostgreSQL 18): new `game_sessions/tests/test_gameplay_settings.py` (31).
+  - Defaults, each setting, partial updates, per child, independent of the age band.
+  - 12 invalid bodies refused.
+  - No token 401; another family's child 404, identical to an unknown child.
+  - Other verbs 405. The game runtime gets 401 on the route but reads the bootstrap.
+  - Identical play under Relaxed and Challenge records identically.
+  - Structural pin of the only readers. Database constraints. Deletion with the child.
+  - `playApi.test.ts` 27/27.
+- Not in scope: the parent dashboard control, the engine's `platformingBySetting` (LAI 04,
+  ER-06), the in-game choice UI (LAI 01) and the camera preference (LAI-JMP-01d).
+
+## LAI-06 TR2-06 doubloons, O-8 and the Phase 3 rule (2026-11-28, `feature/TR2-06-doubloons`, stacked on `feature/TR2-06-protected-cove-keys`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decisions O-5 and O-8). Doubloons must not ship before #141.
+
+- `WorldObjectPlacement.pickup_category` (`regions/0011_doubloon_pickups`): `DOUBLOON` is a
+  rewardless pickup with its own key, enforced by `clean` and a database constraint.
+- Scoring: a doubloon is never a pickup fact (no COINS) and never a star goal.
+- The region bootstrap serves `doubloons: {found, total}` per Area, and each object carries a
+  `doubloon` flag.
+- O-8: `collectors.granted_rules` skips a grant whose items were all already owned through
+  another rule, so the Palm Grove Pearl from Snappy's chest pays nothing twice under any policy.
+- The Phase 3 compatibility rule is specified in `docs/scoring/INTERACTIVE_LEARNING.md` 4.3:
+  the stage key carries over, one puzzle per key, replay is practice, rewards once, no history
+  rewritten.
+- Tests (PostgreSQL 18): new `scoring/tests/test_doubloons.py`, 15 tests.
+  - The model and constraint; pickup once with nothing granted; found N of M.
+  - No pickup fact, coins or star goals; the ledger unchanged after collecting every doubloon.
+  - Not forgeable.
+  - The O-8 cases, including a paying policy; 3 of them fail without the collector change.
+
+## LAI-06 TR2-06 gameplay submission contract (2026-11-28, `feature/TR2-06-gameplay-submissions`, `main` `622e8ada`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decision O-4). ADR-076 Proposed (number reserved by PR #142, merged).
+
+- `POST .../solve/` takes an optional `commitMethod` (`LAND`, `BOUNCE`, `BUMP`, `CARRY`, `PRESS`,
+  `ACTION`), stored on `PuzzleAttempt.commit_method`; migration
+  `game_sessions 0009_puzzle_attempt_commit_method`. It is analytics only. Graders are unchanged.
+- Tests (PostgreSQL 18): new `game_sessions/tests/test_gameplay_submissions.py` (30 tests).
+  - Identical play with and without commit methods records the same attempts, evidence, support
+    levels, keys, items, rules and scoring facts.
+  - Unknown methods and partial sequences record nothing.
+  - Jump and course claims are never server records. Fall and recovery claims are invalid.
+  - Only the graded paths write `SkillEvidence`.
+- Spec: `docs/scoring/INTERACTIVE_LEARNING.md` section 2.4.
+- Not in scope: the engine commit events (LAI 04, ER-01), the puzzle layer that builds
+  submissions from commits (LAI 01), and a `commitMethod` field on the v1 engine event (LAI 04's,
+  if wanted).
+
+## LAI-06 TR2-06 P0: region play keys refused by the generic world-change write (2026-11-28, `feature/TR2-06-protected-cove-keys`, `main` `622e8ada`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; P0 from the owner, relayed by LAI 01 on 2026-11-28).
+
+- **Confirmed gap.** `protected_changes.registry()` lists export, storybook and castle keys
+  only. The generic `POST world-changes/` accepted every 3D Area chest, puzzle and pickup key.
+  On `main` a forged key showed all five cove chests open and all eleven stage puzzles solved.
+  A forged `COLLECTIBLE_FOUND` pickup row became a scoring pickup fact and quest proof.
+  No item or reward rule was granted, and Pip's quest did not complete.
+- **Fix.** `progression/client_changes.is_region_play_key` refuses (400 `protected_change_key`)
+  any key an `AreaPuzzle`, a non-REPLAY `TreasureChest` or a pickup placement records, at any
+  location and with any source. It reads the region rows, so new course chests and doubloons are
+  covered once seeded. The play API is unchanged.
+- Tests: new `progression/tests/test_region_play_keys.py` (29 PostgreSQL tests; 25 fail on
+  `main`, all pass with the fix). `docs/security/WORLD_CHANGE_INTEGRITY.md` finding 9 records
+  the gap and a residual risk: rows forged before the fix stay, and an audit is an owner decision.
+
+## TR2 ER-01 target-commit events (2026-11-28, `feature/TR2-ER01-target-commits`, base `622e8ada`, GitHub #134, Trello #287)
+
+Status: Development Complete; draft PR #144, not merged. Not owner accepted.
+
+- New opt-in capability `gameplay.targets` (`game/src/components/targetCommits.ts`): the host lists
+  `{entityId, platformId, via: LAND | BOUNCE | BUMP}` targets and an optional `commitDwellSeconds`
+  (default 0.5, validated 0.2 to 2.0). New presentation events `PlayerLandedOn`,
+  `PlayerBouncedFrom`, `PlayerBumpedHead`. With no `gameplay.targets` nothing changes.
+- New controller event `HEAD_BUMPED` (the box above a rising head), mapped in the movement system
+  through `physics.idOfBox` to an `onHeadBumped` option that the standard engine wires to the
+  capability. No new event exists for a non-target bump.
+- Own movement versus carried is a deterministic rule from the canonical transform plus
+  `PlayerLanded` and `PlayerRecovered`: see [target-commits.md](engineering/game-engine/target-commits.md).
+  Dwell override at creation (`TargetCommitDwellOverrideService`) or at runtime
+  (`TargetCommitsService.setCommitDwellSeconds`) for ER-06.
+- Tests: `targetCommits.test.ts` (19: validation, every emit and no-emit case) and
+  `targetCommits.engine.test.ts` (4: real controller walks and jumps onto a target, a raft slides
+  under a standing child, a jump bumps a target's underside).
+- Deferred to merge readiness: full suites, lint and format gates beyond the changed files,
+  Playwright and browser checks. The three events are also declared in the island-map
+  `WorldEngineEventMap` and the engine bridge's forwarded list (the type-level parity check requires
+  every engine event in both maps); the older live runtime never emits them.
 
 ## LAI-06 #102 hint count from the host on puzzle solves (2026-11-28, `feature/hints-used-host-wiring`, `main` `6246cfc5`)
 
@@ -401,6 +511,25 @@ Owner playtest 2026-11-26. Agent 4 (Game Engine Core), with LAI 01 (Treasure Rus
 - Tests: `test_environment_catalog.py` (4 new, fail on `main`), new
   `test_region_catalog_completeness.py` (North Pole per band through the API, Firepeak volcano and
   heart). PG18 slot 9; no browser tests.
+
+## LAI 04 optional `hintsUsed` on `learning.answer.submitted` (2026-11-27, `feature/GE-hints-used-event-field`, `main` `41ee7320`)
+
+- Owner-approved additive v1 field for LAI 06's interactive learning evidence (issue #102, PR #111):
+  `learning.answer.submitted.hintsUsed?: number`, a non-negative integer; absent means unknown.
+  Evidence only; it never changes what is earned. No emitter sets it yet.
+- Engine validator (`game/src/contracts/gameplayEvents.ts`), golden vectors (valid: 0, 2, absent;
+  invalid: -1, 1.5, "2", null) and `tests/contracts/gameplay-events-v1.json` regenerated; Django's
+  `apps/scoring/engine_events.py` mirrors the optional rule in lockstep (without it the two new
+  valid vectors fail Django's parity test, checked).
+- `ENGINE_API_VERSION` 0.1.0 to 0.2.0 (owner decision 2026-11-27: follow the additive-minor
+  policy), with `game/package.json`, the exact `react` dependency and the lockfile. Because a caret
+  range on 0.x locks the minor, the nine shipped `engineApi` declarations (six locations, Firepeak
+  Heart, North Pole, Treasure Cove) became `>=0.1.0 <1.0.0`; the scaffold emits `>=0.2.0 <1.0.0`;
+  rule recorded in `public-contracts.md` section 1.
+- Tests: game 712 passed; `engine:vectors:check` up to date; `npm run typecheck` clean; React
+  locations, region-play definitions, scoring and game-engine 332 passed; Django
+  `scoring/tests/test_engine_events.py` 77 passed (LAI 06 reviewed and approved the validator,
+  which stays in this PR). Not owner accepted.
 
 ## LAI-01 Treasure Rush final release preparation (2026-11-25, `lai-01/treasure-rush-release-prep`, `main` `05b54d8a`)
 

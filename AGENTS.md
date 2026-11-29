@@ -115,7 +115,7 @@ cadence in [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md):
 ## 8. Documentation
 
 Update the documents your change affects in the same branch: architecture, schema, privacy
-behaviour, operations, adventure content and `docs/IMPLEMENTATION_STATUS.md`. Follow
+behaviour, operations, adventure content and the ticket's status file in `docs/status/`. Follow
 [documentation-policy.md](docs/engineering/documentation-policy.md). Do not create duplicate
 documents.
 
