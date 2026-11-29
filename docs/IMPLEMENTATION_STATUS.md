@@ -49,6 +49,32 @@ Status: Development Complete on its branch, not merged, not owner-accepted (GitH
   claim with a count. `RegionPlayCompanion` tests run in CI: this worktree's symlinked
   `node_modules` cannot load them.
 
+## LAI-06 TR2-06 per-child platforming setting (2026-11-28, `feature/TR2-06-platforming-settings`, stacked on `feature/TR2-06-gameplay-submissions`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decision O-3). ADR-077 Proposed (number reserved by PR #142, merged).
+
+- `game_sessions.ChildGameplaySettings` (migration `0010_child_gameplay_settings`): `RELAXED`,
+  `STANDARD` (default) or `CHALLENGE`, plus `easiest_allowed` (default `RELAXED`) for the child's
+  unsaved, current-visit easier choice. Database constraints enforce one row per child, known
+  values and the range.
+- Parent-only `GET|PATCH children/<id>/gameplay-settings/`, deny by default. The region bootstrap
+  serves `platforming: {setting, easiestAllowed}` read-only, and the React client parses it, with
+  an older server read as Standard.
+- Agreed with LAI 08 for ADR-075 (#119): the route stays off `CHILD_SESSION_ROUTES`, and the
+  bootstrap route needs no change. Whichever of #119 and this PR lands second adds
+  `"gameplay-settings/"` to `FORBIDDEN_FRAGMENTS` in `test_child_session_routes.py`.
+- Tests (PostgreSQL 18): new `game_sessions/tests/test_gameplay_settings.py` (31).
+  - Defaults, each setting, partial updates, per child, independent of the age band.
+  - 12 invalid bodies refused.
+  - No token 401; another family's child 404, identical to an unknown child.
+  - Other verbs 405. The game runtime gets 401 on the route but reads the bootstrap.
+  - Identical play under Relaxed and Challenge records identically.
+  - Structural pin of the only readers. Database constraints. Deletion with the child.
+  - `playApi.test.ts` 27/27.
+- Not in scope: the parent dashboard control, the engine's `platformingBySetting` (LAI 04,
+  ER-06), the in-game choice UI (LAI 01) and the camera preference (LAI-JMP-01d).
+
 ## LAI-06 TR2-06 doubloons, O-8 and the Phase 3 rule (2026-11-28, `feature/TR2-06-doubloons`, stacked on `feature/TR2-06-protected-cove-keys`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello

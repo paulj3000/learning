@@ -322,6 +322,9 @@ class BootstrapSerializer(serializers.Serializer):
             "session": SessionSerializer(state["session"]).data if state["session"] else None,
             "worldChanges": WorldChangeSerializer(state["world_changes"], many=True).data,
             "launchPoints": [launch_point(p) for p in state.get("launch_points", [])],
+            "platforming": state.get(
+                "platforming", {"setting": "STANDARD", "easiestAllowed": "RELAXED"}
+            ),
             "doubloons": state.get("doubloons", {"found": 0, "total": 0}),
         }
 

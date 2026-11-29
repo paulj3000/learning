@@ -22,6 +22,19 @@ export type QuestStatus = 'AVAILABLE' | 'ACTIVE' | 'COMPLETED';
  */
 export type CommitMethod = 'LAND' | 'BOUNCE' | 'BUMP' | 'CARRY' | 'PRESS' | 'ACTION';
 /** Optional facts about one puzzle answer; each is sent only when the host knows it. */
+/**
+ * How hard the jumps are (TR2-06, O-3): independent of the age band and of mastery, and never
+ * part of grading, evidence or scoring. The parent saves it; the engine applies it (ER-06).
+ */
+export type PlatformingSetting = 'RELAXED' | 'STANDARD' | 'CHALLENGE';
+/**
+ * The parent's platforming setting for this child, served with the region. `easiestAllowed` is
+ * the easiest setting the child may pick for the current visit (client state, never saved).
+ */
+export interface RegionPlatforming {
+  setting: PlatformingSetting;
+  easiestAllowed: PlatformingSetting;
+}
 export interface SolveOptions {
   /** Hints the child opened first (issue #102); omit when not counted. */
   hintsUsed?: number;
@@ -266,6 +279,8 @@ export interface RegionBootstrap {
   /** This 3D Area's puzzles for the child's age band (ADR-047, LAI-0812). */
   puzzles: PuzzleState[];
   catalog: RegionCatalog;
+  /** TR2-06: the parent's platforming setting; Standard, with Relaxed allowed, from older servers. */
+  platforming: RegionPlatforming;
   /** TR2-06: "found N of M" for this Area; 0 of 0 from older servers. */
   doubloons: DoubloonCount;
 }

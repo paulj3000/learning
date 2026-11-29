@@ -21,6 +21,7 @@ import type {
   QuestUpdate,
   RegionBootstrap,
   RegionCatalog,
+  RegionPlatforming,
   SpawnPoint,
   TalkOutcome,
   WorldChange,
@@ -268,6 +269,8 @@ export function regionBootstrap(r: Reader): RegionBootstrap {
     // Added by ADR-047 (LAI-0812, FP-2); a server from before it sends none.
     puzzles: optional(r, 'puzzles', (v) => v.array(puzzleState), []),
     catalog: optional(r, 'catalog', regionCatalog, { worldSlug: '', assets: [] }),
+    // Added by TR2-06; a server from before it sends none, which is today's behaviour.
+    platforming: optional(r, 'platforming', regionPlatforming, DEFAULT_PLATFORMING),
     // Added by TR2-06; a server from before it has no doubloons.
     doubloons: optional(
       r,
@@ -275,6 +278,19 @@ export function regionBootstrap(r: Reader): RegionBootstrap {
       (v) => ({ found: v.field('found').integer(), total: v.field('total').integer() }),
       { found: 0, total: 0 },
     ),
+  };
+}
+
+const PLATFORMING_SETTINGS = ['RELAXED', 'STANDARD', 'CHALLENGE'] as const;
+export const DEFAULT_PLATFORMING: RegionPlatforming = {
+  setting: 'STANDARD',
+  easiestAllowed: 'RELAXED',
+};
+
+function regionPlatforming(r: Reader): RegionPlatforming {
+  return {
+    setting: r.field('setting').oneOf(PLATFORMING_SETTINGS),
+    easiestAllowed: r.field('easiestAllowed').oneOf(PLATFORMING_SETTINGS),
   };
 }
 

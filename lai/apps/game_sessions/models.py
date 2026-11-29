@@ -578,3 +578,71 @@ class PuzzleAttempt(ChildOwnedModel):
         indexes = [
             models.Index(fields=["child", "region_id", "puzzle_key"], name="puzzle_attempt_lookup")
         ]
+
+
+class PlatformingSetting(models.TextChoices):
+    """How hard the jumps are (ADR-077, TR2-06; owner decision O-3). Independent of the age band
+    and of mastery: it changes gaps, platform speeds, coyote and buffer windows, the commit dwell
+    and which optional routes show, never what is learned or earned."""
+
+    RELAXED = "RELAXED"
+    STANDARD = "STANDARD"
+    CHALLENGE = "CHALLENGE"
+
+
+#: Easiest first. A child may choose an easier setting for one visit, never a harder one.
+PLATFORMING_ORDER = (
+    PlatformingSetting.RELAXED,
+    PlatformingSetting.STANDARD,
+    PlatformingSetting.CHALLENGE,
+)
+
+
+class ChildGameplaySettings(ChildOwnedModel):
+    """One child's saved platforming setting, chosen by their parent (TR2-06, O-3).
+
+    At most one row per child; no row means the defaults (Standard, and the child may pick
+    Relaxed for a visit). `easiest_allowed` is the easiest setting the child may choose for
+    the current visit; that choice is client state and is never saved. Read only by the
+    gameplay settings API and the region bootstrap: grading, evidence, mastery, stars, rewards
+    and the scoring ledger never read it (a structural test pins that).
+    """
+
+    platforming = models.CharField(
+        max_length=12,
+        choices=PlatformingSetting.choices,
+        default=PlatformingSetting.STANDARD,
+    )
+    easiest_allowed = models.CharField(
+        max_length=12,
+        choices=PlatformingSetting.choices,
+        default=PlatformingSetting.RELAXED,
+        help_text=(
+            "The easiest setting the child may choose for one visit (never saved). Equal to "
+            "`platforming` means the child cannot make jumps easier."
+        ),
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "child gameplay settings"
+        verbose_name_plural = "child gameplay settings"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["child"], name="game_sessions_childgameplaysettings_one_per_child"
+            ),
+            models.CheckConstraint(
+                condition=Q(platforming__in=PlatformingSetting.values)
+                & Q(easiest_allowed__in=PlatformingSetting.values),
+                name="game_sessions_childgameplaysettings_known_values",
+            ),
+            # The range is easiest_allowed .. platforming (RELAXED < STANDARD < CHALLENGE).
+            models.CheckConstraint(
+                condition=~Q(easiest_allowed="CHALLENGE", platforming__in=["RELAXED", "STANDARD"])
+                & ~Q(easiest_allowed="STANDARD", platforming="RELAXED"),
+                name="game_sessions_childgameplaysettings_range",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Gameplay settings ({self.platforming})"
