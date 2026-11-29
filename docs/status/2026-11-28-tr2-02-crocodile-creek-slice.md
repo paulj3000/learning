@@ -1,7 +1,7 @@
 ## LAI-01 Treasure Rush 2.0: Crocodile Creek slice, increment 1 (#136; 2026-11-28, `feature/tr2-crocodile-creek-slice`, `main` `622e8ada`)
 
 Status: Development Complete for increment 1 only; NOT merged, not owner-accepted. The full slice
-(the Alpha) waits on #134, #135 and #137. Feature page: [regions/crocodile-creek.md](regions/crocodile-creek.md).
+(the Alpha) waits on #134, #135 and #137. Feature page: [regions/crocodile-creek.md](../regions/crocodile-creek.md).
 
 - **What it adds:**
   - A new Place `crocodile-creek` with its own 3D Area (owner O-1, the ADR-073 precedent). Treasure Cove is untouched.
