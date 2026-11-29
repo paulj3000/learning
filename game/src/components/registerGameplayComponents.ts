@@ -10,6 +10,11 @@ import { atmosphereCapabilities } from '../environment/atmosphere';
 import { environmentVolumesCapability } from '../environment/environmentVolumes';
 import { forceHazardIssues, type EnvironmentVolumesConfig } from '../environment/volumes';
 import {
+  abilitiesCapability,
+  validateAbilitiesAgainstLayout,
+  type AbilitiesConfig,
+} from './abilities';
+import {
   breakablesCapability,
   validateBreakablesAgainstLayout,
   type BreakablesConfig,
@@ -41,6 +46,7 @@ export const GAMEPLAY_CAPABILITIES: readonly CapabilityDefinition<never, Gamepla
   jumpChallengesCapability,
   breakablesCapability,
   targetCommitsCapability,
+  abilitiesCapability,
   environmentVolumesCapability,
   ...atmosphereCapabilities,
 ] as unknown as readonly CapabilityDefinition<never, GameplayRuntime>[];
@@ -60,6 +66,7 @@ export interface GameplayLayout {
   platforms?: PlatformsConfig;
   volumes?: EnvironmentVolumesConfig;
   breakables?: BreakablesConfig;
+  abilities?: AbilitiesConfig;
   collectibles?: CollectiblesConfig;
   doors?: DoorsConfig;
 }
@@ -218,6 +225,14 @@ export function validateGameplayLayout(layout: GameplayLayout): ValidationIssue[
             .filter((p) => p.route === 'REQUIRED')
             .map((p) => p.id),
         ),
+      }),
+    );
+  }
+  if (layout.abilities) {
+    issues.push(
+      ...validateAbilitiesAgainstLayout({
+        abilities: layout.abilities,
+        collectibleIds: new Set((layout.collectibles?.collectibles ?? []).map((c) => c.id)),
       }),
     );
   }

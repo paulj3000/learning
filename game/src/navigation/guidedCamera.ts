@@ -24,6 +24,8 @@ export function shortestAngle(from: number, to: number): number {
 
 export interface AssistedYawOptions {
   reducedMotion?: boolean;
+  /** Fastest turn, radians per second; defaults to `GUIDED_CAMERA_MAX_TURN_RATE` (ER-08 passes its own, lower, bound). */
+  maxTurnRate?: number;
 }
 
 /**
@@ -42,6 +44,6 @@ export function assistedYaw(
     return Math.abs(diff) > GUIDED_CAMERA_CUT_ANGLE ? yaw + diff : yaw;
   }
   const wanted = diff * (1 - Math.exp(-GUIDED_CAMERA_FOLLOW * deltaSeconds));
-  const limit = GUIDED_CAMERA_MAX_TURN_RATE * deltaSeconds;
+  const limit = (options.maxTurnRate ?? GUIDED_CAMERA_MAX_TURN_RATE) * deltaSeconds;
   return yaw + Math.max(-limit, Math.min(limit, wanted));
 }

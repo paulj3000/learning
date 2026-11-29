@@ -191,9 +191,10 @@ describe('Fossil Ridge Camp on the generic view: parity with FossilRidgeCampWorl
   it('offers the way back to Welcome Harbor when the child walks into the exit', async () => {
     await renderUnlocked();
     await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'fossil-ridge-camp-harbor-exit' }));
+    // GE-077: leaving a 3D world goes to the 3D harbor hub, not the Phaser island.
     expect(await screen.findByRole('link', { name: 'Go there' })).toHaveAttribute(
       'href',
-      '/island/child-1/world',
+      '/island/child-1/explore/welcome-harbor',
     );
   });
 

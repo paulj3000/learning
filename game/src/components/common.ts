@@ -90,6 +90,10 @@ export type GameplayPresentationEventMap = {
   AtmosphereChanged: { kind: 'LIGHTING' | 'WEATHER'; id: string };
   /** ER-02: a breakable broke (once per visit). Presentation only; never a claim. */
   BreakableBroken: { breakableId: string; by: 'STOMP' | 'ACTION' };
+  /** ER-04: an ability was granted by its pickup (first pickup only). Presentation only. */
+  AbilityGained: { abilityId: string; pickupId: string };
+  /** ER-04: an ability's effect ended (left every zone, or a recovery). Never a time-out. */
+  AbilityEnded: { abilityId: string; reason: 'LEFT_ZONES' | 'RECOVERED' };
   /**
    * ER-09: the child entered a hazard authored `surface: 'WATER'` (once per entry), for a splash.
    * Presentation only; never a claim. The recovery that follows is the ordinary
