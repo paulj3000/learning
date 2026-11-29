@@ -26,12 +26,19 @@ describe('threeNavigationHref (GE-077)', () => {
     );
   });
 
+  it('sends Fossil Ridge Camp to its Three.js region once it has one (#131)', () => {
+    expect(threeNavigationHref('child-1', 'world/fossil-ridge-camp')).toBe(
+      '/island/child-1/explore/fossil-ridge-camp',
+    );
+  });
+
   it('leaves location cards, story pages and Phaser-only worlds alone', () => {
     expect(threeNavigationHref('child-1', 'locations/pirate-builder-bay')).toBe(
       '/island/child-1/locations/pirate-builder-bay',
     );
-    expect(threeNavigationHref('child-1', 'world/fossil-ridge-camp')).toBe(
-      '/island/child-1/world/fossil-ridge-camp',
+    // Bolt's Workshop is the only world with no Three.js region (#131 gave Fossil Ridge Camp one).
+    expect(threeNavigationHref('child-1', 'world/bolts-workshop')).toBe(
+      '/island/child-1/world/bolts-workshop',
     );
     expect(threeNavigationHref('child-1', '')).toBe('/island/child-1/');
     // A prefix that only looks like a Phaser world is not one.
