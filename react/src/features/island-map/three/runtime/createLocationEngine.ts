@@ -63,6 +63,7 @@ import {
 } from '@lai/game-engine/input';
 import { isGuidedBand, type WalkCollider, type WalkPlatform } from '@lai/game-engine/navigation';
 import type { AgeBandValue } from '../../../child-profile/constants';
+import { manifestForSetting, type PlatformingSettingValue } from './manifestForSetting';
 import { createGuidedWalk, type GuidedWalk } from './guidedWalk';
 import { isFixedPlatform, walkHazardsOf } from './manifestWalkability';
 import {
@@ -354,6 +355,12 @@ export interface LocationEngineOptions {
    * tap-to-move mode; absent, or any other band: today's controls, unchanged.
    */
   ageBand?: AgeBandValue;
+  /**
+   * TR2 ER-06 (O-3): the parent's platforming setting for this child, `RELAXED`, `STANDARD` or
+   * `CHALLENGE`. Absent or unknown means STANDARD. Only a manifest with `platformingBySetting`
+   * reacts to it (`manifestForSetting.ts`).
+   */
+  platformingSetting?: PlatformingSettingValue;
   /** LAI-JMP-01a: the child's `ChildProfile.avatarKey`, for their avatar's look. */
   avatarKey?: string | null;
   /**
@@ -461,10 +468,13 @@ function scaleOf(scale: ScaleSpec | undefined): InstancePlacement['scale'] {
 export function createLocationEngine<R extends RendererLike>(
   parent: HTMLElement,
   bus: WorldEngineEventBus,
-  manifest: ThreeLocationManifest,
+  authoredManifest: ThreeLocationManifest,
   options: LocationEngineOptions,
   deps: LocationEngineDeps<R>,
 ): LocationEngine {
+  // TR2 ER-06: the child's platforming setting patches the (band-resolved) manifest once, up
+  // front. Identity for a manifest with no `platformingBySetting`, whatever the setting.
+  const manifest = manifestForSetting(authoredManifest, options.platformingSetting);
   let disposed = false;
   const worldState = options.worldState ?? NO_WORLD_STATE;
   const ownedGeometries: BufferGeometry[] = [];

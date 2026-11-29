@@ -2,6 +2,7 @@ import { checkpointReachedText, recoveredText } from '../platforms/platformCopy'
 import { ALL_CHECKPOINTS } from '../../../discovery/checkpoints';
 import { worldSignal } from '../platforms/platformSystem';
 import { manifestForBand } from './manifestForBand';
+import type { PlatformingSettingValue } from './manifestForSetting';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from '../../WorldView.module.css';
@@ -91,6 +92,11 @@ export interface ThreeLocationWorldViewProps {
   regionId: string;
   /** The child's own `ChildProfile.ageBand`, resolved by the route. Gates NPC talk and adventures. */
   ageBand: AgeBandValue;
+  /**
+   * TR2 ER-06: the parent's platforming setting for this child. Absent means STANDARD. The route
+   * does not supply it yet (the value arrives with the region bootstrap, after the engine is made).
+   */
+  platformingSetting?: PlatformingSettingValue;
   /**
    * The parent's AI setting for this child, resolved by the route. Only an
    * extension that hosts an adventure in the room needs it, for the same
@@ -195,6 +201,7 @@ export function ThreeLocationWorldView({
   childId,
   regionId,
   ageBand,
+  platformingSetting,
   aiEnabled = false,
   repository = sourceLocationManifestRepository,
   viewExtensions = SOURCE_VIEW_EXTENSIONS,
@@ -708,6 +715,7 @@ export function ThreeLocationWorldView({
                 reducedMotion: prefersReducedMotion(),
                 // LAI-2104S: the band's profile selects the guided tap-to-move mode (Sprouts).
                 ageBand,
+                platformingSetting,
                 cameraMode: savedCameraMode ?? undefined,
                 sprintMode,
                 avatarKey,
