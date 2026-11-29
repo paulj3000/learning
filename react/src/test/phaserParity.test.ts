@@ -86,11 +86,7 @@ const CONVERTED: readonly ConvertedWorld[] = [
 ];
 
 /** Phaser interactions the 3D world does not have yet, keyed `regionId/interactionId`. */
-const GAPS: Readonly<Record<string, string>> = {
-  // LAI-2205 (LAI 04, after the MVP round).
-  'dragons-sanctuary/dragons-sanctuary-egg': 'LAI-2205',
-  'dragons-sanctuary/dragons-sanctuary-harbor-exit': 'LAI-2205 (the card-page link stands in)',
-};
+const GAPS: Readonly<Record<string, string>> = {};
 
 /** Phaser ids the 3D world carries under another id (same action kind). */
 const RENAMED: Readonly<Record<string, string>> = {

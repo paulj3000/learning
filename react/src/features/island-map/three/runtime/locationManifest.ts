@@ -4,7 +4,7 @@ import type { AdventureStepBinding } from './adventureStepBindings';
 import type { MovementSpec } from '@lai/game-engine/movement';
 import type { PlayerPresentationSpec } from '@lai/game-engine/camera';
 
-import type { PlatformingSpec } from '../platforms/platformSpec';
+import type { PlatformingSpec, PlatformSpec, PlatformTuning } from '../platforms/platformSpec';
 export type { MovementSpec } from '@lai/game-engine/movement';
 export type { PlayerPresentationSpec } from '@lai/game-engine/camera';
 
@@ -617,6 +617,29 @@ export type JsonValue =
  * The generic runtime looks `extensionId` up in a registry; it never
  * branches on a location slug. Ordinary locations declare none.
  */
+export type PlatformingSettingValue = 'RELAXED' | 'STANDARD' | 'CHALLENGE';
+
+/**
+ * What one platforming setting may change (TR2 ER-06). Every field optional and validated against
+ * the existing limits; none touches learning content or grading.
+ */
+export interface PlatformingSettingVariant {
+  /** Coyote time and jump buffer, ms (`JUMP_LIMITS`, 0 to 400), over `movement.jump`. */
+  jump?: { coyoteTimeMs?: number; jumpBufferMs?: number };
+  /** `gameplay.targets` commit dwell, seconds, 0.2 to 2.0. Absent: the setting default (0.8, 0.5, 0.4) unless authored. */
+  commitDwellSeconds?: number;
+  /** Multiplies every moving platform's speed, 0.5 to 1.5, then clamps to the platform limits. */
+  platformSpeedScale?: number;
+  /** `enabled: false` removes that hazard (live or engine) for this setting. */
+  hazards?: Readonly<Record<string, { enabled: boolean }>>;
+  /** Platform ids removed for this setting (live platforms and engine bridge platforms). */
+  removePlatforms?: readonly string[];
+  /** Optional platforms that exist only for this setting (live platform system). */
+  addPlatforms?: readonly PlatformSpec[];
+  /** Staff-style tuning merged last, over the scaled values (`PlatformTuning`). */
+  platformTuning?: Readonly<Record<string, PlatformTuning>>;
+}
+
 export interface ExtensionBinding {
   extensionId: string;
   config: { readonly [key: string]: JsonValue };
@@ -773,6 +796,12 @@ export interface ThreeLocationManifest {
    * way, so the band changes how a step looks, never what it asks.
    */
   platformingByBand?: Partial<Record<AgeBandValue, PlatformingSpec>>;
+  /**
+   * TR2 ER-06 (owner decision O-3): a patch per platforming setting (Relaxed, Standard, Challenge),
+   * independent of the age band and of mastery, applied by `manifestForSetting` over the base and
+   * band-resolved manifest. Absent: every setting plays the manifest exactly as authored.
+   */
+  platformingBySetting?: Partial<Record<PlatformingSettingValue, PlatformingSettingVariant>>;
   /**
    * LAI-JMP-01a: how the player is seen here: camera perspective and tuning,
    * and the avatar. Absent means the defaults (third-person, switchable, the

@@ -20,7 +20,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 
 **Format recommendation.** Keep this single file plus the registry table. Individually named ADR files would force moving about 4,500 lines and rewriting links for no collision benefit the check does not already give. Revisit only if the log passes roughly 50 decisions.
 
-**Next free identifier number: 078.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. LAI 04 has claimed 078 for the ADR-059 amendment or successor (Treasure Rush 2.0 O-6) and reserves it in its own registry change; 079 is free. Checked against `main` and every open branch on 2026-11-28.)
+**Next free identifier number: 079.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. 078 is LAI 04's ADR-059 amendment (Treasure Rush 2.0 O-6), Proposed on `feature/TR2-ER03-rolling-movers`; 079 is free. Checked against `main` and every open branch on 2026-11-28.)
 
 | ID | Title | Status | Origin | Notes |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-075 | Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child | Reserved | `feature/family-child-authentication` (LAI 08, Trello #97, #98) | Development direction approved by the owner on 2026-11-27; the decision text (now `ADR-NNN` on that branch) lands with its pull request. 074 went to LAI 07 (PR #117) |
 | ADR-076 | Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only | Proposed | `feature/TR2-06-gameplay-submissions` (LAI 06, PR #145, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-4 (2026-11-28, recorded on PR #138). Reserved by PR #142 (merged); this row replaces the `Reserved` row. Spec: `docs/scoring/INTERACTIVE_LEARNING.md` 2.4 |
 | ADR-077 | Per-child platforming setting (Relaxed, Standard, Challenge), parent-owned and independent of age band and mastery | Proposed | `feature/TR2-06-platforming-settings` (LAI 06, PR #148, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-3 (2026-11-28, recorded on PR #138). Engine side ER-06 (LAI 04, #134). Reserved by PR #142 (merged); this row replaces the `Reserved` row. Spec: `docs/scoring/INTERACTIVE_LEARNING.md` 2.5 |
-| ADR-078 | Scripted telegraphed movers (rolling logs, barrels) on the engine bridge without a physics library: amends ADR-059's exclusion for kinematic, deterministic movers only (swings and vines stay excluded) | Reserved | `feature/TR2-ER03-rolling-movers` (LAI 04, Treasure Rush 2.0 ER-03, GitHub #134, Trello #287) | Reserved 2026-11-28 by LAI 04 for owner decision O-6. ADR-076 and ADR-077 are LAI 06's. The heading is added when the decision is written. Not merged here |
+| ADR-078 | Scripted telegraphed movers (rolling logs, barrels) on the engine bridge without a physics library: amends ADR-059's exclusion for kinematic, deterministic movers only (swings and vines stay excluded) | Proposed | `feature/TR2-ER03-rolling-movers` (LAI 04, Treasure Rush 2.0 ER-03, GitHub #134, Trello #287) | Treasure Rush 2.0 Phase 1, owner decision O-6 (2026-11-28, recorded on PR #138) approved the direction. Reserved 2026-11-28 by LAI 04; this row replaces the `Reserved` row. ADR-076 and ADR-077 are LAI 06's. Spec: `docs/engineering/game-engine/rolling-movers.md`. Not merged here |
 | ADR-080 | North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3` with stale text corrected (amendment). Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
 | ADR-081 | Seasonal events are Django content in their own app; availability never removes progress | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3`; the amendment records the UTC date boundary (owner decision open) and server-side gating. Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
 
@@ -5047,3 +5047,59 @@ preferences for cultural or religious themes (SEA-03) remain a later task.
   outside the window is refused.
 - Seasonal `reward_items` link items to an event for authoring only; no code reads them yet. Availability
   never revokes an item.
+
+## ADR-078: Scripted telegraphed movers (rolling logs, barrels) on the engine bridge without a physics library: amends ADR-059's exclusion for kinematic, deterministic movers only (swings and vines stay excluded)
+
+Status: Proposed (LAI 04, Treasure Rush 2.0 ER-03, GitHub #134, Trello #287). The number was
+reserved in the registry on 2026-11-28. Owner decision O-6 (2026-11-28, recorded on PR #138)
+approved the direction: scripted rolling logs, barrels and other telegraphed obstacles with no
+physics dependency. Amends ADR-059 and the engine decision E6
+(`docs/engineering/game-engine/decisions.md`: no physics library); builds on ADR-020 (the engine
+never grades) and the hazard recovery path of ADR-059 item 6.
+
+**Context.** Crocodile Creek's log ravine (`docs/TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md`, S3)
+needs logs that roll down a lane, with a warning before each one and a gentle return to a safe
+nook on contact. ADR-059 builds platforms as scripted boxes and the engine excludes a physics
+library, so rolling, swinging and rope bodies were left out pending a decision. A rolling log
+does not need a physics engine: its path, speed and timing are authored, so it can be a pure
+function of time, like a moving platform. Swings and vines need attachment and release mechanics
+and are a different question (ER-12), not covered by O-6.
+
+**Decision.**
+
+1. **Kinematic, scripted and deterministic movers are allowed; physics simulation is not.** A
+   rolling mover's state (phase, distance, position, heading, roll angle) is a pure function of
+   the runtime's simulated time and its authored spec. There is no integration, no forces, no
+   collision response and no randomness. The same time gives the same state on every device and
+   in tests. The movement controller stays authoritative and is not changed.
+2. **One opt-in component, `gameplay.rollers`** (`game/src/components/rollers.ts`). Each roller
+   follows an authored lane (waypoint offsets walked with the shared `pathMotion` leg maths) at an
+   authored speed through a fixed cycle: REST (despawned, optional pause), TELEGRAPH, ROLLING.
+   With no `gameplay.rollers` in an Area nothing changes.
+3. **Every roll is telegraphed.** The warning is at least 1.5 s (the existing
+   `MIN_TELEGRAPH_SECONDS`), enforced in validation, including the first roll after
+   `startDelaySeconds`. The engine emits `RollerTelegraphed`, `RollerStarted` and `RollerEnded`
+   presentation events and exposes the live state through `RollersService`; a steady warning is
+   flagged under reduced motion. No countdown is shown to the child.
+4. **Contact is the existing hazard contact, never a new punishment.** A touch while ROLLING
+   (feet below the roller's top, inside its footprint, outside the declared alcove) emits
+   `HazardRecoveryRequested`, and the host recovers the child to the latest checkpoint reached,
+   else the roller's named checkpoint, exactly as any hazard does. There is no damage, no lives,
+   no push-back (a push needs controller velocity changes that could shove a child into water or
+   off a ledge) and no scoring effect. A jump that clears a low roller is not a touch. A
+   recovery is movement only and never a wrong answer (ADR-076).
+5. **Required routes declare an alcove** (`safeLane`) that does not overlap the lane. It is also
+   enforced at runtime: a child inside it is never touched.
+6. **Bounded and switchable.** At most 16 rollers per Area, speed 0.5 to 4 m/s, radius 0.15 to
+   0.8 m, 1 to 8 waypoints, lane length 1 to 120 m, validated with readable issues. `enabled:
+   false` makes a roller inert, so the per-child platforming setting (ER-06, ADR-077) can switch
+   hazards off later.
+7. **Still excluded.** Swings, vines and ropes (ER-12), scripted camera moves (ER-15) and any
+   physics library or dependency. A moving body the child can ride, push or attach to needs a new
+   decision. Rollers are hazards only: a child never stands on one or is carried by it.
+
+**Consequences.** Treasure Rush 2.0's log ravine is buildable with no new dependency and is
+unit-testable by time alone. Rollers do not collide with other bodies or the world; authors keep
+lanes clear of solids. Reduced motion does not slow rollers (that would break the time-keyed
+schedule); the steady warning and the platforming setting are the accommodations. A host that
+wants a moving collider (a log to stand on) must come back with a new ADR.
