@@ -146,7 +146,7 @@ Until both are cleared, a child reaches the course from its Place in the Realm U
 |---|---|---|---|
 | Answering by landing, bouncing or bumping | ER-01, PR #144 | LAI 04 | The `gameplay.targets` list as a tested data constant (stone to post, pad to pad, bell to bell), not yet emitted into the scene; add it the day #144 is on `main` |
 | Breakable crates (obstacle type 2) | ER-02 | LAI 04 | Crate spots (the trailhead tutorial crate, the treehouse crate, the ravine-wall stack) as data; the tunnel mouth stays a solid wall until breakables exist |
-| Rolling logs (obstacle type 3) | ER-03 and ADR-078 (PR #139) | LAI 04 | The log lane, the chute position and the three safe alcoves as geometry now (the alcoves are useful nooks even without logs); the logs stay static |
+| Rolling logs (obstacle type 3) | ER-03 and the rolling-obstacle ADR in PR #139 | LAI 04 | The log lane, the chute position and the three safe alcoves as geometry now (the alcoves are useful nooks even without logs); the logs stay static |
 | Doubloon trails | #141 (security fix), then the `DOUBLOON` pickup category (#135, regions 0011) | LAI 06 | The 20 spots are already data (`DOUBLOON_SPOTS`); a placement builder and its tests are prepared, not called |
 | The Bouncing Coconut | ER-04 | LAI 04 | The high-nest ledge and the canopy zone that scopes it, as geometry |
 | A secret | none for the cavern itself; ER-02 for the crate-covered entrance | (LAI 04 for ER-02) | **Build now:** the tunnel and secret cavern geometry with an `exploration.discovery.found` zone, entered from behind the waterfall edge; ER-02 later hides the main entrance behind crates |
