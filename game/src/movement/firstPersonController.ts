@@ -7,6 +7,7 @@ import {
   type LocomotionConfiguration,
 } from './locomotionConfiguration';
 import {
+  JUMP_LIMITS,
   jumpLaunchSpeed,
   resolveJumpConfiguration,
   type JumpConfiguration,
@@ -272,6 +273,8 @@ export class FirstPersonController {
   private readonly isSafeGround: (x: number, y: number, z: number) => boolean;
   private readonly recoveryPoint: () => { x: number; z: number; yaw?: number } | null;
   private jumpConfig: JumpConfiguration;
+  /** Runtime jump height override (TR2 ER-04): null is none; `weight` blends it from the base. */
+  private jumpHeightOverride: { height: number; weight: number } | null = null;
   private environment: EnvironmentQuery | null;
   private readonly maxWalkableSlope: number;
   private climb: ClimbableInfo | null = null;
@@ -343,6 +346,44 @@ export class FirstPersonController {
   /** The jump tuning in force. */
   get jump(): Readonly<JumpConfiguration> {
     return this.jumpConfig;
+  }
+
+  /**
+   * The jump height a jump started now reaches: the configured `jumpHeight`, blended toward
+   * the runtime override (`setJumpHeightOverride`) by its weight. Equals `jump.jumpHeight`
+   * when no override is set.
+   */
+  get effectiveJumpHeight(): number {
+    const base = this.jumpConfig.jumpHeight;
+    const o = this.jumpHeightOverride;
+    return o === null ? base : base + (o.height - base) * o.weight;
+  }
+
+  /**
+   * Sets or clears a runtime jump height override (a zone ability, TR2 ER-04). `height` must be
+   * a finite number within `JUMP_LIMITS.jumpHeight` and `weight` within 0 to 1 (1 is the full
+   * override, 0 the configured jump); anything else changes nothing and returns false.
+   * `null` clears it. It never touches `configureJump` or the configured values, applies to the
+   * next jump started, and a jump already in the air keeps its launch speed.
+   */
+  setJumpHeightOverride(height: number | null, weight = 1): boolean {
+    if (height === null) {
+      this.jumpHeightOverride = null;
+      return true;
+    }
+    const limits = JUMP_LIMITS.jumpHeight;
+    if (
+      !Number.isFinite(height) ||
+      height < limits.min ||
+      height > limits.max ||
+      !Number.isFinite(weight) ||
+      weight < 0 ||
+      weight > 1
+    ) {
+      return false;
+    }
+    this.jumpHeightOverride = weight === 0 ? null : { height, weight };
+    return true;
   }
 
   /** Whether the child can jump here at all. */
@@ -1009,7 +1050,10 @@ export class FirstPersonController {
     const airJump = !fromGround && !fromCoyote && config.allowDoubleJump && this.airJumpsUsed < 1;
     if (!fromGround && !fromCoyote && !airJump) return;
     if (airJump) this.airJumpsUsed += 1;
-    this.verticalSpeed = jumpLaunchSpeed(config);
+    this.verticalSpeed = jumpLaunchSpeed({
+      gravity: config.gravity,
+      jumpHeight: this.effectiveJumpHeight,
+    });
     this.jumpCuttable = config.jumpCut.enabled;
     this.jumpTakeoffY = this.position.y;
     this.onGround = false;
@@ -1039,7 +1083,8 @@ export class FirstPersonController {
     // already-decelerated speed, so the peak sits `v * step / 2` under the ideal v² / 2g), still
     // reaches the minimum hop.
     const half = PHYSICS_STEP_SECONDS / 2;
-    const remaining = Math.max(0, cut.minHopMetres - risen);
+    const minHop = Math.min(cut.minHopMetres, this.effectiveJumpHeight);
+    const remaining = Math.max(0, minHop - risen);
     const needed = gravity * (half + Math.sqrt(half * half + (2 * remaining) / gravity));
     this.verticalSpeed = Math.min(
       this.verticalSpeed,

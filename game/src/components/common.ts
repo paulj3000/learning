@@ -85,6 +85,10 @@ export type GameplayPresentationEventMap = {
   AtmosphereChanged: { kind: 'LIGHTING' | 'WEATHER'; id: string };
   /** ER-02: a breakable broke (once per visit). Presentation only; never a claim. */
   BreakableBroken: { breakableId: string; by: 'STOMP' | 'ACTION' };
+  /** ER-04: an ability was granted by its pickup (first pickup only). Presentation only. */
+  AbilityGained: { abilityId: string; pickupId: string };
+  /** ER-04: an ability's effect ended (left every zone, or a recovery). Never a time-out. */
+  AbilityEnded: { abilityId: string; reason: 'LEFT_ZONES' | 'RECOVERED' };
   /** ER-03: a roller's warning starts, at least 1.5 s before it rolls (steady under reduced motion). */
   RollerTelegraphed: {
     rollerId: string;
