@@ -18,6 +18,7 @@ import {
 import { createWorldExtensionRegistry, type WorldExtension } from '../extensionRegistry';
 import { WELCOME_HARBOR_MANIFEST } from '../manifests/welcomeHarbor';
 import type { ThreeLocationManifest } from '../locationManifest';
+import type { PlatformingSettingValue } from '../manifestForSetting';
 import type { RendererInfoLike } from '../diagnostics';
 import type { RenderQuality } from '../visual/renderQuality';
 import type { FirstPersonController } from '@lai/game-engine/movement';
@@ -109,6 +110,8 @@ export function mount(
     collisionDebug?: boolean;
     /** LAI-2104S: the child's age band (Sprouts select the guided tap-to-move mode). */
     ageBand?: AgeBandValue;
+    /** TR2 ER-06: the child's platforming setting. */
+    platformingSetting?: PlatformingSettingValue;
   } = {},
 ): Harness {
   const parent = options.parent ?? document.createElement('div');
@@ -206,6 +209,7 @@ export function mount(
       cameraMode:
         options.cameraMode === undefined ? 'first-person' : (options.cameraMode ?? undefined),
       avatarKey: options.avatarKey,
+      platformingSetting: options.platformingSetting,
       onCameraModeChange: options.onCameraModeChange,
       publishedAvatar: options.publishedAvatar,
       loadAvatarModel: options.loadAvatarModel,
