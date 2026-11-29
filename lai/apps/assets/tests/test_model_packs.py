@@ -503,7 +503,7 @@ def test_command_refusals(real_source, tmp_path):
 
 def test_the_declared_packs_are_well_formed_and_reusable():
     ids = [model.asset_id for pack in PACKS.values() for model in pack.models]
-    assert len(ids) == len(set(ids)) == 20
+    assert len(ids) == len(set(ids)) == 25
     assert set(model_packs.GROUPS) == {
         "palms",
         "barrels",
@@ -513,8 +513,9 @@ def test_the_declared_packs_are_well_formed_and_reusable():
         "grass",
         "campfire",
         "feather",
+        "tr2-creek",
     }
-    environment = [p for p in PACKS.values() if p.group not in ("campfire", "feather")]
+    environment = [p for p in PACKS.values() if p.group not in ("campfire", "feather", "tr2-creek")]
     for pack in PACKS.values():
         for model in pack.models:
             definition = ContentAsset(
@@ -536,8 +537,8 @@ def test_the_declared_packs_are_well_formed_and_reusable():
             )
             definition.full_clean()
             assert re.fullmatch(r"[0-9a-f]{64}", model.known_source_sha256)
-            if pack.group in ("campfire", "feather"):
-                continue  # their own tests (test_gameplay_prop_packs.py)
+            if pack.group in ("campfire", "feather", "tr2-creek"):
+                continue  # their own tests (test_gameplay_prop_packs.py, test_tr2_creek_packs)
             if pack.group in ("palms", "barrels", "logs"):
                 assert model.source_url.startswith("https://poly.pizza/m/")
             else:
@@ -807,3 +808,47 @@ def test_the_command_refuses_a_confirmation_without_evidence(source, local_dev, 
     with pytest.raises(CommandError, match="--licence-confirmation"):
         call_command("import_treasure_rush_environment", source=str(source), licence_confirmed=True)
     assert AssetVersion.objects.count() == 0
+
+
+# --- TR2-07: Treasure Rush 2.0 Crocodile Creek slice models ----------------------------------
+
+
+def test_tr2_creek_packs_are_cc0_drawn_only_and_pinned():
+    packs = model_packs.packs_for("tr2-creek")
+    assert {model.asset_id for pack in packs for model in pack.models} == {
+        "tr2-doubloon",
+        "tr2-stepping-stone",
+        "tr2-spring-lily",
+        "tr2-pattern-pad",
+        "tr2-coconut-bell",
+    }
+    for pack in packs:
+        assert pack.licence_confirmed is True
+        assert pack.licence == model_packs.CC0["licenceName"]
+        assert pack.licence_verified_on == "2026-11-29"
+        assert "Trello #293" in pack.owner_confirmation
+        assert pack.source_pages and pack.source_pages[0].startswith("https://poly.pizza/m/")
+        (model,) = pack.models
+        assert model.source_url == pack.source_pages[0]
+        assert "CC0 1.0" in pack.licence_evidence and model.source_url in pack.licence_evidence
+        # The course layout owns every collider (ADR-028): these models only draw.
+        assert dict(model.collision) == {"shape": "NONE", "behavior": "DECORATIVE"}
+        assert model.center_footprint is True
+
+
+def test_tr2_creek_sizes_match_the_course_design():
+    fits = {m.asset_id: m.fit for p in model_packs.packs_for("tr2-creek") for m in p.models}
+    assert fits["tr2-stepping-stone"] == ("x", 1.2)  # stone tops 1.2 x 1.2 m
+    assert fits["tr2-doubloon"] == ("x", 0.3)
+    assert fits["tr2-spring-lily"] == fits["tr2-pattern-pad"] == ("x", 1.2)
+    assert fits["tr2-coconut-bell"] == ("x", 0.6)
+
+
+def test_the_course_doubloon_is_not_the_inventory_reward():
+    from apps.regions.treasure_rush_seed import REWARD_ITEM_ID
+
+    ids = {m.asset_id for p in PACKS.values() for m in p.models}
+    assert REWARD_ITEM_ID == "golden-doubloon" and REWARD_ITEM_ID not in ids
+    tr2 = {m.asset_id for p in model_packs.packs_for("tr2-creek") for m in p.models}
+    # O-10: the Windwing Feather ability never shares the Parrot Feather keepsake's identity.
+    assert "tr2-doubloon" in tr2 and not any("feather" in asset_id for asset_id in tr2)

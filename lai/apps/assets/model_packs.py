@@ -647,6 +647,158 @@ DUDECON_FEATHER = ModelPack(
     max_texture_size=256,
 )
 
+# Treasure Rush 2.0, Crocodile Creek slice (TR2-07, GitHub #137, Trello #293). The owner approved
+# the recommended CC0 shortlist on 2026-11-29 and let LAI 07 pick within it; the files are the
+# Poly Pizza downloads, each page checked on 2026-11-29 ("Licence: CC0 1.0"). Gameplay colliders
+# come from the course layout (ADR-028), so every model here is drawn only: NONE, DECORATIVE.
+# Stone and pad faces (dots, numbers, symbols) are drawn by the engine, never baked in.
+TR2_VERIFIED_ON = "2026-11-29"
+TR2_OWNER_APPROVAL = (
+    "Owner approval, 2026-11-29: all recommended CC0 props for TR2-07 (Trello #293, GitHub #137 "
+    "shortlist), LAI 07 authorised to select within the guidelines."
+)
+_DRAWN_ONLY = (("shape", "NONE"), ("behavior", "DECORATIVE"))
+
+
+def _poly_pizza_evidence(author: str, page: str) -> str:
+    return (
+        f"The Poly Pizza page {page} shows the creator {author} and 'Licence: CC0 1.0', checked "
+        f"on {TR2_VERIFIED_ON}. The GLB carries no licence text."
+    )
+
+
+def _tr2_pack(pack_id: str, title: str, author: str, model: PackModel, *, usage: str, **extra):
+    return ModelPack(
+        pack_id=pack_id,
+        group="tr2-creek",
+        title=title,
+        author=author,
+        licence=CC0["licenceName"],
+        licence_url=CC0["licenceUrl"],
+        licence_evidence=_poly_pizza_evidence(author, model.source_url),
+        licence_confirmed=True,
+        licence_verified_on=TR2_VERIFIED_ON,
+        owner_confirmation=TR2_OWNER_APPROVAL,
+        source_pages=(model.source_url,),
+        usage=usage,
+        kind="prop",
+        category=AssetCategory.PROP,
+        tags=("treasure-rush-2", "crocodile-creek", "platforming", "cc0"),
+        models=(model,),
+        max_texture_size=512,
+        **extra,
+    )
+
+
+TR2_DOUBLOON = _tr2_pack(
+    "quaternius-coin-tr2",
+    "Coin",
+    "Quaternius",
+    PackModel(
+        "tr2-doubloon",
+        "Coin",
+        "Doubloon (course pickup)",
+        "A gold coin with a star on its face, 0.3 m across, origin at the middle of its base. "
+        "Spun by the game; no clips. A course pickup counted per course: not the golden-doubloon "
+        "inventory reward. Quaternius, Coin.",
+        source_url="https://poly.pizza/m/QHZtj94fvh",
+        known_source_sha256="7b4e95e9f9ec58e4ca0334759ceb7dc63ac0db4666dc443d0f07058298569944",
+        fit=("x", 0.3),
+        center_footprint=True,
+        kind="collectible",
+        category=AssetCategory.COLLECTIBLE,
+        tags=("collectible", "doubloon"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek doubloon trails (about 20 a course). Reusable by any realm.",
+    fixes=_FBX_PBR,
+)
+TR2_STEPPING_STONE = _tr2_pack(
+    "quaternius-pebble-square-tr2",
+    "Pebble Square",
+    "Quaternius",
+    PackModel(
+        "tr2-stepping-stone",
+        "Pebble_Square_3",
+        "Stepping stone",
+        "A squarish, mossy river stone with a flat top, 1.2 m across. The numeral, dots or "
+        "picture on top is drawn by the game. Quaternius, Pebble Square.",
+        source_url="https://poly.pizza/m/2YtLzwgsWp",
+        known_source_sha256="a22dcb68e335ab89c874f56cbc6d4ea0a390d282247ea9604d83babb23d47b8c",
+        fit=("x", 1.2),
+        center_footprint=True,
+        tags=("nature", "rock", "stepping-stone"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek L1 number stones (5 plus 2 decoys). Reusable as a stepping stone.",
+)
+TR2_SPRING_LILY = _tr2_pack(
+    "quaternius-lilypad-tr2",
+    "Lilypad",
+    "Quaternius",
+    PackModel(
+        "tr2-spring-lily",
+        "Lilypad",
+        "Spring lily pad",
+        "A lily pad with a pink flower, 1.2 m across, origin at the middle of its base. A bounce "
+        "pad: the squash is drawn by the game. Quaternius, Lilypad.",
+        source_url="https://poly.pizza/m/TI6ukUlsLh",
+        known_source_sha256="6982fa8504bb22b62cfafe8e03d749ffb79b5e905620844665cc37946c1bd62e",
+        fit=("x", 1.2),
+        center_footprint=True,
+        tags=("nature", "lily", "bounce-pad"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek spring lily bounce pads.",
+    fixes=_FBX_PBR,
+)
+TR2_PATTERN_PAD = _tr2_pack(
+    "kaykit-landing-pad-tr2",
+    "Landing Pad",
+    "Kay Lousberg",
+    PackModel(
+        "tr2-pattern-pad",
+        "landingpad_large",
+        "Pattern pad",
+        "A low octagonal stone pad on a brick base, 1.2 m across. The number or symbol group is "
+        "drawn by the game above its face. KayKit (Kay Lousberg), Landing Pad.",
+        source_url="https://poly.pizza/m/R5tsCpWwD2",
+        known_source_sha256="13f6b1d52c0796024cf40d3c3c16e55ffd9b1254490bef6f60ce4ca1ee10ccb1",
+        fit=("x", 1.2),
+        center_footprint=True,
+        tags=("platform", "bounce-pad", "pattern"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek L2 pattern bounce pads (three).",
+)
+TR2_COCONUT_BELL = _tr2_pack(
+    "kenney-coconut-half-tr2",
+    "Coconut Half",
+    "Kenney",
+    PackModel(
+        "tr2-coconut-bell",
+        "coconutHalf",
+        "Coconut bell",
+        "Half a coconut shell turned dome up, 0.6 m across: a bell hanging above a stump. The "
+        "rope and the swing are drawn by the game. Kenney, Coconut Half.",
+        source_url="https://poly.pizza/m/ufT2tXnLFc",
+        known_source_sha256="3bb9a52efdb70c76d6b660cf7f398c6e4dbfcbd13b9380db8e3688387a473c86",
+        fit=("x", 0.6),
+        roll_degrees=180.0,
+        center_footprint=True,
+        tags=("bell", "coconut", "grotto"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek L3 grotto bells (three, told apart by sound and by the drawn face).",
+)
+TR2_CREEK_PACKS = (
+    TR2_DOUBLOON,
+    TR2_STEPPING_STONE,
+    TR2_SPRING_LILY,
+    TR2_PATTERN_PAD,
+    TR2_COCONUT_BELL,
+)
+
 PACKS = {
     pack.pack_id: pack
     for pack in (
@@ -658,6 +810,7 @@ PACKS = {
         NATURE_GRASS,
         KENNEY_CAMPFIRE,
         DUDECON_FEATHER,
+        *TR2_CREEK_PACKS,
     )
 }
 GROUPS = tuple(dict.fromkeys(pack.group for pack in PACKS.values()))

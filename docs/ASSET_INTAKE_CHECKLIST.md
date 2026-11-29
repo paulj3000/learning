@@ -285,6 +285,10 @@ the Phase 0 branch of PR #138). The owner approved Phase 1 on 2026-11-28
 silent, so nothing here blocks the course. The 16 required cove cues in 3.1 stay on Trello #252.
 All rows: mono, licence L1 to L3 and L5, Treasure Rush levels (1.3: effects peak -3 dBFS).
 
+**Status, 2026-11-29:** all 12 are sourced (CC0, Freesound), prepared, validated and published in
+local development. Sources, checksums and changes are in `docs/ASSET_LICENCES.md` ("Audio"). On a
+shared environment they still need a staff upload, a listening check and a sound release.
+
 Five cues already exist as optional rows in 3.1 and are **not listed twice**; the slice raises
 them to P0:
 
@@ -409,6 +413,11 @@ From the TR2 requirements matrix (`docs/TREASURE_RUSH_2_ASSET_REQUIREMENTS.md` s
 the Phase 0 branch of PR #138) and the Crocodile Creek design. Each object already has a stand-in,
 so LAI 01 builds the course with stand-ins and swaps an id in when it is published; **the course
 does not wait for this art** (owner, 2026-11-28).
+
+**Status, 2026-11-29:** the five props are sourced (CC0), imported with
+`import_treasure_rush_environment --category tr2-creek`, validated and published in local
+development. Sources and checksums are in `docs/ASSET_LICENCES.md`. `tr2-snappy` is not sourced:
+it waits for the owner's decision on a commission.
 
 Rules for every row, on top of 1.1:
 
