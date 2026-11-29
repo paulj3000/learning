@@ -141,7 +141,7 @@ or deployment. The parent card lists its children and which gate each must reach
 
 - Commits, branches, pull requests and CI results are referenced from Trello by link or SHA,
   not copied.
-- Status in [docs/IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md) and
+- Status in [docs/status/](../status/README.md), [docs/IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md) and
   [tasks/TASK_TRACKER.md](../../tasks/TASK_TRACKER.md) must not claim more than the Trello card
   and GitHub show.
 - If the session harness mandates a branch name, record the mapping on the card

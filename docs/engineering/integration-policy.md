@@ -98,7 +98,7 @@ for the change.
 | Generated files | Byte-exact; regenerate, never hand-edit | `content/exported/`, `tests/golden/*.json` |
 | Global rules and theme | Owner-approved policy changes only; `tokens.css` owns `--color-*` | [CLAUDE.md](../../CLAUDE.md), [AGENTS.md](../../AGENTS.md), `react/src/styles/tokens.css` |
 | ADR numbers | Collisions across branches | [docs/DECISIONS.md](../DECISIONS.md) |
-| Status and tracker files | Every agent appends to them | [docs/IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md), [tasks/TASK_TRACKER.md](../../tasks/TASK_TRACKER.md) |
+| Status and tracker files | Every agent appends to them | [docs/status/](../status/README.md) (own file only), [docs/IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md), [tasks/TASK_TRACKER.md](../../tasks/TASK_TRACKER.md) |
 
 ### Database models and migrations
 
@@ -130,7 +130,9 @@ for the change.
 [docs/IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md) and
 [tasks/TASK_TRACKER.md](../../tasks/TASK_TRACKER.md) are append-only during parallel work:
 
-- add a new section or line for your ticket; do not rewrite or reorder other entries;
+- record a ticket's status in its own file in [docs/status/](../status/README.md), not as a new
+  section in `IMPLEMENTATION_STATUS.md`; add a tracker line for your ticket; do not rewrite or
+  reorder other entries;
 - place your entry clear of other open entries to keep merge conflicts small;
 - on conflict, keep every side's entries and fix only ordering or duplicated headings;
 - correcting another entry's status requires the owner's instruction or verified evidence,

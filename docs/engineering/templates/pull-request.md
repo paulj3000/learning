@@ -62,6 +62,6 @@ at the end of the description.
 - [ ] Development Complete criteria met ([definition-of-done.md](../definition-of-done.md))
 - [ ] Branch up to date with base; conflicts resolved without discarding others' work
 - [ ] `npm run adr:check` passes if ADRs or ADR references changed
-- [ ] Status docs updated ([docs/IMPLEMENTATION_STATUS.md](../../IMPLEMENTATION_STATUS.md))
+- [ ] Status file added or updated in [docs/status/](../../status/README.md)
 - [ ] Trello card updated with this PR link
 - [ ] No secrets, child data or fabricated evidence in code, docs or this description
