@@ -17,6 +17,7 @@
 import { defineComponent } from '../core/entities';
 import { defineService } from '../core/services';
 import type { CapabilityDefinition } from '../core/capabilities';
+import { PLAYER_ENTITY_ID, PlayerTransformComponent, type Vec3Like } from '../contracts/player';
 import { CHECKPOINTS_CAPABILITY_ID, CheckpointsService } from './checkpoints';
 import {
   emitPresentation,
@@ -27,6 +28,7 @@ import {
   type GameplayRuntime,
 } from './common';
 import { rectContains, rectsOverlap, type Rect } from './geometry';
+import { PlatformsService } from './platforms';
 import { configRoot, Issues } from './validate';
 
 export const MIN_TELEGRAPH_SECONDS = 1.5;
@@ -43,7 +45,33 @@ export interface StaticHazardSpec {
   messageKey: string;
   /** GE-066: the hazard is off while this signal is on (a switch that drains the lava). */
   inactiveWhenSignalId?: string;
+  /**
+   * ER-09, opt-in: `'WATER'` makes entering this hazard emit `PlayerEnteredWater` once per entry
+   * (a splash). Absent means no event, whatever the `kind` (existing WATER hazards are unchanged).
+   */
+  surface?: 'WATER';
 }
+
+/**
+ * ER-09: a recovery point other than a checkpoint (a bank post). It is only a candidate while
+ * `NEAREST_POINT` recovery is on and its anchor checkpoint is the one recovery would use (see
+ * `chooseNearestRecovery`). Ground level only; never on a moving platform.
+ */
+export interface RecoveryPointSpec {
+  id: string;
+  /** The checkpoint this point belongs after: eligible only while that is the latest (GE-L13). */
+  afterCheckpointId: string;
+  position: Vec3Like;
+  yaw: number;
+  /** Child-facing, read aloud: "the east bank post". */
+  label: string;
+  /** Optional world signal that must be true before this point is a candidate. */
+  requiresSignalId?: string;
+}
+
+export type RecoveryMode = 'LATEST_CHECKPOINT' | 'NEAREST_POINT';
+
+export const RECOVERY_LIMITS = { maxRecoveryPoints: 32 } as const;
 
 export type HazardPhase = 'REST' | 'WARN' | 'ACTIVE';
 
@@ -70,6 +98,9 @@ export interface HazardsConfig {
   telegraphed: TelegraphedHazardSpec[];
   /** Seconds before the same hazard may ask for recovery again. */
   recoveryCooldownSeconds: number;
+  /** ER-09: `LATEST_CHECKPOINT` (default, unchanged) or `NEAREST_POINT` among `recoveryPoints`. */
+  recovery?: RecoveryMode;
+  recoveryPoints?: RecoveryPointSpec[];
 }
 
 export interface HazardState {
@@ -106,6 +137,39 @@ export function telegraphPhaseAt(
   return { phase: 'ACTIVE', secondsToImpact: 0 };
 }
 
+/** One candidate for `chooseNearestRecovery`. */
+export interface RecoveryCandidate {
+  id: string;
+  position: Readonly<Vec3Like>;
+}
+
+/**
+ * ER-09: the candidate nearest to `from` on the ground plane (x/z), ties to the earlier one.
+ * Horizontal distance from the last grounded position is the right measure: the child fell in
+ * from there, so the nearest bank is the one they jumped from or toward, and the water's depth
+ * (y) says nothing about which bank is closer. `isSafe` drops points a moving platform could
+ * carry away. Returns null when nothing is left.
+ */
+export function chooseNearestRecovery<T extends RecoveryCandidate>(
+  from: { x: number; z: number },
+  candidates: readonly T[],
+  isSafe: (position: Readonly<Vec3Like>) => boolean = () => true,
+): T | null {
+  let best: T | null = null;
+  let bestDistance = Infinity;
+  for (const candidate of candidates) {
+    if (!isSafe(candidate.position)) {
+      continue;
+    }
+    const distance = Math.hypot(candidate.position.x - from.x, candidate.position.z - from.z);
+    if (distance < bestDistance - 1e-9) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
 export function validateHazardsConfig(input: unknown) {
   const issues = new Issues();
   const root = configRoot(input, issues);
@@ -136,10 +200,40 @@ export function validateHazardsConfig(input: unknown) {
         item.inactiveWhenSignalId,
         `${path}.inactiveWhenSignalId`,
       ),
+      surface:
+        item.surface === undefined
+          ? undefined
+          : issues.oneOf<'WATER'>(item.surface, `${path}.surface`, ['WATER']),
     }),
     (h) => h.id,
     64,
   );
+  const recovery = issues.oneOf<RecoveryMode>(
+    root.recovery,
+    'recovery',
+    ['LATEST_CHECKPOINT', 'NEAREST_POINT'],
+    'LATEST_CHECKPOINT',
+  );
+  const recoveryPoints = issues.records(
+    root.recoveryPoints,
+    'recoveryPoints',
+    (item, path): RecoveryPointSpec => ({
+      id: issues.id(item.id, `${path}.id`),
+      afterCheckpointId: issues.id(item.afterCheckpointId, `${path}.afterCheckpointId`),
+      position: issues.vec3(item.position, `${path}.position`),
+      yaw: issues.num(item.yaw, `${path}.yaw`, -Math.PI * 2, Math.PI * 2, 0),
+      label:
+        typeof item.label === 'string' && item.label.trim() !== ''
+          ? item.label
+          : (issues.add(`${path}.label`, 'must be a non-empty child-facing label'), ''),
+      requiresSignalId: issues.optionalId(item.requiresSignalId, `${path}.requiresSignalId`),
+    }),
+    (p) => p.id,
+    RECOVERY_LIMITS.maxRecoveryPoints,
+  );
+  if (recovery === 'LATEST_CHECKPOINT' && recoveryPoints.length > 0) {
+    issues.add('recoveryPoints', 'recovery points are used only when recovery is "NEAREST_POINT"');
+  }
   const telegraphed = issues.records(
     root.telegraphed,
     'telegraphed',
@@ -207,6 +301,8 @@ export function validateHazardsConfig(input: unknown) {
       10,
       1.5,
     ),
+    recovery,
+    recoveryPoints,
   });
 }
 
@@ -218,7 +314,13 @@ export const hazardsCapability: CapabilityDefinition<HazardsConfig, GameplayRunt
   description:
     'Static and telegraphed hazards that request recovery to a checkpoint. No damage, no lives.',
   requires: [CHECKPOINTS_CAPABILITY_ID],
-  defaults: { hazards: [], telegraphed: [], recoveryCooldownSeconds: 1.5 },
+  defaults: {
+    hazards: [],
+    telegraphed: [],
+    recoveryCooldownSeconds: 1.5,
+    recovery: 'LATEST_CHECKPOINT',
+    recoveryPoints: [],
+  },
   validate: validateHazardsConfig,
   install(runtime, config) {
     const { world } = runtime;
@@ -262,9 +364,56 @@ export const hazardsCapability: CapabilityDefinition<HazardsConfig, GameplayRunt
     const inactive = (spec: { inactiveWhenSignalId?: string }) =>
       spec.inactiveWhenSignalId !== undefined && signals.get(spec.inactiveWhenSignalId);
 
-    const request = (state: HazardState) => {
+    /** Last x/z the child stood on firm ground, outside every hazard (ER-09 distance origin). */
+    let lastGrounded: { x: number; z: number } | undefined;
+
+    /**
+     * ER-09. The anchor is what LATEST_CHECKPOINT would use (GE-L13 furthest reached checkpoint,
+     * else the hazard's own). Candidates are the anchor and the recovery points anchored after
+     * it, so the nearest choice never goes backwards within a course and never skips ahead to
+     * an unreached stretch.
+     */
+    const resolveTarget = (spec: { checkpointId: string }, player: Readonly<Vec3Like>) => {
+      const anchor = checkpoints.resolveRecovery(spec.checkpointId);
+      if (!anchor) {
+        return null;
+      }
+      const latest = {
+        id: anchor.id,
+        position: anchor.position,
+        yaw: anchor.yaw,
+        recoveryPointId: undefined as string | undefined,
+      };
+      if (config.recovery !== 'NEAREST_POINT') {
+        return latest;
+      }
+      const board = signalBoard(runtime);
+      const candidates = [
+        latest,
+        ...(config.recoveryPoints ?? [])
+          .filter(
+            (p) =>
+              p.afterCheckpointId === anchor.id &&
+              (p.requiresSignalId === undefined || board.get(p.requiresSignalId)),
+          )
+          .map((p) => ({
+            id: anchor.id,
+            position: p.position,
+            yaw: p.yaw,
+            recoveryPointId: p.id as string | undefined,
+          })),
+      ];
+      const api = runtime.services.get(PlatformsService);
+      return (
+        chooseNearestRecovery(lastGrounded ?? player, candidates, (at) =>
+          api ? api.isSafeGround(at.x, at.y, at.z) : true,
+        ) ?? latest
+      );
+    };
+
+    const request = (state: HazardState, player: Readonly<Vec3Like>) => {
       const spec = state.spec;
-      const target = checkpoints.resolveRecovery(spec.checkpointId);
+      const target = resolveTarget(spec, player);
       if (!target) {
         runtime.diagnostics.warn('HAZARD_NO_RECOVERY_TARGET', { hazard: spec.id });
         return;
@@ -277,6 +426,9 @@ export const hazardsCapability: CapabilityDefinition<HazardsConfig, GameplayRunt
         position: target.position,
         yaw: target.yaw,
         messageKey: spec.messageKey,
+        ...(target.recoveryPointId === undefined
+          ? {}
+          : { recoveryPointId: target.recoveryPointId }),
       });
       state.cooldown = config.recoveryCooldownSeconds;
     };
@@ -287,6 +439,15 @@ export const hazardsCapability: CapabilityDefinition<HazardsConfig, GameplayRunt
       update(context) {
         const player = playerPosition(runtime);
         const steady = isReducedMotion(runtime);
+        if (player && config.recovery === 'NEAREST_POINT') {
+          const body = world.get(world.bySemanticId(PLAYER_ENTITY_ID)!, PlayerTransformComponent);
+          const inHazard = config.hazards.some(
+            (h) => rectContains(h.rect, player.x, player.z) && player.y <= h.belowY,
+          );
+          if (body?.grounded && !inHazard) {
+            lastGrounded = { x: player.x, z: player.z };
+          }
+        }
         for (const entity of world.query(HazardComponent)) {
           const state = world.get(entity, HazardComponent)!;
           state.cooldown = Math.max(0, state.cooldown - context.dt);
@@ -300,8 +461,14 @@ export const hazardsCapability: CapabilityDefinition<HazardsConfig, GameplayRunt
               player !== undefined &&
               rectContains(spec.rect, player.x, player.z) &&
               player.y <= spec.belowY;
-            if (inside && state.cooldown === 0) {
-              request(state);
+            if (inside && !state.inside && spec.surface === 'WATER' && player) {
+              emitPresentation(runtime, 'PlayerEnteredWater', {
+                hazardId: spec.id,
+                position: { x: player.x, y: player.y, z: player.z },
+              });
+            }
+            if (inside && state.cooldown === 0 && player) {
+              request(state, player);
             }
             state.inside = inside;
             continue;
@@ -332,8 +499,8 @@ export const hazardsCapability: CapabilityDefinition<HazardsConfig, GameplayRunt
             });
           }
           const inside = player !== undefined && rectContains(spec.rect, player.x, player.z);
-          if (phase === 'ACTIVE' && inside && state.cooldown === 0) {
-            request(state);
+          if (phase === 'ACTIVE' && inside && state.cooldown === 0 && player) {
+            request(state, player);
           }
           state.inside = inside;
         }
