@@ -83,6 +83,8 @@ export type GameplayPresentationEventMap = {
   PuzzleCompleted: { puzzleId: string; viaAlternative: boolean };
   JumpRouteChosen: { challengeId: string; routeId: string; accessible: boolean };
   AtmosphereChanged: { kind: 'LIGHTING' | 'WEATHER'; id: string };
+  /** ER-02: a breakable broke (once per visit). Presentation only; never a claim. */
+  BreakableBroken: { breakableId: string; by: 'STOMP' | 'ACTION' };
 };
 
 export type AllPresentationEvents = EnginePresentationEventMap & GameplayPresentationEventMap;
