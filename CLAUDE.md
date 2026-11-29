@@ -48,8 +48,8 @@ Mandatory rules in brief:
   arithmetic exit gates.
 - **Done**: an agent reaches Development Complete only; integration, owner acceptance, merge and
   deployment are separate gates. Finish with the completion report
-  ([template](docs/engineering/templates/completion-report.md)) and update
-  `docs/IMPLEMENTATION_STATUS.md`.
+  ([template](docs/engineering/templates/completion-report.md)) and add the ticket's status file
+  in `docs/status/`.
 
 ## 1. Mission
 Build **Learning Adventure Island**, an AI-powered learning adventure world for children ages **3–8** on **React + Three.js, Django REST and PostgreSQL, Amazon Cognito, and Amazon Bedrock** (sections 8 and 18).
@@ -334,7 +334,7 @@ The full lifecycle is [docs/engineering/development-workflow.md](docs/engineerin
    or release readiness, when explicitly requested.
 7. Report (completion report template): files created and changed, tests run and results,
    remaining risks or TODOs, deferred checks.
-8. Update `docs/IMPLEMENTATION_STATUS.md`.
+8. Add or update the ticket's status file in `docs/status/` (see its README).
 
 Do not mark a task complete merely because files were generated. Completion requires passing acceptance criteria and the development checks, with anything deferred to merge verification listed, or a precise explanation of what remains blocked.
 

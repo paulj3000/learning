@@ -708,7 +708,13 @@ PRACTICE_KINDS = puzzles.SKILL_KINDS
 
 
 def solve_puzzle(
-    child, session_id, puzzle_id: str, submission: object, *, hints_used: int | None = None
+    child,
+    session_id,
+    puzzle_id: str,
+    submission: object,
+    *,
+    hints_used: int | None = None,
+    commit_method: str = "",
 ) -> PuzzleOutcome:
     """Grade one submission and apply everything solving it earns, in one transaction.
 
@@ -720,6 +726,10 @@ def solve_puzzle(
     `hints_used` (issue #102; None when the client did not count them) is capped at the band's
     hint count and only marks the evidence as supported; correctness, the world change, rewards
     and XP never depend on it.
+
+    `commit_method` (TR2-06, ADR-076) is how a gameplay commit chose the answer, stored on the
+    attempt for analytics only. Nothing here reads it: the same submission grades, records
+    evidence and earns exactly the same whatever it says.
     """
     with transaction.atomic():
         session = get_child_session(child, session_id, lock=True)
@@ -778,6 +788,7 @@ def solve_puzzle(
                 if hints_used is None
                 else min(max(hints_used, 0), len(params.get("hints") or []))
             ),
+            commit_method=commit_method,
             submitted_at=at,
         )
         # FPV-D10: the learning evidence for this attempt, right or wrong (parent by-skill view).
