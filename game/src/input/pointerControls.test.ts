@@ -52,6 +52,40 @@ describe('attachPointerControls jump input (LAI-JMP-01)', () => {
     expect(pressJump).toHaveBeenCalledTimes(2);
   });
 
+  it('reports Space released to the controller (jump cut), and only Space', () => {
+    const { controller } = setup();
+    const release = vi.spyOn(controller, 'releaseJump');
+    key('keydown', { key: ' ', code: 'Space' });
+    key('keyup', { key: 'w' });
+    expect(release).not.toHaveBeenCalled();
+    key('keyup', { key: ' ', code: 'Space' });
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('a Space tap cuts the jump where jump cut is on, and a hold does not', () => {
+    const run = (tapIt: boolean) => {
+      const canvas = document.createElement('canvas');
+      document.body.appendChild(canvas);
+      const controller = new FirstPersonController({ jump: { jumpCut: { enabled: true } } });
+      const attached = attachPointerControls(
+        { domElement: canvas } as unknown as WebGLRenderer,
+        controller,
+        {},
+      );
+      key('keydown', { key: ' ', code: 'Space' });
+      if (tapIt) key('keyup', { key: ' ', code: 'Space' });
+      let apex = 0;
+      for (let i = 0; i < 90; i += 1) {
+        attached.update(FRAME);
+        apex = Math.max(apex, controller.position.y);
+      }
+      attached.dispose();
+      return apex;
+    };
+    expect(run(true)).toBeLessThan(0.6);
+    expect(run(false)).toBeGreaterThan(1.1);
+  });
+
   it('jumps and walks at the same time', () => {
     const { controller, controls: attached } = setup();
     key('keydown', { key: 'w' });

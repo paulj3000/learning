@@ -54,6 +54,27 @@ which include jumping. The validator rejects typos, wrong types and out-of-range
 | `coyoteTimeMs` | `120` | 0 to 400 | A late press just after walking off an edge still jumps. |
 | `jumpBufferMs` | `150` | 0 to 400 | An early press just before landing jumps on landing. |
 | `allowDoubleJump` | `false` | | Holding or mashing never flies. |
+| `jumpCut` | off | block below | Variable-height jump (TR2 ER-05), opt in per location. |
+
+### Variable-height jump (`jumpCut`, opt-in)
+
+Off by default, so every existing location keeps the fixed-height jump (the same apex and
+airtime, frame for frame). A location turns it on with `movement.jump.jumpCut`:
+
+| Field | Default | Limits | Meaning |
+|---|---|---|---|
+| `enabled` | `false` | | Turns variable height and `fallGravityScale` on. |
+| `cutFactor` | `0.4` | 0.1 to 1 | Fraction of the upward speed kept when Jump is released while rising. |
+| `minHopMetres` | `0.4` | 0.1 to 1, not above `jumpHeight` | A cut jump still peaks at least this high above take-off, so a tap is a readable hop. |
+| `fallGravityScale` | `1` | 1 to 3 | Gravity multiplier while falling (any fall), only while `enabled`. |
+
+- Hold Jump: exactly today's full `jumpHeight`. Release while rising: the cut, once per jump.
+  Release while falling or at the peak: nothing.
+- Applies to ground, coyote, buffered and (where `allowDoubleJump`) air jumps, each on its own.
+  A bounce-pad launch is not a held jump and is never cut.
+- `jumpHeight` stays the full height for anything that reasons about reach.
+- Input: Space key up, gamepad A/Cross released and the touch Jump button's pointer up or cancel
+  call `controller.releaseJump()`. Input that never reports a release counts as held (no cut).
 
 Controller constants (not per location): step height 0.25 m (walked up without jumping), body
 height 1.7 m (head bumps), physics substep 1/120 s (frame-rate independence), recovery depth

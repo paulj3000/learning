@@ -186,3 +186,42 @@ describe('environment gating from installed capabilities', () => {
     ).toBe(8);
   });
 });
+
+describe('jump held signal in the input frame (TR2 ER-05)', () => {
+  function apexWith(frames: (i: number) => MovementInputFrame, jump: object): number {
+    const controller = new FirstPersonController({ jump });
+    const runtime = createEngineRuntime<EnginePresentationEventMap>({ id: 'jump-cut' });
+    let i = 0;
+    installMovementSystem(runtime, { controller, input: () => frames(i) });
+    let apex = 0;
+    for (; i < 90; i += 1) {
+      runtime.systems.runStep({ dt: DT, step: i, time: i * DT });
+      apex = Math.max(apex, controller.position.y);
+    }
+    return apex;
+  }
+  const STILL_MOVE = { forward: 0, strafe: 0 };
+  const CUT = { jumpCut: { enabled: true } };
+
+  it('a frame that says jumpHeld: false cuts the jump', () => {
+    const apex = apexWith(
+      (i) => ({ move: STILL_MOVE, jumpPressed: i === 0, jumpHeld: i > 0 }),
+      CUT,
+    );
+    expect(apex).toBeLessThan(0.6);
+  });
+
+  it('a frame that never says jumpHeld behaves as held: the full jump', () => {
+    const apex = apexWith((i) => ({ move: STILL_MOVE, jumpPressed: i === 0 }), CUT);
+    expect(apex).toBeGreaterThan(1.1);
+  });
+
+  it('jumpHeld: false changes nothing where jump cut is off', () => {
+    const held = apexWith((i) => ({ move: STILL_MOVE, jumpPressed: i === 0 }), {});
+    const released = apexWith(
+      (i) => ({ move: STILL_MOVE, jumpPressed: i === 0, jumpHeld: i > 0 }),
+      {},
+    );
+    expect(released).toBe(held);
+  });
+});
