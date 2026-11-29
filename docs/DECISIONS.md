@@ -99,7 +99,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-073 | The Heart of Firepeak is a new Place with one seven-zone 3D Area, built from generic multi-instance puzzle kinds | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/firepeak-volcano-adventure` (FPV-02), on `main` since PR #44 | Renumbered from ADR-070 by owner decision 2026-11-19 (collision with the GLB optimization policy). Heading and row on `main`, so no reservation is needed. Validated against `main` `1b0a50a3` with one amendment (hazards moved to the engine bridge). Gameplay owner acceptance is separate: FPV-24, pending |
 | ADR-074 | Environmental image assets and materials in the Asset Library (contract env-assets/1) | Accepted (architecture; owner approval D-1 2026-11-28, interface agreed with LAI 04 2026-11-28, effective when the owner merges PR #116) | `feature/environmental-image-assets` (LAI 07, PR #116; Trello #273) | Reserved by PR #117 (merged); this row replaces the `Reserved` row. Detail and contract: `docs/ENVIRONMENT_ASSETS.md` |
 | ADR-075 | Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child | Reserved | `feature/family-child-authentication` (LAI 08, Trello #97, #98) | Development direction approved by the owner on 2026-11-27; the decision text (now `ADR-NNN` on that branch) lands with its pull request. 074 went to LAI 07 (PR #117) |
-| ADR-076 | Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only | Reserved | `feature/TR2-06-gameplay-submissions` (LAI 06, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-4 (2026-11-28, recorded on PR #138). The decision text (`ADR-NNN` on that branch) lands with its pull request |
+| ADR-076 | Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only | Proposed | `feature/TR2-06-gameplay-submissions` (LAI 06, PR #145, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-4 (2026-11-28, recorded on PR #138). Reserved by PR #142 (merged); this row replaces the `Reserved` row. Spec: `docs/scoring/INTERACTIVE_LEARNING.md` 2.4 |
 | ADR-077 | Per-child platforming setting (Relaxed, Standard, Challenge), parent-owned and independent of age band and mastery | Reserved | `feature/TR2-06-platforming-settings` (LAI 06, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-3 (2026-11-28, recorded on PR #138). Engine side ER-06 (LAI 04, #134). The decision text lands with its pull request |
 | ADR-080 | North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3` with stale text corrected (amendment). Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
 | ADR-081 | Seasonal events are Django content in their own app; availability never removes progress | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3`; the amendment records the UTC date boundary (owner decision open) and server-side gating. Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
@@ -4859,6 +4859,46 @@ JSON. ADR-068 already converts images away from the web server.
 family. Runtimes (Three.js now, possibly a Unity adapter later) read the same plain-unit answer.
 LAI 04 owns rendering, the scene fields and the client parser for material entries. LAI 01 owns
 the Treasure Rush pilot.
+
+## ADR-076: Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only
+
+Status: Proposed (LAI 06, TR2-06, GitHub #135, Trello #292). The number was reserved by PR #142
+(merged as 1253a571). Owner decision O-4
+(2026-11-28, recorded on PR #138) approved the direction. Builds on ADR-020 (the engine never
+grades), ADR-047 (versioned puzzle content) and the interactive learning contract (#102,
+`docs/scoring/INTERACTIVE_LEARNING.md`).
+
+**Context.** Treasure Rush 2.0 asks children to answer by playing: landing on a stone, bouncing on
+a pad, bumping a block, carrying an item into a zone, pressing a plate. Movement is not learning.
+A child who misses a jump, falls in the creek or is bumped by a log has made no answer, and must
+never be marked wrong, given a supported result or shown a mistake. The server cannot tell a
+motor slip from a wrong answer, because every graded submission is evidence.
+
+**Decision.**
+
+1. Only a **deliberate commit** builds a submission: `LAND` (grounded on the target for the commit
+   time), `BOUNCE`, `BUMP` (from below), `CARRY` (dropped inside the deposit zone), `PRESS` (until
+   the plate latches) or `ACTION` (the accessible button, available for every target). The engine
+   emits candidate commits as typed events; the puzzle layer (React) turns them into the puzzle's
+   existing submission. The engine never decides correctness.
+2. Falls, recoveries, respawns, carried arrivals, early step-offs and course events are never
+   commits, so they never reach a grader. They stay presentation or `DEFERRED`/`INFORMATIONAL`
+   engine events, and only graded paths write `SkillEvidence`.
+3. The puzzle kinds, schemas and graders are unchanged. A partial sequence is refused (400
+   `invalid_submission`), never graded as wrong.
+4. The solve request may carry `commitMethod` (one of the six). It is stored on
+   `PuzzleAttempt.commit_method` (migration `game_sessions 0009_puzzle_attempt_commit_method`) for
+   analytics only. Grading, evidence, support levels, mastery, rewards, XP and stars never read it,
+   and it is not shown to the child or the parent. An unknown value is a 400 and nothing is
+   recorded.
+5. Support levels are unchanged: hints and earlier wrong tries only. A wrong commit the child
+   undoes before the submission is complete is never sent.
+
+**Consequences.** Gameplay answers produce the same evidence as the panel UI, by test. An engine
+claim cannot become evidence without a new, reviewed writer (a structural test lists the only
+evidence writers). If the engine event `learning.answer.submitted` should carry `commitMethod`,
+that is a separate, additive change to the v1 contract owned by LAI 04 (with its Django
+validator), not part of this decision.
 
 ## ADR-080: North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes
 

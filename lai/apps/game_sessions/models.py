@@ -57,6 +57,22 @@ class Correctness(models.TextChoices):
     NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
+class CommitMethod(models.TextChoices):
+    """How a gameplay commit chose an answer (ADR-076, TR2-06; learning design section 3.1).
+
+    Analytics metadata only: it never changes grading, evidence, support levels, rewards or XP.
+    A movement event (a fall, a recovery, a carried arrival, a respawn) is never a commit, so it
+    never reaches the server at all.
+    """
+
+    LAND = "LAND"
+    BOUNCE = "BOUNCE"
+    BUMP = "BUMP"
+    CARRY = "CARRY"
+    PRESS = "PRESS"
+    ACTION = "ACTION"
+
+
 class CoopSessionStatus(models.TextChoices):
     ACTIVE = "ACTIVE"
     COMPLETED = "COMPLETED"
@@ -543,6 +559,17 @@ class PuzzleAttempt(ChildOwnedModel):
             "Hints opened before this attempt (issue #102), capped at the band's hint count; "
             "null when the client did not count them (older clients, every row before #102). It "
             "only marks the evidence as supported; it never changes what is earned."
+        ),
+    )
+    commit_method = models.CharField(
+        max_length=8,
+        choices=CommitMethod.choices,
+        blank=True,
+        default="",
+        help_text=(
+            "How a gameplay commit chose the answer (TR2-06); blank when the client did not say "
+            "(every row before it, and the panel UI). Analytics only: grading, evidence, rewards "
+            "and XP never read it."
         ),
     )
     submitted_at = models.DateTimeField()

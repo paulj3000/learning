@@ -13,6 +13,8 @@ from apps.education.models import SkillEvidence
 from apps.regions.puzzles import MAX_HINTS as MAX_PUZZLE_HINTS
 from apps.users.serializers import ChildProfileSerializer
 
+from .models import CommitMethod
+
 
 class ClosedSerializer(serializers.Serializer):
     """A request body that refuses fields it does not declare."""
@@ -65,6 +67,11 @@ class PuzzleSubmissionRequest(ClosedSerializer):
     submission = serializers.DictField()
     hintsUsed = serializers.IntegerField(
         min_value=0, max_value=MAX_PUZZLE_HINTS, required=False, source="hints_used"
+    )
+    #: TR2-06 (ADR-076): how a gameplay commit chose the answer. Analytics only; see
+    #: `models.CommitMethod`. An unknown value is a 400 and nothing is recorded.
+    commitMethod = serializers.ChoiceField(
+        choices=CommitMethod.choices, required=False, source="commit_method"
     )
 
 

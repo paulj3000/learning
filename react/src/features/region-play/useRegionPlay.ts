@@ -2,7 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef } 
 import { ApiError, isApiError } from '../../api/errors';
 import { playApiFor, type PlayApi } from '../../api/play/playApi';
 import type { JsonObject } from '../../api/parse';
-import type { AnswerSubmission, PuzzleOutcome, SessionAction } from '../../api/play/types';
+import type {
+  AnswerSubmission,
+  PuzzleOutcome,
+  SessionAction,
+  SolveOptions,
+} from '../../api/play/types';
 import type { PlayOutcome } from '../npc-manager/dialogue/triggers';
 import {
   initialRegionPlayState,
@@ -57,7 +62,7 @@ export interface RegionPlayControls {
   solvePuzzle: (
     puzzleId: string,
     submission: JsonObject,
-    options?: { hintsUsed?: number },
+    options?: SolveOptions,
   ) => Promise<PuzzleOutcome | undefined>;
   /** Pick up a collectible (TR-14); the region is re-read after. */
   collectPickup: (entityId: string) => Promise<void>;
@@ -268,7 +273,7 @@ export function useRegionPlay(
   );
 
   const solvePuzzle = useCallback(
-    async (puzzleId: string, submission: JsonObject, options?: { hintsUsed?: number }) => {
+    async (puzzleId: string, submission: JsonObject, options?: SolveOptions) => {
       const session = stateRef.current.session;
       if (!session) return undefined;
       const startedScope = scopeRef.current;

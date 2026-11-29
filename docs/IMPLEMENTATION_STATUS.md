@@ -58,6 +58,25 @@ TR2-06 #292; owner decisions O-5 and O-8). Doubloons must not ship before #141.
   - Not forgeable.
   - The O-8 cases, including a paying policy; 3 of them fail without the collector change.
 
+## LAI-06 TR2-06 gameplay submission contract (2026-11-28, `feature/TR2-06-gameplay-submissions`, `main` `622e8ada`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decision O-4). ADR-076 Proposed (number reserved by PR #142, merged).
+
+- `POST .../solve/` takes an optional `commitMethod` (`LAND`, `BOUNCE`, `BUMP`, `CARRY`, `PRESS`,
+  `ACTION`), stored on `PuzzleAttempt.commit_method`; migration
+  `game_sessions 0009_puzzle_attempt_commit_method`. It is analytics only. Graders are unchanged.
+- Tests (PostgreSQL 18): new `game_sessions/tests/test_gameplay_submissions.py` (30 tests).
+  - Identical play with and without commit methods records the same attempts, evidence, support
+    levels, keys, items, rules and scoring facts.
+  - Unknown methods and partial sequences record nothing.
+  - Jump and course claims are never server records. Fall and recovery claims are invalid.
+  - Only the graded paths write `SkillEvidence`.
+- Spec: `docs/scoring/INTERACTIVE_LEARNING.md` section 2.4.
+- Not in scope: the engine commit events (LAI 04, ER-01), the puzzle layer that builds
+  submissions from commits (LAI 01), and a `commitMethod` field on the v1 engine event (LAI 04's,
+  if wanted).
+
 ## LAI-06 TR2-06 P0: region play keys refused by the generic world-change write (2026-11-28, `feature/TR2-06-protected-cove-keys`, `main` `622e8ada`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
