@@ -302,6 +302,11 @@ export interface RegionPlayConfig {
   vegetation?: RegionPlayPropConfig[];
   /** TR-14. Absent in configs built before it. */
   pickups?: RegionPlayPickupConfig[];
+  /**
+   * ER-07: draw the pickups instanced, one batch per look or model, so a course of 20 to 60
+   * costs a few draw calls. Opt-in; absent or false draws one holder per pickup, as always.
+   */
+  instancedPickups?: boolean;
   runes?: RegionPlayRuneConfig[];
   /** TR-17. Absent in configs built before it. */
   unlock?: RegionPlayUnlockConfig;
@@ -753,6 +758,7 @@ export function tryParseRegionPlayConfig(config: JsonRecord): RegionPlayConfig |
     changeKeys,
     procedural,
     pickups,
+    ...(config.instancedPickups === true ? { instancedPickups: true } : {}),
     runes,
     ...(props.length > 0 ? { props } : {}),
     ...(propReplaces ? { propReplaces } : {}),
