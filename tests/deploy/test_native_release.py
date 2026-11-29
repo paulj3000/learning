@@ -621,6 +621,25 @@ def test_pruning_never_removes_the_previous_release(box):
     assert kept == [sha(4), sha(5)]
 
 
+def test_pruning_never_removes_the_current_release_with_a_long_keep_list(box):
+    """Regression: the keep check was `printf ... | grep -qx` under `pipefail`.
+
+    `grep -q` exits at its first match, so a printf still writing got a broken pipe, the check
+    failed and the current release was pruned (main 1686abf9, CI run 46275025415). A keep list
+    larger than the pipe buffer makes that broken pipe certain, so this reproduces it every time.
+    """
+    filler = "".join(
+        json.dumps({"status": "healthy", "git_sha": f"{n:040x}"}) + "\n"
+        for n in range(10**6, 10**6 + 5000)
+    )
+    (box.root / "state").mkdir(parents=True, exist_ok=True)
+    (box.root / "state/releases.jsonl").write_text(filler)
+    result = box.run(NATIVE / "ssm-native-entry.sh", **box.request(1), LAI_KEEP_RELEASES="10000")
+    assert result.returncode == 0, box.output(result)
+    assert box.release_dir(1).is_dir()
+    assert "pruned release" not in box.output(result)
+
+
 # --- status, bootstrap and maintenance ------------------------------------------------------------
 
 

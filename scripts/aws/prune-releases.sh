@@ -21,9 +21,13 @@ for dir in "$LAI_RELEASES_DIR"/*/; do
     [ -d "$dir" ] || continue
     id=$(basename "$dir")
     [[ $id =~ ^[a-f0-9]{64}$ ]] || continue
-    if printf '%s\n' "${keep[@]}" | grep -qx "$id"; then
-        continue
-    fi
+    # A loop, not `printf | grep -qx`: under pipefail, grep -q exiting at its first match can give
+    # printf a broken pipe, fail the check and prune a kept (even the current) release.
+    kept=false
+    for item in "${keep[@]}"; do
+        [ "$item" = "$id" ] && { kept=true; break; }
+    done
+    $kept && continue
     image=$(grep -m1 '^LAI_IMAGE=' "$dir/release.env" 2>/dev/null | cut -d= -f2- || true)
     if [ -n "$image" ]; then
         docker image rm "$image" >/dev/null 2>&1 || true

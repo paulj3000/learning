@@ -525,6 +525,32 @@ def test_pruning_keeps_the_newest_healthy_releases_and_never_volumes(box):
     assert " down" not in box.calls()
 
 
+def test_pruning_never_removes_the_current_release_with_a_long_keep_list(box):
+    """Regression: the keep check was `printf ... | grep -qx` under `pipefail`; see the native
+    test of the same name. A keep list larger than the pipe buffer makes the broken pipe certain.
+    """
+    filler = "".join(
+        json.dumps({"status": "healthy", "image_digest": f"sha256:{n:064x}"}) + "\n"
+        for n in range(10**6, 10**6 + 3000)
+    )
+    (box.root / "state").mkdir(parents=True, exist_ok=True)
+    (box.root / "state/releases.jsonl").write_text(filler)
+    box.build(1)
+    result = box.run(
+        SCRIPTS / "ssm-release-entry.sh",
+        LAI_REQ_IMAGE=image(1),
+        LAI_REQ_GIT_SHA=sha(1),
+        LAI_REQ_COMMIT_EPOCH="1700000001",
+        LAI_REQ_RUN_URL="https://github.com/o/r/actions/runs/1",
+        LAI_REQ_ALLOW_OLDER="false",
+        LAI_REQ_ALLOW_DESTRUCTIVE="false",
+        LAI_KEEP_RELEASES="10000",
+    )
+    assert result.returncode == 0, box.output(result)
+    assert box.release_dir(1).is_dir()
+    assert "pruned release" not in box.output(result)
+
+
 # --- status and bootstrap -------------------------------------------------------------------------
 
 
