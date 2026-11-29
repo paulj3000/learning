@@ -59,14 +59,14 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-033 | One Django backbone: Treasure Rush runs on the canonical catalog and progress models; play-region layouts are seed-authored until LAI-0805 | Accepted | Integration (POST-MERGE-03) | Items 3 and 4 amended by ADR-047 (2026-11-01): the export is the initial and migration path, not the only one; challenge specs and region copy become admin-authorable; layout stays seed-authored |
 | ADR-034 | Django Admin is enabled with local staff sign-in, separate from Cognito; it ships as a gunicorn and WhiteNoise container | Accepted | Main line (LAI-0404) | Amends ADR-024 A4 for Django Admin only; resolves TR-D5 |
 | ADR-035 | The shared asset library versions binaries on the canonical ContentAsset identity, with private storage and signed delivery | Accepted | Feature branch (LAI-2200) | Accepted 2026-10-25. Amends ADR-034 item 3 (Django permissions and groups); builds on ADR-030 and ADR-033. Amended by AM-10 (staff-only admin preview route) |
-| ADR-036 | Native Android uses the Django API with Cognito bearer tokens; the game-only WebView uses a ticket-redeemed, child- and region-scoped game session cookie | Proposed | Feature branch (LAI-ANDROID-API-001) | Implemented 2026-10-25 at the Django API boundary; owner acceptance pending. Builds on ADR-024 and ADR-033; does not change ADR-034 |
+| ADR-036 | Native Android uses the Django API with Cognito bearer tokens; the game-only WebView uses a ticket-redeemed, child- and region-scoped game session cookie | Accepted (owner 2026-11-29, ADR-075 OD-4) | Feature branch (LAI-ANDROID-API-001) | Implemented 2026-10-25 at the Django API boundary; owner acceptance pending. Builds on ADR-024 and ADR-033; does not change ADR-034 |
 | ADR-037 | The Django backend is released to one EC2 instance per environment from GitHub Actions through ECR and SSM, with GitHub OIDC and no stored AWS keys | Accepted | Feature branch (feature/aws-ec2-auto-deployment) | Owner-directed 2026-10-30 (LAI-1003, LAI-1004, LAI-1006). Repository side only: provisioning and every deploy stay owner-approved (ADR-019 G1, G7). Prod on EC2 is the initial step; ECS Fargate (LAI-1007) stays the production candidate |
 | ADR-038 | Environment-selectable API authentication: Cognito in AWS, local Django sign-in for development, one Django user and authorization model | Superseded by ADR-040 | Main line (merged 2026-10-31, `beebb6a`) | Superseded 2026-10-31 by ADR-040 (LAI-AUTH-ROLLBACK, owner-directed). Owner-directed 2026-10-30 (LAI-AUTH-DUAL). Amends ADR-024 Accepted items 1 and 2 for `AUTH_PROVIDER=django` only; builds on ADR-034 (the admin session stays separate). AWS environments are unchanged |
 | ADR-039 | Django is the authority for parent and child profiles in every build with the Django API; read-only audited Django Admin inspection | Accepted | Main line (merged 2026-10-31) | Owner-directed 2026-10-31 (LAI-CHILD-001). Amends ADR-034 and ADR-024 A4 for read-only, permission-gated, audited profile inspection in Django Admin only. Hard deletion stays blocked by LAI-0209. No production data is moved |
 | ADR-040 | Cognito is the sole authentication provider for application users in every environment; Django authorizes, and native Django authentication serves Django Admin staff only | Accepted | Main line (LAI-AUTH-ROLLBACK) | Owner-directed 2026-10-31. Supersedes ADR-038; restores ADR-024 items 1 and 2 everywhere; keeps ADR-034 (Django Admin) and ADR-039 (Django profile authority) |
 | ADR-041 | Islands, Places and 3D Areas: one optional 3D Area per Place, and Adventures launched from objects in it | Accepted | Feature branch (LAI-0806) | Owner-approved decisions A to E, 2026-10-31. Builds on ADR-032 and ADR-033; leaves LAI-0805 (spatial layout administration) open |
 | ADR-042 | Game assets and child photos use separate private S3 buckets; Django's child profile subsystem owns the photo bucket and the asset library owns the asset bucket | Accepted | Feature branch (LAI-0904) | Owner-accepted 2026-10-31 for code and infrastructure definitions only; no deployment, migration or deletion approved. Amended 2026-11-01: Django is the control plane for both buckets; asset mutations through Django APIs, blocked until LAI-0209 (AM-14 to AM-16). Builds on ADR-035 (asset storage) and ADR-039 (Django profile authority) |
-| ADR-043 | Sensitive actions require a recent interactive Cognito sign-in, proven by the verified token's `auth_time`, a per-session anchor and a Cognito `GetUser` revocation check | Proposed | Feature branch (LAI-0209) | Asset-mutation scope retired 2026-11-02 by ADR-045 (child deletion remains). Implemented and unit-tested 2026-11-01 on `feature/lai-0209-recent-auth`; owner acceptance and the live Cognito gate pending. Specifies ADR-024 A3; lifts the `SensitiveActionBlocked` block on child deletion (LAI-0602) and asset mutations (ADR-042 item 2) |
+| ADR-043 | Sensitive actions require a recent interactive Cognito sign-in, proven by the verified token's `auth_time`, a per-session anchor and a Cognito `GetUser` revocation check | Accepted (owner 2026-11-29, ADR-075 OD-4; the live Cognito gate is still pending) | Feature branch (LAI-0209) | Asset-mutation scope retired 2026-11-02 by ADR-045 (child deletion remains). Implemented and unit-tested 2026-11-01 on `feature/lai-0209-recent-auth`; owner acceptance and the live Cognito gate pending. Specifies ADR-024 A3; lifts the `SensitiveActionBlocked` block on child deletion (LAI-0602) and asset mutations (ADR-042 item 2) |
 | ADR-044 | Django serves Chatty's companion and tutor turns through Bedrock Converse with a child-safety Guardrail | Accepted | Feature branch (features/ai) | Owner-directed 2026-11-01 (Phase 7 brief: LAI-0306, LAI-0701 to LAI-0704). Accepts ADR-019 sub-decision 9 for code and infrastructure definitions only; live Bedrock, Guardrail deployment and the React cutover stay gated (LAI-0705, LAI-0706, G7) |
 | ADR-045 | Django Admin owns staff asset authoring and lifecycle; React owns gameplay and parent screens and only consumes published assets; no React staff asset manager or administrator asset API | Accepted | Feature branch `feature/asset-manager` (AM-13, AM-17) | Owner-directed 2026-11-02 (development only; no deployment, AWS or browser acceptance). Supersedes ADR-042 amendment items 2 and 3 for assets and AM-14, AM-15; narrows ADR-043 scope; builds on ADR-035 and ADR-040 |
 | ADR-046 | AI Question Studio is a staff-only Django app that drafts questions through the ADR-044 model client and serves published questions through the existing challenge and grading path | Accepted | Feature branch (features/studio) | Owner brief 2026-11-02 (Phase 28); accepted the same day ("proceed as proposed"). Builds on ADR-019, ADR-033, ADR-034, ADR-044. Not deployed |
@@ -98,7 +98,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-072 | Engineering governance: CLAUDE.md and AGENTS.md are the agent entry points, docs/engineering and docs/adventures hold the standards, and multi-agent work stays owner-gated | Accepted | `feature/engineering-standards` | Accepted 2026-11-18 |
 | ADR-073 | The Heart of Firepeak is a new Place with one seven-zone 3D Area, built from generic multi-instance puzzle kinds | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/firepeak-volcano-adventure` (FPV-02), on `main` since PR #44 | Renumbered from ADR-070 by owner decision 2026-11-19 (collision with the GLB optimization policy). Heading and row on `main`, so no reservation is needed. Validated against `main` `1b0a50a3` with one amendment (hazards moved to the engine bridge). Gameplay owner acceptance is separate: FPV-24, pending |
 | ADR-074 | Environmental image assets and materials in the Asset Library (contract env-assets/1) | Accepted (architecture; owner approval D-1 2026-11-28, interface agreed with LAI 04 2026-11-28, effective when the owner merges PR #116) | `feature/environmental-image-assets` (LAI 07, PR #116; Trello #273) | Reserved by PR #117 (merged); this row replaces the `Reserved` row. Detail and contract: `docs/ENVIRONMENT_ASSETS.md` |
-| ADR-075 | Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child | Proposed (development direction approved by the owner 2026-11-27) | `feature/family-child-authentication` (LAI 08, PR #119, Trello #97, #98) | Reserved on `main`; this row replaces the `Reserved` row. Not accepted, not deployed. 074 went to LAI 07 (PR #117) |
+| ADR-075 | Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child | Accepted (owner 2026-11-29, OD-1 to OD-15; development only: pool creation, production and consent text need separate approval) | `feature/family-child-authentication` (LAI 08, PR #119, Trello #97, #98) | Reserved on `main` by #120 (074 went to LAI 07, #117). Not merged, not deployed; draft PR #119 |
 | ADR-076 | Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only | Proposed | `feature/TR2-06-gameplay-submissions` (LAI 06, PR #145, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-4 (2026-11-28, recorded on PR #138). Reserved by PR #142 (merged); this row replaces the `Reserved` row. Spec: `docs/scoring/INTERACTIVE_LEARNING.md` 2.4 |
 | ADR-077 | Per-child platforming setting (Relaxed, Standard, Challenge), parent-owned and independent of age band and mastery | Proposed | `feature/TR2-06-platforming-settings` (LAI 06, PR #148, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-3 (2026-11-28, recorded on PR #138). Engine side ER-06 (LAI 04, #134). Reserved by PR #142 (merged); this row replaces the `Reserved` row. Spec: `docs/scoring/INTERACTIVE_LEARNING.md` 2.5 |
 | ADR-080 | North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3` with stale text corrected (amendment). Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
@@ -1269,10 +1269,10 @@ sub-decisions 1 to 3 for identity. Settled before any migration was applied, bec
    unique, non-blank, and immutable (enforced in `save()` and by a check constraint).
 3. *Child player identity*: `users.ChildProfile`, owned by exactly one parent. A child has no
    email, password, Cognito identity, or Django login. Children never authenticate.
-   *Proposed amendment (ADR-075, owner direction 2026-11-27):* a child may have their own
-   parent-managed sign-in in a separate child Cognito pool, mapped to the profile by
-   `(issuer, sub)` in `ChildCredential`. The child is still not a Django user and never a
-   `ParentAccount`; this sentence stands until ADR-075 is accepted.
+   *Amended by ADR-075 (accepted by the owner 2026-11-29):* a child may have their own
+   parent-managed sign-in in a separate child Cognito pool, checked by Django on the server and
+   mapped to the profile by `(issuer, sub)` in `ChildCredential`. The child is still not a Django
+   user and never a `ParentAccount`.
 
 **Option chosen: A, one model.** `ParentAccount` (an `AbstractBaseUser`) is the user model. Option B
 (a user model plus a separate `ParentAccount` one-to-one) was rejected: it adds a table and a join
@@ -2761,8 +2761,9 @@ image has no Node build step. No dependency was added. Detail: `docs/ASSET_LIBRA
 
 ## ADR-036: Native Android uses the Django API with Cognito bearer tokens; the game-only WebView uses a ticket-redeemed, child- and region-scoped game session cookie
 
-Status: Proposed 2026-10-25. Implemented on `feature/android-api-foundation` for
-LAI-ANDROID-API-001, at the Django API boundary only. Owner acceptance is pending. Detail:
+Status: **Accepted by the owner 2026-11-29** (OD-4 of ADR-075). Proposed 2026-10-25 and
+implemented on `feature/android-api-foundation` for LAI-ANDROID-API-001, at the Django API boundary
+only. Detail:
 `docs/android/ANDROID_API_CONTRACT.md`, `docs/android/ANDROID_AUTH_FLOW.md`,
 `docs/android/ANDROID_GAME_LAUNCH.md`.
 
@@ -3211,8 +3212,9 @@ fetch).
 
 ## ADR-043: Sensitive actions require a recent interactive Cognito sign-in, proven by the verified token's `auth_time`, a per-session anchor and a Cognito `GetUser` revocation check
 
-Status: **Proposed.** Implemented and unit-tested on `feature/lai-0209-recent-auth` (2026-11-01);
-owner acceptance, the live Cognito gate and browser verification are pending. Nothing deployed;
+Status: **Accepted by the owner 2026-11-29** (OD-4 of ADR-075). Implemented and unit-tested on
+`feature/lai-0209-recent-auth` (2026-11-01); the live Cognito gate and browser verification are
+still pending. Nothing deployed;
 no Cognito resource or setting changed. Specification: `docs/platform/RECENT_SIGN_IN.md`.
 
 **Context.** ADR-024 A3 required recent authentication plus a revocation-aware check, failing
@@ -5053,69 +5055,96 @@ preferences for cultural or religious themes (SEA-03) remain a later task.
 
 ## ADR-075: Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child
 
-Status: **Proposed; development direction approved by the owner (2026-11-27)** (LAI 08,
-LAI-AUTH-01 to 10, Trello #97 and #98 to #107). Number reserved by the registry pull request
-#120, merged to `main` (074 went to LAI 07, #117). Not accepted, not deployed, no Cognito resource created or changed. Design, mapping, API, risks and
-owner decisions: `docs/platform/FAMILY_CHILD_AUTHENTICATION.md`. Replaces this branch's earlier
-proposal (same day, commit `5ed26189`) that made parent-led family login primary.
+Status: **Accepted by the owner (2026-11-29, OD-1 to OD-15)** for development (LAI 08, LAI-AUTH-01
+to 10, Trello #97 and #98 to #107, PR #119). Number reserved by the registry pull request #120,
+merged to `main` (074 went to LAI 07, #117). Not merged, not deployed; no Cognito resource created or
+changed. Creating the child pool, production provisioning and any live AWS change need separate
+owner authorization (OD-3), and real child accounts stay off in production until the consent text
+and the privacy requirements are approved (OD-2). Design, risks and the record of the owner's
+decisions: `docs/platform/FAMILY_CHILD_AUTHENTICATION.md`. Replaces this branch's earlier proposal
+(commit `5ed26189`) that made parent-led family login primary.
 
 **Context.** The owner decided (2026-11-27) that every child has their own login, created and
 controlled by their parent, and that parent-authenticated profile switching is not the primary
-mechanism. Today children never authenticate (ADR-022), web gameplay runs on the parent's
-full-privilege bearer token behind an arithmetic `ParentGate`, and the only child-scoped
-credential is the Android WebView's game cookie (ADR-036, Proposed). The parent pool uses email
-as its username attribute, which Cognito cannot change, and has public sign-up and email recovery.
+mechanism. Before this decision children never authenticated (ADR-022), web gameplay ran on the
+parent's full-privilege bearer token behind an arithmetic `ParentGate`, and the only child-scoped
+credential was the Android WebView's game cookie (ADR-036). The parent pool uses email as its
+username attribute, which Cognito cannot change, and has public sign-up and email recovery.
 
-**Decision (proposed).**
+**Decision.**
 1. **Hierarchy.** `ParentAccount` owns each `ChildProfile`; a `ChildProfile` may have one live
-   `ChildCredential`. Enabling sign-in adds that row only: no profile is created, and child ids
-   and every progress record are unchanged.
+   `ChildCredential`. Enabling sign-in adds that row only: no profile is created, and child ids and
+   every progress record are unchanged. Parents keep administrative control; a child can never
+   change their own sign-in or grant themselves anything.
 2. **Two pools.** The parent pool is unchanged. Children are users of a separate child pool:
-   sign-in by a `preferred_username` alias (the login name), an opaque internal username,
-   no email or phone, `AllowAdminCreateUserOnly`, no self-service recovery, MFA off, one public
-   SRP-only client with no writable attributes, token revocation on and 5-minute access tokens.
-   Only Django administers it, with an IAM policy listing its eight admin actions on that pool.
-3. **Identity mapping.** A child is identified by `(issuer, sub)` from a verified child-pool
-   token, plus a `username` claim equal to the credential's opaque `provider_username`. Login
-   names are never identity keys and can change. A removed sign-in leaves a tombstone so a
-   `sub` never maps to a child again.
-4. **One exchange, then a child session.** A child-pool access token is accepted only at
-   `POST /api/v1/child-auth/session/`, verified with the ADR-024 checks against the child pool's
-   issuer and clients (so it can never pass the parent verifier, and a parent token never passes
-   here), only within 5 minutes of `auth_time`. Django checks the credential is active, the
-   sign-in is after the revocation line, child and parent are active and consent is given, then
-   sets `lai_child_session` (opaque, SHA-256 stored, HttpOnly, Secure, SameSite=Strict,
-   `/api/v1/`; 12 h absolute, 2 h idle). The browser discards its Cognito tokens.
-5. **Deny by default.** The child session is accepted only on a pinned allowlist of child
-   gameplay routes and methods, added by `ChildScopedMixin`, and only for its own child (a
-   sibling or stranger is the same 404). Every other route never reads it (401): account, child
-   management, sign-in management, consent, photos, launches, AI history, resets. Writes need an
+   sign-in by a `preferred_username` alias (the login name), an opaque internal username, no email
+   or phone, `AllowAdminCreateUserOnly`, no self-service recovery, MFA off, token revocation on, the
+   shortest token lifetimes. Its one app client allows `ADMIN_USER_PASSWORD_AUTH` only. Only Django
+   administers it, with an IAM policy listing its nine admin actions on that pool.
+3. **Server-side sign-in (OD-10).** The child types their login name and password into the app,
+   which posts them to `POST /api/v1/child-auth/session/` (same-origin header required). Django
+   calls `AdminInitiateAuth` with its IAM role, verifies the returned access token with the ADR-024
+   checks against the child pool's issuer and client, revokes the refresh token and keeps only the
+   identity. No child-pool token ever reaches a browser, so a child cannot use Cognito's
+   self-service API to change their own password or delete their pool user (risk R1 closed).
+4. **Identity mapping.** A child is identified by `(issuer, sub)` from the verified token, plus an
+   internal `username` equal to the credential's opaque `provider_username`. Login names are never
+   identity keys and can change. A removed sign-in leaves a tombstone so a `sub` never maps to a
+   child again.
+5. **Shared rate limits (OD-10).** Attempts are counted in PostgreSQL (`AuthRateLimit`, HMAC keys),
+   shared by every process: a login name pauses after 10 failures in 15 minutes (a parent's new
+   password lifts it), a client address after 50 attempts in 15 minutes, and the child-auth and
+   management routes have shared DRF throttles (risks R2 and R3 closed). Cognito's paid threat
+   protection is not adopted; the comparison is in the design document.
+6. **The child session.** After every check (credential active, sign-in after the revocation line,
+   child and parent active, consent given) Django sets `lai_child_session` (opaque, SHA-256 stored,
+   HttpOnly, Secure, SameSite=Strict, `/api/v1/`; 12 h absolute, 2 h idle, OD-8).
+7. **Deny by default.** The child session is accepted only on a pinned allowlist of child gameplay
+   routes and methods, added by `ChildScopedMixin`, and only for its own child (a sibling or stranger
+   is the same 404). Every other route never reads it (401): account, child management, sign-in
+   management, consent, photos (OD-14), co-op (OD-15), launches, AI history, resets. Writes need an
    HMAC CSRF header and a same-origin `Origin`, as ADR-036.
-6. **Parent control, Django as revocation authority.** The parent enables, renames, resets,
-   pauses, resumes, signs out everywhere, forgets remembered devices and removes the sign-in.
-   Granting or restoring actions need a recent parent sign-in (ADR-043); protective ones are
-   immediate. Each moves `tokens_valid_after` and revokes sessions and devices in PostgreSQL
-   first; the pool follow-up is best effort. Passwords pass through Django to the pool only and
-   are never stored, returned, logged or audited.
-7. **Remembered devices and shared devices.** "Remember me" sets a separate device cookie
-   (`/api/v1/child-auth/` only, 30 days, rotated on use) that reopens a session for that one
-   child after every check. One child per browser: a new child's sign-in ends the previous
-   child's session and device there. Signing out forgets the device.
-8. **Consent fails closed.** A narrow `ParentConsent` records consent to an approved text
-   version (`LAI_CHILD_SIGN_IN_CONSENT_VERSION`, empty by default). Without it no credential is
-   created and no session opens; withdrawal ends sessions at once. The consent design itself
-   stays with LAI-0308 (gate G9).
+8. **Parent control, Django as revocation authority.** The parent enables, renames, resets, pauses,
+   resumes, signs out everywhere, forgets remembered devices, turns "remember me" on or off and
+   removes the sign-in. Actions that grant or restore access need a recent parent sign-in (5
+   minutes, ADR-043, OD-5); protective ones (pause, sign out everywhere, forget a device, turn
+   "remember me" off, withdraw consent) take effect at once. Each moves `tokens_valid_after` and
+   revokes sessions and devices in PostgreSQL first; the pool follow-up is best effort, and a pool
+   deletion that could not finish is retried by `manage.py child_sign_in_maintenance`. Passwords
+   pass through Django to the pool only and are never stored, returned, logged or audited.
+9. **Remembered and shared devices (OD-8).** "Remember me" is off for every child until the parent
+   turns it on, and works only while it stays on. It sets a separate device cookie
+   (`/api/v1/child-auth/` only, 30 days, rotated on use) that reopens a session for that one child
+   after every check. Turning it off, a password reset, a pause, sign-out-everywhere, consent
+   withdrawal or removal ends every remembered device. One child per browser: a new child's sign-in
+   ends the previous child's session and device there.
+10. **Passwords and login names (OD-6, OD-7).** 8 to 64 characters, no composition rules, not
+    containing the login name, not on Django's common-password list (checked offline), password
+    managers supported. Login names: 4 to 20 of `a-z 0-9 . _ -`, not the nickname; no real name or
+    email is asked for. The minimum length is under review against NIST SP 800-63B-4 (design
+    document, section 6).
+11. **Consent fails closed (OD-2).** A narrow `ParentConsent` records consent to an approved text
+    version (`LAI_CHILD_SIGN_IN_CONSENT_VERSION`, empty by default). Production refuses any version
+    not listed in `LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS` (empty), so real child sign-in needs
+    a reviewed code change after owner and legal review. A draft text is in
+    `docs/platform/CHILD_SIGN_IN_CONSENT_DRAFT.md`; the consent design stays with LAI-0308 (G9).
 
-**Alternatives rejected.** Children in the parent pool (email usernames, public sign-up, and
-parent routes would have to exclude child tokens: default-allow). Child bearer tokens on every
-route (the same exclusion problem, no immediate revocation). Parent-authenticated family login
-with a picker and PIN as the primary mechanism (deferred by the owner; a PIN is guessable and
-sharing the parent's session on a child's device leaves parent tokens there).
+**Not part of this decision.** Mode A (parent-led family login, picker, PIN) stays deferred
+(OD-13). No restricted parent preview and no parent impersonation (OD-9). No public child profile,
+child messaging or contact with other adults; child photos stay parent-only with no facial
+recognition or biometric identification (OD-14).
+
+**Alternatives rejected.** Children in the parent pool (email usernames, public sign-up, and parent
+routes would have to exclude child tokens: default-allow). Child bearer tokens on every route (the
+same exclusion problem, no immediate revocation). Browser SRP sign-in followed by a token exchange
+(the first design of this ADR): the child held a pool token for minutes (R1). Cognito threat
+protection as the brute-force control (per-user cost, and a shared Django limiter does the job).
+Parent-authenticated family login with a picker and PIN as the primary mechanism (deferred).
 
 **Consequences.** Supersedes ADR-022's "children never authenticate" (amendment note there) and
-the "not decided" rows in `security-policy.md` section 5 and `architecture-rules.md` section 6.1,
-which this branch rewrites for owner review. Extends ADR-024 (a second, non-bearer credential)
-and reuses ADR-036's cookie pattern; depends on ADR-043. Adds one Cognito pool and one IAM
-policy (G7, owner approval per action; CDK defined opt-in, not deployed). Open: G9 consent text,
-threat protection or server-side sign-in for risks R1 and R3, lifetimes and password policy
-(OD-6 to OD-8), co-op and child photo access (LAI 04, LAI 07).
+the "not decided" rows in `security-policy.md` section 5 and `architecture-rules.md` section 6.1
+(rewritten and approved, OD-11). Extends ADR-024 (a second, non-bearer credential) and reuses
+ADR-036's cookie pattern; depends on ADR-043 (both accepted 2026-11-29, OD-4). Adds one Cognito
+pool and one IAM policy (CDK defined opt-in, not deployed; G7). The arithmetic `ParentGate` is
+retired once the replacement controls are verified (OD-12; follow-up, not on this branch).
+Remaining risks: `docs/platform/FAMILY_CHILD_AUTHENTICATION.md` section 13.
