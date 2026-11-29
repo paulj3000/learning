@@ -37,6 +37,18 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
+## LAI-06 #102 hint count on the answer claim (2026-11-28, `feature/hints-used-claim`, `main` `622e8ada`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #102, Trello
+#258; follow-up to #127 after #114, started on the owner's instruction 2026-11-28).
+
+- `claimsForPuzzleOutcome` takes the solve's options and sets
+  `learning.answer.submitted.hintsUsed` to the count the solve request sent (0 included). It
+  omits the field when the solve did. `RegionPlayCompanion` passes the options through.
+- Tests: `regionPlayClaims.test.ts`, 14/14, including a v1 factory and validator check of a
+  claim with a count. `RegionPlayCompanion` tests run in CI: this worktree's symlinked
+  `node_modules` cannot load them.
+
 ## LAI-06 TR2-06 doubloons, O-8 and the Phase 3 rule (2026-11-28, `feature/TR2-06-doubloons`, stacked on `feature/TR2-06-protected-cove-keys`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
