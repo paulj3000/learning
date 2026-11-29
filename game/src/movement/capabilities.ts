@@ -21,6 +21,7 @@ import {
   resolveJumpConfiguration,
   validateMovementSpec,
   type JumpConfiguration,
+  type JumpConfigurationOverride,
 } from './jumpConfiguration';
 import {
   DEFAULT_LOCOMOTION,
@@ -129,7 +130,7 @@ export const jumpCapability: CapabilityDefinition<JumpConfiguration> = {
   validate(input) {
     const issues = relative('movement.jump', validateMovementSpec({ jump: input ?? undefined }));
     return finish(issues, () =>
-      resolveJumpConfiguration(isRecord(input) ? (input as Partial<JumpConfiguration>) : undefined),
+      resolveJumpConfiguration(isRecord(input) ? (input as JumpConfigurationOverride) : undefined),
     );
   },
 };
