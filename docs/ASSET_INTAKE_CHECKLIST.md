@@ -1,7 +1,8 @@
 # Asset intake checklist: missing audio and models
 
-Status: sourcing checklist (LAI 07, 2026-11-27, `main` `d812ad71`). Docs only: no file is
-sourced, uploaded or published by this document, and nothing here changes code or seeds.
+Status: sourcing checklist (LAI 07, 2026-11-27, `main` `d812ad71`; Treasure Rush 2.0 slice rows
+added 2026-11-28 for TR2-07, GitHub #137, Trello #293). Docs only: no file is sourced, uploaded or
+published by this document, and nothing here changes code or seeds.
 
 This is one list of every audio file and model the shipped and seeded realms ask for and that no
 environment has yet: Treasure Rush (30 cues), Storykeeper Castle (18 cues), Firepeak (19 cues, 38
@@ -17,7 +18,8 @@ source disagree, the source wins** and this file is corrected:
 | North Pole | `lai/apps/audio/north_pole_cues.py` | `lai/apps/regions/north_pole_assets.py` `ASSETS` | `docs/north-pole/NORTH_POLE_AUDIO_INVENTORY.md`, `NORTH_POLE_ASSET_MANIFEST.md` |
 
 Totals: **92 audio files** (none exist) and **84 model or image definitions** (none has a
-version). Missing audio is silent and a missing model draws a labelled stand-in, so **nothing
+version). The Treasure Rush 2.0 Crocodile Creek slice adds **7 new cues** (3.5; 5 more cues already
+in 3.1 become P0) and **6 new models** (4.3), none sourced. Missing audio is silent and a missing model draws a labelled stand-in, so **nothing
 here blocks play**. "Required" below means the game raises that sound or places that model today,
 so the realm's audio check or art pass cannot pass without it. "Optional" means nothing raises
 it yet, or the realm is complete and calm without it.
@@ -129,7 +131,7 @@ release.
 `publish_*` commands are refused unless `DEBUG` is on and the database is on loopback. On a
 shared environment, staff publish in Django Admin instead.
 
-## 3. Audio: 92 files
+## 3. Audio: 92 files, plus 7 for the Treasure Rush 2.0 slice
 
 Columns: **Req** R required, O optional (definitions above). **Cmd** the recipe in section 2.
 All rows: type audio, licence L1 to L3 and L5 (plus L4 for North Pole). Lengths are the realm's
@@ -275,7 +277,55 @@ as optional, and the inventory says "No". Also, `crystalCollect` fires on **ever
 pickup together with `keyPickup` (`RegionPlayCompanion.tsx`), so a candy cane may play both the
 collect and the fragment sound. They are listed as required here because the client plays them.
 
-## 4. Models: 84 definitions
+### 3.5 Treasure Rush 2.0: Crocodile Creek slice (12 cues, all P0; TR2-07)
+
+From the TR2 requirements matrix (`docs/TREASURE_RUSH_2_ASSET_REQUIREMENTS.md` section 3.2, on
+the Phase 0 branch of PR #138). The owner approved Phase 1 on 2026-11-28
+(PR #138 decision record). **P0** means the slice needs the cue to feel right; a missing cue is
+silent, so nothing here blocks the course. The 16 required cove cues in 3.1 stay on Trello #252.
+All rows: mono, licence L1 to L3 and L5, Treasure Rush levels (1.3: effects peak -3 dBFS).
+
+**Status, 2026-11-29:** all 12 are sourced (CC0, Freesound), prepared, validated and published in
+local development. Sources, checksums and changes are in `docs/ASSET_LICENCES.md` ("Audio"). On a
+shared environment they still need a staff upload, a listening check and a sound release.
+
+Five cues already exist as optional rows in 3.1 and are **not listed twice**; the slice raises
+them to P0:
+
+| Asset id (row in 3.1) | Slice use | Length, character |
+|---|---|---|
+| `sfx-player-jump` | Every jump | under 0.4 s, light |
+| `sfx-player-land` | Firm landing | under 0.4 s, soft |
+| `sfx-platform-bounce` | Spring lily and pattern pads | under 1 s, springy |
+| `sfx-platform-checkpoint` | Checkpoint flags CP1 to CP5 | under 1 s, a cheerful chime |
+| `sfx-player-recover` | Back to safety after a fall into the creek | under 1 s, gentle, never a fail sound |
+
+Seven are **new cue ids**. LAI 01 added them to `treasure_rush_cues.py` (PR #147, `wired=False`),
+so recipe A-TR wires them like the rest.
+
+| Asset id (proposed cue) | Cat. | Length, character | Raised by | Req | Cmd |
+|---|---|---|---|---|---|
+| `sfx-collect-doubloon` (`sfx.collect.doubloon`) | sound | under 0.5 s, a short rising chime; the engine steps the pitch along a trail | Doubloon pickup | P0 | A-TR |
+| `sfx-water-splash` (`sfx.water.splash`) | sound | under 1 s, soft | Falling into the creek | P0 | A-TR |
+| `sfx-crate-break` (`sfx.crate.break`) | sound | under 1 s, a soft wooden pop, not violent | Breakable crate | P0 | A-TR |
+| `sfx-target-commit` (`sfx.target.commit`) | sound | under 1 s, a soft tone, the same for right and wrong | A stone, pad or bell commits a choice | P0 | A-TR |
+| `sfx-bell-ring-1` (`sfx.bell.ring_1`) | sound | 1 to 2 s, low coconut-bell tone | L3 grotto bell 1 | P0 | A-TR |
+| `sfx-bell-ring-2` (`sfx.bell.ring_2`) | sound | 1 to 2 s, middle tone | L3 grotto bell 2 | P0 | A-TR |
+| `sfx-bell-ring-3` (`sfx.bell.ring_3`) | sound | 1 to 2 s, high tone | L3 grotto bell 3 | P0 | A-TR |
+
+Points for LAI 01, reported and not changed here:
+
+- **Checkpoint id.** (Resolved: the slice uses `sfx.platform.checkpoint`.) The matrix proposes `sfx.course.checkpoint` and also says the cue "already
+  exists". The existing cue is `sfx.platform.checkpoint`. This list uses the existing one, so no
+  second checkpoint file is needed; a new id would need a second upload of the same sound.
+- **Doubloon id.** `sfx.coin.collect` is the reserved coin cue in 3.1. O-5 says the course has no
+  coins, so the slice uses the separate `sfx.collect.doubloon` (now in the cue table).
+- **Target commit.** One sound for every commit, right or wrong, so the sound never gives the
+  answer away. The grading feedback stays on `sfx-learning-correct` and `-retry`.
+- **Bells.** Three separate files, not one pitched in code, so each bell has a clear, distinct
+  tone on tablet speakers. The three must be in one key and must not form a known tune.
+
+## 4. Models: 84 definitions, plus 6 for the Treasure Rush 2.0 slice
 
 All rows: type model unless marked, format and limits 1.1, licence L1 to L3 (plus L4 for North
 Pole). Each definition already exists with no version, so the client draws its stand-in.
@@ -355,10 +405,76 @@ Intake summary by group (all recipe M-NP, then C):
 | Ground (1) | `ground-tile-snow` | model, kit-piece (**not** an image) | None, Decorative | 4 x 4 m tile at y = 0, seamless edges |
 | Texture (1, optional) | `north-pole-snow-texture` | image, 1024 px seamless sRGB | none | No runtime consumer yet. Strip metadata first |
 
+### 4.3 Treasure Rush 2.0: Crocodile Creek slice (6 models, all P0; TR2-07)
+
+From the TR2 requirements matrix (`docs/TREASURE_RUSH_2_ASSET_REQUIREMENTS.md` section 3.1, on
+the Phase 0 branch of PR #138) and the Crocodile Creek design. Each object already has a stand-in,
+so LAI 01 builds the course with stand-ins and swaps an id in when it is published; **the course
+does not wait for this art** (owner, 2026-11-28).
+
+**Status, 2026-11-29:** the five props are sourced (CC0), imported with
+`import_treasure_rush_environment --category tr2-creek`, validated and published in local
+development. Sources and checksums are in `docs/ASSET_LICENCES.md`. `tr2-snappy` is not sourced:
+it waits for the owner's decision on a commission.
+
+Rules for every row, on top of 1.1:
+
+- **Licence:** L1 to L3. CC0, owner-made, commissioned, or a paid licence that allows in-app
+  redistribution. No CC-BY, NC, ND or SA. No AI-generated model or texture without the owner's
+  sign-off.
+- **Original designs only.** Nothing that resembles a character, prop or level from another
+  game; Snappy is an original character.
+- **Collision: none.** Gameplay colliders come from the course layout (ADR-028); a model only
+  draws. Do not add a collision profile (recipe C does not apply), so a model can never change
+  where a child can stand.
+- **Budgets (provisional, from the matrix):** under 5,000 triangles a prop; under 1,000 for
+  anything placed more than five times; under 2 MB; one material where possible; textures at most
+  1024 px, 512 for repeated props; no Draco; Meshopt and KTX2 only when their switches are on
+  (ADR-070). Clips are in place, with no root motion.
+- **No baked numbers or symbols.** Stone and pad faces change with the age band (dots, fish,
+  numerals, symbol groups), so the model's top face is plain and the engine draws the face, as the
+  stand-in label does today. Decal images for those faces would use the `decal` image role from
+  PR #116 (ADR-074), which is not merged yet; until then the engine label is the face.
+- **New definitions.** No seed creates these ids yet. Create each in **Add asset** with the id and
+  kind below (step U2), or LAI 01's slice seed creates it. The id must not change after that.
+
+| Asset id | Kind | Size and placement | Clips | Budget | Stand-in today | Req |
+|---|---|---|---|---|---|---|
+| `tr2-doubloon` | collectible | A coin-sized pickup (suggested about 0.3 m across), about 20 a course; instanced | none: the spin is engine-driven and stops under reduced motion | under 300 tris, 512 px | recoloured `collectible-gem` or STAR | P0 |
+| `tr2-stepping-stone` | prop | Top 1.2 x 1.2 m at 0.3 m above the water, plain top face; 5 stones plus 2 decoys | none: the glow on commit is a material change | under 1,000 tris, 512 px | STONE with a numeral label | P0 |
+| `tr2-snappy` | character | A friendly, sleepy crocodile (suggested about 3 m long; LAI 01 sets the bridge length), so his back reads as a wide bridge when he rolls over; eyes or head on a named node if they are to follow the child | `Idle` (sleeping), `ReactHappy` (tail splash), `Activate` (roll over into a bridge, in place; the float up is engine-driven and the bridge collider is the layout's), `Celebrate` | under 5,000 tris, 1024 px | ANIMAL | P0 |
+| `tr2-spring-lily` | prop | A bounce pad on a lily (suggested top about 1.2 m across) | `Activate` (squash and spring back) | under 5,000 tris (under 1,000 if placed more than five times) | platform box with a ring | P0 |
+| `tr2-pattern-pad` | prop | Three bounce pads with a plain face for a number or symbol group | `Activate` | under 5,000 tris | pad box with a label | P0 |
+| `tr2-stone-mark` | none (engine-drawn) | A flat 0.8 x 0.8 m plate on each stone top carrying the number label and the glow (LAI 01, #128) | none | none | MARKER | P0, **no file needed** |
+| `tr2-coconut-bell` | prop | A coconut bell hanging above a stump, rung by a head bump; three in the grotto, told apart by sound and face | `Activate` (swing) | under 5,000 tris | LANTERN | P0 |
+
+Identity rules (owner decisions O-5 and O-10, 2026-11-28):
+
+- `tr2-doubloon` is the course pickup and is **not** `golden-doubloon`, the existing
+  inventory reward (`treasure_rush_seed.py` `REWARD_ITEM_ID`). Keep the ids separate, so a course
+  pickup can never become a duplicate permanent reward. Whether the two look alike is LAI 01's art
+  call.
+- The glide ability is **Windwing Feather**, and the Parrot Feather keepsake (`feather`) is
+  unchanged. No Windwing model is in this batch. When one is needed it gets its own id, never
+  `feather` or a variant of it.
+
+**Sourcing route (recommendation, not yet checked file by file):**
+
+- **Snappy:** commission an original rigged character with the four clips. A CC0 crocodile is
+  unlikely to fit the brief (an original, sleepy, friendly design with these clips), and an AI
+  model needs the owner's sign-off.
+- **The five props:** CC0 kits first, then a small commission. Each candidate file is checked
+  against L1 and L2 at intake and recorded under L3 before publishing.
+
 ## 5. What is out of this list
 
-- **Treasure Rush models.** The cove is playable with bundled and stand-in models; replacing the
-  stand-ins is LAI 01's art decision (`docs/TREASURE_RUSH_ASSET_REQUIREMENTS.md`). The `feather`
+- **Treasure Rush cove models.** The cove is playable with bundled and stand-in models; replacing
+  the stand-ins is LAI 01's art decision (`docs/TREASURE_RUSH_ASSET_REQUIREMENTS.md`). The
+  Treasure Rush 2.0 slice models are in 4.3.
+- **Treasure Rush 2.0 P1 and P2 items** (lily raft, bouncing coconut, checkpoint flag, log chute,
+  canopy kit, waterfall, Grumblebeard, the later courses) and their cues. They join this list when
+  the owner moves them into a batch; the matrix keeps them until then. Environment surfaces stay on
+  Trello #279, Pip's Cheer and Point clips on #124, and the avatar models on LAI-JMP-01e. The `feather`
   keeps its stand-in until a licensed replacement is published (owner, 2026-11-25).
 - **Bolt's Workshop and Fossil Ridge Camp.** Not converted yet; their asset plan is on Trello
   #247 (LAI-2206, LAI-2208) and goes into this file when a realm owner starts the conversion.
@@ -367,7 +483,9 @@ Intake summary by group (all recipe M-NP, then C):
 
 ## 6. Sourcing order (recommendation)
 
-1. The 16 required Treasure Rush cues (3.1). Five of them (`sfx-learning-correct`, `-retry`,
+1. The 16 required Treasure Rush cues (3.1), and beside them the Treasure Rush 2.0 slice cues and
+   models (3.5, 4.3), which the Crocodile Creek playtest needs. Commission Snappy early: it has
+   the longest lead time. Five of them (`sfx-learning-correct`, `-retry`,
    `sfx-quest-complete`, `sfx-treasure-reveal`, `sfx-reward-collect`) are also the castle's, so
    this batch serves two realms.
 2. `ambient-castle-hall`, then the rest of the castle (3.2).

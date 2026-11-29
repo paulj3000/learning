@@ -41,6 +41,31 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
+## LAI-07 TR2-07: Treasure Rush 2.0 slice asset intake rows (2026-11-28, `feature/TR2-07-slice-assets`, base `main` `622e8ada`); NOT merged
+
+GitHub #137, Trello #293. The owner's Phase 1 approval is recorded on PR #138.
+
+- `docs/ASSET_INTAKE_CHECKLIST.md`:
+  - 3.5: 12 P0 cues for the slice. 5 already exist as optional cues in 3.1 and become P0; 7 are
+    new cue ids that are not in `treasure_rush_cues.py` yet. LAI 01 adds them with #136.
+  - 4.3: 6 P0 models (`tr2-doubloon`, `tr2-stepping-stone`, `tr2-snappy`, `tr2-spring-lily`,
+    `tr2-pattern-pad`, `tr2-coconut-bell`). For each: kind, size, clips, budget, stand-in, no
+    collision profile and no baked faces.
+  - The O-5 and O-10 identity rules: `tr2-doubloon` is not `golden-doubloon`, and Windwing Feather
+    is not `feather`.
+- 2026-11-29, after the owner approved the recommended CC0 shortlist:
+  - Five props sourced from Poly Pizza (CC0) and declared in `apps/assets/model_packs.py`, group
+    `tr2-creek`, collision NONE and DECORATIVE.
+  - Twelve sounds sourced from Freesound (CC0) and prepared as mono MP3.
+  - All 17 files validated and published in local development only.
+  - Every file recorded in `docs/ASSET_LICENCES.md`: the models in their own section, and a new
+    Audio section.
+  - Snappy is not sourced; it waits for the owner's decision on a commission.
+- The course goes ahead on stand-ins (owner, 2026-11-28).
+- Checks: `make docs-check`, `adr:check`. `test_model_packs.py`, `test_gameplay_prop_packs.py` and
+  `regions/tests/test_treasure_cove_layout.py` and `apps/audio`: 358 passed on PostgreSQL 18 after
+  merging `main` `1686abf9`. The 7 new cue ids reached `main` with PR #147. `ruff check` and `ruff format --check` clean on `apps/assets`.
+
 ## LAI-06 #102 hint count on the answer claim (2026-11-28, `feature/hints-used-claim`, `main` `622e8ada`)
 
 Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #102, Trello
