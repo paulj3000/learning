@@ -21,7 +21,7 @@ def child_pool(settings, monkeypatch, cognito):
     from apps.users.tests.helpers import ISSUER, REGION, KeyPair, Network
 
     settings.COGNITO_CHILD_USER_POOL_ID = CHILD_POOL_ID
-    settings.COGNITO_CHILD_ALLOWED_CLIENT_IDS = [CHILD_CLIENT_ID]
+    settings.COGNITO_CHILD_CLIENT_ID = CHILD_CLIENT_ID
     settings.LAI_CHILD_IDENTITY_PROVIDER = "fake"
     settings.LAI_CHILD_SIGN_IN_CONSENT_VERSION = CONSENT_VERSION
     child_issuer = f"https://cognito-idp.{REGION}.amazonaws.com/{CHILD_POOL_ID}"
@@ -96,18 +96,31 @@ def child_client():
     return make
 
 
+def post_sign_in(client, username, password=PASSWORD, *, remember=False, header=True, **extra):
+    """The child's sign-in request as the app sends it (username and password, no token)."""
+    headers = {"HTTP_X_LAI_CHILD_SIGN_IN": "1"} if header else {}
+    return client.post(
+        "/api/v1/child-auth/session/",
+        {"username": username, "password": password, "remember": remember},
+        content_type="application/json",
+        **headers,
+        **extra,
+    )
+
+
 @pytest.fixture
 def sign_in(child_pool, child_client):
-    """sign_in(credential, client=None, remember=False) -> (client, body)."""
+    """sign_in(credential, client=None, remember=False) -> (client, body).
 
-    def run(credential, client=None, remember=False):
+    With `remember=True` the parent's "remember me" switch is turned on first (OD-8).
+    """
+    from apps.users.models import ChildCredential
+
+    def run(credential, client=None, remember=False, password=PASSWORD):
+        if remember:
+            ChildCredential.objects.filter(pk=credential.pk).update(remember_device_allowed=True)
         client = client or child_client()
-        response = client.post(
-            "/api/v1/child-auth/session/",
-            {"remember": remember},
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {child_pool.token(credential)}",
-        )
+        response = post_sign_in(client, credential.login_name, password, remember=remember)
         assert response.status_code == 201, response.content
         return client, response.json()
 

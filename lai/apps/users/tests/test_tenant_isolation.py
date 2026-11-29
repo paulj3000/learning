@@ -320,8 +320,9 @@ PARENT_SCOPED = {
 }
 # The game runtime's own routes: the game session cookie only, never a bearer token (ADR-036).
 GAME_RUNTIME = {"api/v1/game-session/", "api/v1/game-session/end/"}
-# Independent child sign-in (ADR-075): a child-pool token or the child cookies only, never a
-# parent bearer token; the child comes from the verified identity, never from the URL.
+# Independent child sign-in (ADR-075): a username and password checked by Django, or the child
+# cookies, never a parent bearer token; the child comes from the verified identity, never from
+# the URL.
 CHILD_AUTH = {
     "api/v1/child-auth/session/",
     "api/v1/child-auth/session/restore/",

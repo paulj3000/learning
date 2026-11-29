@@ -1,4 +1,4 @@
-"""Independent child sign-in end to end (ADR-075): provisioning, exchange, sessions, isolation.
+"""Independent child sign-in end to end (ADR-075): provisioning, sign-in, sessions, isolation.
 
 Everything runs against local keys and the in-memory child pool (mocked Cognito); nothing
 contacts AWS. Children and parents come from the shared `families` fixture (two families, two
@@ -22,7 +22,7 @@ from apps.users.models import (
     ChildProfile,
     ParentConsent,
 )
-from apps.users.tests.conftest import CONSENT_VERSION, PASSWORD
+from apps.users.tests.conftest import CONSENT_VERSION, PASSWORD, post_sign_in
 
 pytestmark = pytest.mark.django_db
 
@@ -101,6 +101,7 @@ class TestProvisioning:
             ("patch", "sign-in/", {"username": "zinnia02"}),
             ("post", "sign-in/resume/", None),
             ("delete", "sign-in/", None),
+            ("put", "sign-in/remember-me/", {"allowed": True}),
         ],
     )
     def test_granting_actions_need_a_recent_parent_sign_in(
@@ -127,6 +128,7 @@ class TestProvisioning:
             ("post", "sign-in/sign-out-everywhere/"),
             ("get", "sign-in/devices/"),
             ("delete", "sign-in/"),
+            ("put", "sign-in/remember-me/"),
         ],
     )
     def test_another_family_cannot_see_or_manage_the_sign_in(
@@ -161,6 +163,18 @@ class TestProvisioning:
         )
         assert response.status_code == 409
         assert response.json()["error"]["code"] == "login_name_unavailable"
+
+    def test_common_passwords_are_refused(self, families, api, child_pool):
+        parent = api(families.a)
+        parent.post(consent_url(families.a1))
+        response = parent.post(
+            sign_in_url(families.a1),
+            {"username": "zinnia01", "password": "password123"},
+            content_type="application/json",
+        )
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "password_too_common"
+        assert not ChildCredential.objects.exists()
 
     @pytest.mark.parametrize("password", ["short1", "zinnia01-is-me", " leading-space", "x" * 65])
     def test_passwords_are_validated_and_never_echoed(self, families, api, child_pool, password):
@@ -227,11 +241,13 @@ class TestProvisioning:
         assert fields == {"id", "child", "parent", "action", "occurred_at"}
 
 
-# --- the exchange --------------------------------------------------------------------------------
+# --- sign-in (server side, OD-10) ---------------------------------------------------------------
 
 
-class TestExchange:
-    def test_a_child_signs_in_without_any_parent_token(self, families, provision, sign_in):
+class TestSignIn:
+    def test_a_child_signs_in_with_username_and_password_only(
+        self, families, provision, sign_in, child_pool
+    ):
         credential = provision(families.a, families.a1)
         client, body = sign_in(credential)
         assert body["child"]["id"] == str(families.a1.pk)
@@ -241,6 +257,13 @@ class TestExchange:
         assert cookie["path"] == "/api/v1/"
         assert client.get(SESSION).json()["child"]["id"] == str(families.a1.pk)
         assert ChildPlaySession.objects.filter(child=families.a1).count() == 1
+        assert child_pool.provider.users[credential.provider_username].sign_ins == 1
+
+    def test_the_response_never_carries_a_pool_token(self, families, provision, sign_in):
+        credential = provision(families.a, families.a1)
+        client, body = sign_in(credential)
+        assert set(body) == {"child", "csrfToken", "expiresAt", "remembered"}
+        assert PASSWORD not in str(body) and credential.subject not in str(body)
 
     def test_the_session_is_stored_only_as_a_digest(self, families, provision, sign_in):
         client, _ = sign_in(provision(families.a, families.a1))
@@ -250,94 +273,69 @@ class TestExchange:
         assert len(session.token_hash) == 64
 
     @pytest.mark.parametrize(
-        "overrides",
+        "username,password",
         [
-            {"client_id": "test-client-id-0001"},  # the parent app client
-            {"iss": "https://cognito-idp.us-test-1.amazonaws.com/us-test-1_TESTPOOL1"},
-            {"token_use": "id"},
-            {"exp": int(time.time()) - 120},
-            {"client_id": "someone-elses-client"},
+            ("zinnia01", "Wrong-Password-1"),  # wrong password
+            ("nobody-here", PASSWORD),  # unknown name
+            ("ZINNIA01 ", "Wrong-Password-1"),  # normalized, still wrong
+            ("zinnia02", PASSWORD),  # the sibling's name with this child's password
+            ("ab", PASSWORD),  # malformed name
         ],
     )
-    def test_mismatched_tokens_are_401(
-        self, families, provision, child_pool, child_client, overrides
+    def test_wrong_details_get_one_calm_answer(
+        self, families, provision, child_client, username, password
     ):
-        credential = provision(families.a, families.a1)
-        response = child_client().post(
-            SESSION,
-            {},
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {child_pool.token(credential, **overrides)}",
-        )
-        assert response.status_code == 401
-        assert not ChildPlaySession.objects.exists()
-
-    def test_a_token_signed_by_another_key_is_401(
-        self, families, provision, child_pool, child_client
-    ):
-        from apps.users.tests.helpers import KeyPair
-
-        credential = provision(families.a, families.a1)
-        forged = child_pool.token(credential, key_pair=KeyPair("kid-child-1"))
-        response = child_client().post(
-            SESSION, {}, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {forged}"
-        )
-        assert response.status_code == 401
-
-    def test_a_parent_token_cannot_open_a_child_session(
-        self, families, provision, token_for, child_client
-    ):
-        provision(families.a, families.a1)
-        response = child_client().post(
-            SESSION,
-            {},
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {token_for(families.a.cognito_sub)}",
-        )
-        assert response.status_code == 401
-
-    @pytest.mark.parametrize(
-        "overrides",
-        [
-            {"sub": "an-unknown-sub"},
-            {"username": "zinnia01"},  # the login name is never the identity
-            {"username": None},
-            {"auth_time": int(time.time()) - 3600, "iat": int(time.time()) - 10},  # stale sign-in
-            {"auth_time": None},
-        ],
-    )
-    def test_identity_mismatches_get_one_calm_answer(
-        self, families, provision, child_pool, child_client, overrides
-    ):
-        credential = provision(families.a, families.a1)
-        response = child_client().post(
-            SESSION,
-            {},
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {child_pool.token(credential, **overrides)}",
-        )
+        provision(families.a, families.a1, username="zinnia01")
+        provision(families.a, families.a2, username="zinnia02", password="Other-Child-Pass7")
+        response = post_sign_in(child_client(), username, password)
         assert response.status_code == 403
         error = response.json()["error"]
         assert error["code"] == "child_sign_in_unavailable"
         assert "grown-up" in error["message"]
+        assert not ChildPlaySession.objects.exists()
+
+    def test_the_sign_in_header_is_required(self, families, provision, child_client):
+        credential = provision(families.a, families.a1)
+        response = post_sign_in(child_client(), credential.login_name, header=False)
+        assert response.status_code == 403
+        assert not ChildPlaySession.objects.exists()
+
+    def test_a_foreign_origin_is_refused(self, families, provision, child_client):
+        credential = provision(families.a, families.a1)
+        response = post_sign_in(
+            child_client(), credential.login_name, HTTP_ORIGIN="https://evil.example"
+        )
+        assert response.status_code == 403
+
+    def test_the_request_body_is_closed(self, families, provision, child_client):
+        credential = provision(families.a, families.a1)
+        response = child_client().post(
+            SESSION,
+            {"username": credential.login_name, "password": PASSWORD, "child": "x"},
+            content_type="application/json",
+            HTTP_X_LAI_CHILD_SIGN_IN="1",
+        )
+        assert response.status_code == 400
+
+    def test_a_bearer_token_signs_nobody_in(self, families, provision, child_pool, child_client):
+        credential = provision(families.a, families.a1)
+        response = child_client().post(
+            SESSION,
+            {},
+            content_type="application/json",
+            HTTP_X_LAI_CHILD_SIGN_IN="1",
+            HTTP_AUTHORIZATION=f"Bearer {child_pool.token(credential)}",
+        )
+        assert response.status_code == 400
+        assert not ChildPlaySession.objects.exists()
 
     def test_suspended_inactive_or_unconsented_children_cannot_sign_in(
-        self, families, provision, child_pool, child_client
+        self, families, provision, child_client
     ):
         credential = provision(families.a, families.a1)
-        token = child_pool.token(credential)
 
         def attempt():
-            return (
-                child_client()
-                .post(
-                    SESSION,
-                    {},
-                    content_type="application/json",
-                    HTTP_AUTHORIZATION=f"Bearer {token}",
-                )
-                .status_code
-            )
+            return post_sign_in(child_client(), credential.login_name).status_code
 
         child_auth.withdraw_sign_in_consent(families.a, families.a1.pk)
         assert attempt() == 403
@@ -348,55 +346,144 @@ class TestExchange:
         child_auth.suspend_sign_in(families.a, families.a1.pk)
         assert attempt() == 403
 
-    def test_a_token_from_before_a_password_reset_is_refused(
-        self, families, provision, child_pool, child_client
-    ):
+    def test_the_old_password_stops_working_after_a_reset(self, families, provision, child_client):
         credential = provision(families.a, families.a1)
-        old = child_pool.token(credential, auth_time=int(time.time()) - 30)
         child_auth.set_password(families.a, families.a1.pk, password="Brand-New-Pass9")
-        response = child_client().post(
-            SESSION, {}, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {old}"
-        )
-        assert response.status_code == 403
+        assert post_sign_in(child_client(), credential.login_name).status_code == 403
 
-    def test_sign_in_is_rate_limited(
-        self, families, provision, child_pool, child_client, settings, monkeypatch
+    def test_a_pool_outage_is_a_calm_503_and_not_a_failure(
+        self, families, provision, child_pool, child_client, settings
     ):
-        from apps.users.child_auth_views import ChildSignInThrottle
-
-        monkeypatch.setattr(ChildSignInThrottle, "THROTTLE_RATES", {"child_sign_in": "3/min"})
+        settings.LAI_CHILD_SIGN_IN_MAX_FAILURES = 3
         credential = provision(families.a, families.a1)
-        statuses = [
-            child_client()
-            .post(
-                SESSION,
-                {},
-                content_type="application/json",
-                HTTP_AUTHORIZATION=f"Bearer {child_pool.token(credential)}",
-            )
-            .status_code
-            for _ in range(5)
-        ]
-        assert statuses[:3] == [201, 201, 201]
-        assert statuses[3:] == [429, 429]
+        for _ in range(4):
+            child_pool.provider.fail_next = "network"
+            response = post_sign_in(child_client(), credential.login_name)
+            assert response.status_code == 503
+            assert response.json()["error"]["code"] == "child_identity_unavailable"
+        assert post_sign_in(child_client(), credential.login_name).status_code == 201
 
-    def test_nothing_sensitive_is_logged(self, families, provision, sign_in, caplog):
+    def test_remember_me_works_only_when_the_parent_allows_it(
+        self, families, provision, child_client
+    ):
+        credential = provision(families.a, families.a1)
+        assert credential.remember_device_allowed is False  # off by default (OD-8)
+        client = child_client()
+        response = post_sign_in(client, credential.login_name, remember=True)
+        assert response.status_code == 201
+        assert response.json()["remembered"] is False
+        assert not ChildDevice.objects.exists()
+        assert not client.cookies.get("lai_child_device", None) or (
+            client.cookies["lai_child_device"].value == ""
+        )
+
+    def test_nothing_sensitive_is_logged(self, families, provision, sign_in, caplog, child_client):
         caplog.set_level(logging.DEBUG)
         credential = provision(families.a, families.a1, username="zinnia01")
         client, _ = sign_in(credential, remember=True)
-        child_client_token = client.cookies["lai_child_session"].value
+        session_value = client.cookies["lai_child_session"].value
+        device_value = client.cookies["lai_child_device"].value
+        post_sign_in(child_client(), "zinnia01", "Wrong-Password-1")
         client.post(END, HTTP_X_LAI_CHILD_CSRF="wrong")
         text = caplog.text
         for secret in [
             PASSWORD,
+            "Wrong-Password-1",
             "zinnia01",
             str(families.a1.pk),
             families.a1.nickname,
             credential.subject,
             credential.provider_username,
-            child_client_token,
+            session_value,
+            device_value,
         ]:
             assert secret not in text
+
+
+# --- shared rate limits (OD-10, R2 and R3) -------------------------------------------------------
+
+
+class TestRateLimits:
+    def test_repeated_failures_pause_the_name_even_for_the_right_password(
+        self, families, provision, child_client, settings
+    ):
+        settings.LAI_CHILD_SIGN_IN_MAX_FAILURES = 3
+        credential = provision(families.a, families.a1, username="zinnia01")
+        provision(families.a, families.a2, username="zinnia02")
+        for _ in range(3):
+            assert post_sign_in(child_client(), "zinnia01", "Wrong-Password-1").status_code == 403
+        paused = post_sign_in(child_client(), "zinnia01")
+        assert paused.status_code == 429
+        assert paused.json()["error"]["code"] == "child_sign_in_paused"
+        assert "grown-up" in paused.json()["error"]["message"]
+        assert int(paused["Retry-After"]) > 0
+        # Another child is not affected, and the parent's new password lifts the pause.
+        assert post_sign_in(child_client(), "zinnia02").status_code == 201
+        child_auth.set_password(families.a, families.a1.pk, password="Brand-New-Pass9")
+        assert (
+            post_sign_in(child_client(), credential.login_name, "Brand-New-Pass9").status_code
+            == 201
+        )
+
+    def test_the_pause_ends_with_its_window(self, families, provision, child_client, settings):
+        from apps.users.models import AuthRateLimit
+
+        settings.LAI_CHILD_SIGN_IN_MAX_FAILURES = 3
+        provision(families.a, families.a1, username="zinnia01")
+        for _ in range(3):
+            post_sign_in(child_client(), "zinnia01", "Wrong-Password-1")
+        assert post_sign_in(child_client(), "zinnia01").status_code == 429
+        AuthRateLimit.objects.update(window_started_at=timezone.now() - timedelta(seconds=901))
+        assert post_sign_in(child_client(), "zinnia01").status_code == 201
+
+    def test_many_attempts_from_one_address_are_paused(
+        self, families, provision, child_client, settings
+    ):
+        settings.LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS = 10
+        credential = provision(families.a, families.a1)
+        for n in range(10):
+            post_sign_in(child_client(), f"guess{n:03d}", "Wrong-Password-1")
+        response = post_sign_in(child_client(), credential.login_name)
+        assert response.status_code == 429
+        assert response.json()["error"]["code"] == "child_sign_in_paused"
+
+    def test_a_forged_forwarded_header_does_not_dodge_the_address_limit(
+        self, families, provision, child_client, settings
+    ):
+        settings.LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS = 10
+        credential = provision(families.a, families.a1)
+        for n in range(10):
+            post_sign_in(
+                child_client(),
+                f"guess{n:03d}",
+                "Wrong-Password-1",
+                HTTP_X_FORWARDED_FOR=f"203.0.113.{n}",
+            )
+        response = post_sign_in(
+            child_client(), credential.login_name, HTTP_X_FORWARDED_FOR="203.0.113.99"
+        )
+        assert response.status_code == 429
+
+    def test_limits_live_in_the_database_under_hmac_keys(self, families, provision, child_client):
+        from apps.users.models import AuthRateLimit
+
+        provision(families.a, families.a1, username="zinnia01")
+        post_sign_in(child_client(), "zinnia01", "Wrong-Password-1")
+        keys = list(AuthRateLimit.objects.values_list("key", flat=True))
+        assert keys and all(len(key) == 64 for key in keys)
+        assert not any("zinnia01" in key or "127.0.0.1" in key for key in keys)
+
+    def test_the_route_throttle_is_shared(self, families, provision, child_client, monkeypatch):
+        from apps.users.child_auth_views import ChildSignInThrottle
+        from apps.users.models import AuthRateLimit
+
+        monkeypatch.setattr(ChildSignInThrottle, "THROTTLE_RATES", {"child_sign_in": "3/min"})
+        credential = provision(families.a, families.a1)
+        statuses = [
+            post_sign_in(child_client(), credential.login_name).status_code for _ in range(5)
+        ]
+        assert statuses == [201, 201, 201, 429, 429]
+        assert AuthRateLimit.objects.count() >= 2  # the route throttle and the address limit
 
 
 # --- the child session as a credential -----------------------------------------------------------
@@ -429,8 +516,16 @@ class TestChildSession:
             ("patch", "{child}"),
             ("delete", "{child}"),
             ("get", "{child}sign-in/"),
+            ("post", "{child}sign-in/"),
+            ("patch", "{child}sign-in/"),
+            ("delete", "{child}sign-in/"),
             ("post", "{child}sign-in/password/"),
             ("post", "{child}sign-in/resume/"),
+            ("post", "{child}sign-in/suspend/"),
+            ("post", "{child}sign-in/sign-out-everywhere/"),
+            ("put", "{child}sign-in/remember-me/"),
+            ("get", "{child}sign-in/devices/"),
+            ("patch", "{child}gameplay-settings/"),
             ("post", "{child}consents/child-sign-in/"),
             ("delete", "{child}consents/child-sign-in/"),
             ("post", "{child}photo/"),
@@ -478,18 +573,13 @@ class TestChildSession:
         )
         assert ok.status_code not in {401, 403}
 
-    def test_a_planted_cookie_is_never_adopted(self, families, provision, child_pool, child_client):
+    def test_a_planted_cookie_is_never_adopted(self, families, provision, child_client):
         credential = provision(families.a, families.a1)
         client = child_client()
         planted = "attacker-chosen-value-0123456789abcdef"
         client.cookies["lai_child_session"] = planted
         assert client.get(SESSION).status_code == 401
-        client.post(
-            SESSION,
-            {},
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {child_pool.token(credential)}",
-        )
+        post_sign_in(client, credential.login_name)
         assert client.cookies["lai_child_session"].value != planted
         assert child_auth.session_for_value(planted) is None
 
@@ -596,11 +686,10 @@ class TestDevices:
 
 
 class TestParentControls:
-    def test_suspend_is_immediate_and_resume_keeps_old_tokens_out(
+    def test_suspend_is_immediate_and_resume_keeps_old_sessions_out(
         self, families, provision, sign_in, child_pool, api, child_client
     ):
         credential = provision(families.a, families.a1)
-        old_token = child_pool.token(credential)
         client, _ = sign_in(credential)
         parent = api(families.a)
         response = parent.post(child_url(families.a1, "sign-in/suspend/"))
@@ -611,10 +700,8 @@ class TestParentControls:
         assert child_pool.provider.users[credential.provider_username].enabled is False
         assert parent.post(child_url(families.a1, "sign-in/resume/")).status_code == 200
         assert child_pool.provider.users[credential.provider_username].enabled is True
-        response = child_client().post(
-            SESSION, {}, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {old_token}"
-        )
-        assert response.status_code == 403
+        assert client.get(child_url(families.a1)).status_code == 401  # the old session stays out
+        assert post_sign_in(child_client(), credential.login_name).status_code == 201
 
     def test_suspension_holds_even_when_the_pool_is_unreachable(
         self, families, provision, sign_in, child_pool, api
@@ -672,23 +759,16 @@ class TestParentControls:
         assert consent.withdrawn_at is not None and consent.policy_version == CONSENT_VERSION
 
     def test_a_new_consent_text_needs_new_consent(
-        self, families, provision, sign_in, settings, child_pool, child_client
+        self, families, provision, settings, child_client
     ):
         credential = provision(families.a, families.a1)
         settings.LAI_CHILD_SIGN_IN_CONSENT_VERSION = "test-consent-v2"
-        response = child_client().post(
-            SESSION,
-            {},
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {child_pool.token(credential)}",
-        )
-        assert response.status_code == 403
+        assert post_sign_in(child_client(), credential.login_name).status_code == 403
 
     def test_removing_sign_in_keeps_the_profile_and_frees_the_username(
         self, families, provision, sign_in, api, child_pool, child_client
     ):
         credential = provision(families.a, families.a1, username="zinnia01")
-        token = child_pool.token(credential)
         response = api(families.a).delete(sign_in_url(families.a1))
         assert response.status_code == 200
         assert response.json()["signIn"] is None
@@ -696,10 +776,7 @@ class TestParentControls:
         tombstone = ChildCredential.objects.get(pk=credential.pk)
         assert tombstone.status == "REVOKED" and tombstone.login_name == ""
         assert credential.provider_username not in child_pool.provider.users
-        response = child_client().post(
-            SESSION, {}, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {token}"
-        )
-        assert response.status_code == 403
+        assert post_sign_in(child_client(), "zinnia01").status_code == 403
         provision(families.a, families.a2, username="zinnia01")  # the name is free again
 
     def test_removal_finishes_later_when_the_pool_is_unreachable(
@@ -734,8 +811,95 @@ class TestParentControls:
             "username",
             "createdAt",
             "passwordSetAt",
+            "rememberDeviceAllowed",
             "activeSessions",
             "rememberedDevices",
         }
         text = str(body)
         assert credential.subject not in text and credential.provider_username not in text
+
+
+# --- "remember me" is the parent's choice (OD-8) -------------------------------------------------
+
+
+class TestRememberMeControl:
+    def url(self, child):
+        return child_url(child, "sign-in/remember-me/")
+
+    @staticmethod
+    def stale(api, token_for, parent):
+        old = int(time.time()) - 3600
+        return api(token=token_for(parent.cognito_sub, auth_time=old, iat=old + 10))
+
+    def test_allowing_needs_a_recent_sign_in(self, families, provision, api, token_for):
+        provision(families.a, families.a1)
+        response = self.stale(api, token_for, families.a).put(
+            self.url(families.a1), {"allowed": True}, content_type="application/json"
+        )
+        assert response.status_code == 403
+        assert not ChildCredential.objects.get(child=families.a1).remember_device_allowed
+        fresh = api(families.a).put(
+            self.url(families.a1), {"allowed": True}, content_type="application/json"
+        )
+        assert fresh.status_code == 200
+        assert fresh.json()["signIn"]["rememberDeviceAllowed"] is True
+
+    def test_turning_it_off_is_immediate_and_forgets_devices(
+        self, families, provision, sign_in, api, token_for
+    ):
+        credential = provision(families.a, families.a1)
+        client, body = sign_in(credential, remember=True)
+        assert body["remembered"] is True
+        response = self.stale(api, token_for, families.a).put(
+            self.url(families.a1), {"allowed": False}, content_type="application/json"
+        )
+        assert response.status_code == 200  # protective: no recent sign-in needed
+        assert response.json()["signIn"]["rememberedDevices"] == 0
+        assert client.get(child_url(families.a1)).status_code == 401
+        assert client.post(RESTORE, HTTP_X_LAI_CHILD_SIGN_IN="1").status_code == 403
+        actions = list(
+            ChildAccountEvent.objects.filter(child=families.a1).values_list("action", flat=True)
+        )
+        assert "REMEMBER_DISALLOWED" in actions
+
+    def test_another_family_cannot_change_it(self, families, provision, api):
+        provision(families.a, families.a1)
+        response = api(families.b).put(
+            self.url(families.a1), {"allowed": True}, content_type="application/json"
+        )
+        assert response.status_code == 404
+        assert not ChildCredential.objects.get(child=families.a1).remember_device_allowed
+
+
+# --- housekeeping: pool cleanup retries and purging (R5) -----------------------------------------
+
+
+class TestMaintenance:
+    def test_pending_pool_deletions_are_retried(self, families, provision, api, child_pool):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        credential = provision(families.a, families.a1)
+        child_pool.provider.fail_next = "network"
+        api(families.a).delete(sign_in_url(families.a1))
+        assert ChildCredential.objects.get(pk=credential.pk).provider_cleanup_pending
+        child_pool.provider.fail_next = "network"
+        with pytest.raises(SystemExit):  # still pending: a non-zero exit so the scheduler alerts
+            call_command("child_sign_in_maintenance", stdout=StringIO())
+        out = StringIO()
+        call_command("child_sign_in_maintenance", stdout=out)
+        assert "1 finished, 0 still pending" in out.getvalue()
+        assert not ChildCredential.objects.get(pk=credential.pk).provider_cleanup_pending
+        assert credential.provider_username not in child_pool.provider.users
+        assert str(families.a1.pk) not in out.getvalue()
+
+    def test_ended_sessions_and_old_limits_are_purged(self, families, provision, sign_in):
+        from apps.users.models import AuthRateLimit
+
+        client, _ = sign_in(provision(families.a, families.a1))
+        later = timezone.now() + timedelta(days=3)
+        result = child_auth.purge_expired(now=later)
+        assert result["sessions"] == 1
+        assert not ChildPlaySession.objects.exists()
+        assert not AuthRateLimit.objects.exists()

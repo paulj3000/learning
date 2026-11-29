@@ -157,7 +157,13 @@ REST_FRAMEWORK = {
         "child_sign_in": os.environ.get("LAI_CHILD_SIGN_IN_RATE", "20/min"),
         "child_account": os.environ.get("LAI_CHILD_ACCOUNT_RATE", "30/min"),
     },
+    # How many trusted proxies add to `X-Forwarded-For` (DRF `get_ident`, used for per-address
+    # limits). 0 means the connection's own address, so a client cannot choose its address with
+    # a header. Set it to the load balancer chain when deployed (ADR-075 risk R8).
+    "NUM_PROXIES": int(os.environ.get("LAI_NUM_PROXIES", "0")),
 }
+if not 0 <= REST_FRAMEWORK["NUM_PROXIES"] <= 5:
+    raise ImproperlyConfigured("LAI_NUM_PROXIES must be between 0 and 5.")
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
@@ -548,10 +554,26 @@ LAI_CHILD_DEVICE_COOKIE_NAME = "lai_child_device"
 LAI_CHILD_DEVICE_COOKIE_PATH = "/api/v1/child-auth/"
 LAI_CHILD_COOKIE_SECURE = env_bool("LAI_CHILD_COOKIE_SECURE", True)
 # The child Cognito pool (ADR-075): separate from the parent pool, username-only, no public
-# sign-up. Same region as the parent pool. No defaults: with the pool or client list empty,
-# every child token is refused (fail closed).
+# sign-up. Same region as the parent pool. Children sign in through Django only (OD-10): the
+# one app client allows `ADMIN_USER_PASSWORD_AUTH` and nothing a browser can use. No defaults:
+# with the pool or client empty, child sign-in is refused (fail closed).
 COGNITO_CHILD_USER_POOL_ID = os.environ.get("COGNITO_CHILD_USER_POOL_ID", "").strip()
-COGNITO_CHILD_ALLOWED_CLIENT_IDS = env_list("COGNITO_CHILD_ALLOWED_CLIENT_IDS")
+COGNITO_CHILD_CLIENT_ID = os.environ.get("COGNITO_CHILD_CLIENT_ID", "").strip()
+# Shared sign-in limits (OD-10, `apps.users.rate_limits`, in PostgreSQL so every process
+# agrees). Failures per login name lock that name for the rest of the window (a parent's new
+# password lifts it); attempts per client address limit guessing across many names.
+LAI_CHILD_SIGN_IN_MAX_FAILURES = int(os.environ.get("LAI_CHILD_SIGN_IN_MAX_FAILURES", "10"))
+LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS", 900, 60, 86400
+)
+LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS = int(os.environ.get("LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS", "50"))
+LAI_CHILD_SIGN_IN_ADDRESS_WINDOW_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SIGN_IN_ADDRESS_WINDOW_SECONDS", 900, 60, 86400
+)
+if not 3 <= LAI_CHILD_SIGN_IN_MAX_FAILURES <= 50:
+    raise ImproperlyConfigured("LAI_CHILD_SIGN_IN_MAX_FAILURES must be between 3 and 50.")
+if not 10 <= LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS <= 1000:
+    raise ImproperlyConfigured("LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS must be between 10 and 1000.")
 # Who creates and manages child-pool users: `cognito` (the admin API, production), `fake`
 # (in memory, local development and tests), or `disabled` (every provisioning call refused).
 LAI_CHILD_IDENTITY_PROVIDER = os.environ.get("LAI_CHILD_IDENTITY_PROVIDER", "disabled").strip()
@@ -560,6 +582,10 @@ if LAI_CHILD_IDENTITY_PROVIDER not in {"cognito", "fake", "disabled"}:
 # The approved consent text for independent child sign-in (gate G9, LAI-0308). Empty means no
 # text is approved: no parent can consent, so no child can sign in (fails closed).
 LAI_CHILD_SIGN_IN_CONSENT_VERSION = os.environ.get("LAI_CHILD_SIGN_IN_CONSENT_VERSION", "").strip()
+# Consent text versions the owner and legal review have approved (OD-2). Production refuses any
+# other `LAI_CHILD_SIGN_IN_CONSENT_VERSION`, so real child sign-in cannot be switched on by
+# configuration alone: adding a version here is a reviewed code change. Empty until approved.
+LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS: tuple[str, ...] = ()
 
 
 # --- AI Question Studio (Phase 28, ADR-046, docs/AI_QUESTION_STUDIO.md) -----------------------

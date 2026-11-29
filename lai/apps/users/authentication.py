@@ -90,7 +90,7 @@ def _child_pool_settings() -> tuple[str, str, frozenset[str]] | None:
     """The child Cognito pool (ADR-075): a different issuer and client list from the parent's."""
     region = settings.COGNITO_REGION
     pool_id = settings.COGNITO_CHILD_USER_POOL_ID
-    clients = frozenset(settings.COGNITO_CHILD_ALLOWED_CLIENT_IDS)
+    clients = frozenset({settings.COGNITO_CHILD_CLIENT_ID} - {""})
     if not (region and pool_id and clients) or pool_id == settings.COGNITO_USER_POOL_ID:
         return None
     if clients & frozenset(settings.COGNITO_ALLOWED_CLIENT_IDS):
@@ -112,7 +112,8 @@ def verify_child_access_token(token: str) -> tuple[str, VerifiedToken]:
     `token_use=access`, allowed client), against the child pool only, so a parent token can never
     pass here and a child token can never pass `CognitoJWTAuthentication`. Returns the issuer
     with the claims. A child token authenticates nothing by itself: `apps.users.child_auth`
-    exchanges it for a child session, once, right after sign-in.
+    verifies it inside `CognitoChildIdentityProvider.authenticate`, on the server, right after
+    Django signed the child in; the token never reaches a browser (OD-10).
     """
     configured = _child_pool_settings()
     if configured is None:

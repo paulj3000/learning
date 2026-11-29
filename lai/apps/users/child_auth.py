@@ -8,9 +8,11 @@ Rules kept here, so every caller gets them:
 
 1. Ownership: a parent reaches a child only through `services.get_owned_child_profile`. Another
    family's child, an unknown id and an inactive child give one answer.
-2. Identity: a child-pool token maps to a child only through `(issuer, sub)` of a credential,
-   and its `username` claim must be the credential's opaque `provider_username`. Login names are
-   never identity keys and nothing the browser says about which child it is counts.
+2. Identity: the child types a login name and password, and Django (never the browser) checks
+   them with the child pool (OD-10). The pool's answer maps to a child only through `(issuer,
+   sub)` of a credential, and its internal username must be the credential's opaque
+   `provider_username`. Login names are never identity keys and nothing the browser says about
+   which child it is counts.
 3. Django is the revocation authority. `tokens_valid_after` moves on every reset, suspension,
    resume, sign-out-everywhere and consent withdrawal; tokens, sessions and remembered devices
    from before it are refused at once, whatever Cognito still accepts.
@@ -19,6 +21,9 @@ Rules kept here, so every caller gets them:
 5. Credentials are 256-bit random values; only SHA-256 digests are stored. No password, token,
    cookie value, login name or child id is ever logged, returned or put in an audit record.
 6. Every check runs again on every use (session and remembered device), not only at sign-in.
+7. Sign-in attempts are limited in PostgreSQL, shared by every process (`rate_limits`): a login
+   name is locked after repeated failures, and a client address after many attempts.
+8. "Remember me" works only where the parent allowed it for that child (OD-8).
 """
 
 from __future__ import annotations
@@ -26,21 +31,24 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
-import math
 import re
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
+from django.contrib.auth.password_validation import CommonPasswordValidator
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
-from . import services
-from .authentication import LEEWAY_SECONDS, VerifiedToken
+from . import rate_limits, services
+from .authentication import LEEWAY_SECONDS
 from .child_identity import (
     ChildIdentityError,
+    InvalidCredentials,
     LoginNameTaken,
     PasswordRejected,
     get_child_identity_provider,
@@ -95,6 +103,12 @@ class PasswordInvalid(ChildAuthError):
     code = "password_invalid"
 
 
+class PasswordTooCommon(PasswordInvalid):
+    """On the list of commonly used passwords (OD-6 screening, offline, nothing sent anywhere)."""
+
+    code = "password_too_common"
+
+
 class CredentialUnavailable(ChildAuthError):
     """No sign-in to act on, or it is not in a state that allows the action."""
 
@@ -132,6 +146,17 @@ class SignInRefused(ChildAuthError):
     def __init__(self, reason: str):
         super().__init__(reason)
         self.reason = reason
+
+
+class SignInPaused(ChildAuthError):
+    """Too many sign-in attempts for this login name or from this address (OD-10)."""
+
+    code = "child_sign_in_paused"
+
+    def __init__(self, reason: str, retry_after: int):
+        super().__init__(reason)
+        self.reason = reason
+        self.retry_after = retry_after
 
 
 # --- small helpers -------------------------------------------------------------------------------
@@ -232,7 +257,15 @@ def validate_password(password, *, login_name: str, nickname: str = "") -> str:
         raise PasswordInvalid
     if nickname and nickname.strip().lower() == lowered:
         raise PasswordInvalid
+    try:
+        _COMMON_PASSWORDS.validate(password)
+    except ValidationError:
+        raise PasswordTooCommon from None
     return password
+
+
+# Django's list of about 20,000 common passwords, checked offline (OD-6 screening).
+_COMMON_PASSWORDS = CommonPasswordValidator()
 
 
 # --- consent (gate G9) ---------------------------------------------------------------------------
@@ -404,6 +437,8 @@ def set_password(parent: ParentAccount, child_id, *, password, now=None) -> Chil
         credential.password_set_at = at
         credential.save(update_fields=["tokens_valid_after", "password_set_at"])
         _record(parent, child, ChildAccountAction.PASSWORD_SET, at)
+    # A new password from the parent lifts a lockout on this name (someone else may have caused it).
+    rate_limits.clear(_name_limit_key(credential.login_name))
     _best_effort(provider.sign_out_everywhere, credential.provider_username)
     return credential
 
@@ -527,6 +562,74 @@ def finish_provider_cleanup(child: ChildProfile) -> int | None:
     return remaining
 
 
+def retry_provider_cleanup() -> tuple[int, int]:
+    """Retry every pool deletion still pending, for every child (`child_sign_in_maintenance`).
+
+    Returns (finished, still pending). Safe to run at any time and as often as wanted: a pool
+    user that is already gone counts as finished.
+    """
+    pending = ChildCredential.objects.filter(
+        status=ChildCredentialStatus.REVOKED, provider_cleanup_pending=True
+    ).select_related("child")
+    children = {credential.child_id: credential.child for credential in pending}
+    finished = remaining = 0
+    for child in children.values():
+        before = ChildCredential.objects.filter(
+            child=child, status=ChildCredentialStatus.REVOKED, provider_cleanup_pending=True
+        ).count()
+        left = finish_provider_cleanup(child) or 0
+        finished += before - left
+        remaining += left
+    return finished, remaining
+
+
+def purge_expired(*, now=None) -> dict[str, int]:
+    """Delete ended child sessions and remembered devices, and finished rate-limit windows.
+
+    Ended rows are kept a day for the parent's "recent activity" counts, then removed (data
+    minimization). Audit events and consents are kept until the child is deleted.
+    """
+    at = _now(now)
+    keep = timedelta(days=1)
+    ended = Q(revoked_at__lt=at - keep) | Q(expires_at__lt=at - keep)
+    sessions, _ = ChildPlaySession.objects.filter(ended).delete()
+    devices, _ = ChildDevice.objects.filter(ended).delete()
+    limits = rate_limits.purge_expired(older_than_seconds=86400, now=at)
+    return {"sessions": sessions, "devices": devices, "rate_limits": limits}
+
+
+def set_remember_device_allowed(
+    parent: ParentAccount, child_id, *, allowed: bool, now=None
+) -> ChildCredential:
+    """The parent turns "remember me" on or off for this child (OD-8).
+
+    Turning it on grants access and needs a recent parent sign-in (the view checks). Turning it
+    off is protective and immediate: every remembered device, and every session it opened, ends.
+    """
+    at = _now(now)
+    with transaction.atomic():
+        child, credential = _managed_credential(parent, child_id)
+        if credential.remember_device_allowed == allowed:
+            return credential
+        credential.remember_device_allowed = allowed
+        credential.save(update_fields=["remember_device_allowed"])
+        if not allowed:
+            devices = ChildDevice.objects.filter(credential=credential, revoked_at__isnull=True)
+            ChildPlaySession.objects.filter(device__in=devices, revoked_at__isnull=True).update(
+                revoked_at=at
+            )
+            devices.update(revoked_at=at)
+        _record(
+            parent,
+            child,
+            ChildAccountAction.REMEMBER_ALLOWED
+            if allowed
+            else ChildAccountAction.REMEMBER_DISALLOWED,
+            at,
+        )
+    return credential
+
+
 def sign_out_everywhere(parent: ParentAccount, child_id, *, now=None) -> ProtectiveResult:
     """End every session and remembered device the child has, on every device."""
     at = _now(now)
@@ -589,6 +692,7 @@ def account_overview(parent: ParentAccount, child_id, *, now=None) -> dict:
             "username": credential.login_name,
             "created_at": credential.created_at,
             "password_set_at": credential.password_set_at,
+            "remember_device_allowed": credential.remember_device_allowed,
             "active_sessions": ChildPlaySession.objects.filter(
                 credential=credential, revoked_at__isnull=True, expires_at__gt=at
             ).count(),
@@ -670,54 +774,100 @@ def _end_browser_state(session_value, device_value, at) -> None:
 class SignInResult:
     session_value: str
     session: ChildPlaySession
-    # Set only when the child chose "remember me"; otherwise the device cookie is cleared.
+    # Set only when the child chose "remember me" and the parent allows it; otherwise the
+    # device cookie is cleared.
     device_value: str | None
 
 
-@sensitive_variables("session_value", "device_value")
-def sign_in_with_token(
-    issuer: str,
-    verified: VerifiedToken,
+def _name_limit_key(login_name: str) -> str:
+    return rate_limits.limit_key("child-sign-in-name", (login_name or "").strip().lower())
+
+
+def _address_limit_key(address: str) -> str:
+    return rate_limits.limit_key("child-sign-in-address", address or "unknown")
+
+
+def _check_limits(name_key: str, address_key: str, at) -> None:
+    """Refuse before asking the pool when this name or this address is over its limit."""
+    failures = rate_limits.current(
+        name_key, window_seconds=settings.LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS, now=at
+    )
+    if failures.count >= settings.LAI_CHILD_SIGN_IN_MAX_FAILURES:
+        raise SignInPaused("name_locked", failures.retry_after)
+    attempts = rate_limits.hit(
+        address_key, window_seconds=settings.LAI_CHILD_SIGN_IN_ADDRESS_WINDOW_SECONDS, now=at
+    )
+    if attempts.count > settings.LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS:
+        raise SignInPaused("address_limited", attempts.retry_after)
+
+
+def _failed(name_key: str, at, reason: str):
+    rate_limits.hit(
+        name_key, window_seconds=settings.LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS, now=at
+    )
+    return SignInRefused(reason)
+
+
+@sensitive_variables("password", "session_value", "device_value")
+def sign_in_with_password(
+    login_name,
+    password,
     *,
     remember: bool,
+    client_address: str,
     session_value=None,
     device_value=None,
     now=None,
 ) -> SignInResult:
-    """Exchange a verified child-pool access token for a child session.
+    """A child signs in with their login name and password; Django checks them (OD-10).
 
-    Accepted only right after the child signed in (`auth_time` at most
-    `LAI_CHILD_SIGN_IN_MAX_AGE_SECONDS` old), so a copied or long-lived token cannot be replayed
-    into a fresh session. The browser discards its Cognito tokens after this call.
+    The pool is asked on the server (`ChildIdentityProvider.authenticate`); no token ever
+    reaches the browser. Limits come first: a name with too many recent failures, or an address
+    with too many attempts, is paused without asking the pool. Every refusal is the same answer
+    to the child; only a reason code is logged. "Remember me" is honoured only when the parent
+    allowed it for this child.
     """
     at = _now(now)
-    credential = None
-    if issuer and verified.sub:
-        credential = (
-            ChildCredential.objects.select_related("child", "child__parent")
-            .filter(issuer=issuer, subject=verified.sub)
-            .first()
-        )
-    if credential is not None and verified.username != credential.provider_username:
+    name_key = _name_limit_key(login_name if isinstance(login_name, str) else "")
+    _check_limits(name_key, _address_limit_key(client_address), at)
+    if not (
+        isinstance(login_name, str)
+        and isinstance(password, str)
+        and LOGIN_NAME_MIN_LENGTH <= len(login_name.strip()) <= LOGIN_NAME_MAX_LENGTH
+        and 1 <= len(password) <= PASSWORD_MAX_LENGTH
+    ):
+        raise _failed(name_key, at, "malformed")
+    try:
+        auth = get_child_identity_provider().authenticate(login_name.strip().lower(), password)
+    except InvalidCredentials:
+        raise _failed(name_key, at, "invalid_credentials") from None
+    except ChildIdentityError:  # unavailable, misconfigured or an unexpected pool answer
+        raise IdentityServiceUnavailable from None
+    credential = (
+        ChildCredential.objects.select_related("child", "child__parent")
+        .filter(issuer=auth.issuer, subject=auth.subject)
+        .first()
+        if auth.issuer and auth.subject
+        else None
+    )
+    if credential is not None and auth.username != credential.provider_username:
         credential = None
-    auth_time, issued_at = verified.auth_time, verified.issued_at
-    if auth_time is None or issued_at is None:
-        raise SignInRefused("missing_claim")
     now_ts = int(at.timestamp())
-    if auth_time > now_ts + LEEWAY_SECONDS or now_ts - auth_time > (
+    if auth.auth_time > now_ts + LEEWAY_SECONDS or now_ts - auth.auth_time > (
         settings.LAI_CHILD_SIGN_IN_MAX_AGE_SECONDS
     ):
         raise SignInRefused("stale_sign_in")
-    # The sign-in itself must come after the revocation line (a reset, suspension, resume).
-    # Token times are whole seconds, so a sign-in in the same second as the line is refused
-    # (the child simply signs in again) rather than letting an older token through.
-    if credential is not None and auth_time < math.ceil(credential.tokens_valid_after.timestamp()):
-        raise SignInRefused("cut_off")
-    _refuse_unless_usable(credential, datetime.fromtimestamp(auth_time, tz=UTC), at)
+    # Django checked the password just now, so no older sign-in can be replayed here: the
+    # revocation line is still compared (whole seconds), as on every later request.
+    try:
+        _refuse_unless_usable(credential, datetime.fromtimestamp(auth.auth_time, tz=UTC), at)
+    except SignInRefused as error:
+        raise _failed(name_key, at, error.reason) from None
+    rate_limits.clear(name_key)
     with transaction.atomic():
         _end_browser_state(session_value, device_value, at)
         new_device_value, device = (None, None)
-        if remember:
+        if remember and credential.remember_device_allowed:
             new_device_value, device = _new_device(credential, at)
         new_session_value, session = _new_session(credential, at, device)
     return SignInResult(new_session_value, session, new_device_value)
@@ -743,6 +893,8 @@ def sign_in_with_device(device_value, *, session_value=None, now=None) -> SignIn
         if device is None:
             raise SignInRefused("no_device")
         _refuse_unless_usable(device.credential, device.created_at, at)
+        if not device.credential.remember_device_allowed:
+            raise SignInRefused("remember_not_allowed")
         if _usable_value(session_value):
             ChildPlaySession.objects.filter(
                 token_hash=_digest(session_value), revoked_at__isnull=True

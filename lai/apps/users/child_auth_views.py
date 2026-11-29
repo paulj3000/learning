@@ -2,8 +2,11 @@
 
 Child side (`/api/v1/child-auth/...`), no parent token involved:
 
-- `POST session/` exchanges a child-pool access token (`Authorization: Bearer`, the child pool
-  only) for the child session cookie, and with `{"remember": true}` a remembered-device cookie.
+- `POST session/` signs a child in with `{username, password, remember}`. Django checks them
+  with the child pool on the server (OD-10), so the browser never holds a child-pool token.
+  It sets the child session cookie, and a remembered-device cookie only when the child asked
+  and the parent allows "remember me" for that child (OD-8). Attempts are limited per login
+  name and per address in PostgreSQL (429 `child_sign_in_paused`).
 - `POST session/restore/` reopens a session from the remembered-device cookie.
 - `GET session/` says who is signed in (the child's own id, nickname, age band) and gives the
   CSRF value for writes. The child id the app routes to comes from here, never from the app.
@@ -12,8 +15,9 @@ Child side (`/api/v1/child-auth/...`), no parent token involved:
 Parent side (`/api/v1/children/<id>/sign-in/...`), a parent bearer token only (the default
 authenticator; a child session never reaches these routes). Anything that grants or restores
 access needs a recent parent sign-in (`RequiresRecentAuthentication`, ADR-043): enabling,
-password, username, resume, removal and giving consent. Protective actions do not, so a parent
-can act at once: pause, sign out everywhere, forget a device, withdraw consent.
+password, username, resume, removal, giving consent and allowing "remember me". Protective
+actions do not, so a parent can act at once: pause, sign out everywhere, forget a device,
+withdraw consent, turn "remember me" off.
 
 No response ever contains a password, token, cookie value or device detail.
 """
@@ -24,18 +28,16 @@ from django.conf import settings
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters
 from rest_framework import exceptions, serializers
-from rest_framework.authentication import get_authorization_header
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
 from apps.core.exceptions import _CODED, error_body
 
 from . import child_auth
-from .authentication import verify_child_access_token
 from .child_session import CSRF_HEADER, origin_allowed
 from .permissions import IsProvisionedParent, RequiresRecentAuthentication
+from .rate_limits import CentralAnonRateThrottle, CentralUserRateThrottle
 from .scoping import ChildScopedAPIView
 
 logger = logging.getLogger("lai.auth")
@@ -43,11 +45,11 @@ logger = logging.getLogger("lai.auth")
 SIGN_IN_HEADER = "HTTP_X_LAI_CHILD_SIGN_IN"
 
 
-class ChildSignInThrottle(AnonRateThrottle):
+class ChildSignInThrottle(CentralAnonRateThrottle):
     scope = "child_sign_in"
 
 
-class ChildAccountThrottle(UserRateThrottle):
+class ChildAccountThrottle(CentralUserRateThrottle):
     scope = "child_account"
 
 
@@ -68,6 +70,7 @@ _DOMAIN_ERRORS = {
     child_auth.LoginNameInvalid: _coded(400, "login_name_invalid"),
     child_auth.LoginNameUnavailable: _coded(409, "login_name_unavailable"),
     child_auth.PasswordInvalid: _coded(400, "password_invalid"),
+    child_auth.PasswordTooCommon: _coded(400, "password_too_common"),
     child_auth.AlreadyEnabled: _coded(409, "child_sign_in_exists"),
     child_auth.ConsentRequired: _coded(409, "consent_required"),
     child_auth.ConsentUnavailable: _coded(409, "consent_unavailable"),
@@ -149,7 +152,7 @@ def _refused(error: child_auth.SignInRefused) -> exceptions.APIException:
 
 
 class _ChildAuthView(APIView):
-    """No default authenticator: these routes read only the child cookies or a child-pool token."""
+    """No default authenticator: these routes read only the child cookies and their own body."""
 
     authentication_classes: list = []
     permission_classes = [AllowAny]
@@ -160,31 +163,39 @@ class _ChildAuthView(APIView):
 
 
 class SignInBody(serializers.Serializer):
+    username = serializers.CharField(max_length=64, trim_whitespace=False)
+    password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
     remember = serializers.BooleanField(required=False, default=False)
 
 
+ChildSignInPaused = _coded(429, "child_sign_in_paused")
+ChildIdentityUnavailable = _coded(503, "child_identity_unavailable")
+
+
+@method_decorator(sensitive_post_parameters("password"), name="dispatch")
 class ChildSessionView(_ChildAuthView):
     def post(self, request):
-        parts = get_authorization_header(request).split()
-        if len(parts) != 2 or parts[0].lower() != b"bearer":
-            raise exceptions.NotAuthenticated
+        # A login form is a CSRF target too (login CSRF): the custom header forces a preflight.
+        _require_same_origin_post(request)
+        data = _closed(SignInBody, request.data)
         try:
-            token = parts[1].decode("ascii")
-        except UnicodeDecodeError:
-            raise exceptions.AuthenticationFailed from None
-        issuer, verified = verify_child_access_token(token)  # 401 / 503, reason code logged
-        body = SignInBody(data=request.data)
-        body.is_valid(raise_exception=True)
-        try:
-            result = child_auth.sign_in_with_token(
-                issuer,
-                verified,
-                remember=body.validated_data["remember"],
+            result = child_auth.sign_in_with_password(
+                data["username"],
+                data["password"],
+                remember=data["remember"],
+                client_address=ChildSignInThrottle().get_ident(request),
                 session_value=request.COOKIES.get(settings.LAI_CHILD_SESSION_COOKIE_NAME),
                 device_value=request.COOKIES.get(settings.LAI_CHILD_DEVICE_COOKIE_NAME),
             )
         except child_auth.SignInRefused as error:
             raise _refused(error) from None
+        except child_auth.SignInPaused as error:
+            logger.info("child sign-in paused: %s", error.reason)  # reason code only
+            paused = ChildSignInPaused()
+            paused.wait = error.retry_after
+            raise paused from None
+        except child_auth.IdentityServiceUnavailable:
+            raise ChildIdentityUnavailable() from None
         response = Response(_session_body(result.session), status=201)
         _set_session_cookie(response, result.session_value)
         _set_device_cookie(response, result.device_value)
@@ -257,6 +268,10 @@ class UsernameBody(serializers.Serializer):
     username = serializers.CharField(max_length=64, trim_whitespace=False)
 
 
+class RememberBody(serializers.Serializer):
+    allowed = serializers.BooleanField()
+
+
 def _closed(serializer_class, data):
     body = serializer_class(data=data)
     body.is_valid(raise_exception=True)
@@ -281,6 +296,7 @@ def _overview(request, child_id):
             "username": sign_in["username"],
             "createdAt": sign_in["created_at"],
             "passwordSetAt": sign_in["password_set_at"],
+            "rememberDeviceAllowed": sign_in["remember_device_allowed"],
             "activeSessions": sign_in["active_sessions"],
             "rememberedDevices": sign_in["remembered_devices"],
         },
@@ -353,6 +369,22 @@ class ChildPasswordView(_ParentManagementView):
         data = _closed(PasswordBody, request.data)
         try:
             child_auth.set_password(request.user, self.child.pk, password=data["password"])
+        except child_auth.ChildAuthError as error:
+            _raise_domain(error)
+        return self.respond(request, child_id)
+
+
+class ChildRememberDeviceView(_ParentManagementView):
+    """PUT `{allowed}`: allowing "remember me" needs a recent sign-in; turning it off does not."""
+
+    def put(self, request, child_id):
+        data = _closed(RememberBody, request.data)
+        if data["allowed"]:
+            RequiresRecentAuthentication().has_permission(request, self)
+        try:
+            child_auth.set_remember_device_allowed(
+                request.user, self.child.pk, allowed=data["allowed"]
+            )
         except child_auth.ChildAuthError as error:
             _raise_domain(error)
         return self.respond(request, child_id)

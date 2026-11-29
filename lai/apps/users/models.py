@@ -399,6 +399,9 @@ class ChildCredential(ChildOwnedModel):
     password_set_at = models.DateTimeField(null=True, blank=True)
     # Revoked in Django, but the child-pool user could not be deleted yet; a retry finishes it.
     provider_cleanup_pending = models.BooleanField(default=False)
+    # "Remember me" is off until the parent turns it on for this child (OD-8). Turning it off
+    # forgets every remembered device at once.
+    remember_device_allowed = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
@@ -581,6 +584,8 @@ class ChildAccountAction(models.TextChoices):
     REVOKED = "REVOKED", "Sign-in removed"
     SESSIONS_REVOKED = "SESSIONS_REVOKED", "Signed out everywhere"
     DEVICE_REVOKED = "DEVICE_REVOKED", "Remembered device removed"
+    REMEMBER_ALLOWED = "REMEMBER_ALLOWED", "Remember me allowed"
+    REMEMBER_DISALLOWED = "REMEMBER_DISALLOWED", "Remember me turned off"
 
 
 class ChildAccountEvent(ChildOwnedModel):
@@ -607,3 +612,22 @@ class ChildAccountEvent(ChildOwnedModel):
 
     def __repr__(self) -> str:
         return f"<ChildAccountEvent {self.id}>"
+
+
+class AuthRateLimit(models.Model):
+    """One fixed-window counter of the shared authentication rate limiter (OD-10).
+
+    Every Django process uses the same rows, so a limit holds across workers and instances
+    (`apps.users.rate_limits`). The key is an HMAC of what is limited (a login name, a client
+    address, a parent): never the login name, address or any child identifier itself.
+    """
+
+    key = models.CharField(max_length=64, primary_key=True)
+    window_started_at = models.DateTimeField()
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        indexes = [models.Index(fields=["window_started_at"], name="users_ratelimit_window")]
+
+    def __repr__(self) -> str:
+        return "<AuthRateLimit>"

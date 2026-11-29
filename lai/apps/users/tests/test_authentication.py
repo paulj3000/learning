@@ -318,6 +318,7 @@ def test_no_sensitive_endpoints_exist_yet():
         "children/<uuid:child_id>/sign-in/devices/",
         "children/<uuid:child_id>/sign-in/devices/<uuid:device_id>/",
         "children/<uuid:child_id>/sign-in/password/",
+        "children/<uuid:child_id>/sign-in/remember-me/",
         "children/<uuid:child_id>/sign-in/resume/",
         "children/<uuid:child_id>/sign-in/sign-out-everywhere/",
         "children/<uuid:child_id>/sign-in/suspend/",

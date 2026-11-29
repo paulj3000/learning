@@ -47,6 +47,11 @@ urlpatterns = [
         name="child-sign-in-password",
     ),
     path(
+        "children/<uuid:child_id>/sign-in/remember-me/",
+        child_auth.ChildRememberDeviceView.as_view(),
+        name="child-sign-in-remember-me",
+    ),
+    path(
         "children/<uuid:child_id>/sign-in/suspend/",
         child_auth.ChildSuspendView.as_view(),
         name="child-sign-in-suspend",

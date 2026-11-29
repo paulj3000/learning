@@ -19,8 +19,11 @@ Passwords are never logged, returned, stored or put in an exception. Errors carr
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -60,6 +63,23 @@ class UserMissing(ChildIdentityError):
         super().__init__("user_missing")
 
 
+class InvalidCredentials(ChildIdentityError):
+    """Wrong login name or password, or a disabled user: one answer, nothing more is said."""
+
+    def __init__(self):
+        super().__init__("invalid_credentials")
+
+
+@dataclass(frozen=True)
+class ChildAuthentication:
+    """A successful child-pool sign-in, as Django saw it. Holds no token and no password."""
+
+    issuer: str
+    subject: str
+    username: str  # the pool's opaque internal username (Django's `provider_username`)
+    auth_time: int  # epoch seconds
+
+
 def child_pool_issuer() -> str:
     """The child pool's issuer URL, or "" when it is not configured."""
     region = settings.COGNITO_REGION
@@ -78,6 +98,13 @@ class ChildIdentityProvider:
     """What Django needs from the child pool. Every method is idempotent where Cognito allows."""
 
     def issuer(self) -> str:
+        raise NotImplementedError
+
+    def authenticate(self, login_name: str, password: str) -> ChildAuthentication:
+        """Check a login name and password (server side only, OD-10).
+
+        Raises InvalidCredentials or ChildIdentityUnavailable. No token reaches the browser.
+        """
         raise NotImplementedError
 
     def create_user(self, provider_username: str, login_name: str, password: str) -> str:
@@ -105,6 +132,13 @@ class ChildIdentityProvider:
         raise NotImplementedError
 
 
+class _NotAuthorized(ChildIdentityError):
+    """Cognito refused the credentials (internal: `authenticate` turns it into one answer)."""
+
+    def __init__(self):
+        super().__init__("not_authorized")
+
+
 def _refuse(*_args, **_kwargs):
     raise ChildIdentityUnavailable("not_configured")
 
@@ -115,7 +149,7 @@ class DisabledChildIdentityProvider(ChildIdentityProvider):
     def issuer(self) -> str:
         return ""
 
-    create_user = set_password = set_login_name = _refuse
+    authenticate = create_user = set_password = set_login_name = _refuse
     disable_user = enable_user = sign_out_everywhere = delete_user = _refuse
 
 
@@ -123,14 +157,21 @@ class DisabledChildIdentityProvider(ChildIdentityProvider):
 class _FakeUser:
     sub: str
     login_name: str
+    # A salted digest so the fake can check a sign-in; the real pool keeps passwords itself.
+    password_digest: str = field(default="", repr=False)
     password_set: bool = True
     enabled: bool = True
     sign_outs: int = 0
+    sign_ins: int = 0
+
+
+def _fake_digest(sub: str, password: str) -> str:
+    return hashlib.sha256(f"{sub}:{password}".encode()).hexdigest()
 
 
 @dataclass
 class FakeChildIdentityProvider(ChildIdentityProvider):
-    """In-memory child pool (mocked Cognito). Never holds a password: only that one was set."""
+    """In-memory child pool (mocked Cognito). Holds a salted digest, never a password."""
 
     pool_issuer: str = "https://cognito-idp.us-west-1.amazonaws.com/us-west-1_FakeChildPool"
     users: dict[str, _FakeUser] = field(default_factory=dict)
@@ -171,7 +212,11 @@ class FakeChildIdentityProvider(ChildIdentityProvider):
                 return self.users[provider_username].sub
             self._check_alias(login_name, None)
             sub = str(uuid.uuid4())
-            self.users[provider_username] = _FakeUser(sub=sub, login_name=login_name.lower())
+            self.users[provider_username] = _FakeUser(
+                sub=sub,
+                login_name=login_name.lower(),
+                password_digest=_fake_digest(sub, password),
+            )
             return sub
 
     @sensitive_variables("password")
@@ -179,7 +224,35 @@ class FakeChildIdentityProvider(ChildIdentityProvider):
         with self._lock:
             self._maybe_fail()
             self._check_password(password)
-            self._user(provider_username).password_set = True
+            user = self._user(provider_username)
+            user.password_set = True
+            user.password_digest = _fake_digest(user.sub, password)
+
+    @sensitive_variables("password")
+    def authenticate(self, login_name, password):
+        with self._lock:
+            self._maybe_fail()
+            wanted = login_name.lower() if isinstance(login_name, str) else ""
+            match = next(
+                ((name, user) for name, user in self.users.items() if user.login_name == wanted),
+                None,
+            )
+            if match is None:
+                raise InvalidCredentials
+            name, user = match
+            if not (
+                user.enabled
+                and isinstance(password, str)
+                and hmac.compare_digest(user.password_digest, _fake_digest(user.sub, password))
+            ):
+                raise InvalidCredentials
+            user.sign_ins += 1
+            return ChildAuthentication(
+                issuer=self.issuer(),
+                subject=user.sub,
+                username=name,
+                auth_time=int(time.time()),
+            )
 
     def set_login_name(self, provider_username, login_name):
         with self._lock:
@@ -215,6 +288,64 @@ class CognitoChildIdentityProvider(ChildIdentityProvider):
     def issuer(self) -> str:
         return child_pool_issuer()
 
+    @sensitive_variables("password", "response", "tokens")
+    def authenticate(self, login_name, password):
+        """`AdminInitiateAuth` with `ADMIN_USER_PASSWORD_AUTH` (Django's IAM role only).
+
+        The pool's app client allows no other flow, so nobody can sign a child in from a
+        browser, and no child ever holds a token that could change their own password or delete
+        their pool user (R1). The tokens are checked here, the refresh token is revoked, and
+        everything is dropped before this returns.
+        """
+        from .authentication import verify_child_access_token
+
+        client_id = settings.COGNITO_CHILD_CLIENT_ID
+        if not client_id:
+            raise ChildIdentityUnavailable("not_configured")
+        try:
+            response = self._call(
+                "admin_initiate_auth",
+                ClientId=client_id,
+                AuthFlow="ADMIN_USER_PASSWORD_AUTH",
+                AuthParameters={"USERNAME": login_name, "PASSWORD": password},
+            )
+        except (UserMissing, _NotAuthorized):
+            raise InvalidCredentials from None
+        tokens = response.get("AuthenticationResult") or {}
+        if response.get("ChallengeName") or not tokens.get("AccessToken"):
+            # A permanent password is always set by Django, so a challenge means a pool change.
+            logger.warning("child identity call failed: unexpected_challenge")
+            raise ChildIdentityUnavailable("unexpected_challenge")
+        try:
+            issuer, verified = verify_child_access_token(tokens["AccessToken"])
+        except Exception:  # AuthenticationFailed / AuthenticationUnavailable from the verifier
+            logger.warning("child identity call failed: token_unverified")
+            raise ChildIdentityUnavailable("token_unverified") from None
+        finally:
+            self._revoke(tokens.get("RefreshToken"), client_id)
+        if not (verified.sub and verified.username and verified.auth_time):
+            raise ChildIdentityUnavailable("missing_claim")
+        return ChildAuthentication(
+            issuer=issuer,
+            subject=verified.sub,
+            username=verified.username,
+            auth_time=verified.auth_time,
+        )
+
+    @sensitive_variables("refresh_token")
+    def _revoke(self, refresh_token, client_id) -> None:
+        """Best effort: the refresh token was never sent anywhere, revoking it is hygiene."""
+        if not refresh_token:
+            return
+        from botocore.exceptions import BotoCoreError, ClientError
+
+        try:
+            _admin_client(settings.COGNITO_REGION).revoke_token(
+                Token=refresh_token, ClientId=client_id
+            )
+        except (BotoCoreError, ClientError):
+            logger.warning("child identity follow-up deferred: revoke_token")
+
     def _call(self, operation: str, **params):
         from botocore.exceptions import BotoCoreError, ClientError
 
@@ -233,6 +364,12 @@ class CognitoChildIdentityProvider(ChildIdentityProvider):
                 raise PasswordRejected from None
             if code == "UserNotFoundException":
                 raise UserMissing from None
+            if operation == "admin_initiate_auth" and code in {
+                "NotAuthorizedException",
+                "PasswordResetRequiredException",
+                "UserNotConfirmedException",
+            }:
+                raise _NotAuthorized from None
             logger.warning("child identity call failed: %s", code or "client_error")
             raise ChildIdentityUnavailable(code or "client_error") from None
         except BotoCoreError:

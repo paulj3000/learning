@@ -121,6 +121,8 @@ _CODED = {
     ),
     "login_name_unavailable": "That username is taken. Please choose another one.",
     "password_invalid": "Choose a password of 8 to 64 characters that is not the username.",
+    "password_too_common": "That password is too easy to guess. Please choose a different one.",
+    "child_sign_in_paused": "Let's take a short break. Please ask your grown-up for help.",
     "consent_required": "Please give consent for this child to sign in on their own first.",
     "consent_unavailable": "Children cannot sign in on their own yet.",
     "child_identity_unavailable": "Child sign-in is not available right now. Please try again.",

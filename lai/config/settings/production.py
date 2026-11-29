@@ -101,15 +101,23 @@ if LAI_CHILD_IDENTITY_PROVIDER == "fake":
     raise ImproperlyConfigured("LAI_CHILD_IDENTITY_PROVIDER must be cognito or disabled.")
 if LAI_CHILD_IDENTITY_PROVIDER == "cognito":
     COGNITO_CHILD_USER_POOL_ID = _required("COGNITO_CHILD_USER_POOL_ID")
-    if not COGNITO_CHILD_ALLOWED_CLIENT_IDS:
-        raise ImproperlyConfigured("COGNITO_CHILD_ALLOWED_CLIENT_IDS must list the child client.")
+    COGNITO_CHILD_CLIENT_ID = _required("COGNITO_CHILD_CLIENT_ID")
 if COGNITO_CHILD_USER_POOL_ID:
     if COGNITO_CHILD_USER_POOL_ID == COGNITO_USER_POOL_ID:
         raise ImproperlyConfigured("COGNITO_CHILD_USER_POOL_ID must not be the parent pool.")
     if not COGNITO_CHILD_USER_POOL_ID.startswith(COGNITO_REGION + "_"):
         raise ImproperlyConfigured("COGNITO_CHILD_USER_POOL_ID must belong to COGNITO_REGION.")
-    if set(COGNITO_CHILD_ALLOWED_CLIENT_IDS) & set(COGNITO_ALLOWED_CLIENT_IDS):
+    if COGNITO_CHILD_CLIENT_ID in set(COGNITO_ALLOWED_CLIENT_IDS):
         raise ImproperlyConfigured("Child and parent app clients must be different.")
+# Real child sign-in needs an approved consent text (OD-2, gate G9): a version the owner and
+# legal review approved, listed in code. Anything else refuses to start.
+if (
+    LAI_CHILD_SIGN_IN_CONSENT_VERSION
+    and LAI_CHILD_SIGN_IN_CONSENT_VERSION not in LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS
+):
+    raise ImproperlyConfigured(
+        "LAI_CHILD_SIGN_IN_CONSENT_VERSION must be an approved consent text version."
+    )
 
 # AI (Phase 7, LAI-0704; docs/AI_SERVICE.md): fail closed. Unset means `disabled` (authored
 # fallback content only), so a release that reaches an environment before the Guardrail stack
