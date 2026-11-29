@@ -85,6 +85,18 @@ export type GameplayPresentationEventMap = {
   AtmosphereChanged: { kind: 'LIGHTING' | 'WEATHER'; id: string };
   /** ER-02: a breakable broke (once per visit). Presentation only; never a claim. */
   BreakableBroken: { breakableId: string; by: 'STOMP' | 'ACTION' };
+  /** ER-03: a roller's warning starts, at least 1.5 s before it rolls (steady under reduced motion). */
+  RollerTelegraphed: {
+    rollerId: string;
+    laneId: string;
+    kind: string;
+    secondsToRoll: number;
+    steadyWarning: boolean;
+  };
+  /** ER-03: the roller starts rolling down its lane. */
+  RollerStarted: { rollerId: string; laneId: string };
+  /** ER-03: the roller reached the lane end and despawned. */
+  RollerEnded: { rollerId: string; laneId: string };
 };
 
 export type AllPresentationEvents = EnginePresentationEventMap & GameplayPresentationEventMap;

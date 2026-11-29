@@ -12,6 +12,7 @@ export * from './platforms';
 export * from './portals';
 export * from './puzzles';
 export * from './registerGameplayComponents';
+export * from './rollers';
 export * from './targetCommits';
 export * from './triggers';
 export { Issues } from './validate';

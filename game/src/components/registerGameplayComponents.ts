@@ -24,6 +24,7 @@ import { jumpChallengesCapability } from './jumpChallenges';
 import { platformsCapability, type PlatformsConfig } from './platforms';
 import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
+import { rollersCapability, validateRollersAgainstLayout, type RollersConfig } from './rollers';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
 
@@ -40,6 +41,7 @@ export const GAMEPLAY_CAPABILITIES: readonly CapabilityDefinition<never, Gamepla
   puzzlesCapability,
   jumpChallengesCapability,
   breakablesCapability,
+  rollersCapability,
   targetCommitsCapability,
   environmentVolumesCapability,
   ...atmosphereCapabilities,
@@ -60,6 +62,7 @@ export interface GameplayLayout {
   platforms?: PlatformsConfig;
   volumes?: EnvironmentVolumesConfig;
   breakables?: BreakablesConfig;
+  rollers?: RollersConfig;
   collectibles?: CollectiblesConfig;
   doors?: DoorsConfig;
 }
@@ -116,6 +119,15 @@ export function validateGameplayLayout(layout: GameplayLayout): ValidationIssue[
     }
   }
 
+  if (layout.rollers) {
+    issues.push(
+      ...validateRollersAgainstLayout({
+        rollers: layout.rollers,
+        checkpointIds,
+        hazardIds: new Set(hazards.map((h) => h.id)),
+      }),
+    );
+  }
   if (layout.volumes) {
     const rects = hazards.map((h) => h.rect);
     for (const problem of forceHazardIssues(layout.volumes.forces, rects)) {
