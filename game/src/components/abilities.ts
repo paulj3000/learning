@@ -29,14 +29,23 @@
  * Zones are axis-aligned boxes tested on the child's feet position.
  */
 
-import type { CapabilityDefinition } from '../core/capabilities';
 import type { ValidationIssue } from '../core/errors';
 import { defineService } from '../core/services';
 import { PLAYER_ENTITY_ID, PlayerTransformComponent } from '../contracts/player';
 import { rectContains, type Rect } from './geometry';
 import { COLLECTIBLES_CAPABILITY_ID } from './collectibles';
-import { emitPresentation, onPresentation, type GameplayRuntime } from './common';
+import { emitPresentation, onPresentation } from './common';
+import type { GameplayCapabilityDefinition } from './layout';
 import { configRoot, Issues, isRecord } from './validate';
+
+declare module './common' {
+  interface GameplayPresentationEventMap {
+    /** ER-04: an ability was granted by its pickup (first pickup only). Presentation only. */
+    AbilityGained: { abilityId: string; pickupId: string };
+    /** ER-04: an ability's effect ended (left every zone, or a recovery). Never a time-out. */
+    AbilityEnded: { abilityId: string; reason: 'LEFT_ZONES' | 'RECOVERED' };
+  }
+}
 
 /** What an ability changes while active. Only `jumpHeight` exists; speed or pickup radius may be added. */
 export interface AbilityOverride {
@@ -206,7 +215,7 @@ function inZone(zone: AbilityZone, x: number, y: number, z: number): boolean {
   return rectContains(zone, x, z) && y >= zone.minY && y <= zone.maxY;
 }
 
-export const abilitiesCapability: CapabilityDefinition<AbilitiesConfig, GameplayRuntime> = {
+export const abilitiesCapability: GameplayCapabilityDefinition<AbilitiesConfig> = {
   id: ABILITIES_CAPABILITY_ID,
   version: '1.0.0',
   description:
@@ -214,6 +223,15 @@ export const abilitiesCapability: CapabilityDefinition<AbilitiesConfig, Gameplay
   requires: [COLLECTIBLES_CAPABILITY_ID],
   defaults: { abilities: [], alreadyGranted: [] },
   validate: validateAbilitiesConfig,
+  validateLayout(layout) {
+    if (!layout.abilities) {
+      return [];
+    }
+    return validateAbilitiesAgainstLayout({
+      abilities: layout.abilities,
+      collectibleIds: new Set((layout.collectibles?.collectibles ?? []).map((c) => c.id)),
+    });
+  },
   install(runtime, config) {
     const granted = new Set(config.alreadyGranted);
     const states: AbilityState[] = config.abilities.map((spec) => ({

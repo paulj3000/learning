@@ -25,14 +25,21 @@
 
 import { defineComponent } from '../core/entities';
 import { defineService } from '../core/services';
-import type { CapabilityDefinition } from '../core/capabilities';
 import type { Vec3Like } from '../contracts/player';
 import { PLAYER_ENTITY_ID, PlayerTransformComponent } from '../contracts/player';
 import { PhysicsProviderService } from '../contracts/physics';
 import type { ValidationIssue } from '../core/errors';
 import { COLLECTIBLES_CAPABILITY_ID, CollectiblesService } from './collectibles';
-import { emitPresentation, entityKey, playerPosition, type GameplayRuntime } from './common';
+import { emitPresentation, entityKey, playerPosition } from './common';
+import type { GameplayCapabilityDefinition } from './layout';
 import { configRoot, Issues } from './validate';
+
+declare module './common' {
+  interface GameplayPresentationEventMap {
+    /** ER-02: a breakable broke (once per visit). Presentation only; never a claim. */
+    BreakableBroken: { breakableId: string; by: 'STOMP' | 'ACTION' };
+  }
+}
 
 export type BreakMethod = 'STOMP' | 'ACTION';
 const BREAK_METHODS: readonly BreakMethod[] = ['STOMP', 'ACTION'];
@@ -240,7 +247,7 @@ const VERTICAL_REACH = 0.75;
 
 export const BREAKABLES_CAPABILITY_ID = 'gameplay.breakables';
 
-export const breakablesCapability: CapabilityDefinition<BreakablesConfig, GameplayRuntime> = {
+export const breakablesCapability: GameplayCapabilityDefinition<BreakablesConfig> = {
   id: BREAKABLES_CAPABILITY_ID,
   version: '1.0.0',
   description:
@@ -248,6 +255,19 @@ export const breakablesCapability: CapabilityDefinition<BreakablesConfig, Gamepl
   requires: [COLLECTIBLES_CAPABILITY_ID],
   defaults: { breakables: [], alreadyBroken: [] },
   validate: validateBreakablesConfig,
+  validateLayout(layout) {
+    if (!layout.breakables) {
+      return [];
+    }
+    return validateBreakablesAgainstLayout({
+      breakables: layout.breakables,
+      collectibleIds: new Set((layout.collectibles?.collectibles ?? []).map((c) => c.id)),
+      doorIds: new Set((layout.doors?.doors ?? []).map((d) => d.id)),
+      requiredPlatformIds: new Set(
+        (layout.platforms?.platforms ?? []).filter((p) => p.route === 'REQUIRED').map((p) => p.id),
+      ),
+    });
+  },
   install(runtime, config) {
     const { world } = runtime;
     const physics = runtime.services.require(PhysicsProviderService);

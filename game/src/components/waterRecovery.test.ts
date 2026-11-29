@@ -7,11 +7,8 @@ import {
 } from './hazards';
 import { validateCheckpointsConfig } from './checkpoints';
 import { validatePlatformsConfig } from './platforms';
-import {
-  pointOnUnstablePlatform,
-  registerGameplayComponents,
-  validateGameplayLayout,
-} from './registerGameplayComponents';
+import { pointOnUnstablePlatform } from './hazards';
+import { registerGameplayComponents, validateGameplayLayout } from './registerGameplayComponents';
 import { signalBoard } from './common';
 import { createHarness, type Harness } from './testHarness';
 

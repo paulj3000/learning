@@ -15,8 +15,8 @@
  */
 
 import { defineComponent } from '../core/entities';
+import type { ValidationIssue } from '../core/errors';
 import { defineService } from '../core/services';
-import type { CapabilityDefinition } from '../core/capabilities';
 import { PLAYER_ENTITY_ID, PlayerTransformComponent, type Vec3Like } from '../contracts/player';
 import { CHECKPOINTS_CAPABILITY_ID, CheckpointsService } from './checkpoints';
 import {
@@ -25,11 +25,22 @@ import {
   isReducedMotion,
   playerPosition,
   signalBoard,
-  type GameplayRuntime,
 } from './common';
 import { rectContains, rectsOverlap, type Rect } from './geometry';
-import { PlatformsService } from './platforms';
+import type { GameplayCapabilityDefinition, GameplayLayout } from './layout';
+import { PlatformsService, type PlatformSpec } from './platforms';
 import { configRoot, Issues } from './validate';
+
+declare module './common' {
+  interface GameplayPresentationEventMap {
+    /**
+     * ER-09: the child entered a hazard authored `surface: 'WATER'` (once per entry), for a splash.
+     * Presentation only; never a claim. The recovery that follows is the ordinary
+     * `HazardRecoveryRequested` and `PlayerRecovered`.
+     */
+    PlayerEnteredWater: { hazardId: string; position: Readonly<Vec3Like> };
+  }
+}
 
 export const MIN_TELEGRAPH_SECONDS = 1.5;
 
@@ -306,9 +317,91 @@ export function validateHazardsConfig(input: unknown) {
   });
 }
 
+/** Sampling step along a moving platform's path, metres (finer than any platform's half size). */
+const PATH_SAMPLE_STEP = 0.25;
+
+/**
+ * ER-09: true when `point` is on a moving, falling, bouncing or spinning platform, at any place
+ * along the whole path of a moving one (every segment is sampled, not only the waypoints). "On"
+ * is inside the swept footprint with the feet within 0.5 m above the top.
+ */
+export function pointOnUnstablePlatform(
+  point: { x: number; y: number; z: number },
+  platform: PlatformSpec,
+): boolean {
+  const unstable =
+    platform.moving ||
+    platform.falling ||
+    platform.bounceHeight !== undefined ||
+    platform.spinDegreesPerSecond;
+  if (!unstable) {
+    return false;
+  }
+  const offsets = [{ x: 0, y: 0, z: 0 }];
+  const path = [{ x: 0, y: 0, z: 0 }, ...(platform.moving?.path ?? [])];
+  for (let i = 1; i < path.length; i += 1) {
+    const from = path[i - 1]!;
+    const to = path[i]!;
+    const length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+    const steps = Math.max(1, Math.min(400, Math.ceil(length / PATH_SAMPLE_STEP)));
+    for (let k = 1; k <= steps; k += 1) {
+      const t = k / steps;
+      offsets.push({
+        x: from.x + (to.x - from.x) * t,
+        y: from.y + (to.y - from.y) * t,
+        z: from.z + (to.z - from.z) * t,
+      });
+    }
+  }
+  return offsets.some(
+    (o) =>
+      Math.abs(point.x - (platform.position.x + o.x)) <= platform.size.x / 2 &&
+      Math.abs(point.z - (platform.position.z + o.z)) <= platform.size.z / 2 &&
+      Math.abs(point.y - (platform.position.y + platform.size.y + o.y)) <= 0.5,
+  );
+}
+
+function recoveryPointIssues(
+  points: readonly RecoveryPointSpec[],
+  layout: GameplayLayout,
+  checkpointIds: ReadonlySet<string>,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  for (const point of points) {
+    if (!checkpointIds.has(point.afterCheckpointId)) {
+      issues.push({
+        path: `hazards.recoveryPoints.${point.id}.afterCheckpointId`,
+        message: `checkpoint "${point.afterCheckpointId}" does not exist`,
+      });
+    }
+    for (const platform of layout.platforms?.platforms ?? []) {
+      if (pointOnUnstablePlatform(point.position, platform)) {
+        issues.push({
+          path: `hazards.recoveryPoints.${point.id}`,
+          message: `lies on the path of unstable platform "${platform.id}"; recovery points must be on solid ground`,
+        });
+      }
+    }
+    for (const hazard of layout.hazards?.hazards ?? []) {
+      if (
+        point.position.x >= hazard.rect.minX &&
+        point.position.x <= hazard.rect.maxX &&
+        point.position.z >= hazard.rect.minZ &&
+        point.position.z <= hazard.rect.maxZ &&
+        point.position.y <= hazard.belowY
+      ) {
+        issues.push({
+          path: `hazards.recoveryPoints.${point.id}`,
+          message: `lies inside hazard "${hazard.id}"; a recovery point must be safe`,
+        });
+      }
+    }
+  }
+  return issues;
+}
 export const HAZARDS_CAPABILITY_ID = 'gameplay.hazards';
 
-export const hazardsCapability: CapabilityDefinition<HazardsConfig, GameplayRuntime> = {
+export const hazardsCapability: GameplayCapabilityDefinition<HazardsConfig> = {
   id: HAZARDS_CAPABILITY_ID,
   version: '1.0.0',
   description:
@@ -322,6 +415,10 @@ export const hazardsCapability: CapabilityDefinition<HazardsConfig, GameplayRunt
     recoveryPoints: [],
   },
   validate: validateHazardsConfig,
+  validateLayout(layout) {
+    const checkpointIds = new Set((layout.checkpoints?.checkpoints ?? []).map((c) => c.id));
+    return recoveryPointIssues(layout.hazards?.recoveryPoints ?? [], layout, checkpointIds);
+  },
   install(runtime, config) {
     const { world } = runtime;
     const checkpoints = runtime.services.require(CheckpointsService);
