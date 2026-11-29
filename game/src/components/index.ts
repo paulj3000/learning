@@ -1,3 +1,4 @@
+export * from './breakables';
 export * from './checkpoints';
 export * from './chests';
 export * from './collectibles';
