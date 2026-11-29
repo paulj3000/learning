@@ -60,6 +60,7 @@ import {
   type RequirementChecker,
 } from '../components/common';
 import { PlatformsService } from '../components/platforms';
+import { TargetCommitsService } from '../components/targetCommits';
 import {
   createGameplayEventFactory,
   type GameplayEventContext,
@@ -291,6 +292,7 @@ export function wireStandardGameplay(
     input: () => input.poll(),
     physics,
     ...(checkpoints ? { checkpoints } : {}),
+    onHeadBumped: (id) => runtime.services.get(TargetCommitsService)?.headBumped(id),
     recoveryDetails: () => {
       const detail = reportedRecovery;
       reportedRecovery = null;

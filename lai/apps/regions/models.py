@@ -170,6 +170,19 @@ class Placed(models.Model):
             raise ValidationError({"entity_id": "Another object in this region uses this id."})
 
 
+class PickupCategory(models.TextChoices):
+    """What kind of pickup a collectible is (TR2-06, #135; owner decision O-5).
+
+    STANDARD is every pickup before Treasure Rush 2.0: it may grant an item, and it counts as a
+    pickup for scoring and as a star goal. DOUBLOON is an exploration collectible: one world
+    change key each, no item and no reward rule, never COINS, never a star goal, shown only as a
+    per-Area "found N of M".
+    """
+
+    STANDARD = "", "Standard pickup"
+    DOUBLOON = "DOUBLOON", "Doubloon (exploration collectible: no reward, no coins, no star goal)"
+
+
 class WorldObjectPlacement(Placed):
     region = models.ForeignKey(WorldRegion, on_delete=models.CASCADE, related_name="placements")
     kind = models.CharField(max_length=16, choices=PlacementKind.choices)
@@ -198,13 +211,30 @@ class WorldObjectPlacement(Placed):
         related_name="+",
         help_text="What picking it up grants, usually the item itself.",
     )
+    pickup_category = models.CharField(
+        max_length=16,
+        choices=PickupCategory.choices,
+        blank=True,
+        default=PickupCategory.STANDARD,
+        help_text="Doubloon: an exploration collectible counted per Area. It grants nothing, "
+        "pays no coins and is never a star goal (TR2-06).",
+    )
 
     class Meta:
         ordering = ["region", "entity_id"]
         constraints = [
             models.UniqueConstraint(
                 fields=["region", "entity_id"], name="regions_placement_entity_unique"
-            )
+            ),
+            # A doubloon is a pickup (its own change key) that grants nothing (O-5).
+            models.CheckConstraint(
+                condition=models.Q(pickup_category="")
+                | (
+                    models.Q(pickup_category="DOUBLOON", pickup_reward_rule__isnull=True)
+                    & ~models.Q(pickup_change_key="")
+                ),
+                name="regions_placement_doubloon_is_a_rewardless_pickup",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -223,12 +253,21 @@ class WorldObjectPlacement(Placed):
             errors["pickup_change_key"] = "Only a collectible can be picked up."
         if self.pickup_reward_rule_id and not self.pickup_change_key:
             errors["pickup_reward_rule"] = "A pickup reward needs a pickup change key."
+        if self.pickup_category == PickupCategory.DOUBLOON:
+            if not self.pickup_change_key:
+                errors["pickup_change_key"] = "A doubloon needs its own pickup change key."
+            if self.pickup_reward_rule_id:
+                errors["pickup_reward_rule"] = "A doubloon grants nothing: no reward rule."
         if errors:
             raise ValidationError(errors)
 
     @property
     def is_pickup(self) -> bool:
         return self.kind == PlacementKind.COLLECTIBLE and bool(self.pickup_change_key)
+
+    @property
+    def is_doubloon(self) -> bool:
+        return self.is_pickup and self.pickup_category == PickupCategory.DOUBLOON
 
 
 class ChestPresentation(models.TextChoices):

@@ -16,7 +16,7 @@ when they must be updated, and how they are retired.
 | [`CLAUDE.md`](../../CLAUDE.md), [`AGENTS.md`](../../AGENTS.md) | Project owner | Agents only with an owner-approved ticket |
 | `docs/engineering/`, `docs/adventures/` (Mandatory policy) | Project owner | Agents propose changes through a PR; the owner approves |
 | [`docs/DECISIONS.md`](../DECISIONS.md) | Project owner | Agents number and register their own ADR only through the [ADR number procedure](multi-agent-workflow.md#adr-number-reservation) (the `Reserved` row lands on `main` in a registry-only change the owner merges); status changes need the owner |
-| [`docs/IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md), [`tasks/TASK_TRACKER.md`](../../tasks/TASK_TRACKER.md) | Project owner | The agent of each ticket updates its own entry |
+| [`docs/IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md), [`docs/status/`](../status/README.md), [`tasks/TASK_TRACKER.md`](../../tasks/TASK_TRACKER.md) | Project owner | The agent of each ticket creates and updates only its own file in [`docs/status/`](../status/README.md) (and its own tracker line) |
 | Feature, subsystem and adventure docs (for example `docs/regions/`, `docs/audio/`, `docs/platform/`) | Project owner | The ticket that changes the behavior |
 | Generated files (`content/exported`, golden vectors) | Their generator | Regenerate; never hand-edit |
 
@@ -121,7 +121,7 @@ When an ADR changes a documented behavior, the ADR names the affected document (
 | Behavior, architecture, schema, API, privacy behavior or scope | The canonical document for that topic (CLAUDE.md section 13) |
 | Operations: configuration, environment variables, deployment, infrastructure code | The relevant `docs/platform/` or `docs/infrastructure/` document |
 | An architectural decision | A new or amended ADR in [`docs/DECISIONS.md`](../DECISIONS.md), numbered per [`multi-agent-workflow.md`](multi-agent-workflow.md#adr-number-reservation) |
-| Any completed ticket | Its entry in [`docs/IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md) (CLAUDE.md section 14), and its line in [`tasks/TASK_TRACKER.md`](../../tasks/TASK_TRACKER.md) if it is a roadmap task |
+| Any completed ticket | Its own status file in [`docs/status/`](../status/README.md) (CLAUDE.md section 14), and its line in [`tasks/TASK_TRACKER.md`](../../tasks/TASK_TRACKER.md) if it is a roadmap task |
 | A new check or command | [`docs/TESTING_STRATEGY.md`](../TESTING_STRATEGY.md) |
 
 A ticket is not done while its documentation is out of date ([`definition-of-done.md`](definition-of-done.md)).
