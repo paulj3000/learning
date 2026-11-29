@@ -145,4 +145,38 @@ TREASURE_RUSH_CUES: tuple[CueSpec, ...] = (
     _sfx("sfx.coin.collect", "Coin collected", "No coin pickup mechanic yet.", wired=False),
     _sfx("sfx.gem.collect", "Gem collected", "No gem pickup mechanic yet.", wired=False),
     _sfx("sfx.item.pickup", "Item picked up", "Only keys are picked up today.", wired=False),
+    # Treasure Rush 2.0 (#136, #137): Crocodile Creek cues LAI 07 sources. Optional until their
+    # mechanics exist (doubloons wait for #141; crates, target commits and bells for ER-01/ER-02).
+    # Doubloons get their own cue, never the coin cue: they are not COINS (owner decision O-5).
+    _sfx(
+        "sfx.collect.doubloon",
+        "Doubloon collected",
+        "Optional. A short rising chime; it may step up in pitch along a trail.",
+        wired=False,
+        cooldown_ms=40,
+    ),
+    _sfx(
+        "sfx.water.splash",
+        "Splash",
+        "Optional. A soft splash when the child steps into water; never alarming.",
+        wired=False,
+    ),
+    _sfx(
+        "sfx.crate.break",
+        "Crate breaks",
+        "Optional. A soft wooden pop, never violent.",
+        wired=False,
+    ),
+    _sfx(
+        "sfx.target.commit",
+        "Choice made",
+        "Optional. A soft tone when a stone, pad or bell counts as the child's choice.",
+        wired=False,
+        cooldown_ms=80,
+    ),
+    _sfx("sfx.bell.ring_1", "Grotto bell (low)", "Optional. The low grotto bell.", wired=False),
+    _sfx(
+        "sfx.bell.ring_2", "Grotto bell (middle)", "Optional. The middle grotto bell.", wired=False
+    ),
+    _sfx("sfx.bell.ring_3", "Grotto bell (high)", "Optional. The high grotto bell.", wired=False),
 )

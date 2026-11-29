@@ -25,6 +25,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toJsonValue } from './canonical';
+import { CREEK_LOCATIONS, CREEK_PACK_ADDITIONS, CREEK_REWARD_RULES } from './crocodileCreekContent';
 import {
   FIREPEAK_COLLECTIBLE_SETS,
   FIREPEAK_ITEMS,
@@ -101,6 +102,7 @@ function withExportOnly(worldSlug: string, pack: PackBody): PackBody {
       ...pack.locationSlugs,
       ...FIREPEAK_PACK_ADDITIONS.locationSlugs,
       ...HEART_PACK_ADDITIONS.locationSlugs,
+      ...CREEK_PACK_ADDITIONS.locationSlugs,
     ],
     questIds: [
       ...pack.questIds,
@@ -140,6 +142,7 @@ export async function buildContentPackage(): Promise<ContentPackage> {
       ...ISLAND_LOCATIONS,
       ...FIREPEAK_LOCATIONS,
       ...HEART_LOCATIONS,
+      ...CREEK_LOCATIONS,
       ...NORTH_POLE_LOCATIONS,
     ],
     adventures: [...ADVENTURE_TEMPLATES],
@@ -171,6 +174,7 @@ export async function buildContentPackage(): Promise<ContentPackage> {
       ...TREASURE_RUSH_REWARD_RULES,
       ...FIREPEAK_REWARD_RULES,
       ...HEART_REWARD_RULES,
+      ...CREEK_REWARD_RULES,
       ...NORTH_POLE_REWARD_RULES,
     ],
     npcs: [...ALL_NPCS, ...FIREPEAK_NPCS, ...HEART_NPCS, ...NORTH_POLE_NPCS],

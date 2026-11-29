@@ -4,7 +4,7 @@ Status: inventory for the release playthrough (LAI 01, 2026-11-25, `main` `05b54
 what Treasure Cove and Pirate's Leap can play, what is missing, and what each file must be. No
 audio file exists for any cue today, so the game is silent. **No audible check has passed.**
 
-Sources of truth: the cue specs in `lai/apps/audio/treasure_rush_cues.py` (30 cues), the cue ids
+Sources of truth: the cue specs in `lai/apps/audio/treasure_rush_cues.py` (37 cues), the cue ids
 the game plays in `react/src/features/region-play/audio/treasureRushSounds.ts`, and the wiring
 in `docs/audio/TREASURE_RUSH_AUDIO.md`. This file adds the format, availability and licence
 columns and does not change any of them.
@@ -18,7 +18,7 @@ reports:
 ```text
 Would create 0 cue(s): none
 Already present (untouched): 0
-ASSET NEEDED <cue>: upload an audio asset with id '<asset id>'     (30 lines, one per cue)
+ASSET NEEDED <cue>: upload an audio asset with id '<asset id>'     (37 lines, one per cue)
 ```
 
 No audio asset is in the repository, in `load_content`, or in any seed. The repository has no
@@ -48,11 +48,13 @@ All 16 are raised by the game today. Without them the game is complete but silen
 | 15 | `sfx-learning-complete` | `sfx.learning.complete` | Challenge solved | The rune puzzle is solved | sfx, once | Mono, under 2 s | Missing |
 | 16 | `sfx-quest-complete` | `sfx.quest.complete` | Quest finished | A quest completes (with #7) | sfx, once | Mono, under 2 s | Missing |
 
-## 3. Optional cues (14)
+## 3. Optional cues (21)
 
 The first 11 are raised by the game but are optional by design: a missing file is silent, and
 jumping, running and the platforms are complete without them. The last 3 are reserved ids for
-mechanics that do not exist, and nothing raises them.
+mechanics that do not exist, and nothing raises them. The last 7 are Treasure Rush 2.0 Crocodile
+Creek cues (#136, #137): listed so that `seed_treasure_rush_sound` can create them once LAI 07
+publishes the files; their mechanics are not built yet, so nothing raises them today.
 
 | Asset id to upload | Cue id | Purpose | Trigger or location | Raised today | Available |
 |---|---|---|---|---|---|
@@ -70,6 +72,13 @@ mechanics that do not exist, and nothing raises them.
 | `sfx-coin-collect` | `sfx.coin.collect` | Coin | No coin pickup mechanic | No | Missing (not needed) |
 | `sfx-gem-collect` | `sfx.gem.collect` | Gem | No gem pickup mechanic | No | Missing (not needed) |
 | `sfx-item-pickup` | `sfx.item.pickup` | Generic pickup | Only keys are picked up today | No | Missing (not needed) |
+| `sfx-collect-doubloon` | `sfx.collect.doubloon` | Doubloon chime (not the coin cue: doubloons are not COINS, O-5) | Treasure Rush 2.0 doubloon trails (#136) | No (waits for #141) | Missing |
+| `sfx-water-splash` | `sfx.water.splash` | Soft splash | Stepping into the creek or a pool | No | Missing |
+| `sfx-crate-break` | `sfx.crate.break` | Soft wooden pop | A breakable crate (ER-02) | No | Missing |
+| `sfx-target-commit` | `sfx.target.commit` | Soft tone | A stone, pad or bell counts as a choice (ER-01) | No | Missing |
+| `sfx-bell-ring-1` | `sfx.bell.ring_1` | Low bell | Crocodile Creek grotto bells | No | Missing |
+| `sfx-bell-ring-2` | `sfx.bell.ring_2` | Middle bell | Crocodile Creek grotto bells | No | Missing |
+| `sfx-bell-ring-3` | `sfx.bell.ring_3` | High bell | Crocodile Creek grotto bells | No | Missing |
 
 Recommended files for the optional effects: mono, under 1 s (fanfare under 3 s), soft. Footsteps
 repeat many times a minute, so they need to be very short and quiet.

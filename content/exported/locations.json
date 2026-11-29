@@ -173,6 +173,23 @@
       "worldSlug": "learning-adventure-island"
     },
     {
+      "decoration": "A jungle trail winds past the creek. Snappy is snoozing in the shallows.",
+      "description": "Snappy the crocodile guards a creek deep in the jungle. Jump the logs, cross the creek, climb to the waterfall and ring the grotto bells. Counting, patterns and number order open the way.",
+      "skills": [
+        "Counting",
+        "Number order",
+        "Patterns",
+        "Times tables"
+      ],
+      "slug": "crocodile-creek",
+      "subjectAreas": [
+        "MATH"
+      ],
+      "tagline": "Hop, bounce and count your way to Snappy’s treasure.",
+      "title": "Crocodile Creek",
+      "worldSlug": "learning-adventure-island"
+    },
+    {
       "decoration": "Snow drifts down over the village. Jingle waves from Santa’s Landing.",
       "description": "A snowy village with a toy workshop, a candy cane forest, a frozen lake, reindeer stables, a gingerbread village, a mountain, and a star observatory.",
       "skills": [
