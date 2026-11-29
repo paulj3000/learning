@@ -32,6 +32,15 @@ export type EnginePresentationEventMap = {
   CourseCheckpointReached: { checkpointId: string; label: string };
   PlatformGoalReached: { goalId: string };
   PlayerBounced: { platformId: string; cue?: string };
+  /**
+   * TR2 ER-01 (opt-in `gameplay.targets`): the child arrived on a target under their own movement
+   * and stayed grounded on it for the commit dwell. One per arrival. The engine never grades.
+   */
+  PlayerLandedOn: { entityId: string; platformId: string; commitMethod: 'LAND' };
+  /** TR2 ER-01: a bounce launch from a target that is a bounce pad (also `PlayerBounced`). */
+  PlayerBouncedFrom: { entityId: string; platformId: string };
+  /** TR2 ER-01: the child's head hit the underside of a `BUMP` target while rising. */
+  PlayerBumpedHead: { entityId: string; platformId: string };
   PressurePlatePressed: { plateId: string };
   PressurePlateReleased: { plateId: string };
   /** GE-066: a telegraphed hazard changed phase. `steadyWarning` is true under reduced motion. */
