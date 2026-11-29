@@ -61,6 +61,8 @@ export const AREA_COPY = {
   // Choose an answer and put in order
   checkAnswer: 'Check my answer',
   checkOrder: 'Check my order',
+  // A wrong answer made by landing (#128): the lit stones clear and the child tries again.
+  landedWrong: 'Not quite. Let us try that again!',
   tryDifferent: 'Try a different one',
   chooseOne: 'Choose one',
   chosen: 'Chosen',

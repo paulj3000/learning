@@ -1,10 +1,10 @@
-# Crocodile Creek: Treasure Rush 2.0 vertical slice, increment 1
+# Crocodile Creek: Treasure Rush 2.0 vertical slice
 
-- **Status:** Pending merge (branch `feature/tr2-crocodile-creek-slice`). Increment 1 of GitHub #136. Not owner-accepted; not playable as the full slice yet.
+- **Status:** Increment 1 merged (PR #147). Layout version 2, answering the number stones by landing (GitHub #128), pending merge on `feature/tr2-creek-stone-landing`. Not owner-accepted; not playable as the full slice yet.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-28
+- **Last reviewed:** 2026-11-29
 - **Related ADRs:** ADR-033, ADR-041, ADR-047, ADR-059, ADR-063, ADR-073
-- **Related tickets:** GitHub #136 (slice), #133 (epic), #134 (engine), #135 (scoring), #137 (assets); Trello #288 (TR2-02)
+- **Related tickets:** GitHub #136 (slice), #128 (stone landing), #133 (epic), #134 (engine), #135 (scoring), #137 (assets); Trello #288 (TR2-02)
 - **Canonical sources:** `docs/TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md` (on the design branch, PR #138); [PIRATES_LEAP.md](../PIRATES_LEAP.md); [PLATFORMING.md](../PLATFORMING.md)
 
 Crocodile Creek is its own Place (`crocodile-creek`) with its own 3D Area. This follows owner
@@ -16,7 +16,7 @@ decision O-1 and the Heart of Firepeak precedent (ADR-073). Treasure Cove is not
 |---|---|---|
 | The Place and the reward rule | `react/src/features/content-export/crocodileCreekContent.ts` (export) | The rule `reward-crocodile-creek-chest` grants the existing Palm Grove Pearl (O-8). No new keepsake |
 | Layout, version 1 | `lai/apps/regions/crocodile_creek_layout.py` | 40 x 64 m Area with four sections, zones and readable-aloud messages. It has two gates that open on world changes, two ravine walls, two jumpable low logs, eight solid trees, and the drawn water |
-| Engine bridge | Same module, `engine_bridge()` | Uses `gameplay.checkpoints` (5 checkpoints and the treasure goal), `gameplay.hazards` (creek and grotto pool water, each with a checkpoint), `gameplay.jumpChallenges` (3) and `gameplay.platforms` (33, of which 13 are REQUIRED stairs and ledge) |
+| Engine bridge | Same module, `engine_bridge()` | Uses `gameplay.checkpoints` (5 checkpoints and the treasure goal), `gameplay.hazards` (creek and grotto pool water, each with a checkpoint), `gameplay.jumpChallenges` (3) and `gameplay.platforms` (33, of which 13 are REQUIRED stairs and ledge; 35 with the two decoy stones of version 2) |
 | Platforms | Same module | Five number stones (optional jump route), two lily rafts and a raft islet, three bounce pads (B1 to B3) and the canopy (treehouse, rope-bridge planks, canopy ledge). Also Snappy's bridge (appears on the stones' key), the ravine stairs, the waterfall ledge, the grotto stairs, the geyser lift and the falls ledge |
 | Learning targets | Placements | The number posts on the reed walk (L1), the pattern pads on the waterfall ledge (L2) and the grotto bells (L3). Each is answered with today's action button |
 | Three puzzles | `lai/apps/regions/crocodile_creek_content.py` | L1 `ORDER_SEQUENCE` `PATH`, L2 `CHOOSE_ANSWER` `CARDS`, L3 `ORDER_SEQUENCE` `SWITCHES`. Every band has three or four variants, hints and catalog skills, and every option has a symbol |
@@ -31,16 +31,31 @@ The walking route needs no jump and no ride, so the jumping standard's rule 3 ho
 
 Moving platforms, bounces and the canopy are optional fun, as the engine requires.
 
+## Version 2: answering the number stones by landing (#128)
+
+| Piece | Where | Notes |
+|---|---|---|
+| Stone targets | `crocodile_creek_layout.stone_targets()`, the bridge's `gameplay.targets` | Stone `cc-stone-a` to `-e`, each `via: ['LAND']`, with its reed-walk post as the `entityId` (the answer alias). The engine reports `PlayerLandedOn` after the commit time (0.5 s on Standard); a fall, a mid-air brush, a ride or a recovery never commits (ER-01) |
+| The puzzle layer | `react/src/features/region-play/gameplayCommits.ts`, `AreaPuzzleLayer` | A landing makes the post's action-button choice **without opening a panel**. The full order goes to the server with `commitMethod: 'LAND'` (analytics only). A wrong order clears the lit stones with a kind word, and the band's hint once it is due; the child stays where they are and loses nothing. On replay a right order is practice: a kind word, no reveal |
+| Number marks | Placements `cc-stone-a-mark` to `-e-mark` (SCENERY, asset `tr2-stone-mark`, stand-in MARKER), scene key `answerMarks` | Each stone shows its post's label and glow. Marks have no collider and nothing to touch |
+| Decoy stones | `cc-stone-decoy-1`, `-2` (`DECOY_STONES`) | Two plain stones west of the line: another way across, never an answer |
+| Version | `CREEK_VERSION = 2` | `upgrade_crocodile_creek` writes the new spatial keys (`engineBridge`, `answerMarks`) into a v1 region; the seed creates the new placements; nothing authored changes |
+
+Every band can still answer from the reed walk with no jump (the posts and the panel, as in
+increment 1); both routes make the same submission. A stone this band does not use (stones D and E
+for a Sprout) is unlabelled, and landing on it is only movement. The pads (BOUNCE) and bells
+(BUMP) follow in the next increment.
+
 ## What waits, and on what
 
 | Design element | Waiting on |
 |---|---|
-| Answering by landing on a stone, bouncing on a pad, or a head bump under a bell | ER-01 (#134, PR #144). No puzzle-layer change: each stone is a `gameplay.targets` entry whose `entityId` is its post's id (`{entityId: 'cc-post-c', platformId: 'cc-stone-3', via: ['LAND']}`), so a landing submits the same option as the post (LAI 04) |
+| Answering by bouncing on a pad or a head bump under a bell | Nothing: ER-01 is on `main`. Next increment (the pads need standable pad platforms; the bells need a collider to bump) |
 | Breakable crates and the secret tunnel and cavern | ER-02 (#134) |
 | Rolling logs (the logs are static and low today) | ER-03 (#134) and the ADR-059 amendment (owner O-6) |
 | The Bouncing Coconut and the high-nest gem | ER-04 (#134) |
 | Doubloons (20 spots are data only: `DOUBLOON_SPOTS`) | #135: the P0 world-change protection check, then the COINS and star exclusion |
-| Relaxed, Standard and Challenge tuning | ER-06 (#134) and the settings storage (#135) |
+| Relaxed, Standard and Challenge tuning (the commit time: 0.8, 0.5, 0.4 s) | ER-06 host wiring: the setting is served (#148) and the engine's dwell can be set (`TargetCommitsService`); the host does not apply it yet |
 | The trail portal from Treasure Cove's creek ford | A Treasure Cove layout change (`treasure_cove_layout` version 11), flagged to LAI 05 first |
 | Pip at the trailhead | A story-point placement in Pip's NPC release. Not added: Pip's current dialogue is the cove's |
 | Models and sounds (stand-ins now: MARKER posts, SWITCH pads, LANTERN bells, ANIMAL Snappy) | #137 (LAI 07) |
@@ -144,13 +159,13 @@ Until both are cleared, a child reaches the course from its Place in the Realm U
 
 | Gate item | Dependency | Owner of the dependency | What LAI 01 builds before it merges |
 |---|---|---|---|
-| Answering by landing, bouncing or bumping | ER-01, PR #144 | LAI 04 | The `gameplay.targets` list as a tested data constant (stone to post, pad to pad, bell to bell), not yet emitted into the scene; add it the day #144 is on `main` |
+| Answering by landing, bouncing or bumping | ER-01 (merged, PR #144) | LAI 04 | **Stones done in version 2 (#128).** Pads (BOUNCE) and bells (BUMP) next |
 | Breakable crates (obstacle type 2) | ER-02 | LAI 04 | Crate spots (the trailhead tutorial crate, the treehouse crate, the ravine-wall stack) as data; the tunnel mouth stays a solid wall until breakables exist |
 | Rolling logs (obstacle type 3) | ER-03 and ADR-078 (PR #139) | LAI 04 | The log lane, the chute position and the three safe alcoves as geometry now (the alcoves are useful nooks even without logs); the logs stay static |
 | Doubloon trails | #141 (security fix), then the `DOUBLOON` pickup category (#135, regions 0011) | LAI 06 | The 20 spots are already data (`DOUBLOON_SPOTS`); a placement builder and its tests are prepared, not called |
 | The Bouncing Coconut | ER-04 | LAI 04 | The high-nest ledge and the canopy zone that scopes it, as geometry |
 | A secret | none for the cavern itself; ER-02 for the crate-covered entrance | (LAI 04 for ER-02) | **Build now:** the tunnel and secret cavern geometry with an `exploration.discovery.found` zone, entered from behind the waterfall edge; ER-02 later hides the main entrance behind crates |
-| Decoy stones | ER-01 (a decoy only means something when landing answers) | LAI 04 | Positions chosen and validated as data; added to the scene with ER-01 |
+| Decoy stones | ER-01 (merged) | LAI 04 | **Done in version 2 (#128)** |
 | The cove portal | LAI 05 and owner clearance (the engine portals already exist; LAI 01 adds the host handling, LAI 04 reviews) | LAI 05 | Nothing in the cove until cleared (see above) |
 | Pip at the trailhead | Review of the draft above (NPC release) | NPC Manager owner, owner | The draft above; apply it to Pip's release once reviewed |
 | Platforming settings tuning | ER-06 and the settings storage (#135) | LAI 04, LAI 06 | Per-setting values from the design, section 9, as data |

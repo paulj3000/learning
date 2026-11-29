@@ -59,7 +59,7 @@ nice-to-have; **P2** later courses.
 | Asset (proposed id) | Gameplay purpose | Type | Collision | Animation | Licence | Exists? | Priority | Fallback |
 |---|---|---|---|---|---|---|---|---|
 | `tr2-doubloon` | Doubloon trails (about 20 per course) | Model, under 300 tris, instanced | Pickup radius only | Idle spin (engine-driven, still under reduced motion) | CC0 or commissioned | No (gap) | P0 | Recoloured `collectible-gem` or a STAR stand-in |
-| `tr2-stepping-stone` (numbered face via decal) | L1 number stones | Model plus numeral/dot decals | Layout box 1.2 x 1.2 m | None; glow by material | CC0 or generated | No (STONE stand-in today) | P0 | STONE stand-in with a numeral label |
+| `tr2-stepping-stone` (numbered face via decal) | L1 number stones | Model plus numeral/dot decals | Layout box 1.2 x 1.2 m | None; glow by material | CC0 or generated | No (STONE stand-in today) | P0 | STONE stand-in. Since layout version 2 (#128) the number and glow show on a flat placement on each stone top, `tr2-stone-mark` (MARKER stand-in, 0.8 x 0.8 m), which stays the label carrier when the model ships |
 | `tr2-snappy` | Snappy the crocodile | Rigged character | Layout collider when he is a bridge | Idle (sleep), ReactHappy (tail splash), Activate (roll over into a bridge), Celebrate | Commissioned or CC0 | No (ANIMAL stand-in) | P0 | ANIMAL stand-in |
 | `tr2-spring-lily` | Bounce pads (1.6 x 1.6 m tops as built) | Model | Layout box | Activate (squash) | CC0 or generated | No | P0 | Platform box with a ring |
 | `tr2-lily-raft` | Moving platforms | Model | Layout box | None | CC0 or generated | No | P1 | `lily-pad` scaled or a box |
