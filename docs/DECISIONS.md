@@ -20,7 +20,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 
 **Format recommendation.** Keep this single file plus the registry table. Individually named ADR files would force moving about 4,500 lines and rewriting links for no collision benefit the check does not already give. Revisit only if the log passes roughly 50 decisions.
 
-**Next free identifier number: 074.** (065 to 071 are reserved for branch decisions; 073, 080 and 081 are in use. 074 to 079 are free; no open branch used them on 2026-11-23.)
+**Next free identifier number: 078.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. LAI 04 has claimed 078 for the ADR-059 amendment or successor (Treasure Rush 2.0 O-6) and reserves it in its own registry change; 079 is free. Checked against `main` and every open branch on 2026-11-28.)
 
 | ID | Title | Status | Origin | Notes |
 |---|---|---|---|---|
@@ -97,7 +97,10 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-071 | Compatibility-gated processing release and production processing infrastructure as code (no deployment) | Accepted (owner, 2026-11-18) for RELEASE and PRODUCTION (code only) | `feature/serverless-processing-completion` (not merged; owner-review PRs), LAI-LAMBDA-012 | Body: `docs/processing/adr/ADR-071-processing-release-and-production.md`. Open: O1 to O14 incl. every deployment, budget amount, concurrency, Lambda Insights |
 | ADR-072 | Engineering governance: CLAUDE.md and AGENTS.md are the agent entry points, docs/engineering and docs/adventures hold the standards, and multi-agent work stays owner-gated | Accepted | `feature/engineering-standards` | Accepted 2026-11-18 |
 | ADR-073 | The Heart of Firepeak is a new Place with one seven-zone 3D Area, built from generic multi-instance puzzle kinds | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/firepeak-volcano-adventure` (FPV-02), on `main` since PR #44 | Renumbered from ADR-070 by owner decision 2026-11-19 (collision with the GLB optimization policy). Heading and row on `main`, so no reservation is needed. Validated against `main` `1b0a50a3` with one amendment (hazards moved to the engine bridge). Gameplay owner acceptance is separate: FPV-24, pending |
-| ADR-075 | Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child | Proposed (development direction approved by the owner 2026-11-27) | `feature/family-child-authentication` (LAI 08, Trello #97, #98) | Reserved by registry PR #118 (stacked on #117, which reserves 074). Not accepted, not deployed |
+| ADR-074 | Environmental image assets and materials in the Asset Library (contract env-assets/1) | Accepted (architecture; owner approval D-1 2026-11-28, interface agreed with LAI 04 2026-11-28, effective when the owner merges PR #116) | `feature/environmental-image-assets` (LAI 07, PR #116; Trello #273) | Reserved by PR #117 (merged); this row replaces the `Reserved` row. Detail and contract: `docs/ENVIRONMENT_ASSETS.md` |
+| ADR-075 | Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child | Proposed (development direction approved by the owner 2026-11-27) | `feature/family-child-authentication` (LAI 08, PR #119, Trello #97, #98) | Reserved on `main`; this row replaces the `Reserved` row. Not accepted, not deployed. 074 went to LAI 07 (PR #117) |
+| ADR-076 | Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only | Proposed | `feature/TR2-06-gameplay-submissions` (LAI 06, PR #145, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-4 (2026-11-28, recorded on PR #138). Reserved by PR #142 (merged); this row replaces the `Reserved` row. Spec: `docs/scoring/INTERACTIVE_LEARNING.md` 2.4 |
+| ADR-077 | Per-child platforming setting (Relaxed, Standard, Challenge), parent-owned and independent of age band and mastery | Proposed | `feature/TR2-06-platforming-settings` (LAI 06, PR #148, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-3 (2026-11-28, recorded on PR #138). Engine side ER-06 (LAI 04, #134). Reserved by PR #142 (merged); this row replaces the `Reserved` row. Spec: `docs/scoring/INTERACTIVE_LEARNING.md` 2.5 |
 | ADR-080 | North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3` with stale text corrected (amendment). Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
 | ADR-081 | Seasonal events are Django content in their own app; availability never removes progress | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3`; the amendment records the UTC date boundary (owner decision open) and server-side gating. Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
 
@@ -4811,6 +4814,137 @@ any approved behaviour:
   objectives (`docs/firepeak/CURRICULUM_AUDIT.md`).
 
 
+## ADR-074: Environmental image assets and materials in the Asset Library (contract env-assets/1)
+
+Status: Accepted (architecture). The owner approved the design (D-1) on 2026-11-28, and LAI 07 and
+LAI 04 agreed the interface on 2026-11-28 (Trello #273, amendments A1 to A4). The acceptance takes
+effect when the owner merges PR #116. Runtime rendering is LAI 04's later work (Trello #276).
+Builds on ADR-028 (asset licences), ADR-030 and ADR-035 (one asset catalog), ADR-047 (versioned
+content), ADR-064 and ADR-068 (canonical processing, the Pillow image function) and ADR-070 (KTX2
+gates). Full detail, the audit and the contract: `docs/ENVIRONMENT_ASSETS.md`.
+
+**Context.** Realms need image-based environment detail (surfaces, sprites, decals, skies,
+particles) and reusable materials, not a model for every detail. The Asset Library already
+stores, validates, versions, delivers and protects image files. ADR-047 already versions authored
+JSON. ADR-068 already converts images away from the web server.
+
+**Decision.**
+
+1. Images stay `ContentAsset` plus `AssetVersion` (kinds `texture`, `sprite`, `image`).
+   - How an image is drawn is an `ImageProfile`: an asset default plus an optional per-version
+     override, the CollisionProfile pattern.
+   - A profile holds the role, colour space, alpha, sampling, sprite, decal and particle sizing,
+     sheets, sky layout and normal convention (OpenGL only).
+   - Image space has its origin at the top left; the default sprite anchor is `[0.5, 1.0]`.
+   - Profiles never produce collision.
+2. A material is a `ContentAsset` of kind `material` that holds no file, with an ADR-047
+   authorable `MaterialDefinition` (kind `material`).
+   - Its published body names texture asset ids by slot, plus factors and UV defaults.
+   - Channels follow glTF and Three.js: occlusion R, roughness G, metalness B, opacity G.
+   - A material's cache key covers its body only; each map is cached by its own image key.
+3. Delivery is additive to the child-scoped resolver (contract `env-assets/1`).
+   - Image entries gain `media.hasAlpha`, `media.colourModel` and a `render` block.
+   - Material entries inline their maps' image entries.
+   - Colour images are sRGB. Data maps are linear and are never colour-managed (the runtime uses
+     `NoColorSpace` for them).
+4. Scenes name these by id, under keys ending in `AssetId` or `AssetIds`.
+   - The regions dependency provider protects them, bare `assetId` keys included.
+   - The region catalog marks a material deliverable once it is published.
+   - A new authoritative `materials` provider protects textures used by published materials and
+     reports the 3D Areas reached through those materials.
+5. New environmental assets need a verified, permitted licence before published content uses
+   them: CC0-1.0, original or proprietary. Attribution licences are barred by ADR-028. Images
+   without an image profile are unaffected; legacy remediation is Trello #283.
+6. No new storage prefix, IAM grant, dependency or runtime-specific type is added. Pillow stays
+   out of Django. Standalone KTX2 waits for ADR-070's gates, and the 4096 px a side and 16 Mpx
+   limits stay.
+
+**Consequences.** One catalog, one storage path and one versioning model serve every asset
+family. Runtimes (Three.js now, possibly a Unity adapter later) read the same plain-unit answer.
+LAI 04 owns rendering, the scene fields and the client parser for material entries. LAI 01 owns
+the Treasure Rush pilot.
+
+## ADR-076: Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only
+
+Status: Proposed (LAI 06, TR2-06, GitHub #135, Trello #292). The number was reserved by PR #142
+(merged as 1253a571). Owner decision O-4
+(2026-11-28, recorded on PR #138) approved the direction. Builds on ADR-020 (the engine never
+grades), ADR-047 (versioned puzzle content) and the interactive learning contract (#102,
+`docs/scoring/INTERACTIVE_LEARNING.md`).
+
+**Context.** Treasure Rush 2.0 asks children to answer by playing: landing on a stone, bouncing on
+a pad, bumping a block, carrying an item into a zone, pressing a plate. Movement is not learning.
+A child who misses a jump, falls in the creek or is bumped by a log has made no answer, and must
+never be marked wrong, given a supported result or shown a mistake. The server cannot tell a
+motor slip from a wrong answer, because every graded submission is evidence.
+
+**Decision.**
+
+1. Only a **deliberate commit** builds a submission: `LAND` (grounded on the target for the commit
+   time), `BOUNCE`, `BUMP` (from below), `CARRY` (dropped inside the deposit zone), `PRESS` (until
+   the plate latches) or `ACTION` (the accessible button, available for every target). The engine
+   emits candidate commits as typed events; the puzzle layer (React) turns them into the puzzle's
+   existing submission. The engine never decides correctness.
+2. Falls, recoveries, respawns, carried arrivals, early step-offs and course events are never
+   commits, so they never reach a grader. They stay presentation or `DEFERRED`/`INFORMATIONAL`
+   engine events, and only graded paths write `SkillEvidence`.
+3. The puzzle kinds, schemas and graders are unchanged. A partial sequence is refused (400
+   `invalid_submission`), never graded as wrong.
+4. The solve request may carry `commitMethod` (one of the six). It is stored on
+   `PuzzleAttempt.commit_method` (migration `game_sessions 0009_puzzle_attempt_commit_method`) for
+   analytics only. Grading, evidence, support levels, mastery, rewards, XP and stars never read it,
+   and it is not shown to the child or the parent. An unknown value is a 400 and nothing is
+   recorded.
+5. Support levels are unchanged: hints and earlier wrong tries only. A wrong commit the child
+   undoes before the submission is complete is never sent.
+
+**Consequences.** Gameplay answers produce the same evidence as the panel UI, by test. An engine
+claim cannot become evidence without a new, reviewed writer (a structural test lists the only
+evidence writers). If the engine event `learning.answer.submitted` should carry `commitMethod`,
+that is a separate, additive change to the v1 contract owned by LAI 04 (with its Django
+validator), not part of this decision.
+
+## ADR-077: Per-child platforming setting (Relaxed, Standard, Challenge), parent-owned and independent of age band and mastery
+
+Status: Proposed (LAI 06, TR2-06, GitHub #135, Trello #292). The number was reserved by PR #142
+(merged as 1253a571). Owner decision O-3 (2026-11-28, recorded on PR #138) approved the direction. The
+engine side is LAI 04's ER-06 (#134). Fits ADR-075 (child sign-in, LAI 08 #119) as agreed with LAI
+08 on 2026-11-28.
+
+**Context.** Treasure Rush 2.0 has real platforming. How hard the jumps are is a motor dial, not
+a learning dial: a four-year-old may jump well and an eight-year-old may not. Today motor assist
+follows the age band only (`game/src/sdk/profiles.ts`), and no per-child setting exists.
+
+**Decision.**
+
+1. A child has one platforming setting: `RELAXED`, `STANDARD` or `CHALLENGE`. The default is
+   **Standard for every child**, whatever the band (O-3). It is independent of the age band and of
+   mastery; neither dial reads the other.
+2. It is stored in `game_sessions.ChildGameplaySettings`, one row per child (`ChildOwnedModel`,
+   deleted with the child), migration `game_sessions 0010_child_gameplay_settings`. No row means
+   the defaults. The same record may later hold the camera preference (LAI-JMP-01d).
+3. The parent controls the persistent setting through
+   `GET|PATCH /api/v1/children/<id>/gameplay-settings/`. The route is deny by default: no token is
+   401, another family's child is 404, the game runtime cookie and a child session get 401 (it is
+   not on the child sign-in allowlist). Writes are closed and validated.
+4. The game reads the setting from the region bootstrap it already loads
+   (`platforming: {setting, easiestAllowed}`), read-only. The engine applies it
+   (`platformingBySetting`, ER-06): gaps, platform speeds, coyote and buffer windows, the commit
+   dwell, hazards and optional routes.
+5. **Temporary easier choice, evaluated and adopted in this form:** the parent also sets
+   `easiestAllowed` (default `RELAXED`). In the game the child may pick an easier setting for the
+   current visit only, never easier than `easiestAllowed` and never harder than the parent's
+   setting. The choice is client state: it is never saved and needs no child write route.
+   Setting `easiestAllowed` equal to the setting turns the choice off.
+6. An easier setting never reduces evidence, mastery, stars or rewards. Grading, evidence,
+   mastery, rewards and scoring never read the setting; a structural test pins the only readers
+   (the settings API and the region bootstrap), and identical play under Relaxed and Challenge
+   records identically.
+
+**Consequences.** Parents get one simple control; children can ease a hard course without asking
+and without losing anything. Changing the default or adding a child-saved setting is a new
+decision. The parent dashboard control (UI) is separate work.
+
 ## ADR-080: North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes
 
 Status: Accepted (architecture). Owner approval in principle 2026-11-23; the acceptance takes
@@ -4921,7 +5055,7 @@ preferences for cultural or religious themes (SEA-03) remain a later task.
 
 Status: **Proposed; development direction approved by the owner (2026-11-27)** (LAI 08,
 LAI-AUTH-01 to 10, Trello #97 and #98 to #107). Number reserved by the registry pull request
-#118 (074 went to LAI 07, #117). Not accepted, not deployed, no Cognito resource created or changed. Design, mapping, API, risks and
+#120, merged to `main` (074 went to LAI 07, #117). Not accepted, not deployed, no Cognito resource created or changed. Design, mapping, API, risks and
 owner decisions: `docs/platform/FAMILY_CHILD_AUTHENTICATION.md`. Replaces this branch's earlier
 proposal (same day, commit `5ed26189`) that made parent-led family login primary.
 

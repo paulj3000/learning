@@ -21,6 +21,7 @@ import type {
   QuestUpdate,
   RegionBootstrap,
   RegionCatalog,
+  RegionPlatforming,
   SpawnPoint,
   TalkOutcome,
   WorldChange,
@@ -88,6 +89,9 @@ const PUZZLE_KINDS = [
   'RETURN_TO_NPC',
   'CHOOSE_ANSWER',
   'ORDER_SEQUENCE',
+  'NAVIGATE_ROUTE',
+  'SORT_ITEMS',
+  'SHARE_ITEMS',
 ] as const;
 
 export function puzzleState(r: Reader): PuzzleState {
@@ -122,6 +126,7 @@ function object(r: Reader): ObjectPlacement {
     interactionId: r.field('interactionId').string(),
     pickup: optional(r, 'pickup', (v) => v.boolean(), false),
     collected: optional(r, 'collected', (v) => v.boolean(), false),
+    doubloon: optional(r, 'doubloon', (v) => v.boolean(), false),
   };
 }
 
@@ -142,7 +147,7 @@ function chest(r: Reader): ChestState {
     lockReason: optional(
       r,
       'lockReason',
-      (v) => v.nullable((reason) => reason.oneOf(['PROGRESS', 'ITEM'] as const)),
+      (v) => v.nullable((reason) => reason.oneOf(['PROGRESS', 'ITEM', 'PUZZLE'] as const)),
       null,
     ),
     requiredItemId: optional(r, 'requiredItemId', (v) => v.nullable((id) => id.string()), null),
@@ -264,6 +269,28 @@ export function regionBootstrap(r: Reader): RegionBootstrap {
     // Added by ADR-047 (LAI-0812, FP-2); a server from before it sends none.
     puzzles: optional(r, 'puzzles', (v) => v.array(puzzleState), []),
     catalog: optional(r, 'catalog', regionCatalog, { worldSlug: '', assets: [] }),
+    // Added by TR2-06; a server from before it sends none, which is today's behaviour.
+    platforming: optional(r, 'platforming', regionPlatforming, DEFAULT_PLATFORMING),
+    // Added by TR2-06; a server from before it has no doubloons.
+    doubloons: optional(
+      r,
+      'doubloons',
+      (v) => ({ found: v.field('found').integer(), total: v.field('total').integer() }),
+      { found: 0, total: 0 },
+    ),
+  };
+}
+
+const PLATFORMING_SETTINGS = ['RELAXED', 'STANDARD', 'CHALLENGE'] as const;
+export const DEFAULT_PLATFORMING: RegionPlatforming = {
+  setting: 'STANDARD',
+  easiestAllowed: 'RELAXED',
+};
+
+function regionPlatforming(r: Reader): RegionPlatforming {
+  return {
+    setting: r.field('setting').oneOf(PLATFORMING_SETTINGS),
+    easiestAllowed: r.field('easiestAllowed').oneOf(PLATFORMING_SETTINGS),
   };
 }
 
@@ -276,6 +303,16 @@ export function puzzleOutcome(r: Reader): PuzzleOutcome {
     alreadySolved: r.field('alreadySolved').boolean(),
     practice: optional(r, 'practice', (v) => v.boolean(), false),
     failedAttempts: r.field('failedAttempts').integer(),
+    skillPracticed: optional(
+      r,
+      'skillPracticed',
+      (v) =>
+        v.nullable((s) => ({
+          code: s.field('code').string(),
+          title: s.field('title').string(),
+        })),
+      null,
+    ),
     newItems: r.field('newItems').array(item),
     rewardMessage: r.field('rewardMessage').nullable((v) => v.string()),
     questUpdates: r.field('questUpdates').array(questUpdate),

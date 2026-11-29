@@ -16,6 +16,7 @@ import type {
   QuestEntry,
   RegionBootstrap,
   SessionAction,
+  SolveOptions,
   TalkOutcome,
   Upserted,
 } from './types';
@@ -52,12 +53,18 @@ export interface PlayApi {
     signal?: AbortSignal,
   ): Promise<AnswerOutcome>;
   getProgress(signal?: AbortSignal): Promise<PlayerProgress>;
-  /** Submit one attempt at a 3D Area puzzle; the server grades it (LAI-0812). */
+  /**
+   * Submit one attempt at a 3D Area puzzle; the server grades it (LAI-0812). `hintsUsed`
+   * (issue #102) is how many hints the child opened first; omit it when not counted. It only
+   * marks the learning evidence as supported, never what the child earns. `commitMethod`
+   * (TR2-06) names the gameplay commit that chose the answer, for analytics only.
+   */
   solvePuzzle(
     sessionId: string,
     puzzleId: string,
     submission: JsonObject,
     signal?: AbortSignal,
+    options?: SolveOptions,
   ): Promise<PuzzleOutcome>;
   /** Pick up a collectible (TR-14). `created` is false when it was already picked up. */
   collectPickup(
@@ -139,12 +146,15 @@ export function createPlayApi(client: ApiClient, childId: string): PlayApi {
       return result.value;
     },
     getProgress: async (signal) => get('progress/', parse.playerProgress, signal),
-    async solvePuzzle(sessionId, puzzleId, submission, signal) {
-      // Exactly the accepted field: the submission's shape is the puzzle kind's own.
+    async solvePuzzle(sessionId, puzzleId, submission, signal, options) {
+      // Exactly the accepted fields: the submission's shape is the puzzle kind's own.
+      const body: JsonObject = { submission };
+      if (options?.hintsUsed !== undefined) body.hintsUsed = options.hintsUsed;
+      if (options?.commitMethod !== undefined) body.commitMethod = options.commitMethod;
       const result = await post(
         `sessions/${segment(sessionId)}/puzzles/${segment(puzzleId)}/solve/`,
         parse.puzzleOutcome,
-        { submission },
+        body,
         signal,
       );
       return result.value;

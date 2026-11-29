@@ -16,6 +16,10 @@
  * - Each quest objective the outcome completed becomes `quest.step.completed`, and a quest the
  *   outcome completed becomes `quest.completed`.
  *
+ * - An Area puzzle answer carries `hintsUsed` exactly when its solve request did (issue #102): the
+ *   host's count of hints shown, so the claim and the server's attempt agree. Absent means the
+ *   host did not count (collecting an object), never zero.
+ *
  * Wrong answers are claimed like right ones (the server grades); nothing here judges or scores.
  */
 
@@ -103,8 +107,11 @@ export function claimsForPuzzleOutcome(
   puzzleId: string,
   outcome: PuzzleOutcome,
   submission: { readonly [key: string]: unknown },
+  options?: { readonly hintsUsed?: number },
 ): RegionPlayClaim[] {
   const choice = typeof submission.choice === 'string' ? submission.choice : null;
+  // #102: the same count the solve request sent; absent when the host did not count (never 0).
+  const hintsUsed = options?.hintsUsed;
   const answer: RegionPlayClaim[] = outcome.attemptId
     ? [
         {
@@ -112,6 +119,7 @@ export function claimsForPuzzleOutcome(
           payload: {
             learningRef: { kind: 'AREA_PUZZLE', puzzleId, challengeAttemptId: outcome.attemptId },
             choiceId: choice,
+            ...(hintsUsed === undefined ? {} : { hintsUsed }),
           },
         },
       ]

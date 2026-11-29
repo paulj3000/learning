@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { FACE_NORTH, FACE_SOUTH, mount, named, standAt, walk } from '../testing/engineHarness';
 import { CASTLE_WRITING_ROOM_MANIFEST as MANIFEST } from './castleWritingRoom';

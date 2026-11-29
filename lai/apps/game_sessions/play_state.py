@@ -93,7 +93,8 @@ def world_change_keys_by_location(child) -> set[tuple[str, str]]:
 
 def region_bootstrap(child, region: WorldRegion) -> dict:
     # Imported here: `play` imports this module's neighbours, and the lock rule lives there.
-    from .play import chest_lock
+    from .gameplay_settings import platforming_payload
+    from .play import chest_lock, puzzle_opened_keys
 
     changes = world_change_keys_by_location(child)
     items = owned_item_ids(child)
@@ -109,6 +110,7 @@ def region_bootstrap(child, region: WorldRegion) -> dict:
         if p.kind != PlacementKind.NPC
     ]
     chests = []
+    puzzle_keys = puzzle_opened_keys(region)
     for chest in region.chests.select_related(
         "region__location",
         "required_item",
@@ -124,7 +126,11 @@ def region_bootstrap(child, region: WorldRegion) -> dict:
                 "is_open": is_open,
                 "challenge_available": spec is not None and spec.status == ContentStatus.PUBLISHED,
                 "lock_reason": (
-                    None if is_open else chest_lock(child, chest, keys=changes, items=items)
+                    None
+                    if is_open
+                    else chest_lock(
+                        child, chest, keys=changes, items=items, puzzle_keys=puzzle_keys
+                    )
                 ),
             }
         )
@@ -150,6 +156,13 @@ def region_bootstrap(child, region: WorldRegion) -> dict:
         "world_changes": WorldChange.objects.filter(child=child, location_slug=location),
         # ADR-041: the objects here that start one of this Place's Adventures, for this child.
         "launch_points": launch_points_for(child, region),
+        # TR2-06 (O-3): the parent's platforming setting, for the engine (ER-06) only.
+        "platforming": platforming_payload(child),
+        # TR2-06 (O-5): this Area's doubloons, "found N of M". Never a reward or a star goal.
+        "doubloons": {
+            "found": sum(1 for o in objects if o["placement"].is_doubloon and o["collected"]),
+            "total": sum(1 for o in objects if o["placement"].is_doubloon),
+        },
     }
 
 
@@ -353,7 +366,11 @@ def region_catalog(region: WorldRegion) -> dict:
     # keys were read, so an id used only as `layout.scenery` (North Pole's pines, lanterns and
     # candy canes) was never sent and the client refused the Area with UNKNOWN_ASSET.
     ids.update(scene_asset_ids(scene))
-    assets = ContentAsset.objects.filter(asset_id__in=ids).order_by("asset_id")
+    assets = (
+        ContentAsset.objects.filter(asset_id__in=ids)
+        .select_related("material_definition")
+        .order_by("asset_id")
+    )
     return {
         "worldSlug": region.location.world.slug,
         "assets": [
@@ -361,8 +378,18 @@ def region_catalog(region: WorldRegion) -> dict:
                 "assetId": asset.asset_id,
                 "kind": asset.kind,
                 "clips": list(asset.clips),
-                "deliverable": bool(asset.default_version_id or asset.bundled_path),
+                "deliverable": _deliverable(asset),
             }
             for asset in assets
         ],
     }
+
+
+def _deliverable(asset: ContentAsset) -> bool:
+    """A file asset can be delivered with a default version or a bundled file. A material
+    (LAI-ENV-02, `docs/ENVIRONMENT_ASSETS.md` E-10) holds no file: it can be delivered once its
+    content has a published revision. Its textures are resolved through the material entry."""
+    if asset.kind == "material":
+        definition = getattr(asset, "material_definition", None)
+        return definition is not None and definition.published_revision_id is not None
+    return bool(asset.default_version_id or asset.bundled_path)

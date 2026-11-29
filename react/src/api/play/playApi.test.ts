@@ -44,6 +44,35 @@ describe('3D Area puzzles in the play API (ADR-047, LAI-0812)', () => {
     expect(region.npcs[0].dialogue).toEqual([]);
   });
 
+  it('reads the parent’s platforming setting, and an older server as Standard (TR2-06)', async () => {
+    const platforming = { setting: 'CHALLENGE', easiestAllowed: 'STANDARD' };
+    const { api } = setup(
+      jsonResponse(200, bootstrapJson({ platforming })),
+      jsonResponse(200, bootstrapJson()),
+      jsonResponse(
+        200,
+        bootstrapJson({ platforming: { setting: 'TURBO', easiestAllowed: 'RELAXED' } }),
+      ),
+    );
+    expect((await api.getRegion('treasure-rush-cove')).platforming).toEqual(platforming);
+    expect((await api.getRegion('treasure-rush-cove')).platforming).toEqual({
+      setting: 'STANDARD',
+      easiestAllowed: 'RELAXED',
+    });
+    await expect(api.getRegion('treasure-rush-cove')).rejects.toThrow();
+  });
+
+  it('reads the Area’s doubloon count and flags, and an older server as none (TR2-06)', async () => {
+    const { api } = setup(
+      jsonResponse(200, bootstrapJson({ doubloons: { found: 3, total: 20 } })),
+      jsonResponse(200, bootstrapJson()),
+    );
+    const region = await api.getRegion('treasure-rush-cove');
+    expect(region.doubloons).toEqual({ found: 3, total: 20 });
+    expect(region.objects.every((o) => o.doubloon === false)).toBe(true);
+    expect((await api.getRegion('treasure-rush-cove')).doubloons).toEqual({ found: 0, total: 0 });
+  });
+
   it('reads Firepeak’s puzzles, dialogue and catalog', async () => {
     const { api } = setup(jsonResponse(200, firepeakBootstrapJson()));
     const region = await api.getRegion('firepeak-volcano');
@@ -69,6 +98,61 @@ describe('3D Area puzzles in the play API (ADR-047, LAI-0812)', () => {
       body: { submission: { sequence: ['a'] } },
     });
     expect(outcome.correct).toBe(false);
+  });
+
+  it('sends hintsUsed only when the host counted hints (issue #102)', async () => {
+    const { api, fetch } = setup(jsonResponse(200, puzzleOutcomeJson()));
+    await api.solvePuzzle(SESSION_ID, 'sort-cargo', { variantId: 'v1' }, undefined, {
+      hintsUsed: 1,
+    });
+    expect(sent(fetch).body).toEqual({ submission: { variantId: 'v1' }, hintsUsed: 1 });
+  });
+
+  it('sends commitMethod only when a gameplay commit chose the answer (TR2-06)', async () => {
+    const { api, fetch } = setup(
+      jsonResponse(200, puzzleOutcomeJson()),
+      jsonResponse(200, puzzleOutcomeJson()),
+    );
+    await api.solvePuzzle(SESSION_ID, 'creek', { variantId: 'v1' }, undefined, {
+      hintsUsed: 0,
+      commitMethod: 'LAND',
+    });
+    expect(sent(fetch).body).toEqual({
+      submission: { variantId: 'v1' },
+      hintsUsed: 0,
+      commitMethod: 'LAND',
+    });
+    await api.solvePuzzle(SESSION_ID, 'creek', { variantId: 'v1' });
+    expect(sent(fetch, 1).body).toEqual({ submission: { variantId: 'v1' } });
+  });
+
+  it('reads the skill practised, and an older server without it as null', async () => {
+    const skill = { code: 'classification', title: 'Sorting into groups' };
+    const { api } = setup(
+      jsonResponse(200, puzzleOutcomeJson({ skillPracticed: skill })),
+      jsonResponse(200, puzzleOutcomeJson()),
+      jsonResponse(200, puzzleOutcomeJson({ skillPracticed: null })),
+    );
+    expect((await api.solvePuzzle(SESSION_ID, 'p', {})).skillPracticed).toEqual(skill);
+    expect((await api.solvePuzzle(SESSION_ID, 'p', {})).skillPracticed).toBeNull();
+    expect((await api.solvePuzzle(SESSION_ID, 'p', {})).skillPracticed).toBeNull();
+  });
+
+  it('loads an Area that publishes the issue #102 kinds even before a scene renders them', async () => {
+    const json = firepeakBootstrapJson();
+    const [first] = json.puzzles;
+    const extra = (['NAVIGATE_ROUTE', 'SORT_ITEMS', 'SHARE_ITEMS'] as const).map((kind, i) => ({
+      ...first,
+      puzzleId: `new-${i}`,
+      kind,
+    }));
+    const { api } = setup(jsonResponse(200, { ...json, puzzles: [...json.puzzles, ...extra] }));
+    const region = await api.getRegion('firepeak-volcano');
+    expect(region.puzzles.slice(-3).map((p) => p.kind)).toEqual([
+      'NAVIGATE_ROUTE',
+      'SORT_ITEMS',
+      'SHARE_ITEMS',
+    ]);
   });
 
   it('refuses a malformed outcome rather than guessing', async () => {

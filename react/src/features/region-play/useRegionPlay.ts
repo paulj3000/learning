@@ -2,7 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef } 
 import { ApiError, isApiError } from '../../api/errors';
 import { playApiFor, type PlayApi } from '../../api/play/playApi';
 import type { JsonObject } from '../../api/parse';
-import type { AnswerSubmission, PuzzleOutcome, SessionAction } from '../../api/play/types';
+import type {
+  AnswerSubmission,
+  PuzzleOutcome,
+  SessionAction,
+  SolveOptions,
+} from '../../api/play/types';
 import type { PlayOutcome } from '../npc-manager/dialogue/triggers';
 import {
   initialRegionPlayState,
@@ -53,7 +58,12 @@ export interface RegionPlayControls {
   requestChallenge: (chestEntityId: string) => Promise<void>;
   submitAnswer: (submission: AnswerSubmission) => Promise<void>;
   /** One attempt at a 3D Area puzzle; the server grades it, then the region is re-read. */
-  solvePuzzle: (puzzleId: string, submission: JsonObject) => Promise<PuzzleOutcome | undefined>;
+  /** `hintsUsed`: hints the child was shown before this answer, when the host counted them. */
+  solvePuzzle: (
+    puzzleId: string,
+    submission: JsonObject,
+    options?: SolveOptions,
+  ) => Promise<PuzzleOutcome | undefined>;
   /** Pick up a collectible (TR-14); the region is re-read after. */
   collectPickup: (entityId: string) => Promise<void>;
   /** Tell the server the child talked to an NPC (TR-14); the region is re-read after. */
@@ -263,13 +273,13 @@ export function useRegionPlay(
   );
 
   const solvePuzzle = useCallback(
-    async (puzzleId: string, submission: JsonObject) => {
+    async (puzzleId: string, submission: JsonObject, options?: SolveOptions) => {
       const session = stateRef.current.session;
       if (!session) return undefined;
       const startedScope = scopeRef.current;
       const outcome = await run(
         'solvePuzzle',
-        (signal) => api.solvePuzzle(session.sessionId, puzzleId, submission, signal),
+        (signal) => api.solvePuzzle(session.sessionId, puzzleId, submission, signal, options),
         (result, at) => [{ scope: at, type: 'puzzleGraded', puzzleId, outcome: result }],
       );
       if (outcome) await reload(startedScope);

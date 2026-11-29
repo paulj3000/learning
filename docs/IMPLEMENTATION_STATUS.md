@@ -1,5 +1,9 @@
 # Implementation Status
 
+> New per-ticket status entries go in [docs/status/](status/README.md), one file per ticket or
+> PR (owner decision, 2026-11-29). This file keeps "Current state" and the history up to
+> 2026-11-29.
+
 ## Current state
 
 Phase 0 foundation, Phase 1 (parent accounts and child profiles), Phase 2
@@ -37,28 +41,458 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
-## LAI-AUTH-01 to 10 independent child sign-in (2026-11-27, `feature/family-child-authentication` from `main` `d812ad71`, Trello #97 to #107); owner direction approved, ADR-075 Proposed, NOT merged
+## LAI-06 #102 hint count on the answer claim (2026-11-28, `feature/hints-used-claim`, `main` `622e8ada`)
 
-- Owner decision 2026-11-27: each child has their own parent-managed sign-in in a separate child
-  Cognito pool; parent-led family login (mode A, PIN, picker) deferred. Design:
-  `docs/platform/FAMILY_CHILD_AUTHENTICATION.md`. ADR-075 (Proposed) in `docs/DECISIONS.md`;
-  number reserved by registry PR #118 (stacked on #117).
-- Backend: `ChildCredential`, `ChildDevice`, `ChildPlaySession`, `ParentConsent`,
-  `ChildAccountEvent` (create-only migration `users/0009_child_sign_in`, replacing this branch's
-  unmerged earlier 0009); `apps/users/child_identity.py` (Cognito admin adapter, in-memory fake,
-  disabled by default); `child_auth.py` (provisioning, consent, sessions, devices, revocation);
-  `child_session.py` (cookie authenticator on a pinned gameplay allowlist via
-  `ChildScopedMixin`); `child_auth_views.py` (child sign-in and parent management routes);
-  `verify_child_access_token`; child deletion removes the pool user first.
-- Infra: `infra/lib/childIdentityStack.ts` with synth tests; opt-in `LAI_ENABLE_CHILD_POOL=1`.
-  Not deployed; no AWS call made.
-- Standards rows rewritten for owner review: `security-policy.md` section 5,
-  `architecture-rules.md` sections 6 and 6.1; ADR-022 amendment note.
-- Gated: G9 consent (sign-in closed until `LAI_CHILD_SIGN_IN_CONSENT_VERSION` names an approved
-  text), G7 pool creation, ADR-043 and ADR-036 acceptance, OD-1 to OD-13.
-- Tests (PostgreSQL 18, container on 5468): new `test_child_sign_in.py` 90 passed and
-  `test_child_session_routes.py` 4 passed; `test_tenant_isolation.py` 32 passed. The wider
-  regression run and the React work are reported in the pull request.
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #102, Trello
+#258; follow-up to #127 after #114, started on the owner's instruction 2026-11-28).
+
+- `claimsForPuzzleOutcome` takes the solve's options and sets
+  `learning.answer.submitted.hintsUsed` to the count the solve request sent (0 included). It
+  omits the field when the solve did. `RegionPlayCompanion` passes the options through.
+- Tests: `regionPlayClaims.test.ts`, 14/14, including a v1 factory and validator check of a
+  claim with a count. `RegionPlayCompanion` tests run in CI: this worktree's symlinked
+  `node_modules` cannot load them.
+
+## LAI-06 TR2-06 per-child platforming setting (2026-11-28, `feature/TR2-06-platforming-settings`, stacked on `feature/TR2-06-gameplay-submissions`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decision O-3). ADR-077 Proposed (number reserved by PR #142, merged).
+
+- `game_sessions.ChildGameplaySettings` (migration `0010_child_gameplay_settings`): `RELAXED`,
+  `STANDARD` (default) or `CHALLENGE`, plus `easiest_allowed` (default `RELAXED`) for the child's
+  unsaved, current-visit easier choice. Database constraints enforce one row per child, known
+  values and the range.
+- Parent-only `GET|PATCH children/<id>/gameplay-settings/`, deny by default. The region bootstrap
+  serves `platforming: {setting, easiestAllowed}` read-only, and the React client parses it, with
+  an older server read as Standard.
+- Agreed with LAI 08 for ADR-075 (#119): the route stays off `CHILD_SESSION_ROUTES`, and the
+  bootstrap route needs no change. Whichever of #119 and this PR lands second adds
+  `"gameplay-settings/"` to `FORBIDDEN_FRAGMENTS` in `test_child_session_routes.py`.
+- Tests (PostgreSQL 18): new `game_sessions/tests/test_gameplay_settings.py` (31).
+  - Defaults, each setting, partial updates, per child, independent of the age band.
+  - 12 invalid bodies refused.
+  - No token 401; another family's child 404, identical to an unknown child.
+  - Other verbs 405. The game runtime gets 401 on the route but reads the bootstrap.
+  - Identical play under Relaxed and Challenge records identically.
+  - Structural pin of the only readers. Database constraints. Deletion with the child.
+  - `playApi.test.ts` 27/27.
+- Not in scope: the parent dashboard control, the engine's `platformingBySetting` (LAI 04,
+  ER-06), the in-game choice UI (LAI 01) and the camera preference (LAI-JMP-01d).
+
+## LAI-06 TR2-06 doubloons, O-8 and the Phase 3 rule (2026-11-28, `feature/TR2-06-doubloons`, stacked on `feature/TR2-06-protected-cove-keys`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decisions O-5 and O-8). Doubloons must not ship before #141.
+
+- `WorldObjectPlacement.pickup_category` (`regions/0011_doubloon_pickups`): `DOUBLOON` is a
+  rewardless pickup with its own key, enforced by `clean` and a database constraint.
+- Scoring: a doubloon is never a pickup fact (no COINS) and never a star goal.
+- The region bootstrap serves `doubloons: {found, total}` per Area, and each object carries a
+  `doubloon` flag.
+- O-8: `collectors.granted_rules` skips a grant whose items were all already owned through
+  another rule, so the Palm Grove Pearl from Snappy's chest pays nothing twice under any policy.
+- The Phase 3 compatibility rule is specified in `docs/scoring/INTERACTIVE_LEARNING.md` 4.3:
+  the stage key carries over, one puzzle per key, replay is practice, rewards once, no history
+  rewritten.
+- Tests (PostgreSQL 18): new `scoring/tests/test_doubloons.py`, 15 tests.
+  - The model and constraint; pickup once with nothing granted; found N of M.
+  - No pickup fact, coins or star goals; the ledger unchanged after collecting every doubloon.
+  - Not forgeable.
+  - The O-8 cases, including a paying policy; 3 of them fail without the collector change.
+
+## LAI-06 TR2-06 gameplay submission contract (2026-11-28, `feature/TR2-06-gameplay-submissions`, `main` `622e8ada`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; owner decision O-4). ADR-076 Proposed (number reserved by PR #142, merged).
+
+- `POST .../solve/` takes an optional `commitMethod` (`LAND`, `BOUNCE`, `BUMP`, `CARRY`, `PRESS`,
+  `ACTION`), stored on `PuzzleAttempt.commit_method`; migration
+  `game_sessions 0009_puzzle_attempt_commit_method`. It is analytics only. Graders are unchanged.
+- Tests (PostgreSQL 18): new `game_sessions/tests/test_gameplay_submissions.py` (30 tests).
+  - Identical play with and without commit methods records the same attempts, evidence, support
+    levels, keys, items, rules and scoring facts.
+  - Unknown methods and partial sequences record nothing.
+  - Jump and course claims are never server records. Fall and recovery claims are invalid.
+  - Only the graded paths write `SkillEvidence`.
+- Spec: `docs/scoring/INTERACTIVE_LEARNING.md` section 2.4.
+- Not in scope: the engine commit events (LAI 04, ER-01), the puzzle layer that builds
+  submissions from commits (LAI 01), and a `commitMethod` field on the v1 engine event (LAI 04's,
+  if wanted).
+
+## LAI-06 TR2-06 P0: region play keys refused by the generic world-change write (2026-11-28, `feature/TR2-06-protected-cove-keys`, `main` `622e8ada`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #135, Trello
+TR2-06 #292; P0 from the owner, relayed by LAI 01 on 2026-11-28).
+
+- **Confirmed gap.** `protected_changes.registry()` lists export, storybook and castle keys
+  only. The generic `POST world-changes/` accepted every 3D Area chest, puzzle and pickup key.
+  On `main` a forged key showed all five cove chests open and all eleven stage puzzles solved.
+  A forged `COLLECTIBLE_FOUND` pickup row became a scoring pickup fact and quest proof.
+  No item or reward rule was granted, and Pip's quest did not complete.
+- **Fix.** `progression/client_changes.is_region_play_key` refuses (400 `protected_change_key`)
+  any key an `AreaPuzzle`, a non-REPLAY `TreasureChest` or a pickup placement records, at any
+  location and with any source. It reads the region rows, so new course chests and doubloons are
+  covered once seeded. The play API is unchanged.
+- Tests: new `progression/tests/test_region_play_keys.py` (29 PostgreSQL tests; 25 fail on
+  `main`, all pass with the fix). `docs/security/WORLD_CHANGE_INTEGRITY.md` finding 9 records
+  the gap and a residual risk: rows forged before the fix stay, and an audit is an owner decision.
+
+## TR2 ER-01 target-commit events (2026-11-28, `feature/TR2-ER01-target-commits`, base `622e8ada`, GitHub #134, Trello #287)
+
+Status: Development Complete; draft PR #144, not merged. Not owner accepted.
+
+- New opt-in capability `gameplay.targets` (`game/src/components/targetCommits.ts`): the host lists
+  `{entityId, platformId, via: LAND | BOUNCE | BUMP}` targets and an optional `commitDwellSeconds`
+  (default 0.5, validated 0.2 to 2.0). New presentation events `PlayerLandedOn`,
+  `PlayerBouncedFrom`, `PlayerBumpedHead`. With no `gameplay.targets` nothing changes.
+- New controller event `HEAD_BUMPED` (the box above a rising head), mapped in the movement system
+  through `physics.idOfBox` to an `onHeadBumped` option that the standard engine wires to the
+  capability. No new event exists for a non-target bump.
+- Own movement versus carried is a deterministic rule from the canonical transform plus
+  `PlayerLanded` and `PlayerRecovered`: see [target-commits.md](engineering/game-engine/target-commits.md).
+  Dwell override at creation (`TargetCommitDwellOverrideService`) or at runtime
+  (`TargetCommitsService.setCommitDwellSeconds`) for ER-06.
+- Tests: `targetCommits.test.ts` (19: validation, every emit and no-emit case) and
+  `targetCommits.engine.test.ts` (4: real controller walks and jumps onto a target, a raft slides
+  under a standing child, a jump bumps a target's underside).
+- Deferred to merge readiness: full suites, lint and format gates beyond the changed files,
+  Playwright and browser checks. The three events are also declared in the island-map
+  `WorldEngineEventMap` and the engine bridge's forwarded list (the type-level parity check requires
+  every engine event in both maps); the older live runtime never emits them.
+
+## LAI-06 #102 hint count from the host on puzzle solves (2026-11-28, `feature/hints-used-host-wiring`, `main` `6246cfc5`)
+
+Status: Development Complete on its branch, not merged, not owner-accepted (GitHub #102, Trello
+#258; owner decision 2 of 2026-11-27).
+
+- The 3D Area puzzle layer now sends the solve request's optional `hintsUsed` (added by #111):
+  the hints shown before the answer, from the new pure `hintsShown`. It only lowers the evidence
+  support level, and rewards and world changes do not change.
+- Panels report a hint request through `onHintAsked`. Choice questions keep it in
+  `ChoiceState.hintAsked` (new `askChoiceHint`), so it is counted per question.
+  `useRegionPlay.solvePuzzle` and the companion pass the options through to the play API.
+- Not yet: `learning.answer.submitted.hintsUsed` on the emitted claim. That waits for LAI 04's
+  #114 (engine type and Django validator) to reach `main`.
+- Tests: new `areaPuzzleHints.test.ts`; hint cases in `AreaPuzzleLayer.test.tsx`,
+  `AreaPuzzleLayerChoice.test.tsx` and `useRegionPlay.test.tsx`; existing solve assertions take
+  the new options argument. Deferred to merge readiness: full suites, browser and Playwright checks.
+
+## Pirate Builder Bay 3D front door (2026-11-28, `claude/tender-clarke-pqx79b`); Development Complete, NOT merged
+
+Owner bug report and decision (2026-11-28): the bay's Place page offered two links, both labelled
+"(new!)", one of them the older Phaser view, with the 3D bay framed as an "early 3D preview".
+`react/src/routes/IslandLocationPage.tsx` now follows the castle's pattern (#99):
+- Pathfinders and Explorers: **"Walk into the bay"** (`/explore/pirate-builder-bay`, the 3D bay)
+  is the first action, above the adventure's Start link. The Phaser view stays as
+  "See the bay from above instead".
+- Sprouts (ADR-008): the Phaser view stays first ("See the bay from above"), with "Walk into the
+  bay" as a plainly worded second link.
+- A published Django 3D Area (Treasure Cove, ADR-041) still comes first. No route is removed.
+- Tests: `IslandLocationPage.test.tsx` covers the bay for every band plus the Area ordering, and
+  drops the old "still labelled a preview" check (24 of 24 pass); `tsc -p tsconfig.app.json` is clean.
+- **Conflict recorded, not resolved:** `docs/DJANGO_MIGRATION_ROADMAP.md` LAI-2202 makes the 3D
+  default only after a parity check against the 8 interactions of the 2D table and the Phase 33
+  golden path. The owner decided to promote it ahead of that check. LAI-2202's parity check is
+  still open, and the Phaser view is not retired.
+- Deferred to merge readiness: full lint and format, the full unit suite, the build, and
+  Playwright/browser checks of the 3D bay.
+
+## React test suite speed: Node environment for logic tests (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `ab1abce`, `main` `f075950` merged in, no Trello card; owner-directed, owner authorized the merge)
+
+Status: Development Complete; merged to `main` on the owner's instruction. Details:
+[TESTING_STRATEGY.md](TESTING_STRATEGY.md), "React suite environments".
+
+- `react/vite.config.ts`: Vitest projects `dom` (jsdom, `*.test.tsx`) and `node` (`*.test.ts`,
+  `server/`, `infra/`). 56 logic tests that need a DOM gained `// @vitest-environment jsdom`;
+  `src/test/setup.ts` loads jest-dom only with a DOM. Test configuration only; no application
+  code and no dependency changed.
+- Evidence: the 398 files moved to Node ran the same number of tests per file under jsdom and
+  Node; full suite 6,603 of 6,603 passing; `npm run typecheck` exit 0; oxlint and Prettier clean
+  on the changed files.
+- Measured on 4 CPUs: 3 min 37 s before, 2 min 8 to 15 s after (environment setup 288 s to 88 s,
+  setup files 44 s to 15 s, summed across workers). Tried and not adopted: the `threads` pool (no
+  gain), `css: false` (8 s, breaks three accessibility tests), `isolate: false` (not tried: module
+  state and `vi.mock` would leak between files), a fourth worker (14 s faster but contends with
+  everything else on the shared machine; `--maxWorkers=4` remains available).
+
+## LAI 05 MVP playability integration (2026-11-26 to 2026-11-28, `integration/20261126-mvp-playability`, GitHub #98 to #103, Trello #254 to #259); all PRs merged, candidate retired, NOT owner accepted
+
+The candidate integrated, from `main` `41ee7320`: #106 (#99 Castle entry), #107 (#98 North Pole
+and #100 Firepeak entry), #110 (region catalog lists every scene asset), #109 and #111 (#102
+Treasure Rush puzzles and scoring; additive migrations regions 0010 and game_sessions 0008),
+#108 (#101 full-screen menus), #105 (README seeds and publishes every Realm) and #104 (#103
+Realms page). All of them are now merged to `main`, and the candidate branch was retired on
+2026-11-28 with owner approval. This record and the owner QA checklist moved to `main` with it.
+
+Integration fixes, carried on the PR branches:
+- #104 against #107 (`RealmExplorerPage.test.tsx`): the resolution keeps every test and
+  assertion from both PRs. #104's North Pole card test uses the village 3D Area Django serves,
+  because #107 offers entry into a Realm with no client hub only through a published Area
+  (#104 `09d9b79f`).
+- Heart of Firepeak was labelled twice (found by LAI 03): `placeCopy()` gave the
+  `firepeak-volcano` card the `firepeak-heart` Place's title. The Volcano now keeps Django's
+  title, and a test renders both Firepeak Places on `/realms` (#104 `a34bdddf`).
+- #111's scoring test copied a key that #109's `cove-treasure-map` already records (LAI 06,
+  `41ba33f9`).
+- The two Playwright acceptance specs still expected the old "Realm Explorer" heading: fixed by
+  PR #121 (merged). Further stale expectations in the same specs, from #104's destination cards,
+  are listed in #121 and remain open.
+
+Root causes, recorded on the issues:
+- #98: every non-home Realm was sent to the client hub, which knows only client-registered
+  worlds, so North Pole showed "could not find".
+- #100: an Area counted as playable only if it had a chest, and both Firepeak Areas have
+  puzzles only.
+- #99: the 3D castle was offered only as a preview link, and the adventure ignored the age band.
+- Seed data: README step 7 seeded and published only Treasure Rush (PR #105).
+
+Evidence:
+- **EC2 full-unit, final candidate** (run 46092205713 on `038f4ca5`, tree `1c24fc47`, gate
+  MERGE-OK): makemigrations check passed; Django 5749 passed and 3 skipped; python-repo 3641
+  passed and 62 skipped; engine 705 of 705; React 6603 of 6603. An earlier run on `95c82f86`
+  (46068614497) was incomplete: Django used about 124 of the 150 budget minutes and React was
+  stopped. Run 45924441573 on `94346a5a` passed before #104 and #105 joined.
+- **Local:** Django on PostgreSQL 18 for the changed apps (1925 passed on `8cae4172` apart from
+  the #111 test fixed in `41ba33f9`; scoring 296 of 296 on `94346a5a`); migrate on fresh and
+  seeded databases; the Islands API per age band; Vitest for the Realm Explorer, realms,
+  region-play and regionPlay folders (804 of 804 on `038f4ca5`); typecheck, Prettier, oxlint,
+  ruff and the docs check clean.
+- **CI** on #104's `a34bdddf`: typecheck/lint/unit/build, Python/Django/PostgreSQL and
+  end-to-end passed.
+
+Not yet run: the Playwright acceptance specs and the owner's browser QA on `main`
+(`docs/qa/MVP_PLAYABILITY_OWNER_QA.md`). Unit tests are not acceptance.
+
+## LAI-07 environmental image assets and materials, LAI-ENV-01 to 03 (2026-11-27 to 28, `feature/environmental-image-assets`, `main` `c14392b0` merged in); Development Complete for the Django side, NOT merged
+
+- 2026-11-28:
+  - The owner approved D-1 to D-4. The D-3 licence gate applies to environmental images and
+    materials only (`licences.py`); the legacy follow-up is Trello #283.
+  - ADR-074 records the decision (number reserved by PR #117, which the owner merged).
+  - LAI 04 agreed the contract on Trello #273, with amendments A1 to A4 applied.
+  - `region_catalog` treats published materials as deliverable.
+
+- Design, audit and capability matrix, contract `env-assets/1` (draft), LAI 04 decisions E-1 to
+  E-10, owner decisions D-1 to D-4, staff guide and the Treasure Rush pilot list:
+  [ENVIRONMENT_ASSETS.md](ENVIRONMENT_ASSETS.md). Library changes: `ASSET_LIBRARY.md` section 29.
+- Built:
+  - `ImageProfile`: roles, colour space, alpha, tiling, sprite and decal sizing, sheets and sky
+    layouts.
+  - The `material` kind and `MaterialDefinition`, an ADR-047 authorable kind.
+  - `hasAlpha` and `colourModel` recorded at upload.
+  - Provenance fields on the admin upload.
+  - Resolver `render` blocks and material entries.
+  - The `materials` dependency provider (AUTHORITATIVE, indirect usages followed).
+  - The data purpose as the default for material-map conversion.
+  - Admin pages and role groups.
+- Migration: `assets.0006`, two new tables, nothing destructive.
+- No `react/` or `game/` change. Rendering is LAI 04's (#276 to #278); the pilot is LAI 01's
+  (#279).
+- Not done:
+  - KTX2 for standalone images (ADR-070 gates).
+  - A local runner for image conversion (D-2).
+  - A global licence publish gate (D-3 limits it to environmental assets; legacy remediation is #283).
+- Tests: `apps/assets/tests/test_environment_assets.py`, plus 6 existing assertions updated for
+  the two new metadata fields. Final results are in PR #116.
+
+## LAI 04 Phaser retirement audit, Phase 2 (2026-11-27, `feature/threejs-phaser-retirement`, `main` `41ee7320`)
+
+- Audit and plan: `docs/engineering/game-engine/phaser-retirement-audit.md`. Migration measured at
+  27% (13 of 48 per-world gates). Seven Phaser routes still mount; 10 files import `phaser`.
+  Welcome Harbor's 3D region has none of the 12 Phaser harbor interactions; two discoveries
+  (`harbor-tide-pool`, `harbor-keepers-door`) and Bolt's `metBolt` quest flag are granted only in
+  Phaser; every 3D exit to "the harbor" lands in the Phaser harbor. Fossil Ridge Camp and Bolt's
+  Workshop have no Three.js region. Nothing was removed.
+- Ratchet: `react/src/test/phaserRetirement.test.ts` pins the Phaser importers, the
+  Phaser-mounting routes and each world's replacement, and keeps Phaser-only modules out of
+  Three.js code.
+- Engine fixes: GE-L12 (`createStandardEngine` rejects when disposed during setup) and GE-L13
+  (checkpoint recovery never moves backwards within a course).
+- LAI-2301R: `react/src/test/phaserParity.test.ts` checks the six converted worlds against their
+  Phaser tables (id, action, requirements) and world changes; remaining gaps are listed by ticket
+  and may only shrink. Measure now 35% (17 of 48 gates).
+- Sprouts groundwork independent of O6: `movementSpecForProfile` in `game/src/sdk/profiles.ts`
+  (not wired). O6 options in the audit section 10; LAI-2104S waits for the owner.
+- Owners recorded (owner, 2026-11-27): LAI 04 LAI-2201, LAI-2205, GE-077; LAI 01 Pirate Builder
+  Bay; LAI 03 Wonderwild Forest and Fossil Ridge Camp; Bolt's Workshop unowned until MVP
+  acceptance. `tasks/TASK_TRACKER.md` LAI-2101 to 2103 reconciled with GE-002 to GE-075.
+- Tests: `phaserRetirement` 8 and `phaserParity` 20 passed; `game/` 714 passed; React
+  `features/game-engine` 134 passed; `npm run typecheck` clean. Deferred: full suites, lint,
+  format, browser, Playwright.
+- Not owner accepted. No Phaser removal is authorized; LAI-2303 and LAI-2304 stay owner gates.
+
+## LAI-07 asset intake checklist: one sourcing list for missing audio and models (2026-11-27, `docs/asset-intake-checklist`, `main` `d812ad71`)
+
+Docs only; no code, seed or asset changed. Trello #244, #246, #247.
+
+- New `docs/ASSET_INTAKE_CHECKLIST.md`: 92 audio files (Treasure Rush 30, Storykeeper Castle 18,
+  Firepeak 19, North Pole 25) and 84 model or image definitions (Firepeak 38, North Pole 46),
+  none present in any environment. Each row gives the asset id, type, format and limits, realm,
+  required or optional, licence rules and the upload, seed and publish recipe. Ids were checked
+  against `CueSpec.asset_id` and the seed tables, not only the realm docs.
+- There is no command-line upload for a single new file; Django Admin is the upload path, and the
+  realm's seed command then wires it in (section 2).
+- Reported, not resolved: the realms disagree on audio format (MP3 or Ogg) and loudness targets
+  (section 1.3); `docs/ASSET_LICENCES.md` has no audio section yet; `FIREPEAK_AUDIO_INVENTORY.md`
+  still says `puzzleComplete` and `restoration` are never raised, but on `main` they are
+  (`puzzleSolveCues`); `north_pole_cues.py` marks `fragment` and `star_restored` `wired=False`
+  although the client raises both, and `crystalCollect` fires on every North Pole pickup.
+- Checks: `make docs-check`. No tests apply (no code).
+
+## Backend test suite speed: module content baseline and parallel pytest (2026-11-28, `ccr-7ec57d09-gp9p2c`, base `e13e03b`, `main` `7ba5425` merged in, no Trello card; owner-directed, owner authorized the merge)
+
+Status: Development Complete; merged to `main` on the owner's direct instruction. Details:
+[TESTING_STRATEGY.md](TESTING_STRATEGY.md), "Backend suite speed".
+
+- Cause: `import_content()` takes about 3.5 s into an empty database and fixtures such as
+  `treasure`, `realms`, `heart`, `north_pole` and `firepeak` ran it (and slow publish commands)
+  for every test; about 900 tests in 64 modules spent 77% of the 68-minute run in that setup.
+- `lai/conftest.py`: `module_content` (one import per module inside an outer transaction rolled
+  back at module end), `treasure` seeded once per module, the `without_module_content` marker,
+  transactional tests closing the baseline, and `xdist_group`s for parallel runs. Five module
+  fixtures converted (`test_realm_entry`, `test_north_pole_seed`, `test_firepeak`,
+  `test_firepeak_heart_play`, `test_puzzle_evidence`); 17 modules opted in; five tests that need
+  the content absent marked. Test fixtures only; no application code changed.
+- pytest-xdist 3.8.0 and execnet 2.1.2 (MIT, owner-approved 2026-11-28) in
+  `requirements-dev.txt`; `make py-test` and `make py-test-db` run
+  `-n auto --dist loadgroup --no-loadscope-reorder` (`PYTEST_WORKERS`). Without the last flag
+  xdist schedules large groups first, so a transactional group could flush a worker's database
+  (migration-seeded rows included) before another module's tests ran there; a guard in
+  `lai/conftest.py` now fails any database test that would run after a flush, with the reason.
+- Order-dependent tests that parallel runs exposed, fixed: three parametrize lists put `uuid4()`
+  in test ids (now fixed ids); `jobs/tests/test_jobs_admin_settings.py` left settings modules
+  built from its environment in `sys.modules`, which failed `ai/tests/test_ai_settings.py` when
+  it ran later in the same process (pre-existing; serially `ai` always ran first).
+- Measured (`make py-test-db`, 4 CPUs, a local PostgreSQL 16 because Docker was unavailable):
+  68 min before; 23 min serial (`PYTEST_WORKERS=0`) and 6 min with 4 workers after; 9,238 passed
+  each way. The one failure in every run, before and after, is
+  `test_postgres_18_connection_and_framework_migrations`, which requires PostgreSQL 18.
+- Deferred: a run on PostgreSQL 18 (CI's `python` job runs it on the merge); the EC2 unit-test
+  gate (`scripts/ci/remote_runner.py`) still runs pytest serially and gets only the fixture speed-up.
+  Vitest (4 min) is unchanged.
+
+## LAI-06 #102 interactive learning scoring (2026-11-26, `feature/interactive-learning-scoring`, base `41ee7320`)
+
+Status: **merged to `main`** by the owner as `1e4d5e40` (PR #111, 2026-11-28), not owner-accepted
+(GitHub #102, Trello #258). Design and compatibility notes: [scoring/INTERACTIVE_LEARNING.md](scoring/INTERACTIVE_LEARNING.md).
+
+- Three new graded 3D Area puzzle kinds reuse the AreaPuzzle, PuzzleAttempt, SkillEvidence and
+  mastery pipeline: `NAVIGATE_ROUTE` (directions on a grid map, BFS-checked route), `SORT_ITEMS`
+  (each item into its group) and `SHARE_ITEMS` (an amount into each container). `ORDER_SEQUENCE`
+  gains a `MAP_PIECES` presentation for map assembly.
+- Movement puzzles (`PLACE_PLATFORMS`, `VALVE_SEQUENCE`) give skill evidence only when they name a
+  `skill`; jumping and course events never count as mastery.
+- Hints: an optional `hintsUsed` on the solve request is stored as `PuzzleAttempt.hints_used`
+  (nullable, so older rows and clients are unchanged), capped at the puzzle's hint count. It only
+  lowers the evidence support level. Rewards and world changes are the same with or without hints
+  and mistakes.
+- Solve responses add `skillPracticed`. Replay stays practice and records nothing.
+- Scoring: `CHOOSE_ANSWER` and `ORDER_SEQUENCE` are now graded kinds in the collectors. A published
+  puzzle that covers a chest in the same region (same world change key) is one star goal, not two.
+- Migrations: `regions 0010_interactive_learning_kinds` (kind constraint) and
+  `game_sessions 0008_puzzle_attempt_hints_used` (nullable field).
+- Evidence: the new Django tests pass (`regions/tests/test_interactive_puzzle_kinds.py`,
+  `scoring/tests/test_interactive_learning.py`); `makemigrations --check` reports no changes;
+  `npm run typecheck` exits 0; the client tests (`src/api/play`, `region-play`, `content-export`,
+  `parent-dashboard`) give 597 of 597 passing. Django regression on PostgreSQL across `regions`,
+  `game_sessions`, `education`, `scoring`, `quests`, `inventory` and `progression`: 1846 passed,
+  2 skipped, 0 failed.
+- Deferred to merge readiness: full lint and format, full suites, browser and Playwright checks.
+- Owner decisions (2026-11-27), all made:
+  - The new `position-and-direction` objective, "Using directions and positions on a map"
+    (numeracy), was meant for #111. #111 merged before it was pushed, so it is a follow-up
+    branch, `feature/position-and-direction-objective`: `learningObjectives.ts`, the content
+    export (33 objectives) and the count test. `NAVIGATE_ROUTE` and the cove map's compass clues (`cove-treasure-map` p2, e1, e2,
+    e4) name it. The snapshot `treasure_cove_stages.json` is regenerated.
+  - LAI 04's optional `hintsUsed` event field is PR #114, with Django's validator in lockstep. The
+    host wiring is LAI 06's follow-up PR, after this one.
+  - The 3D scenes for the new kinds are #112 (Trello #260, LAI 01 and LAI 04).
+  - The two migrations are approved.
+- `main` `e13e03bd` (#109) was merged into #111 with a merge commit (`68de9cd5`). The only
+  conflict was this file, and both sides' entries are kept.
+
+## LAI-01 Treasure Rush gameplay redesign (#102, Trello #258; 2026-11-26, `feature/treasure-rush-gameplay-redesign`, `main` `41ee7320`, merged `d812ad71` 2026-11-27)
+
+Status: Development Complete when the PR's checks pass; **not owner-accepted** (the owner plays
+the redesigned adventure first, checklist section F). Design:
+[TREASURE_RUSH_GAME_DESIGN.md](TREASURE_RUSH_GAME_DESIGN.md).
+
+- The owner's playtest found the cove a repeated counting quiz. Each chest is now the reward at
+  the end of a play stage built from the existing 3D Area puzzle kinds (no new kind, no engine
+  change): the missing map (find three pieces, walk to the right sign), Crocodile Creek (cross the
+  stepping stones in sequence), the supply dock (walk to the right cargo crate), the forgotten
+  cave (find three carvings, press the rune stones in a riddle's order) and Pip's lost treasure
+  (light the torches in the order of the adventure). 11 Django-authored `AreaPuzzle`s, all three
+  age bands, 2 to 4 variants each, hints, practice on replay, skill evidence on every learning
+  stage.
+- Progress-compatible: each chest stage records the chest's existing world change key and grants
+  its existing reward rule, so quests, rewards, the bridge and every child's history are
+  unchanged; a chest a published puzzle opens issues no challenge (`LockReason.PUZZLE`).
+- Shared rule change, owner-approved 2026-11-27: `regions/authoring_kinds.py` lets a puzzle record
+  the key of a chest in its own 3D Area (still refused for another Area's chest, another puzzle or
+  a replay activity).
+- Seed: `ADVENTURE_VERSION` 2 (stand-ins, clues), `LAYOUT_VERSION` 10 (the creek; the decorative
+  waymarkers became the map stage's signs); `publish_treasure_rush` validates and publishes the
+  puzzles. No migration.
+- Client: `ChestLockReason` gains `PUZZLE`; `AreaPuzzleLayer` supports many `COLLECT_OBJECT`
+  puzzles in one Area and labels the pick-up button with the object.
+- Deferred: jumping onto the creek's stones (a separate LAI 04 ticket after PR #109 merges,
+  owner-approved 2026-11-27), map assembly and
+  LAI 06's proposed kinds (need scenes), Pip's spoken stage intros (NPC release), a cave interior.
+
+## GE-101 full-screen gameplay: the canvas gets the viewport, settings and lists become stage menus (2026-11-26, `feature/shared-fullscreen-gameplay-ui`, `main` `41ee7320`, issue #101, Trello #257); Development Complete, NOT merged
+
+Owner playtest 2026-11-26. Agent 4 (Game Engine Core), with LAI 01 (Treasure Rush) and LAI 06
+(scoring overlays).
+
+- **Cause:** "Camera view", "Sprint with Shift" and "Things to do here" were in-flow panels below
+  the stage. The full-screen column (`.wrapper:fullscreen`) gave them up to 45vh, about half of a
+  phone screen. GE-090-D8 (#249) had measured the gap for the exits but never moved the panels.
+- **Fix (shared, every 3D realm):** `GameplayMenus.tsx` (new) adds compact menus in the
+  `WorldStage` toolbar beside "Full screen": "Things to do" (exploration) and "Settings" (camera
+  view and sprint, shown only when there is something to set). They are closed by default, one at
+  a time, and overlay the canvas.
+  - Escape or Close gives focus back to the menu's button.
+  - An item that starts a dialogue closes its menu, and any open dialogue, puzzle or interaction
+    closes the menus.
+  - Key presses inside menus stay away from the engine; releases still reach it.
+  - The full-screen wrapper is edge to edge (no padding or gap).
+- No engine (`game/`) change. Menus never rebuild the scene or move the camera (tested).
+- The sandbox view uses the same menus.
+- Contract and browser QA checklist: `docs/engineering/game-engine/gameplay-ui-contract.md`.
+- Realms: Treasure Rush, Storykeeper Castle, Firepeak and North Pole all render through
+  `ThreeLocationWorldView`, and none needs a realm code change.
+- Tests: `GameplayMenus.test.tsx` (new), `WorldStage.test.tsx` and `ThreeLocationWorldView.test.tsx`
+  (new cases). The parity tests now open "Things to do" first.
+- Not run: browser, Playwright and real-device checks. The QA checklist is for the owner or LAI 05.
+
+## LAI 02 #99: Storykeeper Castle can be entered from the child UI (2026-11-26, `feature/storykeeper-playability-fixes` from `main` `41ee7320`, Trello #255); Development Complete, NOT merged, NOT owner accepted
+
+- **Root cause:** no crash and no server refusal. The castle has no Django 3D Area, so the Realms
+  pages offer only "Visit". On the Place page the 3D castle was a link labelled "early 3D
+  preview", below the card tale and the Phaser view. Sprouts and Explorers were also told "not
+  available for your age yet", because the page took the location's first template (the
+  Pathfinder tale). The Writing Room had the same template bug for Pathfinders and Explorers.
+- **Fix** (`react/src/routes/IslandLocationPage.tsx`):
+  - "Enter the castle" is the first action for Pathfinders and Explorers.
+  - Sprouts keep the card route first (C-10, ADR-008) and get "Walk inside the castle" as well.
+  - The Phaser view stays as a secondary link (retiring it is SC-R10-03).
+  - Each band is offered its own template (`resolveAdventureForAgeBand`).
+  - Explorers are told that their castle adventure starts inside, at the Great Library's secret
+    door.
+- **Evidence:**
+  - API probe on PostgreSQL 18 with `load_content` only: every castle API the 3D castle calls
+    answers 200 for all three bands.
+  - Regression tests in `IslandLocationPage.test.tsx`.
+- **Unverified:** no browser test. The owner's navigation checklist and the per-area status are
+  in `docs/regions/storykeeper_castle_entry_99.md`.
+- **Follow-up for LAI 05 and the owner:** a direct castle entry button on the Realms card, which
+  would mean the catalog knowing about bundled regions.
+- **Acceptance spec (LAI 04 finding):** `react/e2e/acceptance/p0-navigation.spec.ts` no longer
+  clicks "Try exploring the castle (new!)" as a Pathfinder. A Pathfinder now goes Realms, Visit
+  Storykeeper Castle, Enter the castle (`/explore/storykeeper-castle`); a new Sprout test checks
+  that "Start: Quill's Picture Story" comes before "Walk inside the castle". No other `react/e2e`
+  spec used the old link. Playwright not run (deferred to merge readiness).
 
 ## LAI-07 MVP realm asset support: realm thumbnails, Treasure Rush audit, region catalog fix (2026-11-26, `feature/mvp-realm-asset-support`, `main` `41ee7320`)
 
@@ -77,6 +511,25 @@ to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 - Tests: `test_environment_catalog.py` (4 new, fail on `main`), new
   `test_region_catalog_completeness.py` (North Pole per band through the API, Firepeak volcano and
   heart). PG18 slot 9; no browser tests.
+
+## LAI 04 optional `hintsUsed` on `learning.answer.submitted` (2026-11-27, `feature/GE-hints-used-event-field`, `main` `41ee7320`)
+
+- Owner-approved additive v1 field for LAI 06's interactive learning evidence (issue #102, PR #111):
+  `learning.answer.submitted.hintsUsed?: number`, a non-negative integer; absent means unknown.
+  Evidence only; it never changes what is earned. No emitter sets it yet.
+- Engine validator (`game/src/contracts/gameplayEvents.ts`), golden vectors (valid: 0, 2, absent;
+  invalid: -1, 1.5, "2", null) and `tests/contracts/gameplay-events-v1.json` regenerated; Django's
+  `apps/scoring/engine_events.py` mirrors the optional rule in lockstep (without it the two new
+  valid vectors fail Django's parity test, checked).
+- `ENGINE_API_VERSION` 0.1.0 to 0.2.0 (owner decision 2026-11-27: follow the additive-minor
+  policy), with `game/package.json`, the exact `react` dependency and the lockfile. Because a caret
+  range on 0.x locks the minor, the nine shipped `engineApi` declarations (six locations, Firepeak
+  Heart, North Pole, Treasure Cove) became `>=0.1.0 <1.0.0`; the scaffold emits `>=0.2.0 <1.0.0`;
+  rule recorded in `public-contracts.md` section 1.
+- Tests: game 712 passed; `engine:vectors:check` up to date; `npm run typecheck` clean; React
+  locations, region-play definitions, scoring and game-engine 332 passed; Django
+  `scoring/tests/test_engine_events.py` 77 passed (LAI 06 reviewed and approved the validator,
+  which stays in this PR). Not owner accepted.
 
 ## LAI-01 Treasure Rush final release preparation (2026-11-25, `lai-01/treasure-rush-release-prep`, `main` `05b54d8a`)
 

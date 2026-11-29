@@ -15,6 +15,32 @@ export type SessionKind = 'ADVENTURE' | 'REGION';
 export type SessionStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'ABANDONED' | 'SAFETY_STOPPED';
 export type SessionAction = 'pause' | 'resume' | 'complete' | 'abandon';
 export type QuestStatus = 'AVAILABLE' | 'ACTIVE' | 'COMPLETED';
+/**
+ * How a gameplay commit chose a puzzle answer (TR2-06, #135). Analytics only: the server stores
+ * it on the attempt and never grades, scores or rewards by it. Falls and recoveries are never
+ * commits and are never sent.
+ */
+export type CommitMethod = 'LAND' | 'BOUNCE' | 'BUMP' | 'CARRY' | 'PRESS' | 'ACTION';
+/** Optional facts about one puzzle answer; each is sent only when the host knows it. */
+/**
+ * How hard the jumps are (TR2-06, O-3): independent of the age band and of mastery, and never
+ * part of grading, evidence or scoring. The parent saves it; the engine applies it (ER-06).
+ */
+export type PlatformingSetting = 'RELAXED' | 'STANDARD' | 'CHALLENGE';
+/**
+ * The parent's platforming setting for this child, served with the region. `easiestAllowed` is
+ * the easiest setting the child may pick for the current visit (client state, never saved).
+ */
+export interface RegionPlatforming {
+  setting: PlatformingSetting;
+  easiestAllowed: PlatformingSetting;
+}
+export interface SolveOptions {
+  /** Hints the child opened first (issue #102); omit when not counted. */
+  hintsUsed?: number;
+  /** The gameplay commit that chose the answer (TR2-06); omit for the panel UI. */
+  commitMethod?: CommitMethod;
+}
 export type PlacementKind = 'PROP' | 'COLLECTIBLE' | 'SCENERY';
 export type ItemCategory = 'COLLECTIBLE' | 'COSMETIC' | 'QUEST_ITEM' | 'KEEPSAKE';
 export type ChallengeOperation = 'COUNT' | 'ADD' | 'SUBTRACT' | 'MULTIPLY';
@@ -88,7 +114,12 @@ export type PuzzleKind =
   | 'COLLECT_OBJECT'
   | 'RETURN_TO_NPC'
   | 'CHOOSE_ANSWER'
-  | 'ORDER_SEQUENCE';
+  | 'ORDER_SEQUENCE'
+  // Issue #102: server-graded interactive kinds. No scene renders them yet
+  // (`parsePuzzleParams` returns null), so an Area that publishes one still loads.
+  | 'NAVIGATE_ROUTE'
+  | 'SORT_ITEMS'
+  | 'SHARE_ITEMS';
 
 /**
  * A 3D Area puzzle for this child's age band (ADR-047 F, LAI-0812). `parameters` is the kind's
@@ -129,12 +160,21 @@ export interface ObjectPlacement extends PlacedEntity {
   pickup: boolean;
   /** TR-14: whether this child has picked it up. */
   collected: boolean;
+  /** TR2-06 (O-5): an exploration collectible, counted in `doubloons`, never a reward. */
+  doubloon: boolean;
+}
+
+/** TR2-06 (O-5): this Area's doubloons the child has found, out of how many there are. */
+export interface DoubloonCount {
+  found: number;
+  total: number;
 }
 
 /** How a chest appears (TR-14). `HIDDEN` is not drawn until it may be opened. */
 export type ChestPresentation = 'CHEST' | 'HIDDEN' | 'PUZZLE' | 'REPLAY';
 /** Why a chest is locked for this child: an earlier encounter, or an item they lack. */
-export type ChestLockReason = 'PROGRESS' | 'ITEM';
+/** #102: `PUZZLE` is a chest that a 3D Area puzzle (the stage before it) opens. */
+export type ChestLockReason = 'PROGRESS' | 'ITEM' | 'PUZZLE';
 
 export interface ChestState extends PlacedEntity {
   openClip: string;
@@ -239,6 +279,10 @@ export interface RegionBootstrap {
   /** This 3D Area's puzzles for the child's age band (ADR-047, LAI-0812). */
   puzzles: PuzzleState[];
   catalog: RegionCatalog;
+  /** TR2-06: the parent's platforming setting; Standard, with Relaxed allowed, from older servers. */
+  platforming: RegionPlatforming;
+  /** TR2-06: "found N of M" for this Area; 0 of 0 from older servers. */
+  doubloons: DoubloonCount;
 }
 
 export type LaunchObjectKind = 'NPC' | 'CHEST' | 'DOOR' | 'SIGN' | 'OTHER';
@@ -356,9 +400,21 @@ export interface PuzzleOutcome {
    */
   practice: boolean;
   failedAttempts: number;
+  /**
+   * The skill this attempt was learning evidence for (issue #102), for the puzzle panel's result
+   * step. Null for an accomplishment with no skill and for practice replay; the parser reads an
+   * older server's missing field as null. Optional so hand-built outcomes need not name it.
+   * Support level is never sent to the child.
+   */
+  skillPracticed?: SkillPracticed | null;
   newItems: ItemView[];
   rewardMessage: string | null;
   questUpdates: QuestUpdate[];
+}
+
+export interface SkillPracticed {
+  code: string;
+  title: string;
 }
 
 export interface OpenedChest {

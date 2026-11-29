@@ -3,7 +3,7 @@
 - **Status:** Development direction approved by the owner (2026-11-27): independent child sign-in
   is the primary authentication model, with a separate child Cognito user pool. The decision
   record, ADR-075 in [DECISIONS.md](../DECISIONS.md), is Proposed; the number is reserved by the
-  registry pull request #118 (stacked on #117, which takes 074). Nothing here is deployed,
+  registry pull request #120, merged to `main` (074 went to #117). Nothing here is deployed,
   live-verified or owner-accepted.
 - **Owner:** project owner
 - **Last reviewed:** 2026-11-27
@@ -252,7 +252,7 @@ of the child view is not built; OD-9 asks whether it is wanted.
 | `architecture-rules.md` sections 6 and 6.1 | Direct | Row moved out of "Not decided"; `ChildProfile` row updated; for owner review in the pull request |
 
 ADR numbering: 074 went to LAI 07 (#117); by owner instruction this decision uses the next free
-number, 075, reserved through the registry pull request #118 (stacked on #117).
+number, 075, reserved on `main` through the registry pull request #120.
 
 ## 11. Agent coordination
 
@@ -268,7 +268,7 @@ number, 075, reserved through the registry pull request #118 (stacked on #117).
 
 | # | Decision | Recommendation |
 |---|---|---|
-| OD-1 | Merge the reservation #118 (after #117) and accept ADR-075 | Accept |
+| OD-1 | Accept ADR-075 (number reserved on `main` by #120) | Accept |
 | OD-2 | Approve the consent text and set `LAI_CHILD_SIGN_IN_CONSENT_VERSION` (G9, LAI-0308) | Needed before any real child signs in |
 | OD-3 | Create the child pool and Django policy in dev, then prod (G7) | Dev first, per action |
 | OD-4 | Accept ADR-043 (recent sign-in) and ADR-036 (cookie pattern) | Accept |
