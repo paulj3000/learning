@@ -1,4 +1,4 @@
-"""Crocodile Creek: the Treasure Rush 2.0 vertical slice's layout (GitHub #136, increment 1).
+"""Crocodile Creek: the Treasure Rush 2.0 vertical slice's layout (GitHub #136; v2: #128).
 
 Design: `docs/TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md` on the design branch (PR #138). Its own
 Place and 3D Area (owner decision O-1, the ADR-073 precedent), so Treasure Cove is untouched.
@@ -11,11 +11,15 @@ Increment 1 uses existing engine components only. Every platform runs on the eng
 zones only. The required route is walking and stairs: no jump and no ride is ever needed (the
 jumping standard, rule 3). Jumps, bounces, rafts and the canopy are optional fun.
 
+Version 2 (#128): the number stones answer by landing (ER-01, `gameplay.targets`). Each stone is
+an engine target whose `entityId` is its reed-walk post, so a landing and the post's action button
+make the same choice; a number mark on each stone (`answerMarks`) shows the post's label. Two decoy
+stones are plain platforms: landing on one is movement, never an answer.
+
 Not here yet, each waiting on its dependency (implementation plan, section 11):
 
-- Answering by landing, bouncing or a head bump (ER-01, #134). Until then every learning target
-  is a placement the child answers with the action button: the number posts on the reed walk, the
-  pattern pads on the waterfall ledge and the grotto bells.
+- Answering the pattern pads by bouncing and the bells by a head bump (ER-01, next increment):
+  until then they are placements the child answers with the action button.
 - Breakable crates and the secret tunnel (ER-02), rolling logs (ER-03), the Bouncing Coconut
   (ER-04). The logs here are static, low and jumpable.
 - Doubloons (#135's P0 world-change check and the COINS and star exclusion). Their spots are
@@ -31,7 +35,7 @@ import math
 
 REGION_ID = "crocodile-creek"
 PLACE_SLUG = "crocodile-creek"
-CREEK_VERSION = 1
+CREEK_VERSION = 2  # v2 (#128): stone landing targets, number marks, decoy stones
 COURSE_ID = "crocodile-creek"
 FACING_NORTH = math.pi  # forward is (sin yaw, cos yaw): the course runs toward -z
 
@@ -176,6 +180,10 @@ def colliders() -> list[dict]:
 
 STONE_Z = (9.6, 7.2, 4.8, 2.4, 0.0)  # gaps of 1.2 m (Standard); tops 1.2 x 1.2 m
 STONE_X = (-1.2, 0.6, -1.2, 0.6, -1.2)
+STONE_TOP = 0.3
+# Two decoy stones west of the line (no number, no target): another way across, never an answer.
+DECOY_STONES = (("cc-stone-decoy-1", -3.2, 8.4), ("cc-stone-decoy-2", -3.2, 3.6))
+STONE_MARK_IDS = {letter: f"cc-stone-{letter}-mark" for letter in "abcde"}
 STAIR_COUNT = 6
 STAIR_RISE = 0.25
 STAIR_TREAD = 0.8
@@ -206,7 +214,9 @@ def platforms() -> list[dict]:
     out.append(_box("cc-ledge-1", 9.0, 17.0, 2.4, 1.5, 2.4, color=MOSS))
     # S2: the number stones across the creek (optional jump route; the reed walk is the walk).
     for letter, x, z in zip("abcde", STONE_X, STONE_Z, strict=True):
-        out.append(_box(f"cc-stone-{letter}", x, z, 1.2, 0.3, 1.2, color=STONE))
+        out.append(_box(f"cc-stone-{letter}", x, z, 1.2, STONE_TOP, 1.2, color=STONE))
+    for pid, x, z in DECOY_STONES:
+        out.append(_box(pid, x, z, 1.2, STONE_TOP, 1.2, color=STONE))
     # Two lily rafts to the raft islet and on to the far bank (optional rides).
     out.append(
         _box(
@@ -514,8 +524,26 @@ def engine_bridge() -> dict:
                 "id": "gameplay.platforms",
                 "config": {"platforms": [_engine_platform(p) for p in platforms()]},
             },
+            {"id": "gameplay.targets", "config": {"targets": stone_targets()}},
         ],
     }
+
+
+def stone_targets() -> list[dict]:
+    """ER-01 targets: landing on a number stone chooses its reed-walk post (the answer alias).
+
+    The dwell is the engine default (0.5 s, Standard); the platforming setting changes it (ER-06).
+    Decoy stones are not targets.
+    """
+    return [
+        {"entityId": POST_IDS[letter], "platformId": f"cc-stone-{letter}", "via": ["LAND"]}
+        for letter in "abcde"
+    ]
+
+
+def answer_marks() -> dict:
+    """`scene["answerMarks"]`: each answer entity's marks, which show its label and glow too."""
+    return {POST_IDS[letter]: [STONE_MARK_IDS[letter]] for letter in "abcde"}
 
 
 # --- what the child sees (layout planes, effects, stand-ins) ------------------------------------
@@ -556,6 +584,7 @@ ASSET_DEFS = {
     "tr2-pattern-pad": ("prop", "prop", "Pattern pad"),
     "tr2-coconut-bell": ("prop", "prop", "Coconut bell"),
     "tr2-snappy": ("prop", "creature", "Snappy the crocodile"),
+    "tr2-stone-mark": ("prop", "prop", "Number stone mark"),
 }
 
 STAND_IN_FOR = {
@@ -563,6 +592,7 @@ STAND_IN_FOR = {
     "tr2-pattern-pad": ("SWITCH", 0xF2C94C),
     "tr2-coconut-bell": ("LANTERN", 0x9C6B3C),
     "tr2-snappy": ("ANIMAL", 0x5D7A3A),
+    "tr2-stone-mark": ("MARKER", 0xE8E2D0),
 }
 
 
@@ -616,6 +646,21 @@ def placements() -> list[dict]:
                 REED_WALK_X,
                 z,
                 (0.4, 1.2, 0.4),
+            )
+        )
+    # L1 by landing: a flat number mark on each stone top (scenery: no collider, nothing to touch;
+    # it shows its post's label and glow through `answerMarks`).
+    for letter, x, z in zip("abcde", STONE_X, STONE_Z, strict=True):
+        out.append(
+            _obj(
+                STONE_MARK_IDS[letter],
+                "tr2-stone-mark",
+                f"Stone {letter.upper()}",
+                x,
+                z,
+                (0.8, 0.02, 0.8),
+                STONE_TOP,
+                kind="SCENERY",
             )
         )
     # L2: the pattern pads on the waterfall ledge.
@@ -710,4 +755,5 @@ def scene() -> dict:
         "effects": effects(),
         "platforming": platforming(),
         "engineBridge": engine_bridge(),
+        "answerMarks": answer_marks(),
     }

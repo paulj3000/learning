@@ -133,6 +133,27 @@ def test_a_layout_upgrade_keeps_authored_copy_and_staff_tuning(creek):
     assert seed.upgrade_crocodile_creek(region) is False
 
 
+def test_the_v2_upgrade_adds_stone_landing_and_marks_to_a_v1_region(creek):
+    """A region seeded at v1 (PR #147) gains the stone targets and the marks on upgrade."""
+    region = WorldRegion.objects.get(region_id=REGION)
+    scene = dict(region.scene)
+    scene["crocodileCreekVersion"] = 1
+    scene.pop("answerMarks", None)
+    scene["engineBridge"] = {
+        **scene["engineBridge"],
+        "capabilities": [
+            c for c in scene["engineBridge"]["capabilities"] if c["id"] != "gameplay.targets"
+        ],
+    }
+    region.scene = scene
+    region.save()
+    assert seed.upgrade_crocodile_creek(region) is True
+    region.refresh_from_db()
+    ids = [c["id"] for c in region.scene["engineBridge"]["capabilities"]]
+    assert "gameplay.targets" in ids
+    assert region.scene["answerMarks"] == layout.answer_marks()
+
+
 @pytest.mark.parametrize("band", BANDS)
 def test_all_three_puzzles_in_order_open_snappys_chest_with_the_pearl(creek, api, band):
     child = creek.a1

@@ -155,3 +155,54 @@ def test_the_frontend_snapshot_is_the_seed():
     assert json.loads(seed.SNAPSHOT_PATH.read_text()) == json.loads(
         json.dumps(seed.snapshot(), sort_keys=True)
     )
+
+
+# --- v2 (#128): answering the number stones by landing -------------------------------------------
+
+
+def _targets():
+    capabilities = {c["id"]: c["config"] for c in layout.engine_bridge()["capabilities"]}
+    return capabilities["gameplay.targets"]["targets"]
+
+
+def test_each_number_stone_answers_as_its_reed_walk_post_by_landing_only():
+    assert _targets() == [
+        {"entityId": f"cc-post-{letter}", "platformId": f"cc-stone-{letter}", "via": ["LAND"]}
+        for letter in "abcde"
+    ]
+    platforms = _platforms()
+    for target in _targets():
+        assert target["platformId"] in platforms
+
+
+def test_the_stone_aliases_are_the_answers_every_band_uses():
+    from apps.regions import crocodile_creek_content as content
+
+    stones = next(r for r in content.puzzle_rows() if r[0] == content.STONES_PUZZLE_ID)[3]
+    aliases = {t["entityId"] for t in _targets()}
+    for band in stones["ageBands"].values():
+        assert set(band["itemEntities"].values()) <= aliases
+
+
+def test_decoy_stones_are_platforms_but_never_answers():
+    platforms = _platforms()
+    targeted = {t["platformId"] for t in _targets()}
+    for pid, x, z in layout.DECOY_STONES:
+        assert platforms[pid]["position"] == {"x": x, "y": 0.0, "z": z}
+        assert pid not in targeted
+        assert _inside(x, z, layout.CREEK)  # an optional way across, over the water
+
+
+def test_every_stone_carries_a_number_mark_for_its_post():
+    placements = {p["entity_id"]: p for p in layout.placements()}
+    platforms = _platforms()
+    assert layout.answer_marks() == {
+        f"cc-post-{letter}": [f"cc-stone-{letter}-mark"] for letter in "abcde"
+    }
+    for letter in "abcde":
+        mark = placements[f"cc-stone-{letter}-mark"]
+        stone = platforms[f"cc-stone-{letter}"]
+        assert mark["kind"] == "SCENERY"  # no collider and nothing to touch
+        assert (mark["x"], mark["z"]) == (stone["position"]["x"], stone["position"]["z"])
+        assert mark["elevation"] == stone["size"]["height"]
+    assert layout.scene()["answerMarks"] == layout.answer_marks()

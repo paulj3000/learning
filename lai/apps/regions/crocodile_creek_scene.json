@@ -15,6 +15,10 @@
   {
    "assetId": "tr2-snappy",
    "kind": "prop"
+  },
+  {
+   "assetId": "tr2-stone-mark",
+   "kind": "prop"
   }
  ],
  "chest": {
@@ -98,6 +102,81 @@
     0.4
    ],
    "x": 9.5,
+   "z": 0.0
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-a-mark",
+   "kind": "SCENERY",
+   "label": "Stone A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -1.2,
+   "z": 9.6
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-b-mark",
+   "kind": "SCENERY",
+   "label": "Stone B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.6,
+   "z": 7.2
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-c-mark",
+   "kind": "SCENERY",
+   "label": "Stone C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -1.2,
+   "z": 4.8
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-d-mark",
+   "kind": "SCENERY",
+   "label": "Stone D",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.6,
+   "z": 2.4
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 0.3,
+   "entity_id": "cc-stone-e-mark",
+   "kind": "SCENERY",
+   "label": "Stone E",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -1.2,
    "z": 0.0
   },
   {
@@ -1517,6 +1596,23 @@
   }
  ],
  "scene": {
+  "answerMarks": {
+   "cc-post-a": [
+    "cc-stone-a-mark"
+   ],
+   "cc-post-b": [
+    "cc-stone-b-mark"
+   ],
+   "cc-post-c": [
+    "cc-stone-c-mark"
+   ],
+   "cc-post-d": [
+    "cc-stone-d-mark"
+   ],
+   "cc-post-e": [
+    "cc-stone-e-mark"
+   ]
+  },
   "bounds": {
    "halfExtentX": 20,
    "halfExtentZ": 32,
@@ -1633,7 +1729,7 @@
    "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
    "loading": "Following the jungle trail to Crocodile Creek."
   },
-  "crocodileCreekVersion": 1,
+  "crocodileCreekVersion": 2,
   "effects": {
    "openings": [
     {
@@ -1669,6 +1765,31 @@
     {
      "color": 12946255,
      "entityId": "cc-post-e",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-c-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-d-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-stone-e-mark",
      "shape": "MARKER"
     },
     {
@@ -2030,6 +2151,36 @@
          "x": -1.2,
          "y": 0.0,
          "z": 0.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-stone-decoy-1",
+        "position": {
+         "x": -3.2,
+         "y": 0.0,
+         "z": 8.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "cc-stone-decoy-2",
+        "position": {
+         "x": -3.2,
+         "y": 0.0,
+         "z": 3.6
         },
         "route": "OPTIONAL",
         "size": {
@@ -2470,6 +2621,48 @@
       ]
      },
      "id": "gameplay.platforms"
+    },
+    {
+     "config": {
+      "targets": [
+       {
+        "entityId": "cc-post-a",
+        "platformId": "cc-stone-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "cc-post-b",
+        "platformId": "cc-stone-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "cc-post-c",
+        "platformId": "cc-stone-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "cc-post-d",
+        "platformId": "cc-stone-d",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "cc-post-e",
+        "platformId": "cc-stone-e",
+        "via": [
+         "LAND"
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.targets"
     }
    ]
   },

@@ -70,6 +70,7 @@ SPATIAL_KEYS = (
     "effects",
     "platforming",
     "engineBridge",
+    "answerMarks",
 )
 
 

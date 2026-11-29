@@ -183,6 +183,7 @@ describe('the Crocodile Creek manifest', () => {
       'gameplay.hazards',
       'gameplay.jumpChallenges',
       'gameplay.platforms',
+      'gameplay.targets',
     ]);
     expect(manifest.zones.filter((z) => z.rect.id.startsWith('cc-zone-'))).toHaveLength(4);
   });
@@ -244,13 +245,27 @@ function host(config: { [key: string]: JsonValue }) {
     },
     launchPlayer: () => undefined,
   };
+  const landed: WorldEngineEventMap['PlayerLandedOn'][] = [];
+  bus.on('PlayerLandedOn', (event) => landed.push(event));
   const at = (x: number, y: number, z: number) => {
     player.position = { x, y, z };
+  };
+  /** Walks onto a platform top (own movement): grounded on it, moving a little. */
+  const stepOnto = (platformId: string, x: number, y: number, z: number) => {
+    player.position = { x, y, z };
+    player.velocity = { x: 0.5, y: 0, z: 0 };
+    player.supportId = `engine:${platformId}`;
+    player.grounded = true;
+  };
+  /** Leaves the ground (a hop), still moving. */
+  const stepOff = () => {
+    player.supportId = null;
+    player.grounded = false;
   };
   const advance = (seconds: number) => {
     for (let t = 0; t < seconds - 1e-9; t += 1 / 60) for (const frame of [...frames]) frame(1 / 60);
   };
-  return { value, teleports, recovered, at, advance };
+  return { value, teleports, recovered, landed, at, stepOnto, stepOff, advance };
 }
 
 describe('Crocodile Creek on the engine bridge', () => {
@@ -282,6 +297,46 @@ describe('Crocodile Creek on the engine bridge', () => {
     fake.at(-1.2, 0.3, 9.6); // on top of stone a
     fake.advance(1);
     expect(fake.teleports.length).toBe(before);
+    mount.dispose();
+  });
+
+  it('landing on a number stone chooses its reed-walk post, once per arrival (#128)', () => {
+    const fake = host(snapshot().scene.engineBridge);
+    const mount = mountEngineBridge(fake.value);
+    fake.at(-1.2, 0, 11.5); // the mossy bank, a step from stone a
+    fake.advance(0.2);
+    fake.stepOnto('cc-stone-a', -1.2, 0.3, 9.6);
+    fake.advance(0.3);
+    expect(fake.landed).toEqual([]); // the Standard commit time is 0.5 s
+    fake.advance(0.5);
+    expect(fake.landed).toEqual([
+      { entityId: 'cc-post-a', platformId: 'cc-stone-a', commitMethod: 'LAND' },
+    ]);
+    fake.advance(1);
+    expect(fake.landed).toHaveLength(1);
+    fake.stepOff(); // a hop toward stone b
+    fake.at(-0.3, 0.8, 8.4);
+    fake.advance(0.1);
+    fake.stepOnto('cc-stone-b', 0.6, 0.3, 7.2);
+    fake.advance(0.6);
+    expect(fake.landed.map((e) => e.entityId)).toEqual(['cc-post-a', 'cc-post-b']);
+    mount.dispose();
+  });
+
+  it('a decoy stone is only movement: landing on it chooses nothing', () => {
+    const fake = host(snapshot().scene.engineBridge);
+    const mount = mountEngineBridge(fake.value);
+    fake.at(-1.2, 0, 11.5);
+    fake.advance(0.2);
+    fake.stepOnto('cc-stone-a', -1.2, 0.3, 9.6);
+    fake.advance(0.6);
+    fake.stepOff(); // a hop west to the decoy
+    fake.at(-2.2, 0.8, 9.0);
+    fake.advance(0.1);
+    fake.stepOnto('cc-stone-decoy-1', -3.2, 0.3, 8.4);
+    fake.advance(1.5);
+    expect(fake.recovered).toEqual([]);
+    expect(fake.landed.map((e) => e.entityId)).toEqual(['cc-post-a']);
     mount.dispose();
   });
 });

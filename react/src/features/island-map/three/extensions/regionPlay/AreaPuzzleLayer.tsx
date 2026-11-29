@@ -1,5 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { PuzzleOutcome, PuzzleState, RegionBootstrap } from '../../../../../api/play/types';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  CommitMethod,
+  PuzzleOutcome,
+  PuzzleState,
+  RegionBootstrap,
+  SolveOptions,
+} from '../../../../../api/play/types';
 import {
   addToOrder,
   AREA_COPY,
@@ -22,6 +28,7 @@ import {
 } from '../../../../region-play/areaPuzzleUi';
 import {
   chooseAnswerCorrect,
+  dueHint,
   hintsShown,
   orderSequenceCorrect,
   parsePuzzleParams,
@@ -31,6 +38,12 @@ import {
   type PuzzleParams,
   type ValveParams,
 } from '../../../../region-play/areaPuzzles';
+import {
+  answerMarksOf,
+  choiceTargetOf,
+  landOn,
+  withAnswerMarks,
+} from '../../../../region-play/gameplayCommits';
 import { playCue } from '../../../../region-play/soundCues';
 import type { RegionPlayInteractionEvent } from '../../../../region-play/regionPlayInteractions';
 import { completedQuests } from '../../../../region-play/regionPlayUi';
@@ -69,19 +82,23 @@ export interface AreaPuzzleLayerProps {
   busy: boolean;
   /**
    * `options.hintsUsed`: the hints shown before this answer (issue #102). It only lowers the
-   * evidence support level; rewards are the same with or without hints.
+   * evidence support level; rewards are the same with or without hints. `options.commitMethod`:
+   * the gameplay commit that completed the answer (`LAND`, #128), analytics only; omitted for the
+   * panel.
    */
   solvePuzzle(
     puzzleId: string,
     submission: Record<string, unknown>,
-    options?: { hintsUsed: number },
+    options?: SolveOptions,
   ): Promise<PuzzleOutcome | undefined>;
   onClose(): void;
   showToast(message: string): void;
   /**
    * The region's event bus: a platforming hazard (Firepeak lava, a lake) puts the child back
    * through `PlayerRecovered`, and the same gentle fade as the effects lava plays. The engine's
-   * own recovery toast already says why (`platforming.recoveryLead`).
+   * own recovery toast already says why (`platforming.recoveryLead`). Its `PlayerLandedOn`
+   * (ER-01, #128) answers a choice puzzle by landing on a target, the same choice as the action
+   * button on the target's answer entity, without opening the panel.
    */
   bus?: Pick<WorldEngineEventBus, 'on'>;
 }
@@ -185,6 +202,7 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
   /** Puzzles (not CHOOSE_ANSWER or ORDER_SEQUENCE) whose hint the child asked for this visit. */
   const [hintAsked, setHintAsked] = useState<Record<string, true>>({});
   const sessionId = bootstrap.session?.sessionId ?? '';
+  const marks = useMemo(() => answerMarksOf(bootstrap.region.scene), [bootstrap.region.scene]);
 
   const crossing = byKind('PLACE_PLATFORMS');
   const valves = byKind('VALVE_SEQUENCE');
@@ -257,13 +275,13 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
       const state = choice[puzzleId] ?? openChoiceState(sessionId, puzzleId, params, puzzle.solved);
       const view = choiceSceneView(params, state);
       if (!view) continue;
-      puzzles.showChoices(puzzleId, view);
+      puzzles.showChoices(puzzleId, withAnswerMarks(view, marks));
       shown.push(puzzleId);
     }
     return () => {
       for (const puzzleId of shown) puzzles.clearChoices?.(puzzleId);
     };
-  }, [choice, sceneApi, sessionId, typed]);
+  }, [choice, marks, sceneApi, sessionId, typed]);
 
   const bus = props.bus;
   useEffect(() => {
@@ -271,6 +289,16 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
     return bus.on('PlayerRecovered', ({ reason }) => {
       if (reason === 'HAZARD') setFlash((n) => n + 1);
     });
+  }, [bus]);
+
+  // The latest state, for the engine's landing events between renders.
+  const latest = useRef({ typed, choice, busy: props.busy });
+  latest.current = { typed, choice, busy: props.busy };
+  useEffect(() => {
+    if (!bus) return;
+    return bus.on('PlayerLandedOn', ({ entityId }) => landedOn(entityId));
+    // landedOn reads `latest`; re-subscribing on every render would drop events.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bus]);
 
   useEffect(() => {
@@ -381,7 +409,52 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
     setChoice((all) => (all[puzzleId] ? { ...all, [puzzleId]: change(all[puzzleId]) } : all));
   }
 
-  async function submitChoice(puzzle: PuzzleState, params: ChoiceKindParams, state: ChoiceState) {
+  /**
+   * A committed landing on an answer target (#128): the choice the action button would make,
+   * without opening the panel. A complete answer goes to the server at once; a wrong one clears
+   * the lit stones with a kind word (and the hint, once it is due) and costs nothing.
+   */
+  function landedOn(entityId: string) {
+    const now = latest.current;
+    if (now.busy) return;
+    const target = choiceTargetOf(now.typed.values(), entityId);
+    if (!target) return;
+    const { puzzle, params, optionId } = target;
+    const known = now.choice[puzzle.puzzleId];
+    const start = known
+      ? known.result === 'correct'
+        ? reopenChoiceState(known, params, true)
+        : known
+      : openChoiceState(sessionId, puzzle.puzzleId, params, puzzle.solved);
+    const { state, complete } = landOn(start, params, optionId);
+    if (state === start) return;
+    if (params.kind === 'ORDER_SEQUENCE' && params.presentation === 'SWITCHES')
+      playCue('switchFlip', { entityId });
+    const choiceNow = { ...now.choice, [puzzle.puzzleId]: state };
+    latest.current.choice = choiceNow;
+    setChoice((all) => ({ ...all, [puzzle.puzzleId]: state }));
+    if (!complete) return;
+    latest.current.busy = true;
+    void submitChoice(puzzle, params, state, 'LAND').then((outcome) => {
+      if (!outcome) return;
+      if (outcome.correct) {
+        // Practice has no reward reveal: a kind word is the answer's only echo.
+        if (state.practice || outcome.practice || puzzle.solved)
+          props.showToast(AREA_COPY.practiceRight);
+        return;
+      }
+      const hint = dueHint(params, state.wrongCount + 1);
+      props.showToast(hint ? `${AREA_COPY.landedWrong} ${hint}` : AREA_COPY.landedWrong);
+      patchChoice(puzzle.puzzleId, clearOrder);
+    });
+  }
+
+  async function submitChoice(
+    puzzle: PuzzleState,
+    params: ChoiceKindParams,
+    state: ChoiceState,
+    commitMethod?: CommitMethod,
+  ): Promise<PuzzleOutcome | undefined> {
     const variant = params.variants[state.variantIndex] ?? params.variants[0];
     let submission: Record<string, unknown>;
     try {
@@ -398,12 +471,13 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
         submission = { variantId: variant.id, order: state.order };
       }
     } catch {
-      return;
+      return undefined;
     }
     const outcome = await props.solvePuzzle(puzzle.puzzleId, submission, {
       hintsUsed: hintsShown(params, state.wrongCount, state.hintAsked),
+      ...(commitMethod ? { commitMethod } : {}),
     });
-    if (!outcome) return;
+    if (!outcome) return undefined;
     // Practice: the puzzle was solved already, so the server graded and recorded nothing.
     const practice = state.practice || outcome.practice || puzzle.solved;
     patchChoice(puzzle.puzzleId, (current) => ({
@@ -418,6 +492,7 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
         message: successLines(variant.explanation, params).join(' '),
       });
     }
+    return outcome;
   }
 
   function turnValve(puzzle: PuzzleState, params: ValveParams, valveId: string) {
