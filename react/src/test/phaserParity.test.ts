@@ -25,7 +25,7 @@ import { SOURCE_LOCATION_MANIFESTS } from '../features/island-map/three/runtime/
  *   in the manifest, or is a listed gap.
  *
  * Gaps may only shrink: a listed gap that the manifest now covers fails until it is removed. A
- * world with no Three.js region (Fossil Ridge Camp, Bolt's Workshop) is checked by
+ * world with no Three.js region (Bolt's Workshop) is checked by
  * `phaserRetirement.test.ts`, not here.
  */
 
@@ -76,6 +76,12 @@ const CONVERTED: readonly ConvertedWorld[] = [
     regionId: 'castle-writing-room',
     phaserTable: CASTLE_WRITING_ROOM_INTERACTIONS,
     phaserStateSources: ['scenes/CastleWritingRoomScene.ts', 'castleWritingRoomDecor.ts'],
+  },
+  {
+    world: 'Fossil Ridge Camp',
+    regionId: 'fossil-ridge-camp',
+    phaserTable: FOSSIL_RIDGE_CAMP_INTERACTIONS,
+    phaserStateSources: ['scenes/FossilRidgeCampScene.ts', 'fossilRidgeCampDecor.ts'],
   },
 ];
 
@@ -130,15 +136,15 @@ describe('Phaser-table parity for every converted world (LAI-2301R)', () => {
     const scenes = readdirSync(join(islandMap, 'scenes')).filter(
       (f) => f.endsWith('Scene.ts') && f !== 'LocationScene.ts',
     );
-    // Eight Phaser scenes: six converted here, Fossil Ridge Camp and Bolt's Workshop not yet.
+    // Eight Phaser scenes: seven converted here, Bolt's Workshop not yet.
     expect(scenes).toHaveLength(8);
     expect(CONVERTED.map((w) => w.phaserStateSources[0]).sort()).toEqual(
       scenes
-        .filter((f) => !/FossilRidgeCamp|BoltsWorkshop/.test(f))
+        .filter((f) => !/BoltsWorkshop/.test(f))
         .map((f) => `scenes/${f}`)
         .sort(),
     );
-    expect(FOSSIL_RIDGE_CAMP_INTERACTIONS.length + BOLTS_WORKSHOP_INTERACTIONS.length).toBe(6);
+    expect(BOLTS_WORKSHOP_INTERACTIONS.length).toBe(3);
   });
 
   for (const world of CONVERTED) {
