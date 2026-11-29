@@ -256,8 +256,8 @@ class ProgressView(ChildScopedAPIView):
 
 
 class PuzzleSolveView(GameRuntimeAccessMixin, ChildScopedAPIView):
-    """POST {submission, hintsUsed?}: one attempt at a 3D Area puzzle, graded on the server
-    (LAI-0812; hintsUsed, issue #102).
+    """POST {submission, hintsUsed?, commitMethod?}: one attempt at a 3D Area puzzle, graded on
+    the server (LAI-0812; hintsUsed, issue #102; commitMethod, TR2-06, analytics only).
 
     200 with `correct` either way; 400 `invalid_submission` for a malformed one (nothing is
     recorded); 409 `puzzle_locked` before the earlier stage is done, `session_not_open`, or
@@ -274,6 +274,7 @@ class PuzzleSolveView(GameRuntimeAccessMixin, ChildScopedAPIView):
                 puzzle_id,
                 body.validated_data["submission"],
                 hints_used=body.validated_data.get("hints_used"),
+                commit_method=body.validated_data.get("commit_method", ""),
             )
         except services.InvalidSubmission:
             raise exceptions.ValidationError(
