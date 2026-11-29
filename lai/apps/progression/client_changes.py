@@ -8,7 +8,11 @@ never be a way to claim progress that only playing earns, so a **protected** key
   registered producer of that key and whose action trail reached the producing step;
 - a story key needs the child's own completed `StoryProgress` of a producing story;
 - a quest, discovery or castle-room key can never be written here (Django writes it when it accepts
-  the quest state, the discovery or the room).
+  the quest state, the discovery or the room);
+- a region play key, the key a 3D Area's chest, puzzle or pickup records, can never be written here
+  either (TR2-06, #135): only `game_sessions.play` records it, when it grades the play. Those keys
+  open chests, mark puzzles solved, unlock the next encounter and satisfy quest objectives. They
+  live in Django's region tables, not the content export, so `protected_changes` cannot list them.
 
 Session ids are looked up through the child's own rows, so another family's (or another child's)
 session is `SessionNotFound`, the same answer as an unknown one. The whole write runs in one
@@ -112,6 +116,32 @@ def _verify_story(child, entry: protected.ProtectedKey, progress_id: uuid.UUID):
     return progress
 
 
+def is_region_play_key(change_key: str) -> bool:
+    """True when a chest, puzzle or pickup of any region records `change_key` in play.
+
+    Read from the region rows on every write (an administrator may add a chest or a course's
+    doubloons at any time), whatever their status: a draft's key becomes real when it is published.
+    A replay chest is not counted: it never records its key (`TreasureChest.clean`).
+    """
+    # Imported here: `regions` imports `progression`, so a module-level import would be a cycle.
+    from apps.regions.models import (
+        AreaPuzzle,
+        ChestPresentation,
+        TreasureChest,
+        WorldObjectPlacement,
+    )
+
+    if not change_key:
+        return False
+    return (
+        AreaPuzzle.objects.filter(world_change_key=change_key).exists()
+        or WorldObjectPlacement.objects.filter(pickup_change_key=change_key).exists()
+        or TreasureChest.objects.filter(world_change_key=change_key)
+        .exclude(presentation=ChestPresentation.REPLAY)
+        .exists()
+    )
+
+
 def record_client_world_change(
     child,
     *,
@@ -126,6 +156,8 @@ def record_client_world_change(
     entry = protected.lookup(change_key)
     if entry is None and protected.is_protected(change_key):
         raise ProtectedKey  # a reserved name the export does not define: nobody may write it
+    if is_region_play_key(change_key):
+        raise ProtectedKey  # recorded only by region play, at any location and with any source
     with transaction.atomic():
         # Serialises this child's client writes: the cap check and insert cannot interleave. The
         # lock is owner-scoped, so a child that is not its parent's raises ChildProfileNotFound.

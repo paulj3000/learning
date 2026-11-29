@@ -668,7 +668,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
     for (const cue of puzzleSolveCues(kind, outcome)) playCue(cue);
     // GE-073: the server's grading, restated as claims for the visit's sink.
     if (outcome) {
-      for (const claim of claimsForPuzzleOutcome(puzzleId, outcome, submission)) {
+      for (const claim of claimsForPuzzleOutcome(puzzleId, outcome, submission, options)) {
         emitLocationClaim(claim.type, claim.payload);
       }
     }

@@ -61,6 +61,12 @@ export interface MovementSystemOptions {
    * sent the child to), read once per `RECOVERED` so exactly one `PlayerRecovered` carries
    * them. Absent or `null`: the latest checkpoint, no hazard.
    */
+  /**
+   * TR2 ER-01: told the collider id of the box the child's head just hit while rising (a named
+   * collider only, resolved with `physics.idOfBox`). Movement emits no presentation event of its
+   * own for a head bump; the target-commit component decides whether the box matters.
+   */
+  onHeadBumped?: (colliderId: string) => void;
   recoveryDetails?: () => { checkpointId?: string | null; hazardId?: string | null } | null;
 }
 
@@ -163,6 +169,11 @@ export function installMovementSystem(
                 ? { reason: event.reason, checkpointId, hazardId: details.hazardId }
                 : { reason: event.reason, checkpointId },
             );
+            break;
+          }
+          case 'HEAD_BUMPED': {
+            const id = physics ? physics.idOfBox(event.box) : null;
+            if (id) options.onHeadBumped?.(id);
             break;
           }
           case 'LAUNCHED':

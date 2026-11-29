@@ -15,6 +15,7 @@ from . import (
     content_views,
     coop_views,
     discovery_views,
+    gameplay_settings,
     launch_views,
     native_views,
     play_views,
@@ -66,6 +67,11 @@ urlpatterns = [
     path("game-launches/revoke/", launch_views.GameLaunchRevokeView.as_view(), name="game-revoke"),
     path("game-session/", launch_views.GameRuntimeSessionView.as_view(), name="game-session"),
     path("game-session/end/", launch_views.GameRuntimeEndView.as_view(), name="game-session-end"),
+    path(
+        f"{CHILD}gameplay-settings/",
+        gameplay_settings.ChildGameplaySettingsView.as_view(),
+        name="gameplay-settings",
+    ),
     path(f"{CHILD}regions/<slug:region_id>/", play_views.RegionView.as_view(), name="play-region"),
     path(
         f"{CHILD}regions/<slug:region_id>/launch-points/<slug:launch_id>/start/",

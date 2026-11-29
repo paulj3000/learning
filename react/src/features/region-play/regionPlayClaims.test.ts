@@ -209,6 +209,43 @@ describe('3D Area puzzle claims (GE-073)', () => {
     ]);
   });
 
+  it('carries the hint count the solve sent, including 0, and omits it when not counted', () => {
+    const answer = (hintsUsed?: number) =>
+      claimsForPuzzleOutcome(
+        'cove-treasure-map',
+        puzzle(),
+        { variantId: 'v1', choice: 'b' },
+        hintsUsed === undefined ? undefined : { hintsUsed },
+      )[0].payload;
+    expect(answer(2)).toEqual({
+      learningRef: {
+        kind: 'AREA_PUZZLE',
+        puzzleId: 'cove-treasure-map',
+        challengeAttemptId: ATTEMPT,
+      },
+      choiceId: 'b',
+      hintsUsed: 2,
+    });
+    expect(answer(0)).toMatchObject({ hintsUsed: 0 });
+    expect(answer()).not.toHaveProperty('hintsUsed');
+    expect(claimsForPuzzleOutcome('p', puzzle(), {}, {})[0].payload).not.toHaveProperty(
+      'hintsUsed',
+    );
+  });
+
+  it('a claim with a hint count is a valid v1 event', () => {
+    const claims = claimsForPuzzleOutcome(
+      'p',
+      puzzle({ correct: false, solvedNow: false }),
+      {},
+      {
+        hintsUsed: 1,
+      },
+    );
+    for (const event of built(claims)) expect(validateGameplayEvent(event).ok).toBe(true);
+    expect(built(claims)[0].payload).toMatchObject({ hintsUsed: 1 });
+  });
+
   it('a wrong answer is still claimed as an answer, never as completed', () => {
     const claims = claimsForPuzzleOutcome(
       'fh-forge-switches',
