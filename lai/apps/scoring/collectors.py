@@ -221,6 +221,10 @@ def _pickup_regions() -> dict[str, tuple[str, str, bool]]:
     for placement in rows:
         if not placement.is_pickup or placement.pickup_change_key in mapping:
             continue
+        # TR2-06 (O-5): a doubloon is an exploration collectible, never a scored pickup, so it
+        # pays no coins and earns nothing here. The child sees "found N of M" instead.
+        if placement.is_doubloon:
+            continue
         rule = placement.pickup_reward_rule
         items = list(rule.items.all()) if rule else []
         categories = {item.category for item in items}
@@ -373,16 +377,28 @@ def realm_milestones(child) -> Iterator[ScoringFact]:
 
 def granted_rules(child) -> Iterator[ScoringFact]:
     """Every existing RewardRule fired for the child: the compatibility adapter for each
-    realm's keepsakes, badges, journal entries and set completions (FPV-18, TR-5)."""
+    realm's keepsakes, badges, journal entries and set completions (FPV-18, TR-5).
+
+    A grant that gave the child nothing new is not a reward (TR2-06, owner decision O-8): when a
+    rule's items were all already owned through another rule (Snappy's chest granting the Palm
+    Grove Pearl to a child who found it in the Grove), it yields no fact, so no policy can pay
+    for the same keepsake twice. A rule with no items is unaffected."""
     categories: dict[int, set[str]] = {}
     for item in InventoryItem.objects.for_child(child).select_related("item"):
         if item.source_rule_id:
             categories.setdefault(item.source_rule_id, set()).add(item.item.category)
-    rows = GrantedRule.objects.for_child(child).select_related("rule").order_by("granted_at")
+    rows = (
+        GrantedRule.objects.for_child(child)
+        .select_related("rule")
+        .prefetch_related("rule__items")
+        .order_by("granted_at")
+    )
     for grant in rows:
         rule_id = grant.rule.rule_id
         if is_excluded(rule_id):
             continue
+        if grant.rule_id not in categories and grant.rule.items.all():
+            continue  # O-8: every item came from another rule first; nothing new was granted
         trigger = grant.rule.trigger if isinstance(grant.rule.trigger, dict) else {}
         found = categories.get(grant.rule_id, set())
         yield ScoringFact(
@@ -442,10 +458,11 @@ def _goals(region_id: str, solved: set, opened: set, collected: set) -> tuple[in
     opened_by_key = {chests[c] for (r, c) in opened if r == region_id and c in chests}
     puzzle_keys = set(puzzle_changes.values())
     chest_keys = [c for c, key in chests.items() if key not in puzzle_keys]
+    # TR2-06 (O-5): doubloons are never star goals; finding them all is its own counter.
     pickup_keys = [
         p.pickup_change_key
         for p in WorldObjectPlacement.objects.filter(region__region_id=region_id)
-        if p.is_pickup
+        if p.is_pickup and not p.is_doubloon
     ]
     total = len(puzzle_changes) + len(chest_keys) + len(pickup_keys)
     met = (

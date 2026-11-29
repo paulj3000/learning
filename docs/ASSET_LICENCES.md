@@ -227,9 +227,9 @@ metadata stripped.
 **Checks.**
 - Every file passed the Asset Library's audio validation and was published in local development
   on 2026-11-29.
-- `seed_treasure_rush_sound --dry-run` then finds the five existing cues. The seven new cue ids
-  (`sfx.collect.doubloon`, `sfx.water.splash`, `sfx.crate.break`, `sfx.target.commit`,
-  `sfx.bell.ring_1` to `_3`) are not in `treasure_rush_cues.py` yet (LAI 01, #136).
+- `seed_treasure_rush_sound` wires all twelve. The seven new cue ids (`sfx.collect.doubloon`,
+  `sfx.water.splash`, `sfx.crate.break`, `sfx.target.commit`, `sfx.bell.ring_1` to `_3`) reached
+  `treasure_rush_cues.py` with PR #147.
 
 **Not checked by listening.** Levels and lengths were measured, not heard. A person must listen to
 each file for gentleness, and for any resemblance to a famous game's sound, before staff publish it

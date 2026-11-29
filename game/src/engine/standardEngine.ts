@@ -59,7 +59,9 @@ import {
   type HazardRecoveryRequest,
   type RequirementChecker,
 } from '../components/common';
+import { AbilitiesService } from '../components/abilities';
 import { PlatformsService } from '../components/platforms';
+import { TargetCommitsService } from '../components/targetCommits';
 import {
   createGameplayEventFactory,
   type GameplayEventContext,
@@ -291,6 +293,7 @@ export function wireStandardGameplay(
     input: () => input.poll(),
     physics,
     ...(checkpoints ? { checkpoints } : {}),
+    onHeadBumped: (id) => runtime.services.get(TargetCommitsService)?.headBumped(id),
     recoveryDetails: () => {
       const detail = reportedRecovery;
       reportedRecovery = null;
@@ -347,6 +350,24 @@ export function wireStandardGameplay(
     },
   });
   runtime.resources.track(removeCarry);
+
+  // Zone abilities (TR2 ER-04, opt-in): hand the ability component's current jump override to
+  // the controller, which enforces the jump limits again. Without `gameplay.abilities` the
+  // service is absent and the controller is never touched.
+  if (runtime.services.get(AbilitiesService)) {
+    runtime.resources.track(
+      runtime.systems.add({
+        id: 'engine.abilityMovement',
+        phase: 'simulation',
+        order: 30,
+        update() {
+          const override = runtime.services.get(AbilitiesService)?.movementOverride() ?? null;
+          if (override) controller.setJumpHeightOverride(override.jumpHeight, override.weight);
+          else controller.setJumpHeightOverride(null);
+        },
+      }),
+    );
+  }
 
   // Focus lost: forget held input, so nothing keeps walking.
   runtime.resources.track(

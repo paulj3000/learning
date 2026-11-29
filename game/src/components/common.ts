@@ -62,9 +62,19 @@ export interface HazardRecoveryRequest {
   yaw: number;
   /** Kind, localizable message key. Never a damage or lives message. */
   messageKey: string;
+  /**
+   * ER-09: set only when `NEAREST_POINT` recovery chose an authored recovery point rather than
+   * the checkpoint itself (`checkpointId` still names the checkpoint it belongs after).
+   */
+  recoveryPointId?: string;
 }
 
-export type GameplayPresentationEventMap = {
+/**
+ * An `interface`, so each feature component adds its own events by module augmentation
+ * (`declare module './common' { interface GameplayPresentationEventMap { ... } }`) in its own
+ * file. The core events stay here.
+ */
+export interface GameplayPresentationEventMap {
   CollectiblePickedUp: { collectibleId: string };
   ChestStateChanged: { chestId: string; state: 'CLOSED' | 'OPENING' | 'OPEN'; replay: boolean };
   ChestBlocked: { chestId: string; reason: 'LOCKED_BY_CHALLENGE' | 'TOO_FAR' };
@@ -83,7 +93,7 @@ export type GameplayPresentationEventMap = {
   PuzzleCompleted: { puzzleId: string; viaAlternative: boolean };
   JumpRouteChosen: { challengeId: string; routeId: string; accessible: boolean };
   AtmosphereChanged: { kind: 'LIGHTING' | 'WEATHER'; id: string };
-};
+}
 
 export type AllPresentationEvents = EnginePresentationEventMap & GameplayPresentationEventMap;
 

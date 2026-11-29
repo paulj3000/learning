@@ -25,7 +25,7 @@ import { SOURCE_LOCATION_MANIFESTS } from '../features/island-map/three/runtime/
  *   in the manifest, or is a listed gap.
  *
  * Gaps may only shrink: a listed gap that the manifest now covers fails until it is removed. A
- * world with no Three.js region (Fossil Ridge Camp, Bolt's Workshop) is checked by
+ * world with no Three.js region (Bolt's Workshop) is checked by
  * `phaserRetirement.test.ts`, not here.
  */
 
@@ -77,28 +77,16 @@ const CONVERTED: readonly ConvertedWorld[] = [
     phaserTable: CASTLE_WRITING_ROOM_INTERACTIONS,
     phaserStateSources: ['scenes/CastleWritingRoomScene.ts', 'castleWritingRoomDecor.ts'],
   },
+  {
+    world: 'Fossil Ridge Camp',
+    regionId: 'fossil-ridge-camp',
+    phaserTable: FOSSIL_RIDGE_CAMP_INTERACTIONS,
+    phaserStateSources: ['scenes/FossilRidgeCampScene.ts', 'fossilRidgeCampDecor.ts'],
+  },
 ];
 
 /** Phaser interactions the 3D world does not have yet, keyed `regionId/interactionId`. */
-const GAPS: Readonly<Record<string, string>> = {
-  // The 3D harbor has only Pip (LAI-2201, LAI 04, after the MVP round). harbor-door and
-  // harbor-tide-pool are the only placements of two discoveries.
-  'welcome-harbor/broken-bridge': 'LAI-2201',
-  'welcome-harbor/moonlight-bridge-crossing': 'LAI-2201',
-  'welcome-harbor/forest-entrance': 'LAI-2201',
-  'welcome-harbor/castle-entrance': 'LAI-2201',
-  'welcome-harbor/talk-to-chatty': 'LAI-2201',
-  'welcome-harbor/dock-sign': 'LAI-2201',
-  'welcome-harbor/palm-tree': 'LAI-2201',
-  'welcome-harbor/harbor-door': 'LAI-2201',
-  'welcome-harbor/harbor-tide-pool': 'LAI-2201',
-  'welcome-harbor/mountain-path': 'LAI-2201',
-  'welcome-harbor/fossil-ridge-path': 'LAI-2201',
-  'welcome-harbor/bolts-workshop-path': 'LAI-2201',
-  // LAI-2205 (LAI 04, after the MVP round).
-  'dragons-sanctuary/dragons-sanctuary-egg': 'LAI-2205',
-  'dragons-sanctuary/dragons-sanctuary-harbor-exit': 'LAI-2205 (the card-page link stands in)',
-};
+const GAPS: Readonly<Record<string, string>> = {};
 
 /** Phaser ids the 3D world carries under another id (same action kind). */
 const RENAMED: Readonly<Record<string, string>> = {
@@ -106,9 +94,7 @@ const RENAMED: Readonly<Record<string, string>> = {
 };
 
 /** Phaser world changes the 3D world does not render yet, keyed `regionId/changeKey`. */
-const STATE_GAPS: Readonly<Record<string, string>> = {
-  'welcome-harbor/BRIDGE_REPAIRED': 'LAI-2201 (no repaired-bridge variant in the 3D harbor)',
-};
+const STATE_GAPS: Readonly<Record<string, string>> = {};
 
 function manifestFor(regionId: string) {
   const manifest = SOURCE_LOCATION_MANIFESTS.find((m) => m.regionId === regionId);
@@ -133,15 +119,15 @@ describe('Phaser-table parity for every converted world (LAI-2301R)', () => {
     const scenes = readdirSync(join(islandMap, 'scenes')).filter(
       (f) => f.endsWith('Scene.ts') && f !== 'LocationScene.ts',
     );
-    // Eight Phaser scenes: six converted here, Fossil Ridge Camp and Bolt's Workshop not yet.
+    // Eight Phaser scenes: seven converted here, Bolt's Workshop not yet.
     expect(scenes).toHaveLength(8);
     expect(CONVERTED.map((w) => w.phaserStateSources[0]).sort()).toEqual(
       scenes
-        .filter((f) => !/FossilRidgeCamp|BoltsWorkshop/.test(f))
+        .filter((f) => !/BoltsWorkshop/.test(f))
         .map((f) => `scenes/${f}`)
         .sort(),
     );
-    expect(FOSSIL_RIDGE_CAMP_INTERACTIONS.length + BOLTS_WORKSHOP_INTERACTIONS.length).toBe(6);
+    expect(BOLTS_WORKSHOP_INTERACTIONS.length).toBe(3);
   });
 
   for (const world of CONVERTED) {

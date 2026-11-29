@@ -300,28 +300,26 @@ them to P0:
 | `sfx-platform-checkpoint` | Checkpoint flags CP1 to CP5 | under 1 s, a cheerful chime |
 | `sfx-player-recover` | Back to safety after a fall into the creek | under 1 s, gentle, never a fail sound |
 
-Seven are **new cue ids**. None is in `treasure_rush_cues.py` yet, so the seed cannot create them
-and an upload would sit unused. LAI 01 adds them to the cue table with #136 (the realm owner's
-code change); then recipe A-TR wires them in. Until that lands, the asset ids below are proposals.
+Seven are **new cue ids**. LAI 01 added them to `treasure_rush_cues.py` (PR #147, `wired=False`),
+so recipe A-TR wires them like the rest.
 
 | Asset id (proposed cue) | Cat. | Length, character | Raised by | Req | Cmd |
 |---|---|---|---|---|---|
-| `sfx-collect-doubloon` (`sfx.collect.doubloon`) | sound | under 0.5 s, a short rising chime; the engine steps the pitch along a trail | Doubloon pickup | P0 | A-TR after the cue exists |
-| `sfx-water-splash` (`sfx.water.splash`) | sound | under 1 s, soft | Falling into the creek | P0 | A-TR after the cue exists |
-| `sfx-crate-break` (`sfx.crate.break`) | sound | under 1 s, a soft wooden pop, not violent | Breakable crate | P0 | A-TR after the cue exists |
-| `sfx-target-commit` (`sfx.target.commit`) | sound | under 1 s, a soft tone, the same for right and wrong | A stone, pad or bell commits a choice | P0 | A-TR after the cue exists |
-| `sfx-bell-ring-1` (`sfx.bell.ring_1`) | sound | 1 to 2 s, low coconut-bell tone | L3 grotto bell 1 | P0 | A-TR after the cue exists |
-| `sfx-bell-ring-2` (`sfx.bell.ring_2`) | sound | 1 to 2 s, middle tone | L3 grotto bell 2 | P0 | A-TR after the cue exists |
-| `sfx-bell-ring-3` (`sfx.bell.ring_3`) | sound | 1 to 2 s, high tone | L3 grotto bell 3 | P0 | A-TR after the cue exists |
+| `sfx-collect-doubloon` (`sfx.collect.doubloon`) | sound | under 0.5 s, a short rising chime; the engine steps the pitch along a trail | Doubloon pickup | P0 | A-TR |
+| `sfx-water-splash` (`sfx.water.splash`) | sound | under 1 s, soft | Falling into the creek | P0 | A-TR |
+| `sfx-crate-break` (`sfx.crate.break`) | sound | under 1 s, a soft wooden pop, not violent | Breakable crate | P0 | A-TR |
+| `sfx-target-commit` (`sfx.target.commit`) | sound | under 1 s, a soft tone, the same for right and wrong | A stone, pad or bell commits a choice | P0 | A-TR |
+| `sfx-bell-ring-1` (`sfx.bell.ring_1`) | sound | 1 to 2 s, low coconut-bell tone | L3 grotto bell 1 | P0 | A-TR |
+| `sfx-bell-ring-2` (`sfx.bell.ring_2`) | sound | 1 to 2 s, middle tone | L3 grotto bell 2 | P0 | A-TR |
+| `sfx-bell-ring-3` (`sfx.bell.ring_3`) | sound | 1 to 2 s, high tone | L3 grotto bell 3 | P0 | A-TR |
 
 Points for LAI 01, reported and not changed here:
 
-- **Checkpoint id.** The matrix proposes `sfx.course.checkpoint` and also says the cue "already
+- **Checkpoint id.** (Resolved: the slice uses `sfx.platform.checkpoint`.) The matrix proposes `sfx.course.checkpoint` and also says the cue "already
   exists". The existing cue is `sfx.platform.checkpoint`. This list uses the existing one, so no
   second checkpoint file is needed; a new id would need a second upload of the same sound.
 - **Doubloon id.** `sfx.coin.collect` is the reserved coin cue in 3.1. O-5 says the course has no
-  coins, so this list proposes a separate `sfx.collect.doubloon`. If LAI 01 would rather reuse
-  `sfx.coin.collect`, the file is uploaded as `sfx-coin-collect` instead and the new row goes.
+  coins, so the slice uses the separate `sfx.collect.doubloon` (now in the cue table).
 - **Target commit.** One sound for every commit, right or wrong, so the sound never gives the
   answer away. The grading feedback stays on `sfx-learning-correct` and `-retry`.
 - **Bells.** Three separate files, not one pitched in code, so each bell has a clear, distinct
@@ -447,6 +445,7 @@ Rules for every row, on top of 1.1:
 | `tr2-snappy` | character | A friendly, sleepy crocodile (suggested about 3 m long; LAI 01 sets the bridge length), so his back reads as a wide bridge when he rolls over; eyes or head on a named node if they are to follow the child | `Idle` (sleeping), `ReactHappy` (tail splash), `Activate` (roll over into a bridge, in place; the float up is engine-driven and the bridge collider is the layout's), `Celebrate` | under 5,000 tris, 1024 px | ANIMAL | P0 |
 | `tr2-spring-lily` | prop | A bounce pad on a lily (suggested top about 1.2 m across) | `Activate` (squash and spring back) | under 5,000 tris (under 1,000 if placed more than five times) | platform box with a ring | P0 |
 | `tr2-pattern-pad` | prop | Three bounce pads with a plain face for a number or symbol group | `Activate` | under 5,000 tris | pad box with a label | P0 |
+| `tr2-stone-mark` | none (engine-drawn) | A flat 0.8 x 0.8 m plate on each stone top carrying the number label and the glow (LAI 01, #128) | none | none | MARKER | P0, **no file needed** |
 | `tr2-coconut-bell` | prop | A coconut bell hanging above a stump, rung by a head bump; three in the grotto, told apart by sound and face | `Activate` (swing) | under 5,000 tris | LANTERN | P0 |
 
 Identity rules (owner decisions O-5 and O-10, 2026-11-28):

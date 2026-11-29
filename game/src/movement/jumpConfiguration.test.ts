@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_JUMP_CONFIGURATION,
+  DEFAULT_JUMP_CUT_CONFIGURATION,
+  JUMP_CUT_LIMITS,
   JUMP_LIMITS,
   jumpLaunchSpeed,
   resolveJumpConfiguration,
@@ -79,5 +81,96 @@ describe('jump configuration (LAI-JMP-01)', () => {
         { path: 'movement.jump', message: 'must be an object' },
       ]);
     });
+  });
+});
+
+describe('jump cut configuration (TR2 ER-05)', () => {
+  it('is off by default, with a gentle cut, a 0.4 m minimum hop and no extra fall gravity', () => {
+    expect(DEFAULT_JUMP_CONFIGURATION.jumpCut).toEqual({
+      enabled: false,
+      cutFactor: 0.4,
+      minHopMetres: 0.4,
+      fallGravityScale: 1,
+    });
+    expect(resolveJumpConfiguration().jumpCut).toEqual(DEFAULT_JUMP_CUT_CONFIGURATION);
+  });
+
+  it('resolves to a fresh block, so one location never edits another or the defaults', () => {
+    const a = resolveJumpConfiguration({ jumpCut: { enabled: true } });
+    a.jumpCut.cutFactor = 0.9;
+    expect(resolveJumpConfiguration().jumpCut.cutFactor).toBe(0.4);
+    expect(DEFAULT_JUMP_CUT_CONFIGURATION.cutFactor).toBe(0.4);
+    expect(resolveJumpConfiguration().jumpCut.enabled).toBe(false);
+  });
+
+  it('overrides field by field and clamps into the limits', () => {
+    const resolved = resolveJumpConfiguration({
+      jumpCut: { enabled: true, cutFactor: 5, fallGravityScale: 0.2, minHopMetres: Number.NaN },
+    });
+    expect(resolved.jumpCut).toEqual({
+      enabled: true,
+      cutFactor: JUMP_CUT_LIMITS.cutFactor.max,
+      minHopMetres: 0.4,
+      fallGravityScale: JUMP_CUT_LIMITS.fallGravityScale.min,
+    });
+  });
+
+  it('never lets the minimum hop exceed the jump height', () => {
+    const resolved = resolveJumpConfiguration({
+      jumpHeight: 0.3,
+      jumpCut: { enabled: true, minHopMetres: 0.9 },
+    });
+    expect(resolved.jumpCut.minHopMetres).toBe(0.3);
+  });
+
+  it('keeps jumpHeight as the full height whether or not jump cut is on', () => {
+    expect(resolveJumpConfiguration({ jumpCut: { enabled: true } }).jumpHeight).toBe(
+      DEFAULT_JUMP_CONFIGURATION.jumpHeight,
+    );
+  });
+
+  it('accepts a valid block and reports readable problems', () => {
+    expect(
+      validateMovementSpec({
+        jump: {
+          jumpCut: { enabled: true, cutFactor: 0.5, minHopMetres: 0.4, fallGravityScale: 1.5 },
+        },
+      }),
+    ).toEqual([]);
+    expect(
+      validateMovementSpec({
+        jump: {
+          jumpCut: {
+            enabled: 'yes',
+            cutFactor: 0,
+            fallGravityScale: 9,
+            minHopMetres: 'low',
+            cutFactr: 1,
+          },
+        },
+      }),
+    ).toEqual([
+      { path: 'movement.jump.jumpCut.enabled', message: 'must be true or false' },
+      { path: 'movement.jump.jumpCut.cutFactor', message: 'must be between 0.1 and 1' },
+      { path: 'movement.jump.jumpCut.fallGravityScale', message: 'must be between 1 and 3' },
+      { path: 'movement.jump.jumpCut.minHopMetres', message: 'must be a number' },
+      { path: 'movement.jump.jumpCut.cutFactr', message: 'is not a jump cut setting' },
+    ]);
+    expect(validateMovementSpec({ jump: { jumpCut: true } })).toEqual([
+      { path: 'movement.jump.jumpCut', message: 'must be an object' },
+    ]);
+  });
+
+  it('rejects a minimum hop higher than the jump', () => {
+    expect(
+      validateMovementSpec({ jump: { jumpHeight: 0.3, jumpCut: { minHopMetres: 0.5 } } }),
+    ).toEqual([
+      {
+        path: 'movement.jump.jumpCut.minHopMetres',
+        message: 'must not be higher than the jump itself (jumpHeight 0.3)',
+      },
+    ]);
+    // Against the default 1.2 m jump, 0.5 m is fine.
+    expect(validateMovementSpec({ jump: { jumpCut: { minHopMetres: 0.5 } } })).toEqual([]);
   });
 });
