@@ -6,6 +6,8 @@ Fails when:
   template has no ``Status`` line in its first 15 lines;
 - a relative Markdown link in a governed document does not resolve to a file or directory;
 - a mandatory template lacks one of its required ``##`` sections;
+- the "Feature documents" table in docs/engineering/game-engine/README.md is not sorted
+  alphabetically by file name, or lists a file twice;
 - any Markdown file in the repository contains an unresolved merge-conflict marker.
 
 ADR identifier uniqueness is checked by ``npm run adr:check`` (scripts/check-adrs.ts), not here.
@@ -151,6 +153,30 @@ SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
 FENCE = re.compile(r"```.*?```", re.DOTALL)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 HEADING = re.compile(r"^#{2,3} (.+)$")
+ENGINE_README = "docs/engineering/game-engine/README.md"
+FEATURE_TABLE_HEADING = "### Feature documents"
+TABLE_ROW_FILE = re.compile(r"^\|\s*\[([^\]]+)\]\(")
+
+
+def feature_table_errors(text: str, rel: str = ENGINE_README) -> list[str]:
+    """Rows of the engine README's feature table must be unique and sorted by file name."""
+    lines = text.splitlines()
+    if FEATURE_TABLE_HEADING not in lines:
+        return [f'{rel}: missing the "{FEATURE_TABLE_HEADING.lstrip("# ")}" section']
+    names: list[str] = []
+    for line in lines[lines.index(FEATURE_TABLE_HEADING) + 1 :]:
+        if line.startswith("#"):
+            break
+        if match := TABLE_ROW_FILE.match(line):
+            names.append(match.group(1))
+    errors = [
+        f'{rel}: feature document "{name}" is listed twice'
+        for name in sorted(set(names))
+        if names.count(name) > 1
+    ]
+    if names != sorted(names):
+        errors.append(f"{rel}: the feature documents table is not sorted by file name")
+    return errors
 
 
 def _markdown_files(directory: Path) -> list[Path]:
@@ -211,6 +237,10 @@ def check(root: Path) -> tuple[list[str], int, int]:
         for section in sections:
             if not any(heading.startswith(section.lower()) for heading in headings):
                 errors.append(f'{path}: missing required section "## {section}"')
+
+    readme = root / ENGINE_README
+    if readme.exists():
+        errors.extend(feature_table_errors(readme.read_text(encoding="utf-8")))
 
     for file in _markdown_files(root):
         for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), start=1):

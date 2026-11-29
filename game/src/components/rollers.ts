@@ -29,16 +29,9 @@
 
 import { defineComponent } from '../core/entities';
 import { defineService } from '../core/services';
-import type { CapabilityDefinition } from '../core/capabilities';
 import type { ValidationIssue } from '../core/errors';
 import { CHECKPOINTS_CAPABILITY_ID, CheckpointsService } from './checkpoints';
-import {
-  emitPresentation,
-  entityKey,
-  isReducedMotion,
-  playerPosition,
-  type GameplayRuntime,
-} from './common';
+import { emitPresentation, entityKey, isReducedMotion, playerPosition } from './common';
 import { rectContains, type Rect } from './geometry';
 import { MIN_TELEGRAPH_SECONDS } from './hazards';
 import {
@@ -48,7 +41,25 @@ import {
   type PathMotion,
   type Vec3,
 } from './pathMotion';
+import type { GameplayCapabilityDefinition } from './layout';
 import { configRoot, Issues } from './validate';
+
+declare module './common' {
+  interface GameplayPresentationEventMap {
+    /** ER-03: a roller's warning starts, at least 1.5 s before it rolls (steady under reduced motion). */
+    RollerTelegraphed: {
+      rollerId: string;
+      laneId: string;
+      kind: string;
+      secondsToRoll: number;
+      steadyWarning: boolean;
+    };
+    /** ER-03: the roller starts rolling down its lane. */
+    RollerStarted: { rollerId: string; laneId: string };
+    /** ER-03: the roller reached the lane end and despawned. */
+    RollerEnded: { rollerId: string; laneId: string };
+  }
+}
 
 export type RollerPhase = 'REST' | 'TELEGRAPH' | 'ROLLING';
 
@@ -456,7 +467,7 @@ export function validateRollersAgainstLayout(layout: {
 
 export const ROLLERS_CAPABILITY_ID = 'gameplay.rollers';
 
-export const rollersCapability: CapabilityDefinition<RollersConfig, GameplayRuntime> = {
+export const rollersCapability: GameplayCapabilityDefinition<RollersConfig> = {
   id: ROLLERS_CAPABILITY_ID,
   version: '1.0.0',
   description:
@@ -464,6 +475,20 @@ export const rollersCapability: CapabilityDefinition<RollersConfig, GameplayRunt
   requires: [CHECKPOINTS_CAPABILITY_ID],
   defaults: { rollers: [], recoveryCooldownSeconds: 1.5 },
   validate: validateRollersConfig,
+  validateLayout(layout) {
+    if (!layout.rollers) {
+      return [];
+    }
+    return validateRollersAgainstLayout({
+      rollers: layout.rollers,
+      checkpointIds: new Set((layout.checkpoints?.checkpoints ?? []).map((c) => c.id)),
+      hazardIds: new Set(
+        [...(layout.hazards?.hazards ?? []), ...(layout.hazards?.telegraphed ?? [])].map(
+          (h) => h.id,
+        ),
+      ),
+    });
+  },
   install(runtime, config) {
     const { world } = runtime;
     const checkpoints = runtime.services.require(CheckpointsService);

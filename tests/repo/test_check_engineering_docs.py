@@ -86,6 +86,34 @@ def test_conflict_marker_in_any_markdown_file_is_reported(tree: Path) -> None:
     assert "docs/other/NOTES.md:2: unresolved merge-conflict marker" in _errors(tree)
 
 
+FEATURE_README = """**Status:** Proposed
+
+### Feature documents
+
+| Document | What it holds |
+|---|---|
+| [{a}.md]({a}.md) | A |
+| [{b}.md]({b}.md) | B |
+
+## Next
+| [Aardvark](#top) | not part of the table |
+"""
+
+
+def test_sorted_feature_table_passes_and_unsorted_or_duplicate_fails(tree: Path) -> None:
+    path = "docs/engineering/game-engine/README.md"
+    for name in ("abilities", "breakables"):
+        _write(tree, f"docs/engineering/game-engine/{name}.md", "Status: x\n")
+    _write(tree, path, FEATURE_README.format(a="abilities", b="breakables"))
+    assert _errors(tree) == []
+    _write(tree, path, FEATURE_README.format(a="breakables", b="abilities"))
+    assert f"{path}: the feature documents table is not sorted by file name" in _errors(tree)
+    _write(tree, path, FEATURE_README.format(a="abilities", b="abilities"))
+    assert f'{path}: feature document "abilities.md" is listed twice' in _errors(tree)
+    _write(tree, path, "**Status:** Proposed\n\n## Documents\n")
+    assert any("missing the" in error for error in _errors(tree))
+
+
 def test_required_lists_match_the_documented_structure() -> None:
     assert len(docs_check.ENGINEERING_DOCS) == 13
     assert len(docs_check.ADVENTURE_DOCS) == 12

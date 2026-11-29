@@ -69,7 +69,12 @@ export interface HazardRecoveryRequest {
   recoveryPointId?: string;
 }
 
-export type GameplayPresentationEventMap = {
+/**
+ * An `interface`, so each feature component adds its own events by module augmentation
+ * (`declare module './common' { interface GameplayPresentationEventMap { ... } }`) in its own
+ * file. The core events stay here.
+ */
+export interface GameplayPresentationEventMap {
   CollectiblePickedUp: { collectibleId: string };
   ChestStateChanged: { chestId: string; state: 'CLOSED' | 'OPENING' | 'OPEN'; replay: boolean };
   ChestBlocked: { chestId: string; reason: 'LOCKED_BY_CHALLENGE' | 'TOO_FAR' };
@@ -88,31 +93,7 @@ export type GameplayPresentationEventMap = {
   PuzzleCompleted: { puzzleId: string; viaAlternative: boolean };
   JumpRouteChosen: { challengeId: string; routeId: string; accessible: boolean };
   AtmosphereChanged: { kind: 'LIGHTING' | 'WEATHER'; id: string };
-  /** ER-02: a breakable broke (once per visit). Presentation only; never a claim. */
-  BreakableBroken: { breakableId: string; by: 'STOMP' | 'ACTION' };
-  /** ER-04: an ability was granted by its pickup (first pickup only). Presentation only. */
-  AbilityGained: { abilityId: string; pickupId: string };
-  /** ER-04: an ability's effect ended (left every zone, or a recovery). Never a time-out. */
-  AbilityEnded: { abilityId: string; reason: 'LEFT_ZONES' | 'RECOVERED' };
-  /** ER-03: a roller's warning starts, at least 1.5 s before it rolls (steady under reduced motion). */
-  RollerTelegraphed: {
-    rollerId: string;
-    laneId: string;
-    kind: string;
-    secondsToRoll: number;
-    steadyWarning: boolean;
-  };
-  /** ER-03: the roller starts rolling down its lane. */
-  RollerStarted: { rollerId: string; laneId: string };
-  /** ER-03: the roller reached the lane end and despawned. */
-  RollerEnded: { rollerId: string; laneId: string };
-  /**
-   * ER-09: the child entered a hazard authored `surface: 'WATER'` (once per entry), for a splash.
-   * Presentation only; never a claim. The recovery that follows is the ordinary
-   * `HazardRecoveryRequested` and `PlayerRecovered`.
-   */
-  PlayerEnteredWater: { hazardId: string; position: Readonly<Vec3Like> };
-};
+}
 
 export type AllPresentationEvents = EnginePresentationEventMap & GameplayPresentationEventMap;
 
