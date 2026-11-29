@@ -93,6 +93,7 @@ def world_change_keys_by_location(child) -> set[tuple[str, str]]:
 
 def region_bootstrap(child, region: WorldRegion) -> dict:
     # Imported here: `play` imports this module's neighbours, and the lock rule lives there.
+    from .gameplay_settings import platforming_payload
     from .play import chest_lock, puzzle_opened_keys
 
     changes = world_change_keys_by_location(child)
@@ -155,6 +156,13 @@ def region_bootstrap(child, region: WorldRegion) -> dict:
         "world_changes": WorldChange.objects.filter(child=child, location_slug=location),
         # ADR-041: the objects here that start one of this Place's Adventures, for this child.
         "launch_points": launch_points_for(child, region),
+        # TR2-06 (O-3): the parent's platforming setting, for the engine (ER-06) only.
+        "platforming": platforming_payload(child),
+        # TR2-06 (O-5): this Area's doubloons, "found N of M". Never a reward or a star goal.
+        "doubloons": {
+            "found": sum(1 for o in objects if o["placement"].is_doubloon and o["collected"]),
+            "total": sum(1 for o in objects if o["placement"].is_doubloon),
+        },
     }
 
 

@@ -24,6 +24,7 @@ import { jumpChallengesCapability } from './jumpChallenges';
 import { platformsCapability, type PlatformsConfig } from './platforms';
 import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
+import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
 
 /** Every capability this package provides, in a stable order. */
@@ -39,6 +40,7 @@ export const GAMEPLAY_CAPABILITIES: readonly CapabilityDefinition<never, Gamepla
   puzzlesCapability,
   jumpChallengesCapability,
   breakablesCapability,
+  targetCommitsCapability,
   environmentVolumesCapability,
   ...atmosphereCapabilities,
 ] as unknown as readonly CapabilityDefinition<never, GameplayRuntime>[];
