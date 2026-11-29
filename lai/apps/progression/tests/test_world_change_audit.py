@@ -34,6 +34,7 @@ CHILD_WRITE_ROUTES = {
     "DELETE /world-state/",
     "PATCH /",
     "PATCH /audio/settings/",
+    "PATCH /gameplay-settings/",
     "PATCH /world-state/",
     "POST /adventures/<slug:adventure_slug>/session/",
     "POST /ai/companion-turns/",
