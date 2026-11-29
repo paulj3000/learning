@@ -85,8 +85,13 @@ mathematics mastery.
   hint if the child pressed "I would like a hint", and every hint that wrong tries brought out
   (`dueHint`), capped at the band's hints. CHOOSE_ANSWER and ORDER_SEQUENCE count per question,
   so "try a different one" starts again at none. The other kinds count for the visit. Collecting
-  an object sends no count. The engine event field is not set yet: it needs #114's types, and
-  the claim will carry the same count once #114 is on `main`.
+  an object sends no count.
+- **The claim carries it too** (after #114, merged as 622e8ada). The companion's
+  `learning.answer.submitted` claim for an Area puzzle sets `hintsUsed` to the same count its
+  solve request sent (`claimsForPuzzleOutcome` in `react/src/features/region-play/regionPlayClaims.ts`),
+  including 0. It omits the field exactly when the solve did (collecting an object), so absent
+  still means not counted. Chest answers are unchanged: their `hintLevel` stays on the answer
+  request, not the claim.
 
 ### 2.4 Gameplay submissions (TR2-06, #135; ADR-076, Proposed)
 
