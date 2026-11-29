@@ -212,17 +212,24 @@ def test_a_doubloon_cannot_be_claimed_through_the_generic_write(cove, api, chang
 
 PEARL = "palm-grove-pearl"
 GROVE_RULE = "reward-treasure-cove-grove-chest"
-CREEK_RULE = "reward-crocodile-creek-chest"  # LAI 01's slice rule, created here as it will be
+CREEK_RULE = "reward-crocodile-creek-chest"  # LAI 01's slice rule (#136)
+CREEK_TRIGGER = {"type": "WORLD_CHANGE", "changeKey": "CROCODILE_CREEK_TREASURE_FOUND"}
 
 
 @pytest.fixture
 def creek_rule(treasure):
     from apps.catalog.models import ItemDefinition
 
+    shipped = RewardRule.objects.filter(rule_id=CREEK_RULE).first()
+    if shipped is not None:
+        # The slice ships the rule through the content export: test that one, as it ships.
+        assert shipped.trigger == CREEK_TRIGGER
+        assert list(shipped.items.values_list("item_id", flat=True)) == [PEARL]
+        return shipped
     grove = RewardRule.objects.get(rule_id=GROVE_RULE)
     rule = RewardRule.objects.create(
         rule_id=CREEK_RULE,
-        trigger={"type": "WORLD_CHANGE", "changeKey": "CROCODILE_CREEK_TREASURE_FOUND"},
+        trigger=CREEK_TRIGGER,
         message="Snappy's treasure! A Palm Grove Pearl.",
         **{
             f.name: getattr(grove, f.name)
