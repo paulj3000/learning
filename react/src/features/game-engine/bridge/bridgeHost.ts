@@ -93,6 +93,24 @@ export interface LocationBridgeHost {
    * Without it, HOST_JUMP_OVERRIDE_UNSUPPORTED (when `gameplay.abilities` is installed).
    */
   setJumpHeightOverride?(height: number | null, weight?: number): void;
+  /**
+   * TR2 ER-02: the host's drawn root for an entity id (`WorldExtensionContext.entityRoot`). A
+   * breakable whose id the Area also placed as an entity is drawn by that entity (the bridge hides
+   * it once broken) instead of the bridge's default crate box.
+   */
+  entityRoot?(entityId: string): Object3D | undefined;
+  /**
+   * TR2 ER-02: takes over the interact button for a focused entity
+   * (`WorldExtensionContext.interceptInteract`). The bridge breaks a breakable whose id is the
+   * focused entity (`BreakablesApi.requestBreak`, the ACTION route).
+   */
+  interceptInteract?(handler: (entityId: string) => boolean): () => void;
+  /**
+   * TR2 ER-02: the interact button with nothing in focus
+   * (`WorldExtensionContext.interceptUnfocusedInteract`). The bridge breaks the nearest breakable
+   * in reach, so a crate the bridge draws (no placement to focus) still has the ACTION route.
+   */
+  interceptUnfocusedInteract?(handler: () => boolean): () => void;
 }
 
 export interface BridgePlayerState {

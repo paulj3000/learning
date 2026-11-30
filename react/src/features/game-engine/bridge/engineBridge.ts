@@ -16,6 +16,7 @@ import {
   PlayerTransformComponent,
   RequirementCheckService,
   AbilitiesService,
+  BreakablesService,
   signalBoard,
   TargetCommitsService,
   validateGameplayEvent,
@@ -44,6 +45,7 @@ import type {
 } from '../../island-map/three/runtime/extensionRegistry';
 import { mountBridgePresentation, type BridgePresentation } from './bridgePresentation';
 import { mountWaterSplash, type WaterSplashView } from './bridgeWaterSplash';
+import { mountMoverViews, type MoverViews } from './bridgeMoverViews';
 import {
   deviceParticleTier,
   hostSupport,
@@ -703,10 +705,13 @@ export function mountEngineBridge(
       'environment.weather',
       'environment.lighting',
       'environment.particles',
+      'gameplay.breakables',
+      'gameplay.rollers',
     ] as const
   ).some((id) => runtime.installed.has(id));
   let presentation: BridgePresentation | null = null;
   let waterSplash: WaterSplashView | null = null;
+  let moverViews: MoverViews | null = null;
   if (host.scene) {
     presentation = mountBridgePresentation(runtime, host.scene, {
       reducedMotion: () => settings.reducedMotion,
@@ -722,6 +727,11 @@ export function mountEngineBridge(
         reducedMotion: () => settings.reducedMotion,
       });
     }
+    // TR2 ER-02 / ER-03: crates and logs, never an invisible collider or an unseen roller.
+    moverViews = mountMoverViews(runtime, host.scene, {
+      reducedMotion: () => settings.reducedMotion,
+      ...(host.entityRoot ? { entityRoot: (id: string) => host.entityRoot!(id) } : {}),
+    });
   } else if (wantsPresentation) {
     runtime.diagnostics.warn('HOST_SCENE_MISSING', { fallback: 'nothing is drawn' });
   }
@@ -737,6 +747,41 @@ export function mountEngineBridge(
     } else {
       runtime.diagnostics.warn('HOST_HEAD_BUMP_UNSUPPORTED', { capability: 'gameplay.targets' });
     }
+  }
+
+  // TR2 ER-02: the interact button on a focused breakable breaks it (ACTION), when allowed and in
+  // reach; any other entity is left to the host.
+  // The focused entity is a breakable: break it. With nothing in focus (a crate the bridge draws
+  // has no placement to focus), the press breaks the nearest unbroken breakable that allows
+  // ACTION and is in reach, if any.
+  const breakables = runtime.services.get(BreakablesService);
+  if (breakables && host.interceptInteract) {
+    runtime.resources.track(
+      host.interceptInteract((entityId) => {
+        if (!breakables.specOf(entityId)) return false;
+        breakables.requestBreak(entityId);
+        return true;
+      }),
+    );
+  }
+  if (breakables && host.interceptUnfocusedInteract) {
+    const ids =
+      runtime
+        .capabilityConfig<{ breakables?: { id: string }[] }>('gameplay.breakables')
+        ?.breakables?.map((b) => b.id) ?? [];
+    runtime.resources.track(
+      host.interceptUnfocusedInteract(() => {
+        const at = host.playerPosition();
+        const near = ids
+          .filter((id) => !breakables.isBroken(id))
+          .map((id) => {
+            const spec = breakables.specOf(id)!;
+            return { id, d: Math.hypot(spec.position.x - at.x, spec.position.z - at.z) };
+          })
+          .sort((a, b) => a.d - b.d);
+        return near.some(({ id }) => breakables.requestBreak(id) === 'BROKEN');
+      }),
+    );
   }
 
   // Engine platforms: carry and bounce go through the host's live controller.
@@ -796,6 +841,7 @@ export function mountEngineBridge(
     applyAbilityOverride();
     presentation?.update(seconds);
     waterSplash?.update(seconds);
+    moverViews?.update(seconds);
   });
 
   // Resume: authored order decides "furthest" (the order of gameplay.checkpoints' list).

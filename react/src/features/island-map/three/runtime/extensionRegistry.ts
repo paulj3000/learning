@@ -139,6 +139,11 @@ export interface WorldExtensionContext {
    */
   interceptInteract(handler: (entityId: string) => boolean): () => void;
   /**
+   * TR2 ER-02: the interact button pressed with nothing in focus. A handler that returns true
+   * used the press (the engine bridge breaks the nearest breakable in reach); the first one wins.
+   */
+  interceptUnfocusedInteract?(handler: () => boolean): () => void;
+  /**
    * Takes one of its entities out of the reticle's reach, or puts it back.
    * A thing in the child's hands rides in front of the camera, so leaving it
    * focusable would make it the nearest hit every frame and the child could

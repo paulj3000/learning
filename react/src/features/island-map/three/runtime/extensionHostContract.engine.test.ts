@@ -467,3 +467,23 @@ describe('TR2 ER-04: setJumpHeightOverride reaches the live controller', () => {
     harness.engine.dispose();
   });
 });
+
+describe('TR2 ER-02: interceptUnfocusedInteract gets the interact press with nothing in focus', () => {
+  it('calls the handler only when nothing is focused, and stops after unsubscribe', async () => {
+    const { harness, context, controller } = await withProbe();
+    const start = clearLane(controller());
+    harness.setDrive(standAt(start.x, start.z, Math.PI / 2));
+    harness.runFrames(2);
+    let presses = 0;
+    const stop = context.interceptUnfocusedInteract!(() => {
+      presses += 1;
+      return true;
+    });
+    harness.pressInteractKey();
+    expect(presses).toBe(1);
+    stop();
+    harness.pressInteractKey();
+    expect(presses).toBe(1);
+    harness.engine.dispose();
+  });
+});
