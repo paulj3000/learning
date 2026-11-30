@@ -39,6 +39,7 @@ import type {
   WorldExtensionMount,
 } from '../../island-map/three/runtime/extensionRegistry';
 import { mountBridgePresentation, type BridgePresentation } from './bridgePresentation';
+import { mountWaterSplash, type WaterSplashView } from './bridgeWaterSplash';
 import {
   deviceParticleTier,
   hostSupport,
@@ -653,6 +654,7 @@ export function mountEngineBridge(
     ] as const
   ).some((id) => runtime.installed.has(id));
   let presentation: BridgePresentation | null = null;
+  let waterSplash: WaterSplashView | null = null;
   if (host.scene) {
     presentation = mountBridgePresentation(runtime, host.scene, {
       reducedMotion: () => settings.reducedMotion,
@@ -662,6 +664,12 @@ export function mountEngineBridge(
       ...(host.loadModel ? { loadModel: (assetId) => host.loadModel!(assetId) } : {}),
       ...(host.groundHeightAt ? { groundHeightAt: (x, z) => host.groundHeightAt!(x, z) } : {}),
     });
+    // TR2 ER-09: a splash where the child entered a WATER-surface hazard.
+    if (runtime.installed.has('gameplay.hazards')) {
+      waterSplash = mountWaterSplash(runtime, host.scene, {
+        reducedMotion: () => settings.reducedMotion,
+      });
+    }
   } else if (wantsPresentation) {
     runtime.diagnostics.warn('HOST_SCENE_MISSING', { fallback: 'nothing is drawn' });
   }
@@ -699,6 +707,7 @@ export function mountEngineBridge(
     runtime.tick(seconds);
     applyPlatformMotion(seconds);
     presentation?.update(seconds);
+    waterSplash?.update(seconds);
   });
 
   // Resume: authored order decides "furthest" (the order of gameplay.checkpoints' list).
