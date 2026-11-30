@@ -93,3 +93,10 @@ static hazard volume below its `belowY`. The existing checkpoint-on-platform che
   recovery; the authored guarantee is the layout validation.
 - Presentation of the splash (particles, sound, the creek message) is the host's; nothing in
   the engine plays it.
+
+## On the engine bridge (region play)
+
+With a host scene the bridge draws a default splash on `PlayerEnteredWater`
+(`bridgeWaterSplash.ts`): a ring on the water at the entry point that widens and fades over
+0.6 s (under reduced motion it only fades), at most four at once. The host may add its own sound
+or effect on the forwarded event. The recovery is unchanged.
