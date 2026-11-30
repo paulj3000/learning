@@ -177,6 +177,24 @@ describe('the Crocodile Creek manifest', () => {
     ).toEqual([]);
   });
 
+  // LAI 04: once the host carries `scene.platformingBySetting` into the manifest (#183), the
+  // validator checks every setting variant; an id the location lacks refuses the whole Area.
+  it('still validates with its platforming settings carried into the manifest', () => {
+    const { bootstrap, manifest, checkpoints, data } = built();
+    publishRegionCheckpoints(REGION, checkpoints);
+    const withSettings = {
+      ...manifest,
+      platformingBySetting: data.scene.platformingBySetting as typeof manifest.platformingBySetting,
+    };
+    expect(withSettings.platformingBySetting).toBeDefined();
+    expect(
+      validateLocationManifest(
+        withSettings,
+        withServerCatalog(SOURCE_MANIFEST_REGISTRIES, bootstrap),
+      ),
+    ).toEqual([]);
+  });
+
   it('runs every platform, checkpoint and water hazard on the engine bridge', () => {
     const { manifest } = built();
     expect(manifest.bounds).toEqual({ halfExtentX: 20, halfExtentZ: 32, wallThickness: 1 });

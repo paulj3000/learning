@@ -26,7 +26,7 @@
 - #185 draws the crates and logs and adds the crate action route.
 - #167 applies the coconut to the live controller.
 - #181 forwards `AbilityGained`. Hiding the coconut stand-in on pickup is a small follow-up after it merges.
-- #192 lets the Relaxed setting switch a roller off. The scene now authors `RELAXED.hazards["cc-log-roller-1"].enabled = false`, so on Relaxed the logs rest in their chute.
+- Relaxed resting the logs: LAI 04's #192 lets a setting switch a roller off. It is authored only once #192 is on main, in a small follow-up. Authored earlier, a branch with #183 but not #192 would refuse the Creek manifest for every child. A new Vitest test validates the manifest with its setting variants carried, so that mistake fails a test.
 - Crate focus: no placements are needed. #185's `interceptUnfocusedInteract` breaks the nearest crate in reach, and the bridge hides the coconut stand-in (same entity id) on pickup.
 
 ## Tests run
@@ -42,4 +42,5 @@
 ## Deferred
 
 - Browser and WebGL QA, and the owner playtest.
-- On the live bridge, hiding the coconut needs #185 and switching the logs off for Relaxed needs #192.
+- On the live bridge, hiding the coconut needs #185.
+- The Relaxed log switch follows #192.

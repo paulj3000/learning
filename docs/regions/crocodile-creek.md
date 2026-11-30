@@ -90,8 +90,9 @@ drum or a coconut is only movement: nothing is sent and nothing is graded.
 
 The bridge hides the coconut stand-in (the same entity id) when the coconut is picked up, and
 the action button with nothing in focus breaks the nearest crate in reach (both in LAI 04's
-#185). On Relaxed the logs rest in their chute: `platformingBySetting.RELAXED.hazards` switches
-the roller off (LAI 04's #192).
+#185). Relaxed resting the logs (`platformingBySetting.RELAXED.hazards` switching the roller off) is
+authored once LAI 04's #192 is on main; before it, the manifest would be refused. A test
+validates the manifest with its setting variants carried.
 
 ## What waits, and on what
 
@@ -99,7 +100,7 @@ the roller off (LAI 04's #192).
 |---|---|
 | Answering a bell by a head bump on the live bridge | PR #164 (LAI 04, the bridge host's head-bump hook). The pads by bouncing work today (version 3) |
 | Breakable crates drawn and broken by the action button on the live bridge | LAI 04's PR #185. The crates are version 6 data |
-| Rolling logs drawn on the live bridge, and off for Relaxed | LAI 04's PRs #185 (the view) and #192 (the setting switch). The lane and the Relaxed switch are version 6 data |
+| Rolling logs drawn on the live bridge, and off for Relaxed | LAI 04's PRs #185 (the view) and #192 (the setting switch, then a small LAI 01 follow-up). The lane is version 6 data |
 | The Bouncing Coconut on the live controller, and its stand-in vanishing on pickup | LAI 04's PRs #167 and #185. The coconut, its zone and the high nest are version 6 data |
 | Doubloons picked up by touch on the live bridge | PR #181 (LAI 04) forwards `CollectiblePickedUp`. The placements, count and action-button pickup are version 4 |
 | Relaxed, Standard and Challenge tuning (the commit time: 0.8, 0.5, 0.4 s) | PR #183 (LAI 04, ER-06 host wiring). The scene key is authored in version 4 |

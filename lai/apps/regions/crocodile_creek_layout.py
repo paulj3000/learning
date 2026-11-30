@@ -46,6 +46,9 @@ Version 6 (engine data; the bridge draws crates and logs with LAI 04's views):
 
 Not here yet, each waiting on its dependency (implementation plan, section 11):
 
+- Relaxed resting the rolling logs: `platformingBySetting.RELAXED.hazards` once LAI 04's #192
+  lets a setting switch a roller off (authored before it, the manifest would be refused).
+
 - The trail portal from Treasure Cove's creek ford (a cove layout change, flagged to LAI 05 first).
 
 Coordinates: metres; north is -z. The child starts in the south (z +28) and walks north.
@@ -1128,6 +1131,7 @@ def scene() -> dict:
         "instancedPickups": True,
         # ER-06: the child's platforming setting applies its own defaults (the commit time on a
         # stone or drum: Relaxed 0.8 s, Standard 0.5 s, Challenge 0.4 s). Nothing overridden yet.
-        # v6: Relaxed rests the rolling logs in their chute (design, section 9; LAI 04's #192).
-        "platformingBySetting": {"RELAXED": {"hazards": {"cc-log-roller-1": {"enabled": False}}}},
+        # Relaxed resting the rolling logs (design, section 9) is a follow-up once LAI 04's #192
+        # (rollers as setting hazards) is on main: authored earlier, the manifest would be refused.
+        "platformingBySetting": {},
     }

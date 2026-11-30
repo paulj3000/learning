@@ -4002,15 +4002,7 @@
     }
    ]
   },
-  "platformingBySetting": {
-   "RELAXED": {
-    "hazards": {
-     "cc-log-roller-1": {
-      "enabled": false
-     }
-    }
-   }
-  }
+  "platformingBySetting": {}
  },
  "spawn": {
   "checkpointId": "cc-cp-trailhead",

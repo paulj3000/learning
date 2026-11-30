@@ -339,10 +339,7 @@ def test_the_targets_take_their_commit_time_from_the_childs_setting():
     # ER-06: no fixed dwell in the targets config, so the setting's default applies.
     capabilities = {c["id"]: c["config"] for c in layout.engine_bridge()["capabilities"]}
     assert "commitDwellSeconds" not in capabilities["gameplay.targets"]
-    # Relaxed rests the logs; nothing else differs by setting.
-    assert layout.scene()["platformingBySetting"] == {
-        "RELAXED": {"hazards": {"cc-log-roller-1": {"enabled": False}}}
-    }
+    assert layout.scene()["platformingBySetting"] == {}
 
 
 # --- v5: visible gates and walls, the secret tunnel and cavern ------------------------------------
