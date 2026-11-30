@@ -719,7 +719,9 @@ export function mountEngineBridge(
   // TR2 ER-04: a zone ability's jump height reaches the host's live controller after each tick.
   const abilities = runtime.services.get(AbilitiesService);
   if (abilities && !support.jumpOverride) {
-    runtime.diagnostics.warn('HOST_JUMP_OVERRIDE_UNSUPPORTED', { capability: 'gameplay.abilities' });
+    runtime.diagnostics.warn('HOST_JUMP_OVERRIDE_UNSUPPORTED', {
+      capability: 'gameplay.abilities',
+    });
   }
   let overrideApplied = false;
   const applyAbilityOverride = (): void => {
