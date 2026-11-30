@@ -61,7 +61,7 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 | ER-03 rolling movers, ADR-078 | LAI 04 | Merged (#156); ADR-078 Proposed | Rolling logs (not placed yet) |
 | ER-04 zone abilities | LAI 04 | Merged (#152) | The Bouncing Coconut (not placed yet) |
 | ER-05 jump cut | LAI 04 | Merged (#143) | Opt-in feel |
-| ER-06 `platformingBySetting` | LAI 04 | Merged (#157) | **Gap:** the host does not pass the child's setting yet; LAI 04 takes it |
+| ER-06 `platformingBySetting` | LAI 04 | Merged (#157) | **Gap on `main`:** the host does not pass the child's setting; fixed by #183 |
 | ER-07 instanced pickups | LAI 04 | Merged (#154) | Doubloons in the creek (20 spots are data only) |
 | ER-08 camera recentre | LAI 04 | Merged (#158) | Needs owner QA of the feel |
 | ER-09 water entry, nearest recovery | LAI 04 | Merged (#153) | Creek water recovery |
@@ -72,6 +72,8 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 | Creek layout v2: stones answer by landing (#128) | LAI 01 | Merged (#161) | Owner playtest of #128 |
 | Creek increment 3 (layout v3): pads by bounce, bells by bump | LAI 01 | **PR #166 open** | Bells need #164 |
 | Relay of live landing, bounce and recovery into the bridge; ER-04 on the live controller | LAI 04 | **PR #167 open** | Fixes a defect on `main`: a straight-down landing on a stone does not commit (GitHub #128) |
+| Bridge forwards gameplay presentation events (doubloon pickup, breakable, roller, ability, water entry); fixes `RollerEnded` with `restSeconds` 0 in `game/` | LAI 04 | **PR #181 open** | Doubloons in increment 4; sounds and feedback for crates, logs, water |
+| ER-06 host wiring: `bootstrap.platforming.setting` reaches the engine | LAI 04 | **PR #183 open** | Closes the ER-06 gap |
 | TR2-07 props and cues (declarations, licences) | LAI 07 | Merged (#163); files published locally only | Shared-environment import, upload and release need the owner |
 | TR2-07 second batch: creek asset readiness record, refits, 3 P1 props, `import_sound_pack` (23 CC0 sounds), 8 optional cue ids | LAI 07 | **Draft PR #178** (code and docs, no binaries, no migration) | LAI 01 adds the asset ids in increment 4 after it merges; shared publication needs the owner (readiness record section 9) |
 | Cove-to-creek trail portal (cove layout v11) | LAI 01 | **Owner decision pending** | Entering the creek from Treasure Cove |
@@ -80,7 +82,7 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 
 ### Integration order for the candidate
 
-1. Shared engine and contracts: #164, then #167, then the ER-06 host wiring (LAI 04).
+1. Shared engine and contracts: #164, #167, #181, #183 (LAI 04's order; independent, with adjacent edits in `engineBridge.ts` and `bridgeHost.ts`). #181 also changes `game/` and the public event list, so the full engine and region suites run after it.
 2. Learning, scoring and progression: LAI 06's creek validation PR (tests and docs only).
 3. Asset Library declarations and runtime mappings: #178 (LAI 07).
 4. Crocodile Creek consumer gameplay: #166 (increment 3), then increment 4 (doubloons, creek audio, asset ids, checkpoint flags).
@@ -181,7 +183,7 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
    the listening pass on the sounds (12 from #163, 23 more in #178), and how the source files reach
    the instance (the bootstrap allowlist has no pack import).
 3. ADR-078 (rolling movers, amends ADR-059): Proposed.
-4. Merges of #164, #166 and #167, and of the Crocodile Creek candidate when it is ready.
+4. Merges of #164, #166, #167, #178, #181 and #183, and of the Crocodile Creek candidate when it is ready.
 5. Deleting the 16 branches that are fully merged into `main`.
 6. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
    two proposed catalog objectives (states of matter, light and colour), decided together with FP2-O5.
