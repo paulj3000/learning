@@ -152,13 +152,14 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
   extend ER-13, not become a second ride system.
 - **Contact movers:** North Pole's NP-N3 harmless path movers should be an ER-03 contact mode, not
   a new mover.
-- **Castle wing doors and the creek portal:** CR-5 and the Treasure Cove trail portal should be one
-  host pattern (`gameplay.portals` handled by region play), built once for the creek.
-- **Castle audio:** the 18 missing castle cues in #176 are the shipped castle's files already
-  tracked on Trello SC-R06 (#165) and SC-R12 (#171), not new Castle 2.0 scope. #176 references
-  them; the shipped-castle cards stay the owner of that delivery.
-- **Story-world template:** Castle 2.0 wing architecture (#172) overlaps the blocked SC-JMP-05
-  reusable story-world template; LAI 02 states which one supersedes the other.
+- **Castle wing doors and the creek portal (settled):** CR-5 reuses `gameplay.portals` and the
+  creek trail-portal handling in region play (LAI 01, built once). It waits on the cove v11
+  decision; until then the garden is entered from its Place page.
+- **Castle audio (settled 2026-11-30, #177 `dfe1f751`):** the shipped castle's 18 missing cues
+  stay with Trello SC-R06 (#165) and SC-R12 (#171) under the owner's MVP QA. #176 now covers only
+  the new wings and depends on them.
+- **Story-world template (proposed):** SC-R13-01 (#172) supersedes the blocked SC-JMP-05 and
+  SC-R13-08 applies it to story worlds, pending owner decision CD-17. Nothing is closed.
 - **Icy movement:** North Pole's NP-N1 skating feel. Ice friction already exists in
   `environment.volumes`. LAI 04 decides whether the glide is an ER-04 ability or a new item, after
   the creek.
