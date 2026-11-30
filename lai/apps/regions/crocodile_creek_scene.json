@@ -23,6 +23,14 @@
   {
    "assetId": "tr2-doubloon",
    "kind": "prop"
+  },
+  {
+   "assetId": "tr2-ravine-rock",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-gate-curtain",
+   "kind": "prop"
   }
  ],
  "chest": {
@@ -317,6 +325,141 @@
    ],
    "x": 3.0,
    "z": -26.0
+  },
+  {
+   "asset": "tr2-gate-curtain",
+   "elevation": 0.0,
+   "entity_id": "cc-gate-shallows-look",
+   "kind": "SCENERY",
+   "label": "Reed fence",
+   "rotation_y": 0.0,
+   "size": [
+    40.0,
+    1.6,
+    1.0
+   ],
+   "x": 0.0,
+   "z": -2.0
+  },
+  {
+   "asset": "tr2-gate-curtain",
+   "elevation": 0.0,
+   "entity_id": "cc-gate-waterfall-look",
+   "kind": "SCENERY",
+   "label": "Waterfall",
+   "rotation_y": 0.0,
+   "size": [
+    12.0,
+    3.0,
+    1.0
+   ],
+   "x": 0.0,
+   "z": -15.8
+  },
+  {
+   "asset": "tr2-gate-curtain",
+   "elevation": 0.0,
+   "entity_id": "cc-gate-cavern-look",
+   "kind": "SCENERY",
+   "label": "Little waterfall",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    2.4,
+    2.0
+   ],
+   "x": -10.3,
+   "z": -20.0
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-falls-wall-west-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    4.0,
+    3.0,
+    1.0
+   ],
+   "x": -18.0,
+   "z": -15.8
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-falls-wall-west-2-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    8.0,
+    3.0,
+    1.0
+   ],
+   "x": -10.0,
+   "z": -15.8
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-falls-wall-east-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    14.0,
+    3.0,
+    1.0
+   ],
+   "x": 13.0,
+   "z": -15.8
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-cavern-wall-north-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    10.0,
+    3.0,
+    0.6
+   ],
+   "x": -15.0,
+   "z": -23.7
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-cavern-wall-east-1-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    3.0,
+    2.4
+   ],
+   "x": -10.3,
+   "z": -22.2
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-cavern-wall-east-2-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    3.0,
+    2.7
+   ],
+   "x": -10.3,
+   "z": -17.65
   },
   {
    "asset": "tr2-doubloon",
@@ -2032,10 +2175,24 @@
     "minZ": -16.3
    },
    {
+    "id": "cc-gate-cavern",
+    "maxX": -10.0,
+    "maxZ": -19.0,
+    "minX": -10.6,
+    "minZ": -21.0
+   },
+   {
     "id": "cc-falls-wall-west",
-    "maxX": -6.0,
+    "maxX": -16.0,
     "maxZ": -15.3,
     "minX": -20.0,
+    "minZ": -16.3
+   },
+   {
+    "id": "cc-falls-wall-west-2",
+    "maxX": -6.0,
+    "maxZ": -15.3,
+    "minX": -14.0,
     "minZ": -16.3
    },
    {
@@ -2044,6 +2201,27 @@
     "maxZ": -15.3,
     "minX": 6.0,
     "minZ": -16.3
+   },
+   {
+    "id": "cc-cavern-wall-north",
+    "maxX": -10.0,
+    "maxZ": -23.4,
+    "minX": -20.0,
+    "minZ": -24.0
+   },
+   {
+    "id": "cc-cavern-wall-east-1",
+    "maxX": -10.0,
+    "maxZ": -21.0,
+    "minX": -10.6,
+    "minZ": -23.4
+   },
+   {
+    "id": "cc-cavern-wall-east-2",
+    "maxX": -10.0,
+    "maxZ": -16.3,
+    "minX": -10.6,
+    "minZ": -19.0
    },
    {
     "id": "cc-log-1",
@@ -2127,7 +2305,7 @@
    "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
    "loading": "Following the jungle trail to Crocodile Creek."
   },
-  "crocodileCreekVersion": 4,
+  "crocodileCreekVersion": 5,
   "effects": {
    "openings": [
     {
@@ -2136,6 +2314,10 @@
     },
     {
      "colliderId": "cc-gate-waterfall",
+     "whenChangeKey": "CROCODILE_CREEK_WATERFALL_OPEN"
+    },
+    {
+     "colliderId": "cc-gate-cavern",
      "whenChangeKey": "CROCODILE_CREEK_WATERFALL_OPEN"
     }
    ],
@@ -2236,9 +2418,57 @@
      "shape": "LANTERN"
     },
     {
+     "color": 9211793,
+     "entityId": "cc-falls-wall-west-rock",
+     "shape": "ROCK"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-falls-wall-west-2-rock",
+     "shape": "ROCK"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-falls-wall-east-rock",
+     "shape": "ROCK"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-cavern-wall-north-rock",
+     "shape": "ROCK"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-cavern-wall-east-1-rock",
+     "shape": "ROCK"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-cavern-wall-east-2-rock",
+     "shape": "ROCK"
+    },
+    {
      "color": 6126138,
      "entityId": "cc-snappy",
      "shape": "ANIMAL"
+    },
+    {
+     "color": 5209914,
+     "entityId": "cc-gate-shallows-look",
+     "hiddenWhenChangeKey": "CROCODILE_CREEK_STONES_CROSSED",
+     "shape": "BOX"
+    },
+    {
+     "color": 12576498,
+     "entityId": "cc-gate-waterfall-look",
+     "hiddenWhenChangeKey": "CROCODILE_CREEK_WATERFALL_OPEN",
+     "shape": "BOX"
+    },
+    {
+     "color": 12576498,
+     "entityId": "cc-gate-cavern-look",
+     "hiddenWhenChangeKey": "CROCODILE_CREEK_WATERFALL_OPEN",
+     "shape": "BOX"
     }
    ]
   },
@@ -3497,6 +3727,19 @@
      "id": "cc-reed-walk",
      "kind": "FLAT_PLANE",
      "y": 0.02
+    },
+    {
+     "area": {
+      "id": "cc-glow-moss:area",
+      "maxX": -10.6,
+      "maxZ": -16.3,
+      "minX": -20.0,
+      "minZ": -23.4
+     },
+     "color": 8118448,
+     "id": "cc-glow-moss",
+     "kind": "FLAT_PLANE",
+     "y": 0.02
     }
    ],
    "zones": []
@@ -3544,6 +3787,16 @@
       "maxZ": -16.0,
       "minX": -20.0,
       "minZ": -32.0
+     }
+    },
+    {
+     "enterMessage": "A secret cavern! The glow moss lights the way. You found a hidden place.",
+     "rect": {
+      "id": "cc-zone-cavern",
+      "maxX": -10.6,
+      "maxZ": -16.3,
+      "minX": -20.0,
+      "minZ": -23.4
      }
     }
    ]

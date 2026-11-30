@@ -192,7 +192,8 @@ describe('the Crocodile Creek manifest', () => {
       'gameplay.collectibles',
       'gameplay.targets',
     ]);
-    expect(manifest.zones.filter((z) => z.rect.id.startsWith('cc-zone-'))).toHaveLength(4);
+    // The four sections and the secret cavern (v5).
+    expect(manifest.zones.filter((z) => z.rect.id.startsWith('cc-zone-'))).toHaveLength(5);
   });
 
   it('binds every learning target to the puzzle layer and draws it as a stand-in', () => {
@@ -209,7 +210,22 @@ describe('the Crocodile Creek manifest', () => {
     expect(config.effects.openings.map((o) => o.colliderId)).toEqual([
       'cc-gate-shallows',
       'cc-gate-waterfall',
+      'cc-gate-cavern',
     ]);
+  });
+
+  it('draws every gate until its key opens it, and the rock walls always (v5)', () => {
+    const { manifest } = built();
+    const config = tryParseRegionPlayConfig(manifest.extensions[0].config)!;
+    const drawn = new Map(config.drawn.map((d) => [d.entityId, d]));
+    for (const opening of config.effects.openings) {
+      const look = drawn.get(`${opening.colliderId}-look`);
+      expect(look, opening.colliderId).toBeDefined();
+      expect(look?.hiddenWhenChangeKey).toBe(opening.whenChangeKey);
+    }
+    const rocks = config.drawn.filter((d) => d.entityId.endsWith('-rock'));
+    expect(rocks.length).toBeGreaterThanOrEqual(6);
+    expect(rocks.every((r) => r.shape === 'ROCK' && !r.hiddenWhenChangeKey)).toBe(true);
   });
 
   it('draws the 20 doubloons as one instanced batch of coins, each picked up by the action (v4)', () => {
