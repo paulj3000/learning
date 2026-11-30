@@ -1,4 +1,4 @@
-import type { ThreeLocationManifest } from './locationManifest';
+import type { PlatformingSettingValue, ThreeLocationManifest } from './locationManifest';
 import {
   validateLocationManifest,
   type LocationManifestIssue,
@@ -20,6 +20,12 @@ export interface LocationManifestRepository {
   getPublished(regionId: string): Promise<ThreeLocationManifest>;
   /** Every region id this repository can serve. */
   listRegionIds(): readonly string[];
+  /**
+   * TR2 ER-06: the child's platforming setting served with `regionId`'s manifest (the region
+   * bootstrap's `platforming.setting`), once `getPublished` has resolved. Undefined for a
+   * repository without per-child data (source regions); the engine then uses STANDARD.
+   */
+  platformingSettingFor?(regionId: string): PlatformingSettingValue | undefined;
 }
 
 /** No manifest is published for this region id. */
