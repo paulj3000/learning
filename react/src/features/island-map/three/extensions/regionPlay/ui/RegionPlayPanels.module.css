@@ -540,7 +540,8 @@
 
 .doubloonCount {
   position: fixed;
-  top: var(--space-4);
+  /* Below the child shell's top bar (the adult exit), as every fixed game layer is. */
+  top: calc(var(--space-4) + var(--child-header-inset, 0px));
   right: var(--space-4);
   z-index: 19;
 }
