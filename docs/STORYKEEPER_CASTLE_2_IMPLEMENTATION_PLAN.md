@@ -4,7 +4,7 @@
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-30
 - **Related ADRs:** ADR-008, ADR-020, ADR-027, ADR-028, ADR-033, ADR-047, ADR-053, ADR-065, ADR-072, ADR-073, ADR-076 (Proposed), ADR-077 (Proposed), ADR-078 (Proposed)
-- **Related tickets:** SC-R13-00 to SC-R13-10 (section 9); Trello #11, #255, #280, SC-JMP cards #120, #147 to #150, #162; GitHub #99
+- **Related tickets:** GitHub #171 (epic), #172 to #176; Trello #316 (subproject), SC-R13-00 to SC-R13-10 (#317 to #327, section 9); Trello #11, #255, #280, SC-JMP cards #120, #147 to #150, #162; GitHub #99
 - **Canonical sources:** [STORYKEEPER_CASTLE_2_GAME_DESIGN.md](STORYKEEPER_CASTLE_2_GAME_DESIGN.md); `docs/REALM_REDESIGN_ROADMAP.md` (LAI 05 coordination record, pending merge in PR #165); [development workflow](engineering/development-workflow.md); [definition of done](engineering/definition-of-done.md)
 
 ## 1. Baseline audit (main d17b530f)
@@ -187,21 +187,22 @@ Creek is accepted first and LAI 04 capacity for ER-10 and ER-11 in Phase 3.
 
 | Id | Title | GitHub | Trello | Owner | Phase |
 |---|---|---|---|---|---|
-| Epic | Storykeeper Castle 2.0: The Inkstorm (gameplay-first) | to be filled | Subproject card | LAI 02 | All |
-| SC-R13-00 | Phase 0: audit, design and handoffs (this PR) | Design PR | Card | LAI 02 | 0 |
-| SC-R13-01 | Wing architecture: Enchanted Gardens Place, Area seed, door hook | Issue | Card | LAI 02 | 1 |
-| SC-R13-02 | The Garden of Scattered Letters vertical slice | Issue | Card | LAI 02 | 2 |
-| SC-R13-03 | Engine requirements for the castle (CR-1 to CR-8; ER-10, ER-11) | Issue | Card | LAI 04 (batched by LAI 05) | 1 to 6 |
-| SC-R13-04 | Literacy learning: skills, glyph schema, Lost Letters, evidence | Issue | Card | LAI 06 with LAI 02 | 1 |
-| SC-R13-05 | Assets and audio, including the 18 missing hub cues | Issue | Card | LAI 07 | 1 to 6 |
-| SC-R13-06 | Clockwork Library, Wordsmith Workshop, warm-up | Future | Card | LAI 02 | 3 |
-| SC-R13-07 | Star Stair and Clock Tower | Future | Card | LAI 02 | 4 |
-| SC-R13-08 | Storybook Gate, edition 3, story worlds | Future | Card | LAI 02 | 5 |
-| SC-R13-09 | Undercroft, finale, Hall of Heroes | Future | Card | LAI 02 | 6 |
-| SC-R13-10 | Integration, regression, owner acceptance | Future | Card | LAI 05 | 6 |
+| Epic | Storykeeper Castle 2.0: The Inkstorm (gameplay-first) | #171 | #316 (subproject) | LAI 02 | All |
+| SC-R13-00 | Phase 0: audit, design and handoffs (this PR) | Design PR | #317 | LAI 02 | 0 |
+| SC-R13-01 | Wing architecture: Enchanted Gardens Place, Area seed, door hook | #172 | #318 | LAI 02 | 1 |
+| SC-R13-02 | The Garden of Scattered Letters vertical slice | #173 | #319 | LAI 02 | 2 |
+| SC-R13-03 | Engine requirements for the castle (CR-1 to CR-8; ER-10, ER-11) | #174 | #320 | LAI 04 (batched by LAI 05) | 1 to 6 |
+| SC-R13-04 | Literacy learning: skills, glyph schema, Lost Letters, evidence | #175 | #321 | LAI 06 with LAI 02 | 1 |
+| SC-R13-05 | Assets and audio, including the 18 missing hub cues | #176 | #322 | LAI 07 | 1 to 6 |
+| SC-R13-06 | Clockwork Library, Wordsmith Workshop, warm-up | Future | #323 | LAI 02 | 3 |
+| SC-R13-07 | Star Stair and Clock Tower | Future | #324 | LAI 02 | 4 |
+| SC-R13-08 | Storybook Gate, edition 3, story worlds | Future | #325 | LAI 02 | 5 |
+| SC-R13-09 | Undercroft, finale, Hall of Heroes | Future | #326 | LAI 02 | 6 |
+| SC-R13-10 | Integration, regression, owner acceptance | Future | #327 | LAI 05 | 6 |
 
-The issue and card numbers are recorded in the status file
-(`docs/status/2026-11-30-sc-r13-00-storykeeper-castle-2-phase-0.md`) and on the design PR.
+GitHub numbers are issues in `paulj3000/learning`; Trello numbers are cards on the master board.
+Reconciliation comments (nothing closed or moved) were added to Trello #11, SC-JMP-04 (#147),
+SC-JMP-05 (#148), SC-JMP-06 (#149), SC-JMP-07 (#120), SC-JMP-08 (#150) and LAI-ENV-08 (#280).
 
 ## 10. Blockers and risks
 

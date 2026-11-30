@@ -4,7 +4,7 @@
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-30 (against `main` `d17b530f`)
 - **Related ADRs:** ADR-008, ADR-020, ADR-027, ADR-028, ADR-033, ADR-047, ADR-049, ADR-050, ADR-053, ADR-059, ADR-063, ADR-065, ADR-073, ADR-076 (Proposed), ADR-077 (Proposed), ADR-078 (Proposed)
-- **Related tickets:** SC-R13-00 to SC-R13-10 (this redesign; the GitHub epic and Trello subproject are listed in the [implementation plan](STORYKEEPER_CASTLE_2_IMPLEMENTATION_PLAN.md), section 9); Trello #11 (castle subproject), SC-JMP-04, -05, -06, -07, -08 (absorbed, see the plan); GitHub #99
+- **Related tickets:** GitHub #171 (epic), #172 to #176; Trello #316 (subproject), SC-R13-00 to SC-R13-10 (#317 to #327); Trello #11 (castle subproject), SC-JMP-04, -05, -06, -07, -08 (absorbed, see the plan); GitHub #99
 - **Canonical sources:** [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md); [TREASURE_RUSH_2_GAME_DESIGN.md](TREASURE_RUSH_2_GAME_DESIGN.md) (the pattern this follows); [regions/STORYKEEPER_CASTLE_REBOOT_ROADMAP.md](regions/STORYKEEPER_CASTLE_REBOOT_ROADMAP.md) (the shipped castle); [adventure standards](adventures/README.md)
 
 ## Document set
