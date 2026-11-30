@@ -162,5 +162,7 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
 2. TR2-07 shared-environment steps: the model import and publish, the sound upload and release, and
    the listening pass on the 12 sounds.
 3. ADR-078 (rolling movers, amends ADR-059): Proposed.
-4. Merges of #164 and of the Crocodile Creek candidate when it is ready.
+4. Merges of #164, #166 and #167, and of the Crocodile Creek candidate when it is ready.
 5. Deleting the 16 branches that are fully merged into `main`.
+6. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
+   two proposed catalog objectives (states of matter, light and colour).
