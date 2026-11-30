@@ -14,6 +14,7 @@ import {
   BreakablesService,
   RollersService,
   createRollerLane,
+  onPresentation,
   type EngineRuntime,
   type EventMap,
 } from '@lai/game-engine';
@@ -31,6 +32,9 @@ import {
  *   plus a lane strip on the ground along every leg, shown from the warning to the end of the roll.
  *   During the warning the strip pulses; under reduced motion it is steady and full (the warning
  *   is still at least 1.5 s, so the child always sees it coming).
+ *
+ * - **Engine collectibles:** not drawn by the bridge; an entity the Area placed with the
+ *   collectible's id (the Bouncing Coconut's stand-in) is hidden once it is picked up.
  *
  * Presentation only: nothing here changes contact, recovery or any event.
  */
@@ -93,6 +97,19 @@ export function mountMoverViews(
       mesh.position.set(spec.position.x, spec.position.y + spec.size.y / 2, spec.position.z);
       crates.push({ id, object: mesh });
     }
+  }
+
+  // --- engine collectibles drawn by the Area (an ability's pickup stand-in) ---
+  // The bridge draws no collectible; when the Area placed an entity with the collectible's id,
+  // that entity is hidden once the child picks it up.
+  if (options.entityRoot) {
+    const rootOf = options.entityRoot;
+    scope.track(
+      onPresentation(runtime, 'CollectiblePickedUp', ({ collectibleId }) => {
+        const root = rootOf(collectibleId);
+        if (root) root.visible = false;
+      }),
+    );
   }
 
   // --- rollers ---

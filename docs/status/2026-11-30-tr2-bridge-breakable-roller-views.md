@@ -12,10 +12,16 @@ ER-09 completion audit (Crocodile Creek runs on the bridge).
     warning to the end of the roll, the strip pulsing (steady under reduced motion).
   - Optional `LocationBridgeHost.entityRoot` and `interceptInteract` (the live context already has
     both); the interact button on a focused breakable breaks it when in reach.
+  - `WorldExtensionContext.interceptUnfocusedInteract` (new, optional on the bridge host): the
+    interact button with nothing in focus breaks the nearest breakable in reach, so crates the
+    bridge draws (no placement) keep the ACTION route (asked by LAI 01 for #191).
+  - An engine collectible the Area drew as an entity with the same id (the Bouncing Coconut's
+    stand-in) is hidden once picked up.
   - Docs: bridge sections in `breakables.md` and `rolling-movers.md`.
 - Opt-in by data: only an Area with `gameplay.breakables` or `gameplay.rollers` draws anything. No
   `game/` change.
-- **Tests:** `engineBridgeMoverViews.test.ts` (new, 5: crate drawn and hidden on an ACTION break,
+- **Tests:** `engineBridgeMoverViews.test.ts` (new, 7: the nearest crate in reach breaks with
+  nothing in focus, one per press; a placed collectible stand-in hides on pickup; crate drawn and hidden on an ACTION break,
   out of reach and other entities untouched, a placed entity used instead of a box, the roller's
-  log and lane across a cycle, the warning pulse and its reduced-motion steady form), the bridge
-  folder (56), `region-play` and the bridge engine tests; `npm run typecheck`.
+  log and lane across a cycle, the warning pulse and its reduced-motion steady form),
+  `extensionHostContract.engine.test.ts` (the live unfocused press), the bridge folder, `region-play` and the bridge engine tests; `npm run typecheck`.

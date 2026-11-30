@@ -861,6 +861,7 @@ export function createLocationEngine<R extends RendererLike>(
   const sceneryRoots = new Map<string, Object3D>();
   /** Extensions that take over what interacting with one of their entities does. */
   const interactHandlers = new Set<(entityId: string) => boolean>();
+  const unfocusedInteractHandlers = new Set<() => boolean>();
   /** Roots of NPCs, props and collectibles, so an extension can fill one in. */
   const entityRoots = new Map<string, Object3D>();
   const pending: Promise<void>[] = [];
@@ -1548,7 +1549,16 @@ export function createLocationEngine<R extends RendererLike>(
   function interact(): void {
     if (disposed) return;
     const target = raycastFocus();
-    if (!target) return;
+    if (!target) {
+      // TR2 ER-02: nothing in focus; an extension may still use the press (a crate in reach).
+      for (const handler of unfocusedInteractHandlers) {
+        if (handler()) {
+          avatar?.interact();
+          return;
+        }
+      }
+      return;
+    }
     // The avatar's small gesture, where its model has one. Presentation only.
     avatar?.interact();
     // An extension may own this entity's interaction entirely (a plate going
@@ -1758,6 +1768,12 @@ export function createLocationEngine<R extends RendererLike>(
         interceptInteract: (handler) => {
           interactHandlers.add(handler);
           return () => interactHandlers.delete(handler);
+        },
+        interceptUnfocusedInteract: (handler) => {
+          unfocusedInteractHandlers.add(handler);
+          return () => {
+            unfocusedInteractHandlers.delete(handler);
+          };
         },
         setFocusable: (entityId, focusable) => {
           const target = focusTargets.find((candidate) => candidate.entityId === entityId);

@@ -74,7 +74,8 @@ with a door or required platform id, and `reveals` naming a collectible that doe
   the breakable's id (a PROP with a model, no collider of its own: the breakable's box is the
   collider), the bridge draws nothing for it and hides that entity's root (`entityRoot`) instead.
 - **ACTION:** the host's interact button on a focused entity whose id is a breakable's calls
-  `requestBreak` (`interceptInteract`); reach and `breakBy` are checked by the engine. A
-  breakable is focusable only through such a placed entity, so an Area that wants the action
-  route places one. Stomps need nothing extra.
+  `requestBreak` (`interceptInteract`). With nothing in focus (a crate the bridge draws has no
+  placement to focus), the press breaks the nearest unbroken breakable in reach that allows
+  ACTION (`interceptUnfocusedInteract`). Reach (`interactRadius` from the box edge) and `breakBy`
+  are checked by the engine. Stomps need nothing extra.
 - `BreakableBroken` reaches the host bus (forwarded) for the cue.

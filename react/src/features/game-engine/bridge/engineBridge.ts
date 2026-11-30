@@ -678,6 +678,9 @@ export function mountEngineBridge(
 
   // TR2 ER-02: the interact button on a focused breakable breaks it (ACTION), when allowed and in
   // reach; any other entity is left to the host.
+  // The focused entity is a breakable: break it. With nothing in focus (a crate the bridge draws
+  // has no placement to focus), the press breaks the nearest unbroken breakable that allows
+  // ACTION and is in reach, if any.
   const breakables = runtime.services.get(BreakablesService);
   if (breakables && host.interceptInteract) {
     runtime.resources.track(
@@ -685,6 +688,25 @@ export function mountEngineBridge(
         if (!breakables.specOf(entityId)) return false;
         breakables.requestBreak(entityId);
         return true;
+      }),
+    );
+  }
+  if (breakables && host.interceptUnfocusedInteract) {
+    const ids =
+      runtime
+        .capabilityConfig<{ breakables?: { id: string }[] }>('gameplay.breakables')
+        ?.breakables?.map((b) => b.id) ?? [];
+    runtime.resources.track(
+      host.interceptUnfocusedInteract(() => {
+        const at = host.playerPosition();
+        const near = ids
+          .filter((id) => !breakables.isBroken(id))
+          .map((id) => {
+            const spec = breakables.specOf(id)!;
+            return { id, d: Math.hypot(spec.position.x - at.x, spec.position.z - at.z) };
+          })
+          .sort((a, b) => a.d - b.d);
+        return near.some(({ id }) => breakables.requestBreak(id) === 'BROKEN');
       }),
     );
   }

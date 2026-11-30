@@ -93,6 +93,12 @@ export interface LocationBridgeHost {
    * focused entity (`BreakablesApi.requestBreak`, the ACTION route).
    */
   interceptInteract?(handler: (entityId: string) => boolean): () => void;
+  /**
+   * TR2 ER-02: the interact button with nothing in focus
+   * (`WorldExtensionContext.interceptUnfocusedInteract`). The bridge breaks the nearest breakable
+   * in reach, so a crate the bridge draws (no placement to focus) still has the ACTION route.
+   */
+  interceptUnfocusedInteract?(handler: () => boolean): () => void;
 }
 
 export interface BridgePlayerState {

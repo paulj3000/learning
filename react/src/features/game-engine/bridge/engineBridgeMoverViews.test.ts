@@ -17,6 +17,7 @@ function host(
   const scene = new Scene();
   const frames = new Set<(dt: number) => void>();
   const interact = new Set<(entityId: string) => boolean>();
+  const unfocused = new Set<() => boolean>();
   const player: BridgePlayerState = {
     position: { x: 0, y: 0, z: 0 },
     yaw: 0,
@@ -44,6 +45,10 @@ function host(
       interact.add(handler);
       return () => interact.delete(handler);
     },
+    interceptUnfocusedInteract(handler) {
+      unfocused.add(handler);
+      return () => unfocused.delete(handler);
+    },
   };
   return {
     value,
@@ -51,6 +56,8 @@ function host(
     player,
     /** What the host's interact button would do with this focused entity: true if taken over. */
     pressInteract: (entityId: string) => [...interact].some((handler) => handler(entityId)),
+    /** The interact button with nothing in focus. */
+    pressUnfocused: () => [...unfocused].some((handler) => handler()),
     named: (name: string) => scene.getObjectByName(name),
     advance(seconds: number) {
       for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
@@ -148,6 +155,68 @@ describe('bridge breakable view and action route (ER-02)', () => {
     fake.pressInteract('crate');
     fake.advance(1 / 60);
     expect(prop.visible).toBe(false);
+    mount.dispose();
+  });
+});
+
+describe('bridge-drawn crates break with the interact button and nothing in focus (ER-02)', () => {
+  const two: { [key: string]: JsonValue } = {
+    capabilities: [
+      {
+        id: 'gameplay.breakables',
+        config: {
+          breakables: [
+            { id: 'near', position: { x: 0, y: 0, z: 2 }, size: { x: 1, y: 1, z: 1 } },
+            { id: 'next', position: { x: 0, y: 0, z: 3.2 }, size: { x: 1, y: 1, z: 1 } },
+          ],
+        },
+      },
+    ],
+  };
+
+  it('breaks the nearest crate in reach, one per press; out of reach uses nothing', () => {
+    const fake = host(two);
+    const mount = mountEngineBridge(fake.value);
+    fake.player.position = { x: 0, y: 0, z: -5 };
+    fake.advance(1 / 60);
+    expect(fake.pressUnfocused()).toBe(false);
+
+    fake.player.position = { x: 0, y: 0, z: 1 };
+    fake.advance(1 / 60);
+    expect(fake.pressUnfocused()).toBe(true);
+    fake.advance(1 / 60);
+    expect(fake.named('engine.breakable.near')!.visible).toBe(false);
+    expect(fake.named('engine.breakable.next')!.visible).toBe(true);
+    fake.player.position = { x: 0, y: 0, z: 2.2 };
+    fake.advance(1 / 60);
+    expect(fake.pressUnfocused()).toBe(true);
+    fake.advance(1 / 60);
+    expect(fake.named('engine.breakable.next')!.visible).toBe(false);
+    expect(fake.pressUnfocused()).toBe(false);
+    mount.dispose();
+  });
+});
+
+describe('an engine collectible the Area drew is hidden on pickup (ER-04 stand-ins)', () => {
+  it('hides the entity root with the collectible id once picked up', () => {
+    const coconut = new Group();
+    const fake = host(
+      {
+        capabilities: [
+          {
+            id: 'gameplay.collectibles',
+            config: { collectibles: [{ id: 'cc-coconut', position: { x: 3, y: 0, z: 0 } }] },
+          },
+        ],
+      },
+      { roots: new Map([['cc-coconut', coconut]]) },
+    );
+    const mount = mountEngineBridge(fake.value);
+    fake.advance(0.1);
+    expect(coconut.visible).toBe(true);
+    fake.player.position = { x: 3, y: 0, z: 0 };
+    fake.advance(0.2);
+    expect(coconut.visible).toBe(false);
     mount.dispose();
   });
 });
