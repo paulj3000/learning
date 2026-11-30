@@ -61,7 +61,7 @@ platformingBySetting?: Partial<Record<'RELAXED' | 'STANDARD' | 'CHALLENGE', {
 | `jump` | `manifest.movement.jump` (coyote, buffer), over the authored jump values |
 | `commitDwellSeconds` | `commitDwellSeconds` of the `gameplay.targets` capability inside the `engineBridge` extension config |
 | `platformSpeedScale` | `motion.speed` of live platforms, `moving.speed` of engine bridge `gameplay.platforms`, and `speed` in staff tuning; result clamped to 0.2 to 4 m/s. Turntable spin is not scaled |
-| `hazards` | live `platforming.hazards` and engine bridge `gameplay.hazards` (`hazards` and `telegraphed`), by id |
+| `hazards` | live `platforming.hazards` and engine bridge `gameplay.hazards` (`hazards` and `telegraphed`), by id; an engine bridge `gameplay.rollers` roller with that id is kept with `enabled: false` (inert: no warning, roll, contact or view) |
 | `removePlatforms` | live platforms and engine bridge platforms, by id |
 | `addPlatforms` | live platform system only (a new id; an id that already exists is skipped) |
 | `platformTuning` | merged last over the scaled values, live `tuning` and the bridge `platformTuning`; never scaled again |
