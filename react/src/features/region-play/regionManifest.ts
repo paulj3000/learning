@@ -453,6 +453,15 @@ export function buildRegionManifest(model: RegionSceneModel, options: BuildOptio
           },
         }
       : {}),
+    // TR2 ER-06: per-setting variants (Relaxed, Standard, Challenge) the child's platforming
+    // setting selects (`manifestForSetting`); validated with the manifest. Present even as `{}`,
+    // it gives `gameplay.targets` the setting's commit dwell.
+    ...(isObject(model.scene.platformingBySetting)
+      ? {
+          platformingBySetting: model.scene
+            .platformingBySetting as unknown as ThreeLocationManifest['platformingBySetting'],
+        }
+      : {}),
     // LAI-JMP-01a: camera and avatar, the same way (`scene.player`, validated with the manifest).
     ...(isObject(model.scene.player)
       ? { player: model.scene.player as unknown as ThreeLocationManifest['player'] }

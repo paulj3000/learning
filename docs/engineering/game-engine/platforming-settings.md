@@ -16,6 +16,19 @@ never changes learning content, the question asked or grading: the engine never 
 Absent or unknown (including a wrong case) is STANDARD; it never throws. `ThreeLocationWorldView`
 forwards an optional `platformingSetting` prop. The engine reads the option once, at creation.
 
+**Where the setting comes from on region play** (2026-11-30): the region bootstrap carries
+`platforming.setting` (`RegionPlatforming`, `react/src/api/play`; STANDARD from an older server).
+The Django-backed manifest repository remembers it per region
+(`LocationManifestRepository.platformingSettingFor`, optional), and `ThreeLocationWorldView`
+reads it after `getPublished` resolves, before the engine is created. A `platformingSetting` prop
+wins; a source region (no per-child data) gets none, so STANDARD.
+
+**How a Django-authored Area opts in:** `scene.platformingBySetting` (the same shape as a source
+manifest's `platformingBySetting`) is carried into the manifest by `regionManifest.ts` and
+validated with it. An Area with no such key is unchanged by any setting. An Area that authors
+`{}` gets only the per-setting commit dwell for `gameplay.targets` (Relaxed 0.8 s, Standard 0.5 s,
+Challenge 0.4 s, unless a target config authors its own).
+
 ## Resolution order
 
 1. **Base manifest**, as authored.
@@ -73,6 +86,5 @@ the location in), so a location without it keeps the engine's 0.5.
   authors the optional stones in the base and removes them per setting.
 - There is no `enabled` field on hazards in the engine; `enabled: false` means the hazard is not
   built for that setting.
-- The route does not yet pass the setting: the API value arrives with the region bootstrap
-  (`RegionPlatforming.setting`, `react/src/api/play`), after the engine is created. A host change
-  is needed to read it before creation or to recreate the engine.
+- The per-visit "easier this time" choice (never below `easiestAllowed`, never saved) and the
+  parent's settings control have no UI yet (LAI 06 tracks both on TR2-06).
