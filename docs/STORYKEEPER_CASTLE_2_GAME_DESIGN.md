@@ -350,7 +350,7 @@ Restoration is shown, not told: grey ink drains from walls, letters fly back ont
 bloom in the shape of the word just spelled, shelves click into place, the clock chimes. Audio:
 each wing has an ambient bed and a music state through the Sound Manager (ADR-050), short
 celebratory stingers for a restored page, and Polly narration for prompts and character lines.
-The existing 18 missing castle cues are delivered first (asset requirements).
+The shipped castle's 18 missing cues are a dependency tracked on SC-R06 and SC-R12, not part of 2.0.
 
 ## 18. Failure and recovery
 

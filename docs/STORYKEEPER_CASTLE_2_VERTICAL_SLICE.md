@@ -234,7 +234,7 @@ enough for the first playable build (the Treasure Rush precedent).
 | Puzzle kinds `CHOOSE_ANSWER`, `ORDER_SEQUENCE` with `PLATFORMS`, `PATH`, `CARDS`, `STORY` | Exist (`lai/apps/regions/puzzles.py`) | LAI 06 |
 | **Letters and words drawn on learning targets** | Options have a `symbol` (eight shapes) and a `label`; the 3D targets show symbols only. A readable letter or word face on a stone, plate or block is needed (CR-4) | LAI 01 (puzzle layer) with LAI 02; LAI 06 confirms the schema |
 | Gameplay commits building submissions (ADR-076) | Proposed ADR; implemented for the creek | LAI 06, LAI 01 |
-| A new Place with its own Area entered from a bundled-manifest room | Crocodile Creek trail portal pattern; castle door hook new | LAI 02, LAI 05 (clearance) |
+| A new Place with its own Area entered from a bundled-manifest room | Reuses `gameplay.portals` and the Crocodile Creek trail-portal host handling (CR-5), which waits on the owner's cove v11 decision; until then, entry from the Place page | LAI 01 (handling), LAI 02 (castle opt-in), LAI 05 (clearance) |
 | Scripted Inkling sighting | NPC placement exists; a short authored walk is new (CR-2) | LAI 04 to decide; content LAI 02 |
 | New literacy skills | Not in the catalog | LAI 06 (decision CD-6) |
 | Narration of letters and words | Polly speech lines (`castle_lines.py` pattern) | LAI 02 content, Django speech |

@@ -4,7 +4,7 @@
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-30 (against `main` `d17b530f`)
 - **Related ADRs:** ADR-028 (licensing and castle art), ADR-049 (speech), ADR-050 (Sound Manager, Proposed)
-- **Related tickets:** SC-R13-05 (this handoff); LAI-ENV-08 (castle environmental rollout, Trello #280); TR2-07 (GitHub #137)
+- **Related tickets:** SC-R13-05 (this handoff); SC-R06 (Trello #165) and SC-R12 (Trello #171), which own the shipped castle's 18 cues; LAI-ENV-08 (castle environmental rollout, Trello #280); TR2-07 (GitHub #137)
 - **Canonical sources:** [asset standard](adventures/asset-standard.md); [audio standard](adventures/audio-standard.md); [NPC standard](adventures/npc-standard.md); [ASSET_LIBRARY.md](ASSET_LIBRARY.md); [ASSET_INTAKE_CHECKLIST.md](ASSET_INTAKE_CHECKLIST.md); [ASSET_LICENCES.md](ASSET_LICENCES.md); [regions/storykeeper_castle_asset_manifest.md](regions/storykeeper_castle_asset_manifest.md); [audio/STORYKEEPER_CASTLE_AUDIO.md](audio/STORYKEEPER_CASTLE_AUDIO.md); [MODELS_NEEDED.md](MODELS_NEEDED.md)
 
 ## 1. Rules
@@ -114,7 +114,7 @@ Effects use the engine particle system with tier budgets; no screen shake, no co
 
 | Cue | Purpose | Format | Priority | Fallback |
 |---|---|---|---|---|
-| The 18 existing castle cues (`ambient.castle.*`, `music.castle.explore`, `.story`, `sfx.castle.*`, `ui.castle.door`) | The hub; currently silent | MP3, -16 LUFS effects, -20 LUFS music and beds | **P0** (deliver before the slice) | Silence |
+| The 18 existing castle cues (`ambient.castle.*`, `music.castle.explore`, `.story`, `sfx.castle.*`, `ui.castle.door`) | The hub; currently silent. **Not owned by 2.0:** delivered through SC-R06 and SC-R12 (section 4). 2.0 only depends on them | MP3, -16 LUFS effects, -20 LUFS music and beds | Dependency, not a 2.0 deliverable | Silence |
 | `ambient.garden.day` | Gardens bed | MP3, -20 LUFS | P0 | `ambient.castle.hall` |
 | `music.garden.explore` | Gardens music | MP3, -20 LUFS | P0 | `music.castle.explore` |
 | `music.castle.restored` | Stinger for a restored page | MP3 | P0 | `sfx.quest.complete` |
@@ -150,7 +150,7 @@ settings.
 
 | Existing work | How 2.0 uses it | Owner |
 |---|---|---|
-| The 18 missing castle cues (`STORYKEEPER_CASTLE_AUDIO.md`, section 4) | Delivered first; the hub needs them regardless of 2.0 | LAI 07 |
+| The 18 missing castle cues (`STORYKEEPER_CASTLE_AUDIO.md`, section 4) | A dependency only. Delivery stays with the shipped castle's cards, SC-R06 (Trello #165) and SC-R12 (Trello #171), under the owner's MVP QA; related GE-090-D7 cluster C (castle audio-manifest 404 in end-to-end) | Existing cards (LAI 07 delivers the audio) |
 | LAI-ENV-08 castle environmental rollout (Trello #280) | Environment images for wing walls and floors | LAI 02 with LAI 07 |
 | TR2-07 asset intake and ledger | Same process, same ledger | LAI 07 |
 | Kenney Castle, Fantasy Town and Modular Dungeon kits | Proposed import (CD-16) | LAI 07, owner approval |

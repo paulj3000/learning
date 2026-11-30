@@ -39,7 +39,7 @@
 | SC-R11-01 Tablet profiling; SC-R11-02 Sprouts playtest (LAI-2303) | Open | Owner; Sprouts card-first until then (C-10, ADR-008) |
 | SC-R12-01 Owner acceptance (O-1 to O-19, Q-1 to Q-18, P-1 to P-16) | Nothing ticked | Owner |
 | O-12 Ranks | Off | Owner |
-| 18 castle audio files | Missing; the castle is silent | LAI 07, owner |
+| 18 castle audio files | Missing; the castle is silent | Tracked on SC-R06 (Trello #165) and SC-R12 (Trello #171); not a 2.0 deliverable |
 | Final Quill, Orion, Ember models; keepsake models | Stand-ins | Owner (ADR-028) |
 | Draw calls at 300 of 300, scenery and lights at their caps | Blocks new hub scenery | Owner decision on budget |
 | GE-090-D8 NPC panel covers "Exit full screen" on phones | Open | |
@@ -74,7 +74,7 @@ design, section 1).
 
 | Capability | State | Ticket |
 |---|---|---|
-| Separate Place and Area per wing, entered by a door | Pattern exists (Crocodile Creek); castle door hook new (CR-5) | SC-R13-01 |
+| Separate Place and Area per wing, entered by a door | Pattern exists (Crocodile Creek); the door reuses `gameplay.portals` and the creek's region-play portal handling (CR-5) | SC-R13-01 |
 | Target commits land, bump, press | ER-01 merged; bridge head bump PR #164 | Shared |
 | Breakables, abilities, jump cut, settings, pickups, camera, recovery | ER-02, 04 to 09 merged; ER-06 host wiring open | Shared |
 | Letter and word faces on targets | Not built (CR-4) | SC-R13-04 (schema), puzzle layer (LAI 01) |
@@ -84,7 +84,7 @@ design, section 1).
 | Rotating mechanisms, bookshelves | ER-11 not started; CR-1 | Phase 3 |
 | New literacy skills | Not in the catalog | SC-R13-04 (LAI 06) |
 | Great Storybook edition 3 with chapters | Not built | SC-R13-08 |
-| Audio | 18 hub cues missing; new wing cues | SC-R13-05 |
+| Audio | New wing cues (SC-R13-05); the 18 hub cues stay with SC-R06 and SC-R12 | SC-R13-05 |
 
 ## 4. Ticket reconciliation
 
@@ -94,7 +94,8 @@ the owner's agreement (trello-workflow, "Ticket ids"; decision CD-1).
 | Existing ticket | Relationship to 2.0 | Action |
 |---|---|---|
 | Trello #11 [Subproject] Storykeeper's Castle | Parent of the shipped castle; stays open for SC-R12 | Comment linking the 2.0 subproject; description refresh left to the owner (it is stale) |
-| SC-JMP-04 portals (#147), SC-JMP-05 story-world template (#148) | Become the Storybook Gate and story worlds | Absorbed by SC-R13-08 (CD-17); comment on each, not closed |
+| SC-JMP-04 portals (#147) | Becomes the Storybook Gate | Absorbed by SC-R13-08 (CD-17); comment, not closed |
+| SC-JMP-05 story-world template (#148) | Its scope (scene lifecycle, spawn and checkpoints, platforms, objectives, return contract) is exactly what SC-R13-01 defines for wings: a Place with its own seeded Django Area on the engine bridge, entered and left through `gameplay.portals`. **Proposed: SC-R13-01 supersedes SC-JMP-05** (the template is defined once, by the first wing); SC-R13-08 applies it to story worlds | Superseded by SC-R13-01 on owner approval of CD-17; comment on SC-JMP-05, not closed |
 | SC-JMP-06 movement tutorial (#149) | The Entry Hall warm-up | Absorbed by SC-R13-06 (CD-17) |
 | SC-JMP-07 Lost Pages / Book Jumper (#120) | Becomes The Missing Pages (Clockwork Library) | Absorbed by SC-R13-06 (CD-17) |
 | SC-JMP-08 fragments (#150) | Becomes story pages and Lost Letters (no currency) | Absorbed by SC-R13-04 (CD-17) |
@@ -111,7 +112,7 @@ the owner's agreement (trello-workflow, "Ticket ids"; decision CD-1).
 | Phase | Tickets | Scope | Entry gate | Exit gate |
 |---|---|---|---|---|
 | 0 | SC-R13-00 | This design PR, issues, cards, handoffs | Owner assignment (2026-11-30) | Owner approves the design (D2) |
-| 1 | SC-R13-01, -03 (slice items), -04, -05 (P0) | Garden Place, Area seed v1 with stand-ins, door hook behind a flag, glyph faces, new skills, P0 assets and the 18 hub cues | D2 and Crocodile Creek accepted | Each PR reviewed; slice playable on stand-ins |
+| 1 | SC-R13-01, -03 (slice items), -04, -05 (P0) | Garden Place, Area seed v1 with stand-ins, door hook behind a flag, glyph faces, new skills, P0 assets | D2 and Crocodile Creek accepted | Each PR reviewed; slice playable on stand-ins |
 | 2 | SC-R13-02 | The Garden of Scattered Letters: content, variants, narration, NPCs, polish, tests | Phase 1 merged to the integration branch | **Owner acceptance of the slice** (playtest checklist) |
 | 3 | SC-R13-06 | Clockwork Library, Wordsmith Workshop, Painted Words landing upgrade, Entry Hall warm-up | Slice accepted; ER-10, ER-11 (LAI 04) | Owner playtest per wing |
 | 4 | SC-R13-07 | Star Stair, Clock Tower | Phase 3 accepted | Owner playtest |
@@ -168,7 +169,7 @@ Creek is accepted first and LAI 04 capacity for ER-10 and ER-11 in Phase 3.
 | Target commits; bridge head bump | ER-01; PR #164 | LAI 04 | Merged; #164 open | Phase 1 | Head bump only (L3 has the action route) |
 | Breakables, abilities, jump cut, pickups, camera, recovery | ER-02, 04, 05, 07, 08, 09 | LAI 04 | Merged | Phase 1 | No |
 | Platforming settings host wiring | ER-06 | LAI 04, LAI 06 | Open | Phase 2 | No (Standard default) |
-| Wing door with return spot | CR-5 | LAI 04 confirms; LAI 05 clearance | Pattern exists | Phase 1 | Yes for the door; no for Place-page entry |
+| Wing door with return spot | CR-5: reuse of `gameplay.portals` and the creek trail-portal host handling (LAI 01), built once for the creek | LAI 01 (handling), LAI 04 reviews, LAI 05 clearance | Waits on the creek portal, which waits on the owner's cove v11 decision | Phase 1 | Yes for the door; no for Place-page entry |
 | Glyph faces on targets | CR-4 | LAI 01 (puzzle layer), LAI 06 (schema) | Not started | Phase 1 | **Yes** for literacy readability |
 | Scripted encounter | CR-2 | LAI 04 | Not started | Phase 2 | No (static fallback) |
 | Region transformation | CR-3 | LAI 04 | State pairs exist | Phase 2 | No (state pairs suffice) |
@@ -180,7 +181,8 @@ Creek is accepted first and LAI 04 capacity for ER-10 and ER-11 in Phase 3.
 | Rotating mechanisms, bookshelves | ER-11, CR-1 | LAI 04 | Not started | Phase 3 | Yes for the Library |
 | Indoor vertical camera; platform budget | CR-7, ER-16 | LAI 04 | Not started | Phase 4 | Yes for the towers |
 | Multi-phase encounter; reveal ability | ER-14, CR-6 | LAI 04 | Not started | Phase 6 | Yes for the finale |
-| Hub's 18 cues; P0 slice assets | Asset §3 | LAI 07 | Missing | Phase 1 | No (silence and stand-ins) |
+| P0 slice assets and cues | Asset §3 | LAI 07 | Missing | Phase 1 | No (silence and stand-ins) |
+| The hub's 18 cues | SC-R06, SC-R12 | Existing cards, LAI 07 | Missing | Not gating 2.0 | No |
 | Integration branch, regression, portal clearance | | LAI 05 | | Every phase | Yes for merge |
 
 ## 9. Tickets created for this redesign
@@ -193,7 +195,7 @@ Creek is accepted first and LAI 04 capacity for ER-10 and ER-11 in Phase 3.
 | SC-R13-02 | The Garden of Scattered Letters vertical slice | #173 | #319 | LAI 02 | 2 |
 | SC-R13-03 | Engine requirements for the castle (CR-1 to CR-8; ER-10, ER-11) | #174 | #320 | LAI 04 (batched by LAI 05) | 1 to 6 |
 | SC-R13-04 | Literacy learning: skills, glyph schema, Lost Letters, evidence | #175 | #321 | LAI 06 with LAI 02 | 1 |
-| SC-R13-05 | Assets and audio, including the 18 missing hub cues | #176 | #322 | LAI 07 | 1 to 6 |
+| SC-R13-05 | Assets and audio for the new wings (the 18 hub cues stay with SC-R06 and SC-R12) | #176 | #322 | LAI 07 | 1 to 6 |
 | SC-R13-06 | Clockwork Library, Wordsmith Workshop, warm-up | Future | #323 | LAI 02 | 3 |
 | SC-R13-07 | Star Stair and Clock Tower | Future | #324 | LAI 02 | 4 |
 | SC-R13-08 | Storybook Gate, edition 3, story worlds | Future | #325 | LAI 02 | 5 |
@@ -214,7 +216,7 @@ SC-JMP-05 (#148), SC-JMP-06 (#149), SC-JMP-07 (#120), SC-JMP-08 (#150) and LAI-E
 | Hub budgets at their caps | No room for doors | One-for-one replacement (CD-11); doors can wait, Place-page entry works |
 | Sprouts card-first rule | Sprouts miss the walk-in experience | CD-10; tap-to-move; card route kept |
 | Scope size (nine chapters, eight worlds) | Long tail | Release needs only two worlds; others are bonus, one at a time |
-| Art and audio missing | The castle still feels empty | Deliver the 18 hub cues first; CC0 kits; stand-ins acceptable for the slice |
+| Art and audio missing | The castle still feels empty | The hub cues are on SC-R06 and SC-R12; CC0 kits; stand-ins acceptable for the slice |
 | New skills delayed | Reporting less precise | Interim existing skills |
 
 ## 11. Handoff summaries
@@ -223,7 +225,7 @@ SC-JMP-05 (#148), SC-JMP-06 (#149), SC-JMP-07 (#120), SC-JMP-08 (#150) and LAI-E
 |---|---|---|
 | LAI 04 (through LAI 05) | [Engine requirements](STORYKEEPER_CASTLE_2_ENGINE_REQUIREMENTS.md): CR-1 to CR-8 to number; ER-10, ER-11 for Phase 3; nothing new for the slice beyond CR-2 to CR-5 | After the creek items |
 | LAI 06 (through LAI 05) | [Learning design](STORYKEEPER_CASTLE_2_LEARNING_DESIGN.md), section 11 questions | After the creek items |
-| LAI 07 (through LAI 05) | [Asset requirements](STORYKEEPER_CASTLE_2_ASSET_REQUIREMENTS.md): the 18 hub cues first, then P0 | After TR2-07 |
+| LAI 07 (through LAI 05) | [Asset requirements](STORYKEEPER_CASTLE_2_ASSET_REQUIREMENTS.md): P0 slice items (the hub cues stay with SC-R06 and SC-R12) | After TR2-07 |
 | LAI 01 | CR-4 glyph faces in the puzzle layer it owns | After #112 |
 | LAI 05 | Dependency rows for the realm redesign roadmap, section 4; ticket numbers to check against TR2 | Now |
 
