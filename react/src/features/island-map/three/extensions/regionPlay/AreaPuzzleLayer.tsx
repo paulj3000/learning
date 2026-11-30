@@ -434,8 +434,10 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
       : openChoiceState(sessionId, puzzle.puzzleId, params, puzzle.solved);
     const { state, complete } = landOn(start, params, optionId);
     if (state === start) return;
+    // A bell rings as itself; any other stone or pad sounds the soft "that counts" tone.
     if (params.kind === 'ORDER_SEQUENCE' && params.presentation === 'SWITCHES')
       playCue('switchFlip', { entityId });
+    else playCue('targetCommit', { entityId });
     const choiceNow = { ...now.choice, [puzzle.puzzleId]: state };
     latest.current.choice = choiceNow;
     setChoice((all) => ({ ...all, [puzzle.puzzleId]: state }));

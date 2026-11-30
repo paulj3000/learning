@@ -4,6 +4,7 @@ import { read } from '../../../../../api/parse';
 import * as parse from '../../../../../api/play/parse';
 import type { RegionBootstrap } from '../../../../../api/play/types';
 import { AREA_COPY } from '../../../../region-play/areaPuzzleUi';
+import { setSoundSink, type SoundCue } from '../../../../region-play/soundCues';
 import { choiceBootstrap } from '../../../../../test/choicePuzzleFixtures';
 import { puzzleOutcomeJson } from '../../../../../test/firepeakFixtures';
 import { WorldEngineEventBus } from '../../worldEngineEvents';
@@ -242,5 +243,20 @@ describe('answering by bouncing and by a head bump (Crocodile Creek v3, #136)', 
     await bounce('fh-decoy');
     await bump('fh-decoy');
     expect(solvePuzzle).not.toHaveBeenCalled();
+  });
+
+  it('sounds the choice tone for a stone or pad, and a bell for the switches (TR2-07)', async () => {
+    const heard: SoundCue[] = [];
+    const previous = setSoundSink((cue) => heard.push(cue));
+    try {
+      const { bounce, bump } = setup();
+      await bounce('fh-stone-b');
+      await bump('fh-switch-blue');
+      expect(heard).toContain('targetCommit');
+      expect(heard).toContain('switchFlip');
+      expect(heard.indexOf('targetCommit')).toBeLessThan(heard.indexOf('switchFlip'));
+    } finally {
+      setSoundSink(previous);
+    }
   });
 });

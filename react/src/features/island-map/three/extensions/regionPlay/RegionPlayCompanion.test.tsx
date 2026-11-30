@@ -1112,12 +1112,14 @@ describe("Pip's Missing Treasure (TR-14)", () => {
     const sceneApi = fakeScene();
     render(<RegionPlayCompanion {...playing(api, { bus, sceneApi })} />);
     expect(await screen.findByText('Doubloons: 0 of 1')).toBeInTheDocument();
+    const heard = listen(); // after mount: the companion's own audio registers a sink first
     await act(async () => {
       bus.emit('CollectiblePickedUp', { entityId: coin.entityId });
       bus.emit('CollectiblePickedUp', { entityId: coin.entityId });
       bus.emit('CollectiblePickedUp', { entityId: 'cove-brass-key' }); // not a doubloon
     });
     expect(await screen.findByText('Doubloons: 1 of 1')).toBeInTheDocument();
+    expect(heard.filter((cue) => cue === 'doubloonCollect')).toHaveLength(1);
     expect(api.collectPickup).toHaveBeenCalledTimes(1);
     expect(api.collectPickup).toHaveBeenCalledWith(
       SESSION_ID,
