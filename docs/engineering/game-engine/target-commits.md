@@ -53,3 +53,11 @@ and the engine's carry resync):
 
 `PlayerBumpedHead` comes from the controller's `HEAD_BUMPED` event, raised only when a rising head
 is stopped by a box. Being carried up into a box raises none.
+
+### Live movement events on the engine bridge
+
+On region play the live controller's `PlayerLanded`, `PlayerBounced` (a live bounce pad) and
+`PlayerRecovered` are relayed from the host bus into the bridge runtime, so the own-movement rule
+works as in the standard engine: a straight-down landing commits, a respawn onto a target never
+does, and a live pad reaches a `BOUNCE` target. An event the bridge forwards to the host (an
+engine platform's `PlayerBounced`) is not relayed back.

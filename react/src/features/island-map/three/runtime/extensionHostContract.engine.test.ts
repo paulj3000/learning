@@ -418,3 +418,19 @@ describe('extension host contract (GE-068): bridge safe ground', () => {
     }
   });
 });
+
+describe('TR2 ER-04: setJumpHeightOverride reaches the live controller', () => {
+  it('sets, blends and clears the jump height a jump starts with; invalid values change nothing', async () => {
+    const { harness, context, controller } = await withProbe();
+    const base = controller().jump.jumpHeight;
+    context.setJumpHeightOverride!(2);
+    expect(controller().effectiveJumpHeight).toBeCloseTo(2);
+    context.setJumpHeightOverride!(2, 0.5);
+    expect(controller().effectiveJumpHeight).toBeCloseTo(base + (2 - base) * 0.5);
+    context.setJumpHeightOverride!(99);
+    expect(controller().effectiveJumpHeight).toBeCloseTo(base + (2 - base) * 0.5);
+    context.setJumpHeightOverride!(null);
+    expect(controller().effectiveJumpHeight).toBeCloseTo(base);
+    harness.engine.dispose();
+  });
+});

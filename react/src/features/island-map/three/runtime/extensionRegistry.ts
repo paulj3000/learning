@@ -96,6 +96,11 @@ export interface WorldExtensionContext {
   carryPlayer?(dx: number, dy: number, dz: number): void;
   /** GE-066: throws the child up to about `height` metres (the controller's `launch`, a bounce pad). */
   launchPlayer?(height: number): void;
+  /**
+   * TR2 ER-04: sets or clears (null) the controller's runtime jump height override, a zone
+   * ability's (`FirstPersonController.setJumpHeightOverride`; invalid values change nothing).
+   */
+  setJumpHeightOverride?(height: number | null, weight?: number): void;
   /** The root object of a scenery item by its manifest id, or `undefined` if its requirements left it out. */
   sceneryRoot(id: string): Object3D | undefined;
   /**

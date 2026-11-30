@@ -15,6 +15,7 @@ import {
   PlatformsService,
   PlayerTransformComponent,
   RequirementCheckService,
+  AbilitiesService,
   signalBoard,
   validateGameplayEvent,
   type AnyGameplayEvent,
@@ -114,9 +115,18 @@ const FORWARDED_EVENTS = [
 ] as const satisfies readonly Exclude<keyof EnginePresentationEventMap, 'PlayerRecovered'>[];
 
 // Every presentation event except PlayerRecovered is forwarded (a type error lists any missed).
-/** Host (live movement) events relayed into the engine runtime for components that consume them. */
+/**
+ * Host (live movement) events relayed into the engine runtime for components that consume them:
+ * PlayerFootstep (surface footsteps), and for `gameplay.targets` and `gameplay.abilities` (TR2
+ * ER-01, ER-04) the live controller's PlayerLanded (a landing from the air is own movement),
+ * PlayerBounced (a live bounce pad) and PlayerRecovered (a respawn is never own; a recovery
+ * withdraws abilities). The bridge's own PlayerRecovered after a hazard teleport is relayed too.
+ */
 const RELAYED_HOST_EVENTS = [
   'PlayerFootstep',
+  'PlayerLanded',
+  'PlayerBounced',
+  'PlayerRecovered',
 ] as const satisfies readonly (keyof EnginePresentationEventMap)[];
 
 type Unforwarded = Exclude<
@@ -583,12 +593,18 @@ export function mountEngineBridge(
   );
 
   // Events the HOST's live movement emits that engine components consume (the host owns movement
-  // under the bridge). Relayed host -> engine, and never forwarded back, so the buses cannot loop.
+  // under the bridge). Relayed host -> engine; an event the bridge is itself forwarding to the
+  // host (an engine platform's PlayerBounced) is not relayed back, and a relayed one is not
+  // forwarded again, so the buses cannot loop and nothing arrives twice.
   // PlayerFootstep drives environment volumes' SurfaceFootstep (per-surface footstep cues).
   let relaying: string | null = null;
+  let forwarding: string | null = null;
   for (const name of RELAYED_HOST_EVENTS) {
     runtime.resources.track(
       host.bus.on(name, (payload) => {
+        if (forwarding === name) {
+          return;
+        }
         relaying = name;
         try {
           runtime.events.emit(name as never, payload as never);
@@ -607,7 +623,12 @@ export function mountEngineBridge(
         if (relaying === name) {
           return;
         }
-        host.bus.emit(name, payload as never);
+        forwarding = name;
+        try {
+          host.bus.emit(name, payload as never);
+        } finally {
+          forwarding = null;
+        }
       }) as never,
     );
   }
@@ -695,9 +716,30 @@ export function mountEngineBridge(
     }
   };
 
+  // TR2 ER-04: a zone ability's jump height reaches the host's live controller after each tick.
+  const abilities = runtime.services.get(AbilitiesService);
+  if (abilities && !support.jumpOverride) {
+    runtime.diagnostics.warn('HOST_JUMP_OVERRIDE_UNSUPPORTED', { capability: 'gameplay.abilities' });
+  }
+  let overrideApplied = false;
+  const applyAbilityOverride = (): void => {
+    if (!abilities || !host.setJumpHeightOverride) {
+      return;
+    }
+    const override = abilities.movementOverride();
+    if (override) {
+      host.setJumpHeightOverride(override.jumpHeight, override.weight);
+      overrideApplied = true;
+    } else if (overrideApplied) {
+      host.setJumpHeightOverride(null);
+      overrideApplied = false;
+    }
+  };
+
   const stopFrames = host.onFrame((seconds) => {
     runtime.tick(seconds);
     applyPlatformMotion(seconds);
+    applyAbilityOverride();
     presentation?.update(seconds);
   });
 
@@ -776,6 +818,9 @@ export function mountEngineBridge(
       stopFrames();
       if (environmentHanded) {
         host.setEnvironment?.(null);
+      }
+      if (overrideApplied) {
+        host.setJumpHeightOverride?.(null);
       }
       runtime.dispose();
       physics.disposeAll();

@@ -81,6 +81,12 @@ export interface LocationBridgeHost {
   carryPlayer?(dx: number, dy: number, dz: number): void;
   /** GE-066: bounce launch (controller `launch`). Without it, HOST_CARRY_UNSUPPORTED. */
   launchPlayer?(height: number): void;
+  /**
+   * TR2 ER-04: sets (height, weight 0 to 1) or clears (null) the live controller's runtime jump
+   * height override (`FirstPersonController.setJumpHeightOverride`), for `gameplay.abilities`.
+   * Without it, HOST_JUMP_OVERRIDE_UNSUPPORTED (when `gameplay.abilities` is installed).
+   */
+  setJumpHeightOverride?(height: number | null, weight?: number): void;
 }
 
 export interface BridgePlayerState {
@@ -97,6 +103,8 @@ export interface BridgeHostSupport {
   setEnvironment: boolean;
   scene: boolean;
   carryLaunch: boolean;
+  /** TR2 ER-04: the host applies a jump height override (`setJumpHeightOverride`). */
+  jumpOverride: boolean;
 }
 
 export function hostSupport(host: LocationBridgeHost): BridgeHostSupport {
@@ -105,6 +113,7 @@ export function hostSupport(host: LocationBridgeHost): BridgeHostSupport {
     setEnvironment: typeof host.setEnvironment === 'function',
     scene: host.scene !== undefined,
     carryLaunch: typeof host.carryPlayer === 'function' && typeof host.launchPlayer === 'function',
+    jumpOverride: typeof host.setJumpHeightOverride === 'function',
   };
 }
 
