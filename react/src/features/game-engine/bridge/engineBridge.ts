@@ -15,6 +15,7 @@ import {
   PlatformsService,
   PlayerTransformComponent,
   RequirementCheckService,
+  BreakablesService,
   signalBoard,
   validateGameplayEvent,
   type AnyGameplayEvent,
@@ -39,6 +40,7 @@ import type {
   WorldExtensionMount,
 } from '../../island-map/three/runtime/extensionRegistry';
 import { mountBridgePresentation, type BridgePresentation } from './bridgePresentation';
+import { mountMoverViews, type MoverViews } from './bridgeMoverViews';
 import {
   deviceParticleTier,
   hostSupport,
@@ -650,9 +652,12 @@ export function mountEngineBridge(
       'environment.weather',
       'environment.lighting',
       'environment.particles',
+      'gameplay.breakables',
+      'gameplay.rollers',
     ] as const
   ).some((id) => runtime.installed.has(id));
   let presentation: BridgePresentation | null = null;
+  let moverViews: MoverViews | null = null;
   if (host.scene) {
     presentation = mountBridgePresentation(runtime, host.scene, {
       reducedMotion: () => settings.reducedMotion,
@@ -662,8 +667,26 @@ export function mountEngineBridge(
       ...(host.loadModel ? { loadModel: (assetId) => host.loadModel!(assetId) } : {}),
       ...(host.groundHeightAt ? { groundHeightAt: (x, z) => host.groundHeightAt!(x, z) } : {}),
     });
+    // TR2 ER-02 / ER-03: crates and logs, never an invisible collider or an unseen roller.
+    moverViews = mountMoverViews(runtime, host.scene, {
+      reducedMotion: () => settings.reducedMotion,
+      ...(host.entityRoot ? { entityRoot: (id: string) => host.entityRoot!(id) } : {}),
+    });
   } else if (wantsPresentation) {
     runtime.diagnostics.warn('HOST_SCENE_MISSING', { fallback: 'nothing is drawn' });
+  }
+
+  // TR2 ER-02: the interact button on a focused breakable breaks it (ACTION), when allowed and in
+  // reach; any other entity is left to the host.
+  const breakables = runtime.services.get(BreakablesService);
+  if (breakables && host.interceptInteract) {
+    runtime.resources.track(
+      host.interceptInteract((entityId) => {
+        if (!breakables.specOf(entityId)) return false;
+        breakables.requestBreak(entityId);
+        return true;
+      }),
+    );
   }
 
   // Engine platforms: carry and bounce go through the host's live controller.
@@ -699,6 +722,7 @@ export function mountEngineBridge(
     runtime.tick(seconds);
     applyPlatformMotion(seconds);
     presentation?.update(seconds);
+    moverViews?.update(seconds);
   });
 
   // Resume: authored order decides "furthest" (the order of gameplay.checkpoints' list).

@@ -66,3 +66,15 @@ naming no breakable). `validateGameplayLayout` (pass `breakables`, `collectibles
 `platforms`) additionally refuses a breakable whose `removesColliders` names a door or a
 `REQUIRED` platform (required routes never depend on a breakable), a breakable id that collides
 with a door or required platform id, and `reveals` naming a collectible that does not exist.
+
+## On the engine bridge (region play)
+
+- **View:** with a host scene the bridge draws each breakable as a crate box at its authored box
+  and hides it once broken (`bridgeMoverViews.ts`). If the Area also places an entity whose id is
+  the breakable's id (a PROP with a model, no collider of its own: the breakable's box is the
+  collider), the bridge draws nothing for it and hides that entity's root (`entityRoot`) instead.
+- **ACTION:** the host's interact button on a focused entity whose id is a breakable's calls
+  `requestBreak` (`interceptInteract`); reach and `breakBy` are checked by the engine. A
+  breakable is focusable only through such a placed entity, so an Area that wants the action
+  route places one. Stomps need nothing extra.
+- `BreakableBroken` reaches the host bus (forwarded) for the cue.

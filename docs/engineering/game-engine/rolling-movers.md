@@ -115,3 +115,11 @@ a `checkpointId` that does not exist and a roller id shared with a hazard id.
 
 Rollers do not collide with the world or other bodies: authors keep lanes clear of solids. A
 roller is never ridden, pushed or stood on. Swings and vines are not covered (ER-12).
+
+## On the engine bridge (region play)
+
+With a host scene the bridge draws each roller (`bridgeMoverViews.ts`): a log (a cylinder of the
+authored `radius` across the lane, `width` long) that follows the engine's derived position,
+heading and roll angle and is visible only while TELEGRAPH or ROLLING, and a ground strip along
+every lane leg, shown from the warning to the end of the roll. The strip pulses during the
+warning and is steady under reduced motion. The view never changes contact or recovery.
