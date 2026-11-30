@@ -16,6 +16,7 @@ import {
   PlayerTransformComponent,
   RequirementCheckService,
   signalBoard,
+  TargetCommitsService,
   validateGameplayEvent,
   type AnyGameplayEvent,
   type CapabilityRequest,
@@ -664,6 +665,19 @@ export function mountEngineBridge(
     });
   } else if (wantsPresentation) {
     runtime.diagnostics.warn('HOST_SCENE_MISSING', { fallback: 'nothing is drawn' });
+  }
+
+  // TR2 ER-01: the host's head bumps reach gameplay.targets, so a BUMP target commits here too.
+  if (runtime.services.get(TargetCommitsService)) {
+    if (host.onHeadBumped) {
+      runtime.resources.track(
+        host.onHeadBumped((colliderId) =>
+          runtime.services.get(TargetCommitsService)?.headBumped(colliderId),
+        ),
+      );
+    } else {
+      runtime.diagnostics.warn('HOST_HEAD_BUMP_UNSUPPORTED', { capability: 'gameplay.targets' });
+    }
   }
 
   // Engine platforms: carry and bounce go through the host's live controller.

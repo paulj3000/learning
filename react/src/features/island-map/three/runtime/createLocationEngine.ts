@@ -1701,6 +1701,9 @@ export function createLocationEngine<R extends RendererLike>(
     guidedWalk.walkTo({ x: tapGround.x, z: tapGround.z });
   }
 
+  /** TR2 ER-01: extensions told about head bumps (`WorldExtensionContext.onHeadBumped`). */
+  const headBumpListeners = new Set<(colliderId: string) => void>();
+
   const controls = deps.attachControls(renderer, controller, {
     onInteract: interact,
     onToggleCamera: () => void toggleCameraMode(),
@@ -1744,6 +1747,10 @@ export function createLocationEngine<R extends RendererLike>(
         setEnvironment: (query) => controller.setEnvironment(query),
         carryPlayer: (dx, dy, dz) => controller.carry(dx, dy, dz),
         launchPlayer: (height) => controller.launch(height),
+        onHeadBumped: (listener) => {
+          headBumpListeners.add(listener);
+          return () => headBumpListeners.delete(listener);
+        },
         // GE-D4: kept a point test on purpose. Its callers are NPC Manager behaviours, and the
         // child's footprint would change how every NPC wanders.
         isBlocked: (x, z) =>
@@ -1932,6 +1939,12 @@ export function createLocationEngine<R extends RendererLike>(
         case 'LAUNCHED':
           // A bounce pad; the platform system reports it as PlayerBounced.
           break;
+        case 'HEAD_BUMPED': {
+          // TR2 ER-01: extensions (the engine bridge's BUMP targets) learn which box was hit.
+          const colliderId = supportIdOf(event.box);
+          if (colliderId !== null) for (const listener of headBumpListeners) listener(colliderId);
+          break;
+        }
       }
     }
 
