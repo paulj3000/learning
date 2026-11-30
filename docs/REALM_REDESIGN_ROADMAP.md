@@ -1,0 +1,159 @@
+# Gameplay-first realm redesign: roadmap and cross-agent dependencies
+
+- **Status:** Coordination record (LAI 05, integration). Not a design and not an approval. It
+  records order, gates, ownership and shared dependencies. Each realm's own design documents stay
+  canonical for that realm.
+- **Owner:** Project owner
+- **Last reviewed:** 2026-11-30 against `main` `d17b530f` (CI green)
+- **Related tickets:** GitHub #133 (TR2 epic), #134, #135 (closed), #136, #137, #128, #112;
+  Trello #285 and TR2-00 to TR2-09 (#286 to #295); LAI-2202 Pirate Builder Bay (#162)
+- **Canonical sources:** [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md),
+  [TREASURE_RUSH_2_ENGINE_REQUIREMENTS.md](TREASURE_RUSH_2_ENGINE_REQUIREMENTS.md),
+  [TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md](TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md),
+  [PIRATE_BUILDER_BAY_REDESIGN.md](PIRATE_BUILDER_BAY_REDESIGN.md),
+  [docs/engineering/definition-of-done.md](engineering/definition-of-done.md)
+
+## 1. Priorities (owner, 2026-11-29 and 2026-11-30)
+
+| Priority | Workstream | Lead | What is authorized now |
+|---|---|---|---|
+| 1 | Treasure Rush 2.0, Crocodile Creek vertical slice (#136) | LAI 01, with LAI 04, LAI 06, LAI 07; integration LAI 05 | Implementation on feature branches, and integration on `integration/tr2-crocodile-creek-completion`. No merge or deploy without the owner |
+| 1 (after #128) | #112 puzzle-kind scenes, then LAI-2202 Pirate Builder Bay | LAI 01 | #112 after the creek; Pirate Builder Bay is design only (#162) |
+| 2 | Storykeeper Castle 2.0 | LAI 02 | Design, audit, schematics, educational, engine-dependency and asset planning only |
+| 2 | North Pole 2.0 and Firepeak 2.0 | LAI 03 | The same: design and planning only |
+
+Rules that follow from the priorities:
+- **Crocodile Creek comes first.** Priority 2 design work must not take LAI 04, LAI 06 or LAI 07
+  away from creek work. A Priority 2 question to them is answered after their creek items, unless
+  the answer is already in a document.
+- **Major Priority 2 runtime work waits** for owner approval of that realm's design and for owner
+  acceptance of Crocodile Creek. Unit tests passing on the creek do not open later Treasure Rush
+  chapters or Priority 2 implementation.
+- **The owner's MVP QA baseline is pinned.** Redesign branches never change `main` behaviour for
+  the shipped realms (Treasure Cove, Storykeeper Castle, Firepeak, North Pole, Fossil Ridge Camp,
+  Welcome Harbor). New behaviour is opt-in per Area, as for the TR2 engine items.
+
+## 2. Gates: design and implementation are separate
+
+Each realm passes these gates in order. A later gate never implies an earlier one.
+
+| Gate | Evidence | Who decides |
+|---|---|---|
+| D1 Design complete | Design documents, audit, schematics, learning plan, engine and asset dependency lists, in a docs PR | Agent: Development Complete for the design ticket |
+| D2 Design approved | Owner decision recorded on the GitHub issue and the Trello card | Owner |
+| I1 Development Complete | Code merged to a feature branch, tests by path, completion report, status file in `docs/status/` | Agent |
+| I2 Integration Complete | Integrated on an integration branch with the full gates (Django on PostgreSQL, Vitest, typecheck, lint, build, browser acceptance) | LAI 05 |
+| I3 Merged | The owner authorizes the merge | Owner |
+| A1 Owner accepted | The owner's playtest (for Treasure Rush: `TREASURE_RUSH_2_PLAYTEST_CHECKLIST.md`) | Owner only; never recorded by an agent |
+
+Trello follows the same split: a design card reaching Development Complete is not an
+implementation card, and merged code does not mean the assets are live on a shared environment.
+
+## 3. Priority 1: Crocodile Creek dependency and ownership matrix
+
+State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-accepted.
+
+| Item | Owner | State | Consumer, and what it unblocks |
+|---|---|---|---|
+| ER-01 target commits (land, bounce, bump) | LAI 04 | Merged (#144) | Creek stones by landing (#161, merged) |
+| ER-01 head bump on the engine bridge | LAI 04 | **PR #164 open** | L3 grotto bells by head bump (LAI 01, next increment) |
+| ER-02 breakables | LAI 04 | Merged (#140) | Crates and the secret tunnel (not placed in the creek yet) |
+| ER-03 rolling movers, ADR-078 | LAI 04 | Merged (#156); ADR-078 Proposed | Rolling logs (not placed yet) |
+| ER-04 zone abilities | LAI 04 | Merged (#152) | The Bouncing Coconut (not placed yet) |
+| ER-05 jump cut | LAI 04 | Merged (#143) | Opt-in feel |
+| ER-06 `platformingBySetting` | LAI 04 | Merged (#157) | **Gap:** the host does not pass the child's setting yet (LAI 01 with LAI 04) |
+| ER-07 instanced pickups | LAI 04 | Merged (#154) | Doubloons in the creek (20 spots are data only) |
+| ER-08 camera recentre | LAI 04 | Merged (#158) | Needs owner QA of the feel |
+| ER-09 water entry, nearest recovery | LAI 04 | Merged (#153) | Creek water recovery |
+| Gameplay submissions, `commitMethod` (ADR-076, `game_sessions 0009`) | LAI 06 | Merged (#145) | Landing answers |
+| Per-child platforming setting (ADR-077, `game_sessions 0010`) | LAI 06 | Merged (#150) | ER-06 host wiring |
+| Doubloons, Phase 3 rule, O-8 single award | LAI 06 | Merged (#149) | Creek doubloons and the chest |
+| Creek increment 1: Place, Area, three puzzles, chest | LAI 01 | Merged (#147) | Everything below |
+| Creek layout v2: stones answer by landing (#128) | LAI 01 | Merged (#161) | Owner playtest of #128 |
+| Creek increment 3: pads by bounce, bells by bump, placements | LAI 01 | In progress, not pushed | Needs #164 |
+| TR2-07 props and cues (declarations, licences) | LAI 07 | Merged (#163); files published locally only | Shared-environment import, upload and release need the owner |
+| Cove-to-creek trail portal (cove layout v11) | LAI 01 | **Owner decision pending** | Entering the creek from Treasure Cove |
+| Pip at the trailhead | LAI 01 with the NPC owner | Draft in `docs/regions/crocodile-creek.md` | Story point |
+| Browser acceptance for the creek | LAI 05 | In progress on the integration branch | The final acceptance package |
+
+### Integration order for the candidate
+
+1. Shared engine and contracts: #164, then any further ER host wiring (ER-06 setting in the host).
+2. Learning, scoring and progression: none open today (TR2-06 is on `main`).
+3. Asset Library declarations and runtime mappings: TR2-07 follow-ups (LAI 07).
+4. Crocodile Creek consumer gameplay: LAI 01's increment 3 and later.
+5. Integration fixes and regression tests: browser acceptance, the e2e seed of the creek.
+
+The order follows the code dependencies: increment 3's bells need #164 first.
+
+### Hotspots to watch (more than one agent edits these)
+
+| File or area | Who edits it | Rule |
+|---|---|---|
+| `react/src/features/island-map/three/runtime/createLocationEngine.ts`, `extensionRegistry.ts` | LAI 04 (#164); test-probe wiring (LAI 05) | LAI 04's change lands first; others rebase |
+| `react/src/features/game-engine/bridge/*` | LAI 04 | LAI 04 only; consumers ask for interfaces |
+| `lai/apps/regions/crocodile_creek_*`, `crocodile_creek_scene.json` | LAI 01 | LAI 01 only; the snapshot is regenerated, never hand-merged |
+| `lai/apps/regions/treasure_cove_layout.py` | LAI 01 | Owner-accepted file: a version bump needs owner clearance |
+| `lai/apps/game_sessions/migrations/` | LAI 06 | One migration chain; check the latest number on `main` before adding one |
+| `lai/apps/progression/client_changes.py` `FORBIDDEN_FRAGMENTS` | LAI 06, LAI 08 (#119) | Whichever of TR2-06 and #119 lands second adds `gameplay-settings/` |
+| `tests/e2e/django_server.py` | LAI 05 | Seeding for browser tests |
+
+## 4. Priority 2: cross-realm dependency matrix
+
+None of the Priority 2 designs exists yet (2026-11-30). LAI 02 has started
+`feature/storykeeper-castle-2-gameplay-first`. Each realm fills its row in its design, and LAI 05
+reconciles it here.
+
+| Realm | Lead | Design doc (to come) | Engine needs | Learning needs | Asset needs | Gate state |
+|---|---|---|---|---|---|---|
+| Storykeeper Castle 2.0 | LAI 02 | to be named by LAI 02 | to be listed against the shared register (section 5) | via LAI 06 | via LAI 07 | Not started (D1) |
+| North Pole 2.0 | LAI 03 | to be named by LAI 03 | the same | the same | the same | Not started (D1) |
+| Firepeak 2.0 | LAI 03 | to be named by LAI 03 | the same | the same | the same | Not started (D1) |
+| Pirate Builder Bay (LAI-2202) | LAI 01 | [PIRATE_BUILDER_BAY_REDESIGN.md](PIRATE_BUILDER_BAY_REDESIGN.md) | ER-01, ER-03 optional, ER-06 host, a carried crate as a platform (to confirm) | catalog skills only; PBB-5 via LAI 06 | `pbb-*` props, 3 new cues | Design merged (#162), not approved |
+
+Constraints every Priority 2 design must state:
+- Storykeeper Castle does not need jumping (CLAUDE.md, Adventures). A castle design that adds
+  jumping keeps a full non-jump route.
+- No new renderer, no Phaser, no physics library without an ADR. `game/` imports only `three`.
+- No new catalog, loader or progress model per realm (ADR-033). Skills come from the catalog.
+- No time limits, no lost rewards, no streaks or leaderboards; a missed jump is never graded.
+- The shipped realm stays playable and its children's progress is unchanged until the redesign is
+  accepted; a redesign that replaces a stage follows LAI 06's Phase 3 rule.
+
+## 5. Shared engine requirement register (deduplication)
+
+Before asking LAI 04 for something, check this list. If the need is here, reference its id; do not
+open a new engine ticket for it. New needs get the next free id in
+`TREASURE_RUSH_2_ENGINE_REQUIREMENTS.md`, through LAI 04.
+
+| Id | Capability | State | Likely reuse |
+|---|---|---|---|
+| ER-01 | Target commits: land, bounce, head bump | Merged; bridge head bump in #164 | Any "answer by playing" realm |
+| ER-02 | Breakables | Merged | Ice blocks (North Pole), rock walls (Firepeak) |
+| ER-03 | Rolling telegraphed movers | Merged; ADR-078 Proposed | Snowballs, lava rocks, boulders |
+| ER-04 | Zone-scoped abilities, no timer | Merged | Power-ups in any realm |
+| ER-05 | Jump cut | Merged | Any platforming Area |
+| ER-06 | Platforming settings per child | Merged; host wiring open | Every platforming Area |
+| ER-07 | Instanced pickups | Merged | Collectible trails |
+| ER-08 | Camera recentre | Merged; owner QA of the feel | Vertical routes |
+| ER-09 | Water entry, nearest recovery | Merged | Any hazard with recovery (lava, icy water) |
+| ER-10 | Carry and deposit on the avatar | Not started | Shipwreck cargo, Pirate Builder Bay crates, castle book carrying |
+| ER-11 | Rotating mechanisms | Not started | Temple blocks, castle puzzles |
+| ER-12 | Scripted swings and swaying bridges | Not started; ropes need an ADR-059 decision | Jungle Dash |
+| ER-13 | Guided vehicles on rails | Not started | Minecart, rafts, sleds (North Pole) |
+| ER-14 | Multi-phase encounters (content) | Not started | Finales |
+| ER-15 | Short scripted camera moves | Not started | Reveals |
+| ER-16 | Platform budget per Area | Not started | Large hubs |
+
+Likely duplicates to settle early, when Priority 2 designs arrive: carrying (ER-10, Shipwreck, Pirate
+Builder Bay and possibly the castle), rails and sleds (ER-13), and slippery or icy movement (no ER
+id yet; LAI 04 decides whether it is an ER-04 ability or a new item).
+
+## 6. Owner decisions still open (2026-11-30)
+
+1. Cove layout version 11 for the cove-to-creek trail portal.
+2. TR2-07 shared-environment steps: the model import and publish, the sound upload and release, and
+   the listening pass on the 12 sounds.
+3. ADR-078 (rolling movers, amends ADR-059): Proposed.
+4. Merges of #164 and of the Crocodile Creek candidate when it is ready.
+5. Deleting the 16 branches that are fully merged into `main`.
