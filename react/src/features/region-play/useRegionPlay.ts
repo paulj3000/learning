@@ -66,6 +66,11 @@ export interface RegionPlayControls {
   ) => Promise<PuzzleOutcome | undefined>;
   /** Pick up a collectible (TR-14); the region is re-read after. */
   collectPickup: (entityId: string) => Promise<void>;
+  /**
+   * TR2-06: a doubloon the child touched. Quiet and queued: never busy, never an error panel,
+   * one request at a time in touch order, and one re-read once the queue is empty (the count).
+   */
+  collectDoubloon: (entityId: string) => Promise<void>;
   /** Tell the server the child talked to an NPC (TR-14); the region is re-read after. */
   talkToNpc: (entityId: string) => Promise<void>;
   refresh: () => Promise<void>;
@@ -306,6 +311,33 @@ export function useRegionPlay(
     [api, run, reload, report],
   );
 
+  const doubloonQueue = useRef<Promise<void>>(Promise.resolve());
+  const doubloonsPending = useRef(0);
+  const collectDoubloon = useCallback(
+    (entityId: string) => {
+      const session = stateRef.current.session;
+      if (!session) return Promise.resolve();
+      const startedScope = scopeRef.current;
+      const signal = controllerRef.current.signal;
+      doubloonsPending.current += 1;
+      const next = doubloonQueue.current.then(async () => {
+        try {
+          if (startedScope === scopeRef.current) {
+            await api.collectPickup(session.sessionId, entityId, signal);
+          }
+        } catch {
+          // A doubloon is decoration: a failed record is found again on the next visit.
+        } finally {
+          doubloonsPending.current -= 1;
+        }
+        if (doubloonsPending.current === 0) await reload(startedScope);
+      });
+      doubloonQueue.current = next;
+      return next;
+    },
+    [api, reload],
+  );
+
   const talkToNpc = useCallback(
     async (entityId: string) => {
       const session = stateRef.current.session;
@@ -344,6 +376,7 @@ export function useRegionPlay(
     submitAnswer,
     solvePuzzle,
     collectPickup,
+    collectDoubloon,
     talkToNpc,
     refresh,
   };

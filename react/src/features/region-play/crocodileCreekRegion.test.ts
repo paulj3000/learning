@@ -38,6 +38,8 @@ interface Placement {
   elevation: number;
   rotation_y: number;
   size: [number, number, number];
+  pickup_change_key?: string;
+  pickup_category?: string;
 }
 
 interface Snapshot {
@@ -70,6 +72,10 @@ function placed(p: Placement) {
     placeholder: { width: p.size[0], height: p.size[1], depth: p.size[2] },
     kind: p.kind,
     interactionId: '',
+    // As the server serves a collectible (`game_sessions` serializer): a pickup, not collected.
+    ...(p.pickup_change_key
+      ? { pickup: true, collected: false, doubloon: p.pickup_category === 'DOUBLOON' }
+      : {}),
   };
 }
 
@@ -183,6 +189,7 @@ describe('the Crocodile Creek manifest', () => {
       'gameplay.hazards',
       'gameplay.jumpChallenges',
       'gameplay.platforms',
+      'gameplay.collectibles',
       'gameplay.targets',
     ]);
     expect(manifest.zones.filter((z) => z.rect.id.startsWith('cc-zone-'))).toHaveLength(4);
@@ -203,6 +210,19 @@ describe('the Crocodile Creek manifest', () => {
       'cc-gate-shallows',
       'cc-gate-waterfall',
     ]);
+  });
+
+  it('draws the 20 doubloons as one instanced batch of coins, each picked up by the action (v4)', () => {
+    const { manifest } = built();
+    const config = tryParseRegionPlayConfig(manifest.extensions[0].config)!;
+    const coins = (config.pickups ?? []).filter((p) => p.entityId.startsWith('cc-doubloon-'));
+    expect(coins).toHaveLength(20);
+    expect(coins.every((c) => c.look === 'COIN')).toBe(true);
+    expect(config.instancedPickups).toBe(true);
+    const actions = new Set(
+      config.interactions.filter((i) => i.kind === 'pickup').map((i) => i.entityId),
+    );
+    for (const coin of coins) expect(actions.has(coin.entityId), coin.entityId).toBe(true);
   });
 });
 

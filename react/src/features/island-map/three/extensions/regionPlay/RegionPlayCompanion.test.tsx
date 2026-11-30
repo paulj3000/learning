@@ -1061,6 +1061,72 @@ describe("Pip's Missing Treasure (TR-14)", () => {
     expect(heard).toEqual(['questComplete']);
   });
 
+  it('records a touched doubloon quietly, once, and counts it (TR2-06)', async () => {
+    const coin = {
+      entityId: 'cc-doubloon-01',
+      label: 'Doubloon',
+      x: 2,
+      z: 2,
+      elevation: 0.3,
+      rotationY: 0,
+      scale: 1,
+      assetId: '',
+      placeholder: { width: 0.3, height: 0.3, depth: 0.05 },
+      kind: 'COLLECTIBLE',
+      interactionId: '',
+      pickup: true,
+      collected: false,
+      doubloon: true,
+    };
+    let found = 0;
+    const region = () => {
+      const json = pipsBootstrapJson({ session: sessionJson() });
+      return read(
+        {
+          ...json,
+          objects: [...json.objects, { ...coin, collected: found > 0 }],
+          doubloons: { found, total: 1 },
+        },
+        parse.regionBootstrap,
+      );
+    };
+    const api = fakeApi({
+      getRegion: vi.fn(async () => region()),
+      collectPickup: vi.fn(async () => {
+        found = 1;
+        return {
+          value: {
+            entityId: coin.entityId,
+            pickedUp: true,
+            collected: true,
+            newItems: [],
+            rewardMessage: null,
+            questUpdates: [],
+            completionRewards: [],
+          },
+          created: true,
+        };
+      }),
+    });
+    const bus = new WorldEngineEventBus();
+    const sceneApi = fakeScene();
+    render(<RegionPlayCompanion {...playing(api, { bus, sceneApi })} />);
+    expect(await screen.findByText('Doubloons: 0 of 1')).toBeInTheDocument();
+    await act(async () => {
+      bus.emit('CollectiblePickedUp', { entityId: coin.entityId });
+      bus.emit('CollectiblePickedUp', { entityId: coin.entityId });
+      bus.emit('CollectiblePickedUp', { entityId: 'cove-brass-key' }); // not a doubloon
+    });
+    expect(await screen.findByText('Doubloons: 1 of 1')).toBeInTheDocument();
+    expect(api.collectPickup).toHaveBeenCalledTimes(1);
+    expect(api.collectPickup).toHaveBeenCalledWith(
+      SESSION_ID,
+      coin.entityId,
+      expect.any(AbortSignal),
+    );
+    expect(screen.queryByRole('dialog', { name: 'You found something!' })).toBeNull();
+  });
+
   it('picks the key up through the server and shows what was found', async () => {
     const onCloseInteraction = vi.fn();
     const api = fakeApi({

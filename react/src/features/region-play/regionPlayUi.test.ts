@@ -9,6 +9,7 @@ import {
   PLAY_COPY,
   completedQuests,
   describeChallenge,
+  doubloonCount,
   hintsFor,
   nextStepHint,
   objectiveCue,
@@ -281,5 +282,13 @@ describe('objective and hints (TR-12)', () => {
       expect(objectiveCue(objective!)).not.toContain('\u2014');
       expect(nextStepHint(objective, [chest(false)])).not.toContain('\u2014');
     }
+  });
+});
+
+describe('doubloonCount (TR2-06)', () => {
+  it('reads found out of how many, and nothing for an Area without doubloons', () => {
+    expect(doubloonCount({ found: 3, total: 20 })).toBe('Doubloons: 3 of 20');
+    expect(doubloonCount({ found: 0, total: 0 })).toBeNull();
+    expect(doubloonCount({ found: 25, total: 20 })).toBe('Doubloons: 20 of 20');
   });
 });

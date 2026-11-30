@@ -259,3 +259,56 @@ def test_the_bootstrap_serves_the_engine_bridge_and_every_band(creek, api):
         assert states["cc-number-stones"]["locked"] is False
         assert states["cc-pattern-pads"]["locked"] is True
         assert states["cc-grotto-bells"]["locked"] is True
+
+
+# --- v4: the doubloons (TR2-06, O-5) -------------------------------------------------------------
+
+
+def pick_up(client, child, session, entity_id):
+    return post(client, f"{base(child)}sessions/{session}/pickups/{entity_id}/")
+
+
+def test_a_doubloon_counts_once_and_grants_nothing(creek, api):
+    child = creek.a1
+    client = api(creek.a)
+    session = start(client, child)
+    before = client.get(f"{base(child)}regions/{REGION}/").json()
+    assert before["doubloons"] == {"found": 0, "total": 20}
+    items = owned(child)
+    first = layout.DOUBLOON_IDS[0]
+    assert pick_up(client, child, session, first).status_code in (200, 201)
+    again = pick_up(client, child, session, first)  # a touch and a tap, or a retry
+    assert again.status_code in (200, 201)
+    after = client.get(f"{base(child)}regions/{REGION}/").json()
+    assert after["doubloons"] == {"found": 1, "total": 20}
+    assert owned(child) == items  # never a reward, never an item
+    assert keys(child) == {layout.DOUBLOON_KEYS[0]}
+    # Not a learning key: no gate opens and no puzzle unlocks.
+    states = {p["puzzleId"]: p for p in after["puzzles"]}
+    assert states["cc-pattern-pads"]["locked"] is True
+
+
+def test_another_familys_child_cannot_pick_up_a_doubloon(creek, api):
+    session = start(api(creek.a), creek.a1)
+    other = api(creek.b)
+    assert pick_up(other, creek.a1, session, layout.DOUBLOON_IDS[0]).status_code == 404
+    assert keys(creek.a1) == set()
+
+
+def test_the_v4_upgrade_adds_the_doubloon_collectibles(creek):
+    region = WorldRegion.objects.get(region_id=REGION)
+    scene = dict(region.scene)
+    scene["crocodileCreekVersion"] = 3
+    scene.pop("instancedPickups", None)
+    scene["engineBridge"] = {
+        **scene["engineBridge"],
+        "capabilities": [
+            c for c in scene["engineBridge"]["capabilities"] if c["id"] != "gameplay.collectibles"
+        ],
+    }
+    region.scene = scene
+    region.save()
+    assert seed.upgrade_crocodile_creek(region) is True
+    region.refresh_from_db()
+    assert region.scene["instancedPickups"] is True
+    assert region.scene["engineBridge"] == layout.engine_bridge()

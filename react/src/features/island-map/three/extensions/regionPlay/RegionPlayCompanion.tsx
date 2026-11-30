@@ -30,6 +30,7 @@ import {
 import {
   PLAY_COPY,
   completedQuests,
+  doubloonCount,
   launchErrorMessage,
   nextStepHint,
   objectiveCue,
@@ -148,6 +149,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
     submitAnswer,
     solvePuzzle,
     collectPickup,
+    collectDoubloon,
     talkToNpc,
   } = controls;
   const refreshProgress = progress.refresh;
@@ -274,6 +276,23 @@ function RegionPlayGame(props: LocationCompanionProps) {
       if (object.pickup && object.collected) api.setPickupCollected?.(object.entityId);
     }
   }, [chests, objects, sceneApi]);
+
+  // TR2-06: a doubloon the child touched (the engine's collectible, forwarded by the bridge).
+  // It vanishes at once and is recorded quietly; the count follows the server. An id the server
+  // already marks collected, or one this visit already sent, is ignored.
+  const objectsRef = useRef(objects);
+  objectsRef.current = objects;
+  const sentDoubloons = useRef(new Set<string>());
+  useEffect(() => {
+    if (!bus) return;
+    return bus.on('CollectiblePickedUp', ({ entityId }) => {
+      const object = objectsRef.current?.find((o) => o.entityId === entityId);
+      if (!object?.doubloon || object.collected || sentDoubloons.current.has(entityId)) return;
+      sentDoubloons.current.add(entityId);
+      (sceneApi as RegionPlaySceneApi | null)?.setPickupCollected?.(entityId);
+      void collectDoubloon(entityId);
+    });
+  }, [bus, sceneApi, collectDoubloon]);
 
   // TR-14: the rune stones show the outstanding puzzle's choices, one per stone, in order.
   const puzzleIds = useMemo(
@@ -834,9 +853,16 @@ function RegionPlayGame(props: LocationCompanionProps) {
   // On the stage when the view offers a slot (so they stay in full screen), fixed to the page otherwise.
   const onStage = Boolean(hudSlot);
   const ambient = panel ? null : npcHost.ambient;
+  const doubloons = bootstrap ? doubloonCount(bootstrap.doubloons) : null;
   const hudControls = panel ? null : (
     <>
       {npcHost.prompt}
+      {doubloons ? (
+        <p className={onStage ? styles.stageDoubloonCount : styles.doubloonCount}>
+          <span className={styles.coin} aria-hidden="true" />
+          {doubloons}
+        </p>
+      ) : null}
       {hintOpen ? (
         <div className={onStage ? styles.stageHintBubble : styles.hintBubble} role="status">
           <p>{nextStepHint(objective, bootstrap?.chests ?? [])}</p>

@@ -520,3 +520,35 @@
 .stageHintBubble p {
   margin: 0 0 var(--space-2);
 }
+
+/* TR2-06: the Area's doubloons, found out of how many. A label, never a score or a button. */
+.doubloonCount,
+.stageDoubloonCount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-5, 1.25rem);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--lip-accent);
+  font-size: var(--font-size-large);
+  font-weight: var(--font-weight-strong);
+}
+
+.doubloonCount {
+  position: fixed;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 19;
+}
+
+.coin {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3b0, var(--color-sun) 55%, #b88a00);
+}

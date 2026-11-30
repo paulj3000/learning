@@ -20,12 +20,16 @@ Version 3: a spring drum under each pattern pad (`gameplay.targets` BOUNCE) and 
 in front of each bell (BUMP). Both stay answerable with the action button (the non-jump route).
 The bells' bump needs the bridge host's head-bump hook (LAI 04); until it lands a bump is silent.
 
+Version 4: the 20 doubloons (TR2-06, owner decision O-5). Each is a COLLECTIBLE placement with
+its own pickup change key and `pickup_category` DOUBLOON: no reward rule, no coins, never a star
+goal, counted as "found N of M". The same spots are `gameplay.collectibles` on the bridge, so a
+child picks one up by touching it; the action button still picks one up (no jump is needed for
+the ground ones; the arcs and the canopy are optional).
+
 Not here yet, each waiting on its dependency (implementation plan, section 11):
 
 - Breakable crates and the secret tunnel (ER-02), rolling logs (ER-03), the Bouncing Coconut
   (ER-04). The logs here are static, low and jumpable.
-- Doubloons (#135's P0 world-change check and the COINS and star exclusion). Their spots are
-  data only (`DOUBLOON_SPOTS`); nothing is placed.
 - The trail portal from Treasure Cove's creek ford (a cove layout change, flagged to LAI 05 first).
 
 Coordinates: metres; north is -z. The child starts in the south (z +28) and walks north.
@@ -38,7 +42,8 @@ import math
 REGION_ID = "crocodile-creek"
 PLACE_SLUG = "crocodile-creek"
 # v2 (#128): stone landing targets, number marks, decoy stones. v3: pad drums, bell coconuts.
-CREEK_VERSION = 3
+# v4: the 20 doubloons (collectibles; the pickups are seed-created placements).
+CREEK_VERSION = 4
 COURSE_ID = "crocodile-creek"
 FACING_NORTH = math.pi  # forward is (sin yaw, cos yaw): the course runs toward -z
 
@@ -119,7 +124,7 @@ TREE_HALF = 0.4
 REEDS = [(8.0, 11.6), (8.2, 6.0), (8.0, -0.4), (-18.0, 11.8), (-9.0, 11.7)]
 FERNS = [(-9.0, -6.0), (-10.0, -12.0), (9.5, -9.0), (-4.0, -21.0), (4.5, -21.5)]
 
-# Data only until #135 lands: where the 20 doubloons go (design, section 6).
+# Where the 20 doubloons go (design, section 6): (x, z, height of the coin's bottom).
 DOUBLOON_SPOTS = [
     # S1: an arc over the first log (4), the bounce ledge (1), by the logs (1).
     (-2.0, 23.4, 0.6),
@@ -146,6 +151,14 @@ DOUBLOON_SPOTS = [
     (3.0, -29.0, 0.3),
     (9.0, -29.0, 2.4),
 ]
+
+
+DOUBLOON_IDS = [f"cc-doubloon-{n:02d}" for n in range(1, len(DOUBLOON_SPOTS) + 1)]
+DOUBLOON_KEYS = [f"CROCODILE_CREEK_DOUBLOON_{n:02d}" for n in range(1, len(DOUBLOON_SPOTS) + 1)]
+# Touch to pick up: a forgiving radius for small hands; the feet may be this far below the coin,
+# so an arc's top coin needs a hop and a canopy coin is never taken from the ground below.
+DOUBLOON_RADIUS = 0.6
+DOUBLOON_REACH = 0.9
 
 
 def _rect(rid, min_x, max_x, min_z, max_z, **extra):
@@ -576,6 +589,10 @@ def engine_bridge() -> dict:
                 "config": {"platforms": [_engine_platform(p) for p in platforms()]},
             },
             {
+                "id": "gameplay.collectibles",
+                "config": {"collectibles": doubloon_collectibles()},
+            },
+            {
                 "id": "gameplay.targets",
                 "config": {"targets": stone_targets() + pad_targets() + bell_targets()},
             },
@@ -592,6 +609,21 @@ def stone_targets() -> list[dict]:
     return [
         {"entityId": POST_IDS[letter], "platformId": f"cc-stone-{letter}", "via": ["LAND"]}
         for letter in "abcde"
+    ]
+
+
+def doubloon_collectibles() -> list[dict]:
+    """v4: each doubloon as an engine collectible (id = its placement's entity id). The engine
+    reports the touch; the host asks the server to record the pickup, which grants nothing."""
+    return [
+        {
+            "id": entity_id,
+            "position": {"x": x, "y": y, "z": z},
+            "pickupRadius": DOUBLOON_RADIUS,
+            "verticalReach": DOUBLOON_REACH,
+            "setId": "crocodile-creek-doubloons",
+        }
+        for entity_id, (x, z, y) in zip(DOUBLOON_IDS, DOUBLOON_SPOTS, strict=True)
     ]
 
 
@@ -659,6 +691,7 @@ ASSET_DEFS = {
     "tr2-coconut-bell": ("prop", "prop", "Coconut bell"),
     "tr2-snappy": ("prop", "creature", "Snappy the crocodile"),
     "tr2-stone-mark": ("prop", "prop", "Number stone mark"),
+    "tr2-doubloon": ("prop", "prop", "Doubloon"),
 }
 
 STAND_IN_FOR = {
@@ -694,8 +727,9 @@ PAD_Z = -12.8
 BELL_Z = -26.0
 
 
-def _obj(entity, asset, label, x, z, size, elevation=0.0, kind="PROP", rotation_y=0.0):
+def _obj(entity, asset, label, x, z, size, elevation=0.0, kind="PROP", rotation_y=0.0, **extra):
     return {
+        **extra,
         "entity_id": entity,
         "kind": kind,
         "asset": asset,
@@ -776,6 +810,22 @@ def placements() -> list[dict]:
                 (0.6, 0.8, 0.6),
             )
         )
+    # v4: the doubloons (exploration collectibles, O-5): each its own key, granting nothing.
+    for entity_id, key, (x, z, y) in zip(DOUBLOON_IDS, DOUBLOON_KEYS, DOUBLOON_SPOTS, strict=True):
+        out.append(
+            _obj(
+                entity_id,
+                "tr2-doubloon",
+                "Doubloon",
+                x,
+                z,
+                (0.3, 0.3, 0.05),
+                y,
+                kind="COLLECTIBLE",
+                pickup_change_key=key,
+                pickup_category="DOUBLOON",
+            )
+        )
     # Snappy, basking by the stones (scenery: no collider, nothing to touch yet).
     out.append(
         _obj(
@@ -844,4 +894,9 @@ def scene() -> dict:
         "platforming": platforming(),
         "engineBridge": engine_bridge(),
         "answerMarks": answer_marks(),
+        # ER-07: the doubloons share one look, so they are drawn as one instanced batch.
+        "instancedPickups": True,
+        # ER-06: the child's platforming setting applies its own defaults (the commit time on a
+        # stone or drum: Relaxed 0.8 s, Standard 0.5 s, Challenge 0.4 s). Nothing overridden yet.
+        "platformingBySetting": {},
     }
