@@ -96,6 +96,12 @@ export interface WorldExtensionContext {
   carryPlayer?(dx: number, dy: number, dz: number): void;
   /** GE-066: throws the child up to about `height` metres (the controller's `launch`, a bounce pad). */
   launchPlayer?(height: number): void;
+  /**
+   * TR2 ER-01: subscribes to the child's head hitting a collider while rising (the controller's
+   * `HEAD_BUMPED`), with that collider's id: the authored id, an extension's (`engine:`) id, or a
+   * live platform's id. A box with no id is not reported. Returns the unsubscribe.
+   */
+  onHeadBumped?(listener: (colliderId: string) => void): () => void;
   /** The root object of a scenery item by its manifest id, or `undefined` if its requirements left it out. */
   sceneryRoot(id: string): Object3D | undefined;
   /**

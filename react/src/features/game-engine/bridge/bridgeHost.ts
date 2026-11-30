@@ -81,6 +81,12 @@ export interface LocationBridgeHost {
   carryPlayer?(dx: number, dy: number, dz: number): void;
   /** GE-066: bounce launch (controller `launch`). Without it, HOST_CARRY_UNSUPPORTED. */
   launchPlayer?(height: number): void;
+  /**
+   * TR2 ER-01: the child's head hit a collider while rising (`WorldExtensionContext.onHeadBumped`).
+   * The bridge hands the id to `gameplay.targets`, so a `BUMP` target commits on the bridge.
+   * Without it, HOST_HEAD_BUMP_UNSUPPORTED (when `gameplay.targets` is installed).
+   */
+  onHeadBumped?(listener: (colliderId: string) => void): () => void;
 }
 
 export interface BridgePlayerState {
@@ -97,6 +103,8 @@ export interface BridgeHostSupport {
   setEnvironment: boolean;
   scene: boolean;
   carryLaunch: boolean;
+  /** TR2 ER-01: the host reports head bumps (`onHeadBumped`). */
+  headBump: boolean;
 }
 
 export function hostSupport(host: LocationBridgeHost): BridgeHostSupport {
@@ -105,6 +113,7 @@ export function hostSupport(host: LocationBridgeHost): BridgeHostSupport {
     setEnvironment: typeof host.setEnvironment === 'function',
     scene: host.scene !== undefined,
     carryLaunch: typeof host.carryPlayer === 'function' && typeof host.launchPlayer === 'function',
+    headBump: typeof host.onHeadBumped === 'function',
   };
 }
 
