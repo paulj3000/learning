@@ -32,10 +32,21 @@ gap in the ravine's west wall leading to the hidden cavern (glow moss, its own d
 the cavern's door into the grotto opens with the waterfall, so it is a secret, never a way round
 the pattern pads. Breakable crate C4 covers the tunnel mouth once crates exist (next version).
 
+Version 6 (engine data; the bridge draws crates and logs with LAI 04's views):
+- Three breakable crates (ER-02, `gameplay.breakables`), broken by a jump onto the top or the
+  action button: C1 by the trailhead logs, C3 on the treehouse and C4 over the tunnel mouth (the
+  secret now starts with a crate to break). No required route depends on a crate.
+- The Bouncing Coconut (ER-04, `gameplay.abilities`): an engine collectible on the treehouse
+  whose pickup raises the jump to 2.2 m while the child is up in the canopy, and fades when they
+  leave it. No timer, never needed for progress. It reaches the high nest, whose discovery zone
+  is the reward.
+- One rolling-log lane (ER-03, `gameplay.rollers`) across the ravine floor on the way to the
+  tunnel: optional, telegraphed for 1.5 s, low enough to jump, and a touch only returns the
+  child to Snappy's Rock.
+
 Not here yet, each waiting on its dependency (implementation plan, section 11):
 
-- Breakable crates and the secret tunnel (ER-02), rolling logs (ER-03), the Bouncing Coconut
-  (ER-04). The logs here are static, low and jumpable.
+- Switching the rolling logs off for Relaxed (the setting reaches hazards, not rollers: LAI 04).
 - The trail portal from Treasure Cove's creek ford (a cove layout change, flagged to LAI 05 first).
 
 Coordinates: metres; north is -z. The child starts in the south (z +28) and walks north.
@@ -50,7 +61,8 @@ PLACE_SLUG = "crocodile-creek"
 # v2 (#128): stone landing targets, number marks, decoy stones. v3: pad drums, bell coconuts.
 # v4: the 20 doubloons (collectibles; the pickups are seed-created placements).
 # v5: visible gates and walls, the secret tunnel and the hidden cavern.
-CREEK_VERSION = 5
+# v6: breakable crates, the Bouncing Coconut and the high nest, the rolling-log lane.
+CREEK_VERSION = 6
 COURSE_ID = "crocodile-creek"
 FACING_NORTH = math.pi  # forward is (sin yaw, cos yaw): the course runs toward -z
 
@@ -251,6 +263,32 @@ LEDGE_NORTH_Z = -15.3
 DOWN_STAIRS_START_Z = -16.3
 CANOPY_TOP = 3.5
 
+# v6: crates (ER-02): (id, x, z, bottom y, (width, height, depth)).
+CRATES = [
+    ("cc-crate-c1", -4.0, 17.0, 0.0, (0.8, 0.8, 0.8)),  # the trailhead tutorial crate
+    ("cc-crate-c3", 12.0, -4.0, CANOPY_TOP, (0.8, 0.8, 0.8)),  # on the treehouse
+    # Over the tunnel mouth: hop on it or press the action button to open the secret.
+    ("cc-crate-c4", -15.0, -15.8, 0.0, (2.0, 1.0, 1.0)),
+]
+CRATE_REACH = 1.0
+# v6: the Bouncing Coconut (ER-04) and the high nest it reaches.
+COCONUT_ID = "cc-bouncing-coconut"
+COCONUT_SPOT = (10.2, -5.8, CANOPY_TOP + 0.1)  # (x, z, y) on the treehouse
+COCONUT_JUMP = 2.2
+NEST = ("cc-high-nest", 14.5, -9.4)
+NEST_TOP = CANOPY_TOP + 2.0  # beyond a 1.2 m jump from the canopy, within a 2.2 m one
+CANOPY_ZONE = {"minX": 8.5, "maxX": 16.5, "minZ": -15.5, "maxZ": -2.5, "minY": 3.0, "maxY": 9.0}
+# v6: the rolling-log lane (ER-03), across the ravine floor on the way to the tunnel.
+LOG_LANE = {
+    "start": (-7.0, -13.6),
+    "length": 11.5,  # rolling west to x -18.5
+    "width": 1.4,
+    "radius": 0.3,  # 0.6 m tall: a plain jump clears it
+    "speed": 2.0,
+    "telegraph": 1.5,
+    "rest": 1.0,
+}
+
 
 def _stairs(prefix: str, start_z: float, rising: bool) -> list[dict]:
     """Six 0.25 m steps, 3 m wide, going north from `start_z`; `rising` climbs, else descends."""
@@ -358,6 +396,9 @@ def platforms() -> list[dict]:
         )
     )
     out.append(_box("cc-falls-ledge", 9.0, -29.0, 3.0, 2.2, 3.0, color=STONE))
+    # v6: the high nest, reached from the canopy only with the Bouncing Coconut (optional).
+    nest_id, nest_x, nest_z = NEST
+    out.append(_box(nest_id, nest_x, nest_z, 2.0, 0.4, 2.0, y=NEST_TOP - 0.4, color=WOOD))
     # v3 (L2 by bouncing): a spring drum on the ledge under each pattern pad (optional).
     for letter, x in zip("abc", PAD_X, strict=True):
         out.append(
@@ -419,6 +460,7 @@ ZONE_MESSAGES = {
 }
 
 
+NEST_MESSAGE = "You reached the high nest! A sparkly gem glints in the twigs."
 CAVERN_MESSAGE = "A secret cavern! The glow moss lights the way. You found a hidden place."
 
 
@@ -437,6 +479,15 @@ def zones() -> list[dict]:
             CAVERN["maxZ"],
             CAVERN_MESSAGE,
         )
+    )
+    # v6: reaching the high nest is the coconut's reward.
+    out.append(
+        {
+            "rect": _rect(
+                "cc-zone-high-nest", NEST[1] - 1.0, NEST[1] + 1.0, NEST[2] - 1.0, NEST[2] + 1.0
+            ),
+            "enterMessage": NEST_MESSAGE,
+        }
     )
     return out
 
@@ -631,8 +682,11 @@ def engine_bridge() -> dict:
             },
             {
                 "id": "gameplay.collectibles",
-                "config": {"collectibles": doubloon_collectibles()},
+                "config": {"collectibles": doubloon_collectibles() + [coconut_collectible()]},
             },
+            {"id": "gameplay.breakables", "config": {"breakables": breakables()}},
+            {"id": "gameplay.abilities", "config": {"abilities": abilities()}},
+            {"id": "gameplay.rollers", "config": {"rollers": rollers()}},
             {
                 "id": "gameplay.targets",
                 "config": {"targets": stone_targets() + pad_targets() + bell_targets()},
@@ -665,6 +719,66 @@ def doubloon_collectibles() -> list[dict]:
             "setId": "crocodile-creek-doubloons",
         }
         for entity_id, (x, z, y) in zip(DOUBLOON_IDS, DOUBLOON_SPOTS, strict=True)
+    ]
+
+
+def breakables() -> list[dict]:
+    """v6 (ER-02): each crate breaks by a jump onto it or the action button beside it."""
+    return [
+        {
+            "id": cid,
+            "position": {"x": x, "y": y, "z": z},
+            "size": {"x": w, "y": h, "z": d},
+            "breakBy": ["STOMP", "ACTION"],
+            "interactRadius": CRATE_REACH,
+        }
+        for cid, x, z, y, (w, h, d) in CRATES
+    ]
+
+
+def coconut_collectible() -> dict:
+    x, z, y = COCONUT_SPOT
+    return {
+        "id": COCONUT_ID,
+        "position": {"x": x, "y": y, "z": z},
+        "pickupRadius": 0.6,
+        "verticalReach": 0.9,
+    }
+
+
+def abilities() -> list[dict]:
+    """v6 (ER-04): the Bouncing Coconut, zone-scoped to the canopy. No timer; never required."""
+    return [
+        {
+            "id": "bouncing-coconut",
+            "grantedBy": COCONUT_ID,
+            "zones": [dict(CANOPY_ZONE)],
+            "override": {"jumpHeight": COCONUT_JUMP},
+        }
+    ]
+
+
+def rollers() -> list[dict]:
+    """v6 (ER-03): one log lane, optional, telegraphed, low enough to jump."""
+    lane = LOG_LANE
+    x, z = lane["start"]
+    return [
+        {
+            "id": "cc-log-roller-1",
+            "laneId": "cc-log-lane",
+            "kind": "LOG",
+            "start": {"x": x, "y": 0.0, "z": z},
+            "path": [{"x": -lane["length"], "y": 0.0, "z": 0.0}],
+            "speed": lane["speed"],
+            "radius": lane["radius"],
+            "width": lane["width"],
+            "telegraphSeconds": lane["telegraph"],
+            "restSeconds": lane["rest"],
+            "startDelaySeconds": 0.0,
+            "route": "OPTIONAL",
+            "checkpointId": "cc-cp-snappy",
+            "messageKey": "creek.logBump",
+        }
     ]
 
 
@@ -737,6 +851,8 @@ ASSET_DEFS = {
     "tr2-doubloon": ("prop", "prop", "Doubloon"),
     "tr2-ravine-rock": ("prop", "prop", "Ravine rock face"),
     "tr2-gate-curtain": ("prop", "prop", "Creek gate (vines or falling water)"),
+    "tr2-bouncing-coconut": ("prop", "prop", "Bouncing Coconut"),
+    "tr2-nest-gem": ("prop", "prop", "High nest gem"),
 }
 
 STAND_IN_FOR = {
@@ -746,6 +862,8 @@ STAND_IN_FOR = {
     "tr2-snappy": ("ANIMAL", 0x5D7A3A),
     "tr2-stone-mark": ("MARKER", 0xE8E2D0),
     "tr2-ravine-rock": ("ROCK", 0x8C8F91),
+    "tr2-bouncing-coconut": ("ROCK", 0x7A4E2D),
+    "tr2-nest-gem": ("CRYSTAL", 0x7FD3F0),
 }
 
 
@@ -896,6 +1014,33 @@ def placements() -> list[dict]:
                 kind="SCENERY",
             )
         )
+    # v6: the Bouncing Coconut on the treehouse and the gem in the high nest (scenery: the
+    # engine collectible is what grants the ability; nothing here is a reward or a pickup).
+    x, z, y = COCONUT_SPOT
+    out.append(
+        _obj(
+            COCONUT_ID,
+            "tr2-bouncing-coconut",
+            "Bouncing Coconut",
+            x,
+            z,
+            (0.5, 0.5, 0.5),
+            y,
+            kind="SCENERY",
+        )
+    )
+    out.append(
+        _obj(
+            "cc-nest-gem",
+            "tr2-nest-gem",
+            "Sparkly gem",
+            NEST[1],
+            NEST[2],
+            (0.4, 0.5, 0.4),
+            NEST_TOP,
+            kind="SCENERY",
+        )
+    )
     # v4: the doubloons (exploration collectibles, O-5): each its own key, granting nothing.
     for entity_id, key, (x, z, y) in zip(DOUBLOON_IDS, DOUBLOON_KEYS, DOUBLOON_SPOTS, strict=True):
         out.append(
