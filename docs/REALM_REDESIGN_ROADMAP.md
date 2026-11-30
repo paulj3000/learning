@@ -71,6 +71,7 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 | Creek increment 1: Place, Area, three puzzles, chest | LAI 01 | Merged (#147) | Everything below |
 | Creek layout v2: stones answer by landing (#128) | LAI 01 | Merged (#161) | Owner playtest of #128 |
 | Creek increment 3 (layout v3): pads by bounce, bells by bump | LAI 01 | **PR #166 open** | Bells need #164 |
+| Creek increment 4: 20 doubloons (`cc-doubloon-01` to `-20`), "Doubloons: N of 20", `scene.platformingBySetting` | LAI 01 | **PR #184 open**, stacked on #166 | Needs #181 (touch pickups) and #183 (ER-06) |
 | Relay of live landing, bounce and recovery into the bridge; ER-04 on the live controller | LAI 04 | **PR #167 open** | Fixes a defect on `main`: a straight-down landing on a stone does not commit (GitHub #128) |
 | Bridge forwards gameplay presentation events (doubloon pickup, breakable, roller, ability, water entry); fixes `RollerEnded` with `restSeconds` 0 in `game/` | LAI 04 | **PR #181 open** | Doubloons in increment 4; sounds and feedback for crates, logs, water |
 | ER-06 host wiring: `bootstrap.platforming.setting` reaches the engine | LAI 04 | **PR #183 open** | Closes the ER-06 gap |
@@ -85,7 +86,7 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 1. Shared engine and contracts: #164, #167, #181, #183 (LAI 04's order; independent, with adjacent edits in `engineBridge.ts` and `bridgeHost.ts`). #181 also changes `game/` and the public event list, so the full engine and region suites run after it.
 2. Learning, scoring and progression: LAI 06's creek validation PR (tests and docs only).
 3. Asset Library declarations and runtime mappings: #178 (LAI 07).
-4. Crocodile Creek consumer gameplay: #166 (increment 3), then increment 4 (doubloons, creek audio, asset ids, checkpoint flags).
+4. Crocodile Creek consumer gameplay: #166 (increment 3), #184 (increment 4, doubloons; stacked on #166), then the creek audio wiring on #178, the asset ids and the checkpoint flags.
 5. Integration fixes and regression tests: browser acceptance, the e2e seed of the creek.
 
 The order follows the code dependencies: increment 3's bells need #164 first.
@@ -101,6 +102,7 @@ The order follows the code dependencies: increment 3's bells need #164 first.
 | `lai/apps/game_sessions/migrations/` | LAI 06 | One migration chain; check the latest number on `main` before adding one |
 | `lai/apps/progression/client_changes.py` `FORBIDDEN_FRAGMENTS` | LAI 06, LAI 08 (#119) | Whichever of TR2-06 and #119 lands second adds `gameplay-settings/` |
 | `lai/apps/audio/treasure_rush_cues.py` | LAI 07 (#178); LAI 01 (increment 4 creek audio wiring) | #178 lands first; LAI 01 adds the creek `REGION_AUDIO` entry after it |
+| `react/src/features/region-play/regionManifest.ts` | LAI 04 (#183); LAI 01 (#184) | #183 first; #184 resolves on top |
 | `tests/e2e/django_server.py` | LAI 05 | Seeding for browser tests |
 
 ## 4. Priority 2: cross-realm dependency matrix
@@ -183,7 +185,7 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
    the listening pass on the sounds (12 from #163, 23 more in #178), and how the source files reach
    the instance (the bootstrap allowlist has no pack import).
 3. ADR-078 (rolling movers, amends ADR-059): Proposed.
-4. Merges of #164, #166, #167, #178, #181 and #183, and of the Crocodile Creek candidate when it is ready.
+4. Merges of #164, #166, #167, #178, #181, #183 and #184, and of the Crocodile Creek candidate when it is ready.
 5. Deleting the 16 branches that are fully merged into `main`.
 6. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
    two proposed catalog objectives (states of matter, light and colour), decided together with FP2-O5.
