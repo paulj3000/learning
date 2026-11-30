@@ -73,6 +73,7 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 | Creek increment 3 (layout v3): pads by bounce, bells by bump | LAI 01 | **PR #166 open** | Bells need #164 |
 | Creek increment 4: 20 doubloons (`cc-doubloon-01` to `-20`), "Doubloons: N of 20", `scene.platformingBySetting` | LAI 01 | **PR #184 open**, stacked on #166 | Needs #181 (touch pickups) and #183 (ER-06) |
 | Creek v5: visible gates and rock faces on solid walls (previously invisible colliders), the secret tunnel and hidden cavern | LAI 01 | **PR #190 open**, stacked on #184 | Fixes a likely playtest defect (invisible walls) |
+| Creek v6: crates (C1 to C4, C4 seals the tunnel), the Bouncing Coconut and the high nest, the rolling-log lane | LAI 01 | **PR #191 open**, stacked on #190 | Needs #185 and #167. Follow-ups: the Coconut stand-in hides on pickup only after #181; logs are not yet off for Relaxed (LAI 04) |
 | ER-02 and ER-03 on the bridge: crate and roller views, the crate action route | LAI 04 | **PR #185 open** | Creek v6 (crates, the Coconut, the log lane) |
 | Relay of live landing, bounce and recovery into the bridge; ER-04 on the live controller | LAI 04 | **PR #167 open** | Fixes a defect on `main`: a straight-down landing on a stone does not commit (GitHub #128) |
 | Bridge forwards gameplay presentation events (doubloon pickup, breakable, roller, ability, water entry); fixes `RollerEnded` with `restSeconds` 0 in `game/` | LAI 04 | **PR #181 open** | Doubloons in increment 4; sounds and feedback for crates, logs, water |
@@ -90,7 +91,7 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 1. Shared engine and contracts: #164, #167, #181, #183, then #185 (LAI 04's order; independent, with adjacent edits in `engineBridge.ts` and `bridgeHost.ts`). #181 also changes `game/` and the public event list, so the full engine and region suites run after it.
 2. Learning, scoring and progression: #186, LAI 06's creek validation (tests and docs only).
 3. Asset Library declarations and runtime mappings: #178 (LAI 07).
-4. Crocodile Creek consumer gameplay: #166 (increment 3), #184 (increment 4, doubloons; stacked on #166), #190 (v5, cavern; stacked on #184), then v6 (crates, Coconut, log lane, on #185 and #167), the creek audio wiring on #178, the asset ids and the checkpoint flags.
+4. Crocodile Creek consumer gameplay: #166 (increment 3), #184 (increment 4, doubloons; stacked on #166), #190 (v5, cavern; stacked on #184), #191 (v6, crates, Coconut, log lane; stacked on #190), the creek audio wiring on #178, the asset ids and the checkpoint flags.
 5. Integration fixes and regression tests: browser acceptance, the e2e seed of the creek.
 
 The order follows the code dependencies: increment 3's bells need #164 first.
@@ -189,7 +190,7 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
    the listening pass on the sounds (12 from #163, 23 more in #178), and how the source files reach
    the instance (the bootstrap allowlist has no pack import).
 3. ADR-078 (rolling movers, amends ADR-059): Proposed.
-4. Merges of #164, #166, #167, #178, #181, #183, #184, #185, #186 and #190, and of the Crocodile Creek candidate when it is ready.
+4. Merges of #164, #166, #167, #178, #181, #183, #184, #185, #186, #190 and #191, and of the Crocodile Creek candidate when it is ready.
 5. Assigning #187 (the settings UI), and whether it blocks the creek acceptance playtest.
 6. Deleting the 16 branches that are fully merged into `main`.
 7. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
