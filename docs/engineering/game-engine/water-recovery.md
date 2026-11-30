@@ -26,8 +26,9 @@ PlayerEnteredWater { hazardId: string; position: { x, y, z } }   // where the fe
 `kind` alone does not opt in (existing `kind: 'WATER'` hazards emit nothing new). It is a
 component-level presentation event declared in `GameplayPresentationEventMap`
 (`game/src/components/common.ts`), like `HazardRecoveryRequested` and `BreakableBroken`, so it is
-not in `EnginePresentationEventMap`, the React `WorldEngineEventMap` or the bridge's forwarded
-list (`engineEventParity.test.ts` is unaffected). The exit is the ordinary
+not in `EnginePresentationEventMap`. On region play the engine bridge forwards it to the host bus
+unchanged (`FORWARDED_GAMEPLAY_EVENTS`; the React `WorldEngineEventMap` declares the same payload,
+checked by `engineEventParity.test.ts`). The exit is the ordinary
 `HazardRecoveryRequested` then `PlayerRecovered`; nothing duplicate is added. A hazard switched
 off by `inactiveWhenSignalId` emits nothing.
 

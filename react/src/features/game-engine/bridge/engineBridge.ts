@@ -22,6 +22,7 @@ import {
   type ColliderSpec,
   type EngineRuntime,
   type EnginePresentationEventMap,
+  type GameplayPresentationEventMap,
   type EventMap,
   type GameplayEventContext,
   type GameplayEventFactory,
@@ -33,6 +34,7 @@ import {
   type Vec3Like,
 } from '@lai/game-engine';
 import type { JsonValue } from '../../island-map/three/runtime/locationManifest';
+import type { WorldEngineEventMap } from '../../island-map/three/worldEngineEvents';
 import type {
   WorldExtension,
   WorldExtensionContext,
@@ -114,6 +116,22 @@ const FORWARDED_EVENTS = [
 ] as const satisfies readonly Exclude<keyof EnginePresentationEventMap, 'PlayerRecovered'>[];
 
 // Every presentation event except PlayerRecovered is forwarded (a type error lists any missed).
+/**
+ * TR2: gameplay presentation events (component events, `GameplayPresentationEventMap`) forwarded
+ * to the host bus unchanged, so region play can show and sound a break, a roller's warning, an
+ * ability and a splash. Their host payloads equal the engine's (`engineEventParity.test.ts`).
+ * `CollectiblePickedUp` is forwarded separately, translated to the host's `{ entityId }`.
+ */
+export const FORWARDED_GAMEPLAY_EVENTS = [
+  'BreakableBroken',
+  'RollerTelegraphed',
+  'RollerStarted',
+  'RollerEnded',
+  'AbilityGained',
+  'AbilityEnded',
+  'PlayerEnteredWater',
+] as const satisfies readonly (keyof GameplayPresentationEventMap & keyof WorldEngineEventMap)[];
+
 /** Host (live movement) events relayed into the engine runtime for components that consume them. */
 const RELAYED_HOST_EVENTS = [
   'PlayerFootstep',
@@ -611,6 +629,18 @@ export function mountEngineBridge(
       }) as never,
     );
   }
+
+  // TR2: component presentation events, unchanged; an engine collectible as the host's entityId.
+  for (const name of FORWARDED_GAMEPLAY_EVENTS) {
+    runtime.resources.track(
+      onPresentation(runtime, name, (payload) => host.bus.emit(name, payload as never)),
+    );
+  }
+  runtime.resources.track(
+    onPresentation(runtime, 'CollectiblePickedUp', ({ collectibleId }) =>
+      host.bus.emit('CollectiblePickedUp', { entityId: collectibleId }),
+    ),
+  );
 
   // Hazards: the host moves the child, then exactly one PlayerRecovered names the hazard.
   runtime.resources.track(
