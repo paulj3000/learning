@@ -166,7 +166,7 @@ def _targets():
 
 
 def test_each_number_stone_answers_as_its_reed_walk_post_by_landing_only():
-    assert _targets() == [
+    assert _targets()[:5] == [
         {"entityId": f"cc-post-{letter}", "platformId": f"cc-stone-{letter}", "via": ["LAND"]}
         for letter in "abcde"
     ]
@@ -179,7 +179,7 @@ def test_the_stone_aliases_are_the_answers_every_band_uses():
     from apps.regions import crocodile_creek_content as content
 
     stones = next(r for r in content.puzzle_rows() if r[0] == content.STONES_PUZZLE_ID)[3]
-    aliases = {t["entityId"] for t in _targets()}
+    aliases = {t["entityId"] for t in _targets() if t["via"] == ["LAND"]}
     for band in stones["ageBands"].values():
         assert set(band["itemEntities"].values()) <= aliases
 
@@ -196,9 +196,9 @@ def test_decoy_stones_are_platforms_but_never_answers():
 def test_every_stone_carries_a_number_mark_for_its_post():
     placements = {p["entity_id"]: p for p in layout.placements()}
     platforms = _platforms()
-    assert layout.answer_marks() == {
-        f"cc-post-{letter}": [f"cc-stone-{letter}-mark"] for letter in "abcde"
-    }
+    marks = layout.answer_marks()
+    for letter in "abcde":
+        assert marks[f"cc-post-{letter}"] == [f"cc-stone-{letter}-mark"]
     for letter in "abcde":
         mark = placements[f"cc-stone-{letter}-mark"]
         stone = platforms[f"cc-stone-{letter}"]
@@ -206,3 +206,86 @@ def test_every_stone_carries_a_number_mark_for_its_post():
         assert (mark["x"], mark["z"]) == (stone["position"]["x"], stone["position"]["z"])
         assert mark["elevation"] == stone["size"]["height"]
     assert layout.scene()["answerMarks"] == layout.answer_marks()
+
+
+# --- v3: the pattern pads by bouncing, the grotto bells by a head bump ----------------------------
+
+# The engine's defaults (game/src/movement): step height, body height, jump height.
+STEP_HEIGHT = 0.25
+BODY_HEIGHT = 1.7
+JUMP_HEIGHT = 1.2
+
+
+def _puzzle_band_entities(puzzle_id, key):
+    from apps.regions import crocodile_creek_content as content
+
+    params = next(r for r in content.puzzle_rows() if r[0] == puzzle_id)[3]
+    return [set(band[key].values()) for band in params["ageBands"].values()]
+
+
+def test_bouncing_on_a_pad_drum_chooses_that_pad_and_nothing_else():
+    by_platform = {t["platformId"]: t for t in _targets()}
+    platforms = _platforms()
+    for letter in "abc":
+        target = by_platform[f"cc-pad-{letter}-drum"]
+        assert target == {
+            "entityId": f"cc-pad-{letter}",
+            "platformId": f"cc-pad-{letter}-drum",
+            "via": ["BOUNCE"],
+        }
+        drum = platforms[f"cc-pad-{letter}-drum"]
+        assert "bounce" in drum
+        assert LIMITS["min_bounce"] <= drum["bounce"]["height"] <= LIMITS["max_bounce"]
+
+
+def test_a_walk_across_the_ledge_never_bounces_a_child_by_accident():
+    platforms = _platforms()
+    ledge = platforms["cc-waterfall-ledge"]
+    for letter in "abc":
+        drum = platforms[f"cc-pad-{letter}-drum"]
+        assert drum["position"]["y"] == ledge["size"]["height"]  # standing on the ledge
+        assert drum["size"]["height"] > STEP_HEIGHT  # taller than a step: only a jump lands on it
+        assert drum["size"]["height"] < JUMP_HEIGHT  # but every jump clears it
+        assert drum["id"] not in layout.REQUIRED_PLATFORMS
+    # The walk lane from the top of the stairs to the grotto stairs has room round every drum.
+    half = layout.PAD_DRUM_SIZE / 2
+    gaps = sorted(x for x in layout.PAD_X)
+    assert all(b - a - 2 * half >= 1.2 for a, b in zip(gaps, gaps[1:], strict=False))
+
+
+def test_a_head_bump_on_a_bells_coconut_rings_that_bell():
+    by_platform = {t["platformId"]: t for t in _targets()}
+    platforms = _platforms()
+    for letter in "abc":
+        target = by_platform[f"cc-bell-{letter}-coconut"]
+        assert target["entityId"] == f"cc-bell-{letter}"
+        assert target["via"] == ["BUMP"]
+        coconut = platforms[f"cc-bell-{letter}-coconut"]
+        bottom = coconut["position"]["y"]
+        assert bottom > BODY_HEIGHT + 0.3  # a child walks under it freely
+        assert bottom < BODY_HEIGHT + JUMP_HEIGHT - 0.3  # a plain jump bumps it
+        assert not _inside(coconut["position"]["x"], coconut["position"]["z"], layout.GROTTO_POOL)
+
+
+def test_the_pad_and_bell_aliases_are_the_answers_every_band_uses():
+    from apps.regions import crocodile_creek_content as content
+
+    bounce = {t["entityId"] for t in _targets() if t["via"] == ["BOUNCE"]}
+    bump = {t["entityId"] for t in _targets() if t["via"] == ["BUMP"]}
+    for used in _puzzle_band_entities(content.PADS_PUZZLE_ID, "optionEntities"):
+        assert used <= bounce
+    for used in _puzzle_band_entities(content.BELLS_PUZZLE_ID, "itemEntities"):
+        assert used <= bump
+
+
+def test_every_drum_carries_its_pads_mark():
+    placements = {p["entity_id"]: p for p in layout.placements()}
+    platforms = _platforms()
+    marks = layout.answer_marks()
+    for letter in "abc":
+        assert marks[f"cc-pad-{letter}"] == [f"cc-pad-{letter}-mark"]
+        mark = placements[f"cc-pad-{letter}-mark"]
+        drum = platforms[f"cc-pad-{letter}-drum"]
+        assert mark["kind"] == "SCENERY" and mark["label"]
+        assert (mark["x"], mark["z"]) == (drum["position"]["x"], drum["position"]["z"])
+        assert mark["elevation"] == drum["position"]["y"] + drum["size"]["height"]

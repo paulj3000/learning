@@ -247,6 +247,8 @@ function host(config: { [key: string]: JsonValue }) {
   };
   const landed: WorldEngineEventMap['PlayerLandedOn'][] = [];
   bus.on('PlayerLandedOn', (event) => landed.push(event));
+  const bounced: WorldEngineEventMap['PlayerBouncedFrom'][] = [];
+  bus.on('PlayerBouncedFrom', (event) => bounced.push(event));
   const at = (x: number, y: number, z: number) => {
     player.position = { x, y, z };
   };
@@ -265,7 +267,7 @@ function host(config: { [key: string]: JsonValue }) {
   const advance = (seconds: number) => {
     for (let t = 0; t < seconds - 1e-9; t += 1 / 60) for (const frame of [...frames]) frame(1 / 60);
   };
-  return { value, teleports, recovered, landed, at, stepOnto, stepOff, advance };
+  return { value, teleports, recovered, landed, bounced, at, stepOnto, stepOff, advance };
 }
 
 describe('Crocodile Creek on the engine bridge', () => {
@@ -337,6 +339,22 @@ describe('Crocodile Creek on the engine bridge', () => {
     fake.advance(1.5);
     expect(fake.recovered).toEqual([]);
     expect(fake.landed.map((e) => e.entityId)).toEqual(['cc-post-a']);
+    mount.dispose();
+  });
+
+  it('a jump onto a pad drum chooses that pad by bouncing (v3); the ledge floor chooses nothing', () => {
+    const fake = host(snapshot().scene.engineBridge);
+    const mount = mountEngineBridge(fake.value);
+    fake.stepOnto('cc-waterfall-ledge', 0, 1.5, -11.2); // walking the ledge
+    fake.advance(0.5);
+    expect(fake.bounced).toEqual([]);
+    fake.stepOff(); // a jump onto drum b
+    fake.at(0, 2.4, -12.2);
+    fake.advance(0.1);
+    fake.stepOnto('cc-pad-b-drum', 0, 1.95, -12.8);
+    fake.advance(0.1);
+    expect(fake.bounced).toEqual([{ entityId: 'cc-pad-b', platformId: 'cc-pad-b-drum' }]);
+    expect(fake.landed).toEqual([]); // a drum is not a landing target
     mount.dispose();
   });
 });

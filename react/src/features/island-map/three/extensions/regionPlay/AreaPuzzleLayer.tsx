@@ -296,7 +296,12 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
   latest.current = { typed, choice, busy: props.busy };
   useEffect(() => {
     if (!bus) return;
-    return bus.on('PlayerLandedOn', ({ entityId }) => landedOn(entityId));
+    const offs = [
+      bus.on('PlayerLandedOn', ({ entityId }) => landedOn(entityId, 'LAND')),
+      bus.on('PlayerBouncedFrom', ({ entityId }) => landedOn(entityId, 'BOUNCE')),
+      bus.on('PlayerBumpedHead', ({ entityId }) => landedOn(entityId, 'BUMP')),
+    ];
+    return () => offs.forEach((off) => off());
     // landedOn reads `latest`; re-subscribing on every render would drop events.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bus]);
@@ -410,11 +415,12 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
   }
 
   /**
-   * A committed landing on an answer target (#128): the choice the action button would make,
-   * without opening the panel. A complete answer goes to the server at once; a wrong one clears
-   * the lit stones with a kind word (and the hint, once it is due) and costs nothing.
+   * A committed landing, bounce or bump on an answer target (#128, #136): the choice the action
+   * button would make, without opening the panel. A complete answer goes to the server at once; a
+   * wrong one says a kind word (and the hint, once it is due), clears the lit stones or bells of
+   * an order, and costs nothing.
    */
-  function landedOn(entityId: string) {
+  function landedOn(entityId: string, commitMethod: CommitMethod) {
     const now = latest.current;
     if (now.busy) return;
     const target = choiceTargetOf(now.typed.values(), entityId);
@@ -435,7 +441,7 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
     setChoice((all) => ({ ...all, [puzzle.puzzleId]: state }));
     if (!complete) return;
     latest.current.busy = true;
-    void submitChoice(puzzle, params, state, 'LAND').then((outcome) => {
+    void submitChoice(puzzle, params, state, commitMethod).then((outcome) => {
       if (!outcome) return;
       if (outcome.correct) {
         // Practice has no reward reveal: a kind word is the answer's only echo.
@@ -445,7 +451,9 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
       }
       const hint = dueHint(params, state.wrongCount + 1);
       props.showToast(hint ? `${AREA_COPY.landedWrong} ${hint}` : AREA_COPY.landedWrong);
-      patchChoice(puzzle.puzzleId, clearOrder);
+      // An order starts again; a pick keeps its wrong mark, so bouncing on that pad again is
+      // play, not another wrong answer (`landOn`).
+      if (params.kind === 'ORDER_SEQUENCE') patchChoice(puzzle.puzzleId, clearOrder);
     });
   }
 

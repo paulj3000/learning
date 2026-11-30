@@ -40,15 +40,20 @@ export function choiceTargetOf(
 }
 
 /**
- * The state after a committed landing, and whether the answer is now complete and should be
- * sent: a choose-answer pick is complete at once; an order is complete when it holds every item
- * of the current variant. Landing again on a stone already in the order changes nothing.
+ * The state after a committed landing, bounce or bump, and whether the answer is now complete and
+ * should be sent: a choose-answer pick is complete at once; an order is complete when it holds
+ * every item of the current variant. Landing again on a stone already in the order changes
+ * nothing, and neither does bouncing again on the pad just answered (a child bouncing on the
+ * same drum is playing, not answering again): the state is returned unchanged.
  */
 export function landOn(
   state: ChoiceState,
   params: ChoiceKindParams,
   optionId: string,
 ): { state: ChoiceState; complete: boolean } {
+  if (params.kind === 'CHOOSE_ANSWER' && state.result !== 'none' && state.selected === optionId) {
+    return { state, complete: false };
+  }
   // A finished question (right, or wrong and not yet cleared) starts again from this landing.
   const base: ChoiceState =
     state.result === 'none' ? state : { ...state, order: [], selected: null, result: 'none' };

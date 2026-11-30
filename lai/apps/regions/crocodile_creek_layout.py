@@ -16,10 +16,12 @@ an engine target whose `entityId` is its reed-walk post, so a landing and the po
 make the same choice; a number mark on each stone (`answerMarks`) shows the post's label. Two decoy
 stones are plain platforms: landing on one is movement, never an answer.
 
+Version 3: a spring drum under each pattern pad (`gameplay.targets` BOUNCE) and a hanging coconut
+in front of each bell (BUMP). Both stay answerable with the action button (the non-jump route).
+The bells' bump needs the bridge host's head-bump hook (LAI 04); until it lands a bump is silent.
+
 Not here yet, each waiting on its dependency (implementation plan, section 11):
 
-- Answering the pattern pads by bouncing and the bells by a head bump (ER-01, next increment):
-  until then they are placements the child answers with the action button.
 - Breakable crates and the secret tunnel (ER-02), rolling logs (ER-03), the Bouncing Coconut
   (ER-04). The logs here are static, low and jumpable.
 - Doubloons (#135's P0 world-change check and the COINS and star exclusion). Their spots are
@@ -35,7 +37,8 @@ import math
 
 REGION_ID = "crocodile-creek"
 PLACE_SLUG = "crocodile-creek"
-CREEK_VERSION = 2  # v2 (#128): stone landing targets, number marks, decoy stones
+# v2 (#128): stone landing targets, number marks, decoy stones. v3: pad drums, bell coconuts.
+CREEK_VERSION = 3
 COURSE_ID = "crocodile-creek"
 FACING_NORTH = math.pi  # forward is (sin yaw, cos yaw): the course runs toward -z
 
@@ -184,6 +187,21 @@ STONE_TOP = 0.3
 # Two decoy stones west of the line (no number, no target): another way across, never an answer.
 DECOY_STONES = (("cc-stone-decoy-1", -3.2, 8.4), ("cc-stone-decoy-2", -3.2, 3.6))
 STONE_MARK_IDS = {letter: f"cc-stone-{letter}-mark" for letter in "abcde"}
+# v3: a spring drum under each pattern pad (BOUNCE) and a hanging coconut in front of each bell
+# (BUMP). A drum is taller than a step (0.25 m), so walking the ledge never bounces a child by
+# accident: only a jump onto it does. A coconut hangs above head height, so walking under it is
+# free and only a jump bumps it.
+PAD_X = (-3.0, 0.0, 3.0)
+BELL_X = (-3.0, 0.0, 3.0)
+PAD_DRUM_TOP = 0.45
+PAD_DRUM_SIZE = 1.1
+PAD_BOUNCE = 1.4
+BELL_BUMP_Z_OFFSET = 1.3  # south of the bell, where the child stands
+BELL_BUMP_BOTTOM = 2.15  # above a 1.7 m body plus margin; the 1.2 m jump reaches 2.9 m
+BELL_BUMP_SIZE = (0.9, 0.3, 0.9)
+PAD_DRUM_IDS = {letter: f"cc-pad-{letter}-drum" for letter in "abc"}
+PAD_MARK_IDS = {letter: f"cc-pad-{letter}-mark" for letter in "abc"}
+BELL_BUMP_IDS = {letter: f"cc-bell-{letter}-coconut" for letter in "abc"}
 STAIR_COUNT = 6
 STAIR_RISE = 0.25
 STAIR_TREAD = 0.8
@@ -301,6 +319,36 @@ def platforms() -> list[dict]:
         )
     )
     out.append(_box("cc-falls-ledge", 9.0, -29.0, 3.0, 2.2, 3.0, color=STONE))
+    # v3 (L2 by bouncing): a spring drum on the ledge under each pattern pad (optional).
+    for letter, x in zip("abc", PAD_X, strict=True):
+        out.append(
+            _box(
+                PAD_DRUM_IDS[letter],
+                x,
+                PAD_Z,
+                PAD_DRUM_SIZE,
+                PAD_DRUM_TOP,
+                PAD_DRUM_SIZE,
+                y=LEDGE_TOP,
+                color=BOUNCE,
+                bounce={"height": PAD_BOUNCE},
+            )
+        )
+    # v3 (L3 by a head bump): a coconut hanging in front of each bell (optional).
+    width, height, depth = BELL_BUMP_SIZE
+    for letter, x in zip("abc", BELL_X, strict=True):
+        out.append(
+            _box(
+                BELL_BUMP_IDS[letter],
+                x,
+                BELL_Z + BELL_BUMP_Z_OFFSET,
+                width,
+                height,
+                depth,
+                y=BELL_BUMP_BOTTOM,
+                color=0x9C6B3C,
+            )
+        )
     return out
 
 
@@ -324,7 +372,10 @@ ZONE_MESSAGES = {
         "Snappy's Shallows. Walk the reed path and touch the number posts in order. "
         "You can jump the stones too."
     ),
-    "ravine": "The Log Ravine. Climb the steps, or bounce up to the treehouse in the trees.",
+    "ravine": (
+        "The Log Ravine. Climb the steps, or bounce up to the treehouse in the trees. "
+        "On the ledge, jump on a drum or touch a pad to choose."
+    ),
     "grotto": "The Waterfall Grotto. Ring the bells in order to find Snappy's treasure.",
 }
 
@@ -524,7 +575,10 @@ def engine_bridge() -> dict:
                 "id": "gameplay.platforms",
                 "config": {"platforms": [_engine_platform(p) for p in platforms()]},
             },
-            {"id": "gameplay.targets", "config": {"targets": stone_targets()}},
+            {
+                "id": "gameplay.targets",
+                "config": {"targets": stone_targets() + pad_targets() + bell_targets()},
+            },
         ],
     }
 
@@ -541,9 +595,29 @@ def stone_targets() -> list[dict]:
     ]
 
 
+def pad_targets() -> list[dict]:
+    """v3: bouncing on a pad's spring drum chooses that pad (CHOOSE_ANSWER, the action button's
+    choice). Walking never reaches a drum's top, so only a jump onto it commits."""
+    return [
+        {"entityId": PAD_IDS[letter], "platformId": PAD_DRUM_IDS[letter], "via": ["BOUNCE"]}
+        for letter in "abc"
+    ]
+
+
+def bell_targets() -> list[dict]:
+    """v3: a head bump on a bell's hanging coconut rings that bell (the next step of the order).
+    The engine reports the bump only for a rising head; being carried up never rings."""
+    return [
+        {"entityId": BELL_IDS[letter], "platformId": BELL_BUMP_IDS[letter], "via": ["BUMP"]}
+        for letter in "abc"
+    ]
+
+
 def answer_marks() -> dict:
     """`scene["answerMarks"]`: each answer entity's marks, which show its label and glow too."""
-    return {POST_IDS[letter]: [STONE_MARK_IDS[letter]] for letter in "abcde"}
+    marks = {POST_IDS[letter]: [STONE_MARK_IDS[letter]] for letter in "abcde"}
+    marks.update({PAD_IDS[letter]: [PAD_MARK_IDS[letter]] for letter in "abc"})
+    return marks
 
 
 # --- what the child sees (layout planes, effects, stand-ins) ------------------------------------
@@ -664,7 +738,7 @@ def placements() -> list[dict]:
             )
         )
     # L2: the pattern pads on the waterfall ledge.
-    for letter, x in zip("abc", (-3.0, 0.0, 3.0), strict=True):
+    for letter, x in zip("abc", PAD_X, strict=True):
         out.append(
             _obj(
                 PAD_IDS[letter],
@@ -676,8 +750,22 @@ def placements() -> list[dict]:
                 LEDGE_TOP,
             )
         )
+    # L2 by bouncing (v3): a mark on each drum top shows its pad's label and glow.
+    for letter, x in zip("abc", PAD_X, strict=True):
+        out.append(
+            _obj(
+                PAD_MARK_IDS[letter],
+                "tr2-stone-mark",
+                f"Drum {letter.upper()}",
+                x,
+                PAD_Z,
+                (0.8, 0.02, 0.8),
+                LEDGE_TOP + PAD_DRUM_TOP,
+                kind="SCENERY",
+            )
+        )
     # L3: the coconut bells above their stumps in the grotto.
-    for letter, x in zip("abc", (-3.0, 0.0, 3.0), strict=True):
+    for letter, x in zip("abc", BELL_X, strict=True):
         out.append(
             _obj(
                 BELL_IDS[letter],

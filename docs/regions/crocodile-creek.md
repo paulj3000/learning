@@ -1,8 +1,8 @@
 # Crocodile Creek: Treasure Rush 2.0 vertical slice
 
-- **Status:** Increment 1 merged (PR #147). Layout version 2, answering the number stones by landing (GitHub #128), pending merge on `feature/tr2-creek-stone-landing`. Not owner-accepted; not playable as the full slice yet.
+- **Status:** Increment 1 (PR #147) and layout version 2, answering the number stones by landing (#128, PR #161), are merged. Layout version 3, the pads by bouncing and the bells by a head bump, is on `feature/tr2-creek-increment-3`. Not owner-accepted; not playable as the full slice yet.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-29
+- **Last reviewed:** 2026-11-30
 - **Related ADRs:** ADR-033, ADR-041, ADR-047, ADR-059, ADR-063, ADR-073
 - **Related tickets:** GitHub #136 (slice), #128 (stone landing), #133 (epic), #134 (engine), #135 (scoring), #137 (assets); Trello #288 (TR2-02)
 - **Canonical sources:** `docs/TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md` (on the design branch, PR #138); [PIRATES_LEAP.md](../PIRATES_LEAP.md); [PLATFORMING.md](../PLATFORMING.md)
@@ -46,11 +46,24 @@ increment 1); both routes make the same submission. A stone this band does not u
 for a Sprout) is unlabelled, and landing on it is only movement. The pads (BOUNCE) and bells
 (BUMP) follow in the next increment.
 
+## Version 3: the pads by bouncing, the bells by a head bump
+
+| Piece | Where | Notes |
+|---|---|---|
+| Pad drums | `cc-pad-a-drum` to `-c-drum` (`PAD_DRUM_IDS`), engine bounce platforms on the waterfall ledge under each pattern pad | 0.45 m tall: above the 0.25 m step, so walking the ledge never bounces a child by accident, and below the 1.2 m jump. Bounce 1.4 m. Each is a `gameplay.targets` entry `via: ['BOUNCE']` whose `entityId` is its pad |
+| Drum marks | `cc-pad-a-mark` to `-c-mark` (SCENERY, `tr2-stone-mark`), in `answerMarks` | Show the pad's label and glow on the drum top |
+| Bell coconuts | `cc-bell-a-coconut` to `-c-coconut` (`BELL_BUMP_IDS`), hanging 1.3 m in front of each bell, bottom at 2.15 m | A child walks under freely (1.7 m body plus margin); a plain jump bumps it. Each is a target `via: ['BUMP']` whose `entityId` is its bell |
+| The puzzle layer | `AreaPuzzleLayer`, `gameplayCommits.landOn` | `PlayerBouncedFrom` and `PlayerBumpedHead` make the action button's choice, as a landing does, with `commitMethod` `BOUNCE` or `BUMP`. A pad pick goes at once. Bouncing again on the pad just answered is play and sends nothing; a wrong pick keeps its mark so a child bouncing on that drum is never graded again |
+| Head bumps on the bridge | PR #164 (LAI 04): the location engine's `onHeadBumped` hook | Until #164 merges, a bump is silent on the live bridge; the bells are answered with the action button, as in increment 1 |
+
+The pads and bells keep their action button, so every band still answers with no jump. Missing a
+drum or a coconut is only movement: nothing is sent and nothing is graded.
+
 ## What waits, and on what
 
 | Design element | Waiting on |
 |---|---|
-| Answering by bouncing on a pad or a head bump under a bell | Nothing: ER-01 is on `main`. Next increment (the pads need standable pad platforms; the bells need a collider to bump) |
+| Answering a bell by a head bump on the live bridge | PR #164 (LAI 04, the bridge host's head-bump hook). The pads by bouncing work today (version 3) |
 | Breakable crates and the secret tunnel and cavern | ER-02 (#134) |
 | Rolling logs (the logs are static and low today) | ER-03 (#134) and the ADR-059 amendment (owner O-6) |
 | The Bouncing Coconut and the high-nest gem | ER-04 (#134) |
@@ -159,7 +172,7 @@ Until both are cleared, a child reaches the course from its Place in the Realm U
 
 | Gate item | Dependency | Owner of the dependency | What LAI 01 builds before it merges |
 |---|---|---|---|
-| Answering by landing, bouncing or bumping | ER-01 (merged, PR #144) | LAI 04 | **Stones done in version 2 (#128).** Pads (BOUNCE) and bells (BUMP) next |
+| Answering by landing, bouncing or bumping | ER-01 (merged, PR #144); PR #164 for bumps on the bridge | LAI 04 | **Stones done in version 2 (#128). Pads and bells in version 3** |
 | Breakable crates (obstacle type 2) | ER-02 | LAI 04 | Crate spots (the trailhead tutorial crate, the treehouse crate, the ravine-wall stack) as data; the tunnel mouth stays a solid wall until breakables exist |
 | Rolling logs (obstacle type 3) | ER-03 and ADR-078 (PR #139) | LAI 04 | The log lane, the chute position and the three safe alcoves as geometry now (the alcoves are useful nooks even without logs); the logs stay static |
 | Doubloon trails | #141 (security fix), then the `DOUBLOON` pickup category (#135, regions 0011) | LAI 06 | The 20 spots are already data (`DOUBLOON_SPOTS`); a placement builder and its tests are prepared, not called |
