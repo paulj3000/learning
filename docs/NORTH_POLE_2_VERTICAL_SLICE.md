@@ -231,7 +231,8 @@ play.
 | Submissions with `commitMethod` | TR2-06 (PR #145) | Content only |
 | Guided Sprouts movement | LAI-2104S B1 (PR #129) | A walkability test for this Area |
 
-Only NP-N3 is new, and the slice works without it.
+Only NP-N3 (proposed as an ER-03 contact mode) goes beyond merged items, and the slice works
+without it.
 
 ## 14. Acceptance criteria
 

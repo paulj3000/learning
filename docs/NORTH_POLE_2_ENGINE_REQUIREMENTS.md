@@ -48,14 +48,14 @@ forces (WIND, CURRENT, CONVEYOR, UPDRAFT) and weather.
 | ER-14 | Multi-phase encounters (content) | The sleigh finale | Phase 5 |
 | ER-16 | Platform budget per Area | The 2.0 hub | Phase 4 |
 
-### 2.2 Candidate new needs (LAI 04 decides; ids are placeholders)
+### 2.2 Candidate needs, framed as extensions (LAI 04 decides; ids are placeholders)
 
 | Candidate | Capability | Why | Priority | Proposed shape | Acceptance |
 |---|---|---|---|---|---|
-| NP-N1 | Skating response on ice | Ice already lowers acceleration and braking (friction), but top speed and turning feel the same; skating should glide and curve | L | An `environment.volumes` surface tuning (for example a momentum-keep factor), or an ER-04 ability that swaps the surface response while worn (Ice Skates) | On ice the avatar keeps momentum and turns in arcs; off ice nothing changes; Relaxed lowers the glide; never used for required precision |
-| NP-N2 | Slides (riding down a slope or chute) | Snow slides are the realm's signature thrill (Reindeer Rescue, Snow Slide Speedway, a hub shortcut) | M | Either a scripted on-foot path ride (an ER-13 sibling without a vehicle: the avatar follows a spline with lane steering), or slopes once terrain height (LAI-2104S B2, GE-L14) exists | The child rides from top to bottom with lane steering; can stop at the bottom; never a hazard; a stairs alternative; reduced motion lowers speed |
-| NP-N3 | Harmless path movers | Toys riding belts, parcels on chutes, train cars seen from a bridge: moving props that are scenery, not hazards | M | An ER-03 contact mode (none or gentle push instead of recovery), or a generic waypoint prop mover with no collision | Props loop on a path; touching one never triggers recovery; instanced for performance |
-| NP-N5 | Lane steering on a ride | The sleigh and train let the child choose between lanes | M | An ER-13 option: left and right input moves between 2 or 3 authored lane offsets | Missing a lane is forgiving; picture-menu lane choice for the accessible mode |
+| NP-N1 | Skating feel on the existing ice friction (feel only) | Ice already lowers acceleration and braking (friction), but top speed and turning feel the same; skating should glide and curve | L | Tuning on the existing `environment.volumes` surface (for example a momentum-keep factor); no new movement system. Optionally the Ice Skates ER-04 ability swaps the tuning while worn | On ice the avatar keeps momentum and turns in arcs; off ice nothing changes; Relaxed lowers the glide; never used for required precision |
+| NP-N2 | Slides (riding down a slope or chute) | Snow slides are the realm's signature thrill (Reindeer Rescue, Snow Slide Speedway, a hub shortcut) | M | An ER-13 extension: an on-foot ride mode (the avatar follows an authored spline with lane steering, no vehicle), not a second ride system; slopes only if terrain height (LAI-2104S B2, GE-L14) arrives later | The child rides from top to bottom with lane steering; can stop at the bottom; never a hazard; a stairs alternative; reduced motion lowers speed |
+| NP-N3 | Harmless path movers | Toys riding belts, parcels on chutes, train cars seen from a bridge: moving props that are scenery, not hazards | M | An ER-03 contact mode: movers whose contact does nothing or gives a gentle push instead of recovery | Props loop on a path; touching one never triggers recovery; instanced for performance |
+| NP-N5 | Lane steering on a ride | The sleigh and train let the child choose between lanes | M | An ER-13 extension: left and right input moves between 2 or 3 authored lane offsets on a ride | Missing a lane is forgiving; picture-menu lane choice for the accessible mode |
 
 ER-10 covers carrying and depositing; North Pole's assembly needs (a piece placed into a socket)
 are an ER-10 deposit target, not a new item. ER-12 (swings and rope bridges) is not needed.
@@ -119,5 +119,7 @@ flowchart LR
 | LAI 01 | The shared puzzle layer's use of commit events (`gameplayCommits.ts`); North Pole reuses it unchanged |
 | LAI 05 | Batching these questions and the cross-realm register (`docs/REALM_REDESIGN_ROADMAP.md`) |
 
-Overlap to settle (LAI 05 register): NP-N2 and NP-N5 with ER-13 (rails, sleds, rafts, minecarts);
-NP-N1 with "slippery or icy movement" (no ER id yet); NP-N3 with ER-03.
+Framing agreed with LAI 05 (2026-11-30), for LAI 04 to confirm after the creek: NP-N2 and NP-N5
+extend ER-13 (one ride system for rails, sleds, rafts, minecarts and on-foot slides); NP-N3 is an
+ER-03 contact mode; NP-N1 is feel only on the existing ice friction (the register's "slippery or
+icy movement" item).

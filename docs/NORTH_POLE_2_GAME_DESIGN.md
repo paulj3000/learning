@@ -266,7 +266,7 @@ Adventure details, per-section schematics and the order of mechanics are in
 
 | Mechanic | Evaluation | Shared engine basis | Used in |
 |---|---|---|---|
-| Snow slides | High fun, Sonic-like speed, low motor demand. Needs sloped ground or a scripted slide path | **New need NP-N2** (slope or guided slide); fallback: flat CONVEYOR force chutes | Reindeer Rescue, Snow Slide Speedway, hub shortcut |
+| Snow slides | High fun, Sonic-like speed, low motor demand. Needs sloped ground or a scripted slide path | **NP-N2**, an ER-13 extension (an on-foot ride on an authored path); fallback: flat CONVEYOR force chutes | Reindeer Rescue, Snow Slide Speedway, hub shortcut |
 | Ice movement | Already possible: `environment.volumes` friction (lake ice is 0.3 on `main`). A momentum-keeping "skate" feel may need tuning | Existing surface friction; tuning request **NP-N1** | Frozen Lake, hub lake |
 | Moving platforms | Exists (moving, waypoint, spinning, lifts, falling, appearing) | Existing; ER-06 speed by setting | Every course |
 | Snowball interactions | Telegraphed rolling snowballs as obstacles; throwing snowballs is not proposed (no projectiles) | ER-03 rolling movers | Snowball Summit, Reindeer Rescue |
