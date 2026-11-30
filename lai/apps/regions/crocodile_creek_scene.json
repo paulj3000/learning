@@ -225,6 +225,51 @@
    "z": -12.8
   },
   {
+   "asset": "tr2-stone-mark",
+   "elevation": 1.95,
+   "entity_id": "cc-pad-a-mark",
+   "kind": "SCENERY",
+   "label": "Drum A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -3.0,
+   "z": -12.8
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 1.95,
+   "entity_id": "cc-pad-b-mark",
+   "kind": "SCENERY",
+   "label": "Drum B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.0,
+   "z": -12.8
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 1.95,
+   "entity_id": "cc-pad-c-mark",
+   "kind": "SCENERY",
+   "label": "Drum C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 3.0,
+   "z": -12.8
+  },
+  {
    "asset": "tr2-coconut-bell",
    "elevation": 0.0,
    "entity_id": "cc-bell-a",
@@ -1597,6 +1642,15 @@
  ],
  "scene": {
   "answerMarks": {
+   "cc-pad-a": [
+    "cc-pad-a-mark"
+   ],
+   "cc-pad-b": [
+    "cc-pad-b-mark"
+   ],
+   "cc-pad-c": [
+    "cc-pad-c-mark"
+   ],
    "cc-post-a": [
     "cc-stone-a-mark"
    ],
@@ -1729,7 +1783,7 @@
    "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
    "loading": "Following the jungle trail to Crocodile Creek."
   },
-  "crocodileCreekVersion": 2,
+  "crocodileCreekVersion": 3,
   "effects": {
    "openings": [
     {
@@ -1806,6 +1860,21 @@
      "color": 15911244,
      "entityId": "cc-pad-c",
      "shape": "SWITCH"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-pad-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-pad-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-pad-c-mark",
+     "shape": "MARKER"
     },
     {
      "color": 10251068,
@@ -2617,6 +2686,99 @@
          "y": 2.2,
          "z": 3.0
         }
+       },
+       {
+        "bounceHeight": 1.4,
+        "color": 15911244,
+        "id": "cc-pad-a-drum",
+        "position": {
+         "x": -3.0,
+         "y": 1.5,
+         "z": -12.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.1,
+         "y": 0.45,
+         "z": 1.1
+        }
+       },
+       {
+        "bounceHeight": 1.4,
+        "color": 15911244,
+        "id": "cc-pad-b-drum",
+        "position": {
+         "x": 0.0,
+         "y": 1.5,
+         "z": -12.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.1,
+         "y": 0.45,
+         "z": 1.1
+        }
+       },
+       {
+        "bounceHeight": 1.4,
+        "color": 15911244,
+        "id": "cc-pad-c-drum",
+        "position": {
+         "x": 3.0,
+         "y": 1.5,
+         "z": -12.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.1,
+         "y": 0.45,
+         "z": 1.1
+        }
+       },
+       {
+        "color": 10251068,
+        "id": "cc-bell-a-coconut",
+        "position": {
+         "x": -3.0,
+         "y": 2.15,
+         "z": -24.7
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.9,
+         "y": 0.3,
+         "z": 0.9
+        }
+       },
+       {
+        "color": 10251068,
+        "id": "cc-bell-b-coconut",
+        "position": {
+         "x": 0.0,
+         "y": 2.15,
+         "z": -24.7
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.9,
+         "y": 0.3,
+         "z": 0.9
+        }
+       },
+       {
+        "color": 10251068,
+        "id": "cc-bell-c-coconut",
+        "position": {
+         "x": 3.0,
+         "y": 2.15,
+         "z": -24.7
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.9,
+         "y": 0.3,
+         "z": 0.9
+        }
        }
       ]
      },
@@ -2658,6 +2820,48 @@
         "platformId": "cc-stone-e",
         "via": [
          "LAND"
+        ]
+       },
+       {
+        "entityId": "cc-pad-a",
+        "platformId": "cc-pad-a-drum",
+        "via": [
+         "BOUNCE"
+        ]
+       },
+       {
+        "entityId": "cc-pad-b",
+        "platformId": "cc-pad-b-drum",
+        "via": [
+         "BOUNCE"
+        ]
+       },
+       {
+        "entityId": "cc-pad-c",
+        "platformId": "cc-pad-c-drum",
+        "via": [
+         "BOUNCE"
+        ]
+       },
+       {
+        "entityId": "cc-bell-a",
+        "platformId": "cc-bell-a-coconut",
+        "via": [
+         "BUMP"
+        ]
+       },
+       {
+        "entityId": "cc-bell-b",
+        "platformId": "cc-bell-b-coconut",
+        "via": [
+         "BUMP"
+        ]
+       },
+       {
+        "entityId": "cc-bell-c",
+        "platformId": "cc-bell-c-coconut",
+        "via": [
+         "BUMP"
         ]
        }
       ]
@@ -2751,7 +2955,7 @@
      }
     },
     {
-     "enterMessage": "The Log Ravine. Climb the steps, or bounce up to the treehouse in the trees.",
+     "enterMessage": "The Log Ravine. Climb the steps, or bounce up to the treehouse in the trees. On the ledge, jump on a drum or touch a pad to choose.",
      "rect": {
       "id": "cc-zone-ravine",
       "maxX": 20.0,
