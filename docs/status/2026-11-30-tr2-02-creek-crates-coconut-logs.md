@@ -26,7 +26,8 @@
 - #185 draws the crates and logs and adds the crate action route.
 - #167 applies the coconut to the live controller.
 - #181 forwards `AbilityGained`. Hiding the coconut stand-in on pickup is a small follow-up after it merges.
-- Switching rolling logs off for Relaxed: the setting does not reach rollers yet (asked).
+- #192 lets the Relaxed setting switch a roller off. The scene now authors `RELAXED.hazards["cc-log-roller-1"].enabled = false`, so on Relaxed the logs rest in their chute.
+- Crate focus: no placements are needed. #185's `interceptUnfocusedInteract` breaks the nearest crate in reach, and the bridge hides the coconut stand-in (same entity id) on pickup.
 
 ## Tests run
 
@@ -41,5 +42,4 @@
 ## Deferred
 
 - Browser and WebGL QA, and the owner playtest.
-- The coconut stand-in vanishing on pickup (after #181).
-- Logs off for Relaxed.
+- On the live bridge, hiding the coconut needs #185 and switching the logs off for Relaxed needs #192.
