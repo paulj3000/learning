@@ -290,6 +290,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
       if (!object?.doubloon || object.collected || sentDoubloons.current.has(entityId)) return;
       sentDoubloons.current.add(entityId);
       (sceneApi as RegionPlaySceneApi | null)?.setPickupCollected?.(entityId);
+      playCue('doubloonCollect', { entityId });
       void collectDoubloon(entityId);
     });
   }, [bus, sceneApi, collectDoubloon]);
@@ -398,6 +399,13 @@ function RegionPlayGame(props: LocationCompanionProps) {
   useEffect(() => {
     if (!lastPickup || revealedPickup.current === lastPickup) return;
     revealedPickup.current = lastPickup;
+    // TR2-06: a doubloon picked up with the action button grants nothing: only its chime.
+    if (
+      lastPickup.pickedUp &&
+      objectsRef.current?.some((o) => o.entityId === lastPickup.entityId && o.doubloon)
+    ) {
+      playCue('doubloonCollect', { entityId: lastPickup.entityId });
+    }
     if (lastPickup.pickedUp && lastPickup.newItems.length > 0) {
       playCue('keyPickup', { entityId: lastPickup.entityId });
       playCue('crystalCollect', { entityId: lastPickup.entityId });

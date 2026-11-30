@@ -94,6 +94,17 @@ the action button with nothing in focus breaks the nearest crate in reach (both 
 authored once LAI 04's #192 is on main; before it, the manifest would be refused. A test
 validates the manifest with its setting variants carried.
 
+## Sound (Creek region audio)
+
+| Piece | Where | Notes |
+|---|---|---|
+| Ambience per zone | `REGION_AUDIO['crocodile-creek']` (`react/src/features/region-play/audio/regionAudio.ts`) | Trailhead and shallows: `ambient.treasure_rush.creek`. Ravine and high nest: `.jungle`. Grotto: `.waterfall`. Cavern: `.cave`. Before this, the Creek fell back to the cove's ocean |
+| Moments | `CROCODILE_CREEK_MOMENT_SOUNDS` | The cove's sounds, plus `doubloonCollect` (`sfx.collect.doubloon`), `targetCommit` (`sfx.target.commit`, a stone or pad counting as the child's choice) and the bells ringing (`switchFlip`: `sfx.bell.ring_2`). Recovery is `sfx.water.splash` |
+| Not yet | | Crate break, power-up and log warning cues need the bridge's forwarded `BreakableBroken`, `AbilityGained` and `RollerTelegraphed` (LAI 04's #181) on `main` |
+
+Every cue is optional and silent until LAI 07's audio is published (#178 adds the creek and
+waterfall ambience ids). No Django change: the cue ids are already in the catalogue.
+
 ## What waits, and on what
 
 | Design element | Waiting on |
@@ -106,7 +117,7 @@ validates the manifest with its setting variants carried.
 | Relaxed, Standard and Challenge tuning (the commit time: 0.8, 0.5, 0.4 s) | PR #183 (LAI 04, ER-06 host wiring). The scene key is authored in version 4 |
 | The trail portal from Treasure Cove's creek ford | A Treasure Cove layout change (`treasure_cove_layout` version 11), flagged to LAI 05 first |
 | Pip at the trailhead | A story-point placement in Pip's NPC release. Not added: Pip's current dialogue is the cove's |
-| Models and sounds (stand-ins now: MARKER posts, SWITCH pads, LANTERN bells, ANIMAL Snappy) | #137 (LAI 07) |
+| Models and sounds (stand-ins now: MARKER posts, SWITCH pads, LANTERN bells, ANIMAL Snappy) | #137 and #178 (LAI 07). The Creek's region audio is wired |
 
 ## Commands (local development)
 

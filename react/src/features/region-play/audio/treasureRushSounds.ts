@@ -124,6 +124,9 @@ export const CUE_SOUNDS: Readonly<Record<SoundCue, readonly string[]>> = {
   puzzleComplete: [],
   restoration: [],
   switchFlip: [],
+  // Treasure Rush 2.0 moments: silent in the cove (it has no doubloons or answer targets).
+  doubloonCollect: [],
+  targetCommit: [],
 };
 
 /**

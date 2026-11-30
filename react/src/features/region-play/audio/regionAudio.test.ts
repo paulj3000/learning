@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CC_SOUND,
+  CROCODILE_CREEK_REGION_ID,
+  CROCODILE_CREEK_ZONE_AMBIENCE,
   FIREPEAK_REGION_ID,
   FIREPEAK_ZONE_AMBIENCE,
   FP_SOUND,
@@ -163,6 +166,7 @@ describe('region audio registry', () => {
       TREASURE_RUSH_REGION_ID,
       FIREPEAK_REGION_ID,
       NORTH_POLE_REGION_ID,
+      CROCODILE_CREEK_REGION_ID,
     ]);
   });
 
@@ -207,5 +211,37 @@ describe('region audio registry', () => {
     expect(zoneAmbienceFor('nowhere', 'lava-crossing')).toBeNull();
     expect(zoneAmbienceFor('', '')).toBeNull();
     expect(momentSoundsFor('nowhere', 'puzzleComplete')).toEqual([]);
+  });
+
+  it('gives Crocodile Creek its own ambience, splash and Creek moments (TR2-07)', () => {
+    const creek = regionAudioFor(CROCODILE_CREEK_REGION_ID);
+    expect(creek).not.toBe(regionAudioFor(TREASURE_RUSH_REGION_ID));
+    // Every zone the layout draws (crocodile_creek_layout.zones()) has an ambience.
+    expect(Object.keys(CROCODILE_CREEK_ZONE_AMBIENCE).sort()).toEqual(
+      [
+        'cc-zone-cavern',
+        'cc-zone-grotto',
+        'cc-zone-high-nest',
+        'cc-zone-ravine',
+        'cc-zone-shallows',
+        'cc-zone-trailhead',
+      ].sort(),
+    );
+    expect(zoneAmbienceFor(CROCODILE_CREEK_REGION_ID, 'cc-zone-grotto')).toBe(
+      CC_SOUND.ambientWaterfall,
+    );
+    expect(creek.entryAmbience).toBe(CC_SOUND.ambientCreek);
+    expect(creek.recoverCue).toBe(CC_SOUND.splash);
+    expect(momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'doubloonCollect')).toEqual([
+      CC_SOUND.doubloon,
+    ]);
+    expect(momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'switchFlip')).toEqual([CC_SOUND.bell]);
+    expect(momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'chestOpen')).toEqual(CUE_SOUNDS.chestOpen);
+    // The cove and the other realms stay silent for the new moments.
+    for (const region of [TREASURE_RUSH_REGION_ID, FIREPEAK_REGION_ID, NORTH_POLE_REGION_ID]) {
+      expect(momentSoundsFor(region, 'doubloonCollect')).toEqual([]);
+      expect(momentSoundsFor(region, 'targetCommit')).toEqual([]);
+    }
+    for (const cue of Object.values(CC_SOUND)) expect(cue).toMatch(CUE_ID);
   });
 });

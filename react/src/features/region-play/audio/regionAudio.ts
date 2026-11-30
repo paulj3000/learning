@@ -43,6 +43,7 @@ export interface RegionAudio {
 export const TREASURE_RUSH_REGION_ID = 'treasure-rush-cove';
 export const FIREPEAK_REGION_ID = 'firepeak-heart';
 export const NORTH_POLE_REGION_ID = 'north-pole-village';
+export const CROCODILE_CREEK_REGION_ID = 'crocodile-creek';
 
 /** The Heart of Firepeak's cue ids (`lai/apps/audio/firepeak_cues.py`). */
 export const FP_SOUND = {
@@ -113,6 +114,8 @@ export const FIREPEAK_MOMENT_SOUNDS: Readonly<Record<SoundCue, readonly string[]
   puzzleComplete: [FP_SOUND.puzzleComplete],
   restoration: [FP_SOUND.restore],
   switchFlip: [FP_SOUND.switchFlip],
+  doubloonCollect: NO_MOMENT,
+  targetCommit: NO_MOMENT,
 };
 
 /** North Pole's cue ids (`lai/apps/audio/north_pole_cues.py`). */
@@ -200,6 +203,8 @@ export const NORTH_POLE_MOMENT_SOUNDS: Readonly<Record<SoundCue, readonly string
   puzzleComplete: NO_MOMENT,
   restoration: [NP_SOUND.starRestored],
   switchFlip: NO_MOMENT,
+  doubloonCollect: NO_MOMENT,
+  targetCommit: NO_MOMENT,
 };
 
 const TREASURE_RUSH_AUDIO: RegionAudio = {
@@ -252,10 +257,67 @@ const NORTH_POLE_AUDIO: RegionAudio = {
   footstepCues: { iceStep: NP_SOUND.iceStep, snowStep: NP_SOUND.snowStep },
 };
 
+/**
+ * Crocodile Creek's cue ids (`lai/apps/audio/treasure_rush_cues.py`, LAI 07, #137 and #178).
+ * All optional: a cue with no published audio is silent.
+ */
+export const CC_SOUND = {
+  ambientCreek: 'ambient.treasure_rush.creek',
+  ambientWaterfall: 'ambient.treasure_rush.waterfall',
+  doubloon: 'sfx.collect.doubloon',
+  splash: 'sfx.water.splash',
+  targetCommit: 'sfx.target.commit',
+  bell: 'sfx.bell.ring_2',
+} as const;
+
+/** The Creek's zone rectangles (`crocodile_creek_layout.zones()`) -> ambience cue. */
+export const CROCODILE_CREEK_ZONE_AMBIENCE: Readonly<Record<string, string>> = {
+  'cc-zone-trailhead': CC_SOUND.ambientCreek,
+  'cc-zone-shallows': CC_SOUND.ambientCreek,
+  'cc-zone-ravine': TR_SOUND.ambientJungle,
+  'cc-zone-grotto': CC_SOUND.ambientWaterfall,
+  'cc-zone-cavern': TR_SOUND.ambientCave,
+  'cc-zone-high-nest': TR_SOUND.ambientJungle,
+};
+
+/** The sections are sequential; the cavern and the high nest sit inside one and win there. */
+export const CROCODILE_CREEK_ZONE_PRIORITY: Readonly<Record<string, number>> = {
+  'cc-zone-trailhead': 1,
+  'cc-zone-shallows': 1,
+  'cc-zone-ravine': 1,
+  'cc-zone-grotto': 1,
+  'cc-zone-cavern': 2,
+  'cc-zone-high-nest': 2,
+};
+
+/**
+ * The Creek's moments: the cove's sounds (it is a Treasure Rush course), with its own doubloon
+ * and choice cues, and the bells ringing for the grotto's switches (`switchFlip`).
+ */
+export const CROCODILE_CREEK_MOMENT_SOUNDS: Readonly<Record<SoundCue, readonly string[]>> = {
+  ...CUE_SOUNDS,
+  switchFlip: [CC_SOUND.bell],
+  doubloonCollect: [CC_SOUND.doubloon],
+  targetCommit: [CC_SOUND.targetCommit],
+};
+
+const CROCODILE_CREEK_AUDIO: RegionAudio = {
+  zoneAmbience: CROCODILE_CREEK_ZONE_AMBIENCE,
+  zonePriority: CROCODILE_CREEK_ZONE_PRIORITY,
+  entryAmbience: CC_SOUND.ambientCreek,
+  music: MUSIC_CUES,
+  momentSounds: CROCODILE_CREEK_MOMENT_SOUNDS,
+  checkpointCue: TR_SOUND.checkpoint,
+  // Most recoveries in the Creek are out of the water: a soft splash, never alarming. A log bump
+  // shares it until the log cues (sfx.hazard.*) are wired to the bridge's roller events.
+  recoverCue: CC_SOUND.splash,
+};
+
 export const REGION_AUDIO: Readonly<Record<string, RegionAudio>> = {
   [TREASURE_RUSH_REGION_ID]: TREASURE_RUSH_AUDIO,
   [FIREPEAK_REGION_ID]: FIREPEAK_AUDIO,
   [NORTH_POLE_REGION_ID]: NORTH_POLE_AUDIO,
+  [CROCODILE_CREEK_REGION_ID]: CROCODILE_CREEK_AUDIO,
 };
 
 /**
