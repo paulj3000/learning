@@ -177,6 +177,24 @@ describe('the Crocodile Creek manifest', () => {
     ).toEqual([]);
   });
 
+  // LAI 04: once the host carries `scene.platformingBySetting` into the manifest (#183), the
+  // validator checks every setting variant; an id the location lacks refuses the whole Area.
+  it('still validates with its platforming settings carried into the manifest', () => {
+    const { bootstrap, manifest, checkpoints, data } = built();
+    publishRegionCheckpoints(REGION, checkpoints);
+    const withSettings = {
+      ...manifest,
+      platformingBySetting: data.scene.platformingBySetting as typeof manifest.platformingBySetting,
+    };
+    expect(withSettings.platformingBySetting).toBeDefined();
+    expect(
+      validateLocationManifest(
+        withSettings,
+        withServerCatalog(SOURCE_MANIFEST_REGISTRIES, bootstrap),
+      ),
+    ).toEqual([]);
+  });
+
   it('runs every platform, checkpoint and water hazard on the engine bridge', () => {
     const { manifest } = built();
     expect(manifest.bounds).toEqual({ halfExtentX: 20, halfExtentZ: 32, wallThickness: 1 });
@@ -190,10 +208,13 @@ describe('the Crocodile Creek manifest', () => {
       'gameplay.jumpChallenges',
       'gameplay.platforms',
       'gameplay.collectibles',
+      'gameplay.breakables',
+      'gameplay.abilities',
+      'gameplay.rollers',
       'gameplay.targets',
     ]);
-    // The four sections and the secret cavern (v5).
-    expect(manifest.zones.filter((z) => z.rect.id.startsWith('cc-zone-'))).toHaveLength(5);
+    // The four sections, the secret cavern (v5) and the high nest (v6).
+    expect(manifest.zones.filter((z) => z.rect.id.startsWith('cc-zone-'))).toHaveLength(6);
   });
 
   it('binds every learning target to the puzzle layer and draws it as a stand-in', () => {
@@ -391,6 +412,21 @@ describe('Crocodile Creek on the engine bridge', () => {
     fake.advance(0.1);
     expect(fake.bounced).toEqual([{ entityId: 'cc-pad-b', platformId: 'cc-pad-b-drum' }]);
     expect(fake.landed).toEqual([]); // a drum is not a landing target
+    mount.dispose();
+  });
+
+  it('a rolling log in its lane sends the child back to Snappy’s Rock, after its warning (v6)', () => {
+    const fake = host(snapshot().scene.engineBridge);
+    const mount = mountEngineBridge(fake.value);
+    expect(mount.api.issues).toEqual([]);
+    fake.at(0, 0, -4); // Snappy's Rock: the checkpoint is reached
+    fake.advance(0.5);
+    const before = fake.teleports.length;
+    fake.at(-12, 0, -13.6); // standing in the log lane
+    fake.advance(2.0); // rest then the 1.5 s warning: nothing happens yet
+    expect(fake.teleports.length).toBe(before);
+    fake.advance(5);
+    expect(fake.teleports.at(-1)).toEqual({ x: 0, z: -4 });
     mount.dispose();
   });
 });

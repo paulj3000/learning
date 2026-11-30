@@ -31,6 +31,14 @@
   {
    "assetId": "tr2-gate-curtain",
    "kind": "prop"
+  },
+  {
+   "assetId": "tr2-bouncing-coconut",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-nest-gem",
+   "kind": "prop"
   }
  ],
  "chest": {
@@ -460,6 +468,36 @@
    ],
    "x": -10.3,
    "z": -17.65
+  },
+  {
+   "asset": "tr2-bouncing-coconut",
+   "elevation": 3.6,
+   "entity_id": "cc-bouncing-coconut",
+   "kind": "SCENERY",
+   "label": "Bouncing Coconut",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "x": 10.2,
+   "z": -5.8
+  },
+  {
+   "asset": "tr2-nest-gem",
+   "elevation": 5.5,
+   "entity_id": "cc-nest-gem",
+   "kind": "SCENERY",
+   "label": "Sparkly gem",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": 14.5,
+   "z": -9.4
   },
   {
    "asset": "tr2-doubloon",
@@ -2305,7 +2343,7 @@
    "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
    "loading": "Following the jungle trail to Crocodile Creek."
   },
-  "crocodileCreekVersion": 5,
+  "crocodileCreekVersion": 6,
   "effects": {
    "openings": [
     {
@@ -2446,6 +2484,16 @@
      "color": 9211793,
      "entityId": "cc-cavern-wall-east-2-rock",
      "shape": "ROCK"
+    },
+    {
+     "color": 8015405,
+     "entityId": "cc-bouncing-coconut",
+     "shape": "ROCK"
+    },
+    {
+     "color": 8377328,
+     "entityId": "cc-nest-gem",
+     "shape": "CRYSTAL"
     },
     {
      "color": 6126138,
@@ -3262,6 +3310,21 @@
         }
        },
        {
+        "color": 12946255,
+        "id": "cc-high-nest",
+        "position": {
+         "x": 14.5,
+         "y": 5.1,
+         "z": -9.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.4,
+         "z": 2.0
+        }
+       },
+       {
         "bounceHeight": 1.4,
         "color": 15911244,
         "id": "cc-pad-a-drum",
@@ -3580,10 +3643,138 @@
         },
         "setId": "crocodile-creek-doubloons",
         "verticalReach": 0.9
+       },
+       {
+        "id": "cc-bouncing-coconut",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 10.2,
+         "y": 3.6,
+         "z": -5.8
+        },
+        "verticalReach": 0.9
        }
       ]
      },
      "id": "gameplay.collectibles"
+    },
+    {
+     "config": {
+      "breakables": [
+       {
+        "breakBy": [
+         "STOMP",
+         "ACTION"
+        ],
+        "id": "cc-crate-c1",
+        "interactRadius": 1.0,
+        "position": {
+         "x": -4.0,
+         "y": 0.0,
+         "z": 17.0
+        },
+        "size": {
+         "x": 0.8,
+         "y": 0.8,
+         "z": 0.8
+        }
+       },
+       {
+        "breakBy": [
+         "STOMP",
+         "ACTION"
+        ],
+        "id": "cc-crate-c3",
+        "interactRadius": 1.0,
+        "position": {
+         "x": 12.0,
+         "y": 3.5,
+         "z": -4.0
+        },
+        "size": {
+         "x": 0.8,
+         "y": 0.8,
+         "z": 0.8
+        }
+       },
+       {
+        "breakBy": [
+         "STOMP",
+         "ACTION"
+        ],
+        "id": "cc-crate-c4",
+        "interactRadius": 1.0,
+        "position": {
+         "x": -15.0,
+         "y": 0.0,
+         "z": -15.8
+        },
+        "size": {
+         "x": 2.0,
+         "y": 1.0,
+         "z": 1.0
+        }
+       }
+      ]
+     },
+     "id": "gameplay.breakables"
+    },
+    {
+     "config": {
+      "abilities": [
+       {
+        "grantedBy": "cc-bouncing-coconut",
+        "id": "bouncing-coconut",
+        "override": {
+         "jumpHeight": 2.2
+        },
+        "zones": [
+         {
+          "maxX": 16.5,
+          "maxY": 9.0,
+          "maxZ": -2.5,
+          "minX": 8.5,
+          "minY": 3.0,
+          "minZ": -15.5
+         }
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.abilities"
+    },
+    {
+     "config": {
+      "rollers": [
+       {
+        "checkpointId": "cc-cp-snappy",
+        "id": "cc-log-roller-1",
+        "kind": "LOG",
+        "laneId": "cc-log-lane",
+        "messageKey": "creek.logBump",
+        "path": [
+         {
+          "x": -11.5,
+          "y": 0.0,
+          "z": 0.0
+         }
+        ],
+        "radius": 0.3,
+        "restSeconds": 1.0,
+        "route": "OPTIONAL",
+        "speed": 2.0,
+        "start": {
+         "x": -7.0,
+         "y": 0.0,
+         "z": -13.6
+        },
+        "startDelaySeconds": 0.0,
+        "telegraphSeconds": 1.5,
+        "width": 1.4
+       }
+      ]
+     },
+     "id": "gameplay.rollers"
     },
     {
      "config": {
@@ -3797,6 +3988,16 @@
       "maxZ": -16.3,
       "minX": -20.0,
       "minZ": -23.4
+     }
+    },
+    {
+     "enterMessage": "You reached the high nest! A sparkly gem glints in the twigs.",
+     "rect": {
+      "id": "cc-zone-high-nest",
+      "maxX": 15.5,
+      "maxZ": -8.4,
+      "minX": 13.5,
+      "minZ": -10.4
      }
     }
    ]

@@ -79,14 +79,29 @@ drum or a coconut is only movement: nothing is sent and nothing is graded.
 | The secret tunnel | A 2 m gap (`TUNNEL_MOUTH`, x -16 to -14) in the ravine's west wall | Ground level, no jump. Breakable crate C4 covers it once crates are authored (needs LAI 04's #185) |
 | The hidden cavern | `CAVERN` (x -20 to -10.6, z -23.4 to -16.3), its walls, the glow-moss floor, zone `cc-zone-cavern` | Entering it is the discovery: "A secret cavern!..." Its door into the grotto, `cc-gate-cavern`, opens with the waterfall (`CROCODILE_CREEK_WATERFALL_OPEN`), so the cavern is never a way round the pattern pads |
 
+## Version 6: crates, the Bouncing Coconut, the rolling logs
+
+| Piece | Where | Notes |
+|---|---|---|
+| Crates C1, C3, C4 | `gameplay.breakables` (`CRATES`) | Each breaks by a jump onto its top (STOMP) or the action button within 1 m (ACTION). C1 is the trailhead tutorial crate; C3 sits on the treehouse; C4 fills the tunnel mouth, so the secret starts with a crate to break. None opens a required way. Drawn by LAI 04's bridge crate view (#185) |
+| The Bouncing Coconut | `gameplay.abilities` (`bouncing-coconut`, granted by the engine collectible `cc-bouncing-coconut` on the treehouse), its scenery stand-in | While the child is up in the canopy (feet above 3 m) the jump reaches 2.2 m. It fades when they leave; no timer; never needed for progress. Applied to the live controller by LAI 04's #167 |
+| The high nest | Platform `cc-high-nest` (top 5.5 m), the gem scenery, zone `cc-zone-high-nest` | 2 m above the canopy: out of reach without the coconut, in reach with it. Reaching it is the discovery (no reward, no pickup) |
+| The rolling-log lane | `gameplay.rollers` (`cc-log-roller-1`, lane `cc-log-lane`) across the ravine floor at z -13.6, rolling west from x -7 to -18.5 | Optional (the way to the tunnel). A 1.5 s warning before every roll, 2 m/s, 0.6 m tall (a plain jump clears it). A touch returns the child to Snappy's Rock: no damage, nothing lost, never a wrong answer. Drawn by #185 |
+
+The bridge hides the coconut stand-in (the same entity id) when the coconut is picked up, and
+the action button with nothing in focus breaks the nearest crate in reach (both in LAI 04's
+#185). Relaxed resting the logs (`platformingBySetting.RELAXED.hazards` switching the roller off) is
+authored once LAI 04's #192 is on main; before it, the manifest would be refused. A test
+validates the manifest with its setting variants carried.
+
 ## What waits, and on what
 
 | Design element | Waiting on |
 |---|---|
 | Answering a bell by a head bump on the live bridge | PR #164 (LAI 04, the bridge host's head-bump hook). The pads by bouncing work today (version 3) |
-| Breakable crates (C1, C3, C4 over the tunnel mouth) | LAI 04's PR #185 (the bridge's crate view); the tunnel and cavern are version 5 |
-| Rolling logs (the logs are static and low today) | ER-03 (#134) and the ADR-059 amendment (owner O-6) |
-| The Bouncing Coconut and the high-nest gem | ER-04 (#134) |
+| Breakable crates drawn and broken by the action button on the live bridge | LAI 04's PR #185. The crates are version 6 data |
+| Rolling logs drawn on the live bridge, and off for Relaxed | LAI 04's PRs #185 (the view) and #192 (the setting switch, then a small LAI 01 follow-up). The lane is version 6 data |
+| The Bouncing Coconut on the live controller, and its stand-in vanishing on pickup | LAI 04's PRs #167 and #185. The coconut, its zone and the high nest are version 6 data |
 | Doubloons picked up by touch on the live bridge | PR #181 (LAI 04) forwards `CollectiblePickedUp`. The placements, count and action-button pickup are version 4 |
 | Relaxed, Standard and Challenge tuning (the commit time: 0.8, 0.5, 0.4 s) | PR #183 (LAI 04, ER-06 host wiring). The scene key is authored in version 4 |
 | The trail portal from Treasure Cove's creek ford | A Treasure Cove layout change (`treasure_cove_layout` version 11), flagged to LAI 05 first |

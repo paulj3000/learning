@@ -156,8 +156,10 @@ def test_twenty_doubloons_each_its_own_key_granting_nothing():
 def test_every_doubloon_is_an_engine_collectible_at_its_placement():
     placements = {p["entity_id"]: p for p in layout.placements()}
     collectibles = _collectibles()
-    assert [c["id"] for c in collectibles] == layout.DOUBLOON_IDS
+    assert [c["id"] for c in collectibles if c["id"] != layout.COCONUT_ID] == layout.DOUBLOON_IDS
     for c in collectibles:
+        if c["id"] == layout.COCONUT_ID:
+            continue
         placed = placements[c["id"]]
         assert c["position"] == {"x": placed["x"], "y": placed["elevation"], "z": placed["z"]}
         assert 0.3 <= c["pickupRadius"] <= 3
@@ -397,3 +399,72 @@ def test_finding_the_cavern_is_a_discovery_zone_with_a_readable_message():
     assert zone["rect"]["minX"] == layout.CAVERN["minX"]
     message = zone["enterMessage"]
     assert len(message) <= 120 and "—" not in message
+
+
+# --- v6: crates, the Bouncing Coconut and the high nest, the rolling logs -------------------------
+
+
+def _capability(cid):
+    return {c["id"]: c["config"] for c in layout.engine_bridge()["capabilities"]}[cid]
+
+
+def test_crates_break_by_a_jump_or_the_action_and_no_required_route_needs_one():
+    crates = _capability("gameplay.breakables")["breakables"]
+    assert [c["id"] for c in crates] == ["cc-crate-c1", "cc-crate-c3", "cc-crate-c4"]
+    for crate in crates:
+        assert crate["breakBy"] == ["STOMP", "ACTION"]
+        assert crate.get("removesColliders", []) == []  # never opens a required way
+        assert crate["size"]["y"] < 1.2  # a plain jump lands on top
+    required = [p for p in layout.platforms() if p["id"] in layout.REQUIRED_PLATFORMS]
+    for crate in crates:
+        x, z = crate["position"]["x"], crate["position"]["z"]
+        for p in required:
+            half_w, half_d = p["size"]["width"] / 2 + 0.4, p["size"]["depth"] / 2 + 0.4
+            assert not (
+                abs(x - p["position"]["x"]) < half_w and abs(z - p["position"]["z"]) < half_d
+            ), (crate["id"], p["id"])
+
+
+def test_crate_c4_fills_the_tunnel_mouth():
+    c4 = next(
+        c for c in _capability("gameplay.breakables")["breakables"] if c["id"] == "cc-crate-c4"
+    )
+    left, right = layout.TUNNEL_MOUTH
+    assert c4["position"]["x"] - c4["size"]["x"] / 2 == left
+    assert c4["position"]["x"] + c4["size"]["x"] / 2 == right
+
+
+def test_the_coconut_works_in_the_canopy_only_and_reaches_the_nest():
+    (coconut,) = _capability("gameplay.abilities")["abilities"]
+    assert coconut["grantedBy"] == layout.COCONUT_ID
+    assert 0.2 <= coconut["override"]["jumpHeight"] <= 2.5
+    (zone,) = coconut["zones"]
+    assert zone["minY"] >= 3.0  # never on the ground route
+    nest = _platforms()["cc-high-nest"]
+    top = nest["position"]["y"] + nest["size"]["height"]
+    rise = top - layout.CANOPY_TOP
+    assert rise > JUMP_HEIGHT  # out of reach without it
+    assert rise < coconut["override"]["jumpHeight"] - 0.1  # in reach with it
+    assert _inside(nest["position"]["x"], nest["position"]["z"], zone)
+    assert "cc-high-nest" not in layout.REQUIRED_PLATFORMS
+    pickups = {c["id"] for c in _capability("gameplay.collectibles")["collectibles"]}
+    assert layout.COCONUT_ID in pickups
+    # The coconut is scenery, never a server pickup or a reward.
+    placed = next(p for p in layout.placements() if p["entity_id"] == layout.COCONUT_ID)
+    assert placed["kind"] == "SCENERY" and "pickup_change_key" not in placed
+
+
+def test_the_log_lane_is_optional_low_telegraphed_and_clear_of_walls():
+    (log,) = _capability("gameplay.rollers")["rollers"]
+    assert log["route"] == "OPTIONAL"
+    assert log["telegraphSeconds"] >= 1.5
+    assert 2 * log["radius"] < JUMP_HEIGHT
+    assert log["checkpointId"] == "cc-cp-snappy"
+    x0, z = log["start"]["x"], log["start"]["z"]
+    x1 = x0 + log["path"][0]["x"]
+    for c in layout.colliders():
+        if "maxY" in c:
+            continue
+        overlaps_x = c["maxX"] > min(x0, x1) and c["minX"] < max(x0, x1)
+        overlaps_z = c["maxZ"] > z - log["width"] / 2 and c["minZ"] < z + log["width"] / 2
+        assert not (overlaps_x and overlaps_z), c["id"]
