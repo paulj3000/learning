@@ -71,7 +71,9 @@ Declared in `GameplayPresentationEventMap`, like `BreakableBroken`:
 - `RollerTelegraphed { rollerId, laneId, kind, secondsToRoll, steadyWarning }` on entering
   TELEGRAPH. `steadyWarning` is true under reduced motion: draw a steady mark, not a blink.
 - `RollerStarted { rollerId, laneId }` on entering ROLLING.
-- `RollerEnded { rollerId, laneId }` when it reaches the lane end and despawns.
+- `RollerEnded { rollerId, laneId }` when it reaches the lane end and despawns; every roll ends
+  with it, also with `restSeconds: 0` when the next warning follows at once. On region play the
+  engine bridge forwards all three roller events to the host bus unchanged.
 
 `RollersService.states()`, `stateOf(id)` and `specOf(id)` give the renderer the live state each
 frame (`RollerComponent` holds it in the world).

@@ -51,9 +51,9 @@ configured).
    never removed: a `BREAKABLE_REFUSED_GATE` diagnostic is recorded).
 2. Revealed collectibles become visible and collectable (`CollectiblesApi.setHidden`, `isHidden`).
 3. The presentation event `BreakableBroken { breakableId, by: 'STOMP' | 'ACTION' }` is emitted
-   on the engine runtime bus (declared in `GameplayPresentationEventMap`, like the chest and
-   door events, so it is not in the bridge's forwarded-name list). The host hides the crate mesh
-   and plays the cue.
+   on the engine runtime bus (declared in `GameplayPresentationEventMap`). On region play the
+   engine bridge forwards it to the host bus unchanged (`FORWARDED_GAMEPLAY_EVENTS`). The host
+   hides the crate mesh and plays the cue.
 
 A child standing on it when it breaks loses the support and falls or settles through normal
 movement rules: no teleport, no recovery event.
