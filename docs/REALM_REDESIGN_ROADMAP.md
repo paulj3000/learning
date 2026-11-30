@@ -79,12 +79,14 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 | TR2-07 second batch: creek asset readiness record, refits, 3 P1 props, `import_sound_pack` (23 CC0 sounds), 8 optional cue ids | LAI 07 | **Draft PR #178** (code and docs, no binaries, no migration) | LAI 01 adds the asset ids in increment 4 after it merges; shared publication needs the owner (readiness record section 9) |
 | Cove-to-creek trail portal (cove layout v11) | LAI 01 | **Owner decision pending** | Entering the creek from Treasure Cove |
 | Pip at the trailhead | LAI 01 with the NPC owner | Draft in `docs/regions/crocodile-creek.md` | Story point |
+| Creek learning validation and completion matrix (`docs/scoring/TR2_CROCODILE_CREEK_LEARNING_MATRIX.md`) | LAI 06 | **PR #186 open** (tests and docs only) | Evidence for the learning gate |
+| UI for the parent's platforming control and the child's per-visit easier choice (O-3) | **Unassigned** | **GitHub #187**, no code | Without it, Relaxed and Challenge can't be chosen in the playtest |
 | Browser acceptance for the creek | LAI 05 | In progress on the integration branch | The final acceptance package |
 
 ### Integration order for the candidate
 
 1. Shared engine and contracts: #164, #167, #181, #183 (LAI 04's order; independent, with adjacent edits in `engineBridge.ts` and `bridgeHost.ts`). #181 also changes `game/` and the public event list, so the full engine and region suites run after it.
-2. Learning, scoring and progression: LAI 06's creek validation PR (tests and docs only).
+2. Learning, scoring and progression: #186, LAI 06's creek validation (tests and docs only).
 3. Asset Library declarations and runtime mappings: #178 (LAI 07).
 4. Crocodile Creek consumer gameplay: #166 (increment 3), #184 (increment 4, doubloons; stacked on #166), then the creek audio wiring on #178, the asset ids and the checkpoint flags.
 5. Integration fixes and regression tests: browser acceptance, the e2e seed of the creek.
@@ -185,12 +187,13 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
    the listening pass on the sounds (12 from #163, 23 more in #178), and how the source files reach
    the instance (the bootstrap allowlist has no pack import).
 3. ADR-078 (rolling movers, amends ADR-059): Proposed.
-4. Merges of #164, #166, #167, #178, #181, #183 and #184, and of the Crocodile Creek candidate when it is ready.
-5. Deleting the 16 branches that are fully merged into `main`.
-6. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
+4. Merges of #164, #166, #167, #178, #181, #183, #184 and #186, and of the Crocodile Creek candidate when it is ready.
+5. Assigning #187 (the settings UI), and whether it blocks the creek acceptance playtest.
+6. Deleting the 16 branches that are fully merged into `main`.
+7. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
    two proposed catalog objectives (states of matter, light and colour), decided together with FP2-O5.
-7. Storykeeper Castle 2.0 (#177): approving the design (gate D2); decisions CD-1 to CD-18
+8. Storykeeper Castle 2.0 (#177): approving the design (gate D2); decisions CD-1 to CD-18
    (`STORYKEEPER_CASTLE_2_IMPLEMENTATION_PLAN.md` section 6), including six new skills.
-8. Firepeak 2.0 (#182): approving the design (gate D2); FP2-O3 new characters (Tam Okafor, Dr. Mira
+9. Firepeak 2.0 (#182): approving the design (gate D2); FP2-O3 new characters (Tam Okafor, Dr. Mira
    Sol); FP2-O4 Sprouts in 2.0 courses on hazard-free routes (the shipped Heart still refuses
    Sprouts); FP2-O5 two catalog objectives; FP2-O6 scanning as a shared capability.
