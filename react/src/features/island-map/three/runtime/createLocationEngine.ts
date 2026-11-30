@@ -1751,6 +1751,9 @@ export function createLocationEngine<R extends RendererLike>(
           headBumpListeners.add(listener);
           return () => headBumpListeners.delete(listener);
         },
+        setJumpHeightOverride: (height, weight) => {
+          controller.setJumpHeightOverride(height, weight);
+        },
         // GE-D4: kept a point test on purpose. Its callers are NPC Manager behaviours, and the
         // child's footprint would change how every NPC wanders.
         isBlocked: (x, z) =>

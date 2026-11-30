@@ -102,6 +102,11 @@ export interface WorldExtensionContext {
    * live platform's id. A box with no id is not reported. Returns the unsubscribe.
    */
   onHeadBumped?(listener: (colliderId: string) => void): () => void;
+  /**
+   * TR2 ER-04: sets or clears (null) the controller's runtime jump height override, a zone
+   * ability's (`FirstPersonController.setJumpHeightOverride`; invalid values change nothing).
+   */
+  setJumpHeightOverride?(height: number | null, weight?: number): void;
   /** The root object of a scenery item by its manifest id, or `undefined` if its requirements left it out. */
   sceneryRoot(id: string): Object3D | undefined;
   /**
