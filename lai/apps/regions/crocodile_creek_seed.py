@@ -71,6 +71,8 @@ SPATIAL_KEYS = (
     "platforming",
     "engineBridge",
     "answerMarks",
+    "instancedPickups",
+    "platformingBySetting",
 )
 
 
@@ -169,6 +171,8 @@ def seed_crocodile_creek() -> list[str]:
                 "placeholder_width": width,
                 "placeholder_height": height,
                 "placeholder_depth": depth,
+                "pickup_change_key": spec.get("pickup_change_key", ""),
+                "pickup_category": spec.get("pickup_category", ""),
             },
         )
 

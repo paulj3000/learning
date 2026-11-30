@@ -59,6 +59,17 @@ for a Sprout) is unlabelled, and landing on it is only movement. The pads (BOUNC
 The pads and bells keep their action button, so every band still answers with no jump. Missing a
 drum or a coconut is only movement: nothing is sent and nothing is graded.
 
+## Version 4: the doubloons
+
+| Piece | Where | Notes |
+|---|---|---|
+| 20 doubloon placements | `cc-doubloon-01` to `-20` (`DOUBLOON_IDS`), COLLECTIBLE, asset `tr2-doubloon`, at `DOUBLOON_SPOTS` | Each has its own pickup change key (`CROCODILE_CREEK_DOUBLOON_01`...) and `pickup_category` DOUBLOON: no reward rule, no item, no coins, never a star goal (O-5, TR2-06). Created by the seed (create-only) |
+| Touch to pick up | the bridge's `gameplay.collectibles` (radius 0.6 m, reach 0.9 m), forwarded as `CollectiblePickedUp` (LAI 04, PR #181) | Region play hides the coin at once and records it with the existing pickup API: quiet, one request at a time, with one re-read when the queue is empty. Ids already collected, or already sent this visit, are ignored |
+| The action button | the same placement's "Pick up" | Every ground coin can be picked up without a jump; the arcs' top coins and the canopy are optional |
+| Drawing | `instancedPickups: true` in the scene, the new COIN look | One instanced batch; a gold coin primitive until `tr2-doubloon` is delivered (LAI 07, #178) |
+| The count | `RegionPlayCompanion`, `doubloonCount` | "Doubloons: N of 20" from the server's `doubloons` (`found`, `total`). A label, never a score; nothing is shown in an Area with no doubloons |
+| Platforming setting | `scene.platformingBySetting = {}` (ER-06, LAI 04, PR #183) | The child's setting gives the targets their commit time (Relaxed 0.8 s, Standard 0.5 s, Challenge 0.4 s) |
+
 ## What waits, and on what
 
 | Design element | Waiting on |
@@ -67,8 +78,8 @@ drum or a coconut is only movement: nothing is sent and nothing is graded.
 | Breakable crates and the secret tunnel and cavern | ER-02 (#134) |
 | Rolling logs (the logs are static and low today) | ER-03 (#134) and the ADR-059 amendment (owner O-6) |
 | The Bouncing Coconut and the high-nest gem | ER-04 (#134) |
-| Doubloons (20 spots are data only: `DOUBLOON_SPOTS`) | #135: the P0 world-change protection check, then the COINS and star exclusion |
-| Relaxed, Standard and Challenge tuning (the commit time: 0.8, 0.5, 0.4 s) | ER-06 host wiring: the setting is served (#148) and the engine's dwell can be set (`TargetCommitsService`); the host does not apply it yet |
+| Doubloons picked up by touch on the live bridge | PR #181 (LAI 04) forwards `CollectiblePickedUp`. The placements, count and action-button pickup are version 4 |
+| Relaxed, Standard and Challenge tuning (the commit time: 0.8, 0.5, 0.4 s) | PR #183 (LAI 04, ER-06 host wiring). The scene key is authored in version 4 |
 | The trail portal from Treasure Cove's creek ford | A Treasure Cove layout change (`treasure_cove_layout` version 11), flagged to LAI 05 first |
 | Pip at the trailhead | A story-point placement in Pip's NPC release. Not added: Pip's current dialogue is the cove's |
 | Models and sounds (stand-ins now: MARKER posts, SWITCH pads, LANTERN bells, ANIMAL Snappy) | #137 (LAI 07) |

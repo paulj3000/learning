@@ -133,9 +133,51 @@ def test_every_jump_challenge_that_progress_needs_has_a_walking_route():
             assert "ACCESSIBLE" in kinds, challenge["challengeId"]
 
 
-def test_doubloons_are_data_only_until_the_collectible_check_lands():
-    assert len(layout.DOUBLOON_SPOTS) == 20
-    assert not [p for p in layout.placements() if p["kind"] == "COLLECTIBLE"]
+def _collectibles():
+    capabilities = {c["id"]: c["config"] for c in layout.engine_bridge()["capabilities"]}
+    return capabilities["gameplay.collectibles"]["collectibles"]
+
+
+def test_twenty_doubloons_each_its_own_key_granting_nothing():
+    coins = [p for p in layout.placements() if p["kind"] == "COLLECTIBLE"]
+    assert len(coins) == len(layout.DOUBLOON_SPOTS) == 20
+    keys = [c["pickup_change_key"] for c in coins]
+    assert len(set(keys)) == 20
+    assert all(key.startswith("CROCODILE_CREEK_DOUBLOON_") for key in keys)
+    for coin in coins:
+        assert coin["pickup_category"] == "DOUBLOON"
+        assert coin["asset"] == "tr2-doubloon"
+        assert "pickup_reward_rule" not in coin  # O-5: never a reward
+        assert coin["label"] == "Doubloon"
+    # Never a learning or story key.
+    assert not set(keys) & set(layout.K.values())
+
+
+def test_every_doubloon_is_an_engine_collectible_at_its_placement():
+    placements = {p["entity_id"]: p for p in layout.placements()}
+    collectibles = _collectibles()
+    assert [c["id"] for c in collectibles] == layout.DOUBLOON_IDS
+    for c in collectibles:
+        placed = placements[c["id"]]
+        assert c["position"] == {"x": placed["x"], "y": placed["elevation"], "z": placed["z"]}
+        assert 0.3 <= c["pickupRadius"] <= 3
+        assert 0.5 <= c["verticalReach"] <= 6
+
+
+def test_no_doubloon_is_over_the_water_unless_a_platform_holds_it():
+    for x, z, y in layout.DOUBLOON_SPOTS:
+        over_water = any(_inside(x, z, area) for area in HAZARDS)
+        under = _over_platform(x, z)
+        if over_water:
+            assert under is not None, (x, z)
+        if under is not None and y > 1.0:
+            top = under["position"].get("y", 0.0) + under["size"]["height"]
+            # A raised coin rests on its platform, within the touch reach of a child on it.
+            assert 0 <= y - top <= layout.DOUBLOON_REACH, (x, z)
+
+
+def test_the_doubloons_are_drawn_as_one_instanced_batch():
+    assert layout.scene()["instancedPickups"] is True
 
 
 def test_copy_is_short_readable_aloud_and_has_no_em_dash():
@@ -289,3 +331,10 @@ def test_every_drum_carries_its_pads_mark():
         assert mark["kind"] == "SCENERY" and mark["label"]
         assert (mark["x"], mark["z"]) == (drum["position"]["x"], drum["position"]["z"])
         assert mark["elevation"] == drum["position"]["y"] + drum["size"]["height"]
+
+
+def test_the_targets_take_their_commit_time_from_the_childs_setting():
+    # ER-06: no fixed dwell in the targets config, so the setting's default applies.
+    capabilities = {c["id"]: c["config"] for c in layout.engine_bridge()["capabilities"]}
+    assert "commitDwellSeconds" not in capabilities["gameplay.targets"]
+    assert layout.scene()["platformingBySetting"] == {}

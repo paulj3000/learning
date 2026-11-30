@@ -201,6 +201,8 @@ export function buildRegionManifest(model: RegionSceneModel, options: BuildOptio
       (plant) => model.deliverableAssetIds !== null && model.deliverableAssetIds.has(plant.assetId),
     ),
     pickups: [],
+    // ER-07: identical pickups (a course's doubloons) as instanced batches, when the scene asks.
+    ...(model.scene.instancedPickups === true ? { instancedPickups: true } : {}),
     runes: [],
     // TR-17: what the quest's completion opens, and whether this child has already earned it.
     ...(layout.unlock
