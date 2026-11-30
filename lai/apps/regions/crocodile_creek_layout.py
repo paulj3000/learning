@@ -26,6 +26,12 @@ goal, counted as "found N of M". The same spots are `gameplay.collectibles` on t
 child picks one up by touching it; the action button still picks one up (no jump is needed for
 the ground ones; the arcs and the canopy are optional).
 
+Version 5: every gate and wall the child can bump into is drawn (a reed fence, a waterfall
+curtain, rock faces), and each gate's drawing goes when its key opens it. The secret tunnel is a
+gap in the ravine's west wall leading to the hidden cavern (glow moss, its own discovery zone);
+the cavern's door into the grotto opens with the waterfall, so it is a secret, never a way round
+the pattern pads. Breakable crate C4 covers the tunnel mouth once crates exist (next version).
+
 Not here yet, each waiting on its dependency (implementation plan, section 11):
 
 - Breakable crates and the secret tunnel (ER-02), rolling logs (ER-03), the Bouncing Coconut
@@ -43,7 +49,8 @@ REGION_ID = "crocodile-creek"
 PLACE_SLUG = "crocodile-creek"
 # v2 (#128): stone landing targets, number marks, decoy stones. v3: pad drums, bell coconuts.
 # v4: the 20 doubloons (collectibles; the pickups are seed-created placements).
-CREEK_VERSION = 4
+# v5: visible gates and walls, the secret tunnel and the hidden cavern.
+CREEK_VERSION = 5
 COURSE_ID = "crocodile-creek"
 FACING_NORTH = math.pi  # forward is (sin yaw, cos yaw): the course runs toward -z
 
@@ -89,16 +96,35 @@ CHECKPOINTS = [
 ]
 CHECKPOINT_REACH = 1.2  # half side of the square that counts as reaching a checkpoint
 
+# The secret cavern (v5): west of the grotto, between the ravine wall and the grotto pool.
+CAVERN = {"minX": -20.0, "maxX": -10.6, "minZ": -23.4, "maxZ": -16.3}
+TUNNEL_MOUTH = (-16.0, -14.0)  # the gap in the ravine's west wall (x), 2 m wide
+CAVERN_DOOR = (-21.0, -19.0)  # the door in the cavern's east wall (z), into the grotto
+
 # Gates: (collider id, min x, max x, min z, max z, key that opens it).
 GATES = [
     ("cc-gate-shallows", -20.0, 20.0, -2.5, -1.5, K["stones"]),
     ("cc-gate-waterfall", -6.0, 6.0, -16.3, -15.3, K["pads"]),
+    # v5: the cavern's door into the grotto opens with the waterfall (never a way round L2).
+    ("cc-gate-cavern", -10.6, -10.0, CAVERN_DOOR[0], CAVERN_DOOR[1], K["pads"]),
 ]
-# The ravine walls either side of the waterfall gate: always solid.
+# The ravine walls either side of the waterfall gate (the west one split by the tunnel mouth),
+# and the cavern's walls: always solid.
 FALLS_WALLS = [
-    ("cc-falls-wall-west", -20.0, -6.0, -16.3, -15.3),
+    ("cc-falls-wall-west", -20.0, TUNNEL_MOUTH[0], -16.3, -15.3),
+    ("cc-falls-wall-west-2", TUNNEL_MOUTH[1], -6.0, -16.3, -15.3),
     ("cc-falls-wall-east", 6.0, 20.0, -16.3, -15.3),
+    ("cc-cavern-wall-north", -20.0, -10.0, -24.0, -23.4),
+    ("cc-cavern-wall-east-1", -10.6, -10.0, -23.4, CAVERN_DOOR[0]),
+    ("cc-cavern-wall-east-2", -10.6, -10.0, CAVERN_DOOR[1], -16.3),
 ]
+WALL_HEIGHT = 3.0
+# What each gate looks like until it opens: (shape, colour, height).
+GATE_LOOKS = {
+    "cc-gate-shallows": ("BOX", 0x4F7F3A, 1.6, "Reed fence"),
+    "cc-gate-waterfall": ("BOX", 0xBFE6F2, WALL_HEIGHT, "Waterfall"),
+    "cc-gate-cavern": ("BOX", 0xBFE6F2, 2.4, "Little waterfall"),
+}
 
 # Low logs on the trailhead: (id, min x, max x, min z, max z, height). The east end is open, so a
 # child can always walk round.
@@ -393,11 +419,26 @@ ZONE_MESSAGES = {
 }
 
 
+CAVERN_MESSAGE = "A secret cavern! The glow moss lights the way. You found a hidden place."
+
+
 def zones() -> list[dict]:
-    return [
+    out = [
         _zone(f"cc-zone-{sid}", -20.0, 20.0, north, south, ZONE_MESSAGES[sid])
         for sid, _label, north, south in SECTIONS
     ]
+    # v5: the cavern's own zone: finding it is the discovery.
+    out.append(
+        _zone(
+            "cc-zone-cavern",
+            CAVERN["minX"],
+            CAVERN["maxX"],
+            CAVERN["minZ"],
+            CAVERN["maxZ"],
+            CAVERN_MESSAGE,
+        )
+    )
+    return out
 
 
 RECOVERY_LEAD = "Splash! Snappy nudged you back."
@@ -673,6 +714,8 @@ def layout() -> dict:
             _plane(
                 "cc-reed-walk", 0xB08A5A, _rect("cc-reed-walk:area", 8.0, 11.0, -1.0, 11.0), 0.02
             ),
+            # v5: the cavern floor's glow moss.
+            _plane("cc-glow-moss", 0x7BE0B0, _rect("cc-glow-moss:area", **_bounds(CAVERN)), 0.02),
         ],
         "colliders": [],
         "zones": [],
@@ -692,6 +735,8 @@ ASSET_DEFS = {
     "tr2-snappy": ("prop", "creature", "Snappy the crocodile"),
     "tr2-stone-mark": ("prop", "prop", "Number stone mark"),
     "tr2-doubloon": ("prop", "prop", "Doubloon"),
+    "tr2-ravine-rock": ("prop", "prop", "Ravine rock face"),
+    "tr2-gate-curtain": ("prop", "prop", "Creek gate (vines or falling water)"),
 }
 
 STAND_IN_FOR = {
@@ -700,21 +745,37 @@ STAND_IN_FOR = {
     "tr2-coconut-bell": ("LANTERN", 0x9C6B3C),
     "tr2-snappy": ("ANIMAL", 0x5D7A3A),
     "tr2-stone-mark": ("MARKER", 0xE8E2D0),
+    "tr2-ravine-rock": ("ROCK", 0x8C8F91),
 }
 
 
+def gate_look_id(gate_id: str) -> str:
+    return f"{gate_id}-look"
+
+
 def effects() -> dict:
+    stand_ins = [
+        {
+            "entityId": p["entity_id"],
+            "shape": STAND_IN_FOR[p["asset"]][0],
+            "color": STAND_IN_FOR[p["asset"]][1],
+        }
+        for p in placements()
+        if p["asset"] in STAND_IN_FOR
+    ]
+    # v5: each gate is drawn until its key opens it, then its drawing goes with its collider.
+    stand_ins += [
+        {
+            "entityId": gate_look_id(gid),
+            "shape": GATE_LOOKS[gid][0],
+            "color": GATE_LOOKS[gid][1],
+            "hiddenWhenChangeKey": key,
+        }
+        for gid, *_r, key in GATES
+    ]
     return {
         "openings": [{"colliderId": gid, "whenChangeKey": key} for gid, *_r, key in GATES],
-        "standIns": [
-            {
-                "entityId": p["entity_id"],
-                "shape": STAND_IN_FOR[p["asset"]][0],
-                "color": STAND_IN_FOR[p["asset"]][1],
-            }
-            for p in placements()
-            if p["asset"] in STAND_IN_FOR
-        ],
+        "standIns": stand_ins,
     }
 
 
@@ -808,6 +869,31 @@ def placements() -> list[dict]:
                 x,
                 BELL_Z,
                 (0.6, 0.8, 0.6),
+            )
+        )
+    # v5: what the gates and walls look like (scenery: the colliders are what block).
+    for gid, x0, x1, z0, z1, _key in GATES:
+        out.append(
+            _obj(
+                gate_look_id(gid),
+                "tr2-gate-curtain",
+                GATE_LOOKS[gid][3],
+                round((x0 + x1) / 2, 3),
+                round((z0 + z1) / 2, 3),
+                (round(x1 - x0, 3), GATE_LOOKS[gid][2], round(z1 - z0, 3)),
+                kind="SCENERY",
+            )
+        )
+    for wid, x0, x1, z0, z1 in FALLS_WALLS:
+        out.append(
+            _obj(
+                f"{wid}-rock",
+                "tr2-ravine-rock",
+                "Rock wall",
+                round((x0 + x1) / 2, 3),
+                round((z0 + z1) / 2, 3),
+                (round(x1 - x0, 3), WALL_HEIGHT, round(z1 - z0, 3)),
+                kind="SCENERY",
             )
         )
     # v4: the doubloons (exploration collectibles, O-5): each its own key, granting nothing.

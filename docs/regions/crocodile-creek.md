@@ -70,12 +70,21 @@ drum or a coconut is only movement: nothing is sent and nothing is graded.
 | The count | `RegionPlayCompanion`, `doubloonCount` | "Doubloons: N of 20" from the server's `doubloons` (`found`, `total`). A label, never a score; nothing is shown in an Area with no doubloons |
 | Platforming setting | `scene.platformingBySetting = {}` (ER-06, LAI 04, PR #183) | The child's setting gives the targets their commit time (Relaxed 0.8 s, Standard 0.5 s, Challenge 0.4 s) |
 
+## Version 5: visible gates and walls, the secret tunnel and cavern
+
+| Piece | Where | Notes |
+|---|---|---|
+| Gate drawings | `cc-gate-*-look` (SCENERY, `tr2-gate-curtain`), stand-ins with `hiddenWhenChangeKey` | The reed fence (shallows), the waterfall curtain and the cavern's little falls. Each goes when its key removes its collider, so nothing the child bumps into is invisible |
+| Rock faces | `<wall id>-rock` (SCENERY, `tr2-ravine-rock`, ROCK) | Drawn over every always-solid wall |
+| The secret tunnel | A 2 m gap (`TUNNEL_MOUTH`, x -16 to -14) in the ravine's west wall | Ground level, no jump. Breakable crate C4 covers it once crates are authored (needs LAI 04's #185) |
+| The hidden cavern | `CAVERN` (x -20 to -10.6, z -23.4 to -16.3), its walls, the glow-moss floor, zone `cc-zone-cavern` | Entering it is the discovery: "A secret cavern!..." Its door into the grotto, `cc-gate-cavern`, opens with the waterfall (`CROCODILE_CREEK_WATERFALL_OPEN`), so the cavern is never a way round the pattern pads |
+
 ## What waits, and on what
 
 | Design element | Waiting on |
 |---|---|
 | Answering a bell by a head bump on the live bridge | PR #164 (LAI 04, the bridge host's head-bump hook). The pads by bouncing work today (version 3) |
-| Breakable crates and the secret tunnel and cavern | ER-02 (#134) |
+| Breakable crates (C1, C3, C4 over the tunnel mouth) | LAI 04's PR #185 (the bridge's crate view); the tunnel and cavern are version 5 |
 | Rolling logs (the logs are static and low today) | ER-03 (#134) and the ADR-059 amendment (owner O-6) |
 | The Bouncing Coconut and the high-nest gem | ER-04 (#134) |
 | Doubloons picked up by touch on the live bridge | PR #181 (LAI 04) forwards `CollectiblePickedUp`. The placements, count and action-button pickup are version 4 |

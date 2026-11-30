@@ -338,3 +338,62 @@ def test_the_targets_take_their_commit_time_from_the_childs_setting():
     capabilities = {c["id"]: c["config"] for c in layout.engine_bridge()["capabilities"]}
     assert "commitDwellSeconds" not in capabilities["gameplay.targets"]
     assert layout.scene()["platformingBySetting"] == {}
+
+
+# --- v5: visible gates and walls, the secret tunnel and cavern ------------------------------------
+
+
+def _blocked(x, z):
+    """True when a collider (gate or wall) covers the ground point (x, z)."""
+    return any(
+        c["minX"] <= x <= c["maxX"] and c["minZ"] <= z <= c["maxZ"] and "maxY" not in c
+        for c in layout.colliders()
+    )
+
+
+def test_every_gate_and_wall_is_drawn_where_it_blocks():
+    placements = {p["entity_id"]: p for p in layout.placements()}
+    stand_ins = {s["entityId"]: s for s in layout.effects()["standIns"]}
+    for gid, x0, x1, z0, z1, key in layout.GATES:
+        look = placements[layout.gate_look_id(gid)]
+        assert look["kind"] == "SCENERY" and look["label"]
+        assert (look["x"], look["z"]) == (round((x0 + x1) / 2, 3), round((z0 + z1) / 2, 3))
+        assert look["size"][0] == round(x1 - x0, 3)
+        # The drawing goes when the gate opens, never before.
+        assert stand_ins[layout.gate_look_id(gid)]["hiddenWhenChangeKey"] == key
+    for wid, x0, x1, *_z in layout.FALLS_WALLS:
+        rock = placements[f"{wid}-rock"]
+        assert rock["size"][0] == round(x1 - x0, 3)
+        assert stand_ins[f"{wid}-rock"]["shape"] == "ROCK"
+        assert "hiddenWhenChangeKey" not in stand_ins[f"{wid}-rock"]
+
+
+def test_the_tunnel_mouth_is_open_in_the_ravine_wall():
+    x = sum(layout.TUNNEL_MOUTH) / 2
+    assert not _blocked(x, -15.8)
+    # Either side of the mouth is wall.
+    assert _blocked(layout.TUNNEL_MOUTH[0] - 0.5, -15.8)
+    assert _blocked(layout.TUNNEL_MOUTH[1] + 0.5, -15.8)
+
+
+def test_the_cavern_is_closed_except_the_tunnel_and_its_door_into_the_grotto():
+    cave = layout.CAVERN
+    # The north wall keeps the child out of the grotto pool.
+    for x in (-19.0, -15.0, -11.0):
+        assert _blocked(x, -23.7)
+    # The east wall, with the door gated.
+    for z in (-17.0, -22.5):
+        assert _blocked(-10.3, z)
+    door_z = sum(layout.CAVERN_DOOR) / 2
+    gate = next(g for g in layout.GATES if g[0] == "cc-gate-cavern")
+    assert gate[5] == layout.K["pads"]  # opens with the waterfall: never a way round L2
+    assert _blocked(-10.3, door_z)  # closed until then
+    assert not _inside(-15.0, -20.0, layout.GROTTO_POOL)
+    assert cave["minZ"] >= layout.GROTTO_POOL["maxZ"]
+
+
+def test_finding_the_cavern_is_a_discovery_zone_with_a_readable_message():
+    zone = next(z for z in layout.zones() if z["rect"]["id"] == "cc-zone-cavern")
+    assert zone["rect"]["minX"] == layout.CAVERN["minX"]
+    message = zone["enterMessage"]
+    assert len(message) <= 120 and "—" not in message
