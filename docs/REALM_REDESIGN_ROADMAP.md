@@ -61,7 +61,7 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 | ER-03 rolling movers, ADR-078 | LAI 04 | Merged (#156); ADR-078 Proposed | Rolling logs (not placed yet) |
 | ER-04 zone abilities | LAI 04 | Merged (#152) | The Bouncing Coconut (not placed yet) |
 | ER-05 jump cut | LAI 04 | Merged (#143) | Opt-in feel |
-| ER-06 `platformingBySetting` | LAI 04 | Merged (#157) | **Gap:** the host does not pass the child's setting yet (LAI 01 with LAI 04) |
+| ER-06 `platformingBySetting` | LAI 04 | Merged (#157) | **Gap:** the host does not pass the child's setting yet; LAI 04 takes it |
 | ER-07 instanced pickups | LAI 04 | Merged (#154) | Doubloons in the creek (20 spots are data only) |
 | ER-08 camera recentre | LAI 04 | Merged (#158) | Needs owner QA of the feel |
 | ER-09 water entry, nearest recovery | LAI 04 | Merged (#153) | Creek water recovery |
@@ -70,7 +70,8 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 | Doubloons, Phase 3 rule, O-8 single award | LAI 06 | Merged (#149) | Creek doubloons and the chest |
 | Creek increment 1: Place, Area, three puzzles, chest | LAI 01 | Merged (#147) | Everything below |
 | Creek layout v2: stones answer by landing (#128) | LAI 01 | Merged (#161) | Owner playtest of #128 |
-| Creek increment 3: pads by bounce, bells by bump, placements | LAI 01 | In progress, not pushed | Needs #164 |
+| Creek increment 3 (layout v3): pads by bounce, bells by bump | LAI 01 | **PR #166 open** | Bells need #164 |
+| Relay of live landing, bounce and recovery into the bridge; ER-04 on the live controller | LAI 04 | **PR #167 open** | Fixes a defect on `main`: a straight-down landing on a stone does not commit (GitHub #128) |
 | TR2-07 props and cues (declarations, licences) | LAI 07 | Merged (#163); files published locally only | Shared-environment import, upload and release need the owner |
 | Cove-to-creek trail portal (cove layout v11) | LAI 01 | **Owner decision pending** | Entering the creek from Treasure Cove |
 | Pip at the trailhead | LAI 01 with the NPC owner | Draft in `docs/regions/crocodile-creek.md` | Story point |
@@ -78,10 +79,10 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 
 ### Integration order for the candidate
 
-1. Shared engine and contracts: #164, then any further ER host wiring (ER-06 setting in the host).
-2. Learning, scoring and progression: none open today (TR2-06 is on `main`).
+1. Shared engine and contracts: #164, then #167, then the ER-06 host wiring (LAI 04).
+2. Learning, scoring and progression: LAI 06's creek validation PR (tests and docs only).
 3. Asset Library declarations and runtime mappings: TR2-07 follow-ups (LAI 07).
-4. Crocodile Creek consumer gameplay: LAI 01's increment 3 and later.
+4. Crocodile Creek consumer gameplay: #166 (increment 3), then increment 4 (doubloons, creek audio, asset ids, checkpoint flags).
 5. Integration fixes and regression tests: browser acceptance, the e2e seed of the creek.
 
 The order follows the code dependencies: increment 3's bells need #164 first.
@@ -100,14 +101,14 @@ The order follows the code dependencies: increment 3's bells need #164 first.
 
 ## 4. Priority 2: cross-realm dependency matrix
 
-None of the Priority 2 designs exists yet (2026-11-30). LAI 02 has started
-`feature/storykeeper-castle-2-gameplay-first`. Each realm fills its row in its design, and LAI 05
-reconciles it here.
+On 2026-11-30 the North Pole 2.0 design is in review (#170). LAI 02 is writing Storykeeper Castle 2.0 on
+`feature/storykeeper-castle-2-gameplay-first`, and LAI 03 writes Firepeak 2.0 next. Each realm
+fills in its row in its own design, and LAI 05 reconciles it here.
 
 | Realm | Lead | Design doc (to come) | Engine needs | Learning needs | Asset needs | Gate state |
 |---|---|---|---|---|---|---|
 | Storykeeper Castle 2.0 | LAI 02 | to be named by LAI 02 | to be listed against the shared register (section 5) | via LAI 06 | via LAI 07 | Not started (D1) |
-| North Pole 2.0 | LAI 03 | to be named by LAI 03 | the same | the same | the same | Not started (D1) |
+| North Pole 2.0 | LAI 03 | `docs/NORTH_POLE_2_*.md` (8 documents), docs-only PR #170; GitHub #168 (epic), #169 (NP2-02 slice); Trello #313, #314, #315 | Reuses ER-01 to ER-11, ER-13, ER-14, ER-16. Candidates for LAI 04: NP-N1 skating feel (ice friction exists in `environment.volumes`), NP-N2 slides (overlaps ER-13), NP-N3 harmless path movers (an ER-03 contact mode), NP-N5 lane steering on ER-13. The NP2-02 slice needs only merged items plus #164 and the ER-06 host wiring | No new kind or grading path; questions NP2-L1 to NP2-L4 for LAI 06; two proposed catalog objectives are owner decision NP2-O4 | Reuses 49 `north-pole-*` ids and the Creek props; three new characters need the owner (NP2-O3) | D1 in review (#170) |
 | Firepeak 2.0 | LAI 03 | to be named by LAI 03 | the same | the same | the same | Not started (D1) |
 | Pirate Builder Bay (LAI-2202) | LAI 01 | [PIRATE_BUILDER_BAY_REDESIGN.md](PIRATE_BUILDER_BAY_REDESIGN.md) | ER-01, ER-03 optional, ER-06 host, a carried crate as a platform (to confirm) | catalog skills only; PBB-5 via LAI 06 | `pbb-*` props, 3 new cues | Design merged (#162), not approved |
 
@@ -145,9 +146,15 @@ open a new engine ticket for it. New needs get the next free id in
 | ER-15 | Short scripted camera moves | Not started | Reveals |
 | ER-16 | Platform budget per Area | Not started | Large hubs |
 
-Likely duplicates to settle early, when Priority 2 designs arrive: carrying (ER-10, Shipwreck, Pirate
-Builder Bay and possibly the castle), rails and sleds (ER-13), and slippery or icy movement (no ER
-id yet; LAI 04 decides whether it is an ER-04 ability or a new item).
+Likely duplicates to settle early, as Priority 2 designs arrive:
+- **Carrying:** ER-10 serves Shipwreck, Pirate Builder Bay, the North Pole and possibly the castle.
+- **Rails, slides and sleds:** ER-13. North Pole's NP-N2 slides and NP-N5 lane steering should
+  extend ER-13, not become a second ride system.
+- **Contact movers:** North Pole's NP-N3 harmless path movers should be an ER-03 contact mode, not
+  a new mover.
+- **Icy movement:** North Pole's NP-N1 skating feel. Ice friction already exists in
+  `environment.volumes`. LAI 04 decides whether the glide is an ER-04 ability or a new item, after
+  the creek.
 
 ## 6. Owner decisions still open (2026-11-30)
 
