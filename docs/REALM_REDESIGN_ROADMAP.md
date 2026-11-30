@@ -103,15 +103,15 @@ The order follows the code dependencies: increment 3's bells need #164 first.
 
 ## 4. Priority 2: cross-realm dependency matrix
 
-On 2026-11-30 the North Pole 2.0 (#170) and Storykeeper Castle 2.0 (#177) designs are in review,
-and LAI 03 writes Firepeak 2.0 next. Each realm
+On 2026-11-30 all three Priority 2 designs are in review: North Pole 2.0 (#170), Storykeeper
+Castle 2.0 (#177) and Firepeak 2.0 (#182). None is approved. Each realm
 fills in its row in its own design, and LAI 05 reconciles it here.
 
 | Realm | Lead | Design doc (to come) | Engine needs | Learning needs | Asset needs | Gate state |
 |---|---|---|---|---|---|---|
 | Storykeeper Castle 2.0 | LAI 02 | `docs/STORYKEEPER_CASTLE_2_*.md` (8 documents), draft docs-only PR #177; GitHub #171 (epic) to #176; Trello #316, #317 to #327 (SC-R13-00 to -10) | Slice uses only merged ER-01, ER-02, ER-04 to ER-09; later ER-10, ER-11, ER-14, ER-16. Candidates CR-1 to CR-8 (#174): CR-1 bookshelves likely folds into ER-11; CR-4 glyph faces is puzzle-layer work, not engine; CR-5 wing door reuses the creek trail-portal pattern | Six proposed new skills (#175, LAI 06); no new kind or grader; ADR-076 reused; Lost Letters under the doubloon rules | `sc2-*` props and hub cues (#176) | D1 in review (#177) |
 | North Pole 2.0 | LAI 03 | `docs/NORTH_POLE_2_*.md` (8 documents), docs-only PR #170; GitHub #168 (epic), #169 (NP2-02 slice); Trello #313, #314, #315 | Reuses ER-01 to ER-11, ER-13, ER-14, ER-16. Candidates for LAI 04: NP-N1 skating feel (ice friction exists in `environment.volumes`), NP-N2 slides (overlaps ER-13), NP-N3 harmless path movers (an ER-03 contact mode), NP-N5 lane steering on ER-13. The NP2-02 slice needs only merged items plus #164 and the ER-06 host wiring | No new kind or grading path; questions NP2-L1 to NP2-L4 for LAI 06; two proposed catalog objectives are owner decision NP2-O4 | Reuses 49 `north-pole-*` ids and the Creek props; three new characters need the owner (NP2-O3) | D1 in review (#170) |
-| Firepeak 2.0 | LAI 03 | to be named by LAI 03 | the same | the same | the same | Not started (D1) |
+| Firepeak 2.0 | LAI 03 | `docs/FIREPEAK_2_*.md` (8 documents), docs-only PR #182; GitHub #179 (epic), #180 (FP2-02 slice); Trello #328, #329, #330 | Reuses ER-01 to ER-11, ER-13, ER-14, ER-16 (no ER-12: fixed plank bridges). Candidates, framed as extensions: FP-N1 environmental scanning (presentation only, never evidence; possibly an ER-04 ability; tap-to-inspect fallback), FP-N2 geysers as the ER-03 cycle on existing force volumes, FP-N3 light beams as an ER-11 extension. The FP2-02 slice needs only merged items plus #164 and the ER-06 host wiring | No new kind or grading path; FP2-L1 to FP2-L4 for LAI 06 (FP2-L1 = NP2-L1, batched together) | Reuses `firepeak-*` ids and the Creek props; `docs/firepeak/FIREPEAK_AUDIO_INVENTORY.md` is stale (noted for LAI 07) | D1 in review (#182) |
 | Pirate Builder Bay (LAI-2202) | LAI 01 | [PIRATE_BUILDER_BAY_REDESIGN.md](PIRATE_BUILDER_BAY_REDESIGN.md) | ER-01, ER-03 optional, ER-06 host, a carried crate as a platform (to confirm) | catalog skills only; PBB-5 via LAI 06 | `pbb-*` props, 3 new cues | Design merged (#162), not approved |
 
 Constraints every Priority 2 design must state:
@@ -162,6 +162,14 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
   the new wings and depends on them.
 - **Story-world template (proposed):** SC-R13-01 (#172) supersedes the blocked SC-JMP-05 and
   SC-R13-08 applies it to story worlds, pending owner decision CD-17. Nothing is closed.
+- **Exploration collectible:** North Pole's NP2-L1 and Firepeak's FP2-L1 ask LAI 06 the same
+  question (a realm-neutral exploration collectible); one answer for both. The Castle's Lost
+  Letters already follow the doubloon rules.
+- **New catalog objectives:** NP2-O4 (states of matter, light and colour), FP2-O5 (data and
+  graphs, materials and properties) and the Castle's six skills are one catalog decision for the
+  owner, through LAI 06.
+- **Scanning:** Firepeak's FP-N1 is the one genuinely new capability; FP2-O6 asks whether it is
+  shared. LAI 04 decides after the creek whether it is an ER-04 ability.
 - **Icy movement:** North Pole's NP-N1 skating feel. Ice friction already exists in
   `environment.volumes`. LAI 04 decides whether the glide is an ER-04 ability or a new item, after
   the creek.
@@ -176,6 +184,9 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
 4. Merges of #164, #166 and #167, and of the Crocodile Creek candidate when it is ready.
 5. Deleting the 16 branches that are fully merged into `main`.
 6. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
-   two proposed catalog objectives (states of matter, light and colour).
+   two proposed catalog objectives (states of matter, light and colour), decided together with FP2-O5.
 7. Storykeeper Castle 2.0 (#177): approving the design (gate D2); decisions CD-1 to CD-18
    (`STORYKEEPER_CASTLE_2_IMPLEMENTATION_PLAN.md` section 6), including six new skills.
+8. Firepeak 2.0 (#182): approving the design (gate D2); FP2-O3 new characters (Tam Okafor, Dr. Mira
+   Sol); FP2-O4 Sprouts in 2.0 courses on hazard-free routes (the shipped Heart still refuses
+   Sprouts); FP2-O5 two catalog objectives; FP2-O6 scanning as a shared capability.
