@@ -19,7 +19,8 @@ Status: Development Complete on its branch; NOT merged, not owner-accepted. Matr
   completion and replay practice are not shown; "courses completed" is an optional owner decision
   (learning design §8). No new reporting subsystem.
 - **For the owner:** the support rule counts an earlier wrong answer within one visit only; the React
-  "Mastery by area" omits `comparing-and-ordering-numbers`.
+  "Mastery by area" omits `comparing-and-ordering-numbers`. No UI exists for the parent's
+  platforming control or the child's per-visit easier choice: GitHub #187, unassigned.
 - No migration. No production code changed.
 - **Tests:** Django on PostgreSQL 18: `apps/regions/tests/test_crocodile_creek_learning.py`,
   `test_crocodile_creek_play.py` and `test_crocodile_creek_content.py`, 66 passed. Ruff check and

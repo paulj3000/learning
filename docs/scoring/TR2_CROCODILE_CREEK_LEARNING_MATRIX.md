@@ -90,7 +90,7 @@ dashboard presentation choices for the owner, not missing contracts.
 3. Host wiring of the platforming setting: LAI 04. The stored setting is on `main` (#150) and the
    region bootstrap serves it as `platforming`; `LocationWorldPage` does not pass it yet.
    No UI exists for the parent's control (`GET/PATCH gameplay-settings/`) or for the child's
-   per-visit easier choice within `easiestAllowed` (O-3); neither has a ticket. For the owner to
+   per-visit easier choice within `easiestAllowed` (O-3): GitHub #187, unassigned, for the owner to
    assign.
 4. A Vitest proving a part-built order survives a water recovery: LAI 01, PR #166 (open).
 5. Owner decisions: "courses completed" on the dashboard; the per-visit support rule above; the
