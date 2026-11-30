@@ -1,7 +1,7 @@
 ## LAI-04 TR2-01: ER-01 to ER-09 completion matrix for the Crocodile Creek slice (#134, Trello #287; 2026-11-30, audited on `main` `d17b530f`)
 
 Status: Audit. Every ER item's engine part is merged; the region-play (engine bridge) host gaps the
-audit found are in open PRs #164, #167, #181, #183, #185 and #188 (none merged, none owner-accepted).
+audit found are in open PRs #164, #167, #181, #183, #185, #188 and #192 (none merged, none owner-accepted).
 "Browser validated" means a browser or Playwright run; LAI 04 ran none (browser checks run at merge
 readiness), so every row says no and lists who verifies.
 
@@ -12,8 +12,8 @@ readiness), so every row says no and lists who verifies.
 | ER | Engine | Host wiring (region play) | Creek consumer | Unit tests | Browser | Outstanding |
 |---|---|---|---|---|---|---|
 | ER-01 target commits | Merged #144 | LAND, BOUNCE (engine pads) merged; BUMP: #164; live landings, live pads, recoveries relayed: #167 | LAND stones merged #161; BOUNCE pads (LAI 01, #166); BUMP bells (#184, needs #164) | Yes (`targetCommits*`, bridge relay and bump tests) | No; LAI 05 on the candidate | Merge #164, #167 |
-| ER-02 breakables | Merged #140 | Colliders and stomp merged; crate view and ACTION route: #185; `BreakableBroken` forwarded: #181 | Crates and tunnel (LAI 01, #184) | Yes (`breakables*`, bridge views) | No; LAI 05 | Merge #181, #185 |
-| ER-03 rolling movers | Merged #156 (ADR-078 Proposed) | Recovery merged; log and lane view: #185; events forwarded and `RollerEnded` fix: #181 | Lanes after #185 (LAI 01) | Yes (`rollers*`, bridge views) | No; LAI 05 | ADR-078 owner decision; merge #181, #185 |
+| ER-02 breakables | Merged #140 | Colliders and stomp merged; crate view and ACTION route (focused, or nearest in reach with nothing focused): #185; `BreakableBroken` forwarded: #181 | Crates and tunnel (LAI 01, #184) | Yes (`breakables*`, bridge views) | No; LAI 05 | Merge #181, #185 |
+| ER-03 rolling movers | Merged #156 (ADR-078 Proposed) | Recovery merged; log and lane view: #185; events forwarded and `RollerEnded` fix: #181; off per setting: #192 | Lanes after #185 (LAI 01) | Yes (`rollers*`, bridge views) | No; LAI 05 | ADR-078 owner decision; merge #181, #185, #192 |
 | ER-04 zone abilities | Merged #152 | Override on the live controller and recovery withdrawal: #167; events: #181 | Bouncing Coconut not authored yet (pickup drawn by an Area placement) | Yes (`abilities*`, bridge relay) | No | Merge #167; Creek authoring |
 | ER-05 jump cut | Merged #143 | Merged (`movement.jump.jumpCut`, HUD release) | Not opted in (`scene.movement`) | Yes (`jumpCut`, `jumpCutOptIn`) | No | Owner feel QA if the Creek opts in |
 | ER-06 platforming settings | Merged #157 (LAI 06 storage #150) | Bootstrap setting to the engine, `scene.platformingBySetting`: #183 | `platformingBySetting = {}` (#184) | Yes (`manifestForSetting`, repository, view) | No | Merge #183; per-visit easier choice and parent control UI (LAI 06, TR2-06) |
