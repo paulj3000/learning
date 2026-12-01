@@ -363,10 +363,13 @@ def test_every_gate_and_wall_is_drawn_where_it_blocks():
         assert look["size"][0] == round(x1 - x0, 3)
         # The drawing goes when the gate opens, never before.
         assert stand_ins[layout.gate_look_id(gid)]["hiddenWhenChangeKey"] == key
-    for wid, x0, x1, *_z in layout.FALLS_WALLS:
+    for wid, x0, x1, z0, z1 in layout.FALLS_WALLS:
         rock = placements[f"{wid}-rock"]
-        assert rock["size"][0] == round(x1 - x0, 3)
-        assert stand_ins[f"{wid}-rock"]["shape"] == "ROCK"
+        # Drawn exactly over its collider: an unrotated box of the same footprint.
+        assert (rock["x"], rock["z"]) == (round((x0 + x1) / 2, 3), round((z0 + z1) / 2, 3))
+        assert (rock["size"][0], rock["size"][2]) == (round(x1 - x0, 3), round(z1 - z0, 3))
+        assert rock["rotation_y"] == 0
+        assert stand_ins[f"{wid}-rock"]["shape"] == "BOX"
         assert "hiddenWhenChangeKey" not in stand_ins[f"{wid}-rock"]
 
 

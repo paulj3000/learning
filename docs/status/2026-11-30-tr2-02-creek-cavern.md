@@ -31,3 +31,12 @@
 
 - Crate C4 over the mouth, C1 and C3, the Bouncing Coconut and the rolling logs all wait for LAI 04's #185 and #167 (v6).
 - Browser and WebGL QA, and the owner playtest.
+
+## Fix: wall drawings off their colliders (LAI 05's acceptance, observation b)
+
+The rock faces used the shared ROCK stand-in, a dodecahedron rotated 0.4 rad: right for a
+boulder, but stretched along a 14 m wall it drew about 0.8 m short at each end and up to 2.5 m
+thick. The placements were already exact; the stand-in is now a BOX in rock grey, which draws
+exactly the collider's footprint. The shared shape is unchanged (other regions' boulders).
+Tests: the layout test checks each wall drawing's centre, footprint and rotation against its
+collider; the Creek region test checks the BOX shape.
