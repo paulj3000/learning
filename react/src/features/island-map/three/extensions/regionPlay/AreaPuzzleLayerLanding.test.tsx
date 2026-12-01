@@ -224,6 +224,27 @@ describe('answering by bouncing and by a head bump (Crocodile Creek v3, #136)', 
     expect(solvePuzzle.mock.calls[1]?.[1]).toMatchObject({ choice: 'c' });
   });
 
+  it('a bounce while an answer is being checked is dropped; the next arrival sends it', async () => {
+    // LAI 05's probe saw "no second solve" once. A pick made while the first answer was with the
+    // server was refused by the app yet kept in the layer, so the first answer's wrong result
+    // landed on it and a later bounce on the right pad looked like a repeat. Now the bounce is
+    // dropped whole, and the drum's next bounce counts.
+    const { solvePuzzle, bounce } = setup({
+      outcome: { correct: false, feedback: 'TRY_AGAIN', solvedNow: false, failedAttempts: 1 },
+    });
+    let answer: (value: Awaited<ReturnType<typeof solvePuzzle>>) => void = () => undefined;
+    const wrong = await solvePuzzle('fh-choose-1', {});
+    solvePuzzle.mockClear();
+    solvePuzzle.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    await bounce('fh-stone-a'); // wrong, still being checked
+    await bounce('fh-stone-b'); // dropped: one answer at a time
+    expect(solvePuzzle).toHaveBeenCalledTimes(1);
+    await act(async () => answer(wrong));
+    await bounce('fh-stone-b'); // the drum bounces the child again
+    expect(solvePuzzle).toHaveBeenCalledTimes(2);
+    expect(solvePuzzle.mock.calls[1]?.[1]).toMatchObject({ choice: 'b' });
+  });
+
   it('head bumps ring the bells in order and send it with commitMethod BUMP', async () => {
     const { solvePuzzle, bump } = setup();
     await bump('fh-switch-blue');
