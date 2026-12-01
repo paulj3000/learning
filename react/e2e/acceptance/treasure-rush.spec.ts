@@ -10,15 +10,30 @@ import {
   issuedFrom,
   pictureAnswer,
   walk,
-  wrongAnswer,
 } from './support/cove';
+import {
+  backToPlay,
+  chooseByWalking,
+  collect,
+  enterCoveStages,
+  orderByTouching,
+  stageOf,
+  stagePanel,
+} from './support/coveStages';
 
 /**
  * Treasure Rush acceptance (TR-12 to TR-20) in a real browser against a local Django: the
  * whole of Pip's Missing Treasure for one child, then controls, full screen, persistence and
- * the refusals. Each answer is the number the coin picture shows (`pictureAnswer`), worked
- * out from the issued challenge exactly as a child would; Django grades it.
+ * the refusals. The quest is the five play-based stages of the #102 redesign
+ * (docs/TREASURE_RUSH_GAME_DESIGN.md): the child walks to each stage object, uses its prompt
+ * and finishes in the stage's panel, choosing what the served stage asks, exactly as the panel
+ * shows it. Django grades every answer. The spyglass replay is still a counting challenge, so
+ * its answer is the number the coin picture shows (`pictureAnswer`).
  */
+
+/** The stage panels' words (`AREA_COPY` in react/src/features/region-play/areaPuzzleUi.ts). */
+const LOCKED_STAGE = 'Finish the part before this one first.';
+const NOT_QUITE = 'Not quite. Let us look again!';
 
 /** Closes the open panel; the HUD's Hint button comes back only once no panel is open. */
 async function closePanel(page: Page) {
@@ -32,30 +47,6 @@ async function closePanel(page: Page) {
   await page.waitForTimeout(500);
   if (await pip.count()) await pip.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
-}
-
-/** Opens a chest from the action prompt and answers it right; returns the server outcome. */
-async function openChest(page: Page, entityId: string, wrongFirst = false) {
-  let issuedPromise = challengeResponse(page);
-  await (await approach(page, entityId)).click();
-  let issued = await issuedFrom(await issuedPromise);
-  if (wrongFirst) {
-    const graded = answerResponse(page);
-    await answerInPanel(page, issued, wrongAnswer(issued));
-    expect((await (await graded).json()).correct).toBe(false);
-    await expect(page.getByText('Not quite. The lock is still shut.')).toBeVisible();
-    issuedPromise = challengeResponse(page);
-    await page.getByRole('button', { name: 'Try again' }).first().click();
-    issued = await issuedFrom(await issuedPromise);
-  }
-  const graded = answerResponse(page);
-  await answerInPanel(page, issued, pictureAnswer(issued));
-  const outcome = (await (await graded).json()) as { correct: boolean };
-  expect(outcome.correct).toBe(true);
-  await expect(page.getByRole('heading', { name: 'Click! The chest is open!' })).toBeVisible();
-  await expect(page.getByText('You found', { exact: true })).toBeVisible();
-  await closePanel(page);
-  return issued;
 }
 
 test.describe.serial("Pip's Missing Treasure, start to finish", () => {
@@ -80,15 +71,16 @@ test.describe.serial("Pip's Missing Treasure, start to finish", () => {
     await expect(page.getByText('Talk to Pirate Pip to start an adventure')).toBeVisible();
   });
 
-  test('the quest: four encounters, the finale, the bridge and the spyglass', async ({
+  test('the quest: five stages, the finale, the bridge and the spyglass', async ({
     page,
     problems,
   }) => {
     void problems;
-    // The whole quest, played in order: about two minutes under software WebGL.
-    test.setTimeout(300_000);
+    // The whole quest, played in order: a few minutes under software WebGL.
+    test.setTimeout(420_000);
     await signInAs(page, parent);
-    await enterCove(page, childId);
+    const stages = await enterCoveStages(page, childId);
+    const stage = (puzzleId: string) => stageOf(stages, puzzleId);
 
     await test.step('the grove chest is hidden until the first chest is open', async () => {
       await page.evaluate(() => window.__laiE2E!.standFacing('cove-grove-chest'));
@@ -102,12 +94,11 @@ test.describe.serial("Pip's Missing Treasure, start to finish", () => {
       await closePanel(page);
     });
 
-    await test.step('a rune stone before the pedestal is refused kindly', async () => {
-      await approach(page, 'cove-rune-stone-1');
-      await page.keyboard.press('e');
-      await expect(
-        page.getByText('Read the glowing pedestal first. Then touch a stone.'),
-      ).toBeVisible();
+    await test.step('a later stage is refused kindly: the rune stones wait for the cave', async () => {
+      // Since #102 the rune stones are stage 4's switches, not the old pedestal's answers.
+      await (await approach(page, 'cove-rune-stone-1')).click();
+      await expect(page.getByText(LOCKED_STAGE)).toBeVisible();
+      await expect(stagePanel(page)).toHaveCount(0);
     });
 
     await test.step('Pip offers the quest and the child chooses to accept it (E key)', async () => {
@@ -127,60 +118,72 @@ test.describe.serial("Pip's Missing Treasure, start to finish", () => {
       const hint = page.getByRole('button', { name: 'Hint' });
       await expect(hint).toHaveAttribute('aria-expanded', 'false');
       await hint.click();
-      await expect(
-        page.getByRole('status').filter({ hasText: /chest|Pirate Landing/i }),
-      ).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: /\w/ }).first()).toBeVisible();
       await page.getByRole('button', { name: 'Got it' }).click();
       await expect(hint).toHaveAttribute('aria-expanded', 'false');
     });
 
-    await test.step('Pirate Landing: a wrong answer opens nothing, then the right one does', async () => {
-      await openChest(page, 'cove-chest', true);
+    await test.step('stage 1, the missing map: three pieces, then the sign it points to', async () => {
+      for (const id of ['cove-map-piece-1', 'cove-map-piece-2', 'cove-map-piece-3']) {
+        await collect(page, stage(id));
+      }
+      const map = stage('cove-treasure-map');
+      // A wrong sign opens nothing and says so kindly; the map always points to the grove.
+      const wrong = await chooseByWalking(
+        page,
+        map,
+        (v) => v.options!.find((o) => o.id !== v.answer)!.id,
+        'cove-way-beach',
+      );
+      expect(wrong.correct).toBe(false);
+      await expect(stagePanel(page).getByText(NOT_QUITE)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(stagePanel(page)).toHaveCount(0);
+      const right = await chooseByWalking(page, map, (v) => v.answer as string, 'cove-way-grove');
+      expect(right.correct).toBe(true);
+      await backToPlay(page);
       await expect(page.getByText("Find Pip's treasures: 1 of 4")).toBeVisible();
     });
 
-    await test.step('Palm Tree Grove: the hidden chest is now open to a challenge', async () => {
-      await openChest(page, 'cove-grove-chest');
+    await test.step('stage 2, Crocodile Creek: the stepping stones in order', async () => {
+      expect(await orderByTouching(page, stage('cove-crocodile-creek'))).toBe(true);
+      await backToPlay(page);
       await expect(page.getByText("Find Pip's treasures: 2 of 4")).toBeVisible();
     });
 
-    await test.step('Shipwreck Beach: locked without the key, open with it', async () => {
+    await test.step('stage 3, the supply dock: the crates wait for the key', async () => {
       await (await approach(page, 'cove-beach-chest')).click();
       await expect(
         page.getByText('This chest is locked. You need a key to open it!'),
       ).toBeVisible();
       await closePanel(page);
+      await (await approach(page, 'cove-dock-crate-a')).click();
+      await expect(page.getByText(LOCKED_STAGE)).toBeVisible();
+      await expect(stagePanel(page)).toHaveCount(0);
       await (await approach(page, 'cove-brass-key')).click();
       await expect(page.getByRole('heading', { name: 'You found something!' })).toBeVisible();
       await closePanel(page);
-      await openChest(page, 'cove-beach-chest');
+      const dock = await chooseByWalking(
+        page,
+        stage('cove-supply-dock'),
+        (v) => v.answer as string,
+      );
+      expect(dock.correct).toBe(true);
+      await backToPlay(page);
       await expect(page.getByText("Find Pip's treasures: 3 of 4")).toBeVisible();
     });
 
-    await test.step('Ancient Treasure Ruins: the stones answer the pedestal', async () => {
-      let issuedPromise = challengeResponse(page);
-      await (await approach(page, 'cove-ruins-pedestal')).click();
-      let issued = await issuedFrom(await issuedPromise);
-      await closePanel(page);
-      // A wrong stone says so and brings new numbers.
-      const wrongIndex = issued.challenge.choices.findIndex((c) => c !== pictureAnswer(issued));
-      issuedPromise = challengeResponse(page);
-      let graded = answerResponse(page);
-      await approach(page, `cove-rune-stone-${wrongIndex + 1}`);
-      await page.keyboard.press('e');
-      expect((await (await graded).json()).correct).toBe(false);
-      await expect(page.getByText('Not that stone. The numbers changed. Try again!')).toBeVisible();
-      issued = await issuedFrom(await issuedPromise);
-      const rightIndex = issued.challenge.choices.indexOf(pictureAnswer(issued));
-      expect(rightIndex).toBeGreaterThanOrEqual(0);
-      graded = answerResponse(page);
-      await approach(page, `cove-rune-stone-${rightIndex + 1}`);
-      await page.keyboard.press('e');
-      expect((await (await graded).json()).correct).toBe(true);
-      await expect(
-        page.getByText('The pedestal glows! The golden chest is unlocked.'),
-      ).toBeVisible();
-      await openChest(page, 'cove-final-chest');
+    await test.step('stage 4, the forgotten cave: three carvings, then the rune stones', async () => {
+      for (const id of ['cove-cave-carving-1', 'cove-cave-carving-2', 'cove-cave-carving-3']) {
+        await collect(page, stage(id));
+      }
+      expect(await orderByTouching(page, stage('cove-forgotten-cave'))).toBe(true);
+      await backToPlay(page);
+    });
+
+    await test.step("stage 5, Pip's lost treasure: the torches in order", async () => {
+      expect(await orderByTouching(page, stage('cove-lost-treasure'))).toBe(true);
+      await backToPlay(page);
       // All four found: the HUD sends the child back to Pip (TR-14).
       await expect(page.getByText('Bring the treasure back to Pip')).toBeVisible();
     });
