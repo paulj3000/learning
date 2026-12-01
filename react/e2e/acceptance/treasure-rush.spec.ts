@@ -16,6 +16,7 @@ import {
   chooseByWalking,
   collect,
   enterCoveStages,
+  leavePanel,
   orderByTouching,
   stageOf,
   stagePanel,
@@ -137,8 +138,7 @@ test.describe.serial("Pip's Missing Treasure, start to finish", () => {
       );
       expect(wrong.correct).toBe(false);
       await expect(stagePanel(page).getByText(NOT_QUITE)).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(stagePanel(page)).toHaveCount(0);
+      await leavePanel(page);
       const right = await chooseByWalking(page, map, (v) => v.answer as string, 'cove-way-grove');
       expect(right.correct).toBe(true);
       await backToPlay(page);

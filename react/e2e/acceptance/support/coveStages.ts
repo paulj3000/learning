@@ -103,6 +103,12 @@ export async function backToPlay(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Hint', exact: true })).toBeVisible();
 }
 
+/** Leaves an unfinished stage panel by its "Not now" button, back to the world. */
+export async function leavePanel(page: Page): Promise<void> {
+  await stagePanel(page).getByRole('button', { name: 'Not now' }).click();
+  await expect(stagePanel(page)).toHaveCount(0);
+}
+
 /** Finds a COLLECT_OBJECT stage's object: walk to it, pick it up, see what it was. */
 export async function collect(page: Page, stage: ServedStage): Promise<void> {
   const [entityId] = stage.entityIds;
@@ -135,8 +141,7 @@ export async function chooseByWalking(
   expect(entity, `option ${optionId} has an object in the world`).toBeDefined();
   if (entity !== firstTouch) {
     // Walk to the chosen object instead: leave the panel, touch that one.
-    await page.keyboard.press('Escape');
-    await expect(stagePanel(page)).toHaveCount(0);
+    await leavePanel(page);
     await touch(page, entity!);
   }
   const option = variant.options!.find((o) => o.id === optionId)!;
