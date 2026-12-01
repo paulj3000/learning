@@ -265,12 +265,9 @@ test.describe('movement, camera and full screen', () => {
     page,
     request,
     problems,
-  }, info) => {
+  }) => {
     void problems;
-    // CANDIDATE DEFECT (layout v4 HUD, PR #184): on the 1280 px desktop viewport the "Doubloons: N
-    // of 20" label sits over the camera "View" button and swallows its clicks. The tablet viewport
-    // is unaffected. Documented as an expected failure; remove test.fail once the HUD is fixed.
-    test.fail(info.project.name === 'desktop', 'Doubloons label covers the camera View button');
+    // #197: on the 1280 px desktop viewport the doubloon count once covered the View button.
     test.setTimeout(60_000);
     const { parent, childId } = await parentWithChild(request, 'cc-camera', {
       nickname: 'Max',
