@@ -171,6 +171,29 @@ def test_the_v2_upgrade_adds_stone_landing_and_marks_to_a_v1_region(creek):
     assert region.scene["answerMarks"] == layout.answer_marks()
 
 
+def test_the_v7_upgrade_gives_a_v6_region_the_ravine_checkpoint_and_box_walls(creek):
+    """A region already at v6 (LAI 05's acceptance database) gains both acceptance fixes."""
+    region = WorldRegion.objects.get(region_id=REGION)
+    scene = dict(region.scene)
+    scene["crocodileCreekVersion"] = 6
+    scene["effects"] = {
+        **scene["effects"],
+        "standIns": [
+            {**s, "shape": "ROCK"} if s["entityId"].endswith("-rock") else s
+            for s in scene["effects"]["standIns"]
+        ],
+    }
+    region.scene = scene
+    region.save()
+    assert seed.upgrade_crocodile_creek(region) is True
+    region.refresh_from_db()
+    caps = {c["id"]: c["config"] for c in region.scene["engineBridge"]["capabilities"]}
+    assert "cc-cp-ravine" in {c["id"] for c in caps["gameplay.checkpoints"]["checkpoints"]}
+    assert caps["gameplay.rollers"]["rollers"][0]["checkpointId"] == "cc-cp-ravine"
+    rocks = [s for s in region.scene["effects"]["standIns"] if s["entityId"].endswith("-rock")]
+    assert rocks and all(s["shape"] == "BOX" for s in rocks)
+
+
 @pytest.mark.parametrize("band", BANDS)
 def test_all_three_puzzles_in_order_open_snappys_chest_with_the_pearl(creek, api, band):
     child = creek.a1
