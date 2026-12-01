@@ -30,6 +30,15 @@ readiness), so every row says no and lists who verifies.
     wall at once, also at sprint speed. Recentre on recovery is `cameraAssist.reset` (ER-08).
   - Falls and respawns go to the bridge's latest checkpoint (`bridgeFallRecovery`). Platform
     transitions are ER-01's own-versus-carried rule.
+  - Open follow-up from LAI 05's browser run on `main` `d17b530f`: a running jump from the bank at
+    about 4 m/s covers about 2.7 m with a 1.17 m apex, which overshoots the 1.2 m Creek stones.
+    Standing jumps land fine. It is not changed globally. After the creek gate, the owner chooses
+    between Creek manifest spacing (LAI 01) and an opt-in, per-setting landing aid for Relaxed and
+    Standard.
+- **Browser findings so far (LAI 05, `main` `d17b530f`):** the standing jump back onto the same
+  stone made no solve request (a `test.fail` on `main`, fixed by #167, re-run on the candidate).
+  Releasing the keys mid-air did not reproduce reliably (fixme). Teleport drops and walk-off falls
+  never commit, as ER-01 designs.
 - **Accessible alternatives:**
   - Every Creek answer stays answerable with no jump: reed-walk posts and the panel.
   - Breakables never gate a required route (engine validation), and a placed crate breaks with the
