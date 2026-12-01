@@ -196,9 +196,9 @@ test.describe('entry, scene and exit', () => {
     });
     await signInAs(page, parent);
     await enterCreek(page, childId);
-    // The creek's own link (its copy names Treasure Cove).
+    // The creek's own link leads to the cove's 3D Area, not the harbor (#194, fixed by #195).
     await page.getByRole('link', { name: 'Go back to Treasure Cove' }).first().click();
-    await expect(page).toHaveURL(new RegExp(`/island/${childId}`));
+    await expect(page).toHaveURL(new RegExp(`/island/${childId}/explore/treasure-rush-cove$`));
     await expect(page.getByText(/How many coins/)).toHaveCount(0);
     await page.goto(creekPath(childId));
     await waitForScene(page);
