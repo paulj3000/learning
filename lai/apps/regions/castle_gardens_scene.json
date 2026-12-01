@@ -1,0 +1,3426 @@
+{
+ "assets": [
+  {
+   "assetId": "sc2-flower-post",
+   "kind": "prop"
+  },
+  {
+   "assetId": "sc2-letter-post",
+   "kind": "prop"
+  },
+  {
+   "assetId": "sc2-word-lectern",
+   "kind": "prop"
+  },
+  {
+   "assetId": "sc2-page-post",
+   "kind": "prop"
+  },
+  {
+   "assetId": "sc2-letter-mark",
+   "kind": "prop"
+  },
+  {
+   "assetId": "npc-mo-bramble",
+   "kind": "prop"
+  },
+  {
+   "assetId": "npc-inkling",
+   "kind": "prop"
+  }
+ ],
+ "placements": [
+  {
+   "asset": "sc2-flower-post",
+   "elevation": 0.0,
+   "entity_id": "gd-flower-post-a",
+   "kind": "PROP",
+   "label": "Flower A",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": -3.0,
+   "z": 22.6
+  },
+  {
+   "asset": "sc2-flower-post",
+   "elevation": 0.0,
+   "entity_id": "gd-flower-post-b",
+   "kind": "PROP",
+   "label": "Flower B",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 0.0,
+   "z": 22.6
+  },
+  {
+   "asset": "sc2-flower-post",
+   "elevation": 0.0,
+   "entity_id": "gd-flower-post-c",
+   "kind": "PROP",
+   "label": "Flower C",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 3.0,
+   "z": 22.6
+  },
+  {
+   "asset": "sc2-letter-post",
+   "elevation": 0.0,
+   "entity_id": "gd-letter-post-a",
+   "kind": "PROP",
+   "label": "Stone A",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 7.5,
+   "z": 12.4
+  },
+  {
+   "asset": "sc2-letter-post",
+   "elevation": 0.0,
+   "entity_id": "gd-letter-post-b",
+   "kind": "PROP",
+   "label": "Stone B",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 7.5,
+   "z": 10.2
+  },
+  {
+   "asset": "sc2-letter-post",
+   "elevation": 0.0,
+   "entity_id": "gd-letter-post-c",
+   "kind": "PROP",
+   "label": "Stone C",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 7.5,
+   "z": 8.0
+  },
+  {
+   "asset": "sc2-letter-post",
+   "elevation": 0.0,
+   "entity_id": "gd-letter-post-d",
+   "kind": "PROP",
+   "label": "Stone D",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 7.5,
+   "z": 5.8
+  },
+  {
+   "asset": "sc2-word-lectern",
+   "elevation": 2.25,
+   "entity_id": "gd-word-lectern-a",
+   "kind": "PROP",
+   "label": "Block A",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    1.0,
+    0.6
+   ],
+   "x": -3.0,
+   "z": -14.6
+  },
+  {
+   "asset": "sc2-word-lectern",
+   "elevation": 2.25,
+   "entity_id": "gd-word-lectern-b",
+   "kind": "PROP",
+   "label": "Block B",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    1.0,
+    0.6
+   ],
+   "x": 0.0,
+   "z": -14.6
+  },
+  {
+   "asset": "sc2-word-lectern",
+   "elevation": 2.25,
+   "entity_id": "gd-word-lectern-c",
+   "kind": "PROP",
+   "label": "Block C",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    1.0,
+    0.6
+   ],
+   "x": 3.0,
+   "z": -14.6
+  },
+  {
+   "asset": "sc2-page-post",
+   "elevation": 0.0,
+   "entity_id": "gd-page-post-a",
+   "kind": "PROP",
+   "label": "Page A",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": -4.5,
+   "z": -26.0
+  },
+  {
+   "asset": "sc2-page-post",
+   "elevation": 0.0,
+   "entity_id": "gd-page-post-b",
+   "kind": "PROP",
+   "label": "Page B",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": -1.5,
+   "z": -26.0
+  },
+  {
+   "asset": "sc2-page-post",
+   "elevation": 0.0,
+   "entity_id": "gd-page-post-c",
+   "kind": "PROP",
+   "label": "Page C",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 1.5,
+   "z": -26.0
+  },
+  {
+   "asset": "sc2-page-post",
+   "elevation": 0.0,
+   "entity_id": "gd-page-post-d",
+   "kind": "PROP",
+   "label": "Page D",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 4.5,
+   "z": -26.0
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.15,
+   "entity_id": "gd-flower-plate-a-mark",
+   "kind": "SCENERY",
+   "label": "Flower A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -3.0,
+   "z": 21.0
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.15,
+   "entity_id": "gd-flower-plate-b-mark",
+   "kind": "SCENERY",
+   "label": "Flower B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.0,
+   "z": 21.0
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.15,
+   "entity_id": "gd-flower-plate-c-mark",
+   "kind": "SCENERY",
+   "label": "Flower C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 3.0,
+   "z": 21.0
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.3,
+   "entity_id": "gd-stone-a-mark",
+   "kind": "SCENERY",
+   "label": "Stone A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -1.2,
+   "z": 12.4
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.3,
+   "entity_id": "gd-stone-b-mark",
+   "kind": "SCENERY",
+   "label": "Stone B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.6,
+   "z": 10.2
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.3,
+   "entity_id": "gd-stone-c-mark",
+   "kind": "SCENERY",
+   "label": "Stone C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -1.2,
+   "z": 8.0
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.3,
+   "entity_id": "gd-stone-d-mark",
+   "kind": "SCENERY",
+   "label": "Stone D",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.6,
+   "z": 5.8
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 4.12,
+   "entity_id": "gd-word-block-a-mark",
+   "kind": "SCENERY",
+   "label": "Block A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -3.0,
+   "z": -15.3
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 4.12,
+   "entity_id": "gd-word-block-b-mark",
+   "kind": "SCENERY",
+   "label": "Block B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.0,
+   "z": -15.3
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 4.12,
+   "entity_id": "gd-word-block-c-mark",
+   "kind": "SCENERY",
+   "label": "Block C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 3.0,
+   "z": -15.3
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.15,
+   "entity_id": "gd-page-plate-a-mark",
+   "kind": "SCENERY",
+   "label": "Page A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -4.5,
+   "z": -27.6
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.15,
+   "entity_id": "gd-page-plate-b-mark",
+   "kind": "SCENERY",
+   "label": "Page B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -1.5,
+   "z": -27.6
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.15,
+   "entity_id": "gd-page-plate-c-mark",
+   "kind": "SCENERY",
+   "label": "Page C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 1.5,
+   "z": -27.6
+  },
+  {
+   "asset": "sc2-letter-mark",
+   "elevation": 0.15,
+   "entity_id": "gd-page-plate-d-mark",
+   "kind": "SCENERY",
+   "label": "Page D",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 4.5,
+   "z": -27.6
+  },
+  {
+   "asset": "npc-mo-bramble",
+   "elevation": 0.0,
+   "entity_id": "gd-mo-bramble",
+   "kind": "SCENERY",
+   "label": "Mo Bramble",
+   "rotation_y": 0.6,
+   "size": [
+    0.7,
+    1.6,
+    0.7
+   ],
+   "x": -4.5,
+   "z": 21.5
+  },
+  {
+   "asset": "npc-inkling",
+   "elevation": 0.0,
+   "entity_id": "gd-inkling",
+   "kind": "SCENERY",
+   "label": "The Inkling",
+   "rotation_y": 1.2,
+   "size": [
+    0.5,
+    0.6,
+    0.5
+   ],
+   "x": -6.8,
+   "z": -10.3
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "gd-topiary-1",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    2.4,
+    1.0
+   ],
+   "x": -13.0,
+   "z": 28.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "gd-topiary-2",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    2.4,
+    1.0
+   ],
+   "x": 13.0,
+   "z": 28.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "gd-topiary-3",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    2.4,
+    1.0
+   ],
+   "x": -14.0,
+   "z": 20.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "gd-topiary-4",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    2.4,
+    1.0
+   ],
+   "x": 14.0,
+   "z": 20.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "gd-topiary-5",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    2.4,
+    1.0
+   ],
+   "x": -12.0,
+   "z": -6.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "gd-topiary-6",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    2.4,
+    1.0
+   ],
+   "x": 12.0,
+   "z": -12.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "gd-topiary-7",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    2.4,
+    1.0
+   ],
+   "x": -12.0,
+   "z": -28.0
+  },
+  {
+   "asset": "foliage-tree",
+   "elevation": 0.0,
+   "entity_id": "gd-topiary-8",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    2.4,
+    1.0
+   ],
+   "x": 12.0,
+   "z": -28.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "gd-flowers-1",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.5,
+    0.8
+   ],
+   "x": -6.0,
+   "z": 30.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "gd-flowers-2",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.5,
+    0.8
+   ],
+   "x": 6.0,
+   "z": 30.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "gd-flowers-3",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.5,
+    0.8
+   ],
+   "x": 12.0,
+   "z": 16.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "gd-flowers-4",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.5,
+    0.8
+   ],
+   "x": -10.0,
+   "z": -2.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "gd-flowers-5",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.5,
+    0.8
+   ],
+   "x": 9.0,
+   "z": -22.0
+  },
+  {
+   "asset": "fern",
+   "elevation": 0.0,
+   "entity_id": "gd-flowers-6",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.5,
+    0.8
+   ],
+   "x": -9.0,
+   "z": -22.0
+  },
+  {
+   "asset": "log-fallen",
+   "elevation": 0.0,
+   "entity_id": "gd-hedge-row-1-model",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 1.5707963267948966,
+   "size": [
+    8.0,
+    0.35,
+    0.5999999999999979
+   ],
+   "x": -5.0,
+   "z": 25.9
+  },
+  {
+   "asset": "log-fallen",
+   "elevation": 0.0,
+   "entity_id": "gd-hedge-row-2-model",
+   "kind": "SCENERY",
+   "label": "",
+   "rotation_y": 1.5707963267948966,
+   "size": [
+    8.0,
+    0.35,
+    0.6000000000000014
+   ],
+   "x": -5.0,
+   "z": 23.7
+  }
+ ],
+ "puzzles": [
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Say the word slowly.",
+      "Listen to the sound in the middle."
+     ],
+     "optionEntities": {
+      "a": "gd-flower-post-a",
+      "b": "gd-flower-post-b",
+      "c": "gd-flower-post-c"
+     },
+     "presentation": "PLATFORMS",
+     "skill": "phonemic-awareness",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "S, U, N spells sun. The middle sound is uh.",
+       "id": "e1",
+       "options": [
+        {
+         "id": "a",
+         "label": "U",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "A",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "I",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "The word is sun, the sun in the sky. Which letter is missing: s, gap, n?",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": "b",
+       "explanation": "C, U, P spells cup. The middle sound is uh.",
+       "id": "e2",
+       "options": [
+        {
+         "id": "a",
+         "label": "O",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "U",
+         "symbol": "heart"
+        },
+        {
+         "id": "c",
+         "label": "A",
+         "symbol": "moon"
+        }
+       ],
+       "prompt": "The word is cup, a cup you drink from. Which letter is missing: c, gap, p?",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": "c",
+       "explanation": "P, I, G spells pig. The middle sound is ih.",
+       "id": "e3",
+       "options": [
+        {
+         "id": "a",
+         "label": "E",
+         "symbol": "diamond"
+        },
+        {
+         "id": "b",
+         "label": "U",
+         "symbol": "hexagon"
+        },
+        {
+         "id": "c",
+         "label": "I",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "The word is pig, a pink pig. Which letter is missing: p, gap, g?",
+       "skill": "phonemic-awareness"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Say the word slowly.",
+      "Listen to the very first sound."
+     ],
+     "optionEntities": {
+      "a": "gd-flower-post-a",
+      "b": "gd-flower-post-b",
+      "c": "gd-flower-post-c"
+     },
+     "presentation": "PLATFORMS",
+     "skill": "phonemic-awareness",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "Sun starts with the sound sss, and that is the letter S.",
+       "id": "p1",
+       "options": [
+        {
+         "id": "a",
+         "label": "S",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "M",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "B",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Which flower starts like sun? Sss, sun.",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": "b",
+       "explanation": "Bee starts with the sound buh, and that is the letter B.",
+       "id": "p2",
+       "options": [
+        {
+         "id": "a",
+         "label": "P",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "B",
+         "symbol": "heart"
+        },
+        {
+         "id": "c",
+         "label": "D",
+         "symbol": "moon"
+        }
+       ],
+       "prompt": "Which flower starts like bee? Buh, bee.",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": "c",
+       "explanation": "Moon starts with the sound mmm, and that is the letter M.",
+       "id": "p3",
+       "options": [
+        {
+         "id": "a",
+         "label": "N",
+         "symbol": "diamond"
+        },
+        {
+         "id": "b",
+         "label": "W",
+         "symbol": "hexagon"
+        },
+        {
+         "id": "c",
+         "label": "M",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Which flower starts like moon? Mmm, moon.",
+       "skill": "phonemic-awareness"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Look at the letter on the gate.",
+      "Find the flower that looks just the same."
+     ],
+     "optionEntities": {
+      "a": "gd-flower-post-a",
+      "b": "gd-flower-post-b",
+      "c": "gd-flower-post-c"
+     },
+     "presentation": "PLATFORMS",
+     "skill": "classification",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "S and S match! The vines curl into an S and the gate swings open.",
+       "id": "s1",
+       "options": [
+        {
+         "id": "a",
+         "label": "S",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "M",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "O",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "The gate shows the letter S. Stand on the flower with the same letter.",
+       "skill": "classification"
+      },
+      {
+       "answer": "b",
+       "explanation": "B and B match! Look how the B has two round bumps.",
+       "id": "s2",
+       "options": [
+        {
+         "id": "a",
+         "label": "D",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "B",
+         "symbol": "heart"
+        },
+        {
+         "id": "c",
+         "label": "P",
+         "symbol": "moon"
+        }
+       ],
+       "prompt": "The gate shows the letter B. Stand on the flower with the same letter.",
+       "skill": "classification"
+      },
+      {
+       "answer": "c",
+       "explanation": "T and T match! A T is a tall line with a hat on top.",
+       "id": "s3",
+       "options": [
+        {
+         "id": "a",
+         "label": "L",
+         "symbol": "diamond"
+        },
+        {
+         "id": "b",
+         "label": "F",
+         "symbol": "hexagon"
+        },
+        {
+         "id": "c",
+         "label": "T",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "The gate shows the letter T. Stand on the flower with the same letter.",
+       "skill": "classification"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "gd-flower-post-a",
+    "gd-flower-post-b",
+    "gd-flower-post-c"
+   ],
+   "kind": "CHOOSE_ANSWER",
+   "puzzleId": "garden-flower-gate",
+   "title": "The Flower Gate"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Say the word slowly.",
+      "Two letters can make one sound."
+     ],
+     "itemEntities": {
+      "a": "gd-letter-post-a",
+      "b": "gd-letter-post-b",
+      "c": "gd-letter-post-c",
+      "d": "gd-letter-post-d"
+     },
+     "presentation": "PATH",
+     "skill": "phonemic-awareness",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c",
+        "d"
+       ],
+       "explanation": "S, H, I, P spells ship. S and H together say sh.",
+       "id": "e1",
+       "items": [
+        {
+         "id": "a",
+         "label": "S",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "H",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "I",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "P",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Spell ship. Sh is two letters that make one sound.",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "d",
+        "a"
+       ],
+       "explanation": "F, I, S, H spells fish. The sh sound comes last.",
+       "id": "e2",
+       "items": [
+        {
+         "id": "a",
+         "label": "H",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "F",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "I",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "S",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Spell fish. Listen for the sh at the end.",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": [
+        "c",
+        "d",
+        "a",
+        "b"
+       ],
+       "explanation": "C, H, I, N spells chin. C and H together say ch.",
+       "id": "e3",
+       "items": [
+        {
+         "id": "a",
+         "label": "I",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "N",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "C",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "H",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Spell chin. Ch is two letters that make one sound.",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": [
+        "d",
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "M, O, T, H spells moth. T and H together say th.",
+       "id": "e4",
+       "items": [
+        {
+         "id": "a",
+         "label": "O",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "T",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "H",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "M",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Spell moth. Th is two letters that make one sound.",
+       "skill": "phonemic-awareness"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Say the word slowly.",
+      "Which sound do you hear first?"
+     ],
+     "itemEntities": {
+      "a": "gd-letter-post-a",
+      "b": "gd-letter-post-b",
+      "c": "gd-letter-post-c"
+     },
+     "presentation": "PATH",
+     "skill": "phonemic-awareness",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "S, U, N spells sun. The letters lift up and make a bridge!",
+       "id": "p1",
+       "items": [
+        {
+         "id": "a",
+         "label": "S",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "U",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "N",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Spell sun. Hop the letters in order.",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "C, A, T spells cat. Every sound has its letter.",
+       "id": "p2",
+       "items": [
+        {
+         "id": "a",
+         "label": "T",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "C",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "A",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Spell cat. Hop the letters in order.",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "H, E, N spells hen. Cluck cluck!",
+       "id": "p3",
+       "items": [
+        {
+         "id": "a",
+         "label": "E",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "N",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "H",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Spell hen. Hop the letters in order.",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "B, U, G spells bug. A little garden bug!",
+       "id": "p4",
+       "items": [
+        {
+         "id": "a",
+         "label": "G",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "B",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "U",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Spell bug. Hop the letters in order.",
+       "skill": "phonemic-awareness"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "What comes first?",
+      "What comes next?"
+     ],
+     "itemEntities": {
+      "a": "gd-letter-post-a",
+      "b": "gd-letter-post-b",
+      "c": "gd-letter-post-c"
+     },
+     "presentation": "PATH",
+     "skill": "sequencing",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "Seed, sprout, flower! That is how Mo's flowers grow.",
+       "id": "s1",
+       "items": [
+        {
+         "id": "a",
+         "label": "Seed",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Sprout",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Flower",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Hop the stones in the order a flower grows: seed, then sprout, then flower.",
+       "skill": "sequencing"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "Egg, caterpillar, butterfly! Off it flutters over the pond.",
+       "id": "s2",
+       "items": [
+        {
+         "id": "a",
+         "label": "Butterfly",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Egg",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Caterpillar",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Hop the stones in the order a butterfly grows: egg, then caterpillar, then butterfly.",
+       "skill": "sequencing"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "Small, middle, big. You put the pots in order.",
+       "id": "s3",
+       "items": [
+        {
+         "id": "a",
+         "label": "Middle pot",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Big pot",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Small pot",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Hop the stones from the smallest pot to the biggest pot.",
+       "skill": "sequencing"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "gd-letter-post-a",
+    "gd-letter-post-b",
+    "gd-letter-post-c",
+    "gd-letter-post-d"
+   ],
+   "kind": "ORDER_SEQUENCE",
+   "puzzleId": "garden-letter-leap",
+   "title": "Letter Leap"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Read the sentence with each word.",
+      "A doing word is something you can do."
+     ],
+     "optionEntities": {
+      "a": "gd-word-lectern-a",
+      "b": "gd-word-lectern-b",
+      "c": "gd-word-lectern-c"
+     },
+     "presentation": "CARDS",
+     "skill": "vocabulary",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "The frog jumps over the log. Jumps is the doing word.",
+       "id": "e1",
+       "options": [
+        {
+         "id": "a",
+         "label": "jumps",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "green",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "pond",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "The frog, gap, over the log. Which doing word fits?",
+       "skill": "vocabulary"
+      },
+      {
+       "answer": "b",
+       "explanation": "The bee flies from flower to flower. Flies is the doing word.",
+       "id": "e2",
+       "options": [
+        {
+         "id": "a",
+         "label": "yellow",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "flies",
+         "symbol": "heart"
+        },
+        {
+         "id": "c",
+         "label": "honey",
+         "symbol": "moon"
+        }
+       ],
+       "prompt": "The bee, gap, from flower to flower. Which doing word fits?",
+       "skill": "vocabulary"
+      },
+      {
+       "answer": "c",
+       "explanation": "Mo waters the roses every morning. Waters is the doing word.",
+       "id": "e3",
+       "options": [
+        {
+         "id": "a",
+         "label": "garden",
+         "symbol": "diamond"
+        },
+        {
+         "id": "b",
+         "label": "red",
+         "symbol": "hexagon"
+        },
+        {
+         "id": "c",
+         "label": "waters",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Mo, gap, the roses every morning. Which doing word fits?",
+       "skill": "vocabulary"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Say each word out loud.",
+      "Listen to how the words end."
+     ],
+     "optionEntities": {
+      "a": "gd-word-lectern-a",
+      "b": "gd-word-lectern-b",
+      "c": "gd-word-lectern-c"
+     },
+     "presentation": "CARDS",
+     "skill": "phonemic-awareness",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "Cat and hat both end with at. They rhyme!",
+       "id": "p1",
+       "options": [
+        {
+         "id": "a",
+         "label": "hat",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "dog",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "cup",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Which word rhymes with cat?",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": "b",
+       "explanation": "Bee and tree both end with ee. They rhyme!",
+       "id": "p2",
+       "options": [
+        {
+         "id": "a",
+         "label": "bug",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "tree",
+         "symbol": "heart"
+        },
+        {
+         "id": "c",
+         "label": "sun",
+         "symbol": "moon"
+        }
+       ],
+       "prompt": "Which word rhymes with bee?",
+       "skill": "phonemic-awareness"
+      },
+      {
+       "answer": "c",
+       "explanation": "Frog and log both end with og. They rhyme!",
+       "id": "p3",
+       "options": [
+        {
+         "id": "a",
+         "label": "pond",
+         "symbol": "diamond"
+        },
+        {
+         "id": "b",
+         "label": "leaf",
+         "symbol": "hexagon"
+        },
+        {
+         "id": "c",
+         "label": "log",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Which word rhymes with frog?",
+       "skill": "phonemic-awareness"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Listen to the word Mo says.",
+      "Look at each block's picture name."
+     ],
+     "optionEntities": {
+      "a": "gd-word-lectern-a",
+      "b": "gd-word-lectern-b",
+      "c": "gd-word-lectern-c"
+     },
+     "presentation": "CARDS",
+     "skill": "vocabulary",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "The watering can! Now the flowers can have a drink.",
+       "id": "s1",
+       "options": [
+        {
+         "id": "a",
+         "label": "Watering can",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Spade",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Flower pot",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Mo needs the watering can. Find the watering can block.",
+       "skill": "vocabulary"
+      },
+      {
+       "answer": "b",
+       "explanation": "The spade! A spade digs holes for new seeds.",
+       "id": "s2",
+       "options": [
+        {
+         "id": "a",
+         "label": "Rake",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "Spade",
+         "symbol": "heart"
+        },
+        {
+         "id": "c",
+         "label": "Basket",
+         "symbol": "moon"
+        }
+       ],
+       "prompt": "Mo needs the spade to dig. Find the spade block.",
+       "skill": "vocabulary"
+      },
+      {
+       "answer": "c",
+       "explanation": "The wheelbarrow! It carries heavy things on one wheel.",
+       "id": "s3",
+       "options": [
+        {
+         "id": "a",
+         "label": "Bucket",
+         "symbol": "diamond"
+        },
+        {
+         "id": "b",
+         "label": "Gloves",
+         "symbol": "hexagon"
+        },
+        {
+         "id": "c",
+         "label": "Wheelbarrow",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Mo needs the wheelbarrow. Find the wheelbarrow block.",
+       "skill": "vocabulary"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "gd-word-lectern-a",
+    "gd-word-lectern-b",
+    "gd-word-lectern-c"
+   ],
+   "kind": "CHOOSE_ANSWER",
+   "puzzleId": "garden-word-blocks",
+   "title": "The Word Blocks"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Which sentence starts the story?",
+      "Look for words like then and at last."
+     ],
+     "itemEntities": {
+      "a": "gd-page-post-a",
+      "b": "gd-page-post-b",
+      "c": "gd-page-post-c",
+      "d": "gd-page-post-d"
+     },
+     "presentation": "STORY",
+     "skill": "reading-comprehension",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c",
+        "d"
+       ],
+       "explanation": "Storm, forgetting, spelling, blooming. You put the whole page back together!",
+       "id": "e1",
+       "items": [
+        {
+         "id": "a",
+         "label": "The Inkstorm blew the letters away.",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "The flowers forgot their names.",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "An apprentice spelled them again.",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "The garden bloomed once more.",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Put the garden story in order.",
+       "skill": "reading-comprehension"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "d",
+        "a"
+       ],
+       "explanation": "The snail wanted, set off, slid all day and arrived. Slow and steady!",
+       "id": "e2",
+       "items": [
+        {
+         "id": "a",
+         "label": "At sunset it reached the castle door.",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "A snail wanted to see the castle.",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "It set off up the garden path.",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "It slid slowly all day long.",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Put the story in order.",
+       "skill": "reading-comprehension"
+      },
+      {
+       "answer": [
+        "c",
+        "d",
+        "a",
+        "b"
+       ],
+       "explanation": "Found, looked, fit, discovered. Each sentence leads to the next.",
+       "id": "e3",
+       "items": [
+        {
+         "id": "a",
+         "label": "The key fit the old shed door.",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Inside were seeds for the spring.",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Mo found a tiny lost key.",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "She looked for the right lock.",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Put the story in order.",
+       "skill": "reading-comprehension"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Which sentence starts the story?",
+      "What happened next?"
+     ],
+     "itemEntities": {
+      "a": "gd-page-post-a",
+      "b": "gd-page-post-b",
+      "c": "gd-page-post-c"
+     },
+     "presentation": "STORY",
+     "skill": "sequencing",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "Mo planted, the rain came, the rose grew. The page flies home!",
+       "id": "p1",
+       "items": [
+        {
+         "id": "a",
+         "label": "Mo planted a seed.",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "The rain came down.",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "A red rose grew.",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Put the sentences in story order.",
+       "skill": "sequencing"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "The cat saw the ball, ran to it, then had a nap.",
+       "id": "p2",
+       "items": [
+        {
+         "id": "a",
+         "label": "The cat had a nap.",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "The cat saw a ball.",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "The cat ran to it.",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Put the sentences in story order.",
+       "skill": "sequencing"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "Dig, plant, grow. That is how a tulip comes up.",
+       "id": "p3",
+       "items": [
+        {
+         "id": "a",
+         "label": "He put in a bulb.",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "A tulip came up.",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Tom dug a hole.",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Put the sentences in story order.",
+       "skill": "sequencing"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "What happened first?",
+      "What happened at the end?"
+     ],
+     "itemEntities": {
+      "a": "gd-page-post-a",
+      "b": "gd-page-post-b",
+      "c": "gd-page-post-c"
+     },
+     "presentation": "STORY",
+     "skill": "sequencing",
+     "subject": "LITERACY",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "First the seed, then the rain, then the flower. The page is mended!",
+       "id": "s1",
+       "items": [
+        {
+         "id": "a",
+         "label": "Plant a seed",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Rain falls",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "A flower grows",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Put the garden story in order. Stand on what happened first.",
+       "skill": "sequencing"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "Nest, egg, chick. You told the story in order!",
+       "id": "s2",
+       "items": [
+        {
+         "id": "a",
+         "label": "A chick hatches",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Build a nest",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Lay an egg",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Put the bird story in order. Stand on what happened first.",
+       "skill": "sequencing"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "Pick it, wash it, eat it. Crunch!",
+       "id": "s3",
+       "items": [
+        {
+         "id": "a",
+         "label": "Wash the apple",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Eat the apple",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Pick an apple",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Put the apple story in order. Stand on what happened first.",
+       "skill": "sequencing"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "gd-page-post-a",
+    "gd-page-post-b",
+    "gd-page-post-c",
+    "gd-page-post-d"
+   ],
+   "kind": "ORDER_SEQUENCE",
+   "puzzleId": "garden-missing-page",
+   "title": "The Missing Page"
+  }
+ ],
+ "scene": {
+  "answerMarks": {
+   "gd-flower-post-a": [
+    "gd-flower-plate-a-mark"
+   ],
+   "gd-flower-post-b": [
+    "gd-flower-plate-b-mark"
+   ],
+   "gd-flower-post-c": [
+    "gd-flower-plate-c-mark"
+   ],
+   "gd-letter-post-a": [
+    "gd-stone-a-mark"
+   ],
+   "gd-letter-post-b": [
+    "gd-stone-b-mark"
+   ],
+   "gd-letter-post-c": [
+    "gd-stone-c-mark"
+   ],
+   "gd-letter-post-d": [
+    "gd-stone-d-mark"
+   ],
+   "gd-page-post-a": [
+    "gd-page-plate-a-mark"
+   ],
+   "gd-page-post-b": [
+    "gd-page-plate-b-mark"
+   ],
+   "gd-page-post-c": [
+    "gd-page-plate-c-mark"
+   ],
+   "gd-page-post-d": [
+    "gd-page-plate-d-mark"
+   ],
+   "gd-word-lectern-a": [
+    "gd-word-block-a-mark"
+   ],
+   "gd-word-lectern-b": [
+    "gd-word-block-b-mark"
+   ],
+   "gd-word-lectern-c": [
+    "gd-word-block-c-mark"
+   ]
+  },
+  "bounds": {
+   "halfExtentX": 18,
+   "halfExtentZ": 32,
+   "wallThickness": 1
+  },
+  "castleGardensVersion": 1,
+  "colliders": [
+   {
+    "id": "gd-gate-flower",
+    "maxX": 18.0,
+    "maxZ": 18.0,
+    "minX": -18.0,
+    "minZ": 17.0
+   },
+   {
+    "id": "gd-gate-hedge-arch",
+    "maxX": 18.0,
+    "maxZ": 0.6,
+    "minX": -18.0,
+    "minZ": -0.2
+   },
+   {
+    "id": "gd-gate-bandstand",
+    "maxX": 18.0,
+    "maxZ": -16.8,
+    "minX": -18.0,
+    "minZ": -17.2
+   },
+   {
+    "id": "gd-hedge-row-1",
+    "jumpable": true,
+    "maxX": -1.0,
+    "maxY": 0.35,
+    "maxZ": 26.2,
+    "minX": -9.0,
+    "minY": 0.0,
+    "minZ": 25.6
+   },
+   {
+    "id": "gd-hedge-row-2",
+    "jumpable": true,
+    "maxX": -1.0,
+    "maxY": 0.35,
+    "maxZ": 24.0,
+    "minX": -9.0,
+    "minY": 0.0,
+    "minZ": 23.4
+   },
+   {
+    "id": "col-gd-topiary-1",
+    "maxX": -12.5,
+    "maxZ": 28.5,
+    "minX": -13.5,
+    "minZ": 27.5
+   },
+   {
+    "id": "col-gd-topiary-2",
+    "maxX": 13.5,
+    "maxZ": 28.5,
+    "minX": 12.5,
+    "minZ": 27.5
+   },
+   {
+    "id": "col-gd-topiary-3",
+    "maxX": -13.5,
+    "maxZ": 20.5,
+    "minX": -14.5,
+    "minZ": 19.5
+   },
+   {
+    "id": "col-gd-topiary-4",
+    "maxX": 14.5,
+    "maxZ": 20.5,
+    "minX": 13.5,
+    "minZ": 19.5
+   },
+   {
+    "id": "col-gd-topiary-5",
+    "maxX": -11.5,
+    "maxZ": -5.5,
+    "minX": -12.5,
+    "minZ": -6.5
+   },
+   {
+    "id": "col-gd-topiary-6",
+    "maxX": 12.5,
+    "maxZ": -11.5,
+    "minX": 11.5,
+    "minZ": -12.5
+   },
+   {
+    "id": "col-gd-topiary-7",
+    "maxX": -11.5,
+    "maxZ": -27.5,
+    "minX": -12.5,
+    "minZ": -28.5
+   },
+   {
+    "id": "col-gd-topiary-8",
+    "maxX": 12.5,
+    "maxZ": -27.5,
+    "minX": 11.5,
+    "minZ": -28.5
+   }
+  ],
+  "copy": {
+   "altNavLabel": "Leave the gardens",
+   "altNavRegionId": "storykeeper-castle",
+   "instructions": "Help Mo Bramble's garden remember its words, and carry the lost page home.",
+   "loading": "Stepping through the garden door into the Enchanted Gardens."
+  },
+  "effects": {
+   "openings": [
+    {
+     "colliderId": "gd-gate-flower",
+     "whenChangeKey": "GARDEN_GATE_OPENED"
+    },
+    {
+     "colliderId": "gd-gate-hedge-arch",
+     "whenChangeKey": "GARDEN_BRIDGE_RAISED"
+    },
+    {
+     "colliderId": "gd-gate-bandstand",
+     "whenChangeKey": "GARDEN_TERRACE_BLOOMED"
+    }
+   ],
+   "standIns": [
+    {
+     "color": 15902659,
+     "entityId": "gd-flower-post-a",
+     "shape": "SIGN"
+    },
+    {
+     "color": 15902659,
+     "entityId": "gd-flower-post-b",
+     "shape": "SIGN"
+    },
+    {
+     "color": 15902659,
+     "entityId": "gd-flower-post-c",
+     "shape": "SIGN"
+    },
+    {
+     "color": 12946255,
+     "entityId": "gd-letter-post-a",
+     "shape": "SIGN"
+    },
+    {
+     "color": 12946255,
+     "entityId": "gd-letter-post-b",
+     "shape": "SIGN"
+    },
+    {
+     "color": 12946255,
+     "entityId": "gd-letter-post-c",
+     "shape": "SIGN"
+    },
+    {
+     "color": 12946255,
+     "entityId": "gd-letter-post-d",
+     "shape": "SIGN"
+    },
+    {
+     "color": 15325350,
+     "entityId": "gd-word-lectern-a",
+     "shape": "PEDESTAL"
+    },
+    {
+     "color": 15325350,
+     "entityId": "gd-word-lectern-b",
+     "shape": "PEDESTAL"
+    },
+    {
+     "color": 15325350,
+     "entityId": "gd-word-lectern-c",
+     "shape": "PEDESTAL"
+    },
+    {
+     "color": 9418984,
+     "entityId": "gd-page-post-a",
+     "shape": "SIGN"
+    },
+    {
+     "color": 9418984,
+     "entityId": "gd-page-post-b",
+     "shape": "SIGN"
+    },
+    {
+     "color": 9418984,
+     "entityId": "gd-page-post-c",
+     "shape": "SIGN"
+    },
+    {
+     "color": 9418984,
+     "entityId": "gd-page-post-d",
+     "shape": "SIGN"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-flower-plate-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-flower-plate-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-flower-plate-c-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-stone-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-stone-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-stone-c-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-stone-d-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-word-block-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-word-block-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-word-block-c-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-page-plate-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-page-plate-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-page-plate-c-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774880,
+     "entityId": "gd-page-plate-d-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 7249754,
+     "entityId": "gd-mo-bramble",
+     "shape": "FIGURE"
+    },
+    {
+     "color": 2829124,
+     "entityId": "gd-inkling",
+     "shape": "FIGURE"
+    }
+   ]
+  },
+  "engineBridge": {
+   "allowEnginePlatforms": true,
+   "capabilities": [
+    {
+     "config": {
+      "checkpoints": [
+       {
+        "courseId": "castle-enchanted-gardens",
+        "halfSize": 1.2,
+        "id": "gd-cp-door",
+        "label": "the garden door",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 29.0
+        },
+        "yaw": 3.142
+       },
+       {
+        "courseId": "castle-enchanted-gardens",
+        "halfSize": 1.2,
+        "id": "gd-cp-bank",
+        "label": "the pond bank",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 15.5
+        },
+        "requiresSignalId": "world:GARDEN_GATE_OPENED",
+        "yaw": 3.142
+       },
+       {
+        "courseId": "castle-enchanted-gardens",
+        "halfSize": 1.2,
+        "id": "gd-cp-terraces",
+        "label": "the foot of the terraces",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -0.4
+        },
+        "requiresSignalId": "world:GARDEN_BRIDGE_RAISED",
+        "yaw": 3.142
+       },
+       {
+        "courseId": "castle-enchanted-gardens",
+        "halfSize": 1.2,
+        "id": "gd-cp-bandstand",
+        "label": "the bandstand steps",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -25.2
+        },
+        "requiresSignalId": "world:GARDEN_TERRACE_BLOOMED",
+        "yaw": 3.142
+       }
+      ],
+      "goals": [
+       {
+        "courseId": "castle-enchanted-gardens",
+        "id": "gd-goal-page",
+        "rect": {
+         "maxX": 1.5,
+         "maxZ": -28.5,
+         "minX": -1.5,
+         "minZ": -31.5
+        }
+       }
+      ]
+     },
+     "id": "gameplay.checkpoints"
+    },
+    {
+     "config": {
+      "hazards": [
+       {
+        "checkpointId": "gd-cp-bank",
+        "id": "gd-pond-water",
+        "kind": "WATER",
+        "messageKey": "garden.splash",
+        "rect": {
+         "maxX": 5.0,
+         "maxZ": 13.5,
+         "minX": -18.0,
+         "minZ": 4.4
+        }
+       }
+      ]
+     },
+     "id": "gameplay.hazards"
+    },
+    {
+     "config": {
+      "challenges": [
+       {
+        "challengeId": "gd-pond-crossing",
+        "optional": false,
+        "routes": [
+         {
+          "goal": {
+           "maxX": 1.2,
+           "maxZ": 6.4,
+           "minX": 0.0,
+           "minZ": 5.2
+          },
+          "kind": "JUMP",
+          "routeId": "gd-pond-stones",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 16.5,
+           "minX": -1.0,
+           "minZ": 14.5
+          }
+         },
+         {
+          "goal": {
+           "maxX": 8.5,
+           "maxZ": 3.0,
+           "minX": 6.5,
+           "minZ": 1.0
+          },
+          "kind": "ACCESSIBLE",
+          "routeId": "gd-pond-walkway",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 16.5,
+           "minX": -1.0,
+           "minZ": 14.5
+          }
+         }
+        ]
+       },
+       {
+        "challengeId": "gd-terrace-climb",
+        "optional": false,
+        "routes": [
+         {
+          "goal": {
+           "maxX": -7.2,
+           "maxZ": -8.2,
+           "minX": -8.8,
+           "minZ": -9.8
+          },
+          "kind": "JUMP",
+          "routeId": "gd-terrace-spring",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 0.6,
+           "minX": -1.0,
+           "minZ": -1.4
+          }
+         },
+         {
+          "goal": {
+           "maxX": 1.5,
+           "maxZ": -14.2,
+           "minX": -1.5,
+           "minZ": -17.2
+          },
+          "kind": "ACCESSIBLE",
+          "routeId": "gd-terrace-stairs",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 0.6,
+           "minX": -1.0,
+           "minZ": -1.4
+          }
+         }
+        ]
+       },
+       {
+        "challengeId": "gd-flower-ledge",
+        "optional": true,
+        "routes": [
+         {
+          "goal": {
+           "maxX": 10.2,
+           "maxZ": 26.2,
+           "minX": 7.8,
+           "minZ": 23.8
+          },
+          "kind": "JUMP",
+          "routeId": "gd-flower-ledge-spring",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 30.0,
+           "minX": -1.0,
+           "minZ": 28.0
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.jumpChallenges"
+    },
+    {
+     "config": {
+      "platforms": [
+       {
+        "bounceHeight": 2.0,
+        "color": 16240980,
+        "id": "gd-spring-1",
+        "position": {
+         "x": 6.0,
+         "y": 0.0,
+         "z": 25.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.6,
+         "y": 0.3,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 5209914,
+        "id": "gd-ledge-1",
+        "position": {
+         "x": 9.0,
+         "y": 0.0,
+         "z": 25.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 1.5,
+         "z": 2.4
+        }
+       },
+       {
+        "color": 15902659,
+        "id": "gd-flower-plate-a",
+        "position": {
+         "x": -3.0,
+         "y": 0.0,
+         "z": 21.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 15902659,
+        "id": "gd-flower-plate-b",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 21.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 15902659,
+        "id": "gd-flower-plate-c",
+        "position": {
+         "x": 3.0,
+         "y": 0.0,
+         "z": 21.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-stone-hop-1",
+        "position": {
+         "x": -8.0,
+         "y": 0.0,
+         "z": 12.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-stone-hop-2",
+        "position": {
+         "x": -8.0,
+         "y": 0.0,
+         "z": 10.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-stone-a",
+        "position": {
+         "x": -1.2,
+         "y": 0.0,
+         "z": 12.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-stone-b",
+        "position": {
+         "x": 0.6,
+         "y": 0.0,
+         "z": 10.2
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-stone-c",
+        "position": {
+         "x": -1.2,
+         "y": 0.0,
+         "z": 8.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-stone-d",
+        "position": {
+         "x": 0.6,
+         "y": 0.0,
+         "z": 5.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-stone-decoy-1",
+        "position": {
+         "x": -3.2,
+         "y": 0.0,
+         "z": 11.3
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-stone-decoy-2",
+        "position": {
+         "x": -3.2,
+         "y": 0.0,
+         "z": 6.9
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "appearSignalId": "world:GARDEN_BRIDGE_RAISED",
+        "color": 15325350,
+        "id": "gd-letter-bridge",
+        "position": {
+         "x": -6.0,
+         "y": 0.0,
+         "z": 8.95
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.2,
+         "z": 9.5
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-terrace-up-1-1",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -1.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-terrace-up-1-2",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -2.2
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-terrace-up-1-3",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -3.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.75,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 8365658,
+        "id": "gd-tier-1",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -4.9
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 12.0,
+         "y": 0.75,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-terrace-up-2-1",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -6.8
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-terrace-up-2-2",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -7.6
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-terrace-up-2-3",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -8.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 8365658,
+        "id": "gd-tier-2",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -10.3
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 12.0,
+         "y": 1.5,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-terrace-up-3-1",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -12.2
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.75,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-terrace-up-3-2",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -13.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 2.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-terrace-up-3-3",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -13.8
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 2.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 8365658,
+        "id": "gd-tier-3",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -15.7
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 12.0,
+         "y": 2.25,
+         "z": 3.0
+        }
+       },
+       {
+        "bounceHeight": 2.2,
+        "color": 16240980,
+        "id": "gd-spring-2",
+        "position": {
+         "x": -8.0,
+         "y": 0.0,
+         "z": -9.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.6,
+         "y": 0.3,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 15325350,
+        "id": "gd-word-block-a",
+        "position": {
+         "x": -3.0,
+         "y": 4.15,
+         "z": -15.3
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.0,
+         "y": 0.6,
+         "z": 1.0
+        }
+       },
+       {
+        "color": 15325350,
+        "id": "gd-word-block-b",
+        "position": {
+         "x": 0.0,
+         "y": 4.15,
+         "z": -15.3
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.0,
+         "y": 0.6,
+         "z": 1.0
+        }
+       },
+       {
+        "color": 15325350,
+        "id": "gd-word-block-c",
+        "position": {
+         "x": 3.0,
+         "y": 4.15,
+         "z": -15.3
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.0,
+         "y": 0.6,
+         "z": 1.0
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-bandstand-down-1",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -17.6
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 2.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-bandstand-down-2",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -18.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 2.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-bandstand-down-3",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -19.2
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.75,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-bandstand-down-4",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -20.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-bandstand-down-5",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -20.8
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-bandstand-down-6",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -21.6
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-bandstand-down-7",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -22.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.75,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-bandstand-down-8",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -23.2
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 12169891,
+        "id": "gd-bandstand-down-9",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -24.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 15902659,
+        "id": "gd-page-plate-a",
+        "position": {
+         "x": -4.5,
+         "y": 0.0,
+         "z": -27.6
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 15902659,
+        "id": "gd-page-plate-b",
+        "position": {
+         "x": -1.5,
+         "y": 0.0,
+         "z": -27.6
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 15902659,
+        "id": "gd-page-plate-c",
+        "position": {
+         "x": 1.5,
+         "y": 0.0,
+         "z": -27.6
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 15902659,
+        "id": "gd-page-plate-d",
+        "position": {
+         "x": 4.5,
+         "y": 0.0,
+         "z": -27.6
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       }
+      ]
+     },
+     "id": "gameplay.platforms"
+    },
+    {
+     "config": {
+      "targets": [
+       {
+        "entityId": "gd-flower-post-a",
+        "platformId": "gd-flower-plate-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-flower-post-b",
+        "platformId": "gd-flower-plate-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-flower-post-c",
+        "platformId": "gd-flower-plate-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-letter-post-a",
+        "platformId": "gd-stone-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-letter-post-b",
+        "platformId": "gd-stone-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-letter-post-c",
+        "platformId": "gd-stone-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-letter-post-d",
+        "platformId": "gd-stone-d",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-word-lectern-a",
+        "platformId": "gd-word-block-a",
+        "via": [
+         "BUMP"
+        ]
+       },
+       {
+        "entityId": "gd-word-lectern-b",
+        "platformId": "gd-word-block-b",
+        "via": [
+         "BUMP"
+        ]
+       },
+       {
+        "entityId": "gd-word-lectern-c",
+        "platformId": "gd-word-block-c",
+        "via": [
+         "BUMP"
+        ]
+       },
+       {
+        "entityId": "gd-page-post-a",
+        "platformId": "gd-page-plate-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-page-post-b",
+        "platformId": "gd-page-plate-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-page-post-c",
+        "platformId": "gd-page-plate-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "gd-page-post-d",
+        "platformId": "gd-page-plate-d",
+        "via": [
+         "LAND"
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.targets"
+    }
+   ]
+  },
+  "environment": {
+   "backgroundColor": 12575730
+  },
+  "groundAssetId": "ground-tile-moss",
+  "layout": {
+   "ambience": {
+    "fireflies": [],
+    "water": [
+     "gd-pond",
+     "gd-moonwell"
+    ]
+   },
+   "ambient": [],
+   "colliders": [],
+   "lights": [],
+   "procedural": [],
+   "scenery": [
+    {
+     "area": {
+      "id": "gd-pond:area",
+      "maxX": 5.0,
+      "maxZ": 13.5,
+      "minX": -18.0,
+      "minZ": 4.4
+     },
+     "color": 5940936,
+     "id": "gd-pond",
+     "kind": "FLAT_PLANE",
+     "y": 0.035
+    },
+    {
+     "area": {
+      "id": "gd-walkway:area",
+      "maxX": 9.0,
+      "maxZ": 16.5,
+      "minX": 6.0,
+      "minZ": 1.0
+     },
+     "color": 13218442,
+     "id": "gd-walkway",
+     "kind": "FLAT_PLANE",
+     "y": 0.02
+    },
+    {
+     "area": {
+      "id": "gd-gate-path:area",
+      "maxX": 1.5,
+      "maxZ": 31.0,
+      "minX": -1.5,
+      "minZ": 18.5
+     },
+     "color": 13218442,
+     "id": "gd-gate-path",
+     "kind": "FLAT_PLANE",
+     "y": 0.02
+    },
+    {
+     "area": {
+      "id": "gd-moonwell:area",
+      "maxX": 1.2,
+      "maxZ": -28.8,
+      "minX": -1.2,
+      "minZ": -31.2
+     },
+     "color": 9418984,
+     "id": "gd-moonwell",
+     "kind": "FLAT_PLANE",
+     "y": 0.04
+    }
+   ],
+   "zones": []
+  },
+  "platforming": {
+   "platforms": [],
+   "pressurePlates": [],
+   "recoveryLead": "Splash! The lily pads nudged you back to the bank.",
+   "zones": [
+    {
+     "enterMessage": "The Enchanted Gardens! Mo Bramble's flowers have lost their letters. Stand on the flower that matches the gate.",
+     "rect": {
+      "id": "gd-zone-gate",
+      "maxX": 18.0,
+      "maxZ": 32.0,
+      "minX": -18.0,
+      "minZ": 18.0
+     }
+    },
+    {
+     "enterMessage": "The Letter Leap Pond. Hop the lily stones to spell the word, or walk the path and touch the posts.",
+     "rect": {
+      "id": "gd-zone-pond",
+      "maxX": 18.0,
+      "maxZ": 18.0,
+      "minX": -18.0,
+      "minZ": 0.6
+     }
+    },
+    {
+     "enterMessage": "The Topiary Terraces. Climb the steps and find the right word block.",
+     "rect": {
+      "id": "gd-zone-terraces",
+      "maxX": 18.0,
+      "maxZ": 0.6,
+      "minX": -18.0,
+      "minZ": -24.4
+     }
+    },
+    {
+     "enterMessage": "The Moonwell Bandstand. Stand on the pages in story order to mend the page.",
+     "rect": {
+      "id": "gd-zone-bandstand",
+      "maxX": 18.0,
+      "maxZ": -24.4,
+      "minX": -18.0,
+      "minZ": -32.0
+     }
+    }
+   ]
+  }
+ },
+ "spawn": {
+  "checkpointId": "gd-cp-door",
+  "label": "the garden door",
+  "x": 0.0,
+  "yaw": 3.141592653589793,
+  "z": 29.0
+ }
+}

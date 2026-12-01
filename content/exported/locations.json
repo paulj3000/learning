@@ -190,6 +190,23 @@
       "worldSlug": "learning-adventure-island"
     },
     {
+      "decoration": "The flower beds are bare, and loose letters float on the pond.",
+      "description": "The Inkstorm has scattered the letters of Mo Bramble’s garden behind Storykeeper Castle. Stand on the flowers, leap the letter stones, find the right word blocks and put a lost page of the Great Storybook back in order.",
+      "skills": [
+        "Letters",
+        "Spelling",
+        "Rhyming",
+        "Story order"
+      ],
+      "slug": "castle-enchanted-gardens",
+      "subjectAreas": [
+        "READING"
+      ],
+      "tagline": "Hop, climb and spell to help the castle garden remember its words.",
+      "title": "The Enchanted Gardens",
+      "worldSlug": "learning-adventure-island"
+    },
+    {
       "decoration": "Snow drifts down over the village. Jingle waves from Santa’s Landing.",
       "description": "A snowy village with a toy workshop, a candy cane forest, a frozen lake, reindeer stables, a gingerbread village, a mountain, and a star observatory.",
       "skills": [

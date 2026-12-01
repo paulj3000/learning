@@ -31,6 +31,7 @@ import {
   HEART_QUESTS,
   HEART_REWARD_RULES,
 } from './firepeakHeartContent';
+import { GARDENS_LOCATIONS } from './castleGardensContent';
 import { CREEK_LOCATIONS, CREEK_REWARD_RULES } from './crocodileCreekContent';
 import {
   NORTH_POLE_ITEMS,
@@ -132,6 +133,7 @@ describe('preservation of the existing content', () => {
         ...FIREPEAK_LOCATIONS,
         ...HEART_LOCATIONS,
         ...CREEK_LOCATIONS,
+        ...GARDENS_LOCATIONS,
         ...NORTH_POLE_LOCATIONS,
       ]),
     );
@@ -165,7 +167,7 @@ describe('preservation of the existing content', () => {
       Object.fromEntries(Object.keys(pkg).map((k) => [k, pkg[k as keyof ContentPackage].length])),
     ).toEqual({
       islands: 3, // + North Pole
-      locations: 14, // + Heart of Firepeak, + Crocodile Creek (#136)
+      locations: 15, // + Heart of Firepeak, + Crocodile Creek (#136), + the Enchanted Gardens (SC-R13-01)
       adventures: 29, // + the Writing Room's three per-band stories (SC-final-B)
       learningObjectives: 33, // + 12 for Area puzzle skills (FPV-D10) + position-and-direction (#102)
       wonderWallQuestions: 4,
