@@ -44,3 +44,15 @@
 - Browser and WebGL QA, and the owner playtest.
 - On the live bridge, hiding the coconut needs #185.
 - The Relaxed log switch follows #192.
+
+## Fix: a log sent a child back over the creek (LAI 05's acceptance, observation a)
+
+The engine recovers to the latest checkpoint reached, using the roller's named one only when none
+was. Snappy's Rock (x 0, after L1) is not on the reed-walk (x 9.5) or raft (x -12) routes, so a
+child who crossed that way and touched a log went to the bank or trailhead. (Before L1 the lane is
+unreachable: the shallows gate spans the creek; the trailhead LAI 05 saw came from a teleport.)
+New always-reachable `cc-cp-ravine` at (-11, -10), half size 6 (the engine maximum), after L1,
+covering the lane's approach; the log recovers there. Listed before Snappy's Rock so resume is
+unchanged. Tests: layout (trigger spans the lane, safe recovery point, order), Creek bridge (reed
+walk route then a log returns to (-11, -10); resume still Snappy's Rock). Django 50 passed;
+Vitest region-play 65 files, 807 passed.

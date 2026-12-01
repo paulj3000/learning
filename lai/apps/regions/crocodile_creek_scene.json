@@ -2552,6 +2552,19 @@
        },
        {
         "courseId": "crocodile-creek",
+        "halfSize": 6.0,
+        "id": "cc-cp-ravine",
+        "label": "the ravine floor",
+        "position": {
+         "x": -11.0,
+         "y": 0.0,
+         "z": -10.0
+        },
+        "requiresSignalId": "world:CROCODILE_CREEK_STONES_CROSSED",
+        "yaw": 3.142
+       },
+       {
+        "courseId": "crocodile-creek",
         "halfSize": 1.2,
         "id": "cc-cp-snappy",
         "label": "Snappy's rock",
@@ -3747,7 +3760,7 @@
      "config": {
       "rollers": [
        {
-        "checkpointId": "cc-cp-snappy",
+        "checkpointId": "cc-cp-ravine",
         "id": "cc-log-roller-1",
         "kind": "LOG",
         "laneId": "cc-log-lane",

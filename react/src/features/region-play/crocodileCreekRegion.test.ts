@@ -1,3 +1,4 @@
+import { earnedBridgeCheckpoints } from './engineBridgeProgress';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -415,18 +416,30 @@ describe('Crocodile Creek on the engine bridge', () => {
     mount.dispose();
   });
 
-  it('a rolling log in its lane sends the child back to Snappy’s Rock, after its warning (v6)', () => {
+  it('a child who crossed still resumes at Snappy’s Rock, not the ravine floor (v6)', () => {
+    const earned = earnedBridgeCheckpoints(snapshot().scene.engineBridge, [
+      'CROCODILE_CREEK_STONES_CROSSED',
+    ]);
+    expect(earned).toContain('cc-cp-ravine');
+    expect(earned.at(-1)).toBe('cc-cp-snappy');
+  });
+
+  it('a rolling log in its lane sends the child to the ravine floor, after its warning (v6)', () => {
     const fake = host(snapshot().scene.engineBridge);
     const mount = mountEngineBridge(fake.value);
     expect(mount.api.issues).toEqual([]);
-    fake.at(0, 0, -4); // Snappy's Rock: the checkpoint is reached
+    mount.api.setSignals(['world:CROCODILE_CREEK_STONES_CROSSED']); // the shallows open after L1
+    // Across by the reed walk, never near Snappy's Rock (x 0), then west along the ravine.
+    fake.at(9.5, 0, -4);
+    fake.advance(0.5);
+    fake.at(-7, 0, -11);
     fake.advance(0.5);
     const before = fake.teleports.length;
     fake.at(-12, 0, -13.6); // standing in the log lane
     fake.advance(2.0); // rest then the 1.5 s warning: nothing happens yet
     expect(fake.teleports.length).toBe(before);
     fake.advance(5);
-    expect(fake.teleports.at(-1)).toEqual({ x: 0, z: -4 });
+    expect(fake.teleports.at(-1)).toEqual({ x: -11, z: -10 }); // this side of the creek
     mount.dispose();
   });
 });

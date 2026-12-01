@@ -101,9 +101,18 @@ GROTTO_POOL = {"minX": -20.0, "maxX": -8.0, "minZ": -31.0, "maxZ": -24.0}
 REED_WALK_X = 9.5  # the dry east bank beside the creek: the accessible route
 
 # Checkpoints: (id, label, x, z, key that opens it for resume; None for the spawn).
+RAVINE_CP = (-11.0, -10.0)
+RAVINE_CP_REACH = 6.0  # the engine's widest trigger (CHECKPOINT_LIMITS.maxHalfSize)
+
 CHECKPOINTS = [
     ("cc-cp-trailhead", "the trailhead", 0.0, 28.0, None),
     ("cc-cp-bank", "the mossy bank", 0.0, 13.5, None),
+    # v6: the ravine floor, before the log lane. The engine recovers to the latest checkpoint
+    # reached, and a child who crossed by the reed walk (x 9.5) or the rafts (x -12) never passes
+    # Snappy's rock (x 0); this wide one is on every way to the lane, so a log never sends a
+    # child back over the creek. Recovery point clear of the trees, the lane and the water.
+    # Listed before Snappy's rock so a returning child still resumes there (the last earned).
+    ("cc-cp-ravine", "the ravine floor", RAVINE_CP[0], RAVINE_CP[1], K["stones"]),
     ("cc-cp-snappy", "Snappy's rock", 0.0, -4.0, K["stones"]),
     ("cc-cp-falls", "the foot of the falls", 0.0, -23.0, K["pads"]),
     ("cc-cp-grotto", "the grotto edge", -5.5, -27.5, K["pads"]),
@@ -579,7 +588,7 @@ def _checkpoint(cid, label, x, z, key) -> dict:
         "position": {"x": x, "y": 0.0, "z": z},
         "yaw": round(FACING_NORTH, 3),
         "label": label,
-        "halfSize": CHECKPOINT_REACH,
+        "halfSize": RAVINE_CP_REACH if cid == "cc-cp-ravine" else CHECKPOINT_REACH,
     }
     if key:
         out["requiresSignalId"] = f"world:{key}"
@@ -778,7 +787,7 @@ def rollers() -> list[dict]:
             "restSeconds": lane["rest"],
             "startDelaySeconds": 0.0,
             "route": "OPTIONAL",
-            "checkpointId": "cc-cp-snappy",
+            "checkpointId": "cc-cp-ravine",
             "messageKey": "creek.logBump",
         }
     ]
