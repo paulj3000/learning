@@ -40,3 +40,15 @@
 ## Later additions
 
 - At LAI 06's request, a Vitest test that a part-built order survives a splash and recovery. `AreaPuzzleLayerLanding.test.tsx` now has 12 passing tests.
+
+## Fix: an answer bounced while another was being checked (LAI 05's acceptance, observation c)
+
+Seen once in the browser: after a wrong pad, the right pad by BOUNCE sent nothing. The layer's busy
+guard was reset by the next render, before the app's own busy flag arrived, so a bounce during the
+first answer's check changed the pick; the app refused that second solve ("a double tap sends
+nothing"), and the first answer's wrong result was then recorded on the new pick. A later bounce
+on the right pad looked like a repeat of the pad just answered wrong and was ignored.
+Now a landing, bounce or bump answer in flight blocks the next one until it settles (a ref no
+render resets, cleared in `finally`), and the drum's next bounce counts. Nothing is graded
+differently. Test: `AreaPuzzleLayerLanding.test.tsx` "a bounce while an answer is being checked is
+dropped; the next arrival sends it", failing before the change. Region-play: 65 files, 799 passed.
