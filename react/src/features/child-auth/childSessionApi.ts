@@ -143,7 +143,9 @@ export function createChildSessionApi(
         await fetchFn(url('end/', baseUrl), {
           method: 'POST',
           credentials: 'same-origin',
-          headers: { [CHILD_CSRF_HEADER]: csrfToken },
+          // The sign-in header too: if the session already ended (idle or too old), the server
+          // still forgets this device's "remember me" for the next person on a shared device.
+          headers: { [CHILD_CSRF_HEADER]: csrfToken, 'X-LAI-Child-Sign-In': '1' },
         });
       } catch {
         // The session cookie expires on its own; the browser forgets the child either way.

@@ -198,6 +198,22 @@ def _live_credential(child: ChildProfile, *, lock=False) -> ChildCredential | No
     return queryset.first()
 
 
+def child_sign_in_switched_off() -> bool:
+    """The rollback switch: `LAI_CHILD_IDENTITY_PROVIDER=disabled` refuses new sign-ins and also
+    every existing child session and remembered device at once. Nothing is deleted: switching
+    back on lets children sign in again with their own username and password."""
+    return settings.LAI_CHILD_IDENTITY_PROVIDER == "disabled"
+
+
+def end_sessions_of(child: ChildProfile, *, now=None) -> None:
+    """End every session and remembered device of the child's sign-in (inside the caller's
+    transaction, with the child row already locked). Nothing to do without a sign-in."""
+    credential = _live_credential(child, lock=True)
+    if credential is not None:
+        _cut_off(credential, _now(now))
+        credential.save(update_fields=["tokens_valid_after"])
+
+
 def _cut_off(credential: ChildCredential, at) -> None:
     """Move the revocation line and end every session and remembered device of this sign-in."""
     credential.tokens_valid_after = at
@@ -386,9 +402,17 @@ def enable_sign_in(
     try:
         subject = provider.create_user(credential.provider_username, name, password)
     except LoginNameTaken:
+        # A retry may already have a pool user under this internal name: tombstone the row so
+        # the cleanup deletes it (deleting a user that does not exist succeeds).
         ChildCredential.objects.filter(
             pk=credential.pk, status=ChildCredentialStatus.PROVISIONING
-        ).delete()
+        ).update(
+            status=ChildCredentialStatus.REVOKED,
+            status_changed_at=at,
+            login_name="",
+            provider_cleanup_pending=True,
+        )
+        finish_provider_cleanup(child)
         raise LoginNameUnavailable from None
     except PasswordRejected:
         raise PasswordInvalid from None
@@ -424,6 +448,7 @@ def set_password(parent: ParentAccount, child_id, *, password, now=None) -> Chil
     """
     at = _now(now)
     provider = get_child_identity_provider()
+    pool_failed = False
     with transaction.atomic():
         child, credential = _managed_credential(parent, child_id)
         validate_password(password, login_name=credential.login_name, nickname=child.nickname)
@@ -432,11 +457,19 @@ def set_password(parent: ParentAccount, child_id, *, password, now=None) -> Chil
         except PasswordRejected:
             raise PasswordInvalid from None
         except ChildIdentityError:
-            raise IdentityServiceUnavailable from None
+            # The pool may have applied the change before failing: the cut-off is protective,
+            # so it holds either way, and the parent is told to try again.
+            pool_failed = True
         _cut_off(credential, at)
-        credential.password_set_at = at
-        credential.save(update_fields=["tokens_valid_after", "password_set_at"])
-        _record(parent, child, ChildAccountAction.PASSWORD_SET, at)
+        if pool_failed:
+            credential.save(update_fields=["tokens_valid_after"])
+            _record(parent, child, ChildAccountAction.SESSIONS_REVOKED, at)
+        else:
+            credential.password_set_at = at
+            credential.save(update_fields=["tokens_valid_after", "password_set_at"])
+            _record(parent, child, ChildAccountAction.PASSWORD_SET, at)
+    if pool_failed:
+        raise IdentityServiceUnavailable
     # A new password from the parent lifts a lockout on this name (someone else may have caused it).
     rate_limits.clear(_name_limit_key(credential.login_name))
     _best_effort(provider.sign_out_everywhere, credential.provider_username)
@@ -788,23 +821,27 @@ def _address_limit_key(address: str) -> str:
 
 
 def _check_limits(name_key: str, address_key: str, at) -> None:
-    """Refuse before asking the pool when this name or this address is over its limit."""
-    failures = rate_limits.current(
-        name_key, window_seconds=settings.LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS, now=at
-    )
-    if failures.count >= settings.LAI_CHILD_SIGN_IN_MAX_FAILURES:
-        raise SignInPaused("name_locked", failures.retry_after)
+    """Count this attempt, and refuse before asking the pool when this address or this name is
+    over its limit.
+
+    The name's attempt is counted (under a row lock) before the pool is asked, so parallel
+    requests cannot all pass a check made before any of them failed. A success clears the
+    name's count; an attempt that never reached a verdict (pool unavailable) is given back.
+    """
     attempts = rate_limits.hit(
         address_key, window_seconds=settings.LAI_CHILD_SIGN_IN_ADDRESS_WINDOW_SECONDS, now=at
     )
     if attempts.count > settings.LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS:
         raise SignInPaused("address_limited", attempts.retry_after)
+    failures = rate_limits.hit(
+        name_key, window_seconds=settings.LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS, now=at
+    )
+    if failures.count > settings.LAI_CHILD_SIGN_IN_MAX_FAILURES:
+        raise SignInPaused("name_locked", failures.retry_after)
 
 
 def _failed(name_key: str, at, reason: str):
-    rate_limits.hit(
-        name_key, window_seconds=settings.LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS, now=at
-    )
+    """The attempt was already counted against the name by `_check_limits`."""
     return SignInRefused(reason)
 
 
@@ -842,6 +879,7 @@ def sign_in_with_password(
     except InvalidCredentials:
         raise _failed(name_key, at, "invalid_credentials") from None
     except ChildIdentityError:  # unavailable, misconfigured or an unexpected pool answer
+        rate_limits.release(name_key)  # no verdict: an outage never pauses a child
         raise IdentityServiceUnavailable from None
     credential = (
         ChildCredential.objects.select_related("child", "child__parent")
@@ -859,18 +897,35 @@ def sign_in_with_password(
         raise SignInRefused("stale_sign_in")
     # Django checked the password just now, so no older sign-in can be replayed here: the
     # revocation line is still compared (whole seconds), as on every later request.
+    since = datetime.fromtimestamp(auth.auth_time, tz=UTC)
     try:
-        _refuse_unless_usable(credential, datetime.fromtimestamp(auth.auth_time, tz=UTC), at)
+        _refuse_unless_usable(credential, since, at)
     except SignInRefused as error:
         raise _failed(name_key, at, error.reason) from None
     rate_limits.clear(name_key)
     with transaction.atomic():
+        # Locked and checked again: a parent's protective change (suspend, sign out everywhere,
+        # "remember me" off) that landed while the pool was asked wins over this sign-in. The
+        # revocation line is compared exactly against Django's own clock here.
+        credential = _locked_credential(credential.pk)
+        _refuse_unless_usable(credential, since, at)
+        if credential.tokens_valid_after > at:
+            raise SignInRefused("cut_off")
         _end_browser_state(session_value, device_value, at)
         new_device_value, device = (None, None)
         if remember and credential.remember_device_allowed:
             new_device_value, device = _new_device(credential, at)
         new_session_value, session = _new_session(credential, at, device)
     return SignInResult(new_session_value, session, new_device_value)
+
+
+def _locked_credential(pk) -> ChildCredential:
+    """The credential row under a lock (protective actions lock it too), with its child."""
+    return (
+        ChildCredential.objects.select_for_update(of=("self",))
+        .select_related("child", "child__parent")
+        .get(pk=pk)
+    )
 
 
 @sensitive_variables("device_value", "session_value")
@@ -883,15 +938,26 @@ def sign_in_with_device(device_value, *, session_value=None, now=None) -> SignIn
     at = _now(now)
     if not _usable_value(device_value):
         raise SignInRefused("no_device")
+    if child_sign_in_switched_off():
+        raise SignInRefused("switched_off")
     with transaction.atomic():
+        found = (
+            ChildDevice.objects.filter(token_hash=_digest(device_value))
+            .values_list("credential_id", flat=True)
+            .first()
+        )
+        if found is None:
+            raise SignInRefused("no_device")
+        # The credential first, in the same order as the parent's protective actions.
+        credential = _locked_credential(found)
         device = (
             ChildDevice.objects.select_for_update()
-            .select_related("credential", "credential__child", "credential__child__parent")
             .filter(token_hash=_digest(device_value), revoked_at__isnull=True, expires_at__gt=at)
             .first()
         )
         if device is None:
             raise SignInRefused("no_device")
+        device.credential = credential
         _refuse_unless_usable(device.credential, device.created_at, at)
         if not device.credential.remember_device_allowed:
             raise SignInRefused("remember_not_allowed")
@@ -912,7 +978,7 @@ def sign_in_with_device(device_value, *, session_value=None, now=None) -> SignIn
 
 def session_for_value(value, *, now=None) -> ChildPlaySession | None:
     """The live child session a cookie value names, or None. Re-checks everything, every time."""
-    if not _usable_value(value):
+    if not _usable_value(value) or child_sign_in_switched_off():
         return None
     at = _now(now)
     session = (

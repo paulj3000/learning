@@ -31,3 +31,14 @@
   no pool creation, no production enablement.
 - Tests: see the pull request for the PostgreSQL 18, Vitest, typecheck and CDK synth results of
   2026-11-29. Playwright and live Cognito not run.
+- 2026-12-01 (`main` `d17b530f` merged in): independent security review; all nine findings fixed
+  with regression tests (half-provisioned removal and deletion, CloudFront origin via
+  `LAI_CHILD_ALLOWED_ORIGINS`, sign-out after expiry forgets the device, attempts counted before
+  the pool call, profile switch-off ends sessions, locked re-check at the end of sign-in, failed
+  reset still cuts off, retry moves the pool name, per-parent cap on "username taken"). Parent
+  account deletion test added. `LAI_CHILD_IDENTITY_PROVIDER=disabled` is now an immediate rollback
+  switch. Readiness, threat model, deployment and rollback:
+  `docs/platform/CHILD_SIGN_IN_READINESS.md`. Development checks: Django on PostgreSQL 18 (users,
+  core, progression, game_sessions, speech, npcs) 1945 passed, 1 skipped; React typecheck clean,
+  Vitest over child-auth, routes and api 268 passed; ruff, makemigrations, ADR and docs checks
+  clean. Playwright, live Cognito and a limiter load test not run (merge-readiness gates).

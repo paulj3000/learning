@@ -553,6 +553,12 @@ LAI_CHILD_SESSION_COOKIE_PATH = "/api/v1/"
 LAI_CHILD_DEVICE_COOKIE_NAME = "lai_child_device"
 LAI_CHILD_DEVICE_COOKIE_PATH = "/api/v1/child-auth/"
 LAI_CHILD_COOKIE_SECURE = env_bool("LAI_CHILD_COOKIE_SECURE", True)
+# The site's own origin when the API sees another host (CloudFront forwards the API host, so
+# `Origin: https://<site>` differs from `Host`). Exact https origins only; the request's own
+# scheme and host are always accepted.
+LAI_CHILD_ALLOWED_ORIGINS = env_list("LAI_CHILD_ALLOWED_ORIGINS")
+if any(not origin.startswith("https://") for origin in LAI_CHILD_ALLOWED_ORIGINS):
+    raise ImproperlyConfigured("LAI_CHILD_ALLOWED_ORIGINS must list https origins only.")
 # The child Cognito pool (ADR-075): separate from the parent pool, username-only, no public
 # sign-up. Same region as the parent pool. Children sign in through Django only (OD-10): the
 # one app client allows `ADMIN_USER_PASSWORD_AUTH` and nothing a browser can use. No defaults:
@@ -574,6 +580,13 @@ if not 3 <= LAI_CHILD_SIGN_IN_MAX_FAILURES <= 50:
     raise ImproperlyConfigured("LAI_CHILD_SIGN_IN_MAX_FAILURES must be between 3 and 50.")
 if not 10 <= LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS <= 1000:
     raise ImproperlyConfigured("LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS must be between 10 and 1000.")
+# "That username is already taken" answers one parent may get per day: names are unique across
+# every family, so the answer says a name exists somewhere; the cap stops it being a directory.
+LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY = int(
+    os.environ.get("LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY", "20")
+)
+if not 5 <= LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY <= 100:
+    raise ImproperlyConfigured("LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY must be between 5 and 100.")
 # Who creates and manages child-pool users: `cognito` (the admin API, production), `fake`
 # (in memory, local development and tests), or `disabled` (every provisioning call refused).
 LAI_CHILD_IDENTITY_PROVIDER = os.environ.get("LAI_CHILD_IDENTITY_PROVIDER", "disabled").strip()

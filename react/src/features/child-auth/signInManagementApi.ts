@@ -149,6 +149,8 @@ export function describeManagementError(error: unknown): string {
       return 'That password is too easy to guess. Please choose a different one.';
     case 'login_name_unavailable':
       return 'That username is already taken. Please choose another.';
+    case 'login_name_checks_paused':
+      return 'Too many usernames were already taken today. Please try again tomorrow.';
     case 'consent_required':
       return 'Please give consent for independent sign-in first.';
     case 'consent_unavailable':
@@ -156,7 +158,7 @@ export function describeManagementError(error: unknown): string {
     case 'child_sign_in_exists':
       return 'This child already has a sign-in.';
     case 'child_identity_unavailable':
-      return 'The sign-in service is not available right now. Nothing was changed. Please try again later.';
+      return 'The sign-in service is not available right now. Please try again later. If you were setting a new password, your child has been signed out everywhere to be safe.';
     default:
       return error.retryable
         ? 'We could not reach the server. Please try again.'

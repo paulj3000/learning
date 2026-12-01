@@ -182,7 +182,8 @@ def origin_allowed(request) -> bool:
     origin = request.META.get("HTTP_ORIGIN")
     if origin is None:
         return True  # same-origin fetches may omit it; the CSRF header is the proof
-    return origin == f"{request.scheme}://{request.get_host()}"
+    own = f"{request.scheme}://{request.get_host()}"
+    return origin == own or origin in settings.LAI_CHILD_ALLOWED_ORIGINS
 
 
 class ChildSessionAuthentication(BaseAuthentication):

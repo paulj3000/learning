@@ -427,9 +427,11 @@ class ChildCredential(ChildOwnedModel):
                 condition=~models.Q(subject=""),
                 name="users_childcredential_identity_unique",
             ),
-            # Anything but provisioning has a verified Cognito identity behind it.
+            # A live credential has a verified Cognito identity behind it. A provisioning row
+            # has none yet, and nor does the tombstone of one that never finished (removed, or
+            # its name clashed), which keeps its internal username only for the pool cleanup.
             models.CheckConstraint(
-                condition=models.Q(status="PROVISIONING")
+                condition=models.Q(status__in=["PROVISIONING", "REVOKED"])
                 | (~models.Q(subject="") & ~models.Q(issuer="")),
                 name="users_childcredential_live_has_identity",
             ),

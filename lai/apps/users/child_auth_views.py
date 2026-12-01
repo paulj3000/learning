@@ -23,6 +23,7 @@ No response ever contains a password, token, cookie value or device detail.
 """
 
 import logging
+from contextlib import contextmanager
 
 from django.conf import settings
 from django.utils.decorators import method_decorator
@@ -34,7 +35,7 @@ from rest_framework.views import APIView
 
 from apps.core.exceptions import _CODED, error_body
 
-from . import child_auth
+from . import child_auth, rate_limits
 from .child_session import CSRF_HEADER, origin_allowed
 from .permissions import IsProvisionedParent, RequiresRecentAuthentication
 from .rate_limits import CentralAnonRateThrottle, CentralUserRateThrottle
@@ -307,6 +308,28 @@ def _overview(request, child_id):
     }
 
 
+LoginNameChecksPaused = _coded(429, "login_name_checks_paused")
+_DAY = 86400
+
+
+@contextmanager
+def _name_conflicts_capped(parent):
+    """Login names are unique across families, so "already taken" reveals that a name exists.
+    One parent gets a bounded number of those answers a day (risk R14); then name choices pause.
+    """
+    key = rate_limits.limit_key("login-name-conflicts", str(parent.pk))
+    cap = settings.LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY
+    if rate_limits.current(key, window_seconds=_DAY).count >= cap:
+        raise LoginNameChecksPaused
+    try:
+        yield
+    except child_auth.LoginNameUnavailable:
+        rate_limits.hit(key, window_seconds=_DAY)
+        _raise_domain(child_auth.LoginNameUnavailable())
+    except child_auth.ChildAuthError as error:
+        _raise_domain(error)
+
+
 class _ParentManagementView(ChildScopedAPIView):
     throttle_classes = [ChildAccountThrottle]
     #: Methods that grant or restore access and so need a recent parent sign-in.
@@ -334,23 +357,19 @@ class ChildSignInView(_ParentManagementView):
 
     def post(self, request, child_id):
         data = _closed(EnableBody, request.data)
-        try:
+        with _name_conflicts_capped(request.user):
             child_auth.enable_sign_in(
                 request.user,
                 self.child.pk,
                 login_name=data["username"],
                 password=data["password"],
             )
-        except child_auth.ChildAuthError as error:
-            _raise_domain(error)
         return self.respond(request, child_id, status=201)
 
     def patch(self, request, child_id):
         data = _closed(UsernameBody, request.data)
-        try:
+        with _name_conflicts_capped(request.user):
             child_auth.change_login_name(request.user, self.child.pk, login_name=data["username"])
-        except child_auth.ChildAuthError as error:
-            _raise_domain(error)
         return self.respond(request, child_id)
 
     def delete(self, request, child_id):

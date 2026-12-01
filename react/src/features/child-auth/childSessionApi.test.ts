@@ -49,3 +49,15 @@ describe('childSessionApi.create', () => {
     });
   });
 });
+
+describe('childSessionApi.end', () => {
+  it('sends the CSRF and sign-in headers, so an expired session still forgets the device', async () => {
+    const fetchFn = vi.fn(async () => new Response(null, { status: 204 }));
+    await createChildSessionApi('http://x', fetchFn).end('csrf');
+    const [target, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(target).toBe('http://x/api/v1/child-auth/session/end/');
+    const headers = init.headers as Record<string, string>;
+    expect(headers['X-LAI-Child-CSRF']).toBe('csrf');
+    expect(headers['X-LAI-Child-Sign-In']).toBe('1');
+  });
+});

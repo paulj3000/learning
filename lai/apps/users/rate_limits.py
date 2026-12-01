@@ -21,6 +21,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.utils import timezone
 from rest_framework.throttling import SimpleRateThrottle
 
@@ -74,6 +75,11 @@ def current(key: str, *, window_seconds: int, now=None) -> Window:
     if row is None or row.window_started_at + window <= now:
         return Window(0, 0)
     return Window(row.count, _remaining(row, window, now))
+
+
+def release(key: str) -> None:
+    """Give back one event counted by `hit` (an attempt that never reached a verdict)."""
+    AuthRateLimit.objects.filter(key=key, count__gt=0).update(count=F("count") - 1)
 
 
 def clear(key: str) -> None:

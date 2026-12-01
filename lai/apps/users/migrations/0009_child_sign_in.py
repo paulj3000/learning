@@ -321,7 +321,7 @@ class Migration(migrations.Migration):
             model_name="childcredential",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    ("status", "PROVISIONING"),
+                    ("status__in", ["PROVISIONING", "REVOKED"]),
                     models.Q(
                         models.Q(("subject", ""), _negated=True),
                         models.Q(("issuer", ""), _negated=True),

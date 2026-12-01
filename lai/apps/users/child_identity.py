@@ -209,7 +209,11 @@ class FakeChildIdentityProvider(ChildIdentityProvider):
             self._maybe_fail()
             self._check_password(password)
             if provider_username in self.users:  # a retried provisioning call
-                return self.users[provider_username].sub
+                user = self.users[provider_username]
+                self._check_alias(login_name, provider_username)
+                user.login_name = login_name.lower()  # the retry may carry a new name
+                user.password_digest = _fake_digest(user.sub, password)
+                return user.sub
             self._check_alias(login_name, None)
             sub = str(uuid.uuid4())
             self.users[provider_username] = _FakeUser(
@@ -394,6 +398,8 @@ class CognitoChildIdentityProvider(ChildIdentityProvider):
             if existing is None:
                 raise
             attributes = existing
+            # The parent may have retried with another name: the pool follows Django.
+            self.set_login_name(provider_username, login_name)
         self.set_password(provider_username, password)
         for attribute in attributes:
             if attribute.get("Name") == "sub" and isinstance(attribute.get("Value"), str):

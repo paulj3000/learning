@@ -145,11 +145,15 @@ count as a failure.
 | `COGNITO_CHILD_USER_POOL_ID`, `COGNITO_CHILD_CLIENT_ID` | empty | | The child pool and its server-only client; empty refuses child sign-in |
 | `LAI_CHILD_IDENTITY_PROVIDER` | `disabled` (`fake` in local and test) | `cognito`, `fake`, `disabled` | Production refuses `fake` |
 | `LAI_CHILD_SIGN_IN_CONSENT_VERSION` | empty | must be in `LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS` in production | The approved consent text; empty closes child sign-in |
+| `LAI_CHILD_ALLOWED_ORIGINS` | empty | `https://` origins only | The site's origin when the API sees another host (CloudFront forwards the API host); the request's own origin is always accepted |
+| `LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY` | 20 | 5 to 100 | "Username already taken" answers one parent may get per day (risk R14); then `429 login_name_checks_paused` |
+| `LAI_NUM_PROXIES` | 0 | 0 to 5 | Proxies trusted in `X-Forwarded-For` (risk R8) |
 
 Expiry is a security control, never a play-time limit (ADR-053): with "remember me", an expired
 session is reopened from the remembered device without interrupting the child.
 
-**Revocation.** Every parent change that should stop access moves `tokens_valid_after` and revokes
+**Revocation.** Every parent change that should stop access (including turning the child's profile
+off, and a password reset even when the pool failed part-way) moves `tokens_valid_after` and revokes
 the child's sessions and remembered devices in the same transaction; every request re-checks the
 session, its device, the credential status, the revocation line, consent, "remember me" and that
 child and parent are active. The pool follow-up (disable, global sign-out, delete) is best effort
@@ -174,12 +178,18 @@ HttpOnly, SameSite=Strict, Secure outside local HTTP; the session cookie is scop
 the device cookie to `/api/v1/child-auth/` only. Writes need `X-LAI-Child-CSRF` (an HMAC of the
 session only same-origin script can read) and a same-origin `Origin` when one is sent; sign-in,
 restore and sign-out need `X-LAI-Child-Sign-In: 1` (login CSRF: the header forces a preflight).
+The app always sends both headers on sign-out, so a session that already expired still forgets
+the remembered device for the next person on a shared device.
 
 **Rate limiting (OD-10).** `apps.users.rate_limits` keeps fixed-window counters in PostgreSQL
 (`AuthRateLimit`), so every worker and instance shares them. Keys are HMACs, never a login name,
 address or id. A login name with 10 failures in 15 minutes is paused (`429 child_sign_in_paused`,
 "Let's take a short break. Please ask your grown-up for help.", with `Retry-After`) even for the
-right password, until the window ends or the parent sets a new password. A client address with 50
+right password, until the window ends or the parent sets a new password. Each attempt is counted
+under a row lock before the pool is asked, so parallel guesses cannot all pass a check made before
+any of them failed; a success clears the count and a pool outage gives the attempt back. The final
+step of a sign-in locks the credential row and re-checks it, so a parent's protective change made
+while the pool was being asked always wins. A client address with 50
 attempts in 15 minutes is paused across all names. The client address is DRF's `get_ident`, which
 trusts `X-Forwarded-For` only as far as `LAI_NUM_PROXIES` says (default 0: the connection's own
 address; a deployment setting, risk R8).
@@ -302,6 +312,9 @@ number, 075, reserved on `main` through the registry pull request #120.
 | LAI 05 (integration) | ADR reservation, migration `users/0009` (no collision), CDK stack is opt-in, eventual integration |
 | LAI 01, 02, 03 (realms) | Validate their realm routes are on the allowlist once the contract is stable |
 
+Readiness checklist, threat model with test evidence, remaining decisions, deployment and
+rollback: [CHILD_SIGN_IN_READINESS.md](CHILD_SIGN_IN_READINESS.md).
+
 ## 12. Owner decisions (approved 2026-11-29)
 
 | # | Decision | How this branch applies it |
@@ -336,6 +349,28 @@ their pool user: sign-in is now server-side), **R2** (throttles per process: now
 PostgreSQL), **R3** (brute force relied on Cognito's untunable lockout: Django's own per-name and
 per-address limits), **R6** (production settings untested: `test_child_sign_in_settings.py`).
 
+Closed by the security review of 2026-12-01 (each with a regression test in
+`test_child_sign_in.py` or `childSessionApi.test.ts`):
+
+- A sign-in left in PROVISIONING by a pool failure could not be removed (a check constraint
+  failed), which blocked deleting the child and the parent's account. A removed or clashing
+  provisioning row is now a tombstone whose pool user is deleted.
+- A setup retried with a different username left the pool on the old name. The retry now moves
+  the pool's name too.
+- The same-origin check compared `Origin` with the API host, which differs behind CloudFront, so
+  every child sign-in would have been refused once deployed. `LAI_CHILD_ALLOWED_ORIGINS` lists
+  the site.
+- Sign-out after the session had expired did not forget the remembered device (the app omitted a
+  header), so the next person on a shared device would have been restored as that child.
+- Parallel guesses could pass the per-name check together. Attempts are now counted before the
+  pool is asked.
+- Turning a profile off did not end its sessions, so turning it back on revived them. It now cuts
+  off like any protective change.
+- A sign-in racing a parent's protective change could survive it. The credential is locked and
+  re-checked at the end of sign-in.
+- A password reset the pool answered with an error (possibly after applying it) kept old sessions.
+  The cut-off now holds either way.
+
 Still open:
 
 - **R4.** Local development and tests use the in-memory fake pool; the Cognito adapter is tested
@@ -351,7 +386,9 @@ Still open:
   `NUM_PROXIES`) defaults to 0, so a client cannot choose its address with `X-Forwarded-For`
   (tested); when deployed behind a load balancer it must be set to the proxy chain, or every
   child shares the balancer's address (too strict). This setting also applies to the game launch
-  throttle.
+  throttle and to the child-auth route throttle (20 a minute), which also covers the session read
+  on every app load: left at 0 behind a proxy, every family would share one bucket. It is a
+  required deployment setting.
 - **R9.** The password minimum (8) is below NIST SP 800-63B-4's 15 for a password used as the only
   factor (section 14). An owner decision is needed.
 - **R10.** The child's password passes through Django in the sign-in request. It is marked
@@ -362,6 +399,15 @@ Still open:
   minutes and was never sent anywhere.
 - **R12.** The arithmetic `ParentGate` is still in the parent UI until its retirement is verified
   (OD-12). It is not a security control for children: child sessions never reach parent routes.
+- **R14.** Login names are unique across families, so "already taken" tells a parent that a name
+  exists somewhere. Capped at 20 such answers per parent per day (`login_name_checks_paused`);
+  names are never shown or searchable. Server-suffixed names would remove it at a usability cost.
+- **R15.** If the pool applies a username change but the answer is lost, Django keeps the old
+  name while the pool has the new one. The child can still sign in (with the new name), and the
+  parent repeating the change fixes it. Low impact; no data is exposed.
+- **R16.** Nothing deactivates a parent account today (Django Admin shows `is_active` read-only).
+  Child sessions are refused while a parent is inactive, but a future tool that deactivates and
+  reactivates parents must cut off the children's sessions, as turning a profile off now does.
 - **R13.** Browser and end-to-end flows (Playwright), the live Cognito gate of ADR-043 and a load
   test of the shared limiter have not run. They are merge-readiness checks.
 

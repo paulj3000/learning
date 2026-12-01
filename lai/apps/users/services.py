@@ -100,10 +100,17 @@ def update_child_profile(parent: ParentAccount, child_id, **fields) -> ChildProf
             child = ChildProfile.objects.owned_by(parent).select_for_update().get(pk=child_uuid)
         except (ValueError, ChildProfile.DoesNotExist):
             raise ChildProfileNotFound from None
+        deactivating = child.active and fields.get("active") is False
         for name, value in fields.items():
             setattr(child, name, value)
         child.full_clean()
         child.save()
+        if deactivating:
+            # A protective change ends the child's own sign-in sessions and remembered devices
+            # at once (ADR-075), so turning the profile back on never revives an old one.
+            from . import child_auth
+
+            child_auth.end_sessions_of(child)
         return child
 
 
