@@ -67,6 +67,8 @@ for the play-through.
 Not testable yet (fixme in the spec): the cove trail portal (owner decision, cove v11); a mid-air
 key release onto a stone (the test cannot drive it reliably); Relaxed resting the logs (not in this
 candidate); choosing Relaxed or Challenge in the app (no UI, GitHub #187).
+Not covered by the browser run: a gamepad (the spec drives keys, the action button and touch
+viewports only), and audio (silent until published). Both are part of the owner's play-through.
 
 ### 4. Learning verification
 
