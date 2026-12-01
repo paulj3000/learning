@@ -49,6 +49,7 @@ One row per feature or component document, sorted alphabetically by file name (c
 | [abilities.md](abilities.md) | TR2 ER-04: the opt-in `gameplay.abilities` component, zone-scoped jump height override, no timer, `AbilityGained` and `AbilityEnded` |
 | [breakables.md](breakables.md) | TR2 ER-02: the opt-in `gameplay.breakables` component, stomp rule, action route, collider removal and reveals |
 | [camera-assist.md](camera-assist.md) | TR2 ER-08: opt-in gentle camera recentre behind the direction of travel (idle delay, bounded rate, off under reduced motion), owner QA required |
+| [capability-matrix.md](capability-matrix.md) | Engine capabilities for Treasure Rush 2.0, Storykeeper Castle 2.0, Firepeak 2.0, North Pole 2.0 and Pirate Builder Bay: existing, not merged, missing, realm content; the quality audit and the recommended order |
 | [guided-movement.md](guided-movement.md) | LAI-2104S B1: Sprouts tap-to-walk: walk grid, path search, reachability helper for realm tests, guided steering, assisted camera, live wiring and limits |
 | [instanced-pickups.md](instanced-pickups.md) | TR2 ER-07: opt-in instanced rendering for many identical pickups, and the trail helper for seeds |
 | [platforming-settings.md](platforming-settings.md) | TR2 ER-06: `platformingBySetting` (Relaxed, Standard, Challenge), the `platformingSetting` engine option, resolution order and what a setting may override |
