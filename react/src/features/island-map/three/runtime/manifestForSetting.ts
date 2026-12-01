@@ -61,6 +61,59 @@ const inRange = (value: unknown, min: number, max: number): value is number =>
   finite(value) && value >= min && value <= max;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+/**
+ * ADR-077 decision 5 (TR2-06, GitHub #187): the parent's range for one child. `setting` is the
+ * parent's saved setting; `easiestAllowed` is the easiest setting the child may pick for the
+ * current visit. Equal values turn the child's choice off.
+ */
+export interface PlatformingRange {
+  setting: PlatformingSettingValue;
+  easiestAllowed: PlatformingSettingValue;
+}
+
+/** Easiest first: RELAXED 0, STANDARD 1, CHALLENGE 2. */
+const rankOf = (setting: PlatformingSettingValue) => PLATFORMING_SETTINGS.indexOf(setting);
+
+/**
+ * The range as the engine trusts it. Unknown values are STANDARD (as everywhere). A missing
+ * `easiestAllowed` is RELAXED (the ADR-077 default). An `easiestAllowed` harder than the setting
+ * is clamped to the setting, so the child is never offered something harder than the parent
+ * chose. Pure; never throws.
+ */
+export function normalizePlatformingRange(value: unknown): PlatformingRange {
+  const record = isRecord(value) ? value : {};
+  const setting = normalizePlatformingSetting(record.setting);
+  const easiest =
+    record.easiestAllowed === undefined
+      ? 'RELAXED'
+      : normalizePlatformingSetting(record.easiestAllowed);
+  return { setting, easiestAllowed: rankOf(easiest) > rankOf(setting) ? setting : easiest };
+}
+
+/**
+ * The settings the child may pick for this visit, easiest first, from `easiestAllowed` up to the
+ * parent's setting. One entry means there is no choice to offer (hide the control).
+ */
+export function visitPlatformingChoices(range: unknown): readonly PlatformingSettingValue[] {
+  const { setting, easiestAllowed } = normalizePlatformingRange(range);
+  return PLATFORMING_SETTINGS.slice(rankOf(easiestAllowed), rankOf(setting) + 1);
+}
+
+/**
+ * The setting the engine plays for this visit: the child's choice when it is inside the parent's
+ * range, else the parent's setting. A choice outside the range is ignored, never clamped into a
+ * value the child did not pick. Grading never reads it (ADR-077 decision 6).
+ */
+export function resolveVisitPlatformingSetting(
+  range: unknown,
+  choice?: unknown,
+): PlatformingSettingValue {
+  const normalized = normalizePlatformingRange(range);
+  return (
+    visitPlatformingChoices(normalized).find((setting) => setting === choice) ?? normalized.setting
+  );
+}
+
 /** A scale outside its limits (or not a number) is not applied. */
 function validScale(variant: PlatformingSettingVariant): number | undefined {
   const scale = variant.platformSpeedScale;

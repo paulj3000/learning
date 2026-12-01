@@ -4,8 +4,11 @@ import { manifestForBand } from './manifestForBand';
 import {
   DEFAULT_COMMIT_DWELL_BY_SETTING,
   manifestForSetting,
+  normalizePlatformingRange,
   normalizePlatformingSetting,
+  resolveVisitPlatformingSetting,
   validatePlatformingBySetting,
+  visitPlatformingChoices,
 } from './manifestForSetting';
 import { SOURCE_LOCATION_MANIFESTS } from './manifests';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
@@ -320,5 +323,63 @@ describe('validatePlatformingBySetting', () => {
     expect(issues.some((i) => i.path === 'platformingBySetting.RELAXED.platformSpeedScale')).toBe(
       true,
     );
+  });
+});
+
+describe('ADR-077 decision 5: the child per-visit easier choice (GitHub #187)', () => {
+  it('normalizes the served range: defaults, unknown values, and never harder than the parent', () => {
+    expect(normalizePlatformingRange(undefined)).toEqual({
+      setting: 'STANDARD',
+      easiestAllowed: 'RELAXED',
+    });
+    expect(normalizePlatformingRange({ setting: 'CHALLENGE' })).toEqual({
+      setting: 'CHALLENGE',
+      easiestAllowed: 'RELAXED',
+    });
+    expect(normalizePlatformingRange({ setting: 'nope', easiestAllowed: 'bad' })).toEqual({
+      setting: 'STANDARD',
+      easiestAllowed: 'STANDARD',
+    });
+    // An easiest-allowed harder than the setting is clamped: no choice, never harder.
+    expect(normalizePlatformingRange({ setting: 'RELAXED', easiestAllowed: 'CHALLENGE' })).toEqual({
+      setting: 'RELAXED',
+      easiestAllowed: 'RELAXED',
+    });
+  });
+
+  it('offers the settings from easiest allowed up to the parent setting, easiest first', () => {
+    expect(visitPlatformingChoices({ setting: 'CHALLENGE', easiestAllowed: 'RELAXED' })).toEqual([
+      'RELAXED',
+      'STANDARD',
+      'CHALLENGE',
+    ]);
+    expect(visitPlatformingChoices({ setting: 'CHALLENGE', easiestAllowed: 'STANDARD' })).toEqual([
+      'STANDARD',
+      'CHALLENGE',
+    ]);
+    // Equal values turn the choice off: one entry, the control is hidden.
+    expect(visitPlatformingChoices({ setting: 'STANDARD', easiestAllowed: 'STANDARD' })).toEqual([
+      'STANDARD',
+    ]);
+    expect(visitPlatformingChoices({ setting: 'RELAXED', easiestAllowed: 'RELAXED' })).toEqual([
+      'RELAXED',
+    ]);
+  });
+
+  it('plays the child choice only inside the range, else the parent setting', () => {
+    const range = { setting: 'STANDARD', easiestAllowed: 'RELAXED' } as const;
+    expect(resolveVisitPlatformingSetting(range)).toBe('STANDARD');
+    expect(resolveVisitPlatformingSetting(range, 'RELAXED')).toBe('RELAXED');
+    expect(resolveVisitPlatformingSetting(range, 'STANDARD')).toBe('STANDARD');
+    // Never harder than the parent chose, and never easier than allowed.
+    expect(resolveVisitPlatformingSetting(range, 'CHALLENGE')).toBe('STANDARD');
+    expect(
+      resolveVisitPlatformingSetting(
+        { setting: 'CHALLENGE', easiestAllowed: 'STANDARD' },
+        'RELAXED',
+      ),
+    ).toBe('CHALLENGE');
+    expect(resolveVisitPlatformingSetting(range, 'nonsense')).toBe('STANDARD');
+    expect(resolveVisitPlatformingSetting(undefined, 'RELAXED')).toBe('RELAXED');
   });
 });

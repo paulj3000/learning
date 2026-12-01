@@ -2,7 +2,12 @@ import { checkpointReachedText, recoveredText } from '../platforms/platformCopy'
 import { ALL_CHECKPOINTS } from '../../../discovery/checkpoints';
 import { worldSignal } from '../platforms/platformSystem';
 import { manifestForBand } from './manifestForBand';
-import type { PlatformingSettingValue } from './manifestForSetting';
+import {
+  resolveVisitPlatformingSetting,
+  visitPlatformingChoices,
+  type PlatformingRange,
+  type PlatformingSettingValue,
+} from './manifestForSetting';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from '../../WorldView.module.css';
@@ -98,6 +103,23 @@ export interface ThreeLocationWorldViewProps {
    */
   platformingSetting?: PlatformingSettingValue;
   /**
+   * ADR-077 decision 5 (GitHub #187): the setting the child picked for this visit (client state
+   * the host keeps; never saved, never sent). Played only inside the parent's range, served with
+   * the region; outside it, or with no range, it is ignored. A change rebuilds the scene at the
+   * latest checkpoint saved this visit. Grading never reads it.
+   */
+  visitPlatformingChoice?: PlatformingSettingValue;
+  /**
+   * ADR-077 decision 5: the settings the child may pick for this visit (easiest first) and the
+   * one being played, once the region is loaded and whenever either changes. Fewer than two
+   * choices means there is nothing to offer: hide the control. Not called for a region without a
+   * served range, or when `platformingSetting` is given (that prop is final).
+   */
+  onPlatformingChoices?: (
+    choices: readonly PlatformingSettingValue[],
+    current: PlatformingSettingValue,
+  ) => void;
+  /**
    * The parent's AI setting for this child, resolved by the route. Only an
    * extension that hosts an adventure in the room needs it, for the same
    * reason `AdventurePage` does; it defaults to off, which fails closed.
@@ -145,6 +167,8 @@ type ManifestState =
       manifest: ThreeLocationManifest;
       /** TR2 ER-06: the setting the repository served with the manifest, if any. */
       platformingSetting?: PlatformingSettingValue;
+      /** ADR-077 decision 5: the parent's whole range served with the manifest, if any. */
+      platformingRange?: PlatformingRange;
     }
   | { status: 'not-found' }
   | { status: 'error' };
@@ -207,6 +231,8 @@ export function ThreeLocationWorldView({
   regionId,
   ageBand,
   platformingSetting,
+  visitPlatformingChoice,
+  onPlatformingChoices,
   aiEnabled = false,
   repository = sourceLocationManifestRepository,
   viewExtensions = SOURCE_VIEW_EXTENSIONS,
@@ -233,6 +259,9 @@ export function ThreeLocationWorldView({
     });
   }, [readyManifest]);
   const [snapshot, setSnapshot] = useState<WorldSnapshot | null>(null);
+  // ADR-077 decision 5: the latest checkpoint saved this visit, where a scene rebuilt for a new
+  // visit setting puts the child (never further back than they were).
+  const [visitCheckpointId, setVisitCheckpointId] = useState<string | undefined>(undefined);
   const [focusedLabel, setFocusedLabel] = useState<string | null>(null);
   /** A companion's quest cue, which wins over the snapshot's (`setQuestCue`). */
   const [companionQuestCue, setCompanionQuestCue] = useState<string | null>(null);
@@ -303,6 +332,7 @@ export function ThreeLocationWorldView({
     let cancelled = false;
     setManifestState({ status: 'loading' });
     setSnapshot(null);
+    setVisitCheckpointId(undefined);
     async function load() {
       let manifest: ThreeLocationManifest;
       try {
@@ -317,10 +347,12 @@ export function ThreeLocationWorldView({
       }
       if (cancelled) return;
       const served = repository.platformingSettingFor?.(regionId);
+      const range = repository.platformingRangeFor?.(regionId);
       setManifestState({
         status: 'ready',
         manifest,
         ...(served ? { platformingSetting: served } : {}),
+        ...(range ? { platformingRange: range } : {}),
       });
       const loaded = await loadWorldSnapshot(childId);
       if (!cancelled) setSnapshot(loaded);
@@ -332,10 +364,22 @@ export function ThreeLocationWorldView({
   }, [childId, regionId, repository]);
 
   const manifest = manifestState.status === 'ready' ? manifestState.manifest : null;
-  // TR2 ER-06: the prop wins; else the child's setting the repository served with the region.
+  // TR2 ER-06: the prop wins; else the child's visit choice inside the parent's served range
+  // (ADR-077 decision 5); else the setting the repository served with the region.
+  const servedRange = manifestState.status === 'ready' ? manifestState.platformingRange : undefined;
   const effectivePlatformingSetting =
     platformingSetting ??
-    (manifestState.status === 'ready' ? manifestState.platformingSetting : undefined);
+    (servedRange
+      ? resolveVisitPlatformingSetting(servedRange, visitPlatformingChoice)
+      : manifestState.status === 'ready'
+        ? manifestState.platformingSetting
+        : undefined);
+  const choicesRef = useRef(onPlatformingChoices);
+  choicesRef.current = onPlatformingChoices;
+  useEffect(() => {
+    if (platformingSetting !== undefined || !servedRange || !effectivePlatformingSetting) return;
+    choicesRef.current?.(visitPlatformingChoices(servedRange), effectivePlatformingSetting);
+  }, [platformingSetting, servedRange, effectivePlatformingSetting]);
   // LAI-2104S: the guided mode offers its action prompt and Interact button, as `interactionAssist` does.
   const interactionAssist = manifest?.interactionAssist === true || isGuidedBand(ageBand);
 
@@ -435,6 +479,7 @@ export function ThreeLocationWorldView({
       // child's place or the authored wording). Others keep the course text.
       bus.on('CourseCheckpointReached', ({ checkpointId, label }) => {
         if (savedCheckpointIds.has(checkpointId)) {
+          setVisitCheckpointId(checkpointId);
           void pendingWrites.track(saveCheckpoint(childId, checkpointId)).catch(() => undefined);
           setToast(
             checkpointToast(manifest, 'found', checkpointId) ?? checkpointReachedText(label),
@@ -457,6 +502,7 @@ export function ThreeLocationWorldView({
       }),
       bus.on('PlayerEnteredZone', ({ zoneId }) => {
         if (checkpointIds.has(zoneId)) {
+          setVisitCheckpointId(zoneId);
           void pendingWrites.track(saveCheckpoint(childId, zoneId)).catch(() => undefined);
           const found = checkpointToast(manifest, 'found', zoneId);
           if (found) setToast(found);
@@ -554,7 +600,9 @@ export function ThreeLocationWorldView({
     );
   }
 
-  const startCheckpointId = snapshot.startCheckpointId;
+  // Read when the scene is (re)built: the first build uses the saved one; a rebuild for a new
+  // visit setting uses the latest checkpoint reached this visit.
+  const startCheckpointId = visitCheckpointId ?? snapshot.startCheckpointId;
   const openBinding = claimed
     ? manifest.extensions.find((binding) => binding.extensionId === claimed.extensionId)
     : undefined;
@@ -715,7 +763,9 @@ export function ThreeLocationWorldView({
         }
       >
         <ThreeGameContainer
-          instanceKey={`${childId}:${manifest.regionId}`}
+          // ADR-077 decision 5: a new platforming setting rebuilds the scene (the setting is
+          // applied when the manifest is resolved for the engine).
+          instanceKey={`${childId}:${manifest.regionId}:${effectivePlatformingSetting ?? 'STANDARD'}`}
           createEngine={(parent) =>
             createLocationEngine(
               parent,
