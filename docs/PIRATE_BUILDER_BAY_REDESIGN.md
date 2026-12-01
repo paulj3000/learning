@@ -133,6 +133,15 @@ and #112:
 | Standing on a **carried crate** | A collider that moves with a held object is a collision-model change | **Dropped.** Crates are carried, not stood on. Fixed crate stacks remain for climbing |
 | J4 barrels **rolling down a chute** as harmless props | ER-03 rollers always mean recovery on contact (ADR-078 Proposed) | The supplies arrive on a **looping cart** (an existing `LOOP` moving platform, drawn with the supplies); nothing rolls at the child |
 
+**Against ER-10's first slice (LAI 04, 2026-12-01):** pick up with the action button, hold (speed
+and jump set per carryable), deposit into a zone (`ObjectDeposited` once), and return to spawn on
+recovery. J2 fits it as it is: each hold is a deposit zone, and Django grades the deposit. J3 needs
+one more thing. The gap zones accept any plank, because the server, not the zone, decides whether
+it fits. A plank that doesn't fit then has to go back to its stack ("wobbles and pops back"), which
+needs a host-requested return to spawn. The first slice returns objects only on recovery, so this
+was asked of LAI 04 before J3 is built. Fallback: the wrong plank stays in the gap, with "Not
+quite", until the child picks it up again.
+
 Not changed: the J1 rocking dinghy is visual rocking on a level box collider, which LAI 04 lists
 as supported.
 
