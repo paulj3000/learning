@@ -45,3 +45,14 @@
 
 - Browser and WebGL QA, and the owner playtest.
 - The doubloon sound cue (`sfx.collect.doubloon`) comes with the Creek REGION_AUDIO entry, after #178.
+
+## Fix: #197, the counter covered the camera View button on desktop
+
+Found by LAI 05's browser acceptance at 1280 px. On the stage the counter was a fourth row in the
+bottom-right control column, which then reached the View button (placed at 42% of the stage
+height). On the stage it now sits beside the Backpack button, so the column keeps the cove's three
+rows, and it is `pointer-events: none` (a status, not a control). Off the stage it is unchanged.
+Treasure Cove has no doubloons, so its controls render exactly as before.
+Test: `RegionPlayCompanion.test.tsx` "on the stage, counts doubloons beside the backpack without
+adding a row (#197)", failing before the change. regionPlay suites: 28 files, 367 passed.
+Deferred: LAI 05's desktop browser case (now `test.fail`).

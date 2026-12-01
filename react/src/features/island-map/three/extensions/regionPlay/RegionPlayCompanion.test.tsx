@@ -1129,6 +1129,32 @@ describe("Pip's Missing Treasure (TR-14)", () => {
     expect(screen.queryByRole('dialog', { name: 'You found something!' })).toBeNull();
   });
 
+  it('on the stage, counts doubloons beside the backpack without adding a row (#197)', async () => {
+    const withCount = (total: number) => {
+      const json = pipsBootstrapJson({ session: sessionJson() });
+      return read({ ...json, doubloons: { found: 0, total } }, parse.regionBootstrap);
+    };
+    const rows = async (total: number) => {
+      const slot = document.createElement('div');
+      document.body.append(slot);
+      const api = fakeApi({ getRegion: vi.fn(async () => withCount(total)) });
+      const view = render(<RegionPlayCompanion {...playing(api, { hudSlot: slot })} />);
+      await waitFor(() => expect(api.getRegion).toHaveBeenCalled());
+      const counter = total > 0 ? await screen.findByText(/Doubloons:/) : null;
+      const backpack = await screen.findByRole('button', { name: /Backpack/ });
+      const count = slot.children.length;
+      if (counter) expect(counter.parentElement).toBe(backpack.parentElement);
+      view.unmount();
+      slot.remove();
+      return { count, counter: Boolean(counter) };
+    };
+    const without = await rows(0);
+    const withCoins = await rows(20);
+    expect(without.counter).toBe(false);
+    expect(withCoins.counter).toBe(true);
+    expect(withCoins.count).toBe(without.count);
+  });
+
   it('picks the key up through the server and shows what was found', async () => {
     const onCloseInteraction = vi.fn();
     const api = fakeApi({
