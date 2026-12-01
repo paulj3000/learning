@@ -538,6 +538,19 @@
   font-weight: var(--font-weight-strong);
 }
 
+/* On the stage: the count sits beside the backpack, so the control column keeps its height (#197). */
+.stageCountRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.stageDoubloonCount {
+  /* A status, not a control: a tap passes through to the game. */
+  pointer-events: none;
+}
+
 .doubloonCount {
   position: fixed;
   /* Below the child shell's top bar (the adult exit), as every fixed game layer is. */
