@@ -84,9 +84,11 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 | Pip at the trailhead | LAI 01 with the NPC owner | Draft in `docs/regions/crocodile-creek.md` | Story point |
 | Creek learning validation and completion matrix (`docs/scoring/TR2_CROCODILE_CREEK_LEARNING_MATRIX.md`) | LAI 06 | **PR #186 open** (tests and docs only) | Evidence for the learning gate |
 | UI for the parent's platforming control and the child's per-visit easier choice (O-3) | **Unassigned** | **GitHub #187**, no code | Without it, Relaxed and Challenge can't be chosen in the playtest |
-| Creek exit link goes to the harbor, not the cove (GitHub #194) | LAI 01 | **PR #195 open** | Treasure Cove's own exit unchanged (tested) |
-| "Not quite" lost when a child reopens the same wrong option | LAI 01 | **PR #196 open** | **Also changes Treasure Cove** (`cove-treasure-map`, `cove-supply-dock`): the feedback is kept. Cove tests added (6 cases fail on `main`, pass with the fix) |
-| Browser acceptance for the creek | LAI 05 | In progress on the integration branch | The final acceptance package |
+| Creek exit link goes to the harbor, not the cove (GitHub #194) | LAI 01 | **PR #195**, in the candidate; browser-verified | Treasure Cove's own exit unchanged (tested) |
+| "Not quite" lost when a child reopens the same wrong option | LAI 01 | **PR #196**, in the candidate | **Also changes Treasure Cove** (`cove-treasure-map`, `cove-supply-dock`): the feedback is kept. Cove tests added (6 cases fail on `main`, pass with the fix) |
+| Doubloon count covers the desktop camera View button (GitHub #197) | LAI 01 | Fixed on #184 `76125a97`, in the candidate; browser-verified | Found by the browser run |
+| Acceptance specs failing on `main`: realm-explorer wording, treasure-rush pedestal step (GitHub #198) | **Unassigned** | Open | Owner MVP QA, not TR2: identical on `main` and the candidate |
+| Browser acceptance for the creek | LAI 05 | **Candidate `integration/tr2-creek-assembly` @ `a35775c6` (Creek v7): 33 passed, 4 fixme, 0 failed** (desktop and tablet) | Evidence in `docs/status/2026-11-30-tr2-09-crocodile-creek-candidate.md` on that branch; owner play-through still needed |
 
 ### Integration order for the candidate
 
