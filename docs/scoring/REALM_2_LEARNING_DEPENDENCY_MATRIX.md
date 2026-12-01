@@ -44,15 +44,15 @@ Status words: **Ready** = on `main`, reuse as is; **Decision** = LAI 06's answer
 
 | # | Need | Status | Owner |
 |---|---|---|---|
-| SC-1 | A Django Area for each wing (region seed, puzzles with `LITERACY` subject, band variants) | Not built: the castle has no Django Area today | LAI 02 (content and layout), LAI 06 (review of puzzle bodies and skills) |
+| SC-1 | A Django Area for each wing (region seed, puzzles with `LITERACY` subject, band variants) | In progress: the first Area, `castle-enchanted-gardens` (four puzzles on existing kinds), is on LAI 02's local branch `feature/sc-r13-01-enchanted-gardens`, stacked on #177. LAI 06 reviewed its puzzle bodies on 2026-12-01 and approved them, with three small fixes | LAI 02 (content and layout), LAI 06 (review of puzzle bodies and skills) |
 | SC-2 | Letter or word face on targets | Decision D-4: `label` (no schema change) | LAI 06 |
-| SC-3 | A picture on Sprouts word options | Not built: optional presentation-only `picture` on options (D-4) | LAI 06, with SC-1 |
-| SC-4 | Distractor letters in word assembly | Ready: `ORDER_SEQUENCE` grades a full permutation of the variant's items, so distractors are decoy platforms, not items (the creek's decoy stones) | LAI 02 (layout) |
+| SC-3 | A picture on Sprouts word options | Not built: GitHub #204 (server validator, LAI 06; rendering is frontend). Needed before the Sprouts acceptance, not the slice build | LAI 06, with SC-1 |
+| SC-4 | Distractor letters in word assembly | Ready: `ORDER_SEQUENCE` grades a full permutation of the variant's items, so distractors are decoy platforms, not items (the creek's decoy stones). Content rule: no repeated letter within a spelling word, because the grader compares item ids | LAI 02 (layout) |
 | SC-5 | Speakable labels (ADR-049) | Ready: labels are text; a speech line per option | LAI 02 |
 | SC-6 | Lost Letters, about 20 per wing | Decision D-1: `DOUBLOON` category, "found N of 20", no coins, no star goal | LAI 06 |
 | SC-7 | Story pages and wing completion keys | New protected keys per wing (C-10); Great Storybook edition 3 (CD-7) | Owner (CD-7), LAI 06 (protected keys), LAI 02 (storybook pages) |
 | SC-8 | Bonus pages and Inkling notes as discoveries | Decision D-8: persisted only through a server endpoint if needed; never evidence | LAI 06 if the owner wants them listed |
-| SC-9 | Replay | Decision D-3: a solved puzzle replays as practice and records nothing. **The design's section 7 ("new evidence from new variants is recorded") conflicts with C-6 and should be corrected**, or the owner opens an ADR to change C-6 for every realm | LAI 02 (design text), owner |
+| SC-9 | Replay | Decision D-3: a solved puzzle replays as practice and records nothing. The design's section 7 now matches (#177, `855afd4e`); changing C-6 would need an ADR | LAI 02 (design text), owner |
 | SC-10 | Wing completion as a quest objective | Decision D-6: optional, with a compatibility rule | Owner |
 | SC-11 | Existing castle progress, adventures and keepsakes untouched | Ready: new location slugs and keys only (design section 8) | LAI 02 |
 | SC-12 | Parent dashboard | Skills by name once approved; academic and exploration shown apart (contract section 5) | LAI 06 |
