@@ -862,15 +862,29 @@ function RegionPlayGame(props: LocationCompanionProps) {
   const onStage = Boolean(hudSlot);
   const ambient = panel ? null : npcHost.ambient;
   const doubloons = bootstrap ? doubloonCount(bootstrap.doubloons) : null;
+  const counter = doubloons ? (
+    <p className={onStage ? styles.stageDoubloonCount : styles.doubloonCount}>
+      <span className={styles.coin} aria-hidden="true" />
+      {doubloons}
+    </p>
+  ) : null;
+  const backpackButton = (
+    <button
+      type="button"
+      className={onStage ? styles.stageBackpackButton : styles.backpackButton}
+      onClick={() => {
+        setBackpackOpen(true);
+        void progress.refresh();
+      }}
+    >
+      {PLAY_COPY.backpack}
+      {itemCount > 0 ? <span className={styles.count}>{itemCount}</span> : null}
+    </button>
+  );
   const hudControls = panel ? null : (
     <>
       {npcHost.prompt}
-      {doubloons ? (
-        <p className={onStage ? styles.stageDoubloonCount : styles.doubloonCount}>
-          <span className={styles.coin} aria-hidden="true" />
-          {doubloons}
-        </p>
-      ) : null}
+      {doubloons && !onStage ? counter : null}
       {hintOpen ? (
         <div className={onStage ? styles.stageHintBubble : styles.hintBubble} role="status">
           <p>{nextStepHint(objective, bootstrap?.chests ?? [])}</p>
@@ -894,17 +908,16 @@ function RegionPlayGame(props: LocationCompanionProps) {
       >
         {PLAY_COPY.sound}
       </button>
-      <button
-        type="button"
-        className={onStage ? styles.stageBackpackButton : styles.backpackButton}
-        onClick={() => {
-          setBackpackOpen(true);
-          void progress.refresh();
-        }}
-      >
-        {PLAY_COPY.backpack}
-        {itemCount > 0 ? <span className={styles.count}>{itemCount}</span> : null}
-      </button>
+      {doubloons && onStage ? (
+        // #197: a row of its own would make the stage column taller than the cove's and reach
+        // the camera View button on a desktop stage; beside the backpack it adds no height.
+        <div className={styles.stageCountRow}>
+          {counter}
+          {backpackButton}
+        </div>
+      ) : (
+        backpackButton
+      )}
     </>
   );
   return (
