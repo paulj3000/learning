@@ -760,7 +760,7 @@
          "symbol": "triangle"
         }
        ],
-       "prompt": "The word is sun, the sun in the sky. Which letter is missing: s, gap, n?",
+       "prompt": "The word is sun, the sun in the sky. Which letter is missing: S, gap, N?",
        "skill": "phonemic-awareness"
       },
       {
@@ -784,7 +784,7 @@
          "symbol": "moon"
         }
        ],
-       "prompt": "The word is cup, a cup you drink from. Which letter is missing: c, gap, p?",
+       "prompt": "The word is cup, a cup you drink from. Which letter is missing: C, gap, P?",
        "skill": "phonemic-awareness"
       },
       {
@@ -808,7 +808,7 @@
          "symbol": "star"
         }
        ],
-       "prompt": "The word is pig, a pink pig. Which letter is missing: p, gap, g?",
+       "prompt": "The word is pig, a pink pig. Which letter is missing: P, gap, G?",
        "skill": "phonemic-awareness"
       }
      ]
@@ -1683,7 +1683,7 @@
      "hintAfterAttempts": 2,
      "hints": [
       "Which sentence starts the story?",
-      "Look for words like then and at last."
+      "Which sentence could only come at the end?"
      ],
      "itemEntities": {
       "a": "gd-page-post-a",

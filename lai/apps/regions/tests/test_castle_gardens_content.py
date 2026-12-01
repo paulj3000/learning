@@ -102,6 +102,18 @@ def test_letter_leap_spells_the_word_its_prompt_names():
             assert len(set(word)) == len(word)  # no repeated letter: each stone is one letter
 
 
+def test_no_order_variant_repeats_a_label():
+    """LAI 06: the grader compares item ids, so two identical tiles (the O's in "moon") placed
+    right by eye could be graded wrong. Keeps a later admin edit from adding such a word."""
+    for _pid, kind, _e, body in ROWS:
+        if kind != "ORDER_SEQUENCE":
+            continue
+        for band in BANDS:
+            for variant in body["ageBands"][band]["variants"]:
+                labels = [item["label"].lower() for item in variant["items"]]
+                assert len(set(labels)) == len(labels), (band, variant["id"], labels)
+
+
 def test_the_right_path_zig_zags_differently_across_variants():
     leap = ROWS[1][3]["ageBands"]["PATHFINDER"]["variants"]
     assert len({tuple(v["answer"]) for v in leap}) >= 3

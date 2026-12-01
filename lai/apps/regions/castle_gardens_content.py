@@ -136,7 +136,7 @@ def _flower_gate() -> dict:
     explorer = [
         choose(
             "e1",
-            "The word is sun, the sun in the sky. Which letter is missing: s, gap, n?",
+            "The word is sun, the sun in the sky. Which letter is missing: S, gap, N?",
             _three(["U", "A", "I"]),
             "a",
             "S, U, N spells sun. The middle sound is uh.",
@@ -144,7 +144,7 @@ def _flower_gate() -> dict:
         ),
         choose(
             "e2",
-            "The word is cup, a cup you drink from. Which letter is missing: c, gap, p?",
+            "The word is cup, a cup you drink from. Which letter is missing: C, gap, P?",
             _three(["O", "U", "A"], ("star", "heart", "moon")),
             "b",
             "C, U, P spells cup. The middle sound is uh.",
@@ -152,7 +152,7 @@ def _flower_gate() -> dict:
         ),
         choose(
             "e3",
-            "The word is pig, a pink pig. Which letter is missing: p, gap, g?",
+            "The word is pig, a pink pig. Which letter is missing: P, gap, G?",
             _three(["E", "U", "I"], ("diamond", "hexagon", "star")),
             "c",
             "P, I, G spells pig. The middle sound is ih.",
@@ -554,7 +554,7 @@ def _missing_page() -> dict:
             "abcd",
             "reading-comprehension",
             explorer,
-            ["Which sentence starts the story?", "Look for words like then and at last."],
+            ["Which sentence starts the story?", "Which sentence could only come at the end?"],
         ),
     ):
         entities = {letter: posts[letter] for letter in letters}

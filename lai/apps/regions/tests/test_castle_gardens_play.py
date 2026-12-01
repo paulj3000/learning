@@ -228,4 +228,3 @@ def test_no_garden_key_can_be_forged_through_the_generic_world_change_write(gard
     )
     assert response.status_code == 400, response.content
     assert key not in keys(gardens.a1)
-
