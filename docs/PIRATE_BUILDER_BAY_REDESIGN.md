@@ -2,7 +2,7 @@
 
 - **Status:** Proposed design, asset identification and dependency plan (owner priority 3, 2026-11-29). Not implemented. The implementation branch is created when the prerequisite gameplay work (#128 and #112) is stable. Owner decisions PBB-1 to PBB-5 (section 9) are open.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-29
+- **Last reviewed:** 2026-12-01 (dependency refresh against LAI 04's engine capability matrix, PR #202; section 7.1)
 - **Related ADRs:** ADR-020, ADR-033, ADR-047, ADR-059, ADR-073 (a new Place with its own 3D Area)
 - **Related tickets:** Trello LAI-2202 (https://trello.com/c/qJve9jj9); GitHub #112 (new puzzle kinds in 3D), #128 (landing answers), #133 (Treasure Rush 2.0 epic), #135 (scoring), #137 (assets)
 - **Canonical sources:** [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md), [TREASURE_RUSH_2_GAME_DESIGN.md](TREASURE_RUSH_2_GAME_DESIGN.md), [jumping standard](adventures/jumping-standard.md), [phaser-retirement-audit.md](engineering/game-engine/phaser-retirement-audit.md) (LAI-2202 row)
@@ -46,9 +46,9 @@ lantern route is lit.
 | # | Job (section) | The play (fun on its own) | The learning inside it | Puzzle kind (graded by Django) | Commit |
 |---|---|---|---|---|---|
 | J1 | **Dockside warm-up** | Hop across crate stacks and mooring posts to the rope-coil lookout, then ride a rocking dinghy (optional). It teaches jump and recovery with no learning gate | none (movement only) | none | none |
-| J2 | **Cargo wharf** | Pick up crates and carry them along the wharf and up a gangplank into the right ship's hold, with a crane swing as an optional shortcut. Crates you carry can also be stood on | Sorting and classifying: by shape or colour (Sprout), by kind or count (Pathfinder), by a two-part rule (Explorer) | `SORT_ITEMS` `BINS` (#112) | `CARRY` |
+| J2 | **Cargo wharf** | Pick up crates and carry them along the wharf and up a stepped gangplank into the right ship's hold, with the crane's lift platform as an optional shortcut (section 7.1) | Sorting and classifying: by shape or colour (Sprout), by kind or count (Pathfinder), by a two-part rule (Explorer) | `SORT_ITEMS` `BINS` (#112) | `CARRY` |
 | J3 | **Moonlight Bridge** | Carry planks into the gaps, then run across the bridge you built. A wrong plank wobbles and pops back. Pathfinders and Explorers can jump the last gap once it fits | Comparing lengths and measuring in hand spans (Sprout: longer or shorter; Pathfinder: order by length; Explorer: fit to a measured gap) | `PLACE_PLATFORMS` (exists, the Heart of Firepeak crossing) | `CARRY` |
-| J4 | **Provision pier** | Roll barrels down a chute and catch the supplies (fruit, biscuits, coins) into each crew's barrel by landing on its lid | Fair shares: equal sharing (Sprout: one each; Pathfinder: share 6 or 8; Explorer: share with a remainder) | `SHARE_ITEMS` `BARRELS` (#112) | `LAND` (ER-01) or `ACTION` |
+| J4 | **Provision pier** | Supplies (fruit, biscuits, coins) arrive on a little cart that loops along the pier; share them into each crew's barrel by landing on its lid (section 7.1) | Fair shares: equal sharing (Sprout: one each; Pathfinder: share 6 or 8; Explorer: share with a remainder) | `SHARE_ITEMS` `BARRELS` (#112) | `LAND` (ER-01) or `ACTION` |
 | J5 (Explorer bonus) | **Tide tunnel and sea map** | Wade the tide tunnel at low tide, then chart a lantern route on the captain's map table and walk it on the floor grid | Position and direction, planning a route | `NAVIGATE_ROUTE` `MAP` (#112) | `LAND` on floor tiles, or the map panel |
 
 **Collectibles and secrets** reuse what exists:
@@ -72,7 +72,7 @@ All the skill ids above exist in the catalog (`content/exported/curriculum.json`
 
 ## 4. Accessibility and difficulty
 
-- **Every job has a no-jump route.** Walk-and-carry with the action button; ramps instead of crate climbs; the map panel for J5. The jumping standard's rule 3 holds: no required jump.
+- **Every job has a no-jump route.** Walk-and-carry with the action button; low steps instead of crate climbs (colliders are boxes, so there are no ramps); the map panel for J5. The jumping standard's rule 3 holds: no required jump.
 - **Panels stay the accessible alternative.** The existing panels (`CrossingPanel` and the #112 panels) make the same submission as the world action, with keyboard, touch and switch access.
 - **Relaxed, Standard and Challenge** (TR2 O-3) change jump distances and the landing commit time only, never the learning. The parent sets it.
 - **Sprouts** use the B1 tap-to-move profile (LAI-2104S); B2 waits on GE-L14. Sprouts keep Phaser as the first route until the LAI-2303 playtest.
@@ -108,15 +108,33 @@ Every new asset has a stand-in that already works, so no build step waits on a m
 | Item | Needs | Owner | State | What can be built before it |
 |---|---|---|---|---|
 | Architecture choice | Owner decision PBB-1 | owner | open | this design |
-| J2 sort, J4 share and J5 route scenes and panels | #112 | LAI 01 | next (owner priority 2) | layout data |
-| Landing commits (J4 lids, J5 tiles) | ER-01 (PR #144) and the host wiring from #128 (PR #161) | LAI 04, LAI 01 | merged / PR open | none |
-| Carrying an item and standing on it | the PLACE_PLATFORMS carry exists; a carried crate as a platform needs an engine check | LAI 04 | **to confirm** | carry without standing |
+| J2 sort, J4 share and J5 route scenes and panels | #112 | LAI 01 | open, not started. Sequenced after the Crocodile Creek slice is integration-ready (owner priority) | layout data |
+| Landing commits (J4 lids, J5 tiles) | ER-01 (PR #144) and the host wiring from #128 (PR #161) | LAI 04, LAI 01 | **merged** | none |
+| Carrying an item (J2, J3) | ER-10 carry and deposit on the avatar (#134). Today only the `PLACE_PLATFORMS` panel carry and `SOCKETS` exist | LAI 04 | not started. LAI 04 ranks it the most reused engine gap | panel carry (the accessible route) |
+| Standing on a carried crate | a collider that moves with a held object: a collision-model change | LAI 04 (engine decision record) | **dropped from the design** (section 7.1) | n/a |
 | Doubloon pickups | #149 | LAI 06 | merged | placements |
-| Platforming settings in the host | ER-06 host wiring | LAI 01, LAI 04 | open | Standard default |
-| Rolling barrels down the chute (J4, optional) | ER-03 rolling movers, ADR-078 | LAI 04 | in progress | static barrels |
+| Platforming settings in the host | ER-06 (PR #157, merged); host wiring PR #183 | LAI 04 | PR open | Standard default |
+| The supply cart (J4) | an existing `LOOP` moving platform with the supplies drawn on it (scenery only, never a hazard) | LAI 04 (existing) | exists | everything |
+| The crane lift (J2 shortcut) | a signal-raised lift (the Creek geyser lift pattern) | LAI 04 (existing) | exists | everything |
 | Sprouts route | LAI-2104S B1 (built) and the LAI-2303 playtest | LAI 04, owner | open | Pathfinder and Explorer first |
 | Phaser parity | `phaserParity.test.ts` stays green; `BRIDGE_REPAIRED` keeps its meaning | LAI 01 | green | none |
 | Integration | LAI 05 | LAI 05 | n/a | none |
+
+### 7.1 Changes from LAI 04's capability review (2026-12-01)
+
+LAI 04's engine capability matrix (PR #202) found four places where this design assumed engine
+work it did not list. Each is now designed onto what exists, so the bay waits only on ER-10 (carry)
+and #112:
+
+| Was | Problem (LAI 04) | Now |
+|---|---|---|
+| J2 crane **swing** as an optional shortcut | Swings (ER-12) are excluded by ADR-059 and ADR-078; it needs an owner decision and an ADR | The crane is a **lift**: a platform the child stands on, raised by a signal (the Creek geyser lift pattern). Optional; the gangplank is the main way |
+| J2 **gangplank** ramp | Colliders are boxes only (no slopes) | A **stepped** gangplank: low steps authored as boxes, no jump needed |
+| Standing on a **carried crate** | A collider that moves with a held object is a collision-model change | **Dropped.** Crates are carried, not stood on. Fixed crate stacks remain for climbing |
+| J4 barrels **rolling down a chute** as harmless props | ER-03 rollers always mean recovery on contact (ADR-078 Proposed) | The supplies arrive on a **looping cart** (an existing `LOOP` moving platform, drawn with the supplies); nothing rolls at the child |
+
+Not changed: the J1 rocking dinghy is visual rocking on a level box collider, which LAI 04 lists
+as supported.
 
 **Progress compatibility (non-negotiable):**
 - A child who already repaired the bridge through the old adventure keeps a standing bridge. `BRIDGE_REPAIRED` is read as solved, and J3 opens as practice for them.
