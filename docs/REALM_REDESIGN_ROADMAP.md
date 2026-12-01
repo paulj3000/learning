@@ -84,6 +84,8 @@ State on `main` `d17b530f`. "Merged" means on `main`; nothing here is owner-acce
 | Pip at the trailhead | LAI 01 with the NPC owner | Draft in `docs/regions/crocodile-creek.md` | Story point |
 | Creek learning validation and completion matrix (`docs/scoring/TR2_CROCODILE_CREEK_LEARNING_MATRIX.md`) | LAI 06 | **PR #186 open** (tests and docs only) | Evidence for the learning gate |
 | UI for the parent's platforming control and the child's per-visit easier choice (O-3) | **Unassigned** | **GitHub #187**, no code | Without it, Relaxed and Challenge can't be chosen in the playtest |
+| Creek exit link goes to the harbor, not the cove (GitHub #194) | LAI 01 | **PR #195 open** | Treasure Cove's own exit unchanged (tested) |
+| "Not quite" lost when a child reopens the same wrong option | LAI 01 | **PR #196 open** | **Also changes Treasure Cove** (`cove-treasure-map`, `cove-supply-dock`): the feedback is kept. Cove tests added (6 cases fail on `main`, pass with the fix) |
 | Browser acceptance for the creek | LAI 05 | In progress on the integration branch | The final acceptance package |
 
 ### Integration order for the candidate
@@ -191,12 +193,13 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
    the instance (the bootstrap allowlist has no pack import).
 3. ADR-078 (rolling movers, amends ADR-059): Proposed.
 4. Merges of #164, #166, #167, #178, #181, #183, #184, #185, #186, #190 and #191, and of the Crocodile Creek candidate when it is ready.
-5. Assigning #187 (the settings UI), and whether it blocks the creek acceptance playtest.
-6. Deleting the 16 branches that are fully merged into `main`.
-7. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
+5. Accepting #196's Treasure Cove behaviour change (the "Not quite" line is kept on reopening a wrong option; recommended).
+6. Assigning #187 (the settings UI), and whether it blocks the creek acceptance playtest.
+7. Deleting the 16 branches that are fully merged into `main`.
+8. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
    two proposed catalog objectives (states of matter, light and colour), decided together with FP2-O5.
-8. Storykeeper Castle 2.0 (#177): approving the design (gate D2); decisions CD-1 to CD-18
+9. Storykeeper Castle 2.0 (#177): approving the design (gate D2); decisions CD-1 to CD-18
    (`STORYKEEPER_CASTLE_2_IMPLEMENTATION_PLAN.md` section 6), including six new skills.
-9. Firepeak 2.0 (#182): approving the design (gate D2); FP2-O3 new characters (Tam Okafor, Dr. Mira
+10. Firepeak 2.0 (#182): approving the design (gate D2); FP2-O3 new characters (Tam Okafor, Dr. Mira
    Sol); FP2-O4 Sprouts in 2.0 courses on hazard-free routes (the shipped Heart still refuses
    Sprouts); FP2-O5 two catalog objectives; FP2-O6 scanning as a shared capability.
