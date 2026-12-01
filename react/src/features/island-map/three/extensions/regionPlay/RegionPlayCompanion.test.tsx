@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../../../../../api/errors';
@@ -9,6 +11,8 @@ import { setSoundSink, type SoundCue } from '../../../../region-play/soundCues';
 import { buildRegionManifest } from '../../../../region-play/regionManifest';
 import { toRegionSceneModel } from '../../../../region-play/sceneModel';
 import { PLAY_COPY } from '../../../../region-play/regionPlayUi';
+import { AREA_COPY } from '../../../../region-play/areaPuzzleUi';
+import { puzzleOutcomeJson } from '../../../../../test/firepeakFixtures';
 import {
   ATTEMPT_ID,
   CHILD_A,
@@ -1844,5 +1848,110 @@ describe("the engine bridge learns the child's progress (GE-065)", () => {
     await act(async () => undefined);
     expect(bridge.setSignals).not.toHaveBeenCalled();
     expect(bridge.resume).not.toHaveBeenCalled();
+  });
+});
+
+describe('a touched Area puzzle object is one move (#198)', () => {
+  // Treasure Cove's stage 1 sign (`cove-treasure-map`, CHOOSE_ANSWER on the three waymarkers),
+  // from the seed's own snapshot, as the region bootstrap serves it to a Pathfinder.
+  const stages = JSON.parse(
+    readFileSync(resolve(process.cwd(), '../lai/apps/regions/treasure_cove_stages.json'), 'utf8'),
+  ) as {
+    puzzles: {
+      puzzleId: string;
+      kind: string;
+      entityIds: string[];
+      body: { title: string; ageBands: Record<string, { variants: { answer: string }[] }> };
+    }[];
+  };
+  const row = stages.puzzles.find((p) => p.puzzleId === 'cove-treasure-map')!;
+  const signs = row.entityIds.map((entityId, index) => ({
+    entityId,
+    label: `Sign ${index + 1}`,
+    x: index * 3,
+    z: 4,
+    elevation: 0,
+    rotationY: 0,
+    scale: 1,
+    assetId: '',
+    placeholder: { width: 0.6, height: 1.6, depth: 0.2 },
+    kind: 'PROP',
+    interactionId: '',
+  }));
+  const mapBootstrap = (solved: boolean) =>
+    bootstrap({
+      session: sessionJson(),
+      objects: signs,
+      puzzles: [
+        {
+          puzzleId: row.puzzleId,
+          kind: row.kind,
+          title: row.body.title,
+          entityIds: row.entityIds,
+          solved,
+          locked: false,
+          failedAttempts: 0,
+          parameters: { intro: row.body.title, ...row.body.ageBands.PATHFINDER },
+        },
+      ],
+    });
+  const mapConfig = buildRegionManifest(toRegionSceneModel(mapBootstrap(false)), {
+    worldSlug: 'learning-adventure-island',
+  }).manifest.extensions[0].config;
+  const touch = (entityId: string) => interaction(`${REGION}:puzzle:${entityId}`);
+
+  it('after the right answer and its reward, nothing reopens the solved stage as practice', async () => {
+    let solved = false;
+    const api = fakeApi({
+      getRegion: vi.fn(async () => mapBootstrap(solved)),
+      solvePuzzle: vi.fn(async () => {
+        solved = true;
+        return read(puzzleOutcomeJson(), parse.puzzleOutcome);
+      }),
+    });
+    apis.set(CHILD_A, api);
+    const onCloseInteraction = vi.fn();
+    // Every variant of the map points to the grove sign (the seed's own rule).
+    const grove = row.entityIds.find((id) => id.endsWith('grove'))!;
+    const touched = touch(grove);
+    const view = render(
+      <RegionPlayCompanion
+        {...props({ config: mapConfig, claimedInteraction: touched, onCloseInteraction })}
+      />,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: AREA_COPY.checkAnswer }));
+    await waitFor(() => expect(api.solvePuzzle).toHaveBeenCalledTimes(1));
+    // The server's refresh (the chest opened) re-renders the companion while the touch is held.
+    await waitFor(() => expect(api.getRegion).toHaveBeenCalledTimes(2));
+    await userEvent.click(await screen.findByRole('button', { name: /Keep exploring|Close/ }));
+    view.rerender(
+      <RegionPlayCompanion
+        {...props({ config: mapConfig, claimedInteraction: null, onCloseInteraction })}
+      />,
+    );
+    await act(async () => undefined);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText(AREA_COPY.practiceBadge, { exact: false })).toBeNull();
+    expect(api.solvePuzzle).toHaveBeenCalledTimes(1);
+  });
+
+  it('a wrong sign keeps "Not quite" while the server refresh re-renders the panel', async () => {
+    const api = fakeApi({
+      getRegion: vi.fn(async () => mapBootstrap(false)),
+      solvePuzzle: vi.fn(async () =>
+        read(
+          puzzleOutcomeJson({ correct: false, feedback: 'TRY_AGAIN', solvedNow: false }),
+          parse.puzzleOutcome,
+        ),
+      ),
+    });
+    apis.set(CHILD_A, api);
+    const beach = row.entityIds.find((id) => id.endsWith('beach'))!;
+    render(
+      <RegionPlayCompanion {...props({ config: mapConfig, claimedInteraction: touch(beach) })} />,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: AREA_COPY.checkAnswer }));
+    await waitFor(() => expect(api.getRegion).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(AREA_COPY.notQuiteAgain)).toBeInTheDocument();
   });
 });
