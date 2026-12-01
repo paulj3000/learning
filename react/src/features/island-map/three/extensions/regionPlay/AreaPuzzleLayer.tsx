@@ -293,6 +293,12 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
 
   // The latest state, for the engine's landing events between renders.
   const latest = useRef({ typed, choice, busy: props.busy });
+  /**
+   * A landing, bounce or bump answer is with the server. Not reset by a render (`latest` is): the
+   * app refuses a second solve while one is in flight, and a pick made meanwhile would then carry
+   * the first answer's result, so a later bounce on the right pad looked like a repeat (LAI 05).
+   */
+  const answering = useRef(false);
   latest.current = { typed, choice, busy: props.busy };
   useEffect(() => {
     if (!bus) return;
@@ -422,7 +428,7 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
    */
   function landedOn(entityId: string, commitMethod: CommitMethod) {
     const now = latest.current;
-    if (now.busy) return;
+    if (now.busy || answering.current) return;
     const target = choiceTargetOf(now.typed.values(), entityId);
     if (!target) return;
     const { puzzle, params, optionId } = target;
@@ -441,20 +447,25 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
     setChoice((all) => ({ ...all, [puzzle.puzzleId]: state }));
     if (!complete) return;
     latest.current.busy = true;
-    void submitChoice(puzzle, params, state, commitMethod).then((outcome) => {
-      if (!outcome) return;
-      if (outcome.correct) {
-        // Practice has no reward reveal: a kind word is the answer's only echo.
-        if (state.practice || outcome.practice || puzzle.solved)
-          props.showToast(AREA_COPY.practiceRight);
-        return;
-      }
-      const hint = dueHint(params, state.wrongCount + 1);
-      props.showToast(hint ? `${AREA_COPY.landedWrong} ${hint}` : AREA_COPY.landedWrong);
-      // An order starts again; a pick keeps its wrong mark, so bouncing on that pad again is
-      // play, not another wrong answer (`landOn`).
-      if (params.kind === 'ORDER_SEQUENCE') patchChoice(puzzle.puzzleId, clearOrder);
-    });
+    answering.current = true;
+    void submitChoice(puzzle, params, state, commitMethod)
+      .finally(() => {
+        answering.current = false;
+      })
+      .then((outcome) => {
+        if (!outcome) return;
+        if (outcome.correct) {
+          // Practice has no reward reveal: a kind word is the answer's only echo.
+          if (state.practice || outcome.practice || puzzle.solved)
+            props.showToast(AREA_COPY.practiceRight);
+          return;
+        }
+        const hint = dueHint(params, state.wrongCount + 1);
+        props.showToast(hint ? `${AREA_COPY.landedWrong} ${hint}` : AREA_COPY.landedWrong);
+        // An order starts again; a pick keeps its wrong mark, so bouncing on that pad again is
+        // play, not another wrong answer (`landOn`).
+        if (params.kind === 'ORDER_SEQUENCE') patchChoice(puzzle.puzzleId, clearOrder);
+      });
   }
 
   async function submitChoice(
