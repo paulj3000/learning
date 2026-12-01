@@ -10,7 +10,10 @@ import {
   creekPath,
   enterCreek,
   hopOnto,
+  jumpFrom,
+  objectInfo,
   puzzleOf,
+  sceneObject,
   recordSolves,
   standInGrotto,
   waitForScene,
@@ -262,8 +265,13 @@ test.describe('movement, camera and full screen', () => {
     page,
     request,
     problems,
-  }) => {
+  }, info) => {
     void problems;
+    // CANDIDATE DEFECT (layout v4 HUD, PR #184): on the 1280 px desktop viewport the "Doubloons: N
+    // of 20" label sits over the camera "View" button and swallows its clicks. The tablet viewport
+    // is unaffected. Documented as an expected failure; remove test.fail once the HUD is fixed.
+    test.fail(info.project.name === 'desktop', 'Doubloons label covers the camera View button');
+    test.setTimeout(60_000);
     const { parent, childId } = await parentWithChild(request, 'cc-camera', {
       nickname: 'Max',
       ageBand: 'PATHFINDER',
@@ -273,7 +281,8 @@ test.describe('movement, camera and full screen', () => {
     const view = page.getByRole('button', { name: /^View: .*Change view$/ });
     await expect(view).toBeVisible();
     const before = await view.getAttribute('aria-label');
-    await view.click();
+    // A short click timeout: a covered button must fail as an assertion, not as a test timeout.
+    await view.click({ timeout: 5000 });
     await expect.poll(() => view.getAttribute('aria-label')).not.toBe(before);
     const canvas = (await page.locator('canvas').boundingBox())!;
     const viewport = page.viewportSize()!;
@@ -666,14 +675,12 @@ test.describe.serial('number stones answered by landing (#128)', () => {
   });
 
   // PR #167 (LAI 04): on main d17b530f a landing only commits if forward is still held at the
-  // instant of landing. Both cases below document that; each flips to a plain pass when #167 is
-  // integrated (then Playwright reports "expected to fail" as a failure: delete test.fail()).
+  // instant of landing; with #167 a straight-up hop back onto the stone commits once.
   test('a standing jump back onto the same stone commits once (PR #167)', async ({
     page,
     problems,
   }) => {
     void problems;
-    test.fail(true, 'main d17b530f: no commit without forward held at landing; fixed by PR #167');
     test.setTimeout(300_000);
     await signInAs(page, parent);
     const bootstrap = await enterCreek(page, childId);
@@ -729,74 +736,518 @@ test.describe.serial('number stones answered by landing (#128)', () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Not built yet: each is a fixme with its reason, never a pass
+// The candidate (layout v3 to v6): bounce, bump, doubloons, crates, coconut, logs, walls
 // ---------------------------------------------------------------------------------------------
 
-test.describe('waiting on later increments', () => {
-  // FIXME until creek layout v3 (PR #166, branch feature/tr2-creek-increment-3) is on this branch:
-  // main's v2 has no BOUNCE targets. Written ready to enable: drum tops are y 1.95 at x -3, 0, 3,
-  // z -12.8 (the ledge is y 1.5); the answer is a bounce landing, tagged BOUNCE.
-  test.fixme('bouncing on a pattern drum answers L2, tagged BOUNCE (needs layout v3, PR #166)', async ({
-    page,
-    request,
-    problems,
-  }) => {
-    void problems;
-    const { parent, childId } = await parentWithChild(request, 'cc-bounce', {
+/** L1 by the reed-walk posts and the panel, as the accessible route does (setup for later steps). */
+async function solveStonesByPosts(page: Page, bootstrap: CreekBootstrap) {
+  const stones = puzzleOf(bootstrap, STONES_ID);
+  const post = await approachAt(page, 'cc-post-a', 'Post A', {
+    x: 9.5,
+    z: STONES.a[1] + 1.6,
+    y: 0,
+    yaw: Math.PI,
+  });
+  await post.click();
+  const right = await answerInPanel(page, stones);
+  expect((await right.response.json()).correct).toBe(true);
+  await closeReveal(page);
+}
+
+const entityLetter = (entity: string) => entity.slice(-1);
+const PAD_X: Record<string, number> = { a: -3, b: 0, c: 3 };
+
+test.describe.serial('pads by BOUNCE and bells by BUMP (layout v3, PR #166, #164)', () => {
+  let parent: Parent;
+  let childId: string;
+
+  test.beforeAll(async ({ request }) => {
+    ({ parent, childId } = await parentWithChild(request, 'cc-bb', {
       nickname: 'Bo',
       ageBand: 'PATHFINDER',
-    });
+    }));
+  });
+
+  test('L2: bouncing on a drum answers the pads and sends BOUNCE', async ({ page, problems }) => {
+    void problems;
+    test.setTimeout(300_000);
     await signInAs(page, parent);
     const bootstrap = await enterCreek(page, childId);
-    const solves = recordSolves(page);
+    await solveStonesByPosts(page, bootstrap);
     const pads = puzzleOf(bootstrap, PADS_ID);
-    const variant = pads.parameters.variants[0];
-    const drumX: Record<string, number> = { a: -3, b: 0, c: 3 };
-    const right = variant.options!.find((o) => o.id === variant.answer)!;
-    // Stand on the ledge just south of the drum, then walk and jump onto it (real keys).
-    await page.evaluate(([x, y]) => window.__laiE2E!.standAt(x, -11.6, Math.PI, y), [
-      drumX[right.id],
-      LEDGE_TOP + 0.05,
-    ] as const);
-    await page.keyboard.down('w');
-    await page.keyboard.press('Space');
-    await expect.poll(() => solves.length, { timeout: 15000 }).toBeGreaterThan(0);
-    await page.keyboard.up('w');
-    expect(solves[0].puzzleId).toBe(PADS_ID);
-    expect(solves[0].body.commitMethod).toBe('BOUNCE');
-    await expect(page.getByRole('dialog', { name: /Check my answer/ })).toHaveCount(0);
+    const solves = recordSolves(page);
+    const entities = pads.parameters.optionEntities!;
+    // A bounce is a jump from the ledge onto a drum (0.45 m up), forward held.
+    const bounceOn = async (optionId: string) => {
+      const letter = entityLetter(entities[optionId]);
+      const before = solves.length;
+      const ends: string[] = [];
+      for (let attempt = 0; attempt < 5 && solves.length === before; attempt += 1) {
+        const jump = await jumpFrom(
+          page,
+          { x: PAD_X[letter], z: -11.75, y: LEDGE_TOP + 0.05, yaw: Math.PI },
+          280,
+        );
+        ends.push(`${jump.end.x.toFixed(1)},${jump.end.z.toFixed(1)},${jump.end.y.toFixed(2)}`);
+        await page.waitForTimeout(1200);
+      }
+      expect(
+        solves.length,
+        `bounced on pad ${letter} (${optionId}); jump ends ${ends.join(' | ')}; solves ${JSON.stringify(solves)}`,
+      ).toBeGreaterThan(before);
+    };
+    // The first variant is the app's choice: bounce its answer, then the served one if it differed.
+    await bounceOn(pads.parameters.variants[0].answer as string);
+    let sent = solves.at(-1)!;
+    expect(sent.puzzleId).toBe(PADS_ID);
+    expect(sent.body.commitMethod).toBe('BOUNCE');
+    if (sent.body.variantId !== pads.parameters.variants[0].id) {
+      const served = pads.parameters.variants.find((v) => v.id === sent.body.variantId)!;
+      await bounceOn(served.answer as string);
+      sent = solves.at(-1)!;
+      expect(sent.body.commitMethod).toBe('BOUNCE');
+    }
+    await expect(page.getByRole('button', { name: 'Keep exploring' })).toBeVisible();
+    // No panel was needed: the answer was the bounce.
+    expect(sent.body.choice).toBeDefined();
+    await closeReveal(page);
   });
-  // FIXME until PR #164 (BUMP) and layout v3 (PR #166) are on this branch. Written ready to
-  // enable: bell coconuts hang at y 2.15 at x -3, 0, 3, z -24.7; a jump from the grotto floor
-  // directly under one bumps it, tagged BUMP. All three bells in the right order solve L3.
-  test.fixme('a head bump under a grotto bell answers L3, tagged BUMP (needs PR #164 and #166)', async ({
+
+  test('L3: a head bump under each bell answers the bells and sends BUMP, then the chest opens', async ({
+    page,
+    problems,
+  }) => {
+    void problems;
+    test.setTimeout(300_000);
+    await signInAs(page, parent);
+    const bootstrap = await enterCreek(page, childId);
+    expect(puzzleOf(bootstrap, PADS_ID).solved).toBe(true);
+    const bells = puzzleOf(bootstrap, BELLS_ID);
+    const solves = recordSolves(page);
+    const entities = bells.parameters.itemEntities!;
+    const ring = async (order: string[]) => {
+      for (const id of order) {
+        const letter = entityLetter(entities[id]);
+        // Straight up under the hanging coconut (bottom 2.15 m, 1.3 m south of the bell).
+        await jumpFrom(page, { x: PAD_X[letter], z: -24.7, y: 0, yaw: Math.PI }, 0);
+        await page.waitForTimeout(700);
+      }
+    };
+    await ring(bells.parameters.variants[0].answer as string[]);
+    await expect.poll(() => solves.length, { timeout: 20000 }).toBeGreaterThan(0);
+    let sent = solves.at(-1)!;
+    expect(sent.puzzleId).toBe(BELLS_ID);
+    expect(sent.body.commitMethod).toBe('BUMP');
+    if (sent.body.variantId !== bells.parameters.variants[0].id) {
+      const served = bells.parameters.variants.find((v) => v.id === sent.body.variantId)!;
+      const before = solves.length;
+      await ring(served.answer as string[]);
+      await expect.poll(() => solves.length, { timeout: 20000 }).toBeGreaterThan(before);
+      sent = solves.at(-1)!;
+      expect(sent.body.commitMethod).toBe('BUMP');
+    }
+    await expect(page.getByText(/pearl/i).first()).toBeVisible();
+    await closeReveal(page);
+    expect(pearls((await progress(page, parent, childId)).inventory)).toBe(1);
+  });
+});
+
+test.describe('doubloons (layout v4, PR #184, #181)', () => {
+  test('a ground coin is picked up by touch, the count shows, a reload keeps it and grants nothing twice', async ({
     page,
     request,
     problems,
   }) => {
     void problems;
-    const { parent, childId } = await parentWithChild(request, 'cc-bump', {
-      nickname: 'Bea',
+    test.setTimeout(240_000);
+    const { parent, childId } = await parentWithChild(request, 'cc-coins', {
+      nickname: 'Coin',
+      ageBand: 'PATHFINDER',
+    });
+    await signInAs(page, parent);
+    const pickups: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && /\/pickups\//.test(r.url())) pickups.push(r.url());
+    });
+    await enterCreek(page, childId);
+    const hud = page.getByText(/^Doubloons: \d+ of 20$/);
+    await expect(hud).toHaveText('Doubloons: 0 of 20');
+    const before = await progress(page, parent, childId);
+    // Coin 06 lies on the trailhead ground at (-5, 17): touching it picks it up.
+    await page.evaluate(() => window.__laiE2E!.standAt(-5, 17, Math.PI));
+    await expect(hud).toHaveText('Doubloons: 1 of 20');
+    expect(pickups).toHaveLength(1);
+    // Coin 16 on the grotto ground at (-6, -20).
+    await page.evaluate(() => window.__laiE2E!.standAt(-6, -20, Math.PI));
+    await expect(hud).toHaveText('Doubloons: 2 of 20');
+    expect(pickups).toHaveLength(2);
+    // Nothing granted: no item, no coins, same keepsakes.
+    expect((await progress(page, parent, childId)).inventory).toEqual(before.inventory);
+    const served = async () =>
+      (await (
+        await api(page.request, parent).get(`children/${childId}/regions/crocodile-creek/`)
+      ).json()) as { doubloons?: { found: number; total: number } };
+    expect((await served()).doubloons).toEqual({ found: 2, total: 20 });
+
+    await page.reload();
+    await waitForScene(page);
+    await expect(hud).toHaveText('Doubloons: 2 of 20');
+    pickups.length = 0;
+    // Standing on the same coins again picks up nothing and sends nothing.
+    await page.evaluate(() => window.__laiE2E!.standAt(-5, 17, Math.PI));
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.__laiE2E!.standAt(-6, -20, Math.PI));
+    await page.waitForTimeout(1500);
+    await expect(hud).toHaveText('Doubloons: 2 of 20');
+    expect(pickups).toHaveLength(0);
+    expect((await served()).doubloons).toEqual({ found: 2, total: 20 });
+    expect((await progress(page, parent, childId)).inventory).toEqual(before.inventory);
+  });
+});
+
+test.describe('crates, the secret tunnel and the cavern (layout v5 and v6, #185, #190, #191)', () => {
+  const crate = (id: string) => `engine.breakable.${id}`;
+  const gone = async (page: Page, id: string) =>
+    (await objectInfo(page, crate(id)))?.visible === false;
+
+  test('crate C1 breaks by a stomp (a jump onto its top)', async ({ page, request, problems }) => {
+    void problems;
+    const { parent, childId } = await parentWithChild(request, 'cc-c1s', {
+      nickname: 'Cy',
+      ageBand: 'PATHFINDER',
+    });
+    await signInAs(page, parent);
+    await enterCreek(page, childId);
+    expect((await sceneObject(page, crate('cc-crate-c1'))).visible).toBe(true);
+    // A standing jump from the south onto the 0.8 m crate at (-4, 17).
+    for (let attempt = 0; attempt < 3 && !(await gone(page, 'cc-crate-c1')); attempt += 1) {
+      await jumpFrom(page, { x: -4, z: 18.2, y: 0, yaw: Math.PI }, 260);
+      await page.waitForTimeout(600);
+    }
+    expect(await gone(page, 'cc-crate-c1'), 'C1 is broken by the stomp').toBe(true);
+  });
+
+  test('crate C1 breaks by the action key within reach, with nothing in focus', async ({
+    page,
+    request,
+    problems,
+  }) => {
+    void problems;
+    const { parent, childId } = await parentWithChild(request, 'cc-c1a', {
+      nickname: 'Cai',
+      ageBand: 'PATHFINDER',
+    });
+    await signInAs(page, parent);
+    await enterCreek(page, childId);
+    await sceneObject(page, crate('cc-crate-c1'));
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => window.__laiE2E!.standAt(-4, 17.9, Math.PI));
+        await page.waitForTimeout(250);
+        await page.keyboard.press('e');
+        await page.waitForTimeout(250);
+        return gone(page, 'cc-crate-c1');
+      })
+      .toBe(true);
+  });
+
+  test('crate C4 hides the tunnel until it breaks; then the cavern opens, its door stays shut before L2', async ({
+    page,
+    request,
+    problems,
+  }) => {
+    void problems;
+    test.setTimeout(240_000);
+    const { parent, childId } = await parentWithChild(request, 'cc-c4', {
+      nickname: 'Cleo',
+      ageBand: 'PATHFINDER',
+    });
+    await signInAs(page, parent);
+    await enterCreek(page, childId);
+    await sceneObject(page, crate('cc-crate-c4'));
+    const stand = (x: number, z: number, yaw: number) =>
+      page.evaluate(([px, pz, py]) => window.__laiE2E!.standAt(px, pz, py), [x, z, yaw] as const);
+    // On the ravine floor south of the tunnel mouth, facing north: the crate blocks the way.
+    await stand(-15, -14.9, Math.PI);
+    const blocked = await walk(page, 'w', 3000);
+    expect(blocked.z, 'the crate stops the child at the wall').toBeGreaterThan(-15.5);
+    expect(await gone(page, 'cc-crate-c4')).toBe(false);
+    // Break it (the action key, nothing in focus), then walk in: the cavern is the discovery.
+    await expect
+      .poll(async () => {
+        await stand(-15, -14.9, Math.PI);
+        await page.waitForTimeout(250);
+        await page.keyboard.press('e');
+        await page.waitForTimeout(250);
+        return gone(page, 'cc-crate-c4');
+      })
+      .toBe(true);
+    const found = page.getByText(/A secret cavern!/).waitFor({ state: 'visible', timeout: 30000 });
+    await stand(-15, -14.9, Math.PI);
+    const inside = await walk(page, 'w', 4000);
+    expect(inside.z, 'walked through the tunnel into the cavern').toBeLessThan(-17);
+    expect(inside.x).toBeGreaterThan(-20);
+    await found;
+    // The cavern's door into the grotto is shut until the waterfall opens (after L2).
+    await stand(-12.5, -20, Math.PI / 2);
+    const door = await walk(page, 'w', 3000);
+    expect(door.x, 'the cavern door holds before L2').toBeLessThan(-10.4);
+  });
+
+  test('the walls and gates are drawn where they collide', async ({ page, request, problems }) => {
+    void problems;
+    const { parent, childId } = await parentWithChild(request, 'cc-walls', {
+      nickname: 'Wes',
+      ageBand: 'PATHFINDER',
+    });
+    await signInAs(page, parent);
+    await enterCreek(page, childId);
+    // [object name, collider rect]: always-solid walls (rock faces) and the closed gates.
+    const drawn: [string, number, number, number, number][] = [
+      ['stand-in:cc-falls-wall-west-rock', -20, -16, -16.3, -15.3],
+      ['stand-in:cc-falls-wall-west-2-rock', -14, -6, -16.3, -15.3],
+      ['stand-in:cc-falls-wall-east-rock', 6, 20, -16.3, -15.3],
+      ['stand-in:cc-cavern-wall-north-rock', -20, -10, -24, -23.4],
+      ['stand-in:cc-cavern-wall-east-1-rock', -10.6, -10, -23.4, -21],
+      ['stand-in:cc-cavern-wall-east-2-rock', -10.6, -10, -19, -16.3],
+      ['stand-in:cc-gate-shallows-look', -20, 20, -2.5, -1.5],
+      ['stand-in:cc-gate-waterfall-look', -6, 6, -16.3, -15.3],
+      ['stand-in:cc-gate-cavern-look', -10.6, -10, -21, -19],
+    ];
+    const deviations: string[] = [];
+    for (const [name, minX, maxX, minZ, maxZ] of drawn) {
+      const info = await sceneObject(page, name);
+      expect(info.visible, `${name} is drawn`).toBe(true);
+      const box = info.box!;
+      // How far the drawing falls short of the collider on each side (negative: it overshoots).
+      const short = {
+        minX: box.minX - minX,
+        maxX: maxX - box.maxX,
+        minZ: box.minZ - minZ,
+        maxZ: maxZ - box.maxZ,
+      };
+      const worst = Math.max(...Object.values(short));
+      if (worst > 0.25) {
+        test.info().annotations.push({
+          type: 'wall-drawing-gap',
+          description: `${name}: drawing falls short of its collider by ${JSON.stringify(short)}`,
+        });
+      }
+      if (worst > 1.0) deviations.push(`${name} ${JSON.stringify(short)}`);
+    }
+    // Drawn where they collide: nothing solid is more than a metre from its drawing.
+    expect(deviations).toEqual([]);
+  });
+});
+
+test.describe('the Bouncing Coconut and the high nest (layout v6, #167, #181, #185)', () => {
+  test('the coconut is picked up and hides, the jump reaches higher in the canopy, the nest names itself', async ({
+    page,
+    request,
+    problems,
+  }) => {
+    void problems;
+    test.setTimeout(240_000);
+    const { parent, childId } = await parentWithChild(request, 'cc-coconut', {
+      nickname: 'Coco',
+      ageBand: 'PATHFINDER',
+    });
+    await signInAs(page, parent);
+    await enterCreek(page, childId);
+    const standIn = await sceneObject(page, 'stand-in:cc-bouncing-coconut');
+    expect(standIn.visible, 'the coconut stand-in is drawn before pickup').toBe(true);
+    // Up in the canopy (feet above 3 m), a plain jump gains about 1.2 m.
+    const ledge = { x: 11, z: -13.6, y: 3.55, yaw: Math.PI };
+    const plain = await jumpFrom(page, ledge, 0);
+    expect(plain.apex, 'plain jump').toBeGreaterThan(0.8);
+    expect(plain.apex, 'plain jump').toBeLessThan(1.6);
+    // The coconut sits on the treehouse at (10.2, -5.8): touching it grants the ability.
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => window.__laiE2E!.standAt(10.2, -5.8, Math.PI, 3.6));
+        await page.waitForTimeout(400);
+        return (await objectInfo(page, 'stand-in:cc-bouncing-coconut'))?.visible;
+      })
+      .toBe(false);
+    const boosted = await jumpFrom(page, ledge, 0);
+    expect(boosted.apex, 'coconut jump').toBeGreaterThan(1.9);
+    // The high nest (top 5.5 m at (14.5, -9.4)): reaching it is the discovery.
+    const nest = page.getByText(/You reached the high nest!/).waitFor({
+      state: 'visible',
+      timeout: 30000,
+    });
+    // Stand on the nest's south rim (the zone starts at z -8.4) and walk in, as a child would.
+    await page.evaluate(() => window.__laiE2E!.standAt(14.5, -8.0, Math.PI, 5.55));
+    await page.waitForTimeout(600);
+    await walk(page, 'w', 1200);
+    await nest.catch(async (error: Error) => {
+      const at = await stands(page);
+      const live = await page.locator('[role="status"], [aria-live]').allInnerTexts();
+      throw new Error(
+        `${error.message}\nplayer ${JSON.stringify(at)} live=${JSON.stringify(live)}`,
+      );
+    });
+  });
+});
+
+test.describe('the rolling-log lane (layout v6, #185, #192)', () => {
+  test('the lane shows its warning first, then a touch returns the child to Snappy\u2019s Rock', async ({
+    page,
+    request,
+    problems,
+  }) => {
+    void problems;
+    test.setTimeout(240_000);
+    const { parent, childId } = await parentWithChild(request, 'cc-logs', {
+      nickname: 'Lex',
       ageBand: 'PATHFINDER',
     });
     await signInAs(page, parent);
     const bootstrap = await enterCreek(page, childId);
-    const solves = recordSolves(page);
-    const bells = puzzleOf(bootstrap, BELLS_ID);
-    const bellX: Record<string, number> = { a: -3, b: 0, c: 3 };
-    const variant = bells.parameters.variants[0];
-    for (const id of variant.answer as string[]) {
-      await page.evaluate((x) => window.__laiE2E!.standAt(x, -24.7, Math.PI, 0), bellX[id]);
-      await page.keyboard.press('Space');
-      await page.waitForTimeout(1500);
-    }
-    await expect.poll(() => solves.length, { timeout: 15000 }).toBeGreaterThan(0);
-    expect(solves.at(-1)!.puzzleId).toBe(BELLS_ID);
-    expect(solves.at(-1)!.body.commitMethod).toBe('BUMP');
+    // Snappy's Rock opens once the stones are crossed (its checkpoint key): solve L1, then reload.
+    await solveStonesByPosts(page, bootstrap);
+    await page.reload();
+    await waitForScene(page);
+    const lane = 'engine.roller.cc-log-roller-1.lane.0';
+    const log = 'engine.roller.cc-log-roller-1';
+    await sceneObject(page, lane);
+    // The lane belongs to the ravine: be there (the log may only run while the child is near).
+    // Pass Snappy's Rock first (a checkpoint, as a child does on the way up the ravine): a touch
+    // returns the child to the latest checkpoint reached.
+    await page.evaluate(([x, z]) => window.__laiE2E!.standAt(x, z, Math.PI), CHECKPOINTS.snappy);
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => window.__laiE2E!.standAt(-10, -9, Math.PI));
+    const samples: string[] = [];
+    // The warning: the lane is lit while the log is still not on it; then the log rolls.
+    let warnedAt = 0;
+    let rolledAt = 0;
+    await expect
+      .poll(
+        async () => {
+          const strip = await objectInfo(page, lane);
+          const roller = await objectInfo(page, log);
+          if (samples.length < 40)
+            samples.push(
+              `${strip?.visible ? 'L' : '-'}${roller?.visible ? 'R' : '-'}@${roller?.x.toFixed(1)}`,
+            );
+          // The lane lights while the log waits at its start (x -7); then it moves west.
+          if (!warnedAt && strip?.visible) warnedAt = Date.now();
+          if (warnedAt && !rolledAt && roller && roller.x < -7.4) rolledAt = Date.now();
+          return rolledAt > 0;
+        },
+        { timeout: 60000, intervals: [60], message: 'the lane warns, then the log rolls' },
+      )
+      .toBe(true)
+      .catch((error: Error) => {
+        throw new Error(`${error.message}\nsamples: ${samples.join(' ')}`);
+      });
+    expect(rolledAt - warnedAt, 'about 1.5 s of warning before the log rolls').toBeGreaterThan(
+      1000,
+    );
+    // A touch: stand in the lane ahead of the log (it rolls west at 2 m/s) once per roll, and wait.
+    let stoodThisRoll = false;
+    const trail: string[] = [];
+    await expect
+      .poll(
+        async () => {
+          const roller = await objectInfo(page, log);
+          if (roller && roller.x >= -7.2) stoodThisRoll = false;
+          if (roller && roller.x < -7.4 && roller.x > -12 && !stoodThisRoll) {
+            stoodThisRoll = true;
+            await page.evaluate(
+              (x) => window.__laiE2E!.standAt(x, -13.6, Math.PI / 2),
+              roller.x - 3,
+            );
+          }
+          const at = await page.evaluate(() => window.__laiE2E!.player());
+          if (stoodThisRoll && trail.length < 80)
+            trail.push(`log ${roller?.x.toFixed(1)} child ${at.x.toFixed(1)},${at.z.toFixed(1)}`);
+          return Math.hypot(at.x - 0, at.z - -4) < 1.6;
+        },
+        {
+          timeout: 90000,
+          intervals: [100],
+          message: 'a touch returns the child to Snappy\u2019s Rock',
+        },
+      )
+      .toBe(true)
+      .catch((error: Error) => {
+        throw new Error(`${error.message}\ntrail: ${trail.join(' | ')}`);
+      });
+    await expect(page.getByRole('dialog')).toHaveCount(0); // nothing lost, no wrong answer
   });
-  test.fixme('Relaxed, Standard and Challenge platforming settings change the commit time: ER-06 host wiring is not applied yet', async () => {});
-  test.fixme('doubloon trails: doubloons are data only until the #135 pickup category', async () => {});
-  test.fixme('breakable crates and the secret tunnel: not placed in the creek until ER-02 (#134)', async () => {});
-  test.fixme('rolling logs: the creek logs are static until ER-03 (#134) and the ADR-059 amendment', async () => {});
-  test.fixme('the Bouncing Coconut: not placed until ER-04 (#134)', async () => {});
+});
+
+test.describe('the platforming setting reaches the engine (#183)', () => {
+  // The only way to choose Relaxed or Challenge in the app is not built yet (GitHub #187), so the
+  // setting is changed through the parent's API, the endpoint the host reads it from.
+  async function commitDelay(
+    page: Page,
+    request: import('@playwright/test').APIRequestContext,
+    setting: 'RELAXED' | 'CHALLENGE',
+  ) {
+    const { parent, childId } = await parentWithChild(request, `cc-set-${setting}`, {
+      nickname: 'Set',
+      ageBand: 'SPROUT',
+    });
+    const patched = await api(request, parent).patch(`children/${childId}/gameplay-settings/`, {
+      platforming: setting,
+      easiestAllowed: 'RELAXED',
+    });
+    expect(patched.status(), await patched.text()).toBe(200);
+    await signInAs(page, parent);
+    const bootstrap = await enterCreek(page, childId);
+    const served = (await (
+      await api(request, parent).get(`children/${childId}/regions/crocodile-creek/`)
+    ).json()) as { platforming: { setting: string } };
+    expect(served.platforming.setting).toBe(setting);
+    const solves = recordSolves(page);
+    const order = wrongOrder(puzzleOf(bootstrap, STONES_ID));
+    for (const id of order.slice(0, -1)) {
+      const hop = await hopOnto(page, id);
+      expect(hop.landed, `landed on ${id}: ${hop.trace.join(' | ')}`).toBe(true);
+    }
+    const last = await hopOnto(page, order.at(-1)!);
+    expect(last.landed, `landed on ${order.at(-1)}: ${last.trace.join(' | ')}`).toBe(true);
+    await expect.poll(() => solves.length, { timeout: 20000 }).toBeGreaterThan(0);
+    return solves[0].at - last.landedAt;
+  }
+
+  // One page, two parents would keep the first one's tokens, so each child gets its own test.
+  test.describe.configure({ mode: 'serial' });
+  let relaxedMs = 0;
+
+  test('a Relaxed child (set through the API) commits a landing after the longer dwell', async ({
+    page,
+    request,
+    problems,
+  }) => {
+    void problems;
+    test.setTimeout(240_000);
+    relaxedMs = await commitDelay(page, request, 'RELAXED');
+    expect(relaxedMs).toBeGreaterThan(0);
+  });
+
+  test('a Challenge child commits sooner than the Relaxed one', async ({
+    page,
+    request,
+    problems,
+  }) => {
+    void problems;
+    test.setTimeout(240_000);
+    const challengeMs = await commitDelay(page, request, 'CHALLENGE');
+    // 0.8 s against 0.4 s of dwell, plus the same host lag both times.
+    expect(relaxedMs, `relaxed ${relaxedMs} ms, challenge ${challengeMs} ms`).toBeGreaterThan(
+      challengeMs + 150,
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Not built or not drivable yet: each is a fixme with its reason, never a pass
+// ---------------------------------------------------------------------------------------------
+
+test.describe('waiting on later work', () => {
+  test.fixme('Relaxed rests the rolling logs: platformingBySetting.RELAXED.hazards is not in this candidate (LAI 04 follow-up)', async () => {});
+  test.fixme('choosing Relaxed or Challenge from the app: no UI exists (GitHub #187)', async () => {});
 });

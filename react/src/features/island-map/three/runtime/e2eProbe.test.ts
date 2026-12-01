@@ -61,6 +61,7 @@ describe('installE2EProbe', () => {
     expect(window.__laiE2E?.height()).toBe(0);
     window.__laiE2E?.standAt(1, -2, Math.PI, 0.3);
     expect(window.__laiE2E?.height()).toBe(0.3);
+    expect(window.__laiE2E?.object('nothing')).toBeNull();
     uninstall();
     expect(window.__laiE2E).toBeUndefined();
   });

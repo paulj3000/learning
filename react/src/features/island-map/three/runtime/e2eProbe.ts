@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import { Vector3 } from 'three';
+import { Box3, Vector3 } from 'three';
 
 /**
  * A probe for the browser acceptance suites (`react/e2e/acceptance`), installed by
@@ -35,6 +35,29 @@ export interface E2EProbe {
   look(pitch: number): void;
   /** Whether a manifest entity is drawn (false while the NPC Manager has taken it over). */
   entityVisible(entityId: string): boolean | null;
+  /**
+   * A named scene object (scenery and stand-ins are named by entity id; the bridge's crates and
+   * logs are `engine.breakable.<id>`, `engine.roller.<id>` and `engine.roller.<id>.lane.<n>`):
+   * whether it is drawn, where it is, and its world bounding box. `null` if there is none.
+   */
+  object(name: string): E2EObject | null;
+  /** Every named node in the scene (to find what an entity is called). */
+  objectNames(): string[];
+}
+
+export interface E2EObject {
+  visible: boolean;
+  x: number;
+  y: number;
+  z: number;
+  box: {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+    minZ: number;
+    maxZ: number;
+  } | null;
 }
 
 export interface E2ENpc {
@@ -161,6 +184,35 @@ export function installE2EProbe(deps: E2EProbeDeps): () => void {
     },
     look(pitch) {
       deps.controller.pitch = pitch;
+    },
+    object(name) {
+      const node = deps.scene?.getObjectByName(name);
+      if (!node) return null;
+      node.getWorldPosition(where);
+      const box = new Box3().setFromObject(node);
+      return {
+        visible: drawn(node),
+        x: where.x,
+        y: where.y,
+        z: where.z,
+        box: box.isEmpty()
+          ? null
+          : {
+              minX: box.min.x,
+              maxX: box.max.x,
+              minY: box.min.y,
+              maxY: box.max.y,
+              minZ: box.min.z,
+              maxZ: box.max.z,
+            },
+      };
+    },
+    objectNames() {
+      const names: string[] = [];
+      deps.scene?.traverse((node) => {
+        if (node.name) names.push(node.name);
+      });
+      return names;
     },
     entityVisible(entityId) {
       const target = deps.targets.find((candidate) => candidate.entityId === entityId);

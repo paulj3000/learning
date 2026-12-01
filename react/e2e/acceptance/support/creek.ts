@@ -105,6 +105,8 @@ export function wrongOrder(puzzle: ServedPuzzle): string[] {
 /** A solve (answer) request the app sent for a puzzle, as the server received it. */
 export interface SolveRequest {
   puzzleId: string;
+  /** `Date.now()` when the request left the page. */
+  at: number;
   body: { variantId?: string; order?: string[]; choice?: string; commitMethod?: string };
 }
 
@@ -121,6 +123,7 @@ export function recordSolves(page: Page): SolveRequest[] {
       };
       solves.push({
         puzzleId: match[1],
+        at: Date.now(),
         body: { ...sent.submission, commitMethod: sent.commitMethod },
       });
     }
@@ -191,6 +194,8 @@ function launchPoint(letter: string): { x: number; z: number; y: number } {
 
 export interface HopResult {
   landed: boolean;
+  /** `Date.now()` when the child touched down on the target (0 if they did not). */
+  landedAt: number;
   /** The last few (x, z, height) samples, for the failure message. */
   trace: string[];
 }
@@ -229,7 +234,7 @@ export async function hopOnto(
   // A standing jump: W and Space together, as a child taps both.
   const result = await page.evaluate(
     ({ tx, tz, top, mode }) =>
-      new Promise<{ landed: boolean; trace: string[] }>((resolve) => {
+      new Promise<{ landed: boolean; landedAt: number; trace: string[] }>((resolve) => {
         // The child's footprint overlaps the edge: a drop on the corner still stands on the stone.
         const reach = mode === 'midair' ? 1 : 0.65;
         const fire = (type: 'keydown' | 'keyup', key: string, code: string) =>
@@ -256,10 +261,10 @@ export async function hopOnto(
             // Forward is still held at touch-down, and comes up a moment later so the child
             // stops on the stone instead of walking off it.
             setTimeout(lift, 90);
-            resolve({ landed: true, trace });
+            resolve({ landed: true, landedAt: Date.now(), trace });
           } else if (performance.now() - started > 8000) {
             lift();
-            resolve({ landed: false, trace });
+            resolve({ landed: false, landedAt: 0, trace });
           } else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
@@ -267,7 +272,7 @@ export async function hopOnto(
     { tx, tz, top: STONE_TOP, mode: release },
   );
   await page.waitForTimeout(1500); // the commit time, in slow host frames
-  return { landed: result.landed, trace: result.trace.slice(0, 30) };
+  return { landed: result.landed, landedAt: result.landedAt, trace: result.trace.slice(0, 30) };
 }
 
 /** A wrong order (right for no variant) of the puzzle's items that ends with `last`. */
@@ -279,4 +284,103 @@ export function wrongOrderEndingIn(puzzle: ServedPuzzle, last: string): string[]
   );
   expect(found, `a wrong order ending in ${last} exists`).toBeDefined();
   return found!;
+}
+
+/** What the probe knows about a named scene object (`window.__laiE2E.object`). */
+export interface ObjectInfo {
+  visible: boolean;
+  x: number;
+  y: number;
+  z: number;
+  box: {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+    minZ: number;
+    maxZ: number;
+  } | null;
+}
+
+export const objectInfo = (page: Page, name: string): Promise<ObjectInfo | null> =>
+  page.evaluate((n) => window.__laiE2E!.object(n), name);
+
+/** Waits for a named scene object to exist, and returns it. */
+export async function sceneObject(page: Page, name: string): Promise<ObjectInfo> {
+  await expect
+    .poll(async () => (await objectInfo(page, name)) !== null, {
+      message: `scene object ${name} exists`,
+    })
+    .toBe(true)
+    .catch(async (error: Error) => {
+      const stem = name.replace(/^engine\.[a-z]+\./, '').slice(0, 8);
+      const names = await page.evaluate(() => window.__laiE2E!.objectNames());
+      const near = names.filter((n) => n.includes(stem) || /^(cc-|engine\.)/.test(n));
+      throw new Error(
+        `${error.message}\nscene names: ${JSON.stringify([...new Set(near)].slice(0, 120))}`,
+      );
+    });
+  return (await objectInfo(page, name))!;
+}
+
+export interface JumpFrom {
+  x: number;
+  z: number;
+  y: number;
+  yaw: number;
+}
+
+/**
+ * A standing jump from a spot (real key events on the window, timed by animation frames):
+ * `forwardMs` holds W for that long after Space (0 for a straight-up jump). Returns the height
+ * gained at the top of the jump and where the child ended.
+ */
+export async function jumpFrom(
+  page: Page,
+  from: JumpFrom,
+  forwardMs: number,
+): Promise<{ apex: number; end: { x: number; z: number; y: number } }> {
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate((s) => window.__laiE2E!.standAt(s.x, s.z, s.yaw, s.y), from);
+        await page.waitForTimeout(350);
+        const at = await page.evaluate(() => ({
+          ...window.__laiE2E!.player(),
+          y: window.__laiE2E!.height(),
+        }));
+        return Math.hypot(at.x - from.x, at.z - from.z) < 0.3 && Math.abs(at.y - from.y) < 0.2;
+      },
+      { timeout: 15000 },
+    )
+    .toBe(true);
+  return page.evaluate(
+    ({ forwardMs: hold }) =>
+      new Promise<{ apex: number; end: { x: number; z: number; y: number } }>((resolve) => {
+        const fire = (type: 'keydown' | 'keyup', key: string, code: string) =>
+          window.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true }));
+        const probe = window.__laiE2E!;
+        const base = probe.height();
+        let apex = 0;
+        let left = false;
+        const started = performance.now();
+        if (hold > 0) fire('keydown', 'w', 'KeyW');
+        fire('keydown', ' ', 'Space');
+        setTimeout(() => fire('keyup', ' ', 'Space'), 40);
+        if (hold > 0) setTimeout(() => fire('keyup', 'w', 'KeyW'), hold);
+        const tick = () => {
+          const y = probe.height();
+          apex = Math.max(apex, y - base);
+          if (y > base + 0.1) left = true;
+          const at = probe.player();
+          const done = (left && Math.abs(y - base) < 0.06) || performance.now() - started > 5000;
+          if (done) {
+            if (hold > 0) fire('keyup', 'w', 'KeyW');
+            resolve({ apex, end: { x: at.x, z: at.z, y } });
+          } else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    { forwardMs },
+  );
 }
