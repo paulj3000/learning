@@ -18,8 +18,14 @@ export interface E2EProbe {
   focused(): string | null;
   /** Stands the player `distance` metres from the entity on walkable ground, facing it. */
   standFacing(entityId: string, distance?: number): boolean;
-  /** Stands the player at a point facing `yaw` (forward is (sin yaw, cos yaw)); walls still hold. */
-  standAt(x: number, z: number, yaw: number): void;
+  /**
+   * Stands the player at a point facing `yaw` (forward is (sin yaw, cos yaw)); walls still hold.
+   * `y` (default 0) is the feet height, to put the player on a raised platform top; the controller
+   * still resolves gravity and support on its next step.
+   */
+  standAt(x: number, z: number, yaw: number, y?: number): void;
+  /** The player's feet height in metres (0 on the ground, higher on a platform or mid-jump). */
+  height(): number;
   /**
    * Every NPC Manager root in the scene (`npc:<placementKey>`), with what the runtime reports
    * about it (`NPC_DIAGNOSTICS` in features/npc-manager/engine/createNpcRuntime.ts).
@@ -55,7 +61,7 @@ export interface E2EProbeTarget {
 
 interface E2EProbeDeps {
   controller: {
-    position: { x: number; z: number; set(x: number, y: number, z: number): void };
+    position: { x: number; y?: number; z: number; set(x: number, y: number, z: number): void };
     yaw: number;
     pitch: number;
   };
@@ -121,11 +127,12 @@ export function installE2EProbe(deps: E2EProbeDeps): () => void {
       }
       return false;
     },
-    standAt(x, z, yaw) {
-      deps.controller.position.set(x, 0, z);
+    standAt(x, z, yaw, y = 0) {
+      deps.controller.position.set(x, y, z);
       deps.controller.yaw = yaw;
       deps.controller.pitch = 0;
     },
+    height: () => deps.controller.position.y ?? 0,
     npcs() {
       const found: E2ENpc[] = [];
       deps.scene?.traverse((node) => {
