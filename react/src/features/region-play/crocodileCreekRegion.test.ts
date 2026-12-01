@@ -225,7 +225,8 @@ describe('the Crocodile Creek manifest', () => {
     }
     const rocks = config.drawn.filter((d) => d.entityId.endsWith('-rock'));
     expect(rocks.length).toBeGreaterThanOrEqual(6);
-    expect(rocks.every((r) => r.shape === 'ROCK' && !r.hiddenWhenChangeKey)).toBe(true);
+    // Boxes the size of their colliders (a ROCK boulder drew walls short and thick).
+    expect(rocks.every((r) => r.shape === 'BOX' && !r.hiddenWhenChangeKey)).toBe(true);
   });
 
   it('draws the 20 doubloons as one instanced batch of coins, each picked up by the action (v4)', () => {

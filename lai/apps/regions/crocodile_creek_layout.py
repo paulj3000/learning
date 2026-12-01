@@ -745,7 +745,9 @@ STAND_IN_FOR = {
     "tr2-coconut-bell": ("LANTERN", 0x9C6B3C),
     "tr2-snappy": ("ANIMAL", 0x5D7A3A),
     "tr2-stone-mark": ("MARKER", 0xE8E2D0),
-    "tr2-ravine-rock": ("ROCK", 0x8C8F91),
+    # A wall is drawn as a box the size of its collider (#190 review): the ROCK shape is a
+    # rotated boulder that, stretched along a 14 m wall, drew up to 0.8 m short and 2.5 m thick.
+    "tr2-ravine-rock": ("BOX", 0x8C8F91),
 }
 
 

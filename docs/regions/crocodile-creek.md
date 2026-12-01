@@ -75,7 +75,7 @@ drum or a coconut is only movement: nothing is sent and nothing is graded.
 | Piece | Where | Notes |
 |---|---|---|
 | Gate drawings | `cc-gate-*-look` (SCENERY, `tr2-gate-curtain`), stand-ins with `hiddenWhenChangeKey` | The reed fence (shallows), the waterfall curtain and the cavern's little falls. Each goes when its key removes its collider, so nothing the child bumps into is invisible |
-| Rock faces | `<wall id>-rock` (SCENERY, `tr2-ravine-rock`, ROCK) | Drawn over every always-solid wall |
+| Rock faces | `<wall id>-rock` (SCENERY, `tr2-ravine-rock`, BOX stand-in in rock grey) | Drawn over every always-solid wall, exactly its collider's footprint (the ROCK boulder shape drew a 14 m wall short and 2.5 m thick) |
 | The secret tunnel | A 2 m gap (`TUNNEL_MOUTH`, x -16 to -14) in the ravine's west wall | Ground level, no jump. Breakable crate C4 covers it once crates are authored (needs LAI 04's #185) |
 | The hidden cavern | `CAVERN` (x -20 to -10.6, z -23.4 to -16.3), its walls, the glow-moss floor, zone `cc-zone-cavern` | Entering it is the discovery: "A secret cavern!..." Its door into the grotto, `cc-gate-cavern`, opens with the waterfall (`CROCODILE_CREEK_WATERFALL_OPEN`), so the cavern is never a way round the pattern pads |
 
