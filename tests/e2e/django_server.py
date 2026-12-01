@@ -6,7 +6,8 @@ Never deployed and never imported by `lai/`. It refuses to run unless the databa
 loopback docker-compose PostgreSQL and its name starts with `lai_e2e`, because it drops and
 recreates that database on every start so each run begins from the same state:
 
-1. migrate, `load_content`, `seed_treasure_rush`, `publish_treasure_rush`, `ensure_asset_roles`,
+1. migrate, `load_content`, `seed_treasure_rush`, `publish_treasure_rush`, `seed_crocodile_creek`,
+   `publish_crocodile_creek`, `ensure_asset_roles`,
    then the NPC Manager roles and Pip and Quill as unpublished drafts (`ensure_npc_roles`,
    `seed_speech_voices`, `seed_npc_pip`, `seed_npc_quill`);
 2. synthetic staff accounts and the Studio groups suggested in docs/AI_QUESTION_STUDIO.md
@@ -159,6 +160,10 @@ def guard_loopback() -> None:
     database = settings.DATABASES["default"]
     if database["HOST"] not in {"127.0.0.1", "localhost", "::1"} or not settings.DEBUG:
         raise SystemExit("The e2e server runs only with DEBUG on a loopback database.")
+    # `runserver` is threaded: with the settings' CONN_MAX_AGE (60 s) every request thread keeps
+    # its own PostgreSQL connection, and a long suite exhausts a default max_connections of 100
+    # ("too many clients", HTTP 500). Close each connection at the end of its request instead.
+    database["CONN_MAX_AGE"] = 0
 
 
 def seed() -> None:
@@ -171,6 +176,9 @@ def seed() -> None:
     call_command("load_content", verbosity=0)
     call_command("seed_treasure_rush", verbosity=0)
     call_command("publish_treasure_rush", verbosity=0)
+    # Treasure Rush 2.0: Crocodile Creek (its own Place), after the cove it is entered from.
+    call_command("seed_crocodile_creek", verbosity=0)
+    call_command("publish_crocodile_creek", verbosity=0)
     call_command("ensure_asset_roles", verbosity=0)
     # NPC Manager content as READY drafts with no release: until a spec publishes one, every
     # world serves its legacy NPCs, so the suites written before the NPC Manager are unaffected.
