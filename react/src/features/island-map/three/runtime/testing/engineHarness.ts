@@ -108,6 +108,8 @@ export function mount(
     collisionProfiles?: LocationEngineDeps<FakeRenderer>['assets']['collisionProfiles'];
     /** Development collision view (`collisionDebug.ts`). */
     collisionDebug?: boolean;
+    /** The whole `?debug` mode (`collisionDebug.ts`, `debugModeEnabled`). */
+    debug?: boolean;
     /** LAI-2104S: the child's age band (Sprouts select the guided tap-to-move mode). */
     ageBand?: AgeBandValue;
     /** TR2 ER-06: the child's platforming setting. */
@@ -214,6 +216,7 @@ export function mount(
       publishedAvatar: options.publishedAvatar,
       loadAvatarModel: options.loadAvatarModel,
       ...(options.collisionDebug !== undefined ? { collisionDebug: options.collisionDebug } : {}),
+      ...(options.debug !== undefined ? { debug: options.debug } : {}),
       ...(options.ageBand !== undefined ? { ageBand: options.ageBand } : {}),
     },
     deps,
