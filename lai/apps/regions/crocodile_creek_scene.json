@@ -2343,7 +2343,7 @@
    "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
    "loading": "Following the jungle trail to Crocodile Creek."
   },
-  "crocodileCreekVersion": 6,
+  "crocodileCreekVersion": 7,
   "effects": {
    "openings": [
     {
@@ -2458,32 +2458,32 @@
     {
      "color": 9211793,
      "entityId": "cc-falls-wall-west-rock",
-     "shape": "ROCK"
+     "shape": "BOX"
     },
     {
      "color": 9211793,
      "entityId": "cc-falls-wall-west-2-rock",
-     "shape": "ROCK"
+     "shape": "BOX"
     },
     {
      "color": 9211793,
      "entityId": "cc-falls-wall-east-rock",
-     "shape": "ROCK"
+     "shape": "BOX"
     },
     {
      "color": 9211793,
      "entityId": "cc-cavern-wall-north-rock",
-     "shape": "ROCK"
+     "shape": "BOX"
     },
     {
      "color": 9211793,
      "entityId": "cc-cavern-wall-east-1-rock",
-     "shape": "ROCK"
+     "shape": "BOX"
     },
     {
      "color": 9211793,
      "entityId": "cc-cavern-wall-east-2-rock",
-     "shape": "ROCK"
+     "shape": "BOX"
     },
     {
      "color": 8015405,
@@ -2548,6 +2548,19 @@
          "y": 0.0,
          "z": 13.5
         },
+        "yaw": 3.142
+       },
+       {
+        "courseId": "crocodile-creek",
+        "halfSize": 6.0,
+        "id": "cc-cp-ravine",
+        "label": "the ravine floor",
+        "position": {
+         "x": -11.0,
+         "y": 0.0,
+         "z": -10.0
+        },
+        "requiresSignalId": "world:CROCODILE_CREEK_STONES_CROSSED",
         "yaw": 3.142
        },
        {
@@ -3747,7 +3760,7 @@
      "config": {
       "rollers": [
        {
-        "checkpointId": "cc-cp-snappy",
+        "checkpointId": "cc-cp-ravine",
         "id": "cc-log-roller-1",
         "kind": "LOG",
         "laneId": "cc-log-lane",

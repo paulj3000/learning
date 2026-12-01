@@ -363,10 +363,13 @@ def test_every_gate_and_wall_is_drawn_where_it_blocks():
         assert look["size"][0] == round(x1 - x0, 3)
         # The drawing goes when the gate opens, never before.
         assert stand_ins[layout.gate_look_id(gid)]["hiddenWhenChangeKey"] == key
-    for wid, x0, x1, *_z in layout.FALLS_WALLS:
+    for wid, x0, x1, z0, z1 in layout.FALLS_WALLS:
         rock = placements[f"{wid}-rock"]
-        assert rock["size"][0] == round(x1 - x0, 3)
-        assert stand_ins[f"{wid}-rock"]["shape"] == "ROCK"
+        # Drawn exactly over its collider: an unrotated box of the same footprint.
+        assert (rock["x"], rock["z"]) == (round((x0 + x1) / 2, 3), round((z0 + z1) / 2, 3))
+        assert (rock["size"][0], rock["size"][2]) == (round(x1 - x0, 3), round(z1 - z0, 3))
+        assert rock["rotation_y"] == 0
+        assert stand_ins[f"{wid}-rock"]["shape"] == "BOX"
         assert "hiddenWhenChangeKey" not in stand_ins[f"{wid}-rock"]
 
 
@@ -459,7 +462,25 @@ def test_the_log_lane_is_optional_low_telegraphed_and_clear_of_walls():
     assert log["route"] == "OPTIONAL"
     assert log["telegraphSeconds"] >= 1.5
     assert 2 * log["radius"] < JUMP_HEIGHT
-    assert log["checkpointId"] == "cc-cp-snappy"
+    assert log["checkpointId"] == "cc-cp-ravine"
+    # Every way onto the lane's floor passes the ravine checkpoint's trigger, so the engine's
+    # "latest reached" recovery is on this side of the creek (LAI 05, a log sent a child to the
+    # trailhead). Its recovery point is safe: outside the lane, the water and every collider.
+    (cp,) = [
+        c for c in _capability("gameplay.checkpoints")["checkpoints"] if c["id"] == "cc-cp-ravine"
+    ]
+    cx, cz, half = cp["position"]["x"], cp["position"]["z"], cp["halfSize"]
+    x0, z = log["start"]["x"], log["start"]["z"]
+    assert half <= 6.0
+    assert cx - half <= -17.0 and cx + half >= x0 + 2  # spans the lane's reachable length
+    assert cz - half <= z + log["width"] / 2 and cz + half >= layout.CREEK["minZ"] - 3
+    assert abs(cz - z) > log["width"] / 2 + log["radius"] + 1.0
+    for c in layout.colliders():
+        assert not (c["minX"] <= cx <= c["maxX"] and c["minZ"] <= cz <= c["maxZ"]), c["id"]
+    assert not (layout.CREEK["minZ"] <= cz <= layout.CREEK["maxZ"])
+    # A returning child still resumes at Snappy's rock: the last earned in authored order.
+    ids = [row[0] for row in layout.CHECKPOINTS]
+    assert ids.index("cc-cp-ravine") < ids.index("cc-cp-snappy")
     x0, z = log["start"]["x"], log["start"]["z"]
     x1 = x0 + log["path"][0]["x"]
     for c in layout.colliders():
