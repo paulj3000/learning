@@ -136,11 +136,13 @@ and #112:
 **Against ER-10's first slice (LAI 04, 2026-12-01):** pick up with the action button, hold (speed
 and jump set per carryable), deposit into a zone (`ObjectDeposited` once), and return to spawn on
 recovery. J2 fits it as it is: each hold is a deposit zone, and Django grades the deposit. J3 needs
-one more thing. The gap zones accept any plank, because the server, not the zone, decides whether
-it fits. A plank that doesn't fit then has to go back to its stack ("wobbles and pops back"), which
-needs a host-requested return to spawn. The first slice returns objects only on recovery, so this
-was asked of LAI 04 before J3 is built. Fallback: the wrong plank stays in the gap, with "Not
-quite", until the child picks it up again.
+one more thing, which LAI 04 has agreed to include in the first slice. The gap zones accept any
+plank, because the server, not the zone, decides whether it fits. When Django says a plank doesn't
+fit, the host calls `returnToSpawn(objectId)`. The engine then emits
+`ObjectReturned{objectId, reason: 'HOST'}` and frees the gap. The "wobbles and pops back" cue plays
+for `reason: 'HOST'` only; recovery uses `'RECOVERY'`. A later plank in that gap emits
+`ObjectDeposited` again for the new placement. The design is recorded in the ER-10 row of LAI 04's
+capability matrix (PR #202); nothing is built until the owner authorizes ER-10.
 
 Not changed: the J1 rocking dinghy is visual rocking on a level box collider, which LAI 04 lists
 as supported.
