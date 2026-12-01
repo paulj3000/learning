@@ -64,7 +64,8 @@ PLACE_SLUG = "crocodile-creek"
 # v4: the 20 doubloons (collectibles; the pickups are seed-created placements).
 # v5: visible gates and walls, the secret tunnel and the hidden cavern.
 # v6: breakable crates, the Bouncing Coconut and the high nest, the rolling-log lane.
-CREEK_VERSION = 6
+# v7 (LAI 05's acceptance): the ravine checkpoint for the logs, rock walls drawn as boxes.
+CREEK_VERSION = 7
 COURSE_ID = "crocodile-creek"
 FACING_NORTH = math.pi  # forward is (sin yaw, cos yaw): the course runs toward -z
 

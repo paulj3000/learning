@@ -94,6 +94,12 @@ the action button with nothing in focus breaks the nearest crate in reach (both 
 authored once LAI 04's #192 is on main; before it, the manifest would be refused. A test
 validates the manifest with its setting variants carried.
 
+## Version 7: acceptance fixes
+
+From LAI 05's browser acceptance of the candidate: the ravine checkpoint `cc-cp-ravine` is the
+logs' recovery point (above), and the rock faces are drawn as boxes the size of their colliders.
+The version moves so a region already seeded at v6 gets both on the next seed.
+
 ## What waits, and on what
 
 | Design element | Waiting on |

@@ -2343,7 +2343,7 @@
    "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
    "loading": "Following the jungle trail to Crocodile Creek."
   },
-  "crocodileCreekVersion": 6,
+  "crocodileCreekVersion": 7,
   "effects": {
    "openings": [
     {

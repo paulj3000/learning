@@ -56,3 +56,8 @@ covering the lane's approach; the log recovers there. Listed before Snappy's Roc
 unchanged. Tests: layout (trigger spans the lane, safe recovery point, order), Creek bridge (reed
 walk route then a log returns to (-11, -10); resume still Snappy's Rock). Django 50 passed;
 Vitest region-play 65 files, 807 passed.
+
+## v7: both acceptance fixes reach a region already at v6
+
+`CREEK_VERSION` 7 so a database seeded at v6 (LAI 05's candidate) gets the ravine checkpoint and
+the box-drawn walls on the next seed. Test: `test_the_v7_upgrade_gives_a_v6_region_...`.
