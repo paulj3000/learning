@@ -15,6 +15,7 @@ from apps.progression.models import WorldChange
 from apps.regions import crocodile_creek_content as content
 from apps.regions import crocodile_creek_layout as layout
 from apps.regions import crocodile_creek_seed as seed
+from apps.regions import treasure_rush_seed
 from apps.regions.models import AreaPuzzle, TreasureChest, WorldRegion
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
@@ -131,6 +132,22 @@ def test_a_layout_upgrade_keeps_authored_copy_and_staff_tuning(creek):
     assert region.scene["platformTuning"] == {"cc-raft-1": {"speed": 0.5}}
     assert region.scene["colliders"] == layout.colliders()
     assert seed.upgrade_crocodile_creek(region) is False
+
+
+def test_the_back_link_leads_to_treasure_cove_and_reaches_an_older_region(creek):
+    """#194: the creek's "Go back to Treasure Cove" opens the cove, not the harbor. A region
+    seeded before gains the key on the next seed; staff wording stays."""
+    assert layout.scene()["copy"]["altNavRegionId"] == treasure_rush_seed.REGION_ID
+    region = WorldRegion.objects.get(region_id=REGION)
+    copy = {k: v for k, v in region.scene["copy"].items() if k != "altNavRegionId"}
+    region.scene = {**region.scene, "copy": {**copy, "altNavLabel": "Staff words."}}
+    region.save()
+    with override_settings(DEBUG=True):
+        assert seed.seed_crocodile_creek() == [f"copy keys for {REGION}"]
+        assert seed.seed_crocodile_creek() == []
+    region.refresh_from_db()
+    assert region.scene["copy"]["altNavRegionId"] == "treasure-rush-cove"
+    assert region.scene["copy"]["altNavLabel"] == "Staff words."
 
 
 def test_the_v2_upgrade_adds_stone_landing_and_marks_to_a_v1_region(creek):

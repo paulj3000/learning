@@ -624,8 +624,22 @@ function readCopy(value: JsonValue | undefined): LocationCopy {
   return {
     loading: text(copy.loading, DEFAULT_REGION_COPY.loading),
     instructions: text(copy.instructions, DEFAULT_REGION_COPY.instructions),
-    altNav: { label: text(copy.altNavLabel, DEFAULT_REGION_COPY.altNavLabel), to: '' },
+    altNav: {
+      label: text(copy.altNavLabel, DEFAULT_REGION_COPY.altNavLabel),
+      to: altNavTarget(copy.altNavRegionId),
+    },
   };
+}
+
+const REGION_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Where the "go back" link leads (#194). A scene may name the region the child came from
+ * (`copy.altNavRegionId`, Crocodile Creek names Treasure Cove); the link then opens that region's
+ * 3D Area. Anything else, and every scene without it (Treasure Cove itself), keeps the harbor.
+ */
+function altNavTarget(value: JsonValue | undefined): string {
+  return typeof value === 'string' && REGION_ID_PATTERN.test(value) ? `explore/${value}` : '';
 }
 
 function finiteOrUndefined(value: JsonValue | undefined): number | undefined {

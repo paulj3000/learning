@@ -1726,6 +1726,7 @@
   ],
   "copy": {
    "altNavLabel": "Go back to Treasure Cove",
+   "altNavRegionId": "treasure-rush-cove",
    "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
    "loading": "Following the jungle trail to Crocodile Creek."
   },

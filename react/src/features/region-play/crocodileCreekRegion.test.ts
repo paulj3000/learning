@@ -171,6 +171,13 @@ describe('the Crocodile Creek manifest', () => {
     ).toEqual([]);
   });
 
+  it('goes back to Treasure Cove, not the harbor (#194)', () => {
+    expect(built().manifest.copy.altNav).toEqual({
+      label: 'Go back to Treasure Cove',
+      to: 'explore/treasure-rush-cove',
+    });
+  });
+
   it('runs every platform, checkpoint and water hazard on the engine bridge', () => {
     const { manifest } = built();
     expect(manifest.bounds).toEqual({ halfExtentX: 20, halfExtentZ: 32, wallThickness: 1 });
