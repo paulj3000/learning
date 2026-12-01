@@ -36,6 +36,26 @@ import {
 const LOCKED_STAGE = 'Finish the part before this one first.';
 const NOT_QUITE = 'Not quite. Let us look again!';
 
+/** Holds a movement key until the player is where `arrived` says, or the timeout passes. */
+async function walkUntil(
+  page: Page,
+  key: string,
+  arrived: (at: { x: number; z: number }) => boolean,
+  timeout = 30_000,
+) {
+  await page.keyboard.down(key);
+  try {
+    await expect
+      .poll(async () => arrived(await page.evaluate(() => window.__laiE2E!.player())), {
+        intervals: [200],
+        timeout,
+      })
+      .toBe(true);
+  } finally {
+    await page.keyboard.up(key);
+  }
+}
+
 /** Closes the open panel; the HUD's Hint button comes back only once no panel is open. */
 async function closePanel(page: Page) {
   await page
@@ -206,8 +226,9 @@ test.describe.serial("Pip's Missing Treasure, start to finish", () => {
 
     await test.step('the bridge carries the child to Lookout Point, its sides hold', async () => {
       await page.evaluate(() => window.__laiE2E!.standAt(0, -33.5, Math.PI));
-      const across = await walk(page, 'w', 6000);
-      expect(across.z).toBeLessThan(-40.4);
+      // Hold the key until the child is across: on a slow software-WebGL host a stalled frame
+      // looks like standing still, which ends `walk` early (#198).
+      await walkUntil(page, 'w', (at) => at.z < -40.4);
       // Off the bridge's side into the channel: the side colliders stop the child.
       await page.evaluate(() => window.__laiE2E!.standAt(0, -38.4, Math.PI / 2));
       const side = await walk(page, 'w');
@@ -261,7 +282,7 @@ test.describe.serial("Pip's Missing Treasure, start to finish", () => {
     await enterCove(page, childId);
     await expect(page.getByText('The gate is open and the bridge is mended!')).toHaveCount(0);
     await page.evaluate(() => window.__laiE2E!.standAt(0, -33.5, Math.PI));
-    expect((await walk(page, 'w', 6000)).z).toBeLessThan(-40.4);
+    await walkUntil(page, 'w', (at) => at.z < -40.4);
     await (await approach(page, 'cove-chest')).click();
     await expect(page.getByText('This chest is already open.')).toBeVisible();
   });
