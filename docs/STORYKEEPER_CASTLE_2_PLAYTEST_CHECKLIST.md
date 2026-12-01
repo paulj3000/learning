@@ -1,6 +1,6 @@
 # Storykeeper Castle 2.0: The Garden of Scattered Letters owner playtest checklist
 
-- **Status:** Proposed. For the owner's playtest of the vertical slice in Phase 2. **Nothing here can be played yet.** Every box starts unticked; only the owner ticks a box, and no box is ticked from unit tests.
+- **Status:** Proposed. For the owner's playtest of the vertical slice in Phase 2. Increment 1 (stand-ins; no Lost Letters, secret, ability, NPC dialogue or door yet) can be played locally after `load_content`, `seed_castle_gardens` and `publish_castle_gardens`. Items that need increment 2 are listed in the vertical slice, section 15. Every box starts unticked; only the owner ticks a box, and no box is ticked from unit tests.
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-30
 - **Related ADRs:** ADR-053, ADR-076 (Proposed), ADR-077 (Proposed)

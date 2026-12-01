@@ -1,8 +1,8 @@
 # Storykeeper Castle 2.0: audit, reconciliation and implementation plan
 
-- **Status:** Proposed (owner Priority 2, 2026-11-30). Design and planning only. Runtime work waits for owner approval of this design (gate D2) and owner acceptance of the Crocodile Creek slice. The audit is a record of `main` at `d17b530f`.
+- **Status:** Proposed (owner Priority 2, 2026-11-30); reconciled 2026-12-01. On 2026-12-01 the owner accepted Castle 1.0 as the baseline and authorized SC-R13-01 and SC-R13-02 to start. Increment 1 of the garden is on `feature/sc-r13-01-enchanted-gardens` (stacked on this design PR), not merged. Later phases still wait for owner acceptance of the slice. The audit is a record of `main` at `d17b530f`.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-008, ADR-020, ADR-027, ADR-028, ADR-033, ADR-047, ADR-053, ADR-065, ADR-072, ADR-073, ADR-076 (Proposed), ADR-077 (Proposed), ADR-078 (Proposed)
 - **Related tickets:** GitHub #171 (epic), #172 to #176; Trello #316 (subproject), SC-R13-00 to SC-R13-10 (#317 to #327, section 9); Trello #11, #255, #280, SC-JMP cards #120, #147 to #150, #162; GitHub #99
 - **Canonical sources:** [STORYKEEPER_CASTLE_2_GAME_DESIGN.md](STORYKEEPER_CASTLE_2_GAME_DESIGN.md); `docs/REALM_REDESIGN_ROADMAP.md` (LAI 05 coordination record, pending merge in PR #165); [development workflow](engineering/development-workflow.md); [definition of done](engineering/definition-of-done.md)
@@ -147,6 +147,34 @@ integration branch only.
 | CD-17 | Absorb SC-JMP-04, -05, -06, -07 and -08 into SC-R13 tickets (comments, not closing) | Approve | Section 4 |
 | CD-18 | Castle Director gains authored events per wing (ADR-065 unchanged) | Approve | Learning design §10 |
 
+### 6.1 Decision status and consequences (2026-12-01)
+
+The owner's 2026-12-01 instruction ("begin SC-R13-01 and SC-R13-02 ... jumping and platforming ...
+accessible alternatives to precision movement") is read as approving CD-2, CD-3 and CD-5. Please
+confirm. The rest are open, each with the recommended answer and what follows from either choice.
+
+| Id | State | Recommended answer | If approved | If not |
+|---|---|---|---|---|
+| CD-1 | Open | `SC-R13-NN` | No new prefix; tickets already exist | Rename 11 cards and 6 issues |
+| CD-2 | Read as approved | A: new Places with their own Areas | Built: `castle-enchanted-gardens`, the creek pattern | B or C would rebuild the castle or raise its 300/300 draw calls |
+| CD-3 | Read as approved | Optional jumps, full non-jump route | Built: stairs, walkway and posts carry every answer | The garden's hops and springs become decoration only |
+| CD-4 | Open | Approve The Inkstorm, Mo Bramble, Tilly Tock and the Inkling | Names go into NPC content and narration | Stand-ins stay labelled; only copy changes |
+| CD-5 | Read as approved | The Garden of Scattered Letters | Built (increment 1) | Another slice would reuse the wing seed pattern |
+| CD-6 | Open | LAI 06's list (PR #199): `letter-recognition`, `letter-sounds`, `spelling`, `sentence-building`, `story-structure`; defer `word-types` and `inference` | LAI 06 adds them; the garden's band `skill`s change in one content revision | Interim skills stay (`classification`, `phonemic-awareness`, `vocabulary`, `sequencing`, `reading-comprehension`); the parent sees less precise skill names |
+| CD-7 | Open | Edition 3 | The garden page joins the Great Storybook | `GARDEN_PAGE_RESTORED` is recorded but no page shows it; nothing breaks |
+| CD-8 | Open | Lost Letters under the Doubloon rules (`PickupCategory.DOUBLOON`, LAI 06) | Increment 2 places the 20 letters once PR #184 is merged | Letters stay data only |
+| CD-9 | Open | No keepsake; the page is the reward | As built: no chest | A chest needs a reward rule (an existing keepsake, or owner approval for a new item) |
+| CD-10 | Open | Sprouts walk in, with the card route kept | Garden open to every band (as built) | Hide the garden link for Sprouts until SC-R11-F's playtest |
+| CD-11 | Open | Door hooks that replace decor one for one, behind a flag | Door work starts once CR-5 (creek portal) is merged | Entry stays on the Place page and the harbor card |
+| CD-12 | Open | Finale through the screened Writing Room | Phase 6 as designed | A curated-choice ending only |
+| CD-13 | Open | Apply the gameplay principles to the castle as guidance | As built | No change to the slice; later wings lose the shared checklist |
+| CD-14 | Open | Whispering Woods and the Mixed-Up Market first | Phase 5 order | Another pair; no effect before Phase 5 |
+| CD-15 | Open | Defer Quill Glide to Phase 4 | Nothing until Phase 4 | Glide would need a new engine ability now (LAI 04) |
+| CD-16 | Open | Import the CC0 kits; commission only after the slice is accepted | LAI 07 refits stand-ins | Stand-ins stay; no purchase or generation in any case without approval |
+| CD-17 | Open | SC-JMP-04 to 08 absorbed into SC-R13 tickets | Those cards are closed as superseded when their SC-R13 ticket lands | They stay Blocked or Backlog beside the new tickets |
+| CD-18 | Open | Castle Director gains authored events per wing | Phase 3 onward | Wings have no Director events |
+| Replay | New (LAI 06) | Keep main's rule: a solved puzzle replays as practice and records nothing | Learning design §7 corrected to match | Recording replay evidence needs an ADR, and it would change mastery in every realm |
+
 ## 7. Sprint estimates (two-week sprints)
 
 | Phase | Work | Agents | Estimate |
@@ -242,5 +270,8 @@ SC-JMP-05 (#148), SC-JMP-06 (#149), SC-JMP-07 (#120), SC-JMP-08 (#150) and LAI-E
 
 ## 13. Implementation status
 
-Nothing is implemented. Phase 0 is this design branch (`feature/storykeeper-castle-2-gameplay-first`,
-base `main` `d17b530f`). The shipped castle on `main` is unchanged.
+Phase 0 is this design branch (`feature/storykeeper-castle-2-gameplay-first`, base `main`
+`d17b530f`). The shipped castle on `main` is unchanged. SC-R13-01 and SC-R13-02 increment 1 (the
+Enchanted Gardens Place, its seeded 3D Area and the four literacy puzzles on stand-ins) is on
+`feature/sc-r13-01-enchanted-gardens`. That branch has the dependency and acceptance checklist
+(`docs/STORYKEEPER_CASTLE_2_DEPENDENCY_CHECKLIST.md`).

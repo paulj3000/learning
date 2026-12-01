@@ -1,6 +1,6 @@
 # Storykeeper Castle 2.0: The Inkstorm (game design)
 
-- **Status:** Proposed. Design and planning only (owner Priority 2, 2026-11-30). Nothing here is implemented, and nothing changes the shipped castle on `main`. Runtime work waits for the owner's approval of this design (gate D2) and the owner's acceptance of the Crocodile Creek slice.
+- **Status:** Proposed (owner Priority 2, 2026-11-30); reconciled 2026-12-01. Nothing here changes the shipped castle on `main`, which the owner accepted on 2026-12-01 as the Castle 1.0 baseline. The owner authorized the wing architecture and the vertical slice (SC-R13-01, SC-R13-02) the same day. Increment 1 is on `feature/sc-r13-01-enchanted-gardens`; the open decisions are in the implementation plan, section 6.1.
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-30 (against `main` `d17b530f`)
 - **Related ADRs:** ADR-008, ADR-020, ADR-027, ADR-028, ADR-033, ADR-047, ADR-049, ADR-050, ADR-053, ADR-059, ADR-063, ADR-065, ADR-073, ADR-076 (Proposed), ADR-077 (Proposed), ADR-078 (Proposed)

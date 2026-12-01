@@ -1,6 +1,6 @@
 # Storykeeper Castle 2.0: learning design and gameplay-based assessment
 
-- **Status:** Proposed. Design only (owner Priority 2, 2026-11-30). Not implemented. LAI 06 owns the assessment contract and any new catalog skill; questions are batched to LAI 06 through LAI 05 after the Crocodile Creek items.
+- **Status:** Proposed (owner Priority 2, 2026-11-30); reconciled 2026-12-01 with LAI 06's answers (PR #199). The slice's puzzles use the interim skills below (SC-R13-02 increment 1). LAI 06 owns the assessment contract and any new catalog skill; questions are batched to LAI 06 through LAI 05 after the Crocodile Creek items.
 - **Owner:** Project owner
 - **Last reviewed:** 2026-11-30 (against `main` `d17b530f`)
 - **Related ADRs:** ADR-027, ADR-033, ADR-047, ADR-053, ADR-065, ADR-076 (Proposed), ADR-077 (Proposed)
@@ -45,6 +45,11 @@ LAI 06 adds (decision CD-6).
 | Creative writing | `creative-storytelling` | None | |
 | Narrative structure | None (part of `creative-storytelling`) | `story-structure` (beginning, middle, end; problem and solution) | `creative-storytelling`, `sequencing` |
 | Critical thinking | `cause-and-effect`, `curious-questioning`, `patterns` | Possibly `inference` | `reading-comprehension` |
+
+**LAI 06's answer (2026-12-01, PR #199, proposed):** add `letter-recognition`, `letter-sounds`,
+`spelling`, `sentence-building` and `story-structure`. Defer `word-types`, which folds into
+`sentence-building` for now, and `inference`, which stays under `reading-comprehension`. All five
+are one batched owner decision (CD-6). Until then the interim mappings above apply.
 
 ## 3. The principle and the submission contract
 
@@ -138,7 +143,7 @@ levels, mastery or rewards.
 
 | Item | Model | Grant | Notes for LAI 06 |
 |---|---|---|---|
-| Lost Letters (about 20 per wing) | One pickup placement each with its own change key (the North Pole and Doubloon pattern) | No item, no reward rule | Must not pay COINS and must not count as star goals (as Doubloons); show "found N of 20" only |
+| Lost Letters (about 20 per wing) | One pickup placement each with its own change key, category `PickupCategory.DOUBLOON` (LAI 06: no new category) | No item, no reward rule | No COINS and never a star goal; show "found N of 20" only |
 | Story page (one per wing) | A world change at the wing's location slug | Restores a Great Storybook page | Protected key (SC-SEC-01); edition 3 (decision CD-7) |
 | Bonus page (one per wing) | A discovery | Listed once found | As `page-tapestry` today |
 | Inkling notes | A discovery each | Shown in the castle guide | No reward |
@@ -157,9 +162,15 @@ taken, settings) are shown separately as "explored" facts and are never evidence
 
 ## 7. Replay
 
-Each wing serves a fresh variant per visit (up to 8 per band). Replay is practice: new evidence
-from new variants is recorded as usual, but no reward rule grants twice, no world change is
-recorded twice, and a restored page stays restored.
+Each wing serves a fresh variant per visit (up to 8 per band). Replay is practice, as on `main`
+today (FPV-D6, `PRACTICE_KINDS` in `solve_puzzle`). A solved puzzle replays and records nothing,
+whatever the variant: no new evidence, no reward, no world change. A restored page stays restored.
+Recording evidence from replayed variants would change mastery in every realm, so it would need an
+ADR and owner approval. This proposal does not ask for one (corrected 2026-12-01 at LAI 06's
+request; the garden's play test asserts it).
+
+Within an `ORDER_SEQUENCE` (spelling, story order) a distractor is a decoy platform, never an
+item, because the grader compares a full permutation (LAI 06).
 
 ## 8. Save compatibility and migration
 
@@ -189,6 +200,20 @@ and never compares children.
 | Story worlds | Authored content only; no generated stories in this redesign |
 
 ## 11. Open questions for LAI 06 (batched through LAI 05)
+
+Answered by LAI 06 on 2026-12-01 (PR #199: `docs/scoring/REALM_2_LEARNING_DEPENDENCY_MATRIX.md`
+§2, `GAMEPLAY_ASSESSMENT_CONTRACT.md` §3; all proposed until the owner confirms):
+
+1. Skills: the five in section 2; defer `word-types` and `inference` (CD-6).
+2. `label` is enough for letter and word faces; there is no glyph field. Sprouts word options get an
+   optional, presentation-only `picture` (an asset id), which LAI 06 adds with the first castle
+   Area.
+3. Lost Letters reuse `PickupCategory.DOUBLOON`.
+4. Edition 3 is owner decision CD-7; LAI 06 adds the wing keys to `protected_changes.py`.
+5. The wing's protected completion change is recorded once. A quest objective is optional and
+   needs a compatibility rule.
+
+The original questions:
 
 1. New skills: `letter-recognition`, `letter-sounds`, `spelling`, `word-types`,
    `sentence-building`, `story-structure`, possibly `inference` (decision CD-6).

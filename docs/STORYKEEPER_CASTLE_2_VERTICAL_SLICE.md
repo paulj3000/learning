@@ -1,8 +1,8 @@
 # Storykeeper Castle 2.0: The Garden of Scattered Letters (vertical slice)
 
-- **Status:** Proposed. Design only (owner Priority 2, 2026-11-30). Not implemented. Building it waits for owner approval of the design (D2) and owner acceptance of the Crocodile Creek slice.
+- **Status:** Approved to build (owner, 2026-12-01). Increment 1 is implemented on `feature/sc-r13-01-enchanted-gardens` (not merged). Section 15 lists where the build differs from this design and why.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30 (against `main` `d17b530f`)
+- **Last reviewed:** 2026-12-01 (against `main` `d17b530f`)
 - **Related ADRs:** ADR-033, ADR-047, ADR-053, ADR-059, ADR-063, ADR-073 (precedent: a new Place with its own 3D Area), ADR-076 (Proposed), ADR-077 (Proposed)
 - **Related tickets:** SC-R13-02 (the slice), SC-R13-01 (wing architecture), SC-R13-03 to SC-R13-05 (engine, learning, assets)
 - **Canonical sources:** [STORYKEEPER_CASTLE_2_GAME_DESIGN.md](STORYKEEPER_CASTLE_2_GAME_DESIGN.md); [TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md](TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md) (the pattern); [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md); [jumping standard](adventures/jumping-standard.md)
@@ -265,3 +265,21 @@ enough for the first playable build (the Treasure Rush precedent).
 16. Under reduced motion there are no camera swings and the bloom fades rather than swirls.
 17. It runs within the engine's tablet budget (provisional 30 FPS, about 150 draw calls).
 18. The finale feels like an ending: the page flies home, the garden blooms, Quill has a new line.
+
+## 15. Reconciliation with increment 1 (2026-12-01)
+
+Increment 1 uses only what `main` runs today. Where the build differs from sections 5 to 13, this
+section is current.
+
+| Design | Built | Why |
+|---|---|---|
+| About 36 x 56 m; ramps no steeper than 1:6; tiers at +1, +2 and +3 m; a lift to the bandstand | 36 x 64 m. Stairs with 0.25 m steps; tiers at +0.75, +1.5 and +2.25 m; the bandstand is on the lawn, reached by 9 steps down from tier 3; no lift | Engine platforms are boxes (no ramp shape), and quarter-metre stairs are the creek's walking route. A required lift would be a ride, which the jumping standard keeps optional |
+| Five lily stones with letter decoys | Four letter stones (Explorers spell four letters; the other bands use three), two practice stones and two plain decoy stones | An `ORDER_SEQUENCE` grades a full permutation, so a distractor must be a decoy platform (LAI 06) |
+| Answers on the plates, stones and blocks | Each target is the creek's answer alias: landing chooses its post, and the post's action button makes the same choice. The face on each target shows the post's label (`answerMarks`) | Already on `main` (#128). Both routes build the same submission (acceptance 4) |
+| L3 head bump | The blocks are declared `BUMP` targets now. Until the head-bump wiring (PRs #164, #166) is merged, the lectern under each block answers with the action button | Avoids private engine work; a seed version bump is not needed when it lands |
+| Lost Letters, ink barrels, hedge tunnel, hidden bandstand, bonus page, Inkling note, Dandelion Puff | Data only (`LETTER_SPOTS`, `SECRET`) | They need the bridge pickups (PR #184), breakables (PR #185) and the ability override (PR #167). Increment 2 places them |
+| Chest at G4 (CD-9) | No chest; `GARDEN_PAGE_RESTORED` is the completion record | The recommended answer to CD-9 |
+| Garden door in the East Corridor | Entry from the castle's Place page ("Visit The Enchanted Gardens", once Django publishes the Area) and the harbor's card for Django Places | CR-5 waits on the creek portal and the owner's cove v11 decision |
+| Leaving returns to the castle in 3D | The scene names `storykeeper-castle` (`copy.altNavRegionId`). The link reads "Leave the gardens"; it reaches the castle once PR #195 is merged (the harbor until then) | PR #195 adds the field |
+| Mo Bramble and the Inkling | Scenery stand-ins at fixed spots; no dialogue yet | NPC content and narration are increment 2; the scripted sighting is CR-2 |
+

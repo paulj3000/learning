@@ -24,3 +24,20 @@ Status: **Proposed design, documentation only.** Development Complete for the de
   LAI 04 in #174; not changed here.
 - **Checks:** `make docs-check` and `npm run adr:check` passed. No code changed, so no unit tests
   were run.
+
+### 2026-12-01 update (owner acceptance of Castle 1.0; architecture authorized)
+
+- **Castle 1.0 reconciled:** the owner accepted Castle 1.0 as the baseline. On the owner's instruction,
+  14 original Trello cards whose full scope is on `main` moved to Complete. Their remainders became
+  three new cards: SC-R05-F (final NPC models), SC-R07-F (ranks decision O-12 and the keepsake
+  backfill) and SC-R11-F (tablet profiling and the Sprouts playtest). GitHub #99 is closed. These stay
+  open: SC-R06 (the 18 audio files), SC-R10-03, SC-R12, SC-JMP-04 to 08, FPV-22, LAI-ENV-08 and the
+  castle subproject.
+- **Design reconciled** with LAI 06's answers (PR #199) and the build:
+  - The replay rule in learning design §7 is corrected: replay is practice and records nothing.
+  - CR-4 is met by `label` plus `answerMarks`.
+  - Section 6.1 of the implementation plan lists every open decision, with consequences.
+  - Section 15 of the vertical slice lists where the build differs from the design.
+- **Implementation:** SC-R13-01 and SC-R13-02 increment 1 is on `feature/sc-r13-01-enchanted-gardens`.
+  It has its own status file.
+
