@@ -60,6 +60,7 @@ import math
 
 REGION_ID = "crocodile-creek"
 PLACE_SLUG = "crocodile-creek"
+COVE_REGION_ID = "treasure-rush-cove"  # where "Go back to Treasure Cove" leads
 # v2 (#128): stone landing targets, number marks, decoy stones. v3: pad drums, bell coconuts.
 # v4: the 20 doubloons (collectibles; the pickups are seed-created placements).
 # v5: visible gates and walls, the secret tunnel and the hidden cavern.
@@ -1120,6 +1121,8 @@ def scene() -> dict:
             "loading": "Following the jungle trail to Crocodile Creek.",
             "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
             "altNavLabel": "Go back to Treasure Cove",
+            # The link leads to the cove's 3D Area, not the harbor (#194).
+            "altNavRegionId": COVE_REGION_ID,
         },
         "colliders": colliders(),
         "layout": layout(),

@@ -107,6 +107,23 @@ def upgrade_crocodile_creek(region: WorldRegion) -> bool:
     return True
 
 
+def fill_missing_copy(region: WorldRegion) -> bool:
+    """Add copy keys the layout has and the region lacks (#194's `altNavRegionId`).
+
+    Never changes a key that exists, so staff wording (ADR-047) stays. Returns whether it wrote.
+    """
+    scene = dict(region.scene) if isinstance(region.scene, dict) else {}
+    copy = scene.get("copy") if isinstance(scene.get("copy"), dict) else {}
+    missing = {k: v for k, v in layout.scene()["copy"].items() if k not in copy}
+    if not missing:
+        return False
+    scene["copy"] = {**copy, **missing}
+    region.scene = scene
+    region.version += 1
+    region.save(update_fields=["scene", "version", "updated_at"])
+    return True
+
+
 @transaction.atomic
 def seed_crocodile_creek() -> list[str]:
     """Create the rows that do not exist yet. Returns what was created."""
@@ -149,6 +166,8 @@ def seed_crocodile_creek() -> list[str]:
     )
     if upgrade_crocodile_creek(region):
         created.append(f"layout v{CREEK_VERSION} for {REGION_ID}")
+    if fill_missing_copy(region):
+        created.append(f"copy keys for {REGION_ID}")
     get_or_create(
         SpawnPoint,
         {"region": region, "checkpoint_id": SPAWN_ID},
