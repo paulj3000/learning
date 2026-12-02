@@ -17,3 +17,7 @@ owner decision (unassigned).
   drawn and a pick rebuilds at the latest checkpoint; none without authored per-setting
   platforming; none with a single choice; none when the host keeps the pick). Typecheck passes.
 - **Not run:** browser and touch check on a tablet (merge readiness).
+- **Merge-readiness check (LAI 05, 2026-12-01):** the Creek authors `platformingBySetting`, so the
+  group will show on its stage. At 1280×720, tablet size and 375 px, check the group beside the
+  doubloon count, View, Hint and Backpack (the #197 overlap was here): nothing may intercept
+  another control's pointer events. Use the Creek spec's camera test as the probe.
