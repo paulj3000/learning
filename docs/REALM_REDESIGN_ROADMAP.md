@@ -4,7 +4,7 @@
   records order, gates, ownership and shared dependencies. Each realm's own design documents stay
   canonical for that realm.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30 against `main` `d17b530f` (CI green)
+- **Last reviewed:** 2026-12-01 against `main` `d17b530f` (CI green)
 - **Related tickets:** GitHub #133 (TR2 epic), #134, #135 (closed), #136, #137, #128, #112;
   Trello #285 and TR2-00 to TR2-09 (#286 to #295); LAI-2202 Pirate Builder Bay (#162)
 - **Canonical sources:** [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md),
@@ -20,7 +20,7 @@
 | 1 | Treasure Rush 2.0, Crocodile Creek vertical slice (#136) | LAI 01, with LAI 04, LAI 06, LAI 07; integration LAI 05 | Implementation on feature branches, and integration on `integration/tr2-crocodile-creek-completion`. No merge or deploy without the owner |
 | 1 (after #128) | #112 puzzle-kind scenes, then LAI-2202 Pirate Builder Bay | LAI 01 | #112 after the creek; Pirate Builder Bay is design only (#162) |
 | 2 | Storykeeper Castle 2.0 | LAI 02 | Design, audit, schematics, educational, engine-dependency and asset planning only |
-| 2 | North Pole 2.0 and Firepeak 2.0 | LAI 03 | The same: design and planning only |
+| 2 | North Pole 2.0 and Firepeak 2.0 | LAI 03 | Owner decision 2026-12-01 (recorded on #168 and #179): the stories, slices, new characters, new objectives and stand-in models are approved. Both slices may be built now, before Creek acceptance, on capabilities already on `main`, on separate branches as draft PRs, with no merge. This supersedes FP2-O9 |
 
 Rules that follow from the priorities:
 - **Crocodile Creek comes first.** Priority 2 design work must not take LAI 04, LAI 06 or LAI 07
@@ -187,21 +187,58 @@ Likely duplicates to settle early, as Priority 2 designs arrive:
   `environment.volumes`. LAI 04 decides whether the glide is an ER-04 ability or a new item, after
   the creek.
 
-## 6. Owner decisions still open (2026-11-30)
+## 6. Integration state and merge sequence (2026-12-01)
+
+Creek candidate: `integration/2026-12-01-crocodile-creek`, frozen for the owner's play-through
+after the final batch (#178, #193, #213). Only fixes for defects found on the candidate go in.
+
+Recommended merge sequence to `main` (each merge needs the owner's authorization):
+
+1. Main stabilization, independent of TR2: #214 (e2e server `CONN_MAX_AGE=0`), #212 (Realm
+   Explorer and P0 navigation specs for the #104 design, #198 part 1).
+2. Shared engine and contracts: #164, #167, #181, #183, #188, #185, #192, then #189 (docs).
+3. Learning: #186. Assets: #178.
+4. Creek gameplay stack: #166, #184, #190, #191, #193. Each contains the previous one.
+5. Fixes found by browser acceptance: #195, #196, #203, then #205 and #213 (cove and Pip specs;
+   #213 also fixes Pip staying silent after stage rewards).
+6. After the Creek set: #201, then #208 (#187's per-visit choice and the in-world control,
+   stacked on #183); #200 (`?debug`); #202, #199 and #209 (docs); #211 (image packs).
+7. Redesign docs: #165 (this roadmap), #170, #177, #182. Then the slices #215 (on #170), #216
+   (on #182) and #206 (draft, on #177), with #210 (objectives) before the slices that use its
+   codes. Whichever of #206, #210, #215 and #216 merges later regenerates the content export and
+   golden files; never hand-merge them.
+8. Separately, never inside a gameplay candidate: #119 (child sign-in, LAI 08). Gated by R9, the
+   owner's merge authorization, and, for enabling it, OD-2 consent and OD-3 pool and deploy.
+
+Shared-code gaps raised by the NP2-02 and FP2-02 slices (a post-Creek batch; both slices ship
+fallbacks today):
+- SORT_ITEMS has no client panel (puzzle layer, owner to be decided between LAI 01 and LAI 04).
+- ORDER_SEQUENCE has no lever-submit step (client side; reuses LAI 06's step buffer).
+- The region manifest builder never sets `instancedPickups` (ER-07 exists; LAI 04).
+- ER-06 per-setting patches do not cover force-volume speed, geometry or telegraph timing (LAI 04).
+- A PRESS commit method: only if the owner asks.
+
+## 7. Owner decisions still open (2026-12-01)
 
 1. Cove layout version 11 for the cove-to-creek trail portal.
 2. TR2-07 shared-environment steps: the model import and publish, the sound upload and release,
    the listening pass on the sounds (12 from #163, 23 more in #178), and how the source files reach
    the instance (the bootstrap allowlist has no pack import).
 3. ADR-078 (rolling movers, amends ADR-059): Proposed.
-4. Merges of #164, #166, #167, #178, #181, #183, #184, #185, #186, #190 and #191, and of the Crocodile Creek candidate when it is ready.
+4. Merges, in the sequence in section 6.
 5. Accepting #196's Treasure Cove behaviour change (the "Not quite" line is kept on reopening a wrong option; recommended).
 6. Assigning #187 (the settings UI), and whether it blocks the creek acceptance playtest.
 7. Deleting the 16 branches that are fully merged into `main`.
-8. North Pole 2.0 (#170): approving the design (gate D2); NP2-O3, three new characters; NP2-O4,
-   two proposed catalog objectives (states of matter, light and colour), decided together with FP2-O5.
+8. North Pole 2.0 (#170): NP2-O2, NP2-O3 and NP2-O4 approved 2026-12-01. Still open: NP2-O1 and
+   NP2-O5 to NP2-O8.
 9. Storykeeper Castle 2.0 (#177): approving the design (gate D2); decisions CD-1 to CD-18
    (`STORYKEEPER_CASTLE_2_IMPLEMENTATION_PLAN.md` section 6), including six new skills.
-10. Firepeak 2.0 (#182): approving the design (gate D2); FP2-O3 new characters (Tam Okafor, Dr. Mira
-   Sol); FP2-O4 Sprouts in 2.0 courses on hazard-free routes (the shipped Heart still refuses
-   Sprouts); FP2-O5 two catalog objectives; FP2-O6 scanning as a shared capability.
+10. Firepeak 2.0 (#182): FP2-O2, FP2-O3 and FP2-O5 approved 2026-12-01. Still open: FP2-O1, FP2-O4
+   (Sprouts in 2.0 courses), FP2-O6 (scanning as a shared capability) to FP2-O8.
+11. Castle literacy objective codes (CD-6, through LAI 06), "courses completed" and the
+   per-adventure parent line, and LAI 06's D-1, D-3 and D-4 (#199).
+12. ADR-078 acceptance; authorizing ER-10 and ER-11 as the next shared engine work; ADRs for ER-12
+   swings and ER-13 rides; O-7 and O-12 (from #202).
+13. The parent dashboard control for #187 is unassigned (owner or a frontend agent).
+14. #119: the password minimum length (R9), the consent text (OD-2), the child pool and deploy
+   (OD-3), `LAI_NUM_PROXIES` and the maintenance timer at deploy.
