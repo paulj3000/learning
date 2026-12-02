@@ -1,8 +1,8 @@
 # North Pole 2.0 learning design
 
-- **Status:** Proposed (design only; not implemented or approved). Assessment and progression are LAI 06's; this document proposes no new contract and asks LAI 06 to confirm reuse (section 9).
+- **Status:** Approved in part by the owner (2026-12-01: story, slice, characters, objectives, stand-ins); see [NORTH_POLE_2_IMPLEMENTATION_PLAN.md](NORTH_POLE_2_IMPLEMENTATION_PLAN.md) section 6. Assessment and progression are LAI 06's; this document proposes no new contract; LAI 06 confirmed reuse on 2026-12-01 (section 9).
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-033 (one Django backbone), ADR-076 and ADR-077 (Proposed, gameplay submissions and the platforming setting)
 - **Related tickets:** North Pole 2.0 epic, NP2-06 (see [NORTH_POLE_2_IMPLEMENTATION_PLAN.md](NORTH_POLE_2_IMPLEMENTATION_PLAN.md) section 4); Treasure Rush 2.0 #135 (TR2-06, LAI 06); Trello #248 (FPV-D10)
 - **Canonical sources:** [TREASURE_RUSH_2_LEARNING_DESIGN.md](TREASURE_RUSH_2_LEARNING_DESIGN.md) (the submission contract), [scoring standard](adventures/scoring-standard.md), [educational content standard](adventures/educational-content-standard.md), [north-pole/NORTH_POLE_CURRICULUM.md](north-pole/NORTH_POLE_CURRICULUM.md)
@@ -147,7 +147,7 @@ Reading load follows the band: Sprouts play from pictures and narration alone (P
 
 | Record | Rule | Server record |
 |---|---|---|
-| Gift bows (about 20 per course) | Exploration record "found 14 of 20"; never spent, compared or scored (the TR2 O-5 rule) | A collectible pickup category, the same as TR2's DOUBLOON category or a sibling; LAI 06 decides (NP2-L1) |
+| Gift bows (about 20 per course) | Exploration record "found 14 of 20"; never spent, compared or scored (the TR2 O-5 rule) | `PickupCategory.DOUBLOON`, the one exploration-collectible category; copy names it "gift bows" (LAI 06 answer to NP2-L1, PR #199) |
 | Toy Tokens (1 per course) | Keepsakes shown on the hub's Toy Shelf | Inventory items, one-time `GrantedRule` |
 | Aurora Shards (1 per adventure) | "found 7 of 9"; the set grants the Aurora keepsake | An item set (the Firepeak crystal-set pattern), server-granted completion item |
 | Course chests | One keepsake badge each (Tinker's Toolbelt, Reindeer Friend, ...) | `GrantedRule`, idempotent |
@@ -157,15 +157,17 @@ Reading load follows the band: Sprouts play from pictures and narration alone (P
 No coins, XP or levels (scoring stays off, `LAI_SCORING_ENABLED=false`, until the owner enables
 it); no streaks; no leaderboards.
 
-## 7. Proposed new catalog objectives (owner and LAI 06)
+## 7. New catalog objectives (owner approved 2026-12-01)
 
 | Proposed code | Domain | Why | Fallback if not approved |
 |---|---|---|---|
 | `states-of-matter` | science | Frozen Lake's melt and freeze (ice, water, steam) | `cause-and-effect` |
 | `light-and-colour` | science | The observatory's prisms and colour order | `patterns` |
 
-These are proposals for NP2-O4; no code is added until approved, and the catalog is the single
-source (ADR-033).
+The owner approved both codes on 2026-12-01 (NP2-O4), with Firepeak's `data-and-graphs` and
+`materials-and-properties`. LAI 06 owns the catalog (ADR-033): the codes are added there, and a
+course tags puzzles with them only once they are in the catalog. Until then the fallbacks apply.
+The Great Toy Workshop uses neither code.
 
 ## 8. Parent dashboard
 
@@ -176,12 +178,18 @@ proposal for LAI 06 (NP2-L3).
 
 ## 9. Questions for LAI 06 (batched through LAI 05)
 
-| # | Question | Proposed answer |
+LAI 06 answered on 2026-12-01 (PR #199, `docs/scoring/REALM_2_LEARNING_DEPENDENCY_MATRIX.md`
+sections 3 to 5). The answers are proposed and the owner confirms them; the designs follow them.
+
+| # | Question | LAI 06 answer |
 |---|---|---|
-| NP2-L1 | Gift bows: reuse the DOUBLOON pickup category or add a realm-neutral "exploration collectible" name? | A realm-neutral name; DOUBLOON stays Treasure Rush's label |
-| NP2-L2 | Multi-step submissions with a submit lever: is the puzzle layer's step buffer the same as TR2's for ORDER_SEQUENCE? | Yes, reuse |
-| NP2-L3 | A per-adventure line in the parent summary | Optional presentation; no new data |
-| NP2-L4 | Proposed objectives `states-of-matter` and `light-and-colour` | Owner decides (NP2-O4) |
+| NP2-L1 | Gift bows: reuse the DOUBLOON pickup category or add a realm-neutral name? | Reuse `PickupCategory.DOUBLOON` as the one exploration-collectible category; the realm names it in copy. Every exclusion (no coins, no star goal, no rule, "found N of M") is keyed on that one value, so a sibling category would double each exclusion and its tests. No migration. This replaces this document's earlier proposal |
+| NP2-L2 | Multi-step submissions with a submit lever | Reuse: the puzzle layer holds the steps and sends one submission; nothing is sent before |
+| NP2-L3 | A per-adventure line in the parent summary | Optional presentation from existing data, for the owner; no new record |
+| NP2-L4 | Objectives `states-of-matter` and `light-and-colour` | Approved by the owner on 2026-12-01 (section 7) |
+
+LAI 06 also adds the `NP2_` world-change prefix to the protected keys in `protected_changes.py`
+with the first course (the slice's `NP2_WORKSHOP_RUNNING`).
 
 ## 10. Save compatibility
 

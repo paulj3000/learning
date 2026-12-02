@@ -1,8 +1,8 @@
 # North Pole 2.0 implementation plan
 
-- **Status:** Proposed (planning only). This round authorizes design and planning; every implementation phase needs owner approval, and Phase 1 also waits for owner acceptance of Crocodile Creek.
+- **Status:** Approved in part (owner, 2026-12-01). The story, the slice, the new characters, the new objectives and stand-in playtests are approved (section 6). Phase 1 (the slice) is authorized to start on capabilities already on `main`, before Crocodile Creek acceptance; pieces that need open TR2 pull requests are staged (section 10). Phases 2 to 6 still need owner approval.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-033, ADR-073, ADR-076 and ADR-077 (Proposed), ADR-078 (Proposed), ADR-080, ADR-081
 - **Related tickets:** GitHub #168 (North Pole 2.0 epic), #169 (NP2-02 slice), #98 (shipped entry, owner playtest), #133 to #137 (Treasure Rush 2.0); Trello #313 (epic), #314 (NP2-00), #315 (NP2-02), #60 (SEA-04), #250, #281, #285
 - **Canonical sources:** [NORTH_POLE_2_GAME_DESIGN.md](NORTH_POLE_2_GAME_DESIGN.md), [TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md](TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md), [development workflow](engineering/development-workflow.md), [definition of done](engineering/definition-of-done.md)
@@ -33,11 +33,16 @@ No new catalog, loader, progress model, renderer or physics library (ADR-033, AD
 
 ## 3. Capability matrix
 
+The full per-item matrix, with the slice's fallback for each open item, is
+[NORTH_POLE_2_DEPENDENCY_MATRIX.md](NORTH_POLE_2_DEPENDENCY_MATRIX.md).
+
 | Capability | State | Source |
 |---|---|---|
 | Conveyors, springs, turntables, lifts, plates, levers, signal bridges | Implemented (main) | Engine platform and trigger components |
-| Breakables, land/bounce/bump commits, zone abilities, settings, instanced pickups, nearest recovery | Implemented (main), TR2 | ER-01 to ER-09 |
-| Bridge head bump | Pending merge | #164 |
+| Engine events for land, bounce and head bump; breakables, zone abilities, settings data, instanced pickups, nearest recovery | Implemented (main), TR2 | ER-01 to ER-09 |
+| Puzzle commit by LAND (choice and order puzzles) | Implemented (main) | #161 (`gameplayCommits.ts`) |
+| Puzzle commit by BOUNCE and BUMP | Pending merge | #166 (pattern pads, grotto bells), #164 (bridge head bump) |
+| Puzzle commit by PRESS (floor plates) | Not yet built | Uses the action button (ACTION) until it exists |
 | Platforming setting reaching the engine at runtime | Proposed (host wiring) | ER-06 follow-up, shared with the creek |
 | Carry, rotation, rails, phases, budget | Proposed | ER-10, ER-11, ER-13, ER-14, ER-16 |
 | Skating response, slides, harmless path movers, lane steering | Candidate (not registered) | NP-N1, NP-N2, NP-N3, NP-N5 ([NORTH_POLE_2_ENGINE_REQUIREMENTS.md](NORTH_POLE_2_ENGINE_REQUIREMENTS.md)) |
@@ -106,17 +111,21 @@ flowchart LR
 
 ## 6. Owner decisions
 
-| # | Decision | Recommendation |
-|---|---|---|
-| NP2-O1 | Do the gameplay principles apply to North Pole (TR2 open decision O-11)? | Yes, as Guidance for redesigned realms |
-| NP2-O2 | Approve the story (*The Aurora Engine*) and the slice choice (The Great Toy Workshop) | Approve |
-| NP2-O3 | Approve the new stars Juno Sparkwright, Kip and Captain Marisol Vega (names, looks, voices), through the Realm Stars epic | Approve names now; looks at asset time |
-| NP2-O4 | Add catalog objectives `states-of-matter` and `light-and-colour` | Approve, or use the fallbacks in the learning design |
-| NP2-O5 | Candy Cane Express ride: wait for ER-13, or ship the planning half first with a viewing-bridge ride | Ship the planning half first |
-| NP2-O6 | Village layout version 6: portals from the shipped village to 2.0 courses | Approve at Phase 2, not for the slice |
-| NP2-O7 | Replace `north-pole-village` with the 2.0 hub (Option B) at Phase 4, under LAI 06's Phase 3 rule | Decide after Phase 2 |
-| NP2-O8 | Keep *The Missing Christmas Star* playable after the 2.0 hub, or retire it | Keep as an "earlier story" |
-| NP2-O9 | May the slice be playtested on stand-in models, with real models later? | Yes, stand-ins for the first playtest |
+| # | Decision | Recommendation | Owner decision |
+|---|---|---|---|
+| NP2-O1 | Do the gameplay principles apply to North Pole (TR2 open decision O-11)? | Yes, as Guidance for redesigned realms | Open |
+| NP2-O2 | Approve the story (*The Aurora Engine*) and the slice choice (The Great Toy Workshop) | Approve | Approved 2026-12-01 |
+| NP2-O3 | Approve the new stars Juno Sparkwright, Kip and Captain Marisol Vega (names, looks, voices), through the Realm Stars epic | Approve names now; looks at asset time | Names approved 2026-12-01; looks and voices at asset time |
+| NP2-O4 | Add catalog objectives `states-of-matter` and `light-and-colour` | Approve, or use the fallbacks in the learning design | Approved 2026-12-01 (with FP2-O5) |
+| NP2-O5 | Candy Cane Express ride: wait for ER-13, or ship the planning half first with a viewing-bridge ride | Ship the planning half first | Open (Phase 3) |
+| NP2-O6 | Village layout version 6: portals from the shipped village to 2.0 courses | Approve at Phase 2, not for the slice | Open (Phase 2) |
+| NP2-O7 | Replace `north-pole-village` with the 2.0 hub (Option B) at Phase 4, under LAI 06's Phase 3 rule | Decide after Phase 2 | Open |
+| NP2-O8 | Keep *The Missing Christmas Star* playable after the 2.0 hub, or retire it | Keep as an "earlier story" | Open |
+| NP2-O9 | May the slice be playtested on stand-in models, with real models later? | Yes, stand-ins for the first playtest | Approved 2026-12-01 |
+
+The owner also authorized, on 2026-12-01, starting the slice now on capabilities already on
+`main` rather than waiting for Crocodile Creek acceptance. The decisions were given in the LAI 03
+session; no agent records acceptance.
 
 ## 7. Blockers and risks
 
@@ -151,9 +160,22 @@ flowchart LR
 | LAI 05 | Cross-realm matrix rows for North Pole 2.0 | Now (design paths and ticket numbers sent) |
 | LAI 01 | None required: the puzzle layer is reused unchanged | Informational |
 
-## 10. Sprint plan (Phase 1, once authorized)
+## 10. Sprint plan (Phase 1, authorized 2026-12-01)
 
 | Sprint | Work | Evidence |
 |---|---|---|
 | 1 | Place, Area, seed and publish commands; layout S1 to S4 with stand-ins; checkpoints; bow trails; walkability test | Django tests by path on PostgreSQL; layout tests; Vitest by path |
 | 2 | The four interactions with existing kinds and commit methods; reward chest; world change; settings table; docs; status file | Puzzle and grant tests; content export and golden checks; owner playtest prepared |
+
+Commit methods are staged by what `main` has (section 3):
+
+| Interaction | Designed | On `main` now | Upgrade when |
+|---|---|---|---|
+| L1 `np2-ws-counter` (CHOOSE_ANSWER) | LAND | LAND | Already final |
+| L2 `np2-ws-sort` (SORT_ITEMS) | PRESS plates, Run lever | Action-button panel at the Run lever | A PRESS commit exists (LAI 04) |
+| L3 `np2-ws-pattern` (ORDER_SEQUENCE) | BOUNCE pads | LAND on the pads (the same step buffer) | #166 merges |
+| L4 `np2-ws-build` (ORDER_SEQUENCE) | BUMP blocks | Press buttons under the blocks (ACTION), the designed accessible route | #164 and #166 merge |
+
+The answers, grading, rewards and world change are the same before and after an upgrade; only
+`commitMethod` (analytics) and the play action change. The slice never ships a commit that
+`main` cannot honour.

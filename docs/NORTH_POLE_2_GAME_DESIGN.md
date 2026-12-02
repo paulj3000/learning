@@ -1,8 +1,8 @@
 # North Pole 2.0: The Aurora Engine (gameplay-first design)
 
-- **Status:** Proposed (design and audit only; nothing here is implemented or approved). Owner Priority 2, authorized 2026-11-30 for design and planning. Runtime work waits for owner approval of this design (gate D2) and owner acceptance of Crocodile Creek (`docs/REALM_REDESIGN_ROADMAP.md` section 2, LAI 05's PR #165).
+- **Status:** Approved in part by the owner on 2026-12-01: the story, the slice, the new characters' names, the new objectives and stand-in playtests. Open decisions are in [NORTH_POLE_2_IMPLEMENTATION_PLAN.md](NORTH_POLE_2_IMPLEMENTATION_PLAN.md) section 6. The slice is authorized to start on capabilities already on `main`; later phases still need owner approval (`docs/REALM_REDESIGN_ROADMAP.md`, LAI 05's PR #165).
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-020, ADR-033, ADR-059, ADR-073 (separate Place precedent), ADR-076 and ADR-077 (Proposed, gameplay submissions), ADR-078 (Proposed, rolling movers), ADR-080 (North Pole realm), ADR-081 (seasonal events). This design proposes no new ADR.
 - **Related tickets:** Trello #60 (SEA-04, the shipped North Pole), #250 (Realm Stars epic), #281 (LAI-ENV-09), #285 (Treasure Rush 2.0); GitHub #98 (entry, owner playtest), #133 (Treasure Rush 2.0 epic). North Pole 2.0: GitHub #168 (epic), #169 (slice); Trello #313 (epic), #314 (NP2-00), #315 (NP2-02).
 - **Canonical sources:** [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md) (P1 to P14), [TREASURE_RUSH_2_GAME_DESIGN.md](TREASURE_RUSH_2_GAME_DESIGN.md), [north-pole/NORTH_POLE_DESIGN.md](north-pole/NORTH_POLE_DESIGN.md) (the shipped realm), the [adventure standards](adventures/README.md)

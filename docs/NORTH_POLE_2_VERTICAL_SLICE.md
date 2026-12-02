@@ -1,8 +1,8 @@
 # North Pole 2.0 vertical slice: The Great Toy Workshop
 
-- **Status:** Proposed (design only; not implemented or approved). Implementation waits for owner approval of the North Pole 2.0 design (gate D2) and owner acceptance of Crocodile Creek.
+- **Status:** Approved by the owner (2026-12-01) for implementation on capabilities already on `main`, with stand-in models. Commit methods that need open TR2 pull requests are staged ([NORTH_POLE_2_IMPLEMENTATION_PLAN.md](NORTH_POLE_2_IMPLEMENTATION_PLAN.md) section 10). Not built yet.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-033, ADR-059, ADR-073 (separate Place precedent), ADR-076 and ADR-077 (Proposed, gameplay submissions), ADR-078 (Proposed, rolling movers)
 - **Related tickets:** North Pole 2.0 epic and NP2-02 (see [NORTH_POLE_2_IMPLEMENTATION_PLAN.md](NORTH_POLE_2_IMPLEMENTATION_PLAN.md) section 4); Treasure Rush 2.0 #133, #134 (engine), #135 (assessment), #136 (Crocodile Creek)
 - **Canonical sources:** [NORTH_POLE_2_GAME_DESIGN.md](NORTH_POLE_2_GAME_DESIGN.md), [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md), [TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md](TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md) (the pattern this follows)
