@@ -77,6 +77,7 @@ Priority: **P0** the slice, **P1** Phases 3 and 4, **P2** Phases 5 and 6.
 | `sc2-page-plate` | Missing Page plates | Gameplay plate | Walkable | Glow | No | P0 | `tr2-pattern-pad` |
 | `sc2-ink-barrel` | Breakable ink barrel | Breakable | Solid until broken | Burst | No (`barrel` re-tint) | P0 | `barrel` |
 | `sc2-story-page` | The page collectible and flying page | Prop | None | Flutter | No | P0 | `clue-note` |
+| `sc2-lost-letter` | Lost Letter collectible: one shared instanced mesh (ER-07, about 20 per wing) under the Doubloon pickup rules; the sparkle (section 3.4) and `sfx.garden.letter_collect` belong to it | Pickup | Trigger | Spin and bob; sparkle | No (`tr2-doubloon` base, re-shaped as a letter tile) | P0 | `tr2-doubloon` |
 | `sc2-dandelion` | Dandelion Puff pickup | Pickup | Trigger | Sway | No | P0 | `flower-cluster` |
 | `sc2-word-book` | Carryable books for Word Shelves | Carryable | Solid | None | No (`story-book-shelved` base) | P1 | `story-book-shelved` |
 | `sc2-gear` | Carryable gears | Carryable | Solid | Spin | No | P1 | `rod-brass` |
