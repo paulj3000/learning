@@ -172,10 +172,24 @@ Commit methods are staged by what `main` has (section 3):
 | Interaction | Designed | On `main` now | Upgrade when |
 |---|---|---|---|
 | L1 `np2-ws-counter` (CHOOSE_ANSWER) | LAND | LAND | Already final |
-| L2 `np2-ws-sort` (SORT_ITEMS) | PRESS plates, Run lever | Action-button panel at the Run lever | A PRESS commit exists (LAI 04) |
+| L2 `np2-ws-sort` (SORT_ITEMS) | PRESS plates, Run lever | CHOOSE_ANSWER "which chute?" (`classification`) by ACTION at three chute markers: the client has no SORT_ITEMS panel on `main`, so a SORT_ITEMS puzzle would be unplayable | A client SORT_ITEMS panel (puzzle layer) and a PRESS commit; the move needs a new puzzle id |
 | L3 `np2-ws-pattern` (ORDER_SEQUENCE) | BOUNCE pads | LAND on the pads (the same step buffer) | #166 merges |
 | L4 `np2-ws-build` (ORDER_SEQUENCE) | BUMP blocks | Press buttons under the blocks (ACTION), the designed accessible route | #164 and #166 merge |
 
 The answers, grading, rewards and world change are the same before and after an upgrade; only
 `commitMethod` (analytics) and the play action change. The slice never ships a commit that
 `main` cannot honour.
+
+Further staging found while building the slice (2026-12-01):
+
+- ORDER_SEQUENCE puzzles submit when the last item is chosen; the Stamp and Test drive levers come
+  with a lever-submit step in the puzzle layer.
+- Spring Boots are omitted until the ER-04 bridge override (#167); the rafters keep a spring and a
+  lift.
+- Iced crates are decor until the ER-02 bridge views (#185); toys riding the belts need NP-N3.
+- Gift bows are collected with the action button until touch pickup (#181) and the HUD count
+  (#184) land.
+- The "go back" link keeps its default; `copy.altNavRegionId` needs #194, #195 and the copy
+  validator's support.
+- The engine walkability helper is flat-ground only, so the slice also proves its no-jump route
+  with a height-aware walk test in Python.
