@@ -23,11 +23,11 @@ lands. LAI 03 does not build any of these items itself (no realm-private engine 
 | Puzzle commit by LAND | Slice L1 (and L3 for now) | Yes (#161, `gameplayCommits.ts`) | None needed |
 | Puzzle commit by BOUNCE | Slice L3 | No: #166 (open) | LAND on the same pads |
 | Puzzle commit by BUMP on the engine bridge | Slice L4 | No: #164, #166 (open) | ACTION buttons under the blocks (the designed accessible route) |
-| Puzzle commit by PRESS (floor plates) | Slice L2 | No (not built) | ACTION at the Run lever |
+| Puzzle commit by PRESS (floor plates) | Slice L2 | No: a candidate with no ER id; LAI 04 scopes it only if the owner asks, through LAI 05 (2026-12-01) | ACTION at the Run lever |
 | ER-02 breakables | Slice S1 crates | Yes (#140); bridge views in #185 (open) | Crates as plain decor until #185; bows placed in the open |
 | ER-04 zone abilities (Spring Boots) | Slice S4 (optional) | Yes (#152); bridge override in #167 (open) | Boots omitted until #167; the rafter route has a lift |
 | ER-06 settings data | Slice settings table | Yes (#157) | None needed |
-| ER-06 setting reaching the engine at runtime | Slice settings table | No: #183 (open) | Every child plays Standard until #183 |
+| ER-06 setting reaching the engine at runtime | Slice settings table | No: #183, #201, #208 (open); authored `platformingBySetting` picks up the child's control when they merge | Every child plays Standard until #183 |
 | ER-07 instanced pickups (gift bows) | Slice bow trails | Yes (#154) | None needed |
 | ER-08 camera recentre | Slice | Yes (#158) | None needed |
 | ER-09 nearest recovery | Slice S2 toy pit | Yes (#153); bridge splash in #188 (open) | Recovery without the splash effect |
