@@ -1,93 +1,142 @@
 # Treasure Rush 2.0: Crocodile Creek asset readiness (TR2-07)
 
-- **Status:** Development. Assets sourced, licensed and validated in local development only. Nothing is in shared storage, no sound release is published outside local development, and nothing is owner-accepted.
-- **Owner:** Project owner (decisions); LAI 07 (assets); LAI 01 (runtime integration)
-- **Last reviewed:** 2026-11-30, against `main` `d17b530f`
-- **Related tickets:** GitHub #137, Trello #293 (TR2-07); #252 (cove cues); #279 (LAI-ENV-07); #124; LAI-JMP-01e. PRs: #163 (merged, P0 sourcing), this branch `feature/TR2-07b-creek-readiness`
+- **Status:** Development. Assets are sourced, licensed, validated and published in **local development only**. Nothing is in shared storage, no sound release is published outside local development, nothing has been seen or heard in gameplay, and nothing is owner-accepted.
+- **Owner:** Project owner (decisions); LAI 07 (assets); LAI 01 (runtime integration); LAI 04 (engine views and LAI-ENV runtime); LAI 05 (integration)
+- **Last reviewed:** 2026-12-01, against `main` `d17b530f` and the open Creek PRs #164, #166, #167, #181, #184 to #186, #188, #190 to #193, #195 and #196
+- **Related tickets:** GitHub #137, Trello #293 (TR2-07); #252 (cove cues); #279 (LAI-ENV-07); #124; LAI-JMP-01e. PRs: #163 (merged, P0 sourcing), this branch `feature/TR2-07b-creek-readiness` (PR #178)
 - **Related documents:** [requirements matrix](TREASURE_RUSH_2_ASSET_REQUIREMENTS.md), [ASSET_LICENCES.md](ASSET_LICENCES.md), [ASSET_INTAKE_CHECKLIST.md](ASSET_INTAKE_CHECKLIST.md), [ASSET_LIBRARY.md](ASSET_LIBRARY.md) section 23, [audio inventory](audio/TREASURE_RUSH_AUDIO_INVENTORY.md), [creek feature page](regions/crocodile-creek.md)
 
 This is the readiness record for the slice. It does not replace the requirements matrix; it says
-where each required item stands. A merged pack definition is **not** a model in the deployed game:
-the file must also be imported and published in that environment, and a scene must name it.
+where each required item stands. **A declaration in Git is not a model in the game.** The file
+must also be uploaded and published in that environment, and a scene must name its id and draw
+it.
 
 ## 1. Readiness stages
 
-| # | Stage | Meaning |
-|---|---|---|
-| 1 | Identified | A specific file, or the reuse of an existing asset, is chosen |
-| 2 | Licence verified | The source page or licence file was read; CC0 or owned; recorded in `ASSET_LICENCES.md` |
-| 3 | Definition merged | The pack declaration (model or sound) is on `main` |
-| 4 | Validated locally | Prepared and passed the Asset Library's validation in local development |
-| 5 | Published locally | Published version in a local database (and, for sounds, a local sound release) |
-| 6 | Published shared | Published in a shared environment (dev or prod). **Needs the owner's authorization** |
-| 7 | Runtime integrated | A scene on `main` names the asset id (or the cue is played) so it is drawn or heard |
-| 8 | Owner accepted | The owner has seen or heard it in the game and accepted it |
+| # | Stage | Meaning | Evidence |
+|---|---|---|---|
+| 1 | Declaration exists | The pack declaration, or the bundled asset, is in Git | `model_packs.py`, `sound_packs.py`; ✅ on `main`, 🔶 in PR #178 only |
+| 2 | Source acquired | The source file is downloaded and its SHA-256 recorded | `/Coding/asset-sources/` (outside Git), and the pin in the declaration |
+| 3 | Licence verified | The source page or licence file was read; CC0 or owned | `ASSET_LICENCES.md` row |
+| 4 | Validation completed | The prepared file passed the Asset Library's validation (glTF or audio checks, budgets, size) | The import report, with no findings |
+| 5 | Locally uploaded | A VALIDATED `AssetVersion` exists in a local database | The local DB `lai_tr2_assets` |
+| 6 | Locally published | Published and the default version; for sound, also a cue and a LIVE local sound release | Local release 2: 33 cues; the creek manifest lists 33 |
+| 7 | Shared storage uploaded | A VALIDATED version in a shared environment's S3. **Needs the owner's authorization** | Not done |
+| 8 | Shared release published | Models: published as the default in the shared environment. Sounds: in a published sound release. **Owner authorization** | Not done |
+| 9 | Visually verified in gameplay | Seen (or heard) in the game, in a shared environment, by a person. Owner acceptance follows | Not done |
 
-Legend: ✅ done, 🔶 in this PR (not merged), ⏳ waiting, ❌ not available, n/a.
+The "Runtime" column is not a stage. It says whether any scene names the id, on `main` or in an
+open PR, and what is drawn today. An item can reach stage 8 and still be invisible if no scene names
+it.
+
+Legend: ✅ done; 🔶 done in this PR, not merged; ⏳ waiting; ❌ not available; — not applicable.
 
 ## 2. Models
 
-| Item | Asset id | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Next step and owner |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Doubloons | `tr2-doubloon` | ✅ | ✅ | ✅ #163 | ✅ | ✅ | ⏳ | ⏳ | ⏳ | LAI 01 places `DOUBLOON_SPOTS` as pickups with `assetId` (ER-07 instancing is merged) |
-| Numbered stepping stones | `tr2-stepping-stone` (+ `tr2-stone-mark`, drawn by the engine) | ✅ | ✅ | 🔶 refit | ✅ | ✅ | ⏳ | ⏳ | ⏳ | Refit to the 1.2 x 0.3 x 1.2 m stone box (section 4). LAI 01 adds `assetId` to `cc-stone-*` (increment 4) |
-| Spring lilies | `tr2-spring-lily` | ✅ | ✅ | ✅ #163 | ✅ | ✅ | ⏳ | ⏳ | ⏳ | LAI 01 adds `assetId` to `cc-bounce-*` |
-| Pattern pads | `tr2-pattern-pad` | ✅ | ✅ | 🔶 refit | ✅ | ✅ | ⏳ | ✅ placed | ⏳ | Refit to 1.0 m (LAI 01's request); the `cc-pad-*` placements already name it |
-| Pattern pad drums (v3) | none | ❌ | n/a | n/a | n/a | n/a | n/a | n/a | n/a | No CC0 drum that fits a 1.1 x 0.45 x 1.1 m box; stand-in box (LAI 01) |
-| Coconut bells | `tr2-coconut-bell` | ✅ | ✅ | ✅ #163 | ✅ | ✅ | ⏳ | ✅ placed | ⏳ | Placed; v3 BUMP boxes are 0.9 m, the model draws 0.6 m inside (section 4) |
-| Breakable crates | `crate` (bundled, project-generated) | ✅ | ✅ owned | ✅ | ✅ | n/a bundled | ✅ bundled | ⏳ | ⏳ | ER-02 is merged, but no React view draws a breakable yet (LAI 01 / LAI 04) |
-| Moving rafts | `tr2-lily-raft` | ✅ | ✅ | 🔶 | ✅ | ✅ | ⏳ | ⏳ | ⏳ | Plank raft fitted to the 2.4 x 0.4 x 2.4 m raft box; LAI 01 adds `assetId` to `cc-raft-*` |
-| Rolling logs | `nature-wood-log`, `nature-wood-log-moss` (CC0, TR-ENV) | ✅ | ✅ | ✅ | ✅ | ✅ | not verified by LAI 07 | ⏳ | ⏳ | ER-03 is merged, but no React view draws a roller yet. The creek's two static logs use bundled `log-fallen`. No new asset (no duplicate) |
-| Checkpoint flags | `tr2-checkpoint-flag` | ✅ | ✅ | 🔶 | ✅ | ✅ | ⏳ | ⏳ | ⏳ | Checkpoints draw a procedural flag today; drawing a model needs a checkpoint `assetId` in the view (LAI 01 / LAI 04) |
-| Bouncing Coconut | `tr2-bouncing-coconut` | ✅ | ✅ | 🔶 | ✅ | ✅ | ⏳ | ⏳ | ⏳ | ER-04 abilities are merged; the pickup that grants it needs `assetId` (LAI 01) |
-| Treasure chest | `treasure-chest` (bundled, `Open` clip) | ✅ | ✅ owned | ✅ | ✅ | n/a bundled | ✅ bundled | ⏳ | ⏳ | The creek chest draws the built chest; set `assetId: "treasure-chest"`, `openClip: "Open"` (LAI 01). No new asset |
-| Secret cavern | `cave-mouth`, `cave-mouth-lit`, `glow-moss` (bundled) | ✅ | ✅ owned | ✅ | ✅ | n/a | ✅ bundled | ⏳ | ⏳ | ER-02's secret tunnel is not in the creek layout yet (LAI 01) |
-| Jungle scenery | `foliage-tree`, `fern`, `reed` (bundled); palms, bushes, flowers, grass, logs (Asset Library, CC0) | ✅ | ✅ | ✅ | ✅ | ✅ | not verified by LAI 07 | ✅ trees, ferns, reeds | ⏳ | Optional upgrade: Quaternius "Fern" (CC0, downloaded, not imported). Section 6 |
-| Waterfall | `tr2-waterfall` (P1) | ❌ | n/a | n/a | n/a | n/a | n/a | ⏳ plane | ⏳ | A scrolling-texture mesh needs the material runtime (LAI-ENV-04, #276). Until then a translucent plane (LAI 01) |
-| Snappy | `tr2-snappy` | ❌ | n/a | n/a | n/a | n/a | n/a | ✅ stand-in | ⏳ | **Owner decision** (section 7). ANIMAL stand-in meanwhile |
+Stages 2 to 6 were done with the `import_treasure_rush_environment` pack importer on 2026-11-29
+and 2026-11-30. Every model is checked against its declaration, with these results:
+- every collision profile is `NONE / DECORATIVE`, so the course layout owns all collision and no model brings a collider;
+- every base sits at y = 0;
+- no model has skins or animations;
+- every model is within its triangle, texture and file budgets (section 5).
 
-**Totals:** 8 creek models in the pipeline (5 merged in #163, 3 added here). All 8 are
-validated and published in local development. None is in shared storage. The pattern pad and
-the coconut bell are already named by the creek scene; the rest wait for LAI 01's increment 4.
+**Thumbnails** are a staff capture in Django Admin's model preview (ADR-069), taken in a browser.
+None has been captured yet. Capture them after the shared publication; they are not needed for
+play.
+
+| Item | Asset id | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Runtime today (open PRs) | Next step and owner |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Doubloons | `tr2-doubloon` | ✅ #163 | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #184 names it on the 20 pickups, but the instanced pickup is drawn as a built coin (`pickupLook` → `COIN`) | LAI 01 / LAI 04: confirm that the published model replaces the built coin. Otherwise the model is never seen |
+| Number stones | `tr2-stepping-stone` (+ engine-drawn `tr2-stone-mark`) | 🔶 refit | ✅ | ✅ | ✅ | ✅ v2 | ✅ v2 | ⏳ | ⏳ | ⏳ | Colour box platforms `cc-stone-*`; the id is not referenced | LAI 01 increment 4: platform `assetId` on `cc-stone-a..e` and the decoys |
+| Spring lilies | `tr2-spring-lily` | ✅ #163 | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ | BOUNCE colour boxes `cc-bounce-*`; not referenced | LAI 01 increment 4 |
+| Pattern pads | `tr2-pattern-pad` | 🔶 refit | ✅ | ✅ | ✅ | ✅ v2 | ✅ v2 | ⏳ | ⏳ | ⏳ | #166 names it on `cc-pad-*`; the bounce drum is a separate layout box | None: drawn once published (the drum stays a stand-in) |
+| Pattern pad drums | none | ❌ | — | — | — | — | — | — | — | — | Colour box | No CC0 drum fits the 1.1 x 0.45 x 1.1 m box; the stand-in stays |
+| Coconut bells | `tr2-coconut-bell` | ✅ #163 | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #166 names it on the answer prop; the hanging BUMP coconut is a layout box | None for the prop. Owner and LAI 01: is a 0.6 m bell inside a 0.9 m box acceptable? |
+| Breakable crates | `crate` (bundled, owned) | ✅ | ✅ | ✅ owned | ✅ | — bundled | — bundled | — | ✅ bundled | ⏳ | #185 draws a `BoxGeometry` stand-in with no `assetId` | LAI 01 / LAI 04: name `crate` in the breakable view. Wood texture: LAI-ENV (section 5) |
+| Rolling logs | `nature-wood-log`, `-moss` (CC0, TR-ENV) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | not verified by LAI 07 | not verified | ⏳ | #185 draws a `CylinderGeometry` stand-in | LAI 01 / LAI 04: name `nature-wood-log` in the roller view. No new asset |
+| Moving rafts | `tr2-lily-raft` | 🔶 | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ | LILY colour boxes `cc-raft-*`; not referenced | LAI 01 increment 4 |
+| Checkpoint flags | `tr2-checkpoint-flag` | 🔶 | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ | Nothing is drawn at a checkpoint | A checkpoint `assetId` in the view (LAI 01 / LAI 04) |
+| Bouncing Coconut | `tr2-bouncing-coconut` | 🔶 | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #191 names it; the stand-in is ROCK until it is published | **#191 needs #178 merged first** |
+| High nest gem | `tr2-nest-gem` | 🔶 | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #191 names it on `cc-nest-gem` (0.4 x 0.5 x 0.4 slot); CRYSTAL stand-in until published | None: drawn once published (LAI 01 asked for it, 2026-12-01) |
+| Treasure chest | `treasure-chest` (bundled, `Open` clip) | ✅ | ✅ | ✅ owned | ✅ | — | — | — | ✅ bundled | ⏳ | On `main`: the region chest's default asset, `openClip` "Open" | None |
+| Secret tunnel and cavern | `cave-mouth`, `cave-mouth-lit`, `glow-moss` (bundled) | ✅ | ✅ | ✅ owned | ✅ | — | — | — | ✅ bundled | ⏳ | #190: walls are `tr2-ravine-rock` boxes, glow moss is a flat plane, the gates are `tr2-gate-curtain` boxes | LAI 01: name `cave-mouth-lit` at the tunnel mouth and `glow-moss` inside. Rock and vine-curtain models: see below |
+| Ravine and cavern rock walls | `tr2-ravine-rock` (3 x 3 x 1 m segment) | 🔶 | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #190 draws one BOX per wall (`cc-falls-wall-*-rock`, `cc-cavern-wall-*-rock`) | **LAI 01:** a placement draws a model at native size, so place one segment per 3 m of wall (about 16 in all) instead of one stretched box. Triangle budget: section 5 |
+| Gate curtains, number posts | `tr2-gate-curtain`, `tr2-number-post` | ❌ | — | — | — | — | — | — | — | — | Box stand-ins | Stand-ins for the slice (LAI 01, 2026-12-01); a vine curtain can come with the art pass |
+| Jungle scenery | `foliage-tree`, `fern`, `reed`, `log-fallen` (bundled); `ground-tile-moss`; palms, bushes, flowers, grass (Asset Library, CC0) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | not verified by LAI 07 | bundled ✅ | ⏳ | On `main`: trees, ferns, reeds and logs | Optional: instanced palms and bushes along the edges (section 5) |
+| Waterfall | `tr2-waterfall` (P1) | ❌ | — | — | — | — | — | — | — | — | Translucent plane | Needs the material runtime (LAI-ENV-04, #276) |
+| Snappy | `tr2-snappy` | ❌ | ❌ | ❌ | — | — | — | — | — | — | ANIMAL stand-in | **Owner decision** (section 7) |
+| Treasure and reward effects | none yet (PARTICLE sprites, ENVIRONMENT_ASSETS) | ❌ | — | — | — | — | — | — | — | — | #188 water splash is a ring mesh; chest sparkle is engine-built | LAI-ENV-05 and 06 (LAI 04, not scheduled). The sparkle and puff sprites are in the image pack plan (section 5) |
+
+**Totals:**
+- **10 creek models are in the pipeline.** Five merged in #163; five, plus two refits, are in #178.
+- **All 10 are at stage 6, locally published. None is past it.**
+- **Scenes name only some of them, all in open PRs:**
+  - `tr2-pattern-pad`, `tr2-coconut-bell`, `tr2-bouncing-coconut` and `tr2-nest-gem` are named;
+  - `tr2-doubloon` is named too. Until it is published it draws as a built coin; LAI 01 confirmed the published model replaces the coin, so check it in the browser after publication;
+  - `tr2-ravine-rock` needs one placement per segment.
 
 ## 3. Sounds
 
-All 23 files are in the sound pack `tr2-creek-sounds` (`apps/assets/sound_packs.py`). Each file is
-SHA-256 pinned, imported through `upload_version`, published locally, made into a cue by
-`seed_treasure_rush_sound` (23 created), and frozen in a local sound release. The creek's local
-manifest (`build_manifest("area", "crocodile-creek", ...)`) lists all 23.
+There are 33 files in two packs. Both are SHA-256 pinned and imported through `upload_version`:
+- `tr2-creek-sounds`: 23 files;
+- `tr2-cove-sounds`: 10 files, added 2026-12-01, which are 10 of #252's required cove cues.
 
-| Need | Cue | Priority | 1–5 | 6 Shared | 7 Runtime (played on `main`) | 8 Heard |
-|---|---|---|---|---|---|---|
-| Jumping | `sfx.player.jump` | P0 | ✅ | ⏳ | ✅ (`PlayerJumped`) | ⏳ |
-| Landing | `sfx.player.land` | P0 | ✅ | ⏳ | ✅ | ⏳ |
-| Bouncing | `sfx.platform.bounce` | P0 | ✅ | ⏳ | ✅ | ⏳ |
-| Doubloon collection | `sfx.collect.doubloon` | P0 | ✅ | ⏳ | ⏳ LAI 01 | ⏳ |
-| Checkpoints | `sfx.platform.checkpoint` | P0 | ✅ | ⏳ | ✅ | ⏳ |
-| Water splashes | `sfx.water.splash` | P0 | ✅ | ⏳ | ⏳ LAI 01 | ⏳ |
-| Gentle recovery | `sfx.player.recover` | P0 | ✅ | ⏳ | ✅ | ⏳ |
-| Crate breaking | `sfx.crate.break` | P0 | ✅ | ⏳ | ⏳ (no breakable view yet) | ⏳ |
-| Correct target | `sfx.target.commit` | P0 | ✅ | ⏳ | ⏳ LAI 01 | ⏳ |
-| Coconut bells | `sfx.bell.ring_1` to `_3` | P0 | ✅ | ⏳ | ⏳ LAI 01 | ⏳ |
-| Chest opening | `sfx.chest.open` (#252) | required | ✅ | ⏳ | ✅ (cove chest moment) | ⏳ |
-| Adventure completion | `sfx.quest.complete` (#252) | required | ✅ | ⏳ | ✅ (quest complete moment) | ⏳ |
-| Ambience: jungle | `ambient.treasure_rush.jungle` (#252) | required | ✅ | ⏳ | ⏳ creek zones (LAI 01) | ⏳ |
-| Ambience: creek | `ambient.treasure_rush.creek` | P1 | ✅ | ⏳ | ⏳ creek zones (LAI 01) | ⏳ |
-| Ambience: waterfall | `ambient.treasure_rush.waterfall` | P1 | ✅ | ⏳ | ⏳ grotto zone (LAI 01) | ⏳ |
-| Rolling log warning | `sfx.hazard.log_warn`, `sfx.hazard.log_roll` | P1 | ✅ | ⏳ | ⏳ (hazard warning table, LAI 01) | ⏳ |
-| Bouncing Coconut | `sfx.powerup.gain`, `sfx.powerup.end` | P1 | ✅ | ⏳ | ⏳ LAI 01 | ⏳ |
-| Snappy | `sfx.snappy.yawn`, `sfx.snappy.splash` | P1 | ✅ | ⏳ | ⏳ (needs Snappy) | ⏳ |
+All 33 are published locally. `seed_treasure_rush_sound` made them into 33 cues, and local sound
+release 2 is LIVE with 0 problems. The creek's local manifest (`build_manifest("area",
+"crocodile-creek", ...)`) lists 33.
 
-**Still missing (not sourced):** 13 of #252's 16 required cove cues (ocean, cave and wind
-ambience; the three music tracks; treasure reveal, key discover, reward collect, bridge open,
-learning correct, retry and complete), and the P1 course music (`music.treasure_rush.course`,
-`.finale`). These stay on #252 and the requirements matrix; nothing here duplicates them.
+**Automated validation is not listening.** Stage 4 means the file parsed, is within its size
+and length limits, and matches its pin. Stage 9 means a person heard it in the game (section 8.2).
 
-**Unsuitable or doubtful, for the listening pass:** `sfx.snappy.yawn` is a real dog's yawn and may
-read as a dog, not a comic crocodile; `sfx.hazard.log_roll` is a chair rolling on a wooden floor (a
-stand-in); `sfx.powerup.end` was chosen over a sound tagged "hurt", but it must not sound like a
-failure; the creek ambience has a few louder transients; land is exactly 0.40 s (the matrix asks
-for under 0.4 s).
+| Need | Cue | Pack | 1 | 2–6 | 7 | 8 | 9 Heard | Played by |
+|---|---|---|---|---|---|---|---|---|
+| Jumping | `sfx.player.jump` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (`PlayerJumped`) |
+| Landing | `sfx.player.land` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` |
+| Bouncing | `sfx.platform.bounce` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` |
+| Doubloon collection | `sfx.collect.doubloon` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #193 (`doubloonCollect`) |
+| Checkpoints | `sfx.platform.checkpoint` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main`; #193 `checkpointCue` |
+| Water splash | `sfx.water.splash` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #193 (`recoverCue`) |
+| Gentle recovery | `sfx.player.recover` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` |
+| Crate breaking | `sfx.crate.break` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | **Not played**: waits for #181 on `main`, then a mapping |
+| Target choice (neutral) | `sfx.target.commit` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #193 (`targetCommit`) |
+| Coconut bells | `sfx.bell.ring_1` to `_3` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #193 plays **`ring_2` for every bell**; `ring_1` and `_3` are unused (LAI 01, section 4) |
+| Correct answer | `sfx.learning.correct` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `answerRight` |
+| Incorrect: try again | `sfx.learning.retry` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `answerRetry`, `stoneWrong` |
+| Challenge complete | `sfx.learning.complete` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `stoneRight` |
+| Chest opening | `sfx.chest.open` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `chestOpen` |
+| Treasure discovery | `sfx.treasure.reveal` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `chestOpen` |
+| Key found | `sfx.key.discover` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove) |
+| Reward collected | `sfx.reward.collect` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `celebrate` |
+| Bridge opens | `sfx.world.bridge_open` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove) |
+| Adventure completion | `sfx.quest.complete` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `questComplete` |
+| Ambience: jungle | `ambient.treasure_rush.jungle` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove grove); #193 ravine and high nest |
+| Ambience: creek | `ambient.treasure_rush.creek` | creek | 🔶 | ✅ | ⏳ | ⏳ | ⏳ | #193 entry, trailhead and shallows (**the cue id needs #178**) |
+| Ambience: waterfall | `ambient.treasure_rush.waterfall` | creek | 🔶 | ✅ | ⏳ | ⏳ | ⏳ | #193 grotto (**needs #178**) |
+| Ambience: cave | `ambient.treasure_rush.cave` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove ruins); #193 cavern |
+| Ambience: ocean | `ambient.treasure_rush.ocean` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove) |
+| Ambience: wind | `ambient.treasure_rush.wind` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove) |
+| Rolling log | `sfx.hazard.log_warn`, `.log_roll` | creek | 🔶 | ✅ | ⏳ | ⏳ | ⏳ | **Not played** (waits for #181 and a mapping) |
+| Bouncing Coconut | `sfx.powerup.gain`, `.end` | creek | 🔶 | ✅ | ⏳ | ⏳ | ⏳ | **Not played** (the same) |
+| Snappy | `sfx.snappy.yawn`, `.splash` | creek | 🔶 | ✅ | ⏳ | ⏳ | ⏳ | **Not played** (needs Snappy) |
+
+**Still missing:**
+- The three cove music tracks (`music.treasure_rush.explore`, `.puzzle`, `.victory`). The Creek inherits them.
+- The P1 course music (`music.treasure_rush.course`, `.finale`).
+
+Original music is an owner decision: a commission, or chosen CC0 tracks. Until then, music cues are
+silent, which is safe.
+
+**Doubtful, for the listening pass:**
+- `sfx.snappy.yawn` is a real dog's yawn.
+- `sfx.hazard.log_roll` is a chair on a wooden floor.
+- `sfx.powerup.end` must not sound like failing.
+- The creek ambience has a few louder splashes.
+- `sfx.learning.retry` must never read as a fail sound; it is as loud as the correct sound, so consider a lower cue volume.
+- `sfx.key.discover` is a keychain with no sparkle.
+- `sfx.world.bridge_open` is a gate creak and thunk with about 0.6 s of near-silence in the middle.
+- The cave ambience was raised about 21 dB; check for hiss and that it is not oppressive.
+- The ocean has a few songbirds.
+- The wind was made with breath; check that it does not sound human.
 
 ## 4. Runtime integration handoff to LAI 01
 
@@ -107,23 +156,56 @@ merges, so the scene never names a model that is not on `main`.
 | `treasure-chest` | bundled, `Open` clip | Chest `assetId` + `openClip` | Native | Set them on the creek chest |
 | `tr2-snappy` | none | ANIMAL stand-in | n/a | About 3 m long (LAI 01). The 12 m `cc-snappy-bridge` is his back plus floating `nature-wood-log` scenery |
 
-**Sounds to wire (LAI 01 agreed):** `sfx.collect.doubloon`, `sfx.bell.ring_1..3`,
-`sfx.target.commit` and `sfx.water.splash`, plus a Creek `REGION_AUDIO` entry. The creek has none
-today, so it falls back to Treasure Cove's tables: its entry ambience is the cove's ocean. Proposed:
-entry and the trailhead and shallows zones `ambient.treasure_rush.creek`, the ravine
-`ambient.treasure_rush.jungle`, the grotto `ambient.treasure_rush.waterfall`; music stays the cove
-cues until course music exists. The log, power-up and Snappy cues wait for their views.
+**Sounds wired (2026-12-01).** PR #193 adds the Creek `REGION_AUDIO` entry:
+- creek ambience at the entry, trailhead and shallows;
+- jungle ambience in the ravine and high nest;
+- waterfall ambience in the grotto, and cave ambience in the cavern.
 
-**Not drawn yet by any view (LAI 04 / LAI 01):** breakables (ER-02), rollers (ER-03) and the
-ability pickup (ER-04) have engine components but no React view that loads a model. The crate,
-log and coconut models are ready for when they do.
+It also plays the doubloon, target, splash, checkpoint, learning, chest, reward and quest cues.
+Three points for LAI 01:
+
+1. **#193 depends on #178.** `ambient.treasure_rush.creek` and `.waterfall` are cue ids that only
+   #178 adds to `treasure_rush_cues.py`.
+2. **Bells:** #193 maps every bell ring (`switchFlip`) to `sfx.bell.ring_2`. The three files are
+   three different notes (C, E, G) so that each bell can be told apart by ear. Mapping bell 1, 2
+   and 3 to `ring_1`, `_2` and `_3` uses them.
+3. **Not mapped yet:**
+   - `sfx.crate.break`;
+   - `sfx.hazard.log_warn` and `.log_roll`;
+   - `sfx.powerup.gain` and `.end`.
+
+   #181 forwards their events, and they need a cue mapping once it is on `main`. The Snappy cues
+   wait for Snappy.
+
+**Drawn as primitives today (LAI 04 / LAI 01).**
+- PR #185 draws breakables as boxes and rollers as cylinders, with no `assetId`.
+- Ability pickups have no model view.
+- The bundled `crate` and the published `nature-wood-log` are ready. Naming them in the views is
+  the only change the art needs.
+- The image pack (section 5) adds crate-plank and bark textures for LAI-ENV-04, for when materials
+  can draw.
+
+**Layout ids with no model** (`main` and #190/#191):
+- `tr2-number-post`, `tr2-ravine-rock`, `tr2-gate-curtain`, `tr2-nest-gem` and `tr2-snappy`;
+- `tr2-stone-mark` is engine-drawn on purpose.
+
+They always draw their box stand-ins. Except for Snappy, LAI 07 can source CC0 models on LAI 01's
+request; nothing is sourced for them yet.
 
 ## 5. Visual polish and performance audit
 
 **Architecture used:** the creek is drawn by the established region-play runtime: flat water
 planes, engine-bridge platforms with `assetId`, placements with stand-ins, and the generic Area
 atmosphere (`docs/engine/AREA_ATMOSPHERE.md`). Terrain *materials* (ADR-074) cannot draw yet: the
-material runtime is LAI-ENV-04 (#276), not merged. Nothing here needs a new renderer.
+material runtime is LAI-ENV-04 (Trello #276), which is in the backlog and not scheduled (LAI 04,
+2026-12-01). Nothing here needs a new renderer.
+
+**Environment images.** LAI 04 agreed the first image set on 2026-12-01: the surfaces, sprites and
+skies of the #279 pilot, plus bark, wet stepping-stone rock and weathered crate planks for the
+Creek's primitive stand-ins. Maps are base colour and normal only (no ORM), at 1024 px WebP, and
+2048 px only for the sky. LAI 07 prepares them on the library side and hands LAI 04 the ids, which
+it wires when #276 is assigned. Each is SHA-pinned and licence-checked, and none goes into realm
+content before the art direction is decided (section 10).
 
 | Area | Today | Recommendation (data only, LAI 01) |
 |---|---|---|
@@ -153,9 +235,16 @@ layout colours; they ignore lighting and are a guide for the visual QA, not a pa
 | `tr2-lily-raft` | 224 | 2 | 448 | 2 | none | 14.9 KB |
 | `tr2-checkpoint-flag` | 216 | 5 | 1,080 | 2 | none | 13.5 KB |
 | `tr2-bouncing-coconut` | 76 | 1 to 3 | 228 | 1 | 512 px PNG (Kenney atlas) | 17.1 KB |
-| **Total** | | | **about 9,100** | | **3 textures** | **442 KB** |
+| `tr2-nest-gem` | 98 | 1 | 98 | 1 | 256 px | 10.8 KB |
+| `tr2-ravine-rock` | 1,670 | about 16 | **about 26,700** | 3 | none | 88.1 KB |
+| **Total** | | | **about 36,000** (9,200 without the rock) | | **4 textures** | **541 KB** |
 
-Every model is under its budget (under 1,000 tris for anything placed more than five times, under
+**The rock is the exception.** At 1,670 triangles it is above the provisional budget of under 1,000 for anything placed more than five times, and about 16 segments quadruple the creek's model triangles. The scene total, about 36,000, is still small for a tablet. The options, for LAI 01 and LAI 04:
+- accept it, and check the frame rate on the LOW tier;
+- place segments only on the walls the camera sees;
+- use Kenney's 136-triangle formation, which looks like pillars.
+
+Every other model is under its budget (under 1,000 tris for anything placed more than five times, under
 5,000 otherwise; textures at most 512 px; files under 2 MB; no Draco; no skins or animations).
 GPU texture memory is about 1.3 MB per 512 px RGBA texture with mipmaps, about 4 MB in all. The
 doubloons are one instanced batch per mesh (ER-07), so 20 cost about 2 draw calls. Sounds: the 20
@@ -260,6 +349,16 @@ off. For every cue:
 | `sfx.powerup.end` | A gentle fade, never a "you lost" | |
 | `sfx.snappy.yawn` | Reads as a sleepy crocodile, not a dog; comic | |
 | `sfx.snappy.splash` | Playful | |
+| `sfx.learning.correct` | Warm and short; clearly different from `sfx.target.commit` and the doubloon | |
+| `sfx.learning.retry` | Gentle; never "wrong", a buzzer or a sad fall; quieter than correct is fine | |
+| `sfx.learning.complete` | Bright, smaller than quest complete; not a known tune | |
+| `sfx.treasure.reveal` | A soft shimmer; distinct from the doubloon | |
+| `sfx.key.discover` | Reads as a key; a sparkle would help (the alternative is sparklier) | |
+| `sfx.reward.collect` | Pleasant, short; distinct from the doubloon | |
+| `sfx.world.bridge_open` | Wooden and friendly; the mid-sound pause is not odd | |
+| `ambient.treasure_rush.ocean` | Calm waves and gulls; no voices; seamless loop | |
+| `ambient.treasure_rush.cave` | Calm, not oppressive; no hiss from the gain; drips not startling | |
+| `ambient.treasure_rush.wind` | Soft wind, not breath | |
 
 ## 9. Authorized shared publication: exact steps
 
@@ -269,9 +368,10 @@ without `--allow-shared-storage`, and the commands never publish on a shared env
 
 **What to bring (never through Git):**
 
-- **Models:** `/Coding/asset-sources/tr2-07b/models/` (8 GLBs, `Textures/colormap.png`, Kenney's
+- **Models:** `/Coding/asset-sources/tr2-07b/models/` (10 GLBs, `Textures/colormap.png`, Kenney's
   licence file). The importer checks each source's SHA-256 against the pack declaration.
-- **Sounds:** `/Coding/asset-sources/tr2-07b/audio/` (23 MP3s and `SHA256SUMS`). The importer
+- **Sounds:** `/Coding/asset-sources/tr2-07b/audio/` (23 MP3s and `SHA256SUMS`) and
+  `/Coding/asset-sources/tr2-07c/audio/` (10 MP3s and `SHA256SUMS`, the cove pack). The importer
   refuses any file whose SHA-256 differs from the declaration.
 
 There is no allowlisted bootstrap task for these imports (`scripts/aws/bootstrap-django.sh` covers
@@ -286,30 +386,33 @@ dev):
 # 1. Report only; writes nothing.
 python manage.py import_treasure_rush_environment --source <models dir> --category tr2-creek --dry-run
 python manage.py import_sound_pack --pack tr2-creek-sounds --source <audio dir> --dry-run
+python manage.py import_sound_pack --pack tr2-cove-sounds --source <cove audio dir> --dry-run
 
 # 2. With the owner's authorization: store VALIDATED versions in S3 (never published by the command).
 python manage.py import_treasure_rush_environment --source <models dir> --category tr2-creek --allow-shared-storage
 python manage.py import_sound_pack --pack tr2-creek-sounds --source <audio dir> --allow-shared-storage
+python manage.py import_sound_pack --pack tr2-cove-sounds --source <cove audio dir> --allow-shared-storage
 ```
 
-3. **Django Admin, Asset library, Asset versions:** filter on the 31 ids (8 `tr2-*` models, 23
+3. **Django Admin, Asset library, Asset versions:** filter on the 43 ids (10 `tr2-*` models, 33
    sounds) and run **Publish selected versions**. The first published version becomes the default;
    in a fresh environment the stone and pad are published at their refitted sizes as version 1.
 4. **Sound cues**, with authorization:
-   `python manage.py seed_treasure_rush_sound --dry-run` (expect "Would create 23 cue(s)" in an
+   `python manage.py seed_treasure_rush_sound --dry-run` (expect "Would create 33 cue(s)" in an
    environment with no Treasure Rush cues), then without `--dry-run`. It creates cues only for
    published audio.
 5. **Django Admin, Sound library: Publish the sound library**, with the owner's authorization.
    Until then the game is silent, which is safe.
 6. **Verify:** each id resolves in the play API's region catalog. For sound, the child-scoped
    region manifest (`/api/v1/children/<child>/audio/manifests/regions/crocodile-creek/`) lists the cues; locally
-   `build_manifest("area", "crocodile-creek", ...)` lists 23.
+   `build_manifest("area", "crocodile-creek", ...)` lists 33.
 
 **Local development (already done, repeatable):**
 
 ```bash
 python manage.py import_treasure_rush_environment --source <models dir> --category tr2-creek --publish
 python manage.py import_sound_pack --pack tr2-creek-sounds --source <audio dir> --publish
+python manage.py import_sound_pack --pack tr2-cove-sounds --source <cove audio dir> --publish
 python manage.py seed_treasure_rush_sound
 ```
 
@@ -322,5 +425,14 @@ at the new size. Make it the default in Admin ("Make default").
    the Admin publish, the cue seed and the sound release.
 2. **Snappy:** option A (commission), B (in-house) or C (stand-in for now). Section 7.
 3. **Listening pass:** who listens, and when (section 8.2).
-4. **#252's 13 remaining cove cues** and the course music: whether LAI 07 sources them next.
-   They are still required for Treasure Cove's audio acceptance.
+4. **Music:** the three cove tracks and the course music. Choose between a composer commission
+   and LAI 07 proposing CC0 tracks for approval. Nothing is sourced; the cues stay silent.
+5. **Art direction for environment textures** (with LAI 04): stylized, posterised photographic, or
+   flat colour. See section 5 and `docs/REALM_REDESIGN_ASSET_INVENTORY.md` section 7.
+
+The realm leads have their own questions, which do not need the owner:
+- **LAI 01:**
+  - models for `tr2-nest-gem`, `tr2-ravine-rock`, `tr2-gate-curtain` and `tr2-number-post`, or boxes for the slice;
+  - the bell cue mapping;
+  - whether the doubloon pickup draws the model.
+- **LAI 04:** naming `crate` and `nature-wood-log` in the #185 views.

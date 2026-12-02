@@ -11,7 +11,13 @@ from apps.assets import sound_packs
 from apps.assets.licences import PERMITTED
 from apps.assets.model_packs import PackRefused
 from apps.assets.models import AssetVersion
-from apps.assets.sound_packs import TR2_CREEK_SOUNDS, SoundFile, import_sound_pack
+from apps.assets.sound_packs import (
+    SOUND_PACKS,
+    TR2_COVE_SOUNDS,
+    TR2_CREEK_SOUNDS,
+    SoundFile,
+    import_sound_pack,
+)
 from apps.audio.treasure_rush_cues import TREASURE_RUSH_CUES
 from apps.catalog.models import ContentAsset
 
@@ -85,6 +91,32 @@ def test_the_creek_pack_is_cc0_pinned_and_matches_the_cue_catalogue():
     )
     # Doubloons get their own cue, never the coin cue (owner decision O-5).
     assert "sfx.coin.collect" not in {f.cue_id for f in files}
+
+
+def test_the_cove_pack_completes_the_learning_treasure_and_ambience_cues():
+    cues = {cue.cue_id: cue for cue in TREASURE_RUSH_CUES}
+    files = TR2_COVE_SOUNDS.files
+    assert {f.cue_id for f in files} == {
+        "sfx.learning.correct",
+        "sfx.learning.retry",
+        "sfx.learning.complete",
+        "sfx.treasure.reveal",
+        "sfx.key.discover",
+        "sfx.reward.collect",
+        "sfx.world.bridge_open",
+        "ambient.treasure_rush.ocean",
+        "ambient.treasure_rush.cave",
+        "ambient.treasure_rush.wind",
+    }
+    assert TR2_COVE_SOUNDS.licence_id == "CC0-1.0"
+    for sound in files:
+        assert cues[sound.cue_id].asset_id == sound.asset_id
+        assert sound.source_url.startswith("https://freesound.org/people/")
+        assert SHA.match(sound.source_sha256) and SHA.match(sound.prepared_sha256)
+    # No file is declared twice across packs: one audio asset per id, one id per file.
+    every = [f for pack in SOUND_PACKS.values() for f in pack.files]
+    assert len({f.asset_id for f in every}) == len(every)
+    assert len({f.prepared_sha256 for f in every}) == len(every)
 
 
 # --- the import ---------------------------------------------------------------------------------

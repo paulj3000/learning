@@ -386,7 +386,132 @@ TR2_CREEK_SOUNDS = SoundPack(
     ),
 )
 
-SOUND_PACKS = {pack.pack_id: pack for pack in (TR2_CREEK_SOUNDS,)}
+# --- the Treasure Cove cues the Creek also plays (Trello #252; TR2-07, 2026-12-01) ----------------
+
+TR2_COVE_SOUND_OWNER_APPROVAL = (
+    "Owner instruction, 2026-12-01 (LAI 07 assignment): complete the Treasure Rush audio "
+    "inventory, including correct and incorrect feedback, environmental ambience, treasure "
+    "discovery and completion, with original or verified appropriately licensed assets. CC0 only, "
+    "no cost. Listening acceptance is separate and still due."
+)
+
+TR2_COVE_SOUNDS = SoundPack(
+    pack_id="tr2-cove-sounds",
+    title="Treasure Rush learning, treasure and cove ambience sounds",
+    licence_id="CC0-1.0",
+    licence_evidence=(
+        "Each Freesound page links 'Creative Commons 0' to creativecommons.org/publicdomain/zero/"
+        "1.0/ (checked 2026-12-01). The source is each page's high-quality preview MP3. "
+        "docs/ASSET_LICENCES.md, Audio (TR2-07, third batch), has every row."
+    ),
+    licence_verified_on="2026-12-01",
+    owner_confirmation=TR2_COVE_SOUND_OWNER_APPROVAL,
+    tags=("audio", "treasure-rush", "treasure-rush-2", "cc0"),
+    files=(
+        _s(
+            "sfx-learning-correct",
+            "sfx.learning.correct",
+            "Correct answer",
+            "SignatureSoundsOrg",
+            882967,
+            "30459b3c88c6fde28cb7f57e31d4fd9677d36f8720b13fdacb460344d5562b6b",
+            "9d762ec3d32f52991ec851598c1891d8c1db4f9b03baadc01e5d3bd41231eddf",
+            f"0.62 s, faded, {_MP3}",
+        ),
+        _s(
+            "sfx-learning-retry",
+            "sfx.learning.retry",
+            "Try again",
+            "SignatureSoundsOrg",
+            882968,
+            "022434cf84ed20a4eb578e02c85a052c22ddf63ab92781ab299d6edd27051df2",
+            "d6ff4a97434f6bc4a17d0068c037922d1b4c94416438c5299baa1395244ea015",
+            f"0.48 s, faded, {_MP3}",
+        ),
+        _s(
+            "sfx-learning-complete",
+            "sfx.learning.complete",
+            "Challenge complete",
+            "el_boss",
+            631983,
+            "761e2c194cd0665cbfb3a5103052ed339bc5116f6f6e4797cfdeb11f59db7b29",
+            "5d909ccc6d9708d81560623a8697efe9dee815e767cca401ac0b0f59de75f69b",
+            f"Cut to 2.0 s, faded, {_MP3}",
+        ),
+        _s(
+            "sfx-treasure-reveal",
+            "sfx.treasure.reveal",
+            "Treasure revealed",
+            "nomiqbomi",
+            578803,
+            "f1f4edfba076fcf2aeb139d8494d2ea72d078dec5a7faec2c3c83b81106e5042",
+            "2017fac80985a8ffc56327e166276adb0d376d72293741ee391fc77c15613ce8",
+            f"2.0 s from 0.07 s, faded, {_MP3}",
+        ),
+        _s(
+            "sfx-key-discover",
+            "sfx.key.discover",
+            "Key found",
+            "ernyall",
+            785683,
+            "f5085a68ac3eb62dff121440f83da0aa9496fadd6a727711ba74d820a924d1d2",
+            "9166a8e8e201b7b538081dd92d8e5eefbdfd266dccf7a482e99f774aedcb2081",
+            f"0.32 s from 0.24 s, faded, {_MP3}",
+        ),
+        _s(
+            "sfx-reward-collect",
+            "sfx.reward.collect",
+            "Reward collected",
+            "Banzai_Bonsai",
+            447581,
+            "130f3e04636f59379b43f8e2227ca29bbe72fa98573ed293d3e5bad2104b8691",
+            "4d7be0cdf586d69b16a18889bf6a5c1a1a27a146e5eb0eb49a8cdabd13db0864",
+            f"Cut to 0.85 s, faded, {_MP3}",
+        ),
+        _s(
+            "sfx-world-bridge-open",
+            "sfx.world.bridge_open",
+            "Bridge opens",
+            "RealSquink",
+            788015,
+            "545f18a79d18022f825957f607ffdc598eafb05903283822a1bd4860e123ca35",
+            "6615a494f8b0aba863da0b9c64e4242e505a3e7eec42535b79cdb8de90e7e815",
+            f"2.85 s from 0.2 s, faded, {_MP3}",
+        ),
+        _s(
+            "ambient-treasure-rush-ocean",
+            "ambient.treasure_rush.ocean",
+            "Ocean ambience",
+            "jackmichaelking",
+            518637,
+            "8b6c1785953eccb1d79388a036cc83c9d4b8385d3e81a603cd936646e33b0817",
+            "397c9017c9dc1815fdb6a8ee23ce594687f50d29b7ae2dc5f3855f539aded5cf",
+            f"42 s from 20 s, {_LOOP}; stereo, 40 s",
+        ),
+        _s(
+            "ambient-treasure-rush-cave",
+            "ambient.treasure_rush.cave",
+            "Cave ambience",
+            "nomadas",
+            609161,
+            "61e2afed409f0db538dd38770cbf1dfe617e9908b5f4054454c781a2c29acf32",
+            "35e552cea6d6c39a60585e921a391116253b892aae4a131159496dd3f8904cec",
+            f"42 s from 3 s, {_LOOP}; stereo, 40 s (about +21 dB of gain)",
+        ),
+        _s(
+            "ambient-treasure-rush-wind",
+            "ambient.treasure_rush.wind",
+            "Wind ambience",
+            "dhallcomposer",
+            697217,
+            "cf0ee0f0ac5a8b9e90e389de33446b7c70f0e18f162b86ae1ecc361199a87b8a",
+            "9167b41f12c9b6049601aa59b980f529f5ea06a09d39047a29703935c5592f7a",
+            f"41 s from the start, {_LOOP}; stereo, 39 s",
+        ),
+    ),
+)
+
+SOUND_PACKS = {pack.pack_id: pack for pack in (TR2_CREEK_SOUNDS, TR2_COVE_SOUNDS)}
 
 
 # --- the import ----------------------------------------------------------------------------------
