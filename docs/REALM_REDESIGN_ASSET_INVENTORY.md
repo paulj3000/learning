@@ -84,10 +84,12 @@ checkpoint flag" from PR #163. In fact:
 | Audio, P0 (:118–135) | P0 | Fallbacks: `sfx.garden.letter_collect` uses the doubloon file, `sfx.word.block_bump` uses `sfx-target-commit`. New: `sfx.garden.bloom`, `.page_restore`, `.vines`, `sfx.inkling.peek` (Freesound CC0). Music beds `music.garden.explore` and `music.castle.restored` are **owner decisions** (section 6) |
 | Narration | P0 | Mo needs a new Polly voice profile (CD-4) |
 
-**Open point for LAI 02.** Issue #176 lists `sc2-lost-letter` as a P0 model, but the
-requirements document has no row for it. Only the "Lost Letter sparkle" effect (:106) and its
-sound (:130) exist. Decide whether the letter is a model (one instanced pickup, section 1) or only
-an effect.
+**`sc2-lost-letter` (settled by LAI 02, 2026-12-01).** It is a P0 model: the shared instanced
+pickup (ER-07, about 20 per wing, under the doubloon pickup rules), with `tr2-doubloon` as its
+stand-in. The final asset reshapes the coin as a letter tile. The "Lost Letter sparkle" effect and
+`sfx.garden.letter_collect` belong to it and are not separate assets. The row is in section 3.3 of
+`docs/STORYKEEPER_CASTLE_2_ASSET_REQUIREMENTS.md` (PR #177, `17e369f9`). The letters are placed as
+data only (PR #206) until the bridge pickups (PR #184) land.
 
 ## 3. North Pole 2.0: the Great Toy Workshop
 

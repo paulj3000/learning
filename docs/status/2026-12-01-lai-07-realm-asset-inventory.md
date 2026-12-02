@@ -11,7 +11,7 @@ Status: Planning (docs only). NOT merged. Nothing is sourced, purchased or commi
 - **Corrections for the realm leads:**
   - North Pole and Firepeak cite a Creek "crate, spring pad and flag" from #163. The crate is the bundled `crate`, the spring is `tr2-spring-lily`, and the flag is `tr2-checkpoint-flag` (#178).
   - Firepeak's slice uses rafts that its asset document does not list.
-  - Issue #176's `sc2-lost-letter` has no row in the requirements document.
+  - `sc2-lost-letter` is a model (the instanced pickup, stand-in `tr2-doubloon`). LAI 02 added its row on #177.
 - **Owner decisions listed:**
   - commissions for characters and hero props;
   - music;
