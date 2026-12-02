@@ -342,6 +342,45 @@ not a term.
 
 ---
 
+## Environment images — served from the asset library, never in this repository (LAI-ENV, 2026-12-01)
+
+- **What:** the environment pilot set agreed with LAI 04 on 2026-12-01: the #279 surfaces and sprites, plus bark, wet stone and crate planks for the Creek's primitives.
+- **Where declared:** the image pack `env-pilot-images` (`lai/apps/assets/image_packs.py`, `manage.py import_image_pack`). Every file is SHA-256 pinned and has its `ImageProfile`.
+- **Status:** published in local development only. It is **not for realm content** until the owner decides the art direction ([ENVIRONMENT_ASSETS.md](ENVIRONMENT_ASSETS.md) section 12).
+- **Licences:** ambientCG and Poly Haven pages were read on 2026-12-01; both release every asset under CC0 1.0, and the pages are saved with the sources in `/Coding/asset-sources/env-01/evidence/`.
+- **Original sprites:** drawn by the project's own deterministic Pillow script (`/Coding/asset-sources/env-01/generator/gen_sprites.py`, sha256 `48911eb8...2dce3ca597`). No third-party input, so they are licence `original`.
+
+| Asset id | Role | Source | Author | Licence | Source sha256 | Prepared sha256 | Size |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `tr-beach-sand` | SURFACE | https://ambientcg.com/view?id=Ground093C (`Ground093C_1K-JPG_Color.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `947ebef9...11dea51c` | `9ff3229d...1ac72b1e` | 1024 x 1024, 14,942 bytes |
+| `tr-wet-sand` | SURFACE | https://ambientcg.com/view?id=Ground054 (`Ground054_1K-JPG_Color.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `77c0b5ac...cf3dc31b` | `b5531f30...491d6391` | 1024 x 1024, 261,544 bytes |
+| `tr-grass` | SURFACE | https://ambientcg.com/view?id=Grass008 (`Grass008_1K-JPG_Color.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `98e09cd0...a8fffb50` | `b2953bbb...297ae858` | 1024 x 1024, 314,972 bytes |
+| `tr-rock` | SURFACE | https://ambientcg.com/view?id=Rock050 (`Rock050_1K-JPG_Color.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `6d0e6458...478ab2a1` | `4f5c1c82...3967bd01` | 1024 x 1024, 350,326 bytes |
+| `tr2-creek-bank` | SURFACE | https://ambientcg.com/view?id=Ground049A (`Ground049A_1K-JPG_Color.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `5d2afdae...9e6fa94e` | `977d746b...ecac02a3` | 1024 x 1024, 72,528 bytes |
+| `tr2-wet-stone` | SURFACE | https://ambientcg.com/view?id=Rock058 (`Rock058_1K-JPG_Color.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `ba46be27...0860df53` | `44f3d0a7...6300303b` | 1024 x 1024, 131,174 bytes |
+| `tr2-log-bark` | SURFACE | https://ambientcg.com/view?id=Bark002 (`Bark002_1K-JPG_Color.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `2c149035...415ca55a` | `250b8bf2...3547264f` | 1024 x 1024, 283,372 bytes |
+| `tr2-crate-planks` | SURFACE | https://ambientcg.com/view?id=Planks031A (`Planks031A_1K-JPG_Color.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `8c755809...20e1a0e6` | `6b3e1ca1...c05eb87d` | 1024 x 1024, 216,160 bytes |
+| `tr-dock-planks-albedo` | SURFACE | https://ambientcg.com/view?id=Planks033B (`Planks033B_1K-JPG_Color.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `56e06e21...03a61249` | `e17fac1c...3c4df101` | 1024 x 1024, 116,996 bytes |
+| `tr-dock-planks-normal` | MATERIAL_MAP | https://ambientcg.com/view?id=Planks033B (`Planks033B_1K-JPG_NormalGL.jpg`) | ambientCG (Lennart Demes) | CC0 1.0 | `054fbd95...1a20f0db` | `e6627904...b0ffc4a1` | 1024 x 1024, 1,187,770 bytes |
+| `tr-sky-day` | SKY | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky (`kloofendal_48d_partly_cloudy_puresky.jpg (Poly Haven tonemapped JPG)`) | Poly Haven: Greg Zaal (original), Jarod Guest (sky edits) | CC0 1.0 | `2bdd7abe...60e93f04` | `5d81bfa7...0e551257` | 2048 x 1024, 66,750 bytes |
+| `tr-footprint` | DECAL | generated (`gen_sprites.py`) (`tr-footprint.png (generated)`) | Learning Adventure Island (original) | original | `48911eb8...ce3ca597` | `f271fdc3...e9d099bc` | 512 x 1024, 32,510 bytes |
+| `tr-treasure-x` | DECAL | generated (`gen_sprites.py`) (`tr-treasure-x.png (generated)`) | Learning Adventure Island (original) | original | `48911eb8...ce3ca597` | `9086e594...cad40439` | 1024 x 1024, 16,596 bytes |
+| `tr-starfish` | SPRITE | generated (`gen_sprites.py`) (`tr-starfish.png (generated)`) | Learning Adventure Island (original) | original | `48911eb8...ce3ca597` | `99acb550...f017fb73` | 1024 x 1024, 33,582 bytes |
+| `tr-distant-island` | BACKDROP | generated (`gen_sprites.py`) (`tr-distant-island.png (generated)`) | Learning Adventure Island (original) | original | `48911eb8...ce3ca597` | `d76da92c...2ae8f0e9` | 1024 x 512, 17,266 bytes |
+| `tr-sparkle` | PARTICLE | generated (`gen_sprites.py`) (`tr-sparkle.png (generated)`) | Learning Adventure Island (original) | original | `48911eb8...ce3ca597` | `1c09a554...31761c3c` | 512 x 512, 16,950 bytes |
+| `tr-smoke-puff` | PARTICLE | generated (`gen_sprites.py`) (`tr-smoke-puff.png (generated)`) | Learning Adventure Island (original) | original | `48911eb8...ce3ca597` | `b8bf361d...d528e34a` | 512 x 512, 9,258 bytes |
+
+**Preparation:**
+- **Colour maps:** the ambientCG 1K files, 1024 px, not resized or cropped so the tiling holds; sRGB WebP q85.
+- **Normal map:** OpenGL convention (ambientCG `NormalGL`), lossless WebP.
+- **Sky:** Poly Haven's tonemapped JPG, resized from 8192 x 4096 to 2048 x 1024.
+- **Sprites:** lossless RGBA WebP.
+- **Metadata:** none in any file (no ICC, EXIF or XMP).
+
+**Look.** The surfaces are photographic, while the game's models are stylized low-poly. The
+sprites are flat-colour originals. The sky's lower half is a mirrored sky fill (Poly Haven "pure
+sky"). The owner and LAI 04 choose the art direction before any realm uses these.
+
 ## Where they are used
 
 Both are Storykeeper Castle floor and ceiling slabs, registered in

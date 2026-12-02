@@ -462,6 +462,27 @@ check. It is not started; it waits for #116 to merge and for the owner to schedu
 Every file needs a confirmed licence that ADR-028 allows, before it is published. None is
 sourced yet. Treasure Rush gameplay and layouts are not changed by this work.
 
+**Sourced, 2026-12-01 (LAI 07).** The set was agreed with LAI 04 on 2026-12-01. It is declared in the
+image pack `env-pilot-images` (`apps/assets/image_packs.py`; `manage.py import_image_pack`), with
+the ledger in [ASSET_LICENCES.md](ASSET_LICENCES.md).
+
+**What is in it:**
+- **Surfaces:** `tr-beach-sand`, `tr-wet-sand`, `tr-grass`, `tr-rock`, `tr2-creek-bank`;
+- **Creek stand-ins:** `tr2-wet-stone`, `tr2-log-bark`, `tr2-crate-planks`, for the number stones, rolling logs and crates that are primitives today;
+- **The material `tr-wooden-dock`:** `tr-dock-planks-albedo` and `-normal`, baseColor plus an OpenGL normal (no ORM, per LAI 04);
+- **Sky:** `tr-sky-day`, equirectangular 2048 x 1024;
+- **Original sprites:** `tr-footprint`, `tr-treasure-x`, `tr-starfish`, `tr-distant-island`, `tr-sparkle`, `tr-smoke-puff`.
+
+Each file has its profile and a confirmed licence (CC0, or original). All are published in local
+development only. The resolver answers with the `render` and `material` blocks of section 5. The
+shell images (`tr-seashell-*`) and cloud cards are not made yet.
+
+**Two decisions before any realm uses them:**
+- **Art direction (owner and LAI 04):** stylized, posterised photographic, or flat colour. The surfaces are photographic, while the models are stylized low-poly.
+- **Scheduling:** LAI-ENV-04, the runtime (#276), is not scheduled. LAI 04 wires the ids when it is.
+
+Nothing here changes Treasure Rush gameplay or layouts.
+
 ## 13. Decision record
 
 ADR-074 in `docs/DECISIONS.md`, after the number was reserved by PR #117 (merged 2026-11-28).
