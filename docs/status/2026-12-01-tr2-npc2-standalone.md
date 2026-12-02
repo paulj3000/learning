@@ -28,6 +28,9 @@ UUID).
     instead of the literal 3;
   - the placeholder test ensures one too, so it can run on its own (`-g`).
   - The two fallback tests mock the NPC route and need nothing.
+  - The quest test is tagged `@tablet`, so the tablet project (which runs only `@tablet` tests)
+    checks that Pip's line after a stage reward stays a non-modal bubble there too. It needs #213
+    (the quest test is stale on `main` without it), so #217 merges after #213.
 
 Order: npc-2 alone or after npc-1 both work. Running npc-2 BEFORE npc-1 in one Django is still not
 supported: npc-1 expects its first publish to be release 1. Alphabetical file order keeps npc-1
@@ -42,4 +45,8 @@ first.
   quest test). The helper finds release 3 and publishes nothing.
 - With #213: `git merge-tree` merges the two branches without a conflict (the helper is in its own
   module, so the import lines #213 rewrites are untouched). The combined run is LAI 05's.
+- Tablet, with #213 merged locally (not pushed): npc-2 on its own on a fresh e2e Django, the quest
+  test passed in 45 s, with the release published by the helper.
+- LAI 05 (scratch merge onto the candidate, not pushed): npc-2 alone 8 of 8, npc-1 then npc-2 21
+  passed, typecheck and prettier clean.
 - oxlint and prettier are clean on both files.
