@@ -73,12 +73,20 @@ describe('switch sounds', () => {
 
   it('plays switchFlip when a switch is added to the order, from the scene or the panel', async () => {
     const heard: SoundCue[] = [];
-    setSoundSink((cue) => heard.push(cue));
+    const at: (string | undefined)[] = [];
+    setSoundSink((cue, place) => {
+      heard.push(cue);
+      at.push(place?.entityId);
+    });
     const { open } = setup();
     open('fh-order-1', 'fh-switch-blue');
     expect(heard).toEqual(['switchFlip']);
     await userEvent.click(screen.getByRole('button', { name: /Add: star, Sun switch/ }));
     expect(heard).toEqual(['switchFlip', 'switchFlip']);
+    // Each rings as itself (a Creek bell has its own note): the panel names the switch's object.
+    expect(at[0]).toBe('fh-switch-blue');
+    expect(at[1]).toMatch(/^fh-switch-/);
+    expect(at[1]).not.toBe('fh-switch-blue');
   });
 
   it('is silent for a choose-answer touch', () => {

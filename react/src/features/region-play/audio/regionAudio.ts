@@ -36,6 +36,13 @@ export interface RegionAudio {
    * Absent or unmapped: the default footstep (GE-074).
    */
   readonly footstepCues?: Readonly<Record<string, string>>;
+  /**
+   * Moments that sound different per scene entity (moment -> entity id -> cue ids), e.g. each
+   * grotto bell its own note. An entity missing here plays the moment's `momentSounds`.
+   */
+  readonly entityMomentSounds?: Readonly<
+    Partial<Record<SoundCue, Readonly<Record<string, readonly string[]>>>>
+  >;
   /** GE-073F: telegraphed hazard id -> the warning cue and the zone it is heard in. */
   readonly hazardWarnings?: Readonly<Record<string, HazardWarningCue>>;
 }
@@ -268,7 +275,22 @@ export const CC_SOUND = {
   splash: 'sfx.water.splash',
   targetCommit: 'sfx.target.commit',
   bell: 'sfx.bell.ring_2',
+  bellLow: 'sfx.bell.ring_1',
+  bellHigh: 'sfx.bell.ring_3',
 } as const;
+
+/**
+ * The grotto's three bells are three notes (C, E, G, LAI 07), so each can be told apart by ear:
+ * bell A low, B middle, C high, whether bumped (its coconut target) or added from the panel.
+ */
+export const CROCODILE_CREEK_BELL_SOUNDS: Readonly<Record<string, readonly string[]>> = {
+  'cc-bell-a': [CC_SOUND.bellLow],
+  'cc-bell-a-coconut': [CC_SOUND.bellLow],
+  'cc-bell-b': [CC_SOUND.bell],
+  'cc-bell-b-coconut': [CC_SOUND.bell],
+  'cc-bell-c': [CC_SOUND.bellHigh],
+  'cc-bell-c-coconut': [CC_SOUND.bellHigh],
+};
 
 /** The Creek's zone rectangles (`crocodile_creek_layout.zones()`) -> ambience cue. */
 export const CROCODILE_CREEK_ZONE_AMBIENCE: Readonly<Record<string, string>> = {
@@ -307,6 +329,7 @@ const CROCODILE_CREEK_AUDIO: RegionAudio = {
   entryAmbience: CC_SOUND.ambientCreek,
   music: MUSIC_CUES,
   momentSounds: CROCODILE_CREEK_MOMENT_SOUNDS,
+  entityMomentSounds: { switchFlip: CROCODILE_CREEK_BELL_SOUNDS },
   checkpointCue: TR_SOUND.checkpoint,
   // Most recoveries in the Creek are out of the water: a soft splash, never alarming. A log bump
   // shares it until the log cues (sfx.hazard.*) are wired to the bridge's roller events.
@@ -335,6 +358,20 @@ export function zoneAmbienceFor(regionId: string, zoneId: string): string | null
 }
 
 /** The cues a gameplay moment plays in a region (empty when it has no sound there). */
-export function momentSoundsFor(regionId: string, cue: SoundCue): readonly string[] {
-  return regionAudioFor(regionId).momentSounds[cue] ?? NO_MOMENT;
+export function momentSoundsFor(
+  regionId: string,
+  cue: SoundCue,
+  entityId?: string,
+): readonly string[] {
+  return momentSoundsIn(regionAudioFor(regionId), cue, entityId);
+}
+
+/** A moment's cues in one region's audio: the entity's own when it has them, else the moment's. */
+export function momentSoundsIn(
+  audio: RegionAudio,
+  cue: SoundCue,
+  entityId?: string,
+): readonly string[] {
+  const own = entityId ? audio.entityMomentSounds?.[cue]?.[entityId] : undefined;
+  return own ?? audio.momentSounds[cue] ?? NO_MOMENT;
 }

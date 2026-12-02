@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CC_SOUND,
+  CROCODILE_CREEK_BELL_SOUNDS,
   CROCODILE_CREEK_REGION_ID,
   CROCODILE_CREEK_ZONE_AMBIENCE,
   FIREPEAK_REGION_ID,
@@ -243,5 +246,35 @@ describe('region audio registry', () => {
       expect(momentSoundsFor(region, 'targetCommit')).toEqual([]);
     }
     for (const cue of Object.values(CC_SOUND)) expect(cue).toMatch(CUE_ID);
+  });
+
+  it('rings each grotto bell as its own note, bumped or added from the panel (LAI 07)', () => {
+    const note = (entityId?: string) =>
+      momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'switchFlip', entityId);
+    expect(note('cc-bell-a')).toEqual(['sfx.bell.ring_1']);
+    expect(note('cc-bell-b')).toEqual(['sfx.bell.ring_2']);
+    expect(note('cc-bell-c')).toEqual(['sfx.bell.ring_3']);
+    // The coconut a bell is bumped through rings that same bell.
+    for (const letter of ['a', 'b', 'c']) {
+      expect(note(`cc-bell-${letter}-coconut`)).toEqual(note(`cc-bell-${letter}`));
+    }
+    // No entity, or one with no note of its own: the moment's sound.
+    expect(note()).toEqual([CC_SOUND.bell]);
+    expect(note('cc-stone-1')).toEqual([CC_SOUND.bell]);
+    // Only switchFlip is per bell, and only in the Creek.
+    expect(momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'targetCommit', 'cc-bell-a')).toEqual([
+      CC_SOUND.targetCommit,
+    ]);
+    expect(momentSoundsFor(TREASURE_RUSH_REGION_ID, 'switchFlip', 'cc-bell-a')).toEqual(
+      momentSoundsFor(TREASURE_RUSH_REGION_ID, 'switchFlip'),
+    );
+    // Every mapped entity is one the Creek scene draws.
+    const scene = readFileSync(
+      resolve(process.cwd(), '../lai/apps/regions/crocodile_creek_scene.json'),
+      'utf8',
+    );
+    for (const entityId of Object.keys(CROCODILE_CREEK_BELL_SOUNDS)) {
+      expect(scene).toContain(`"${entityId}"`);
+    }
   });
 });
