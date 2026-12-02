@@ -95,6 +95,9 @@ PAGE_ADVENTURE = "the-painted-words"
         ("GREAT_STORYBOOK_RESTORED_V2", CASTLE),
         ("castle-room:illustration-studio", CASTLE),
         ("CASTLE_READING_NOOK_FOUND", CASTLE),
+        # Realm 2.0 keys, refused by prefix before their regions are seeded (TR2-06).
+        ("FP2_RIVER_ROUTE_SAFE", "firepeak-heart"),
+        ("NP2_WORKSHOP_RUNNING", "north-pole-village"),
     ],
 )
 def test_a_forged_protected_key_is_refused_with_no_source(families, api, key, location):
