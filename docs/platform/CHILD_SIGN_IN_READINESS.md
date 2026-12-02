@@ -41,7 +41,7 @@ stubbed Cognito client; none reaches AWS.
 | Rollback switch | Done: `LAI_CHILD_IDENTITY_PROVIDER=disabled` refuses every child session at once | `test_switching_the_provider_off_is_an_immediate_rollback` |
 | Landing page with separate parent and child areas | Done ("I am a child" and "I am a parent or grown-up"), stacked on narrow screens | `SignIn.test.tsx`, `ChildSignInForm.test.tsx`, `SignIn.module.css` |
 | Parent visibility and control | Done: status, username, sessions, devices, recent changes, every control | `ChildSignInPanel.test.tsx`, `test_overview_never_contains_secrets` |
-| Browser and Playwright journeys | **Not run** | Merge-readiness gate (section 6) |
+| Browser and Playwright journeys | **Desktop journeys pass** (10, fake pool) | `react/e2e/acceptance/child-sign-in.spec.ts`; tablet, phone and screen reader not run (section 6) |
 | Real child Cognito pool | **Not created** | Needs owner authorization (OD-3) |
 
 ## 2. Threat model
@@ -141,9 +141,9 @@ push. Development checks pass (the numbers are in the status file,
 `docs/status/2026-11-27-lai-auth-family-child-authentication.md`). Before a merge:
 
 1. Owner authorization to merge (D5) and LAI 05's sequencing.
-2. Merge-readiness checks: Playwright and browser journeys for the child form, shared-device
-   switching, sign-out and the parent panel, on phone, tablet and desktop widths, with a screen
-   reader pass on the landing page.
+2. Merge-readiness checks: the Playwright child sign-in journeys pass on desktop (10, fake pool,
+   2026-12-01). Still needed: phone and tablet widths, and a screen reader pass on the landing
+   page.
 3. A load test of the shared limiter (R13).
 
 Before switching child sign-in on anywhere real: D1, D3, D4, the dev pool and the dev acceptance

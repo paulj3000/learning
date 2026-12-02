@@ -42,3 +42,19 @@
   core, progression, game_sessions, speech, npcs) 1945 passed, 1 skipped; React typecheck clean,
   Vitest over child-auth, routes and api 268 passed; ruff, makemigrations, ADR and docs checks
   clean. Playwright, live Cognito and a limiter load test not run (merge-readiness gates).
+- 2026-12-01, later: Playwright child sign-in journeys added
+  (`react/e2e/acceptance/child-sign-in.spec.ts`, fake child pool, desktop project): parent enables
+  sign-in from the dashboard, child signs in to their own island with no profile picker, one kind
+  answer for wrong details, parent/child separation, shared-device switching, remember me and
+  forgetting a device, pause and resume, password reset, sign out everywhere, removal keeps the
+  profile. 10 passed locally (Django in the uv python3.12 container on PostgreSQL 18). One earlier
+  attempt failed on a host `ERR_NETWORK_CHANGED`, not the app. Tablet, phone and screen reader
+  passes are not run.
+- **Unintended outbound call (recorded 2026-12-01).** Before this change, the local e2e stack
+  (`tests/e2e/django_server.py`) had no local stand-in for the parent recent sign-in revocation
+  check. Local runs of this spec sent unsigned Cognito `GetUser` requests to AWS with synthetic
+  tokens. AWS refused them (`ResourceNotFoundException`) with no cost, no credentials and no
+  resource touched. Any earlier acceptance spec that made a sensitive parent request on that stack
+  would have done the same. The e2e server now answers the check locally, and
+  `lai/apps/users/tests/test_no_live_cognito_in_tests.py` pins the test and e2e stacks to fakes and
+  fails on any attempt to build a Cognito client (4 passed).
