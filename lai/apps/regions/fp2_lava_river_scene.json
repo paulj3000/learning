@@ -1,0 +1,3782 @@
+{
+ "assets": [
+  {
+   "assetId": "fp2-tam",
+   "kind": "character"
+  },
+  {
+   "assetId": "fp2-mira-sol",
+   "kind": "character"
+  },
+  {
+   "assetId": "firepeak-professor-basalt",
+   "kind": "character"
+  },
+  {
+   "assetId": "fp2-slab",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-slab-crane",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-valve-wheel",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-open-lever",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-sample-pad",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-cooling-post",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-answer-mark",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-resonator",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-research-hut",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-wall",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-shelter",
+   "kind": "prop"
+  },
+  {
+   "assetId": "fp2-ember-sample",
+   "kind": "collectible"
+  },
+  {
+   "assetId": "fp2-geode",
+   "kind": "collectible"
+  }
+ ],
+ "chest": {
+  "clue": "The expedition chest opens by itself when you cool the river stones in order.",
+  "entity_id": "fp2-river-chest",
+  "label": "The expedition chest",
+  "x": 16.0,
+  "z": -30.5
+ },
+ "placements": [
+  {
+   "asset": "fp2-tam",
+   "elevation": 0.0,
+   "entity_id": "fp2-tam",
+   "kind": "NPC",
+   "label": "Tam Okafor",
+   "npc": "tam-okafor",
+   "rotation_y": 3.14,
+   "size": [
+    0.6,
+    1.7,
+    0.6
+   ],
+   "x": -3.0,
+   "z": 25.0
+  },
+  {
+   "asset": "firepeak-professor-basalt",
+   "elevation": 0.0,
+   "entity_id": "fp2-basalt",
+   "kind": "NPC",
+   "label": "Professor Basalt",
+   "npc": "professor-basalt",
+   "rotation_y": 3.14,
+   "size": [
+    0.6,
+    1.7,
+    0.6
+   ],
+   "x": 4.0,
+   "z": 25.0
+  },
+  {
+   "asset": "fp2-mira-sol",
+   "elevation": 1.2,
+   "entity_id": "fp2-mira-sol",
+   "kind": "NPC",
+   "label": "Dr. Mira Sol",
+   "npc": "dr-mira-sol",
+   "rotation_y": 0.6,
+   "size": [
+    0.6,
+    1.7,
+    0.6
+   ],
+   "x": 3.0,
+   "z": -3.5
+  },
+  {
+   "asset": "fp2-slab",
+   "elevation": 0.15,
+   "entity_id": "fp2-slab-a",
+   "kind": "PROP",
+   "label": "Slab A",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    0.3,
+    0.5
+   ],
+   "x": -6.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.15,
+   "entity_id": "fp2-slab-a-mark",
+   "kind": "SCENERY",
+   "label": "Plate A",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.02,
+    0.6
+   ],
+   "x": -6.0,
+   "z": 22.9
+  },
+  {
+   "asset": "fp2-slab",
+   "elevation": 0.15,
+   "entity_id": "fp2-slab-b",
+   "kind": "PROP",
+   "label": "Slab B",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    0.3,
+    0.5
+   ],
+   "x": 0.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.15,
+   "entity_id": "fp2-slab-b-mark",
+   "kind": "SCENERY",
+   "label": "Plate B",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.02,
+    0.6
+   ],
+   "x": 0.0,
+   "z": 22.9
+  },
+  {
+   "asset": "fp2-slab",
+   "elevation": 0.15,
+   "entity_id": "fp2-slab-c",
+   "kind": "PROP",
+   "label": "Slab C",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    0.3,
+    0.5
+   ],
+   "x": 6.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.15,
+   "entity_id": "fp2-slab-c-mark",
+   "kind": "SCENERY",
+   "label": "Plate C",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.02,
+    0.6
+   ],
+   "x": 6.0,
+   "z": 22.9
+  },
+  {
+   "asset": "fp2-slab-crane",
+   "elevation": 0.0,
+   "entity_id": "fp2-slab-crane",
+   "kind": "SCENERY",
+   "label": "Slab crane",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    3.0,
+    1.0
+   ],
+   "x": 0.0,
+   "z": 18.5
+  },
+  {
+   "asset": "fp2-valve-wheel",
+   "elevation": 1.2,
+   "entity_id": "fp2-wheel-a",
+   "kind": "PROP",
+   "label": "Valve wheel A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    1.0,
+    0.4
+   ],
+   "x": 4.0,
+   "z": -2.0
+  },
+  {
+   "asset": "fp2-valve-wheel",
+   "elevation": 1.2,
+   "entity_id": "fp2-wheel-b",
+   "kind": "PROP",
+   "label": "Valve wheel B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    1.0,
+    0.4
+   ],
+   "x": 9.0,
+   "z": -2.0
+  },
+  {
+   "asset": "fp2-valve-wheel",
+   "elevation": 1.2,
+   "entity_id": "fp2-wheel-c",
+   "kind": "PROP",
+   "label": "Valve wheel C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    1.0,
+    0.4
+   ],
+   "x": 14.0,
+   "z": -2.0
+  },
+  {
+   "asset": "fp2-open-lever",
+   "elevation": 1.2,
+   "entity_id": "fp2-open-lever",
+   "kind": "PROP",
+   "label": "Open lever",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 19.5,
+   "z": -2.0
+  },
+  {
+   "asset": "fp2-sample-pad",
+   "elevation": 0.15,
+   "entity_id": "fp2-sample-a",
+   "kind": "PROP",
+   "label": "Rock sample A",
+   "rotation_y": 0.0,
+   "size": [
+    0.9,
+    0.7,
+    0.9
+   ],
+   "x": -6.0,
+   "z": -14.5
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.15,
+   "entity_id": "fp2-sample-a-mark",
+   "kind": "SCENERY",
+   "label": "Pad A",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.02,
+    0.6
+   ],
+   "x": -6.0,
+   "z": -13.6
+  },
+  {
+   "asset": "fp2-sample-pad",
+   "elevation": 0.15,
+   "entity_id": "fp2-sample-b",
+   "kind": "PROP",
+   "label": "Rock sample B",
+   "rotation_y": 0.0,
+   "size": [
+    0.9,
+    0.7,
+    0.9
+   ],
+   "x": 0.0,
+   "z": -14.5
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.15,
+   "entity_id": "fp2-sample-b-mark",
+   "kind": "SCENERY",
+   "label": "Pad B",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.02,
+    0.6
+   ],
+   "x": 0.0,
+   "z": -13.6
+  },
+  {
+   "asset": "fp2-sample-pad",
+   "elevation": 0.15,
+   "entity_id": "fp2-sample-c",
+   "kind": "PROP",
+   "label": "Rock sample C",
+   "rotation_y": 0.0,
+   "size": [
+    0.9,
+    0.7,
+    0.9
+   ],
+   "x": 6.0,
+   "z": -14.5
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.15,
+   "entity_id": "fp2-sample-c-mark",
+   "kind": "SCENERY",
+   "label": "Pad C",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.02,
+    0.6
+   ],
+   "x": 6.0,
+   "z": -13.6
+  },
+  {
+   "asset": "fp2-cooling-post",
+   "elevation": 0.0,
+   "entity_id": "fp2-post-a",
+   "kind": "PROP",
+   "label": "Post A",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 12.0,
+   "z": -30.6
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.3,
+   "entity_id": "fp2-cool-a-mark",
+   "kind": "SCENERY",
+   "label": "Stone A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 12.0,
+   "z": -27.75
+  },
+  {
+   "asset": "fp2-cooling-post",
+   "elevation": 0.0,
+   "entity_id": "fp2-post-b",
+   "kind": "PROP",
+   "label": "Post B",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 9.4,
+   "z": -30.6
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.3,
+   "entity_id": "fp2-cool-b-mark",
+   "kind": "SCENERY",
+   "label": "Stone B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 9.4,
+   "z": -27.75
+  },
+  {
+   "asset": "fp2-cooling-post",
+   "elevation": 0.0,
+   "entity_id": "fp2-post-c",
+   "kind": "PROP",
+   "label": "Post C",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 6.8,
+   "z": -30.6
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.3,
+   "entity_id": "fp2-cool-c-mark",
+   "kind": "SCENERY",
+   "label": "Stone C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 6.8,
+   "z": -27.75
+  },
+  {
+   "asset": "fp2-cooling-post",
+   "elevation": 0.0,
+   "entity_id": "fp2-post-d",
+   "kind": "PROP",
+   "label": "Post D",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 4.2,
+   "z": -30.6
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.3,
+   "entity_id": "fp2-cool-d-mark",
+   "kind": "SCENERY",
+   "label": "Stone D",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 4.2,
+   "z": -27.75
+  },
+  {
+   "asset": "fp2-cooling-post",
+   "elevation": 0.0,
+   "entity_id": "fp2-post-e",
+   "kind": "PROP",
+   "label": "Post E",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.2,
+    0.4
+   ],
+   "x": 1.6,
+   "z": -30.6
+  },
+  {
+   "asset": "fp2-answer-mark",
+   "elevation": 0.3,
+   "entity_id": "fp2-cool-e-mark",
+   "kind": "SCENERY",
+   "label": "Stone E",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 1.6,
+   "z": -27.75
+  },
+  {
+   "asset": "fp2-resonator",
+   "elevation": 0.2,
+   "entity_id": "fp2-resonator",
+   "kind": "SCENERY",
+   "label": "River resonator",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    2.0,
+    1.2
+   ],
+   "x": -6.0,
+   "z": -28.0
+  },
+  {
+   "asset": "fp2-research-hut",
+   "elevation": 0.0,
+   "entity_id": "fp2-research-hut",
+   "kind": "SCENERY",
+   "label": "Research hut",
+   "rotation_y": 0.0,
+   "size": [
+    3.0,
+    2.4,
+    2.4
+   ],
+   "x": -20.0,
+   "z": -30.0
+  },
+  {
+   "asset": "fp2-shelter",
+   "elevation": 0.0,
+   "entity_id": "fp2-shelter-1",
+   "kind": "SCENERY",
+   "label": "Rock shelter",
+   "rotation_y": 0.0,
+   "size": [
+    1.6,
+    1.6,
+    1.0
+   ],
+   "x": 14.8,
+   "z": -7.4
+  },
+  {
+   "asset": "fp2-shelter",
+   "elevation": 0.0,
+   "entity_id": "fp2-shelter-2",
+   "kind": "SCENERY",
+   "label": "Rock shelter",
+   "rotation_y": 0.0,
+   "size": [
+    1.6,
+    1.6,
+    1.0
+   ],
+   "x": 14.8,
+   "z": -9.8
+  },
+  {
+   "asset": "fp2-wall",
+   "elevation": 0.0,
+   "entity_id": "fp2-gate-1-model",
+   "kind": "SCENERY",
+   "label": "Basalt wall",
+   "rotation_y": 0.0,
+   "size": [
+    48,
+    1.8,
+    1.0
+   ],
+   "x": 0.0,
+   "z": 7.5
+  },
+  {
+   "asset": "fp2-wall",
+   "elevation": 0.0,
+   "entity_id": "fp2-gate-2-model",
+   "kind": "SCENERY",
+   "label": "Basalt wall",
+   "rotation_y": 0.0,
+   "size": [
+    48,
+    1.8,
+    1.0
+   ],
+   "x": 0.0,
+   "z": -12.0
+  },
+  {
+   "asset": "fp2-wall",
+   "elevation": 0.0,
+   "entity_id": "fp2-gate-3-model",
+   "kind": "SCENERY",
+   "label": "Basalt wall",
+   "rotation_y": 0.0,
+   "size": [
+    48,
+    1.8,
+    1.0
+   ],
+   "x": 0.0,
+   "z": -22.7
+  },
+  {
+   "asset": "fp2-wall",
+   "elevation": 0.0,
+   "entity_id": "fp2-walkway-wall-model",
+   "kind": "SCENERY",
+   "label": "Basalt wall",
+   "rotation_y": 0.0,
+   "size": [
+    0.3999999999999986,
+    1.8,
+    4.300000000000001
+   ],
+   "x": 16.8,
+   "z": -8.65
+  },
+  {
+   "asset": "fp2-wall",
+   "elevation": 0.0,
+   "entity_id": "fp2-tube-wall-north-model",
+   "kind": "SCENERY",
+   "label": "Basalt wall",
+   "rotation_y": 0.0,
+   "size": [
+    6.0,
+    1.8,
+    0.5
+   ],
+   "x": -20.0,
+   "z": -10.25
+  },
+  {
+   "asset": "fp2-wall",
+   "elevation": 0.0,
+   "entity_id": "fp2-tube-wall-south-model",
+   "kind": "SCENERY",
+   "label": "Basalt wall",
+   "rotation_y": 0.0,
+   "size": [
+    6.0,
+    1.8,
+    0.5
+   ],
+   "x": -20.0,
+   "z": -6.25
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.7,
+   "entity_id": "fp2-river-sample-01",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_01",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -10.0,
+   "z": 14.2
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.7,
+   "entity_id": "fp2-river-sample-02",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_02",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -10.0,
+   "z": 11.8
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.3,
+   "entity_id": "fp2-river-sample-03",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_03",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -10.0,
+   "z": 17.6
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.3,
+   "entity_id": "fp2-river-sample-04",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_04",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -14.0,
+   "z": 9.2
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.3,
+   "entity_id": "fp2-river-sample-05",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_05",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -6.0,
+   "z": 9.2
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 1.5,
+   "entity_id": "fp2-river-sample-06",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_06",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -2.0,
+   "z": 1.0
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 1.5,
+   "entity_id": "fp2-river-sample-07",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_07",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": 6.0,
+   "z": -4.0
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 1.5,
+   "entity_id": "fp2-river-sample-08",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_08",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": 12.0,
+   "z": -4.0
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 1.5,
+   "entity_id": "fp2-river-sample-09",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_09",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": 16.0,
+   "z": 1.0
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 2.7,
+   "entity_id": "fp2-river-sample-10",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_10",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -12.0,
+   "z": -1.0
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 2.7,
+   "entity_id": "fp2-river-sample-11",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_11",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -15.0,
+   "z": -1.0
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 2.7,
+   "entity_id": "fp2-river-sample-12",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_12",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -18.0,
+   "z": -1.0
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.3,
+   "entity_id": "fp2-river-sample-13",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_13",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -21.0,
+   "z": -8.7
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.3,
+   "entity_id": "fp2-river-sample-14",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_14",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -19.0,
+   "z": -8.7
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.3,
+   "entity_id": "fp2-river-sample-15",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_15",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -21.0,
+   "z": -7.3
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.3,
+   "entity_id": "fp2-river-sample-16",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_16",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -19.0,
+   "z": -7.3
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.8,
+   "entity_id": "fp2-river-sample-17",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_17",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -16.0,
+   "z": -17.6
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.8,
+   "entity_id": "fp2-river-sample-18",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_18",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -16.0,
+   "z": -19.2
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.8,
+   "entity_id": "fp2-river-sample-19",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_19",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -10.0,
+   "z": -17.6
+  },
+  {
+   "asset": "fp2-ember-sample",
+   "elevation": 0.8,
+   "entity_id": "fp2-river-sample-20",
+   "kind": "COLLECTIBLE",
+   "label": "Ember Sample",
+   "pickup_category": "DOUBLOON",
+   "pickup_key": "FP2_RIVER_SAMPLE_20",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": -10.0,
+   "z": -19.2
+  },
+  {
+   "asset": "fp2-geode",
+   "elevation": 0.3,
+   "entity_id": "fp2-river-geode",
+   "kind": "COLLECTIBLE",
+   "label": "Crystal geode",
+   "pickup_key": "FP2_RIVER_GEODE",
+   "pickup_rule": "fp2-rule-river-geode",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "x": -22.0,
+   "z": -7.9
+  }
+ ],
+ "puzzles": [
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Add the two slabs in each pair.",
+      "Which sum is the same as the gap?"
+     ],
+     "optionEntities": {
+      "a": "fp2-slab-a",
+      "b": "fp2-slab-b",
+      "c": "fp2-slab-c"
+     },
+     "presentation": "PLATFORMS",
+     "skill": "measurement",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": "b",
+       "explanation": "2 m and 3 m make 5 m, so the two slabs fit the gap.",
+       "id": "e1",
+       "options": [
+        {
+         "id": "a",
+         "label": "1 m and 3 m",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "2 m and 3 m",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "2 m and 2 m",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "The gap is 5 m wide. Which pair of slabs adds up to the gap?",
+       "skill": "measurement"
+      },
+      {
+       "answer": "a",
+       "explanation": "4 m and 4 m make 8 m. The other pairs are too short or too long.",
+       "id": "e2",
+       "options": [
+        {
+         "id": "a",
+         "label": "4 m and 4 m",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "3 m and 4 m",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "5 m and 4 m",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "The gap is 8 m wide. Which pair of slabs adds up to the gap?",
+       "skill": "measurement"
+      },
+      {
+       "answer": "c",
+       "explanation": "6 m and 3 m make 9 m, exactly the width of the gap.",
+       "id": "e3",
+       "options": [
+        {
+         "id": "a",
+         "label": "5 m and 3 m",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "4 m and 4 m",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "6 m and 3 m",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "The gap is 9 m wide. Which pair of slabs adds up to the gap?",
+       "skill": "measurement"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Count the footprints on the gap.",
+      "Tam lays a ruler beside the slabs. Find the same number."
+     ],
+     "optionEntities": {
+      "a": "fp2-slab-a",
+      "b": "fp2-slab-b",
+      "c": "fp2-slab-c"
+     },
+     "presentation": "PLATFORMS",
+     "skill": "comparing-lengths",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": "b",
+       "explanation": "The 5 footprint slab fits the 5 footprint gap exactly.",
+       "id": "p1",
+       "options": [
+        {
+         "id": "a",
+         "label": "3 footprints",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "5 footprints",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "7 footprints",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "The gap is 5 footprints wide. Which slab is as long as the gap?",
+       "skill": "comparing-lengths"
+      },
+      {
+       "answer": "b",
+       "explanation": "4 footprints and 4 footprints are the same length.",
+       "id": "p2",
+       "options": [
+        {
+         "id": "a",
+         "label": "6 footprints",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "4 footprints",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "2 footprints",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "The gap is 4 footprints wide. Which slab is as long as the gap?",
+       "skill": "comparing-lengths"
+      },
+      {
+       "answer": "c",
+       "explanation": "A slab of 6 footprints fits a gap of 6 footprints.",
+       "id": "p3",
+       "options": [
+        {
+         "id": "a",
+         "label": "5 footprints",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "7 footprints",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "6 footprints",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "The gap is 6 footprints wide. Which slab is as long as the gap?",
+       "skill": "comparing-lengths"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Look at the gap, then look at the slabs.",
+      "Pick the slab that is as long."
+     ],
+     "optionEntities": {
+      "a": "fp2-slab-a",
+      "b": "fp2-slab-b"
+     },
+     "presentation": "PLATFORMS",
+     "skill": "comparing-lengths",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": "b",
+       "explanation": "The long slab reaches all the way across the gap.",
+       "id": "s1",
+       "options": [
+        {
+         "id": "a",
+         "label": "Short slab",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Long slab",
+         "symbol": "square"
+        }
+       ],
+       "prompt": "The gap is long. Which slab is the long one?",
+       "skill": "comparing-lengths"
+      },
+      {
+       "answer": "a",
+       "explanation": "The short slab is just right for a short gap.",
+       "id": "s2",
+       "options": [
+        {
+         "id": "a",
+         "label": "Short slab",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Long slab",
+         "symbol": "square"
+        }
+       ],
+       "prompt": "The gap is short. Which slab is the short one?",
+       "skill": "comparing-lengths"
+      },
+      {
+       "answer": "a",
+       "explanation": "Long slab, long gap. They match.",
+       "id": "s3",
+       "options": [
+        {
+         "id": "a",
+         "label": "Long slab",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Short slab",
+         "symbol": "square"
+        }
+       ],
+       "prompt": "The gap is long. Which slab is the long one?",
+       "skill": "comparing-lengths"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "fp2-slab-a",
+    "fp2-slab-b",
+    "fp2-slab-c"
+   ],
+   "kind": "CHOOSE_ANSWER",
+   "puzzleId": "fp2-river-slab",
+   "title": "The Slab Crane"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "channels": [
+      {
+       "id": "boiler",
+       "label": "Steam boiler"
+      },
+      {
+       "id": "east-pipe",
+       "label": "East pipe"
+      },
+      {
+       "id": "west-pipe",
+       "label": "West pipe"
+      },
+      {
+       "id": "vent",
+       "label": "Stone vent"
+      }
+     ],
+     "goal": "vent",
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Read each pipe label. Which branch leads to the vent?",
+      "A wheel does nothing if no steam reaches it. Start at the boiler."
+     ],
+     "showSteamPath": false,
+     "skill": "cause-and-effect",
+     "start": "boiler",
+     "valves": [
+      {
+       "from": "boiler",
+       "id": "fp2-wheel-a",
+       "label": "Red wheel",
+       "to": "east-pipe"
+      },
+      {
+       "from": "boiler",
+       "id": "fp2-wheel-b",
+       "label": "Blue wheel",
+       "to": "west-pipe"
+      },
+      {
+       "from": "east-pipe",
+       "id": "fp2-wheel-c",
+       "label": "Green wheel",
+       "to": "vent"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "channels": [
+      {
+       "id": "boiler",
+       "label": "Steam boiler"
+      },
+      {
+       "id": "pipe",
+       "label": "Long pipe"
+      },
+      {
+       "id": "vent",
+       "label": "Stone vent"
+      },
+      {
+       "id": "chimney",
+       "label": "Chimney"
+      }
+     ],
+     "goal": "vent",
+     "hintAfterAttempts": 2,
+     "hints": [
+      "The steam starts at the boiler. Which wheel is next to it?",
+      "Then turn the wheel that takes the steam to the vent."
+     ],
+     "showSteamPath": true,
+     "skill": "cause-and-effect",
+     "start": "boiler",
+     "valves": [
+      {
+       "from": "boiler",
+       "id": "fp2-wheel-a",
+       "label": "Red wheel",
+       "to": "pipe"
+      },
+      {
+       "from": "pipe",
+       "id": "fp2-wheel-b",
+       "label": "Blue wheel",
+       "to": "vent"
+      },
+      {
+       "from": "boiler",
+       "id": "fp2-wheel-c",
+       "label": "Green wheel",
+       "to": "chimney"
+      }
+     ]
+    },
+    "SPROUT": {
+     "channels": [
+      {
+       "id": "boiler",
+       "label": "Steam boiler"
+      },
+      {
+       "id": "vent",
+       "label": "Stone vent"
+      },
+      {
+       "id": "chimney",
+       "label": "Chimney"
+      }
+     ],
+     "goal": "vent",
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Follow the pipe from the boiler.",
+      "Turn the wheel on that pipe."
+     ],
+     "showSteamPath": true,
+     "skill": "cause-and-effect",
+     "start": "boiler",
+     "valves": [
+      {
+       "from": "boiler",
+       "id": "fp2-wheel-a",
+       "label": "Red wheel",
+       "to": "vent"
+      },
+      {
+       "from": "chimney",
+       "id": "fp2-wheel-b",
+       "label": "Blue wheel",
+       "to": "vent"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "fp2-wheel-a",
+    "fp2-wheel-b",
+    "fp2-wheel-c",
+    "fp2-open-lever"
+   ],
+   "kind": "VALVE_SEQUENCE",
+   "puzzleId": "fp2-river-valves",
+   "title": "The Steam Valves"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Think about how fast or slow each rock cooled.",
+      "Two pads dim: the answer is one of the rest."
+     ],
+     "optionEntities": {
+      "a": "fp2-sample-a",
+      "b": "fp2-sample-b",
+      "c": "fp2-sample-c"
+     },
+     "presentation": "SAMPLES",
+     "skill": "earth-science",
+     "subject": "EARTH_SCIENCE",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "Obsidian forms when lava cools very fast, so it is glassy.",
+       "id": "e1",
+       "options": [
+        {
+         "id": "a",
+         "label": "Obsidian",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Pumice",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Basalt",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "This rock cooled so fast that it turned to glass. Which is it?",
+       "skill": "earth-science"
+      },
+      {
+       "answer": "c",
+       "explanation": "Basalt is the dark rock that most volcano islands are made of.",
+       "id": "e2",
+       "options": [
+        {
+         "id": "a",
+         "label": "Obsidian",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Pumice",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Basalt",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Which dark rock is most of the island made of?",
+       "skill": "earth-science"
+      },
+      {
+       "answer": "c",
+       "explanation": "Pumice is lava with trapped gas bubbles, which is why it can float.",
+       "id": "e3",
+       "options": [
+        {
+         "id": "a",
+         "label": "Basalt",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Obsidian",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Pumice",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Gas bubbles stayed trapped as the lava cooled. Which rock is it?",
+       "skill": "earth-science"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "A magnifier shows each rock's texture.",
+      "Dr. Sol describes each rock. Listen for the clue word."
+     ],
+     "optionEntities": {
+      "a": "fp2-sample-a",
+      "b": "fp2-sample-b",
+      "c": "fp2-sample-c"
+     },
+     "presentation": "SAMPLES",
+     "skill": "earth-science",
+     "subject": "EARTH_SCIENCE",
+     "variants": [
+      {
+       "answer": "b",
+       "explanation": "Pumice floats. It is full of tiny bubbles, so it is very light.",
+       "id": "p1",
+       "options": [
+        {
+         "id": "a",
+         "label": "Basalt",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Pumice",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Obsidian",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Which rock can float on water?",
+       "skill": "earth-science"
+      },
+      {
+       "answer": "a",
+       "explanation": "Real pumice is full of bubbles. That makes it light.",
+       "id": "p2",
+       "options": [
+        {
+         "id": "a",
+         "label": "Pumice",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Basalt",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Obsidian",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Which rock is full of bubbles, so it feels light?",
+       "skill": "earth-science"
+      },
+      {
+       "answer": "c",
+       "explanation": "Obsidian is smooth and shiny. It looks like black glass.",
+       "id": "p3",
+       "options": [
+        {
+         "id": "a",
+         "label": "Pumice",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Basalt",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Obsidian",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Which rock is smooth and shiny like glass?",
+       "skill": "earth-science"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Look closely at each rock.",
+      "Which rock matches the picture clue?"
+     ],
+     "optionEntities": {
+      "a": "fp2-sample-a",
+      "b": "fp2-sample-b",
+      "c": "fp2-sample-c"
+     },
+     "presentation": "SAMPLES",
+     "skill": "observation",
+     "subject": "EARTH_SCIENCE",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "Pumice is full of little holes. Real pumice is light because of its bubbles.",
+       "id": "s1",
+       "options": [
+        {
+         "id": "a",
+         "label": "Pumice",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Obsidian",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Basalt",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Find the rock with lots of little holes.",
+       "skill": "observation"
+      },
+      {
+       "answer": "b",
+       "explanation": "Obsidian is shiny and smooth, like black glass.",
+       "id": "s2",
+       "options": [
+        {
+         "id": "a",
+         "label": "Basalt",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Obsidian",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Pumice",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Find the rock that is shiny like glass.",
+       "skill": "observation"
+      },
+      {
+       "answer": "c",
+       "explanation": "Basalt is dark and has no big holes. Much of Firepeak is basalt.",
+       "id": "s3",
+       "options": [
+        {
+         "id": "a",
+         "label": "Obsidian",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Pumice",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Basalt",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Find the dark rock with no holes at all.",
+       "skill": "observation"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "fp2-sample-a",
+    "fp2-sample-b",
+    "fp2-sample-c"
+   ],
+   "kind": "CHOOSE_ANSWER",
+   "puzzleId": "fp2-river-samples",
+   "title": "The Rock Samples"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Find the rule from the first two numbers.",
+      "Check each step with the rule."
+     ],
+     "itemEntities": {
+      "a": "fp2-post-a",
+      "b": "fp2-post-b",
+      "c": "fp2-post-c",
+      "d": "fp2-post-d",
+      "e": "fp2-post-e"
+     },
+     "presentation": "PATH",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+       ],
+       "explanation": "2, 4, 6, 8, 10: each stone is 2 more than the last.",
+       "id": "e1",
+       "items": [
+        {
+         "id": "a",
+         "label": "2",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "4",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "6",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "8",
+         "symbol": "star"
+        },
+        {
+         "id": "e",
+         "label": "10",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "Count by 2s. Start at 2.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "c",
+        "d",
+        "e",
+        "a",
+        "b"
+       ],
+       "explanation": "5, 10, 15, 20, 25: each stone is 5 more than the last.",
+       "id": "e2",
+       "items": [
+        {
+         "id": "a",
+         "label": "20",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "25",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "5",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "10",
+         "symbol": "star"
+        },
+        {
+         "id": "e",
+         "label": "15",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "Count by 5s. Start at 5.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "d",
+        "e",
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "10, 20, 30, 40, 50: each stone is 10 more than the last.",
+       "id": "e3",
+       "items": [
+        {
+         "id": "a",
+         "label": "30",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "40",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "50",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "10",
+         "symbol": "star"
+        },
+        {
+         "id": "e",
+         "label": "20",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "Count by 10s. Start at 10.",
+       "skill": "patterns"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Find the smallest number first.",
+      "Kindle hops the first two stones."
+     ],
+     "itemEntities": {
+      "a": "fp2-post-a",
+      "b": "fp2-post-b",
+      "c": "fp2-post-c",
+      "d": "fp2-post-d"
+     },
+     "presentation": "PATH",
+     "skill": "comparing-and-ordering-numbers",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c",
+        "d"
+       ],
+       "explanation": "4 is smallest, then 9, then 13, and 20 is largest.",
+       "id": "p1",
+       "items": [
+        {
+         "id": "a",
+         "label": "4",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "9",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "13",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "20",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Land on the numbers from the smallest to the largest.",
+       "skill": "comparing-and-ordering-numbers"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "d",
+        "a"
+       ],
+       "explanation": "6, 11, 15, 18: each number is bigger than the one before.",
+       "id": "p2",
+       "items": [
+        {
+         "id": "a",
+         "label": "18",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "6",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "11",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "15",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Land on the numbers from the smallest to the largest.",
+       "skill": "comparing-and-ordering-numbers"
+      },
+      {
+       "answer": [
+        "c",
+        "d",
+        "a",
+        "b"
+       ],
+       "explanation": "2, 8, 14, 19: the numbers grow from the smallest to the largest.",
+       "id": "p3",
+       "items": [
+        {
+         "id": "a",
+         "label": "14",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "19",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "2",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "8",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Land on the numbers from the smallest to the largest.",
+       "skill": "comparing-and-ordering-numbers"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Start with the stone marked 1.",
+      "Say the numbers out loud."
+     ],
+     "itemEntities": {
+      "a": "fp2-post-a",
+      "b": "fp2-post-b",
+      "c": "fp2-post-c"
+     },
+     "presentation": "PATH",
+     "skill": "number-recognition",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "1, 2, 3! The stones cooled in order.",
+       "id": "s1",
+       "items": [
+        {
+         "id": "a",
+         "label": "1",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "2",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "3",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Land on the stones in order: 1, 2, 3.",
+       "skill": "number-recognition"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "2, 3, 4: each number is one more.",
+       "id": "s2",
+       "items": [
+        {
+         "id": "a",
+         "label": "4",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "2",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "3",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Land on the stones from the smallest number to the biggest.",
+       "skill": "number-recognition"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "3, 4, 5: counting up, one at a time.",
+       "id": "s3",
+       "items": [
+        {
+         "id": "a",
+         "label": "4",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "5",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "3",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Land on the stones in order: 3, 4, 5.",
+       "skill": "number-recognition"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "fp2-post-a",
+    "fp2-post-b",
+    "fp2-post-c",
+    "fp2-post-d",
+    "fp2-post-e"
+   ],
+   "kind": "ORDER_SEQUENCE",
+   "puzzleId": "fp2-river-stones",
+   "title": "The Cooling Stones"
+  }
+ ],
+ "scene": {
+  "answerMarks": {
+   "fp2-post-a": [
+    "fp2-cool-a-mark"
+   ],
+   "fp2-post-b": [
+    "fp2-cool-b-mark"
+   ],
+   "fp2-post-c": [
+    "fp2-cool-c-mark"
+   ],
+   "fp2-post-d": [
+    "fp2-cool-d-mark"
+   ],
+   "fp2-post-e": [
+    "fp2-cool-e-mark"
+   ],
+   "fp2-sample-a": [
+    "fp2-sample-a-mark"
+   ],
+   "fp2-sample-b": [
+    "fp2-sample-b-mark"
+   ],
+   "fp2-sample-c": [
+    "fp2-sample-c-mark"
+   ],
+   "fp2-slab-a": [
+    "fp2-slab-a-mark"
+   ],
+   "fp2-slab-b": [
+    "fp2-slab-b-mark"
+   ],
+   "fp2-slab-c": [
+    "fp2-slab-c-mark"
+   ]
+  },
+  "bounds": {
+   "halfExtentX": 24,
+   "halfExtentZ": 32,
+   "wallThickness": 1
+  },
+  "colliders": [
+   {
+    "id": "fp2-gate-1",
+    "maxX": 24,
+    "maxZ": 8.0,
+    "minX": -24,
+    "minZ": 7.0
+   },
+   {
+    "id": "fp2-gate-2",
+    "maxX": 24,
+    "maxZ": -11.5,
+    "minX": -24,
+    "minZ": -12.5
+   },
+   {
+    "id": "fp2-gate-3",
+    "maxX": 24,
+    "maxZ": -22.2,
+    "minX": -24,
+    "minZ": -23.2
+   },
+   {
+    "id": "fp2-walkway-wall",
+    "maxX": 17.0,
+    "maxZ": -6.5,
+    "minX": 16.6,
+    "minZ": -10.8
+   },
+   {
+    "id": "fp2-tube-wall-north",
+    "maxX": -17.0,
+    "maxZ": -10.0,
+    "minX": -23.0,
+    "minZ": -10.5
+   },
+   {
+    "id": "fp2-tube-wall-south",
+    "maxX": -17.0,
+    "maxZ": -6.0,
+    "minX": -23.0,
+    "minZ": -6.5
+   }
+  ],
+  "copy": {
+   "altNavLabel": "Go back to the island",
+   "instructions": "Cross the river step by step and tune the resonator to cool it.",
+   "loading": "Heading to the Lava River with Tam."
+  },
+  "effects": {
+   "lava": [
+    {
+     "id": "fp2-flow-1",
+     "maxX": 14.5,
+     "maxZ": 15.5,
+     "minX": -24.0,
+     "minZ": 10.5,
+     "safe": [],
+     "visualOnly": true
+    },
+    {
+     "id": "fp2-flow-2",
+     "maxX": 14.5,
+     "maxZ": -16.5,
+     "minX": -24.0,
+     "minZ": -20.0,
+     "safe": [],
+     "visualOnly": true
+    },
+    {
+     "id": "fp2-flow-3",
+     "maxX": 14.5,
+     "maxZ": -26.0,
+     "minX": 0.0,
+     "minZ": -29.5,
+     "safe": [],
+     "visualOnly": true
+    }
+   ],
+   "lights": [
+    {
+     "color": 16738842,
+     "distance": 22,
+     "id": "fp2-glow-south",
+     "intensity": 2.4,
+     "x": 0,
+     "y": 1.5,
+     "z": 13
+    },
+    {
+     "color": 16738842,
+     "distance": 22,
+     "id": "fp2-glow-raft",
+     "intensity": 2.4,
+     "x": -8,
+     "y": 1.5,
+     "z": -18
+    },
+    {
+     "color": 8382463,
+     "distance": 16,
+     "id": "fp2-glow-resonator",
+     "intensity": 2.6,
+     "x": -6,
+     "y": 2.5,
+     "z": -28
+    }
+   ],
+   "openings": [
+    {
+     "colliderId": "fp2-gate-1",
+     "whenChangeKey": "FP2_RIVER_SLAB_PLACED"
+    },
+    {
+     "colliderId": "fp2-gate-2",
+     "whenChangeKey": "FP2_RIVER_STEAM_ROUTED"
+    },
+    {
+     "colliderId": "fp2-gate-3",
+     "whenChangeKey": "FP2_RIVER_FOOTBRIDGE_OPEN"
+    }
+   ],
+   "standIns": [
+    {
+     "color": 4867664,
+     "entityId": "fp2-gate-1-model",
+     "hiddenWhenChangeKey": "FP2_RIVER_SLAB_PLACED",
+     "shape": "BOX"
+    },
+    {
+     "color": 4867664,
+     "entityId": "fp2-gate-2-model",
+     "hiddenWhenChangeKey": "FP2_RIVER_STEAM_ROUTED",
+     "shape": "BOX"
+    },
+    {
+     "color": 4867664,
+     "entityId": "fp2-gate-3-model",
+     "hiddenWhenChangeKey": "FP2_RIVER_FOOTBRIDGE_OPEN",
+     "shape": "BOX"
+    },
+    {
+     "color": 4867664,
+     "entityId": "fp2-walkway-wall-model",
+     "shape": "BOX"
+    },
+    {
+     "color": 4867664,
+     "entityId": "fp2-tube-wall-north-model",
+     "shape": "BOX"
+    },
+    {
+     "color": 4867664,
+     "entityId": "fp2-tube-wall-south-model",
+     "shape": "BOX"
+    },
+    {
+     "color": 3116910,
+     "entityId": "fp2-tam",
+     "shape": "FIGURE"
+    },
+    {
+     "color": 7244700,
+     "entityId": "fp2-basalt",
+     "shape": "FIGURE"
+    },
+    {
+     "color": 10186704,
+     "entityId": "fp2-mira-sol",
+     "shape": "FIGURE"
+    },
+    {
+     "color": 7236218,
+     "entityId": "fp2-slab-a",
+     "shape": "BOX"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-slab-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 7236218,
+     "entityId": "fp2-slab-b",
+     "shape": "BOX"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-slab-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 7236218,
+     "entityId": "fp2-slab-c",
+     "shape": "BOX"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-slab-c-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12088115,
+     "entityId": "fp2-slab-crane",
+     "shape": "GEAR"
+    },
+    {
+     "color": 11745850,
+     "entityId": "fp2-wheel-a",
+     "shape": "VALVE"
+    },
+    {
+     "color": 11745850,
+     "entityId": "fp2-wheel-b",
+     "shape": "VALVE"
+    },
+    {
+     "color": 11745850,
+     "entityId": "fp2-wheel-c",
+     "shape": "VALVE"
+    },
+    {
+     "color": 15911244,
+     "entityId": "fp2-open-lever",
+     "shape": "SWITCH"
+    },
+    {
+     "color": 4867664,
+     "entityId": "fp2-sample-a",
+     "shape": "ROCK"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-sample-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 4867664,
+     "entityId": "fp2-sample-b",
+     "shape": "ROCK"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-sample-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 4867664,
+     "entityId": "fp2-sample-c",
+     "shape": "ROCK"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-sample-c-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12946255,
+     "entityId": "fp2-post-a",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-cool-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12946255,
+     "entityId": "fp2-post-b",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-cool-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12946255,
+     "entityId": "fp2-post-c",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-cool-c-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12946255,
+     "entityId": "fp2-post-d",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-cool-d-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 12946255,
+     "entityId": "fp2-post-e",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "fp2-cool-e-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 8382463,
+     "entityId": "fp2-resonator",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 9071183,
+     "entityId": "fp2-research-hut",
+     "shape": "HOUSE"
+    },
+    {
+     "color": 9209748,
+     "entityId": "fp2-shelter-1",
+     "shape": "ARCH"
+    },
+    {
+     "color": 9209748,
+     "entityId": "fp2-shelter-2",
+     "shape": "ARCH"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-01",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-02",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-03",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-04",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-05",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-06",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-07",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-08",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-09",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-10",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-11",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-12",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-13",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-14",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-15",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-16",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-17",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-18",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-19",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 16751164,
+     "entityId": "fp2-river-sample-20",
+     "shape": "CRYSTAL"
+    },
+    {
+     "color": 11898111,
+     "entityId": "fp2-river-geode",
+     "shape": "CRYSTAL"
+    }
+   ],
+   "steam": [
+    {
+     "height": 3,
+     "id": "fp2-vent-1-plume",
+     "x": 6.0,
+     "z": 4.6
+    },
+    {
+     "height": 3,
+     "id": "fp2-vent-2-plume",
+     "x": 13.5,
+     "z": 4.6
+    }
+   ]
+  },
+  "engineBridge": {
+   "allowEnginePlatforms": true,
+   "capabilities": [
+    {
+     "config": {
+      "checkpoints": [
+       {
+        "courseId": "fp2-lava-river",
+        "halfSize": 1.0,
+        "id": "fp2-cp-start",
+        "label": "the south bank",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 28.0
+        },
+        "yaw": 3.142
+       },
+       {
+        "courseId": "fp2-lava-river",
+        "halfSize": 1.0,
+        "id": "fp2-cp-bank",
+        "label": "past the first channel",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 9.2
+        },
+        "yaw": 3.142
+       },
+       {
+        "courseId": "fp2-lava-river",
+        "halfSize": 1.0,
+        "id": "fp2-cp-ledge",
+        "label": "the foot of the vent ledge",
+        "position": {
+         "x": -6.0,
+         "y": 0.0,
+         "z": 5.2
+        },
+        "requiresSignalId": "world:FP2_RIVER_SLAB_PLACED",
+        "yaw": 3.142
+       },
+       {
+        "courseId": "fp2-lava-river",
+        "halfSize": 1.0,
+        "id": "fp2-cp-slope",
+        "label": "the rock slope",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": -10.5
+        },
+        "requiresSignalId": "world:FP2_RIVER_SLAB_PLACED",
+        "yaw": 3.142
+       },
+       {
+        "courseId": "fp2-lava-river",
+        "halfSize": 1.0,
+        "id": "fp2-cp-north",
+        "label": "past the raft channel",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -21.2
+        },
+        "requiresSignalId": "world:FP2_RIVER_STEAM_ROUTED",
+        "yaw": 3.142
+       },
+       {
+        "courseId": "fp2-lava-river",
+        "halfSize": 1.0,
+        "id": "fp2-cp-island",
+        "label": "Resonator Island",
+        "position": {
+         "x": -16.0,
+         "y": 0.0,
+         "z": -27.0
+        },
+        "requiresSignalId": "world:FP2_RIVER_FOOTBRIDGE_OPEN",
+        "yaw": 3.142
+       }
+      ],
+      "goals": [
+       {
+        "courseId": "fp2-lava-river",
+        "id": "fp2-goal-chest",
+        "rect": {
+         "maxX": 17.5,
+         "maxZ": -29.0,
+         "minX": 14.5,
+         "minZ": -32.0
+        }
+       }
+      ]
+     },
+     "id": "gameplay.checkpoints"
+    },
+    {
+     "config": {
+      "hazards": [
+       {
+        "belowY": 0.05,
+        "checkpointId": "fp2-cp-start",
+        "id": "fp2-flow-1",
+        "kind": "LAVA",
+        "messageKey": "hazard.lava.tooHot",
+        "rect": {
+         "maxX": 14.5,
+         "maxZ": 15.5,
+         "minX": -24.0,
+         "minZ": 10.5
+        }
+       },
+       {
+        "belowY": 0.05,
+        "checkpointId": "fp2-cp-slope",
+        "id": "fp2-flow-2",
+        "kind": "LAVA",
+        "messageKey": "hazard.lava.tooHot",
+        "rect": {
+         "maxX": 14.5,
+         "maxZ": -16.5,
+         "minX": -24.0,
+         "minZ": -20.0
+        }
+       },
+       {
+        "belowY": 0.05,
+        "checkpointId": "fp2-cp-north",
+        "id": "fp2-flow-3",
+        "kind": "LAVA",
+        "messageKey": "hazard.lava.tooHot",
+        "rect": {
+         "maxX": 14.5,
+         "maxZ": -26.0,
+         "minX": 0.0,
+         "minZ": -29.5
+        }
+       }
+      ],
+      "recovery": "NEAREST_POINT",
+      "recoveryPoints": [
+       {
+        "afterCheckpointId": "fp2-cp-start",
+        "id": "fp2-post-1-south",
+        "label": "the south bank post",
+        "position": {
+         "x": -10.0,
+         "y": 0.0,
+         "z": 17.0
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "fp2-cp-start",
+        "id": "fp2-post-1-north",
+        "label": "the north bank post",
+        "position": {
+         "x": -10.0,
+         "y": 0.0,
+         "z": 9.2
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "fp2-cp-slope",
+        "id": "fp2-post-2-south",
+        "label": "the slope post",
+        "position": {
+         "x": -10.0,
+         "y": 0.0,
+         "z": -15.6
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "fp2-cp-slope",
+        "id": "fp2-post-2-north",
+        "label": "the far bank post",
+        "position": {
+         "x": -10.0,
+         "y": 0.0,
+         "z": -21.0
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "fp2-cp-north",
+        "id": "fp2-post-3-south",
+        "label": "the stone bank post",
+        "position": {
+         "x": 8.0,
+         "y": 0.0,
+         "z": -24.4
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "fp2-cp-north",
+        "id": "fp2-post-3-north",
+        "label": "the cooling bank post",
+        "position": {
+         "x": 8.0,
+         "y": 0.0,
+         "z": -30.8
+        },
+        "yaw": 3.142
+       }
+      ]
+     },
+     "id": "gameplay.hazards"
+    },
+    {
+     "config": {
+      "challenges": [
+       {
+        "challengeId": "fp2-channel-1",
+        "optional": false,
+        "routes": [
+         {
+          "goal": {
+           "maxX": -9.4,
+           "maxZ": 12.4,
+           "minX": -10.6,
+           "minZ": 11.2
+          },
+          "kind": "JUMP",
+          "routeId": "fp2-channel-1-stones",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 29.0,
+           "minX": -1.0,
+           "minZ": 27.0
+          }
+         },
+         {
+          "goal": {
+           "maxX": 21.5,
+           "maxZ": 10.7,
+           "minX": 18.5,
+           "minZ": 7.7
+          },
+          "kind": "ACCESSIBLE",
+          "routeId": "fp2-channel-1-walkway",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 29.0,
+           "minX": -1.0,
+           "minZ": 27.0
+          }
+         }
+        ]
+       },
+       {
+        "challengeId": "fp2-terrace-climb",
+        "optional": false,
+        "routes": [
+         {
+          "goal": {
+           "maxX": 11.0,
+           "maxZ": 2.5,
+           "minX": 8.0,
+           "minZ": -0.5
+          },
+          "kind": "JUMP",
+          "routeId": "fp2-terrace-steam",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 10.2,
+           "minX": -1.0,
+           "minZ": 8.2
+          }
+         },
+         {
+          "goal": {
+           "maxX": 20.4,
+           "maxZ": 3.8,
+           "minX": 19.6,
+           "minZ": 3.0
+          },
+          "kind": "ACCESSIBLE",
+          "routeId": "fp2-terrace-stairs",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": 10.2,
+           "minX": -1.0,
+           "minZ": 8.2
+          }
+         }
+        ]
+       },
+       {
+        "challengeId": "fp2-cooling-stones",
+        "optional": false,
+        "routes": [
+         {
+          "goal": {
+           "maxX": 2.2,
+           "maxZ": -27.15,
+           "minX": 1.0,
+           "minZ": -28.35
+          },
+          "kind": "JUMP",
+          "routeId": "fp2-stones-jump",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": -20.2,
+           "minX": -1.0,
+           "minZ": -22.2
+          }
+         },
+         {
+          "goal": {
+           "maxX": 21.5,
+           "maxZ": -29.3,
+           "minX": 18.5,
+           "minZ": -32.3
+          },
+          "kind": "ACCESSIBLE",
+          "routeId": "fp2-stones-walkway",
+          "start": {
+           "maxX": 1.0,
+           "maxZ": -20.2,
+           "minX": -1.0,
+           "minZ": -22.2
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.jumpChallenges"
+    },
+    {
+     "config": {
+      "platforms": [
+       {
+        "color": 14206880,
+        "id": "fp2-slab-pad-a",
+        "position": {
+         "x": -6.0,
+         "y": 0.0,
+         "z": 22.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 14206880,
+        "id": "fp2-slab-pad-b",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 22.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 14206880,
+        "id": "fp2-slab-pad-c",
+        "position": {
+         "x": 6.0,
+         "y": 0.0,
+         "z": 22.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-c1-stone-1",
+        "position": {
+         "x": -10.0,
+         "y": 0.0,
+         "z": 14.2
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-c1-stone-2",
+        "position": {
+         "x": -10.0,
+         "y": 0.0,
+         "z": 11.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "appearSignalId": "world:FP2_RIVER_SLAB_PLACED",
+        "color": 9209748,
+        "id": "fp2-slab-bridge",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 13.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 0.2,
+         "z": 6.0
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-up-1",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": 6.6
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 0.2,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-up-2",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": 5.8
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 0.4,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-up-3",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": 5.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 0.6,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-up-4",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": 4.2
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 0.8,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-up-5",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": 3.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 1.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 4867664,
+        "id": "fp2-terrace",
+        "position": {
+         "x": 9.5,
+         "y": 0.0,
+         "z": -1.25
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 27.0,
+         "y": 1.2,
+         "z": 8.5
+        }
+       },
+       {
+        "color": 4171734,
+        "id": "fp2-steam-lift",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 1.0,
+           "z": 0.0
+          }
+         ],
+         "pauseSeconds": 3,
+         "speed": 0.8
+        },
+        "position": {
+         "x": 10.0,
+         "y": 0.0,
+         "z": 4.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 0.2,
+         "z": 2.4
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-ledge-step-1",
+        "position": {
+         "x": -4.4,
+         "y": 0.0,
+         "z": -1.25
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.8,
+         "y": 1.4,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-ledge-step-2",
+        "position": {
+         "x": -5.2,
+         "y": 0.0,
+         "z": -1.25
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.8,
+         "y": 1.6,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-ledge-step-3",
+        "position": {
+         "x": -6.0,
+         "y": 0.0,
+         "z": -1.25
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.8,
+         "y": 1.8,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-ledge-step-4",
+        "position": {
+         "x": -6.8,
+         "y": 0.0,
+         "z": -1.25
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.8,
+         "y": 2.0,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-ledge-step-5",
+        "position": {
+         "x": -7.6,
+         "y": 0.0,
+         "z": -1.25
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.8,
+         "y": 2.2,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 4867664,
+        "id": "fp2-vent-ledge",
+        "position": {
+         "x": -14.0,
+         "y": 0.0,
+         "z": -1.25
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 12.0,
+         "y": 2.4,
+         "z": 8.5
+        }
+       },
+       {
+        "appearSignalId": "world:FP2_RIVER_STEAM_ROUTED",
+        "color": 7236218,
+        "id": "fp2-steam-platform",
+        "position": {
+         "x": 1.0,
+         "y": 0.0,
+         "z": 1.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 2.0,
+         "z": 2.4
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-down-1",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": -5.9
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 1.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-down-2",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": -6.7
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 0.8,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-down-3",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": -7.5
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 0.6,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-down-4",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": -8.3
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 0.4,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10987948,
+        "id": "fp2-stairs-down-5",
+        "position": {
+         "x": 20.0,
+         "y": 0.0,
+         "z": -9.1
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 0.2,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 14206880,
+        "id": "fp2-sample-pad-a",
+        "position": {
+         "x": -6.0,
+         "y": 0.0,
+         "z": -14.5
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 14206880,
+        "id": "fp2-sample-pad-b",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": -14.5
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 14206880,
+        "id": "fp2-sample-pad-c",
+        "position": {
+         "x": 6.0,
+         "y": 0.0,
+         "z": -14.5
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 1.4,
+         "y": 0.15,
+         "z": 1.4
+        }
+       },
+       {
+        "color": 9071183,
+        "id": "fp2-raft-1",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 0.0,
+           "z": -1.4
+          }
+         ],
+         "pauseSeconds": 2,
+         "speed": 1.0
+        },
+        "position": {
+         "x": -16.0,
+         "y": -0.2,
+         "z": -17.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 0.4,
+         "z": 2.4
+        }
+       },
+       {
+        "color": 9071183,
+        "id": "fp2-raft-2",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 0.0,
+           "z": 1.4
+          }
+         ],
+         "pauseSeconds": 2,
+         "speed": 1.0
+        },
+        "position": {
+         "x": -10.0,
+         "y": -0.2,
+         "z": -19.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 0.4,
+         "z": 2.4
+        }
+       },
+       {
+        "appearSignalId": "world:FP2_RIVER_FOOTBRIDGE_OPEN",
+        "color": 9209748,
+        "id": "fp2-footbridge",
+        "position": {
+         "x": 6.0,
+         "y": 0.0,
+         "z": -18.25
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 0.2,
+         "z": 4.5
+        }
+       },
+       {
+        "color": 7236218,
+        "id": "fp2-cool-stone-a",
+        "position": {
+         "x": 12.0,
+         "y": 0.0,
+         "z": -27.75
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 7236218,
+        "id": "fp2-cool-stone-b",
+        "position": {
+         "x": 9.4,
+         "y": 0.0,
+         "z": -27.75
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 7236218,
+        "id": "fp2-cool-stone-c",
+        "position": {
+         "x": 6.8,
+         "y": 0.0,
+         "z": -27.75
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 7236218,
+        "id": "fp2-cool-stone-d",
+        "position": {
+         "x": 4.2,
+         "y": 0.0,
+         "z": -27.75
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 7236218,
+        "id": "fp2-cool-stone-e",
+        "position": {
+         "x": 1.6,
+         "y": 0.0,
+         "z": -27.75
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.2,
+         "y": 0.3,
+         "z": 1.2
+        }
+       },
+       {
+        "color": 4867664,
+        "id": "fp2-island",
+        "position": {
+         "x": -6.25,
+         "y": 0.0,
+         "z": -28.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 11.5,
+         "y": 0.2,
+         "z": 4.0
+        }
+       },
+       {
+        "appearSignalId": "world:FP2_RIVER_ROUTE_SAFE",
+        "color": 9209748,
+        "id": "fp2-cool-bridge",
+        "position": {
+         "x": 6.9,
+         "y": 0.0,
+         "z": -27.75
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 13.6,
+         "y": 0.35,
+         "z": 2.0
+        }
+       }
+      ]
+     },
+     "id": "gameplay.platforms"
+    },
+    {
+     "config": {
+      "targets": [
+       {
+        "entityId": "fp2-slab-a",
+        "platformId": "fp2-slab-pad-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-slab-b",
+        "platformId": "fp2-slab-pad-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-slab-c",
+        "platformId": "fp2-slab-pad-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-sample-a",
+        "platformId": "fp2-sample-pad-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-sample-b",
+        "platformId": "fp2-sample-pad-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-sample-c",
+        "platformId": "fp2-sample-pad-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-post-a",
+        "platformId": "fp2-cool-stone-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-post-b",
+        "platformId": "fp2-cool-stone-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-post-c",
+        "platformId": "fp2-cool-stone-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-post-d",
+        "platformId": "fp2-cool-stone-d",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "fp2-post-e",
+        "platformId": "fp2-cool-stone-e",
+        "via": [
+         "LAND"
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.targets"
+    },
+    {
+     "config": {
+      "forces": [
+       {
+        "box": {
+         "max": {
+          "x": 6.8,
+          "y": 3.5,
+          "z": 5.3999999999999995
+         },
+         "min": {
+          "x": 5.2,
+          "y": 0.0,
+          "z": 3.8
+         }
+        },
+        "direction": {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        },
+        "id": "fp2-vent-1",
+        "kind": "UPDRAFT",
+        "maxAcceleration": 12.0,
+        "neverPushIntoHazard": true,
+        "rampInSeconds": 0.3,
+        "strength": 12.0
+       },
+       {
+        "box": {
+         "max": {
+          "x": 14.3,
+          "y": 3.5,
+          "z": 5.3999999999999995
+         },
+         "min": {
+          "x": 12.7,
+          "y": 0.0,
+          "z": 3.8
+         }
+        },
+        "direction": {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        },
+        "id": "fp2-vent-2",
+        "kind": "UPDRAFT",
+        "maxAcceleration": 12.0,
+        "neverPushIntoHazard": true,
+        "rampInSeconds": 0.3,
+        "strength": 12.0
+       }
+      ],
+      "hazardRects": [
+       {
+        "maxX": 14.5,
+        "maxZ": 15.5,
+        "minX": -24.0,
+        "minZ": 10.5
+       },
+       {
+        "maxX": 14.5,
+        "maxZ": -16.5,
+        "minX": -24.0,
+        "minZ": -20.0
+       },
+       {
+        "maxX": 14.5,
+        "maxZ": -26.0,
+        "minX": 0.0,
+        "minZ": -29.5
+       }
+      ],
+      "surfaces": []
+     },
+     "id": "environment.volumes"
+    }
+   ]
+  },
+  "environment": {
+   "backgroundColor": 3877427
+  },
+  "fp2LavaRiverVersion": 1,
+  "groundAssetId": "ground-tile-stone",
+  "platforming": {
+   "platforms": [],
+   "pressurePlates": [],
+   "recoveryLead": "Whoa, too toasty! Back to the bank.",
+   "zones": [
+    {
+     "enterMessage": "The Lava River! Tam will show you the way. Walk the east path, or hop the stones.",
+     "rect": {
+      "id": "fp2-zone-south-bank",
+      "maxX": 24,
+      "maxZ": 32.0,
+      "minX": -24,
+      "minZ": 8.0
+     }
+    },
+    {
+     "enterMessage": "The Steam Terraces. Climb the steps and turn the valve wheels.",
+     "rect": {
+      "id": "fp2-zone-steam-terraces",
+      "maxX": 24,
+      "maxZ": 8.0,
+      "minX": -24,
+      "minZ": -12.0
+     }
+    },
+    {
+     "enterMessage": "The Rock Slope. Step on the rock that fits the clue. Rafts are just for fun.",
+     "rect": {
+      "id": "fp2-zone-rock-slope",
+      "maxX": 24,
+      "maxZ": -12.0,
+      "minX": -24,
+      "minZ": -22.7
+     }
+    },
+    {
+     "enterMessage": "Resonator Island. Land on the stones in order and cool the river.",
+     "rect": {
+      "id": "fp2-zone-resonator-island",
+      "maxX": 24,
+      "maxZ": -22.7,
+      "minX": -24,
+      "minZ": -32.0
+     }
+    }
+   ]
+  },
+  "platformingBySetting": {
+   "CHALLENGE": {
+    "commitDwellSeconds": 0.4,
+    "platformSpeedScale": 1.3
+   },
+   "RELAXED": {
+    "commitDwellSeconds": 0.8,
+    "platformSpeedScale": 0.7
+   },
+   "STANDARD": {
+    "commitDwellSeconds": 0.5,
+    "platformSpeedScale": 1.0
+   }
+  }
+ },
+ "spawn": {
+  "checkpointId": "fp2-cp-start",
+  "label": "the south bank",
+  "x": 0.0,
+  "yaw": 3.141592653589793,
+  "z": 28.0
+ }
+}
