@@ -1,0 +1,4449 @@
+{
+ "assets": [
+  {
+   "assetId": "np2-juno",
+   "kind": "character"
+  },
+  {
+   "assetId": "np2-kip",
+   "kind": "character"
+  },
+  {
+   "assetId": "np2-captain-vega",
+   "kind": "character"
+  },
+  {
+   "assetId": "np2-gift-bow",
+   "kind": "collectible"
+  },
+  {
+   "assetId": "np2-toy-token",
+   "kind": "collectible"
+  },
+  {
+   "assetId": "np2-counter-pad",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-pad-mark",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-chute",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-press-button",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-part-block",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-wall",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-belt-mark",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-iced-crate",
+   "kind": "prop"
+  },
+  {
+   "assetId": "north-pole-toy-train",
+   "kind": "prop"
+  },
+  {
+   "assetId": "north-pole-toy-blocks",
+   "kind": "prop"
+  },
+  {
+   "assetId": "north-pole-present",
+   "kind": "prop"
+  },
+  {
+   "assetId": "north-pole-workshop-machine",
+   "kind": "prop"
+  },
+  {
+   "assetId": "north-pole-lantern",
+   "kind": "prop"
+  }
+ ],
+ "chest": {
+  "clue": "The chest opens by itself when the toy is built in the right order.",
+  "elevation": 6.0,
+  "entity_id": "np2-ws-chest",
+  "label": "The workshop chest",
+  "x": 19.0,
+  "z": -14.5
+ },
+ "placements": [
+  {
+   "asset": "np2-counter-pad",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-pad-a",
+   "kind": "PROP",
+   "label": "Pad A",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "x": 10.0,
+   "z": 14.3
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 0.2,
+   "entity_id": "np2-ws-pad-a-mark",
+   "kind": "SCENERY",
+   "label": "Pad A",
+   "rotation_y": 0.0,
+   "size": [
+    1.8,
+    0.02,
+    1.8
+   ],
+   "x": 10.0,
+   "z": 12.4
+  },
+  {
+   "asset": "np2-counter-pad",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-pad-b",
+   "kind": "PROP",
+   "label": "Pad B",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "x": 14.0,
+   "z": 14.3
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 0.2,
+   "entity_id": "np2-ws-pad-b-mark",
+   "kind": "SCENERY",
+   "label": "Pad B",
+   "rotation_y": 0.0,
+   "size": [
+    1.8,
+    0.02,
+    1.8
+   ],
+   "x": 14.0,
+   "z": 12.4
+  },
+  {
+   "asset": "np2-counter-pad",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-pad-c",
+   "kind": "PROP",
+   "label": "Pad C",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "x": 18.0,
+   "z": 14.3
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 0.2,
+   "entity_id": "np2-ws-pad-c-mark",
+   "kind": "SCENERY",
+   "label": "Pad C",
+   "rotation_y": 0.0,
+   "size": [
+    1.8,
+    0.02,
+    1.8
+   ],
+   "x": 18.0,
+   "z": 12.4
+  },
+  {
+   "asset": "np2-chute",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-chute-a",
+   "kind": "PROP",
+   "label": "Chute A",
+   "rotation_y": 0.0,
+   "size": [
+    1.4,
+    1.0,
+    1.2
+   ],
+   "x": 4.0,
+   "z": 7.8
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 1.4,
+   "entity_id": "np2-ws-chute-a-sign",
+   "kind": "SCENERY",
+   "label": "Chute A",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    0.9,
+    0.05
+   ],
+   "x": 4.0,
+   "z": 6.8999999999999995
+  },
+  {
+   "asset": "np2-chute",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-chute-b",
+   "kind": "PROP",
+   "label": "Chute B",
+   "rotation_y": 0.0,
+   "size": [
+    1.4,
+    1.0,
+    1.2
+   ],
+   "x": 9.0,
+   "z": 7.8
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 1.4,
+   "entity_id": "np2-ws-chute-b-sign",
+   "kind": "SCENERY",
+   "label": "Chute B",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    0.9,
+    0.05
+   ],
+   "x": 9.0,
+   "z": 6.8999999999999995
+  },
+  {
+   "asset": "np2-chute",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-chute-c",
+   "kind": "PROP",
+   "label": "Chute C",
+   "rotation_y": 0.0,
+   "size": [
+    1.4,
+    1.0,
+    1.2
+   ],
+   "x": 14.0,
+   "z": 7.8
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 1.4,
+   "entity_id": "np2-ws-chute-c-sign",
+   "kind": "SCENERY",
+   "label": "Chute C",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    0.9,
+    0.05
+   ],
+   "x": 14.0,
+   "z": 6.8999999999999995
+  },
+  {
+   "asset": "north-pole-toy-train",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-sort-toy",
+   "kind": "SCENERY",
+   "label": "Toy train",
+   "rotation_y": 0.0,
+   "size": [
+    1.6,
+    0.8,
+    0.7
+   ],
+   "x": -2.0,
+   "z": 8.0
+  },
+  {
+   "asset": "np2-counter-pad",
+   "elevation": 3.0,
+   "entity_id": "np2-ws-press-a",
+   "kind": "PROP",
+   "label": "Pad A",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "x": -6.0,
+   "z": -5.1
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 3.2,
+   "entity_id": "np2-ws-press-a-mark",
+   "kind": "SCENERY",
+   "label": "Pad A",
+   "rotation_y": 0.0,
+   "size": [
+    1.8,
+    0.02,
+    1.8
+   ],
+   "x": -6.0,
+   "z": -7.0
+  },
+  {
+   "asset": "np2-counter-pad",
+   "elevation": 3.0,
+   "entity_id": "np2-ws-press-b",
+   "kind": "PROP",
+   "label": "Pad B",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "x": -2.0,
+   "z": -5.1
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 3.2,
+   "entity_id": "np2-ws-press-b-mark",
+   "kind": "SCENERY",
+   "label": "Pad B",
+   "rotation_y": 0.0,
+   "size": [
+    1.8,
+    0.02,
+    1.8
+   ],
+   "x": -2.0,
+   "z": -7.0
+  },
+  {
+   "asset": "np2-counter-pad",
+   "elevation": 3.0,
+   "entity_id": "np2-ws-press-c",
+   "kind": "PROP",
+   "label": "Pad C",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "x": 2.0,
+   "z": -5.1
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 3.2,
+   "entity_id": "np2-ws-press-c-mark",
+   "kind": "SCENERY",
+   "label": "Pad C",
+   "rotation_y": 0.0,
+   "size": [
+    1.8,
+    0.02,
+    1.8
+   ],
+   "x": 2.0,
+   "z": -7.0
+  },
+  {
+   "asset": "np2-counter-pad",
+   "elevation": 3.0,
+   "entity_id": "np2-ws-press-d",
+   "kind": "PROP",
+   "label": "Pad D",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "x": 6.0,
+   "z": -5.1
+  },
+  {
+   "asset": "np2-pad-mark",
+   "elevation": 3.2,
+   "entity_id": "np2-ws-press-d-mark",
+   "kind": "SCENERY",
+   "label": "Pad D",
+   "rotation_y": 0.0,
+   "size": [
+    1.8,
+    0.02,
+    1.8
+   ],
+   "x": 6.0,
+   "z": -7.0
+  },
+  {
+   "asset": "north-pole-workshop-machine",
+   "elevation": 3.0,
+   "entity_id": "np2-ws-press-display",
+   "kind": "SCENERY",
+   "label": "Workshop machine",
+   "rotation_y": 0.0,
+   "size": [
+    5.0,
+    1.8,
+    0.5
+   ],
+   "x": 0.0,
+   "z": -10.2
+  },
+  {
+   "asset": "np2-press-button",
+   "elevation": 6.0,
+   "entity_id": "np2-ws-btn-a",
+   "kind": "PROP",
+   "label": "Button A",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "x": 2.0,
+   "z": -14.0
+  },
+  {
+   "asset": "np2-part-block",
+   "elevation": 8.4,
+   "entity_id": "np2-ws-block-a",
+   "kind": "SCENERY",
+   "label": "Part A",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "x": 2.0,
+   "z": -14.0
+  },
+  {
+   "asset": "np2-press-button",
+   "elevation": 6.0,
+   "entity_id": "np2-ws-btn-b",
+   "kind": "PROP",
+   "label": "Button B",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "x": 6.0,
+   "z": -14.0
+  },
+  {
+   "asset": "np2-part-block",
+   "elevation": 8.4,
+   "entity_id": "np2-ws-block-b",
+   "kind": "SCENERY",
+   "label": "Part B",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "x": 6.0,
+   "z": -14.0
+  },
+  {
+   "asset": "np2-press-button",
+   "elevation": 6.0,
+   "entity_id": "np2-ws-btn-c",
+   "kind": "PROP",
+   "label": "Button C",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "x": 10.0,
+   "z": -14.0
+  },
+  {
+   "asset": "np2-part-block",
+   "elevation": 8.4,
+   "entity_id": "np2-ws-block-c",
+   "kind": "SCENERY",
+   "label": "Part C",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "x": 10.0,
+   "z": -14.0
+  },
+  {
+   "asset": "np2-press-button",
+   "elevation": 6.0,
+   "entity_id": "np2-ws-btn-d",
+   "kind": "PROP",
+   "label": "Button D",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "x": 14.0,
+   "z": -14.0
+  },
+  {
+   "asset": "np2-part-block",
+   "elevation": 8.4,
+   "entity_id": "np2-ws-block-d",
+   "kind": "SCENERY",
+   "label": "Part D",
+   "rotation_y": 0.0,
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "x": 14.0,
+   "z": -14.0
+  },
+  {
+   "asset": "north-pole-toy-train",
+   "elevation": 6.0,
+   "entity_id": "np2-ws-train",
+   "kind": "SCENERY",
+   "label": "Toy train",
+   "rotation_y": 0.0,
+   "size": [
+    2.4,
+    1.0,
+    0.8
+   ],
+   "x": -2.0,
+   "z": -16.4
+  },
+  {
+   "asset": "np2-juno",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-juno",
+   "kind": "NPC",
+   "label": "Juno",
+   "npc_id": "np2-juno",
+   "rotation_y": 1.2,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "x": -19.0,
+   "z": 15.5
+  },
+  {
+   "asset": "np2-kip",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-kip",
+   "kind": "NPC",
+   "label": "Kip",
+   "npc_id": "np2-kip",
+   "rotation_y": 3.5,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "x": 1.5,
+   "z": 17.0
+  },
+  {
+   "asset": "np2-captain-vega",
+   "elevation": 6.0,
+   "entity_id": "np2-ws-vega",
+   "kind": "NPC",
+   "label": "Captain Vega",
+   "npc_id": "np2-captain-vega",
+   "rotation_y": 0.4,
+   "size": [
+    0.8,
+    1.4,
+    0.8
+   ],
+   "x": 20.0,
+   "z": -16.0
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.9,
+   "entity_id": "np2-ws-bow-01",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_01",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -12.0,
+   "z": 15.0
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.9,
+   "entity_id": "np2-ws-bow-02",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_02",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -8.0,
+   "z": 15.0
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.9,
+   "entity_id": "np2-ws-bow-03",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_03",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -4.0,
+   "z": 15.0
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 1.9,
+   "entity_id": "np2-ws-bow-04",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_04",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": 8.2,
+   "z": 16.2
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 1.9,
+   "entity_id": "np2-ws-bow-05",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_05",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": 9.0,
+   "z": 17.0
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 1.9,
+   "entity_id": "np2-ws-bow-06",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_06",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": 9.8,
+   "z": 16.2
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.7,
+   "entity_id": "np2-ws-bow-07",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_07",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -9.0,
+   "z": 4.4
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.7,
+   "entity_id": "np2-ws-bow-08",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_08",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -5.0,
+   "z": 3.2
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.7,
+   "entity_id": "np2-ws-bow-09",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_09",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -1.0,
+   "z": 2.0
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.7,
+   "entity_id": "np2-ws-bow-10",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_10",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -6.5,
+   "z": 0.8
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.6,
+   "entity_id": "np2-ws-bow-11",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_11",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -19.5,
+   "z": -5.2
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.6,
+   "entity_id": "np2-ws-bow-12",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_12",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -16.0,
+   "z": -5.2
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.6,
+   "entity_id": "np2-ws-bow-13",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_13",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -19.5,
+   "z": -8.4
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 0.6,
+   "entity_id": "np2-ws-bow-14",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_14",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -16.0,
+   "z": -8.4
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 9.4,
+   "entity_id": "np2-ws-bow-15",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_15",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -16.5,
+   "z": -14.5
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 9.4,
+   "entity_id": "np2-ws-bow-16",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_16",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -12.9,
+   "z": -14.5
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 9.4,
+   "entity_id": "np2-ws-bow-17",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_17",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -9.3,
+   "z": -14.5
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 9.4,
+   "entity_id": "np2-ws-bow-18",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_18",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -5.7,
+   "z": -14.5
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 9.4,
+   "entity_id": "np2-ws-bow-19",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_19",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -14.7,
+   "z": -13.6
+  },
+  {
+   "asset": "np2-gift-bow",
+   "elevation": 9.4,
+   "entity_id": "np2-ws-bow-20",
+   "kind": "COLLECTIBLE",
+   "label": "Gift bow",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "NP2_WORKSHOP_BOW_20",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "x": -7.5,
+   "z": -15.4
+  },
+  {
+   "asset": "np2-toy-token",
+   "elevation": 0.6,
+   "entity_id": "np2-ws-token",
+   "kind": "COLLECTIBLE",
+   "label": "Toy Token",
+   "pickup_change_key": "NP2_WORKSHOP_TOKEN_FOUND",
+   "pickup_rule_id": "np2-rule-ws-token",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": -17.5,
+   "z": -6.8
+  },
+  {
+   "asset": "np2-iced-crate",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-crate-1",
+   "kind": "SCENERY",
+   "label": "Iced crate",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x": 0.0,
+   "z": 14.6
+  },
+  {
+   "asset": "np2-iced-crate",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-crate-2",
+   "kind": "SCENERY",
+   "label": "Iced crate",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x": 1.8,
+   "z": 14.0
+  },
+  {
+   "asset": "np2-iced-crate",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-crate-3",
+   "kind": "SCENERY",
+   "label": "Iced crate",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x": 3.2,
+   "z": 15.2
+  },
+  {
+   "asset": "np2-iced-crate",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-crate-4",
+   "kind": "SCENERY",
+   "label": "Iced crate",
+   "rotation_y": 0.0,
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "x": 0.8,
+   "z": 16.0
+  },
+  {
+   "asset": "north-pole-lantern",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-lantern",
+   "kind": "SCENERY",
+   "label": "Lantern",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    2.2,
+    0.4
+   ],
+   "x": -20.5,
+   "z": 12.5
+  },
+  {
+   "asset": "north-pole-workshop-machine",
+   "elevation": 6.0,
+   "entity_id": "np2-ws-machine",
+   "kind": "SCENERY",
+   "label": "Workshop machine",
+   "rotation_y": 0.0,
+   "size": [
+    3.0,
+    2.5,
+    2.0
+   ],
+   "x": -12.0,
+   "z": -16.8
+  },
+  {
+   "asset": "north-pole-present",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-present",
+   "kind": "SCENERY",
+   "label": "Present",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 12.0,
+   "z": 17.0
+  },
+  {
+   "asset": "np2-wall",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-shutter-model",
+   "kind": "SCENERY",
+   "label": "Workshop shutter",
+   "rotation_y": 0.0,
+   "size": [
+    44.0,
+    3.0,
+    0.8
+   ],
+   "x": 0.0,
+   "z": 10.0
+  },
+  {
+   "asset": "np2-wall",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-gate-crane-model",
+   "kind": "SCENERY",
+   "label": "Crane gate",
+   "rotation_y": 0.0,
+   "size": [
+    3.1,
+    3.0,
+    0.6
+   ],
+   "x": 19.55,
+   "z": 4.5
+  },
+  {
+   "asset": "np2-wall",
+   "elevation": 3.0,
+   "entity_id": "np2-ws-gate-loft-model",
+   "kind": "SCENERY",
+   "label": "Loft gate",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    3.0,
+    3.0
+   ],
+   "x": -20.7,
+   "z": -7.0
+  },
+  {
+   "asset": "np2-wall",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-rail-1w-model",
+   "kind": "SCENERY",
+   "label": "Rail",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    1.1,
+    7.8
+   ],
+   "x": 17.8,
+   "z": 0.9
+  },
+  {
+   "asset": "np2-wall",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-rail-1e-model",
+   "kind": "SCENERY",
+   "label": "Rail",
+   "rotation_y": 0.0,
+   "size": [
+    0.9,
+    1.1,
+    7.8
+   ],
+   "x": 21.55,
+   "z": 0.9
+  },
+  {
+   "asset": "np2-wall",
+   "elevation": 3.0,
+   "entity_id": "np2-ws-rail-2n-model",
+   "kind": "SCENERY",
+   "label": "Rail",
+   "rotation_y": 0.0,
+   "size": [
+    7.2,
+    1.1,
+    0.3
+   ],
+   "x": -16.9,
+   "z": -8.65
+  },
+  {
+   "asset": "np2-wall",
+   "elevation": 3.0,
+   "entity_id": "np2-ws-rail-2s-model",
+   "kind": "SCENERY",
+   "label": "Rail",
+   "rotation_y": 0.0,
+   "size": [
+    7.2,
+    1.1,
+    0.3
+   ],
+   "x": -16.9,
+   "z": -5.35
+  }
+ ],
+ "puzzles": [
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Think of equal groups.",
+      "Count in steps of the group size."
+     ],
+     "optionEntities": {
+      "a": "np2-ws-pad-a",
+      "b": "np2-ws-pad-b",
+      "c": "np2-ws-pad-c"
+     },
+     "presentation": "CARDS",
+     "skill": "multiplication-facts",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": "b",
+       "explanation": "3 groups of 4 is 12. Count by fours: 4, 8, 12.",
+       "id": "e1",
+       "options": [
+        {
+         "id": "a",
+         "label": "10",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "12",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "14",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "3 boxes with 4 toys in each box. How many toys in all?",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": "b",
+       "explanation": "5 groups of 2 is 10. Count by twos: 2, 4, 6, 8, 10.",
+       "id": "e2",
+       "options": [
+        {
+         "id": "a",
+         "label": "12",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "10",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "7",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "5 boxes with 2 toys in each box. How many toys in all?",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": "a",
+       "explanation": "4 groups of 3 is 12. Count by threes: 3, 6, 9, 12.",
+       "id": "e3",
+       "options": [
+        {
+         "id": "a",
+         "label": "12",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "9",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "7",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "4 boxes with 3 toys in each box. How many toys in all?",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": "c",
+       "explanation": "2 groups of 6 is 12. Double 6 is 12.",
+       "id": "e4",
+       "options": [
+        {
+         "id": "a",
+         "label": "8",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "14",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "12",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "2 boxes with 6 toys in each box. How many toys in all?",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": "b",
+       "explanation": "5 groups of 5 is 25. Count by fives: 5, 10, 15, 20, 25.",
+       "id": "e5",
+       "options": [
+        {
+         "id": "a",
+         "label": "20",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "25",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "30",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "5 boxes with 5 toys in each box. How many toys in all?",
+       "skill": "multiplication-facts"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Start with the bigger group.",
+      "Count on from it, one at a time."
+     ],
+     "optionEntities": {
+      "a": "np2-ws-pad-a",
+      "b": "np2-ws-pad-b",
+      "c": "np2-ws-pad-c"
+     },
+     "presentation": "CARDS",
+     "skill": "addition-within-ten",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": "b",
+       "explanation": "4 and 3 more is 7. Count on from 4: 5, 6, 7.",
+       "id": "p1",
+       "options": [
+        {
+         "id": "a",
+         "label": "6",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "7",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "8",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "4 toy cars and 3 toy bears ride past. How many toys in all?",
+       "skill": "addition-within-ten"
+      },
+      {
+       "answer": "c",
+       "explanation": "5 and 2 more is 7. Count on from 5: 6, 7.",
+       "id": "p2",
+       "options": [
+        {
+         "id": "a",
+         "label": "8",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "6",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "7",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "5 toy drums and 2 toy kites are on the belt. How many toys in all?",
+       "skill": "addition-within-ten"
+      },
+      {
+       "answer": "a",
+       "explanation": "3 and 6 more is 9. Count on from 6: 7, 8, 9.",
+       "id": "p3",
+       "options": [
+        {
+         "id": "a",
+         "label": "9",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "8",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "10",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "3 toy trains and 6 toy balls roll by. How many toys in all?",
+       "skill": "addition-within-ten"
+      },
+      {
+       "answer": "c",
+       "explanation": "2 and 7 more is 9. Start at 7 and count on 2.",
+       "id": "p4",
+       "options": [
+        {
+         "id": "a",
+         "label": "8",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "10",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "9",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "2 toy dolls and 7 toy blocks ride past. How many toys in all?",
+       "skill": "addition-within-ten"
+      },
+      {
+       "answer": "a",
+       "explanation": "4 and 4 is 8. Double 4 is 8.",
+       "id": "p5",
+       "options": [
+        {
+         "id": "a",
+         "label": "8",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "7",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "9",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "4 toy robots and 4 toy rockets march by. How many toys in all?",
+       "skill": "addition-within-ten"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Touch each toy as you count.",
+      "Count out loud with Juno."
+     ],
+     "optionEntities": {
+      "a": "np2-ws-pad-a",
+      "b": "np2-ws-pad-b",
+      "c": "np2-ws-pad-c"
+     },
+     "presentation": "CARDS",
+     "skill": "counting-sets",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": "b",
+       "explanation": "One, two, three trains! You counted them all.",
+       "id": "s1",
+       "options": [
+        {
+         "id": "a",
+         "label": "2",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "3",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "4",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "Three toy trains ride past the window. How many trains? Land on the pad.",
+       "skill": "counting-sets"
+      },
+      {
+       "answer": "c",
+       "explanation": "One, two, three, four bears! Nice counting.",
+       "id": "s2",
+       "options": [
+        {
+         "id": "a",
+         "label": "5",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "3",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "4",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "Four toy bears sit on the belt. How many bears? Land on the pad.",
+       "skill": "counting-sets"
+      },
+      {
+       "answer": "a",
+       "explanation": "One, two drums. You counted them just right.",
+       "id": "s3",
+       "options": [
+        {
+         "id": "a",
+         "label": "2",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "4",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "3",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "Two toy drums roll by. How many drums? Land on the pad.",
+       "skill": "counting-sets"
+      },
+      {
+       "answer": "b",
+       "explanation": "One, two, three, four, five balls! You counted them all.",
+       "id": "s4",
+       "options": [
+        {
+         "id": "a",
+         "label": "4",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "5",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "6",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "Five toy balls bounce along. How many balls? Land on the pad.",
+       "skill": "counting-sets"
+      },
+      {
+       "answer": "c",
+       "explanation": "One, two, three robots. Juno says well done!",
+       "id": "s5",
+       "options": [
+        {
+         "id": "a",
+         "label": "4",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "2",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "3",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "Three toy robots march past. How many robots? Land on the pad.",
+       "skill": "counting-sets"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "np2-ws-pad-a",
+    "np2-ws-pad-b",
+    "np2-ws-pad-c"
+   ],
+   "kind": "CHOOSE_ANSWER",
+   "puzzleId": "np2-ws-counter",
+   "title": "The Toy Counter"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Check the colour first, then the wheels.",
+      "The toy must fit both parts."
+     ],
+     "optionEntities": {
+      "a": "np2-ws-chute-a",
+      "b": "np2-ws-chute-b",
+      "c": "np2-ws-chute-c"
+     },
+     "presentation": "CARDS",
+     "skill": "classification",
+     "subject": "LOGIC",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "The truck is red and has wheels, so it fits both parts of the rule.",
+       "id": "e1",
+       "options": [
+        {
+         "id": "a",
+         "label": "Red and has wheels",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Red, no wheels",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Blue and has wheels",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "A red toy truck comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "b",
+       "explanation": "The bus is blue and has wheels, so it fits both parts of the rule.",
+       "id": "e2",
+       "options": [
+        {
+         "id": "a",
+         "label": "Red, no wheels",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Blue and has wheels",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Red and has wheels",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "A blue toy bus comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "c",
+       "explanation": "The bear is red and has no wheels, so it fits both parts of the rule.",
+       "id": "e3",
+       "options": [
+        {
+         "id": "a",
+         "label": "Blue and has wheels",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Red and has wheels",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Red, no wheels",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "A red toy teddy bear comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "a",
+       "explanation": "The skateboard is blue and has wheels, so it fits both parts of the rule.",
+       "id": "e4",
+       "options": [
+        {
+         "id": "a",
+         "label": "Blue and has wheels",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Red and has wheels",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Red, no wheels",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "A blue toy skateboard comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "What is the toy? A vehicle, an animal or music?",
+      "Read each sign aloud."
+     ],
+     "optionEntities": {
+      "a": "np2-ws-chute-a",
+      "b": "np2-ws-chute-b",
+      "c": "np2-ws-chute-c"
+     },
+     "presentation": "CARDS",
+     "skill": "classification",
+     "subject": "LOGIC",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "A fire truck is a vehicle, so it goes with the vehicles.",
+       "id": "p1",
+       "options": [
+        {
+         "id": "a",
+         "label": "Vehicles",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Animals",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Music",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "A toy fire truck comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "c",
+       "explanation": "An elephant is an animal, so it goes with the animals.",
+       "id": "p2",
+       "options": [
+        {
+         "id": "a",
+         "label": "Music",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Vehicles",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Animals",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "A toy elephant comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "b",
+       "explanation": "A drum makes music, so it goes with the music toys.",
+       "id": "p3",
+       "options": [
+        {
+         "id": "a",
+         "label": "Animals",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Music",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Vehicles",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "A toy drum comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "a",
+       "explanation": "A rocket is a vehicle, so it goes with the vehicles.",
+       "id": "p4",
+       "options": [
+        {
+         "id": "a",
+         "label": "Vehicles",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Music",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Animals",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "A toy rocket comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "c",
+       "explanation": "A xylophone makes music, so it goes with the music toys.",
+       "id": "p5",
+       "options": [
+        {
+         "id": "a",
+         "label": "Animals",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Vehicles",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Music",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "A toy xylophone comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Look at the colour and the shape.",
+      "Find the sign that looks the same."
+     ],
+     "optionEntities": {
+      "a": "np2-ws-chute-a",
+      "b": "np2-ws-chute-b"
+     },
+     "presentation": "CARDS",
+     "skill": "classification",
+     "subject": "LOGIC",
+     "variants": [
+      {
+       "answer": "a",
+       "explanation": "A red circle goes with the red circles. You matched colour and shape.",
+       "id": "s1",
+       "options": [
+        {
+         "id": "a",
+         "label": "Red circles",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Blue squares",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "A red circle toy comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "b",
+       "explanation": "A blue square goes with the blue squares.",
+       "id": "s2",
+       "options": [
+        {
+         "id": "a",
+         "label": "Red circles",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Blue squares",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "A blue square toy comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "b",
+       "explanation": "A yellow star goes with the yellow stars.",
+       "id": "s3",
+       "options": [
+        {
+         "id": "a",
+         "label": "Green hearts",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Yellow stars",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "A yellow star toy comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      },
+      {
+       "answer": "a",
+       "explanation": "A green heart goes with the green hearts.",
+       "id": "s4",
+       "options": [
+        {
+         "id": "a",
+         "label": "Green hearts",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Yellow stars",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "A green heart toy comes down the line. Which chute does it go in?",
+       "skill": "classification"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "np2-ws-chute-a",
+    "np2-ws-chute-b",
+    "np2-ws-chute-c"
+   ],
+   "kind": "CHOOSE_ANSWER",
+   "puzzleId": "np2-ws-sort",
+   "title": "Sort the Toys"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Find the rule from the first two numbers.",
+      "Check the rule on the next pair."
+     ],
+     "itemEntities": {
+      "a": "np2-ws-press-a",
+      "b": "np2-ws-press-b",
+      "c": "np2-ws-press-c"
+     },
+     "presentation": "PATH",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "15, 18, 21: each number is 3 more than the one before.",
+       "id": "e1",
+       "items": [
+        {
+         "id": "a",
+         "label": "21",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "15",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "18",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "Count by threes: 3, 6, 9, 12. Land on the next three numbers, in order.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "16, 32, 64: each number is the last one added to itself.",
+       "id": "e2",
+       "items": [
+        {
+         "id": "a",
+         "label": "32",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "64",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "16",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "Each number doubles: 1, 2, 4, 8. Land on the next three numbers, in order.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "30, 35, 40: each number is 5 more than the one before.",
+       "id": "e3",
+       "items": [
+        {
+         "id": "a",
+         "label": "30",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "35",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "40",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "Count by fives: 10, 15, 20, 25. Land on the next three numbers, in order.",
+       "skill": "patterns"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Find the part that repeats.",
+      "Say it again and see what is next."
+     ],
+     "itemEntities": {
+      "a": "np2-ws-press-a",
+      "b": "np2-ws-press-b",
+      "c": "np2-ws-press-c"
+     },
+     "presentation": "PATH",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "Diamond, then square, then circle: the pattern is three shapes that repeat.",
+       "id": "p1",
+       "items": [
+        {
+         "id": "a",
+         "label": "Circle",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Diamond",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Square",
+         "symbol": "square"
+        }
+       ],
+       "prompt": "Square, circle, diamond, square, circle. Land on the next three pads, in order.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "Heart, star, moon: star, moon, heart is the repeating part.",
+       "id": "p2",
+       "items": [
+        {
+         "id": "a",
+         "label": "Star",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "Moon",
+         "symbol": "moon"
+        },
+        {
+         "id": "c",
+         "label": "Heart",
+         "symbol": "heart"
+        }
+       ],
+       "prompt": "Star, moon, heart, star, moon. Land on the next three pads, in order.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "Circle, triangle, star: the three shapes repeat in the same order.",
+       "id": "p3",
+       "items": [
+        {
+         "id": "a",
+         "label": "Circle",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Triangle",
+         "symbol": "triangle"
+        },
+        {
+         "id": "c",
+         "label": "Star",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Triangle, star, circle, triangle, star. Land on the next three pads, in order.",
+       "skill": "patterns"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Say the pattern out loud.",
+      "What came after the last one?"
+     ],
+     "itemEntities": {
+      "a": "np2-ws-press-a",
+      "b": "np2-ws-press-b"
+     },
+     "presentation": "PATH",
+     "skill": "patterns",
+     "subject": "MATHEMATICS",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b"
+       ],
+       "explanation": "Star, moon, star, moon, star, moon! The pattern goes round again.",
+       "id": "s1",
+       "items": [
+        {
+         "id": "a",
+         "label": "Star",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "Moon",
+         "symbol": "moon"
+        }
+       ],
+       "prompt": "Star, moon, star, moon. Land on the next two pads, in order.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "b",
+        "a"
+       ],
+       "explanation": "Circle, square, circle, square, circle, square! You found the pattern.",
+       "id": "s2",
+       "items": [
+        {
+         "id": "a",
+         "label": "Square",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Circle",
+         "symbol": "circle"
+        }
+       ],
+       "prompt": "Circle, square, circle, square. Land on the next two pads, in order.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "a",
+        "b"
+       ],
+       "explanation": "Heart, star, heart, star, heart, star! It repeats.",
+       "id": "s3",
+       "items": [
+        {
+         "id": "a",
+         "label": "Heart",
+         "symbol": "heart"
+        },
+        {
+         "id": "b",
+         "label": "Star",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Heart, star, heart, star. Land on the next two pads, in order.",
+       "skill": "patterns"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "np2-ws-press-a",
+    "np2-ws-press-b",
+    "np2-ws-press-c",
+    "np2-ws-press-d"
+   ],
+   "kind": "ORDER_SEQUENCE",
+   "puzzleId": "np2-ws-pattern",
+   "title": "The Pattern Press"
+  },
+  {
+   "ageBands": {
+    "EXPLORER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Look for the words first, next, then and last.",
+      "Read one line at a time."
+     ],
+     "itemEntities": {
+      "a": "np2-ws-btn-a",
+      "b": "np2-ws-btn-b",
+      "c": "np2-ws-btn-c",
+      "d": "np2-ws-btn-d"
+     },
+     "presentation": "SWITCHES",
+     "skill": "following-instructions",
+     "subject": "LOGIC",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c",
+        "d"
+       ],
+       "explanation": "Wheels, body, roof, flag: the words first, next, then and last give the order.",
+       "id": "e1",
+       "items": [
+        {
+         "id": "a",
+         "label": "Wheels",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Body",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Roof",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "Flag",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Read the card. First fit the wheels to the base. Next put the body on the wheels. Then add the roof. Last, place the flag on top.",
+       "skill": "reading-comprehension"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "d",
+        "a"
+       ],
+       "explanation": "Walls, door, roof, sign: each word on the card tells you what comes next.",
+       "id": "e2",
+       "items": [
+        {
+         "id": "a",
+         "label": "Sign",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "Walls",
+         "symbol": "circle"
+        },
+        {
+         "id": "c",
+         "label": "Door",
+         "symbol": "square"
+        },
+        {
+         "id": "d",
+         "label": "Roof",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Read the card. First stand the walls on the floor. Next fit the door. Then lay the roof. Last, hang the sign.",
+       "skill": "following-instructions"
+      },
+      {
+       "answer": [
+        "d",
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "Legs, arms, head, eyes: you read the card and built it in order.",
+       "id": "e3",
+       "items": [
+        {
+         "id": "a",
+         "label": "Arms",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Head",
+         "symbol": "triangle"
+        },
+        {
+         "id": "c",
+         "label": "Eyes",
+         "symbol": "star"
+        },
+        {
+         "id": "d",
+         "label": "Legs",
+         "symbol": "circle"
+        }
+       ],
+       "prompt": "Read the card. First join the legs to the body. Next fix the arms. Then add the head. Last, switch on the eyes.",
+       "skill": "reading-comprehension"
+      }
+     ]
+    },
+    "PATHFINDER": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Find step 1, then step 2.",
+      "Press the buttons in the order of the steps."
+     ],
+     "itemEntities": {
+      "a": "np2-ws-btn-a",
+      "b": "np2-ws-btn-b",
+      "c": "np2-ws-btn-c",
+      "d": "np2-ws-btn-d"
+     },
+     "presentation": "SWITCHES",
+     "skill": "following-instructions",
+     "subject": "LOGIC",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c",
+        "d"
+       ],
+       "explanation": "Base, wheels, body, horn: you followed the steps in order.",
+       "id": "p1",
+       "items": [
+        {
+         "id": "a",
+         "label": "Base",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Wheels",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Body",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "Horn",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Follow the card. Step 1: base. Step 2: wheels. Step 3: body. Step 4: horn.",
+       "skill": "following-instructions"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "d",
+        "a"
+       ],
+       "explanation": "Feet, legs, body, head: the doll is built from the bottom up.",
+       "id": "p2",
+       "items": [
+        {
+         "id": "a",
+         "label": "Head",
+         "symbol": "star"
+        },
+        {
+         "id": "b",
+         "label": "Feet",
+         "symbol": "circle"
+        },
+        {
+         "id": "c",
+         "label": "Legs",
+         "symbol": "square"
+        },
+        {
+         "id": "d",
+         "label": "Body",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Follow the card. Step 1: feet. Step 2: legs. Step 3: body. Step 4: head.",
+       "skill": "following-instructions"
+      },
+      {
+       "answer": [
+        "c",
+        "d",
+        "a",
+        "b"
+       ],
+       "explanation": "Engine, tube, nose, flame: the rocket is ready to go.",
+       "id": "p3",
+       "items": [
+        {
+         "id": "a",
+         "label": "Nose",
+         "symbol": "triangle"
+        },
+        {
+         "id": "b",
+         "label": "Flame",
+         "symbol": "star"
+        },
+        {
+         "id": "c",
+         "label": "Engine",
+         "symbol": "circle"
+        },
+        {
+         "id": "d",
+         "label": "Tube",
+         "symbol": "square"
+        }
+       ],
+       "prompt": "Follow the card. Step 1: engine. Step 2: tube. Step 3: nose. Step 4: flame.",
+       "skill": "following-instructions"
+      }
+     ]
+    },
+    "SPROUT": {
+     "hintAfterAttempts": 2,
+     "hints": [
+      "Look at the first picture on the card.",
+      "Which part goes on the bottom?"
+     ],
+     "itemEntities": {
+      "a": "np2-ws-btn-a",
+      "b": "np2-ws-btn-b",
+      "c": "np2-ws-btn-c"
+     },
+     "presentation": "SWITCHES",
+     "skill": "sequencing",
+     "subject": "LOGIC",
+     "variants": [
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "Wheels, then body, then roof. You followed the picture card.",
+       "id": "s1",
+       "items": [
+        {
+         "id": "a",
+         "label": "Wheels",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Body",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Roof",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Build the toy car. Picture card: wheels first, then the body, then the roof.",
+       "skill": "sequencing"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "Legs, then middle, then head. The robot stands tall.",
+       "id": "s2",
+       "items": [
+        {
+         "id": "a",
+         "label": "Head",
+         "symbol": "triangle"
+        },
+        {
+         "id": "b",
+         "label": "Legs",
+         "symbol": "circle"
+        },
+        {
+         "id": "c",
+         "label": "Middle",
+         "symbol": "square"
+        }
+       ],
+       "prompt": "Build the toy robot. Picture card: legs first, then the middle, then the head.",
+       "skill": "sequencing"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "Floor, then walls, then roof. A house is built from the bottom up.",
+       "id": "s3",
+       "items": [
+        {
+         "id": "a",
+         "label": "Walls",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Roof",
+         "symbol": "triangle"
+        },
+        {
+         "id": "c",
+         "label": "Floor",
+         "symbol": "circle"
+        }
+       ],
+       "prompt": "Build the toy house. Picture card: floor first, then walls, then the roof.",
+       "skill": "sequencing"
+      }
+     ]
+    }
+   },
+   "entityIds": [
+    "np2-ws-btn-a",
+    "np2-ws-btn-b",
+    "np2-ws-btn-c",
+    "np2-ws-btn-d"
+   ],
+   "kind": "ORDER_SEQUENCE",
+   "puzzleId": "np2-ws-build",
+   "title": "Build the Toy"
+  }
+ ],
+ "scene": {
+  "answerMarks": {
+   "np2-ws-btn-a": [
+    "np2-ws-block-a"
+   ],
+   "np2-ws-btn-b": [
+    "np2-ws-block-b"
+   ],
+   "np2-ws-btn-c": [
+    "np2-ws-block-c"
+   ],
+   "np2-ws-btn-d": [
+    "np2-ws-block-d"
+   ],
+   "np2-ws-chute-a": [
+    "np2-ws-chute-a-sign"
+   ],
+   "np2-ws-chute-b": [
+    "np2-ws-chute-b-sign"
+   ],
+   "np2-ws-chute-c": [
+    "np2-ws-chute-c-sign"
+   ],
+   "np2-ws-pad-a": [
+    "np2-ws-pad-a-mark"
+   ],
+   "np2-ws-pad-b": [
+    "np2-ws-pad-b-mark"
+   ],
+   "np2-ws-pad-c": [
+    "np2-ws-pad-c-mark"
+   ],
+   "np2-ws-press-a": [
+    "np2-ws-press-a-mark"
+   ],
+   "np2-ws-press-b": [
+    "np2-ws-press-b-mark"
+   ],
+   "np2-ws-press-c": [
+    "np2-ws-press-c-mark"
+   ],
+   "np2-ws-press-d": [
+    "np2-ws-press-d-mark"
+   ]
+  },
+  "bounds": {
+   "halfExtentX": 22,
+   "halfExtentZ": 18,
+   "wallThickness": 1
+  },
+  "colliders": [
+   {
+    "id": "np2-ws-shutter",
+    "maxX": 22.0,
+    "maxZ": 10.4,
+    "minX": -22.0,
+    "minZ": 9.6
+   },
+   {
+    "id": "np2-ws-gate-crane",
+    "maxX": 21.1,
+    "maxZ": 4.8,
+    "minX": 18.0,
+    "minZ": 4.2
+   },
+   {
+    "id": "np2-ws-gate-loft",
+    "maxX": -20.5,
+    "maxZ": -5.5,
+    "minX": -20.9,
+    "minZ": -8.5
+   },
+   {
+    "id": "np2-ws-rail-1w",
+    "maxX": 18.0,
+    "maxZ": 4.8,
+    "minX": 17.6,
+    "minZ": -3.0
+   },
+   {
+    "id": "np2-ws-rail-1e",
+    "maxX": 22.0,
+    "maxZ": 4.8,
+    "minX": 21.1,
+    "minZ": -3.0
+   },
+   {
+    "id": "np2-ws-rail-2n",
+    "maxX": -13.3,
+    "maxZ": -8.5,
+    "minX": -20.5,
+    "minZ": -8.8
+   },
+   {
+    "id": "np2-ws-rail-2s",
+    "maxX": -13.3,
+    "maxZ": -5.2,
+    "minX": -20.5,
+    "minZ": -5.5
+   }
+  ],
+  "copy": {
+   "altNavLabel": "Go back to the North Pole",
+   "instructions": "Get the workshop humming: count, sort, press and build.",
+   "loading": "Walking into the Great Toy Workshop."
+  },
+  "effects": {
+   "openings": [
+    {
+     "colliderId": "np2-ws-shutter",
+     "whenChangeKey": "NP2_WORKSHOP_COUNTED"
+    },
+    {
+     "colliderId": "np2-ws-gate-crane",
+     "whenChangeKey": "NP2_WORKSHOP_SORTED"
+    },
+    {
+     "colliderId": "np2-ws-gate-loft",
+     "whenChangeKey": "NP2_WORKSHOP_PATTERN_STAMPED"
+    }
+   ],
+   "standIns": [
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-pad-a",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-pad-a-mark",
+     "shape": "BOX"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-pad-b",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-pad-b-mark",
+     "shape": "BOX"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-pad-c",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-pad-c-mark",
+     "shape": "BOX"
+    },
+    {
+     "color": 9333695,
+     "entityId": "np2-ws-chute-a",
+     "shape": "PIPE"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-chute-a-sign",
+     "shape": "BOX"
+    },
+    {
+     "color": 9333695,
+     "entityId": "np2-ws-chute-b",
+     "shape": "PIPE"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-chute-b-sign",
+     "shape": "BOX"
+    },
+    {
+     "color": 9333695,
+     "entityId": "np2-ws-chute-c",
+     "shape": "PIPE"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-chute-c-sign",
+     "shape": "BOX"
+    },
+    {
+     "color": 12597547,
+     "entityId": "np2-ws-sort-toy",
+     "shape": "BOX"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-press-a",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-press-a-mark",
+     "shape": "BOX"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-press-b",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-press-b-mark",
+     "shape": "BOX"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-press-c",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-press-c-mark",
+     "shape": "BOX"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-press-d",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16774084,
+     "entityId": "np2-ws-press-d-mark",
+     "shape": "BOX"
+    },
+    {
+     "color": 7041664,
+     "entityId": "np2-ws-press-display",
+     "shape": "GEAR"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-btn-a",
+     "shape": "SWITCH"
+    },
+    {
+     "color": 5217641,
+     "entityId": "np2-ws-block-a",
+     "shape": "BOX"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-btn-b",
+     "shape": "SWITCH"
+    },
+    {
+     "color": 5217641,
+     "entityId": "np2-ws-block-b",
+     "shape": "BOX"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-btn-c",
+     "shape": "SWITCH"
+    },
+    {
+     "color": 5217641,
+     "entityId": "np2-ws-block-c",
+     "shape": "BOX"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-btn-d",
+     "shape": "SWITCH"
+    },
+    {
+     "color": 5217641,
+     "entityId": "np2-ws-block-d",
+     "shape": "BOX"
+    },
+    {
+     "color": 12597547,
+     "entityId": "np2-ws-train",
+     "shape": "BOX"
+    },
+    {
+     "color": 14242639,
+     "entityId": "np2-ws-juno",
+     "shape": "FIGURE"
+    },
+    {
+     "color": 16052714,
+     "entityId": "np2-ws-kip",
+     "shape": "ANIMAL"
+    },
+    {
+     "color": 4094130,
+     "entityId": "np2-ws-vega",
+     "shape": "FIGURE"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-01",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-02",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-03",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-04",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-05",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-06",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-07",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-08",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-09",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-10",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-11",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-12",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-13",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-14",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-15",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-16",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-17",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-18",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-19",
+     "shape": "GIFT"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-bow-20",
+     "shape": "GIFT"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-token",
+     "shape": "STAR"
+    },
+    {
+     "color": 12575730,
+     "entityId": "np2-ws-crate-1",
+     "shape": "BOX"
+    },
+    {
+     "color": 12575730,
+     "entityId": "np2-ws-crate-2",
+     "shape": "BOX"
+    },
+    {
+     "color": 12575730,
+     "entityId": "np2-ws-crate-3",
+     "shape": "BOX"
+    },
+    {
+     "color": 12575730,
+     "entityId": "np2-ws-crate-4",
+     "shape": "BOX"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-lantern",
+     "shape": "LANTERN"
+    },
+    {
+     "color": 7041664,
+     "entityId": "np2-ws-machine",
+     "shape": "GEAR"
+    },
+    {
+     "color": 12597547,
+     "entityId": "np2-ws-present",
+     "shape": "GIFT"
+    },
+    {
+     "color": 9071947,
+     "entityId": "np2-ws-shutter-model",
+     "hiddenWhenChangeKey": "NP2_WORKSHOP_COUNTED",
+     "shape": "BOX"
+    },
+    {
+     "color": 9071947,
+     "entityId": "np2-ws-gate-crane-model",
+     "hiddenWhenChangeKey": "NP2_WORKSHOP_SORTED",
+     "shape": "BOX"
+    },
+    {
+     "color": 9071947,
+     "entityId": "np2-ws-gate-loft-model",
+     "hiddenWhenChangeKey": "NP2_WORKSHOP_PATTERN_STAMPED",
+     "shape": "BOX"
+    },
+    {
+     "color": 9071947,
+     "entityId": "np2-ws-rail-1w-model",
+     "shape": "BOX"
+    },
+    {
+     "color": 9071947,
+     "entityId": "np2-ws-rail-1e-model",
+     "shape": "BOX"
+    },
+    {
+     "color": 9071947,
+     "entityId": "np2-ws-rail-2n-model",
+     "shape": "BOX"
+    },
+    {
+     "color": 9071947,
+     "entityId": "np2-ws-rail-2s-model",
+     "shape": "BOX"
+    }
+   ]
+  },
+  "engineBridge": {
+   "allowEnginePlatforms": true,
+   "capabilities": [
+    {
+     "config": {
+      "forces": [
+       {
+        "affectsGrounded": true,
+        "box": {
+         "max": {
+          "x": -2.0,
+          "y": 1.8,
+          "z": 15.8
+         },
+         "min": {
+          "x": -14.0,
+          "y": 0.0,
+          "z": 14.2
+         }
+        },
+        "direction": {
+         "x": 1.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "id": "np2-belt-intro",
+        "kind": "CONVEYOR",
+        "maxAcceleration": 2.5,
+        "neverPushIntoHazard": true,
+        "priority": 0,
+        "rampInSeconds": 0.5,
+        "runOut": 1.5,
+        "strength": 2.5
+       },
+       {
+        "affectsGrounded": true,
+        "box": {
+         "max": {
+          "x": -4.0,
+          "y": 1.8,
+          "z": 8.8
+         },
+         "min": {
+          "x": -21.0,
+          "y": 0.0,
+          "z": 7.2
+         }
+        },
+        "direction": {
+         "x": 1.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "id": "np2-belt-a",
+        "kind": "CONVEYOR",
+        "maxAcceleration": 2.5,
+        "neverPushIntoHazard": true,
+        "priority": 0,
+        "rampInSeconds": 0.5,
+        "runOut": 1.5,
+        "strength": 2.5
+       },
+       {
+        "affectsGrounded": true,
+        "box": {
+         "max": {
+          "x": -4.0,
+          "y": 1.8,
+          "z": -0.6
+         },
+         "min": {
+          "x": -21.0,
+          "y": 0.0,
+          "z": -2.0
+         }
+        },
+        "direction": {
+         "x": -1.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "id": "np2-belt-b",
+        "kind": "CONVEYOR",
+        "maxAcceleration": 2.5,
+        "neverPushIntoHazard": true,
+        "priority": 0,
+        "rampInSeconds": 0.5,
+        "runOut": 1.5,
+        "strength": 2.5
+       }
+      ],
+      "hazardRects": [
+       {
+        "maxX": 2.0,
+        "maxZ": 6.0,
+        "minX": -12.0,
+        "minZ": 0.0
+       }
+      ],
+      "ladders": [],
+      "surfaces": [],
+      "waters": []
+     },
+     "id": "environment.volumes"
+    },
+    {
+     "config": {
+      "checkpoints": [
+       {
+        "courseId": "np2-toy-workshop",
+        "halfSize": 1.2,
+        "id": "np2-cp-doors",
+        "label": "the workshop doors",
+        "position": {
+         "x": -17.0,
+         "y": 0.0,
+         "z": 15.0
+        },
+        "yaw": 3.142
+       },
+       {
+        "courseId": "np2-toy-workshop",
+        "halfSize": 1.2,
+        "id": "np2-cp-past-pit",
+        "label": "past the toy pit",
+        "position": {
+         "x": 5.5,
+         "y": 0.0,
+         "z": 3.0
+        },
+        "yaw": 3.142
+       },
+       {
+        "courseId": "np2-toy-workshop",
+        "halfSize": 1.2,
+        "id": "np2-cp-crane",
+        "label": "the crane ramp",
+        "position": {
+         "x": 15.5,
+         "y": 0.0,
+         "z": 6.5
+        },
+        "requiresSignalId": "world:NP2_WORKSHOP_SORTED",
+        "yaw": 3.142
+       },
+       {
+        "courseId": "np2-toy-workshop",
+        "halfSize": 1.2,
+        "id": "np2-cp-press",
+        "label": "under the pattern press",
+        "position": {
+         "x": -1.0,
+         "y": 0.0,
+         "z": -1.6
+        },
+        "requiresSignalId": "world:NP2_WORKSHOP_PATTERN_STAMPED",
+        "yaw": 3.142
+       }
+      ],
+      "goals": [
+       {
+        "courseId": "np2-toy-workshop",
+        "id": "np2-goal-chest",
+        "rect": {
+         "maxX": 20.5,
+         "maxZ": -13.0,
+         "minX": 17.5,
+         "minZ": -16.0
+        }
+       }
+      ]
+     },
+     "id": "gameplay.checkpoints"
+    },
+    {
+     "config": {
+      "hazards": [
+       {
+        "checkpointId": "np2-cp-past-pit",
+        "id": "np2-toy-pit",
+        "kind": "PIT",
+        "messageKey": "np2.toypit",
+        "rect": {
+         "maxX": 2.0,
+         "maxZ": 6.0,
+         "minX": -12.0,
+         "minZ": 0.0
+        }
+       }
+      ],
+      "recovery": "NEAREST_POINT",
+      "recoveryPoints": [
+       {
+        "afterCheckpointId": "np2-cp-doors",
+        "id": "np2-rp-pit-south-1",
+        "label": "the edge of the toy pit",
+        "position": {
+         "x": -14.0,
+         "y": 0.0,
+         "z": 7.4
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "np2-cp-doors",
+        "id": "np2-rp-pit-south-2",
+        "label": "the edge of the toy pit",
+        "position": {
+         "x": 3.5,
+         "y": 0.0,
+         "z": 7.4
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "np2-cp-doors",
+        "id": "np2-rp-pit-north-doors-1",
+        "label": "past the toy pit",
+        "position": {
+         "x": -14.0,
+         "y": 0.0,
+         "z": -2.4
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "np2-cp-doors",
+        "id": "np2-rp-pit-north-doors-2",
+        "label": "past the toy pit",
+        "position": {
+         "x": 3.5,
+         "y": 0.0,
+         "z": -1.2
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "np2-cp-past-pit",
+        "id": "np2-rp-pit-north-past-pit-1",
+        "label": "past the toy pit",
+        "position": {
+         "x": -14.0,
+         "y": 0.0,
+         "z": -2.4
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "np2-cp-past-pit",
+        "id": "np2-rp-pit-north-past-pit-2",
+        "label": "past the toy pit",
+        "position": {
+         "x": 3.5,
+         "y": 0.0,
+         "z": -1.2
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "np2-cp-crane",
+        "id": "np2-rp-pit-north-crane-1",
+        "label": "past the toy pit",
+        "position": {
+         "x": -14.0,
+         "y": 0.0,
+         "z": -2.4
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "np2-cp-crane",
+        "id": "np2-rp-pit-north-crane-2",
+        "label": "past the toy pit",
+        "position": {
+         "x": 3.5,
+         "y": 0.0,
+         "z": -1.2
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "np2-cp-press",
+        "id": "np2-rp-pit-north-press-1",
+        "label": "past the toy pit",
+        "position": {
+         "x": -14.0,
+         "y": 0.0,
+         "z": -2.4
+        },
+        "yaw": 3.142
+       },
+       {
+        "afterCheckpointId": "np2-cp-press",
+        "id": "np2-rp-pit-north-press-2",
+        "label": "past the toy pit",
+        "position": {
+         "x": 3.5,
+         "y": 0.0,
+         "z": -1.2
+        },
+        "yaw": 3.142
+       }
+      ]
+     },
+     "id": "gameplay.hazards"
+    },
+    {
+     "config": {
+      "challenges": [
+       {
+        "challengeId": "np2-gallery-climb",
+        "optional": false,
+        "routes": [
+         {
+          "goal": {
+           "maxX": 11.5,
+           "maxZ": -3.0,
+           "minX": 8.5,
+           "minZ": -6.0
+          },
+          "kind": "JUMP",
+          "routeId": "np2-gallery-spring",
+          "start": {
+           "maxX": 16.5,
+           "maxZ": 7.5,
+           "minX": 14.5,
+           "minZ": 5.5
+          }
+         },
+         {
+          "goal": {
+           "maxX": 19.9,
+           "maxZ": -2.4,
+           "minX": 19.1,
+           "minZ": -3.2
+          },
+          "kind": "ACCESSIBLE",
+          "routeId": "np2-gallery-ramp",
+          "start": {
+           "maxX": 16.5,
+           "maxZ": 7.5,
+           "minX": 14.5,
+           "minZ": 5.5
+          }
+         }
+        ]
+       },
+       {
+        "challengeId": "np2-rafters",
+        "optional": true,
+        "routes": [
+         {
+          "goal": {
+           "maxX": -15.5,
+           "maxZ": -13.5,
+           "minX": -17.5,
+           "minZ": -15.5
+          },
+          "kind": "JUMP",
+          "routeId": "np2-rafters-spring",
+          "start": {
+           "maxX": 0.0,
+           "maxZ": -0.6,
+           "minX": -2.0,
+           "minZ": -2.6
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.jumpChallenges"
+    },
+    {
+     "config": {
+      "platforms": [
+       {
+        "color": 15911244,
+        "id": "np2-ws-counter-a",
+        "position": {
+         "x": 10.0,
+         "y": 0.0,
+         "z": 12.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 2.4,
+         "y": 0.2,
+         "z": 2.4
+        }
+       },
+       {
+        "color": 15911244,
+        "id": "np2-ws-counter-b",
+        "position": {
+         "x": 14.0,
+         "y": 0.0,
+         "z": 12.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 2.4,
+         "y": 0.2,
+         "z": 2.4
+        }
+       },
+       {
+        "color": 15911244,
+        "id": "np2-ws-counter-c",
+        "position": {
+         "x": 18.0,
+         "y": 0.0,
+         "z": 12.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 2.4,
+         "y": 0.2,
+         "z": 2.4
+        }
+       },
+       {
+        "bounceHeight": 1.5,
+        "color": 14701373,
+        "id": "np2-ws-spring-1",
+        "position": {
+         "x": 5.0,
+         "y": 0.0,
+         "z": 16.5
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.6,
+         "y": 0.3,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "np2-ws-shelf",
+        "position": {
+         "x": 9.0,
+         "y": 0.0,
+         "z": 16.5
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.4,
+         "y": 1.5,
+         "z": 2.4
+        }
+       },
+       {
+        "color": 4094130,
+        "id": "np2-ws-belt-plat-1",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 0.0,
+           "z": -7.6
+          }
+         ],
+         "pauseSeconds": 1,
+         "speed": 1.1
+        },
+        "position": {
+         "x": -9.0,
+         "y": 0.0,
+         "z": 6.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.3,
+         "z": 2.0
+        }
+       },
+       {
+        "color": 4094130,
+        "id": "np2-ws-belt-plat-2",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 0.0,
+           "z": -7.6
+          }
+         ],
+         "pauseSeconds": 1,
+         "speed": 1.1
+        },
+        "position": {
+         "x": -5.0,
+         "y": 0.0,
+         "z": 6.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.3,
+         "z": 2.0
+        }
+       },
+       {
+        "color": 4094130,
+        "id": "np2-ws-belt-plat-3",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 0.0,
+           "z": -7.6
+          }
+         ],
+         "pauseSeconds": 1,
+         "speed": 1.1
+        },
+        "position": {
+         "x": -1.0,
+         "y": 0.0,
+         "z": 6.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.3,
+         "z": 2.0
+        }
+       },
+       {
+        "appearSignalId": "world:NP2_WORKSHOP_SORTED",
+        "bounceHeight": 3.6,
+        "color": 14701373,
+        "id": "np2-ws-spring-2",
+        "position": {
+         "x": 10.0,
+         "y": 0.0,
+         "z": -1.2
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.6,
+         "y": 0.3,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-1",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": 3.8
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-2",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": 3.2
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-3",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": 2.6
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 0.75,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-4",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": 2.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-5",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": 1.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-6",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": 0.8
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-7",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": 0.2
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 1.75,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-8",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": -0.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 2.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-9",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": -1.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 2.25,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-10",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": -1.6
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 2.5,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-11",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": -2.2
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 2.75,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp1-12",
+        "position": {
+         "x": 19.5,
+         "y": 0.0,
+         "z": -2.8
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 3.0,
+         "y": 3.0,
+         "z": 0.8
+        }
+       },
+       {
+        "color": 11565642,
+        "id": "np2-ws-gallery-w",
+        "position": {
+         "x": -11.0,
+         "y": 2.7,
+         "z": -6.9
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 22.0,
+         "y": 0.3,
+         "z": 7.8
+        }
+       },
+       {
+        "color": 11565642,
+        "id": "np2-ws-gallery-e",
+        "position": {
+         "x": 11.0,
+         "y": 2.7,
+         "z": -6.9
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 22.0,
+         "y": 0.3,
+         "z": 7.8
+        }
+       },
+       {
+        "color": 15911244,
+        "id": "np2-ws-press-pad-a",
+        "position": {
+         "x": -6.0,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 2.2,
+         "y": 0.2,
+         "z": 2.2
+        }
+       },
+       {
+        "color": 15911244,
+        "id": "np2-ws-press-pad-b",
+        "position": {
+         "x": -2.0,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 2.2,
+         "y": 0.2,
+         "z": 2.2
+        }
+       },
+       {
+        "color": 15911244,
+        "id": "np2-ws-press-pad-c",
+        "position": {
+         "x": 2.0,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 2.2,
+         "y": 0.2,
+         "z": 2.2
+        }
+       },
+       {
+        "color": 15911244,
+        "id": "np2-ws-press-pad-d",
+        "position": {
+         "x": 6.0,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 2.2,
+         "y": 0.2,
+         "z": 2.2
+        }
+       },
+       {
+        "color": 5217641,
+        "id": "np2-ws-turntable",
+        "position": {
+         "x": 15.0,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 3.6,
+         "y": 0.2,
+         "z": 3.6
+        },
+        "spinDegreesPerSecond": 30.0
+       },
+       {
+        "color": 4094130,
+        "id": "np2-ws-lift-b",
+        "moving": {
+         "mode": "PING_PONG",
+         "path": [
+          {
+           "x": 0.0,
+           "y": 3.0,
+           "z": 0.0
+          }
+         ],
+         "pauseSeconds": 3,
+         "speed": 0.8
+        },
+        "position": {
+         "x": 8.0,
+         "y": 3.0,
+         "z": -9.7
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.2,
+         "z": 2.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-1",
+        "position": {
+         "x": -20.1,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 0.25,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-2",
+        "position": {
+         "x": -19.5,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 0.5,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-3",
+        "position": {
+         "x": -18.9,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 0.75,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-4",
+        "position": {
+         "x": -18.3,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 1.0,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-5",
+        "position": {
+         "x": -17.7,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 1.25,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-6",
+        "position": {
+         "x": -17.1,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 1.5,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-7",
+        "position": {
+         "x": -16.5,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 1.75,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-8",
+        "position": {
+         "x": -15.9,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 2.0,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-9",
+        "position": {
+         "x": -15.3,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 2.25,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-10",
+        "position": {
+         "x": -14.7,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 2.5,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-11",
+        "position": {
+         "x": -14.1,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 2.75,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 10978394,
+        "id": "np2-ws-ramp2-12",
+        "position": {
+         "x": -13.5,
+         "y": 3.0,
+         "z": -7.0
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 0.8,
+         "y": 3.0,
+         "z": 3.0
+        }
+       },
+       {
+        "color": 11565642,
+        "id": "np2-ws-loft-landing",
+        "position": {
+         "x": -11.3,
+         "y": 3.0,
+         "z": -8.15
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 4.0,
+         "y": 3.0,
+         "z": 5.300000000000001
+        }
+       },
+       {
+        "color": 11565642,
+        "id": "np2-ws-loft-w",
+        "position": {
+         "x": -11.0,
+         "y": 5.7,
+         "z": -14.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 22.0,
+         "y": 0.3,
+         "z": 7.2
+        }
+       },
+       {
+        "color": 11565642,
+        "id": "np2-ws-loft-e",
+        "position": {
+         "x": 11.0,
+         "y": 5.7,
+         "z": -14.4
+        },
+        "route": "REQUIRED",
+        "size": {
+         "x": 22.0,
+         "y": 0.3,
+         "z": 7.2
+        }
+       },
+       {
+        "bounceHeight": 3.4,
+        "color": 14701373,
+        "id": "np2-ws-rafter-spring",
+        "position": {
+         "x": -20.0,
+         "y": 6.0,
+         "z": -14.5
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.6,
+         "y": 0.3,
+         "z": 1.6
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "np2-ws-rafter-1",
+        "position": {
+         "x": -16.5,
+         "y": 8.5,
+         "z": -14.5
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.3,
+         "z": 2.0
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "np2-ws-rafter-2",
+        "position": {
+         "x": -12.9,
+         "y": 8.5,
+         "z": -14.5
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.3,
+         "z": 2.0
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "np2-ws-rafter-3",
+        "position": {
+         "x": -9.3,
+         "y": 8.5,
+         "z": -14.5
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.3,
+         "z": 2.0
+        }
+       },
+       {
+        "color": 12946255,
+        "id": "np2-ws-rafter-4",
+        "position": {
+         "x": -5.7,
+         "y": 8.5,
+         "z": -14.5
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.3,
+         "z": 2.0
+        }
+       }
+      ]
+     },
+     "id": "gameplay.platforms"
+    },
+    {
+     "config": {
+      "targets": [
+       {
+        "entityId": "np2-ws-pad-a",
+        "platformId": "np2-ws-counter-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "np2-ws-pad-b",
+        "platformId": "np2-ws-counter-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "np2-ws-pad-c",
+        "platformId": "np2-ws-counter-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "np2-ws-press-a",
+        "platformId": "np2-ws-press-pad-a",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "np2-ws-press-b",
+        "platformId": "np2-ws-press-pad-b",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "np2-ws-press-c",
+        "platformId": "np2-ws-press-pad-c",
+        "via": [
+         "LAND"
+        ]
+       },
+       {
+        "entityId": "np2-ws-press-d",
+        "platformId": "np2-ws-press-pad-d",
+        "via": [
+         "LAND"
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.targets"
+    }
+   ]
+  },
+  "environment": {
+   "backgroundColor": 15980977
+  },
+  "groundAssetId": "ground-tile-stone",
+  "layout": {
+   "ambience": {
+    "fireflies": [],
+    "water": []
+   },
+   "ambient": [],
+   "colliders": [],
+   "lights": [],
+   "procedural": [],
+   "scenery": [
+    {
+     "area": {
+      "id": "np2-belt-intro:area",
+      "maxX": -2.0,
+      "maxZ": 15.8,
+      "minX": -14.0,
+      "minZ": 14.2
+     },
+     "color": 4869975,
+     "id": "np2-belt-intro-plane",
+     "kind": "FLAT_PLANE",
+     "y": 0.03
+    },
+    {
+     "area": {
+      "id": "np2-belt-a:area",
+      "maxX": -4.0,
+      "maxZ": 8.8,
+      "minX": -21.0,
+      "minZ": 7.2
+     },
+     "color": 4869975,
+     "id": "np2-belt-a-plane",
+     "kind": "FLAT_PLANE",
+     "y": 0.03
+    },
+    {
+     "area": {
+      "id": "np2-belt-b:area",
+      "maxX": -4.0,
+      "maxZ": -0.6,
+      "minX": -21.0,
+      "minZ": -2.0
+     },
+     "color": 4869975,
+     "id": "np2-belt-b-plane",
+     "kind": "FLAT_PLANE",
+     "y": 0.03
+    },
+    {
+     "area": {
+      "id": "np2-toy-pit:plane",
+      "maxX": 2.0,
+      "maxZ": 6.0,
+      "minX": -12.0,
+      "minZ": 0.0
+     },
+     "color": 12597547,
+     "id": "np2-toy-pit-plane",
+     "kind": "FLAT_PLANE",
+     "y": 0.035
+    }
+   ],
+   "zones": []
+  },
+  "np2ToyWorkshopVersion": 1,
+  "platforming": {
+   "platforms": [],
+   "pressurePlates": [],
+   "recoveryLead": "Boing! The toys caught you.",
+   "zones": [
+    {
+     "enterMessage": "The Great Toy Workshop! Ride the belt, spring up to the shelf, and land on the right counter pad.",
+     "rect": {
+      "id": "np2-zone-doors",
+      "maxX": 22.0,
+      "maxZ": 18.0,
+      "minX": -22.0,
+      "minZ": 10.0
+     }
+    },
+    {
+     "enterMessage": "The Sorting Floor. Find the chute that fits the toy. Walk round the toy pit, or ride the belt platforms.",
+     "rect": {
+      "id": "np2-zone-sorting",
+      "maxX": 22.0,
+      "maxZ": 10.0,
+      "minX": -22.0,
+      "minZ": -3.0
+     }
+    },
+    {
+     "enterMessage": "The Pattern Press. Land on the pads in the order that finishes the pattern.",
+     "rect": {
+      "id": "np2-zone-press",
+      "maxX": 22.0,
+      "maxZ": -3.0,
+      "minX": -22.0,
+      "minZ": -10.8
+     }
+    },
+    {
+     "enterMessage": "The Assembly Loft. Press the buttons to build the toy in the right order.",
+     "rect": {
+      "id": "np2-zone-loft",
+      "maxX": 22.0,
+      "maxZ": -10.8,
+      "minX": -22.0,
+      "minZ": -18.0
+     }
+    }
+   ]
+  },
+  "platformingBySetting": {
+   "CHALLENGE": {
+    "commitDwellSeconds": 0.4,
+    "jump": {
+     "coyoteTimeMs": 100,
+     "jumpBufferMs": 120
+    },
+    "platformSpeedScale": 1.273
+   },
+   "RELAXED": {
+    "commitDwellSeconds": 0.8,
+    "hazards": {
+     "np2-toy-pit": {
+      "enabled": false
+     }
+    },
+    "jump": {
+     "coyoteTimeMs": 180,
+     "jumpBufferMs": 200
+    },
+    "platformSpeedScale": 0.727
+   },
+   "STANDARD": {
+    "commitDwellSeconds": 0.5,
+    "jump": {
+     "coyoteTimeMs": 120,
+     "jumpBufferMs": 150
+    }
+   }
+  }
+ },
+ "spawn": {
+  "checkpointId": "np2-cp-doors",
+  "label": "the workshop doors",
+  "x": -17.0,
+  "yaw": 3.141592653589793,
+  "z": 15.0
+ }
+}
