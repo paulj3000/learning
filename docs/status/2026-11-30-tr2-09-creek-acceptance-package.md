@@ -40,13 +40,14 @@ the three engine resolutions (details in the evidence log).
 | `makemigrations --check` | No changes (no migration in the candidate) |
 | Browser: `crocodile-creek.spec.ts`, desktop and tablet | 33 passed, 4 skipped (fixme), 0 failed |
 | Browser: `treasure-rush.spec.ts`, desktop and tablet | 10 passed, 1 skipped, 0 failed |
-| Browser: `npc-1-admin.spec.ts` and `npc-2-treasure.spec.ts`, desktop and tablet | 21 passed (rerun alone; see below) |
+| Browser: `npc-1-admin.spec.ts` then `npc-2-treasure.spec.ts`, desktop and tablet | 21 passed |
 | Earlier, on `fe11a9e9`: Django, every app | 6098 passed, 3 skipped |
 | Baseline on `main` `d17b530f`: Django, every app; `tests/deploy` | 6010 passed, 3 skipped; 300 passed, 6 skipped |
 
-The first npc-2 run, sequenced straight after the other browser specs in one job, had 2 failed and
-4 not run. Run on their own, both npc specs passed 21 of 21. This is recorded as a test-isolation
-question for LAI 01, not as a pass of that first run. Pip's line after a stage reward is a
+A first combined job ran `npc-2-treasure.spec.ts` without `npc-1-admin.spec.ts` (a file pattern
+in the job matched nothing): 2 failed and 4 did not run. That was the job, not the candidate:
+npc-2 needs the release that npc-1 publishes in the same test server (both spec headers say so;
+LAI 01 confirmed). Run in the documented order, both passed 21 of 21. Pip's line after a stage reward is a
 non-modal bubble (no dialog), asserted by `npc-2-treasure.spec.ts` and passing on both viewports.
 
 Environment: a loaded VirtualBox host, swiftshader WebGL, an isolated `lai_e2e` database and
