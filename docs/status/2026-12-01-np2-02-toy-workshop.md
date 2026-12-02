@@ -1,9 +1,9 @@
 ## NP2-02 North Pole 2.0 vertical slice: The Great Toy Workshop (2026-12-01, `feature/NP2-02-toy-workshop`, stacked on `feature/north-pole-2-gameplay-first` `bd2b8594`, `main` `d17b530f`, LAI 03)
 
-Status: Development Complete is the agent's claim only once the checks listed under "Checks" are
-reported; integration, owner acceptance and merge are separate gates. Owner authorization,
-2026-12-01: build now on capabilities already on `main`, before Crocodile Creek acceptance, with
-stand-in models. GitHub #169, Trello #315. Not pushed, not merged, not deployed.
+Status: Development Complete (agent claim, development checks below). Not integrated, not
+owner-accepted, not merged, not deployed. Owner authorization, 2026-12-01: build now on
+capabilities already on `main`, before Crocodile Creek acceptance, with stand-in models. GitHub
+#169, Trello #315; draft PR stacked on #170.
 
 - New Place and 3D Area `np2-toy-workshop` on the realm `north-pole`, for all three bands. The
   shipped `north-pole-village` Area, its seed and every child's progress are unchanged.
@@ -34,3 +34,19 @@ stand-in models. GitHub #169, Trello #315. Not pushed, not merged, not deployed.
   `content/exported` and golden files; `docs/regions/np2-toy-workshop.md`.
 - Open questions: for LAI 04 (a sort panel and a PRESS commit, per-setting force and platform
   patches), LAI 06 (the `NP2_` prefix timing), LAI 07 (the workshop assets); in the PR.
+- Review fix (LAI 03, 2026-12-01): the Sprouts Toy Counter counts a visible toy shelf (2 drums, 3
+  trains, 4 bears, 5 balls); no prompt in any band states its answer; the Sprouts build prompt no
+  longer lists the order; Explorer sort options need the whole rule, not colour alone. Tests guard
+  each.
+- Checks (run 2026-12-01, every run through `test_gate.py`):
+  - Django on PostgreSQL 18 (LAI 03's own run at `03096ac1`): the three workshop files,
+    `test_realm_entry.py`, every `test_north_pole*.py`, `test_world_change_audit.py` and
+    `test_region_play_keys.py`: 378 passed.
+  - Vitest (LAI 03's own run at `bf90485b`): `content-export`, the workshop region and panel tests,
+    `crocodileCreekRegion.test.ts`, `src/test/golden`, `RealmExplorerPage.test.tsx`: 10 files, 171
+    passed, 1 todo (wrong feedback after reopen, waits for #196). At `03096ac1` (Python-only
+    change): 7 files, 127 passed, 1 todo.
+  - `npm run typecheck`, `npm run content:check`, `npm run golden:check`: exit 0; ruff and Prettier
+    on changed files: clean.
+  - Deferred to merge readiness: Playwright and browser checks, full suites, lint and build.
+
