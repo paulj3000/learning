@@ -19,7 +19,7 @@ UUID).
 
 ## Change
 
-- `support/npc.ts`: `ensureActiveNpcRelease(browser, request, parent, childId, area)`. It reads
+- `support/npcRelease.ts` (new): `ensureActiveNpcRelease(browser, request, parent, childId, area)`. It reads
   the child's runtime NPCs for the area. When no release is active (status other than 200, or
   release 0), it signs in to Django Admin as `e2e-npc-publisher` and publishes from the validate
   page, as staff would. It returns the active release number.
@@ -38,5 +38,8 @@ first.
 - npc-2 alone on a fresh e2e Django: 6 passed, 1 failed, 1 did not run. The failure is the quest
   test, which is stale on `main` since #102 and is fixed by #213 (independent of this PR). Before
   this change, the same run had 2 failed and 4 did not run (LAI 05's job).
-- npc-1 then npc-2: see the PR description.
+- npc-1 then npc-2: 18 passed, 1 failed, 1 did not run (npc-1 12 of 12; npc-2 the same stale
+  quest test). The helper finds release 3 and publishes nothing.
+- With #213: `git merge-tree` merges the two branches without a conflict (the helper is in its own
+  module, so the import lines #213 rewrites are untouched). The combined run is LAI 05's.
 - oxlint and prettier are clean on both files.
