@@ -26,12 +26,14 @@ decision. Nothing here is owner-accepted.
 | Replay | Done | `PRACTICE_KINDS`: graded for feedback, nothing recorded | **Tested here**: replay (right and wrong, any method, same or new visit) adds no attempt, evidence, mastery, world change, grant or item |
 | Checkpoint and water recovery keep learning progress | Done | `PlayerRecovered` only fades; the order is client state; nothing is sent | `test_gameplay_submissions.py` (falls and recoveries are never evidence); engine recovery tests; LAI 01's PR #166 (open) adds the Vitest "a splash and recovery keeps the part-built order" |
 | Django authoritative | Done | `puzzles.grade`; `commitMethod` stored for analytics only (ADR-076) | **Tested here**: an unknown method (`JUMP`, `FALL`, `RECOVER`, lowercase, empty) is refused |
+| Crates (v6, ER-02) | Open: LAI 01 PR #191 | `gameplay.breakables`, broken by a jump (`STOMP`) or the action button; engine state only | No server record, never evidence or reward; no required route depends on a crate (reviewed 2026-12-01) |
+| Environmental exploration, secrets and discoveries (v5, v6: the secret tunnel and cavern, the high nest, the Bouncing Coconut, rolling logs) | Open: LAI 01 PRs #190, #191 | discovery zones are engine messages; the coconut is zone-scoped client state; logs only return the child to a checkpoint | Nothing recorded, so nothing can be graded, lost or duplicated (contract C-13); the cavern opens with the waterfall key, so it is never a way round the pads |
 
 ## 2. Scoring and rewards
 
 | Requirement | Status | Proof |
 |---|---|---|
-| Doubloon collection and persistence, no COINS, not star goals | Done (#149) for the model, API and scoring. **Not built**: the creek's 20 doubloons are data only (`DOUBLOON_SPOTS`, LAI 01 increment 4); no React "found N of M" yet (LAI 01) | `scoring/tests/test_doubloons.py` (15) |
+| Doubloon collection and persistence, no COINS, not star goals | Done (#149) for the model, API and scoring. The creek's 20 doubloons are LAI 01 PR #184 (open): `DOUBLOON` placements through the existing pickup endpoint, by touch or the action button | `scoring/tests/test_doubloons.py` (15); #184's creek tests (once, no grant, 404 across families); **tested here** (`scoring/tests/test_doubloon_integrity.py`): simultaneous pickups record once, exploration is never evidence, found doubloons survive a restart and are not found twice |
 | Single-award rules | Done | `GrantedRule` and `InventoryItem` unique per child; **tested here** under concurrency |
 | Treasure chest reward (Palm Grove Pearl, O-8) | Done (#147, #149) | `test_crocodile_creek_play.py`; `test_doubloons.py` O-8 tests (no second Pearl, no duplicate ledger award) |
 | Learning skill evidence | Done | **Tested here**: each creek answer records its variant's catalog objective; `puzzle_skill_report --strict` is clean for the creek |
@@ -86,7 +88,8 @@ dashboard presentation choices for the owner, not missing contracts.
 ## 6. Open items and owners
 
 1. Pads by bounce, bells by head bump: LAI 01, increment 3 (server already accepts both).
-2. Creek doubloon placements and the "found N of M" display: LAI 01, increment 4.
+2. Creek doubloon placements (LAI 01 PR #184, open; server side reviewed, no change needed) and the
+   "found N of M" display: LAI 01.
 3. Host wiring of the platforming setting: LAI 04. The stored setting is on `main` (#150) and the
    region bootstrap serves it as `platforming`; `LocationWorldPage` does not pass it yet.
    No UI exists for the parent's control (`GET/PATCH gameplay-settings/`) or for the child's
@@ -95,3 +98,6 @@ dashboard presentation choices for the owner, not missing contracts.
 4. A Vitest proving a part-built order survives a water recovery: LAI 01, PR #166 (open).
 5. Owner decisions: "courses completed" on the dashboard; the per-visit support rule above; the
    React "Mastery by area" skill list.
+
+The reusable contract for later realms is `docs/scoring/GAMEPLAY_ASSESSMENT_CONTRACT.md` on branch
+`docs/TR2-06-realm-learning-contracts` (its own PR).

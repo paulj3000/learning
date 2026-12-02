@@ -25,3 +25,14 @@ Status: Development Complete on its branch; NOT merged, not owner-accepted. Matr
 - **Tests:** Django on PostgreSQL 18: `apps/regions/tests/test_crocodile_creek_learning.py`,
   `test_crocodile_creek_play.py` and `test_crocodile_creek_content.py`, 66 passed. Ruff check and
   format clean. Deferred to merge readiness: full suites, lint and build gates.
+- **2026-12-01 addendum:** reviewed the open creek PRs #166, #184, #190, #191, #193 and #195 for
+  scoring effects. Crates, the secret tunnel and cavern, the high nest, the Bouncing Coconut and
+  the rolling logs are engine state only: nothing recorded, never evidence or reward. The creek
+  doubloons (#184) use the existing pickup endpoint. Added
+  `lai/apps/scoring/tests/test_doubloon_integrity.py`:
+  - simultaneous pickups record once;
+  - exploration is never evidence;
+  - found doubloons survive a restart (complete and abandon) and are not found twice.
+
+  With `test_doubloons.py`, 19 passed on PostgreSQL 18. The matrix gains the crate, exploration
+  and doubloon rows.
