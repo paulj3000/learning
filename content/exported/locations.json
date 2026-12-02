@@ -208,6 +208,24 @@
       "tagline": "Find the pieces of the Christmas Star.",
       "title": "North Pole Village",
       "worldSlug": "north-pole"
+    },
+    {
+      "decoration": "Warm lights glow over the workshop floor. Juno waves from the doors.",
+      "description": "The Great Sneeze jammed the toy workshop. Ride the belts with Juno and Kip, count the toys, sort them, stamp the pattern and build the first toy of the season. Counting, sorting, patterns and following steps bring the workshop back to life.",
+      "skills": [
+        "Counting",
+        "Sorting",
+        "Patterns",
+        "Following steps"
+      ],
+      "slug": "np2-toy-workshop",
+      "subjectAreas": [
+        "MATH",
+        "READING"
+      ],
+      "tagline": "Ride the belts, bounce on the springs and get the workshop humming.",
+      "title": "The Great Toy Workshop",
+      "worldSlug": "north-pole"
     }
   ],
   "schemaVersion": 3

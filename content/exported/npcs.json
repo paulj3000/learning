@@ -6270,6 +6270,683 @@
       "questOffers": [],
       "role": "Reindeer calf. Speaks only in animal sound captions.",
       "schedule": []
+    },
+    {
+      "dialogue": [
+        {
+          "choices": [
+            {
+              "id": "np2-juno-thanks-bye",
+              "label": "You are welcome!"
+            }
+          ],
+          "conditions": [
+            {
+              "changeKey": "NP2_WORKSHOP_RUNNING",
+              "type": "WORLD_CHANGE"
+            }
+          ],
+          "id": "np2-juno-thanks",
+          "text": "Click, clack, fixed! The workshop is humming, and you did that. You are a real Workshop Helper."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [
+            {
+              "id": "np2-juno-greeting-sprout-help",
+              "label": "What can I do?",
+              "nextNodeId": "np2-juno-help"
+            },
+            {
+              "id": "np2-juno-greeting-sprout-hint",
+              "label": "I need a hint.",
+              "nextNodeId": "np2-juno-hint"
+            },
+            {
+              "id": "np2-juno-greeting-sprout-bye",
+              "label": "See you soon!"
+            }
+          ],
+          "conditions": [],
+          "id": "np2-juno-greeting-sprout",
+          "text": "Hi! I am Juno. The workshop stopped. Let us fix it!"
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [
+            {
+              "id": "np2-juno-greeting-pathfinder-help",
+              "label": "What can I do?",
+              "nextNodeId": "np2-juno-help"
+            },
+            {
+              "id": "np2-juno-greeting-pathfinder-hint",
+              "label": "I need a hint.",
+              "nextNodeId": "np2-juno-hint"
+            },
+            {
+              "id": "np2-juno-greeting-pathfinder-bye",
+              "label": "See you soon!"
+            }
+          ],
+          "conditions": [],
+          "id": "np2-juno-greeting-pathfinder",
+          "text": "Hello! I am Juno, an inventor. The Great Sneeze jammed the workshop. Can you help me get it humming?"
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [
+            {
+              "id": "np2-juno-greeting-explorer-help",
+              "label": "What can I do?",
+              "nextNodeId": "np2-juno-help"
+            },
+            {
+              "id": "np2-juno-greeting-explorer-hint",
+              "label": "I need a hint.",
+              "nextNodeId": "np2-juno-hint"
+            },
+            {
+              "id": "np2-juno-greeting-explorer-bye",
+              "label": "See you soon!"
+            }
+          ],
+          "conditions": [],
+          "id": "np2-juno-greeting-explorer",
+          "text": "Welcome to the Great Toy Workshop! I am Juno Sparkwright. The Great Sneeze froze every belt. Let us restart it, one machine at a time."
+        },
+        {
+          "choices": [
+            {
+              "id": "np2-juno-help-bye",
+              "label": "Thank you!"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "np2-juno-help",
+          "text": "Ride the belts, bounce on the springs, and walk to the counter, the chutes, the press and the loft. Every jump has a walking way, so you can always walk. There is no timer."
+        },
+        {
+          "choices": [
+            {
+              "id": "np2-juno-hint-bye",
+              "label": "Thank you!"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "np2-juno-hint",
+          "text": "Take your time. Look at the puzzle, say the question out loud, and try one answer. You can try again as many times as you like."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-counter-intro-sprout",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-counter"
+          },
+          "text": "The toys ride past the window. Count them, then land on the right pad."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-counter-intro-pathfinder",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-counter"
+          },
+          "text": "A batch of toys rides past the window. Work out how many, then land on the pad with the answer."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-counter-intro-explorer",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-counter"
+          },
+          "text": "The counter needs a total. Work out how many toys there are in all, then land on the matching pad."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-counter-completeMessage-sprout",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "np2-ws-counter"
+          },
+          "text": "You counted them all! The shutter is up."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER",
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-counter-completeMessage-pathfinder-explorer",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "np2-ws-counter"
+          },
+          "text": "That is the right number. The counter stamps OK and the shutter lifts."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-sort-intro-sprout",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-sort"
+          },
+          "text": "A toy is coming down the line. Which chute fits it?"
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-sort-intro-pathfinder",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-sort"
+          },
+          "text": "A toy comes down the line. Find the chute where it belongs and press the button."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-sort-intro-explorer",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-sort"
+          },
+          "text": "Each toy must go to the chute that fits the rule on its sign. Check every part of the rule."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-sort-completeMessage-sprout",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "np2-ws-sort"
+          },
+          "text": "It fits! The crane is lowering the ramp."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER",
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-sort-completeMessage-pathfinder-explorer",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "np2-ws-sort"
+          },
+          "text": "Sorted! The bins glow and the crane lowers the ramp to the gallery."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-pattern-intro-sprout",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-pattern"
+          },
+          "text": "The press needs the next tiles. Land on the pads in order."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-pattern-intro-pathfinder",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-pattern"
+          },
+          "text": "Look at the pattern on the press. Land on the pads in the order that finishes it."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-pattern-intro-explorer",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-pattern"
+          },
+          "text": "The press display has gaps in its pattern. Find the rule, then land on the pads in the order that fills them."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-pattern-completeMessage-sprout",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "np2-ws-pattern"
+          },
+          "text": "Stamp! The pattern is finished."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER",
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-pattern-completeMessage-pathfinder-explorer",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "np2-ws-pattern"
+          },
+          "text": "The press stamps the pattern and the gate to the loft opens."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-build-intro-sprout",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-build"
+          },
+          "text": "Build the toy! Press the buttons in the order on the card."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-build-intro-pathfinder",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-build"
+          },
+          "text": "Build the toy by following the card. Press the buttons in the right order."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-build-intro-explorer",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "np2-ws-build"
+          },
+          "text": "Read the card and build the toy in that order. Press the button under each part."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-build-completeMessage-sprout",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "np2-ws-build"
+          },
+          "text": "You built it! Listen to the workshop hum."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER",
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "np2-juno-build-completeMessage-pathfinder-explorer",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "np2-ws-build"
+          },
+          "text": "The toy rolls off the line and the whole workshop starts humming."
+        }
+      ],
+      "displayName": "Juno",
+      "homeLocationSlug": "np2-toy-workshop",
+      "id": "np2-juno",
+      "interactionId": "meet-np2-juno",
+      "questOffers": [],
+      "role": "Juno Sparkwright, the island’s young inventor. Helps the child get the workshop humming.",
+      "schedule": []
+    },
+    {
+      "dialogue": [
+        {
+          "choices": [
+            {
+              "id": "np2-kip-thanks-bye",
+              "label": "You are welcome!"
+            }
+          ],
+          "conditions": [
+            {
+              "changeKey": "NP2_WORKSHOP_RUNNING",
+              "type": "WORLD_CHANGE"
+            }
+          ],
+          "id": "np2-kip-thanks",
+          "text": "Everything hums! I am not so sorry any more. Thank you for helping me."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [
+            {
+              "id": "np2-kip-greeting-sprout-help",
+              "label": "What can I do?",
+              "nextNodeId": "np2-kip-help"
+            },
+            {
+              "id": "np2-kip-greeting-sprout-hint",
+              "label": "I need a hint.",
+              "nextNodeId": "np2-kip-hint"
+            },
+            {
+              "id": "np2-kip-greeting-sprout-bye",
+              "label": "See you soon!"
+            }
+          ],
+          "conditions": [],
+          "id": "np2-kip-greeting-sprout",
+          "text": "Achoo! Sorry! I am Kip."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [
+            {
+              "id": "np2-kip-greeting-pathfinder-help",
+              "label": "What can I do?",
+              "nextNodeId": "np2-kip-help"
+            },
+            {
+              "id": "np2-kip-greeting-pathfinder-hint",
+              "label": "I need a hint.",
+              "nextNodeId": "np2-kip-hint"
+            },
+            {
+              "id": "np2-kip-greeting-pathfinder-bye",
+              "label": "See you soon!"
+            }
+          ],
+          "conditions": [],
+          "id": "np2-kip-greeting-pathfinder",
+          "text": "Hello! I am Kip. I sneezed, and the workshop froze. I am very sorry."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [
+            {
+              "id": "np2-kip-greeting-explorer-help",
+              "label": "What can I do?",
+              "nextNodeId": "np2-kip-help"
+            },
+            {
+              "id": "np2-kip-greeting-explorer-hint",
+              "label": "I need a hint.",
+              "nextNodeId": "np2-kip-hint"
+            },
+            {
+              "id": "np2-kip-greeting-explorer-bye",
+              "label": "See you soon!"
+            }
+          ],
+          "conditions": [],
+          "id": "np2-kip-greeting-explorer",
+          "text": "Hi! I am Kip the snowpuff. My big sneeze froze the workshop by accident. I am trying to help put it right."
+        },
+        {
+          "choices": [
+            {
+              "id": "np2-kip-help-bye",
+              "label": "Thank you!"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "np2-kip-help",
+          "text": "I can hop and I can point. If a puzzle is tricky, ask me for a hint. You do the solving."
+        },
+        {
+          "choices": [
+            {
+              "id": "np2-kip-hint-bye",
+              "label": "Thank you!"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "np2-kip-hint",
+          "text": "Look at the pictures first. One answer at a time is fine. Wrong answers cost nothing."
+        }
+      ],
+      "displayName": "Kip",
+      "homeLocationSlug": "np2-toy-workshop",
+      "id": "np2-kip",
+      "interactionId": "meet-np2-kip",
+      "questOffers": [],
+      "role": "Kip the snowpuff, a small fluffy creature who caused the Great Sneeze and is very sorry.",
+      "schedule": []
+    },
+    {
+      "dialogue": [
+        {
+          "choices": [
+            {
+              "id": "np2-captain-vega-thanks-bye",
+              "label": "You are welcome!"
+            }
+          ],
+          "conditions": [
+            {
+              "changeKey": "NP2_WORKSHOP_RUNNING",
+              "type": "WORLD_CHANGE"
+            }
+          ],
+          "id": "np2-captain-vega-thanks",
+          "text": "A fine job, Workshop Helper. The reindeer will be glad the toys are on their way."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [
+            {
+              "id": "np2-captain-vega-greeting-sprout-help",
+              "label": "What can I do?",
+              "nextNodeId": "np2-captain-vega-help"
+            },
+            {
+              "id": "np2-captain-vega-greeting-sprout-hint",
+              "label": "I need a hint.",
+              "nextNodeId": "np2-captain-vega-hint"
+            },
+            {
+              "id": "np2-captain-vega-greeting-sprout-bye",
+              "label": "See you soon!"
+            }
+          ],
+          "conditions": [],
+          "id": "np2-captain-vega-greeting-sprout",
+          "text": "Hello! I am Captain Vega. I look after the reindeer."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [
+            {
+              "id": "np2-captain-vega-greeting-pathfinder-help",
+              "label": "What can I do?",
+              "nextNodeId": "np2-captain-vega-help"
+            },
+            {
+              "id": "np2-captain-vega-greeting-pathfinder-hint",
+              "label": "I need a hint.",
+              "nextNodeId": "np2-captain-vega-hint"
+            },
+            {
+              "id": "np2-captain-vega-greeting-pathfinder-bye",
+              "label": "See you soon!"
+            }
+          ],
+          "conditions": [],
+          "id": "np2-captain-vega-greeting-pathfinder",
+          "text": "Hello! I am Captain Marisol Vega. I look after the reindeer, and I came to see the workshop start up."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [
+            {
+              "id": "np2-captain-vega-greeting-explorer-help",
+              "label": "What can I do?",
+              "nextNodeId": "np2-captain-vega-help"
+            },
+            {
+              "id": "np2-captain-vega-greeting-explorer-hint",
+              "label": "I need a hint.",
+              "nextNodeId": "np2-captain-vega-hint"
+            },
+            {
+              "id": "np2-captain-vega-greeting-explorer-bye",
+              "label": "See you soon!"
+            }
+          ],
+          "conditions": [],
+          "id": "np2-captain-vega-greeting-explorer",
+          "text": "Welcome to the loft! I am Captain Marisol Vega, keeper of the reindeer. I came to see the workshop hum again."
+        },
+        {
+          "choices": [
+            {
+              "id": "np2-captain-vega-help-bye",
+              "label": "Thank you!"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "np2-captain-vega-help",
+          "text": "Press the button under each part, in the order on the card. A toy is built one part at a time."
+        },
+        {
+          "choices": [
+            {
+              "id": "np2-captain-vega-hint-bye",
+              "label": "Thank you!"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "np2-captain-vega-hint",
+          "text": "Find the first part on the card, then the next one. Take a breath and go slowly."
+        }
+      ],
+      "displayName": "Captain Vega",
+      "homeLocationSlug": "np2-toy-workshop",
+      "id": "np2-captain-vega",
+      "interactionId": "meet-np2-captain-vega",
+      "questOffers": [],
+      "role": "Captain Marisol Vega, who looks after the reindeer. Visits the workshop loft.",
+      "schedule": []
     }
   ],
   "schemaVersion": 3

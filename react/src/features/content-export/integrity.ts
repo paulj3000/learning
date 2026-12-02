@@ -47,6 +47,8 @@ export const regionsWithoutInteractionTable: readonly string[] = [
   'firepeak-heart',
   // North Pole Village's 3D Area is served by Django; its NPCs come from the area's placements.
   'north-pole-village',
+  // The Great Toy Workshop (North Pole 2.0, NP2-02) is served by Django too, like the village.
+  'np2-toy-workshop',
 ];
 
 export const ADVENTURE_PASSAGE_REGION_SLUGS: readonly string[] = [WONDERWILD_HIVE_REGION_ID];

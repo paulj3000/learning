@@ -1091,6 +1091,27 @@
         "subject": "MATHEMATICS"
       },
       "rarity": "COMMON"
+    },
+    {
+      "category": "KEEPSAKE",
+      "description": "A little toolbelt with a tiny wrench and a golden gear. A Workshop Helper keepsake.",
+      "displayName": "Tinker’s Toolbelt",
+      "id": "np2-tinkers-toolbelt",
+      "rarity": "UNCOMMON"
+    },
+    {
+      "category": "QUEST_ITEM",
+      "description": "A glowing shard of the aurora, found on the workshop bench. It hums softly.",
+      "displayName": "Aurora Shard 1",
+      "id": "np2-aurora-shard-1",
+      "rarity": "UNCOMMON"
+    },
+    {
+      "category": "KEEPSAKE",
+      "description": "A shiny token from the secret Toy Vault under the gallery.",
+      "displayName": "Toy Token",
+      "id": "np2-toy-token",
+      "rarity": "COMMON"
     }
   ],
   "rewardRules": [
@@ -2138,6 +2159,29 @@
       "message": "You found Snowball’s collar. Take it to Noel.",
       "trigger": {
         "changeKey": "NORTH_POLE_SNOWBALL_FOUND",
+        "type": "WORLD_CHANGE"
+      }
+    },
+    {
+      "id": "np2-rule-ws-chest",
+      "itemIds": [
+        "np2-tinkers-toolbelt",
+        "np2-aurora-shard-1"
+      ],
+      "message": "The workshop is humming! You earned Tinker’s Toolbelt and Aurora Shard 1.",
+      "trigger": {
+        "changeKey": "NP2_WORKSHOP_RUNNING",
+        "type": "WORLD_CHANGE"
+      }
+    },
+    {
+      "id": "np2-rule-ws-token",
+      "itemIds": [
+        "np2-toy-token"
+      ],
+      "message": "You found the Toy Token in the secret vault!",
+      "trigger": {
+        "changeKey": "NP2_WORKSHOP_TOKEN_FOUND",
         "type": "WORLD_CHANGE"
       }
     }

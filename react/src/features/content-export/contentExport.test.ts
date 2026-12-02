@@ -33,6 +33,12 @@ import {
 } from './firepeakHeartContent';
 import { CREEK_LOCATIONS, CREEK_REWARD_RULES } from './crocodileCreekContent';
 import {
+  NP2_WORKSHOP_ITEMS,
+  NP2_WORKSHOP_LOCATIONS,
+  NP2_WORKSHOP_NPCS,
+  NP2_WORKSHOP_REWARD_RULES,
+} from './np2ToyWorkshopContent';
+import {
   NORTH_POLE_ITEMS,
   NORTH_POLE_LOCATIONS,
   NORTH_POLE_NPCS,
@@ -109,6 +115,7 @@ describe('preservation of the existing content', () => {
         ...FIREPEAK_ITEMS,
         ...HEART_ITEMS,
         ...NORTH_POLE_ITEMS,
+        ...NP2_WORKSHOP_ITEMS,
       ]),
     );
     expect(pkg.rewardRules).toEqual(
@@ -119,10 +126,17 @@ describe('preservation of the existing content', () => {
         ...HEART_REWARD_RULES,
         ...CREEK_REWARD_RULES,
         ...NORTH_POLE_REWARD_RULES,
+        ...NP2_WORKSHOP_REWARD_RULES,
       ]),
     );
     expect(pkg.npcs).toEqual(
-      clone([...ALL_NPCS, ...FIREPEAK_NPCS, ...HEART_NPCS, ...NORTH_POLE_NPCS]),
+      clone([
+        ...ALL_NPCS,
+        ...FIREPEAK_NPCS,
+        ...HEART_NPCS,
+        ...NORTH_POLE_NPCS,
+        ...NP2_WORKSHOP_NPCS,
+      ]),
     );
     expect(pkg.discoveries).toEqual(clone(DISCOVERY_DEFINITIONS));
     expect(pkg.checkpoints).toEqual(clone(ALL_CHECKPOINTS));
@@ -133,6 +147,7 @@ describe('preservation of the existing content', () => {
         ...HEART_LOCATIONS,
         ...CREEK_LOCATIONS,
         ...NORTH_POLE_LOCATIONS,
+        ...NP2_WORKSHOP_LOCATIONS,
       ]),
     );
     expect(pkg.stories).toEqual(clone(STORY_DEFINITIONS));
@@ -165,16 +180,16 @@ describe('preservation of the existing content', () => {
       Object.fromEntries(Object.keys(pkg).map((k) => [k, pkg[k as keyof ContentPackage].length])),
     ).toEqual({
       islands: 3, // + North Pole
-      locations: 14, // + Heart of Firepeak, + Crocodile Creek (#136)
+      locations: 15, // + Heart of Firepeak, + Crocodile Creek (#136), + the Great Toy Workshop (NP2-02)
       adventures: 29, // + the Writing Room's three per-band stories (SC-final-B)
       learningObjectives: 33, // + 12 for Area puzzle skills (FPV-D10) + position-and-direction (#102)
       wonderWallQuestions: 4,
       stories: 5,
       quests: 24, // 9 + the three Great Storybook quests (SC-R04) + the Pathfinder follow-up + Pirate's Leap (LAI-JMP-03) + Firepeak and North Pole
-      items: 117, // + the Great Storybook seal, + three castle keepsakes (SC-R07-01), + the mouse door knob (Final F), + Pirate's Leap's four keepsakes, + Firepeak and North Pole
+      items: 120, // + the workshop's three (NP2-02), + the Great Storybook seal, + three castle keepsakes (SC-R07-01), + the mouse door knob (Final F), + Pirate's Leap's four keepsakes, + Firepeak and North Pole
       collectibleSets: 11, // + castle-keepsakes (SC-R07-01), + Firepeak and North Pole
-      rewardRules: 93, // + one seal rule per band's Great Storybook quest, + three keepsake rules, + the mouse door knob, + Pirate's Leap's four, + Firepeak and North Pole, + Crocodile Creek's chest (#136)
-      npcs: 23, // + Professor Orion (SC-R05-03), + Firepeak and North Pole
+      rewardRules: 95, // + the workshop's chest and token rules (NP2-02), + one seal rule per band's Great Storybook quest, + three keepsake rules, + the mouse door knob, + Pirate's Leap's four, + Firepeak and North Pole, + Crocodile Creek's chest (#136)
+      npcs: 26, // + Juno, Kip and Captain Vega (NP2-02), + Professor Orion (SC-R05-03), + Firepeak and North Pole
       discoveries: 8, // + the Secret Chamber's two quiet finds (SC-R08-02)
       checkpoints: 32, // + Fossil Ridge Camp's trailhead (LAI-2206)
       interactions: 8,
@@ -306,6 +321,9 @@ describe('integrity checks on the real content', () => {
       'kindle',
       'mrs-claus',
       'noel',
+      'np2-captain-vega',
+      'np2-juno',
+      'np2-kip',
       'peppermint',
       'polaris',
       'professor-basalt',

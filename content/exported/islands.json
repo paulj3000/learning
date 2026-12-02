@@ -274,10 +274,14 @@
           "np-journal-snow-and-ice",
           "np-journal-water-states",
           "np-journal-stars",
-          "np-journal-patterns"
+          "np-journal-patterns",
+          "np2-tinkers-toolbelt",
+          "np2-aurora-shard-1",
+          "np2-toy-token"
         ],
         "locationSlugs": [
-          "north-pole-village"
+          "north-pole-village",
+          "np2-toy-workshop"
         ],
         "npcIds": [
           "santa-claus",
@@ -289,7 +293,10 @@
           "noel",
           "ginger",
           "polaris",
-          "snowball"
+          "snowball",
+          "np2-juno",
+          "np2-kip",
+          "np2-captain-vega"
         ],
         "questIds": [
           "np-q01-welcome",

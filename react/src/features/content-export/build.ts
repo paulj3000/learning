@@ -27,6 +27,13 @@ import { fileURLToPath } from 'node:url';
 import { toJsonValue } from './canonical';
 import { CREEK_LOCATIONS, CREEK_PACK_ADDITIONS, CREEK_REWARD_RULES } from './crocodileCreekContent';
 import {
+  NP2_WORKSHOP_ITEMS,
+  NP2_WORKSHOP_LOCATIONS,
+  NP2_WORKSHOP_NPCS,
+  NP2_WORKSHOP_PACK_ADDITIONS,
+  NP2_WORKSHOP_REWARD_RULES,
+} from './np2ToyWorkshopContent';
+import {
   FIREPEAK_COLLECTIBLE_SETS,
   FIREPEAK_ITEMS,
   FIREPEAK_LOCATIONS,
@@ -128,7 +135,19 @@ export async function buildContentPackage(): Promise<ContentPackage> {
     return { ...world, pack: withExportOnly(world.slug, rest) };
   });
   // North Pole is export-only: its own Realm, with no travel requirement.
-  islands.push({ ...NORTH_POLE_WORLD, pack: { ...NORTH_POLE_PACK } });
+  // North Pole 2.0's Great Toy Workshop is a second Place of the same Realm (NP2-02).
+  islands.push({
+    ...NORTH_POLE_WORLD,
+    pack: {
+      ...NORTH_POLE_PACK,
+      locationSlugs: [
+        ...NORTH_POLE_PACK.locationSlugs,
+        ...NP2_WORKSHOP_PACK_ADDITIONS.locationSlugs,
+      ],
+      itemIds: [...NORTH_POLE_PACK.itemIds, ...NP2_WORKSHOP_PACK_ADDITIONS.itemIds],
+      npcIds: [...NORTH_POLE_PACK.npcIds, ...NP2_WORKSHOP_PACK_ADDITIONS.npcIds],
+    },
+  });
   const interactions: RegionInteractions[] = INTERACTION_TABLES.map(([regionSlug, exportName]) => ({
     regionSlug,
     interactions: [
@@ -144,6 +163,7 @@ export async function buildContentPackage(): Promise<ContentPackage> {
       ...HEART_LOCATIONS,
       ...CREEK_LOCATIONS,
       ...NORTH_POLE_LOCATIONS,
+      ...NP2_WORKSHOP_LOCATIONS,
     ],
     adventures: [...ADVENTURE_TEMPLATES],
     learningObjectives: [...LEARNING_OBJECTIVES],
@@ -162,6 +182,7 @@ export async function buildContentPackage(): Promise<ContentPackage> {
       ...FIREPEAK_ITEMS,
       ...HEART_ITEMS,
       ...NORTH_POLE_ITEMS,
+      ...NP2_WORKSHOP_ITEMS,
     ],
     collectibleSets: [
       ...ALL_COLLECTIBLE_SETS,
@@ -176,8 +197,9 @@ export async function buildContentPackage(): Promise<ContentPackage> {
       ...HEART_REWARD_RULES,
       ...CREEK_REWARD_RULES,
       ...NORTH_POLE_REWARD_RULES,
+      ...NP2_WORKSHOP_REWARD_RULES,
     ],
-    npcs: [...ALL_NPCS, ...FIREPEAK_NPCS, ...HEART_NPCS, ...NORTH_POLE_NPCS],
+    npcs: [...ALL_NPCS, ...FIREPEAK_NPCS, ...HEART_NPCS, ...NORTH_POLE_NPCS, ...NP2_WORKSHOP_NPCS],
     discoveries: [...DISCOVERY_DEFINITIONS],
     checkpoints: [...ALL_CHECKPOINTS],
     interactions,
