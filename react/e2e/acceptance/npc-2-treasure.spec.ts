@@ -11,7 +11,8 @@ import {
   wrongAnswer,
   type E2EProbe,
 } from './support/cove';
-import { areaNpcs, ensureActiveNpcRelease, shot, type RuntimeRead } from './support/npc';
+import { areaNpcs, shot, type RuntimeRead } from './support/npc';
+import { ensureActiveNpcRelease } from './support/npcRelease';
 
 /**
  * Treasure Rush with Pirate Pip served by the NPC Manager (docs/NPC_MANAGER_QA_REPORT.md,
