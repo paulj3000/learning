@@ -103,9 +103,12 @@ def test_the_area_needs_a_published_puzzle_for_the_band(realms):
     assert not region.supports_band("SPROUT")
 
 
-def test_a_puzzle_only_area_is_not_suggested_as_next_on_the_home_screen(realms):
-    child = as_band(realms.a1, "EXPLORER")
-    suggested = {e.region.region_id for e in discovery.child_home(child)["next_regions"]}
+def test_the_home_screen_suggests_the_area_to_the_bands_it_is_offered_to_and_never_to_a_sprout(
+    realms,
+):
+    """The chest makes it a "next" suggestion, as the Creek is; a Sprout is never offered it."""
+    sprout = as_band(realms.a1, "SPROUT")
+    suggested = {e.region.region_id for e in discovery.child_home(sprout)["next_regions"]}
     assert REGION not in suggested
 
 

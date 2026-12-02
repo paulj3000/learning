@@ -17,6 +17,10 @@
    "kind": "prop"
   },
   {
+   "assetId": "fp2-footprint",
+   "kind": "prop"
+  },
+  {
    "assetId": "fp2-slab-crane",
    "kind": "prop"
   },
@@ -129,11 +133,56 @@
    "label": "Slab A",
    "rotation_y": 0.0,
    "size": [
-    1.2,
+    1.5,
     0.3,
     0.5
    ],
    "x": -6.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-a-foot-1",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": -6.5,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-a-foot-2",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": -6.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-a-foot-3",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": -5.5,
    "z": 22.0
   },
   {
@@ -159,11 +208,86 @@
    "label": "Slab B",
    "rotation_y": 0.0,
    "size": [
-    1.2,
+    2.5,
     0.3,
     0.5
    ],
    "x": 0.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-b-foot-1",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": -1.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-b-foot-2",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": -0.5,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-b-foot-3",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 0.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-b-foot-4",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 0.5,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-b-foot-5",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 1.0,
    "z": 22.0
   },
   {
@@ -189,11 +313,116 @@
    "label": "Slab C",
    "rotation_y": 0.0,
    "size": [
-    1.2,
+    3.5,
     0.3,
     0.5
    ],
    "x": 6.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-c-foot-1",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 4.5,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-c-foot-2",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 5.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-c-foot-3",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 5.5,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-c-foot-4",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 6.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-c-foot-5",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 6.5,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-c-foot-6",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 7.0,
+   "z": 22.0
+  },
+  {
+   "asset": "fp2-footprint",
+   "elevation": 0.44999999999999996,
+   "entity_id": "fp2-slab-c-foot-7",
+   "kind": "SCENERY",
+   "label": "Footprint",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.02,
+    0.4
+   ],
+   "x": 7.5,
    "z": 22.0
   },
   {
@@ -1129,8 +1358,8 @@
     "PATHFINDER": {
      "hintAfterAttempts": 2,
      "hints": [
-      "Count the footprints on the gap.",
-      "Tam lays a ruler beside the slabs. Find the same number."
+      "Count the footprint marks on each slab.",
+      "Find the slab with the same number of footprints as the gap."
      ],
      "optionEntities": {
       "a": "fp2-slab-a",
@@ -1166,51 +1395,51 @@
        "skill": "comparing-lengths"
       },
       {
-       "answer": "b",
-       "explanation": "4 footprints and 4 footprints are the same length.",
+       "answer": "a",
+       "explanation": "3 footprints and 3 footprints are the same length.",
        "id": "p2",
        "options": [
         {
          "id": "a",
-         "label": "6 footprints",
+         "label": "3 footprints",
          "symbol": "circle"
         },
         {
          "id": "b",
-         "label": "4 footprints",
+         "label": "5 footprints",
          "symbol": "square"
         },
         {
          "id": "c",
-         "label": "2 footprints",
+         "label": "7 footprints",
          "symbol": "triangle"
         }
        ],
-       "prompt": "The gap is 4 footprints wide. Which slab is as long as the gap?",
+       "prompt": "The gap is 3 footprints wide. Which slab is as long as the gap?",
        "skill": "comparing-lengths"
       },
       {
        "answer": "c",
-       "explanation": "A slab of 6 footprints fits a gap of 6 footprints.",
+       "explanation": "A slab of 7 footprints fits a gap of 7 footprints.",
        "id": "p3",
        "options": [
         {
          "id": "a",
-         "label": "5 footprints",
+         "label": "3 footprints",
          "symbol": "circle"
         },
         {
          "id": "b",
-         "label": "7 footprints",
+         "label": "5 footprints",
          "symbol": "square"
         },
         {
          "id": "c",
-         "label": "6 footprints",
+         "label": "7 footprints",
          "symbol": "triangle"
         }
        ],
-       "prompt": "The gap is 6 footprints wide. Which slab is as long as the gap?",
+       "prompt": "The gap is 7 footprints wide. Which slab is as long as the gap?",
        "skill": "comparing-lengths"
       }
      ]
@@ -1231,59 +1460,59 @@
      "variants": [
       {
        "answer": "b",
-       "explanation": "The long slab reaches all the way across the gap.",
+       "explanation": "The blue slab is longer than the red slab. It reaches all the way across.",
        "id": "s1",
        "options": [
         {
          "id": "a",
-         "label": "Short slab",
-         "symbol": "circle"
+         "label": "Red slab",
+         "symbol": "triangle"
         },
         {
          "id": "b",
-         "label": "Long slab",
-         "symbol": "square"
+         "label": "Blue slab",
+         "symbol": "circle"
         }
        ],
-       "prompt": "The gap is long. Which slab is the long one?",
+       "prompt": "Look at both slabs. Which one is the long one?",
        "skill": "comparing-lengths"
       },
       {
        "answer": "a",
-       "explanation": "The short slab is just right for a short gap.",
+       "explanation": "The red slab is shorter than the blue slab. It is just right for a short gap.",
        "id": "s2",
        "options": [
         {
          "id": "a",
-         "label": "Short slab",
-         "symbol": "circle"
+         "label": "Red slab",
+         "symbol": "triangle"
         },
         {
          "id": "b",
-         "label": "Long slab",
-         "symbol": "square"
+         "label": "Blue slab",
+         "symbol": "circle"
         }
        ],
-       "prompt": "The gap is short. Which slab is the short one?",
+       "prompt": "Look at both slabs. Which one is the short one?",
        "skill": "comparing-lengths"
       },
       {
-       "answer": "a",
-       "explanation": "Long slab, long gap. They match.",
+       "answer": "b",
+       "explanation": "The longer slab reaches across a big gap. The shorter one would fall in.",
        "id": "s3",
        "options": [
         {
          "id": "a",
-         "label": "Long slab",
-         "symbol": "circle"
+         "label": "Red slab",
+         "symbol": "triangle"
         },
         {
          "id": "b",
-         "label": "Short slab",
-         "symbol": "square"
+         "label": "Blue slab",
+         "symbol": "circle"
         }
        ],
-       "prompt": "Another long gap! Which slab is the long one?",
+       "prompt": "The gap is a big one. Which slab will reach across?",
        "skill": "comparing-lengths"
       }
      ]
@@ -1466,18 +1695,18 @@
      "subject": "EARTH_SCIENCE",
      "variants": [
       {
-       "answer": "a",
+       "answer": "b",
        "explanation": "Obsidian forms when lava cools very fast, so it is glassy.",
        "id": "e1",
        "options": [
         {
          "id": "a",
-         "label": "Obsidian",
+         "label": "Pumice",
          "symbol": "circle"
         },
         {
          "id": "b",
-         "label": "Pumice",
+         "label": "Obsidian",
          "symbol": "square"
         },
         {
@@ -1496,12 +1725,12 @@
        "options": [
         {
          "id": "a",
-         "label": "Obsidian",
+         "label": "Pumice",
          "symbol": "circle"
         },
         {
          "id": "b",
-         "label": "Pumice",
+         "label": "Obsidian",
          "symbol": "square"
         },
         {
@@ -1514,13 +1743,13 @@
        "skill": "earth-science"
       },
       {
-       "answer": "c",
+       "answer": "a",
        "explanation": "Pumice is lava with trapped gas bubbles, which is why it can float.",
        "id": "e3",
        "options": [
         {
          "id": "a",
-         "label": "Basalt",
+         "label": "Pumice",
          "symbol": "circle"
         },
         {
@@ -1530,7 +1759,7 @@
         },
         {
          "id": "c",
-         "label": "Pumice",
+         "label": "Basalt",
          "symbol": "triangle"
         }
        ],
@@ -1555,23 +1784,23 @@
      "subject": "EARTH_SCIENCE",
      "variants": [
       {
-       "answer": "b",
+       "answer": "a",
        "explanation": "Pumice floats. It is full of tiny bubbles, so it is very light.",
        "id": "p1",
        "options": [
         {
          "id": "a",
-         "label": "Basalt",
+         "label": "Pumice",
          "symbol": "circle"
         },
         {
          "id": "b",
-         "label": "Pumice",
+         "label": "Obsidian",
          "symbol": "square"
         },
         {
          "id": "c",
-         "label": "Obsidian",
+         "label": "Basalt",
          "symbol": "triangle"
         }
        ],
@@ -1579,8 +1808,8 @@
        "skill": "earth-science"
       },
       {
-       "answer": "a",
-       "explanation": "Real pumice is full of bubbles. That makes it light.",
+       "answer": "b",
+       "explanation": "Obsidian is smooth and shiny. It looks like black glass.",
        "id": "p2",
        "options": [
         {
@@ -1590,21 +1819,21 @@
         },
         {
          "id": "b",
-         "label": "Basalt",
+         "label": "Obsidian",
          "symbol": "square"
         },
         {
          "id": "c",
-         "label": "Obsidian",
+         "label": "Basalt",
          "symbol": "triangle"
         }
        ],
-       "prompt": "Which rock is full of bubbles, so it feels light?",
+       "prompt": "Which rock is smooth and shiny like glass?",
        "skill": "earth-science"
       },
       {
        "answer": "c",
-       "explanation": "Obsidian is smooth and shiny. It looks like black glass.",
+       "explanation": "Basalt is dark and heavy. Most of the island is made of it.",
        "id": "p3",
        "options": [
         {
@@ -1614,16 +1843,16 @@
         },
         {
          "id": "b",
-         "label": "Basalt",
+         "label": "Obsidian",
          "symbol": "square"
         },
         {
          "id": "c",
-         "label": "Obsidian",
+         "label": "Basalt",
          "symbol": "triangle"
         }
        ],
-       "prompt": "Which rock is smooth and shiny like glass?",
+       "prompt": "Which rock is dark and heavy, with no bubbles?",
        "skill": "earth-science"
       }
      ]
@@ -1674,7 +1903,7 @@
        "options": [
         {
          "id": "a",
-         "label": "Basalt",
+         "label": "Pumice",
          "symbol": "circle"
         },
         {
@@ -1684,7 +1913,7 @@
         },
         {
          "id": "c",
-         "label": "Pumice",
+         "label": "Basalt",
          "symbol": "triangle"
         }
        ],
@@ -1698,12 +1927,12 @@
        "options": [
         {
          "id": "a",
-         "label": "Obsidian",
+         "label": "Pumice",
          "symbol": "circle"
         },
         {
          "id": "b",
-         "label": "Pumice",
+         "label": "Obsidian",
          "symbol": "square"
         },
         {
@@ -2315,9 +2544,24 @@
      "shape": "FIGURE"
     },
     {
-     "color": 7236218,
+     "color": 12597547,
      "entityId": "fp2-slab-a",
      "shape": "BOX"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-a-foot-1",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-a-foot-2",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-a-foot-3",
+     "shape": "MARKER"
     },
     {
      "color": 15262416,
@@ -2325,9 +2569,34 @@
      "shape": "MARKER"
     },
     {
-     "color": 7236218,
+     "color": 3043280,
      "entityId": "fp2-slab-b",
      "shape": "BOX"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-b-foot-1",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-b-foot-2",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-b-foot-3",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-b-foot-4",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-b-foot-5",
+     "shape": "MARKER"
     },
     {
      "color": 15262416,
@@ -2335,9 +2604,44 @@
      "shape": "MARKER"
     },
     {
-     "color": 7236218,
+     "color": 3055195,
      "entityId": "fp2-slab-c",
      "shape": "BOX"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-c-foot-1",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-c-foot-2",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-c-foot-3",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-c-foot-4",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-c-foot-5",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-c-foot-6",
+     "shape": "MARKER"
+    },
+    {
+     "color": 16777215,
+     "entityId": "fp2-slab-c-foot-7",
+     "shape": "MARKER"
     },
     {
      "color": 15262416,
@@ -2370,7 +2674,7 @@
      "shape": "SWITCH"
     },
     {
-     "color": 4867664,
+     "color": 14273972,
      "entityId": "fp2-sample-a",
      "shape": "ROCK"
     },
@@ -2380,7 +2684,7 @@
      "shape": "MARKER"
     },
     {
-     "color": 4867664,
+     "color": 1381658,
      "entityId": "fp2-sample-b",
      "shape": "ROCK"
     },

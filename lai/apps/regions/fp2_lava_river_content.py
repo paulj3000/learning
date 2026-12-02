@@ -83,6 +83,16 @@ def _pick(vid, prompt, labels, answer_index, explanation, skill) -> dict:
     return choose(vid, prompt, options, options[answer_index][0], explanation, skill)
 
 
+def _fixed(vid, prompt, options, answer, explanation, skill) -> dict:
+    """A CHOOSE_ANSWER variant whose options are the same physical things in every variant.
+
+    `options` are (id, label, symbol). The slabs and the rock samples are fixed objects in the
+    scene, so an option's label never changes from one variant to the next; what changes is the
+    question, and so which one is right (and where it stands).
+    """
+    return choose(vid, prompt, list(options), answer, explanation, skill)
+
+
 def _sequence(vid, prompt, labels, explanation, skill, shift, letters="abcde"):
     used = letters[: len(labels)]
     items, answer = dealt(labels, used, shift)
@@ -92,56 +102,66 @@ def _sequence(vid, prompt, labels, explanation, skill, shift, letters="abcde"):
 # --- L1: the slab crane ---
 
 
+# The slabs are fixed pieces of basalt (3, 5 and 7 footprints long, with a footprint mark each, and
+# a different colour each), so a Sprout compares them by looking. Labels never say how long.
+SPROUT_SLABS = [("a", "Red slab", "triangle"), ("b", "Blue slab", "circle")]
+PATH_SLABS = [
+    ("a", "3 footprints", "circle"),
+    ("b", "5 footprints", "square"),
+    ("c", "7 footprints", "triangle"),
+]
+
+
 def _slab() -> dict:
     sprout = [
-        _pick(
+        _fixed(
             "s1",
-            "The gap is long. Which slab is the long one?",
-            ["Short slab", "Long slab"],
-            1,
-            "The long slab reaches all the way across the gap.",
+            "Look at both slabs. Which one is the long one?",
+            SPROUT_SLABS,
+            "b",
+            "The blue slab is longer than the red slab. It reaches all the way across.",
             "comparing-lengths",
         ),
-        _pick(
+        _fixed(
             "s2",
-            "The gap is short. Which slab is the short one?",
-            ["Short slab", "Long slab"],
-            0,
-            "The short slab is just right for a short gap.",
+            "Look at both slabs. Which one is the short one?",
+            SPROUT_SLABS,
+            "a",
+            "The red slab is shorter than the blue slab. It is just right for a short gap.",
             "comparing-lengths",
         ),
-        _pick(
+        _fixed(
             "s3",
-            "Another long gap! Which slab is the long one?",
-            ["Long slab", "Short slab"],
-            0,
-            "Long slab, long gap. They match.",
+            "The gap is a big one. Which slab will reach across?",
+            SPROUT_SLABS,
+            "b",
+            "The longer slab reaches across a big gap. The shorter one would fall in.",
             "comparing-lengths",
         ),
     ]
     pathfinder = [
-        _pick(
+        _fixed(
             "p1",
             "The gap is 5 footprints wide. Which slab is as long as the gap?",
-            ["3 footprints", "5 footprints", "7 footprints"],
-            1,
+            PATH_SLABS,
+            "b",
             "The 5 footprint slab fits the 5 footprint gap exactly.",
             "comparing-lengths",
         ),
-        _pick(
+        _fixed(
             "p2",
-            "The gap is 4 footprints wide. Which slab is as long as the gap?",
-            ["6 footprints", "4 footprints", "2 footprints"],
-            1,
-            "4 footprints and 4 footprints are the same length.",
+            "The gap is 3 footprints wide. Which slab is as long as the gap?",
+            PATH_SLABS,
+            "a",
+            "3 footprints and 3 footprints are the same length.",
             "comparing-lengths",
         ),
-        _pick(
+        _fixed(
             "p3",
-            "The gap is 6 footprints wide. Which slab is as long as the gap?",
-            ["5 footprints", "7 footprints", "6 footprints"],
-            2,
-            "A slab of 6 footprints fits a gap of 6 footprints.",
+            "The gap is 7 footprints wide. Which slab is as long as the gap?",
+            PATH_SLABS,
+            "c",
+            "A slab of 7 footprints fits a gap of 7 footprints.",
             "comparing-lengths",
         ),
     ]
@@ -174,8 +194,8 @@ def _slab() -> dict:
     hints = {
         SPROUT: ["Look at the gap, then look at the slabs.", "Pick the slab that is as long."],
         PATHFINDER: [
-            "Count the footprints on the gap.",
-            "Tam lays a ruler beside the slabs. Find the same number.",
+            "Count the footprint marks on each slab.",
+            "Find the slab with the same number of footprints as the gap.",
         ],
         EXPLORER: [
             "Add the two slabs in each pair.",
@@ -284,81 +304,86 @@ def _steam() -> dict:
 # --- L3: the rock samples ---
 
 
+# The rock samples are fixed objects (pale and bubbly pumice, glossy black obsidian, dark grey
+# basalt), so a label never moves from one pad to another between variants.
+SAMPLES = [("a", "Pumice", "circle"), ("b", "Obsidian", "square"), ("c", "Basalt", "triangle")]
+
+
 def _samples() -> dict:
     sprout = [
-        _pick(
+        _fixed(
             "s1",
             "Find the rock with lots of little holes.",
-            ["Pumice", "Obsidian", "Basalt"],
-            0,
+            SAMPLES,
+            "a",
             "Pumice is full of little holes. Real pumice is light because of its bubbles.",
             "observation",
         ),
-        _pick(
+        _fixed(
             "s2",
             "Find the rock that is shiny like glass.",
-            ["Basalt", "Obsidian", "Pumice"],
-            1,
+            SAMPLES,
+            "b",
             "Obsidian is shiny and smooth, like black glass.",
             "observation",
         ),
-        _pick(
+        _fixed(
             "s3",
             "Find the dark rock with no holes at all.",
-            ["Obsidian", "Pumice", "Basalt"],
-            2,
+            SAMPLES,
+            "c",
             "Basalt is dark and has no big holes. Much of Firepeak is basalt.",
             "observation",
         ),
     ]
     pathfinder = [
-        _pick(
+        _fixed(
             "p1",
             "Which rock can float on water?",
-            ["Basalt", "Pumice", "Obsidian"],
-            1,
+            SAMPLES,
+            "a",
             "Pumice floats. It is full of tiny bubbles, so it is very light.",
             "earth-science",
         ),
-        _pick(
+        _fixed(
             "p2",
-            "Which rock is full of bubbles, so it feels light?",
-            ["Pumice", "Basalt", "Obsidian"],
-            0,
-            "Real pumice is full of bubbles. That makes it light.",
+            "Which rock is smooth and shiny like glass?",
+            SAMPLES,
+            "b",
+            "Obsidian is smooth and shiny. It looks like black glass.",
             "earth-science",
         ),
-        _pick(
+        _fixed(
             "p3",
-            "Which rock is smooth and shiny like glass?",
-            ["Pumice", "Basalt", "Obsidian"],
-            2,
-            "Obsidian is smooth and shiny. It looks like black glass.",
+            "Which rock is dark and heavy, with no bubbles?",
+            SAMPLES,
+            "c",
+            "Basalt is dark and heavy. Most of the island is made of it.",
             "earth-science",
         ),
     ]
     explorer = [
-        _pick(
+        _fixed(
             "e1",
             "This rock cooled so fast that it turned to glass. Which is it?",
-            ["Obsidian", "Pumice", "Basalt"],
-            0,
+            SAMPLES,
+            "b",
             "Obsidian forms when lava cools very fast, so it is glassy.",
             "earth-science",
         ),
-        _pick(
+        _fixed(
             "e2",
             "Which dark rock is most of the island made of?",
-            ["Obsidian", "Pumice", "Basalt"],
-            2,
+            SAMPLES,
+            "c",
             "Basalt is the dark rock that most volcano islands are made of.",
             "earth-science",
         ),
-        _pick(
+        _fixed(
             "e3",
             "Gas bubbles stayed trapped as the lava cooled. Which rock is it?",
-            ["Basalt", "Obsidian", "Pumice"],
-            2,
+            SAMPLES,
+            "a",
             "Pumice is lava with trapped gas bubbles, which is why it can float.",
             "earth-science",
         ),

@@ -49,9 +49,9 @@ Creek's invisible-wall lessons, #190 and #191); a gate's stand-in hides when it 
 
 | Id | Kind | Committed by on `main` now | Designed | Bands |
 |---|---|---|---|---|
-| `fp2-river-slab` | CHOOSE_ANSWER | LAND on the slab's plate (or ACTION on the slab) | PRESS | Sprout two slabs, the long one (`comparing-lengths`); Pathfinder three slabs and a gap in footprints (`comparing-lengths`); Explorer three **pairs** of slabs, each pair one option, the pair that adds up to the gap (`measurement`) |
+| `fp2-river-slab` | CHOOSE_ANSWER | LAND on the slab's plate (or ACTION on the slab) | PRESS | Sprout two slabs of clearly different length, neutral labels "Red slab" and "Blue slab" (colour plus a symbol), asked long or short in turn so position never gives it away (`comparing-lengths`); Pathfinder three slabs of 3, 5 and 7 footprints with a footprint mark each, and a gap stated in footprints (`comparing-lengths`); Explorer three **pairs** of slabs, each pair one option, the pair that adds up to the gap (`measurement`) |
 | `fp2-river-valves` | VALVE_SEQUENCE | The panel, opened by ACTION on a wheel or the Open lever | BUMP then PRESS | Sprout one wheel, follow the pipe; Pathfinder two wheels in order with a decoy; Explorer three wheels on a branching pipe (`cause-and-effect`) |
-| `fp2-river-samples` | CHOOSE_ANSWER | LAND on the sample's pad | BOUNCE | Sprout the rock with holes (`observation`); Pathfinder pumice floats, obsidian is glassy; Explorer how each rock formed (`earth-science`) |
+| `fp2-river-samples` | CHOOSE_ANSWER | LAND on the sample's pad | BOUNCE | Sprout the rock with holes, shiny, or dark with none (`observation`); Pathfinder pumice floats, obsidian is glassy, basalt is dark and heavy; Explorer how each rock formed (`earth-science`) |
 | `fp2-river-stones` | ORDER_SEQUENCE | LAND on each stone; the order completes the answer | LAND | Sprout 1, 2, 3 (`number-recognition`); Pathfinder four numbers smallest to largest (`comparing-and-ordering-numbers`); Explorer skip counting by 2, 5, 10 (`patterns`) |
 
 Every option has a symbol, three variants per band, hints and a catalog skill. Only existing
@@ -59,6 +59,12 @@ catalog objective codes are used; the four approved new codes are not in the cat
 branch adds them), so the fallbacks stay until it merges. A landing on a pad and the action button on
 its alias make the same choice, so the walking route and the jump route make one submission. Each
 answer alias has its own mark (`answerMarks`), and no alias is reused across stages.
+
+### No answer leaks (LAI 03 review, 2026-12-01)
+
+- The slabs and the rock samples are **fixed objects**: an option keeps its label from one variant to the next (red slab, blue slab; pumice, obsidian, basalt), so the mark on a pad never contradicts the object on it. The question changes, and so does which pad is right. A test fails if a slab label contains "long", "short", "longer" or "shorter", or a Sprout prompt contains the answer's label.
+- The slabs differ in length and colour (3, 5 and 7 footprints, 0.5 m each, with a footprint mark per footprint); the three samples differ in colour.
+- **Limit on `main`:** the scene is static, so the gap a Pathfinder must match is stated only in the prompt ("The gap is 5 footprints wide"), not drawn, and an Explorer's slab pairs ("2 m and 3 m") are option labels, not the slabs standing on the plates. A per-variant gap and pair would need a scene capability that does not exist; they work as number matching and addition today.
 
 ### The reward
 

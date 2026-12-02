@@ -243,7 +243,11 @@ def test_the_reward_is_granted_once_through_granted_rule_and_replay_grants_nothi
     for puzzle_id, kind, _e, body in content.puzzle_rows():
         params = body["ageBands"]["EXPLORER"]
         again = solve(client, child, session, puzzle_id, right(kind, params)).json()
-        assert again["practice"] is True and again["newItems"] == []
+        assert again["newItems"] == [] and again["solvedNow"] is False
+        if kind == "VALVE_SEQUENCE":  # not a practice kind: already solved, nothing recorded
+            assert again["alreadySolved"] is True
+            continue
+        assert again["practice"] is True
         miss = solve(client, child, session, puzzle_id, wrong(kind, params)).json()
         assert miss["practice"] is True and miss["correct"] is False
     # A second visit grants nothing twice either.

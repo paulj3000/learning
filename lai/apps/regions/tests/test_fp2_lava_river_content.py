@@ -172,3 +172,100 @@ def test_replay_has_new_variants_for_every_quiz_puzzle():
                 for v in variants
             }
             assert len(keys) == len(variants)
+
+
+# --- no answer leaks (LAI 03 review): a child compares and observes ---
+
+LENGTH_WORDS = ("long", "short")  # also catches longer, shorter, length
+
+
+def _slab_bands():
+    return ROWS[0][3]["ageBands"]
+
+
+def test_no_slab_option_label_names_a_length_word():
+    """Labels that say long or short let a Sprout match the word instead of comparing lengths."""
+    for band in BANDS:
+        for variant in _slab_bands()[band]["variants"]:
+            for option in variant["options"]:
+                label = option["label"].lower()
+                assert not any(word in label for word in LENGTH_WORDS), (band, option)
+
+
+def test_no_sprout_prompt_or_label_contains_the_answer_in_any_quiz_puzzle():
+    for _pid, _kind, _e, body in QUIZ:
+        for variant in body["ageBands"]["SPROUT"]["variants"]:
+            choices = variant.get("options") or variant["items"]
+            answers = (
+                [variant["answer"]]
+                if "options" in variant
+                else []  # an order's answer is the order
+            )
+            prompt = variant["prompt"].lower()
+            for answer_id in answers:
+                label = next(c["label"] for c in choices if c["id"] == answer_id).lower()
+                assert label not in prompt, (variant["id"], label)
+                # No label may carry the answer's name either (every label is neutral).
+                assert "correct" not in " ".join(c["label"].lower() for c in choices)
+
+
+def test_the_sprout_slab_options_are_neutral_a_colour_and_a_symbol_each():
+    for variant in _slab_bands()["SPROUT"]["variants"]:
+        labels = [(o["label"], o["symbol"]) for o in variant["options"]]
+        assert labels == [("Red slab", "triangle"), ("Blue slab", "circle")]
+
+
+def test_the_correct_sprout_slab_varies_so_position_does_not_give_it_away():
+    answers = [v["answer"] for v in _slab_bands()["SPROUT"]["variants"]]
+    assert set(answers) == {"a", "b"}
+
+
+def test_slab_and_sample_labels_are_the_same_physical_thing_in_every_variant():
+    """The slabs and the rock samples are fixed objects in the scene, so an option id keeps its
+    label from one variant to the next (otherwise the mark on a pad would contradict its object)."""
+    for puzzle in (ROWS[0], ROWS[2]):
+        for band in ("SPROUT", "PATHFINDER"):
+            seen = {}
+            for variant in puzzle[3]["ageBands"][band]["variants"]:
+                for option in variant["options"]:
+                    assert seen.setdefault(option["id"], option["label"]) == option["label"]
+
+
+def test_pathfinder_slab_labels_match_the_footprint_marks_drawn_on_the_slabs():
+    for letter, footprints in layout.SLAB_FOOTPRINTS.items():
+        label = next(
+            o["label"]
+            for v in _slab_bands()["PATHFINDER"]["variants"]
+            for o in v["options"]
+            if o["id"] == letter
+        )
+        assert label == f"{footprints} footprints"
+        marks = [
+            p for p in layout.placements() if p["entity_id"].startswith(f"fp2-slab-{letter}-foot-")
+        ]
+        assert len(marks) == footprints
+    gaps = {v["id"]: v["prompt"] for v in _slab_bands()["PATHFINDER"]["variants"]}
+    answers = {v["id"]: v["answer"] for v in _slab_bands()["PATHFINDER"]["variants"]}
+    for vid, prompt in gaps.items():
+        wanted = layout.SLAB_FOOTPRINTS[answers[vid]]
+        assert f"{wanted} footprints wide" in prompt
+
+
+def test_the_slabs_and_samples_look_different_in_the_scene():
+    placements = {p["entity_id"]: p for p in layout.placements()}
+    lengths = [placements[layout.SLAB_IDS[n]]["size"][0] for n in "abc"]
+    assert lengths == sorted(lengths) and len(set(lengths)) == 3
+    assert lengths[1] - lengths[0] >= 0.75  # clearly different at a glance
+    stand_ins = {s["entityId"]: s for s in layout.effects()["standIns"]}
+    slab_colours = {stand_ins[layout.SLAB_IDS[n]]["color"] for n in "abc"}
+    sample_colours = {stand_ins[layout.SAMPLE_IDS[n]]["color"] for n in "abc"}
+    assert len(slab_colours) == 3 and len(sample_colours) == 3
+
+
+def test_each_rock_answer_is_a_different_pad_and_the_question_is_not_the_label():
+    for band in BANDS:
+        variants = ROWS[2][3]["ageBands"][band]["variants"]
+        assert len({v["answer"] for v in variants}) == 3
+        for variant in variants:
+            names = [o["label"].lower() for o in variant["options"]]
+            assert not any(name in variant["prompt"].lower() for name in names), variant["id"]

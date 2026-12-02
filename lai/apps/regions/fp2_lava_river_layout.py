@@ -145,6 +145,13 @@ COOL_X = (12.0, 9.4, 6.8, 4.2, 1.6)  # gaps of 1.4 m (Standard): 1.2 m tops, 2.6
 COOL_Z = -27.75
 PLATE_X = (-6.0, 0.0, 6.0)
 SLAB_Z = 22.0
+# The three slabs are fixed pieces of basalt: 3, 5 and 7 footprints long (0.5 m each), so a child
+# compares them by looking. A footprint mark per footprint is drawn on each slab.
+FOOTPRINT = 0.5
+SLAB_FOOTPRINTS = {"a": 3, "b": 5, "c": 7}
+SLAB_COLORS = {"a": 0xC0392B, "b": 0x2E6FD0, "c": 0x2E9E5B}  # red, blue, green
+# The three rock samples: pumice (pale, light), obsidian (glossy black), basalt (dark grey).
+SAMPLE_COLORS = {"a": 0xD9CDB4, "b": 0x15151A, "c": 0x4A4650}
 SAMPLE_Z = -14.5
 
 
@@ -690,6 +697,7 @@ ASSET_DEFS = {
     "fp2-mira-sol": ("character", "npc", "Dr. Mira Sol"),
     "firepeak-professor-basalt": ("character", "npc", "Professor Basalt"),
     "fp2-slab": ("prop", "prop", "Basalt slab"),
+    "fp2-footprint": ("prop", "scenery", "Footprint mark"),
     "fp2-slab-crane": ("prop", "scenery", "Slab crane"),
     "fp2-valve-wheel": ("prop", "prop", "Overhead valve wheel"),
     "fp2-open-lever": ("prop", "prop", "Open lever"),
@@ -709,6 +717,7 @@ STAND_IN_FOR = {
     "fp2-mira-sol": ("FIGURE", 0x9B6FD0),
     "firepeak-professor-basalt": ("FIGURE", 0x6E8B9C),
     "fp2-slab": ("BOX", 0x6E6A7A),
+    "fp2-footprint": ("MARKER", 0xFFFFFF),
     "fp2-slab-crane": ("GEAR", 0xB87333),
     "fp2-valve-wheel": ("VALVE", 0xB33A3A),
     "fp2-open-lever": ("SWITCH", 0xF2C94C),
@@ -778,6 +787,15 @@ def effects() -> dict:
         for p in placements()
         if p["asset"] in STAND_IN_FOR and p["asset"] != "fp2-wall"
     ]
+    # The slabs and the rock samples look different from each other: a child compares them by
+    # looking, never by reading a label (learning design L1 and L3).
+    colors = {
+        **{SLAB_IDS[n]: c for n, c in SLAB_COLORS.items()},
+        **{SAMPLE_IDS[n]: c for n, c in SAMPLE_COLORS.items()},
+    }
+    for stand_in in plain:
+        if stand_in["entityId"] in colors:
+            stand_in["color"] = colors[stand_in["entityId"]]
     return {
         "lava": [
             {
@@ -889,10 +907,25 @@ def placements() -> list[dict]:
                 f"Slab {letter.upper()}",
                 x,
                 SLAB_Z,
-                (1.2, 0.3, 0.5),
+                (SLAB_FOOTPRINTS[letter] * FOOTPRINT, 0.3, 0.5),
                 PLATE_TOP,
             )
         )
+        # One footprint mark per footprint of the slab's length, drawn on its top.
+        count = SLAB_FOOTPRINTS[letter]
+        for n in range(count):
+            out.append(
+                _obj(
+                    f"fp2-slab-{letter}-foot-{n + 1}",
+                    "fp2-footprint",
+                    "Footprint",
+                    round(x + (n - (count - 1) / 2) * FOOTPRINT, 3),
+                    SLAB_Z,
+                    (0.3, 0.02, 0.4),
+                    PLATE_TOP + 0.3,
+                    kind="SCENERY",
+                )
+            )
         out.append(
             _obj(
                 SLAB_MARK_IDS[letter],
