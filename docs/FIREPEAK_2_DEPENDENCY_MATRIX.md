@@ -25,11 +25,11 @@ engine, physics or scoring code.
 | Puzzle commit by LAND | Slice L4 (and L1, L3 for now) | Yes (#161) | None needed |
 | Puzzle commit by BOUNCE | Slice L3 | No: #166 (open) | LAND on the sample pad |
 | Puzzle commit by BUMP on the engine bridge | Slice L2 | No: #164, #166 (open) | The VALVE_SEQUENCE panel at the Open lever (ACTION) |
-| Puzzle commit by PRESS (floor plates) | Slice L1 | No (not built) | Stepping onto the plate (LAND) |
+| Puzzle commit by PRESS (floor plates) | Slice L1 | No: a candidate with no ER id; LAI 04 scopes it only if the owner asks, through LAI 05 (2026-12-01) | Stepping onto the plate (LAND) |
 | ER-02 breakables | Slice S1 rocks | Yes (#140); the bridge views are in #185 (open) | Rocks are decor until #185, and the samples sit in the open |
 | ER-03 telegraphed rolling movers | Slice S3 rock lanes | Yes (#156); the bridge views are in #185, the setting switch-off in #192 (open) | Lanes stay empty until #185. The shelters and the walkway route are unchanged |
 | ER-04 zone abilities (Pumice Boots) | Slice reward | Yes (#152); the bridge override is in #167 (open) | Boots are a keepsake only until #167 |
-| ER-06 settings data and runtime setting | Slice settings table | Data yes (#157); runtime no (#183, open) | Every child plays Standard until #183 |
+| ER-06 settings data and runtime setting | Slice settings table | Data yes (#157); runtime no (#183, #201, #208, open); authored `platformingBySetting` picks up the child's control when they merge | Every child plays Standard until #183 |
 | ER-07 instanced pickups (Ember Samples) | Slice trails | Yes (#154) | None needed |
 | ER-09 nearest recovery | Slice channel and lava | Yes (#153) | None needed |
 | FP-N1 scanning | Phase 2 onward | No (candidate; FP2-O6 open) | Tap-to-inspect with the action button |
