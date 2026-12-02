@@ -14,7 +14,7 @@ verification; owner acceptance of the creek (the 5 to 10 minute play-through) is
     `scoring` and `npcs`: 3915 passed. `makemigrations --check`: no changes.
   - Browser, desktop and tablet: `crocodile-creek.spec.ts` 33 passed, 4 skipped (fixme);
     `treasure-rush.spec.ts` 10 passed, 1 skipped; `npc-1-admin.spec.ts` and
-    `npc-2-treasure.spec.ts`, in that order, 21 passed. A first job ran npc-2 without npc-1 (its
+    `npc-2-treasure.spec.ts`, in that order, 21 passed (desktop; only one npc-1 test is `@tablet`). A first job ran npc-2 without npc-1 (its
     file pattern matched nothing): 2 failed and 4 not run, because npc-2 needs the release npc-1
     publishes (LAI 01 confirmed). A job ordering error, not a candidate defect.
 - **Candidate:** `integration/tr2-creek-assembly` from `main` `d17b530f`, Creek layout v7. Merged
