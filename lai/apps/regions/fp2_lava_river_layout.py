@@ -97,7 +97,7 @@ CHECKPOINTS = [
     ("fp2-cp-ledge", "the foot of the vent ledge", -6.0, 5.2, "slab"),
     ("fp2-cp-slope", "the rock slope", 20.0, -10.5, "slab"),
     ("fp2-cp-north", "past the raft channel", 0.0, -21.2, "steam"),
-    ("fp2-cp-island", "Resonator Island", -16.0, -27.0, "samples"),
+    ("fp2-cp-island", "Resonator Island", -16.0, -30.8, "samples"),
 ]
 CHECKPOINT_REACH = 1.0  # half side of the square that counts as reaching a checkpoint
 

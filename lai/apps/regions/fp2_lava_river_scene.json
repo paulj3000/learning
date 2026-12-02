@@ -2667,7 +2667,7 @@
         "position": {
          "x": -16.0,
          "y": 0.0,
-         "z": -27.0
+         "z": -30.8
         },
         "requiresSignalId": "world:FP2_RIVER_FOOTBRIDGE_OPEN",
         "yaw": 3.142
