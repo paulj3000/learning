@@ -1,8 +1,21 @@
-## LAI 05 TR2-09: Crocodile Creek integration candidate (2026-11-30, `integration/tr2-creek-assembly`, `main` `d17b530f`)
+## LAI 05 TR2-09: Crocodile Creek integration candidate (2026-11-30, updated 2026-12-01; `main` `d17b530f`)
 
 Status: Integration candidate. Not merged, not owner-accepted. Every check below is developer
 verification; owner acceptance of the creek (the 5 to 10 minute play-through) is a separate gate.
 
+- **Frozen candidate (2026-12-01):** `integration/2026-12-01-crocodile-creek` at `4f374f7e`,
+  from `main` `d17b530f`. On top of the v7 candidate below, it merges the current heads of #186
+  `121837ea`, #189 `01d17fcc`, #178 `b11705e0` and #193 `7d9d17a5`, plus #203 `e8e85292`, #205
+  `03bd375a` and #213 `3524c1c1` (Treasure Cove fixes and its acceptance spec, GitHub #198 part 2).
+  Results on `4f374f7e`:
+  - Typecheck, lint, Prettier, ruff check and format, docs and ADR checks, and the build: pass.
+  - Engine: 911 passed. Vitest: 6885 passed (614 files).
+  - Django on PostgreSQL 18, `assets`, `audio`, `regions`, `game_sessions`, `progression`,
+    `scoring` and `npcs`: 3915 passed. `makemigrations --check`: no changes.
+  - Browser, desktop and tablet: `crocodile-creek.spec.ts` 33 passed, 4 skipped (fixme);
+    `treasure-rush.spec.ts` 10 passed, 1 skipped; `npc-1-admin.spec.ts` and
+    `npc-2-treasure.spec.ts` 21 passed when run on their own. Run straight after the other specs in
+    one job, npc-2 had 2 failed and 4 not run (a test-isolation question for LAI 01).
 - **Candidate:** `integration/tr2-creek-assembly` from `main` `d17b530f`, Creek layout v7. Merged
   with `--no-ff` in dependency order; every source PR's CI is green at the merged head (Django
   jobs that failed on the CI infrastructure error "Install host tools: HTTP Error 618

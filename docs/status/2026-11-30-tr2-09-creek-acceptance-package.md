@@ -6,35 +6,48 @@ owner acceptance. Nothing is merged to `main` and nothing is deployed. The evide
 
 ### 1. Candidate
 
-- Branch `integration/tr2-creek-assembly`, built from `main` `d17b530f`. Creek layout v7. The
-  candidate SHA is the commit that adds this file; the code under test is `a35775c6`, and this
-  file adds documentation only.
-- PRs, in merge order (all CI green at the merged head):
+- Branch `integration/2026-12-01-crocodile-creek`, built from `main` `d17b530f`. Creek layout v7.
+  Frozen at `4f374f7e` (2026-12-01): only fixes for defects found on the candidate go in. The
+  commit that adds this update changes documentation only.
+- PRs, in merge order (every head below is the PR's current head and is in the candidate):
 
 | Order | Area | PRs (head) | Owner |
 |---|---|---|---|
-| 1 | Engine and contracts | #164 `15b1da1d`, #167 `0e9a31e2`, #181 `38caf803`, #183 `d2ca3518`, #188 `319b8bb7`, #185 `fdf209db`, #192 `2e61927b`, #189 `950842fa` | LAI 04 |
-| 2 | Learning validation | #186 `08adc0a7` (tests and docs) | LAI 06 |
-| 3 | Asset declarations | #178 `dace57f5` (code and docs, no binaries) | LAI 07 |
-| 4 | Creek gameplay | #166 `f96439ca`, #184 `76125a97`, #190 `5ff50876`, #191 `1a3e5e9b`, #193 `539e7ee5` | LAI 01 |
-| 5 | Defect fixes | #195 `ce07dcea` (exit link, GitHub #194), #196 `40312e31` ("Not quite" kept; also Treasure Cove) | LAI 01 |
-| 6 | Browser acceptance spec | `integration/tr2-crocodile-creek-completion` `01e372e2` and its extensions | LAI 05 |
+| 1 | Engine and contracts | #164 `15b1da1d`, #167 `0e9a31e2`, #181 `38caf803`, #183 `d2ca3518`, #188 `319b8bb7`, #185 `fdf209db`, #192 `2e61927b`, #189 `01d17fcc` | LAI 04 |
+| 2 | Learning validation | #186 `121837ea` (tests and docs) | LAI 06 |
+| 3 | Asset declarations | #178 `b11705e0` (code and docs, no binaries) | LAI 07 |
+| 4 | Creek gameplay | #166 `f96439ca`, #184 `76125a97`, #190 `5ff50876`, #191 `1a3e5e9b`, #193 `7d9d17a5` | LAI 01 |
+| 5 | Defect fixes | #195 `ce07dcea` (exit link, GitHub #194), #196 `40312e31` ("Not quite" kept), #203 `e8e85292` (a solved cove stage no longer reopens as practice) | LAI 01 |
+| 6 | Treasure Cove acceptance (GitHub #198 part 2) | #205 `03bd375a` (five-stage cove spec), #213 `3524c1c1` (Pip speaks after stage rewards; npc-2 spec) | LAI 01 |
+| 7 | Browser acceptance spec | `integration/tr2-crocodile-creek-completion` `01e372e2` and its extensions | LAI 05 |
+
+Not in the candidate: #119 (family sign-in, its own step), #165 (roadmap), #212 and #214 (test
+fixes targeting `main` directly), and every Priority 2 or engine PR not listed above.
 
 The merge order is dependency order. Conflicts were resolved by keeping both sides; LAI 04 reviewed
 the three engine resolutions (details in the evidence log).
 
-### 2. Test results on `a35775c6`
+### 2. Test results on `4f374f7e`
 
 | Gate | Result |
 |---|---|
-| Typecheck, lint (pre-existing warnings only), Prettier, ruff check and format, docs check | Pass |
+| Typecheck, lint (pre-existing warnings only), Prettier, ruff check and format (1535 files) | Pass |
+| Docs check (69 documents, 757 links), ADR check (79 decisions) | Pass |
 | Production build | Pass |
 | Engine (`npm run test:engine`) | 911 passed |
-| Vitest, the full suite | 6880 passed (614 files) |
-| Django on PostgreSQL 18: `assets`, `audio`, `regions` (every app the candidate changes) and `game_sessions`, `progression`, `scoring` | 3478 passed |
+| Vitest, the full suite | 6885 passed (614 files) |
+| Django on PostgreSQL 18: `assets`, `audio`, `regions`, `game_sessions`, `progression`, `scoring`, `npcs` | 3915 passed |
 | `makemigrations --check` | No changes (no migration in the candidate) |
-| Browser: `crocodile-creek.spec.ts`, desktop and tablet | 33 passed, 4 fixme, 0 failed |
-| Baseline on `main` `d17b530f`: Django, every app; `tests/deploy` with #160's pruning tests | 6010 passed, 3 skipped; 300 passed, 6 skipped |
+| Browser: `crocodile-creek.spec.ts`, desktop and tablet | 33 passed, 4 skipped (fixme), 0 failed |
+| Browser: `treasure-rush.spec.ts`, desktop and tablet | 10 passed, 1 skipped, 0 failed |
+| Browser: `npc-1-admin.spec.ts` and `npc-2-treasure.spec.ts`, desktop and tablet | 21 passed (rerun alone; see below) |
+| Earlier, on `fe11a9e9`: Django, every app | 6098 passed, 3 skipped |
+| Baseline on `main` `d17b530f`: Django, every app; `tests/deploy` | 6010 passed, 3 skipped; 300 passed, 6 skipped |
+
+The first npc-2 run, sequenced straight after the other browser specs in one job, had 2 failed and
+4 not run. Run on their own, both npc specs passed 21 of 21. This is recorded as a test-isolation
+question for LAI 01, not as a pass of that first run. Pip's line after a stage reward is a
+non-modal bubble (no dialog), asserted by `npc-2-treasure.spec.ts` and passing on both viewports.
 
 Environment: a loaded VirtualBox host, swiftshader WebGL, an isolated `lai_e2e` database and
 seeded test parents only (no real accounts, no child data). No live AWS calls. The full Django
@@ -97,7 +110,7 @@ material runtime exists. Publishing to a shared environment needs the owner (TR2
 | Relaxed does not rest the rolling logs | TR2 | LAI 01 | After #192 reaches `main` |
 | Crate, power-up and log sound cues | TR2 | LAI 01 | Follow-up |
 | No UI to choose Relaxed or Challenge | TR2 | Unassigned | GitHub #187 |
-| `realm-explorer.spec.ts` wording and `treasure-rush.spec.ts` pedestal step fail | Owner MVP QA (not TR2) | Unassigned | GitHub #198; identical on `main` |
+| `realm-explorer.spec.ts` and `p0-navigation.spec.ts` expect the pre-#104 wording | Owner MVP QA (not TR2) | LAI 05 | GitHub #198; PR #212 (test-only, CI green) |
 
 Fixed on the candidate and browser-verified: #128 (straight-down landing), #194 (exit link), #197
 (the doubloon count over the desktop View button), the log-lane recovery point, walls drawn the
@@ -106,7 +119,7 @@ z 11.4.
 
 ### 7. Start it and test it locally
 
-From a checkout of `integration/tr2-creek-assembly`, with the local PostgreSQL running (`make up`):
+From a checkout of `integration/2026-12-01-crocodile-creek`, with the local PostgreSQL running (`make up`):
 
 ```sh
 make migrate
@@ -139,7 +152,7 @@ npx playwright test -c playwright.acceptance.config.ts e2e/acceptance/crocodile-
 4. Cove layout v11: the trail portal from Treasure Cove into the creek.
 5. TR2-07: shared publication of the creek models and sounds, and the source-file transfer.
 6. Snappy's model (asset readiness section 7).
-7. Assigning GitHub #187 (the setting UI) and #198 (the failing `main` specs).
+7. Assigning GitHub #187 (the setting UI); merging #212 and #214 (test fixes for `main`, GitHub #198).
 8. The learning matrix's open items: "courses completed" on the dashboard, the per-visit support
    rule, the "Mastery by area" skill list.
 
