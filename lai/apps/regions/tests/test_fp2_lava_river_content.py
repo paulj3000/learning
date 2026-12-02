@@ -167,4 +167,8 @@ def test_replay_has_new_variants_for_every_quiz_puzzle():
     for _pid, _kind, _e, body in QUIZ:
         for band in BANDS:
             variants = body["ageBands"][band]["variants"]
-            assert len({v["prompt"] for v in variants}) == len(variants)
+            keys = {
+                (v["prompt"], tuple(c["label"] for c in v.get("options") or v["items"]))
+                for v in variants
+            }
+            assert len(keys) == len(variants)

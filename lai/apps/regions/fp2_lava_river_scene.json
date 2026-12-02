@@ -1283,7 +1283,7 @@
          "symbol": "square"
         }
        ],
-       "prompt": "The gap is long. Which slab is the long one?",
+       "prompt": "Another long gap! Which slab is the long one?",
        "skill": "comparing-lengths"
       }
      ]

@@ -112,7 +112,7 @@ def _slab() -> dict:
         ),
         _pick(
             "s3",
-            "The gap is long. Which slab is the long one?",
+            "Another long gap! Which slab is the long one?",
             ["Long slab", "Short slab"],
             0,
             "Long slab, long gap. They match.",
