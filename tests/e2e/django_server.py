@@ -159,6 +159,10 @@ def guard_loopback() -> None:
     database = settings.DATABASES["default"]
     if database["HOST"] not in {"127.0.0.1", "localhost", "::1"} or not settings.DEBUG:
         raise SystemExit("The e2e server runs only with DEBUG on a loopback database.")
+    # `runserver` is threaded: with the settings' CONN_MAX_AGE (60 s) every request thread keeps
+    # its own PostgreSQL connection, and a long suite exhausts a default max_connections of 100
+    # ("too many clients", HTTP 500). Close each connection at the end of its request instead.
+    database["CONN_MAX_AGE"] = 0
 
 
 def seed() -> None:
