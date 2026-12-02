@@ -213,7 +213,7 @@ test.describe.serial('Treasure Rush: Pirate Pip from the NPC Manager', () => {
     await expect(page.getByText("Find Pip's treasures")).toHaveCount(0);
   });
 
-  test('accepting the quest, Pip reacting to answers, rewards exactly once', async ({
+  test('accepting the quest, Pip reacting to answers, rewards exactly once @tablet', async ({
     page,
     problems,
   }) => {
