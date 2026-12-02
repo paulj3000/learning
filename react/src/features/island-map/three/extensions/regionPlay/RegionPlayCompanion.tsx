@@ -678,7 +678,16 @@ function RegionPlayGame(props: LocationCompanionProps) {
   const errorMessage = playErrorMessage(state.error);
 
   // ADR-047 F: puzzle objects and the way back are the puzzle layer's; everything else is here.
-  const areaEvent = event?.kind === 'puzzle' || event?.kind === 'return' ? event : null;
+  // One event per touch (#198): `event` is rebuilt on every render, and the layer takes a new
+  // event as a new touch (a move). So it changes only with the claim, never because the server's
+  // refresh after an answer re-rendered: that replayed the touch, which chose the touched option
+  // again (wiping "Not quite") and reopened a stage just solved as practice after its reward.
+  const areaKind = event?.kind === 'puzzle' || event?.kind === 'return' ? event.kind : null;
+  const areaEvent = useMemo(
+    () => (areaKind ? event : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per claim, see above
+    [claimedInteraction, areaKind],
+  );
   const currentStage = state.bootstrap ? currentPuzzle(state.bootstrap.puzzles) : undefined;
   const stageParams = currentStage
     ? parsePuzzleParams(currentStage.kind, currentStage.parameters)
