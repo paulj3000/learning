@@ -44,6 +44,17 @@ child starts again at the latest checkpoint saved this visit (else the saved one
 never sent further back than where they were. A `platformingSetting` prop is final: no choices are
 reported and the pick is ignored.
 
+**The child's in-world control** (`PlatformingChoiceControl`, GitHub #187, assigned to LAI 04 by
+LAI 05 on 2026-12-01). When the host passes no `visitPlatformingChoice`, the view keeps the pick
+itself and draws a "How tricky?" group in the stage's control column: one large button per allowed
+setting (Gentle, Usual, Tricky; copy in `platformCopy.ts`), the one being played pressed. It shows
+only when all of these hold: no `platformingSetting` prop, a served range with at least two
+choices, and a manifest that authors `platformingBySetting` (elsewhere a pick would change
+nothing). It hides while an interaction, a claimed interaction or an extension overlay is open, so
+a rebuild never interrupts one. The pick resets when the region or child changes. A host that
+passes `visitPlatformingChoice` owns the control and the view draws none. The parent dashboard
+control (setting and `easiestAllowed`) is a separate owner decision.
+
 **How a Django-authored Area opts in:** `scene.platformingBySetting` (the same shape as a source
 manifest's `platformingBySetting`) is carried into the manifest by `regionManifest.ts` and
 validated with it. An Area with no such key is unchanged by any setting. An Area that authors

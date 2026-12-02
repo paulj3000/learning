@@ -15,6 +15,7 @@ import { ThreeGameContainer } from '../ThreeGameContainer';
 import { WorldStage } from '../WorldStage';
 import { GameplayMenus, type GameplayMenu } from '../GameplayMenus';
 import { WorldHud, type WorldHudBackpackItem } from '../WorldHud';
+import { PlatformingChoiceControl } from '../PlatformingChoiceControl';
 import { WorldEngineEventBus } from '../worldEngineEvents';
 import {
   areRequirementsMet,
@@ -106,7 +107,9 @@ export interface ThreeLocationWorldViewProps {
    * ADR-077 decision 5 (GitHub #187): the setting the child picked for this visit (client state
    * the host keeps; never saved, never sent). Played only inside the parent's range, served with
    * the region; outside it, or with no range, it is ignored. A change rebuilds the scene at the
-   * latest checkpoint saved this visit. Grading never reads it.
+   * latest checkpoint saved this visit. Grading never reads it. Without it the view draws its own
+   * in-world "How tricky?" control where the region offers a choice (`PlatformingChoiceControl`);
+   * with it the host owns the control.
    */
   visitPlatformingChoice?: PlatformingSettingValue;
   /**
@@ -262,6 +265,10 @@ export function ThreeLocationWorldView({
   // ADR-077 decision 5: the latest checkpoint saved this visit, where a scene rebuilt for a new
   // visit setting puts the child (never further back than they were).
   const [visitCheckpointId, setVisitCheckpointId] = useState<string | undefined>(undefined);
+  // ADR-077 decision 5: the pick made with the in-world control, when the host does not keep one.
+  const [ownVisitChoice, setOwnVisitChoice] = useState<PlatformingSettingValue | undefined>(
+    undefined,
+  );
   const [focusedLabel, setFocusedLabel] = useState<string | null>(null);
   /** A companion's quest cue, which wins over the snapshot's (`setQuestCue`). */
   const [companionQuestCue, setCompanionQuestCue] = useState<string | null>(null);
@@ -333,6 +340,7 @@ export function ThreeLocationWorldView({
     setManifestState({ status: 'loading' });
     setSnapshot(null);
     setVisitCheckpointId(undefined);
+    setOwnVisitChoice(undefined);
     async function load() {
       let manifest: ThreeLocationManifest;
       try {
@@ -370,7 +378,7 @@ export function ThreeLocationWorldView({
   const effectivePlatformingSetting =
     platformingSetting ??
     (servedRange
-      ? resolveVisitPlatformingSetting(servedRange, visitPlatformingChoice)
+      ? resolveVisitPlatformingSetting(servedRange, visitPlatformingChoice ?? ownVisitChoice)
       : manifestState.status === 'ready'
         ? manifestState.platformingSetting
         : undefined);
@@ -614,6 +622,18 @@ export function ThreeLocationWorldView({
     openBinding && openExtensionDefinition && OpenOverlay
       ? { extension: openExtensionDefinition, Overlay: OpenOverlay, config: openBinding.config }
       : null;
+  // ADR-077 decision 5 (GitHub #187): the child's own "how tricky" control. Only where the host
+  // neither fixes the setting nor keeps the pick itself, the region serves a range with a real
+  // choice, and the manifest authors per-setting platforming (elsewhere a pick changes nothing).
+  // Hidden while anything is open, so a rebuild never interrupts an interaction.
+  const visitChoices =
+    platformingSetting === undefined &&
+    visitPlatformingChoice === undefined &&
+    servedRange &&
+    manifest.platformingBySetting
+      ? visitPlatformingChoices(servedRange)
+      : [];
+  const showVisitChoice = visitChoices.length > 1 && !openInteraction && !claimed && !openExtension;
   /*
     Companions: mounted for the whole visit, not opened by an interaction.
     A region whose learning runs in the room needs one - the castle resumes a
@@ -820,7 +840,15 @@ export function ThreeLocationWorldView({
             ? { cameraMode, onToggleCamera: () => engineRef.current?.toggleCameraMode?.() }
             : {})}
         />
-        <div ref={setHudSlot} className={styles.stageControls} />
+        <div ref={setHudSlot} className={styles.stageControls}>
+          {showVisitChoice && effectivePlatformingSetting ? (
+            <PlatformingChoiceControl
+              choices={visitChoices}
+              current={effectivePlatformingSetting}
+              onChoose={setOwnVisitChoice}
+            />
+          ) : null}
+        </div>
         <div ref={setSpeechSlot} className={styles.stageSpeech} />
         {openExtension ? (
           <openExtension.Overlay

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -279,6 +279,79 @@ describe('Test Explorer Cove: played through the generic view (engine Phase 17)'
       });
       expect(vi.mocked(createLocationEngine).mock.calls.length).toBe(built);
       expect(engine.options!.platformingSetting).toBe('STANDARD');
+    });
+
+    /** The cove with per-setting platforming authored, so a pick changes something. */
+    const authored = (setting: 'RELAXED' | 'STANDARD' | 'CHALLENGE') => {
+      const served = ranged(setting);
+      return {
+        ...served,
+        getPublished: async (regionId: string) => ({
+          ...(await repository.getPublished(regionId)),
+          platformingBySetting: {},
+        }),
+      };
+    };
+    function renderOwn(served: ReturnType<typeof ranged>) {
+      return render(
+        <MemoryRouter>
+          <ThreeLocationWorldView
+            childId="child-1"
+            regionId={REGION_ID}
+            ageBand="PATHFINDER"
+            repository={served}
+          />
+        </MemoryRouter>,
+      );
+    }
+
+    it('draws its own "How tricky?" control and rebuilds at the latest checkpoint on a pick', async () => {
+      renderOwn(authored('CHALLENGE'));
+      const group = await screen.findByRole('group', { name: 'How tricky?' });
+      expect(
+        within(group)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['Gentle', 'Usual', 'Tricky']);
+      expect(within(group).getByRole('button', { name: 'Tricky' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(engine.options!.platformingSetting).toBe('CHALLENGE');
+      await emit('PlayerEnteredZone', { zoneId: 'test-explorer-cove:landing' });
+      const built = vi.mocked(createLocationEngine).mock.calls.length;
+
+      await userEvent.setup().click(within(group).getByRole('button', { name: 'Gentle' }));
+      await waitFor(() => expect(engine.options!.platformingSetting).toBe('RELAXED'));
+      expect(vi.mocked(createLocationEngine).mock.calls.length).toBe(built + 1);
+      expect(engine.options!.startCheckpointId).toBe('test-explorer-cove:landing');
+      expect(screen.getByRole('button', { name: 'Gentle' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      // Client state only: the pick saves nothing.
+      expect(saveCheckpoint).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws no control where the manifest authors no per-setting platforming', async () => {
+      renderOwn(ranged('CHALLENGE'));
+      await waitFor(() => expect(engine.options).not.toBeNull());
+      expect(screen.queryByRole('group', { name: 'How tricky?' })).toBeNull();
+    });
+
+    it('draws no control when the range offers no choice', async () => {
+      renderOwn({
+        ...authored('STANDARD'),
+        platformingRangeFor: () => ({ setting: 'STANDARD', easiestAllowed: 'STANDARD' }),
+      });
+      await waitFor(() => expect(engine.options).not.toBeNull());
+      expect(screen.queryByRole('group', { name: 'How tricky?' })).toBeNull();
+    });
+
+    it('leaves the control to a host that keeps the pick itself', async () => {
+      render(renderWith(authored('STANDARD'), 'STANDARD', vi.fn()));
+      await waitFor(() => expect(engine.options).not.toBeNull());
+      expect(screen.queryByRole('group', { name: 'How tricky?' })).toBeNull();
     });
 
     it('a platformingSetting prop is final: no choices are reported', async () => {
