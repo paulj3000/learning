@@ -36,3 +36,16 @@ only. No shared storage write, no shared sound release, no AWS call.
   - Snappy.
   - 13 of #252's cove cues.
   - Shared publication and the listening pass (owner).
+- **Update, 2026-12-01 (second LAI 07 assignment):**
+  - **Readiness record:** rebuilt on nine stages, from "declaration exists" to "visually verified in gameplay". It is reconciled against the open Creek PRs #164 to #196: which ids a scene names, what is drawn as a primitive, and which cue plays where.
+  - **`tr2-cove-sounds`:** 10 CC0 files, 33 sounds in all. They are learning correct, retry and complete; treasure reveal, key found, reward collected and bridge open; and ocean, cave and wind ambience. That is 13 of #252's 16 required cues; only music is left. Locally there are 33 cues, and local sound release 2 has 0 problems.
+  - **Two models, at LAI 01's request:** `tr2-nest-gem` and `tr2-ravine-rock` (a 3 m wall segment). Both are CC0 and published locally. The rock is above the provisional per-placement triangle budget when repeated (section 5).
+  - **Agreed with LAI 01:**
+    - one bell note per bell;
+    - the doubloon model replaces the built coin once published;
+    - cue mappings for crates, logs and power-ups after #181;
+    - the gate curtain and number post stay stand-ins.
+  - **Agreed with LAI 04:** an opt-in `modelId` for the breakable and roller views after #185 (sequenced by LAI 05).
+  - **Tests:**
+    - `lai/apps/assets` and `lai/apps/audio` on PostgreSQL 18: 1,557 passed;
+    - after the model additions, `test_model_packs` 49 passed, and `test_sound_packs` with `test_gltf_prep` passed.

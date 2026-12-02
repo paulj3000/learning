@@ -219,6 +219,30 @@ external file. The importer bakes the scale (positions per axis, normals correct
 
 **Collision:** none (NONE, DECORATIVE), as above. **Published locally** on 2026-11-30 only.
 
+### Third batch: layout stand-ins (TR2-07, 2026-12-01)
+
+LAI 01 asked for real models for two Creek layout ids on 2026-12-01; the gate curtain and number
+post stay as stand-ins for the slice. The owner's approval covers this (2026-11-29, Trello #293:
+all recommended CC0 props). LAI 07 checked both licences on 2026-12-01.
+
+| Asset id | Source | Author | Licence evidence | Source (sha256) | Triangles | Prepared size |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tr2-nest-gem` | Crystal, https://poly.pizza/m/Wj8Qjq38T8 | iPoly3D | Poly Pizza page: "Licence: CC0 1.0" | `28c7a6d9...f28765b3` | 98 | 0.46 x 0.50 x 0.39 m (one 256 px gradient texture) |
+| `tr2-ravine-rock` | Wall Modular, https://poly.pizza/m/itasw0GWNf | Quaternius | Poly Pizza page: "Licence: CC0 1.0" | `052a5ff5...048d22c6` | 1,670 | 3.0 x 3.0 x 1.0 m (`fit_box`; flat colours) |
+
+**Selection notes.**
+- **Gem:** Quaternius's gems were rejected for their 1,024 px atlas.
+- **Rock:** a slab of chunky rock blocks, made to tile. Its depth is stretched about 2.3 times to fill a 1 m wall; the front face keeps its proportions.
+- **Rejected for the rock:**
+  - round boulders;
+  - Quaternius "Wall", which is brick;
+  - Kenney's "Large Rock Formation" (CC0, 136 triangles), a stepped spire that reads as pillars when repeated;
+  - J-Toastie rocks, which are CC-BY.
+
+**Budget:** see the readiness record, section 5. The rock is above the provisional per-placement
+budget when it is repeated along every wall. **Collision:** none. **Published locally** on
+2026-12-01 only.
+
 ---
 
 ## Audio — served from the asset library, never in this repository (TR2-07, 2026-11-29)
@@ -307,6 +331,35 @@ imitation), a loot-box sound, horror-tagged creaks, a howler-monkey ambience, a 
 
 **Not checked by listening.** As above. The readiness document's listening checklist names what to
 listen for in each file.
+
+### Third batch: learning, treasure and cove ambience (TR2-07, 2026-12-01)
+
+Owner instruction of 2026-12-01 (LAI 07 assignment): complete the Treasure Rush audio inventory,
+including correct and incorrect feedback, ambience, treasure discovery and completion. All are CC0
+and cost nothing. These are 10 of #252's 13 remaining required cove cues; the Creek also plays
+them (PR #193). LAI 07 read each Freesound page on 2026-12-01: every one links "Creative Commons
+0" to `creativecommons.org/publicdomain/zero/1.0/`. The sources are the HQ previews, prepared like
+the second batch. They are declared, SHA-256 pinned, in the sound pack `tr2-cove-sounds`
+(`apps/assets/sound_packs.py`). Still not sourced from #252: the three music tracks
+(`music.treasure_rush.explore`, `.puzzle`, `.victory`), an owner decision.
+
+| Asset id | Source | Author | Source sha256 | Prepared sha256 | Changes |
+| --- | --- | --- | --- | --- | --- |
+| `sfx-learning-correct` | https://freesound.org/people/SignatureSoundsOrg/sounds/882967/ | SignatureSoundsOrg | `30459b3c...d5562b6b` | `9d762ec3...1231eddf` | 0.62 s, mono; warm rising D–F♯–A chime |
+| `sfx-learning-retry` | https://freesound.org/people/SignatureSoundsOrg/sounds/882968/ | SignatureSoundsOrg | `022434cf...27051df2` | `d6ff4a97...244ea015` | 0.48 s, mono; soft falling F♯–D, never a buzzer |
+| `sfx-learning-complete` | https://freesound.org/people/el_boss/sounds/631983/ | el_boss | `761e2c19...59db7b29` | `5d909ccc...de75f69b` | cut to 2.0 s, mono |
+| `sfx-treasure-reveal` | https://freesound.org/people/nomiqbomi/sounds/578803/ | nomiqbomi | `f1f4edfb...106e5042` | `2017fac8...15613ce8` | 2.0 s from 0.07 s, mono |
+| `sfx-key-discover` | https://freesound.org/people/ernyall/sounds/785683/ | ernyall | `f5085a68...a924d1d2` | `9166a8e8...edcb2081` | 0.32 s from 0.24 s, mono (a keychain jingle, no sparkle) |
+| `sfx-reward-collect` | https://freesound.org/people/Banzai_Bonsai/sounds/447581/ | Banzai_Bonsai | `130f3e04...104b8691` | `4d7be0cd...13db0864` | cut to 0.85 s, mono |
+| `sfx-world-bridge-open` | https://freesound.org/people/RealSquink/sounds/788015/ | RealSquink | `545f18a7...e123ca35` | `6615a494...90e7e815` | 2.85 s from 0.2 s, mono (a wooden gate creak and thunk: stands in for the bridge) |
+| `ambient-treasure-rush-ocean` | https://freesound.org/people/jackmichaelking/sounds/518637/ | jackmichaelking | `8b6c1785...e33b0817` | `397c9017...9aded5cf` | stereo loop from 20 s, 40 s (waves, distant gulls, a few songbirds) |
+| `ambient-treasure-rush-cave` | https://freesound.org/people/nomadas/sounds/609161/ | nomadas | `61e2afed...c29acf32` | `35e552ce...f8904cec` | stereo loop from 3 s, 40 s (about +21 dB of gain) |
+| `ambient-treasure-rush-wind` | https://freesound.org/people/dhallcomposer/sounds/697217/ | dhallcomposer | `cf0ee0f0...99a87b8a` | `9167b41f...c5592f7a` | stereo loop, 39 s (breath into a microphone with reverb, sold as wind) |
+
+**Rejected:** a cave recording with background music, an ocean tagged with a voice, a cave
+tagged "scary", and every Qvantor sound (the doubloon, target and quest-complete cues are already
+Qvantor, so the new ones are kept distinct). **Not checked by listening:** see the readiness
+document's listening checklist.
 
 ---
 

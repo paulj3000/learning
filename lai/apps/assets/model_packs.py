@@ -667,6 +667,7 @@ _DRAWN_ONLY = (("shape", "NONE"), ("behavior", "DECORATIVE"))
 # The second batch (P1 props for the slice: power-up, checkpoint flags, rafts), checked 2026-11-30
 # under the same approval.
 TR2_P1_VERIFIED_ON = "2026-11-30"
+TR2_P2_VERIFIED_ON = "2026-12-01"
 
 
 def _poly_pizza_evidence(author: str, page: str, verified_on: str = TR2_VERIFIED_ON) -> str:
@@ -885,6 +886,49 @@ TR2_LILY_RAFT = _tr2_pack(
     usage="Crocodile Creek moving rafts (two). Reusable as a raft or a deck.",
     verified_on=TR2_P1_VERIFIED_ON,
 )
+TR2_NEST_GEM = _tr2_pack(
+    "ipoly3d-crystal-tr2",
+    "Crystal",
+    "iPoly3D",
+    PackModel(
+        "tr2-nest-gem",
+        "crystal_26",
+        "High nest gem",
+        "A small cyan crystal cluster, 0.5 m tall, flat base: the sparkle at the end of the high "
+        "nest route (scenery; the engine collectible is what counts). iPoly3D, Crystal.",
+        source_url="https://poly.pizza/m/Wj8Qjq38T8",
+        known_source_sha256="28c7a6d9f04c83cc8545c95c2f6c6fb798692711ec39c9f5653dd801f28765b3",
+        fit=("y", 0.5),
+        center_footprint=True,
+        tags=("gem", "crystal", "reward", "scenery"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek high nest gem (LAI 01, 2026-12-01). Reusable as any small gem.",
+    verified_on=TR2_P2_VERIFIED_ON,
+)
+TR2_RAVINE_ROCK = _tr2_pack(
+    "quaternius-wall-modular-tr2",
+    "Wall Modular",
+    "Quaternius",
+    PackModel(
+        "tr2-ravine-rock",
+        "Wall_Modular",
+        "Ravine rock wall segment",
+        "A chunky rock wall segment, 3 m long, 3 m high and 1 m deep, made to repeat along the "
+        "ravine and cavern walls. The wall colliders are the layout's; this is only their look. "
+        "Quaternius, Wall Modular (flat colours, no texture).",
+        source_url="https://poly.pizza/m/itasw0GWNf",
+        known_source_sha256="052a5ff5a468c946dcfe170d907a0c4554a96c7f253c89ff54e72fdf048d22c6",
+        fit=None,
+        fit_box=(3.0, 3.0, 1.0),
+        center_footprint=True,
+        tags=("rock", "wall", "cliff", "modular", "scenery"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek ravine and cavern walls (LAI 01, 2026-12-01), one per 3 m of wall. "
+    "Reusable for any rock wall.",
+    verified_on=TR2_P2_VERIFIED_ON,
+)
 TR2_CREEK_PACKS = (
     TR2_DOUBLOON,
     TR2_STEPPING_STONE,
@@ -894,6 +938,8 @@ TR2_CREEK_PACKS = (
     TR2_BOUNCING_COCONUT,
     TR2_CHECKPOINT_FLAG,
     TR2_LILY_RAFT,
+    TR2_NEST_GEM,
+    TR2_RAVINE_ROCK,
 )
 
 PACKS = {

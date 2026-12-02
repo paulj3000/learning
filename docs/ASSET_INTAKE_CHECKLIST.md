@@ -19,7 +19,7 @@ source disagree, the source wins** and this file is corrected:
 
 Totals: **92 audio files** (none exist) and **84 model or image definitions** (none has a
 version). The Treasure Rush 2.0 Crocodile Creek slice adds **7 new cues** (3.5; 5 more cues already
-in 3.1 become P0) and **6 new models** (4.3), none sourced. Missing audio is silent and a missing model draws a labelled stand-in, so **nothing
+in 3.1 become P0) and **6 new models** (4.3). These totals are from 2026-11-27 and 11-28. **As of 2026-12-01, 33 Treasure Rush files are sourced, CC0, and published in local development only**; the status notes in 3.1, 3.5, 3.6 and 4.3 have the details. Missing audio is silent and a missing model draws a labelled stand-in, so **nothing
 here blocks play**. "Required" below means the game raises that sound or places that model today,
 so the realm's audio check or art pass cannot pass without it. "Optional" means nothing raises
 it yet, or the realm is complete and calm without it.
@@ -141,6 +141,14 @@ recommendation.
 
 Cue specs in `treasure_rush_cues.py`. The `sfx.*` effects in rows 8 to 16 and the movement and
 platform cues are **shared**: the castle and the other realms play the same files.
+
+**Status, 2026-12-01 (TR2-07):**
+- **13 of the 16 required rows are sourced.** All are CC0, prepared, validated and published in local development only:
+  - `sfx-chest-open`, `sfx-quest-complete` and `ambient-treasure-rush-jungle` are in the sound pack `tr2-creek-sounds`;
+  - `ambient-treasure-rush-ocean`, `-cave` and `-wind`, `sfx-treasure-reveal`, `sfx-key-discover`, `sfx-reward-collect`, `sfx-world-bridge-open`, `sfx-learning-correct`, `-retry` and `-complete` are in `tr2-cove-sounds`.
+  - Ledger rows are in `docs/ASSET_LICENCES.md`.
+- **The three music rows are not sourced.** They are an owner decision: a commission or chosen CC0 tracks.
+- Nothing is in shared storage, and nothing has been listened to.
 
 | Asset id | Cat. | Length, file | Raised by | Req | Cmd |
 |---|---|---|---|---|---|
@@ -446,6 +454,11 @@ pad to 1.0 m (LAI 01). Three P1 props are added under the same approval: `tr2-bo
 `tr2-checkpoint-flag` and `tr2-lily-raft`. All eight are published in local development only.
 No CC0 crocodile exists (all found are CC-BY), so Snappy needs a commission or an in-house model.
 Readiness per stage: `docs/TREASURE_RUSH_2_CREEK_ASSET_READINESS.md`.
+
+**Status, 2026-12-01:** `tr2-nest-gem` (iPoly3D Crystal) and `tr2-ravine-rock` (Quaternius Wall
+Modular, a 3 m wall segment) are added at LAI 01's request, under the same approval. Both are CC0
+and published in local development only. `tr2-gate-curtain` and `tr2-number-post` stay as
+stand-ins for the slice.
 
 Rules for every row, on top of 1.1:
 

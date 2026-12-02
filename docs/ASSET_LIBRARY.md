@@ -1155,8 +1155,9 @@ Commands, Django Admin steps and QA: `docs/MOVEMENT_CAMPFIRE_FEATHER_QA.md`.
 - **Sound packs (`apps/assets/sound_packs.py`):** the audio counterpart.
   - A pack declares each prepared file with its asset id, its cue, the source page and author, the
     licence, and the SHA-256 of the source and of the prepared file.
-  - `manage.py import_sound_pack --pack tr2-creek-sounds --source DIR` refuses any file whose bytes
-    differ from the declaration.
+  - `manage.py import_sound_pack --pack <pack> --source DIR` refuses any file whose bytes differ
+    from the declaration. Packs: `tr2-creek-sounds` (23 files) and `tr2-cove-sounds` (10: learning
+    feedback, treasure, bridge, and ocean, cave and wind ambience).
   - It stores each file through `upload_version`, with the provenance the licence gate reads.
   - It follows the environment rules of 23.2: `--publish` locally only, and nothing on S3 without
     `--allow-shared-storage`.

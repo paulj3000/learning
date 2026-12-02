@@ -524,7 +524,7 @@ def test_command_refusals(real_source, tmp_path):
 
 def test_the_declared_packs_are_well_formed_and_reusable():
     ids = [model.asset_id for pack in PACKS.values() for model in pack.models]
-    assert len(ids) == len(set(ids)) == 28
+    assert len(ids) == len(set(ids)) == 30
     assert set(model_packs.GROUPS) == {
         "palms",
         "barrels",
@@ -845,11 +845,13 @@ def test_tr2_creek_packs_are_cc0_drawn_only_and_pinned():
         "tr2-bouncing-coconut",
         "tr2-checkpoint-flag",
         "tr2-lily-raft",
+        "tr2-nest-gem",
+        "tr2-ravine-rock",
     }
     for pack in packs:
         assert pack.licence_confirmed is True
         assert pack.licence == model_packs.CC0["licenceName"]
-        assert pack.licence_verified_on in ("2026-11-29", "2026-11-30")
+        assert pack.licence_verified_on in ("2026-11-29", "2026-11-30", "2026-12-01")
         assert "Trello #293" in pack.owner_confirmation
         assert pack.source_pages and pack.source_pages[0].startswith(
             ("https://poly.pizza/m/", "https://kenney.nl/assets/")
@@ -892,6 +894,10 @@ def test_tr2_creek_sizes_match_the_course_design():
         raft_box["height"],
         raft_box["depth"],
     )
+    # Scenery: the gem fills its 0.5 m tall slot; the rock is a 3 m wall segment as high as the
+    # layout's walls, repeated along them (placements draw at native size).
+    assert fits["tr2-nest-gem"] == ("y", 0.5)
+    assert models["tr2-ravine-rock"].fit_box == (3.0, 3.0, 1.0)  # WALL_HEIGHT is 3 m (#190)
 
 
 def test_the_course_doubloon_is_not_the_inventory_reward():
