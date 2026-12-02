@@ -21,3 +21,19 @@ North Pole 2.0 (#168, PR #170) was the first priority.
 - Tickets: GitHub #179 (epic), #180 (FP2-02); Trello #328 (epic), #329 (FP2-00), #330 (FP2-02).
 - Owner decisions FP2-O1 to FP2-O9: `docs/FIREPEAK_2_IMPLEMENTATION_PLAN.md` section 6.
 - Checks: `make docs-check` and Prettier on the changed documents; see the PR.
+
+### Update 2026-12-01 (LAI 03): owner decisions, LAI 06 answers, dependency matrix
+
+- Owner decisions on 2026-12-01, given in the LAI 03 session:
+  - Approved: the story and the slice (FP2-O2), the names of the new characters (FP2-O3), the
+    objectives `data-and-graphs` and `materials-and-properties` (FP2-O5), and stand-in playtests.
+  - The slice may start now on capabilities already on `main`, in parallel with North Pole's
+    slice. This supersedes FP2-O9.
+  - FP2-O1, FP2-O4 (Sprouts), FP2-O6, FP2-O7 and FP2-O8 stay open.
+- LAI 06's answers (PR #199):
+  - Ember Samples use `PickupCategory.DOUBLOON`.
+  - Sprouts follow per-Area band lists.
+  - Basecamp reads the Heart's completion for display only.
+  - The Slab Crane's Explorers variant authors each pair of slabs as one CHOOSE_ANSWER option.
+- New `docs/FIREPEAK_2_DEPENDENCY_MATRIX.md`, and commit methods staged by what `main` has.
+- FP2-02 implementation is on its own branch and PR (#180), stacked on this one.

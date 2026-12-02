@@ -1,8 +1,8 @@
 # Firepeak 2.0: The Firepeak Expedition (gameplay-first design)
 
-- **Status:** Proposed (design and audit only; nothing here is implemented or approved). Owner Priority 2, authorized 2026-11-30 for design and planning. Runtime work waits for owner approval of this design (gate D2) and owner acceptance of Crocodile Creek (`docs/REALM_REDESIGN_ROADMAP.md` section 2, LAI 05's PR #165).
+- **Status:** Approved in part by the owner on 2026-12-01: the story, the slice, the new characters' names, the new objectives and stand-in playtests. Open decisions are in [FIREPEAK_2_IMPLEMENTATION_PLAN.md](FIREPEAK_2_IMPLEMENTATION_PLAN.md) section 6. The slice may start on capabilities already on `main`; later phases still need owner approval (`docs/REALM_REDESIGN_ROADMAP.md`, LAI 05's PR #165).
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-020, ADR-033, ADR-059, ADR-073 (Heart of Firepeak as its own Place), ADR-076 and ADR-077 (Proposed, gameplay submissions), ADR-078 (Proposed, rolling movers). This design proposes no new ADR.
 - **Related tickets:** Trello #13 (Firepeak subproject), #200 (FPV-24 owner QA), #250 (Realm Stars), #281 (LAI-ENV-09), #285 (Treasure Rush 2.0); GitHub #100 (entry, owner playtest), #133 (Treasure Rush 2.0 epic). Firepeak 2.0: GitHub #179 (epic), #180 (slice); Trello #328 (epic), #329 (FP2-00), #330 (FP2-02).
 - **Canonical sources:** [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md) (P1 to P14), [firepeak/HEART_OF_FIREPEAK_DESIGN.md](firepeak/HEART_OF_FIREPEAK_DESIGN.md) (the shipped story), [FIREPEAK_VOLCANO_ROADMAP.md](FIREPEAK_VOLCANO_ROADMAP.md), `docs/NORTH_POLE_2_GAME_DESIGN.md` (PR #170) (the sibling redesign), the [adventure standards](adventures/README.md)
@@ -302,7 +302,7 @@ GAMEPLAY_DESIGN_PRINCIPLES.md section 6; the full list is in
 
 | Dial | Firepeak examples |
 |---|---|
-| Learning band | Slab crane: shortest or longest slab (Sprouts) / slab equal to the gap in steps (Pathfinders) / two slabs that add to the gap in metres (Explorers) |
+| Learning band | Slab crane: shortest or longest slab (Sprouts) / slab equal to the gap in steps (Pathfinders) / the pair of slabs that adds up to the gap in metres, one plate per pair (Explorers) |
 | Platforming setting | Raft speed 0.7 / 1.0 / 1.3 m/s; rolling-rock telegraph 2.5 / 1.8 / 1.5 s; stepping-stone gaps 1.0 / 1.4 / 1.8 m |
 
 ## 12. Accessibility and age bands

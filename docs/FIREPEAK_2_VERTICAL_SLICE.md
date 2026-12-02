@@ -1,8 +1,8 @@
 # Firepeak 2.0 vertical slice: Lava River Crossing
 
-- **Status:** Proposed (design only; not implemented or approved). Implementation waits for owner approval of the Firepeak 2.0 design (gate D2) and owner acceptance of Crocodile Creek.
+- **Status:** Approved by the owner (2026-12-01) for implementation on capabilities already on `main`, with stand-in models. Commit methods that need open TR2 pull requests are staged ([FIREPEAK_2_IMPLEMENTATION_PLAN.md](FIREPEAK_2_IMPLEMENTATION_PLAN.md) section 10). Not built yet.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-033, ADR-059, ADR-073, ADR-076 and ADR-077 (Proposed), ADR-078 (Proposed, rolling movers)
 - **Related tickets:** Firepeak 2.0 epic and FP2-02 (see [FIREPEAK_2_IMPLEMENTATION_PLAN.md](FIREPEAK_2_IMPLEMENTATION_PLAN.md) section 4); Treasure Rush 2.0 #133 to #137
 - **Canonical sources:** [FIREPEAK_2_GAME_DESIGN.md](FIREPEAK_2_GAME_DESIGN.md), [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md), [TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md](TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md)
@@ -143,7 +143,7 @@ section 4.1.
 
 | Id | Kind (existing) | Commit | Sprouts (if FP2-O4) | Pathfinders | Explorers | World change |
 |---|---|---|---|---|---|---|
-| `fp2-river-slab` | CHOOSE_ANSWER | PRESS | `comparing-lengths`: the long one | `comparing-lengths`: the slab as long as the gap (in steps) | `measurement`: two slabs that add to the gap in metres | The road gap is bridged |
+| `fp2-river-slab` | CHOOSE_ANSWER | PRESS | `comparing-lengths`: the long one | `comparing-lengths`: the slab as long as the gap (in steps) | `measurement`: the pair of slabs (one option per pair) that adds up to the gap in metres | The road gap is bridged |
 | `fp2-river-valves` | VALVE_SEQUENCE | BUMP per valve, PRESS Open | `cause-and-effect`: one valve, follow the pipe | `cause-and-effect`: two valves in order | `cause-and-effect`, `sequencing`: three valves, a branching pipe | A stone platform rises |
 | `fp2-river-samples` | CHOOSE_ANSWER | BOUNCE | `observation`: the rock with holes | `earth-science`: which rock floats (pumice) | `earth-science`: which rock cooled fastest (obsidian, glassy) | The footbridge opens |
 | `fp2-river-stones` | ORDER_SEQUENCE | LAND per stone, PRESS Cool! | `number-recognition`: 1, 2, 3 | `comparing-and-ordering-numbers`: smallest to largest | `patterns`: skip counting (by 2, 5 or 10) | The cooling-stone bridge forms; `FP2_RIVER_ROUTE_SAFE` after the chest |

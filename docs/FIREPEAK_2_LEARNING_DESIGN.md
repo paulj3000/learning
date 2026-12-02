@@ -1,8 +1,8 @@
 # Firepeak 2.0 learning design
 
-- **Status:** Proposed (design only). Assessment and progression are LAI 06's; this document proposes no new contract and asks LAI 06 to confirm reuse (section 9).
+- **Status:** Approved in part by the owner (2026-12-01: story, slice, characters, objectives, stand-ins); see [FIREPEAK_2_IMPLEMENTATION_PLAN.md](FIREPEAK_2_IMPLEMENTATION_PLAN.md) section 6. Assessment and progression are LAI 06's; this document proposes no new contract, and LAI 06 confirmed reuse on 2026-12-01 (section 9).
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-033, ADR-073, ADR-076 and ADR-077 (Proposed)
 - **Related tickets:** Firepeak 2.0 epic, FP2-06 (see [FIREPEAK_2_IMPLEMENTATION_PLAN.md](FIREPEAK_2_IMPLEMENTATION_PLAN.md) section 4); #135 (TR2-06); Trello #248 (FPV-D10)
 - **Canonical sources:** [TREASURE_RUSH_2_LEARNING_DESIGN.md](TREASURE_RUSH_2_LEARNING_DESIGN.md), `docs/NORTH_POLE_2_LEARNING_DESIGN.md` (PR #170) (the same approach), [firepeak/CURRICULUM_AUDIT.md](firepeak/CURRICULUM_AUDIT.md), [firepeak/SCORING_INTEGRATION_AUDIT.md](firepeak/SCORING_INTEGRATION_AUDIT.md), [scoring standard](adventures/scoring-standard.md)
@@ -49,8 +49,8 @@ evidence. Multi-step interactions (valves, stones) send one submission on the su
 |---|---|
 | Play action | Press the plate under a slab (PRESS); the crane lowers it into the gap |
 | Kind and objective | CHOOSE_ANSWER; `comparing-lengths` (Sprouts, Pathfinders), `measurement` (Explorers) |
-| Variants | Sprouts: two slabs, choose the long one. Pathfinders: three slabs and a gap marked in footprints, choose the equal one. Explorers: four slabs with metre marks, choose the two that add to the gap (two presses, then the crane lever). Variants from the shipped `firepeak-crossing` and `fh-lava-compare` banks |
-| Deliberate submission | The plate press (Explorers: the crane lever after two plates) |
+| Variants | Sprouts: two slabs, choose the long one. Pathfinders: three slabs and a gap marked in footprints, choose the equal one. Explorers: slabs with metre marks; each plate holds a pair of slabs ("2 m and 3 m"), and the child chooses the pair that adds up to the gap. Each pair is one CHOOSE_ANSWER option, because that kind grades exactly one choice (LAI 06, 2026-12-01). `PLACE_PLATFORMS` (slabs into gaps, `skill: measurement`) stays a possible later upgrade; no grader change either way. Variants from the shipped `firepeak-crossing` and `fh-lava-compare` banks |
+| Deliberate submission | The plate press |
 | World change | The slab drops in; the road is whole |
 | Wrong answer | The slab dangles over the gap, too short or too long, and lifts back; Tam: "Let's measure again." Hints: 1 the gap shows its length in footprints or metres; 2 Basalt lays a ruler beside the slabs; 3 one wrong slab dims |
 | Accessible submission | ACTION on the plate from the walkway |
@@ -121,7 +121,7 @@ evidence. Multi-step interactions (valves, stones) send one submission on the su
 
 | Record | Rule | Server record |
 |---|---|---|
-| Ember Samples (about 20 per course) | "found 14 of 20"; never spent or scored | The realm-neutral exploration collectible category (the same question as North Pole's NP2-L1) |
+| Ember Samples (about 20 per course) | "found 14 of 20"; never spent or scored | `PickupCategory.DOUBLOON`, the one exploration-collectible category; copy names it "Ember Samples" (LAI 06 answer to FP2-L1, PR #199) |
 | Specimens | Field Journal pages, one-time | Journal items, `GrantedRule` |
 | Elemental crystals (Leaf, Fire, Earth, Sky) | A 2.0 set; the finale needs all four | A new item set beside the shipped `fh-set-elemental-crystals`, server-granted completion item |
 | Expedition badges | One per course chest | `GrantedRule` |
@@ -130,15 +130,16 @@ evidence. Multi-step interactions (valves, stones) send one submission on the su
 Scoring remains off (`LAI_SCORING_ENABLED=false`) until the owner enables it; no streaks or
 leaderboards.
 
-## 7. Proposed new catalog objectives (owner and LAI 06)
+## 7. New catalog objectives (owner approved 2026-12-01)
 
 | Proposed code | Domain | Use | Fallback |
 |---|---|---|---|
 | `data-and-graphs` | numeracy | Reading a simple bar chart of readings (Research Station) | `comparing-and-ordering-numbers` |
 | `materials-and-properties` | science | Material properties in the forge and rock samples | `earth-science` |
 
-Together with North Pole's `states-of-matter` and `light-and-colour`, these are batched as one
-catalog decision (FP2-O5 and NP2-O4). The catalog stays the single source (ADR-033).
+The owner approved both codes on 2026-12-01 (FP2-O5), with North Pole's `states-of-matter` and
+`light-and-colour`. LAI 06 owns the catalog (ADR-033) and adds the codes; a course tags puzzles
+with them only once they exist, and uses the fallbacks until then. Lava River Crossing uses neither.
 
 ## 8. Parent dashboard
 
@@ -148,12 +149,19 @@ proposal as North Pole's NP2-L3.
 
 ## 9. Questions for LAI 06 (batched through LAI 05)
 
-| # | Question | Proposed answer |
+LAI 06 answered on 2026-12-01 (PR #199, `docs/scoring/REALM_2_LEARNING_DEPENDENCY_MATRIX.md`
+sections 3 to 5). The answers are proposed; the owner confirms them, and the designs follow them.
+
+| # | Question | LAI 06 answer |
 |---|---|---|
-| FP2-L1 | Ember Samples: the same realm-neutral exploration collectible as NP2-L1 | Yes, one category for every realm |
-| FP2-L2 | Sprouts in 2.0 Firepeak courses: the shipped Heart refuses Sprouts at the API; 2.0 Places would allow them by band data only (FP2-O4) | Per-Place band lists, as today; the Heart's refusal stays |
-| FP2-L3 | Recognising a shipped Heart completion in Basecamp (display only) | Read `FIREPEAK_HEART_COMPLETE`; no new grant |
-| FP2-L4 | Proposed objectives `data-and-graphs`, `materials-and-properties` | Owner decides (FP2-O5) |
+| FP2-L1 | Ember Samples: one exploration collectible for every realm | Reuse `PickupCategory.DOUBLOON` and name it in copy. Every exclusion is keyed on that one value; no migration. This replaces this document's earlier proposal of a realm-neutral category |
+| FP2-L2 | Sprouts in 2.0 Firepeak courses | Agreed: per-Area band lists; the Heart's refusal stays |
+| FP2-L3 | A shipped Heart completion in Basecamp | Agreed: read `FIREPEAK_HEART_COMPLETE` for display only |
+| FP2-L4 | Objectives `data-and-graphs`, `materials-and-properties` | Approved by the owner on 2026-12-01 (section 7) |
+| (LAI 06 fix) | The Slab Crane's Explorers variant did not fit CHOOSE_ANSWER | Each pair is authored as one option (section 4, L1) |
+
+LAI 06 also adds the `FP2_` world-change prefix to `protected_changes.py` with the first course
+(the slice's `FP2_RIVER_ROUTE_SAFE`).
 
 ## 10. Save compatibility
 
