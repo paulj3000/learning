@@ -29,7 +29,7 @@ Area, its seed and its progress are not read for layout or changed.
 
 | Id | Kind | Played now | Designed | Objective (existing code) | World change |
 |---|---|---|---|---|---|
-| `np2-ws-counter` | CHOOSE_ANSWER | LAND on a counter pad (or the action button on its marker) | LAND (final) | `counting-sets`, `addition-within-ten`, `multiplication-facts` | `NP2_WORKSHOP_COUNTED`: the shutter lifts |
+| `np2-ws-counter` | CHOOSE_ANSWER | LAND on a counter pad (or the action button on its marker); the child counts the toy shelf | LAND (final) | `counting-sets`, `addition-within-ten`, `multiplication-facts` | `NP2_WORKSHOP_COUNTED`: the shutter lifts |
 | `np2-ws-sort` | CHOOSE_ANSWER (staged) | The action button on a chute | SORT_ITEMS with PRESS plates and a Run lever | `classification` | `NP2_WORKSHOP_SORTED`: the crane gate opens |
 | `np2-ws-pattern` | ORDER_SEQUENCE | LAND on the press pads in order | BOUNCE on the pads, Stamp lever | `patterns` | `NP2_WORKSHOP_PATTERN_STAMPED`: the loft gate opens |
 | `np2-ws-build` | ORDER_SEQUENCE | The action button under each part block | BUMP on the blocks, Test drive lever | `sequencing`, `following-instructions`, `reading-comprehension` | `NP2_WORKSHOP_RUNNING`: the workshop hums, and the chest's reward |
@@ -38,6 +38,20 @@ The server keeps the order (each puzzle requires the previous key). Only a compl
 a fall, a bounce on a toy spring, a ride, a partial order and a wrong landing on a non-target are
 never sent and never graded (the engine reports a commit only for a `gameplay.targets` platform;
 the layer sends when the last item is chosen).
+
+### The toy shelf (counted, never told)
+
+Toys riding the belts are staged on NP-N3, so the counter reads a static toy shelf in front of the
+shutter, seen from the pads: 2 drums, 3 trains, 4 bears and 5 balls, each group a different shape
+and colour, 0.8 m apart within a group and 2.2 m between groups. Sprouts are asked about one group
+("How many trains can you count?") and the prompt never states a number; each pad shows a numeral
+and a dot picture. Pathfinders add two groups from the shelf (4 to 9), and Explorers use equal
+boxes. Content tests fail if a Sprout counter prompt contains any number word or numeral from one to
+ten, if any counter prompt states its answer, or if an answer differs from what the shelf holds. The
+Sprout build prompts do not list the parts (the Sprout works out the order); Pathfinder and Explorer
+build prompts are the card itself, which is what following instructions and reading mean. Explorer
+sort options now always share the toy's colour with a second option, so the wheels part of the rule
+decides.
 
 ### Reward
 

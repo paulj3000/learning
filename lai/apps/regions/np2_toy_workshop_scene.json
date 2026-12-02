@@ -53,6 +53,26 @@
    "kind": "prop"
   },
   {
+   "assetId": "np2-toy-shelf",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-toy-drum",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-toy-train",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-toy-bear",
+   "kind": "prop"
+  },
+  {
+   "assetId": "np2-toy-ball",
+   "kind": "prop"
+  },
+  {
    "assetId": "north-pole-toy-train",
    "kind": "prop"
   },
@@ -953,6 +973,231 @@
    "z": -6.8
   },
   {
+   "asset": "np2-toy-shelf",
+   "elevation": 0.0,
+   "entity_id": "np2-ws-toy-shelf",
+   "kind": "SCENERY",
+   "label": "Toy shelf",
+   "rotation_y": 0.0,
+   "size": [
+    15.6,
+    0.8,
+    0.5
+   ],
+   "x": 13.4,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-drum",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-drum-1",
+   "kind": "SCENERY",
+   "label": "Toy drum",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 6.0,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-drum",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-drum-2",
+   "kind": "SCENERY",
+   "label": "Toy drum",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 6.8,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-train",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-train-1",
+   "kind": "SCENERY",
+   "label": "Toy train",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 9.0,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-train",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-train-2",
+   "kind": "SCENERY",
+   "label": "Toy train",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 9.8,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-train",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-train-3",
+   "kind": "SCENERY",
+   "label": "Toy train",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 10.6,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-bear",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-bear-1",
+   "kind": "SCENERY",
+   "label": "Toy bear",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 12.8,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-bear",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-bear-2",
+   "kind": "SCENERY",
+   "label": "Toy bear",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 13.6,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-bear",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-bear-3",
+   "kind": "SCENERY",
+   "label": "Toy bear",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 14.4,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-bear",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-bear-4",
+   "kind": "SCENERY",
+   "label": "Toy bear",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 15.2,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-ball",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-ball-1",
+   "kind": "SCENERY",
+   "label": "Toy ball",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 17.4,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-ball",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-ball-2",
+   "kind": "SCENERY",
+   "label": "Toy ball",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 18.2,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-ball",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-ball-3",
+   "kind": "SCENERY",
+   "label": "Toy ball",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 19.0,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-ball",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-ball-4",
+   "kind": "SCENERY",
+   "label": "Toy ball",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 19.8,
+   "z": 10.75
+  },
+  {
+   "asset": "np2-toy-ball",
+   "elevation": 0.8,
+   "entity_id": "np2-ws-shelf-ball-5",
+   "kind": "SCENERY",
+   "label": "Toy ball",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "x": 20.6,
+   "z": 10.75
+  },
+  {
    "asset": "np2-iced-crate",
    "elevation": 0.0,
    "entity_id": "np2-ws-crate-1",
@@ -1320,31 +1565,31 @@
      "variants": [
       {
        "answer": "b",
-       "explanation": "4 and 3 more is 7. Count on from 4: 5, 6, 7.",
+       "explanation": "2 drums and 3 trains make 5. Count on from 3: 4, 5.",
        "id": "p1",
        "options": [
         {
          "id": "a",
-         "label": "6",
+         "label": "4",
          "symbol": "square"
         },
         {
          "id": "b",
-         "label": "7",
+         "label": "5",
          "symbol": "diamond"
         },
         {
          "id": "c",
-         "label": "8",
+         "label": "6",
          "symbol": "hexagon"
         }
        ],
-       "prompt": "4 toy cars and 3 toy bears ride past. How many toys in all?",
+       "prompt": "Count the drums and the trains on the toy shelf. How many toys is that in all?",
        "skill": "addition-within-ten"
       },
       {
        "answer": "c",
-       "explanation": "5 and 2 more is 7. Count on from 5: 6, 7.",
+       "explanation": "3 trains and 4 bears make 7. Count on from 4: 5, 6, 7.",
        "id": "p2",
        "options": [
         {
@@ -1363,12 +1608,12 @@
          "symbol": "hexagon"
         }
        ],
-       "prompt": "5 toy drums and 2 toy kites are on the belt. How many toys in all?",
+       "prompt": "Count the trains and the bears on the toy shelf. How many toys is that in all?",
        "skill": "addition-within-ten"
       },
       {
        "answer": "a",
-       "explanation": "3 and 6 more is 9. Count on from 6: 7, 8, 9.",
+       "explanation": "4 bears and 5 balls make 9. Count on from 5: 6, 7, 8, 9.",
        "id": "p3",
        "options": [
         {
@@ -1387,55 +1632,55 @@
          "symbol": "hexagon"
         }
        ],
-       "prompt": "3 toy trains and 6 toy balls roll by. How many toys in all?",
+       "prompt": "Count the bears and the balls on the toy shelf. How many toys is that in all?",
        "skill": "addition-within-ten"
       },
       {
        "answer": "c",
-       "explanation": "2 and 7 more is 9. Start at 7 and count on 2.",
+       "explanation": "2 drums and 4 bears make 6. Start at 4 and count on 2.",
        "id": "p4",
        "options": [
         {
          "id": "a",
-         "label": "8",
+         "label": "7",
          "symbol": "square"
         },
         {
          "id": "b",
-         "label": "10",
+         "label": "5",
          "symbol": "diamond"
         },
         {
          "id": "c",
-         "label": "9",
+         "label": "6",
          "symbol": "hexagon"
         }
        ],
-       "prompt": "2 toy dolls and 7 toy blocks ride past. How many toys in all?",
+       "prompt": "Count the drums and the bears on the toy shelf. How many toys is that in all?",
        "skill": "addition-within-ten"
       },
       {
-       "answer": "a",
-       "explanation": "4 and 4 is 8. Double 4 is 8.",
+       "answer": "c",
+       "explanation": "2 drums and 5 balls make 7. Start at 5 and count on 2.",
        "id": "p5",
        "options": [
         {
          "id": "a",
-         "label": "8",
+         "label": "6",
          "symbol": "square"
         },
         {
          "id": "b",
-         "label": "7",
+         "label": "8",
          "symbol": "diamond"
         },
         {
          "id": "c",
-         "label": "9",
+         "label": "7",
          "symbol": "hexagon"
         }
        ],
-       "prompt": "4 toy robots and 4 toy rockets march by. How many toys in all?",
+       "prompt": "Count the drums and the balls on the toy shelf. How many toys is that in all?",
        "skill": "addition-within-ten"
       }
      ]
@@ -1457,122 +1702,98 @@
      "variants": [
       {
        "answer": "b",
-       "explanation": "One, two, three trains! You counted them all.",
+       "explanation": "One, two drums. You counted them just right.",
        "id": "s1",
        "options": [
         {
          "id": "a",
-         "label": "2",
+         "label": "3 \u25cf\u25cf\u25cf",
          "symbol": "square"
         },
         {
          "id": "b",
-         "label": "3",
+         "label": "2 \u25cf\u25cf",
          "symbol": "diamond"
         },
         {
          "id": "c",
-         "label": "4",
+         "label": "4 \u25cf\u25cf\u25cf\u25cf",
          "symbol": "hexagon"
         }
        ],
-       "prompt": "Three toy trains ride past the window. How many trains? Land on the pad.",
+       "prompt": "Look at the toy shelf. How many drums can you count? Land on the pad.",
        "skill": "counting-sets"
       },
       {
        "answer": "c",
-       "explanation": "One, two, three, four bears! Nice counting.",
+       "explanation": "One, two, three trains! You counted them all.",
        "id": "s2",
        "options": [
         {
          "id": "a",
-         "label": "5",
+         "label": "4 \u25cf\u25cf\u25cf\u25cf",
          "symbol": "square"
         },
         {
          "id": "b",
-         "label": "3",
+         "label": "5 \u25cf\u25cf\u25cf\u25cf\u25cf",
          "symbol": "diamond"
         },
         {
          "id": "c",
-         "label": "4",
+         "label": "3 \u25cf\u25cf\u25cf",
          "symbol": "hexagon"
         }
        ],
-       "prompt": "Four toy bears sit on the belt. How many bears? Land on the pad.",
+       "prompt": "Look at the toy shelf. How many trains can you count? Land on the pad.",
        "skill": "counting-sets"
       },
       {
        "answer": "a",
-       "explanation": "One, two drums. You counted them just right.",
+       "explanation": "One, two, three, four bears! Nice counting.",
        "id": "s3",
        "options": [
         {
          "id": "a",
-         "label": "2",
+         "label": "4 \u25cf\u25cf\u25cf\u25cf",
          "symbol": "square"
         },
         {
          "id": "b",
-         "label": "4",
+         "label": "3 \u25cf\u25cf\u25cf",
          "symbol": "diamond"
         },
         {
          "id": "c",
-         "label": "3",
+         "label": "5 \u25cf\u25cf\u25cf\u25cf\u25cf",
          "symbol": "hexagon"
         }
        ],
-       "prompt": "Two toy drums roll by. How many drums? Land on the pad.",
-       "skill": "counting-sets"
-      },
-      {
-       "answer": "b",
-       "explanation": "One, two, three, four, five balls! You counted them all.",
-       "id": "s4",
-       "options": [
-        {
-         "id": "a",
-         "label": "4",
-         "symbol": "square"
-        },
-        {
-         "id": "b",
-         "label": "5",
-         "symbol": "diamond"
-        },
-        {
-         "id": "c",
-         "label": "6",
-         "symbol": "hexagon"
-        }
-       ],
-       "prompt": "Five toy balls bounce along. How many balls? Land on the pad.",
+       "prompt": "Look at the toy shelf. How many bears can you count? Land on the pad.",
        "skill": "counting-sets"
       },
       {
        "answer": "c",
-       "explanation": "One, two, three robots. Juno says well done!",
-       "id": "s5",
+       "explanation": "One, two, three, four, five balls! You counted every one.",
+       "id": "s4",
        "options": [
         {
          "id": "a",
-         "label": "4",
+         "label": "4 \u25cf\u25cf\u25cf\u25cf",
          "symbol": "square"
         },
         {
          "id": "b",
-         "label": "2",
+         "label": "6 \u25cf\u25cf\u25cf\u25cf\u25cf\u25cf",
          "symbol": "diamond"
         },
         {
          "id": "c",
-         "label": "3",
+         "label": "5 \u25cf\u25cf\u25cf\u25cf\u25cf",
          "symbol": "hexagon"
         }
        ],
-       "prompt": "Three toy robots march past. How many robots? Land on the pad.",
+       "prompt": "Look at the toy shelf. How many balls can you count? Land on the pad.",
        "skill": "counting-sets"
       }
      ]
@@ -1629,18 +1850,18 @@
        "skill": "classification"
       },
       {
-       "answer": "b",
+       "answer": "a",
        "explanation": "The bus is blue and has wheels, so it fits both parts of the rule.",
        "id": "e2",
        "options": [
         {
          "id": "a",
-         "label": "Red, no wheels",
+         "label": "Blue and has wheels",
          "symbol": "square"
         },
         {
          "id": "b",
-         "label": "Blue and has wheels",
+         "label": "Blue, no wheels",
          "symbol": "diamond"
         },
         {
@@ -1677,18 +1898,18 @@
        "skill": "classification"
       },
       {
-       "answer": "a",
+       "answer": "b",
        "explanation": "The skateboard is blue and has wheels, so it fits both parts of the rule.",
        "id": "e4",
        "options": [
         {
          "id": "a",
-         "label": "Blue and has wheels",
+         "label": "Blue, no wheels",
          "symbol": "square"
         },
         {
          "id": "b",
-         "label": "Red and has wheels",
+         "label": "Blue and has wheels",
          "symbol": "diamond"
         },
         {
@@ -2483,8 +2704,8 @@
     "SPROUT": {
      "hintAfterAttempts": 2,
      "hints": [
-      "Look at the first picture on the card.",
-      "Which part goes on the bottom?"
+      "Which part goes on the bottom?",
+      "What sits on top of it?"
      ],
      "itemEntities": {
       "a": "np2-ws-btn-a",
@@ -2501,7 +2722,7 @@
         "b",
         "c"
        ],
-       "explanation": "Wheels, then body, then roof. You followed the picture card.",
+       "explanation": "Wheels, then body, then roof. You built it in the right order.",
        "id": "s1",
        "items": [
         {
@@ -2520,7 +2741,7 @@
          "symbol": "triangle"
         }
        ],
-       "prompt": "Build the toy car. Picture card: wheels first, then the body, then the roof.",
+       "prompt": "Build the toy car from the bottom up. Press the buttons in building order.",
        "skill": "sequencing"
       },
       {
@@ -2548,7 +2769,7 @@
          "symbol": "square"
         }
        ],
-       "prompt": "Build the toy robot. Picture card: legs first, then the middle, then the head.",
+       "prompt": "Build the toy robot so it can stand. Press the buttons in building order.",
        "skill": "sequencing"
       },
       {
@@ -2576,7 +2797,7 @@
          "symbol": "circle"
         }
        ],
-       "prompt": "Build the toy house. Picture card: floor first, then walls, then the roof.",
+       "prompt": "Build the toy house from the ground up. Press the buttons in building order.",
        "skill": "sequencing"
       }
      ]
@@ -2989,6 +3210,81 @@
      "color": 15911244,
      "entityId": "np2-ws-token",
      "shape": "STAR"
+    },
+    {
+     "color": 11565642,
+     "entityId": "np2-ws-toy-shelf",
+     "shape": "BOX"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-shelf-drum-1",
+     "shape": "PEDESTAL"
+    },
+    {
+     "color": 14701373,
+     "entityId": "np2-ws-shelf-drum-2",
+     "shape": "PEDESTAL"
+    },
+    {
+     "color": 4094130,
+     "entityId": "np2-ws-shelf-train-1",
+     "shape": "BOX"
+    },
+    {
+     "color": 4094130,
+     "entityId": "np2-ws-shelf-train-2",
+     "shape": "BOX"
+    },
+    {
+     "color": 4094130,
+     "entityId": "np2-ws-shelf-train-3",
+     "shape": "BOX"
+    },
+    {
+     "color": 9132587,
+     "entityId": "np2-ws-shelf-bear-1",
+     "shape": "ANIMAL"
+    },
+    {
+     "color": 9132587,
+     "entityId": "np2-ws-shelf-bear-2",
+     "shape": "ANIMAL"
+    },
+    {
+     "color": 9132587,
+     "entityId": "np2-ws-shelf-bear-3",
+     "shape": "ANIMAL"
+    },
+    {
+     "color": 9132587,
+     "entityId": "np2-ws-shelf-bear-4",
+     "shape": "ANIMAL"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-shelf-ball-1",
+     "shape": "STONE"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-shelf-ball-2",
+     "shape": "STONE"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-shelf-ball-3",
+     "shape": "STONE"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-shelf-ball-4",
+     "shape": "STONE"
+    },
+    {
+     "color": 15911244,
+     "entityId": "np2-ws-shelf-ball-5",
+     "shape": "STONE"
     },
     {
      "color": 12575730,

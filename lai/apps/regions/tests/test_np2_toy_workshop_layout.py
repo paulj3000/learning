@@ -551,3 +551,46 @@ def test_the_frontend_snapshot_is_the_seed():
     assert json.loads(seed.SNAPSHOT_PATH.read_text()) == json.loads(
         json.dumps(seed.snapshot(), sort_keys=True)
     )
+
+
+# --- the toy shelf the counter asks about ---
+
+
+def test_the_toy_shelf_holds_the_counted_groups_in_view_and_spaced_to_count():
+    placements = {p["entity_id"]: p for p in layout.placements()}
+    shelf = placements["np2-ws-toy-shelf"]
+    stand_ins = {s["entityId"]: s for s in layout.effects()["standIns"]}
+    assert shelf["kind"] == "SCENERY" and stand_ins["np2-ws-toy-shelf"]["shape"] == "BOX"
+    counts = {kind: count for kind, count, _x in layout.DISPLAY_GROUPS}
+    assert counts == {"drum": 2, "train": 3, "bear": 4, "ball": 5}
+    toys = layout.display_toys()
+    assert len(toys) == 14
+    shapes = {kind: stand_ins[f"np2-ws-shelf-{kind}-1"] for kind in counts}
+    assert len({(s["shape"], s["color"]) for s in shapes.values()}) == 4  # shape and colour differ
+    xs = {kind: sorted(x for _e, k, x in toys if k == kind) for kind in counts}
+    for kind, row in xs.items():
+        assert len(row) == counts[kind]
+        for a, b in zip(row, row[1:], strict=False):
+            assert abs(b - a - layout.DISPLAY_SPACING) < 1e-6  # no toy hides another
+    groups = [row for _kind, row in sorted(xs.items(), key=lambda kv: kv[1][0])]
+    for a, b in zip(groups, groups[1:], strict=False):
+        assert b[0] - a[-1] >= 2 * layout.DISPLAY_SPACING  # the groups are visibly apart
+    for entity, _kind, x in toys:
+        toy = placements[entity]
+        assert toy["kind"] == "SCENERY" and toy["elevation"] == layout.DISPLAY_SHELF["height"]
+        assert layout.DISPLAY_SHELF["minX"] <= x - 0.3 and x + 0.3 <= layout.DISPLAY_SHELF["maxX"]
+        assert toy["z"] == layout.DISPLAY_Z and toy["label"].startswith("Toy ")
+    # Seen from the counter pads: the shelf is in front of the shutter, behind every pad, and no
+    # prop stands between the pads and the shelf.
+    pad_edge = layout.COUNTER_Z - 1.2
+    assert layout.DISPLAY_Z + layout.DISPLAY_SHELF["depth"] / 2 < pad_edge
+    assert layout.DISPLAY_Z - layout.DISPLAY_SHELF["depth"] / 2 > layout.SHUTTER[4]
+    for p in placements.values():
+        if p["entity_id"].startswith("np2-ws-shelf-") or p["entity_id"] == "np2-ws-toy-shelf":
+            continue
+        between = (
+            layout.DISPLAY_SHELF["minX"] <= p["x"] <= layout.DISPLAY_SHELF["maxX"]
+            and layout.DISPLAY_Z < p["z"] < pad_edge
+            and p["elevation"] < 3
+        )
+        assert not between, p["entity_id"]

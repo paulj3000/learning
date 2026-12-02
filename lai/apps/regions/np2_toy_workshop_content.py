@@ -82,6 +82,15 @@ def _pick(vid, prompt, labels, answer, explanation, skill) -> dict:
     return choose(vid, prompt, _options(labels), answer, explanation, skill)
 
 
+def _count(vid, prompt, numbers, answer, explanation, skill="counting-sets") -> dict:
+    """A counter variant: three pads with numerals. Sprouts also get a dot picture on each pad.
+
+    The prompt names a group on the toy shelf and never the number to land on."""
+    dots = skill == "counting-sets"
+    labels = [f"{n} " + "\u25cf" * n if dots else str(n) for n in numbers]
+    return _pick(vid, prompt, labels, "abc"[numbers.index(answer)], explanation, skill)
+
+
 def _arranged(vid, prompt, labels, explanation, skill, shift, letters, symbols=None) -> dict:
     """An ORDER_SEQUENCE variant. `labels` are in the right order; they are dealt onto the pads or
     buttons `letters`, rotated by `shift`, so the right order zig-zags differently each time."""
@@ -100,86 +109,74 @@ def _arranged(vid, prompt, labels, explanation, skill, shift, letters, symbols=N
 
 def _counter() -> dict:
     sprout = [
-        _pick(
+        _count(
             "s1",
-            "Three toy trains ride past the window. How many trains? Land on the pad.",
-            ["2", "3", "4"],
-            "b",
-            "One, two, three trains! You counted them all.",
-            "counting-sets",
-        ),
-        _pick(
-            "s2",
-            "Four toy bears sit on the belt. How many bears? Land on the pad.",
-            ["5", "3", "4"],
-            "c",
-            "One, two, three, four bears! Nice counting.",
-            "counting-sets",
-        ),
-        _pick(
-            "s3",
-            "Two toy drums roll by. How many drums? Land on the pad.",
-            ["2", "4", "3"],
-            "a",
+            "Look at the toy shelf. How many drums can you count? Land on the pad.",
+            [3, 2, 4],
+            2,
             "One, two drums. You counted them just right.",
-            "counting-sets",
         ),
-        _pick(
+        _count(
+            "s2",
+            "Look at the toy shelf. How many trains can you count? Land on the pad.",
+            [4, 5, 3],
+            3,
+            "One, two, three trains! You counted them all.",
+        ),
+        _count(
+            "s3",
+            "Look at the toy shelf. How many bears can you count? Land on the pad.",
+            [4, 3, 5],
+            4,
+            "One, two, three, four bears! Nice counting.",
+        ),
+        _count(
             "s4",
-            "Five toy balls bounce along. How many balls? Land on the pad.",
-            ["4", "5", "6"],
-            "b",
-            "One, two, three, four, five balls! You counted them all.",
-            "counting-sets",
-        ),
-        _pick(
-            "s5",
-            "Three toy robots march past. How many robots? Land on the pad.",
-            ["4", "2", "3"],
-            "c",
-            "One, two, three robots. Juno says well done!",
-            "counting-sets",
+            "Look at the toy shelf. How many balls can you count? Land on the pad.",
+            [4, 6, 5],
+            5,
+            "One, two, three, four, five balls! You counted every one.",
         ),
     ]
     pathfinder = [
-        _pick(
+        _count(
             "p1",
-            "4 toy cars and 3 toy bears ride past. How many toys in all?",
-            ["6", "7", "8"],
-            "b",
-            "4 and 3 more is 7. Count on from 4: 5, 6, 7.",
+            "Count the drums and the trains on the toy shelf. How many toys is that in all?",
+            [4, 5, 6],
+            5,
+            "2 drums and 3 trains make 5. Count on from 3: 4, 5.",
             "addition-within-ten",
         ),
-        _pick(
+        _count(
             "p2",
-            "5 toy drums and 2 toy kites are on the belt. How many toys in all?",
-            ["8", "6", "7"],
-            "c",
-            "5 and 2 more is 7. Count on from 5: 6, 7.",
+            "Count the trains and the bears on the toy shelf. How many toys is that in all?",
+            [8, 6, 7],
+            7,
+            "3 trains and 4 bears make 7. Count on from 4: 5, 6, 7.",
             "addition-within-ten",
         ),
-        _pick(
+        _count(
             "p3",
-            "3 toy trains and 6 toy balls roll by. How many toys in all?",
-            ["9", "8", "10"],
-            "a",
-            "3 and 6 more is 9. Count on from 6: 7, 8, 9.",
+            "Count the bears and the balls on the toy shelf. How many toys is that in all?",
+            [9, 8, 10],
+            9,
+            "4 bears and 5 balls make 9. Count on from 5: 6, 7, 8, 9.",
             "addition-within-ten",
         ),
-        _pick(
+        _count(
             "p4",
-            "2 toy dolls and 7 toy blocks ride past. How many toys in all?",
-            ["8", "10", "9"],
-            "c",
-            "2 and 7 more is 9. Start at 7 and count on 2.",
+            "Count the drums and the bears on the toy shelf. How many toys is that in all?",
+            [7, 5, 6],
+            6,
+            "2 drums and 4 bears make 6. Start at 4 and count on 2.",
             "addition-within-ten",
         ),
-        _pick(
+        _count(
             "p5",
-            "4 toy robots and 4 toy rockets march by. How many toys in all?",
-            ["8", "7", "9"],
-            "a",
-            "4 and 4 is 8. Double 4 is 8.",
+            "Count the drums and the balls on the toy shelf. How many toys is that in all?",
+            [6, 8, 7],
+            7,
+            "2 drums and 5 balls make 7. Start at 5 and count on 2.",
             "addition-within-ten",
         ),
     ]
@@ -341,8 +338,8 @@ def _sort() -> dict:
         _pick(
             "e2",
             "A blue toy bus comes down the line. Which chute does it go in?",
-            ["Red, no wheels", "Blue and has wheels", "Red and has wheels"],
-            "b",
+            ["Blue and has wheels", "Blue, no wheels", "Red and has wheels"],
+            "a",
             "The bus is blue and has wheels, so it fits both parts of the rule.",
             "classification",
         ),
@@ -357,8 +354,8 @@ def _sort() -> dict:
         _pick(
             "e4",
             "A blue toy skateboard comes down the line. Which chute does it go in?",
-            ["Blue and has wheels", "Red and has wheels", "Red, no wheels"],
-            "a",
+            ["Blue, no wheels", "Blue and has wheels", "Red, no wheels"],
+            "b",
             "The skateboard is blue and has wheels, so it fits both parts of the rule.",
             "classification",
         ),
@@ -517,9 +514,9 @@ def _build() -> dict:
     sprout = [
         _arranged(
             "s1",
-            "Build the toy car. Picture card: wheels first, then the body, then the roof.",
+            "Build the toy car from the bottom up. Press the buttons in building order.",
             ["Wheels", "Body", "Roof"],
-            "Wheels, then body, then roof. You followed the picture card.",
+            "Wheels, then body, then roof. You built it in the right order.",
             "sequencing",
             0,
             "abc",
@@ -527,7 +524,7 @@ def _build() -> dict:
         ),
         _arranged(
             "s2",
-            "Build the toy robot. Picture card: legs first, then the middle, then the head.",
+            "Build the toy robot so it can stand. Press the buttons in building order.",
             ["Legs", "Middle", "Head"],
             "Legs, then middle, then head. The robot stands tall.",
             "sequencing",
@@ -537,7 +534,7 @@ def _build() -> dict:
         ),
         _arranged(
             "s3",
-            "Build the toy house. Picture card: floor first, then walls, then the roof.",
+            "Build the toy house from the ground up. Press the buttons in building order.",
             ["Floor", "Walls", "Roof"],
             "Floor, then walls, then roof. A house is built from the bottom up.",
             "sequencing",
@@ -614,7 +611,7 @@ def _build() -> dict:
         ),
     ]
     hints = {
-        SPROUT: ["Look at the first picture on the card.", "Which part goes on the bottom?"],
+        SPROUT: ["Which part goes on the bottom?", "What sits on top of it?"],
         PATHFINDER: ["Find step 1, then step 2.", "Press the buttons in the order of the steps."],
         EXPLORER: ["Look for the words first, next, then and last.", "Read one line at a time."],
     }

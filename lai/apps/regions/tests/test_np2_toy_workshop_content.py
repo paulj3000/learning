@@ -6,6 +6,7 @@ seed records each body as a published revision (`test_np2_toy_workshop_play.py`)
 """
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -138,3 +139,89 @@ def test_no_parameter_carries_dialogue():
     for _pid, _kind, _e, body in ROWS:
         for band in BANDS:
             assert not {"intro", "completeMessage", "scienceNote"} & set(body["ageBands"][band])
+
+
+# --- the prompt never gives the answer away (NP2-02 review) ---
+
+NUMBER_WORDS = "one two three four five six seven eight nine ten".split()
+
+
+def _prompt_words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def _variants(puzzle_id, band):
+    body = next(r[3] for r in ROWS if r[0] == puzzle_id)
+    return body["ageBands"][band]["variants"]
+
+
+def _answer_label(variant) -> str:
+    return next(o["label"] for o in variant["options"] if o["id"] == variant["answer"])
+
+
+def test_a_sprout_counter_prompt_never_states_a_number():
+    """The Sprout counts the toy shelf; a prompt that says the number would be matching a word."""
+    for variant in _variants("np2-ws-counter", "SPROUT"):
+        words = _prompt_words(variant["prompt"])
+        assert not words & set(NUMBER_WORDS), variant["id"]
+        assert not any(w.isdigit() for w in words), variant["id"]
+        numeral = re.match(r"\d+", _answer_label(variant)).group()
+        assert numeral not in words, variant["id"]
+
+
+def test_no_counter_prompt_states_its_answer_in_any_band():
+    for band in BANDS:
+        for variant in _variants("np2-ws-counter", band):
+            answer = re.match(r"\d+", _answer_label(variant)).group()
+            words = _prompt_words(variant["prompt"])
+            assert answer not in words, (band, variant["id"])
+            if int(answer) <= len(NUMBER_WORDS):
+                assert NUMBER_WORDS[int(answer) - 1] not in words, (band, variant["id"])
+
+
+def test_a_pathfinder_counter_prompt_names_groups_on_the_shelf_not_numbers():
+    for variant in _variants("np2-ws-counter", "PATHFINDER"):
+        assert "toy shelf" in variant["prompt"]
+        assert not any(w.isdigit() for w in _prompt_words(variant["prompt"])), variant["id"]
+
+
+def test_the_counter_answers_equal_what_the_toy_shelf_holds():
+    counts = {kind: count for kind, count, _x in layout.DISPLAY_GROUPS}
+    plural = {f"{kind}s": kind for kind in counts}
+    for band in ("SPROUT", "PATHFINDER"):
+        for variant in _variants("np2-ws-counter", band):
+            kinds = [plural[w] for w in _prompt_words(variant["prompt"]) if w in plural]
+            assert kinds, variant["id"]
+            assert int(re.match(r"\d+", _answer_label(variant)).group()) == sum(
+                counts[k] for k in kinds
+            ), (band, variant["id"])
+
+
+def test_a_sprout_counter_pad_shows_its_number_as_a_numeral_and_dots():
+    for variant in _variants("np2-ws-counter", "SPROUT"):
+        for option in variant["options"]:
+            numeral, dots = option["label"].split(" ")
+            assert len(dots) == int(numeral) and set(dots) == {"●"}
+
+
+def test_no_sort_option_repeats_the_toy_without_thought_except_the_sprout_match():
+    """Sprouts match a colour and a shape (the objective). Pathfinders and Explorers must think:
+    no option's words appear in the prompt, and when the colour is in the prompt it is shared by
+    more than one option, so the second part of the rule decides."""
+    for band in ("PATHFINDER", "EXPLORER"):
+        for variant in _variants("np2-ws-sort", band):
+            prompt = _prompt_words(variant["prompt"])
+            labels = [o["label"] for o in variant["options"]]
+            answer = _answer_label(variant)
+            assert answer.lower() not in variant["prompt"].lower(), (band, variant["id"])
+            for colour in ("red", "blue"):
+                if colour in prompt:
+                    assert sum(colour in label.lower() for label in labels) >= 2, variant["id"]
+
+
+def test_a_sprout_build_prompt_does_not_list_the_order():
+    """The Sprout works out which part goes first; the prompt does not name the parts."""
+    for variant in _variants("np2-ws-build", "SPROUT"):
+        words = _prompt_words(variant["prompt"])
+        for item in variant["items"]:
+            assert item["label"].lower() not in words, variant["id"]

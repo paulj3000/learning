@@ -757,6 +757,11 @@ ASSET_DEFS = {
     "np2-wall": ("prop", "prop", "Workshop wall or shutter", None),
     "np2-belt-mark": ("prop", "prop", "Belt and press fittings", None),
     "np2-iced-crate": ("prop", "prop", "Iced crate", None),
+    "np2-toy-shelf": ("prop", "prop", "Toy shelf", None),
+    "np2-toy-drum": ("prop", "prop", "Toy drum", None),
+    "np2-toy-train": ("prop", "prop", "Toy train", "north-pole-toy-train"),
+    "np2-toy-bear": ("prop", "prop", "Toy bear", None),
+    "np2-toy-ball": ("prop", "prop", "Toy ball", None),
 }
 
 # Shipped models the course reuses as they are (ContentAsset rows written by the shipped North Pole
@@ -783,6 +788,11 @@ STAND_IN_FOR = {
     "np2-wall": ("BOX", 0x8A6D4B),
     "np2-belt-mark": ("GEAR", 0x6B7280),
     "np2-iced-crate": ("BOX", 0xBFE3F2),
+    "np2-toy-shelf": ("BOX", 0xB07A4A),
+    "np2-toy-drum": ("PEDESTAL", 0xE0533D),
+    "np2-toy-train": ("BOX", 0x3E78B2),
+    "np2-toy-bear": ("ANIMAL", 0x8B5A2B),
+    "np2-toy-ball": ("STONE", 0xF2C94C),
     "north-pole-toy-train": ("BOX", 0xC0392B),
     "north-pole-toy-blocks": ("BOX", 0x4F9D69),
     "north-pole-present": ("GIFT", 0xC0392B),
@@ -839,6 +849,25 @@ BOW_SPOTS = [
     (-7.5, RAFTER_Z - 0.9, RAFTER_Y + 0.9),
 ]
 TOKEN_SPOT = (-17.5, -6.8, 0.6)
+
+# The toy shelf the Sprouts counter asks about (and the Pathfinders add up): four groups that differ
+# in shape and colour, spaced so each toy can be counted, along the wall behind the counter pads.
+# (kind, count, x of the first toy); toys 0.8 m apart; the groups are 2.2 m apart.
+DISPLAY_GROUPS = (("drum", 2, 6.0), ("train", 3, 9.0), ("bear", 4, 12.8), ("ball", 5, 17.4))
+DISPLAY_SPACING = 0.8
+DISPLAY_Z = 10.75
+DISPLAY_SHELF = {"minX": 5.6, "maxX": 21.2, "height": 0.8, "depth": 0.5}
+DISPLAY_TOY_SIZE = 0.6
+
+
+def display_toys() -> list[tuple[str, str, float]]:
+    """(entity id, kind, x) of every toy on the shelf."""
+    return [
+        (f"np2-ws-shelf-{kind}-{n}", kind, round(start + DISPLAY_SPACING * (n - 1), 3))
+        for kind, count, start in DISPLAY_GROUPS
+        for n in range(1, count + 1)
+    ]
+
 
 IDLE_NPCS = {
     # entity id -> (NPC id, asset, label, x, z, elevation, rotation)
@@ -1044,6 +1073,35 @@ def placements() -> list[dict]:
             pickup_rule_id="np2-rule-ws-token",
         )
     )
+    # The toy shelf in front of the shutter, seen from the counter pads: groups to count.
+    out.append(
+        _obj(
+            "np2-ws-toy-shelf",
+            "np2-toy-shelf",
+            "Toy shelf",
+            round((DISPLAY_SHELF["minX"] + DISPLAY_SHELF["maxX"]) / 2, 3),
+            DISPLAY_Z,
+            (
+                round(DISPLAY_SHELF["maxX"] - DISPLAY_SHELF["minX"], 3),
+                DISPLAY_SHELF["height"],
+                DISPLAY_SHELF["depth"],
+            ),
+            kind="SCENERY",
+        )
+    )
+    for entity, kind, x in display_toys():
+        out.append(
+            _obj(
+                entity,
+                f"np2-toy-{kind}",
+                f"Toy {kind}",
+                x,
+                DISPLAY_Z,
+                (DISPLAY_TOY_SIZE,) * 3,
+                DISPLAY_SHELF["height"],
+                kind="SCENERY",
+            )
+        )
     # Dressing: iced crates (plain decor until #185), a lantern, the machine and rails.
     for index, (x, z) in enumerate(((0.0, 14.6), (1.8, 14.0), (3.2, 15.2), (0.8, 16.0)), start=1):
         out.append(
@@ -1127,6 +1185,11 @@ DEFAULT_LABELS = {
     "np2-ws-gate-crane-model": "Crane gate",
     "np2-ws-gate-loft-model": "Loft gate",
     "np2-iced-crate": "Iced crate",
+    "np2-toy-shelf": "Toy shelf",
+    "np2-toy-drum": "Toy drum",
+    "np2-toy-train": "Toy train",
+    "np2-toy-bear": "Toy bear",
+    "np2-toy-ball": "Toy ball",
     "np2-wall": "Rail",
     "north-pole-toy-train": "Toy train",
     "north-pole-toy-blocks": "Toy blocks",
