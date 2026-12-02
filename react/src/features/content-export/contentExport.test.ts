@@ -33,6 +33,12 @@ import {
 } from './firepeakHeartContent';
 import { CREEK_LOCATIONS, CREEK_REWARD_RULES } from './crocodileCreekContent';
 import {
+  RIVER_ITEMS,
+  RIVER_LOCATIONS,
+  RIVER_NPCS,
+  RIVER_REWARD_RULES,
+} from './firepeak2LavaRiverContent';
+import {
   NORTH_POLE_ITEMS,
   NORTH_POLE_LOCATIONS,
   NORTH_POLE_NPCS,
@@ -108,6 +114,7 @@ describe('preservation of the existing content', () => {
         ...TREASURE_RUSH_ITEMS,
         ...FIREPEAK_ITEMS,
         ...HEART_ITEMS,
+        ...RIVER_ITEMS,
         ...NORTH_POLE_ITEMS,
       ]),
     );
@@ -118,11 +125,12 @@ describe('preservation of the existing content', () => {
         ...FIREPEAK_REWARD_RULES,
         ...HEART_REWARD_RULES,
         ...CREEK_REWARD_RULES,
+        ...RIVER_REWARD_RULES,
         ...NORTH_POLE_REWARD_RULES,
       ]),
     );
     expect(pkg.npcs).toEqual(
-      clone([...ALL_NPCS, ...FIREPEAK_NPCS, ...HEART_NPCS, ...NORTH_POLE_NPCS]),
+      clone([...ALL_NPCS, ...FIREPEAK_NPCS, ...HEART_NPCS, ...RIVER_NPCS, ...NORTH_POLE_NPCS]),
     );
     expect(pkg.discoveries).toEqual(clone(DISCOVERY_DEFINITIONS));
     expect(pkg.checkpoints).toEqual(clone(ALL_CHECKPOINTS));
@@ -132,6 +140,7 @@ describe('preservation of the existing content', () => {
         ...FIREPEAK_LOCATIONS,
         ...HEART_LOCATIONS,
         ...CREEK_LOCATIONS,
+        ...RIVER_LOCATIONS,
         ...NORTH_POLE_LOCATIONS,
       ]),
     );

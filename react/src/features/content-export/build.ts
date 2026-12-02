@@ -27,6 +27,13 @@ import { fileURLToPath } from 'node:url';
 import { toJsonValue } from './canonical';
 import { CREEK_LOCATIONS, CREEK_PACK_ADDITIONS, CREEK_REWARD_RULES } from './crocodileCreekContent';
 import {
+  RIVER_ITEMS,
+  RIVER_LOCATIONS,
+  RIVER_NPCS,
+  RIVER_PACK_ADDITIONS,
+  RIVER_REWARD_RULES,
+} from './firepeak2LavaRiverContent';
+import {
   FIREPEAK_COLLECTIBLE_SETS,
   FIREPEAK_ITEMS,
   FIREPEAK_LOCATIONS,
@@ -103,14 +110,25 @@ function withExportOnly(worldSlug: string, pack: PackBody): PackBody {
       ...FIREPEAK_PACK_ADDITIONS.locationSlugs,
       ...HEART_PACK_ADDITIONS.locationSlugs,
       ...CREEK_PACK_ADDITIONS.locationSlugs,
+      ...RIVER_PACK_ADDITIONS.locationSlugs,
     ],
     questIds: [
       ...pack.questIds,
       ...FIREPEAK_PACK_ADDITIONS.questIds,
       ...HEART_PACK_ADDITIONS.questIds,
     ],
-    npcIds: [...pack.npcIds, ...FIREPEAK_PACK_ADDITIONS.npcIds, ...HEART_PACK_ADDITIONS.npcIds],
-    itemIds: [...pack.itemIds, ...FIREPEAK_PACK_ADDITIONS.itemIds, ...HEART_PACK_ADDITIONS.itemIds],
+    npcIds: [
+      ...pack.npcIds,
+      ...FIREPEAK_PACK_ADDITIONS.npcIds,
+      ...HEART_PACK_ADDITIONS.npcIds,
+      ...RIVER_PACK_ADDITIONS.npcIds,
+    ],
+    itemIds: [
+      ...pack.itemIds,
+      ...FIREPEAK_PACK_ADDITIONS.itemIds,
+      ...HEART_PACK_ADDITIONS.itemIds,
+      ...RIVER_PACK_ADDITIONS.itemIds,
+    ],
     collectibleSetIds: [
       ...pack.collectibleSetIds,
       ...FIREPEAK_PACK_ADDITIONS.collectibleSetIds,
@@ -143,6 +161,7 @@ export async function buildContentPackage(): Promise<ContentPackage> {
       ...FIREPEAK_LOCATIONS,
       ...HEART_LOCATIONS,
       ...CREEK_LOCATIONS,
+      ...RIVER_LOCATIONS,
       ...NORTH_POLE_LOCATIONS,
     ],
     adventures: [...ADVENTURE_TEMPLATES],
@@ -161,6 +180,7 @@ export async function buildContentPackage(): Promise<ContentPackage> {
       ...TREASURE_RUSH_ITEMS,
       ...FIREPEAK_ITEMS,
       ...HEART_ITEMS,
+      ...RIVER_ITEMS,
       ...NORTH_POLE_ITEMS,
     ],
     collectibleSets: [
@@ -175,9 +195,10 @@ export async function buildContentPackage(): Promise<ContentPackage> {
       ...FIREPEAK_REWARD_RULES,
       ...HEART_REWARD_RULES,
       ...CREEK_REWARD_RULES,
+      ...RIVER_REWARD_RULES,
       ...NORTH_POLE_REWARD_RULES,
     ],
-    npcs: [...ALL_NPCS, ...FIREPEAK_NPCS, ...HEART_NPCS, ...NORTH_POLE_NPCS],
+    npcs: [...ALL_NPCS, ...FIREPEAK_NPCS, ...HEART_NPCS, ...RIVER_NPCS, ...NORTH_POLE_NPCS],
     discoveries: [...DISCOVERY_DEFINITIONS],
     checkpoints: [...ALL_CHECKPOINTS],
     interactions,
