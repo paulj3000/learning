@@ -704,6 +704,9 @@ function RegionPlayGame(props: LocationCompanionProps) {
     for (const cue of puzzleSolveCues(kind, outcome)) playCue(cue);
     // GE-073: the server's grading, restated as claims for the visit's sink.
     if (outcome) {
+      // Managed NPCs react to the grading (Pip's treasure line once the reward closes: the host
+      // holds it while a panel is open).
+      notifyPlay({ kind: 'puzzle', outcome });
       for (const claim of claimsForPuzzleOutcome(puzzleId, outcome, submission, options)) {
         emitLocationClaim(claim.type, claim.payload);
       }
