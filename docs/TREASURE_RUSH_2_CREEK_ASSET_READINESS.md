@@ -99,7 +99,7 @@ and length limits, and matches its pin. Stage 9 means a person heard it in the g
 | Gentle recovery | `sfx.player.recover` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` |
 | Crate breaking | `sfx.crate.break` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | **Not played**: waits for #181 on `main`, then a mapping |
 | Target choice (neutral) | `sfx.target.commit` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #193 (`targetCommit`) |
-| Coconut bells | `sfx.bell.ring_1` to `_3` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #193 plays **`ring_2` for every bell**; `ring_1` and `_3` are unused (LAI 01, section 4) |
+| Coconut bells | `sfx.bell.ring_1` to `_3` | creek | ✅ | ✅ | ⏳ | ⏳ | ⏳ | #193 (`7d9d17a5`): `cc-bell-a` → `ring_1`, `-b` → `ring_2`, `-c` → `ring_3`; unit-tested, not yet heard |
 | Correct answer | `sfx.learning.correct` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `answerRight` |
 | Incorrect: try again | `sfx.learning.retry` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `answerRetry`, `stoneWrong` |
 | Challenge complete | `sfx.learning.complete` | cove | ✅ | ✅ | ⏳ | ⏳ | ⏳ | `main` (cove); #193 `stoneRight` |
@@ -166,9 +166,8 @@ Three points for LAI 01:
 
 1. **#193 depends on #178.** `ambient.treasure_rush.creek` and `.waterfall` are cue ids that only
    #178 adds to `treasure_rush_cues.py`.
-2. **Bells:** #193 maps every bell ring (`switchFlip`) to `sfx.bell.ring_2`. The three files are
-   three different notes (C, E, G) so that each bell can be told apart by ear. Mapping bell 1, 2
-   and 3 to `ring_1`, `_2` and `_3` uses them.
+2. **Bells: done** on #193 (`7d9d17a5`, 2026-12-01). Each bell plays its own note (`ring_1`, `_2`, `_3`),
+   whether it is bumped or added from the panel. The mapping is unit-tested and not yet heard.
 3. **Not mapped yet:**
    - `sfx.crate.break`;
    - `sfx.hazard.log_warn` and `.log_roll`;
