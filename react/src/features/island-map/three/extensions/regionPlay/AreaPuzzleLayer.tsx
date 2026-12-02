@@ -639,7 +639,9 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
               {...common}
               params={params}
               onAdd={(id) => {
-                if (params.presentation === 'SWITCHES') playCue('switchFlip');
+                // The bell itself rings (its own note), as when it is bumped in the world.
+                if (params.presentation === 'SWITCHES')
+                  playCue('switchFlip', { entityId: params.itemEntities[id] });
                 patchChoice(puzzle.puzzleId, (c) => addToOrder(c, id));
               }}
               onUndo={() => patchChoice(puzzle.puzzleId, undoOrder)}

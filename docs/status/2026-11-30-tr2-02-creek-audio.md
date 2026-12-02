@@ -17,7 +17,11 @@
   - `doubloonCollect`, raised for a touched doubloon and for an action-button doubloon pickup;
   - `targetCommit`, raised when a stone or pad counts as the child's choice.
   - Both are silent in every other region.
-- **The grotto bells:** ring through the existing `switchFlip` moment, mapped to `sfx.bell.ring_2`.
+- **The grotto bells:** ring through the existing `switchFlip` moment. Each bell is its own note
+  (2026-12-01, LAI 07's audit): bell A `sfx.bell.ring_1`, B `ring_2`, C `ring_3`, whether bumped
+  through its coconut or added from the panel (the panel now names the bell's object). A new
+  optional `RegionAudio.entityMomentSounds` (moment -> entity -> cues) carries it; an entity with no
+  note of its own, and every other region, plays the moment's sound as before.
 - **No Django change:** the cue ids are already in the catalogue and stay optional (`wired=False`), so missing audio never holds up readiness.
 
 ## Tests run
