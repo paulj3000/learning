@@ -2872,6 +2872,675 @@
         {
           "choices": [
             {
+              "id": "tam-safe-bye",
+              "label": "That was fun!",
+              "nextNodeId": "tam-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "changeKey": "FP2_RIVER_ROUTE_SAFE",
+              "type": "WORLD_CHANGE"
+            }
+          ],
+          "id": "tam-safe",
+          "text": "The river is calm and the bridge is solid. You made the crossing safe for everyone. Thank you, explorer!"
+        },
+        {
+          "choices": [
+            {
+              "id": "tam-steam-hint",
+              "label": "Any tips?",
+              "nextNodeId": "tam-hint"
+            },
+            {
+              "id": "tam-steam-bye",
+              "label": "On I go!",
+              "nextNodeId": "tam-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "changeKey": "FP2_RIVER_STEAM_ROUTED",
+              "type": "WORLD_CHANGE"
+            }
+          ],
+          "id": "tam-steam",
+          "text": "The steam is flowing and the platform is up. Dr. Sol has some rocks for you to look at."
+        },
+        {
+          "choices": [
+            {
+              "id": "tam-slab-hint",
+              "label": "Any tips?",
+              "nextNodeId": "tam-hint"
+            },
+            {
+              "id": "tam-slab-bye",
+              "label": "On I go!",
+              "nextNodeId": "tam-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "changeKey": "FP2_RIVER_SLAB_PLACED",
+              "type": "WORLD_CHANGE"
+            }
+          ],
+          "id": "tam-slab",
+          "text": "The road is whole again! The steam terraces are next. Take the east path, or try the steam lifts."
+        },
+        {
+          "choices": [
+            {
+              "id": "tam-greeting-ask",
+              "label": "What do I do?",
+              "nextNodeId": "tam-help"
+            },
+            {
+              "id": "tam-greeting-hint",
+              "label": "Can I have a hint?",
+              "nextNodeId": "tam-hint"
+            },
+            {
+              "id": "tam-greeting-bye",
+              "label": "Let us go!",
+              "nextNodeId": "tam-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "id": "tam-greeting",
+          "text": "Hi! I am Tam. The river resonator is out of tune, so the glow-flow runs high and the old stone route is gone. Will you help us cross?"
+        },
+        {
+          "choices": [
+            {
+              "id": "tam-help-hint",
+              "label": "Can I have a hint?",
+              "nextNodeId": "tam-hint"
+            },
+            {
+              "id": "tam-help-bye",
+              "label": "Let us go!",
+              "nextNodeId": "tam-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "tam-help",
+          "text": "We cross the river one part at a time. You can hop the stones, or walk the east path. Both get you there. If you land in the glow-flow, you just go back to the bank."
+        },
+        {
+          "choices": [
+            {
+              "id": "tam-hint-thanks",
+              "label": "Thank you, Tam!",
+              "nextNodeId": "tam-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "tam-hint",
+          "text": "Look closely at the puzzle and say it out loud. Try one answer. If it is not right, you can try again as many times as you like."
+        },
+        {
+          "choices": [],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "tam-bye",
+          "text": "See you on the other bank!"
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-slab-intro-sprout",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-slab"
+          },
+          "text": "There is a gap in the old road. Step on the plate under the long slab."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-slab-intro-pathfinder",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-slab"
+          },
+          "text": "The gap is marked in footprints. Which slab is as long as the gap? Step on its plate."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-slab-intro-explorer",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-slab"
+          },
+          "text": "Each plate holds a pair of slabs. Add the two lengths and step on the pair that fills the gap."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-slab-completeMessage-sprout",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-slab"
+          },
+          "text": "The crane swings the slab across. The road is whole!"
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-slab-completeMessage-pathfinder",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-slab"
+          },
+          "text": "It fits exactly. The crane lowers it and the road is whole."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-slab-completeMessage-explorer",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-slab"
+          },
+          "text": "The two slabs add up to the gap. The road is whole and the gate is open."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-valves-intro-sprout",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-valves"
+          },
+          "text": "Follow the pipe from the boiler. Turn the wheel that sends the steam on."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-valves-intro-pathfinder",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-valves"
+          },
+          "text": "Steam moves along the pipes one wheel at a time. Turn the wheels in the right order, then pull Open."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-valves-intro-explorer",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-valves"
+          },
+          "text": "The pipe branches. A wheel does nothing if no steam reaches it. Plan the order, then pull Open."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-valves-completeMessage-sprout",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-valves"
+          },
+          "text": "Whoosh! The steam reached the vent."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-valves-completeMessage-pathfinder",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-valves"
+          },
+          "text": "The steam flowed all the way. A stone platform is rising!"
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-valves-completeMessage-explorer",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-valves"
+          },
+          "text": "You followed the steam from cause to effect. The platform rises and the way is open."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-stones-intro-sprout",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-stones"
+          },
+          "text": "Land on the stones in order: 1, then 2, then 3."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-stones-intro-pathfinder",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-stones"
+          },
+          "text": "Land on the stones from the smallest number to the largest. Each stone glows when you choose it."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-stones-intro-explorer",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-stones"
+          },
+          "text": "These stones count in steps. Find the rule and land on them in order. Each stone glows when you choose it."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-stones-completeMessage-sprout",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-stones"
+          },
+          "text": "The stones cooled! You can walk across."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-stones-completeMessage-pathfinder",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-stones"
+          },
+          "text": "Every stone is cool. The river is calm and a bridge has formed."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "tam-stones-completeMessage-explorer",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-stones"
+          },
+          "text": "The pattern was right. The stones cooled into a bridge and the resonator rings in tune."
+        }
+      ],
+      "displayName": "Tam Okafor",
+      "homeLocationSlug": "fp2-lava-river",
+      "id": "tam-okafor",
+      "interactionId": "meet-tam-okafor",
+      "questOffers": [],
+      "role": "Young expedition leader at the Lava River. Shows the way and cheers the child on.",
+      "schedule": []
+    },
+    {
+      "dialogue": [
+        {
+          "choices": [
+            {
+              "id": "mira-safe-bye",
+              "label": "Thank you, Dr. Sol!",
+              "nextNodeId": "mira-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "changeKey": "FP2_RIVER_ROUTE_SAFE",
+              "type": "WORLD_CHANGE"
+            }
+          ],
+          "id": "mira-safe",
+          "text": "The river is calm. Remember, real volcanoes are watched carefully by scientists. You thought like a scientist today."
+        },
+        {
+          "choices": [
+            {
+              "id": "mira-footbridge-ask",
+              "label": "What is a rock sample?",
+              "nextNodeId": "mira-help"
+            },
+            {
+              "id": "mira-footbridge-bye",
+              "label": "Goodbye!",
+              "nextNodeId": "mira-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "changeKey": "FP2_RIVER_FOOTBRIDGE_OPEN",
+              "type": "WORLD_CHANGE"
+            }
+          ],
+          "id": "mira-footbridge",
+          "text": "You named the rock! Real scientists look closely and compare, just as you did."
+        },
+        {
+          "choices": [
+            {
+              "id": "mira-steam-bye",
+              "label": "Interesting!",
+              "nextNodeId": "mira-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "changeKey": "FP2_RIVER_STEAM_ROUTED",
+              "type": "WORLD_CHANGE"
+            }
+          ],
+          "id": "mira-steam",
+          "text": "Steam is real, too. It is water heated by hot rock deep underground. The valves here are island machines."
+        },
+        {
+          "choices": [
+            {
+              "id": "mira-greeting-ask",
+              "label": "What is a rock sample?",
+              "nextNodeId": "mira-help"
+            },
+            {
+              "id": "mira-greeting-hint",
+              "label": "Can I have a hint?",
+              "nextNodeId": "mira-hint"
+            },
+            {
+              "id": "mira-greeting-bye",
+              "label": "Goodbye, Dr. Sol!",
+              "nextNodeId": "mira-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "id": "mira-greeting",
+          "text": "Hello! I am Dr. Mira Sol. I study rocks. Some things here are real science and some are island magic, and I will tell you which is which."
+        },
+        {
+          "choices": [
+            {
+              "id": "mira-help-hint",
+              "label": "Can I have a hint?",
+              "nextNodeId": "mira-hint"
+            },
+            {
+              "id": "mira-help-bye",
+              "label": "Thank you!",
+              "nextNodeId": "mira-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "mira-help",
+          "text": "A rock sample is a small piece of rock that scientists study. We look at its colour, its holes and how it feels, and that tells us how it formed."
+        },
+        {
+          "choices": [
+            {
+              "id": "mira-hint-thanks",
+              "label": "Thank you, Dr. Sol!",
+              "nextNodeId": "mira-bye"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "mira-hint",
+          "text": "Look closely at each rock, one at a time. What do you notice? Then think about the clue."
+        },
+        {
+          "choices": [],
+          "conditions": [
+            {
+              "type": "ALWAYS"
+            }
+          ],
+          "followUpOnly": true,
+          "id": "mira-bye",
+          "text": "Keep asking questions, scientist."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "mira-samples-intro-sprout",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-samples"
+          },
+          "text": "Look closely at the three rocks. Step on the one that matches the clue."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "mira-samples-intro-pathfinder",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-samples"
+          },
+          "text": "Here are three rocks from Firepeak: pumice, obsidian and basalt. Read the clue, then step on the rock that fits."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "mira-samples-intro-explorer",
+          "puzzleLine": {
+            "part": "intro",
+            "puzzleId": "fp2-river-samples"
+          },
+          "text": "Pumice, obsidian and basalt all formed from lava, but each cooled in its own way. Use the clue to choose."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "mira-samples-completeMessage-sprout",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-samples"
+          },
+          "text": "You looked closely. The footbridge is out!"
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "mira-samples-completeMessage-pathfinder",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-samples"
+          },
+          "text": "Good thinking, young scientist. The footbridge is out!"
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "mira-samples-completeMessage-explorer",
+          "puzzleLine": {
+            "part": "completeMessage",
+            "puzzleId": "fp2-river-samples"
+          },
+          "text": "You reasoned from how the rock formed. The footbridge to the island is out."
+        },
+        {
+          "ageBands": [
+            "SPROUT"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "mira-samples-scienceNote-sprout",
+          "puzzleLine": {
+            "part": "scienceNote",
+            "puzzleId": "fp2-river-samples"
+          },
+          "text": "Real pumice is full of little holes, so it is very light. Real obsidian is shiny like glass."
+        },
+        {
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "mira-samples-scienceNote-pathfinder",
+          "puzzleLine": {
+            "part": "scienceNote",
+            "puzzleId": "fp2-river-samples"
+          },
+          "text": "Real pumice is full of bubbles, so it is light enough to float. Real lava cools and hardens into rock."
+        },
+        {
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "choices": [],
+          "conditions": [],
+          "followUpOnly": true,
+          "id": "mira-samples-scienceNote-explorer",
+          "puzzleLine": {
+            "part": "scienceNote",
+            "puzzleId": "fp2-river-samples"
+          },
+          "text": "In the real world, basalt is dark volcanic rock. Obsidian is glass, because the lava cooled too fast for crystals to grow. Pumice is lava that trapped gas bubbles. The glowing river here is island magic, not real lava."
+        }
+      ],
+      "displayName": "Dr. Mira Sol",
+      "homeLocationSlug": "fp2-lava-river",
+      "id": "dr-mira-sol",
+      "interactionId": "meet-dr-mira-sol",
+      "questOffers": [],
+      "role": "Field scientist who studies rocks and the island. Explains real rock science.",
+      "schedule": []
+    },
+    {
+      "dialogue": [
+        {
+          "choices": [
+            {
               "id": "santa-claus-thanks-1-bye",
               "label": "You are welcome!"
             }

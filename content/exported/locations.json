@@ -190,6 +190,24 @@
       "worldSlug": "learning-adventure-island"
     },
     {
+      "decoration": "The glow-flow bubbles gently below the south bank. Tam waits by the old stone road.",
+      "description": "The river resonator on Resonator Island is out of tune, and the old stone route is gone. Cross the Lava River with Tam, Dr. Sol and Professor Basalt. Measure slabs, turn steam valves, name the rocks and cool the stones in order. A safe bridge forms behind you.",
+      "skills": [
+        "Measuring",
+        "Cause and effect",
+        "Rock science",
+        "Number order"
+      ],
+      "slug": "fp2-lava-river",
+      "subjectAreas": [
+        "SCIENCE",
+        "MATH"
+      ],
+      "tagline": "Cross the glowing river and tune the resonator to cool it.",
+      "title": "Lava River Crossing",
+      "worldSlug": "learning-adventure-island"
+    },
+    {
       "decoration": "Snow drifts down over the village. Jingle waves from Santa’s Landing.",
       "description": "A snowy village with a toy workshop, a candy cane forest, a frozen lake, reindeer stables, a gingerbread village, a mountain, and a star observatory.",
       "skills": [

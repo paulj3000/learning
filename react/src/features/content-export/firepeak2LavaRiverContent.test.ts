@@ -121,7 +121,8 @@ describe('Lava River Crossing content (Firepeak 2.0 slice FP2-02, #180)', () => 
       expect.objectContaining({ id: RIVER_GEODE_RULE_ID }),
     ]);
     const itemIds = new Set(pkg.items.map((i) => i.id));
-    for (const rule of RIVER_REWARD_RULES) for (const id of rule.itemIds) expect(itemIds.has(id)).toBe(true);
+    for (const rule of RIVER_REWARD_RULES)
+      for (const id of rule.itemIds) expect(itemIds.has(id)).toBe(true);
     // Pumice Boots are a keepsake only until the ER-04 bridge override (#167) is on main.
     expect(RIVER_ITEMS.find((i) => i.id === 'fp2-pumice-boots')?.category).toBe('KEEPSAKE');
   });

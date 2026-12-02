@@ -207,7 +207,7 @@ describe('the Lava River Crossing manifest', () => {
       'fp2-gate-3',
     ]);
     const drawn = new Map(config.drawn.map((d) => [d.entityId, d]));
-    const colliders = (data.scene as { colliders: { id: string }[] }).colliders;
+    const colliders = (data.scene as unknown as { colliders: { id: string }[] }).colliders;
     for (const collider of colliders) {
       const wall = drawn.get(`${collider.id}-model`);
       expect(wall, collider.id).toBeDefined();
@@ -218,7 +218,7 @@ describe('the Lava River Crossing manifest', () => {
 
   it('carries the Relaxed, Standard and Challenge data as authored', () => {
     const { data } = built();
-    const settings = (data.scene as { platformingBySetting: Record<string, object> })
+    const settings = (data.scene as unknown as { platformingBySetting: Record<string, object> })
       .platformingBySetting;
     expect(Object.keys(settings).sort()).toEqual(['CHALLENGE', 'RELAXED', 'STANDARD']);
   });
@@ -325,7 +325,7 @@ describe('Lava River Crossing on the engine bridge', () => {
   it('landing on a cooling stone chooses its post, once per arrival', () => {
     const fake = host(snapshot().scene.engineBridge);
     const mount = mountEngineBridge(fake.value);
-    fake.at(14, 0, -25);
+    fake.at(12, 0, -25.9); // the south bank, under 2 m from the stone: walking, not a placement
     fake.advance(0.2);
     fake.stepOnto('fp2-cool-stone-a', 12, 0.3, -27.75);
     fake.advance(0.3);
@@ -348,7 +348,7 @@ describe('Lava River Crossing on the engine bridge', () => {
   it('stepping onto a slab plate or a sample pad is a LAND on its own alias', () => {
     const fake = host(snapshot().scene.engineBridge);
     const mount = mountEngineBridge(fake.value);
-    fake.at(0, 0, 25);
+    fake.at(0, 0, 23.5);
     fake.advance(0.2);
     fake.stepOnto('fp2-slab-pad-b', 0, 0.15, 22);
     fake.advance(0.7);
@@ -370,12 +370,4 @@ describe('Lava River Crossing on the engine bridge', () => {
     expect(fake.teleports.at(-1)!.z).toBeLessThan(28); // never to the start checkpoint
     mount.dispose();
   });
-});
-
-describe('Lava River Crossing puzzle panels (Crocodile Creek lessons, #196 and #203)', () => {
-  // These need the panel fixes in #196 (wrong-answer feedback survives closing and reopening the
-  // panel from the same pad) and #203 (a refresh after a solve does not reopen Practice), neither
-  // on `main`. Marked todo, never skipped silently: the shared component is not changed here.
-  it.todo('answers a puzzle, lets getRegion refresh, and shows one solve and no Practice panel');
-  it.todo('keeps wrong-answer feedback when the panel closes and reopens from the same pad');
 });

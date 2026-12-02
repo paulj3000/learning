@@ -76,7 +76,11 @@ export const RIVER_LOCATIONS: readonly IslandLocation[] = [
 
 /* ------------------------------------------------------------------ puzzle lines */
 
-type LineSet = readonly [part: 'intro' | 'completeMessage' | 'scienceNote', band: Band | 'ALL', text: string];
+type LineSet = readonly [
+  part: 'intro' | 'completeMessage' | 'scienceNote',
+  band: Band | 'ALL',
+  text: string,
+];
 
 function lineNodes(prefix: string, puzzleId: string, lines: readonly LineSet[]): DialogueNode[] {
   const short = puzzleId.replace(/^fp2-river-/, '');
@@ -105,7 +109,11 @@ const TAM_LINES: DialogueNode[] = [
       'Each plate holds a pair of slabs. Add the two lengths and step on the pair that fills the gap.',
     ],
     ['completeMessage', 'SPROUT', 'The crane swings the slab across. The road is whole!'],
-    ['completeMessage', 'PATHFINDER', 'It fits exactly. The crane lowers it and the road is whole.'],
+    [
+      'completeMessage',
+      'PATHFINDER',
+      'It fits exactly. The crane lowers it and the road is whole.',
+    ],
     [
       'completeMessage',
       'EXPLORER',
@@ -145,7 +153,11 @@ const TAM_LINES: DialogueNode[] = [
       'These stones count in steps. Find the rule and land on them in order. Each stone glows when you choose it.',
     ],
     ['completeMessage', 'SPROUT', 'The stones cooled! You can walk across.'],
-    ['completeMessage', 'PATHFINDER', 'Every stone is cool. The river is calm and a bridge has formed.'],
+    [
+      'completeMessage',
+      'PATHFINDER',
+      'Every stone is cool. The river is calm and a bridge has formed.',
+    ],
     [
       'completeMessage',
       'EXPLORER',
@@ -230,13 +242,19 @@ const TAM: NpcDefinition = {
     node(
       'tam-steam',
       'The steam is flowing and the platform is up. Dr. Sol has some rocks for you to look at.',
-      [choice('tam-steam-hint', 'Any tips?', 'tam-hint'), choice('tam-steam-bye', 'On I go!', 'tam-bye')],
+      [
+        choice('tam-steam-hint', 'Any tips?', 'tam-hint'),
+        choice('tam-steam-bye', 'On I go!', 'tam-bye'),
+      ],
       when(K.steamRouted),
     ),
     node(
       'tam-slab',
       'The road is whole again! The steam terraces are next. Take the east path, or try the steam lifts.',
-      [choice('tam-slab-hint', 'Any tips?', 'tam-hint'), choice('tam-slab-bye', 'On I go!', 'tam-bye')],
+      [
+        choice('tam-slab-hint', 'Any tips?', 'tam-hint'),
+        choice('tam-slab-bye', 'On I go!', 'tam-bye'),
+      ],
       when(K.slabPlaced),
     ),
     node(
@@ -288,7 +306,10 @@ const MIRA: NpcDefinition = {
     node(
       'mira-footbridge',
       'You named the rock! Real scientists look closely and compare, just as you did.',
-      [choice('mira-footbridge-ask', 'What is a rock sample?', 'mira-help'), choice('mira-footbridge-bye', 'Goodbye!', 'mira-bye')],
+      [
+        choice('mira-footbridge-ask', 'What is a rock sample?', 'mira-help'),
+        choice('mira-footbridge-bye', 'Goodbye!', 'mira-bye'),
+      ],
       when(K.footbridgeOpen),
     ),
     node(
@@ -309,7 +330,10 @@ const MIRA: NpcDefinition = {
     node(
       'mira-help',
       'A rock sample is a small piece of rock that scientists study. We look at its colour, its holes and how it feels, and that tells us how it formed.',
-      [choice('mira-help-hint', 'Can I have a hint?', 'mira-hint'), choice('mira-help-bye', 'Thank you!', 'mira-bye')],
+      [
+        choice('mira-help-hint', 'Can I have a hint?', 'mira-hint'),
+        choice('mira-help-bye', 'Thank you!', 'mira-bye'),
+      ],
       ALWAYS,
       true,
     ),
@@ -341,7 +365,8 @@ export const RIVER_ITEMS: readonly ItemDefinition[] = [
   {
     id: 'fp2-fire-crystal',
     displayName: 'Fire Crystal',
-    description: 'A warm red crystal that rose from the river resonator. It glows with island magic.',
+    description:
+      'A warm red crystal that rose from the river resonator. It glows with island magic.',
     category: 'QUEST_ITEM',
     rarity: 'UNCOMMON',
   },

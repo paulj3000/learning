@@ -101,7 +101,11 @@
           "fh-journal-magma",
           "fh-journal-rocks",
           "fh-journal-volcano-layers",
-          "fh-journal-island"
+          "fh-journal-island",
+          "fp2-pumice-boots",
+          "fp2-fire-crystal",
+          "fp2-badge-river-explorer",
+          "fp2-geode"
         ],
         "locationSlugs": [
           "pirate-builder-bay",
@@ -114,7 +118,8 @@
           "clockwork-harbor",
           "firepeak-volcano",
           "firepeak-heart",
-          "crocodile-creek"
+          "crocodile-creek",
+          "fp2-lava-river"
         ],
         "npcIds": [
           "pirate-pip",
@@ -129,7 +134,9 @@
           "kindle",
           "professor-basalt",
           "cinder",
-          "ignis"
+          "ignis",
+          "tam-okafor",
+          "dr-mira-sol"
         ],
         "questIds": [
           "repair-the-bridge",

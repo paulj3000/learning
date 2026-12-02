@@ -1,5 +1,5 @@
 {
-  "contentDigest": "aba3f03b1cc811c871ee03e23f421d5ca6a3d45e96075d46c667a9a9b1db67e1",
+  "contentDigest": "6f7dc63d6c321fdeab3575d4fbf6e3835dddbff8f998cdc5ce6fcd57091527e2",
   "exportTool": {
     "name": "lai-content-export",
     "version": "1.0.0"
@@ -10,14 +10,14 @@
         "islands": 3
       },
       "path": "islands.json",
-      "sha256": "42dcff44e624e6626fb18b84a249b0f55cdfaa4a455c3dd92b8d87913a788afe"
+      "sha256": "a9c8824397bb4f00a614aa250bbd51ac871dbbef78619cf8c6801307a818af93"
     },
     {
       "counts": {
-        "locations": 14
+        "locations": 15
       },
       "path": "locations.json",
-      "sha256": "f6bec09724edc03815ecda3a934ed78550939aa26edb00b966588a12262aca55"
+      "sha256": "58f4ceb102066564ff0730462d5ecfd145c582b7e5a1c0a1d22c4e820a091c5f"
     },
     {
       "counts": {
@@ -45,18 +45,18 @@
     {
       "counts": {
         "collectibleSets": 11,
-        "items": 117,
-        "rewardRules": 93
+        "items": 121,
+        "rewardRules": 95
       },
       "path": "rewards.json",
-      "sha256": "df72393f748887ebae00a800a095f8ce202089745360af9f557f5940337dfeae"
+      "sha256": "1d006e121583e079080fcc1cfb52f39acf8185608cb9b5b125d0a8151bc22a98"
     },
     {
       "counts": {
-        "npcs": 23
+        "npcs": 25
       },
       "path": "npcs.json",
-      "sha256": "c725d91c6b2b4602e82c2ed2cda6ef4c06d667bce0b166e87661085ac364b559"
+      "sha256": "f49ec35ea7b50f7e01394e929caff26a03978536e8bcbf7461a763f53468a89a"
     },
     {
       "counts": {
@@ -115,6 +115,7 @@
       "detail": "These NPCs name an interactionId but their home region has no WorldInteraction table (Clockwork Harbor is a 3D-only region that opens conversations by NPC id). The ids are exported as written; no interaction was invented.",
       "ids": [
         "cinder",
+        "dr-mira-sol",
         "flint",
         "frosty",
         "ginger",
@@ -131,6 +132,7 @@
         "professor-ticktock",
         "santa-claus",
         "snowball",
+        "tam-okafor",
         "tinker"
       ],
       "kind": "npc-interaction-without-record"

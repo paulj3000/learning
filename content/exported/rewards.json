@@ -669,6 +669,35 @@
       "rarity": "COMMON"
     },
     {
+      "category": "KEEPSAKE",
+      "description": "Light boots made of pumice. They are a keepsake from the Lava River.",
+      "displayName": "Pumice Boots",
+      "id": "fp2-pumice-boots",
+      "rarity": "UNCOMMON"
+    },
+    {
+      "category": "QUEST_ITEM",
+      "description": "A warm red crystal that rose from the river resonator. It glows with island magic.",
+      "displayName": "Fire Crystal",
+      "id": "fp2-fire-crystal",
+      "rarity": "UNCOMMON"
+    },
+    {
+      "category": "KEEPSAKE",
+      "description": "For crossing the Lava River and tuning the resonator.",
+      "displayName": "River Explorer",
+      "id": "fp2-badge-river-explorer",
+      "rarity": "COMMON"
+    },
+    {
+      "category": "COLLECTIBLE",
+      "description": "A rock with sparkling crystals inside, found in the lava tube.",
+      "displayName": "Crystal Geode",
+      "hidden": true,
+      "id": "fp2-geode",
+      "rarity": "UNCOMMON"
+    },
+    {
       "category": "QUEST_ITEM",
       "description": "A glowing piece of the Christmas Star, found in the village.",
       "displayName": "Star piece 1: village",
@@ -1647,6 +1676,30 @@
       "message": "You found Snappy’s treasure!",
       "trigger": {
         "changeKey": "CROCODILE_CREEK_TREASURE_FOUND",
+        "type": "WORLD_CHANGE"
+      }
+    },
+    {
+      "id": "fp2-rule-river-chest",
+      "itemIds": [
+        "fp2-pumice-boots",
+        "fp2-fire-crystal",
+        "fp2-badge-river-explorer"
+      ],
+      "message": "You cooled the Lava River! You earned the Fire Crystal, Pumice Boots and a badge!",
+      "trigger": {
+        "changeKey": "FP2_RIVER_ROUTE_SAFE",
+        "type": "WORLD_CHANGE"
+      }
+    },
+    {
+      "id": "fp2-rule-river-geode",
+      "itemIds": [
+        "fp2-geode"
+      ],
+      "message": "You found a crystal geode in the lava tube!",
+      "trigger": {
+        "changeKey": "FP2_RIVER_GEODE",
         "type": "WORLD_CHANGE"
       }
     },

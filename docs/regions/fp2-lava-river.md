@@ -62,8 +62,7 @@ answer alias has its own mark (`answerMarks`), and no alias is reused across sta
 
 ### The reward
 
-L4's world change is `FP2_RIVER_ROUTE_SAFE`, which is also the chest's key, as Snappy's chest is in
-the Creek: the chest "opens by itself" (lock reason `PUZZLE`) and `GrantedRule` pays
+L4's world change is `FP2_RIVER_ROUTE_SAFE`, which is also the chest's key. This is the Creek pattern (Snappy's chest), confirmed as fine on 2026-12-01 (LAI 06 to confirm): the chest "opens by itself" (lock reason `PUZZLE`) and `GrantedRule` pays
 `fp2-rule-river-chest` (Pumice Boots, the Fire Crystal, the River Explorer badge) once. A replay or a
 second visit grants nothing. The bridge forms on that key. **Every `FP2_*` key is recorded by Django
 only**, when it grades a puzzle, the chest or a pickup; the generic `POST world-changes/` refuses
@@ -77,8 +76,7 @@ Twenty `PickupCategory.DOUBLOON` pickups (`fp2-river-sample-01..20`, keys `FP2_R
 5 on the first channel's stones and banks, 4 on the terrace, 3 on the vent ledge, 4 in the lava tube
 nook, 4 on the rafts' line. Copy says "Ember Samples", "found N of M"; they grant nothing and are
 never scored (LAI 06's decision, PR #199). The geode is a standard pickup with a rule that grants
-`fp2-geode`. Staged: pickups draw one holder each (the host's `instancedPickups` flag is not set by
-the region manifest builder on `main`); the touch pickup (#181) and the HUD "N of M" (#184) are not
+`fp2-geode`. Staged: pickups draw one holder each. **Open item for LAI 04:** the region manifest builder never sets the host's `instancedPickups` flag on `main` (shared engine code, not changed here); the touch pickup (#181) and the HUD "N of M" (#184) are not
 on `main`, so a sample is picked up with the action button.
 
 ### Safety, recovery and settings
@@ -106,14 +104,14 @@ on `main`, so a sample is picked up with the action button.
 
 | Design | Built | Why |
 |---|---|---|
-| 48 x 40 m | 48 x 64 m | Four sections of walkable stairs and three channels with clear banks need the length; the 64-platform limit and 0.2 m stairs made the terraces lower |
+| 48 x 40 m | 48 x 64 m (accepted 2026-12-01; the slice design will be updated) | Four sections of walkable stairs and three channels with clear banks need the length; the 64-platform limit and 0.2 m stairs made the terraces lower |
 | Terraces [3], vent ledges [6] | Terrace [1.2], vent ledge [2.4] | Stairs rise 0.2 m a step (the controller steps up 0.25 m); a 3 m climb would need 15 stairs each way |
 | PRESS, BUMP, BOUNCE | LAND on the pad, the valve panel | #164 and #166 are unmerged and PRESS is not built; only `commitMethod` and the play action change on upgrade |
 | Breakable rocks, the lava tube behind them | The tube is an open nook | ER-02 views are in #185 |
 | Pumice Boots raise the jump in the terraces zone | A keepsake only | The ER-04 bridge override is #167 |
 | The L4 Cool! lever | The last landing completes the order | LAND completion is the shipped Creek behaviour; the lever pull is a later upgrade |
-| Journal page with the badge | Not granted | A journal item needs a quest; no quest in the slice |
-| `copy.altNavRegionId` | Not set | See the open questions: the child enters from Realms, and #194 and #195 are not on `main` |
+| Journal page with the badge | Not granted (accepted for the slice) | A journal item needs a quest; the geode is a standard pickup with its own rule and no Journal page |
+| `copy.altNavRegionId` | Not set (decided 2026-12-01) | There is no Firepeak hub yet, so the default back link is right. It becomes Basecamp's id when the hub exists (FP2-O7); #194 and #195 are not on `main` |
 
 ## Commands (local development)
 

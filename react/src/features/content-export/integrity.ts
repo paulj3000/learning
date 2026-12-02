@@ -47,6 +47,8 @@ export const regionsWithoutInteractionTable: readonly string[] = [
   'firepeak-heart',
   // North Pole Village's 3D Area is served by Django; its NPCs come from the area's placements.
   'north-pole-village',
+  // Lava River Crossing (Firepeak 2.0, FP2-02): a Django 3D Area; its NPCs come from placements.
+  'fp2-lava-river',
 ];
 
 export const ADVENTURE_PASSAGE_REGION_SLUGS: readonly string[] = [WONDERWILD_HIVE_REGION_ID];
