@@ -244,6 +244,12 @@ layout colours; they ignore lighting and are a guide for the visual QA, not a pa
 - place segments only on the walls the camera sees;
 - use Kenney's 136-triangle formation, which looks like pillars.
 
+**LAI 01's decision (2026-12-01):** segments go only on the walls the camera sees: the falls walls along
+the log lane and the cavern entrance. That is about 8 segments, about 13,000 triangles. The other walls
+keep their box stand-ins. LAI 01 checks the frame rate on the LOW tier, and falls back to the Kenney
+formation for the far segments if it dips. This is in increment 4, after #178 merges; the colliders
+do not change.
+
 Every other model is under its budget (under 1,000 tris for anything placed more than five times, under
 5,000 otherwise; textures at most 512 px; files under 2 MB; no Draco; no skins or animations).
 GPU texture memory is about 1.3 MB per 512 px RGBA texture with mipmaps, about 4 MB in all. The
