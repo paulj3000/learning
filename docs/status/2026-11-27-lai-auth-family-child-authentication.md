@@ -58,3 +58,12 @@
   would have done the same. The e2e server now answers the check locally, and
   `lai/apps/users/tests/test_no_live_cognito_in_tests.py` pins the test and e2e stacks to fakes and
   fails on any attempt to build a Cognito client (4 passed).
+- Production now refuses child sign-in limits looser than the design (OD-10). It can be stricter,
+  never looser:
+  - route rate `LAI_CHILD_SIGN_IN_RATE` at most 20/min, so the e2e stack's 600/min can never
+    reach a deployment;
+  - at most 10 failures per name in at least 15 minutes;
+  - at most 50 attempts per address in at least 15 minutes.
+
+  Tests are in `apps/users/tests/test_child_sign_in_settings.py`. The settings tests (users child
+  sign-in, no-live-Cognito, core settings) gave 98 passed.

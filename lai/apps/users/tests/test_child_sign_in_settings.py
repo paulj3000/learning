@@ -118,3 +118,42 @@ def _restore_base(monkeypatch):
     yield
     monkeypatch.undo()
     _load("config.settings.base")
+
+
+@pytest.mark.parametrize(
+    "rate",
+    [None, "20/min", "10/minute", "1200/hour", "1000/day"],
+)
+def test_production_accepts_the_designed_sign_in_rate_or_stricter(monkeypatch, rate):
+    _prod_env(monkeypatch, LAI_CHILD_SIGN_IN_RATE=rate)
+    _load_prod()
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        # The e2e stack's own rate (tests/e2e/django_server.py) must never reach a deployment.
+        {"LAI_CHILD_SIGN_IN_RATE": "600/min"},
+        {"LAI_CHILD_SIGN_IN_RATE": "21/min"},
+        {"LAI_CHILD_SIGN_IN_RATE": "1/s"},
+        {"LAI_CHILD_SIGN_IN_RATE": "1201/hour"},
+        {"LAI_CHILD_SIGN_IN_RATE": "lots"},
+        {"LAI_CHILD_SIGN_IN_MAX_FAILURES": "11"},
+        {"LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS": "600"},
+        {"LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS": "51"},
+        {"LAI_CHILD_SIGN_IN_ADDRESS_WINDOW_SECONDS": "600"},
+    ],
+)
+def test_production_refuses_looser_sign_in_limits(monkeypatch, overrides):
+    _prod_env(monkeypatch, **overrides)
+    with pytest.raises(ImproperlyConfigured):
+        _load_prod()
+
+
+def test_the_e2e_rate_is_refused_by_production(monkeypatch):
+    from apps.users.tests.test_no_live_cognito_in_tests import _e2e_server
+
+    rate = _e2e_server().E2E_ENV["LAI_CHILD_SIGN_IN_RATE"]
+    _prod_env(monkeypatch, LAI_CHILD_SIGN_IN_RATE=rate)
+    with pytest.raises(ImproperlyConfigured, match="LAI_CHILD_SIGN_IN_RATE"):
+        _load_prod()
