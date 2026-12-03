@@ -202,6 +202,8 @@ Recommended merge sequence to `main` (each merge needs the owner's authorization
 5. Fixes found by browser acceptance: #195, #196, #203, then #205 and #213 (cove and Pip specs;
    #213 also fixes Pip staying silent after stage rewards), then #217 (test only: npc-2 publishes
    its own NPC release when none is active; verified with #213, 21 passed).
+   Then #222 (LAI 03, Firepeak P0: GitHub #218, #219, #220), its own step: it repeats #203's
+   companion fix and conflicts with the candidate in three files, so it rebases onto #203 first.
 6. After the Creek set: #201, then #208 (#187's per-visit choice and the in-world control,
    stacked on #183); #200 (`?debug`); #202, #199 and #209 (docs); #211 (image packs).
 7. Redesign docs: #165 (this roadmap), #170, #177, #182. Then the slices #215 (on #170), #216
