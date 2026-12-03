@@ -6,7 +6,9 @@ Never deployed and never imported by `lai/`. It refuses to run unless the databa
 loopback docker-compose PostgreSQL and its name starts with `lai_e2e`, because it drops and
 recreates that database on every start so each run begins from the same state:
 
-1. migrate, `load_content`, `seed_treasure_rush`, `publish_treasure_rush`, `ensure_asset_roles`,
+1. migrate, `load_content`, `seed_treasure_rush`, `publish_treasure_rush`, the two Firepeak
+   adventures (`seed_firepeak`, `publish_firepeak`, `seed_firepeak_heart` and
+   `publish_firepeak_heart`), `ensure_asset_roles`,
    then the NPC Manager roles and Pip and Quill as unpublished drafts (`ensure_npc_roles`,
    `seed_speech_voices`, `seed_npc_pip`, `seed_npc_quill`);
 2. synthetic staff accounts and the Studio groups suggested in docs/AI_QUESTION_STUDIO.md
@@ -171,6 +173,11 @@ def seed() -> None:
     call_command("load_content", verbosity=0)
     call_command("seed_treasure_rush", verbosity=0)
     call_command("publish_treasure_rush", verbosity=0)
+    # Firepeak (P0 #100, #256): both adventures, so firepeak.spec.ts plays them end to end.
+    call_command("seed_firepeak", verbosity=0)
+    call_command("publish_firepeak", verbosity=0)
+    call_command("seed_firepeak_heart", verbosity=0)
+    call_command("publish_firepeak_heart", verbosity=0)
     call_command("ensure_asset_roles", verbosity=0)
     # NPC Manager content as READY drafts with no release: until a spec publishes one, every
     # world serves its legacy NPCs, so the suites written before the NPC Manager are unaffected.

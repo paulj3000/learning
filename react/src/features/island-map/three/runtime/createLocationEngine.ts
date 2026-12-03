@@ -2088,6 +2088,7 @@ export function createLocationEngine<R extends RendererLike>(
           walkable,
           focused: () => raycastFocus()?.entityId ?? null,
           scene,
+          platforms: () => platformSystem?.platforms ?? [],
         })
       : null;
 

@@ -31,6 +31,7 @@ import {
   PLAY_COPY,
   completedQuests,
   launchErrorMessage,
+  nextAreaStep,
   nextStepHint,
   objectiveCue,
   playErrorMessage,
@@ -206,6 +207,12 @@ function RegionPlayGame(props: LocationCompanionProps) {
     return questObjective(bootstrap.quests, giverName);
   }, [bootstrap]);
   const cue = objective ? objectiveCue(objective) : null;
+  // Firepeak P0 (#100): the next 3D Area puzzle, for the Hint button.
+  const areaStep = useMemo(() => {
+    if (!bootstrap) return null;
+    const labels = new Map(bootstrap.objects.map((object) => [object.entityId, object.label]));
+    return nextAreaStep(bootstrap.puzzles, (id) => labels.get(id) ?? null);
+  }, [bootstrap]);
   useEffect(() => {
     setQuestCue?.(cue);
   }, [cue, setQuestCue]);
@@ -655,6 +662,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
   // event as a new touch (a move). So it changes only with the claim, never because the server's
   // refresh after an answer re-rendered: that replayed the touch, which chose the touched option
   // again (wiping "Not quite") and reopened a stage just solved as practice after its reward.
+  // Firepeak P0 (#100, #219): the same replay dropped a carried stone and turned a valve again.
   const areaKind = event?.kind === 'puzzle' || event?.kind === 'return' ? event.kind : null;
   const areaEvent = useMemo(
     () => (areaKind ? event : null),
@@ -848,7 +856,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
       {npcHost.prompt}
       {hintOpen ? (
         <div className={onStage ? styles.stageHintBubble : styles.hintBubble} role="status">
-          <p>{nextStepHint(objective, bootstrap?.chests ?? [])}</p>
+          <p>{nextStepHint(objective, bootstrap?.chests ?? [], areaStep)}</p>
           <button type="button" className={styles.hintClose} onClick={() => setHintOpen(false)}>
             {PLAY_COPY.hintClose}
           </button>
