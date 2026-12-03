@@ -350,7 +350,7 @@ export interface Cell {
 export type ObserveLayout =
   /** The volcano seen from Base Camp, each feature on its part of the drawing. */
   | { art: 'telescope'; spots: Record<string, Spot> }
-  /** A trail map: a two-column grid, the first place at the bottom, climbing in a zigzag. */
+  /** A trail map: a two-column grid, the first place bottom left, climbing two a row. */
   | { art: 'map'; cells: Record<string, Cell> };
 
 /**
@@ -367,11 +367,15 @@ export function observeLayout(featureIds: readonly string[]): ObserveLayout {
       spots: Object.fromEntries(featureIds.map((id) => [id, TELESCOPE_SPOTS[id]!])),
     };
   }
-  const count = featureIds.length;
+  // Two places a row keeps the panel short enough to fit the stage with the finish button.
+  const rows = Math.ceil(featureIds.length / 2);
   return {
     art: 'map',
     cells: Object.fromEntries(
-      featureIds.map((id, index) => [id, { row: count - index, column: (index % 2) + 1 }]),
+      featureIds.map((id, index) => [
+        id,
+        { row: rows - Math.floor(index / 2), column: (index % 2) + 1 },
+      ]),
     ),
   };
 }

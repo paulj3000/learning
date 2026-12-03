@@ -19,24 +19,24 @@ describe('observeLayout', () => {
   });
 
   for (const ids of [HEART_PATHFINDER, HEART_EXPLORER, ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']]) {
-    it(`gives each of ${ids.length} places its own row on the trail map`, () => {
+    it(`gives each of ${ids.length} places its own cell on the trail map`, () => {
       const layout = observeLayout(ids);
       expect(layout.art).toBe('map');
       if (layout.art !== 'map') return;
       const cells = ids.map((id) => layout.cells[id]!);
-      expect(new Set(cells.map((cell) => cell.row)).size).toBe(ids.length);
+      expect(new Set(cells.map((cell) => `${cell.row}/${cell.column}`)).size).toBe(ids.length);
       for (const cell of cells) {
         expect(cell.row).toBeGreaterThanOrEqual(1);
-        expect(cell.row).toBeLessThanOrEqual(ids.length);
+        expect(cell.row).toBeLessThanOrEqual(Math.ceil(ids.length / 2));
         expect([1, 2]).toContain(cell.column);
       }
     });
   }
 
-  it('climbs in order and zigzags: the first place is at the bottom', () => {
+  it('climbs in order: the forest bottom left, the summit at the top', () => {
     const layout = observeLayout(HEART_EXPLORER);
     if (layout.art !== 'map') throw new Error('expected a map');
-    expect(HEART_EXPLORER.map((id) => layout.cells[id]!.row)).toEqual([5, 4, 3, 2, 1]);
+    expect(HEART_EXPLORER.map((id) => layout.cells[id]!.row)).toEqual([3, 3, 2, 2, 1]);
     expect(HEART_EXPLORER.map((id) => layout.cells[id]!.column)).toEqual([1, 2, 1, 2, 1]);
   });
 });
