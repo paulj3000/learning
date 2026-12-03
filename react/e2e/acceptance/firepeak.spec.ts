@@ -68,20 +68,28 @@ async function walkTo(page: Page, key: string, untilZ: number, maxMs = 40_000) {
   return at;
 }
 
-/** Holds a key for `ms` and returns the furthest south the player reached. */
+/**
+ * Holds a key for `ms`: the furthest south the player reached, and whether they were ever moved
+ * back north by more than 2 m in one step (the lava's safe return), never by walking.
+ */
 async function furthestSouth(page: Page, key: string, ms: number) {
   await page.keyboard.down(key);
   const started = Date.now();
   let lowest = Infinity;
+  let last = (await page.evaluate(() => window.__laiE2E!.player())).z;
+  let movedBack = false;
   try {
     while (Date.now() - started < ms) {
-      lowest = Math.min(lowest, (await page.evaluate(() => window.__laiE2E!.player())).z);
-      await page.waitForTimeout(200);
+      const z = (await page.evaluate(() => window.__laiE2E!.player())).z;
+      lowest = Math.min(lowest, z);
+      if (z - last > 2) movedBack = true;
+      last = z;
+      await page.waitForTimeout(150);
     }
   } finally {
     await page.keyboard.up(key);
   }
-  return { lowest, now: await page.evaluate(() => window.__laiE2E!.player()) };
+  return { lowest, movedBack };
 }
 
 async function enterHeart(page: Page, childId: string): Promise<Bootstrap> {
@@ -221,8 +229,11 @@ test.describe('Firepeak: the Heart of Firepeak', () => {
       // 3. The lava with no bridge yet: stepping in is safe, the child is put back on the bank.
       await page.evaluate((yaw) => window.__laiE2E!.standAt(0, 34.5, yaw), FACING_SOUTH);
       const tried = await furthestSouth(page, 'w', 12_000);
-      expect(tried.lowest, 'walked into the lava').toBeLessThan(29);
-      expect(tried.now.z, 'the lava puts the child back on the near bank').toBeGreaterThan(29);
+      expect(tried.lowest, 'walked into the lava (it starts at z 30)').toBeLessThan(30);
+      expect(tried.movedBack, 'the lava put the child back toward the bank').toBe(true);
+      await expect
+        .poll(() => page.evaluate(() => window.__laiE2E!.player().z), { timeout: 10_000 })
+        .toBeGreaterThan(30);
       await evidence(page, `${shot}-05-lava-before-bridge`);
 
       // 4. The stone numbers build the basalt bridge.
