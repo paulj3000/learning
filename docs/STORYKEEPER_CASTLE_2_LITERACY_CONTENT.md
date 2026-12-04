@@ -41,7 +41,7 @@ item that breaks one is not added.
 
 | Band | Letter set | Words | Why |
 |---|---|---|---|
-| Sprouts (3-4) | Capitals that look different: A, B, C, E, K, L, M, O, S, T. Look-alike capitals (B, D, P) appear only as the wrong flowers, never as the answer next to their twin | Garden nouns with a picture: seed, sprout, flower, egg, caterpillar, butterfly, pot, basket, hose, gloves, watering can, spade | Matching shapes and naming things (classification, vocabulary) |
+| Sprouts (3-4) | Capitals that look different: A, B, C, E, K, L, M, O, S, T. Look-alike capitals (B, D, P) appear only as the wrong flowers, never as the answer next to their twin | Garden nouns with a picture: seed, sprout, flower, egg, caterpillar, butterfly, pot, basket, hose, gloves, rake, bucket, seeds, watering can, spade | Matching shapes and naming things (classification, vocabulary) |
 | Pathfinders (5-6) | First sounds, starting with the ones you can hold (s, m, f, l, r, n), then b, d, g, p, t, c, h, w | 3-letter words with a vowel in the middle and no repeated letter: sun, cat, hen, bug, dog, map, red, fox. Rhyme pairs: hat/cat, tree/bee, log/frog, nose/rose, tail/snail, hot/pot, weed/seed, rug/bug | Phonemic awareness and early spelling |
 | Explorers (7-8) | The middle vowels a, e, i, o, u, and the two-letter sounds sh, ch and th | 4-letter words with two letters for one sound and no repeated letter: ship, fish, chin, moth, shop, thin, chop, bath. Doing words in a sentence: waters, jumps, flies, lands, hides, climbs, pulls, blows | Spelling, word types, reading for meaning |
 
@@ -89,10 +89,10 @@ Explorers e1 to e4 (ship, fish, chin, moth).
 | Id | Band | Prompt | Items in the right order | Feedback | Interim skill | CD-6 skill |
 |---|---|---|---|---|---|---|
 | s4 | Sprout | Hop the stones in the order a frog grows: egg, then tadpole, then frog. | Egg, Tadpole, Frog | Egg, tadpole, frog! Ribbit, off it hops. | sequencing | story-structure |
-| s5 | Sprout | Hop the stones from the smallest leaf to the biggest leaf. | Small leaf, Middle leaf, Big leaf | Small, middle, big. You sorted the leaves! | sequencing | story-structure |
+| s5 | Sprout | Hop the stones in the order of the seasons: spring, then summer, then autumn. | Spring, Summer, Autumn | Spring, summer, autumn. The leaves turn gold! | sequencing | story-structure |
 | s6 | Sprout | Hop the stones in the order of a day: morning, afternoon, night. | Morning, Afternoon, Night | Morning, afternoon, night. Time for bed! | sequencing | story-structure |
-| s7 | Sprout | Hop the stones in the order of a puddle splash: boots on, jump, splash. | Boots on, Jump, Splash | Boots on, jump, splash! What a puddle. | sequencing | story-structure |
-| s8 | Sprout | Hop the stones in the order a bee works: find a flower, drink, fly home. | Find a flower, Drink, Fly home | Find, drink, fly home. Busy bee! | sequencing | story-structure |
+| s7 | Sprout | Hop the stones in the order of making a mud pie: get mud, pat it, add a leaf. | Get mud, Pat it flat, Add a leaf | Mud, pat, leaf. A mud pie for Mo! | sequencing | story-structure |
+| s8 | Sprout | Hop the stones in the order of washing hands: water, soap, dry. | Water, Soap, Dry | Water, soap, dry. Clean hands for gardening! | sequencing | story-structure |
 | p5 | Pathfinder | Spell dog. Hop the letters in order. | D, O, G | D, O, G spells dog. Woof! | phonemic-awareness | spelling |
 | p6 | Pathfinder | Spell map. Hop the letters in order. | M, A, P | M, A, P spells map. Now we will not get lost. | phonemic-awareness | spelling |
 | p7 | Pathfinder | Spell red. Hop the letters in order. | R, E, D | R, E, D spells red, like a rose. | phonemic-awareness | spelling |
@@ -116,16 +116,16 @@ cat, bee, frog); Explorers e1 to e3 (the doing word).
 | s6 | Sprout | Mo needs the gloves. Find the gloves block. | Bucket, Rake, Gloves | c | The gloves keep Mo's hands clean. | vocabulary | vocabulary | `bucket`, `rake`, `gloves` |
 | s7 | Sprout | Mo needs the seeds. Find the seeds block. | Seeds, Spade, Basket | a | Seeds! Mo will plant them today. | vocabulary | vocabulary | `seeds`, `spade`, `basket` |
 | s8 | Sprout | Mo needs a flower pot. Find the flower pot block. | Gloves, Flower pot, Hose | b | A flower pot for the new seedling. | vocabulary | vocabulary | `gloves`, `flower-pot`, `hose` |
-| p4 | Pathfinder | Which word rhymes with rose? | nose, leaf, cup | a | Rose and nose both end in ose. | phonemic-awareness | letter-sounds | — |
-| p5 | Pathfinder | Which word rhymes with snail? | bug, tail, hat | b | Snail and tail both end in ail. | phonemic-awareness | letter-sounds | — |
-| p6 | Pathfinder | Which word rhymes with pot? | pen, bee, hot | c | Pot and hot both end in ot. | phonemic-awareness | letter-sounds | — |
-| p7 | Pathfinder | Which word rhymes with seed? | weed, rock, fish | a | Seed and weed both end in eed. | phonemic-awareness | letter-sounds | — |
-| p8 | Pathfinder | Which word rhymes with bug? | sun, rug, bed | b | Bug and rug both end in ug. | phonemic-awareness | letter-sounds | — |
-| e4 | Explorer | The bee, gap, on the flower. Which doing word fits? | yellow, garden, lands | c | The bee lands on the flower. Lands is the doing word. | vocabulary | word-types | — |
-| e5 | Explorer | The Inkling, gap, behind the hedge. Which doing word fits? | hides, quiet, hedge | a | The Inkling hides behind the hedge. Hides is the doing word. | vocabulary | word-types | — |
-| e6 | Explorer | The snail, gap, up the wall. Which doing word fits? | slow, climbs, shell | b | The snail climbs up the wall. Climbs is the doing word. | vocabulary | word-types | — |
-| e7 | Explorer | Mo, gap, the weeds. Which doing word fits? | tall, garden, pulls | c | Mo pulls the weeds. Pulls is the doing word. | vocabulary | word-types | — |
-| e8 | Explorer | The wind, gap, the leaves. Which doing word fits? | blows, cold, tree | a | The wind blows the leaves. Blows is the doing word. | vocabulary | word-types | — |
+| p4 | Pathfinder | Which word rhymes with rose? | nose, leaf, cup | a | Rose and nose both end in ose. | phonemic-awareness | phonemic-awareness | — |
+| p5 | Pathfinder | Which word rhymes with snail? | bug, tail, hat | b | Snail and tail both end in ail. | phonemic-awareness | phonemic-awareness | — |
+| p6 | Pathfinder | Which word rhymes with pot? | pen, bee, hot | c | Pot and hot both end in ot. | phonemic-awareness | phonemic-awareness | — |
+| p7 | Pathfinder | Which word rhymes with seed? | weed, rock, fish | a | Seed and weed both end in eed. | phonemic-awareness | phonemic-awareness | — |
+| p8 | Pathfinder | Which word rhymes with bug? | sun, rug, bed | b | Bug and rug both end in ug. | phonemic-awareness | phonemic-awareness | — |
+| e4 | Explorer | The bee, gap, on the flower. Which doing word fits? | yellow, garden, lands | c | The bee lands on the flower. Lands is the doing word. | vocabulary | sentence-building | — |
+| e5 | Explorer | The Inkling, gap, behind the hedge. Which doing word fits? | hides, quiet, hedge | a | The Inkling hides behind the hedge. Hides is the doing word. | vocabulary | sentence-building | — |
+| e6 | Explorer | The snail, gap, up the wall. Which doing word fits? | slow, climbs, shell | b | The snail climbs up the wall. Climbs is the doing word. | vocabulary | sentence-building | — |
+| e7 | Explorer | Mo, gap, the weeds. Which doing word fits? | tall, garden, pulls | c | Mo pulls the weeds. Pulls is the doing word. | vocabulary | sentence-building | — |
+| e8 | Explorer | The wind, gap, the leaves. Which doing word fits? | blows, cold, tree | a | The wind blows the leaves. Blows is the doing word. | vocabulary | sentence-building | — |
 
 Answers rotate between a, b and c so no position is always right (the live items do the same).
 
@@ -148,8 +148,8 @@ tulip); Explorers e1 to e3 (the Inkstorm, the snail, and one more four-sentence 
 | p8 | Pathfinder | Put the sentences in story order. | The duck made a nest. She sat on her eggs. Out came the ducklings. | Nest, eggs, ducklings. Quack quack! | sequencing | story-structure | — |
 | e4 | Explorer | Put the story in order. | The Inkling hid in the hedge. It heard Mo humming. It peeked out to listen. It waved a shy hello. | Hide, hear, peek, wave. The Inkling is not so shy now. | reading-comprehension | story-structure | — |
 | e5 | Explorer | Put the story in order. | Mo planted pumpkin seeds. Green vines crept along the ground. Orange pumpkins swelled in the sun. Mo carved one for the castle. | Plant, grow, ripen, carve. A pumpkin for the castle! | reading-comprehension | story-structure | — |
-| e6 | Explorer | Put the story in order. | Dark clouds filled the sky. Thunder rumbled over the garden. Rain soaked every flower bed. A rainbow arched over the pond. | Clouds, thunder, rain, rainbow. After the storm comes colour. | reading-comprehension | inference | — |
-| e7 | Explorer | Put the story in order. | A letter blew into the pond. A frog swam out to fetch it. The frog dropped it on a lily pad. The apprentice picked it up. | Blew, swam, dropped, picked up. One more letter saved! | reading-comprehension | inference | — |
+| e6 | Explorer | Put the story in order. | Dark clouds filled the sky. Thunder rumbled over the garden. Rain soaked every flower bed. A rainbow arched over the pond. | Clouds, thunder, rain, rainbow. After the storm comes colour. | reading-comprehension | story-structure | — |
+| e7 | Explorer | Put the story in order. | A letter blew into the pond. A frog swam out to fetch it. The frog dropped it on a lily pad. The apprentice picked it up. | Blew, swam, dropped, picked up. One more letter saved! | reading-comprehension | story-structure | — |
 | e8 | Explorer | Put the story in order. | Quill asked for a garden poem. The apprentice chose a word. Each line ended with a rhyme. Quill read it aloud to the castle. | Ask, choose, rhyme, read. A poem for the whole castle! | reading-comprehension | story-structure | — |
 
 Explorer hint 2 stays "Which sentence could only come at the end?" (LAI 06).
@@ -163,8 +163,11 @@ Explorer hint 2 stays "Which sentence could only come at the end?" (LAI 06).
   before then.
 - **Asked of LAI 06:**
   1. Review the reserve items against `puzzle_skill_report --strict`.
-  2. Confirm the CD-6 mapping per item, including the two `inference` items (e6, e7), which
-     depend on whether CD-6 includes inference.
+  2. Done (LAI 06, 2026-12-04): the CD-6 column follows LAI 06's review. Rhymes keep
+     `phonemic-awareness`; the doing-word items are `sentence-building` (`word-types` only if the
+     owner approves it); every story order is `story-structure` (`inference` is deferred in the
+     CD-6 proposal, #199 §4); Letter Leap s5, s7 and s8 were replaced so no Sprouts sequence is
+     size ordering or repeats a Missing Page story.
   3. Confirm the Sprouts `picture` ids when #204 lands.
 - **Wiring, after the design gate.** Add the approved rows to `castle_gardens_content.py` as new
   variants with the same ids pattern, then regenerate the snapshot. The existing content tests
