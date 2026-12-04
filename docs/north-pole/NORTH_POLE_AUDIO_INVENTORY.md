@@ -51,7 +51,7 @@ Seasonal music needs extra care:
 | `sfx.north_pole.snow_step` | Footstep on snow (decorative) | sfx | one-shot | 0.1-0.4 s, OGG or MP3 | Missing | No (no footstep call point) |
 | `sfx.north_pole.ice_step` | Footstep on ice (decorative) | sfx | one-shot | 0.1-0.4 s, OGG or MP3 | Missing | No (no footstep call point) |
 | `sfx.north_pole.collect` | Any pickup collected | sfx | one-shot | 0.5-1.5 s, OGG or MP3 | Missing | Yes (`keyPickup` moment) |
-| `sfx.north_pole.fragment` | A piece of the Christmas Star picked up | sfx | one-shot | 1-2.5 s, OGG or MP3 | Missing | No: `playCue('crystalCollect')` |
+| `sfx.north_pole.fragment` | A piece of the Christmas Star picked up | sfx | one-shot | 1-2.5 s, OGG or MP3 | Missing | Yes, on every pickup that grants an item (see call points) |
 | `sfx.north_pole.answer_right` | Server-confirmed right answer | sfx | one-shot | 0.8-2 s, OGG or MP3 | Missing | Yes (`answerRight`) |
 | `sfx.north_pole.answer_retry` | Gentle try-again | sfx | one-shot | 0.5-1.5 s, OGG or MP3 | Missing | Yes (`answerRetry`) |
 | `sfx.north_pole.quest_complete` | Quest complete fanfare | sfx | one-shot | 2-4 s, OGG or MP3 | Missing | Yes (`questComplete`) |
@@ -59,7 +59,7 @@ Seasonal music needs extra care:
 | `sfx.north_pole.respawn` | Gentle return to the checkpoint | sfx | one-shot | 0.5-1.5 s, OGG or MP3 | Missing | Yes (`PlayerRecovered`) |
 | `sfx.north_pole.reindeer` | Soft reindeer snort for Snowball and the stables | sfx | one-shot | 0.5-2 s, OGG or MP3 | Missing | No (call point needed) |
 | `sfx.north_pole.sleigh_bells` | Sleigh bells for the departure and the bell puzzle | sfx | one-shot | 1-3 s, OGG or MP3 | Missing | No (call point needed) |
-| `sfx.north_pole.star_restored` | The Christmas Star relights | sfx | one-shot | 2-5 s, OGG or MP3 | Missing | No: `playCue('restoration')` |
+| `sfx.north_pole.star_restored` | The Christmas Star relights | sfx | one-shot | 2-5 s, OGG or MP3 | Missing | Yes, on every COLLECT_OBJECT puzzle solve (see call points) |
 | `voice.north_pole.npc_greet` | Optional NPC greeting sting | voice | one-shot | 1-3 s, OGG or MP3 | Missing | No (optional) |
 
 Asset id for each cue is the cue id with dots and underscores replaced by dashes, for example
@@ -94,10 +94,15 @@ mountain_wind; `north-pole-observatory` observatory.
 The checkpoint, respawn, zone ambience, music, collect, answer and quest complete cues are driven
 by engine events and moments the play layer already raises. The rest need one call each:
 
-| Moment | Call | Where |
+| Moment | Call | Where it is raised on `main` (checked 2026-12-04, `85eb24d8`, #331) |
 |---|---|---|
-| Star fragment collected | `playCue('crystalCollect')` | after a fragment pickup is confirmed |
-| Christmas Star relit | `playCue('restoration')` | on the `NORTH_POLE_STAR_RESTORED` confirmation |
+| Star fragment collected | `playCue('crystalCollect')` → `sfx.north_pole.fragment` | `RegionPlayCompanion` raises it for **every** pickup that grants an item, together with `keyPickup` (→ `sfx.north_pole.collect`). A North Pole pickup therefore plays both the collect chime and the fragment shimmer, not only for star fragments |
+| Christmas Star relit | `playCue('restoration')` → `sfx.north_pole.star_restored` | `puzzleSolveCues` raises it for **every** first COLLECT_OBJECT solve, not only for `NORTH_POLE_STAR_RESTORED` |
+
+Both cues are `wired=True` in `north_pole_cues.py` because the client plays them. Narrowing each
+to its own moment (fragments only; the star only) is a runtime change for the North Pole owner
+(LAI 03). It is not needed before audio exists, since both cues are silent until files are
+assigned.
 
 Reindeer, sleigh bells, footsteps and the greeting sting have no call point yet. Once each is
 called, set `wired=True` for that cue in `north_pole_cues.py` and update the table above.

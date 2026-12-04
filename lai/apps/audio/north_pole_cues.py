@@ -123,7 +123,7 @@ NORTH_POLE_CUES: tuple[CueSpec, ...] = (
         "fragment",
         "Star fragment collected",
         "A brighter, magical shimmer when a piece of the Christmas Star is picked up.",
-        wired=False,
+        wired=True,
     ),
     _sfx(
         "answer_right",
@@ -176,7 +176,7 @@ NORTH_POLE_CUES: tuple[CueSpec, ...] = (
         "star_restored",
         "Christmas Star restored",
         "The Star relights: a swelling, sparkling glow.",
-        wired=False,
+        wired=True,
         max_concurrent=1,
     ),
     CueSpec(
