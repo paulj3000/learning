@@ -24,7 +24,13 @@ import {
 export const AREA_COPY = {
   lookHere: 'Look here',
   seen: 'Found it!',
-  tellProfessor: 'Tell Professor Ember',
+  /** The observation panel's finish button, naming the NPC who asked (Firepeak P0 #100). */
+  tellGuide: (name: string) => `Tell ${name}`,
+  foundThemAll: 'I found them all!',
+  /** Progress under the picture: "Found 2 of 5. Keep looking!" */
+  foundOf: (found: number, total: number) =>
+    found >= total ? `You found all ${total}!` : `Found ${found} of ${total}. Keep looking!`,
+  tapEachPlace: 'Tap each glowing circle.',
   keepLooking: 'Keep looking. There is more to find.',
   checking: 'Checking...',
   notYet: 'Not quite yet. Let us look again!',
@@ -324,4 +330,63 @@ export function asRevealOutcome(outcome: PuzzleOutcome): AnswerOutcome {
     questUpdates: outcome.questUpdates,
     completionRewards: [],
   };
+}
+
+// --- The observation picture (OBSERVE_FEATURES), Firepeak P0 #100 --------------------------------
+
+/** A place's centre in the picture, in percent of its width and height. */
+export interface Spot {
+  left: number;
+  top: number;
+}
+
+/** Where Firepeak Volcano's telescope features sit on the volcano drawing. */
+const TELESCOPE_SPOTS: Readonly<Record<string, Spot>> = {
+  crater: { left: 50, top: 14 },
+  'lava-flow': { left: 36, top: 52 },
+  'steam-vent': { left: 70, top: 34 },
+};
+
+/** A place's cell on the trail map: row 1 is the top (the summit), column 1 the left. */
+export interface Cell {
+  row: number;
+  column: number;
+}
+
+export type ObserveLayout =
+  /** The volcano seen from Base Camp, each feature on its part of the drawing. */
+  | { art: 'telescope'; spots: Record<string, Spot> }
+  /** A trail map: a two-column grid, the first place bottom left, climbing two a row. */
+  | { art: 'map'; cells: Record<string, Cell> };
+
+/**
+ * Lays the places out so each one is its own large target. Firepeak Volcano's three features keep
+ * their spots on the volcano. Any other set (the Heart of Firepeak's explorer's map) is a trail
+ * map: one place per grid row, from the bottom up, alternating left and right. Grid rows grow
+ * with their button, so no two places overlap or leave the picture at any screen size (Firepeak
+ * P0 #100: absolute positions overlapped when the panel was short).
+ */
+export function observeLayout(featureIds: readonly string[]): ObserveLayout {
+  if (featureIds.length > 0 && featureIds.every((id) => id in TELESCOPE_SPOTS)) {
+    return {
+      art: 'telescope',
+      spots: Object.fromEntries(featureIds.map((id) => [id, TELESCOPE_SPOTS[id]!])),
+    };
+  }
+  // Two places a row keeps the panel short enough to fit the stage with the finish button.
+  const rows = Math.ceil(featureIds.length / 2);
+  return {
+    art: 'map',
+    cells: Object.fromEntries(
+      featureIds.map((id, index) => [
+        id,
+        { row: rows - Math.floor(index / 2), column: (index % 2) + 1 },
+      ]),
+    ),
+  };
+}
+
+/** The finish button: names the NPC who asked when Django says who that is. */
+export function observeFinishLabel(guideName: string | null): string {
+  return guideName ? AREA_COPY.tellGuide(guideName) : AREA_COPY.foundThemAll;
 }

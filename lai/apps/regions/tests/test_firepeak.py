@@ -383,6 +383,13 @@ class TestPuzzleLinesAreDialogue:
             "Basalt is a dark rock that forms when lava cools quickly."
         )
 
+    def test_the_telescope_names_professor_ember_who_is_here(self, firepeak, api):
+        # Firepeak P0 (#100): the finish button names the NPC whose intro line the puzzle uses.
+        body = bootstrap(api(firepeak.a), firepeak.a1).json()
+        served = {p["puzzleId"]: p["parameters"] for p in body["puzzles"]}
+        assert served["firepeak-telescope"]["guideName"] == "Professor Ember"
+        assert "Professor Ember" in {n["displayName"] for n in body["npcs"]}
+
     def test_puzzle_lines_are_never_said_in_conversation(self, firepeak, api):
         npcs = bootstrap(api(firepeak.a), firepeak.a1).json()["npcs"]
         node_ids = {node["nodeId"] for npc in npcs for node in npc["dialogue"]}
