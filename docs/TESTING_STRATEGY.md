@@ -91,7 +91,7 @@ gate for changes to Treasure Rush, the AI Question Studio or the Asset Library; 
 stays the backend-free smoke check.
 
 - `tests/e2e/django_server.py` drops and recreates the loopback database `lai_e2e`, migrates,
-  loads content, seeds and publishes Treasure Cove, creates synthetic staff (Studio author,
+  loads content, seeds and publishes Treasure Cove and Crocodile Creek, creates synthetic staff (Studio author,
   reviewer, publisher; asset editor and publisher; no-permission staff; a superuser) and runs
   `runserver`. Settings: `LAI_AI_PROVIDER=fake`, inline Studio runs, in-memory asset storage,
   Django delivery. It refuses a non-loopback database, a database not named `lai_e2e*`, or

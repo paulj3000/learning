@@ -533,6 +533,14 @@ export const rollersCapability: GameplayCapabilityDefinition<RollersConfig> = {
           const previous = roller.state.phase;
           roller.state = next;
           if (next.phase !== previous) {
+            // A roll always closes with RollerEnded, also when the next warning follows at once
+            // (restSeconds 0: ROLLING straight to TELEGRAPH).
+            if (previous === 'ROLLING') {
+              emitPresentation(runtime, 'RollerEnded', {
+                rollerId: spec.id,
+                laneId: spec.laneId,
+              });
+            }
             if (next.phase === 'TELEGRAPH') {
               emitPresentation(runtime, 'RollerTelegraphed', {
                 rollerId: spec.id,
@@ -543,11 +551,6 @@ export const rollersCapability: GameplayCapabilityDefinition<RollersConfig> = {
               });
             } else if (next.phase === 'ROLLING') {
               emitPresentation(runtime, 'RollerStarted', {
-                rollerId: spec.id,
-                laneId: spec.laneId,
-              });
-            } else if (previous === 'ROLLING') {
-              emitPresentation(runtime, 'RollerEnded', {
                 rollerId: spec.id,
                 laneId: spec.laneId,
               });

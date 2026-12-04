@@ -275,6 +275,8 @@ def npc_dialogue(child, session, npc) -> list[dict]:
 
 # LAI-0817 (FP-D9): what an NPC says about a puzzle, served inside the puzzle's parameters.
 PUZZLE_LINE_PARTS = ("intro", "completeMessage", "scienceNote")
+#: The name of the NPC whose intro line a puzzle uses, served beside the lines.
+GUIDE_NAME = "guideName"
 
 
 def puzzle_lines(child, session, npcs) -> dict[str, dict[str, str]]:
@@ -292,7 +294,13 @@ def puzzle_lines(child, session, npcs) -> dict[str, dict[str, str]]:
             if not isinstance(line, dict) or band not in node.get("ageBands", ALL_BANDS):
                 continue
             if line.get("part") in PUZZLE_LINE_PARTS and isinstance(node.get("text"), str):
-                lines.setdefault(line.get("puzzleId"), {}).setdefault(line["part"], node["text"])
+                served = lines.setdefault(line.get("puzzleId"), {})
+                served.setdefault(line["part"], node["text"])
+                # Firepeak P0 (#100): who introduced the puzzle, so a panel says "Tell Flint" in
+                # the Heart of Firepeak and "Tell Professor Ember" on Firepeak Volcano, never a
+                # character who is not in this Area.
+                if line["part"] == "intro" and getattr(npc, "display_name", ""):
+                    served.setdefault(GUIDE_NAME, npc.display_name)
     return lines
 
 

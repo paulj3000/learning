@@ -4,6 +4,7 @@ import { read } from '../../../../../api/parse';
 import * as parse from '../../../../../api/play/parse';
 import type { RegionBootstrap } from '../../../../../api/play/types';
 import { AREA_COPY } from '../../../../region-play/areaPuzzleUi';
+import { setSoundSink, type SoundCue } from '../../../../region-play/soundCues';
 import { choiceBootstrap } from '../../../../../test/choicePuzzleFixtures';
 import { puzzleOutcomeJson } from '../../../../../test/firepeakFixtures';
 import { WorldEngineEventBus } from '../../worldEngineEvents';
@@ -80,7 +81,22 @@ function setup(
       });
     });
   };
-  return { scene, solvePuzzle, showToast, land };
+  const bounce = async (entityId: string) => {
+    await act(async () => {
+      bus.emit('PlayerBouncedFrom', { entityId, platformId: `${entityId}-drum` });
+    });
+  };
+  const bump = async (entityId: string) => {
+    await act(async () => {
+      bus.emit('PlayerBumpedHead', { entityId, platformId: `${entityId}-coconut` });
+    });
+  };
+  const splash = async () => {
+    await act(async () => {
+      bus.emit('PlayerRecovered', { reason: 'HAZARD', checkpointId: 'cp' });
+    });
+  };
+  return { scene, solvePuzzle, showToast, land, bounce, bump, splash };
 }
 
 describe('answering an order puzzle by landing', () => {
@@ -107,6 +123,21 @@ describe('answering an order puzzle by landing', () => {
     );
     // The server agreed: the reward reveal shows, as for the panel.
     expect(await screen.findByText('Forge switches')).toBeInTheDocument();
+  });
+
+  it('a splash and recovery keeps the part-built order: the child carries on', async () => {
+    const { scene, solvePuzzle, land, splash } = setup();
+    await land('fh-switch-blue');
+    await land('fh-switch-gold');
+    await splash();
+    const lit = scene.puzzles.showChoices.mock.calls.filter(([id]) => id === 'fh-order-1').at(-1);
+    expect(lit?.[1].highlighted).toEqual(['fh-switch-blue', 'fh-switch-gold']);
+    await land('fh-switch-red');
+    expect(solvePuzzle).toHaveBeenCalledWith(
+      'fh-order-1',
+      { variantId: 'v1', order: ['blue', 'gold', 'red'] },
+      { hintsUsed: 0, commitMethod: 'LAND' },
+    );
   });
 
   it('landing on the same item twice adds it once', async () => {
@@ -162,5 +193,91 @@ describe('answer marks', () => {
     const last = scene.puzzles.showChoices.mock.calls.filter(([id]) => id === 'fh-order-1').at(-1);
     expect(last?.[1].labels['fh-mark-blue']).toBe(last?.[1].labels['fh-switch-blue']);
     expect(last?.[1].highlighted).toEqual(['fh-switch-blue', 'fh-mark-blue']);
+  });
+});
+
+describe('answering by bouncing and by a head bump (Crocodile Creek v3, #136)', () => {
+  it('a bounce on a pad sends that pick at once with commitMethod BOUNCE, no panel', async () => {
+    const { solvePuzzle, bounce } = setup();
+    await bounce('fh-stone-b');
+    expect(screen.queryByRole('button', { name: 'Check my answer' })).toBeNull();
+    expect(solvePuzzle).toHaveBeenCalledTimes(1);
+    expect(solvePuzzle).toHaveBeenCalledWith(
+      'fh-choose-1',
+      expect.objectContaining({ choice: 'b' }),
+      { hintsUsed: 0, commitMethod: 'BOUNCE' },
+    );
+  });
+
+  it('bouncing again on the pad just answered wrong is play: nothing is sent again', async () => {
+    const { solvePuzzle, showToast, bounce } = setup({
+      outcome: { correct: false, feedback: 'TRY_AGAIN', solvedNow: false, failedAttempts: 1 },
+    });
+    await bounce('fh-stone-a');
+    await bounce('fh-stone-a');
+    await bounce('fh-stone-a');
+    expect(solvePuzzle).toHaveBeenCalledTimes(1);
+    expect(showToast).toHaveBeenCalledTimes(1);
+    expect(showToast).toHaveBeenCalledWith(AREA_COPY.landedWrong);
+    // Another pad is a new answer.
+    await bounce('fh-stone-c');
+    expect(solvePuzzle).toHaveBeenCalledTimes(2);
+    expect(solvePuzzle.mock.calls[1]?.[1]).toMatchObject({ choice: 'c' });
+  });
+
+  it('a bounce while an answer is being checked is dropped; the next arrival sends it', async () => {
+    // LAI 05's probe saw "no second solve" once. A pick made while the first answer was with the
+    // server was refused by the app yet kept in the layer, so the first answer's wrong result
+    // landed on it and a later bounce on the right pad looked like a repeat. Now the bounce is
+    // dropped whole, and the drum's next bounce counts.
+    const { solvePuzzle, bounce } = setup({
+      outcome: { correct: false, feedback: 'TRY_AGAIN', solvedNow: false, failedAttempts: 1 },
+    });
+    let answer: (value: Awaited<ReturnType<typeof solvePuzzle>>) => void = () => undefined;
+    const wrong = await solvePuzzle('fh-choose-1', {});
+    solvePuzzle.mockClear();
+    solvePuzzle.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    await bounce('fh-stone-a'); // wrong, still being checked
+    await bounce('fh-stone-b'); // dropped: one answer at a time
+    expect(solvePuzzle).toHaveBeenCalledTimes(1);
+    await act(async () => answer(wrong));
+    await bounce('fh-stone-b'); // the drum bounces the child again
+    expect(solvePuzzle).toHaveBeenCalledTimes(2);
+    expect(solvePuzzle.mock.calls[1]?.[1]).toMatchObject({ choice: 'b' });
+  });
+
+  it('head bumps ring the bells in order and send it with commitMethod BUMP', async () => {
+    const { solvePuzzle, bump } = setup();
+    await bump('fh-switch-blue');
+    await bump('fh-switch-gold');
+    expect(solvePuzzle).not.toHaveBeenCalled();
+    await bump('fh-switch-red');
+    expect(solvePuzzle).toHaveBeenCalledWith(
+      'fh-order-1',
+      { variantId: 'v1', order: ['blue', 'gold', 'red'] },
+      { hintsUsed: 0, commitMethod: 'BUMP' },
+    );
+  });
+
+  it('a bounce or bump on an entity no puzzle uses does nothing', async () => {
+    const { solvePuzzle, bounce, bump } = setup();
+    await bounce('fh-decoy');
+    await bump('fh-decoy');
+    expect(solvePuzzle).not.toHaveBeenCalled();
+  });
+
+  it('sounds the choice tone for a stone or pad, and a bell for the switches (TR2-07)', async () => {
+    const heard: SoundCue[] = [];
+    const previous = setSoundSink((cue) => heard.push(cue));
+    try {
+      const { bounce, bump } = setup();
+      await bounce('fh-stone-b');
+      await bump('fh-switch-blue');
+      expect(heard).toContain('targetCommit');
+      expect(heard).toContain('switchFlip');
+      expect(heard.indexOf('targetCommit')).toBeLessThan(heard.indexOf('switchFlip'));
+    } finally {
+      setSoundSink(previous);
+    }
   });
 });
