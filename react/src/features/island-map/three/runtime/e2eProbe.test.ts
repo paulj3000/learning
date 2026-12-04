@@ -9,9 +9,11 @@ function setup(walkable: (x: number, z: number) => boolean = () => true) {
   root.updateMatrixWorld();
   const position = {
     x: 0,
+    y: 0,
     z: 0,
-    set(x: number, _y: number, z: number) {
+    set(x: number, y: number, z: number) {
       this.x = x;
+      this.y = y;
       this.z = z;
     },
   };
@@ -56,6 +58,10 @@ describe('installE2EProbe', () => {
     expect(window.__laiE2E?.focused()).toBe('pip');
     window.__laiE2E?.standAt(1, -2, Math.PI);
     expect(window.__laiE2E?.player()).toEqual({ x: 1, z: -2, yaw: Math.PI });
+    expect(window.__laiE2E?.height()).toBe(0);
+    window.__laiE2E?.standAt(1, -2, Math.PI, 0.3);
+    expect(window.__laiE2E?.height()).toBe(0.3);
+    expect(window.__laiE2E?.object('nothing')).toBeNull();
     uninstall();
     expect(window.__laiE2E).toBeUndefined();
   });

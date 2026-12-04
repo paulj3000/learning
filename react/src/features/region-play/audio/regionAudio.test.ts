@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  CC_SOUND,
+  CROCODILE_CREEK_BELL_SOUNDS,
+  CROCODILE_CREEK_REGION_ID,
+  CROCODILE_CREEK_ZONE_AMBIENCE,
   FIREPEAK_REGION_ID,
   FIREPEAK_ZONE_AMBIENCE,
   FP_SOUND,
@@ -163,6 +169,7 @@ describe('region audio registry', () => {
       TREASURE_RUSH_REGION_ID,
       FIREPEAK_REGION_ID,
       NORTH_POLE_REGION_ID,
+      CROCODILE_CREEK_REGION_ID,
     ]);
   });
 
@@ -207,5 +214,67 @@ describe('region audio registry', () => {
     expect(zoneAmbienceFor('nowhere', 'lava-crossing')).toBeNull();
     expect(zoneAmbienceFor('', '')).toBeNull();
     expect(momentSoundsFor('nowhere', 'puzzleComplete')).toEqual([]);
+  });
+
+  it('gives Crocodile Creek its own ambience, splash and Creek moments (TR2-07)', () => {
+    const creek = regionAudioFor(CROCODILE_CREEK_REGION_ID);
+    expect(creek).not.toBe(regionAudioFor(TREASURE_RUSH_REGION_ID));
+    // Every zone the layout draws (crocodile_creek_layout.zones()) has an ambience.
+    expect(Object.keys(CROCODILE_CREEK_ZONE_AMBIENCE).sort()).toEqual(
+      [
+        'cc-zone-cavern',
+        'cc-zone-grotto',
+        'cc-zone-high-nest',
+        'cc-zone-ravine',
+        'cc-zone-shallows',
+        'cc-zone-trailhead',
+      ].sort(),
+    );
+    expect(zoneAmbienceFor(CROCODILE_CREEK_REGION_ID, 'cc-zone-grotto')).toBe(
+      CC_SOUND.ambientWaterfall,
+    );
+    expect(creek.entryAmbience).toBe(CC_SOUND.ambientCreek);
+    expect(creek.recoverCue).toBe(CC_SOUND.splash);
+    expect(momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'doubloonCollect')).toEqual([
+      CC_SOUND.doubloon,
+    ]);
+    expect(momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'switchFlip')).toEqual([CC_SOUND.bell]);
+    expect(momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'chestOpen')).toEqual(CUE_SOUNDS.chestOpen);
+    // The cove and the other realms stay silent for the new moments.
+    for (const region of [TREASURE_RUSH_REGION_ID, FIREPEAK_REGION_ID, NORTH_POLE_REGION_ID]) {
+      expect(momentSoundsFor(region, 'doubloonCollect')).toEqual([]);
+      expect(momentSoundsFor(region, 'targetCommit')).toEqual([]);
+    }
+    for (const cue of Object.values(CC_SOUND)) expect(cue).toMatch(CUE_ID);
+  });
+
+  it('rings each grotto bell as its own note, bumped or added from the panel (LAI 07)', () => {
+    const note = (entityId?: string) =>
+      momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'switchFlip', entityId);
+    expect(note('cc-bell-a')).toEqual(['sfx.bell.ring_1']);
+    expect(note('cc-bell-b')).toEqual(['sfx.bell.ring_2']);
+    expect(note('cc-bell-c')).toEqual(['sfx.bell.ring_3']);
+    // The coconut a bell is bumped through rings that same bell.
+    for (const letter of ['a', 'b', 'c']) {
+      expect(note(`cc-bell-${letter}-coconut`)).toEqual(note(`cc-bell-${letter}`));
+    }
+    // No entity, or one with no note of its own: the moment's sound.
+    expect(note()).toEqual([CC_SOUND.bell]);
+    expect(note('cc-stone-1')).toEqual([CC_SOUND.bell]);
+    // Only switchFlip is per bell, and only in the Creek.
+    expect(momentSoundsFor(CROCODILE_CREEK_REGION_ID, 'targetCommit', 'cc-bell-a')).toEqual([
+      CC_SOUND.targetCommit,
+    ]);
+    expect(momentSoundsFor(TREASURE_RUSH_REGION_ID, 'switchFlip', 'cc-bell-a')).toEqual(
+      momentSoundsFor(TREASURE_RUSH_REGION_ID, 'switchFlip'),
+    );
+    // Every mapped entity is one the Creek scene draws.
+    const scene = readFileSync(
+      resolve(process.cwd(), '../lai/apps/regions/crocodile_creek_scene.json'),
+      'utf8',
+    );
+    for (const entityId of Object.keys(CROCODILE_CREEK_BELL_SOUNDS)) {
+      expect(scene).toContain(`"${entityId}"`);
+    }
   });
 });

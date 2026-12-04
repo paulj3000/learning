@@ -55,6 +55,8 @@ export interface SceneEntity {
   /** Objects only (TR-14): a pickup, and whether this child has picked it up. */
   pickup?: boolean;
   collected?: boolean;
+  /** Objects only (TR2-06): a course doubloon, counted as found, never a reward. */
+  doubloon?: boolean;
   /** Objects only (TR-14): which puzzle this object answers, and which choice it stands for. */
   puzzleAnswer?: { puzzleEntityId: string; index: number };
 }
@@ -108,6 +110,7 @@ function object(entity: ObjectPlacement): SceneEntity {
     interactionId: entity.interactionId || null,
     objectKind: entity.kind,
     ...(entity.pickup ? { pickup: true, collected: entity.collected } : {}),
+    ...(entity.doubloon ? { doubloon: true } : {}),
   };
 }
 

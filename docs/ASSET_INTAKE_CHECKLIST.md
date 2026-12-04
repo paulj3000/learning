@@ -19,7 +19,7 @@ source disagree, the source wins** and this file is corrected:
 
 Totals: **92 audio files** (none exist) and **84 model or image definitions** (none has a
 version). The Treasure Rush 2.0 Crocodile Creek slice adds **7 new cues** (3.5; 5 more cues already
-in 3.1 become P0) and **6 new models** (4.3), none sourced. Missing audio is silent and a missing model draws a labelled stand-in, so **nothing
+in 3.1 become P0) and **6 new models** (4.3). These totals are from 2026-11-27 and 11-28. **As of 2026-12-01, 33 Treasure Rush files are sourced, CC0, and published in local development only**; the status notes in 3.1, 3.5, 3.6 and 4.3 have the details. Missing audio is silent and a missing model draws a labelled stand-in, so **nothing
 here blocks play**. "Required" below means the game raises that sound or places that model today,
 so the realm's audio check or art pass cannot pass without it. "Optional" means nothing raises
 it yet, or the realm is complete and calm without it.
@@ -131,7 +131,7 @@ release.
 `publish_*` commands are refused unless `DEBUG` is on and the database is on loopback. On a
 shared environment, staff publish in Django Admin instead.
 
-## 3. Audio: 92 files, plus 7 for the Treasure Rush 2.0 slice
+## 3. Audio: 92 files, plus 15 for the Treasure Rush 2.0 slice
 
 Columns: **Req** R required, O optional (definitions above). **Cmd** the recipe in section 2.
 All rows: type audio, licence L1 to L3 and L5 (plus L4 for North Pole). Lengths are the realm's
@@ -141,6 +141,14 @@ recommendation.
 
 Cue specs in `treasure_rush_cues.py`. The `sfx.*` effects in rows 8 to 16 and the movement and
 platform cues are **shared**: the castle and the other realms play the same files.
+
+**Status, 2026-12-01 (TR2-07):**
+- **13 of the 16 required rows are sourced.** All are CC0, prepared, validated and published in local development only:
+  - `sfx-chest-open`, `sfx-quest-complete` and `ambient-treasure-rush-jungle` are in the sound pack `tr2-creek-sounds`;
+  - `ambient-treasure-rush-ocean`, `-cave` and `-wind`, `sfx-treasure-reveal`, `sfx-key-discover`, `sfx-reward-collect`, `sfx-world-bridge-open`, `sfx-learning-correct`, `-retry` and `-complete` are in `tr2-cove-sounds`.
+  - Ledger rows are in `docs/ASSET_LICENCES.md`.
+- **The three music rows are not sourced.** They are an owner decision: a commission or chosen CC0 tracks.
+- Nothing is in shared storage, and nothing has been listened to.
 
 | Asset id | Cat. | Length, file | Raised by | Req | Cmd |
 |---|---|---|---|---|---|
@@ -325,7 +333,31 @@ Points for LAI 01, reported and not changed here:
 - **Bells.** Three separate files, not one pitched in code, so each bell has a clear, distinct
   tone on tablet speakers. The three must be in one key and must not form a known tune.
 
-## 4. Models: 84 definitions, plus 6 for the Treasure Rush 2.0 slice
+### 3.6 Treasure Rush 2.0: Crocodile Creek P1 cues (8 new cue ids; TR2-07)
+
+**Status, 2026-11-30:** sourced (CC0, Freesound), prepared, validated and published in local
+development with the sound pack `tr2-creek-sounds` (`manage.py import_sound_pack`), which also
+holds the 12 cues in 3.5 and three of 3.1's required cues (`sfx-chest-open`,
+`sfx-quest-complete`, `ambient-treasure-rush-jungle`; still tracked on Trello #252). Sources and
+checksums: `docs/ASSET_LICENCES.md`. Readiness, runtime wiring and the listening checklist:
+`docs/TREASURE_RUSH_2_CREEK_ASSET_READINESS.md`. The cue ids are optional (`wired=False`) in
+`treasure_rush_cues.py`.
+
+| Asset id (cue) | Cat. | Length, character | Raised by | Req | Cmd |
+|---|---|---|---|---|---|
+| `ambient-treasure-rush-creek` (`ambient.treasure_rush.creek`) | sound | 30 s+ seamless loop | Creek trailhead and shallows zones | P1 | A-TR |
+| `ambient-treasure-rush-waterfall` (`ambient.treasure_rush.waterfall`) | sound | 30 s+ seamless loop, soft | Grotto zone | P1 | A-TR |
+| `sfx-hazard-log-warn` (`sfx.hazard.log_warn`) | sound | under 1.5 s, a clear knock warning | Rolling log telegraph (ER-03) | P1 | A-TR |
+| `sfx-hazard-log-roll` (`sfx.hazard.log_roll`) | sound | under 2 s, a wooden rumble | Rolling log | P1 | A-TR |
+| `sfx-powerup-gain` (`sfx.powerup.gain`) | sound | under 1 s, bright, springy | Bouncing Coconut picked up (ER-04) | P1 | A-TR |
+| `sfx-powerup-end` (`sfx.powerup.end`) | sound | under 1 s, a soft fade, never a failure | Bouncing Coconut wears off | P1 | A-TR |
+| `sfx-snappy-yawn` (`sfx.snappy.yawn`) | sound | about 2 s, comic, never menacing | Snappy idle reaction | P1 | A-TR |
+| `sfx-snappy-splash` (`sfx.snappy.splash`) | sound | about 1 s, playful | Snappy's tail splash | P1 | A-TR |
+
+Instead of an Admin upload per file (recipe A-TR step 1), the pack import stores all of them with
+their provenance in one run; the seed and the sound release are unchanged.
+
+## 4. Models: 84 definitions, plus 9 for the Treasure Rush 2.0 slice
 
 All rows: type model unless marked, format and limits 1.1, licence L1 to L3 (plus L4 for North
 Pole). Each definition already exists with no version, so the client draws its stand-in.
@@ -405,7 +437,7 @@ Intake summary by group (all recipe M-NP, then C):
 | Ground (1) | `ground-tile-snow` | model, kit-piece (**not** an image) | None, Decorative | 4 x 4 m tile at y = 0, seamless edges |
 | Texture (1, optional) | `north-pole-snow-texture` | image, 1024 px seamless sRGB | none | No runtime consumer yet. Strip metadata first |
 
-### 4.3 Treasure Rush 2.0: Crocodile Creek slice (6 models, all P0; TR2-07)
+### 4.3 Treasure Rush 2.0: Crocodile Creek slice (6 P0 models and 3 P1; TR2-07)
 
 From the TR2 requirements matrix (`docs/TREASURE_RUSH_2_ASSET_REQUIREMENTS.md` section 3.1, on
 the Phase 0 branch of PR #138) and the Crocodile Creek design. Each object already has a stand-in,
@@ -416,6 +448,17 @@ does not wait for this art** (owner, 2026-11-28).
 `import_treasure_rush_environment --category tr2-creek`, validated and published in local
 development. Sources and checksums are in `docs/ASSET_LICENCES.md`. `tr2-snappy` is not sourced:
 it waits for the owner's decision on a commission.
+
+**Status, 2026-11-30:** the stone is refitted to the 1.2 x 0.3 x 1.2 m stone box and the pattern
+pad to 1.0 m (LAI 01). Three P1 props are added under the same approval: `tr2-bouncing-coconut`,
+`tr2-checkpoint-flag` and `tr2-lily-raft`. All eight are published in local development only.
+No CC0 crocodile exists (all found are CC-BY), so Snappy needs a commission or an in-house model.
+Readiness per stage: `docs/TREASURE_RUSH_2_CREEK_ASSET_READINESS.md`.
+
+**Status, 2026-12-01:** `tr2-nest-gem` (iPoly3D Crystal) and `tr2-ravine-rock` (Quaternius Wall
+Modular, a 3 m wall segment) are added at LAI 01's request, under the same approval. Both are CC0
+and published in local development only. `tr2-gate-curtain` and `tr2-number-post` stay as
+stand-ins for the slice.
 
 Rules for every row, on top of 1.1:
 
@@ -447,6 +490,9 @@ Rules for every row, on top of 1.1:
 | `tr2-pattern-pad` | prop | Three bounce pads with a plain face for a number or symbol group | `Activate` | under 5,000 tris | pad box with a label | P0 |
 | `tr2-stone-mark` | none (engine-drawn) | A flat 0.8 x 0.8 m plate on each stone top carrying the number label and the glow (LAI 01, #128) | none | none | MARKER | P0, **no file needed** |
 | `tr2-coconut-bell` | prop | A coconut bell hanging above a stump, rung by a head bump; three in the grotto, told apart by sound and face | `Activate` (swing) | under 5,000 tris | LANTERN | P0 |
+| `tr2-bouncing-coconut` | collectible | The Bouncing Coconut power-up pickup, 0.5 m, one to three placed | none: bob and glow are the view's | under 5,000 tris | STAR | P1 |
+| `tr2-checkpoint-flag` | prop | Checkpoint flag, 1.8 m, five placed; the pennant is its own primitive | none: the unfurl is the view's | under 1,000 tris | procedural flag | P1 |
+| `tr2-lily-raft` | prop | Moving raft, fills the 2.4 x 0.4 x 2.4 m raft box | none | under 5,000 tris | platform box | P1 |
 
 Identity rules (owner decisions O-5 and O-10, 2026-11-28):
 
@@ -471,8 +517,7 @@ Identity rules (owner decisions O-5 and O-10, 2026-11-28):
 - **Treasure Rush cove models.** The cove is playable with bundled and stand-in models; replacing
   the stand-ins is LAI 01's art decision (`docs/TREASURE_RUSH_ASSET_REQUIREMENTS.md`). The
   Treasure Rush 2.0 slice models are in 4.3.
-- **Treasure Rush 2.0 P1 and P2 items** (lily raft, bouncing coconut, checkpoint flag, log chute,
-  canopy kit, waterfall, Grumblebeard, the later courses) and their cues. They join this list when
+- **Treasure Rush 2.0 P1 and P2 items** not yet in a batch (log chute, canopy kit, waterfall, Grumblebeard, the later courses) and their cues. They join this list when
   the owner moves them into a batch; the matrix keeps them until then. Environment surfaces stay on
   Trello #279, Pip's Cheer and Point clips on #124, and the avatar models on LAI-JMP-01e. The `feather`
   keeps its stand-in until a licensed replacement is published (owner, 2026-11-25).

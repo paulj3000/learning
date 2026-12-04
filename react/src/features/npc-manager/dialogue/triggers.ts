@@ -3,6 +3,7 @@ import type {
   IssuedChallenge,
   PickupOutcome,
   PlaySession,
+  PuzzleOutcome,
   TalkOutcome,
   Upserted,
   WorldChange,
@@ -39,6 +40,8 @@ export type PlayOutcome =
   | { kind: 'answer'; outcome: AnswerOutcome }
   | { kind: 'pickup'; outcome: PickupOutcome }
   | { kind: 'talk'; outcome: TalkOutcome }
+  /** A 3D Area puzzle the server graded (`/puzzles/<id>/solve/`), e.g. a Treasure Cove stage. */
+  | { kind: 'puzzle'; outcome: PuzzleOutcome }
   | { kind: 'world_changes'; added: readonly WorldChange[] };
 
 const EMPTY: NpcSignals = Object.freeze({ triggers: [], events: [] }) as NpcSignals;
@@ -89,6 +92,21 @@ export function signalsFromPlay(outcome: PlayOutcome): NpcSignals {
       if (questCompleted(outcome.outcome.questUpdates)) {
         pairs.push(['on_quest_complete', 'quest.completed']);
       }
+      return signals(pairs);
+    }
+    case 'puzzle': {
+      // Since the five-stage cove (#102) the treasure comes from stage puzzles, not chest
+      // challenges, so their grading is what Pip reacts to. Practice and a repeat solve grant
+      // nothing and say nothing.
+      const { outcome: puzzle } = outcome;
+      if (puzzle.practice || puzzle.alreadySolved) return EMPTY;
+      const pairs: (readonly [Trigger, AdventureEvent])[] = [
+        puzzle.correct
+          ? ['on_correct_answer', 'answer.correct']
+          : ['on_incorrect_answer', 'answer.incorrect'],
+      ];
+      if (puzzle.newItems.length > 0) pairs.push(['on_treasure_found', 'treasure.found']);
+      if (questCompleted(puzzle.questUpdates)) pairs.push(['on_quest_complete', 'quest.completed']);
       return signals(pairs);
     }
     case 'talk':

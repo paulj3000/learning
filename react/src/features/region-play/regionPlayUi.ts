@@ -1,5 +1,11 @@
 import type { ApiError } from '../../api/errors';
-import type { AnswerOutcome, ChestState, PublicChallenge, QuestEntry } from '../../api/play/types';
+import type {
+  AnswerOutcome,
+  ChestState,
+  PublicChallenge,
+  PuzzleState,
+  QuestEntry,
+} from '../../api/play/types';
 
 /**
  * The rules behind the Treasure Rush play UI (TR-8), apart from React so
@@ -106,6 +112,16 @@ function coins(count: number): string {
 }
 
 /** The picture for a server-generated challenge, from its operation and operands only. */
+/**
+ * TR2-06 (O-5): the Area's doubloon count as one line to read aloud, or null when the Area has
+ * none (every Area before Treasure Rush 2.0). Never a score: only found out of how many.
+ */
+export function doubloonCount(doubloons: { found: number; total: number }): string | null {
+  if (doubloons.total <= 0) return null;
+  const found = Math.min(Math.max(0, doubloons.found), doubloons.total);
+  return `Doubloons: ${found} of ${doubloons.total}`;
+}
+
 export function describeChallenge(challenge: PublicChallenge): ChallengePicture {
   const [first = 0, second = 0] = challenge.operands;
   switch (challenge.operation) {
@@ -282,7 +298,13 @@ export function objectiveCue(objective: QuestObjective): string {
 export function nextStepHint(
   objective: QuestObjective | null,
   chests: readonly ChestState[],
+  areaStep: AreaStep | null = null,
 ): string {
+  // Firepeak P0 (#100): in a 3D Area whose quest runs on puzzles (not chests), point at the next
+  // puzzle and the thing to walk to, never "walk back" to a giver who has nothing new to say.
+  // A chest still waiting keeps its own clue (Treasure Cove).
+  const chestWaiting = chests.some((chest) => !chest.isOpen && chest.lockReason !== 'PROGRESS');
+  if (areaStep && objective?.kind !== 'done' && !chestWaiting) return areaStepHint(areaStep);
   if (objective === null)
     return 'Look around and walk up to things. A button shows what you can do.';
   switch (objective.kind) {
@@ -306,6 +328,35 @@ export function nextStepHint(
       return 'You did it! Explore the cove as long as you like.';
     }
   }
+}
+
+/** The next 3D Area puzzle to do and what to walk up to for it (Firepeak P0 #100). */
+export interface AreaStep {
+  puzzleId: string;
+  title: string;
+  /** The label of the first thing the puzzle uses ("Explorer's map", "Lava stone A"), if any. */
+  where: string | null;
+}
+
+/**
+ * The first puzzle, in the server's order, that is neither solved nor locked: what the child can
+ * do next. `null` once every puzzle is solved (or the Area has none).
+ */
+export function nextAreaStep(
+  puzzles: readonly PuzzleState[],
+  labelOf: (entityId: string) => string | null,
+): AreaStep | null {
+  const next = puzzles.find((puzzle) => !puzzle.solved && !puzzle.locked);
+  if (!next) return null;
+  const where = next.entityIds.map(labelOf).find((label) => Boolean(label && label.trim()));
+  return { puzzleId: next.puzzleId, title: next.title, where: where ?? null };
+}
+
+/** One or two short sentences, readable aloud, no em dashes. */
+export function areaStepHint(step: AreaStep): string {
+  return step.where
+    ? `Next: ${step.title}. Look for the ${step.where.toLowerCase()}. Walk up to it and press the button that shows.`
+    : `Next: ${step.title}. Walk up to the glowing things and press the button that shows.`;
 }
 
 // --- Errors ---------------------------------------------------------------------------------

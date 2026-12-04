@@ -262,6 +262,60 @@ describe('manifestForSetting', () => {
   });
 });
 
+describe('TR2 ER-03 / ER-06: a setting switches rolling movers off', () => {
+  const withRollers = (
+    variants: ThreeLocationManifest['platformingBySetting'],
+  ): ThreeLocationManifest => ({
+    ...AUTHORED,
+    extensions: [
+      {
+        extensionId: 'engineBridge',
+        config: {
+          capabilities: [
+            {
+              id: 'gameplay.rollers',
+              config: {
+                rollers: [
+                  { id: 'cc-log-1', speed: 2 },
+                  { id: 'cc-log-2', speed: 2 },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    ],
+    platformingBySetting: variants,
+  });
+  const rollersOf = (m: ThreeLocationManifest) =>
+    (
+      m.extensions[0]!.config.capabilities as {
+        config: { rollers: { id: string; enabled?: boolean }[] };
+      }[]
+    )[0]!.config.rollers;
+
+  it('hazards[id].enabled false makes that roller inert for the setting, and keeps the others', () => {
+    const m = withRollers({ RELAXED: { hazards: { 'cc-log-1': { enabled: false } } } });
+    expect(rollersOf(manifestForSetting(m, 'RELAXED'))).toEqual([
+      { id: 'cc-log-1', speed: 2, enabled: false },
+      { id: 'cc-log-2', speed: 2 },
+    ]);
+    expect(rollersOf(manifestForSetting(m, 'STANDARD'))).toEqual(rollersOf(m));
+    expect(rollersOf(m)[0]).not.toHaveProperty('enabled'); // the input is never mutated
+  });
+
+  it('validation accepts a roller id as a hazard of this location', () => {
+    const m = withRollers({ RELAXED: { hazards: { 'cc-log-1': { enabled: false } } } });
+    const issues = validatePlatformingBySetting(m, {
+      propIds: new Set<string>(),
+      zoneIds: new Set<string>(),
+      bounds: m.bounds,
+      solids: [],
+    });
+    expect(issues).toEqual([]);
+  });
+});
+
 describe('validatePlatformingBySetting', () => {
   const ctx = (m: ThreeLocationManifest) => ({
     propIds: new Set<string>(),
