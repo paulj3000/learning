@@ -10,6 +10,58 @@ Each line has an id, what to do, and what passes. Record pass, fail or skip with
 Entry from Realms was broken until #98 and #100 (2026-11-26): run the entry checks in
 `docs/qa/FIREPEAK_NORTH_POLE_ENTRY_QA.md` first, then this checklist.
 
+## 0. P0 retest walkthrough (2026-12-03, GitHub #100, Trello #256 and #200)
+
+Owner QA on `main` `d17b530f` stopped at the explorer's map. Retest on the fix branch
+`fix/firepeak-p0-progression` (PR linked from #100), or on `main` once it merges. Run section 1 to
+launch; nothing needs reseeding for these fixes (the guide's name comes from the NPC lines
+already published).
+
+What was wrong, and what to look for now:
+
+| Owner finding | Cause | What you should now see |
+|---|---|---|
+| Clicking inside the map did nothing | The Heart's map reused the Volcano telescope panel: a volcano picture with the five places squeezed into one overlapping row at the bottom edge (two cut off), and the finish button greyed out until every place was found | A paper trail map. Each place is its own large circle, from Emberwood Forest at the bottom to Firepeak Summit at the top. Under the map: "Found 2 of 5. Keep looking!" The finish button appears only when all are found |
+| "Tell Professor Ember", who cannot be found | The panel's button text was fixed to the Volcano's guide | "Tell Flint" in the Heart of Firepeak; "Tell Professor Ember" stays on Firepeak Volcano, where he stands at Base Camp |
+| Could not get past the lava | (1) the map blocked everything after it; (2) on every screen update an open puzzle replayed the press that opened it: a choice jumped back to the stone you walked up to, so "Check my answer" sent the wrong one, and on Firepeak Volcano a stone you picked up was dropped again | Your tapped answer stays chosen. On the Volcano, "You are carrying: Small stone" stays until you put it down |
+| Not sure what to do | The Hint button said "walk back to Flint" whatever came next | Hint names the next activity and the thing to walk to, for example "Next: Build the lava bridge. Look for the stone. Walk up to it and press the button that shows." |
+
+### Heart of Firepeak, step by step (Pathfinder, then Explorer)
+
+1. Enter from the Realm Explorer. You start at Explorer's Landing facing the mountain. The
+   chip at the top left says "Talk to Flint to start an adventure".
+2. Walk to **Flint** (just left of the path ahead). When "Talk: Flint" shows, press E or tap it.
+   Accept "The Heart of Firepeak". The chip now shows "Read the map at Explorer's Landing".
+3. Walk to the **Explorer's map** sign a few steps to the right of the path. Press E or tap
+   "Touch: Explorer's map". Tap every circle on the trail map (three for a Pathfinder, five for an
+   Explorer); each one turns green with a tick and Flint's line about it shows below. When it says
+   "You found all 3!" (or 5), press **Tell Flint**. The forest gate ahead opens.
+4. **Emberwood Forest**: walk through the gate. Three crystals stand across the path. Touch one
+   to open "Finish the crystal pattern", tap the answer you think is right, then press **Check my
+   answer**. Then the three cards a little further on: "Count the embers", the same way. (You may
+   also answer by stepping onto the crystal or card itself.)
+5. The lava gate opens. Walk to the near bank. Walking into the lava now is safe: "Whoa, the
+   lava is too hot!" and you are back on the bank with nothing lost.
+6. **Lava Crossing**: three stones stand on the near bank. Touch one to open "Build the lava
+   bridge", choose the stone with the right answer, and press **Check my answer**. A wide dark
+   basalt bridge appears across the lava straight ahead.
+7. Walk across the bridge without jumping. On the far bank, three path markers: touch one to
+   open "Choose the right path" and answer it. The cavern gate opens.
+8. Continue with section 2 from E5 (Caverns, Forge, Summit, Heart Chamber, Ignis).
+
+At any time, **Hint** (bottom right) says what to do next and what to walk to.
+
+### Firepeak Volcano, step by step (Pathfinder or Explorer)
+
+1. Enter Firepeak Volcano. Professor Ember stands at Base Camp beside the tent; the telescope
+   is to the right.
+2. Touch the **Telescope**. Tap Crater, Lava flow and Steam vent, then **Tell Professor Ember**.
+3. **Lava crossing**: touch a stone on the bank. "You are carrying: Small stone" shows and stays.
+   Put each stone in the gap of the same size (Pick up, then Put it here), then **Check the
+   crossing**. Walk across on the stones.
+4. Redirect the steam (turn the valves in the order the steam flows), pick up the glowing crystal
+   in the chamber, take the rope lift back and show Professor Ember the crystal.
+
 ## 1. Launch locally (about 10 minutes)
 
 Prerequisites, Cognito settings and the Django Admin account: `docs/TREASURE_RUSH_LOCAL_DEV.md`

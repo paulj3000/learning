@@ -43,6 +43,8 @@ export interface E2EProbe {
   object(name: string): E2EObject | null;
   /** Every named node in the scene (to find what an entity is called). */
   objectNames(): string[];
+  /** The platform runtime's platforms: whether each is there and has been switched on. */
+  platforms(): { id: string; present: boolean; active: boolean }[];
 }
 
 export interface E2EObject {
@@ -93,6 +95,8 @@ interface E2EProbeDeps {
   focused: () => string | null;
   /** The scene graph, searched for NPC Manager roots. */
   scene?: Object3D;
+  /** The platform runtime's platforms, read when asked. */
+  platforms?: () => readonly { spec: { id: string }; present: boolean; active: boolean }[];
 }
 
 const NPC_ROOT = /^npc:/;
@@ -217,6 +221,13 @@ export function installE2EProbe(deps: E2EProbeDeps): () => void {
     entityVisible(entityId) {
       const target = deps.targets.find((candidate) => candidate.entityId === entityId);
       return target ? drawn(target.root) : null;
+    },
+    platforms() {
+      return (deps.platforms?.() ?? []).map((p) => ({
+        id: p.spec.id,
+        present: p.present,
+        active: p.active,
+      }));
     },
   };
   window.__laiE2E = probe;
