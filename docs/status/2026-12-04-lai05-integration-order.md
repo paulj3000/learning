@@ -27,9 +27,10 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 | #230 | LAI 07 | Stepping stone at 256 px | `9193969e` | 76 | Clean | Green except Django, running |
 | #201 | LAI 04 | ER-06 engine contract (#187) | `52e3442d` | 76 | Clean | Green except Django, running |
 | #208 | LAI 04 | ER-06 "How tricky?" control (stacked on #201) | `b9d366de` | 76 | Clean | Green except Django, running |
-| #200 | LAI 04 | `?debug` switch | `80018d67` | 76 | **Conflict**: `docs/engineering/game-engine/README.md` | Not run (conflict) |
-| #234 | LAI 04 | Next-activity guidance (#221) | `28febe19` | 76 | **Conflict**: `createLocationEngine.ts` | Not run (conflict) |
+| #200 | LAI 04 | `?debug` switch | `70569a00` | 0 | Clean (README rows kept from both sides by LAI 04) | Running |
+| #234 | LAI 04 | Next-activity guidance (#221) | `2e776722` | 0 | Clean (both import and dispose blocks kept by LAI 04) | Running |
 | #239 | LAI 04 | Presentation-event regression tests | `352174e3` | 8 | Clean | Running |
+| #241 | LAI 04 | Phaser retirement readiness section 0.1 (docs, follow-up to #202) | `e5c035b5` | 0 | Clean | Running |
 | #226 | LAI 07 | Asset Engine audit and budgets (draft) | `6353ff17` | 0 | Clean (was a conflict on `docs/IMPLEMENTATION_STATUS.md` at `7210ada7`; fixed by LAI 07) | Running |
 | #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 8 | Clean | Running |
 | #211 | LAI 07 | Image packs (draft) | `e73576e8` | 8 | Clean | Running |
@@ -42,8 +43,7 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 
 | PR | With | File | Resolution |
 |---|---|---|---|
-| #200 | `main` (#236) | `docs/engineering/game-engine/README.md` | Keep both index rows, sorted. LAI 04 |
-| #234 | `main` (#236) | `react/src/features/island-map/three/runtime/createLocationEngine.ts` | **Code.** Keep both import blocks and both dispose blocks; rerun the engine and Vitest tests by path. LAI 04 |
+| #208 | #234 | `react/src/features/island-map/three/runtime/ThreeLocationWorldView.tsx` | **Code.** Keep both imports (`PlatformingChoiceControl`, `GuideArrow`) and both uses; typecheck and the world-view tests by path. The second to land resolves it (recommended: #234, after #208) |
 | #226 | #119 | `docs/DECISIONS.md` | Same ADR-074 and ADR-075 rows on both sides: keep #119's ADR-075 row and #226's ADR-074 wording. The second to land resolves it |
 | #210, #206, #215, #216 | each other | `content/exported/*.json`, `tests/golden/director-content.json`, `react/src/features/content-export/*` | Never hand-merge: section 5 |
 
@@ -71,10 +71,10 @@ green.
    owner's open #119 items (R9 password length; consent text OD-2 before real child accounts;
    phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
    Cognito gate). #238 (tests only) follows, retargeted to `main`.
-2. **Small items:** #228, #230, #239, once their running checks are green.
+2. **Small items:** #228, #230, #239, #241, once their running checks are green.
 3. **#201 then #208** (#187). #208 adds the in-world "How tricky?" control, an owner decision.
-4. **#200** after LAI 04 resolves the README row.
-5. **#234** after the owner's FP-P0-D decision and LAI 04's rebase (the only code conflict).
+4. **#200** (README conflict resolved at `70569a00`).
+5. **#234** after the owner's FP-P0-D decision, and after #208 (their one code conflict).
 6. **Drafts held for owner decisions:** #209; #210, then the Realm 2.0 slices (section 5); #211
    (art direction, shared publication); #226 (budgets); #177 with #206.
 
