@@ -64,6 +64,7 @@ function fakeLibrary(answer: (id: string, uvMetres: number) => MeshStandardMater
       calls.push([id, uvMetres]);
       return answer(id, uvMetres);
     }),
+    image: vi.fn(async () => null),
     stats: () => ({ materials: 0, textureUses: 0, fallbacks: 0 }),
     dispose: vi.fn(),
   };
@@ -147,7 +148,8 @@ describe('LAI-ENV-04: Asset Library materials on scenery and surfaces', () => {
     let release!: (material: MeshStandardMaterial) => void;
     const library: EnvMaterialLibrary = {
       get: vi.fn(() => new Promise<MeshStandardMaterial | null>((resolve) => (release = resolve))),
-      stats: () => ({ materials: 0, textureUses: 0, fallbacks: 0 }),
+      image: vi.fn(async () => null),
+    stats: () => ({ materials: 0, textureUses: 0, fallbacks: 0 }),
       dispose: vi.fn(),
     };
     const h = mount({
