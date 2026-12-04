@@ -433,6 +433,8 @@ export function buildRegionManifest(model: RegionSceneModel, options: BuildOptio
     ],
     ...(lights.length > 0 ? { lights } : {}),
     ...(atmosphere ? { atmosphere } : {}),
+    // LAI-ENV-06: atmosphere effects (motes, optionally with an Asset Library particle image).
+    ...(layout.effects.length > 0 ? { effects: layout.effects } : {}),
     ambient: layout.ambient,
     interactions,
     adventureBindings: [],
@@ -598,7 +600,18 @@ function readEnvironment(value: JsonValue | undefined): EnvironmentSpec {
       ? value.backgroundColor
       : DEFAULT_BACKGROUND;
   const lighting = readLighting(isObject(value) ? value.lighting : undefined);
-  return { backgroundColor: background, ...(lighting ? { lighting } : {}) };
+  // LAI-ENV-06 (E-7): an Asset Library sky; a malformed id is dropped (the colour stays).
+  const sky =
+    isObject(value) &&
+    typeof value.skyAssetId === 'string' &&
+    /^[-a-zA-Z0-9_]{1,100}$/.test(value.skyAssetId)
+      ? value.skyAssetId
+      : undefined;
+  return {
+    backgroundColor: background,
+    ...(lighting ? { lighting } : {}),
+    ...(sky ? { skyAssetId: sky } : {}),
+  };
 }
 
 /**

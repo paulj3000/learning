@@ -22,7 +22,8 @@ export const STATIC_BOX_CELL_METERS = 12;
 export type StaticBoxSpec = Extract<ScenerySpec, { kind: 'BOX' }>;
 
 export function isStaticBox(item: ScenerySpec): item is StaticBoxSpec {
-  return item.kind === 'BOX' && item.static === true;
+  // A textured box (LAI-ENV-04) keeps its own mesh: it gets its own material and metre UVs.
+  return item.kind === 'BOX' && item.static === true && !item.materialAssetId;
 }
 
 export function staticBoxBatchKey(item: StaticBoxSpec): string {
@@ -48,7 +49,7 @@ export function groupStaticBoxes(
 
 /** The draw calls a scenery list costs for its `BOX` items: one per batch, one per unbatched box. */
 export function countBoxDrawCalls(scenery: readonly ScenerySpec[]): number {
-  const unbatched = scenery.filter((item) => item.kind === 'BOX' && !item.static).length;
+  const unbatched = scenery.filter((item) => item.kind === 'BOX' && !isStaticBox(item)).length;
   return unbatched + groupStaticBoxes(scenery).size;
 }
 
