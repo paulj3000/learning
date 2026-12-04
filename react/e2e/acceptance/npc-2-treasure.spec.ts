@@ -10,11 +10,13 @@ import {
   stageOf,
 } from './support/coveStages';
 import { areaNpcs, shot, type RuntimeRead } from './support/npc';
+import { ensureActiveNpcRelease } from './support/npcRelease';
 
 /**
  * Treasure Rush with Pirate Pip served by the NPC Manager (docs/NPC_MANAGER_QA_REPORT.md,
- * Phase 4), in a real browser with software WebGL against the e2e Django. Runs after
- * npc-1-admin.spec.ts, which leaves NPC release 3 (Pip and Quill) ACTIVE.
+ * Phase 4), in a real browser with software WebGL against the e2e Django. After
+ * npc-1-admin.spec.ts it uses the release that suite leaves ACTIVE (release 3, Pip and Quill);
+ * run on its own, it publishes one first (`ensureActiveNpcRelease`).
  *
  * What a child sees and does is driven through the UI (prompt, panel, keyboard); the e2e probe
  * only stands the player somewhere and reports what the scene draws (`npcs()`), which managed NPC
@@ -63,12 +65,14 @@ async function inventory(page: Page, parent: Parent, childId: string) {
 test.describe.serial('Treasure Rush: Pirate Pip from the NPC Manager', () => {
   let parent: Parent;
   let childId: string;
+  let release: number;
 
-  test.beforeAll(async ({ request }) => {
+  test.beforeAll(async ({ browser, request }) => {
     ({ parent, childId } = await parentWithChild(request, 'npc-cove', {
       nickname: 'Mira',
       ageBand: 'PATHFINDER',
     }));
+    release = await ensureActiveNpcRelease(browser, request, parent, childId, 'treasure-rush-cove');
   });
 
   test('exactly one Pip, managed, on the authored spot, greeting once', async ({
@@ -80,7 +84,7 @@ test.describe.serial('Treasure Rush: Pirate Pip from the NPC Manager', () => {
     const read = (await (
       await areaNpcs(request, parent, childId, 'treasure-rush-cove')
     ).json()) as RuntimeRead;
-    expect(read.release).toBe(3);
+    expect(read.release).toBe(release);
     const placement = read.placements!.find((p) => p.npcId === 'pirate-pip')! as unknown as {
       position: { x: number; z: number };
       rotationY: number;
@@ -207,7 +211,7 @@ test.describe.serial('Treasure Rush: Pirate Pip from the NPC Manager', () => {
     await expect(page.getByText("Find Pip's treasures")).toHaveCount(0);
   });
 
-  test('accepting the quest, Pip reacting to answers, rewards exactly once', async ({
+  test('accepting the quest, Pip reacting to answers, rewards exactly once @tablet', async ({
     page,
     problems,
   }) => {
@@ -339,6 +343,7 @@ test.describe('Treasure Rush: legacy Pip when the NPC Manager serves nothing', (
   }
 
   test('a model that fails to load stands as a placeholder you can still talk to', async ({
+    browser,
     page,
     request,
     problems,
@@ -348,6 +353,8 @@ test.describe('Treasure Rush: legacy Pip when the NPC Manager serves nothing', (
       nickname: 'Ivo',
       ageBand: 'EXPLORER',
     });
+    // A managed Pip needs an active release (this test can run on its own).
+    await ensureActiveNpcRelease(browser, request, parent, childId, 'treasure-rush-cove');
     // Only the model file: the manifest and the NPC loader both still resolve the asset.
     await page.route(/\/models\/npc-pip\.gltf|asset-files\/.*npc-pip/, (route) =>
       route.fulfill({ status: 404, body: 'gone' }),
