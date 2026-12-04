@@ -241,6 +241,12 @@ export type ScenerySpec = SceneryBase &
         color: number;
         area: RectZone;
         y: number;
+        /**
+         * LAI-ENV-04 (ADR-074): an Asset Library material or SURFACE texture drawn over it, at
+         * the asset's own metres per repeat. Opt-in; until it loads, and wherever it is not
+         * published, the colour above is drawn. Decorative only: collision is unchanged.
+         */
+        materialAssetId?: string;
       } /** A solid colour box over `area` from `minY` to `maxY` (a water channel, a quay wall). */
     | {
         kind: 'BOX';
@@ -248,6 +254,12 @@ export type ScenerySpec = SceneryBase &
         area: RectZone;
         minY: number;
         maxY: number;
+        /**
+         * LAI-ENV-04 (ADR-074): an Asset Library material or SURFACE texture drawn over it, at
+         * the asset's own metres per repeat. Opt-in, and never batched with static neighbours; until it loads, and wherever it is not
+         * published, the colour above is drawn. Decorative only: collision is unchanged.
+         */
+        materialAssetId?: string;
         /**
          * Opt in only for decor nothing looks up by id, moves, recolours or
          * hides after the scene is built. The engine then merges it with its
@@ -508,6 +520,13 @@ export interface MaterialPresetSpec {
   metersPerRepeat: number;
   /** Any integer. The same seed always paints the same pattern. Defaults to 1. */
   seed?: number;
+  /**
+   * LAI-ENV-04 (ADR-074): an Asset Library material or SURFACE texture that replaces the
+   * painted pattern on every surface using this preset, once it loads. The painted preset is
+   * the fallback (unpublished, retired, a failed download, before it loads). Its own metres
+   * per repeat apply; `metersPerRepeat` above still sets the surfaces' UV scale.
+   */
+  materialAssetId?: string;
 }
 
 /** One face of a built surface, in world metres. */

@@ -299,3 +299,32 @@ describe('low-detail twins in a Django 3D Area', () => {
     expect(error.message).toContain('unsupported scenery kind "LOD_PLACEMENTS"');
   });
 });
+
+describe('readRegionLayout: materialAssetId (LAI-ENV-04, ADR-074 E-7)', () => {
+  it('carries an Asset Library material id on a plane and a box, and leaves it off otherwise', () => {
+    const layout = readRegionLayout({
+      scenery: [
+        { ...plane, materialAssetId: 'tr-beach-sand' },
+        {
+          kind: 'BOX',
+          id: 'quay',
+          color: 0,
+          area: plane.area,
+          minY: 0,
+          maxY: 1,
+          materialAssetId: 'tr-rock',
+        },
+        { ...plane, id: 'sea-2' },
+      ],
+    });
+    expect(
+      layout.scenery.map((item) => ('materialAssetId' in item ? item.materialAssetId : null)),
+    ).toEqual(['tr-beach-sand', 'tr-rock', null]);
+  });
+
+  it('refuses an id that is not an asset library slug', () => {
+    expect(
+      failure({ scenery: [{ ...plane, materialAssetId: 'https://cdn.example/sand.png' }] }).message,
+    ).toMatch(/asset library id/);
+  });
+});

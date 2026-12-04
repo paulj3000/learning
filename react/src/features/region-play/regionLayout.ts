@@ -188,6 +188,16 @@ function clusterPosition(value: JsonValue, path: string): ClusterPosition {
   };
 }
 
+/** LAI-ENV-04 (ADR-074 E-7): an optional Asset Library material or surface texture id. */
+function materialAssetId(value: JsonValue | undefined, path: string): { materialAssetId?: string } {
+  if (value === undefined || value === null) return {};
+  const id = str(value, path);
+  if (!/^[-a-zA-Z0-9_]{1,100}$/.test(id)) {
+    throw new RegionLayoutError(path, 'must be an asset library id (letters, digits, - and _)');
+  }
+  return { materialAssetId: id };
+}
+
 function scenery(value: JsonValue, path: string): ScenerySpec {
   const fields = object(value, path);
   const id = str(fields.id, `${path}.id`);
@@ -199,6 +209,7 @@ function scenery(value: JsonValue, path: string): ScenerySpec {
         color: color(fields.color, `${path}.color`),
         area: rect(fields.area, `${path}.area`),
         y: num(fields.y, `${path}.y`),
+        ...materialAssetId(fields.materialAssetId, `${path}.materialAssetId`),
       };
     case 'BOX': {
       const minY = num(fields.minY, `${path}.minY`);
@@ -211,6 +222,7 @@ function scenery(value: JsonValue, path: string): ScenerySpec {
         area: rect(fields.area, `${path}.area`),
         minY,
         maxY,
+        ...materialAssetId(fields.materialAssetId, `${path}.materialAssetId`),
       };
     }
     case 'TILED_GROUND': {

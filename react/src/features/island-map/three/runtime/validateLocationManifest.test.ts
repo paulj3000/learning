@@ -536,6 +536,74 @@ describe('validateLocationManifest', () => {
   });
 });
 
+describe('validateLocationManifest: materialAssetId (LAI-ENV-04)', () => {
+  it('accepts asset library ids on planes, boxes and presets, and refuses anything else', () => {
+    const manifest = validManifest();
+    const area = (id: string) => ({ id, minX: 0, maxX: 1, minZ: 0, maxZ: 1 });
+    const good: ThreeLocationManifest = {
+      ...manifest,
+      scenery: [
+        ...manifest.scenery,
+        {
+          kind: 'FLAT_PLANE',
+          id: 'env-test-plane',
+          color: 0,
+          area: area('env-test-plane:area'),
+          y: 0,
+          materialAssetId: 'tr-beach-sand',
+        },
+        {
+          kind: 'BOX',
+          id: 'env-test-box',
+          color: 0,
+          area: area('env-test-box:area'),
+          minY: 0,
+          maxY: 1,
+          materialAssetId: 'tr_rock_2',
+        },
+      ],
+      materials: [
+        {
+          id: 'env-test-preset',
+          pattern: 'PLAIN',
+          baseColor: 0,
+          metersPerRepeat: 1,
+          materialAssetId: 'tr-wooden-dock',
+        },
+      ],
+    };
+    expect(kinds(good)).toEqual(kinds(manifest));
+    const bad: ThreeLocationManifest = {
+      ...good,
+      scenery: [
+        ...manifest.scenery,
+        {
+          kind: 'FLAT_PLANE',
+          id: 'env-test-plane',
+          color: 0,
+          area: area('env-test-plane:area'),
+          y: 0,
+          materialAssetId: '../sand.png',
+        },
+      ],
+      materials: [
+        {
+          id: 'env-test-preset',
+          pattern: 'PLAIN',
+          baseColor: 0,
+          metersPerRepeat: 1,
+          materialAssetId: '',
+        },
+      ],
+    };
+    expect(
+      validateLocationManifest(bad, REGISTRIES).filter((issue) =>
+        issue.path.endsWith('materialAssetId'),
+      ),
+    ).toHaveLength(2);
+  });
+});
+
 describe('findNonJsonValues', () => {
   it('allows plain data and absent optional fields', () => {
     expect(findNonJsonValues({ a: 1, b: 'x', c: [true, null], d: undefined })).toEqual([]);
