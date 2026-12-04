@@ -293,10 +293,21 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
 
   // The latest state, for the engine's landing events between renders.
   const latest = useRef({ typed, choice, busy: props.busy });
+  /**
+   * A landing, bounce or bump answer is with the server. Not reset by a render (`latest` is): the
+   * app refuses a second solve while one is in flight, and a pick made meanwhile would then carry
+   * the first answer's result, so a later bounce on the right pad looked like a repeat (LAI 05).
+   */
+  const answering = useRef(false);
   latest.current = { typed, choice, busy: props.busy };
   useEffect(() => {
     if (!bus) return;
-    return bus.on('PlayerLandedOn', ({ entityId }) => landedOn(entityId));
+    const offs = [
+      bus.on('PlayerLandedOn', ({ entityId }) => landedOn(entityId, 'LAND')),
+      bus.on('PlayerBouncedFrom', ({ entityId }) => landedOn(entityId, 'BOUNCE')),
+      bus.on('PlayerBumpedHead', ({ entityId }) => landedOn(entityId, 'BUMP')),
+    ];
+    return () => offs.forEach((off) => off());
     // landedOn reads `latest`; re-subscribing on every render would drop events.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bus]);
@@ -410,13 +421,14 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
   }
 
   /**
-   * A committed landing on an answer target (#128): the choice the action button would make,
-   * without opening the panel. A complete answer goes to the server at once; a wrong one clears
-   * the lit stones with a kind word (and the hint, once it is due) and costs nothing.
+   * A committed landing, bounce or bump on an answer target (#128, #136): the choice the action
+   * button would make, without opening the panel. A complete answer goes to the server at once; a
+   * wrong one says a kind word (and the hint, once it is due), clears the lit stones or bells of
+   * an order, and costs nothing.
    */
-  function landedOn(entityId: string) {
+  function landedOn(entityId: string, commitMethod: CommitMethod) {
     const now = latest.current;
-    if (now.busy) return;
+    if (now.busy || answering.current) return;
     const target = choiceTargetOf(now.typed.values(), entityId);
     if (!target) return;
     const { puzzle, params, optionId } = target;
@@ -428,25 +440,34 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
       : openChoiceState(sessionId, puzzle.puzzleId, params, puzzle.solved);
     const { state, complete } = landOn(start, params, optionId);
     if (state === start) return;
+    // A bell rings as itself; any other stone or pad sounds the soft "that counts" tone.
     if (params.kind === 'ORDER_SEQUENCE' && params.presentation === 'SWITCHES')
       playCue('switchFlip', { entityId });
+    else playCue('targetCommit', { entityId });
     const choiceNow = { ...now.choice, [puzzle.puzzleId]: state };
     latest.current.choice = choiceNow;
     setChoice((all) => ({ ...all, [puzzle.puzzleId]: state }));
     if (!complete) return;
     latest.current.busy = true;
-    void submitChoice(puzzle, params, state, 'LAND').then((outcome) => {
-      if (!outcome) return;
-      if (outcome.correct) {
-        // Practice has no reward reveal: a kind word is the answer's only echo.
-        if (state.practice || outcome.practice || puzzle.solved)
-          props.showToast(AREA_COPY.practiceRight);
-        return;
-      }
-      const hint = dueHint(params, state.wrongCount + 1);
-      props.showToast(hint ? `${AREA_COPY.landedWrong} ${hint}` : AREA_COPY.landedWrong);
-      patchChoice(puzzle.puzzleId, clearOrder);
-    });
+    answering.current = true;
+    void submitChoice(puzzle, params, state, commitMethod)
+      .finally(() => {
+        answering.current = false;
+      })
+      .then((outcome) => {
+        if (!outcome) return;
+        if (outcome.correct) {
+          // Practice has no reward reveal: a kind word is the answer's only echo.
+          if (state.practice || outcome.practice || puzzle.solved)
+            props.showToast(AREA_COPY.practiceRight);
+          return;
+        }
+        const hint = dueHint(params, state.wrongCount + 1);
+        props.showToast(hint ? `${AREA_COPY.landedWrong} ${hint}` : AREA_COPY.landedWrong);
+        // An order starts again; a pick keeps its wrong mark, so bouncing on that pad again is
+        // play, not another wrong answer (`landOn`).
+        if (params.kind === 'ORDER_SEQUENCE') patchChoice(puzzle.puzzleId, clearOrder);
+      });
   }
 
   async function submitChoice(
@@ -618,7 +639,9 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
               {...common}
               params={params}
               onAdd={(id) => {
-                if (params.presentation === 'SWITCHES') playCue('switchFlip');
+                // The bell itself rings (its own note), as when it is bumped in the world.
+                if (params.presentation === 'SWITCHES')
+                  playCue('switchFlip', { entityId: params.itemEntities[id] });
                 patchChoice(puzzle.puzzleId, (c) => addToOrder(c, id));
               }}
               onUndo={() => patchChoice(puzzle.puzzleId, undoOrder)}

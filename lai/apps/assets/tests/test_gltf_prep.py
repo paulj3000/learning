@@ -64,6 +64,29 @@ def test_fit_scales_uniformly_along_the_named_axis():
     assert any("x1.5000" in note for note in model.modifications)
 
 
+def test_fit_box_fills_a_layout_box_per_axis_and_corrects_the_normals():
+    model = prepared("Short", fit_box=(1.2, 0.3, 1.2), center_footprint=True)
+    assert model.dimensions == pytest.approx({"x": 1.2, "y": 0.3, "z": 1.2}, abs=1e-4)
+    assert any(
+        "Scaled per axis" in note and "normals corrected" in note for note in model.modifications
+    )
+    document, binary, _positions = output(model)
+    normals = gltf_prep._read_accessor(
+        document, binary, document["meshes"][0]["primitives"][0]["attributes"]["NORMAL"]
+    )
+    for n in normals:
+        assert sum(v * v for v in n) == pytest.approx(1.0, abs=1e-5)
+    result = validate_model(io.BytesIO(model.data), size=len(model.data))
+    assert result.passed, result.report()
+
+
+def test_fit_box_is_exclusive_and_needs_positive_sizes():
+    with pytest.raises(gltf_prep.PrepError, match="not several"):
+        prepared("Short", fit_box=(1.0, 1.0, 1.0), fit=("x", 1.0))
+    with pytest.raises(gltf_prep.PrepError, match="three positive"):
+        prepared("Short", fit_box=(1.0, 0.0, 1.0))
+
+
 def test_yaw_turns_a_long_axis_onto_x_and_footprints_can_be_centred():
     model = prepared("Tall", yaw_degrees=90.0, center_footprint=True)
     assert model.dimensions["x"] == pytest.approx(0.6, abs=1e-4)
@@ -134,10 +157,29 @@ def test_refuses_what_it_cannot_prepare(data, name, message):
         gltf_prep.extract_model(document, binary, name)
 
 
-def test_refuses_a_non_uniform_scale():
+def test_bakes_a_positive_non_uniform_scale_before_the_rotation():
+    # Kenney Food Kit 2.0 nodes carry a non-uniform scale (TR2-07). glTF scales, then rotates:
+    # the node's local Y (depth) halves, and after Z-up to Y-up that is the world's Z.
     document, binary = gltf_prep.read_glb(pack_glb(NODES))
     document["nodes"][1]["scale"] = [100.0, 50.0, 100.0]
-    with pytest.raises(gltf_prep.PrepError, match="non-uniform"):
+    model = gltf_prep.extract_model(document, binary, "Tall")
+    assert model.dimensions == pytest.approx({"x": 1.0, "y": 5.0, "z": 0.3}, abs=1e-4)
+    assert any("non-uniform scale" in note for note in model.modifications)
+    out_document, out_binary = gltf_prep.read_glb(model.data)
+    normals = gltf_prep._read_accessor(
+        out_document,
+        out_binary,
+        out_document["meshes"][0]["primitives"][0]["attributes"]["NORMAL"],
+    )
+    for n in normals:
+        assert sum(v * v for v in n) == pytest.approx(1.0, abs=1e-5)
+
+
+@pytest.mark.parametrize("scale", [[100.0, -50.0, 100.0], [100.0, 0.0, 100.0]])
+def test_refuses_a_zero_or_negative_scale(scale):
+    document, binary = gltf_prep.read_glb(pack_glb(NODES))
+    document["nodes"][1]["scale"] = scale
+    with pytest.raises(gltf_prep.PrepError, match="zero or negative"):
         gltf_prep.extract_model(document, binary, "Tall")
 
 

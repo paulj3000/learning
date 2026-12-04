@@ -164,7 +164,13 @@ export function differentChoiceState(state: ChoiceState, params: ChoiceKindParam
   return blank(nextVariantIndex(state.variantIndex, params.variants.length), state.practice);
 }
 
+/**
+ * Picks an option. Picking the option just answered wrong again (touching the same pad to reopen
+ * the panel) keeps its "Not quite": the feedback is not dropped and the same answer is not
+ * offered for checking again.
+ */
 export function selectOption(state: ChoiceState, optionId: string): ChoiceState {
+  if (state.result === 'wrong' && state.selected === optionId) return state;
   return { ...state, selected: optionId, result: state.result === 'correct' ? 'correct' : 'none' };
 }
 

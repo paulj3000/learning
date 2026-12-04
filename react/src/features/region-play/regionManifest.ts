@@ -201,6 +201,8 @@ export function buildRegionManifest(model: RegionSceneModel, options: BuildOptio
       (plant) => model.deliverableAssetIds !== null && model.deliverableAssetIds.has(plant.assetId),
     ),
     pickups: [],
+    // ER-07: identical pickups (a course's doubloons) as instanced batches, when the scene asks.
+    ...(model.scene.instancedPickups === true ? { instancedPickups: true } : {}),
     runes: [],
     // TR-17: what the quest's completion opens, and whether this child has already earned it.
     ...(layout.unlock
@@ -453,6 +455,15 @@ export function buildRegionManifest(model: RegionSceneModel, options: BuildOptio
           },
         }
       : {}),
+    // TR2 ER-06: per-setting variants (Relaxed, Standard, Challenge) the child's platforming
+    // setting selects (`manifestForSetting`); validated with the manifest. Present even as `{}`,
+    // it gives `gameplay.targets` the setting's commit dwell.
+    ...(isObject(model.scene.platformingBySetting)
+      ? {
+          platformingBySetting: model.scene
+            .platformingBySetting as unknown as ThreeLocationManifest['platformingBySetting'],
+        }
+      : {}),
     // LAI-JMP-01a: camera and avatar, the same way (`scene.player`, validated with the manifest).
     ...(isObject(model.scene.player)
       ? { player: model.scene.player as unknown as ThreeLocationManifest['player'] }
@@ -624,8 +635,22 @@ function readCopy(value: JsonValue | undefined): LocationCopy {
   return {
     loading: text(copy.loading, DEFAULT_REGION_COPY.loading),
     instructions: text(copy.instructions, DEFAULT_REGION_COPY.instructions),
-    altNav: { label: text(copy.altNavLabel, DEFAULT_REGION_COPY.altNavLabel), to: '' },
+    altNav: {
+      label: text(copy.altNavLabel, DEFAULT_REGION_COPY.altNavLabel),
+      to: altNavTarget(copy.altNavRegionId),
+    },
   };
+}
+
+const REGION_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Where the "go back" link leads (#194). A scene may name the region the child came from
+ * (`copy.altNavRegionId`, Crocodile Creek names Treasure Cove); the link then opens that region's
+ * 3D Area. Anything else, and every scene without it (Treasure Cove itself), keeps the harbor.
+ */
+function altNavTarget(value: JsonValue | undefined): string {
+  return typeof value === 'string' && REGION_ID_PATTERN.test(value) ? `explore/${value}` : '';
 }
 
 function finiteOrUndefined(value: JsonValue | undefined): number | undefined {

@@ -30,7 +30,11 @@ export type SoundCue =
   | 'crystalCollect'
   | 'puzzleComplete'
   | 'restoration'
-  | 'switchFlip';
+  | 'switchFlip'
+  // Treasure Rush 2.0 (Crocodile Creek): a doubloon found, and a stone, pad or bell counting as
+  // the child's choice. Silent in regions that map none.
+  | 'doubloonCollect'
+  | 'targetCommit';
 
 /** Where a moment happened, when it happened somewhere in the scene (SM-P7). */
 export interface SoundPlace {

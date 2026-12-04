@@ -2,6 +2,7 @@ import type {
   AnswerOutcome,
   PickupOutcome,
   PlaySession,
+  PuzzleOutcome,
   QuestUpdate,
   WorldChange,
 } from '../../../api/play/types';
@@ -39,6 +40,22 @@ function answer(overrides: Partial<AnswerOutcome> = {}): AnswerOutcome {
     rewardMessage: null,
     questUpdates: [],
     completionRewards: [],
+    ...overrides,
+  };
+}
+
+function puzzle(overrides: Partial<PuzzleOutcome> = {}): PuzzleOutcome {
+  return {
+    attemptId: 'p1',
+    correct: true,
+    feedback: 'CORRECT',
+    solvedNow: true,
+    alreadySolved: false,
+    practice: false,
+    failedAttempts: 0,
+    newItems: [],
+    rewardMessage: null,
+    questUpdates: [],
     ...overrides,
   };
 }
@@ -166,6 +183,39 @@ describe('signalsFromPlay', () => {
     expect(
       signalsFromPlay({ kind: 'world_changes', added: [change('BRIDGE_FIXED')] }).triggers,
     ).toEqual([]);
+  });
+
+  it('maps a graded Area puzzle (a five-stage cove stage, #102) like an answer', () => {
+    // The stage that opens a chest: right, a treasure, Pip reacts to both.
+    expect(signalsFromPlay({ kind: 'puzzle', outcome: puzzle({ newItems: [item] }) })).toEqual({
+      triggers: ['on_correct_answer', 'on_treasure_found'],
+      events: ['answer.correct', 'treasure.found'],
+    });
+    expect(
+      signalsFromPlay({
+        kind: 'puzzle',
+        outcome: puzzle({ correct: false, feedback: 'TRY_AGAIN', solvedNow: false }),
+      }),
+    ).toEqual({ triggers: ['on_incorrect_answer'], events: ['answer.incorrect'] });
+    expect(
+      signalsFromPlay({ kind: 'puzzle', outcome: puzzle({ questUpdates: [completed] }) }).triggers,
+    ).toEqual(['on_correct_answer', 'on_quest_complete']);
+  });
+
+  it('says nothing for practice or a stage solved before', () => {
+    const quiet = { triggers: [], events: [] };
+    expect(
+      signalsFromPlay({
+        kind: 'puzzle',
+        outcome: puzzle({ practice: true, solvedNow: false, newItems: [item] }),
+      }),
+    ).toEqual(quiet);
+    expect(
+      signalsFromPlay({
+        kind: 'puzzle',
+        outcome: puzzle({ alreadySolved: true, solvedNow: false }),
+      }),
+    ).toEqual(quiet);
   });
 
   it('only ever produces registered triggers', () => {

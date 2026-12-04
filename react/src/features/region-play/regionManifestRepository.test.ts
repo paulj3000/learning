@@ -50,6 +50,51 @@ describe('createRegionManifestRepository', () => {
     });
   });
 
+  it("serves the child's platforming setting from the bootstrap (TR2 ER-06)", async () => {
+    const relaxed = repositoryWith(async () =>
+      read(
+        bootstrapJson({ platforming: { setting: 'RELAXED', easiestAllowed: 'RELAXED' } }),
+        parse.regionBootstrap,
+      ),
+    );
+    expect(relaxed.platformingSettingFor?.(REGION)).toBeUndefined(); // not loaded yet
+    await relaxed.getPublished(REGION);
+    expect(relaxed.platformingSettingFor?.(REGION)).toBe('RELAXED');
+
+    // An older server that omits it: Standard.
+    const older = repositoryWith(async () => read(bootstrapJson(), parse.regionBootstrap));
+    await older.getPublished(REGION);
+    expect(older.platformingSettingFor?.(REGION)).toBe('STANDARD');
+
+    // A source region has no per-child data.
+    const sourceId = sourceLocationManifestRepository.listRegionIds()[0]!;
+    await older.getPublished(sourceId);
+    expect(older.platformingSettingFor?.(sourceId)).toBeUndefined();
+  });
+
+  it('carries scene.platformingBySetting into the manifest (TR2 ER-06)', async () => {
+    const base = bootstrapJson();
+    const variants = { RELAXED: { commitDwellSeconds: 1 } };
+    const repository = repositoryWith(async () =>
+      read(
+        {
+          ...base,
+          region: {
+            ...base.region,
+            scene: { ...base.region.scene, platformingBySetting: variants },
+          },
+        },
+        parse.regionBootstrap,
+      ),
+    );
+    const manifest = await repository.getPublished(REGION);
+    expect(manifest.platformingBySetting).toEqual(variants);
+    const plain = await repositoryWith(async () =>
+      read(bootstrapJson(), parse.regionBootstrap),
+    ).getPublished(REGION);
+    expect(plain.platformingBySetting).toBeUndefined();
+  });
+
   it('reads the server on every visit, so a chest opened elsewhere is drawn open', async () => {
     const getRegion = vi
       .fn()

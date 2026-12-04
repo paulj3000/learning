@@ -861,6 +861,7 @@ export function createLocationEngine<R extends RendererLike>(
   const sceneryRoots = new Map<string, Object3D>();
   /** Extensions that take over what interacting with one of their entities does. */
   const interactHandlers = new Set<(entityId: string) => boolean>();
+  const unfocusedInteractHandlers = new Set<() => boolean>();
   /** Roots of NPCs, props and collectibles, so an extension can fill one in. */
   const entityRoots = new Map<string, Object3D>();
   const pending: Promise<void>[] = [];
@@ -1548,7 +1549,16 @@ export function createLocationEngine<R extends RendererLike>(
   function interact(): void {
     if (disposed) return;
     const target = raycastFocus();
-    if (!target) return;
+    if (!target) {
+      // TR2 ER-02: nothing in focus; an extension may still use the press (a crate in reach).
+      for (const handler of unfocusedInteractHandlers) {
+        if (handler()) {
+          avatar?.interact();
+          return;
+        }
+      }
+      return;
+    }
     // The avatar's small gesture, where its model has one. Presentation only.
     avatar?.interact();
     // An extension may own this entity's interaction entirely (a plate going
@@ -1701,6 +1711,9 @@ export function createLocationEngine<R extends RendererLike>(
     guidedWalk.walkTo({ x: tapGround.x, z: tapGround.z });
   }
 
+  /** TR2 ER-01: extensions told about head bumps (`WorldExtensionContext.onHeadBumped`). */
+  const headBumpListeners = new Set<(colliderId: string) => void>();
+
   const controls = deps.attachControls(renderer, controller, {
     onInteract: interact,
     onToggleCamera: () => void toggleCameraMode(),
@@ -1744,6 +1757,13 @@ export function createLocationEngine<R extends RendererLike>(
         setEnvironment: (query) => controller.setEnvironment(query),
         carryPlayer: (dx, dy, dz) => controller.carry(dx, dy, dz),
         launchPlayer: (height) => controller.launch(height),
+        onHeadBumped: (listener) => {
+          headBumpListeners.add(listener);
+          return () => headBumpListeners.delete(listener);
+        },
+        setJumpHeightOverride: (height, weight) => {
+          controller.setJumpHeightOverride(height, weight);
+        },
         // GE-D4: kept a point test on purpose. Its callers are NPC Manager behaviours, and the
         // child's footprint would change how every NPC wanders.
         isBlocked: (x, z) =>
@@ -1758,6 +1778,12 @@ export function createLocationEngine<R extends RendererLike>(
         interceptInteract: (handler) => {
           interactHandlers.add(handler);
           return () => interactHandlers.delete(handler);
+        },
+        interceptUnfocusedInteract: (handler) => {
+          unfocusedInteractHandlers.add(handler);
+          return () => {
+            unfocusedInteractHandlers.delete(handler);
+          };
         },
         setFocusable: (entityId, focusable) => {
           const target = focusTargets.find((candidate) => candidate.entityId === entityId);
@@ -1932,6 +1958,12 @@ export function createLocationEngine<R extends RendererLike>(
         case 'LAUNCHED':
           // A bounce pad; the platform system reports it as PlayerBounced.
           break;
+        case 'HEAD_BUMPED': {
+          // TR2 ER-01: extensions (the engine bridge's BUMP targets) learn which box was hit.
+          const colliderId = supportIdOf(event.box);
+          if (colliderId !== null) for (const listener of headBumpListeners) listener(colliderId);
+          break;
+        }
       }
     }
 

@@ -194,6 +194,27 @@ def test_a_published_version_is_never_re_prepared(source, local_dev):
     assert {v.pk: v.sha256 for v in AssetVersion.objects.all()} == published
 
 
+def test_a_refitted_model_becomes_a_new_version_beside_the_published_one(source, local_dev):
+    # TR2-07: a pack whose preparation now gives the model another size is new geometry. The
+    # published v1 is kept unchanged; v2 is imported (and, locally, published) beside it.
+    import_pack(TREES, source, publish=True)
+    v1 = {v.asset.asset_id: (v.pk, v.sha256) for v in AssetVersion.objects.all()}
+    short = TREES.models[1]
+    refitted = dataclasses.replace(
+        TREES,
+        models=(TREES.models[0], dataclasses.replace(short, fit=None, fit_box=(1.2, 0.3, 1.2))),
+    )
+    again = import_pack(refitted, source, publish=True)
+    assert [item["asset"] for item in again.imported] == ["test-tree-short"]
+    assert [item["asset"] for item in again.skipped] == ["test-tree-tall"]
+    short_versions = versions("test-tree-short")
+    assert [(v.number, v.status) for v in short_versions] == [(1, "PUBLISHED"), (2, "PUBLISHED")]
+    assert (short_versions[0].pk, short_versions[0].sha256) == v1["test-tree-short"]
+    assert short_versions[1].dimensions == pytest.approx({"x": 1.2, "y": 0.3, "z": 1.2}, abs=1e-4)
+    # A rerun of the refitted pack creates nothing more.
+    assert import_pack(refitted, source, publish=True).imported == []
+
+
 def test_an_existing_definition_gets_the_confirmed_provenance_but_keeps_its_edits(source):
     import_pack(LOGS, source)
     ContentAsset.objects.filter(asset_id="test-log").update(display_name="Driftwood", tags=["x"])
@@ -503,7 +524,7 @@ def test_command_refusals(real_source, tmp_path):
 
 def test_the_declared_packs_are_well_formed_and_reusable():
     ids = [model.asset_id for pack in PACKS.values() for model in pack.models]
-    assert len(ids) == len(set(ids)) == 25
+    assert len(ids) == len(set(ids)) == 30
     assert set(model_packs.GROUPS) == {
         "palms",
         "barrels",
@@ -821,27 +842,62 @@ def test_tr2_creek_packs_are_cc0_drawn_only_and_pinned():
         "tr2-spring-lily",
         "tr2-pattern-pad",
         "tr2-coconut-bell",
+        "tr2-bouncing-coconut",
+        "tr2-checkpoint-flag",
+        "tr2-lily-raft",
+        "tr2-nest-gem",
+        "tr2-ravine-rock",
     }
     for pack in packs:
         assert pack.licence_confirmed is True
         assert pack.licence == model_packs.CC0["licenceName"]
-        assert pack.licence_verified_on == "2026-11-29"
+        assert pack.licence_verified_on in ("2026-11-29", "2026-11-30", "2026-12-01")
         assert "Trello #293" in pack.owner_confirmation
-        assert pack.source_pages and pack.source_pages[0].startswith("https://poly.pizza/m/")
+        assert pack.source_pages and pack.source_pages[0].startswith(
+            ("https://poly.pizza/m/", "https://kenney.nl/assets/")
+        )
+        assert len(model_packs.PACKS[pack.pack_id].models[0].known_source_sha256) == 64
         (model,) = pack.models
         assert model.source_url == pack.source_pages[0]
-        assert "CC0 1.0" in pack.licence_evidence and model.source_url in pack.licence_evidence
+        assert "CC0" in pack.licence_evidence and model.source_url in pack.licence_evidence
         # The course layout owns every collider (ADR-028): these models only draw.
         assert dict(model.collision) == {"shape": "NONE", "behavior": "DECORATIVE"}
-        assert model.center_footprint is True
+        # A flag stands on its pole's foot; everything else is centred on its footprint.
+        assert model.center_footprint is (model.asset_id != "tr2-checkpoint-flag")
 
 
 def test_tr2_creek_sizes_match_the_course_design():
-    fits = {m.asset_id: m.fit for p in model_packs.packs_for("tr2-creek") for m in p.models}
-    assert fits["tr2-stepping-stone"] == ("x", 1.2)  # stone tops 1.2 x 1.2 m
+    from apps.regions import crocodile_creek_layout as creek
+
+    models = {m.asset_id: m for p in model_packs.packs_for("tr2-creek") for m in p.models}
+    fits = {asset_id: m.fit for asset_id, m in models.items()}
+    # The engine fits a platform's model into the collider box uniformly, so the stone fills the
+    # creek's stone box exactly: its drawn top is the walkable top.
+    stone_box = next(p["size"] for p in creek.platforms() if p["id"] == "cc-stone-a")
+    assert models["tr2-stepping-stone"].fit is None
+    assert models["tr2-stepping-stone"].fit_box == (
+        stone_box["width"],
+        stone_box["height"],
+        stone_box["depth"],
+    )
     assert fits["tr2-doubloon"] == ("x", 0.3)
-    assert fits["tr2-spring-lily"] == fits["tr2-pattern-pad"] == ("x", 1.2)
+    assert fits["tr2-spring-lily"] == ("x", 1.2)  # fitted up into the 1.6 m bounce boxes
+    # Placements draw at native size x scale: the pad is its placement's width at scale 1.
+    pad = next(p for p in creek.placements() if p["asset"] == "tr2-pattern-pad")
+    assert fits["tr2-pattern-pad"] == ("x", pad["size"][0]) == ("x", 1.0)
     assert fits["tr2-coconut-bell"] == ("x", 0.6)
+    assert fits["tr2-bouncing-coconut"] == ("x", 0.5)
+    assert fits["tr2-checkpoint-flag"] == ("y", 1.8)
+    raft_box = next(p["size"] for p in creek.platforms() if p["id"] == "cc-raft-1")
+    assert models["tr2-lily-raft"].fit_box == (
+        raft_box["width"],
+        raft_box["height"],
+        raft_box["depth"],
+    )
+    # Scenery: the gem fills its 0.5 m tall slot; the rock is a 3 m wall segment as high as the
+    # layout's walls, repeated along them (placements draw at native size).
+    assert fits["tr2-nest-gem"] == ("y", 0.5)
+    assert models["tr2-ravine-rock"].fit_box == (3.0, 3.0, 1.0)  # WALL_HEIGHT is 3 m (#190)
 
 
 def test_the_course_doubloon_is_not_the_inventory_reward():

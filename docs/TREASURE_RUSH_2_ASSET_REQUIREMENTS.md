@@ -7,6 +7,10 @@
 - **Related tickets:** Trello #293 (TR2-07), #252 (16 missing cove cues), #279 (LAI-ENV-07 environment pilot), #124 (Treasure Rush expansion), LAI-JMP-01e (avatar models)
 - **Canonical sources:** [asset standard](adventures/asset-standard.md); [audio standard](adventures/audio-standard.md); [ASSET_LIBRARY.md](ASSET_LIBRARY.md); [ASSET_INTAKE_CHECKLIST.md](ASSET_INTAKE_CHECKLIST.md); [ASSET_LICENCES.md](ASSET_LICENCES.md); [audio/TREASURE_RUSH_AUDIO_INVENTORY.md](audio/TREASURE_RUSH_AUDIO_INVENTORY.md); [TREASURE_RUSH_ASSET_REQUIREMENTS.md](TREASURE_RUSH_ASSET_REQUIREMENTS.md) (current cove)
 
+**Readiness (2026-11-30):** where each item stands, from licence to shared publication and
+runtime, is in [TREASURE_RUSH_2_CREEK_ASSET_READINESS.md](TREASURE_RUSH_2_CREEK_ASSET_READINESS.md).
+The "Exists?" column below is the state when the matrix was written.
+
 This matrix adds to the existing lists; it does not duplicate them. The 16 required cove cues stay
 on #252 and the environment surfaces stay on #279. Everything below is delivered through the
 Asset Library and the Sound Manager.
