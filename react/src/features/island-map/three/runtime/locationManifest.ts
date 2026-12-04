@@ -98,12 +98,20 @@ export interface LightingSpec {
 export interface EnvironmentVariant {
   requirements?: readonly WorldRequirement[];
   backgroundColor?: number;
+  /** LAI-ENV-06: this variant's sky (a lit lighthouse's night sky); wins over the base one. */
+  skyAssetId?: string;
   lighting?: LightingSpec;
 }
 
 export interface EnvironmentSpec {
   /** Sky/clear colour as a 24-bit RGB integer (e.g. `0x8fc7e6`). */
   backgroundColor: number;
+  /**
+   * LAI-ENV-06 (ADR-074 E-7): an Asset Library SKY image (equirectangular, 6:1 cube strip or
+   * 3:2 cube grid) as the background. Opt-in; `backgroundColor` stays the fallback and is
+   * drawn until the sky loads.
+   */
+  skyAssetId?: string;
   lighting?: LightingSpec;
   /** Overrides for a changed world; first match wins. */
   variants?: readonly EnvironmentVariant[];
@@ -605,6 +613,18 @@ export interface EffectSpec {
   driftSpeed?: number;
   /** Any integer, for the starting positions. Defaults to 1. */
   seed?: number;
+  /**
+   * LAI-ENV-06 (ADR-074): an Asset Library PARTICLE image (spark, ember, smoke puff, snowflake)
+   * drawn on every mote, untinted, with the image's blending and opacity. Until it loads, and
+   * wherever it is unpublished, the motes stay plain points in `color`.
+   */
+  particleAssetId?: string;
+  /**
+   * LAI-ENV-06: metres per second the cloud rises (smoke, embers) or, negative, falls (petals,
+   * ash); each mote wraps from top to bottom of `minY..maxY`. Defaults to 0 (drift only). Still
+   * under reduced motion, like the drift.
+   */
+  riseSpeed?: number;
   requirements?: readonly WorldRequirement[];
 }
 

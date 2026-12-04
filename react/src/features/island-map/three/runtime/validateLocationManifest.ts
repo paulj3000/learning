@@ -584,6 +584,10 @@ export function validateLocationManifest(
     if (effect.size !== undefined) requirePositive(effect.size, `${path}.size`, report);
     if (effect.driftSpeed !== undefined)
       requirePositive(effect.driftSpeed, `${path}.driftSpeed`, report);
+    checkLibraryAssetId(effect.particleAssetId, `${path}.particleAssetId`);
+    if (effect.riseSpeed !== undefined && !(Math.abs(effect.riseSpeed) <= 10)) {
+      report('INVALID_VALUE', `${path}.riseSpeed`, 'must be between -10 and 10 metres a second');
+    }
     checkRequirements(effect.requirements, `${path}.requirements`);
   });
 
@@ -713,10 +717,16 @@ export function validateLocationManifest(
   manifest.environment.variants?.forEach((variant, index) => {
     const path = `environment.variants[${index}]`;
     checkRequirements(variant.requirements, `${path}.requirements`);
-    if (variant.backgroundColor === undefined && variant.lighting === undefined) {
-      report('INVALID_VALUE', path, 'a variant must change the colour, the lighting, or both');
+    if (
+      variant.backgroundColor === undefined &&
+      variant.lighting === undefined &&
+      variant.skyAssetId === undefined
+    ) {
+      report('INVALID_VALUE', path, 'a variant must change the colour, the lighting or the sky');
     }
+    checkLibraryAssetId(variant.skyAssetId, `${path}.skyAssetId`);
   });
+  checkLibraryAssetId(manifest.environment.skyAssetId, 'environment.skyAssetId');
 
   manifest.copy.statusLines?.forEach((line, index) => {
     const path = `copy.statusLines[${index}]`;
