@@ -206,10 +206,11 @@ merge was checked with `gh pr view`.
   - ER-02 to ER-09 (#140 to #158), the engine hot files (#159), the deploy prune (#160),
     #128 (#161);
   - the #223 bridge and Creek set, and Firepeak P0 (#224).
-- ADR-074 (`docs/DECISIONS.md` registry row and body), `ENVIRONMENT_ASSETS.md`,
-  `ASSET_LIBRARY.md` (two places), `ASSET_INTAKE_CHECKLIST.md`,
-  `TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md` and the TR2-01 ER completion matrix: #116 and the
-  bridge PRs are merged.
+- `ASSET_INTAKE_CHECKLIST.md`, `TREASURE_RUSH_2_IMPLEMENTATION_PLAN.md` and the TR2-01 ER
+  completion matrix: #116 and the bridge PRs are merged. ADR-074, `ENVIRONMENT_ASSETS.md` and
+  `ASSET_LIBRARY.md` are LAI 07's own documents; their corrections are in LAI 07's PR #226
+  (`docs/ASSET_ENGINE_AUDIT.md`, the Wave B lifecycle matrix), not here, so the two PRs do not
+  conflict.
 - `docs/IMPLEMENTATION_STATUS.md` keeps its dated history unchanged: new entries go in
   `docs/status/`, by owner decision of 2026-11-29. Its older "NOT merged" headings are records of
   that date; this file and the corrected status files supersede them.

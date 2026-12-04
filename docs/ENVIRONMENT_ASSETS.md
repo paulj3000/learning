@@ -9,8 +9,7 @@ takes effect with PR #116. LAI 07 wrote it on 2026-11-27, on branch
 - The owner decided D-1 to D-4 on 2026-11-28 (section 9). The design is approved.
 - The decision is ADR-074 (`docs/DECISIONS.md`). Its number was reserved by PR #117, which the
   owner merged on 2026-11-28.
-- The Django side (sections 3 to 7) is implemented on `main`: PR #116, merged 2026-11-28
-  (`76eb7f7f`).
+- The Django side (sections 3 to 7) is implemented on this branch. It is not merged.
 - The runtime side belongs to LAI 04. Nothing in `react/` or `game/` was changed.
 - The interface is agreed (section 8). Any change to it now needs both owners and a new schema
   version.
