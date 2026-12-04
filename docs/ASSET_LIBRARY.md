@@ -1685,3 +1685,18 @@ changed in the library.
 - **Migration** `assets.0006_image_profiles_and_materials`: two new tables, no change to an
   existing table, nothing destructive.
 - **Tests:** `apps/assets/tests/test_environment_assets.py`.
+- **Image packs (`apps/assets/image_packs.py`, 2026-12-01).** The image counterpart of the model
+  packs (section 23).
+  - A pack declares each prepared image with:
+    - its asset id and kind;
+    - its source, author and licence (CC0, or `original` for the project's own art);
+    - the SHA-256 of the source and of the prepared file;
+    - its `ImageProfile`.
+  - A pack can also declare materials over its textures.
+  - `manage.py import_image_pack --pack <pack> --source DIR`:
+    - refuses any file whose bytes differ from the declaration;
+    - stores each file through `upload_version`;
+    - checks the declared profile against that version, saves it as the asset's default (an existing one is kept), and only then publishes.
+  - Materials are drafted and published through `catalog.authoring` with `--staff <admin username>`. Without it, staff author them in Admin.
+  - It follows the environment rules of 23.2: `--publish` locally only, and nothing on S3 without `--allow-shared-storage`.
+  - First pack: `env-pilot-images` (ENVIRONMENT_ASSETS section 12). Tests: `apps/assets/tests/test_image_packs.py`.
