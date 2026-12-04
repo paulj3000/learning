@@ -1,6 +1,6 @@
 # Zone-scoped abilities (`gameplay.abilities`)
 
-- **Status:** Proposed (TR2 ER-04); not merged, not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #152 (`3fc1cd97`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-29
 - **Source:** `game/src/components/abilities.ts`, tests in `abilities.test.ts`,
   `game/src/engine/abilities.engine.test.ts` and
@@ -88,3 +88,13 @@ inside, re-entry, zone height and several zones, restore, recovery, no time-like
 or event, no capability means no change. Engine: a real controller jumps about 2 m inside the zone
 and about 1.2 m outside, a hazard recovery ends the override, default jump untouched. Controller:
 override, clear, blend and limits.
+
+## On the engine bridge (region play)
+
+On region play the live controller belongs to the host. After each bridge tick the bridge reads
+`AbilitiesService.movementOverride()` and calls the host's `setJumpHeightOverride(height, weight)`
+(`WorldExtensionContext`, `LocationBridgeHost`), and `setJumpHeightOverride(null)` once when no
+ability is active (and on dispose). The host's PlayerRecovered (a fall, or the bridge's own hazard
+recovery) is relayed into the bridge runtime, so a recovery withdraws abilities at once there too.
+`api.support.jumpOverride` reports the hook; without it the bridge warns
+`HOST_JUMP_OVERRIDE_UNSUPPORTED`.

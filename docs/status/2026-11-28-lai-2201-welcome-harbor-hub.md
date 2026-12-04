@@ -1,4 +1,4 @@
-## LAI-2201 Welcome Harbor 3D hub parity (2026-11-28, `feature/LAI-2201-welcome-harbor-hub`, from `fd3d3974`); Development Complete, NOT merged, NOT owner accepted
+## LAI-2201 Welcome Harbor 3D hub parity (2026-11-28, `feature/LAI-2201-welcome-harbor-hub`, from `fd3d3974`); Development Complete, merged to `main` in #126 (`6d5852fa`, 2026-11-29), NOT owner accepted
 
 - The 3D harbor (`manifests/welcomeHarbor.ts`) now carries all 12 Phaser harbor interactions, imported
   from `WELCOME_HARBOR_INTERACTIONS` so ids, actions and requirements are identical (`JSON.stringify`

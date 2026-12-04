@@ -1,6 +1,6 @@
 # Camera assist for platforming: gentle recentre (TR2 ER-08)
 
-- **Status:** Proposed (built on `feature/TR2-ER08-camera-recentre`; development complete, not merged, not owner accepted). Owner QA of the feel is required.
+- **Status:** Implemented (`main`): merged to `main` in #158 (`eb0af25f`, 2026-11-29); not owner-accepted. Owner QA of the feel is required.
 - **Owner:** LAI 04 (engine)
 - **Last reviewed:** 2026-11-29
 - **Related tickets:** TR2 ER-08 ([requirements](../../TREASURE_RUSH_2_ENGINE_REQUIREMENTS.md)), LAI-2104S B1 ([guided-movement.md](guided-movement.md), the `assistedYaw` this reuses)

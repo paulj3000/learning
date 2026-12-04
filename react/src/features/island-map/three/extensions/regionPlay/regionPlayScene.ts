@@ -192,6 +192,7 @@ export const PICKUP_NAME = 'region-play:pickup';
 export const FEATHER_NAME = 'region-play:feather';
 export const SHELL_NAME = 'region-play:shell';
 export const GEM_NAME = 'region-play:gem';
+export const COIN_NAME = 'region-play:coin';
 export const PICKUP_MODEL_NAME = 'region-play:pickup-model';
 export const RUNE_STONE_NAME = 'region-play:rune-stone';
 export const RUNE_LABEL_NAME = 'region-play:rune-label';
@@ -874,6 +875,7 @@ const PICKUP_BUILDERS: Readonly<Record<PickupLook, (own: Own) => Group>> = {
   SHELL: builtShell,
   KEY: builtKey,
   GEM: builtGem,
+  COIN: builtCoin,
 };
 
 /**
@@ -922,6 +924,21 @@ function builtGem(own: Own): Group {
   gem.name = GEM_NAME;
   gem.add(own(new OctahedronGeometry(0.14), GEM_TEAL));
   return gem;
+}
+
+/**
+ * A doubloon from primitives (TR2-06), until `tr2-doubloon` is delivered: an upright gold disc
+ * about 0.3 m across with a raised rim, standing on its edge like the model.
+ */
+function builtCoin(own: Own): Group {
+  const coin = new Group();
+  coin.name = COIN_NAME;
+  const face = own(new CylinderGeometry(0.15, 0.15, 0.04, 16).rotateX(Math.PI / 2), GOLD);
+  face.position.y = 0.15;
+  const rim = own(new TorusGeometry(0.15, 0.012, 6, 20), GOLD);
+  rim.position.y = 0.15;
+  coin.add(face, rim);
+  return coin;
 }
 
 /** A gold key from primitives (TR-14), until `treasure-key` exists as a model. */
