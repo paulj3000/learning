@@ -1,6 +1,6 @@
 ## LAI 05: release pruning could delete the current release (2026-11-29, `fix/deploy-prune-current-release`, `main` `1686abf9`)
 
-Status: Development Complete on its branch, not merged, not owner-accepted. Found by the flaky CI
+Status: Development Complete on its branch, merged to `main` in #160 (`d10bc7e1`, 2026-11-29), not owner-accepted. Found by the flaky CI
 failure on `main` `1686abf9` (run 46275025415,
 `test_native_release.py::test_bootstrap_tasks_run_fixed_management_commands`).
 

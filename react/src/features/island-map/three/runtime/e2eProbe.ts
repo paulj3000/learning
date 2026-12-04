@@ -43,6 +43,16 @@ export interface E2EProbe {
   object(name: string): E2EObject | null;
   /** Every named node in the scene (to find what an entity is called). */
   objectNames(): string[];
+  /**
+   * LAI-ENV-04: the material on the first mesh under a named object, as drawn now: what the
+   * Asset Library material builder applied, or the authored fallback. `null` if there is none.
+   */
+  material(name: string): E2EMaterial | null;
+  /**
+   * LAI-ENV-06: what the scene background is now: a flat colour, an equirectangular texture
+   * (an Asset Library sky) or a cube texture, with its colour space.
+   */
+  background(): { kind: 'colour' | 'texture' | 'cube' | 'none'; colorSpace: string | null };
   /** The platform runtime's platforms: whether each is there and has been switched on. */
   platforms(): { id: string; present: boolean; active: boolean }[];
 }
@@ -60,6 +70,21 @@ export interface E2EObject {
     minZ: number;
     maxZ: number;
   } | null;
+}
+
+export interface E2ETexture {
+  /** Three.js colour space: `srgb` for colour, empty for data (NoColorSpace). */
+  colorSpace: string;
+  repeat: [number, number];
+}
+
+export interface E2EMaterial {
+  name: string;
+  type: string;
+  color: number | null;
+  roughness: number | null;
+  map: E2ETexture | null;
+  normalMap: E2ETexture | null;
 }
 
 export interface E2ENpc {
@@ -97,6 +122,17 @@ interface E2EProbeDeps {
   scene?: Object3D;
   /** The platform runtime's platforms, read when asked. */
   platforms?: () => readonly { spec: { id: string }; present: boolean; active: boolean }[];
+}
+
+interface E2ETextureLike {
+  colorSpace: string;
+  repeat: { x: number; y: number };
+}
+
+function textureOf(texture: E2ETextureLike | null | undefined): E2ETexture | null {
+  return texture
+    ? { colorSpace: texture.colorSpace, repeat: [texture.repeat.x, texture.repeat.y] }
+    : null;
 }
 
 const NPC_ROOT = /^npc:/;
@@ -209,6 +245,44 @@ export function installE2EProbe(deps: E2EProbeDeps): () => void {
               minZ: box.min.z,
               maxZ: box.max.z,
             },
+      };
+    },
+    material(name) {
+      const node = deps.scene?.getObjectByName(name);
+      let found: E2EMaterial | null = null;
+      node?.traverse((child) => {
+        if (found) return;
+        const material = (child as { material?: unknown }).material;
+        if (!material || Array.isArray(material)) return;
+        const m = material as {
+          name: string;
+          type: string;
+          color?: { getHex(): number };
+          roughness?: number;
+          map?: E2ETextureLike | null;
+          normalMap?: E2ETextureLike | null;
+        };
+        found = {
+          name: m.name,
+          type: m.type,
+          color: m.color ? m.color.getHex() : null,
+          roughness: typeof m.roughness === 'number' ? m.roughness : null,
+          map: textureOf(m.map),
+          normalMap: textureOf(m.normalMap),
+        };
+      });
+      return found;
+    },
+    background() {
+      const background = (deps.scene as { background?: unknown } | undefined)?.background as
+        | { isColor?: boolean; isCubeTexture?: boolean; isTexture?: boolean; colorSpace?: string }
+        | null
+        | undefined;
+      if (!background) return { kind: 'none', colorSpace: null };
+      if (background.isColor) return { kind: 'colour', colorSpace: null };
+      return {
+        kind: background.isCubeTexture ? 'cube' : 'texture',
+        colorSpace: background.colorSpace ?? null,
       };
     },
     objectNames() {

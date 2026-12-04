@@ -536,6 +536,145 @@ describe('validateLocationManifest', () => {
   });
 });
 
+describe('validateLocationManifest: materialAssetId (LAI-ENV-04)', () => {
+  it('accepts asset library ids on planes, boxes and presets, and refuses anything else', () => {
+    const manifest = validManifest();
+    const area = (id: string) => ({ id, minX: 0, maxX: 1, minZ: 0, maxZ: 1 });
+    const good: ThreeLocationManifest = {
+      ...manifest,
+      scenery: [
+        ...manifest.scenery,
+        {
+          kind: 'FLAT_PLANE',
+          id: 'env-test-plane',
+          color: 0,
+          area: area('env-test-plane:area'),
+          y: 0,
+          materialAssetId: 'tr-beach-sand',
+        },
+        {
+          kind: 'BOX',
+          id: 'env-test-box',
+          color: 0,
+          area: area('env-test-box:area'),
+          minY: 0,
+          maxY: 1,
+          materialAssetId: 'tr_rock_2',
+        },
+      ],
+      materials: [
+        {
+          id: 'env-test-preset',
+          pattern: 'PLAIN',
+          baseColor: 0,
+          metersPerRepeat: 1,
+          materialAssetId: 'tr-wooden-dock',
+        },
+      ],
+    };
+    expect(kinds(good)).toEqual(kinds(manifest));
+    const bad: ThreeLocationManifest = {
+      ...good,
+      scenery: [
+        ...manifest.scenery,
+        {
+          kind: 'FLAT_PLANE',
+          id: 'env-test-plane',
+          color: 0,
+          area: area('env-test-plane:area'),
+          y: 0,
+          materialAssetId: '../sand.png',
+        },
+      ],
+      materials: [
+        {
+          id: 'env-test-preset',
+          pattern: 'PLAIN',
+          baseColor: 0,
+          metersPerRepeat: 1,
+          materialAssetId: '',
+        },
+      ],
+    };
+    expect(
+      validateLocationManifest(bad, REGISTRIES).filter((issue) =>
+        issue.path.endsWith('materialAssetId'),
+      ),
+    ).toHaveLength(2);
+  });
+});
+
+describe('validateLocationManifest: SPRITES and DECALS (LAI-ENV-05)', () => {
+  it('accepts library images with positions, and refuses a bad id, no positions or a bad size', () => {
+    const manifest = validManifest();
+    const good: ThreeLocationManifest = {
+      ...manifest,
+      scenery: [
+        ...manifest.scenery,
+        { kind: 'SPRITES', id: 'env-s', spriteAssetId: 'tr-starfish', positions: [{ x: 0, z: 0 }] },
+        { kind: 'DECALS', id: 'env-d', decalAssetId: 'tr-treasure-x', positions: [{ x: 0, z: 0 }] },
+      ],
+    };
+    expect(kinds(good)).toEqual(kinds(manifest));
+    const bad: ThreeLocationManifest = {
+      ...manifest,
+      scenery: [
+        ...manifest.scenery,
+        { kind: 'SPRITES', id: 'env-s', spriteAssetId: 'a b', positions: [], widthM: -1 },
+      ],
+    };
+    const paths = validateLocationManifest(bad, REGISTRIES).map((issue) => issue.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/spriteAssetId$/),
+        expect.stringMatching(/positions$/),
+        expect.stringMatching(/widthM$/),
+      ]),
+    );
+  });
+});
+
+describe('validateLocationManifest: skies and particle images (LAI-ENV-06)', () => {
+  it('accepts a sky, a sky-only variant and a particle image; refuses bad ids and rises', () => {
+    const manifest = validManifest();
+    const good: ThreeLocationManifest = {
+      ...manifest,
+      environment: {
+        ...manifest.environment,
+        skyAssetId: 'tr-sky-day',
+        variants: [{ skyAssetId: 'tr-sky-night' }],
+      },
+    };
+    expect(kinds(good)).toEqual(kinds(manifest));
+    const bad: ThreeLocationManifest = {
+      ...manifest,
+      environment: { ...manifest.environment, skyAssetId: 'sky.png', variants: [{}] },
+      effects: [
+        {
+          kind: 'MOTES',
+          id: 'env-embers',
+          area: { id: 'env-embers:area', minX: 0, maxX: 1, minZ: 0, maxZ: 1 },
+          minY: 0,
+          maxY: 1,
+          color: 0,
+          count: 1,
+          riseSpeed: 99,
+          particleAssetId: 'a b',
+        },
+      ],
+    };
+    const paths = validateLocationManifest(bad, REGISTRIES).map((issue) => issue.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'environment.skyAssetId',
+        'environment.variants[0]',
+        'effects[0].riseSpeed',
+        'effects[0].particleAssetId',
+      ]),
+    );
+  });
+});
+
 describe('findNonJsonValues', () => {
   it('allows plain data and absent optional fields', () => {
     expect(findNonJsonValues({ a: 1, b: 'x', c: [true, null], d: undefined })).toEqual([]);

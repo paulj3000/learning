@@ -106,6 +106,8 @@ export function mount(
     loadAvatarModel?: LocationEngineOptions['loadAvatarModel'];
     /** Asset Manager collision profiles, as the asset resolver would answer them. */
     collisionProfiles?: LocationEngineDeps<FakeRenderer>['assets']['collisionProfiles'];
+    /** LAI-ENV-04: Asset Library materials for `materialAssetId` surfaces. */
+    envMaterials?: LocationEngineDeps<FakeRenderer>['assets']['envMaterials'];
     /** Development collision view (`collisionDebug.ts`). */
     collisionDebug?: boolean;
     /** LAI-2104S: the child's age band (Sprouts select the guided tap-to-move mode). */
@@ -148,6 +150,7 @@ export function mount(
       withLod: vi.fn(async () => new Group()),
       ...(options.collisionProfiles ? { collisionProfiles: options.collisionProfiles } : {}),
       ...(options.attachRenderer ? { attachRenderer: options.attachRenderer } : {}),
+      ...(options.envMaterials ? { envMaterials: options.envMaterials } : {}),
     },
     attachControls: (_renderer, attachedController, attachOptions) => {
       controller = attachedController;

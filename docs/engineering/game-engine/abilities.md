@@ -1,6 +1,6 @@
 # Zone-scoped abilities (`gameplay.abilities`)
 
-- **Status:** Proposed (TR2 ER-04); not merged, not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #152 (`3fc1cd97`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-29
 - **Source:** `game/src/components/abilities.ts`, tests in `abilities.test.ts`,
   `game/src/engine/abilities.engine.test.ts` and

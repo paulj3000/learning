@@ -1,6 +1,6 @@
 # Breakable objects (`gameplay.breakables`)
 
-- **Status:** Proposed (TR2 ER-02, GitHub #134, Trello #287); not merged, not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #140 (`10f7fc72`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-28
 - **Source:** `game/src/components/breakables.ts`, tests in `breakables.test.ts`
 

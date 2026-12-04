@@ -1,6 +1,6 @@
 ## LAI-06 Treasure Rush 2.0: Crocodile Creek learning, scoring and replay validation (#135 follow-up, #136; 2026-11-30, `feature/TR2-06-learning-completion`, `main` `d17b530f`)
 
-Status: Development Complete on its branch; NOT merged, not owner-accepted. Matrix:
+Status: Development Complete on its branch; merged to `main` in #223 (`b3e178f9`, 2026-12-04, with #186), not owner-accepted. Matrix:
 [scoring/TR2_CROCODILE_CREEK_LEARNING_MATRIX.md](../scoring/TR2_CROCODILE_CREEK_LEARNING_MATRIX.md).
 
 - **Audit:** every TR2-06 deliverable (#141, #142, #145, #146, #149, #150) and the creek slice (#147,
