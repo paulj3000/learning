@@ -1,0 +1,89 @@
+## LAI 05: integration order and dependency matrix for the open PRs (2026-12-04, `main` `9dbbc6e2`)
+
+Status: Recommendation for the owner. LAI 05 merges nothing; every merge to `main` needs the
+owner's authorization. Engine work (Game Engine, Asset Engine) stays apart from non-engine
+integration.
+
+### 1. Merged on 2026-12-04 (owner)
+
+`bc37052f` #212; `10ad018c` #236 (the environmental stack: #227, #231, #232, #233 and LAI 05's
+seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7e6e9c6` #182;
+`ab8d28d4` #199; `d8dbd8b9` #202; `ce4b372a` #207; `059d0fe2` #237 (#225); `9dbbc6e2` #235.
+
+### 2. Method
+
+- `git merge-tree --write-tree` of each open PR head onto `main` `9dbbc6e2`, then of every pair
+  (PR A merged onto `main` first, then PR B onto the result).
+- CI from each PR's latest checks on GitHub. A clean merge is not a green build: a PR far behind
+  `main` ran CI on an older base and must run it again on the updated base before it merges.
+
+### 3. Each open PR against `main` `9dbbc6e2`
+
+| PR | Agent | Kind | Head | Behind | Merges onto `main` | CI |
+|---|---|---|---|---|---|---|
+| #119 | LAI 08 | Child sign-in (ADR-075) | `d217b79b` | 190 | Clean | Green (old base) |
+| #238 | LAI 08 | Child-session isolation tests (draft, stacked on #119) | `cda004d8` | 190 | Clean | Running |
+| #228 | LAI 07 | Audio inventories (#331) | `2c91d3ff` | 76 | Clean | Green except Django, running |
+| #230 | LAI 07 | Stepping stone at 256 px | `9193969e` | 76 | Clean | Green except Django, running |
+| #201 | LAI 04 | ER-06 engine contract (#187) | `52e3442d` | 76 | Clean | Green except Django, running |
+| #208 | LAI 04 | ER-06 "How tricky?" control (stacked on #201) | `b9d366de` | 76 | Clean | Green except Django, running |
+| #200 | LAI 04 | `?debug` switch | `80018d67` | 76 | **Conflict**: `docs/engineering/game-engine/README.md` | Not run (conflict) |
+| #234 | LAI 04 | Next-activity guidance (#221) | `28febe19` | 76 | **Conflict**: `createLocationEngine.ts` | Not run (conflict) |
+| #239 | LAI 04 | Presentation-event regression tests | `352174e3` | 8 | Clean | Running |
+| #226 | LAI 07 | Asset Engine audit and budgets (draft) | `7210ada7` | 76 | **Conflict**: `docs/IMPLEMENTATION_STATUS.md` | Not run (conflict) |
+| #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 8 | Clean | Running |
+| #211 | LAI 07 | Image packs (draft) | `e73576e8` | 8 | Clean | Running |
+| #210 | LAI 06 | Realm 2.0 catalog objectives (draft) | `eff368a7` | 190 | Clean | Green (old base) |
+| #177, #206 | LAI 02 | Castle 2.0 design and slice (drafts; #206 on #177) | `7f39daf1`, `53f79b58` | 190 | Clean | Green (old base) |
+| #215 | LAI 03 | North Pole 2.0 slice (draft) | `e58613d3` | 187 | Clean | **Fails** `Typecheck, lint, unit test, build` |
+| #216 | LAI 03 | Firepeak 2.0 slice (draft) | `2a5babd2` | 188 | Clean | **Fails** `Typecheck, lint, unit test, build` |
+
+### 4. Conflicts and how to resolve them
+
+| PR | With | File | Resolution |
+|---|---|---|---|
+| #200 | `main` (#236) | `docs/engineering/game-engine/README.md` | Keep both index rows, sorted. LAI 04 |
+| #234 | `main` (#236) | `react/src/features/island-map/three/runtime/createLocationEngine.ts` | **Code.** Keep both import blocks and both dispose blocks; rerun the engine and Vitest tests by path. LAI 04 |
+| #226 | `main` | `docs/IMPLEMENTATION_STATUS.md` | Move the entry to its own `docs/status/` file (owner decision of 2026-11-29). LAI 07 |
+| #210, #206, #215, #216 | each other | `content/exported/*.json`, `tests/golden/director-content.json`, `react/src/features/content-export/*` | Never hand-merge: section 5 |
+
+No other pair of open PRs conflicts.
+
+### 5. The content export and golden-file rule (#210 and the Realm 2.0 slices)
+
+#210, #206, #215 and #216 each regenerate `content/exported/` and
+`tests/golden/director-content.json`; #215 and #216 also change the export builder. They
+conflict with each other in every order. The rule:
+
+1. Merge one of them; the others never resolve these files by hand.
+2. Each later PR updates to the new `main`, takes `main`'s version of the generated files,
+   reruns the export (`scripts/export-content.ts`) and the golden-vector generator, and commits the
+   regenerated output with its own change.
+3. Run `contentExport.test.ts` and the Django `load_content` tests by path before review.
+
+Order among them: #210 first (protected `FP2_` and `NP2_` prefixes and the catalog objectives the
+slices use); then the slices as the owner accepts their designs. #215 and #216 must first be
+green.
+
+### 6. Recommended order
+
+1. **#119** (LAI 08). Before merging: update it to `main` and rerun CI (190 commits behind); the
+   owner's open #119 items (R9 password length; consent text OD-2 before real child accounts;
+   phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
+   Cognito gate). #238 (tests only) follows, retargeted to `main`.
+2. **Small items:** #228, #230, #239, once their running checks are green.
+3. **#201 then #208** (#187). #208 adds the in-world "How tricky?" control, an owner decision.
+4. **#200** after LAI 04 resolves the README row.
+5. **#234** after the owner's FP-P0-D decision and LAI 04's rebase (the only code conflict).
+6. **Drafts held for owner decisions:** #209; #210, then the Realm 2.0 slices (section 5); #211
+   (art direction, shared publication); #226 (budgets); #177 with #206.
+
+### 7. Dependencies outside Git
+
+- **#211:** the environmental runtime on `main` is opt-in; no shipped scene uses it until #211's
+  image packs are published and a realm scene references them (owner: art direction and shared
+  publication; Trello #279 is the Treasure Rush pilot).
+- **#226** proposes the budgets #230 already follows.
+- **#234** depends on FP-P0-D (owner) and touches the world view #208 also touches; merge #208
+  first.
+- **#119** depends on owner and legal items, not on code.

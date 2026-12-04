@@ -1,7 +1,7 @@
 # Environment sprites and decals (LAI-ENV-05, Trello #277)
 
-Status: Development Complete on `feature/LAI-ENV-05-sprites-decals`, stacked on #227
-(LAI-ENV-04). Not merged, not owner-accepted. ADR-074, contract `env-assets/1`.
+Status: Implemented (`main`): merged to `main` in #232 through #236 (`10ad018c`, 2026-12-04); not
+owner-accepted. ADR-074, contract `env-assets/1`.
 
 ## Authoring
 
