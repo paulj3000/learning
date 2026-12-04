@@ -486,3 +486,28 @@ Nothing here changes Treasure Rush gameplay or layouts.
 ## 13. Decision record
 
 ADR-074 in `docs/DECISIONS.md`, after the number was reserved by PR #117 (merged 2026-11-28).
+
+## 14. Test fixture for browser acceptance (`seed_environment_fixture`)
+
+`python manage.py seed_environment_fixture` stores a small environmental fixture for local
+development and the e2e server (`lai_e2e`). It goes through the real path: `upload_version`,
+then the default `ImageProfile`, then `publish_version` (so the D-3 licence gate runs), and
+materials through `catalog.authoring` by a dedicated staff account, `e2e-env-author`, which
+holds only the two content permissions. The images are generated in code (64 px; the sky 128 × 64; licence
+`original`), so no binary is committed. Re-running changes nothing.
+
+It refuses outside local development: with S3 storage, with DEBUG off, or with a database that is
+not on this machine. It never runs against shared storage.
+
+| Id | What | Used for (LAI 04, #227) |
+|---|---|---|
+| `e2e-env-checker` | texture, SURFACE, seamless, 1 m per repeat, published | `env-surface:<id>`, sRGB |
+| `e2e-env-flat-normal` | texture, MATERIAL_MAP NORMAL (OpenGL, linear), published | the material's normal map; `NoColorSpace` |
+| `e2e-env-checker-material` | material: baseColor → checker, normal → flat normal, 2 m per repeat, roughness 0.8, baseColor factor `0xFFFFFF`; published | `env-material:<id>` with the map, roughness 0.8, repeat 0.5 on a metre-UV plane |
+| `e2e-env-missing-material` | material: baseColor → `e2e-env-unpublished`; published | the material resolves, its map is `unavailable`, so it is built from the factor |
+| `e2e-env-unpublished` | texture, uploaded and profiled, never published | whole-asset fallback: the scene keeps its authored primitive colour |
+| `e2e-env-sky` | texture, SKY, EQUIRECTANGULAR, 128 × 64 (2:1), published | Wave D (#233): `environment.skyAssetId` |
+| `e2e-env-spark` | sprite, PARTICLE, ADDITIVE, 0.5 m, published | Wave D (#233): a MOTES effect |
+
+The e2e server calls it after `ensure_asset_roles`. That line is added with LAI 04's acceptance
+spec.

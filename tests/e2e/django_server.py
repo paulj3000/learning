@@ -7,7 +7,9 @@ loopback docker-compose PostgreSQL and its name starts with `lai_e2e`, because i
 recreates that database on every start so each run begins from the same state:
 
 1. migrate, `load_content`, `seed_treasure_rush`, `publish_treasure_rush`, `seed_crocodile_creek`,
-   `publish_crocodile_creek`, `ensure_asset_roles`,
+   `publish_crocodile_creek`, the two Firepeak adventures (`seed_firepeak`, `publish_firepeak`,
+   `seed_firepeak_heart` and `publish_firepeak_heart`), `ensure_asset_roles`,
+   `seed_environment_fixture` (environment-assets acceptance textures and materials, local only),
    then the NPC Manager roles and Pip and Quill as unpublished drafts (`ensure_npc_roles`,
    `seed_speech_voices`, `seed_npc_pip`, `seed_npc_quill`);
 2. synthetic staff accounts and the Studio groups suggested in docs/AI_QUESTION_STUDIO.md
@@ -179,7 +181,15 @@ def seed() -> None:
     # Treasure Rush 2.0: Crocodile Creek (its own Place), after the cove it is entered from.
     call_command("seed_crocodile_creek", verbosity=0)
     call_command("publish_crocodile_creek", verbosity=0)
+    # Firepeak (P0 #100, #256): both adventures, so firepeak.spec.ts plays them end to end.
+    call_command("seed_firepeak", verbosity=0)
+    call_command("publish_firepeak", verbosity=0)
+    call_command("seed_firepeak_heart", verbosity=0)
+    call_command("publish_firepeak_heart", verbosity=0)
     call_command("ensure_asset_roles", verbosity=0)
+    # LAI-ENV (#227, #231): an original test texture and materials through the real publish path,
+    # for environment-assets.spec.ts. Local storage only; no shipped scene references them.
+    call_command("seed_environment_fixture", verbosity=0)
     # NPC Manager content as READY drafts with no release: until a spec publishes one, every
     # world serves its legacy NPCs, so the suites written before the NPC Manager are unaffected.
     call_command("ensure_npc_roles", verbosity=0)

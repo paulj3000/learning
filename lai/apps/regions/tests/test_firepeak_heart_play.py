@@ -229,6 +229,24 @@ def test_the_bootstrap_offers_the_quest_and_the_five_npcs(heart, api):
     assert body["region"]["scene"]["firepeakHeartVersion"] == seed.HEART_VERSION
 
 
+@pytest.mark.parametrize("band", ["PATHFINDER", "EXPLORER"])
+def test_puzzles_name_only_guides_who_are_in_the_heart(heart, api, band):
+    """Firepeak P0 (#100, owner QA 2026-12-01): the map asked the child to tell Professor Ember,
+    who lives on Firepeak Volcano. Each puzzle is served with the name of the NPC who introduced
+    it, and that NPC is placed in this Area."""
+    client, child = api(heart.a), heart.a1
+    child.age_band = band
+    child.save()
+    body = client.get(f"{base(child)}regions/{REGION}/").json()
+    names = {n["displayName"] for n in body["npcs"]}
+    params = {p["puzzleId"]: p["parameters"] for p in body["puzzles"]}
+    assert params["fh-landing-map"]["guideName"] == "Flint"
+    for puzzle_id, served in params.items():
+        if "guideName" in served:
+            assert served["guideName"] in names, puzzle_id
+    assert "Professor Ember" not in json.dumps(body["puzzles"])
+
+
 def test_another_familys_child_gets_404(heart, api):
     client = api(heart.b)
     assert client.get(f"{base(heart.a1)}regions/{REGION}/").status_code == 404

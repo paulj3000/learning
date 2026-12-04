@@ -28,6 +28,8 @@ export interface ObserveFeature {
 export interface ObserveParams extends BandCommon {
   kind: 'OBSERVE_FEATURES';
   features: ObserveFeature[];
+  /** The NPC who introduced the puzzle (served by Django); null names no one. */
+  guideName: string | null;
 }
 
 export interface Stone {
@@ -313,7 +315,8 @@ export function parsePuzzleParams(kind: PuzzleKind, parameters: JsonObject): Puz
         const explanation = str(item.explanation);
         return head && explanation ? { ...head, explanation } : null;
       });
-      return features && features.length > 0 ? { kind, ...base, features } : null;
+      if (!features || features.length === 0) return null;
+      return { kind, ...base, features, guideName: str(parameters.guideName) };
     }
     case 'PLACE_PLATFORMS': {
       const stones = list(parameters.stones, (item) => {
