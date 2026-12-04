@@ -1,0 +1,240 @@
+# Asset Engine audit (LAI 07, 2026-12-04)
+
+Baseline: `main` `85eb24d8`, the day the owner merged the Crocodile Creek set (#223). The audit
+was static and read-only: code, tests and docs were read, and a few targeted local runs were
+made. "On main" means merged code. It never means deployed. Nothing in AWS was inspected or
+changed.
+
+Related: [ASSET_LIBRARY](ASSET_LIBRARY.md) (how the library works),
+[ENVIRONMENT_ASSETS](ENVIRONMENT_ASSETS.md) (contract `env-assets/1`),
+[ASSET_PERFORMANCE_BUDGETS](ASSET_PERFORMANCE_BUDGETS.md) (proposed budgets),
+[ASSET_REALM_INVENTORY](ASSET_REALM_INVENTORY.md) (every realm's assets),
+[docs/processing/](processing/) (processing ADR-066 to 071).
+
+## 1. Capability inventory
+
+Paths are under `lai/apps/assets/` unless they say otherwise.
+
+| Capability | On main | Evidence | Gap |
+|---|---|---|---|
+| Upload and validation | Yes | `services.upload_version`; `validation.py` (GLB), `validation_media.py` (PNG, JPEG, WebP, audio); async path through jobs (ADR-064) | Image conversion can't run in local Django (no inline runner for `asset.convert_image`; owner decision D-2) |
+| Versioning | Yes | `AssetVersion`, immutable once published; DRAFT, VALIDATED, REJECTED, PUBLISHED, RETIRED | None |
+| Publishing and rollback | Yes | `publish_version`, `set_default_version`, `rollback_to_version`, `republish_version`; the latest-validation gate | Three release models by design: asset versions, `SoundRelease` (ADR-035/050), `NpcRelease`. Materials use ADR-047 revisions |
+| GLB models | Yes | `model_packs.py` (declared, sha-pinned pack imports), `gltf_prep.py`, `optimize.py` and `admin_optimize.py` | Most realms still draw bundled `.gltf` (section 5) |
+| Images | Yes in Django; no runtime use | kinds `texture`, `image`, `sprite`; `image_profiles.py`; `admin_image.py` (Convert, Resize, Thumbnail) | No scene reads a library image. No declared image intake on main (PR #211) |
+| Textures | Partial | `ImageRole` SURFACE and MATERIAL_MAP; sampling fields on `ImageProfile` | No client (LAI-ENV-04, #276). No min/mag filter, mipmap or anisotropy fields |
+| Material definitions | Yes in Django; no client | `MaterialDefinition` (ADR-047 revision kind `material`), `materials.py` validation, resolver material entries | The client resolver (`djangoAssetResolver.ts`) rejects family `material` and falls back |
+| Collision profiles | Yes | `collision.py`, `CollisionProfile`; models only (W3a); [ASSET_COLLISION_PROFILES](ASSET_COLLISION_PROFILES.md) | None. Images never carry collision (by design) |
+| NPC models and animations | Yes | `apps/npcs`: model variants, `animation_map`, `asset.analyze_animation` inspection, `NpcRelease` pins versions | Firepeak and North Pole NPC seeds still name `bundled_path` |
+| Sound assets | Yes | `apps/audio`: `SoundCue`, `SoundAssignment`, `SoundRelease`, `manifest.build_manifest`, `publish`/`rollback_to`; `sound_packs.py` | Many cues still have no audio (section 6, ASSET_INTAKE_CHECKLIST) |
+| Dependency tracking | Yes | `dependencies.py` registry; providers: npcs, avatars, audio, regions, materials (all authoritative), catalog and artifacts (informational) | Placements can't reference a material yet (no field exists) |
+| Retirement and deletion protection | Yes | `retire_version`, `retire_asset`, `delete_unpublished_version`; admin refuses deleting published content | Deleting promoted derived versions is an open owner decision (DERIVED_ARTIFACTS section 13) |
+| Previews and thumbnails | Partial | Admin 3D preview (AM-10); staff GLB capture (ADR-069, behind `LAI_THUMBNAIL_CAPTURE`); image thumbnail job; environment previews (checkerboard, 3 × 3 tiling, sheet grid) | Captures are derived artifacts, not a thumbnail field. No catalog grid, no material preview. None of the creek models has been captured. Image thumbnails need the image worker (not deployed) |
+| Local storage | Yes | `LocalAssetStorage` (default `LAI_ASSET_STORAGE=local`) | None |
+| S3 storage | Code only | `S3AssetStorage`, `infra/lib/assetStorageStack.ts` (private, encrypted, versioned) | Not deployed (AM-16, Blocked) |
+| Delivery and caching | Yes, no CDN | `delivery.py` signed or presigned URLs; `AssetFileView` ETag = sha256, `private, max-age, immutable`; resolver `cache.key` = `id@versionId` | No CloudFront for assets (AM-11 deferred). A URL changes with the version, so no invalidation is needed |
+| Tenant and child boundaries | Yes | `AssetResolveView` (child-scoped: parent of the child, or the game runtime cookie for that child), `GET /api/v1/children/<child>/assets/?ids=`; only PUBLISHED or RETIRED versions; the file route re-checks publication | The resolver is not scoped by realm: any child may resolve any published id. This is intended for a shared library but not recorded as a decision |
+| Provenance and licensing | Partial | `licences.py` gate (CC0-1.0, original, proprietary) for profiled images and material maps; `metadata.provenance` from pack imports; [ASSET_LICENCES](ASSET_LICENCES.md) ledger | Models, audio and legacy images publish without the gate (legacy remediation is #283). No automated check of the ledger against `metadata.provenance` |
+
+## 2. LAI-ENV-01 to 03 (Trello #273 to #275) against main
+
+All three merged through PR #116 on 2026-11-28. Everything they claimed is on main.
+
+| Card | Delivered on main | Not delivered (and not claimed) |
+|---|---|---|
+| ENV-01 (#273) audit and contract | ENVIRONMENT_ASSETS sections 1 to 9, contract `env-assets/1`, ADR-074, region catalog treats materials as deliverable | None |
+| ENV-02 (#274) images and materials | `ImageProfile`, material kind, `MaterialDefinition`, `hasAlpha` and `colourModel` metadata, provenance on upload, resolver `render` and material entries, the `materials` usage provider, migration `assets.0006` | Declared image intake (PR #211) |
+| ENV-03 (#275) optimization and delivery | Convert and Resize default `purpose=data` for material maps; the D-3 licence gate; no new storage prefix | A local conversion runner, KTX2 for images, CDN, filter and mipmap metadata |
+
+Trello: all three cards say Development Complete, which matches. They are not owner-accepted.
+The title of the epic, "environmental assets usable in game", is not met yet: no runtime consumer
+exists (section 3).
+
+ADR-074 and ENVIRONMENT_ASSETS still said "takes effect when PR #116 merges" and "not merged".
+This PR corrects them (section 7).
+
+## 3. Environmental expansion (LAI-ENV-00, #272 to #283)
+
+| Capability | Django (main) | Runtime (LAI 04) | Notes |
+|---|---|---|---|
+| Image profiles | ✅ | ❌ | Eight roles |
+| Texture categories and semantic roles | ✅ roles | ❌ | `AssetCategory` stays coarse; tags only |
+| Material definitions and versioning | ✅ | ❌ parser and builder | ADR-047 revisions; rollback from the revision list |
+| Surface texture references in scenes | ❌ | ❌ | No `materialAssetId` or `skyAssetId` field in any manifest yet. The dependency registry already tracks `…AssetId` keys (tested) |
+| Sprite and decal metadata | ✅ | ❌ | World size, anchor, placement, decal depth and opacity, sheet |
+| Transparency | ✅ metadata | ❌ | `hasAlpha`, alpha mode and cutoff; MASK and BLEND refused without alpha |
+| Skybox | ✅ metadata | ❌ | SKY layouts with aspect-ratio checks; no sky renderer |
+| Particle textures | ✅ metadata | ❌ | PARTICLE role, blending, sheet |
+| Sampling metadata | Partial | ❌ | Wrap, seamless, metres per repeat, repeat, rotation, colour space. Missing filter, mipmaps and anisotropy (proposed below) |
+| Material dependency tracking | ✅ | n/a | Material → texture; Area → material reported indirectly |
+| Published resolution (`env-assets/1`) | ✅ | ❌ | The client rejects family `material` |
+| Admin previews | ✅ images | n/a | No material preview |
+| Validation and publish safeguards | ✅ | n/a | Role and kind, colour space, OpenGL normals, sky ratios, sheet divisibility, licence gate |
+| Fallbacks | ✅ server statuses | ❌ | `unavailable` and `retired` statuses; the client falls back to today's procedural look. No bundled fallback image in v1 (E-9) |
+| Declared, provenance-pinned image intake | PR #211 (draft) | n/a | `image_packs.py` and `import_image_pack`; 17 pilot images and the `tr-wooden-dock` material, validated locally |
+
+Remaining work, by owner:
+
+- **LAI 04 (#276 to #278, Backlog, unscheduled):** texture loader colour space and sampling,
+  the material parser and builder, sprites, decals, sky and particles in the engine. This is the
+  only work that would make any of the above visible. LAI 07 does not build engine rendering.
+- **LAI 07:** PR #211, after the owner's art-direction decision. Proposed small follow-ups that
+  need LAI 04's agreement because they change `env-assets/1`:
+  - optional `filter`, `mipmaps` and `anisotropy` fields in the `render` block;
+  - a LOW-tier 512² derivative of each image ([budgets](ASSET_PERFORMANCE_BUDGETS.md), section 3).
+- **Owner:** art direction for environment textures; shared publication of any image; #283
+  (legacy licence remediation).
+
+## 4. Processing and optimization (LAI-LAMBDA-001 to 014)
+
+The code for LAI-LAMBDA-001 to 010, 013 and 014, and the production infrastructure code for
+012, was merged to main through PR #71 (`f0de1087`, 2026-11-24). **Nothing is deployed.** The
+LAI-LAMBDA-011 evidence table is empty. `prodProcessing` is false. `LAI_GLB_MESHOPT` and
+`LAI_GLB_KTX2` are off (`lai/config/settings/base.py`).
+
+| Capability | Code on main | Deployed |
+|---|---|---|
+| GLB validation, metadata extraction, animation inspection | ✅ (`processing/lai_processing/processors/gltf`, `…/animation`) | No |
+| GLB optimization (meshopt) | ✅ validators, optimizer, Admin action, worker skeleton; flag off | No; the optimize worker can't be packaged (no arm64 gltfpack, no `native/gltf/build.py`) |
+| Texture compression (KTX2/Basis) | ✅ validators and optimizer; flag off | No |
+| Draco | Rejected by design (ADR-070) | n/a |
+| Image resize, WebP conversion, image thumbnails (128, 256, 512) | ✅ (`processing/lai_native/image`, `lambda/image_worker`) | No |
+| GLB thumbnails | ✅ staff browser capture (ADR-069); server rendering deferred | No; browser acceptance not run |
+| Audio conversion and loudness | ✅ Opus primary, MP3 alternative; voice −16, music −18, ambient −20 LUFS (`processing/lai_native/audio`) | No |
+| Derived artifact storage, review and promotion | ✅ `DerivedArtifact`, create-only writes, `artifact_promotion.py` | No |
+| Retry, dead-letter queues, idempotency | ✅ bounded backoff with jitter; DLQ after 3 (work) or 5 (results) receives; idempotency keys and outbox | No |
+| Status and observability | ✅ `ProcessingJob` admin, alarm definitions | No |
+| Local processing | ✅ `lai_processing` CLI, local demo | n/a |
+| Lambda parity | Partial: same contract in the zip worker; no arm64 or real Lambda measurement | No |
+
+Engine decoders (three r185): `MeshoptDecoder` is registered on every `GLTFLoader`
+(`gltfDecoders.ts`). One shared `KTX2Loader` with the bundled Basis transcoder exists
+(`ktx2Support.ts`). The Admin preview and capture bundles don't ship the transcoder, so a KTX2
+model shows `compression_unsupported` there (ADR-070 O7). No real-browser decode test has been
+run.
+
+### 4.1 Trello focus
+
+| Card | Code remaining | Owner or AWS remaining |
+|---|---|---|
+| #53 LAI-LAMBDA-010 (In Development) | arm64 gltfpack build and `native/gltf/build.py`; transcoder hosting for the Admin preview and capture (O7). `glb_baseline.py` was broken on main and is fixed in this PR | O1 runtime decision; Chrome, Safari and Firefox decode acceptance; tablet acceptance (LAI-2303); an ETC1S visual check; arm64 numbers |
+| #54 LAI-LAMBDA-011 (Backlog) | Re-baseline the checklist from pre-merge `48c98a1` to main | Everything else needs a dev deployment: Tier 1 to 3 runs, DLQ redrive, RDS outage drill, stop and start, cost records |
+| #55 LAI-LAMBDA-012 (In Development) | Package the optimize worker (same gap as #53); confirm the production bootstrap creates the sound and NPC roles | P1 to P15 and O1 to O17, the budget, cost tags, `prodProcessing`, provisioning, deployment, a week of monitoring. Production shares the dev AWS account |
+
+### 4.2 Benchmark
+
+Neither meshopt nor KTX2 could be benchmarked: gltfpack, toktx, basisu and gltf-transform are not
+installed. Installing them (pinned in `native/gltf/tools.lock`, fetched by
+`native/gltf/fetch-tools.sh`) is a new tool and needs owner approval. Baseline numbers come from
+the fixed `glb_baseline.py` run on the ten creek source GLBs:
+
+| Model | Bytes | Triangles | Embedded image |
+|---|---|---|---|
+| coconut (food kit) | 8,984 | 76 | none |
+| coconut (bell) | 9,448 | 98 | none |
+| crystal (nest gem) | 11,704 | 98 | 256² PNG, 1.9 KB |
+| doubloon | 13,812 | 206 | none |
+| flag | 14,396 | 216 | none |
+| lily | 23,784 | 372 | none |
+| pad | 53,820 | 478 | 1024² PNG, 25.7 KB |
+| raft | 15,504 | 224 | none |
+| stone | 813,288 | 52 | 1024² PNG, 807.5 KB (99 %) |
+| wall modular (ravine rock) | 91,404 | 1,670 | none |
+
+Geometry is tiny, so meshopt would save a few kilobytes per model. Only the stone's texture
+matters, and the preparation step already resizes it to 512² (298.6 KB prepared, creek readiness
+section 5). That is still above the proposed 150 KB budget for a repeated prop. The cheapest fix
+is a WebP or JPEG texture through the existing image pipeline, not mesh compression. Earlier
+repository measurements: meshopt took the 3.3 MB skinned NPC to 0.94 MB. KTX2 does not shrink
+files but cuts GPU texture memory about four times.
+
+**Recommendation:** enable nothing now.
+
+1. If wanted, turn on meshopt first, only for large skinned models (NPCs), opted in per model
+   through the Admin "Optimize (Meshopt)" action and promotion. Gate it on a Chrome, Safari and
+   Firefox decode check and one owner tablet.
+2. KTX2 second: only for textures of 1024 px or more, and only after the Admin preview serves
+   the transcoder. LOW-tier devices keep uncompressed images.
+3. To avoid the arm64 Lambda gap, run optimization on a workstation at authoring time and upload
+   the result as a new version.
+
+### 4.3 Old local design worktrees
+
+Five local worktrees from 2026-11-17 hold unpushed design commits. All are clean.
+
+| Worktree | Verdict |
+|---|---|
+| `lambda-audio-transcoding` (`79d9995c`) | Superseded by ADR-067 and `lai_native/audio` |
+| `lambda-derived-artifacts` (`6239a588`) | Superseded by ADR-066 and the implementation |
+| `lambda-image-processing` (`d8a31fb8`) | Superseded by ADR-068; the EXIF scanner is on main |
+| `lambda-thumbnail-rendering` (`4ce65a10`) | Superseded by ADR-069 and `thumbnailFraming.ts`; a deferred server-rendering proposal only |
+| `lambda-glb-optimization` (`95fce558`) | Partly superseded by ADR-070. Its unique heavy-workload runtime proposal is kept in this PR as `docs/processing/proposals/ADR-PROPOSED-heavy-workload-runtime.md`. Its longer feasibility draft and extra bench variants stay on the local branch |
+
+Removing the five needs the owner's OK. Nothing has been deleted.
+
+## 5. Duplication and bypasses of the central library
+
+| Finding | Severity | Direction |
+|---|---|---|
+| Bundled catalogue: `ASSET_MANIFEST` (116 ids, 3.1 MB in `react/public/models`) exported to Django as `bundled_path`. Five source-controlled regions never resolve library versions | High (by design today) | Move a region to library resolution when it gets production assets. Never add a second list |
+| Parallel `GLTFLoader` set-ups (models, NPCs, admin preview, avatar animation) | Medium | Share `gltfDecoders.ts`; LAI 04's area |
+| Engine-only `MaterialPresetSpec` beside library `MaterialDefinition` | Medium | Converges with LAI-ENV-04 |
+| Per-realm cue and NPC seed modules (`*_cues.py`, `*_content.py`) | Low | They write into the shared models; not a separate system |
+| Procedural kits (`generate-world-assets.ts`, castle, bay and wonderwild kits) | Medium | Original art. Replace only where an adventure wants a production model |
+| No image pack importer on main | Medium | PR #211 |
+
+No adventure-specific asset management system was found.
+
+## 6. Lifecycle by asset kind
+
+✅ works end to end on main; 🔶 code on main but needs an undeployed worker or has no consumer;
+🅱 only on a branch; ❌ missing.
+
+| Step | GLB | Texture | Image | Sprite | Decal | Audio |
+|---|---|---|---|---|---|---|
+| Upload and validate | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Metadata extraction | ✅ | ✅ (`hasAlpha`, `colourModel`) | ✅ | ✅ | ✅ | ✅ header inspection |
+| Declared pack import with provenance | ✅ `import_model_pack` | 🅱 #211 | 🅱 #211 | 🅱 #211 | 🅱 #211 | ✅ `import_sound_pack` |
+| Profile (role, sampling) | n/a | ✅ | ✅ | ✅ | ✅ | n/a |
+| Derived (optimize, convert, thumbnail, transcode) | 🔶 optimize off; 🔶 staff capture | 🔶 image worker | 🔶 | 🔶 | 🔶 | 🔶 audio worker |
+| Staff review and promote | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Publish, default, rollback | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ assets and `SoundRelease` |
+| Resolve (`?ids=`) | ✅ | ✅ `render` block | ✅ | ✅ | ✅ | ✅ sound manifest |
+| Dependency and retirement guard | ✅ | ✅ materials provider | ✅ | ✅ | ✅ | ✅ releases pin audio |
+| Engine consumer | ✅ | ❌ #276 | ❌ | ❌ #277 | ❌ #277 | ✅ |
+| Missing-asset fallback | ✅ bundled file, then a primitive | ❌ client (procedural look stays) | ❌ | ❌ | ❌ | ✅ cue stays silent |
+| Shared storage (S3) | 🔶 code, not deployed | 🔶 | 🔶 | 🔶 | 🔶 | 🔶 |
+
+## 7. Documentation corrected in this PR
+
+- `ENVIRONMENT_ASSETS.md`: status (in effect since #116), branch-relative wording, #276 waiting
+  only for scheduling.
+- `DECISIONS.md`: the ADR-074 registry row and status, and the ADR-066 to 071 rows ("not merged"
+  → merged in PR #71, not deployed).
+- `ASSET_LIBRARY.md`: thumbnails (ADR-069 capture exists), the usage providers answer "where
+  used", the `materials` provider is agreed, and section 29 is merged.
+- `IMPLEMENTATION_STATUS.md`: the LAI-ENV, TR2-07, W2-3, W2-4, W2-4b, W3(a), W4 and processing
+  headings that still said NOT merged (PRs #80 to #85, #116, #163, #71).
+- `processing/WAVE4_HANDOFF.md`: marked historical.
+- `scripts/processing/bench/glb_baseline.py`: the call to `parse_document` lacked the
+  `max_elements` argument and raised `TypeError`.
+
+Still to correct, left for their owners or a later pass:
+
+- the `resolver.py` docstring "two queries per call" (it now prefetches more);
+- the ASSET_LICENCES count of 108 generated `.gltf` files, against 116 on disk;
+- the LAI-LAMBDA-011 and 012 docs, which cite pre-merge `48c98a1`.
+
+## 8. Production readiness blockers
+
+| # | Blocker | Owner |
+|---|---|---|
+| 1 | No runtime consumer of `env-assets/1` (#276 to #278 unscheduled) | Owner to schedule; LAI 04 |
+| 2 | Shared storage never deployed (AM-16); no asset is in S3 | Owner |
+| 3 | Processing workers not deployed (LAI-LAMBDA-011, 012) | Owner |
+| 4 | Art direction for environment textures; PR #211 waits on it | Owner |
+| 5 | Snappy (commission recommended), music (three cove tracks and course music), human listening pass | Owner |
+| 6 | No numeric asset budget approved ([proposal](ASSET_PERFORMANCE_BUDGETS.md)) | Owner and LAI 04 |
+| 7 | Legacy licence remediation (#283); licence gate covers environment images only | Owner |
+| 8 | No thumbnails captured for any library model (ADR-069 browser acceptance not run) | Staff, after shared publication |
+| 9 | Meshopt and KTX2 tooling not installed; optimize worker not packageable | Owner (new tool), LAI 07 |

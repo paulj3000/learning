@@ -426,8 +426,12 @@ Browser verification in a Django-enabled build has not been done (owner: after d
 - **Licence and source fields** are not modelled as columns; the import keeps only tags. Pack
   imports (section 23) record licence and source in the version's immutable `metadata` and the
   definition's `source` JSON. Whether licence tracking deserves real columns is still open.
-- **Thumbnails** are not built. The interactive admin preview is (AM-10, section 17).
-- **An adventure-to-asset join** (which adventure uses which asset) has no Django model.
+- **Thumbnails:** staff capture a GLB thumbnail in the browser (ADR-069, `admin_capture.py`) and
+  the Image thumbnail action queues an `image.thumbnail` job (`admin_image.py`). Both produce
+  derived artifacts, not a stored thumbnail field; there is no thumbnail grid. The interactive
+  admin preview is AM-10, section 17.
+- **An adventure-to-asset join** (which adventure uses which asset) has no Django model; the
+  usage providers (section 25) answer "where is this used" instead.
   Catalog `LocationAsset` and region placements already reference assets by id.
 
 ## 17. Admin 3D preview (AM-10)
@@ -540,7 +544,8 @@ and clean-up while loading. Three.js rendering itself is mocked (jsdom has no We
 
 - Checked in headless Chromium with software WebGL (SwiftShader) only, not on a hardware GPU or
   in Firefox or Safari.
-- No animation playback, no thumbnails, no wireframe or material inspection.
+- No animation playback, no wireframe or material inspection. Thumbnails are a separate staff
+  capture (ADR-069).
 - In `s3` storage mode `open` first copies the object to a local temporary file (memory up to
   8 MB, then disk). A preview therefore costs one S3 download and up to 50 MB of temporary disk
   per concurrent request. That is acceptable for staff traffic.
@@ -1043,7 +1048,8 @@ props use the layout's footprint colliders.
 
 ### 23.7 Not done
 
-- **Thumbnails.** The library has no thumbnail workflow (section 16); none is generated. The
+- **Thumbnails.** (Superseded: ADR-069 staff capture now exists; none of these models has been
+  captured.) The
   interactive 3D preview (section 17) is how a version is checked by eye.
 - **AWS.** Nothing has been uploaded to S3; the S3 path is covered by stubbed-boto3 tests only.
 - **Licences for the barrel and logs** need the owner's confirmation before they are published.
@@ -1303,7 +1309,7 @@ Rules:
 | `avatars` (avatars owner) | AVAILABLE avatars served the model asset or version (unchanged, from `avatars_using`) | Draft and disabled avatars; an AVAILABLE avatar's **thumbnail** | Should the thumbnail block? **Recommendation: list only**, because the served description already drops a missing thumbnail. |
 | `regions` (semantics coordinator: Agent 4, Game Engine Core, named by the owner 2026-11-23) | Asset-level only: a PUBLISHED `WorldRegion` names the asset in a placement, a chest, or its `scene` JSON (`assetId` and `groundAssetId` at any depth: backdrop, ground, layout props, vegetation, procedural, scenery, jump-platform specs). Code `region_placement_dependency`. | DRAFT and RETIRED areas. A version query reports the area only when the version is the default. | **Decided** (owner, 2026-11-22). Children would see the bundled model or a placeholder, and the Asset Manager's collision profile would no longer apply. NPC placements drawn through their NPC definition are the `npcs` provider's job. |
 | `catalog` (catalog owner; built by GE-247) | None | Shipped scenes: `LocationAsset` rows (stale ones marked) and the Welcome Harbor hub from the latest release report | None. Built by GE-247 (Trello #247, Agent 4, 2026-11-24): `apps/catalog/dependencies.py`, listed only, never blocking, asset-level only |
-| `materials` (LAI 07, LAI-ENV-02, section 29; branch `feature/environmental-image-assets`, not merged) | Asset-level only: an ACTIVE material's published content names the texture in a map slot. Code `material_dependency`. The label and `details["usedBy"]` follow the material to its own usages (3D Areas, shipped scenes) | Draft and submitted material versions; retired materials (historical). A version query reports materials only when the version is the default | Proposed with the contract (`docs/ENVIRONMENT_ASSETS.md`); owner and LAI 04 review pending |
+| `materials` (LAI 07, LAI-ENV-02, section 29; PR #116, merged 2026-11-28) | Asset-level only: an ACTIVE material's published content names the texture in a map slot. Code `material_dependency`. The label and `details["usedBy"]` follow the material to its own usages (3D Areas, shipped scenes) | Draft and submitted material versions; retired materials (historical). A version query reports materials only when the version is the default | Agreed with the contract (`docs/ENVIRONMENT_ASSETS.md`, ADR-074) |
 | `assets` derived artifacts (Lambda owner) | None (retirement keeps the files) | Live `DerivedArtifact` rows for the version (`source_version`, `promoted_version`) | Not built yet: the model is on `main` since #71; a provider comes with or after W2-5 |
 
 Low-detail twins (`regions`; owner decision 2026-11-25, semantics agreed with LAI 04 on `main`
@@ -1645,7 +1651,7 @@ Django applies. Module: `apps/assets/image_conversion.py` (rules, submission, di
 
 ## 29. Environmental image assets and materials (LAI-ENV-02, LAI 07, 2026-11-27)
 
-Branch `feature/environmental-image-assets`, not merged. The design, the audit, the delivery
+Merged to `main` in PR #116 (2026-11-28). The design, the audit, the delivery
 contract `env-assets/1`, the open LAI 04 and owner decisions, the staff guide and the Treasure
 Rush pilot list are in [ENVIRONMENT_ASSETS.md](ENVIRONMENT_ASSETS.md). This section is only what
 changed in the library.
