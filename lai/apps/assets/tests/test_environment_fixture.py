@@ -25,10 +25,11 @@ def entries(*ids):
 
 
 def test_the_images_are_generated_valid_pngs():
-    for make in (fixture.checker_png, fixture.flat_normal_png, fixture.grey_png):
+    for make in (fixture.checker_png, fixture.flat_normal_png, fixture.grey_png, fixture.spark_png):
         data = make()
         assert data.startswith(b"\x89PNG\r\n\x1a\n")
         assert data[16:24] == (64).to_bytes(4, "big") * 2
+    assert fixture.sky_png()[16:24] == (128).to_bytes(4, "big") + (64).to_bytes(4, "big")
 
 
 def test_seed_uses_the_real_path_and_publishes_what_the_spec_needs(local_dev):
@@ -38,6 +39,8 @@ def test_seed_uses_the_real_path_and_publishes_what_the_spec_needs(local_dev):
         fixture.CHECKER: VersionStatus.PUBLISHED,
         fixture.FLAT_NORMAL: VersionStatus.PUBLISHED,
         fixture.UNPUBLISHED: VersionStatus.VALIDATED,
+        fixture.SKY: VersionStatus.PUBLISHED,
+        fixture.SPARK: VersionStatus.PUBLISHED,
     }
     # Uploaded by the staff account with provenance the licence gate accepted.
     checker = AssetVersion.objects.get(asset__asset_id=fixture.CHECKER)
@@ -98,4 +101,17 @@ def test_the_command_reports_json(local_dev):
     out = StringIO()
     call_command("seed_environment_fixture", "--json", stdout=out)
     report = json.loads(out.getvalue())
-    assert len(report["images"]) == 3 and len(report["materials"]) == 2
+    assert len(report["images"]) == 5 and len(report["materials"]) == 2
+
+
+def test_the_sky_and_spark_resolve_for_wave_d(local_dev):
+    fixture.seed()
+    found = entries(fixture.SKY, fixture.SPARK)
+    sky = found[fixture.SKY]
+    assert sky["status"] == "resolved" and sky["render"]["role"] == "SKY"
+    assert sky["render"]["sky"]["layout"] == "EQUIRECTANGULAR"
+    assert sky["render"]["colourSpace"] == "srgb"
+    spark = found[fixture.SPARK]
+    assert spark["status"] == "resolved" and spark["kind"] == "sprite"
+    assert spark["render"]["role"] == "PARTICLE"
+    assert spark["render"]["particle"]["blending"] == "ADDITIVE"

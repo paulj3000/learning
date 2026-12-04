@@ -9,6 +9,8 @@ materials an `env-assets/1` browser spec asserts on (LAI 04, #227):
   repeat, roughness 0.8, published.
 - `e2e-env-missing-material`: baseColor -> `e2e-env-unpublished`; it resolves, its map does not.
 - `e2e-env-unpublished`: texture, uploaded and profiled, never published.
+- `e2e-env-sky`: texture, SKY, equirectangular (2:1), published (Wave D, #233).
+- `e2e-env-spark`: sprite, PARTICLE, additive, 0.5 m, published (Wave D, #233).
 
 The images are generated here (an original checker and a flat normal, 64 px), so no binary is
 committed. Each goes through `services.upload_version` (validation), then its default
@@ -50,16 +52,19 @@ FLAT_NORMAL = "e2e-env-flat-normal"
 UNPUBLISHED = "e2e-env-unpublished"
 MATERIAL = "e2e-env-checker-material"
 MISSING_MATERIAL = "e2e-env-missing-material"
+SKY = "e2e-env-sky"
+SPARK = "e2e-env-spark"
+KIND_CATEGORY = {"texture": "texture", "sprite": "image", "material": "texture"}
 
 
 def _png(rows: list[bytes]) -> bytes:
-    """An 8-bit RGB PNG from rows of `SIZE * 3` bytes."""
+    """An 8-bit RGB PNG from equal rows of 3 bytes per pixel."""
 
     def chunk(kind: bytes, data: bytes) -> bytes:
         body = kind + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
-    header = struct.pack(">IIBBBBB", SIZE, SIZE, 8, 2, 0, 0, 0)
+    header = struct.pack(">IIBBBBB", len(rows[0]) // 3, len(rows), 8, 2, 0, 0, 0)
     raw = b"".join(b"\x00" + row for row in rows)
     return (
         b"\x89PNG\r\n\x1a\n"
@@ -90,6 +95,31 @@ def grey_png() -> bytes:
     return _png([bytes((0x80, 0x80, 0x80)) * SIZE for _ in range(SIZE)])
 
 
+def sky_png() -> bytes:
+    """A 2:1 equirectangular sky, 128 x 64: deep blue at the zenith to pale at the horizon."""
+    width, height = SIZE * 2, SIZE
+    rows = []
+    for y in range(height):
+        t = y / (height - 1)
+        pixel = bytes(round(a + (b - a) * t) for a, b in ((0x1E, 0xC8), (0x5A, 0xE6), (0xB4, 0xF5)))
+        rows.append(pixel * width)
+    return _png(rows)
+
+
+def spark_png() -> bytes:
+    """A soft white dot on black, for additive blending (black adds nothing)."""
+    centre, radius = (SIZE - 1) / 2, SIZE / 2
+    rows = []
+    for y in range(SIZE):
+        row = bytearray()
+        for x in range(SIZE):
+            d = ((x - centre) ** 2 + (y - centre) ** 2) ** 0.5 / radius
+            v = round(255 * max(0.0, 1.0 - d) ** 2)
+            row += bytes((v, v, v))
+        rows.append(bytes(row))
+    return _png(rows)
+
+
 @dataclass(frozen=True)
 class FixtureImage:
     asset_id: str
@@ -97,6 +127,7 @@ class FixtureImage:
     data: object  # () -> bytes
     profile: dict
     publish: bool = True
+    kind: str = "texture"
 
 
 IMAGES = (
@@ -123,6 +154,19 @@ IMAGES = (
         grey_png,
         {"role": "SURFACE", "seamless": True, "metres_per_repeat": 1.0},
         publish=False,
+    ),
+    FixtureImage(
+        SKY,
+        "E2E equirectangular sky",
+        sky_png,
+        {"role": "SKY", "sky_layout": "EQUIRECTANGULAR"},
+    ),
+    FixtureImage(
+        SPARK,
+        "E2E additive spark",
+        spark_png,
+        {"role": "PARTICLE", "blending": "ADDITIVE", "world_width_m": 0.5},
+        kind="sprite",
     ),
 )
 
@@ -182,7 +226,7 @@ def _definition(asset_id: str, kind: str, display_name: str) -> ContentAsset:
     asset = ContentAsset(
         asset_id=asset_id,
         kind=kind,
-        category="texture",
+        category=KIND_CATEGORY[kind],
         origin=AssetOrigin.DJANGO,
         display_name=display_name,
         description="Generated test fixture for environmental browser acceptance (LAI-ENV).",
@@ -195,7 +239,7 @@ def _definition(asset_id: str, kind: str, display_name: str) -> ContentAsset:
 
 
 def _image(image: FixtureImage, user) -> dict:
-    asset = _definition(image.asset_id, "texture", image.display_name)
+    asset = _definition(image.asset_id, image.kind, image.display_name)
     data = image.data()
     version = asset.versions.exclude(status=VersionStatus.REJECTED).order_by("number").first()
     stored = version is None
@@ -213,6 +257,12 @@ def _image(image: FixtureImage, user) -> dict:
             "colour_space": image_profiles.default_colour_space(image.profile["role"]),
             **image.profile,
         }
+        # Judge it against this file (size, alpha, a sky's 2:1 shape) as staff upload would.
+        errors, _warnings = image_profiles.profile_problems(
+            ImageProfile(asset=asset, version=version, **fields)
+        )
+        if errors:
+            raise PackRefused(f"{image.asset_id}: profile does not fit the file: {errors}.")
         row = ImageProfile(asset=asset, **fields)
         row.full_clean()
         row.save()
