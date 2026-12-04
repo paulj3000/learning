@@ -1,16 +1,16 @@
 # Environmental image assets and materials (LAI-ENV-01 to 03)
 
-Status: **Contract `env-assets/1` agreed by LAI 07 and LAI 04 on 2026-11-28** (LAI 04's answers
-and amendments A1 to A4 are on Trello #273, and are applied here). It is not yet in effect: it
-takes effect with PR #116. LAI 07 wrote it on 2026-11-27, on branch
-`feature/environmental-image-assets` from `main` `d812ad71` (merged up to `c14392b0` on
-2026-11-28).
+Status: **In effect.** The contract `env-assets/1` was agreed by LAI 07 and LAI 04 on 2026-11-28
+(LAI 04's answers and amendments A1 to A4 are on Trello #273, and are applied here). It took effect
+when the owner merged PR #116 on 2026-11-28 (branch `feature/environmental-image-assets`). LAI 07
+wrote it on 2026-11-27; it was reconciled with `main` `85eb24d8` on 2026-12-04
+([ASSET_ENGINE_AUDIT](ASSET_ENGINE_AUDIT.md)).
 
 - The owner decided D-1 to D-4 on 2026-11-28 (section 9). The design is approved.
-- The decision is ADR-074 (`docs/DECISIONS.md`). Its number was reserved by PR #117, which the
-  owner merged on 2026-11-28.
-- The Django side (sections 3 to 7) is implemented on this branch. It is not merged.
-- The runtime side belongs to LAI 04. Nothing in `react/` or `game/` was changed.
+- The decision is ADR-074 (`docs/DECISIONS.md`), Accepted. Its number was reserved by PR #117.
+- The Django side (sections 3 to 7) is on `main`.
+- The runtime side belongs to LAI 04 (LAI-ENV-04, Trello #276, In Development since 2026-12-04). No runtime consumer
+  exists yet: nothing in `react/` or `game/` reads a `render` block or a material entry.
 - The interface is agreed (section 8). Any change to it now needs both owners and a new schema
   version.
 
@@ -38,7 +38,7 @@ Legend:
 - **L4**: needs LAI 04.
 - **ADR**: needs an architecture decision.
 
-| Requirement | State before this branch | Evidence | Status | This branch |
+| Requirement | State before LAI-ENV-02 | Evidence | Status | LAI-ENV-02 (PR #116) |
 |---|---|---|---|---|
 | Image asset kinds | `texture`, `image` and `sprite` kinds, image family, PNG/JPEG/WebP | `catalog/models.py` `ASSET_KINDS`; `assets/formats.py` `KIND_FAMILY` | I | Reused. No new image kind |
 | Semantic roles (surface, map, sprite, decal, sky, particle) | None. Only the broad categories `texture` and `image` exist | `AssetCategory` | M | `ImageProfile.role` (section 3) |
@@ -340,7 +340,7 @@ The existing Pillow function (ADR-068) already does everything LAI-ENV-03 lists:
 - It does not convert a file uploaded to the local Admin. For local content, prepare the image
   in an editor (sRGB colour, linear data maps, metadata removed) and upload the result.
 
-This branch only connects it to profiles. The Convert and Resize actions default `purpose` to
+LAI-ENV-02 only connects it to profiles. The Convert and Resize actions default `purpose` to
 `data` when the version's profile is a `MATERIAL_MAP` (and to `artwork` otherwise), so a normal
 map is not colour-managed by mistake. Nothing runs in the web process.
 
@@ -375,7 +375,7 @@ Notes from LAI 04, recorded as part of the agreement:
 
 The runtime work is LAI 04's, on the existing card #276 (LAI-ENV-04), not a new one: loader
 colour space and sampling, the material parser and builder, map caching and the catalog kind
-check. It is not started; it waits for #116 to merge and for the owner to schedule it.
+check. LAI 04 started it on 2026-12-04.
 
 | # | Question | Agreed |
 |---|---|---|
