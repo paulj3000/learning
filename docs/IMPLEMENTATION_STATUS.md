@@ -41,23 +41,6 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
-## LAI-07 Asset Engine audit, proposed budgets and realm inventory (2026-12-04, `docs/LAI-07-asset-engine-audit`, `main` `85eb24d8`); docs and one script fix, NOT merged
-
-- [ASSET_ENGINE_AUDIT.md](ASSET_ENGINE_AUDIT.md): the capability inventory against main,
-  LAI-ENV-01 to 03 reconciled (all on main through #116, no runtime consumer yet), the processing
-  status (LAI-LAMBDA code on main through #71, nothing deployed, compression off), the lifecycle
-  by asset kind, duplication findings and the production blockers.
-- [ASSET_PERFORMANCE_BUDGETS.md](ASSET_PERFORMANCE_BUDGETS.md): **proposed** per-asset and
-  per-Area budgets. LAI 04 agreed them (with its changes) on 2026-12-04; the owner has not
-  approved them. Not in effect.
-- [ASSET_REALM_INVENTORY.md](ASSET_REALM_INVENTORY.md): every realm's assets, a prioritized
-  missing-asset list, recommended CC0 packs (most already on disk, not imported) and the
-  licence blockers (`npc-pip-pirate`).
-- Stale "not merged" statements corrected in ENVIRONMENT_ASSETS, ADR-074 and ADR-066 to 071,
-  ASSET_LIBRARY and this file. `glb_baseline.py` fixed (it raised `TypeError` on main).
-- Tests: `make docs-check` passed; `glb_baseline.py` ran on the ten creek GLBs; ruff clean.
-  Nothing deployed, nothing published, no AWS.
-
 ## LAI-07 TR2-07: Treasure Rush 2.0 slice asset intake rows (2026-11-28, `feature/TR2-07-slice-assets`, base `main` `622e8ada`); merged in PR #163 (2026-11-29)
 
 GitHub #137, Trello #293. The owner's Phase 1 approval is recorded on PR #138.

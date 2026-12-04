@@ -1,5 +1,12 @@
 # Asset Engine audit (LAI 07, 2026-12-04)
 
+**Status: final. This is LAI 07's requirements handoff to the Asset Engine initiative**
+(owner's brief of 2026-12-04). That initiative owns new asset infrastructure: processing and
+generation pipelines, GLB optimization, material and rendering architecture, delivery and
+storage. LAI 07 now prepares, validates, documents and sources assets with the library as it is,
+and does not extend this document. The requirements are collected in section 9. Rechecked
+against `main` `bc37052f`: nothing merged since the baseline touches the Asset Library.
+
 Baseline: `main` `85eb24d8`, the day the owner merged the Crocodile Creek set (#223). The audit
 was static and read-only: code, tests and docs were read, and a few targeted local runs were
 made. "On main" means merged code. It never means deployed. Nothing in AWS was inspected or
@@ -217,7 +224,7 @@ No adventure-specific asset management system was found.
   → merged in PR #71, not deployed).
 - `ASSET_LIBRARY.md`: thumbnails (ADR-069 capture exists), the usage providers answer "where
   used", the `materials` provider is agreed, and section 29 is merged.
-- `IMPLEMENTATION_STATUS.md`: the LAI-ENV, TR2-07, W2-3, W2-4, W2-4b, W3(a), W4 and processing
+- `IMPLEMENTATION_STATUS.md` (history before 2026-11-29): the LAI-ENV, TR2-07, W2-3, W2-4, W2-4b, W3(a), W4 and processing
   headings that still said NOT merged (PRs #80 to #85, #116, #163, #71).
 - `processing/WAVE4_HANDOFF.md`: marked historical.
 - `scripts/processing/bench/glb_baseline.py`: the call to `parse_document` lacked the
@@ -241,4 +248,31 @@ Still to correct, left for their owners or a later pass:
 | 6 | No numeric asset budget approved ([proposal](ASSET_PERFORMANCE_BUDGETS.md)) | Owner and LAI 04 |
 | 7 | Legacy licence remediation (#283); licence gate covers environment images only | Owner |
 | 8 | No thumbnails captured for any library model (ADR-069 browser acceptance not run) | Staff, after shared publication |
-| 9 | Meshopt and KTX2 tooling not installed; optimize worker not packageable | Owner (new tool), LAI 07 |
+| 9 | Meshopt and KTX2 tooling not installed; optimize worker not packageable | Owner (new tool), Asset Engine initiative |
+
+## 9. Requirements for the Asset Engine initiative
+
+LAI 07 builds none of these. Each one is drawn from the sections above, and none is approved.
+The owner decides scope and order. Where LAI 04 already agreed a contract shape, it is noted.
+
+| # | Requirement | Why (evidence) | Agreed with | Needs |
+|---|---|---|---|---|
+| R1 | An engine consumer for `env-assets/1`: texture colour space and sampling, the material parser and builder, sprites, decals, sky and particles | Every environmental image and material on main is unused (sections 3 and 6) | LAI 04 (#276 to #278) | Owner scheduling of #277 and #278 |
+| R2 | A client fallback for an `unavailable` or `retired` image or material map: keep the procedural look, never a blank surface | Section 6, missing-asset fallback row | LAI 04 (E-9: no bundled fallback image in v1) | Part of R1 |
+| R3 | Scene fields that reference library assets (`materialAssetId`, `skyAssetId`) in Area manifests | Section 3: no manifest field exists; the dependency registry already tracks `…AssetId` keys | Not yet discussed | An ADR or LAI-0805 decision on Django-administered layouts |
+| R4 | A LOW-tier 512² image derivative, delivered as optional `variants.low {url, urlExpiresAt, cache.key, width, height}` | Texture memory at LOW ([budgets](ASSET_PERFORMANCE_BUDGETS.md), section 3) | LAI 04 agreed the shape, 2026-12-04 | Owner decision: a published companion record or an ADR-066 amendment (ADR-066 never serves a derived artifact to a child) |
+| R5 | Local image conversion (an inline runner for `asset.convert_image`) | Section 1: conversion can't run in local Django (D-2) | n/a | Owner decision D-2 follow-up |
+| R6 | A packageable optimize worker: arm64 gltfpack and `native/gltf/build.py`; Basis transcoder hosting for the Admin preview and capture (ADR-070 O7) | Section 4.1, #53 and #55 | n/a | Owner approval of the new tools (gltfpack, toktx or basisu) |
+| R7 | A Meshopt and KTX2 benchmark on the creek and cove GLBs, with real-browser and tablet decode tests | Section 4.2: no tool installed, so nothing was measured; 99% of the stone GLB is texture | n/a | R6, then owner approval for any billable run |
+| R8 | Deployment of shared storage (AM-16) and the processing workers (LAI-LAMBDA-011, 012) | Section 8, blockers 2 and 3 | n/a | Owner authorization; AWS |
+| R9 | Server-side or batch GLB thumbnails, or an approved staff capture pass | Section 8, blocker 8 | n/a | ADR-069 browser acceptance |
+| R10 | A material preview in Admin | Section 3, admin previews row | n/a | R1's builder, shared with the preview bundle |
+| R11 | One shared `GLTFLoader` set-up (models, NPCs, admin preview, avatar animation) | Section 5 | LAI 04's area | None |
+| R12 | Converge the engine's `MaterialPresetSpec` with the library's `MaterialDefinition` | Section 5 | LAI 04 (with R1) | None |
+| R13 | Runtime counters in `?debug`: draw calls, triangles, textures, estimated texture memory | Budgets section 2 | LAI 04 agreed as a follow-up to #200 | None |
+| R14 | Extend the licence gate beyond environmental images; remediate legacy licences | Section 8, blocker 7 (#283) | n/a | Owner |
+
+What LAI 07 still does with the library as it stands: declared pack intake (`import_model_pack`,
+`import_sound_pack`, and `import_image_pack` once #211 is approved), provenance and licence
+records, realm inventories ([ASSET_REALM_INVENTORY](ASSET_REALM_INVENTORY.md)), sourcing
+sheets, and readiness checks against the proposed budgets.
