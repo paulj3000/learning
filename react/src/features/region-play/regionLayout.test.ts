@@ -328,3 +328,50 @@ describe('readRegionLayout: materialAssetId (LAI-ENV-04, ADR-074 E-7)', () => {
     ).toMatch(/asset library id/);
   });
 });
+
+describe('readRegionLayout: SPRITES and DECALS (LAI-ENV-05)', () => {
+  it('reads library sprites and decals with optional size and placement', () => {
+    const layout = readRegionLayout({
+      scenery: [
+        {
+          kind: 'SPRITES',
+          id: 'starfish',
+          spriteAssetId: 'tr-starfish',
+          positions: [{ x: 1, z: 2 }],
+          widthM: 0.3,
+          placement: 'GROUND',
+        },
+        { kind: 'DECALS', id: 'x', decalAssetId: 'tr-treasure-x', positions: [{ x: 0, z: 0 }] },
+      ],
+    });
+    expect(layout.scenery).toEqual([
+      {
+        kind: 'SPRITES',
+        id: 'starfish',
+        spriteAssetId: 'tr-starfish',
+        positions: [{ x: 1, z: 2 }],
+        widthM: 0.3,
+        placement: 'GROUND',
+      },
+      { kind: 'DECALS', id: 'x', decalAssetId: 'tr-treasure-x', positions: [{ x: 0, z: 0 }] },
+    ]);
+  });
+
+  it('refuses a missing id, a bad placement and a non-positive size', () => {
+    expect(failure({ scenery: [{ kind: 'DECALS', id: 'x', positions: [] }] }).message).toMatch(
+      /required/,
+    );
+    expect(
+      failure({
+        scenery: [
+          { kind: 'SPRITES', id: 's', spriteAssetId: 'a', positions: [], placement: 'SIDEWAYS' },
+        ],
+      }).message,
+    ).toMatch(/placement/);
+    expect(
+      failure({
+        scenery: [{ kind: 'SPRITES', id: 's', spriteAssetId: 'a', positions: [], widthM: 0 }],
+      }).message,
+    ).toMatch(/positive/);
+  });
+});

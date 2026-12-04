@@ -140,6 +140,13 @@ import type { EnvMaterialResolver } from '../assets/envAssets';
 import type { AssetResolver } from '../assets/assetResolver';
 import { boxUvsToMetres, planeUvsToMetres } from './visual/metreUvs';
 import {
+  createDecalBatch,
+  createSpriteBatch,
+  thinPlacements,
+  type EnvPlacement,
+  type EnvSpriteBatch,
+} from './visual/envSprites';
+import {
   applyFog,
   createPrecipitation,
   createSkyRibbon,
@@ -151,6 +158,7 @@ import { createMoteField, type MoteField } from './visual/motes';
 import {
   DEFAULT_RENDER_QUALITY,
   pixelRatioFor,
+  RENDER_QUALITY_PRESETS,
   selectLightsForQuality,
   type RenderQuality,
 } from './visual/renderQuality';
@@ -545,13 +553,17 @@ export function createLocationEngine<R extends RendererLike>(
     material arrives, and stays for good when it is not published (the library answers null).
   */
   let envMaterials: EnvMaterialLibrary | null = null;
+  /** LAI-ENV-05: the same library, for sprites and decals (one texture cache per scene). */
+  let envImages: EnvMaterialLibrary | null = null;
+  const envBatches: EnvSpriteBatch[] = [];
   function applyEnvMaterial(
     assetId: string,
     uvMetres: number,
     apply: (material: MeshStandardMaterial) => void,
     what: string,
   ): void {
-    envMaterials ??= deps.assets.envMaterials?.(quality) ?? null;
+    envMaterials ??= envImages ?? deps.assets.envMaterials?.(quality) ?? null;
+    envImages ??= envMaterials;
     if (!envMaterials) return;
     track(
       envMaterials.get(assetId, uvMetres).then((material) => {
@@ -1296,6 +1308,57 @@ export function createLocationEngine<R extends RendererLike>(
         box.position.y = height / 2;
         root.position.set(item.area.minX + width / 2, item.minY, item.area.minZ + depth / 2);
         root.add(box);
+        return;
+      }
+      case 'SPRITES':
+      case 'DECALS': {
+        // LAI-ENV-05: Asset Library images, decorative only. Nothing until the image loads, and
+        // nothing at all when it is unpublished (the contract's "no sprite" fallback).
+        const placements: EnvPlacement[] = thinPlacements(
+          item.positions,
+          RENDER_QUALITY_PRESETS[quality].decorDensity,
+        ).map((position) => ({
+          x: position.x,
+          z: position.z,
+          ...(position.y !== undefined ? { y: position.y } : {}),
+          ...(position.rotationY !== undefined ? { rotationY: position.rotationY } : {}),
+          // Images scale uniformly: a position's x scale (or 1).
+          ...(position.scale?.x !== undefined ? { scale: position.scale.x } : {}),
+        }));
+        envImages ??= deps.assets.envMaterials?.(quality) ?? null;
+        envMaterials ??= envImages;
+        const library = envImages;
+        if (!library || placements.length === 0) return;
+        const isSprite = item.kind === 'SPRITES';
+        const imageId = isSprite ? item.spriteAssetId : item.decalAssetId;
+        track(
+          library
+            .image(imageId, isSprite ? ['SPRITE', 'BACKDROP', 'PICTURE'] : ['DECAL'])
+            .then((image) => {
+              if (!image || disposed) return;
+              const common = {
+                name: item.id,
+                texture: image.texture,
+                render: image.render,
+                placements,
+                ...(item.widthM !== undefined ? { widthM: item.widthM } : {}),
+                ...(item.heightM !== undefined ? { heightM: item.heightM } : {}),
+                reducedMotion: options.reducedMotion === true,
+              };
+              const batch = isSprite
+                ? createSpriteBatch({
+                    ...common,
+                    ...(item.placement ? { placement: item.placement } : {}),
+                  })
+                : createDecalBatch(common);
+              if (!batch) return;
+              envBatches.push(batch);
+              root.add(batch.mesh);
+              diagnostics?.count('materialsCreated');
+              frameCallbacks.add((deltaSeconds) => batch.update(camera, deltaSeconds));
+            }),
+          `${isSprite ? 'sprites' : 'decals'} ${item.id}`,
+        );
         return;
       }
       case 'CLUSTER': {
@@ -2171,6 +2234,8 @@ export function createLocationEngine<R extends RendererLike>(
       diagnostics?.count('materialsDisposed');
     }
     materialLibrary.dispose();
+    for (const batch of envBatches) batch.dispose();
+    envBatches.length = 0;
     envMaterials?.dispose();
     for (const field of moteFields) field.dispose();
     precipitation?.dispose();

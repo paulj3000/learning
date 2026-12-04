@@ -329,6 +329,31 @@ export type ScenerySpec = SceneryBase &
         to: GroundPoint;
         segmentLength: number;
       }
+    | /**
+       * LAI-ENV-05 (ADR-074): Asset Library sprites (shells, starfish, flowers, distant cards),
+       * one draw call for every position. Decorative: no collider, never focused or raycast.
+       * Size and placement come from the image's profile unless given here. Nothing is drawn
+       * while the image is unpublished. Thinned at the LOW tier like other decor.
+       */
+      {
+        kind: 'SPRITES';
+        spriteAssetId: string;
+        positions: readonly ClusterPosition[];
+        widthM?: number;
+        heightM?: number;
+        placement?: 'GROUND' | 'UPRIGHT' | 'BILLBOARD' | 'BILLBOARD_Y';
+      }
+    | /**
+       * LAI-ENV-05: Asset Library ground decals (footprints, a treasure X, runes, arrows): flat
+       * quads lying on the ground at each position, with polygon offset. Decorative only.
+       */
+      {
+        kind: 'DECALS';
+        decalAssetId: string;
+        positions: readonly ClusterPosition[];
+        widthM?: number;
+        heightM?: number;
+      }
   );
 
 export type ScenerySpecKind = ScenerySpec['kind'];

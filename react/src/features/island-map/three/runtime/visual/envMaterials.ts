@@ -34,6 +34,15 @@ import type { RenderQuality } from './renderQuality';
 export interface EnvMaterialLibrary {
   /** The material for `assetId` on geometry whose UV unit spans `uvMetres`, or `null`. */
   get(assetId: string, uvMetres: number): Promise<MeshStandardMaterial | null>;
+  /**
+   * LAI-ENV-05/06: a published image and its profile, from the same loader (one cache, one
+   * disposal). `null` when unavailable or when its role is not one of `roles` (a profile-less
+   * image is accepted for any role).
+   */
+  image(
+    assetId: string,
+    roles: readonly ImageRender['role'][],
+  ): Promise<{ texture: Texture; render: ImageRender | undefined } | null>;
   stats(): { materials: number; textureUses: number; fallbacks: number };
   dispose(): void;
 }
@@ -210,6 +219,22 @@ export function createEnvMaterialLibrary(options: EnvMaterialLibraryOptions): En
         built.set(key, promise);
       }
       return promise;
+    },
+    async image(assetId, roles) {
+      if (disposed) return null;
+      try {
+        const texture = await options.media.loadTexture(assetId);
+        if (!texture || disposed) return null;
+        const render = options.media.renderOf(assetId);
+        if (render && !roles.includes(render.role)) {
+          fallbacks += 1;
+          return null;
+        }
+        return { texture, render };
+      } catch {
+        fallbacks += 1;
+        return null;
+      }
     },
     stats: () => ({ materials: materials.length, textureUses: clones.length, fallbacks }),
     dispose() {

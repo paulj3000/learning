@@ -604,6 +604,36 @@ describe('validateLocationManifest: materialAssetId (LAI-ENV-04)', () => {
   });
 });
 
+describe('validateLocationManifest: SPRITES and DECALS (LAI-ENV-05)', () => {
+  it('accepts library images with positions, and refuses a bad id, no positions or a bad size', () => {
+    const manifest = validManifest();
+    const good: ThreeLocationManifest = {
+      ...manifest,
+      scenery: [
+        ...manifest.scenery,
+        { kind: 'SPRITES', id: 'env-s', spriteAssetId: 'tr-starfish', positions: [{ x: 0, z: 0 }] },
+        { kind: 'DECALS', id: 'env-d', decalAssetId: 'tr-treasure-x', positions: [{ x: 0, z: 0 }] },
+      ],
+    };
+    expect(kinds(good)).toEqual(kinds(manifest));
+    const bad: ThreeLocationManifest = {
+      ...manifest,
+      scenery: [
+        ...manifest.scenery,
+        { kind: 'SPRITES', id: 'env-s', spriteAssetId: 'a b', positions: [], widthM: -1 },
+      ],
+    };
+    const paths = validateLocationManifest(bad, REGISTRIES).map((issue) => issue.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/spriteAssetId$/),
+        expect.stringMatching(/positions$/),
+        expect.stringMatching(/widthM$/),
+      ]),
+    );
+  });
+});
+
 describe('findNonJsonValues', () => {
   it('allows plain data and absent optional fields', () => {
     expect(findNonJsonValues({ a: 1, b: 'x', c: [true, null], d: undefined })).toEqual([]);
