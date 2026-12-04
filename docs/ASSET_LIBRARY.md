@@ -1303,7 +1303,7 @@ Rules:
 | `avatars` (avatars owner) | AVAILABLE avatars served the model asset or version (unchanged, from `avatars_using`) | Draft and disabled avatars; an AVAILABLE avatar's **thumbnail** | Should the thumbnail block? **Recommendation: list only**, because the served description already drops a missing thumbnail. |
 | `regions` (semantics coordinator: Agent 4, Game Engine Core, named by the owner 2026-11-23) | Asset-level only: a PUBLISHED `WorldRegion` names the asset in a placement, a chest, or its `scene` JSON (`assetId` and `groundAssetId` at any depth: backdrop, ground, layout props, vegetation, procedural, scenery, jump-platform specs). Code `region_placement_dependency`. | DRAFT and RETIRED areas. A version query reports the area only when the version is the default. | **Decided** (owner, 2026-11-22). Children would see the bundled model or a placeholder, and the Asset Manager's collision profile would no longer apply. NPC placements drawn through their NPC definition are the `npcs` provider's job. |
 | `catalog` (catalog owner; built by GE-247) | None | Shipped scenes: `LocationAsset` rows (stale ones marked) and the Welcome Harbor hub from the latest release report | None. Built by GE-247 (Trello #247, Agent 4, 2026-11-24): `apps/catalog/dependencies.py`, listed only, never blocking, asset-level only |
-| `materials` (LAI 07, LAI-ENV-02, section 29; branch `feature/environmental-image-assets`, not merged) | Asset-level only: an ACTIVE material's published content names the texture in a map slot. Code `material_dependency`. The label and `details["usedBy"]` follow the material to its own usages (3D Areas, shipped scenes) | Draft and submitted material versions; retired materials (historical). A version query reports materials only when the version is the default | Proposed with the contract (`docs/ENVIRONMENT_ASSETS.md`); owner and LAI 04 review pending |
+| `materials` (LAI 07, LAI-ENV-02, section 29; on `main` since PR #116, `76eb7f7f`) | Asset-level only: an ACTIVE material's published content names the texture in a map slot. Code `material_dependency`. The label and `details["usedBy"]` follow the material to its own usages (3D Areas, shipped scenes) | Draft and submitted material versions; retired materials (historical). A version query reports materials only when the version is the default | Proposed with the contract (`docs/ENVIRONMENT_ASSETS.md`); owner and LAI 04 review pending |
 | `assets` derived artifacts (Lambda owner) | None (retirement keeps the files) | Live `DerivedArtifact` rows for the version (`source_version`, `promoted_version`) | Not built yet: the model is on `main` since #71; a provider comes with or after W2-5 |
 
 Low-detail twins (`regions`; owner decision 2026-11-25, semantics agreed with LAI 04 on `main`
@@ -1645,7 +1645,7 @@ Django applies. Module: `apps/assets/image_conversion.py` (rules, submission, di
 
 ## 29. Environmental image assets and materials (LAI-ENV-02, LAI 07, 2026-11-27)
 
-Branch `feature/environmental-image-assets`, not merged. The design, the audit, the delivery
+Implemented (`main`): PR #116, merged 2026-11-28 (`76eb7f7f`). The design, the audit, the delivery
 contract `env-assets/1`, the open LAI 04 and owner decisions, the staff guide and the Treasure
 Rush pilot list are in [ENVIRONMENT_ASSETS.md](ENVIRONMENT_ASSETS.md). This section is only what
 changed in the library.

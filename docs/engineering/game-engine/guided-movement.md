@@ -1,6 +1,6 @@
 # Guided movement: Sprouts tap to walk (LAI-2104S, step B1)
 
-- **Status:** Proposed (built on `feature/LAI-2104S-sprouts-guided-move`; not merged, not owner accepted)
+- **Status:** Implemented (`main`): merged to `main` in #129 (`55175e2b`, 2026-11-29); not owner-accepted.
 - **Owner:** LAI 04 (engine)
 - **Last reviewed:** 2026-11-28
 - **Related tickets:** LAI-2104S, LAI-2303 (Sprouts playtest, owner), LAI-2203 (Wonderwild Forest WF-10), GE-L14 (terrain `groundHeightAt`), GE-L16 (clearance)
