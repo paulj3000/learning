@@ -179,14 +179,22 @@ back.
   original test image in local storage only:
   1. Upload a texture and read its findings.
   2. Add an image profile.
-  3. Publish it.
-  4. Create a material that names it, and publish the material.
-  5. Upload a second version and roll back.
-  6. Try to retire the texture while the material uses it.
+  3. Try to publish it with the licence left unknown: that is refused (the D-3 gate in
+     `licences.py`, for every image with a profile). Then fill in provenance with `CC0-1.0` (or
+     `original`) and status confirmed, and publish it.
+  4. Create a material that names it, and publish the material (it must be ACTIVE; a draft-only
+     material does not block retirement).
+  5. Upload a second version, publish it and make it the default; then roll back from the version
+     list. Roll a material back from its content-version (revision) page.
+  6. Try to retire the texture while the published material uses it.
+  7. Sign in to the app (not Django Admin) as a local test parent with a child, open the browser's
+     network panel and request `/api/v1/children/<childId>/assets/?ids=<material>`. The route is
+     child-scoped: it needs the parent's token or the game-runtime cookie.
 - **Expected:**
-  - retiring an in-use texture is refused, with the uses listed;
-  - an unknown licence is refused;
-  - `GET /api/v1/children/<id>/assets/?ids=<material>` returns the material with its maps.
+  - step 3: the unknown licence is refused; the confirmed CC0 or original version publishes;
+  - step 6: retiring the in-use texture is refused, with its uses listed;
+  - step 7: a `material` entry whose maps resolve to the texture's published version and its
+    `render` block.
 - **Known limitations:**
   - nothing renders environmental images in the game yet (Wave C);
   - the image pack import is #211, a draft waiting for the owner's art direction;
