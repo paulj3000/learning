@@ -214,6 +214,17 @@ export function validateLocationManifest(
       sceneIds.set(id, path);
     }
   };
+  /**
+   * LAI-ENV-04: an Asset Library id (a Django slug, at most 100 characters). It is not
+   * bundled, so only its form is checked here; an unpublished one falls back when drawn.
+   */
+  const checkLibraryAssetId = (assetId: string | undefined, path: string) => {
+    if (assetId === undefined) return;
+    if (typeof assetId !== 'string' || !/^[-a-zA-Z0-9_]{1,100}$/.test(assetId)) {
+      report('INVALID_VALUE', path, 'must be an asset library id (letters, digits, - and _)');
+    }
+  };
+
   const checkRect = (rect: RectZone, path: string) => {
     claimSceneId(rect.id, `${path}.id`);
     if (!(rect.minX < rect.maxX && rect.minZ < rect.maxZ)) {
@@ -399,9 +410,11 @@ export function validateLocationManifest(
         break;
       case 'FLAT_PLANE':
         checkRect(item.area, `${path}.area`);
+        checkLibraryAssetId(item.materialAssetId, `${path}.materialAssetId`);
         break;
       case 'BOX':
         checkRect(item.area, `${path}.area`);
+        checkLibraryAssetId(item.materialAssetId, `${path}.materialAssetId`);
         if (!(item.minY < item.maxY)) {
           report('INVALID_VALUE', `${path}.maxY`, 'a box needs minY < maxY');
         }
@@ -510,6 +523,7 @@ export function validateLocationManifest(
       report('INVALID_VALUE', `${path}.emissiveIntensity`, 'must be zero or more');
     }
     requirePositive(material.metersPerRepeat, `${path}.metersPerRepeat`, report);
+    checkLibraryAssetId(material.materialAssetId, `${path}.materialAssetId`);
   });
 
   manifest.surfaces?.forEach((surface, index) => {
