@@ -91,7 +91,7 @@ Explorers e1 to e4 (ship, fish, chin, moth).
 | s4 | Sprout | Hop the stones in the order a frog grows: egg, then tadpole, then frog. | Egg, Tadpole, Frog | Egg, tadpole, frog! Ribbit, off it hops. | sequencing | story-structure |
 | s5 | Sprout | Hop the stones in the order of the seasons: spring, then summer, then autumn. | Spring, Summer, Autumn | Spring, summer, autumn. The leaves turn gold! | sequencing | story-structure |
 | s6 | Sprout | Hop the stones in the order of a day: morning, afternoon, night. | Morning, Afternoon, Night | Morning, afternoon, night. Time for bed! | sequencing | story-structure |
-| s7 | Sprout | Hop the stones in the order of making a mud pie: get mud, pat it, add a leaf. | Get mud, Pat it flat, Add a leaf | Mud, pat, leaf. A mud pie for Mo! | sequencing | story-structure |
+| s7 | Sprout | Hop the stones in the order of making a mud pie: get mud, pat it flat, put it in the sun. | Get mud, Pat it flat, Put it in the sun | Mud, pat, sun. The mud pie bakes for Mo! | sequencing | story-structure |
 | s8 | Sprout | Hop the stones in the order of washing hands: water, soap, dry. | Water, Soap, Dry | Water, soap, dry. Clean hands for gardening! | sequencing | story-structure |
 | p5 | Pathfinder | Spell dog. Hop the letters in order. | D, O, G | D, O, G spells dog. Woof! | phonemic-awareness | spelling |
 | p6 | Pathfinder | Spell map. Hop the letters in order. | M, A, P | M, A, P spells map. Now we will not get lost. | phonemic-awareness | spelling |
