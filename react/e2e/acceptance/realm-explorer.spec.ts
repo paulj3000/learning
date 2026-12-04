@@ -31,8 +31,13 @@ async function openRealms(page: Page, childId: string, query = '') {
   );
   await page.goto(`/island/${childId}/realms${query}`);
   expect((await catalog).status()).toBe(200);
-  await expect(page.getByRole('article', { name: 'Learning Adventure Island' })).toBeVisible();
+  // The destination-first page (PR #104): the home Realm is shown as its published Places.
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the Realms' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Treasure Rush' })).toBeVisible();
 }
+
+/** Every destination card: a home Place (`data-place`) or a Realm (`data-realm`). */
+const CARDS = '[data-place], [data-realm]';
 
 async function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(
@@ -62,30 +67,32 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
       await openRealms(page, childId);
 
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-      // Three tracks from 1280px, two from 768px, one below (admin.css must not override).
+      // Two tracks from 48rem (768px), one below, never three (`min-[48rem]:grid-cols-2` in
+      // RealmExplorerPage; admin.css must not override).
       const tracks = await page
-        .locator('[data-realm]')
+        .locator(CARDS)
         .first()
         .evaluate(
           (el) => getComputedStyle(el.closest('ul')!).gridTemplateColumns.split(' ').length,
         );
-      expect(tracks).toBe(viewport.width >= 1280 ? 3 : viewport.width >= 768 ? 2 : 1);
+      expect(tracks).toBe(viewport.width >= 768 ? 2 : 1);
       // The branding is visible at every size: in the sidebar from 768px, else the top bar.
       const brandHolder =
         viewport.width >= 768
           ? page.getByRole('navigation', { name: 'Island' })
           : page.getByRole('banner');
       await expect(brandHolder.getByText(/Learning Adventure Island/)).toBeVisible();
-      const cove = page.getByRole('article', { name: 'Creature Care Cove' });
-      // The first two cards in reading order, whatever the catalog holds (GE-090-D7: the export
-      // gained North Pole, so Creature Care Cove is now third and correctly wraps at 768px).
-      const cards = page.locator('[data-realm]');
+      // The first two cards in reading order, whatever else the catalog holds. The featured
+      // destinations lead: Treasure Rush (Pirate Builder Bay's Place), then Storykeeper's Castle.
+      const cards = page.locator(CARDS);
       expect(await cards.count()).toBeGreaterThanOrEqual(2);
-      await expect(cards.first()).toHaveAttribute('data-realm', 'learning-adventure-island');
+      await expect(cards.nth(0)).toHaveAttribute('data-place', 'pirate-builder-bay');
+      await expect(cards.nth(1)).toHaveAttribute('data-place', 'storykeeper-castle');
+      const lastCardEl = cards.last();
       const [a, b] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
       expect(a && b).toBeTruthy();
       if (a && b) {
-        // Two columns from tablet up (three from 1280px), one on phones.
+        // Two columns from tablet up, one on phones.
         if (viewport.width >= 768) expect(Math.abs(a.y - b.y)).toBeLessThan(2);
         else expect(b.y).toBeGreaterThan(a.y + a.height - 1);
       }
@@ -101,23 +108,27 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
         expect(hero.y).toBeGreaterThanOrEqual(banner.y + banner.height);
         if (viewport.width < 768) {
           await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-          const explore = await page
-            .getByRole('link', { name: 'Explore Learning Adventure Island' })
+          // The island-overview link closes the page, so it must clear the bottom bar.
+          const overview = await page
+            .getByRole('link', { name: 'See all places on Adventure Island' })
             .boundingBox();
-          const lastCard = await cove.boundingBox();
+          const lastCard = await lastCardEl.boundingBox();
           const navNow = await page.getByRole('navigation', { name: 'Island' }).boundingBox();
-          expect(explore && lastCard && navNow).toBeTruthy();
-          if (lastCard && navNow) {
-            expect(lastCard.y + lastCard.height).toBeLessThanOrEqual(navNow.y + 1);
+          expect(overview && lastCard && navNow).toBeTruthy();
+          if (overview && lastCard && navNow) {
+            expect(overview.y).toBeGreaterThanOrEqual(lastCard.y + lastCard.height - 1);
+            expect(overview.y + overview.height).toBeLessThanOrEqual(navNow.y + 1);
           }
         } else {
           expect(hero.x).toBeGreaterThanOrEqual(nav.x + nav.width);
         }
       }
 
-      // Touch targets: every filter chip and card action is at least 48px tall.
+      // Touch targets: every filter chip, card action and the overview link is at least 48px tall.
       for (const target of await page
-        .locator('[data-portal="realm-filters"] button, [data-realm] a')
+        .locator(
+          '[data-portal="realm-filters"] button, [data-place] a, [data-realm] a, [data-portal="realm-explorer"] > a',
+        )
         .all()) {
         const box = await target.boundingBox();
         expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
@@ -142,10 +153,11 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
       /Science/,
       /Creativity/,
     ]);
-    // How many Realms the seeded catalog publishes (it grows: North Pole joined in GE-090-D7).
-    const total = await page.locator('[data-realm]').count();
+    // How many destinations the seeded catalog publishes: the home Realm's Places plus the other
+    // Realms (it grows: North Pole joined in GE-090-D7). The count is worded "destinations".
+    const total = await page.locator(CARDS).count();
     expect(total).toBeGreaterThanOrEqual(2);
-    await expect(page.getByText(`Showing all ${total} Realms`)).toBeVisible();
+    await expect(page.getByText(`Showing all ${total} destinations`)).toBeVisible();
     // A full reload would drop this marker; filtering must keep it.
     await page.evaluate(() => {
       (window as unknown as { realmMarker?: number }).realmMarker = 1;
@@ -154,14 +166,20 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     await subjects.getByRole('button', { name: 'Creativity' }).click();
     await expect(page).toHaveURL(/\?subject=CREATIVITY$/);
     await expect(page.getByRole('article', { name: 'Creature Care Cove' })).toHaveCount(0);
-    await expect(page.getByText(`Showing 1 of ${total} Realms`)).toBeVisible();
+    // Creativity keeps only the destinations that teach it (at least one, not all).
+    const creative = await page.locator(CARDS).count();
+    expect(creative).toBeGreaterThanOrEqual(1);
+    expect(creative).toBeLessThan(total);
+    await expect(
+      page.getByText(`Showing ${creative} of ${total} destinations`, { exact: true }),
+    ).toBeVisible();
 
     await subjects.getByRole('button', { name: 'Science' }).click();
     await expect(page.getByRole('article', { name: 'Creature Care Cove' })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/explorer-filter-science.png`, fullPage: true });
 
     await subjects.getByRole('button', { name: 'All Realms' }).click();
-    await expect(page.getByText(`Showing all ${total} Realms`)).toBeVisible();
+    await expect(page.getByText(`Showing all ${total} destinations`)).toBeVisible();
     expect(
       await page.evaluate(() => (window as unknown as { realmMarker?: number }).realmMarker),
     ).toBe(1);
@@ -173,6 +191,7 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     await openRealms(page, childId);
     const cove = page.getByRole('article', { name: 'Creature Care Cove' });
     await expect(cove.getByText('Locked')).toBeVisible();
+    await expect(cove.getByText('Not open yet.')).toBeVisible();
     await expect(cove.getByText(/Help Pip at Pirate Builder Bay/)).toBeVisible();
     await expect(cove.getByRole('link')).toHaveCount(0);
     await expect(cove.getByRole('button')).toHaveCount(0);
@@ -200,7 +219,7 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     await signInAs(page, parent);
     await openRealms(page, childId);
     const duration = await page
-      .getByRole('article', { name: 'Learning Adventure Island' })
+      .getByRole('article', { name: 'Treasure Rush' })
       .evaluate((el) => getComputedStyle(el).transitionDuration);
     // global.css's reduced-motion rule (0.01ms) wins over the card's own transition.
     expect(Number.parseFloat(duration)).toBeLessThan(0.01);
@@ -211,7 +230,8 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await signInAs(page, parent);
     await openRealms(page, childId, '?subject=MATH');
-    await page.getByRole('link', { name: 'Explore Learning Adventure Island' }).click();
+    // The home overview is a secondary link now, not a card.
+    await page.getByRole('link', { name: 'See all places on Adventure Island' }).click();
     await expect(page).toHaveURL(
       new RegExp(`/island/${childId}/realms/learning-adventure-island$`),
     );
@@ -249,11 +269,15 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     void problems;
     await page.setViewportSize({ width: 1280, height: 900 });
     await signInAs(page, parent);
-    await page.goto(`/island/${childId}/realms/learning-adventure-island`);
+    await openRealms(page, childId);
     const bootstrap = page.waitForResponse(
       (r) => /\/regions\/treasure-rush-cove\/$/.test(r.url()) && r.request().method() === 'GET',
     );
-    await page.getByRole('link', { name: 'Explore Treasure Cove in 3D' }).click();
+    const entry = page
+      .getByRole('article', { name: 'Treasure Rush' })
+      .getByRole('link', { name: 'Explore Treasure Rush in 3D' });
+    await expect(entry).toHaveAttribute('href', `/island/${childId}/explore/treasure-rush-cove`);
+    await entry.click();
     expect((await bootstrap).status()).toBe(200);
     await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
     await expect
@@ -275,11 +299,14 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     void problems;
     await signInAs(page, parent);
     await openRealms(page, childId);
-    // The previous test entered Treasure Cove, so Pirate Builder Bay now counts as explored.
-    const progress = page
-      .getByRole('article', { name: 'Learning Adventure Island' })
-      .getByRole('progressbar', { name: 'Explored' });
-    await expect(progress).toHaveAttribute('aria-valuetext', /^[1-9]\d* of \d+ places explored$/);
+    // The previous test entered Treasure Cove, which opens a 3D session: the Place card now
+    // reports the saved adventure (it outranks "Explored") and offers Continue into the Area.
+    const rush = page.getByRole('article', { name: 'Treasure Rush' });
+    await expect(rush.getByText('Adventure in progress')).toBeVisible();
+    await expect(rush.getByRole('link', { name: 'Continue in Treasure Rush' })).toHaveAttribute(
+      'href',
+      `/island/${childId}/explore/treasure-rush-cove`,
+    );
   });
 
   test('draws a published picture, and the drawing when it fails', async ({ page, problems }) => {
@@ -290,11 +317,18 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     await page.route(`**/api/v1/children/${childId}/islands/`, async (route) => {
       const response = await route.fetch();
       const body = (await response.json()) as {
-        islands: { islandId: string; thumbnailAssetId: string | null }[];
+        islands: {
+          islandId: string;
+          thumbnailAssetId: string | null;
+          places: { placeId: string; thumbnailAssetId: string | null }[];
+        }[];
       };
       for (const island of body.islands) {
-        if (island.islandId === 'learning-adventure-island')
-          island.thumbnailAssetId = 'e2e-home-art';
+        // The home Realm is shown as its Places; Treasure Rush is the Pirate Builder Bay Place.
+        if (island.islandId === 'learning-adventure-island') {
+          for (const place of island.places)
+            if (place.placeId === 'pirate-builder-bay') place.thumbnailAssetId = 'e2e-home-art';
+        }
         if (island.islandId === 'creature-care-cove') island.thumbnailAssetId = 'e2e-broken-art';
       }
       await route.fulfill({ response, json: body });
@@ -329,8 +363,8 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     await signInAs(page, parent);
     await page.goto(`/island/${childId}/realms`);
     const homeImage = page
-      .getByRole('article', { name: 'Learning Adventure Island' })
-      .locator('img[alt="Learning Adventure Island"]');
+      .getByRole('article', { name: 'Treasure Rush' })
+      .locator('img[alt="Treasure Rush"]');
     await expect(homeImage).toHaveAttribute('loading', 'eager');
     await expect
       .poll(() => homeImage.evaluate((img: HTMLImageElement) => img.naturalWidth))
