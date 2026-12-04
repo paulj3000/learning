@@ -149,7 +149,7 @@ describe('LAI-ENV-04: Asset Library materials on scenery and surfaces', () => {
     const library: EnvMaterialLibrary = {
       get: vi.fn(() => new Promise<MeshStandardMaterial | null>((resolve) => (release = resolve))),
       image: vi.fn(async () => null),
-    stats: () => ({ materials: 0, textureUses: 0, fallbacks: 0 }),
+      stats: () => ({ materials: 0, textureUses: 0, fallbacks: 0 }),
       dispose: vi.fn(),
     };
     const h = mount({
