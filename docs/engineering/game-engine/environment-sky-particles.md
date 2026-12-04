@@ -60,3 +60,9 @@ LAI 07 and an owner decision before any engine work. Recorded as a blocker on #2
   - a variant's sky wins.
 - `regionLayout.test.ts` and `validateLocationManifest.test.ts`: effects parsing, sky and
   particle ids, `riseSpeed` bounds, and a sky-only variant.
+- `react/e2e/acceptance/environment-assets.spec.ts` (browser, merge readiness): the fixture's
+  `e2e-env-sky` and `e2e-env-spark` (#231). The sky becomes an sRGB texture background, and the
+  motes draw the spark untinted at MEDIUM. The scene is patched in the test only. The e2e probe
+  gains `background()`.
+- `lai/apps/regions/tests/test_dependencies.py`: sky, particle, sprite, decal and material ids
+  are found by the dependency walk, and a published sky or particle reference blocks retirement.

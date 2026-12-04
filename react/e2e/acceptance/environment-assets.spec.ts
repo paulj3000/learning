@@ -158,4 +158,62 @@ test.describe('Asset Library materials on runtime geometry (LAI-ENV-04)', () => 
     expect(low.roughness).toBeCloseTo(0.8);
     expect(problems.list()).toEqual([]);
   });
+
+  // LAI-ENV-06 (#278): a SKY image and a PARTICLE image, from the same fixture (#231).
+  test('a library sky replaces the colour and a spark image draws on the motes @tablet', async ({
+    page,
+    request,
+    problems,
+  }) => {
+    const { parent, childId } = await parentWithChild(request, 'env-assets-sky', {
+      nickname: 'Ari',
+      ageBand: 'PATHFINDER',
+    });
+    await pinTier(page, 'MEDIUM'); // LOW draws no motes at all, by design
+    await page.route(
+      /\/api\/v1\/children\/[^/]+\/regions\/treasure-rush-cove\/$/,
+      async (route) => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const response = await route.fetch();
+        const body = (await response.json()) as {
+          region: {
+            scene: {
+              environment?: Record<string, unknown>;
+              layout: { effects?: unknown[] };
+            };
+          };
+        };
+        const scene = body.region.scene;
+        scene.environment = { ...(scene.environment ?? {}), skyAssetId: 'e2e-env-sky' };
+        scene.layout.effects = [
+          ...(scene.layout.effects ?? []),
+          {
+            kind: 'MOTES',
+            id: 'e2e-env-sparks',
+            area: { id: 'e2e-env-sparks:area', minX: FAR, maxX: FAR + 4, minZ: FAR, maxZ: FAR + 4 },
+            minY: 0.5,
+            maxY: 2.5,
+            color: 0xffcc66,
+            count: 12,
+            riseSpeed: 0.3,
+            particleAssetId: 'e2e-env-spark',
+          },
+        ];
+        await route.fulfill({ response, json: body });
+      },
+    );
+    await signInAs(page, parent);
+    await enterCove(page, childId);
+
+    await expect
+      .poll(() => page.evaluate(() => window.__laiE2E!.background()), { timeout: 20_000 })
+      .toEqual({ kind: 'texture', colorSpace: 'srgb' });
+    await expect
+      .poll(async () => (await material(page, 'effect:e2e-env-sparks'))?.map?.colorSpace)
+      .toBe('srgb');
+    const sparks = (await material(page, 'effect:e2e-env-sparks'))!;
+    expect(sparks.type).toBe('PointsMaterial');
+    expect(sparks.color).toBe(0xffffff); // drawn untinted once the image is on
+    expect(problems.list()).toEqual([]);
+  });
 });
