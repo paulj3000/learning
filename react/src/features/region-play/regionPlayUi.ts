@@ -106,6 +106,16 @@ function coins(count: number): string {
 }
 
 /** The picture for a server-generated challenge, from its operation and operands only. */
+/**
+ * TR2-06 (O-5): the Area's doubloon count as one line to read aloud, or null when the Area has
+ * none (every Area before Treasure Rush 2.0). Never a score: only found out of how many.
+ */
+export function doubloonCount(doubloons: { found: number; total: number }): string | null {
+  if (doubloons.total <= 0) return null;
+  const found = Math.min(Math.max(0, doubloons.found), doubloons.total);
+  return `Doubloons: ${found} of ${doubloons.total}`;
+}
+
 export function describeChallenge(challenge: PublicChallenge): ChallengePicture {
   const [first = 0, second = 0] = challenge.operands;
   switch (challenge.operation) {

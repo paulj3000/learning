@@ -167,6 +167,16 @@ function patchCapability(
       ...(config.telegraphed !== undefined ? { telegraphed: keep(config.telegraphed) ?? [] } : {}),
     };
   }
+  // TR2 ER-03 / ER-06: a rolling mover is a hazard too. Switched off for a setting, it stays in the
+  // config with `enabled: false` (inert: no warning, no roll, no contact, not drawn).
+  if (id === 'gameplay.rollers' && config && disabled.size > 0 && Array.isArray(config.rollers)) {
+    return {
+      ...config,
+      rollers: config.rollers.map((item) =>
+        isRecord(item) && disabled.has(String(item.id)) ? { ...item, enabled: false } : item,
+      ),
+    };
+  }
   if (id === 'gameplay.platforms' && config && Array.isArray(config.platforms)) {
     if (removed.size === 0 && scale === undefined) return config;
     return {
@@ -292,7 +302,7 @@ export function validatePlatformingBySetting(
         const items = config?.[key];
         if (Array.isArray(items)) items.forEach((i) => isRecord(i) && liveIds.add(String(i.id)));
       }
-      for (const key of ['hazards', 'telegraphed'] as const) {
+      for (const key of ['hazards', 'telegraphed', 'rollers'] as const) {
         const items = config?.[key];
         if (Array.isArray(items)) items.forEach((i) => isRecord(i) && hazardIds.add(String(i.id)));
       }

@@ -179,4 +179,53 @@ TREASURE_RUSH_CUES: tuple[CueSpec, ...] = (
         "sfx.bell.ring_2", "Grotto bell (middle)", "Optional. The middle grotto bell.", wired=False
     ),
     _sfx("sfx.bell.ring_3", "Grotto bell (high)", "Optional. The high grotto bell.", wired=False),
+    # Treasure Rush 2.0 P1 creek cues (TR2-07, Trello #293; requirements matrix 3.2). Optional
+    # until their mechanics or the Creek's region audio raise them; LAI 07 supplies the audio.
+    _ambient(
+        "creek",
+        "Optional. A gentle babbling creek. Crocodile Creek trailhead and shallows.",
+        wired=False,
+    ),
+    _ambient(
+        "waterfall",
+        "Optional. A soft small waterfall, never roaring. The Crocodile Creek grotto.",
+        wired=False,
+    ),
+    _sfx(
+        "sfx.hazard.log_warn",
+        "Log warning",
+        "Optional. Wooden knocks before a rolling log, so the warning is heard as well as seen.",
+        wired=False,
+        cooldown_ms=500,
+    ),
+    _sfx(
+        "sfx.hazard.log_roll",
+        "Log rolling",
+        "Optional. A wooden rumble while a log rolls.",
+        wired=False,
+    ),
+    _sfx(
+        "sfx.powerup.gain",
+        "Power-up",
+        "Optional. A bright springy chime when the Bouncing Coconut is picked up.",
+        wired=False,
+    ),
+    _sfx(
+        "sfx.powerup.end",
+        "Power-up ends",
+        "Optional. A soft falling tone when the Bouncing Coconut wears off; never a failure.",
+        wired=False,
+    ),
+    _sfx(
+        "sfx.snappy.yawn",
+        "Snappy yawns",
+        "Optional. Snappy's sleepy yawn: comic, never menacing.",
+        wired=False,
+    ),
+    _sfx(
+        "sfx.snappy.splash",
+        "Snappy splashes",
+        "Optional. Snappy's happy tail splash.",
+        wired=False,
+    ),
 )

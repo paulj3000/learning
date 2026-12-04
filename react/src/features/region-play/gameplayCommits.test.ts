@@ -107,6 +107,21 @@ describe('landOn', () => {
     const next = landOn(openChoiceState('s', 'pads', CHOOSE, false), CHOOSE, 'b');
     expect(next).toMatchObject({ complete: true, state: { selected: 'b' } });
   });
+
+  it('treats a second bounce on the pad just answered as play, and another pad as an answer', () => {
+    const answered = {
+      ...openChoiceState('s', 'pads', CHOOSE, false),
+      selected: 'a',
+      result: 'wrong' as const,
+    };
+    const again = landOn(answered, CHOOSE, 'a');
+    expect(again.state).toBe(answered);
+    expect(again.complete).toBe(false);
+    expect(landOn(answered, CHOOSE, 'b')).toMatchObject({
+      complete: true,
+      state: { selected: 'b', result: 'none' },
+    });
+  });
 });
 
 describe('answer marks', () => {

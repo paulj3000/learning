@@ -1140,6 +1140,29 @@ where>"`, which is stored as the provenance's `ownerConfirmation` with the date)
 
 Commands, Django Admin steps and QA: `docs/MOVEMENT_CAMPFIRE_FEATHER_QA.md`.
 
+### 23.10 Treasure Rush 2.0 creek models and sound packs (TR2-07, 2026-11-30)
+
+- **Group `tr2-creek`:** eight CC0 models for Crocodile Creek. They are drawn only, with collision
+  NONE, DECORATIVE, because the layout owns every collider. Readiness by stage is in
+  `docs/TREASURE_RUSH_2_CREEK_ASSET_READINESS.md`.
+- **`fit_box` (x, y, z)** replaces `fit` when a model must fill a layout box exactly:
+  - It scales per axis and corrects the normals.
+  - It exists for platform models, which the engine fits into the collider box uniformly.
+  - A changed prepared size becomes a new version beside the published one. An administrator
+    makes it the default.
+- **Node scale:** the importer bakes a positive non-uniform node scale (Kenney Food Kit 2.0). It
+  still refuses a zero or negative scale.
+- **Sound packs (`apps/assets/sound_packs.py`):** the audio counterpart.
+  - A pack declares each prepared file with its asset id, its cue, the source page and author, the
+    licence, and the SHA-256 of the source and of the prepared file.
+  - `manage.py import_sound_pack --pack <pack> --source DIR` refuses any file whose bytes differ
+    from the declaration. Packs: `tr2-creek-sounds` (23 files) and `tr2-cove-sounds` (10: learning
+    feedback, treasure, bridge, and ocean, cave and wind ambience).
+  - It stores each file through `upload_version`, with the provenance the licence gate reads.
+  - It follows the environment rules of 23.2: `--publish` locally only, and nothing on S3 without
+    `--allow-shared-storage`.
+  - Cues come from `seed_treasure_rush_sound`; the sound release is published by staff.
+
 ## 24. Collision profiles (Asset Manager, 2026-11-14)
 
 Staff configure how a 3D asset blocks movement wherever it is placed: **Assets > Collision

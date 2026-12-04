@@ -30,6 +30,7 @@ import {
 import {
   PLAY_COPY,
   completedQuests,
+  doubloonCount,
   launchErrorMessage,
   nextStepHint,
   objectiveCue,
@@ -148,6 +149,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
     submitAnswer,
     solvePuzzle,
     collectPickup,
+    collectDoubloon,
     talkToNpc,
   } = controls;
   const refreshProgress = progress.refresh;
@@ -275,6 +277,24 @@ function RegionPlayGame(props: LocationCompanionProps) {
     }
   }, [chests, objects, sceneApi]);
 
+  // TR2-06: a doubloon the child touched (the engine's collectible, forwarded by the bridge).
+  // It vanishes at once and is recorded quietly; the count follows the server. An id the server
+  // already marks collected, or one this visit already sent, is ignored.
+  const objectsRef = useRef(objects);
+  objectsRef.current = objects;
+  const sentDoubloons = useRef(new Set<string>());
+  useEffect(() => {
+    if (!bus) return;
+    return bus.on('CollectiblePickedUp', ({ entityId }) => {
+      const object = objectsRef.current?.find((o) => o.entityId === entityId);
+      if (!object?.doubloon || object.collected || sentDoubloons.current.has(entityId)) return;
+      sentDoubloons.current.add(entityId);
+      (sceneApi as RegionPlaySceneApi | null)?.setPickupCollected?.(entityId);
+      playCue('doubloonCollect', { entityId });
+      void collectDoubloon(entityId);
+    });
+  }, [bus, sceneApi, collectDoubloon]);
+
   // TR-14: the rune stones show the outstanding puzzle's choices, one per stone, in order.
   const puzzleIds = useMemo(
     () => new Set((chests ?? []).filter((c) => c.presentation === 'PUZZLE').map((c) => c.entityId)),
@@ -379,6 +399,13 @@ function RegionPlayGame(props: LocationCompanionProps) {
   useEffect(() => {
     if (!lastPickup || revealedPickup.current === lastPickup) return;
     revealedPickup.current = lastPickup;
+    // TR2-06: a doubloon picked up with the action button grants nothing: only its chime.
+    if (
+      lastPickup.pickedUp &&
+      objectsRef.current?.some((o) => o.entityId === lastPickup.entityId && o.doubloon)
+    ) {
+      playCue('doubloonCollect', { entityId: lastPickup.entityId });
+    }
     if (lastPickup.pickedUp && lastPickup.newItems.length > 0) {
       playCue('keyPickup', { entityId: lastPickup.entityId });
       playCue('crystalCollect', { entityId: lastPickup.entityId });
@@ -651,7 +678,16 @@ function RegionPlayGame(props: LocationCompanionProps) {
   const errorMessage = playErrorMessage(state.error);
 
   // ADR-047 F: puzzle objects and the way back are the puzzle layer's; everything else is here.
-  const areaEvent = event?.kind === 'puzzle' || event?.kind === 'return' ? event : null;
+  // One event per touch (#198): `event` is rebuilt on every render, and the layer takes a new
+  // event as a new touch (a move). So it changes only with the claim, never because the server's
+  // refresh after an answer re-rendered: that replayed the touch, which chose the touched option
+  // again (wiping "Not quite") and reopened a stage just solved as practice after its reward.
+  const areaKind = event?.kind === 'puzzle' || event?.kind === 'return' ? event.kind : null;
+  const areaEvent = useMemo(
+    () => (areaKind ? event : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per claim, see above
+    [claimedInteraction, areaKind],
+  );
   const currentStage = state.bootstrap ? currentPuzzle(state.bootstrap.puzzles) : undefined;
   const stageParams = currentStage
     ? parsePuzzleParams(currentStage.kind, currentStage.parameters)
@@ -668,6 +704,9 @@ function RegionPlayGame(props: LocationCompanionProps) {
     for (const cue of puzzleSolveCues(kind, outcome)) playCue(cue);
     // GE-073: the server's grading, restated as claims for the visit's sink.
     if (outcome) {
+      // Managed NPCs react to the grading (Pip's treasure line once the reward closes: the host
+      // holds it while a panel is open).
+      notifyPlay({ kind: 'puzzle', outcome });
       for (const claim of claimsForPuzzleOutcome(puzzleId, outcome, submission, options)) {
         emitLocationClaim(claim.type, claim.payload);
       }
@@ -834,9 +873,30 @@ function RegionPlayGame(props: LocationCompanionProps) {
   // On the stage when the view offers a slot (so they stay in full screen), fixed to the page otherwise.
   const onStage = Boolean(hudSlot);
   const ambient = panel ? null : npcHost.ambient;
+  const doubloons = bootstrap ? doubloonCount(bootstrap.doubloons) : null;
+  const counter = doubloons ? (
+    <p className={onStage ? styles.stageDoubloonCount : styles.doubloonCount}>
+      <span className={styles.coin} aria-hidden="true" />
+      {doubloons}
+    </p>
+  ) : null;
+  const backpackButton = (
+    <button
+      type="button"
+      className={onStage ? styles.stageBackpackButton : styles.backpackButton}
+      onClick={() => {
+        setBackpackOpen(true);
+        void progress.refresh();
+      }}
+    >
+      {PLAY_COPY.backpack}
+      {itemCount > 0 ? <span className={styles.count}>{itemCount}</span> : null}
+    </button>
+  );
   const hudControls = panel ? null : (
     <>
       {npcHost.prompt}
+      {doubloons && !onStage ? counter : null}
       {hintOpen ? (
         <div className={onStage ? styles.stageHintBubble : styles.hintBubble} role="status">
           <p>{nextStepHint(objective, bootstrap?.chests ?? [])}</p>
@@ -860,17 +920,16 @@ function RegionPlayGame(props: LocationCompanionProps) {
       >
         {PLAY_COPY.sound}
       </button>
-      <button
-        type="button"
-        className={onStage ? styles.stageBackpackButton : styles.backpackButton}
-        onClick={() => {
-          setBackpackOpen(true);
-          void progress.refresh();
-        }}
-      >
-        {PLAY_COPY.backpack}
-        {itemCount > 0 ? <span className={styles.count}>{itemCount}</span> : null}
-      </button>
+      {doubloons && onStage ? (
+        // #197: a row of its own would make the stage column taller than the cove's and reach
+        // the camera View button on a desktop stage; beside the backpack it adds no height.
+        <div className={styles.stageCountRow}>
+          {counter}
+          {backpackButton}
+        </div>
+      ) : (
+        backpackButton
+      )}
     </>
   );
   return (

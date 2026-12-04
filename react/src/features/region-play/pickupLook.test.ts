@@ -54,4 +54,11 @@ describe('pickupLook (Feather defect: every pickup used to be a key)', () => {
       { entityId: 'c' },
     ]);
   });
+
+  it('draws a course doubloon as a coin whatever its words', () => {
+    expect(pickupLook({ entityId: 'cc-doubloon-01', label: 'Doubloon', doubloon: true })).toBe(
+      'COIN',
+    );
+    expect(pickupLook({ entityId: 'cc-doubloon-01', label: 'Doubloon' })).toBe('GEM');
+  });
 });

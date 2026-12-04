@@ -53,3 +53,22 @@ and the engine's carry resync):
 
 `PlayerBumpedHead` comes from the controller's `HEAD_BUMPED` event, raised only when a rising head
 is stopped by a box. Being carried up into a box raises none.
+
+### On the engine bridge (region play)
+
+Region-play Areas run `gameplay.targets` on the engine bridge, beside the live controller. Landings
+and bounces reach the targets through the bridge's `PlayerTransform` (`supportId`). Head bumps go
+through the host hook `onHeadBumped(listener)` (`WorldExtensionContext`, `LocationBridgeHost`):
+the live loop resolves the bumped box to its collider id (authored, `engine:` or live platform id)
+and the bridge hands it to `TargetCommitsService.headBumped`. `api.support.headBump` reports the
+hook; a host without it gets the diagnostic `HOST_HEAD_BUMP_UNSUPPORTED` when `gameplay.targets` is
+installed. A `BUMP` target's `platformId` may name any collider the child can hit from below, not
+only an engine platform.
+
+### Live movement events on the engine bridge
+
+On region play the live controller's `PlayerLanded`, `PlayerBounced` (a live bounce pad) and
+`PlayerRecovered` are relayed from the host bus into the bridge runtime, so the own-movement rule
+works as in the standard engine: a straight-down landing commits, a respawn onto a target never
+does, and a live pad reaches a `BOUNCE` target. An event the bridge forwards to the host (an
+engine platform's `PlayerBounced`) is not relayed back.
