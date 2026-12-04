@@ -1,6 +1,6 @@
 ## TR2 ER-09 water entry feedback and nearest recovery point (2026-11-29, `feature/TR2-ER09-nearest-recovery`, base `0f54ae49`)
 
-Status: Development Complete, NOT merged, NOT owner accepted.
+Status: Development Complete, merged to `main` in #153 (`dec34963`, 2026-11-29), NOT owner accepted.
 
 - Adds two opt-in parts to `gameplay.hazards` (`game/src/components/hazards.ts`): a hazard
   `surface: 'WATER'` flag that emits `PlayerEnteredWater { hazardId, position }` once per entry

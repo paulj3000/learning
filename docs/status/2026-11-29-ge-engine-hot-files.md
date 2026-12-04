@@ -1,6 +1,6 @@
 ## GE engine hot-file refactor (2026-11-29, `refactor/GE-engine-hot-files`, base `576f8628`)
 
-Status: Development Complete, NOT merged, NOT owner accepted.
+Status: Development Complete, merged to `main` in #159 (`1686abf9`, 2026-11-29), NOT owner accepted.
 
 - Removes the three spots where parallel engine PRs kept conflicting, with no behaviour change:
   `game/src/components/common.ts`, `registerGameplayComponents.ts` with `index.ts`, and the

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { EffectSpec } from '../locationManifest';
-import { createMoteField, moteCountFor, moteHomes } from './motes';
+import { AdditiveBlending, NormalBlending, Texture } from 'three';
+import { createMoteField, moteCountFor, moteHomes, risenHeight } from './motes';
 
 const EFFECT: EffectSpec = {
   kind: 'MOTES',
@@ -57,5 +58,54 @@ describe('motes', () => {
     field.dispose();
     expect(geometry).toHaveBeenCalledTimes(1);
     expect(material).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('motes with an Asset Library particle image and rise (LAI-ENV-06)', () => {
+  const smoke: EffectSpec = {
+    kind: 'MOTES',
+    id: 'smoke',
+    area: { id: 'smoke:area', minX: 0, maxX: 1, minZ: 0, maxZ: 1 },
+    minY: 0,
+    maxY: 2,
+    color: 0x888888,
+    count: 10,
+    riseSpeed: 0.5,
+    particleAssetId: 'tr-smoke-puff',
+  };
+
+  it('rises and wraps within the band, and falls when negative', () => {
+    expect(risenHeight(0.5, 0, 2, 0.5, 1)).toBeCloseTo(1);
+    expect(risenHeight(1.5, 0, 2, 0.5, 2)).toBeCloseTo(0.5);
+    expect(risenHeight(0.5, 0, 2, -0.5, 2)).toBeCloseTo(1.5);
+    expect(risenHeight(0.5, 0, 2, 0, 9)).toBe(0.5);
+  });
+
+  it('moves motes upward over time', () => {
+    const field = createMoteField(smoke, 'HIGH')!;
+    field.setTime(0);
+    const position = field.points.geometry.getAttribute('position');
+    const before = position.getY(0);
+    field.setTime(0.5);
+    expect(position.getY(0)).not.toBeCloseTo(before);
+    field.dispose();
+  });
+
+  it('draws the image untinted with its blending and opacity, and frees its clone', () => {
+    const field = createMoteField(smoke, 'HIGH')!;
+    const shared = new Texture();
+    field.useImage(shared, 'NORMAL', 0.6);
+    const material = field.points.material as import('three').PointsMaterial;
+    expect(material.map).not.toBe(shared);
+    expect(material.map!.source).toBe(shared.source);
+    expect(material.color.getHex()).toBe(0xffffff);
+    expect(material.blending).toBe(NormalBlending);
+    expect(material.opacity).toBe(0.6);
+    field.useImage(shared, 'ADDITIVE', 1);
+    expect(material.blending).toBe(AdditiveBlending);
+    const disposed = vi.fn();
+    material.map!.addEventListener('dispose', disposed);
+    field.dispose();
+    expect(disposed).toHaveBeenCalledTimes(1);
   });
 });

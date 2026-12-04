@@ -1,6 +1,6 @@
 # Rolling telegraphed movers (`gameplay.rollers`)
 
-- **Status:** Proposed (TR2 ER-03, ADR-078, GitHub #134, Trello #287); not merged, not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #156 (`3a617146`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-29
 - **Source:** `game/src/components/rollers.ts`, tests in `rollers.test.ts` and `game/src/engine/rollers.engine.test.ts`
 
