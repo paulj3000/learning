@@ -55,12 +55,19 @@ report; the agent's own completion comment is the record.
 
 ### 4. Owner decisions that block the date
 
-1. Production host names and DNS (Route 53 or manual), and approval to provision dev, then prod.
-2. G9 consent text and privacy requirements; G10.
-3. #119's open items (R9, OD-2, OD-3/G7, `LAI_NUM_PROXIES`, device and screen reader QA).
-4. Whether AI launches enabled (needs `LaiAiGuardrail-prod` deployed) or disabled.
-5. PostgreSQL 16 or 18 for the new prod database (recommended: 18).
-6. Owner QA of what is on `main`: the creek play-through, the Firepeak retest, the
+1. **G9, parent consent and child-data privacy (Trello #29), first.** Untouched since 2026-11-05
+   and a launch gate: no production use with real family data until it closes. It includes
+   #119's consent text (OD-2, owner and legal review of
+   `docs/platform/CHILD_SIGN_IN_CONSENT_DRAFT.md`). G10 (deployed logging) follows it.
+2. **The #82 go-live decisions** (`2026-12-04-lai05-82-go-live-decisions.md`): production host
+   names and DNS (dev and prod both claim the same names), protecting the parent Cognito pool,
+   the `LaiAiGuardrail-prod` gap (AI on or off at launch), PostgreSQL 16 or 18 (recommended:
+   18), and approval to provision dev, then prod.
+3. #119's open items (R9, OD-3/G7, `LAI_NUM_PROXIES`, device and screen reader QA).
+4. Owner QA of what is on `main`: the creek play-through, the Firepeak retest, the
    environmental contract and runtime.
-7. Art direction and shared publication of the image packs (#211). This also blocks the
+5. Art direction and shared publication of the image packs (#211). This also blocks the
    Treasure Rush pilot scene (#279).
+6. An owner for #243 (GE-090-D7, browser acceptance on `main`; no member assigned). LAI 05
+   recommends LAI 05: the open work is an acceptance rerun on current `main` and the Treasure
+   Rush camera-button check, both integration QA.

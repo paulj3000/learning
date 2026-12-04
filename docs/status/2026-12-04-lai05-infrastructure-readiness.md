@@ -259,7 +259,9 @@ Every step marked **[OWNER]** needs explicit owner approval naming prod and the 
 4. Cognito pool is outside IaC in a retained Amplify stack with unknown deletion protection; a mistaken
    AMP-08 decommission could delete every parent account (`CURRENT_AWS_RESOURCE_INVENTORY.md:31`, `:62`).
 5. `LaiAiGuardrail-prod` (Guardrail + Bedrock budget + AI alarms) is not in `provision.sh`; without it
-   AI must launch `disabled` or Bedrock runs unbudgeted.
+   AI must launch `disabled`: production refuses Bedrock without a published
+   Guardrail (`lai/config/settings/production.py:100-111`), and a Guardrail made outside this stack
+   would have no budget or AI alarms.
 
 **Should-fix**
 6. Decide PG18 for the fresh prod RDS instead of 16 (avoid a post-launch major upgrade).
