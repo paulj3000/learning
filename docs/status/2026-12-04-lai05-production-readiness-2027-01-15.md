@@ -71,3 +71,46 @@ report; the agent's own completion comment is the record.
 6. An owner for #243 (GE-090-D7, browser acceptance on `main`; no member assigned). LAI 05
    recommends LAI 05: the open work is an acceptance rerun on current `main` and the Treasure
    Rush camera-button check, both integration QA.
+
+### 5. Trello completion-comment audit (2026-12-04, read-only)
+
+LAI 05 read the latest five comments on all 101 cards in In Development, Development Complete,
+Owner QA and Blocked. The checks were by keyword: Agent, Status, GitHub refs with a SHA, Testing
+and Next action. Rework Required and Ready to Merge are empty; no agent has moved a card to
+Ready to Merge.
+
+| Agent | Cards | Full template | Partial | None | Main gap |
+|---|---|---|---|---|---|
+| LAI 08 | 8 | 7 | 1 | 0 | #97 (subproject) has no formal comment |
+| LAI 07 | 7 | 3 | 4 | 0 | #53, #55, #244 are reconciliation notes without Status or Next action |
+| LAI 04 | 13 | 2 | 10 | 1 | Status corrections rather than completion comments; GE groups #215 to #218, #220 and #237 have no comment at all |
+| LAI 03 | 6 | 1 | 5 | 0 | #60, #198: no template |
+| LAI 02 | 9 | 0 | 9 | 0 | #147 to #149, #318, #319: no SHA, Testing or Next action |
+| LAI 01 | 2 | 0 | 1 | 1 | #142 holds an owner-decision note only |
+| LAI 05 | 36 | 0 | 35 | 1 | Census and merge notes, not the template; several merge notes unsigned |
+| Unsigned or before agent numbering (2026-11-09 to 11-26) | 45 | 0 | 34 | 11 | No agent named; written before the 2026-12-04 rule |
+| No comment at all | 9 | | | 9 | #215 to #218, #220, #237, #139, #141 (Development Complete); #68 (Blocked) |
+
+The "Unsigned or before agent numbering" row also covers the GE-101 to GE-110 integration notes.
+
+Other findings, for the owner:
+- **Bulk closures on 2026-12-01.** About 39 cards were moved to Complete:
+  - LAI 03: 24 Firepeak cards, quoting the owner's authorization to "close tickets whose completed
+    scope is merged into main";
+  - LAI 02: about 15 Castle cards, on "owner accepted Castle 1.0".
+  - Also: unsigned "Owner QA accepted" comments on #254, #257, #258 and #259.
+  - Owner: confirm these match your authorizations.
+- **Complete ticked, card not in Complete.** The Complete checkbox is ticked on AMP-02, 03, 05
+  (Development Complete) and AMP-04, 06, 08 (Blocked); all six were moved back on 2026-11-13.
+- **Stale "not merged" text.**
+  - Uncorrected: #45 to #49 (PR #42, superseded by #71); #109, #112, #127, #132 (#26, #27, #37);
+    #110, #135, #138 ("#39 open").
+  - Corrected in a comment, description still stale: #92, #94, #96 ("#15 open") and #13
+    ("#107 open").
+- **Blocked reasons.**
+  - All are documented except #68 (AI-FU-2), whose reason still cites Amplify Data, which is
+    retired.
+  - #17's reason is thin.
+
+Next: each agent posts the completion template on its own cards. Cards with no live owner go to
+the owner's triage. LAI 05 corrects only its own cards, or with the owner's instruction.
