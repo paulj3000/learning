@@ -67,11 +67,28 @@ async function withTexturedPlanes(page: Page) {
   });
 }
 
+/**
+ * Pins the render tier the view picks (`chooseRenderQuality`): a 4-core host (and GitHub's
+ * runners) would otherwise get LOW, which samples base colour only by design.
+ */
+async function pinTier(page: Page, tier: 'MEDIUM' | 'LOW') {
+  const cores = tier === 'LOW' ? 2 : 8;
+  await page.addInitScript((value) => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => value });
+    Object.defineProperty(navigator, 'deviceMemory', { get: () => value });
+  }, cores);
+}
+
 const material = (page: Page, name: string) =>
   page.evaluate((objectName) => window.__laiE2E!.material(objectName), name);
 
 test.describe('Asset Library materials on runtime geometry (LAI-ENV-04)', () => {
-  test('a material, a surface texture and both fallbacks, end to end', async ({
+  // The cove route may still be answering when a test ends; never let that fail the next one.
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('a material, a surface texture and both fallbacks, end to end (MEDIUM) @tablet', async ({
     page,
     request,
     problems,
@@ -80,6 +97,7 @@ test.describe('Asset Library materials on runtime geometry (LAI-ENV-04)', () => 
       nickname: 'Robin',
       ageBand: 'PATHFINDER',
     });
+    await pinTier(page, 'MEDIUM');
     await withTexturedPlanes(page);
     await signInAs(page, parent);
     await enterCove(page, childId);
@@ -115,6 +133,29 @@ test.describe('Asset Library materials on runtime geometry (LAI-ENV-04)', () => 
     expect(unpublished.color).toBe(AUTHORED);
     expect(unpublished.map).toBeNull();
 
+    expect(problems.list()).toEqual([]);
+  });
+
+  test('LOW draws the base colour and skips the normal map, by design @tablet', async ({
+    page,
+    request,
+    problems,
+  }) => {
+    const { parent, childId } = await parentWithChild(request, 'env-assets-low', {
+      nickname: 'Sam',
+      ageBand: 'PATHFINDER',
+    });
+    await pinTier(page, 'LOW');
+    await withTexturedPlanes(page);
+    await signInAs(page, parent);
+    await enterCove(page, childId);
+    await expect
+      .poll(async () => (await material(page, PLANES.material))?.name, { timeout: 20_000 })
+      .toBe('env-material:e2e-env-checker-material');
+    const low = (await material(page, PLANES.material))!;
+    expect(low.map?.colorSpace).toBe('srgb');
+    expect(low.normalMap).toBeNull();
+    expect(low.roughness).toBeCloseTo(0.8);
     expect(problems.list()).toEqual([]);
   });
 });
