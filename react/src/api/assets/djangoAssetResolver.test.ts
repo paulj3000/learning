@@ -416,3 +416,120 @@ describe('collision profiles from the asset resolver (Asset Manager)', () => {
     expect((await resolver.collisionProfiles(['crate'])).size).toBe(0);
   });
 });
+
+describe('env-assets/1 (ADR-074, LAI-ENV-04)', () => {
+  const RENDER = {
+    schema: 'env-assets/1',
+    role: 'SURFACE',
+    colourSpace: 'srgb',
+    alphaMode: 'OPAQUE',
+    alphaCutoff: 0.5,
+    sampling: {
+      wrap: 'REPEAT',
+      seamless: true,
+      metresPerRepeat: 2,
+      repeat: [1, 1],
+      rotationDegrees: 0,
+    },
+  };
+  const sand = {
+    ...resolved('tr-beach-sand', '/api/v1/asset-files/t-sand/sand.webp'),
+    family: 'image',
+    kind: 'texture',
+    format: 'webp',
+    cache: { key: 'tr-beach-sand@v2' },
+    render: RENDER,
+  };
+  const dock = {
+    ref: 'tr-wooden-dock',
+    id: 'tr-wooden-dock',
+    status: 'resolved',
+    kind: 'material',
+    family: 'material',
+    cache: { key: 'tr-wooden-dock@rev-3', immutable: true, ttl: 3600 },
+    material: {
+      schema: 'env-assets/1',
+      factors: { baseColor: 16777215, roughness: 0.9 },
+      alphaMode: 'OPAQUE',
+      doubleSided: false,
+      uv: { metresPerRepeat: 2, repeat: [1, 1], rotationDegrees: 0, offset: [0, 0] },
+      maps: { baseColor: { ...sand, ref: undefined, id: 'tr-dock-planks-albedo' } },
+    },
+  };
+
+  it('passes an image render profile through, and none for a model', async () => {
+    const { client } = fakeClient(() => ({ assets: [sand] }));
+    const resolver = createDjangoAssetResolver({ client, childId: 'c', now: () => NOW });
+    const image = await resolver.resolve('tr-beach-sand', 'image');
+    expect(image.render).toMatchObject({ role: 'SURFACE', colourSpace: 'srgb' });
+    const model = createDjangoAssetResolver({
+      client: fakeClient(() => ({ assets: [{ ...resolved('npc-pip'), render: RENDER }] })).client,
+      childId: 'c',
+      now: () => NOW,
+    });
+    expect((await model.resolve('npc-pip')).render).toBeUndefined();
+  });
+
+  it('resolves a material with its inlined maps, without reporting it as unpublished', async () => {
+    const onIssue = vi.fn();
+    const { client, request } = fakeClient(() => ({ assets: [dock] }));
+    const resolver = createDjangoAssetResolver({ client, childId: 'c', now: () => NOW, onIssue });
+    const material = await resolver.resolveEnvMaterial('tr-wooden-dock');
+    expect(material).toMatchObject({
+      id: 'tr-wooden-dock',
+      cacheKey: 'tr-wooden-dock@rev-3',
+      maps: { baseColor: { id: 'tr-dock-planks-albedo', cacheKey: 'tr-beach-sand@v2' } },
+    });
+    expect(onIssue).not.toHaveBeenCalled();
+    // Cached until its map URL is about to expire.
+    await resolver.resolveEnvMaterial('tr-wooden-dock');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('a material is never usable as a file, and a texture is not a material (no second request)', async () => {
+    const { client, request } = fakeClient((path) => ({
+      assets: idsOf(path).map((id) => (id === 'tr-wooden-dock' ? dock : sand)),
+    }));
+    const resolver = createDjangoAssetResolver({
+      client,
+      childId: 'c',
+      now: () => NOW,
+      fallback: { resolve: async () => Promise.reject(new Error('not bundled')) },
+      onIssue: () => undefined,
+    });
+    await expect(resolver.resolve('tr-wooden-dock', 'image')).rejects.toThrow('not bundled');
+    await resolver.resolve('tr-beach-sand', 'image');
+    const calls = request.mock.calls.length;
+    expect(await resolver.resolveEnvMaterial('tr-beach-sand')).toBeNull();
+    expect(request).toHaveBeenCalledTimes(calls);
+  });
+
+  it('an unpublished or retired material answers null', async () => {
+    const onIssue = vi.fn();
+    const { client } = fakeClient(() => ({
+      assets: [
+        { ref: 'gone', id: 'gone', status: 'retired', kind: 'material', family: 'material' },
+      ],
+    }));
+    const resolver = createDjangoAssetResolver({ client, childId: 'c', now: () => NOW, onIssue });
+    expect(await resolver.resolveEnvMaterial('gone')).toBeNull();
+    expect(onIssue).toHaveBeenCalledWith({ kind: 'not-published', id: 'gone', status: 'retired' });
+  });
+
+  it('a failed request answers null and asks again next time', async () => {
+    let fail = true;
+    const request = vi.fn(async () => {
+      if (fail) throw new ApiError('network');
+      return { status: 200, data: { assets: [dock] } };
+    });
+    const resolver = createDjangoAssetResolver({
+      client: { request } as unknown as ApiClient,
+      childId: 'c',
+      now: () => NOW,
+      onIssue: () => undefined,
+    });
+    expect(await resolver.resolveEnvMaterial('tr-wooden-dock')).toBeNull();
+    fail = false;
+    expect(await resolver.resolveEnvMaterial('tr-wooden-dock')).not.toBeNull();
+  });
+});

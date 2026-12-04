@@ -3,7 +3,9 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   Points,
+  NormalBlending,
   PointsMaterial,
+  type Texture,
 } from 'three';
 import type { EffectSpec } from '../locationManifest';
 import { RENDER_QUALITY_PRESETS, type RenderQuality } from './renderQuality';
@@ -31,7 +33,26 @@ export interface MoteField {
   points: Points;
   /** Moves every mote to where it is at `seconds`. A no-op is the reduced-motion choice, not this. */
   setTime(seconds: number): void;
+  /**
+   * LAI-ENV-06: draws an Asset Library particle image on every mote (the batch clones the
+   * texture and frees the clone). Untinted; the image's blending and opacity apply.
+   */
+  useImage(texture: Texture, blending: 'NORMAL' | 'ADDITIVE', opacity: number): void;
   dispose(): void;
+}
+
+/** A mote's height at `seconds`: its home, risen (or fallen) and wrapped within the band. */
+export function risenHeight(
+  homeY: number,
+  minY: number,
+  maxY: number,
+  riseSpeed: number,
+  seconds: number,
+): number {
+  const band = maxY - minY;
+  if (!riseSpeed || band <= 0) return homeY;
+  const offset = (homeY - minY + riseSpeed * seconds) % band;
+  return minY + (offset < 0 ? offset + band : offset);
 }
 
 /** Home positions and phases, seeded: the same effect always scatters the same way. */
@@ -73,23 +94,44 @@ export function createMoteField(effect: EffectSpec, quality: RenderQuality): Mot
   const points = new Points(geometry, material);
   points.name = `effect:${effect.id}`;
   const angularSpeed = (effect.driftSpeed ?? DEFAULT_DRIFT) / DRIFT_RADIUS;
+  const riseSpeed = effect.riseSpeed ?? 0;
+  let image: Texture | null = null;
   return {
     points,
     setTime(seconds) {
       for (let index = 0; index < count; index += 1) {
         const angle = phases[index] + seconds * angularSpeed;
+        const homeY = risenHeight(
+          homes[index * 3 + 1],
+          effect.minY,
+          effect.maxY,
+          riseSpeed,
+          seconds,
+        );
         attribute.setXYZ(
           index,
           homes[index * 3] + Math.cos(angle) * DRIFT_RADIUS,
-          homes[index * 3 + 1] + Math.sin(angle * 0.7) * DRIFT_RADIUS * 0.5,
+          homeY + Math.sin(angle * 0.7) * DRIFT_RADIUS * 0.5,
           homes[index * 3 + 2] + Math.sin(angle) * DRIFT_RADIUS,
         );
       }
       attribute.needsUpdate = true;
     },
+    useImage(texture, blending, opacity) {
+      image?.dispose();
+      image = texture.clone();
+      image.needsUpdate = true;
+      material.map = image;
+      material.color.setHex(0xffffff);
+      material.blending = blending === 'ADDITIVE' ? AdditiveBlending : NormalBlending;
+      material.opacity = opacity;
+      material.alphaTest = 0.01;
+      material.needsUpdate = true;
+    },
     dispose() {
       geometry.dispose();
       material.dispose();
+      image?.dispose();
     },
   };
 }

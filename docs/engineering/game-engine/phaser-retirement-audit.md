@@ -2,7 +2,7 @@
 
 - **Status:** Proposed (audit and plan; nothing is removed by it)
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-27
+- **Last reviewed:** 2026-11-27; removal checklist added 2026-12-04 (LAI 04)
 - **Related ADRs:** ADR-007 (retirement mandated), ADR-008 (Sprouts fallback), ADR-020 (Accepted), ADR-029 (Accepted), ADR-032 (Accepted), ADR-033 (Accepted)
 - **Related tickets:** Trello #18 (Three.js Engine / Phaser Retirement), #27 (LAI-2001 to 2305 audit), #214 (GE-001), #227 (GE-076), #168 (SC-R10-01/02), #169 (SC-R10-03), #128 (LAI-JMP-01b); LAI-2001 to LAI-2305
 - **Canonical sources:** [THREEJS_ENGINE_CONVERSION](../../THREEJS_ENGINE_CONVERSION.md) (plan of record, partly stale, see section 9), [legacy-retirement-plan.md](legacy-retirement-plan.md) (engine shims, GE-076), [storykeeper_castle_phaser_retirement.md](../../regions/storykeeper_castle_phaser_retirement.md) (castle gate C1 to C5)
@@ -12,6 +12,43 @@ Baseline: `main` `41ee7320` (2026-11-27). The MVP integration candidate
 changes are marked **[MVP]**. Method: static reading of routes, views, scenes, manifests,
 interaction tables and tests, with every claim below checked against code; no browser, device or
 Playwright run. Guarded by `react/src/test/phaserRetirement.test.ts` (section 8).
+
+## 0. What still prevents removing Phaser (checklist, 2026-12-04)
+
+Checked on `main` `919360d8` (LAI 04, read-only audit of routes, manifests, tests and Trello). Phaser
+stays until **every** box is ticked and the owner approves LAI-2304. Nothing was removed.
+
+**Locations still mounting Phaser** (`react/src/app/AppRoutes.tsx`; links in
+`routes/IslandLocationPage.tsx` and `routes/WelcomeHarbor.tsx`):
+
+| Location | Three.js replacement | Parity tests | Still on Phaser because |
+|---|---|---|---|
+| Welcome Harbor | `manifests/welcomeHarbor.ts` | `phaserParity.test.ts`, `welcomeHarborParity.test.tsx`, `welcomeHarborDiscoveries.test.tsx` | The Phaser walk is offered first for every band (`WelcomeHarbor.tsx`); 3D is an extra link. Chatty is a still prop, not a follower |
+| Pirate Builder Bay | `manifests/pirateBuilderBay.ts` | `pirateBuilderBayParity.test.tsx` | 3D is first for Pathfinders and Explorers only; Sprouts get Phaser first. The 2.0 redesign (#162, #207) waits on ER-10 and PBB-1 to PBB-5 (card #270) |
+| Wonderwild Forest | `manifests/wonderwildForest.ts` | `wonderwildForestParity.test.tsx` | No Sprouts 3D route (WF-10, card #271) |
+| Fossil Ridge Camp | `manifests/fossilRidgeCamp.ts` (#131) | `fossilRidgeCampParity.test.tsx` | 3D is a preview listed second; Sprouts excluded; final models from LAI 07 pending (card #268) |
+| Bolt's Workshop | **None** | None (`phaserRetirement.test.ts` pins `replacementRegionId: null`) | No Three.js region. `metBolt` and stage 1 of `sort-the-workshop` can only be earned in Phaser (`npc/content/islandNpcs.ts`, `quests/content/islandQuests.ts`). Card #267 is on hold until MVP acceptance |
+| Storykeeper Castle and Writing Room | Castle manifests | Castle parity tests | Castle gates C2 to C5 (`storykeeper_castle_phaser_retirement.md`) |
+
+**Checklist:**
+
+- [ ] Bolt's Workshop Three.js region with `metBolt` and the quest stage earnable in 3D (LAI-2208, #267; owner hold).
+- [ ] Every location defaults to Three.js for every band (gate G4): harbor, bay (Sprouts), forest, camp.
+- [ ] A Sprouts 3D route for Wonderwild Forest and Fossil Ridge Camp (WF-10; guided movement B2, terrain height, card #262).
+- [ ] Castle gates C2 to C5.
+- [ ] LAI-2302: device budget measured on physical tablets (no record found).
+- [ ] **LAI-2303: the human Sprouts playtest** (card #269; not run, no record).
+- [ ] Owner approval of LAI-2304 (the removal itself), after LAI-2201 to 2208, 2301, 2302 and 2303.
+- [ ] Then: remove the 8 `*WorldView.tsx`, `PhaserGameContainer.tsx`, `scenes/LocationScene.ts` and the 8 scene subclasses, the 7 Phaser routes, and `phaser` from `package.json` and `react/package.json`. `phaserRetirement.test.ts` is updated in the same change.
+
+**Done (do not redo):** parity ratchet `phaserParity.test.ts` (#113; card #261 still says Backlog);
+Dragon's Sanctuary redirects to 3D; the bay is 3D-first for Pathfinders and Explorers (#132);
+guided movement B1 (#129).
+
+**Stale rows below:** section 3's matrix (last reviewed 2026-11-27) still says some parity tests
+compare against "deleted 3D views" and that exits land in the Phaser harbor; this section and the
+code supersede it. `python3 scripts/phaser_audit_gates.py` still derives the gate totals from
+section 1.
 
 ## 1. Migration completion (gates met over 48; 27% at the first audit)
 
