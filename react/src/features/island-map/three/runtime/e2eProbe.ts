@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import { Vector3 } from 'three';
+import { Box3, Vector3 } from 'three';
 
 /**
  * A probe for the browser acceptance suites (`react/e2e/acceptance`), installed by
@@ -18,8 +18,14 @@ export interface E2EProbe {
   focused(): string | null;
   /** Stands the player `distance` metres from the entity on walkable ground, facing it. */
   standFacing(entityId: string, distance?: number): boolean;
-  /** Stands the player at a point facing `yaw` (forward is (sin yaw, cos yaw)); walls still hold. */
-  standAt(x: number, z: number, yaw: number): void;
+  /**
+   * Stands the player at a point facing `yaw` (forward is (sin yaw, cos yaw)); walls still hold.
+   * `y` (default 0) is the feet height, to put the player on a raised platform top; the controller
+   * still resolves gravity and support on its next step.
+   */
+  standAt(x: number, z: number, yaw: number, y?: number): void;
+  /** The player's feet height in metres (0 on the ground, higher on a platform or mid-jump). */
+  height(): number;
   /**
    * Every NPC Manager root in the scene (`npc:<placementKey>`), with what the runtime reports
    * about it (`NPC_DIAGNOSTICS` in features/npc-manager/engine/createNpcRuntime.ts).
@@ -29,6 +35,56 @@ export interface E2EProbe {
   look(pitch: number): void;
   /** Whether a manifest entity is drawn (false while the NPC Manager has taken it over). */
   entityVisible(entityId: string): boolean | null;
+  /**
+   * A named scene object (scenery and stand-ins are named by entity id; the bridge's crates and
+   * logs are `engine.breakable.<id>`, `engine.roller.<id>` and `engine.roller.<id>.lane.<n>`):
+   * whether it is drawn, where it is, and its world bounding box. `null` if there is none.
+   */
+  object(name: string): E2EObject | null;
+  /** Every named node in the scene (to find what an entity is called). */
+  objectNames(): string[];
+  /**
+   * LAI-ENV-04: the material on the first mesh under a named object, as drawn now: what the
+   * Asset Library material builder applied, or the authored fallback. `null` if there is none.
+   */
+  material(name: string): E2EMaterial | null;
+  /**
+   * LAI-ENV-06: what the scene background is now: a flat colour, an equirectangular texture
+   * (an Asset Library sky) or a cube texture, with its colour space.
+   */
+  background(): { kind: 'colour' | 'texture' | 'cube' | 'none'; colorSpace: string | null };
+  /** The platform runtime's platforms: whether each is there and has been switched on. */
+  platforms(): { id: string; present: boolean; active: boolean }[];
+}
+
+export interface E2EObject {
+  visible: boolean;
+  x: number;
+  y: number;
+  z: number;
+  box: {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+    minZ: number;
+    maxZ: number;
+  } | null;
+}
+
+export interface E2ETexture {
+  /** Three.js colour space: `srgb` for colour, empty for data (NoColorSpace). */
+  colorSpace: string;
+  repeat: [number, number];
+}
+
+export interface E2EMaterial {
+  name: string;
+  type: string;
+  color: number | null;
+  roughness: number | null;
+  map: E2ETexture | null;
+  normalMap: E2ETexture | null;
 }
 
 export interface E2ENpc {
@@ -55,7 +111,7 @@ export interface E2EProbeTarget {
 
 interface E2EProbeDeps {
   controller: {
-    position: { x: number; z: number; set(x: number, y: number, z: number): void };
+    position: { x: number; y?: number; z: number; set(x: number, y: number, z: number): void };
     yaw: number;
     pitch: number;
   };
@@ -64,6 +120,19 @@ interface E2EProbeDeps {
   focused: () => string | null;
   /** The scene graph, searched for NPC Manager roots. */
   scene?: Object3D;
+  /** The platform runtime's platforms, read when asked. */
+  platforms?: () => readonly { spec: { id: string }; present: boolean; active: boolean }[];
+}
+
+interface E2ETextureLike {
+  colorSpace: string;
+  repeat: { x: number; y: number };
+}
+
+function textureOf(texture: E2ETextureLike | null | undefined): E2ETexture | null {
+  return texture
+    ? { colorSpace: texture.colorSpace, repeat: [texture.repeat.x, texture.repeat.y] }
+    : null;
 }
 
 const NPC_ROOT = /^npc:/;
@@ -121,11 +190,12 @@ export function installE2EProbe(deps: E2EProbeDeps): () => void {
       }
       return false;
     },
-    standAt(x, z, yaw) {
-      deps.controller.position.set(x, 0, z);
+    standAt(x, z, yaw, y = 0) {
+      deps.controller.position.set(x, y, z);
       deps.controller.yaw = yaw;
       deps.controller.pitch = 0;
     },
+    height: () => deps.controller.position.y ?? 0,
     npcs() {
       const found: E2ENpc[] = [];
       deps.scene?.traverse((node) => {
@@ -155,9 +225,83 @@ export function installE2EProbe(deps: E2EProbeDeps): () => void {
     look(pitch) {
       deps.controller.pitch = pitch;
     },
+    object(name) {
+      const node = deps.scene?.getObjectByName(name);
+      if (!node) return null;
+      node.getWorldPosition(where);
+      const box = new Box3().setFromObject(node);
+      return {
+        visible: drawn(node),
+        x: where.x,
+        y: where.y,
+        z: where.z,
+        box: box.isEmpty()
+          ? null
+          : {
+              minX: box.min.x,
+              maxX: box.max.x,
+              minY: box.min.y,
+              maxY: box.max.y,
+              minZ: box.min.z,
+              maxZ: box.max.z,
+            },
+      };
+    },
+    material(name) {
+      const node = deps.scene?.getObjectByName(name);
+      let found: E2EMaterial | null = null;
+      node?.traverse((child) => {
+        if (found) return;
+        const material = (child as { material?: unknown }).material;
+        if (!material || Array.isArray(material)) return;
+        const m = material as {
+          name: string;
+          type: string;
+          color?: { getHex(): number };
+          roughness?: number;
+          map?: E2ETextureLike | null;
+          normalMap?: E2ETextureLike | null;
+        };
+        found = {
+          name: m.name,
+          type: m.type,
+          color: m.color ? m.color.getHex() : null,
+          roughness: typeof m.roughness === 'number' ? m.roughness : null,
+          map: textureOf(m.map),
+          normalMap: textureOf(m.normalMap),
+        };
+      });
+      return found;
+    },
+    background() {
+      const background = (deps.scene as { background?: unknown } | undefined)?.background as
+        | { isColor?: boolean; isCubeTexture?: boolean; isTexture?: boolean; colorSpace?: string }
+        | null
+        | undefined;
+      if (!background) return { kind: 'none', colorSpace: null };
+      if (background.isColor) return { kind: 'colour', colorSpace: null };
+      return {
+        kind: background.isCubeTexture ? 'cube' : 'texture',
+        colorSpace: background.colorSpace ?? null,
+      };
+    },
+    objectNames() {
+      const names: string[] = [];
+      deps.scene?.traverse((node) => {
+        if (node.name) names.push(node.name);
+      });
+      return names;
+    },
     entityVisible(entityId) {
       const target = deps.targets.find((candidate) => candidate.entityId === entityId);
       return target ? drawn(target.root) : null;
+    },
+    platforms() {
+      return (deps.platforms?.() ?? []).map((p) => ({
+        id: p.spec.id,
+        present: p.present,
+        active: p.active,
+      }));
     },
   };
   window.__laiE2E = probe;

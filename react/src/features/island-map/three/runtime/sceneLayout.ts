@@ -464,12 +464,15 @@ export function solidColliders(
 export function resolveEnvironment(
   manifest: ThreeLocationManifest,
   context: WorldInteractionContext = NO_WORLD_STATE,
-): { backgroundColor: number; lighting?: LightingSpec } {
+): { backgroundColor: number; lighting?: LightingSpec; skyAssetId?: string } {
   const variant = manifest.environment.variants?.find((candidate) =>
     areRequirementsMet(candidate.requirements, context),
   );
   return {
     backgroundColor: variant?.backgroundColor ?? manifest.environment.backgroundColor,
+    ...((variant?.skyAssetId ?? manifest.environment.skyAssetId)
+      ? { skyAssetId: variant?.skyAssetId ?? manifest.environment.skyAssetId }
+      : {}),
     lighting:
       variant?.lighting || manifest.environment.lighting
         ? { ...manifest.environment.lighting, ...variant?.lighting }

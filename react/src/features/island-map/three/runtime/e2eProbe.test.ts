@@ -1,5 +1,15 @@
 // @vitest-environment jsdom
-import { Object3D } from 'three';
+import {
+  Color,
+  Mesh,
+  MeshStandardMaterial,
+  NoColorSpace,
+  Object3D,
+  PlaneGeometry,
+  Scene,
+  SRGBColorSpace,
+  Texture,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import { installE2EProbe } from './e2eProbe';
 
@@ -9,9 +19,11 @@ function setup(walkable: (x: number, z: number) => boolean = () => true) {
   root.updateMatrixWorld();
   const position = {
     x: 0,
+    y: 0,
     z: 0,
-    set(x: number, _y: number, z: number) {
+    set(x: number, y: number, z: number) {
       this.x = x;
+      this.y = y;
       this.z = z;
     },
   };
@@ -56,7 +68,63 @@ describe('installE2EProbe', () => {
     expect(window.__laiE2E?.focused()).toBe('pip');
     window.__laiE2E?.standAt(1, -2, Math.PI);
     expect(window.__laiE2E?.player()).toEqual({ x: 1, z: -2, yaw: Math.PI });
+    expect(window.__laiE2E?.height()).toBe(0);
+    window.__laiE2E?.standAt(1, -2, Math.PI, 0.3);
+    expect(window.__laiE2E?.height()).toBe(0.3);
+    expect(window.__laiE2E?.object('nothing')).toBeNull();
     uninstall();
     expect(window.__laiE2E).toBeUndefined();
+  });
+
+  it('LAI-ENV-04: reports the drawn material under a named object, maps and colour spaces', () => {
+    const scene = new Object3D();
+    const group = new Object3D();
+    group.name = 'env-plane';
+    const map = new Texture();
+    map.colorSpace = SRGBColorSpace;
+    map.repeat.set(0.5, 0.5);
+    const normalMap = new Texture();
+    normalMap.colorSpace = NoColorSpace;
+    const material = new MeshStandardMaterial({ map, normalMap, roughness: 0.8, color: 0xffffff });
+    material.name = 'env-material:x';
+    group.add(new Mesh(new PlaneGeometry(), material));
+    scene.add(group);
+    const uninstall = installE2EProbe({
+      controller: { position: { x: 0, z: 0, set: () => undefined }, yaw: 0, pitch: 0 },
+      targets: [],
+      walkable: () => true,
+      focused: () => null,
+      scene,
+    });
+    expect(window.__laiE2E?.material('env-plane')).toEqual({
+      name: 'env-material:x',
+      type: 'MeshStandardMaterial',
+      color: 0xffffff,
+      roughness: 0.8,
+      map: { colorSpace: 'srgb', repeat: [0.5, 0.5] },
+      normalMap: { colorSpace: '', repeat: [1, 1] },
+    });
+    expect(window.__laiE2E?.material('nothing')).toBeNull();
+    uninstall();
+  });
+
+  it('LAI-ENV-06: reports the scene background kind', () => {
+    const scene = new Scene();
+    scene.background = new Color(0x123456);
+    const uninstall = installE2EProbe({
+      controller: { position: { x: 0, z: 0, set: () => undefined }, yaw: 0, pitch: 0 },
+      targets: [],
+      walkable: () => true,
+      focused: () => null,
+      scene,
+    });
+    expect(window.__laiE2E?.background()).toEqual({ kind: 'colour', colorSpace: null });
+    const sky = new Texture();
+    sky.colorSpace = SRGBColorSpace;
+    scene.background = sky;
+    expect(window.__laiE2E?.background()).toEqual({ kind: 'texture', colorSpace: 'srgb' });
+    scene.background = null;
+    expect(window.__laiE2E?.background()).toEqual({ kind: 'none', colorSpace: null });
+    uninstall();
   });
 });

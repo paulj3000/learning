@@ -1,22 +1,22 @@
 import type { Page } from '@playwright/test';
 import { api, expect, parentWithChild, signInAs, test, type Parent } from './support/fixtures';
+import { approach, enterCove, type E2EProbe } from './support/cove';
 import {
-  answerInPanel,
-  answerResponse,
-  approach,
-  challengeResponse,
-  enterCove,
-  issuedFrom,
-  pictureAnswer,
-  wrongAnswer,
-  type E2EProbe,
-} from './support/cove';
+  backToPlay,
+  chooseByWalking,
+  collect,
+  enterCoveStages,
+  leavePanel,
+  stageOf,
+} from './support/coveStages';
 import { areaNpcs, shot, type RuntimeRead } from './support/npc';
+import { ensureActiveNpcRelease } from './support/npcRelease';
 
 /**
  * Treasure Rush with Pirate Pip served by the NPC Manager (docs/NPC_MANAGER_QA_REPORT.md,
- * Phase 4), in a real browser with software WebGL against the e2e Django. Runs after
- * npc-1-admin.spec.ts, which leaves NPC release 3 (Pip and Quill) ACTIVE.
+ * Phase 4), in a real browser with software WebGL against the e2e Django. After
+ * npc-1-admin.spec.ts it uses the release that suite leaves ACTIVE (release 3, Pip and Quill);
+ * run on its own, it publishes one first (`ensureActiveNpcRelease`).
  *
  * What a child sees and does is driven through the UI (prompt, panel, keyboard); the e2e probe
  * only stands the player somewhere and reports what the scene draws (`npcs()`), which managed NPC
@@ -65,12 +65,14 @@ async function inventory(page: Page, parent: Parent, childId: string) {
 test.describe.serial('Treasure Rush: Pirate Pip from the NPC Manager', () => {
   let parent: Parent;
   let childId: string;
+  let release: number;
 
-  test.beforeAll(async ({ request }) => {
+  test.beforeAll(async ({ browser, request }) => {
     ({ parent, childId } = await parentWithChild(request, 'npc-cove', {
       nickname: 'Mira',
       ageBand: 'PATHFINDER',
     }));
+    release = await ensureActiveNpcRelease(browser, request, parent, childId, 'treasure-rush-cove');
   });
 
   test('exactly one Pip, managed, on the authored spot, greeting once', async ({
@@ -82,7 +84,7 @@ test.describe.serial('Treasure Rush: Pirate Pip from the NPC Manager', () => {
     const read = (await (
       await areaNpcs(request, parent, childId, 'treasure-rush-cove')
     ).json()) as RuntimeRead;
-    expect(read.release).toBe(3);
+    expect(read.release).toBe(release);
     const placement = read.placements!.find((p) => p.npcId === 'pirate-pip')! as unknown as {
       position: { x: number; z: number };
       rotationY: number;
@@ -209,14 +211,14 @@ test.describe.serial('Treasure Rush: Pirate Pip from the NPC Manager', () => {
     await expect(page.getByText("Find Pip's treasures")).toHaveCount(0);
   });
 
-  test('accepting the quest, Pip reacting to answers, rewards exactly once', async ({
+  test('accepting the quest, Pip reacting to answers, rewards exactly once @tablet', async ({
     page,
     problems,
   }) => {
     void problems;
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     await signInAs(page, parent);
-    await enterCove(page, childId);
+    const stages = await enterCoveStages(page, childId);
     await managedPip(page);
     await closePip(page);
     const before = await inventory(page, parent, childId);
@@ -228,25 +230,32 @@ test.describe.serial('Treasure Rush: Pirate Pip from the NPC Manager', () => {
     await closePip(page);
     await shot(page, 'cove-04-quest-accepted');
 
-    // A wrong answer: the chest panel first, then one hint line from Pip once it is closed.
-    let issuedPromise = challengeResponse(page);
-    await (await approach(page, 'cove-chest')).click();
-    let issued = await issuedFrom(await issuedPromise);
-    let graded = answerResponse(page);
-    await answerInPanel(page, issued, wrongAnswer(issued));
-    expect(((await (await graded).json()) as { correct: boolean }).correct).toBe(false);
-    await expect(dialog(page)).toHaveCount(0); // Pip never covers the chest panel
-    issuedPromise = challengeResponse(page);
-    await page.getByRole('button', { name: 'Try again' }).first().click();
-    issued = await issuedFrom(await issuedPromise);
+    // Stage 1 of the five-stage cove (#102): the three map pieces, then the sign the map points
+    // to, which opens the grove chest. Pip never covers a stage panel.
+    for (const id of ['cove-map-piece-1', 'cove-map-piece-2', 'cove-map-piece-3']) {
+      await collect(page, stageOf(stages, id));
+      await expect(dialog(page)).toHaveCount(0);
+      await closePip(page);
+    }
+    const map = stageOf(stages, 'cove-treasure-map');
+    // A wrong sign: graded wrong in the stage panel, never covered by Pip.
+    const wrong = await chooseByWalking(
+      page,
+      map,
+      (v) => v.options!.find((o) => o.id !== v.answer)!.id,
+      'cove-way-beach',
+    );
+    expect(wrong.correct).toBe(false);
+    await expect(dialog(page)).toHaveCount(0);
+    await leavePanel(page);
+    await closePip(page);
 
-    // The right answer: reward reveal first, then Pip celebrates and speaks.
-    graded = answerResponse(page);
-    await answerInPanel(page, issued, pictureAnswer(issued));
-    expect(((await (await graded).json()) as { correct: boolean }).correct).toBe(true);
+    // The right sign: the reward reveal first, then Pip celebrates and speaks.
+    const right = await chooseByWalking(page, map, (v) => v.answer as string, 'cove-way-grove');
+    expect(right.correct).toBe(true);
     await expect(page.getByText('You found', { exact: true })).toBeVisible();
     await expect(dialog(page)).toHaveCount(0);
-    await page.getByRole('button', { name: /^(Close|Keep exploring|Got it)$/ }).click();
+    await backToPlay(page);
     await expect(bubble(page)).toBeVisible();
     await expect(dialog(page)).toHaveCount(0);
     await shot(page, 'cove-05-pip-reacts-to-treasure');
@@ -334,6 +343,7 @@ test.describe('Treasure Rush: legacy Pip when the NPC Manager serves nothing', (
   }
 
   test('a model that fails to load stands as a placeholder you can still talk to', async ({
+    browser,
     page,
     request,
     problems,
@@ -343,6 +353,8 @@ test.describe('Treasure Rush: legacy Pip when the NPC Manager serves nothing', (
       nickname: 'Ivo',
       ageBand: 'EXPLORER',
     });
+    // A managed Pip needs an active release (this test can run on its own).
+    await ensureActiveNpcRelease(browser, request, parent, childId, 'treasure-rush-cove');
     // Only the model file: the manifest and the NPC loader both still resolve the asset.
     await page.route(/\/models\/npc-pip\.gltf|asset-files\/.*npc-pip/, (route) =>
       route.fulfill({ status: 404, body: 'gone' }),

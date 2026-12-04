@@ -15,13 +15,17 @@ import {
   PlatformsService,
   PlayerTransformComponent,
   RequirementCheckService,
+  AbilitiesService,
+  BreakablesService,
   signalBoard,
+  TargetCommitsService,
   validateGameplayEvent,
   type AnyGameplayEvent,
   type CapabilityRequest,
   type ColliderSpec,
   type EngineRuntime,
   type EnginePresentationEventMap,
+  type GameplayPresentationEventMap,
   type EventMap,
   type GameplayEventContext,
   type GameplayEventFactory,
@@ -33,12 +37,15 @@ import {
   type Vec3Like,
 } from '@lai/game-engine';
 import type { JsonValue } from '../../island-map/three/runtime/locationManifest';
+import type { WorldEngineEventMap } from '../../island-map/three/worldEngineEvents';
 import type {
   WorldExtension,
   WorldExtensionContext,
   WorldExtensionMount,
 } from '../../island-map/three/runtime/extensionRegistry';
 import { mountBridgePresentation, type BridgePresentation } from './bridgePresentation';
+import { mountWaterSplash, type WaterSplashView } from './bridgeWaterSplash';
+import { mountMoverViews, type MoverViews } from './bridgeMoverViews';
 import {
   deviceParticleTier,
   hostSupport,
@@ -114,9 +121,34 @@ const FORWARDED_EVENTS = [
 ] as const satisfies readonly Exclude<keyof EnginePresentationEventMap, 'PlayerRecovered'>[];
 
 // Every presentation event except PlayerRecovered is forwarded (a type error lists any missed).
-/** Host (live movement) events relayed into the engine runtime for components that consume them. */
+/**
+ * TR2: gameplay presentation events (component events, `GameplayPresentationEventMap`) forwarded
+ * to the host bus unchanged, so region play can show and sound a break, a roller's warning, an
+ * ability and a splash. Their host payloads equal the engine's (`engineEventParity.test.ts`).
+ * `CollectiblePickedUp` is forwarded separately, translated to the host's `{ entityId }`.
+ */
+export const FORWARDED_GAMEPLAY_EVENTS = [
+  'BreakableBroken',
+  'RollerTelegraphed',
+  'RollerStarted',
+  'RollerEnded',
+  'AbilityGained',
+  'AbilityEnded',
+  'PlayerEnteredWater',
+] as const satisfies readonly (keyof GameplayPresentationEventMap & keyof WorldEngineEventMap)[];
+
+/**
+ * Host (live movement) events relayed into the engine runtime for components that consume them:
+ * PlayerFootstep (surface footsteps), and for `gameplay.targets` and `gameplay.abilities` (TR2
+ * ER-01, ER-04) the live controller's PlayerLanded (a landing from the air is own movement),
+ * PlayerBounced (a live bounce pad) and PlayerRecovered (a respawn is never own; a recovery
+ * withdraws abilities). The bridge's own PlayerRecovered after a hazard teleport is relayed too.
+ */
 const RELAYED_HOST_EVENTS = [
   'PlayerFootstep',
+  'PlayerLanded',
+  'PlayerBounced',
+  'PlayerRecovered',
 ] as const satisfies readonly (keyof EnginePresentationEventMap)[];
 
 type Unforwarded = Exclude<
@@ -583,12 +615,18 @@ export function mountEngineBridge(
   );
 
   // Events the HOST's live movement emits that engine components consume (the host owns movement
-  // under the bridge). Relayed host -> engine, and never forwarded back, so the buses cannot loop.
+  // under the bridge). Relayed host -> engine; an event the bridge is itself forwarding to the
+  // host (an engine platform's PlayerBounced) is not relayed back, and a relayed one is not
+  // forwarded again, so the buses cannot loop and nothing arrives twice.
   // PlayerFootstep drives environment volumes' SurfaceFootstep (per-surface footstep cues).
   let relaying: string | null = null;
+  let forwarding: string | null = null;
   for (const name of RELAYED_HOST_EVENTS) {
     runtime.resources.track(
       host.bus.on(name, (payload) => {
+        if (forwarding === name) {
+          return;
+        }
         relaying = name;
         try {
           runtime.events.emit(name as never, payload as never);
@@ -607,10 +645,27 @@ export function mountEngineBridge(
         if (relaying === name) {
           return;
         }
-        host.bus.emit(name, payload as never);
+        forwarding = name;
+        try {
+          host.bus.emit(name, payload as never);
+        } finally {
+          forwarding = null;
+        }
       }) as never,
     );
   }
+
+  // TR2: component presentation events, unchanged; an engine collectible as the host's entityId.
+  for (const name of FORWARDED_GAMEPLAY_EVENTS) {
+    runtime.resources.track(
+      onPresentation(runtime, name, (payload) => host.bus.emit(name, payload as never)),
+    );
+  }
+  runtime.resources.track(
+    onPresentation(runtime, 'CollectiblePickedUp', ({ collectibleId }) =>
+      host.bus.emit('CollectiblePickedUp', { entityId: collectibleId }),
+    ),
+  );
 
   // Hazards: the host moves the child, then exactly one PlayerRecovered names the hazard.
   runtime.resources.track(
@@ -650,9 +705,13 @@ export function mountEngineBridge(
       'environment.weather',
       'environment.lighting',
       'environment.particles',
+      'gameplay.breakables',
+      'gameplay.rollers',
     ] as const
   ).some((id) => runtime.installed.has(id));
   let presentation: BridgePresentation | null = null;
+  let waterSplash: WaterSplashView | null = null;
+  let moverViews: MoverViews | null = null;
   if (host.scene) {
     presentation = mountBridgePresentation(runtime, host.scene, {
       reducedMotion: () => settings.reducedMotion,
@@ -662,8 +721,67 @@ export function mountEngineBridge(
       ...(host.loadModel ? { loadModel: (assetId) => host.loadModel!(assetId) } : {}),
       ...(host.groundHeightAt ? { groundHeightAt: (x, z) => host.groundHeightAt!(x, z) } : {}),
     });
+    // TR2 ER-09: a splash where the child entered a WATER-surface hazard.
+    if (runtime.installed.has('gameplay.hazards')) {
+      waterSplash = mountWaterSplash(runtime, host.scene, {
+        reducedMotion: () => settings.reducedMotion,
+      });
+    }
+    // TR2 ER-02 / ER-03: crates and logs, never an invisible collider or an unseen roller.
+    moverViews = mountMoverViews(runtime, host.scene, {
+      reducedMotion: () => settings.reducedMotion,
+      ...(host.entityRoot ? { entityRoot: (id: string) => host.entityRoot!(id) } : {}),
+    });
   } else if (wantsPresentation) {
     runtime.diagnostics.warn('HOST_SCENE_MISSING', { fallback: 'nothing is drawn' });
+  }
+
+  // TR2 ER-01: the host's head bumps reach gameplay.targets, so a BUMP target commits here too.
+  if (runtime.services.get(TargetCommitsService)) {
+    if (host.onHeadBumped) {
+      runtime.resources.track(
+        host.onHeadBumped((colliderId) =>
+          runtime.services.get(TargetCommitsService)?.headBumped(colliderId),
+        ),
+      );
+    } else {
+      runtime.diagnostics.warn('HOST_HEAD_BUMP_UNSUPPORTED', { capability: 'gameplay.targets' });
+    }
+  }
+
+  // TR2 ER-02: the interact button on a focused breakable breaks it (ACTION), when allowed and in
+  // reach; any other entity is left to the host.
+  // The focused entity is a breakable: break it. With nothing in focus (a crate the bridge draws
+  // has no placement to focus), the press breaks the nearest unbroken breakable that allows
+  // ACTION and is in reach, if any.
+  const breakables = runtime.services.get(BreakablesService);
+  if (breakables && host.interceptInteract) {
+    runtime.resources.track(
+      host.interceptInteract((entityId) => {
+        if (!breakables.specOf(entityId)) return false;
+        breakables.requestBreak(entityId);
+        return true;
+      }),
+    );
+  }
+  if (breakables && host.interceptUnfocusedInteract) {
+    const ids =
+      runtime
+        .capabilityConfig<{ breakables?: { id: string }[] }>('gameplay.breakables')
+        ?.breakables?.map((b) => b.id) ?? [];
+    runtime.resources.track(
+      host.interceptUnfocusedInteract(() => {
+        const at = host.playerPosition();
+        const near = ids
+          .filter((id) => !breakables.isBroken(id))
+          .map((id) => {
+            const spec = breakables.specOf(id)!;
+            return { id, d: Math.hypot(spec.position.x - at.x, spec.position.z - at.z) };
+          })
+          .sort((a, b) => a.d - b.d);
+        return near.some(({ id }) => breakables.requestBreak(id) === 'BROKEN');
+      }),
+    );
   }
 
   // Engine platforms: carry and bounce go through the host's live controller.
@@ -695,10 +813,35 @@ export function mountEngineBridge(
     }
   };
 
+  // TR2 ER-04: a zone ability's jump height reaches the host's live controller after each tick.
+  const abilities = runtime.services.get(AbilitiesService);
+  if (abilities && !support.jumpOverride) {
+    runtime.diagnostics.warn('HOST_JUMP_OVERRIDE_UNSUPPORTED', {
+      capability: 'gameplay.abilities',
+    });
+  }
+  let overrideApplied = false;
+  const applyAbilityOverride = (): void => {
+    if (!abilities || !host.setJumpHeightOverride) {
+      return;
+    }
+    const override = abilities.movementOverride();
+    if (override) {
+      host.setJumpHeightOverride(override.jumpHeight, override.weight);
+      overrideApplied = true;
+    } else if (overrideApplied) {
+      host.setJumpHeightOverride(null);
+      overrideApplied = false;
+    }
+  };
+
   const stopFrames = host.onFrame((seconds) => {
     runtime.tick(seconds);
     applyPlatformMotion(seconds);
+    applyAbilityOverride();
     presentation?.update(seconds);
+    waterSplash?.update(seconds);
+    moverViews?.update(seconds);
   });
 
   // Resume: authored order decides "furthest" (the order of gameplay.checkpoints' list).
@@ -776,6 +919,9 @@ export function mountEngineBridge(
       stopFrames();
       if (environmentHanded) {
         host.setEnvironment?.(null);
+      }
+      if (overrideApplied) {
+        host.setJumpHeightOverride?.(null);
       }
       runtime.dispose();
       physics.disposeAll();

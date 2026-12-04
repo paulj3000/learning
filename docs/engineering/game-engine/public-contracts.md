@@ -190,6 +190,15 @@ Wiring (GE-070): `regionManifest.ts` passes `scene.engineBridge` through as the 
 `engineBridge` extension entry, the extension is registered beside region play, and Django checks
 the block's structure at publish. The engine validates fully on the client.
 
+Presentation events on the host bus: the bridge forwards every `EnginePresentationEventMap` event
+except `PlayerRecovered` (which it emits itself after a hazard teleport), and the component events
+in `FORWARDED_GAMEPLAY_EVENTS` (TR2: `BreakableBroken`, `RollerTelegraphed`, `RollerStarted`,
+`RollerEnded`, `AbilityGained`, `AbilityEnded`, `PlayerEnteredWater`) with the same payloads
+(`engineEventParity.test.ts`). An engine collectible's `CollectiblePickedUp { collectibleId }`
+arrives as the host's `CollectiblePickedUp { entityId: collectibleId }`. The host's live
+`PlayerFootstep`, `PlayerLanded`, `PlayerBounced` and `PlayerRecovered` are relayed into the
+bridge runtime (never back).
+
 Claims from the bridge: `EngineBridgeOptions.claims` is a `ClaimsBinding` or a function returning
 one (or null) at emit time. A bridge registered once at module load uses the function form, since
 the visit's `sessionRef` exists only after mount. While unbound it emits no claim
