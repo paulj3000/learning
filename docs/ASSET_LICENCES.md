@@ -154,9 +154,9 @@ file's `asset.copyright`. The files carry no licence text of their own.
 | Asset id | Source | Author | Source GLB (sha256) | Triangles | Prepared size |
 | --- | --- | --- | --- | --- | --- |
 | `tr2-doubloon` | Coin, https://poly.pizza/m/QHZtj94fvh | Quaternius | `7b4e95e9...98569944` | 206 | 0.30 x 0.32 x 0.09 m |
-| `tr2-stepping-stone` | Pebble Square, https://poly.pizza/m/2YtLzwgsWp | Quaternius | `a22dcb68...23d47b8c` | 52 | 1.20 x 0.51 x 1.02 m |
+| `tr2-stepping-stone` | Pebble Square, https://poly.pizza/m/2YtLzwgsWp | Quaternius | `a22dcb68...23d47b8c` | 52 | 1.20 x 0.30 x 1.20 m (refit 2026-11-30; was 1.20 x 0.51 x 1.02) |
 | `tr2-spring-lily` | Lilypad, https://poly.pizza/m/TI6ukUlsLh | Quaternius | `6982fa85...6c1bd62e` | 372 | 1.20 x 0.22 x 1.19 m |
-| `tr2-pattern-pad` | Landing Pad, https://poly.pizza/m/R5tsCpWwD2 | Kay Lousberg (KayKit) | `13f6b1d5...ee10ccb1` | 478 | 1.20 x 0.24 x 1.20 m |
+| `tr2-pattern-pad` | Landing Pad, https://poly.pizza/m/R5tsCpWwD2 | Kay Lousberg (KayKit) | `13f6b1d5...ee10ccb1` | 478 | 1.00 x 0.20 x 1.00 m (refit 2026-11-30; was 1.20 x 0.24 x 1.20) |
 | `tr2-coconut-bell` | Coconut Half, https://poly.pizza/m/ufT2tXnLFc | Kenney | `3bb9a52e...7a473c86` | 98 | 0.60 x 0.30 x 0.60 m |
 
 **Selection notes.**
@@ -183,6 +183,65 @@ into a model.
 
 **Published locally** (2026-11-29, local development database only). The models are not on any
 shared environment: uploading there is a staff action (`docs/ASSET_LIBRARY.md` section 19.2).
+
+### Second batch and refits (TR2-07, 2026-11-30)
+
+Same approval (owner, 2026-11-29, Trello #293: all recommended CC0 props). LAI 07 checked each
+licence on 2026-11-30. Readiness and runtime status:
+[TREASURE_RUSH_2_CREEK_ASSET_READINESS.md](TREASURE_RUSH_2_CREEK_ASSET_READINESS.md).
+
+| Asset id | Source | Author | Licence evidence | Source (sha256) | Triangles | Prepared size |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tr2-bouncing-coconut` | Food Kit 2.0, `Models/GLB format/coconut.glb`, https://kenney.nl/assets/food-kit | Kenney | `License.txt` in the zip: "License: (Creative Commons Zero, CC0)"; the page's licence row reads "Creative Commons CC0" | GLB `83b11a82...5608c6c5` and the `Textures/colormap.png` it names `75baf74d...802e1153`; combined digest `3c631216...4dc86bf1`; zip `cdad9085...fd7c6f6f` | 76 | 0.50 x 0.50 x 0.50 m |
+| `tr2-checkpoint-flag` | Flag, https://poly.pizza/m/FuOkF3WBrx | Quaternius | Poly Pizza page: "Licence: CC0 1.0" | `ac75a6cb...1d260cbd` | 216 | 0.91 x 1.80 x 0.12 m |
+| `tr2-lily-raft` | Floor, https://poly.pizza/m/WkspOiggXw | Kenney | Poly Pizza page: "Licence: CC0 1.0" | `e7fcce90...10cdd268` | 224 | 2.40 x 0.40 x 2.40 m |
+
+**Refits.** The engine fits a platform's model into the platform box uniformly. The stepping
+stone at its old proportions would have drawn at about 0.70 x 0.60 m on a 1.2 m collider, so it is
+now scaled per axis to the creek's stone box (`fit_box`, normals corrected). The raft is fitted the
+same way to the raft box. The pattern pad is 1.0 m, the width of its placement (LAI 01's request).
+A changed prepared size is a new version beside the published one; published versions are never
+changed.
+
+**Kenney's Food Kit coconut** carries a non-uniform node scale and names its texture as an
+external file. The importer bakes the scale (positions per axis, normals corrected) and embeds the
+512 px atlas.
+
+**Selection notes.**
+- **Coconut:** the only CC0 whole coconut found. Same author as the bell.
+- **Flag:** a wooden pole with a plain red pennant, with no emblem and no skull. Kenney's
+  platformer and pirate flags were not chosen: their cloth cannot be separated, and one has a skull.
+- **Raft:** no CC0 log raft exists. Kenney's plank floor reads as a raft and never as a lily.
+- **Rejected, licence:** every crocodile and alligator found (CC-BY 3.0), Poly by Google's
+  coconut, the log and plank liferafts, and several flags (CC-BY).
+- **Not imported:** a Quaternius fern (CC0, https://poly.pizza/m/jqcanvH7D6); the bundled `fern`
+  serves.
+
+**Collision:** none (NONE, DECORATIVE), as above. **Published locally** on 2026-11-30 only.
+
+### Third batch: layout stand-ins (TR2-07, 2026-12-01)
+
+LAI 01 asked for real models for two Creek layout ids on 2026-12-01; the gate curtain and number
+post stay as stand-ins for the slice. The owner's approval covers this (2026-11-29, Trello #293:
+all recommended CC0 props). LAI 07 checked both licences on 2026-12-01.
+
+| Asset id | Source | Author | Licence evidence | Source (sha256) | Triangles | Prepared size |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tr2-nest-gem` | Crystal, https://poly.pizza/m/Wj8Qjq38T8 | iPoly3D | Poly Pizza page: "Licence: CC0 1.0" | `28c7a6d9...f28765b3` | 98 | 0.46 x 0.50 x 0.39 m (one 256 px gradient texture) |
+| `tr2-ravine-rock` | Wall Modular, https://poly.pizza/m/itasw0GWNf | Quaternius | Poly Pizza page: "Licence: CC0 1.0" | `052a5ff5...048d22c6` | 1,670 | 3.0 x 3.0 x 1.0 m (`fit_box`; flat colours) |
+
+**Selection notes.**
+- **Gem:** Quaternius's gems were rejected for their 1,024 px atlas.
+- **Rock:** a slab of chunky rock blocks, made to tile. Its depth is stretched about 2.3 times to fill a 1 m wall; the front face keeps its proportions.
+- **Rejected for the rock:**
+  - round boulders;
+  - Quaternius "Wall", which is brick;
+  - Kenney's "Large Rock Formation" (CC0, 136 triangles), a stepped spire that reads as pillars when repeated;
+  - J-Toastie rocks, which are CC-BY.
+
+**Budget:** see the readiness record, section 5. The rock is above the provisional per-placement
+budget when it is repeated along every wall. **Collision:** none. **Published locally** on
+2026-12-01 only.
 
 ---
 
@@ -234,6 +293,73 @@ metadata stripped.
 **Not checked by listening.** Levels and lengths were measured, not heard. A person must listen to
 each file for gentleness, and for any resemblance to a famous game's sound, before staff publish it
 on a shared environment.
+
+### Second batch (TR2-07, 2026-11-30)
+
+Same approval (Trello #293: all recommended CC0 sound cues). LAI 07 read each Freesound page on
+2026-11-30: every one shows "Creative Commons 0", and none mentions AI. The sources are the HQ
+previews, as above. The chest open, quest complete and jungle cues are three of #252's 16 required
+cove cues (tracked there); the rest are the requirements matrix's P1 creek cues. All 23 files (both
+batches) are declared, SHA-256 pinned, in the sound pack `tr2-creek-sounds`
+(`apps/assets/sound_packs.py`, `manage.py import_sound_pack`).
+
+Effects are prepared like the first batch (mono, -3 dBFS peak, MP3 128 kbps). Ambience loops are
+trimmed, the end crossfaded into the start over 2 s so the loop is seamless, normalised to -20 LUFS
+(true peak -3 dB), MP3 128 kbps; metadata stripped.
+
+| Asset id | Source | Author | Source sha256 | Prepared sha256 | Changes |
+| --- | --- | --- | --- | --- | --- |
+| `sfx-chest-open` | https://freesound.org/people/steprock/sounds/771164/ | steprock (remixed by the author from their own CC0 sound 760393, also checked) | `59dafdee...51445874` | `31c4f859...2ee0fc32` | cut to 1.1 s, mono |
+| `sfx-quest-complete` | https://freesound.org/people/Qvantor/sounds/878610/ | Qvantor (synthesised; public Chisper preset) | `ca41df3d...3c4ee29f` | `d5dced88...720ee73c` | cut to 2.5 s, mono |
+| `ambient-treasure-rush-jungle` | https://freesound.org/people/myrinvp/sounds/423711/ | myrinvp | `b4a65118...a3cd7ab2` | `3ea55493...e39f4728` | stereo loop, 37.9 s |
+| `ambient-treasure-rush-creek` | https://freesound.org/people/SduggySounds/sounds/721616/ | SduggySounds | `bc2d3029...1855be8d` | `27a50725...755cfa90` | mono loop (as previewed), 33 s |
+| `ambient-treasure-rush-waterfall` | https://freesound.org/people/WhisperingEarth/sounds/800738/ | WhisperingEarth | `cb2ad207...20a4b56e` | `e9726d4b...91257e69` | stereo loop from 5 s, 40 s |
+| `sfx-hazard-log-warn` | https://freesound.org/people/deadrobotmusic/sounds/610007/ | deadrobotmusic | `f9d87d46...af8b6941` | `1f8c0949...c883e49d` | first three knocks, 0.65 s |
+| `sfx-hazard-log-roll` | https://freesound.org/people/Ayliffe/sounds/94161/ | Ayliffe | `9b5c0235...b7a4acf7` | `17dd36d4...719ede2b` | 2.0 s from 0.3 s (a chair on a wooden floor: a stand-in) |
+| `sfx-powerup-gain` | https://freesound.org/people/Joao_Janz/sounds/478343/ | Joao_Janz | `f9caf47e...d53af8bc` | `20f23554...46927dcd` | cut to 0.7 s |
+| `sfx-powerup-end` | https://freesound.org/people/JustInvoke/sounds/138488/ | JustInvoke | `ec1e17b4...182091b3` | `5b07ae58...ec4c8903` | level reduced |
+| `sfx-snappy-yawn` | https://freesound.org/people/tnorr6969/sounds/511188/ | tnorr6969 | `d6413f80...bf783deb` | `5cbbfaf9...3ba511d7` | cut to 2.5 s |
+| `sfx-snappy-splash` | https://freesound.org/people/swordofkings128/sounds/398032/ | swordofkings128 | `76551fa3...f7445324` | `88af4ae1...48891578` | none (1.33 s) |
+
+The full SHA-256 of every source and prepared file is in `apps/assets/sound_packs.py`; the
+importer refuses a file that does not match it.
+
+**Selection notes.** `sfx.powerup.end` uses the backup candidate: the first choice was tagged
+"hurt". Rejected candidates: chiptune and 1-UP style power-ups and Kenney's NES jingles (franchise
+imitation), a loot-box sound, horror-tagged creaks, a howler-monkey ambience, a waterfall tagged
+"strong", and a river whose processing listed a sample library.
+
+**Not checked by listening.** As above. The readiness document's listening checklist names what to
+listen for in each file.
+
+### Third batch: learning, treasure and cove ambience (TR2-07, 2026-12-01)
+
+Owner instruction of 2026-12-01 (LAI 07 assignment): complete the Treasure Rush audio inventory,
+including correct and incorrect feedback, ambience, treasure discovery and completion. All are CC0
+and cost nothing. These are 10 of #252's 13 remaining required cove cues; the Creek also plays
+them (PR #193). LAI 07 read each Freesound page on 2026-12-01: every one links "Creative Commons
+0" to `creativecommons.org/publicdomain/zero/1.0/`. The sources are the HQ previews, prepared like
+the second batch. They are declared, SHA-256 pinned, in the sound pack `tr2-cove-sounds`
+(`apps/assets/sound_packs.py`). Still not sourced from #252: the three music tracks
+(`music.treasure_rush.explore`, `.puzzle`, `.victory`), an owner decision.
+
+| Asset id | Source | Author | Source sha256 | Prepared sha256 | Changes |
+| --- | --- | --- | --- | --- | --- |
+| `sfx-learning-correct` | https://freesound.org/people/SignatureSoundsOrg/sounds/882967/ | SignatureSoundsOrg | `30459b3c...d5562b6b` | `9d762ec3...1231eddf` | 0.62 s, mono; warm rising D–F♯–A chime |
+| `sfx-learning-retry` | https://freesound.org/people/SignatureSoundsOrg/sounds/882968/ | SignatureSoundsOrg | `022434cf...27051df2` | `d6ff4a97...244ea015` | 0.48 s, mono; soft falling F♯–D, never a buzzer |
+| `sfx-learning-complete` | https://freesound.org/people/el_boss/sounds/631983/ | el_boss | `761e2c19...59db7b29` | `5d909ccc...de75f69b` | cut to 2.0 s, mono |
+| `sfx-treasure-reveal` | https://freesound.org/people/nomiqbomi/sounds/578803/ | nomiqbomi | `f1f4edfb...106e5042` | `2017fac8...15613ce8` | 2.0 s from 0.07 s, mono |
+| `sfx-key-discover` | https://freesound.org/people/ernyall/sounds/785683/ | ernyall | `f5085a68...a924d1d2` | `9166a8e8...edcb2081` | 0.32 s from 0.24 s, mono (a keychain jingle, no sparkle) |
+| `sfx-reward-collect` | https://freesound.org/people/Banzai_Bonsai/sounds/447581/ | Banzai_Bonsai | `130f3e04...104b8691` | `4d7be0cd...13db0864` | cut to 0.85 s, mono |
+| `sfx-world-bridge-open` | https://freesound.org/people/RealSquink/sounds/788015/ | RealSquink | `545f18a7...e123ca35` | `6615a494...90e7e815` | 2.85 s from 0.2 s, mono (a wooden gate creak and thunk: stands in for the bridge) |
+| `ambient-treasure-rush-ocean` | https://freesound.org/people/jackmichaelking/sounds/518637/ | jackmichaelking | `8b6c1785...e33b0817` | `397c9017...9aded5cf` | stereo loop from 20 s, 40 s (waves, distant gulls, a few songbirds) |
+| `ambient-treasure-rush-cave` | https://freesound.org/people/nomadas/sounds/609161/ | nomadas | `61e2afed...c29acf32` | `35e552ce...f8904cec` | stereo loop from 3 s, 40 s (about +21 dB of gain) |
+| `ambient-treasure-rush-wind` | https://freesound.org/people/dhallcomposer/sounds/697217/ | dhallcomposer | `cf0ee0f0...99a87b8a` | `9167b41f...c5592f7a` | stereo loop, 39 s (breath into a microphone with reverb, sold as wind) |
+
+**Rejected:** a cave recording with background music, an ocean tagged with a voice, a cave
+tagged "scary", and every Qvantor sound (the doubloon, target and quest-complete cues are already
+Qvantor, so the new ones are kept distinct). **Not checked by listening:** see the readiness
+document's listening checklist.
 
 ---
 

@@ -140,7 +140,12 @@ const EMPTY_CONTEXT: WorldInteractionContext = {
 
 type ManifestState =
   | { status: 'loading' }
-  | { status: 'ready'; manifest: ThreeLocationManifest }
+  | {
+      status: 'ready';
+      manifest: ThreeLocationManifest;
+      /** TR2 ER-06: the setting the repository served with the manifest, if any. */
+      platformingSetting?: PlatformingSettingValue;
+    }
   | { status: 'not-found' }
   | { status: 'error' };
 
@@ -311,7 +316,12 @@ export function ThreeLocationWorldView({
         return;
       }
       if (cancelled) return;
-      setManifestState({ status: 'ready', manifest });
+      const served = repository.platformingSettingFor?.(regionId);
+      setManifestState({
+        status: 'ready',
+        manifest,
+        ...(served ? { platformingSetting: served } : {}),
+      });
       const loaded = await loadWorldSnapshot(childId);
       if (!cancelled) setSnapshot(loaded);
     }
@@ -322,6 +332,10 @@ export function ThreeLocationWorldView({
   }, [childId, regionId, repository]);
 
   const manifest = manifestState.status === 'ready' ? manifestState.manifest : null;
+  // TR2 ER-06: the prop wins; else the child's setting the repository served with the region.
+  const effectivePlatformingSetting =
+    platformingSetting ??
+    (manifestState.status === 'ready' ? manifestState.platformingSetting : undefined);
   // LAI-2104S: the guided mode offers its action prompt and Interact button, as `interactionAssist` does.
   const interactionAssist = manifest?.interactionAssist === true || isGuidedBand(ageBand);
 
@@ -715,7 +729,7 @@ export function ThreeLocationWorldView({
                 reducedMotion: prefersReducedMotion(),
                 // LAI-2104S: the band's profile selects the guided tap-to-move mode (Sprouts).
                 ageBand,
-                platformingSetting,
+                platformingSetting: effectivePlatformingSetting,
                 cameraMode: savedCameraMode ?? undefined,
                 sprintMode,
                 avatarKey,

@@ -14,7 +14,8 @@ metres, standing on its origin. `extract_model` produces exactly that from one n
   (`yaw_degrees`, so a log's length runs along X) and centring the footprint on the origin
   (`center_footprint`).
 - An optional uniform scale makes the model a target size in metres along one axis (`fit`, or
-  `target_height` for Y).
+  `target_height` for Y), or a per-axis scale fills a layout box exactly (`fit_box`, TR2-07: a
+  platform model must cover its collider's top), with the normals corrected.
 - Material fixes a pack declares (`MaterialFixes`): cut-out alpha instead of blended alpha (no
   sorting artefacts in instanced foliage), double-sided cut-outs, and FBX's stray metalness.
 - PNG textures larger than `max_texture_size` are halved until they fit (`png_tools`).
@@ -380,6 +381,7 @@ def _extract_model(
     *,
     target_height: float | None = None,
     fit: tuple[str, float] | None = None,
+    fit_box: tuple[float, float, float] | None = None,
     yaw_degrees: float = 0.0,
     align_axis: tuple[float, float, float] | None = None,
     roll_degrees: float = 0.0,
@@ -403,8 +405,11 @@ def _extract_model(
     if "mesh" not in node or "matrix" in node:
         raise PrepError(f'Node "{node_name}" has no mesh, or uses a matrix transform.')
     scale = [float(v) for v in node.get("scale", (1, 1, 1))]
-    if max(scale) - min(scale) > 1e-6 * max(abs(v) for v in scale) or scale[0] <= 0:
-        raise PrepError(f'Node "{node_name}" has a non-uniform or negative scale.')
+    if len(scale) != 3 or min(scale) <= 0:
+        raise PrepError(f'Node "{node_name}" has a zero or negative scale.')
+    # A positive non-uniform scale (Kenney Food Kit 2.0 nodes) bakes exactly: glTF scales before
+    # it rotates, and the normals follow the inverse scale (TR2-07).
+    uniform = max(scale) - min(scale) <= 1e-6 * max(scale)
     rotation = _rotation_matrix(node.get("rotation", (0, 0, 0, 1)))
 
     # The node itself, then (if asked) each descendant with the chain of local transforms that
@@ -430,7 +435,7 @@ def _extract_model(
     # Pass 1: bake rotation and scale, collect geometry per primitive.
     primitives = []
     for part, chain in parts:
-        _collect_primitives(document, binary, part, chain, rotation, scale[0], primitives)
+        _collect_primitives(document, binary, part, chain, rotation, tuple(scale), primitives)
     if not primitives:
         raise PrepError(f'Node "{node_name}" has an empty mesh.')
 
@@ -459,27 +464,47 @@ def _extract_model(
     height = highs[1] - lows[1]
     if height <= 0:
         raise PrepError(f'Node "{node_name}" has no height.')
+    if fit_box is not None and (fit is not None or target_height):
+        raise PrepError("Give one of fit_box, fit or target_height, not several.")
     if target_height and fit is None:
         fit = ("y", target_height)
-    factor = 1.0
+    factors = (1.0, 1.0, 1.0)
     if fit is not None:
         axis = "xyz".index(fit[0])
         extent = highs[axis] - lows[axis]
         if extent <= 0:
             raise PrepError(f'Node "{node_name}" has no extent along {fit[0]}.')
-        factor = fit[1] / extent
+        factors = (fit[1] / extent,) * 3
+    elif fit_box is not None:
+        # A per-axis fit to a layout box (TR2-07): the engine fits a platform's model into its
+        # collider box uniformly, so a model whose proportions differ would leave the collider
+        # showing. Stretching it here makes the drawn top match the walkable top.
+        if len(fit_box) != 3 or min(fit_box) <= 0:
+            raise PrepError("fit_box needs three positive sizes in metres (x, y, z).")
+        extents = [highs[i] - lows[i] for i in range(3)]
+        if min(extents) <= 0:
+            raise PrepError(f'Node "{node_name}" is flat along an axis; it cannot fill a box.')
+        factors = tuple(fit_box[i] / extents[i] for i in range(3))
     cx = (lows[0] + highs[0]) / 2 if center_footprint else 0.0
     cz = (lows[2] + highs[2]) / 2 if center_footprint else 0.0
+    sx, sy, sz = factors
     for prim in primitives:
         prim["positions"] = [
-            ((p[0] - cx) * factor, (p[1] - lows[1]) * factor, (p[2] - cz) * factor)
-            for p in prim["positions"]
+            ((p[0] - cx) * sx, (p[1] - lows[1]) * sy, (p[2] - cz) * sz) for p in prim["positions"]
         ]
+        if prim["normals"] is not None and not (sx == sy == sz):
+            # Normals follow the inverse transpose of the scale, then are renormalised.
+            prim["normals"] = [
+                _normalised((n[0] / sx, n[1] / sy, n[2] / sz)) for n in prim["normals"]
+            ]
 
     modifications = [
         f'Extracted node "{node_name}" into its own file; other nodes, cameras, lights, '
         "animations and FBX extras removed",
-        f"Baked the node rotation (Z-up to Y-up) and its x{scale[0]:g} scale into the vertices",
+        f"Baked the node rotation (Z-up to Y-up) and its x{scale[0]:g} scale into the vertices"
+        if uniform
+        else "Baked the node rotation and its non-uniform scale (x{:g}, y{:g}, z{:g}) into the "
+        "vertices, normals corrected".format(*scale),
         "Origin moved to ground level (lowest vertex at y = 0), pivot kept on the vertical axis",
     ]
     if len(parts) > 1:
@@ -502,8 +527,14 @@ def _extract_model(
     if fit is not None:
         was = highs["xyz".index(fit[0])] - lows["xyz".index(fit[0])]
         modifications.append(
-            f"Uniformly scaled x{factor:.4f} to {fit[1]:g} m along {fit[0].upper()} "
+            f"Uniformly scaled x{factors[0]:.4f} to {fit[1]:g} m along {fit[0].upper()} "
             f"(was {was:.3f} m)"
+        )
+    elif fit_box is not None:
+        was = " x ".join(f"{highs[i] - lows[i]:.3f}" for i in range(3))
+        modifications.append(
+            "Scaled per axis (x{:.4f}, y{:.4f}, z{:.4f}) to fill a {:g} x {:g} x {:g} m box "
+            "(was {} m); normals corrected".format(*factors, *fit_box, was)
         )
 
     builder = _Builder()
@@ -683,17 +714,19 @@ def _local_transform(node: dict, point, *, is_normal: bool = False):
 
 def _collect_primitives(document, binary, part, chain, rotation, scale, primitives) -> None:
     """Appends `part`'s primitives, carried through `chain` (innermost first) into the extracted
-    node's space, then the node's own rotation and uniform scale."""
+    node's space, then the node's own scale and rotation (glTF order: scale first). `scale` is
+    (x, y, z), all positive."""
+    sx, sy, sz = scale
 
     def place(p):
         for link in chain:
             p = _local_transform(link, p)
-        return tuple(v * scale for v in _apply(rotation, p))
+        return _apply(rotation, (p[0] * sx, p[1] * sy, p[2] * sz))
 
     def turn(n):
         for link in chain:
             n = _local_transform(link, n, is_normal=True)
-        return _normalised(_apply(rotation, n))
+        return _normalised(_apply(rotation, _normalised((n[0] / sx, n[1] / sy, n[2] / sz))))
 
     mesh = document["meshes"][part["mesh"]]
     for primitive in mesh.get("primitives", []):

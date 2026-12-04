@@ -40,7 +40,7 @@ vi.mock('../../../discovery/checkpoints', async (importOriginal) => {
 
 const engine = vi.hoisted(() => ({
   bus: null as WorldEngineEventBus | null,
-  options: null as { startCheckpointId?: string } | null,
+  options: null as { startCheckpointId?: string; platformingSetting?: string } | null,
 }));
 
 vi.mock('./createLocationEngine', () => ({
@@ -166,6 +166,44 @@ describe('Test Explorer Cove: played through the generic view (engine Phase 17)'
     vi.mocked(getInventory).mockResolvedValue({ ownedItemIds: [], grantedRuleIds: [] });
     vi.mocked(listQuestStates).mockResolvedValue([]);
     vi.mocked(getCompanionProfile).mockResolvedValue(null);
+  });
+
+  it("TR2 ER-06: hands the engine the child's setting the repository served with the region", async () => {
+    const served = { ...repository, platformingSettingFor: () => 'RELAXED' as const };
+    render(
+      <MemoryRouter>
+        <ThreeLocationWorldView
+          childId="child-1"
+          regionId={REGION_ID}
+          ageBand="PATHFINDER"
+          repository={served}
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(engine.options!.platformingSetting).toBe('RELAXED');
+  });
+
+  it('TR2 ER-06: a platformingSetting prop wins; without either the engine gets none (Standard)', async () => {
+    const served = { ...repository, platformingSettingFor: () => 'RELAXED' as const };
+    const { unmount } = render(
+      <MemoryRouter>
+        <ThreeLocationWorldView
+          childId="child-1"
+          regionId={REGION_ID}
+          ageBand="PATHFINDER"
+          repository={served}
+          platformingSetting="CHALLENGE"
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(engine.options!.platformingSetting).toBe('CHALLENGE');
+    unmount();
+    engine.options = null;
+    renderCove();
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(engine.options!.platformingSetting).toBeUndefined();
   });
 
   it('shows its environment copy, its way out, and spawns at the saved checkpoint', async () => {

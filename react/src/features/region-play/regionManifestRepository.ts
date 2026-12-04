@@ -7,7 +7,10 @@ import {
   LocationManifestNotFoundError,
   type LocationManifestRepository,
 } from '../island-map/three/runtime/locationManifestRepository';
-import type { ThreeLocationManifest } from '../island-map/three/runtime/locationManifest';
+import type {
+  PlatformingSettingValue,
+  ThreeLocationManifest,
+} from '../island-map/three/runtime/locationManifest';
 import {
   validateLocationManifest,
   type LocationManifestRegistries,
@@ -83,6 +86,8 @@ export function createRegionManifestRepository(
   options: RegionManifestRepositoryOptions,
 ): LocationManifestRepository {
   const { source, api, worldSlugFor } = options;
+  /** TR2 ER-06: the platforming setting each region's bootstrap carried, for the engine. */
+  const platformingSettings = new Map<string, PlatformingSettingValue>();
 
   async function fromServer(regionId: string): Promise<ThreeLocationManifest> {
     let bootstrap;
@@ -94,6 +99,7 @@ export function createRegionManifestRepository(
       }
       throw error;
     }
+    platformingSettings.set(regionId, bootstrap.platforming.setting);
     const registries = withServerCatalog(options.registries, bootstrap);
     const clipsFor = (assetId: string) =>
       registries.assets.find((asset) => asset.id === assetId)?.clips ?? [];
@@ -130,6 +136,9 @@ export function createRegionManifestRepository(
     getPublished(regionId) {
       if (source.listRegionIds().includes(regionId)) return source.getPublished(regionId);
       return fromServer(regionId);
+    },
+    platformingSettingFor(regionId) {
+      return platformingSettings.get(regionId);
     },
     listRegionIds() {
       return source.listRegionIds();
