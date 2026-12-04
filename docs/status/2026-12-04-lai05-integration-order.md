@@ -1,4 +1,4 @@
-## LAI 05: integration order and dependency matrix for the open PRs (2026-12-04, `main` `9dbbc6e2`)
+## LAI 05: integration order and dependency matrix for the open PRs (2026-12-04, `main` `9c5d0a92`)
 
 Status: Recommendation for the owner. LAI 05 merges nothing; every merge to `main` needs the
 owner's authorization. Engine work (Game Engine, Asset Engine) stays apart from non-engine
@@ -8,7 +8,7 @@ integration.
 
 `bc37052f` #212; `10ad018c` #236 (the environmental stack: #227, #231, #232, #233 and LAI 05's
 seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7e6e9c6` #182;
-`ab8d28d4` #199; `d8dbd8b9` #202; `ce4b372a` #207; `059d0fe2` #237 (#225); `9dbbc6e2` #235.
+`ab8d28d4` #199; `d8dbd8b9` #202; `ce4b372a` #207; `059d0fe2` #237 (#225); `9dbbc6e2` #235; `9c5d0a92` #228.
 
 ### 2. Method
 
@@ -23,7 +23,6 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 |---|---|---|---|---|---|---|
 | #119 | LAI 08 | Child sign-in (ADR-075) | `d217b79b` | 190 | Clean | Green (old base) |
 | #238 | LAI 08 | Child-session isolation tests (draft, stacked on #119) | `cda004d8` | 190 | Clean | Running |
-| #228 | LAI 07 | Audio inventories (#331) | `2c91d3ff` | 76 | Clean | Green except Django, running |
 | #230 | LAI 07 | Stepping stone at 256 px | `9193969e` | 76 | Clean | Green except Django, running |
 | #201 | LAI 04 | ER-06 engine contract (#187) | `52e3442d` | 76 | Clean | Green except Django, running |
 | #208 | LAI 04 | ER-06 "How tricky?" control (stacked on #201) | `b9d366de` | 76 | Clean | Green except Django, running |
@@ -31,6 +30,7 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 | #234 | LAI 04 | Next-activity guidance (#221) | `2e776722` | 0 | Clean (both import and dispose blocks kept by LAI 04) | Running |
 | #239 | LAI 04 | Presentation-event regression tests | `352174e3` | 8 | Clean | Running |
 | #241 | LAI 04 | Phaser retirement readiness section 0.1 (docs, follow-up to #202) | `e5c035b5` | 0 | Clean | Running |
+| #242 | LAI 02 | Castle 1.0 journey tests (4, PostgreSQL) and the owner play-through guide (SC-R12) | `e3bb1613` | 80 | Clean; no conflict with any open PR (checked against `9c5d0a92`) | Running |
 | #226 | LAI 07 | Asset Engine audit and budgets (draft) | `6353ff17` | 0 | Clean (was a conflict on `docs/IMPLEMENTATION_STATUS.md` at `7210ada7`; fixed by LAI 07) | Running |
 | #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 8 | Clean | Running |
 | #211 | LAI 07 | Image packs (draft) | `e73576e8` | 8 | Clean | Running |
@@ -71,7 +71,7 @@ green.
    owner's open #119 items (R9 password length; consent text OD-2 before real child accounts;
    phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
    Cognito gate). #238 (tests only) follows, retargeted to `main`.
-2. **Small items:** #228, #230, #239, #241, once their running checks are green.
+2. **Small items:** #230, #239, #241, #242, once their running checks are green.
 3. **#201 then #208** (#187). #208 adds the in-world "How tricky?" control, an owner decision.
 4. **#200** (README conflict resolved at `70569a00`).
 5. **#234** after the owner's FP-P0-D decision, and after #208 (their one code conflict).
