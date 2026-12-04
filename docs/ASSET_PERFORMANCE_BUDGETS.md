@@ -1,6 +1,8 @@
 # Asset performance budgets (proposal)
 
-Status: **Proposed** by LAI 07 on 2026-12-04, for LAI 04's agreement and the owner's approval.
+Status: **Proposed** by LAI 07 on 2026-12-04. LAI 04 agreed the numbers on 2026-12-04, with its
+three changes applied (LOW triangles, the texture-memory formula, the measurement source). The
+owner has not approved it yet.
 Until both are given, [asset-standard section 15](adventures/asset-standard.md) stands: there is
 no approved project-wide numeric budget, and each adventure states and measures its own. This
 document proposes the defaults those statements should start from, so that every realm doesn't
@@ -37,13 +39,14 @@ records this, so the engine never guesses (ADR-074).
 
 ## 2. Per-Area budgets (measured in play)
 
-An Area is what is loaded at once. These are measured with the engine's `renderer.info` (draw
-calls, triangles, textures, geometries). The `?debug` switch (GE debug flag) shows them on screen.
-Measure on LOW and on MEDIUM, at the busiest view of the Area.
+An Area is what is loaded at once. Measure on LOW and on MEDIUM, at the busiest view of the
+Area. The numbers are the engine's `renderer.info` (draw calls, triangles, textures). Today the
+`?lai-diag` counters report them. The `?debug` panel (#200) shows position, velocity, colliders and
+zones; LAI 04 will add draw calls, triangles and texture count to it as a follow-up.
 
 | Measure | MEDIUM (tablet default) | LOW (auto on ≤ 4 cores or ≤ 4 GB) |
 |---|---|---|
-| Triangles in view | ≤ 150,000 | ≤ 80,000 |
+| Triangles in view | ≤ 150,000 | ≤ 60,000 |
 | Draw calls | ≤ 150 | ≤ 100 |
 | Unique textures resident | ≤ 40 | ≤ 24 |
 | Estimated GPU texture memory | ≤ 128 MB | ≤ 64 MB |
@@ -52,8 +55,10 @@ Measure on LOW and on MEDIUM, at the busiest view of the Area.
 | First playable frame on the target tablet over 10 Mbit/s | ≤ 5 s | ≤ 8 s |
 | Frame rate in the busiest view | 60 fps target, never under 30 fps | 30 fps sustained |
 
-Texture memory is estimated as width × height × 4 bytes × 1.33 for mipmaps: a 1024² texture is
-about 5.6 MB on the GPU whatever its WebP size. This is why the LOW tier uses half-size images
+**Texture memory is never the download size.** Estimate it per texture as
+`width × height × 4 bytes × 1.33` (the 1.33 is the mipmap chain): a 1024² texture is about
+5.6 MB on the GPU whatever its WebP size, a 512² one about 1.4 MB, and a 2048 × 1024 sky about
+11.2 MB. This is why the LOW tier uses half-size images
 (section 3). It is also the main reason to evaluate KTX2 (section 5).
 
 ## 3. Quality tiers and library images
@@ -62,14 +67,21 @@ about 5.6 MB on the GPU whatever its WebP size. This is why the LOW tier uses ha
 pixel-ratio cap. Library images are separate. The proposal:
 
 - MEDIUM and HIGH use the published 1024² image.
-- LOW uses a 512² derivative produced by the existing image conversion (ADR-068), stored as a
-  derived artifact of the same version. It is not a second asset, so the library still holds one
-  copy of each image.
+- LOW uses a 512² derivative of the same version, produced by the existing image conversion
+  (ADR-068). It is not a second asset, so the library still holds one copy of each image.
 - Until the derivative exists, LOW uses the 1024² image. The LOW decor thinning (`decorDensity`)
   still applies.
+- Sampling stays with the engine. The runtime always mipmaps tiling textures and picks
+  anisotropy from the quality tier, so `env-assets/1` gets no per-asset filter, mipmap or
+  anisotropy fields; one asset can't break the mobile budget (LAI 04, 2026-12-04).
 
-This needs LAI 04 to read the variant from the resolver entry. It is not built. It is listed as
-a dependency of LAI-ENV-04 and LAI-ENV-10.
+LAI 04 agreed the resolver shape on 2026-12-04: an optional, additive
+`variants.low {url, urlExpiresAt, cache.key, width, height}` on image entries and on a
+material's map entries, inside `env-assets/1`. Clients that don't know it ignore it. It is not
+built. One open design point is how the derivative is stored. ADR-066 promotes derived
+artifacts into new, unpublished versions and never serves an artifact to a child, so a
+delivered variant needs either a published companion record or an ADR-066 amendment. That
+needs an owner decision before any code.
 
 ## 4. Measured baselines on main
 
@@ -78,7 +90,10 @@ a dependency of LAI-ENV-04 and LAI-ENV-10.
 | Treasure Cove, everything published | 18 unique, 218 instances | 31 | about 77,000 (vegetation about 30,000) | 2.1 MB | ASSET_LIBRARY, Treasure Rush environment section |
 | Crocodile Creek, P0 and P1 models | 10 | not yet measured | about 36,000 with about 16 rock segments; LAI 01 plans about 8 (about 13,000 for the rock) | 541 KB | creek readiness, section 5 |
 
-Both are well inside the MEDIUM and LOW Area budgets. Neither has been measured on a target
+Both are inside the MEDIUM budget. The cove's about 77,000 triangles exceed the LOW budget of
+60,000 at full density. At LOW the engine already halves decor (`decorDensity` 0.5), which
+brings vegetation from about 30,000 to about 15,000 triangles and the cove to about 62,000.
+That is still slightly over, so the cove's LOW figure has to be measured. Neither has been measured on a target
 tablet. LAI 05's device pass (LAI-ENV-10) should record `renderer.info` and frame rate for both
 on LOW and MEDIUM.
 

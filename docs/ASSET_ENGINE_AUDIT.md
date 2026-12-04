@@ -22,7 +22,7 @@ Paths are under `lai/apps/assets/` unless they say otherwise.
 | Publishing and rollback | Yes | `publish_version`, `set_default_version`, `rollback_to_version`, `republish_version`; the latest-validation gate | Three release models by design: asset versions, `SoundRelease` (ADR-035/050), `NpcRelease`. Materials use ADR-047 revisions |
 | GLB models | Yes | `model_packs.py` (declared, sha-pinned pack imports), `gltf_prep.py`, `optimize.py` and `admin_optimize.py` | Most realms still draw bundled `.gltf` (section 5) |
 | Images | Yes in Django; no runtime use | kinds `texture`, `image`, `sprite`; `image_profiles.py`; `admin_image.py` (Convert, Resize, Thumbnail) | No scene reads a library image. No declared image intake on main (PR #211) |
-| Textures | Partial | `ImageRole` SURFACE and MATERIAL_MAP; sampling fields on `ImageProfile` | No client (LAI-ENV-04, #276). No min/mag filter, mipmap or anisotropy fields |
+| Textures | Partial | `ImageRole` SURFACE and MATERIAL_MAP; sampling fields on `ImageProfile` | No client on `main` (LAI-ENV-04, #276 in progress). Filtering and anisotropy are engine-side by design |
 | Material definitions | Yes in Django; no client | `MaterialDefinition` (ADR-047 revision kind `material`), `materials.py` validation, resolver material entries | The client resolver (`djangoAssetResolver.ts`) rejects family `material` and falls back |
 | Collision profiles | Yes | `collision.py`, `CollisionProfile`; models only (W3a); [ASSET_COLLISION_PROFILES](ASSET_COLLISION_PROFILES.md) | None. Images never carry collision (by design) |
 | NPC models and animations | Yes | `apps/npcs`: model variants, `animation_map`, `asset.analyze_animation` inspection, `NpcRelease` pins versions | Firepeak and North Pole NPC seeds still name `bundled_path` |
@@ -66,9 +66,9 @@ This PR corrects them (section 7).
 | Transparency | ✅ metadata | ❌ | `hasAlpha`, alpha mode and cutoff; MASK and BLEND refused without alpha |
 | Skybox | ✅ metadata | ❌ | SKY layouts with aspect-ratio checks; no sky renderer |
 | Particle textures | ✅ metadata | ❌ | PARTICLE role, blending, sheet |
-| Sampling metadata | Partial | ❌ | Wrap, seamless, metres per repeat, repeat, rotation, colour space. Missing filter, mipmaps and anisotropy (proposed below) |
+| Sampling metadata | ✅ as agreed | 🔶 #276 | Wrap, seamless, metres per repeat, repeat, rotation, colour space. Filter, mipmaps and anisotropy stay engine-side by design (LAI 04, 2026-12-04) |
 | Material dependency tracking | ✅ | n/a | Material → texture; Area → material reported indirectly |
-| Published resolution (`env-assets/1`) | ✅ | ❌ | The client rejects family `material` |
+| Published resolution (`env-assets/1`) | ✅ | 🔶 #276 | On `main` the client rejects family `material`. #276 (`feature/LAI-ENV-04-env-materials`) adds `resolveEnvMaterial(id)` and passes each `render` block to the loader |
 | Admin previews | ✅ images | n/a | No material preview |
 | Validation and publish safeguards | ✅ | n/a | Role and kind, colour space, OpenGL normals, sky ratios, sheet divisibility, licence gate |
 | Fallbacks | ✅ server statuses | ❌ | `unavailable` and `retired` statuses; the client falls back to today's procedural look. No bundled fallback image in v1 (E-9) |
@@ -79,10 +79,13 @@ Remaining work, by owner:
 - **LAI 04 (#276 In Development since 2026-12-04; #277 and #278 Backlog):** texture loader colour space and sampling,
   the material parser and builder, sprites, decals, sky and particles in the engine. This is the
   only work that would make any of the above visible. LAI 07 does not build engine rendering.
-- **LAI 07:** PR #211, after the owner's art-direction decision. Proposed small follow-ups that
-  need LAI 04's agreement because they change `env-assets/1`:
-  - optional `filter`, `mipmaps` and `anisotropy` fields in the `render` block;
-  - a LOW-tier 512² derivative of each image ([budgets](ASSET_PERFORMANCE_BUDGETS.md), section 3).
+- **LAI 07:** PR #211, after the owner's art-direction decision. LAI 04's answers on contract
+  additions (2026-12-04):
+  - Filter, mipmap and anisotropy fields: **declined.** The runtime mipmaps tiling textures and
+    sets anisotropy by quality tier.
+  - A LOW-tier 512² derivative: **agreed** as an optional, additive `variants.low` in
+    `env-assets/1` ([budgets](ASSET_PERFORMANCE_BUDGETS.md), section 3). Before any code, it needs
+    an owner decision on how a delivered derivative relates to ADR-066.
 - **Owner:** art direction for environment textures; shared publication of any image; #283
   (legacy licence remediation).
 
