@@ -41,6 +41,15 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
+## LAI-07 LAI-ENV: environmental test fixture for browser acceptance (2026-12-04, `feature/LAI-ENV-e2e-environment-fixture`, `main` `85eb24d8`); NOT merged
+
+- `manage.py seed_environment_fixture` (`apps/assets/environment_fixture.py`) stores, through the
+  real upload, profile, publish and authoring path, the textures and materials LAI 04's browser
+  spec for #227 asserts on (ids agreed with LAI 04, `ENVIRONMENT_ASSETS.md` section 14).
+  The images are generated in code, licence `original`. The command refuses outside local
+  development.
+- Tests: `test_environment_fixture` 8 passed on PostgreSQL 18; ruff clean.
+
 ## LAI-07 TR2-07: Treasure Rush 2.0 slice asset intake rows (2026-11-28, `feature/TR2-07-slice-assets`, base `main` `622e8ada`); NOT merged
 
 GitHub #137, Trello #293. The owner's Phase 1 approval is recorded on PR #138.
