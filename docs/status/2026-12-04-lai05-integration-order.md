@@ -30,7 +30,7 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 | #200 | LAI 04 | `?debug` switch | `80018d67` | 76 | **Conflict**: `docs/engineering/game-engine/README.md` | Not run (conflict) |
 | #234 | LAI 04 | Next-activity guidance (#221) | `28febe19` | 76 | **Conflict**: `createLocationEngine.ts` | Not run (conflict) |
 | #239 | LAI 04 | Presentation-event regression tests | `352174e3` | 8 | Clean | Running |
-| #226 | LAI 07 | Asset Engine audit and budgets (draft) | `7210ada7` | 76 | **Conflict**: `docs/IMPLEMENTATION_STATUS.md` | Not run (conflict) |
+| #226 | LAI 07 | Asset Engine audit and budgets (draft) | `6353ff17` | 0 | Clean (was a conflict on `docs/IMPLEMENTATION_STATUS.md` at `7210ada7`; fixed by LAI 07) | Running |
 | #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 8 | Clean | Running |
 | #211 | LAI 07 | Image packs (draft) | `e73576e8` | 8 | Clean | Running |
 | #210 | LAI 06 | Realm 2.0 catalog objectives (draft) | `eff368a7` | 190 | Clean | Green (old base) |
@@ -44,7 +44,7 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 |---|---|---|---|
 | #200 | `main` (#236) | `docs/engineering/game-engine/README.md` | Keep both index rows, sorted. LAI 04 |
 | #234 | `main` (#236) | `react/src/features/island-map/three/runtime/createLocationEngine.ts` | **Code.** Keep both import blocks and both dispose blocks; rerun the engine and Vitest tests by path. LAI 04 |
-| #226 | `main` | `docs/IMPLEMENTATION_STATUS.md` | Move the entry to its own `docs/status/` file (owner decision of 2026-11-29). LAI 07 |
+| #226 | #119 | `docs/DECISIONS.md` | Same ADR-074 and ADR-075 rows on both sides: keep #119's ADR-075 row and #226's ADR-074 wording. The second to land resolves it |
 | #210, #206, #215, #216 | each other | `content/exported/*.json`, `tests/golden/director-content.json`, `react/src/features/content-export/*` | Never hand-merge: section 5 |
 
 No other pair of open PRs conflicts.
