@@ -18,7 +18,7 @@ import {
 import type { WorldEngineEventBus } from '../../island-map/three/worldEngineEvents';
 import { setSoundSink, type SoundCue, type SoundPlace } from '../soundCues';
 import { createTreasureRushMusic } from './treasureRushMusic';
-import { regionAudioFor, type RegionAudio } from './regionAudio';
+import { momentSoundsIn, regionAudioFor, type RegionAudio } from './regionAudio';
 import { listenFootsteps } from './surfaceFootsteps';
 import { listenHazardWarnings } from './hazardWarnings';
 import {
@@ -260,7 +260,7 @@ export function useTreasureRushAudio(options: UseTreasureRushAudioOptions): Trea
       const read = readerFor(at);
       const spot: [number, number, number] = [0, 0, 0];
       const placed = read?.(spot) === true;
-      for (const soundId of regionAudio.momentSounds[cue]) {
+      for (const soundId of momentSoundsIn(regionAudio, cue, at?.entityId)) {
         if (placed && POSITIONAL_CUES.has(soundId)) {
           void emitters.playAt(soundId, [...spot], ONE_SHOT_SPATIAL).catch(() => undefined);
         } else {

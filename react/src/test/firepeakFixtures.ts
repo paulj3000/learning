@@ -34,6 +34,8 @@ function placed(entityId: string, x: number, z: number, extra: Record<string, un
 
 const OBSERVE = {
   intro: 'Look through my telescope.',
+  // Served by Django from the NPC whose intro line this is (Firepeak P0 #100).
+  guideName: 'Professor Ember',
   features: [
     { id: 'crater', label: 'Crater', explanation: 'The big bowl at the top.' },
     { id: 'lava-flow', label: 'Lava flow', explanation: 'Rock so hot it melted.' },

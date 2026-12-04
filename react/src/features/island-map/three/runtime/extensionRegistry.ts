@@ -96,6 +96,17 @@ export interface WorldExtensionContext {
   carryPlayer?(dx: number, dy: number, dz: number): void;
   /** GE-066: throws the child up to about `height` metres (the controller's `launch`, a bounce pad). */
   launchPlayer?(height: number): void;
+  /**
+   * TR2 ER-01: subscribes to the child's head hitting a collider while rising (the controller's
+   * `HEAD_BUMPED`), with that collider's id: the authored id, an extension's (`engine:`) id, or a
+   * live platform's id. A box with no id is not reported. Returns the unsubscribe.
+   */
+  onHeadBumped?(listener: (colliderId: string) => void): () => void;
+  /**
+   * TR2 ER-04: sets or clears (null) the controller's runtime jump height override, a zone
+   * ability's (`FirstPersonController.setJumpHeightOverride`; invalid values change nothing).
+   */
+  setJumpHeightOverride?(height: number | null, weight?: number): void;
   /** The root object of a scenery item by its manifest id, or `undefined` if its requirements left it out. */
   sceneryRoot(id: string): Object3D | undefined;
   /**
@@ -127,6 +138,11 @@ export interface WorldExtensionContext {
    * become an event once the arrangement is complete.
    */
   interceptInteract(handler: (entityId: string) => boolean): () => void;
+  /**
+   * TR2 ER-02: the interact button pressed with nothing in focus. A handler that returns true
+   * used the press (the engine bridge breaks the nearest breakable in reach); the first one wins.
+   */
+  interceptUnfocusedInteract?(handler: () => boolean): () => void;
   /**
    * Takes one of its entities out of the reticle's reach, or puts it back.
    * A thing in the child's hands rides in front of the camera, so leaving it

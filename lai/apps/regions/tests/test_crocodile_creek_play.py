@@ -15,6 +15,7 @@ from apps.progression.models import WorldChange
 from apps.regions import crocodile_creek_content as content
 from apps.regions import crocodile_creek_layout as layout
 from apps.regions import crocodile_creek_seed as seed
+from apps.regions import treasure_rush_seed
 from apps.regions.models import AreaPuzzle, TreasureChest, WorldRegion
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
@@ -133,6 +134,22 @@ def test_a_layout_upgrade_keeps_authored_copy_and_staff_tuning(creek):
     assert seed.upgrade_crocodile_creek(region) is False
 
 
+def test_the_back_link_leads_to_treasure_cove_and_reaches_an_older_region(creek):
+    """#194: the creek's "Go back to Treasure Cove" opens the cove, not the harbor. A region
+    seeded before gains the key on the next seed; staff wording stays."""
+    assert layout.scene()["copy"]["altNavRegionId"] == treasure_rush_seed.REGION_ID
+    region = WorldRegion.objects.get(region_id=REGION)
+    copy = {k: v for k, v in region.scene["copy"].items() if k != "altNavRegionId"}
+    region.scene = {**region.scene, "copy": {**copy, "altNavLabel": "Staff words."}}
+    region.save()
+    with override_settings(DEBUG=True):
+        assert seed.seed_crocodile_creek() == [f"copy keys for {REGION}"]
+        assert seed.seed_crocodile_creek() == []
+    region.refresh_from_db()
+    assert region.scene["copy"]["altNavRegionId"] == "treasure-rush-cove"
+    assert region.scene["copy"]["altNavLabel"] == "Staff words."
+
+
 def test_the_v2_upgrade_adds_stone_landing_and_marks_to_a_v1_region(creek):
     """A region seeded at v1 (PR #147) gains the stone targets and the marks on upgrade."""
     region = WorldRegion.objects.get(region_id=REGION)
@@ -152,6 +169,29 @@ def test_the_v2_upgrade_adds_stone_landing_and_marks_to_a_v1_region(creek):
     ids = [c["id"] for c in region.scene["engineBridge"]["capabilities"]]
     assert "gameplay.targets" in ids
     assert region.scene["answerMarks"] == layout.answer_marks()
+
+
+def test_the_v7_upgrade_gives_a_v6_region_the_ravine_checkpoint_and_box_walls(creek):
+    """A region already at v6 (LAI 05's acceptance database) gains both acceptance fixes."""
+    region = WorldRegion.objects.get(region_id=REGION)
+    scene = dict(region.scene)
+    scene["crocodileCreekVersion"] = 6
+    scene["effects"] = {
+        **scene["effects"],
+        "standIns": [
+            {**s, "shape": "ROCK"} if s["entityId"].endswith("-rock") else s
+            for s in scene["effects"]["standIns"]
+        ],
+    }
+    region.scene = scene
+    region.save()
+    assert seed.upgrade_crocodile_creek(region) is True
+    region.refresh_from_db()
+    caps = {c["id"]: c["config"] for c in region.scene["engineBridge"]["capabilities"]}
+    assert "cc-cp-ravine" in {c["id"] for c in caps["gameplay.checkpoints"]["checkpoints"]}
+    assert caps["gameplay.rollers"]["rollers"][0]["checkpointId"] == "cc-cp-ravine"
+    rocks = [s for s in region.scene["effects"]["standIns"] if s["entityId"].endswith("-rock")]
+    assert rocks and all(s["shape"] == "BOX" for s in rocks)
 
 
 @pytest.mark.parametrize("band", BANDS)
@@ -259,3 +299,56 @@ def test_the_bootstrap_serves_the_engine_bridge_and_every_band(creek, api):
         assert states["cc-number-stones"]["locked"] is False
         assert states["cc-pattern-pads"]["locked"] is True
         assert states["cc-grotto-bells"]["locked"] is True
+
+
+# --- v4: the doubloons (TR2-06, O-5) -------------------------------------------------------------
+
+
+def pick_up(client, child, session, entity_id):
+    return post(client, f"{base(child)}sessions/{session}/pickups/{entity_id}/")
+
+
+def test_a_doubloon_counts_once_and_grants_nothing(creek, api):
+    child = creek.a1
+    client = api(creek.a)
+    session = start(client, child)
+    before = client.get(f"{base(child)}regions/{REGION}/").json()
+    assert before["doubloons"] == {"found": 0, "total": 20}
+    items = owned(child)
+    first = layout.DOUBLOON_IDS[0]
+    assert pick_up(client, child, session, first).status_code in (200, 201)
+    again = pick_up(client, child, session, first)  # a touch and a tap, or a retry
+    assert again.status_code in (200, 201)
+    after = client.get(f"{base(child)}regions/{REGION}/").json()
+    assert after["doubloons"] == {"found": 1, "total": 20}
+    assert owned(child) == items  # never a reward, never an item
+    assert keys(child) == {layout.DOUBLOON_KEYS[0]}
+    # Not a learning key: no gate opens and no puzzle unlocks.
+    states = {p["puzzleId"]: p for p in after["puzzles"]}
+    assert states["cc-pattern-pads"]["locked"] is True
+
+
+def test_another_familys_child_cannot_pick_up_a_doubloon(creek, api):
+    session = start(api(creek.a), creek.a1)
+    other = api(creek.b)
+    assert pick_up(other, creek.a1, session, layout.DOUBLOON_IDS[0]).status_code == 404
+    assert keys(creek.a1) == set()
+
+
+def test_the_v4_upgrade_adds_the_doubloon_collectibles(creek):
+    region = WorldRegion.objects.get(region_id=REGION)
+    scene = dict(region.scene)
+    scene["crocodileCreekVersion"] = 3
+    scene.pop("instancedPickups", None)
+    scene["engineBridge"] = {
+        **scene["engineBridge"],
+        "capabilities": [
+            c for c in scene["engineBridge"]["capabilities"] if c["id"] != "gameplay.collectibles"
+        ],
+    }
+    region.scene = scene
+    region.save()
+    assert seed.upgrade_crocodile_creek(region) is True
+    region.refresh_from_db()
+    assert region.scene["instancedPickups"] is True
+    assert region.scene["engineBridge"] == layout.engine_bridge()

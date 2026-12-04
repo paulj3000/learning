@@ -430,6 +430,27 @@ describe('buildRegionManifest', () => {
     expect(authored.copy).toMatchObject({ loading: 'Sailing to Treasure Cove.' });
     // Legacy content may still carry the retired play-time stop; it never reaches the child.
     expect(authored.copy).not.toHaveProperty('calmStop');
+    // No region named: the link goes back to the harbor, as Treasure Cove's does.
+    expect(authored.copy.altNav).toEqual({ label: DEFAULT_REGION_COPY.altNavLabel, to: '' });
+  });
+
+  it('sends the back link to the region the scene names, and ignores a malformed name (#194)', () => {
+    const withTarget = (altNavRegionId: unknown) =>
+      build({
+        region: {
+          ...bootstrapJson().region,
+          scene: {
+            copy: { altNavLabel: 'Go back to Treasure Cove', altNavRegionId },
+          } as never,
+        },
+      }).manifest.copy.altNav;
+    expect(withTarget('treasure-rush-cove')).toEqual({
+      label: 'Go back to Treasure Cove',
+      to: 'explore/treasure-rush-cove',
+    });
+    for (const bad of ['../admin', 'Treasure Cove', '', 7, null]) {
+      expect(withTarget(bad).to).toBe('');
+    }
   });
 
   it('is reported by the validator when the server names an asset the catalogue lacks', () => {

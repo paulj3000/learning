@@ -194,6 +194,22 @@ describe('rollers: telegraph and events', () => {
     h.dispose();
   });
 
+  it('closes every roll with RollerEnded also with no rest (the next warning follows at once)', async () => {
+    const h = harness();
+    await start(h, [{ ...LOG, telegraphSeconds: 1.5, restSeconds: 0 }]);
+    h.advance(32);
+    const names = h.events.filter((e) => /^Roller/.test(e.name)).map((e) => e.name);
+    expect(names.slice(0, 6)).toEqual([
+      'RollerTelegraphed',
+      'RollerStarted',
+      'RollerEnded',
+      'RollerTelegraphed',
+      'RollerStarted',
+      'RollerEnded',
+    ]);
+    h.dispose();
+  });
+
   it('measures the lead from event to start in simulated time', async () => {
     const h = harness();
     await start(h, [{ ...LOG, telegraphSeconds: 1.5, restSeconds: 1 }]);
