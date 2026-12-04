@@ -43,7 +43,11 @@
 
 **CC0 kits already measured but not imported** (`MODELS_NEEDED.md`, section 8): Kenney Castle
 Kit 2.0 (76 models), Fantasy Town Kit 2.0 (167), Modular Dungeon Kit 1.0 (39). Importing them is
-the cheapest route to castle wings, the Undercroft and the Mixed-Up Market (decision CD-16).
+the cheapest route to castle wings, the Undercroft and the Mixed-Up Market (decision CD-16). Importing
+any of them reverses the owner's 2026-08-28 decision that no third-party castle kit is imported
+(`STORYKEEPER_CASTLE_3D_ROADMAP.md`, "Third-party asset kits"). It also needs a test strategy for
+textured models, because today's loader tests rely on the generated models having no textures.
+The shipped castle's generated kit is not part of this decision.
 
 ## 3. Requirements matrix
 

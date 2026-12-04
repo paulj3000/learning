@@ -143,7 +143,7 @@ integration branch only.
 | CD-13 | Apply `GAMEPLAY_DESIGN_PRINCIPLES.md` to the castle now (it says LAI 02 was not asked; Treasure Rush O-11 is open) | Apply as design guidance for this proposal only | Game design §2 |
 | CD-14 | Which two story worlds come first in Phase 5 | The Whispering Woods and the Mixed-Up Market | Game design §12 |
 | CD-15 | The Quill Glide ability (gliding) | Defer to Phase 4 | Game design §9 |
-| CD-16 | Import the measured Kenney CC0 kits; commission Mo Bramble, Tilly Tock and the Inkling; no AI-generated art | Import kits; commission only after the slice is accepted | Asset requirements §2, §3.3 |
+| CD-16 | Import the measured Kenney CC0 kits (this **reverses the owner's 2026-08-28 decision** that no third-party castle kit is imported, `STORYKEEPER_CASTLE_3D_ROADMAP.md`, "Third-party asset kits"); commission Mo Bramble, Tilly Tock and the Inkling; no AI-generated art | Import kits for the new wings only; commission only after the slice is accepted | Asset requirements §2, §3.3 |
 | CD-17 | Absorb SC-JMP-04, -05, -06, -07 and -08 into SC-R13 tickets (comments, not closing) | Approve | Section 4 |
 | CD-18 | Castle Director gains authored events per wing (ADR-065 unchanged) | Approve | Learning design §10 |
 
@@ -170,7 +170,7 @@ confirm. The rest are open, each with the recommended answer and what follows fr
 | CD-13 | Open | Apply the gameplay principles to the castle as guidance | As built | No change to the slice; later wings lose the shared checklist |
 | CD-14 | Open | Whispering Woods and the Mixed-Up Market first | Phase 5 order | Another pair; no effect before Phase 5 |
 | CD-15 | Open | Defer Quill Glide to Phase 4 | Nothing until Phase 4 | Glide would need a new engine ability now (LAI 04) |
-| CD-16 | Open | Import the CC0 kits; commission only after the slice is accepted | LAI 07 refits stand-ins | Stand-ins stay; no purchase or generation in any case without approval |
+| CD-16 | Open | Import the CC0 kits for the new wings; commission only after the slice is accepted | Reverses the 2026-08-28 decision. Textured kits need a loader test strategy beyond today's texture-free jsdom `GLTFLoader` tests (LAI 07, LAI 04), and licence ledger rows. The shipped castle's generated kit is unchanged | Stand-ins and the generated kit stay; no purchase or generation in any case without approval |
 | CD-17 | Open | SC-JMP-04 to 08 absorbed into SC-R13 tickets | Those cards are closed as superseded when their SC-R13 ticket lands | They stay Blocked or Backlog beside the new tickets |
 | CD-18 | Open | Castle Director gains authored events per wing | Phase 3 onward | Wings have no Director events |
 | Replay | New (LAI 06) | Keep main's rule: a solved puzzle replays as practice and records nothing | Learning design §7 corrected to match | Recording replay evidence needs an ADR, and it would change mastery in every realm |
