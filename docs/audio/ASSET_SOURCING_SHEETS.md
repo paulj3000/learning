@@ -136,8 +136,53 @@ It is a fallback once the files are downloaded and named.
 
 ## 4. Storykeeper Castle 2.0 and the castle NPC models (SC-R13-05 #322, SC-R05-F #332)
 
-Pending: candidates for the Castle 2.0 P0 garden cues, Mo Bramble and the Inkling (#322, whose
-design waits on the owner's D2 gate), and Professor Orion and the Ember dragon rig (#332).
+#332 has no owner approval to source yet, and its card says "no commissioning or generation
+without owner approval". #322's design (PR #177) still waits on the owner's D2 gate. Nothing here
+is imported. The P0 list comes from `STORYKEEPER_CASTLE_2_ASSET_REQUIREMENTS.md` on PR #177. The
+gameplay props there (letter stones, plates, word blocks, ink barrel, story page, lost letter,
+dandelion) are generated or re-tinted from existing library models, so they need no sourcing.
+
+### 4.1 NPC models
+
+Budget: ≤ 10,000 triangles, one ≤ 1024² atlas, ≤ 64 joints, with idle, talk and react clips
+([ASSET_PERFORMANCE_BUDGETS](../ASSET_PERFORMANCE_BUDGETS.md), proposed). No model page lists its
+clip names, so the NPC Manager's animation inspection (LAI-LAMBDA-009) has to confirm the clips
+after download and before mapping.
+
+| Item | A (CC0) | B (CC0) | Under $5 | Note |
+|---|---|---|---|---|
+| `npc-professor-orion` (#332) | Quaternius "LowPoly RPG Characters" (`https://opengameart.org/content/lowpoly-rpg-characters`): 6 rigged, animated characters including a robed wizard; FBX | Quaternius "Wizard" (`https://poly.pizza/m/tabnmuxQBl`): 6,227 tris, **static**; needs a rig and humanoid clips | standout7 "Lowpo Wizard" (`https://standout7.itch.io/lowpo-wizard`), $3.99, CC0 page licence plus a no-resale note; rigged, Mixamo-compatible, no clips; GLB, 512² atlas | Only A is both CC0 and animated. poly.pizza's "Animated Wizard" is labelled CC-BY 3.0 there and is excluded. The owner still has to confirm Orion's look |
+| Ember dragon rig (#332) | Quaternius "Dragon" (`https://poly.pizza/m/3rUm1cN3yp`): 3,826 tris, animated, small and round | Quaternius "Dragon Evolved" (`https://poly.pizza/m/LlwD0QNUPj`): 6,702 tris, animated; more horns and teeth, check the tone | CGTrader "Stylized Baby Dragon", $4.00, "Royalty Free" (**unverified**: the page did not load, so the price is from a search snippet) | A recommended. Ember already has one identity (`ember-dragon`), so this replaces the model behind it, not the NPC |
+| `npc-mo-bramble` (#322) | Quaternius "Farmer" (`https://poly.pizza/m/7pn3R6hPvE`): 3,716 tris, animated, overalls and straw hat | Kenney "Mini Characters" (`https://www.kenney.nl/assets/mini-characters-1`): CC0, animated (tris and clips from a third-party note) | None verified under $5 | A reads as a gardener. The design's fallback is an `npc-harbor-master` variant |
+| `npc-inkling` (#322) | Quaternius "Slime" (`https://poly.pizza/m/LyjSUKHKnh`): 1,440 tris, animated | Quaternius "Pink Slime" (`https://poly.pizza/m/AyP8sQmDLh`): 982 tris, animated; recolour to ink | mcsteeg "Slime Character" (`https://mcsteeg.itch.io/slime`), name your price; custom licence allows commercial use, no redistribution; 10 clips, GLB | The design wants Idle, Walk, Peek, Wave, Celebrate; Peek maps to ReactConcerned if absent |
+
+### 4.2 Kits for the garden structures
+
+| Kit | Licence | Has | Missing |
+|---|---|---|---|
+| Kenney Castle Kit 2.0 (`https://www.kenney.nl/assets/castle-kit`) | CC0 | Stone walls (`wall`, `wall-half`, `wall-narrow`, `wall-pillar`): `sc2-garden-wall` | Gazebo, well |
+| Kenney Fantasy Town Kit 2.0 (`https://kenney.nl/assets/fantasy-town-kit`) | CC0 | Hedges and hedge gates, fences, fountains, stone and wooden pillars, roofs | Gazebo (build `sc2-bandstand` from pillars and a roof), well |
+| Kenney Modular Dungeon Kit 2.1 (`https://kenney.nl/assets/modular-dungeon-kit`) | CC0 | 40 assets | Not needed for the P0 slice |
+
+The file lists come from third-party mirrors of the packs, so check them after download. The
+moonwell stays generated, as the design says.
+
+### 4.3 Castle 2.0 P0 audio
+
+| Cue | Plays | A (CC0) | B (CC0) | Under $5 |
+|---|---|---|---|---|
+| `ambient.garden.day` | The gardens bed | "garden afternoon light birds crickets fountain", kyles (fs 637582, 104 s; trim) | "Calm garden ambience", prsvl (fs 437538, 48 s) | IndieSFX "Loops: Nature (K002A)" (`https://indiesfx.itch.io/indiesfx-k002a`), name your price; terms in a PDF |
+| `music.garden.explore` | Gardens music (owner music decision) | "calm_happy_rpgTownBackground", SciCodeDev (fs 442911, 82 s; a 30 s theme looped) | "Fun Cute Simple Song", Seth_Makes_Sounds (fs 701610, 61 s) | agavius "Pelican Breeze: The Cozy Farm Music Pack" (`https://agavius.itch.io/pelicanbreeze`), $2.79 on sale (list $3.99), CC0 |
+| `music.castle.restored` | A page is restored (2–5 s) | "Level Up Magic Harp", Qvantor (fs 878598, 3.5 s) | "Magic spell (small positive)", Nakhas (fs 506939, 3.1 s) | iamlufus "Cozy Casual Stingers" (`https://iamlufus.itch.io/cozy-casual-stingers`), $3.99, "unlimited royalty-free usage" |
+| `sfx.garden.bloom` | Flowers bloom (1 s) | "014_PlantaCreciendo-001", aabbccddee123 (fs 469428, 0.71 s) | "ShiningRinging", NoisyRedFox (fs 759840, 0.65 s) | Stormwave "Magic Spell Sound Effects Vol. I", $3.39 on sale (**list $9.99, over the cap**) |
+| `sfx.garden.letter_collect` | Lost Letter pickup | "UI_Childrens_Game_Warm_09", SignatureSoundsOrg (fs 882974, 0.9 s) | "PickupCard05", SilverDubloons (fs 817551, 0.2 s; add a sparkle) | Stormwave "Paper Sound Effects Vol. I", $3.39 on sale (list $9.99, over the cap) |
+| `sfx.garden.page_restore` | A page knits together (2 s) | "Page Turn 1", gfrog (fs 144110, 1.7 s) layered with Qvantor "Fairy Dust Sparkles" (fs 880767) | The castle's `sfx.castle.page_restore` once it exists (the design's fallback) | Same Stormwave paper pack |
+| `sfx.garden.vines` | The vine gate opens (1 s) | "Game Rustle Leaves", Fupicat (fs 538152, 0.87 s) | "The Rustle of a Bush", Montacue (fs 178615, 1.1 s) + "Wooden_Door_Squeak_04", BlondPanda (fs 778462) for the creak | Stormwave "Foliage Sound Effects Pack", $1.69 on sale (list $4.99) |
+| `sfx.word.block_bump` | A word block is bumped from below | "Woodblock-soft", hollandm (fs 692828, 0.5 s) | "Hit Wood Hollow", alegemaate (fs 364704, 0.26 s) | Stormwave "Wooden Block Toys SFX Pack", $1.01 on sale (list $2.99) |
+| `sfx.inkling.peek` | A soft, friendly sighting | "squeak", Reitanna (fs 343971, 0.17 s) | "Cute Computer Squeak", qubodup (fs 857748, 0.18 s) | Stormwave "Squeaky Dog Toy SFX Pack", $2.03 on sale (list $5.99, over the cap) |
+
+Qvantor "Heal Restore" (fs 878621) also fits the page restore, but it is already
+`sfx.player.recover` in Treasure Rush, so it is not used here.
 
 ## 5. Paid options in one place (owner approval needed for any purchase)
 
@@ -168,6 +213,8 @@ Sale prices end; recheck the price and the terms on the day of any purchase.
    above after a listening pass.
 2. **Castle audio (SC-R06):** approval to source the 16 non-music castle cues as CC0, as was
    given for Treasure Rush on 2026-12-01.
-3. **Any purchase** in section 5.
-4. **Shared publication** of anything imported locally (upload, cue seed, sound release), one
+3. **Any purchase** in section 5 or section 4.
+4. **Castle NPC models (#332):** confirm Orion's look, and approve sourcing CC0 models for Orion
+   and the Ember rig. Castle 2.0 (#322) waits on the D2 design gate first.
+5. **Shared publication** of anything imported locally (upload, cue seed, sound release), one
    step at a time.
