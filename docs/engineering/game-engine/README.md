@@ -28,6 +28,7 @@ Core documents, in reading order. Feature and component documents are in the tab
 | [public-contracts.md](public-contracts.md) | Versioned public interfaces: gameplay events v1, presentation events, player, physics, environment, capabilities, SDK |
 | [decisions.md](decisions.md) | Engine decisions taken, the draft ADR and the owner decisions still needed |
 | [migration-matrix.md](migration-matrix.md) | Per realm and location: what moves, in what order, with what evidence |
+| [capability-matrix.md](capability-matrix.md) | Engine capabilities for Treasure Rush 2.0, Storykeeper Castle 2.0, Firepeak 2.0, North Pole 2.0 and Pirate Builder Bay: existing, not merged, missing, realm content; the quality audit and the recommended order |
 | [dependency-matrix.md](dependency-matrix.md) | Package, module and branch dependencies |
 | [agent-ownership.md](agent-ownership.md) | Who owns which files and the merge sequence |
 | [implementation-status.md](implementation-status.md) | What is built, tested and pushed, with commits |
