@@ -79,7 +79,8 @@ C2 to C5; the tablet budget measurement (LAI-2302); the **human Sprouts playtest
 
 **Engine compatibility and integration checklist.** New engine work (the Game Engine initiative)
 must keep every item below true, or the retirement path above breaks. Each item names the guard
-that fails first.
+that fails first. The engine needs adventures are waiting on, with acceptance tests and the
+contract each should extend, are in [engine-initiative-requirements.md](engine-initiative-requirements.md).
 
 - [ ] `phaserParity.test.ts` and `phaserRetirement.test.ts` stay green; `GAPS` is never widened
   to land engine work.

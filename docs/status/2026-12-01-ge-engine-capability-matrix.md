@@ -36,3 +36,7 @@ Status: Audit (Proposed). Docs only. Not merged, not owner-accepted.
   `STATE_GAPS` empty on `main`), deletion blockers in order, and an engine compatibility and
   integration checklist for the Game Engine initiative. Docs only; nothing removed.
 - Checks: `make docs-check` passes (gates 22 of 48, unchanged); Prettier passes.
+- Added `engine-initiative-requirements.md`, the handoff to the Game Engine initiative. It lists ER-10 to ER-16,
+  CR-1 to CR-8, FP-N1 to FP-N3, NP-N1/N2/N3/N5, the #112 puzzle scenes, host `groundHeightAt`, the
+  terrain blend-map role and the GE-076 runtime swap. Each need has its requester, card, acceptance tests and the
+  contract it extends. It is linked from the section 0.1 checklist and the game-engine README.
