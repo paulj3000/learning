@@ -214,6 +214,17 @@ export function validateLocationManifest(
       sceneIds.set(id, path);
     }
   };
+  /**
+   * LAI-ENV-04: an Asset Library id (a Django slug, at most 100 characters). It is not
+   * bundled, so only its form is checked here; an unpublished one falls back when drawn.
+   */
+  const checkLibraryAssetId = (assetId: string | undefined, path: string) => {
+    if (assetId === undefined) return;
+    if (typeof assetId !== 'string' || !/^[-a-zA-Z0-9_]{1,100}$/.test(assetId)) {
+      report('INVALID_VALUE', path, 'must be an asset library id (letters, digits, - and _)');
+    }
+  };
+
   const checkRect = (rect: RectZone, path: string) => {
     claimSceneId(rect.id, `${path}.id`);
     if (!(rect.minX < rect.maxX && rect.minZ < rect.maxZ)) {
@@ -397,11 +408,30 @@ export function validateLocationManifest(
           report('INVALID_VALUE', `${path}.clearance`, 'must be zero or more meters');
         }
         break;
+      case 'SPRITES':
+      case 'DECALS': {
+        checkLibraryAssetId(
+          item.kind === 'SPRITES' ? item.spriteAssetId : item.decalAssetId,
+          `${path}.${item.kind === 'SPRITES' ? 'spriteAssetId' : 'decalAssetId'}`,
+        );
+        if (item.positions.length === 0) {
+          report('INVALID_VALUE', `${path}.positions`, 'needs at least one position');
+        }
+        for (const size of ['widthM', 'heightM'] as const) {
+          const value = item[size];
+          if (value !== undefined && !(Number.isFinite(value) && value > 0)) {
+            report('INVALID_VALUE', `${path}.${size}`, 'must be a positive number of metres');
+          }
+        }
+        break;
+      }
       case 'FLAT_PLANE':
         checkRect(item.area, `${path}.area`);
+        checkLibraryAssetId(item.materialAssetId, `${path}.materialAssetId`);
         break;
       case 'BOX':
         checkRect(item.area, `${path}.area`);
+        checkLibraryAssetId(item.materialAssetId, `${path}.materialAssetId`);
         if (!(item.minY < item.maxY)) {
           report('INVALID_VALUE', `${path}.maxY`, 'a box needs minY < maxY');
         }
@@ -510,6 +540,7 @@ export function validateLocationManifest(
       report('INVALID_VALUE', `${path}.emissiveIntensity`, 'must be zero or more');
     }
     requirePositive(material.metersPerRepeat, `${path}.metersPerRepeat`, report);
+    checkLibraryAssetId(material.materialAssetId, `${path}.materialAssetId`);
   });
 
   manifest.surfaces?.forEach((surface, index) => {
@@ -553,6 +584,10 @@ export function validateLocationManifest(
     if (effect.size !== undefined) requirePositive(effect.size, `${path}.size`, report);
     if (effect.driftSpeed !== undefined)
       requirePositive(effect.driftSpeed, `${path}.driftSpeed`, report);
+    checkLibraryAssetId(effect.particleAssetId, `${path}.particleAssetId`);
+    if (effect.riseSpeed !== undefined && !(Math.abs(effect.riseSpeed) <= 10)) {
+      report('INVALID_VALUE', `${path}.riseSpeed`, 'must be between -10 and 10 metres a second');
+    }
     checkRequirements(effect.requirements, `${path}.requirements`);
   });
 
@@ -682,10 +717,16 @@ export function validateLocationManifest(
   manifest.environment.variants?.forEach((variant, index) => {
     const path = `environment.variants[${index}]`;
     checkRequirements(variant.requirements, `${path}.requirements`);
-    if (variant.backgroundColor === undefined && variant.lighting === undefined) {
-      report('INVALID_VALUE', path, 'a variant must change the colour, the lighting, or both');
+    if (
+      variant.backgroundColor === undefined &&
+      variant.lighting === undefined &&
+      variant.skyAssetId === undefined
+    ) {
+      report('INVALID_VALUE', path, 'a variant must change the colour, the lighting or the sky');
     }
+    checkLibraryAssetId(variant.skyAssetId, `${path}.skyAssetId`);
   });
+  checkLibraryAssetId(manifest.environment.skyAssetId, 'environment.skyAssetId');
 
   manifest.copy.statusLines?.forEach((line, index) => {
     const path = `copy.statusLines[${index}]`;

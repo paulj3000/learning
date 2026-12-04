@@ -11,6 +11,7 @@ import {
 import type { AssetResolver } from '../island-map/three/assets/assetResolver';
 import {
   DEFAULT_LOCATION_ENGINE_DEPS,
+  envMaterialsFrom,
   type LocationEngineAssets,
 } from '../island-map/three/runtime/createLocationEngine';
 import type { LocationManifestRepository } from '../island-map/three/runtime/locationManifestRepository';
@@ -51,10 +52,14 @@ export function regionAssetsFor(
       : DEFAULT_LOCATION_ENGINE_DEPS.assets;
   }
   const resolver = resolverFor(childId, config);
-  return engineAssetsFrom(
-    createAssetLoader(resolver),
-    hasCollisionProfiles(resolver) ? resolver : undefined,
-  );
+  return {
+    ...engineAssetsFrom(
+      createAssetLoader(resolver),
+      hasCollisionProfiles(resolver) ? resolver : undefined,
+    ),
+    // LAI-ENV-04: Asset Library materials and surface textures, through the same resolver.
+    envMaterials: envMaterialsFrom(resolver),
+  };
 }
 
 function hasCollisionProfiles(resolver: AssetResolver): resolver is DjangoAssetResolver {
