@@ -134,6 +134,7 @@ import {
   type EngineDiagnostics,
 } from './diagnostics';
 import { createMaterialLibrary } from './visual/materialLibrary';
+import { createGuideMarker, type GuideBearing, type GuideMarker } from './visual/guideMarker';
 import {
   applyFog,
   createPrecipitation,
@@ -327,8 +328,23 @@ export interface LocationEngine extends ThreeEngineHandle {
    * `false`, and nothing started, where the mode is off or the child is walled in.
    */
   walkTo(x: number, z: number): boolean;
+  /**
+   * GitHub #221: a soft marker over the child's next activity, and its screen bearing for the
+   * HUD's edge arrow. The host chooses the entity (the engine never decides progression); an
+   * unknown id hides the marker. Decorative: never raycast, no collider.
+   */
+  readonly guide: LocationGuide;
   /** Settles once every asynchronously loaded piece has been placed or has failed. Never rejects. */
   readonly ready: Promise<void>;
+}
+
+export interface LocationGuide {
+  /** Marks this entity (or a scenery item by id); `null` hides the marker. False if unknown. */
+  setTarget(entityId: string | null): boolean;
+  /** Pulses the marker for a few seconds (a newly opened route); brightens only under reduced motion. */
+  pulse(seconds?: number): void;
+  /** Where the marked entity is on screen, or `null` with none. */
+  bearing(): GuideBearing | null;
 }
 
 export interface LocationEngineOptions {
@@ -857,6 +873,8 @@ export function createLocationEngine<R extends RendererLike>(
   /** LAI-2104S: the guided mode needs the forgiving aim, so a walk that ends near a thing offers it. */
   const interactionAssist = manifest.interactionAssist === true || guided;
   const focusTargets: FocusTarget[] = [];
+  /** GitHub #221: made on the first `guide.setTarget`, so a host that never guides adds nothing. */
+  let guideMarker: GuideMarker | null = null;
   const npcAnimators = new Map<string, NpcAnimator>();
   const sceneryRoots = new Map<string, Object3D>();
   /** Extensions that take over what interacting with one of their entities does. */
@@ -2092,6 +2110,8 @@ export function createLocationEngine<R extends RendererLike>(
       diagnostics?.count('materialsDisposed');
     }
     materialLibrary.dispose();
+    guideMarker?.dispose();
+    guideMarker = null;
     for (const field of moteFields) field.dispose();
     precipitation?.dispose();
     for (const ribbon of skyRibbons) ribbon.dispose();
@@ -2163,6 +2183,35 @@ export function createLocationEngine<R extends RendererLike>(
     walkTo: (x, z) => {
       if (disposed || !guidedWalk) return false;
       return guidedWalk.walkTo({ x, z }) !== null;
+    },
+    guide: {
+      setTarget(entityId) {
+        if (disposed) return false;
+        if (entityId === null) {
+          guideMarker?.setTarget(null);
+          return true;
+        }
+        const root =
+          focusTargets.find((target) => target.entityId === entityId)?.root ??
+          sceneryRoots.get(entityId) ??
+          null;
+        if (!root) {
+          guideMarker?.setTarget(null);
+          return false;
+        }
+        if (!guideMarker) {
+          const marker = createGuideMarker({ reducedMotion: options.reducedMotion === true });
+          guideMarker = marker;
+          scene.add(marker.group);
+          frameCallbacks.add((deltaSeconds) => marker.update(deltaSeconds));
+        }
+        guideMarker.setTarget(root);
+        return true;
+      },
+      pulse(seconds) {
+        if (!disposed) guideMarker?.pulse(seconds);
+      },
+      bearing: () => (disposed ? null : (guideMarker?.bearing(camera) ?? null)),
     },
     ready,
   };
