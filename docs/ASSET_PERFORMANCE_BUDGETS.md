@@ -88,7 +88,7 @@ needs an owner decision before any code.
 | Scene | Library models | Draw calls (models) | Triangles | Model download | Source |
 |---|---|---|---|---|---|
 | Treasure Cove, everything published | 18 unique, 218 instances | 31 | about 77,000 (vegetation about 30,000) | 2.1 MB | ASSET_LIBRARY, Treasure Rush environment section |
-| Crocodile Creek, P0 and P1 models | 10 | not yet measured | about 36,000 with about 16 rock segments; LAI 01 plans about 8 (about 13,000 for the rock) | 541 KB | creek readiness, section 5 |
+| Crocodile Creek, P0 and P1 models | 10 | not yet measured | about 36,000 with about 16 rock segments; LAI 01 plans about 8 (about 13,000 for the rock) | 541 KB (about 340 KB with the 256 px stone, PR #230) | creek readiness, section 5 |
 
 Both are inside the MEDIUM budget. The cove's about 77,000 triangles exceed the LOW budget of
 60,000 at full density. At LOW the engine already halves decor (`decorDensity` 0.5), which

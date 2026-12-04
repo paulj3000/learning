@@ -147,8 +147,8 @@ the fixed `glb_baseline.py` run on the ten creek source GLBs:
 
 Geometry is tiny, so meshopt would save a few kilobytes per model. Only the stone's texture
 matters, and the preparation step already resizes it to 512² (298.6 KB prepared, creek readiness
-section 5). That is still above the proposed 150 KB budget for a repeated prop. The cheapest fix
-is a WebP or JPEG texture through the existing image pipeline, not mesh compression. Earlier
+section 5). That is still above the proposed 150 KB budget for a repeated prop. Preparing it at
+256 px gives 99 KB (PR #230). Mesh compression would not have helped. Earlier
 repository measurements: meshopt took the 3.3 MB skinned NPC to 0.94 MB. KTX2 does not shrink
 files but cuts GPU texture memory about four times.
 

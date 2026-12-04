@@ -59,9 +59,12 @@ procedural placeholder ([PLAYER_AVATAR_ASSETS](PLAYER_AVATAR_ASSETS.md)).
 2. Cove ruins set, camp landmarks (tent, torches, flags, rowboat, lookout), chest variants, sand
    and shallow-water surfaces, gull. Kenney Pirate Kit and Fantasy Props MegaKit (section 3)
    cover most of these.
-3. Castle: all 18 cues (`ambient-castle-hall` first, because every room falls back to it).
-   Ember is drawn with the Pip model, which is the wrong character. Upgrading the generated kit
-   reverses an owner decision and needs one.
+3. Castle: all 18 cues (`ambient-castle-hall` first, because every room falls back to it;
+   card SC-R06). Ember is drawn with the Pip model, which is the wrong character, and Orion shares
+   Clockwork Harbor's body (card SC-R05-F, with Ember's 13-clip commission). The portraits and
+   window views fall under roadmap A.10. The shipped castle keeps its generated kit. The Kenney kit
+   import for Castle 2.0's new wings (#177 CD-16) reverses the owner's 2026-08-28 decision for those
+   wings only, and needs the owner's approval.
 
 **P2: Heart of Firepeak, North Pole, Welcome Harbor, Pirate Builder Bay**
 1. Firepeak: 6 characters, 5 landmarks, 27 props; 17 cues. Quick wins: re-tint the licensed
