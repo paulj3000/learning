@@ -33,8 +33,8 @@ import {
  * inside the bounds) is left to `validateLocationManifest`, which checks the
  * assembled manifest before anything renders.
  *
- * Supported: scenery `FLAT_PLANE`, `BOX`, `TILED_GROUND`, `CLUSTER`, `MODEL`
- * and `SCATTER`; colliders; zones; `SPLINE_LOOP` ambient movers; `POINT`
+ * Supported: scenery `FLAT_PLANE`, `BOX`, `TILED_GROUND`, `CLUSTER`, `MODEL`,
+ * `SCATTER`, and Asset Library `SPRITES` and `DECALS` (LAI-ENV-05); colliders; zones; `SPLINE_LOOP` ambient movers; `POINT`
  * lights; and `procedural` placeholders, which go to the `region-play`
  * extension to draw. Two optional blocks go to the same extension: `unlock` (TR-17, what the
  * quest's completion opens) and `ambience` (TR-18, shimmering water and fireflies).
@@ -234,6 +234,51 @@ function scenery(value: JsonValue, path: string): ScenerySpec {
         area: rect(fields.area, `${path}.area`),
         tileSize: positive(fields.tileSize, `${path}.tileSize`),
         ...(y !== undefined ? { y } : {}),
+      };
+    }
+    case 'SPRITES':
+    case 'DECALS': {
+      // LAI-ENV-05 (ADR-074 E-7): Asset Library sprites and decals, by `...AssetId`.
+      const idField = fields.kind === 'SPRITES' ? 'spriteAssetId' : 'decalAssetId';
+      const imageId = materialAssetId(fields[idField], `${path}.${idField}`).materialAssetId;
+      if (!imageId) throw new RegionLayoutError(`${path}.${idField}`, 'is required');
+      const positions = array(fields.positions, `${path}.positions`).map((item, index) =>
+        clusterPosition(item, `${path}.positions[${index}]`),
+      );
+      const widthM = optionalNum(fields.widthM, `${path}.widthM`);
+      const heightM = optionalNum(fields.heightM, `${path}.heightM`);
+      for (const [name, value] of [
+        ['widthM', widthM],
+        ['heightM', heightM],
+      ] as const) {
+        if (value !== undefined && !(value > 0)) {
+          throw new RegionLayoutError(`${path}.${name}`, 'must be a positive number of metres');
+        }
+      }
+      const sizes = {
+        ...(widthM !== undefined ? { widthM } : {}),
+        ...(heightM !== undefined ? { heightM } : {}),
+      };
+      if (fields.kind === 'DECALS') {
+        return { kind: 'DECALS', id, decalAssetId: imageId, positions, ...sizes };
+      }
+      const placement = fields.placement;
+      if (
+        placement !== undefined &&
+        placement !== 'GROUND' &&
+        placement !== 'UPRIGHT' &&
+        placement !== 'BILLBOARD' &&
+        placement !== 'BILLBOARD_Y'
+      ) {
+        throw new RegionLayoutError(`${path}.placement`, 'is not a sprite placement');
+      }
+      return {
+        kind: 'SPRITES',
+        id,
+        spriteAssetId: imageId,
+        positions,
+        ...sizes,
+        ...(placement !== undefined ? { placement } : {}),
       };
     }
     case 'CLUSTER':

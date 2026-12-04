@@ -408,6 +408,23 @@ export function validateLocationManifest(
           report('INVALID_VALUE', `${path}.clearance`, 'must be zero or more meters');
         }
         break;
+      case 'SPRITES':
+      case 'DECALS': {
+        checkLibraryAssetId(
+          item.kind === 'SPRITES' ? item.spriteAssetId : item.decalAssetId,
+          `${path}.${item.kind === 'SPRITES' ? 'spriteAssetId' : 'decalAssetId'}`,
+        );
+        if (item.positions.length === 0) {
+          report('INVALID_VALUE', `${path}.positions`, 'needs at least one position');
+        }
+        for (const size of ['widthM', 'heightM'] as const) {
+          const value = item[size];
+          if (value !== undefined && !(Number.isFinite(value) && value > 0)) {
+            report('INVALID_VALUE', `${path}.${size}`, 'must be a positive number of metres');
+          }
+        }
+        break;
+      }
       case 'FLAT_PLANE':
         checkRect(item.area, `${path}.area`);
         checkLibraryAssetId(item.materialAssetId, `${path}.materialAssetId`);
