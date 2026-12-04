@@ -139,6 +139,7 @@ import { createMediaAssetLoader } from '../assets/mediaAssets';
 import type { EnvMaterialResolver } from '../assets/envAssets';
 import type { AssetResolver } from '../assets/assetResolver';
 import { boxUvsToMetres, planeUvsToMetres } from './visual/metreUvs';
+import { createSkyBackground, type SkyBackground } from './visual/envSky';
 import {
   createDecalBatch,
   createSpriteBatch,
@@ -552,9 +553,12 @@ export function createLocationEngine<R extends RendererLike>(
     scene that names none never builds a library. The authored colour stays until the
     material arrives, and stays for good when it is not published (the library answers null).
   */
-  let envMaterials: EnvMaterialLibrary | null = null;
-  /** LAI-ENV-05: the same library, for sprites and decals (one texture cache per scene). */
-  let envImages: EnvMaterialLibrary | null = null;
+  let envLibrary: EnvMaterialLibrary | null | undefined;
+  /** One library per scene for materials, sprites, decals, skies and particles (one cache). */
+  function envLib(): EnvMaterialLibrary | null {
+    if (envLibrary === undefined) envLibrary = deps.assets.envMaterials?.(quality) ?? null;
+    return envLibrary;
+  }
   const envBatches: EnvSpriteBatch[] = [];
   function applyEnvMaterial(
     assetId: string,
@@ -562,11 +566,10 @@ export function createLocationEngine<R extends RendererLike>(
     apply: (material: MeshStandardMaterial) => void,
     what: string,
   ): void {
-    envMaterials ??= envImages ?? deps.assets.envMaterials?.(quality) ?? null;
-    envImages ??= envMaterials;
-    if (!envMaterials) return;
+    const library = envLib();
+    if (!library) return;
     track(
-      envMaterials.get(assetId, uvMetres).then((material) => {
+      library.get(assetId, uvMetres).then((material) => {
         if (material && !disposed) apply(material);
       }),
       what,
@@ -579,6 +582,7 @@ export function createLocationEngine<R extends RendererLike>(
   // lighthouse turns again has a different sky from one that is still dark.
   const environment = resolveEnvironment(manifest, worldState);
   scene.background = new Color(environment.backgroundColor);
+  let envSky: SkyBackground | null = null;
   const camera = new PerspectiveCamera(
     BASE_FIELD_OF_VIEW,
     parent.clientWidth > 0 && parent.clientHeight > 0
@@ -1325,9 +1329,7 @@ export function createLocationEngine<R extends RendererLike>(
           // Images scale uniformly: a position's x scale (or 1).
           ...(position.scale?.x !== undefined ? { scale: position.scale.x } : {}),
         }));
-        envImages ??= deps.assets.envMaterials?.(quality) ?? null;
-        envMaterials ??= envImages;
-        const library = envImages;
+        const library = envLib();
         if (!library || placements.length === 0) return;
         const isSprite = item.kind === 'SPRITES';
         const imageId = isSprite ? item.spriteAssetId : item.decalAssetId;
@@ -1488,12 +1490,49 @@ export function createLocationEngine<R extends RendererLike>(
     }
   }
 
+  /*
+    LAI-ENV-06: an Asset Library sky replaces the colour once it loads; the colour stays as the
+    fallback (unpublished, retired, the wrong role, a cube that cannot be cut).
+  */
+  if (environment.skyAssetId) {
+    const library = envLib();
+    if (library) {
+      track(
+        library.image(environment.skyAssetId, ['SKY']).then((image) => {
+          if (!image || disposed) return;
+          const sky = createSkyBackground(image.texture, image.render);
+          if (!sky) return;
+          envSky = sky;
+          scene.background = sky.background;
+        }),
+        `sky ${environment.skyAssetId}`,
+      );
+    }
+  }
+
   // Atmosphere: motes, capped by the tier and still under reduced motion.
   const moteFields: MoteField[] = [];
   for (const effect of manifest.effects ?? []) {
     if (!areRequirementsMet(effect.requirements, worldState)) continue;
     const field = createMoteField(effect, quality);
     if (!field) continue;
+    if (effect.particleAssetId) {
+      // LAI-ENV-06: the plain points stay until the particle image loads, and for good if not.
+      const library = envLib();
+      if (library) {
+        track(
+          library.image(effect.particleAssetId, ['PARTICLE']).then((image) => {
+            if (!image || disposed) return;
+            field.useImage(
+              image.texture,
+              image.render?.particle?.blending ?? 'NORMAL',
+              image.render?.particle?.opacity ?? 1,
+            );
+          }),
+          `particles ${effect.id}`,
+        );
+      }
+    }
     field.setTime(0);
     scene.add(field.points);
     moteFields.push(field);
@@ -2236,7 +2275,9 @@ export function createLocationEngine<R extends RendererLike>(
     materialLibrary.dispose();
     for (const batch of envBatches) batch.dispose();
     envBatches.length = 0;
-    envMaterials?.dispose();
+    envSky?.dispose();
+    envSky = null;
+    envLibrary?.dispose();
     for (const field of moteFields) field.dispose();
     precipitation?.dispose();
     for (const ribbon of skyRibbons) ribbon.dispose();

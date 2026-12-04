@@ -7,6 +7,7 @@ import type {
   PlaceholderSize,
   RectZone,
   ScaleSpec,
+  EffectSpec,
   ScenerySpec,
   Vec3,
   ZoneSpec,
@@ -55,9 +56,12 @@ export interface RegionLayout {
   /** What a world change opens, without whether the child has it yet (the builder adds that). */
   unlock?: Omit<RegionPlayUnlockConfig, 'unlocked'>;
   ambience?: RegionPlayAmbienceConfig;
+  /** LAI-ENV-06: `MOTES` atmosphere (embers, smoke, dust), optionally with a particle image. */
+  effects: EffectSpec[];
 }
 
 export const EMPTY_LAYOUT: RegionLayout = {
+  effects: [],
   scenery: [],
   colliders: [],
   zones: [],
@@ -196,6 +200,32 @@ function materialAssetId(value: JsonValue | undefined, path: string): { material
     throw new RegionLayoutError(path, 'must be an asset library id (letters, digits, - and _)');
   }
   return { materialAssetId: id };
+}
+
+/** LAI-ENV-06: one `MOTES` effect; the manifest validator checks its ranges. */
+function effect(value: JsonValue, path: string): EffectSpec {
+  const fields = object(value, path);
+  if (fields.kind !== 'MOTES') throw new RegionLayoutError(`${path}.kind`, 'must be MOTES');
+  const optional = (key: string) => optionalNum(fields[key], `${path}.${key}`);
+  const size = optional('size');
+  const driftSpeed = optional('driftSpeed');
+  const seed = optional('seed');
+  const riseSpeed = optional('riseSpeed');
+  const particle = materialAssetId(fields.particleAssetId, `${path}.particleAssetId`);
+  return {
+    kind: 'MOTES',
+    id: str(fields.id, `${path}.id`),
+    area: rect(fields.area, `${path}.area`),
+    minY: num(fields.minY, `${path}.minY`),
+    maxY: num(fields.maxY, `${path}.maxY`),
+    color: color(fields.color, `${path}.color`),
+    count: num(fields.count, `${path}.count`),
+    ...(size !== undefined ? { size } : {}),
+    ...(driftSpeed !== undefined ? { driftSpeed } : {}),
+    ...(seed !== undefined ? { seed } : {}),
+    ...(riseSpeed !== undefined ? { riseSpeed } : {}),
+    ...(particle.materialAssetId ? { particleAssetId: particle.materialAssetId } : {}),
+  };
 }
 
 function scenery(value: JsonValue, path: string): ScenerySpec {
@@ -506,6 +536,7 @@ export function readRegionLayout(value: JsonValue | undefined): RegionLayout {
     props: fields.props === undefined ? [] : each('props', prop),
     propReplaces: propReplaces(fields.propReplaces, `${path}.propReplaces`),
     vegetation: fields.vegetation === undefined ? [] : each('vegetation', prop),
+    effects: fields.effects === undefined ? [] : each('effects', effect),
     ...(fields.unlock !== undefined ? { unlock: unlock(fields.unlock, `${path}.unlock`) } : {}),
     ...(fields.ambience !== undefined
       ? { ambience: ambience(fields.ambience, `${path}.ambience`) }

@@ -634,6 +634,47 @@ describe('validateLocationManifest: SPRITES and DECALS (LAI-ENV-05)', () => {
   });
 });
 
+describe('validateLocationManifest: skies and particle images (LAI-ENV-06)', () => {
+  it('accepts a sky, a sky-only variant and a particle image; refuses bad ids and rises', () => {
+    const manifest = validManifest();
+    const good: ThreeLocationManifest = {
+      ...manifest,
+      environment: {
+        ...manifest.environment,
+        skyAssetId: 'tr-sky-day',
+        variants: [{ skyAssetId: 'tr-sky-night' }],
+      },
+    };
+    expect(kinds(good)).toEqual(kinds(manifest));
+    const bad: ThreeLocationManifest = {
+      ...manifest,
+      environment: { ...manifest.environment, skyAssetId: 'sky.png', variants: [{}] },
+      effects: [
+        {
+          kind: 'MOTES',
+          id: 'env-embers',
+          area: { id: 'env-embers:area', minX: 0, maxX: 1, minZ: 0, maxZ: 1 },
+          minY: 0,
+          maxY: 1,
+          color: 0,
+          count: 1,
+          riseSpeed: 99,
+          particleAssetId: 'a b',
+        },
+      ],
+    };
+    const paths = validateLocationManifest(bad, REGISTRIES).map((issue) => issue.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'environment.skyAssetId',
+        'environment.variants[0]',
+        'effects[0].riseSpeed',
+        'effects[0].particleAssetId',
+      ]),
+    );
+  });
+});
+
 describe('findNonJsonValues', () => {
   it('allows plain data and absent optional fields', () => {
     expect(findNonJsonValues({ a: 1, b: 'x', c: [true, null], d: undefined })).toEqual([]);

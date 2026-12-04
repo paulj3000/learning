@@ -50,6 +50,7 @@ One row per feature or component document, sorted alphabetically by file name (c
 | [breakables.md](breakables.md) | TR2 ER-02: the opt-in `gameplay.breakables` component, stomp rule, action route, collider removal and reveals |
 | [camera-assist.md](camera-assist.md) | TR2 ER-08: opt-in gentle camera recentre behind the direction of travel (idle delay, bounded rate, off under reduced motion), owner QA required |
 | [environment-materials.md](environment-materials.md) | LAI-ENV-04 (ADR-074): Asset Library materials and surface textures on planes, boxes and built surfaces (`materialAssetId`), colour space, metre tiling, caching, disposal and fallbacks |
+| [environment-sky-particles.md](environment-sky-particles.md) | LAI-ENV-06 (ADR-074): Asset Library skies (`skyAssetId`: equirectangular, cube strip, cube grid) and particle images on `MOTES` (`particleAssetId`, `riseSpeed`); terrain blending deferred |
 | [environment-sprites-decals.md](environment-sprites-decals.md) | LAI-ENV-05 (ADR-074): Asset Library `SPRITES` (ground, upright and billboard cards) and ground `DECALS`, one draw call per item, sheets, reduced motion, never gameplay |
 | [guided-movement.md](guided-movement.md) | LAI-2104S B1: Sprouts tap-to-walk: walk grid, path search, reachability helper for realm tests, guided steering, assisted camera, live wiring and limits |
 | [instanced-pickups.md](instanced-pickups.md) | TR2 ER-07: opt-in instanced rendering for many identical pickups, and the trail helper for seeds |

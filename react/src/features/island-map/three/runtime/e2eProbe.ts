@@ -48,6 +48,11 @@ export interface E2EProbe {
    * Asset Library material builder applied, or the authored fallback. `null` if there is none.
    */
   material(name: string): E2EMaterial | null;
+  /**
+   * LAI-ENV-06: what the scene background is now: a flat colour, an equirectangular texture
+   * (an Asset Library sky) or a cube texture, with its colour space.
+   */
+  background(): { kind: 'colour' | 'texture' | 'cube' | 'none'; colorSpace: string | null };
   /** The platform runtime's platforms: whether each is there and has been switched on. */
   platforms(): { id: string; present: boolean; active: boolean }[];
 }
@@ -267,6 +272,18 @@ export function installE2EProbe(deps: E2EProbeDeps): () => void {
         };
       });
       return found;
+    },
+    background() {
+      const background = (deps.scene as { background?: unknown } | undefined)?.background as
+        | { isColor?: boolean; isCubeTexture?: boolean; isTexture?: boolean; colorSpace?: string }
+        | null
+        | undefined;
+      if (!background) return { kind: 'none', colorSpace: null };
+      if (background.isColor) return { kind: 'colour', colorSpace: null };
+      return {
+        kind: background.isCubeTexture ? 'cube' : 'texture',
+        colorSpace: background.colorSpace ?? null,
+      };
     },
     objectNames() {
       const names: string[] = [];

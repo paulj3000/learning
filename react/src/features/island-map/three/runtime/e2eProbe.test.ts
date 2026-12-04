@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import {
+  Color,
   Mesh,
   MeshStandardMaterial,
   NoColorSpace,
   Object3D,
   PlaneGeometry,
+  Scene,
   SRGBColorSpace,
   Texture,
 } from 'three';
@@ -103,6 +105,26 @@ describe('installE2EProbe', () => {
       normalMap: { colorSpace: '', repeat: [1, 1] },
     });
     expect(window.__laiE2E?.material('nothing')).toBeNull();
+    uninstall();
+  });
+
+  it('LAI-ENV-06: reports the scene background kind', () => {
+    const scene = new Scene();
+    scene.background = new Color(0x123456);
+    const uninstall = installE2EProbe({
+      controller: { position: { x: 0, z: 0, set: () => undefined }, yaw: 0, pitch: 0 },
+      targets: [],
+      walkable: () => true,
+      focused: () => null,
+      scene,
+    });
+    expect(window.__laiE2E?.background()).toEqual({ kind: 'colour', colorSpace: null });
+    const sky = new Texture();
+    sky.colorSpace = SRGBColorSpace;
+    scene.background = sky;
+    expect(window.__laiE2E?.background()).toEqual({ kind: 'texture', colorSpace: 'srgb' });
+    scene.background = null;
+    expect(window.__laiE2E?.background()).toEqual({ kind: 'none', colorSpace: null });
     uninstall();
   });
 });

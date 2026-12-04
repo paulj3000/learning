@@ -375,3 +375,29 @@ describe('readRegionLayout: SPRITES and DECALS (LAI-ENV-05)', () => {
     ).toMatch(/positive/);
   });
 });
+
+describe('readRegionLayout: effects (LAI-ENV-06)', () => {
+  it('reads MOTES with an optional particle image and rise, and none when absent', () => {
+    expect(readRegionLayout({}).effects).toEqual([]);
+    const layout = readRegionLayout({
+      effects: [
+        {
+          kind: 'MOTES',
+          id: 'embers',
+          area: { id: 'embers:area', minX: 0, maxX: 1, minZ: 0, maxZ: 1 },
+          minY: 0,
+          maxY: 2,
+          color: 0xff8800,
+          count: 20,
+          riseSpeed: 0.3,
+          particleAssetId: 'tr-ember',
+        },
+      ],
+    });
+    expect(layout.effects[0]).toMatchObject({ riseSpeed: 0.3, particleAssetId: 'tr-ember' });
+  });
+
+  it('refuses another effect kind', () => {
+    expect(failure({ effects: [{ kind: 'LASERS', id: 'x' }] }).message).toMatch(/MOTES/);
+  });
+});
