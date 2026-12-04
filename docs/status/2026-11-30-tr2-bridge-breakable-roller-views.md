@@ -1,6 +1,6 @@
 ## LAI-04 TR2 ER-02 and ER-03 on the engine bridge: crate and roller views, the crate action route (#134; 2026-11-30, `feature/TR2-bridge-breakable-roller-views`, `main` `d17b530f`)
 
-Status: Development Complete on its branch; NOT merged, not owner-accepted. Found in the ER-01 to
+Status: Development Complete on its branch; merged to `main` in #223 (`b3e178f9`, 2026-12-04, with #185), not owner-accepted. Found in the ER-01 to
 ER-09 completion audit (Crocodile Creek runs on the bridge).
 
 - **Gaps closed:** on region play the bridge drew neither breakables nor rollers, so a crate was an
