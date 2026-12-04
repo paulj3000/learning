@@ -1,6 +1,6 @@
 ## LAI-07 TR2-07: Crocodile Creek asset readiness, second batch (#137, Trello #293; 2026-11-30, `feature/TR2-07b-creek-readiness`, `main` `d17b530f`)
 
-Status: Development, NOT merged, NOT owner accepted. Everything is published in local development
+Status: Development, merged to `main` in #223 (`b3e178f9`, 2026-12-04, with #178), NOT owner accepted. Everything is published in local development
 only. No shared storage write, no shared sound release, no AWS call.
 
 - **Readiness record:** `docs/TREASURE_RUSH_2_CREEK_ASSET_READINESS.md`. It covers every required model and

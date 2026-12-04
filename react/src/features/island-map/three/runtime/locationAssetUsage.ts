@@ -41,6 +41,8 @@ export function locationAssetIds(
     switch (item.kind) {
       case 'FLAT_PLANE':
       case 'BOX':
+      case 'SPRITES': // Asset Library images, never bundled models
+      case 'DECALS':
         break;
       case 'LOD_PLACEMENTS':
         add(item.assetId);

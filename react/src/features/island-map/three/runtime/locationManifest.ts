@@ -98,12 +98,20 @@ export interface LightingSpec {
 export interface EnvironmentVariant {
   requirements?: readonly WorldRequirement[];
   backgroundColor?: number;
+  /** LAI-ENV-06: this variant's sky (a lit lighthouse's night sky); wins over the base one. */
+  skyAssetId?: string;
   lighting?: LightingSpec;
 }
 
 export interface EnvironmentSpec {
   /** Sky/clear colour as a 24-bit RGB integer (e.g. `0x8fc7e6`). */
   backgroundColor: number;
+  /**
+   * LAI-ENV-06 (ADR-074 E-7): an Asset Library SKY image (equirectangular, 6:1 cube strip or
+   * 3:2 cube grid) as the background. Opt-in; `backgroundColor` stays the fallback and is
+   * drawn until the sky loads.
+   */
+  skyAssetId?: string;
   lighting?: LightingSpec;
   /** Overrides for a changed world; first match wins. */
   variants?: readonly EnvironmentVariant[];
@@ -241,6 +249,12 @@ export type ScenerySpec = SceneryBase &
         color: number;
         area: RectZone;
         y: number;
+        /**
+         * LAI-ENV-04 (ADR-074): an Asset Library material or SURFACE texture drawn over it, at
+         * the asset's own metres per repeat. Opt-in; until it loads, and wherever it is not
+         * published, the colour above is drawn. Decorative only: collision is unchanged.
+         */
+        materialAssetId?: string;
       } /** A solid colour box over `area` from `minY` to `maxY` (a water channel, a quay wall). */
     | {
         kind: 'BOX';
@@ -248,6 +262,12 @@ export type ScenerySpec = SceneryBase &
         area: RectZone;
         minY: number;
         maxY: number;
+        /**
+         * LAI-ENV-04 (ADR-074): an Asset Library material or SURFACE texture drawn over it, at
+         * the asset's own metres per repeat. Opt-in, and never batched with static neighbours; until it loads, and wherever it is not
+         * published, the colour above is drawn. Decorative only: collision is unchanged.
+         */
+        materialAssetId?: string;
         /**
          * Opt in only for decor nothing looks up by id, moves, recolours or
          * hides after the scene is built. The engine then merges it with its
@@ -316,6 +336,29 @@ export type ScenerySpec = SceneryBase &
         from: GroundPoint;
         to: GroundPoint;
         segmentLength: number;
+      } /**
+     * LAI-ENV-05 (ADR-074): Asset Library sprites (shells, starfish, flowers, distant cards),
+     * one draw call for every position. Decorative: no collider, never focused or raycast.
+     * Size and placement come from the image's profile unless given here. Nothing is drawn
+     * while the image is unpublished. Thinned at the LOW tier like other decor.
+     */
+    | {
+        kind: 'SPRITES';
+        spriteAssetId: string;
+        positions: readonly ClusterPosition[];
+        widthM?: number;
+        heightM?: number;
+        placement?: 'GROUND' | 'UPRIGHT' | 'BILLBOARD' | 'BILLBOARD_Y';
+      } /**
+     * LAI-ENV-05: Asset Library ground decals (footprints, a treasure X, runes, arrows): flat
+     * quads lying on the ground at each position, with polygon offset. Decorative only.
+     */
+    | {
+        kind: 'DECALS';
+        decalAssetId: string;
+        positions: readonly ClusterPosition[];
+        widthM?: number;
+        heightM?: number;
       }
   );
 
@@ -508,6 +551,13 @@ export interface MaterialPresetSpec {
   metersPerRepeat: number;
   /** Any integer. The same seed always paints the same pattern. Defaults to 1. */
   seed?: number;
+  /**
+   * LAI-ENV-04 (ADR-074): an Asset Library material or SURFACE texture that replaces the
+   * painted pattern on every surface using this preset, once it loads. The painted preset is
+   * the fallback (unpublished, retired, a failed download, before it loads). Its own metres
+   * per repeat apply; `metersPerRepeat` above still sets the surfaces' UV scale.
+   */
+  materialAssetId?: string;
 }
 
 /** One face of a built surface, in world metres. */
@@ -563,6 +613,18 @@ export interface EffectSpec {
   driftSpeed?: number;
   /** Any integer, for the starting positions. Defaults to 1. */
   seed?: number;
+  /**
+   * LAI-ENV-06 (ADR-074): an Asset Library PARTICLE image (spark, ember, smoke puff, snowflake)
+   * drawn on every mote, untinted, with the image's blending and opacity. Until it loads, and
+   * wherever it is unpublished, the motes stay plain points in `color`.
+   */
+  particleAssetId?: string;
+  /**
+   * LAI-ENV-06: metres per second the cloud rises (smoke, embers) or, negative, falls (petals,
+   * ash); each mote wraps from top to bottom of `minY..maxY`. Defaults to 0 (drift only). Still
+   * under reduced motion, like the drift.
+   */
+  riseSpeed?: number;
   requirements?: readonly WorldRequirement[];
 }
 

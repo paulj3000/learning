@@ -12,6 +12,14 @@ import {
   type ResolvedAsset,
   type ResolvedMedia,
 } from '../../features/island-map/three/assets/assetResolver';
+import {
+  isMaterialEntry,
+  parseImageRender,
+  parseMaterialEntry,
+  type EnvMaterial,
+  type EnvMaterialResolver,
+  type ImageRender,
+} from '../../features/island-map/three/assets/envAssets';
 import { getAccessToken } from '../auth';
 import { ApiError } from '../errors';
 import { createApiClient, type ApiClient } from '../client';
@@ -63,6 +71,7 @@ interface PublishedAsset {
   format: string;
   cacheKey?: string;
   media?: ResolvedMedia;
+  render?: ImageRender;
 }
 
 export interface DjangoAssetResolverOptions {
@@ -99,7 +108,7 @@ export function reportAssetResolutionIssue(issue: AssetResolutionIssue): void {
 }
 
 /** The Django resolver also answers collision profiles, from the same batched, cached request. */
-export interface DjangoAssetResolver extends AssetResolver {
+export interface DjangoAssetResolver extends AssetResolver, EnvMaterialResolver {
   /**
    * Staff-configured collision profiles for these ids (Asset Manager). Ids without one, and
    * every id when the request fails, are absent: the runtime keeps its built-in defaults.
@@ -125,6 +134,8 @@ export function createDjangoAssetResolver(
   const cache = new Map<string, PublishedAsset | null>();
   /** Every answered id's profile (published or not): a bundled model still follows it. */
   const collisions = new Map<string, CollisionProfile>();
+  /** env-assets/1 materials (ADR-074): `null` once answered as not usable. */
+  const materials = new Map<string, EnvMaterial | null>();
   let queue: { id: string; settle: (asset: PublishedAsset | null) => void }[] = [];
 
   function fresh(asset: PublishedAsset | null | undefined): asset is PublishedAsset {
@@ -142,6 +153,14 @@ export function createDjangoAssetResolver(
         if (!ids.includes(entry.ref)) continue;
         const profile = parseCollisionProfile(entry.collision);
         if (profile) collisions.set(entry.ref, profile);
+        if (isMaterialEntry(entry)) {
+          // A material has no file: it is never a model, image or sound (`resolve` answers null).
+          const material = parseMaterialEntry(entry, (url) => safeUrl(url, baseUrl), now());
+          materials.set(entry.ref, material ?? null);
+          found.set(entry.ref, null);
+          if (!material) report({ kind: 'not-published', id: entry.ref, status: entry.status });
+          continue;
+        }
         const published = toPublished(entry, baseUrl);
         found.set(entry.ref, published);
         if (!published) {
@@ -204,6 +223,7 @@ export function createDjangoAssetResolver(
           format: published.format,
           cacheKey: published.cacheKey,
           media: published.media,
+          ...(published.render ? { render: published.render } : {}),
         };
       }
       if (published) {
@@ -211,6 +231,18 @@ export function createDjangoAssetResolver(
         report({ kind: 'not-published', id, status: `a ${published.family}, not a ${family}` });
       }
       return fallback.resolve(id, family);
+    },
+    async resolveEnvMaterial(id: string): Promise<EnvMaterial | null> {
+      const known = materials.get(id);
+      if (known && known.expiresAtMs - now() > REFRESH_BEFORE_EXPIRY_MS) return known;
+      if (materials.has(id) && known === null) return null;
+      // Already answered as a file (a surface texture): not a material, and no second request.
+      if (fresh(cache.get(id))) return null;
+      // Unknown or about to expire: ask again (its map URLs are re-issued with it).
+      materials.delete(id);
+      cache.delete(id);
+      await lookUp(id);
+      return materials.get(id) ?? null;
     },
   };
 }
@@ -226,6 +258,8 @@ interface Entry {
   cache?: unknown;
   media?: unknown;
   collision?: unknown;
+  render?: unknown;
+  material?: unknown;
 }
 
 function readEntries(data: unknown): Entry[] {
@@ -254,6 +288,7 @@ function toPublished(entry: Entry, baseUrl: string): PublishedAsset | null {
   if (typeof entry.kind === 'string' && !FAMILY_KINDS[family].includes(entry.kind)) return null;
   const format = typeof entry.format === 'string' ? entry.format : family === 'model' ? 'glb' : '';
   if (!FAMILY_FORMATS[family].includes(format)) return null;
+  const render = family === 'image' ? parseImageRender(entry.render) : undefined;
   return {
     url,
     expiresAtMs,
@@ -261,6 +296,7 @@ function toPublished(entry: Entry, baseUrl: string): PublishedAsset | null {
     format,
     cacheKey: readCacheKey(entry.cache),
     media: readMedia(family, entry.media),
+    ...(render ? { render } : {}),
   };
 }
 

@@ -1,4 +1,4 @@
-## LAI-2205 Dragon's Sanctuary parity: egg, harbor exit, unlock guard (2026-11-28, `feature/LAI-2205-dragons-sanctuary`, base `fd3d3974`); Development Complete, NOT merged, NOT owner accepted
+## LAI-2205 Dragon's Sanctuary parity: egg, harbor exit, unlock guard (2026-11-28, `feature/LAI-2205-dragons-sanctuary`, base `fd3d3974`); Development Complete, merged to `main` in #125 (`1c965925`, 2026-11-29), NOT owner accepted
 
 - The 3D Dragon's Sanctuary now has `dragons-sanctuary-egg` (a tappable prop beside Ember, drawn by
   the `sanctuary-art` extension from primitives) and `dragons-sanctuary-harbor-exit` (a walk-on
