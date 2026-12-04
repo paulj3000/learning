@@ -99,6 +99,15 @@ the image profile never supplies collision (ENVIRONMENT_ASSETS section 3.3).
   colour stays without a library or a material; no library for a scene without the field; nothing
   applied after dispose.
 - `validateLocationManifest.test.ts` and `regionLayout.test.ts`: the field's form.
+- `react/e2e/acceptance/environment-assets.spec.ts` (browser, merge readiness): the real seeded
+  library assets (`seed_environment_fixture`, LAI 07, PR #231). A material with an sRGB colour
+  map and a linear normal map, roughness 0.8 and 2 m per repeat; a SURFACE texture at 1 m; a
+  material whose map is unpublished (that slot drawn from its factor); and an unpublished
+  texture (the authored colour). The scene naming them is added in the test only, by patching
+  the cove's served scene on its way to the browser; no shipped seed carries it. It reads the
+  drawn materials through the e2e probe's `material(name)`. It needs
+  `call_command("seed_environment_fixture", verbosity=0)` in `tests/e2e/django_server.py`
+  after `ensure_asset_roles` (LAI 05).
 
 ## Next (separate PRs)
 
