@@ -1,6 +1,6 @@
 # Instanced pickups (ER-07)
 
-- **Status:** Proposed (TR2 ER-07, LAI 04); merged to `main` (#154), not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #154 (`d16989f9`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-29
 - **Source:** `react/src/features/island-map/three/extensions/regionPlay/instancedPickups.ts`, the `instancedPickups` flag in `react/src/features/region-play/regionPlayConfig.ts`, the trail helper `lai/apps/regions/trail_points.py`
 

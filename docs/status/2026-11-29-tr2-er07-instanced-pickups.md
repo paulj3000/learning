@@ -1,6 +1,6 @@
 ## TR2 ER-07 course collectibles at scale (2026-11-29, `feature/TR2-ER07-instanced-pickups`, base `0f54ae49`)
 
-Status: Development Complete, NOT merged, NOT owner accepted (Treasure Rush 2.0 engine requirement
+Status: Development Complete, merged to `main` in #154 (`d16989f9`, 2026-11-29), NOT owner accepted (Treasure Rush 2.0 engine requirement
 ER-07, LAI 04).
 
 - Pickups are drawn in the React Three layer (region-play scene extension), not in `game/`, which

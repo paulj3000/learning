@@ -4,7 +4,7 @@
   Trello #256 and #200 (FPV-24). Cards FP-P0-A to FP-P0-D.
 - Agent: LAI 03. Branch `fix/firepeak-p0-progression`, worktree
   `/Coding/learning-worktrees/wt-fix-firepeak-p0`, baseline `main` `d17b530f` (the owner's QA SHA).
-- PR: #222 (draft). Status: Development Complete. Not integrated, not owner-accepted, not merged.
+- PR: #222. Status: Development Complete; merged to `main` in #224 (`919360d8`, 2026-12-04), not owner-accepted.
 
 ## Root causes
 1. The Heart's map reused the Volcano telescope panel: a volcano picture, places in one

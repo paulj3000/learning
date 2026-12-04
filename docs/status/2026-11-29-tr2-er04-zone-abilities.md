@@ -1,6 +1,6 @@
 ## TR2 ER-04 zone-scoped abilities, `gameplay.abilities` (2026-11-29, `feature/TR2-ER04-zone-abilities`, base `0f54ae49`)
 
-Status: Development Complete, NOT merged, NOT owner accepted.
+Status: Development Complete, merged to `main` in #152 (`3fc1cd97`, 2026-11-29), NOT owner accepted.
 
 - Adds the opt-in engine component `gameplay.abilities` (`game/src/components/abilities.ts`): a
   collectible pickup grants an ability; while the child is inside any of its authored zones
