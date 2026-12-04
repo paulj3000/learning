@@ -2,7 +2,9 @@
 
 - **Status:** Proposed (LAI 04, 2026-12-01). An audit and a recommendation; nothing here is an
   approval. Owner decisions and ADRs named below are still needed where marked.
-- **Baseline:** `main` `d17b530f`. Claims were checked with `git grep` and `git show` on `main`
+- **Refreshed 2026-12-04** on `main` `919360d8`: the Creek set (#164, #166, #167, #181, #183,
+  #185, #188, #189, #192) merged through #223. See "2026-12-04 verification" below.
+- **Original baseline:** `main` `d17b530f`. Claims were checked with `git grep` and `git show` on `main`
   unless a PR is cited. Engine code checked: `game/src` (`@lai/game-engine`),
   `react/src/features/island-map/three/runtime`, `react/src/features/game-engine/bridge`,
   `react/src/features/island-map/three/extensions/regionPlay`.
@@ -46,19 +48,21 @@
 | Guided tap-to-move and reachability (Sprouts) | TR2 §6; Castle §6; FP §6; NP §6 | `game/src/navigation/*` (`guidedMode`, `reachability`, `walkGrid`), `runtime/manifestWalkability.ts` | Per-Area reachability tests are content (class 4) |
 | Platform limits (64/area, 0.8 m tops, 0.2..4 m/s) | TR2 ER-16 (baseline) | `platforms.ts:63` `maxPlatforms: 64` | Raising/measuring is class 3 |
 
-## 2. Implemented, not merged (LAI 04 open PRs, CI green)
+## 2. Implemented, not merged (LAI 04 open PRs, 2026-12-04)
+
+The 2026-12-01 rows (#164, #167, #181, #183, #185, #188, #192) are **merged** (#223, 2026-12-04)
+and count as section 1 now.
 
 | Capability | Requirement IDs (by realm) | PR | Notes |
 |---|---|---|---|
-| Head bump reaches BUMP targets on the engine bridge (`onHeadBumped`) | ER-01 (TR2 grotto bells; Castle word blocks; FP/NP list "ER-01 + #164" as slice dep) | #164 | Blocks creek increment 3 (#166) and every Priority 2 slice that uses BUMP |
-| Live movement-event relay into the bridge (land, bounce, recovery) + ER-04 jump-height override on the live controller | ER-01, ER-04 | #167 | Fixes GitHub #128 defect (straight-down landing does not commit) |
-| Bridge forwards presentation events (`BreakableBroken`, `Roller*`, `Ability*`, `PlayerEnteredWater`, collectibles); `RollerEnded` with `restSeconds: 0` fix in `game/` | ER-02, ER-03, ER-04, ER-07, ER-09 | #181 | Touches `game/` and the public event list: full engine + region suites after merge |
-| Platforming setting from region bootstrap reaches the engine | ER-06 host wiring (TR2, Castle, FP, NP all list it as slice dep) | #183 | Hotspot `regionManifest.ts` with LAI 01 #184 |
-| Crate and roller views; crate ACTION route on the bridge | ER-02, ER-03 | #185 | Creek v6 (#191) depends on it |
-| Default water splash on the bridge | ER-09 | #188 | |
-| Rollers disabled per platforming setting | ER-06 + ER-03 (Relaxed logs off; FP-N2 "Relaxed" pattern reuses it) | #192 | |
-| The child's per-visit easier choice: range resolver, served range, scene rebuild at the latest checkpoint | ER-06 (ADR-077 decision 5, GitHub #187); every realm with platforming | #201 (stacked on #183) | The in-world control and the parent dashboard control are UI work on #187 (LAI 05 assigns) |
-| One `?debug` switch: coordinates, collision boundaries, trigger zones, event log, diagnostics | Developer tooling for every realm | #200 | Development builds only |
+| The child's per-visit easier choice: range resolver, served range, scene rebuild at the latest checkpoint | ER-06 (ADR-077 decision 5, GitHub #187); every realm with platforming | #201 | Now on main as its base |
+| The child's in-world "How tricky?" control | ER-06, #187 (LAI 05 assigned it to LAI 04) | #208 (stacked on #201) | Creek control-column browser check at merge readiness. The parent dashboard control is an owner decision |
+| One `?debug` switch: coordinates, collision boundaries, trigger zones, event log, diagnostics | Developer tooling for every realm | #200 | Development builds only; `renderer.info` follow-up promised to LAI 07 (#226 budgets) |
+| Asset Library materials and surface textures on planes, boxes and built surfaces (`materialAssetId`) | LAI-ENV-04 (Trello #276, ADR-074); TR2 pilot #279, then Castle, FP, NP | #227 | Browser spec with LAI 07's `seed_environment_fixture` (#231) |
+| Asset Library sprites and ground decals (`SPRITES`, `DECALS`) | LAI-ENV-05 (Trello #277) | #232 (stacked on #227) | Decorative only: no collider, never raycast |
+| Asset Library skies and particle images (`skyAssetId`, `MOTES.particleAssetId`, `riseSpeed`) | LAI-ENV-06 (Trello #278) | #233 (stacked on #232) | Terrain blending deferred (no blend-map role in env-assets/1) |
+| Next-activity guidance: engine marker, edge arrow, pulse, region-play wiring | GitHub #221 (FP P0 #100); any realm whose companion opts in | #234 | Opt-in `guidance.nextActivity`; LAI 03 turns it on for Firepeak |
+| CONVEYOR force test (audit gap) | NP-N3 belts, FP | #235 | Test only. Finding: belts move a grounded child gently (≤ ~0.5 m/s) |
 
 ## 3. Missing reusable capability (shared engine work)
 
@@ -119,7 +123,7 @@ Every item is opt-in or already shipped; nothing below changes movement in an ex
 
 ## Dependencies and recommended development order
 
-1. **Land class 2** (#164, #167, #181, #183, #185, #188, #192; owner merge decision). Every Priority 2 slice (Castle garden, FP Lava River Crossing, NP Toy Workshop) needs only merged ER items + #164 + ER-06 host wiring (#183). **No missing capability blocks any Priority 2 slice**: CR-2 and CR-3 are optional with fallbacks; CR-4 is puzzle-layer work.
+1. **Done 2026-12-04:** class 2 (#164, #167, #181, #183, #185, #188, #192) merged through #223. Every Priority 2 slice (Castle garden, FP Lava River Crossing, NP Toy Workshop) needs only merged ER items + #164 + ER-06 host wiring (#183). **No missing capability blocks any Priority 2 slice**: CR-2 and CR-3 are optional with fallbacks; CR-4 is puzzle-layer work.
 2. **ADR-078 acceptance (owner).** Prerequisite for the ER-03 extensions (NP-N3 contact modes, FP-N2 cycling forces, PBB J4 chute barrels).
 3. **ER-10 carry/deposit**: highest reuse (TR2, PBB, Castle, FP, NP). First consumer is likely **PBB J2/J3** (Priority 1 after #112) if PBB-1 is decided; otherwise Castle Phase 3. Split "carried crate as a platform" into a separate decision (collision-model change; engine decision record, ADR if it adds dynamic colliders tied to the player).
 4. **ER-11 + CR-1 (+ FP-N3 view)**: Castle Phase 3 Clockwork Library is blocking; FP Phase 3 and NP Phase 5 have fallbacks. Can run in parallel with ER-10 (independent files: new component, reuse `doors.ts` no-trap rule).
@@ -141,3 +145,56 @@ GE-076 (merge the two platform systems) does not block any of the above: all 2.0
 - **Speculative:** ER-15 (unapproved, conflicts with controller doc), ER-12 (unapproved), ER-13 (Phase 5+, after release for Castle), NP-N2 slides on slopes (terrain height not planned), FP-N3 beams (optional, fallback exists).
 - **No requirement asks for** a physics library, Phaser, or React/Django/AWS in `game/`; ER-07 instancing correctly lives in the React Three layer.
 - **Doc issues:** `instanced-pickups.md`'s status header said "not merged" (it is on `main`; corrected in this change); `gameplay-ui-contract.md` line 93 says the castle has "no jump or sprint" (manifest enables 0.9 m jump, 5.6 m/s sprint; reported by Castle doc); NP numbering skips NP-N4; roadmap register lists ER-06 "host wiring open" (correct until #183 merges).
+
+## 2026-12-04 verification (owner brief, Phases 1 and 2)
+
+Checked on `main` `919360d8` by reading code and tests (a read-only audit; G = `game/src`,
+T = `react/src/features/island-map/three`). Status is the code on main; PRs are listed where open.
+
+| Capability | Status | Evidence (code; tests) |
+|---|---|---|
+| Shared movement and physics | Implemented | G/movement/firstPersonController.ts, G/physics/aabbProvider.ts (AABB only); fixedTimestepMovement, controller tests |
+| First- and third-person cameras | Implemented | G/camera/playerPresentation.ts, cameraRig.ts; thirdPerson.engine.test.ts |
+| Jumping, running, sprinting | Implemented | jumpConfiguration.ts, locomotionConfiguration.ts; jump, jumpCut, running tests |
+| Character animation | Implemented | G/animation/animationStateMachine.ts; avatarSync.engine.test.ts |
+| Collision profiles | Implemented | T/runtime/collisionProfile.ts; collisionProfiles.engine.test.ts |
+| Raised solid clearance | Implemented | G/movement/clearance.ts; clearance, raisedSolid tests |
+| Archway collision | Implemented | T/runtime/derivedColliders.ts `PASSAGE_OPENINGS`; storykeeperCastleArchways.engine.test.ts |
+| Moving and bouncing platforms | Implemented | G/components/platforms.ts (moving, turntable, falling, bounce); platforms tests |
+| **Sinking platforms** | **Missing** | No sinking kind (a platform that sinks under the child and rises again). Falling (crumble and drop) exists. Not in any approved 2.0 requirement: build only if a realm asks |
+| Hazards and safe recovery | Implemented | G/components/hazards.ts (telegraph ≥ 1.5 s, latest or nearest point); waterRecovery, bridgeFallRecovery tests |
+| NPC interactions | Implemented (static NPCs) | interact(), NPC animators; NPC movement is CR-2 (missing, section 3) |
+| Shared gameplay events | Implemented | G/contracts/gameplayEvents.ts `lai.gameplay-event` v1 |
+| Realm and Adventure SDK | Implemented | G/sdk (realm, adventure, location, profiles, scaffold, compatibility); sdk tests |
+| Scoring integration | Implemented; the engine never grades | Claims through T/runtime/gameplayClaimSink.ts to Django; target commits to region play's puzzle API |
+| Mobile and touch | Implemented | G/input/pointerControls.ts, WorldHud Jump (release cuts the jump), gamepad |
+| Land, bounce and head-bump targets | Implemented (ER-01) | targetCommits.ts; bridge head bump and live relay |
+| Breakables, rolling obstacles | Implemented (ER-02, ER-03) | breakables.ts, rollers.ts. ADR-078 still Proposed |
+| Collectible trails | Implemented (ER-07) | regionPlay/instancedPickups.ts |
+| Temporary abilities | Implemented, zone-scoped (ER-04) | abilities.ts (`jumpHeight`). **Timed power-ups are not built, by design**: ER-04 has no timer, and the product rules forbid time pressure. A timed ability would need an owner decision |
+| Conveyors | Implemented; test added in #235 | G/environment/volumes.ts (shares WIND's force path) |
+| Moving lifts | Implemented (signal-started, optional route) | platforms.ts `activeSignalId`, `ONCE` |
+| Interactive mechanisms | Partial | Switches, plates, doors, turntables built; valves in the puzzle layer. ER-11 discrete rotate and slide missing (section 3) |
+| Friendly checkpoints and recovery | Implemented | checkpoints.ts, bridgeCheckpoints.ts |
+| Reduced motion | Implemented | Platforms at 60 %, rollers, breakables, camera assist, particles; the 2026-12-04 PRs keep it (sheets hold, motes still, guide marker still) |
+| Relaxed, Standard, Challenge | Implemented (ER-06) | manifestForSetting.ts; the per-visit choice and control in #201 and #208 |
+| Sprouts guided movement and assisted camera | Implemented (B1) | G/navigation/guidedMode.ts, guidedCamera.ts. B2 (terrain height) open, card #262 |
+
+**GitHub #219** (an open puzzle panel replays its press): already guarded on main. `areaEvent`
+is memoized on the claim (from #198 through #223). #222 adds the PLACE_PLATFORMS regression test;
+LAI 03 adds a VALVE_SEQUENCE re-render test in a follow-up. No engine change needed.
+
+## Environmental rendering readiness (Phase 3)
+
+| Item | Status |
+|---|---|
+| Ground, wall and building textures; material definitions | #227 (`materialAssetId` on planes, boxes and built surfaces) |
+| Repetition, rotation, scaling; colour space; normal, roughness, metalness, occlusion, opacity maps | #227 (metre UVs, E-8 colour space, glTF packing, OpenGL normals) |
+| Transparent sprites, camera-facing billboards, decals | #232 |
+| Skyboxes, image particles | #233 |
+| Texture caching and disposal; fallbacks; quality tiers; mobile | #227 to #233 (one library per scene; per-use clones; LOW draws base colour only and thins decor) |
+| Terrain blending | **Not built**: needs a blend-map role in env-assets/1 (LAI 07 and owner) |
+| KTX2 for environment images | Off by contract (ADR-070 gates); WebP |
+| A LOW-tier 512² variant | Agreed as an additive `variants.low`; waits on an ADR-066 decision (LAI 07) |
+| Reference implementation | Treasure Rush (#279, LAI 01) waits on the owner's art-direction decision; then Castle, Firepeak, North Pole |
+

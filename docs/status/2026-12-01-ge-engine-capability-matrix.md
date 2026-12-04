@@ -16,3 +16,15 @@ Status: Audit (Proposed). Docs only. Not merged, not owner-accepted.
 - **No engine work started:** none of the missing capabilities is authorized yet. Nothing
   speculative was built.
 - **Also:** `instanced-pickups.md`'s status header corrected (merged in #154).
+
+### Refresh 2026-12-04 (owner brief: engine completion and environmental rendering)
+
+- **The matrix is refreshed on `main` `919360d8`:**
+  - the Creek set merged (#223);
+  - the open PRs are now #200, #201, #208, #227, #232, #233, #234 and #235;
+  - the Phase 1 and 2 verification table is added (sinking platforms missing; timed power-ups not
+    built, by design; conveyors tested in #235);
+  - Phase 3 environmental readiness is added.
+- **`phaser-retirement-audit.md` section 0:** the checklist of what still prevents removing Phaser
+  (Bolt's Workshop, the G4 defaults, the Sprouts routes, castle C2 to C5, LAI-2302, the LAI-2303
+  human playtest, owner LAI-2304), with code evidence. Gates are unchanged: 22 of 48.
