@@ -46,7 +46,8 @@ All three merged through PR #116 on 2026-11-28. Everything they claimed is on ma
 | ENV-02 (#274) images and materials | `ImageProfile`, material kind, `MaterialDefinition`, `hasAlpha` and `colourModel` metadata, provenance on upload, resolver `render` and material entries, the `materials` usage provider, migration `assets.0006` | Declared image intake (PR #211) |
 | ENV-03 (#275) optimization and delivery | Convert and Resize default `purpose=data` for material maps; the D-3 licence gate; no new storage prefix | A local conversion runner, KTX2 for images, CDN, filter and mipmap metadata |
 
-Trello: all three cards say Development Complete, which matches. They are not owner-accepted.
+Trello: LAI 05 moved all three to Owner QA on 2026-12-04, on the #116 evidence. They are not
+owner-accepted.
 The title of the epic, "environmental assets usable in game", is not met yet: no runtime consumer
 exists (section 3).
 
@@ -75,7 +76,7 @@ This PR corrects them (section 7).
 
 Remaining work, by owner:
 
-- **LAI 04 (#276 to #278, Backlog, unscheduled):** texture loader colour space and sampling,
+- **LAI 04 (#276 In Development since 2026-12-04; #277 and #278 Backlog):** texture loader colour space and sampling,
   the material parser and builder, sprites, decals, sky and particles in the engine. This is the
   only work that would make any of the above visible. LAI 07 does not build engine rendering.
 - **LAI 07:** PR #211, after the owner's art-direction decision. Proposed small follow-ups that
@@ -168,7 +169,7 @@ Five local worktrees from 2026-11-17 hold unpushed design commits. All are clean
 | `lambda-derived-artifacts` (`6239a588`) | Superseded by ADR-066 and the implementation |
 | `lambda-image-processing` (`d8a31fb8`) | Superseded by ADR-068; the EXIF scanner is on main |
 | `lambda-thumbnail-rendering` (`4ce65a10`) | Superseded by ADR-069 and `thumbnailFraming.ts`; a deferred server-rendering proposal only |
-| `lambda-glb-optimization` (`95fce558`) | Partly superseded by ADR-070. Its unique heavy-workload runtime proposal is kept in this PR as `docs/processing/proposals/ADR-PROPOSED-heavy-workload-runtime.md`. Its longer feasibility draft and extra bench variants stay on the local branch |
+| `lambda-glb-optimization` (`95fce558`) | Partly superseded by ADR-070. Its unique material is restored in this PR: the heavy-workload runtime proposal (`docs/processing/proposals/ADR-PROPOSED-heavy-workload-runtime.md`), the feasibility sections 4.7, 4.8 and 7.1 (marked historical), and the `optimization_bench.py` variants (gltf-transform resize-1024, etc1s, uastc; per-command peak RSS; texture GPU memory). Its policy-pinning tests are not restored: they pin the pre-ADR-070 rule and fail on `main` (8 of 23) |
 
 Removing the five needs the owner's OK. Nothing has been deleted.
 
@@ -229,7 +230,7 @@ Still to correct, left for their owners or a later pass:
 
 | # | Blocker | Owner |
 |---|---|---|
-| 1 | No runtime consumer of `env-assets/1` (#276 to #278 unscheduled) | Owner to schedule; LAI 04 |
+| 1 | No runtime consumer of `env-assets/1` (#276 started 2026-12-04; #277 and #278 Backlog) | LAI 04; owner to schedule #277 and #278 |
 | 2 | Shared storage never deployed (AM-16); no asset is in S3 | Owner |
 | 3 | Processing workers not deployed (LAI-LAMBDA-011, 012) | Owner |
 | 4 | Art direction for environment textures; PR #211 waits on it | Owner |
