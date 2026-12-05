@@ -37,6 +37,7 @@ of this order. The owner then merged seven of the first candidate's PRs (section
 | #256 | LAI 04 | 1 | Docs; Wave 2 runtime regression report |
 | #259 | LAI 01 | 1 | Docs; the owner's Creek checklist against `28cdb49a` |
 | #261 | LAI 04 | 1 | Docs; the GE-076 line left out when #241 merged at `693d7ba6` |
+| #264 | LAI 01 | 1 | Docs; Pirate Builder Bay dependency states for Wave 2 (LAI-2202). Joins the candidate at its next update, after v2's CI run, so runners are not used twice |
 | #250 | LAI 01 | 6 | Green and conflict-free, but it changes seeded Creek, Cove and Pirate's Leap content. It needs the Creek and Treasure Rush browser specs at a merge-readiness gate, then owner QA on a fresh database (section 7) |
 | #251 | LAI 01 | 4, 6, 3 | Stacked on #250 (green, `0cceb9d8`); same gate as #250; in the content-export group with #210 and #206 (section 5) |
 | #258 | LAI 08 | 5, 6, 2 | Draft. Adds the parent's #187 platforming control; no server change, no conflict. It goes with the owner's #187 decision beside #208; CI pending |
@@ -127,6 +128,7 @@ Every open PR merges onto `main` without conflict. Heads, and commits behind `ma
 | #260 | `c55c20e7` | 36 | Running |
 | #261 | `91633b74` | 0 | Running |
 | #263 | `a93a17a1` | 0 | Running |
+| #264 | `b01c3b92` | 0 | Running |
 | #254 | `431038f8` | 0 | Running (v2) |
 
 ### 4. Conflicts and how to resolve them
