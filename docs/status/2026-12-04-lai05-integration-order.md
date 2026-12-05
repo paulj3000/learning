@@ -15,8 +15,8 @@ conflicts with no other open PR, and waits on no owner product decision. Merge i
    #239 (LAI 04, engine tests).
 3. #247 (LAI 01, Creek sound cues; silent until TR2-07 publishes). LAI 03's coming #229 fix
    changes the same file and goes after it.
-4. #242 (LAI 02, Castle 1.0 journey tests and guide). It is 91 commits behind `main`: update the
-   branch and let CI run again first.
+4. #242 (LAI 02, Castle 1.0 journey tests and guide), updated to `main` at `a1a6632a`; merge once
+   its CI rerun is green.
 
 Not on this list:
 - #119 waits on owner items (R9, OD-2, OD-3/G7, device and screen reader QA).
@@ -50,7 +50,7 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 | #234 | LAI 04 | Next-activity guidance (#221) | `2e776722` | 15 | Clean; conflicts with #208 (section 4) | Green |
 | #239 | LAI 04 | Presentation-event regression tests | `352174e3` | 23 | Clean | Green |
 | #241 | LAI 04 | Phaser retirement readiness section 0.1 (docs, follow-up to #202) | `693d7ba6` | 3 | Clean | Green |
-| #242 | LAI 02 | Castle 1.0 journey tests (4, PostgreSQL) and the owner play-through guide (SC-R12) | `e3bb1613` | 91 | Clean | Green |
+| #242 | LAI 02 | Castle 1.0 journey tests (4, PostgreSQL) and the owner play-through guide (SC-R12) | `a1a6632a` | 0 | Clean | Running (updated to `main`) |
 | #244 | LAI 01 | #197 doubloon-counter guard tests and the TR2-02 owner checklist for `main` (test and docs) | `8048c9a9` | 11 | Clean | Green |
 | #245 | LAI 01 | #112 content drafts (data, a database-free test and docs; no seed or runtime change) | `b2d680a6` | 7 | Clean | Green |
 | #247 | LAI 01 | Creek log, crate, coconut and Snappy-splash sound cues on existing engine presentation events (adventure audio; silent until TR2-07 publishes) | `3ec09170` | 7 | Clean | Green |
