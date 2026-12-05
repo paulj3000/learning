@@ -73,12 +73,20 @@ describe('switch sounds', () => {
 
   it('plays switchFlip when a switch is added to the order, from the scene or the panel', async () => {
     const heard: SoundCue[] = [];
-    setSoundSink((cue) => heard.push(cue));
+    const at: (string | undefined)[] = [];
+    setSoundSink((cue, place) => {
+      heard.push(cue);
+      at.push(place?.entityId);
+    });
     const { open } = setup();
     open('fh-order-1', 'fh-switch-blue');
     expect(heard).toEqual(['switchFlip']);
     await userEvent.click(screen.getByRole('button', { name: /Add: star, Sun switch/ }));
     expect(heard).toEqual(['switchFlip', 'switchFlip']);
+    // Each rings as itself (a Creek bell has its own note): the panel names the switch's object.
+    expect(at[0]).toBe('fh-switch-blue');
+    expect(at[1]).toMatch(/^fh-switch-/);
+    expect(at[1]).not.toBe('fh-switch-blue');
   });
 
   it('is silent for a choose-answer touch', () => {
@@ -176,6 +184,29 @@ describe('choice puzzles in the layer', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try a different one' }));
     expect(screen.queryByText(prompt)).not.toBeInTheDocument();
     expect(screen.queryByText('Not quite. Let us look again!')).not.toBeInTheDocument();
+  });
+
+  it('keeps "Not quite" when the panel is reopened from the same pad, and lets another pad answer', async () => {
+    const { open, solvePuzzle } = setup({
+      outcome: { correct: false, feedback: 'TRY_AGAIN', solvedNow: false },
+    });
+    open('fh-choose-1', 'fh-stone-a');
+    await userEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
+    expect(await screen.findByText('Not quite. Let us look again!')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByText('Not quite. Let us look again!')).not.toBeInTheDocument();
+    // The child walks back onto the same pad (LAI 05's probe teleported here): the panel reopens.
+    open('fh-choose-1', 'fh-stone-a');
+    expect(screen.getByText('Not quite. Let us look again!')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'circle, 6' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(solvePuzzle).toHaveBeenCalledTimes(1);
+    // A different pad is a new answer to check.
+    open('fh-choose-1', 'fh-stone-b');
+    expect(screen.queryByText('Not quite. Let us look again!')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'star, 7' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('builds an order from scene touches and the panel, and sends {variantId, order}', async () => {

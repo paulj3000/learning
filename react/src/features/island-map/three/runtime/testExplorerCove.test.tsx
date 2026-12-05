@@ -40,7 +40,7 @@ vi.mock('../../../discovery/checkpoints', async (importOriginal) => {
 
 const engine = vi.hoisted(() => ({
   bus: null as WorldEngineEventBus | null,
-  options: null as { startCheckpointId?: string } | null,
+  options: null as { startCheckpointId?: string; platformingSetting?: string } | null,
 }));
 
 vi.mock('./createLocationEngine', () => ({
@@ -93,6 +93,7 @@ import {
 import { getInventory } from '../../../rewards/api';
 import { listQuestStates } from '../../../quests/api';
 import { getCompanionProfile } from '../../../island/api';
+import { createLocationEngine } from './createLocationEngine';
 
 /** The shipped repository's construction, with the cove as one more manifest. */
 const repository = createSourceManifestRepository(
@@ -166,6 +167,139 @@ describe('Test Explorer Cove: played through the generic view (engine Phase 17)'
     vi.mocked(getInventory).mockResolvedValue({ ownedItemIds: [], grantedRuleIds: [] });
     vi.mocked(listQuestStates).mockResolvedValue([]);
     vi.mocked(getCompanionProfile).mockResolvedValue(null);
+  });
+
+  it("TR2 ER-06: hands the engine the child's setting the repository served with the region", async () => {
+    const served = { ...repository, platformingSettingFor: () => 'RELAXED' as const };
+    render(
+      <MemoryRouter>
+        <ThreeLocationWorldView
+          childId="child-1"
+          regionId={REGION_ID}
+          ageBand="PATHFINDER"
+          repository={served}
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(engine.options!.platformingSetting).toBe('RELAXED');
+  });
+
+  it('TR2 ER-06: a platformingSetting prop wins; without either the engine gets none (Standard)', async () => {
+    const served = { ...repository, platformingSettingFor: () => 'RELAXED' as const };
+    const { unmount } = render(
+      <MemoryRouter>
+        <ThreeLocationWorldView
+          childId="child-1"
+          regionId={REGION_ID}
+          ageBand="PATHFINDER"
+          repository={served}
+          platformingSetting="CHALLENGE"
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(engine.options!.platformingSetting).toBe('CHALLENGE');
+    unmount();
+    engine.options = null;
+    renderCove();
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(engine.options!.platformingSetting).toBeUndefined();
+  });
+
+  describe("ADR-077 decision 5: the child's per-visit easier choice (GitHub #187)", () => {
+    const ranged = (
+      setting: 'RELAXED' | 'STANDARD' | 'CHALLENGE',
+      easiest: 'RELAXED' | 'STANDARD' | 'CHALLENGE' = 'RELAXED',
+    ) => ({
+      ...repository,
+      platformingSettingFor: () => setting,
+      platformingRangeFor: () => ({ setting, easiestAllowed: easiest }),
+    });
+    function renderWith(
+      served: ReturnType<typeof ranged>,
+      choice: 'RELAXED' | 'STANDARD' | 'CHALLENGE' | undefined,
+      onChoices: (choices: readonly string[], current: string) => void,
+    ) {
+      return (
+        <MemoryRouter>
+          <ThreeLocationWorldView
+            childId="child-1"
+            regionId={REGION_ID}
+            ageBand="PATHFINDER"
+            repository={served}
+            visitPlatformingChoice={choice}
+            onPlatformingChoices={onChoices}
+          />
+        </MemoryRouter>
+      );
+    }
+
+    it('reports the choices in the parent range and plays the parent setting until the child picks', async () => {
+      const onChoices = vi.fn();
+      render(renderWith(ranged('STANDARD'), undefined, onChoices));
+      await waitFor(() => expect(engine.options).not.toBeNull());
+      expect(engine.options!.platformingSetting).toBe('STANDARD');
+      expect(onChoices).toHaveBeenLastCalledWith(['RELAXED', 'STANDARD'], 'STANDARD');
+    });
+
+    it('an easier pick rebuilds the scene at the latest checkpoint reached this visit', async () => {
+      const onChoices = vi.fn();
+      const served = ranged('STANDARD');
+      const { rerender } = render(renderWith(served, undefined, onChoices));
+      await waitFor(() => expect(engine.options).not.toBeNull());
+      expect(engine.options!.startCheckpointId).toBe('test-explorer-cove:rock-pools');
+      const first = vi.mocked(createLocationEngine).mock.results[0]!.value as {
+        dispose: ReturnType<typeof vi.fn>;
+      };
+      await emit('PlayerEnteredZone', { zoneId: 'test-explorer-cove:landing' });
+      const built = vi.mocked(createLocationEngine).mock.calls.length;
+
+      rerender(renderWith(served, 'RELAXED', onChoices));
+      await waitFor(() => expect(engine.options!.platformingSetting).toBe('RELAXED'));
+      expect(vi.mocked(createLocationEngine).mock.calls.length).toBe(built + 1);
+      expect(first.dispose).toHaveBeenCalled();
+      expect(engine.options!.startCheckpointId).toBe('test-explorer-cove:landing');
+      expect(onChoices).toHaveBeenLastCalledWith(['RELAXED', 'STANDARD'], 'RELAXED');
+      // The pick is client state: nothing new is saved for it.
+      expect(saveCheckpoint).toHaveBeenCalledTimes(1);
+    });
+
+    it('a pick outside the range is ignored and does not rebuild the scene', async () => {
+      const onChoices = vi.fn();
+      const served = ranged('STANDARD', 'STANDARD');
+      const { rerender } = render(renderWith(served, undefined, onChoices));
+      await waitFor(() => expect(engine.options).not.toBeNull());
+      expect(onChoices).toHaveBeenLastCalledWith(['STANDARD'], 'STANDARD');
+      const built = vi.mocked(createLocationEngine).mock.calls.length;
+      rerender(renderWith(served, 'RELAXED', onChoices));
+      rerender(renderWith(served, 'CHALLENGE', onChoices));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(vi.mocked(createLocationEngine).mock.calls.length).toBe(built);
+      expect(engine.options!.platformingSetting).toBe('STANDARD');
+    });
+
+    it('a platformingSetting prop is final: no choices are reported', async () => {
+      const onChoices = vi.fn();
+      render(
+        <MemoryRouter>
+          <ThreeLocationWorldView
+            childId="child-1"
+            regionId={REGION_ID}
+            ageBand="PATHFINDER"
+            repository={ranged('STANDARD')}
+            platformingSetting="CHALLENGE"
+            visitPlatformingChoice="RELAXED"
+            onPlatformingChoices={onChoices}
+          />
+        </MemoryRouter>,
+      );
+      await waitFor(() => expect(engine.options).not.toBeNull());
+      expect(engine.options!.platformingSetting).toBe('CHALLENGE');
+      expect(onChoices).not.toHaveBeenCalled();
+    });
   });
 
   it('shows its environment copy, its way out, and spawns at the saved checkpoint', async () => {

@@ -2,10 +2,10 @@
 
 - **Status:** Proposed (identification only). No asset or sound is purchased, commissioned or generated without owner approval; intake follows the Asset Library and Sound Manager pipelines (LAI 07).
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-028 (licensing), ADR-033
 - **Related tickets:** Treasure Rush 2.0 #137 (TR2-07, LAI 07); Trello #244, #246, #247 (asset intake), #281 (LAI-ENV-09 environment rollout); North Pole 2.0 epic, NP2-07 (see [NORTH_POLE_2_IMPLEMENTATION_PLAN.md](NORTH_POLE_2_IMPLEMENTATION_PLAN.md) section 4)
-- **Canonical sources:** [asset standard](adventures/asset-standard.md), [audio standard](adventures/audio-standard.md), [ASSET_LIBRARY.md](ASSET_LIBRARY.md), [ASSET_LICENCES.md](ASSET_LICENCES.md), [north-pole/NORTH_POLE_ASSET_MANIFEST.md](north-pole/NORTH_POLE_ASSET_MANIFEST.md), [north-pole/NORTH_POLE_AUDIO_INVENTORY.md](north-pole/NORTH_POLE_AUDIO_INVENTORY.md)
+- **Canonical sources:** `docs/REALM_REDESIGN_ASSET_INVENTORY.md` (LAI 07, PR #209), [asset standard](adventures/asset-standard.md), [audio standard](adventures/audio-standard.md), [ASSET_LIBRARY.md](ASSET_LIBRARY.md), [ASSET_LICENCES.md](ASSET_LICENCES.md), [north-pole/NORTH_POLE_ASSET_MANIFEST.md](north-pole/NORTH_POLE_ASSET_MANIFEST.md), [north-pole/NORTH_POLE_AUDIO_INVENTORY.md](north-pole/NORTH_POLE_AUDIO_INVENTORY.md)
 
 ## 1. Rules
 
@@ -44,10 +44,20 @@ Not reused: `north-pole-snowman` (2.0 has no snowman character; it may stay as s
 
 | Asset | Source | 2.0 use |
 |---|---|---|
-| Breakable crate, spring pad, checkpoint flag | Crocodile Creek slice props (TR2-07, PR #163) | Iced crates (retextured or tinted), toy springs, checkpoint flags |
+| Breakable crate | The bundled Pirate Builder Bay `crate` | Iced crates (retextured or tinted) |
+| `tr2-spring-lily` | Crocodile Creek props (TR2-07, PR #163) | Toy springs (re-tinted) |
+| `tr2-pattern-pad`, `tr2-stepping-stone` | PR #163 | Counter pads, pattern pads and floor plates, with engine-drawn faces (numbers, shapes, symbols) |
+| `tr2-coconut-bell` | PR #163 | The pattern for the overhead part blocks (bump targets) |
+| `tr2-checkpoint-flag` | PR #178 (not merged) | Checkpoint flags; the shipped stand-in until #178 merges |
+| One boots model | Shared with Firepeak's Pumice Boots (LAI 07, PR #209) | Spring Boots |
+| One lever model | Shared with Firepeak's submit levers (PR #209) | The Run, Stamp and Test drive levers |
 | Avatar, animations | Player avatar (shared) | Unchanged |
 
 ### 2.3 Audio (the shipped cue ids, no files exist yet)
+
+LAI 07 proposes reusing the Crocodile Creek sound files under North Pole cue ids (the same audio
+asset, a Sound Manager assignment, PR #209): crate break, bounce, target, bell, collectible
+(doubloon) and retry. No new file is needed for those cues.
 
 `music.north_pole.village`, `music.north_pole.forest`, `music.north_pole.celebration`; ambients
 `ambient.north_pole.workshop`, `.forest`, `.lake`, `.stables`, `.gingerbread`, `.mountain_wind`,

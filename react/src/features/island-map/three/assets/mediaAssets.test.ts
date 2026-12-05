@@ -1,4 +1,10 @@
-import { Texture } from 'three';
+import {
+  MirroredRepeatWrapping,
+  NoColorSpace,
+  RepeatWrapping,
+  SRGBColorSpace,
+  Texture,
+} from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { AssetResolver, ResolvedAsset } from './assetResolver';
 import { createMediaAssetLoader } from './mediaAssets';
@@ -114,5 +120,84 @@ describe('createMediaAssetLoader', () => {
       cacheKey: 'wave@v1',
       media: { durationSeconds: 2 },
     });
+  });
+
+  it('ADR-074 E-8: a data map is never sRGB; a colour image is; wrap follows the profile', async () => {
+    const fetchTexture = vi.fn(async () => new Texture());
+    const normal = createMediaAssetLoader(
+      resolverFor(() => ({
+        ...image('n@v1'),
+        render: {
+          role: 'MATERIAL_MAP',
+          colourSpace: 'linear',
+          dataChannel: 'NORMAL',
+          alphaMode: 'OPAQUE',
+          alphaCutoff: 0.5,
+          sampling: { wrap: 'MIRROR', seamless: true, repeat: [1, 1], rotationDegrees: 0 },
+        },
+      })),
+      fetchTexture,
+    );
+    const map = await normal.loadTexture('sand');
+    expect(map!.colorSpace).toBe(NoColorSpace);
+    expect(map!.wrapS).toBe(MirroredRepeatWrapping);
+    expect(normal.renderOf('sand')?.role).toBe('MATERIAL_MAP');
+    const plain = createMediaAssetLoader(
+      resolverFor(() => image('s@v1')),
+      fetchTexture,
+    );
+    expect((await plain.loadTexture('sand'))!.colorSpace).toBe(SRGBColorSpace);
+    expect(plain.renderOf('sand')).toBeUndefined();
+  });
+
+  it('loads a material map entry once per image cacheKey and disposes it with the loader', async () => {
+    const fetchTexture = vi.fn(async () => new Texture());
+    const loader = createMediaAssetLoader(
+      resolverFor(() => new Error('unused')),
+      fetchTexture,
+    );
+    const entry = {
+      id: 'planks',
+      url: '/f/planks.webp',
+      expiresAtMs: 0,
+      cacheKey: 'planks@v1',
+      render: {
+        role: 'SURFACE' as const,
+        colourSpace: 'srgb' as const,
+        alphaMode: 'OPAQUE' as const,
+        alphaCutoff: 0.5,
+        sampling: {
+          wrap: 'REPEAT' as const,
+          seamless: true,
+          repeat: [1, 1] as const,
+          rotationDegrees: 0,
+        },
+      },
+    };
+    const [a, b] = await Promise.all([loader.loadImageEntry(entry), loader.loadImageEntry(entry)]);
+    expect(a).toBe(b);
+    expect(a!.wrapS).toBe(RepeatWrapping);
+    expect(fetchTexture).toHaveBeenCalledTimes(1);
+    const disposed = vi.fn();
+    a!.addEventListener('dispose', disposed);
+    loader.dispose();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(disposed).toHaveBeenCalledTimes(1);
+    expect(await loader.loadImageEntry(entry)).toBeNull();
+  });
+
+  it('a failed material map download answers null and is retried next time', async () => {
+    const fetchTexture = vi
+      .fn<(url: string) => Promise<Texture>>()
+      .mockRejectedValueOnce(new Error('decode failed'))
+      .mockResolvedValue(new Texture());
+    const loader = createMediaAssetLoader(
+      resolverFor(() => new Error('unused')),
+      fetchTexture,
+    );
+    const entry = { id: 'p', url: '/f/p.webp', expiresAtMs: 0, cacheKey: 'p@v1' };
+    expect(await loader.loadImageEntry(entry)).toBeNull();
+    expect(await loader.loadImageEntry(entry)).toBeInstanceOf(Texture);
   });
 });

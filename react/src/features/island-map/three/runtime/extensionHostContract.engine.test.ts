@@ -418,3 +418,72 @@ describe('extension host contract (GE-068): bridge safe ground', () => {
     }
   });
 });
+
+describe('TR2 ER-01: onHeadBumped reports the live controller head bumps by collider id', () => {
+  it('a jump into an extension collider overhead reports its id once; unsubscribe stops it', async () => {
+    const { harness, context, controller } = await withProbe();
+    expect(typeof context.onHeadBumped).toBe('function');
+    const start = clearLane(controller());
+    // A bell block above the child: head (1.7 m) clears it standing, a 1.2 m jump reaches it.
+    const bell = new Box3(
+      new Vector3(start.x - 0.5, 2.1, start.z - 0.5),
+      new Vector3(start.x + 0.5, 2.5, start.z + 0.5),
+    );
+    const id = context.addCollider(bell, { id: 'engine:cc-bell-1', jumpable: true });
+    expect(id).toBe('engine:cc-bell-1');
+    const bumps: string[] = [];
+    const stop = context.onHeadBumped!((colliderId) => bumps.push(colliderId));
+
+    harness.setDrive(standAt(start.x, start.z, 0));
+    harness.runFrames(2);
+    harness.setDrive(idle);
+    harness.runFrames(10);
+    expect(bumps).toEqual([]); // standing under it is not a bump
+
+    controller().pressJump();
+    harness.runFrames(60);
+    expect(bumps).toEqual(['engine:cc-bell-1']);
+
+    stop();
+    controller().pressJump();
+    harness.runFrames(60);
+    expect(bumps).toEqual(['engine:cc-bell-1']);
+    harness.engine.dispose();
+  });
+});
+
+describe('TR2 ER-04: setJumpHeightOverride reaches the live controller', () => {
+  it('sets, blends and clears the jump height a jump starts with; invalid values change nothing', async () => {
+    const { harness, context, controller } = await withProbe();
+    const base = controller().jump.jumpHeight;
+    context.setJumpHeightOverride!(2);
+    expect(controller().effectiveJumpHeight).toBeCloseTo(2);
+    context.setJumpHeightOverride!(2, 0.5);
+    expect(controller().effectiveJumpHeight).toBeCloseTo(base + (2 - base) * 0.5);
+    context.setJumpHeightOverride!(99);
+    expect(controller().effectiveJumpHeight).toBeCloseTo(base + (2 - base) * 0.5);
+    context.setJumpHeightOverride!(null);
+    expect(controller().effectiveJumpHeight).toBeCloseTo(base);
+    harness.engine.dispose();
+  });
+});
+
+describe('TR2 ER-02: interceptUnfocusedInteract gets the interact press with nothing in focus', () => {
+  it('calls the handler only when nothing is focused, and stops after unsubscribe', async () => {
+    const { harness, context, controller } = await withProbe();
+    const start = clearLane(controller());
+    harness.setDrive(standAt(start.x, start.z, Math.PI / 2));
+    harness.runFrames(2);
+    let presses = 0;
+    const stop = context.interceptUnfocusedInteract!(() => {
+      presses += 1;
+      return true;
+    });
+    harness.pressInteractKey();
+    expect(presses).toBe(1);
+    stop();
+    harness.pressInteractKey();
+    expect(presses).toBe(1);
+    harness.engine.dispose();
+  });
+});

@@ -118,13 +118,16 @@ describe('the telescope', () => {
         ],
       },
     });
-    const tell = screen.getByRole('button', { name: 'Tell Professor Ember' });
-    expect(tell).toBeDisabled();
+    // Firepeak P0 #100: no finish button to press (and nothing happen) until all are found.
+    expect(screen.queryByRole('button', { name: 'Tell Professor Ember' })).toBeNull();
+    expect(screen.getByText('Tap each glowing circle.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Crater' }));
     expect(screen.getByText(/The big bowl at the top/)).toBeInTheDocument();
+    expect(screen.getByText('Found 1 of 3. Keep looking!')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Lava flow' }));
     await userEvent.click(screen.getByRole('button', { name: 'Steam vent' }));
-    await userEvent.click(tell);
+    expect(screen.getByText('You found all 3!')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tell Professor Ember' }));
 
     expect(solvePuzzle).toHaveBeenCalledWith(
       'firepeak-telescope',

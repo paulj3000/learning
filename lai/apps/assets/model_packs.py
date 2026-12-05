@@ -89,7 +89,7 @@ class PackModel:
     source_url: str
     known_source_sha256: str
     # Preparation (gltf_prep.extract_model): the size to fit, as (axis, metres), and re-posing.
-    fit: tuple[str, float]
+    fit: tuple[str, float] | None
     yaw_degrees: float = 0.0
     align_axis: tuple[float, float, float] | None = None
     roll_degrees: float = 0.0
@@ -102,10 +102,14 @@ class PackModel:
     # The asset's default collision profile (`CollisionProfile` fields), created only when the
     # asset has none: an administrator's own profile is never replaced.
     collision: tuple[tuple[str, object], ...] = ()
+    # Fill a layout box exactly, (x, y, z) in metres, instead of `fit` (which is then None): a
+    # platform model the engine fits into its collider box (TR2-07 stepping stones).
+    fit_box: tuple[float, float, float] | None = None
 
     def prep_options(self) -> dict:
         return {
             "fit": self.fit,
+            "fit_box": self.fit_box,
             "yaw_degrees": self.yaw_degrees,
             "align_axis": self.align_axis,
             "roll_degrees": self.roll_degrees,
@@ -660,14 +664,31 @@ TR2_OWNER_APPROVAL = (
 _DRAWN_ONLY = (("shape", "NONE"), ("behavior", "DECORATIVE"))
 
 
-def _poly_pizza_evidence(author: str, page: str) -> str:
+# The second batch (P1 props for the slice: power-up, checkpoint flags, rafts), checked 2026-11-30
+# under the same approval.
+TR2_P1_VERIFIED_ON = "2026-11-30"
+TR2_P2_VERIFIED_ON = "2026-12-01"
+
+
+def _poly_pizza_evidence(author: str, page: str, verified_on: str = TR2_VERIFIED_ON) -> str:
     return (
         f"The Poly Pizza page {page} shows the creator {author} and 'Licence: CC0 1.0', checked "
-        f"on {TR2_VERIFIED_ON}. The GLB carries no licence text."
+        f"on {verified_on}. The GLB carries no licence text."
     )
 
 
-def _tr2_pack(pack_id: str, title: str, author: str, model: PackModel, *, usage: str, **extra):
+def _tr2_pack(
+    pack_id: str,
+    title: str,
+    author: str,
+    model: PackModel,
+    *,
+    usage: str,
+    verified_on: str = TR2_VERIFIED_ON,
+    evidence: str = "",
+    max_texture_size: int = 512,
+    **extra,
+):
     return ModelPack(
         pack_id=pack_id,
         group="tr2-creek",
@@ -675,9 +696,9 @@ def _tr2_pack(pack_id: str, title: str, author: str, model: PackModel, *, usage:
         author=author,
         licence=CC0["licenceName"],
         licence_url=CC0["licenceUrl"],
-        licence_evidence=_poly_pizza_evidence(author, model.source_url),
+        licence_evidence=evidence or _poly_pizza_evidence(author, model.source_url, verified_on),
         licence_confirmed=True,
-        licence_verified_on=TR2_VERIFIED_ON,
+        licence_verified_on=verified_on,
         owner_confirmation=TR2_OWNER_APPROVAL,
         source_pages=(model.source_url,),
         usage=usage,
@@ -685,7 +706,7 @@ def _tr2_pack(pack_id: str, title: str, author: str, model: PackModel, *, usage:
         category=AssetCategory.PROP,
         tags=("treasure-rush-2", "crocodile-creek", "platforming", "cc0"),
         models=(model,),
-        max_texture_size=512,
+        max_texture_size=max_texture_size,
         **extra,
     )
 
@@ -721,16 +742,22 @@ TR2_STEPPING_STONE = _tr2_pack(
         "tr2-stepping-stone",
         "Pebble_Square_3",
         "Stepping stone",
-        "A squarish, mossy river stone with a flat top, 1.2 m across. The numeral, dots or "
-        "picture on top is drawn by the game. Quaternius, Pebble Square.",
+        "A squarish, mossy river stone with a flat top, 1.2 x 1.2 m and 0.3 m tall: the "
+        "creek's stone platform box, so the drawn top is the walkable top. The numeral, dots "
+        "or picture on top is drawn by the game. Quaternius, Pebble Square.",
         source_url="https://poly.pizza/m/2YtLzwgsWp",
         known_source_sha256="a22dcb68e335ab89c874f56cbc6d4ea0a390d282247ea9604d83babb23d47b8c",
-        fit=("x", 1.2),
+        fit=None,
+        fit_box=(1.2, 0.3, 1.2),
         center_footprint=True,
         tags=("nature", "rock", "stepping-stone"),
         collision=_DRAWN_ONLY,
     ),
     usage="Crocodile Creek L1 number stones (5 plus 2 decoys). Reusable as a stepping stone.",
+    # Placed 7 times in the creek (and reused for the cove's creek stones): 256 px keeps its
+    # one moss texture under the repeated-prop budget of 150 KB (ASSET_PERFORMANCE_BUDGETS,
+    # section 1). At 512 px the prepared file was 298.6 KB, almost all texture.
+    max_texture_size=256,
 )
 TR2_SPRING_LILY = _tr2_pack(
     "quaternius-lilypad-tr2",
@@ -760,11 +787,12 @@ TR2_PATTERN_PAD = _tr2_pack(
         "tr2-pattern-pad",
         "landingpad_large",
         "Pattern pad",
-        "A low octagonal stone pad on a brick base, 1.2 m across. The number or symbol group is "
-        "drawn by the game above its face. KayKit (Kay Lousberg), Landing Pad.",
+        "A low octagonal stone pad on a brick base, 1.0 m across (the creek's pad placement, "
+        "drawn at scale 1). The number or symbol group is drawn by the game above its face. "
+        "KayKit (Kay Lousberg), Landing Pad.",
         source_url="https://poly.pizza/m/R5tsCpWwD2",
         known_source_sha256="13f6b1d52c0796024cf40d3c3c16e55ffd9b1254490bef6f60ce4ca1ee10ccb1",
-        fit=("x", 1.2),
+        fit=("x", 1.0),
         center_footprint=True,
         tags=("platform", "bounce-pad", "pattern"),
         collision=_DRAWN_ONLY,
@@ -791,12 +819,132 @@ TR2_COCONUT_BELL = _tr2_pack(
     ),
     usage="Crocodile Creek L3 grotto bells (three, told apart by sound and by the drawn face).",
 )
+TR2_BOUNCING_COCONUT = _tr2_pack(
+    "kenney-food-kit-coconut-tr2",
+    "Food Kit 2.0",
+    "Kenney",
+    PackModel(
+        "tr2-bouncing-coconut",
+        "coconut",
+        "Bouncing Coconut",
+        "A whole coconut, 0.5 m across: the Bouncing Coconut power-up pickup. The bob, glow and "
+        "sparkle are drawn by the game. Kenney, Food Kit 2.0, coconut.",
+        source_url="https://kenney.nl/assets/food-kit",
+        # The digest of the GLB and the Textures/colormap.png it names (Food Kit 2.0 zip):
+        # GLB 83b11a82...5608c6c5, colormap.png 75baf74d...802e1153.
+        known_source_sha256="3c6312167676d7c57a2b710b9b4b6bd54febba3fd9b4a6b9f9f1d8754dc86bf1",
+        fit=("x", 0.5),
+        center_footprint=True,
+        kind="collectible",
+        tags=("coconut", "power-up", "pickup"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek Bouncing Coconut power-up (ER-04), one to three placements.",
+    verified_on=TR2_P1_VERIFIED_ON,
+    evidence=(
+        "Kenney's Food Kit 2.0 zip (sha256 cdad90853682499b94c9fda2f87678b24bfd8f3264e0ed323f6b6a27"
+        "fd7c6f6f, from https://kenney.nl/assets/food-kit) holds License.txt: 'License: (Creative "
+        "Commons Zero, CC0) ... You can use this content for personal, educational, and commercial "
+        "purposes.' The asset page's licence row reads 'Creative Commons CC0'. Checked on "
+        f"{TR2_P1_VERIFIED_ON}."
+    ),
+)
+TR2_CHECKPOINT_FLAG = _tr2_pack(
+    "quaternius-flag-tr2",
+    "Flag",
+    "Quaternius",
+    PackModel(
+        "tr2-checkpoint-flag",
+        "Flag",
+        "Checkpoint flag",
+        "A wooden pole with a plain red pennant, 1.8 m tall, no emblem. The pennant is its own "
+        "primitive (material LightRed), so the game can unfurl it. Quaternius, Flag.",
+        source_url="https://poly.pizza/m/FuOkF3WBrx",
+        known_source_sha256="ac75a6cb5328baf68fb1cad86204191f9717e20cfcccc600b3f10c4a1d260cbd",
+        fit=("y", 1.8),
+        tags=("flag", "checkpoint"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek checkpoint flags (five). Reusable for any course checkpoint.",
+    verified_on=TR2_P1_VERIFIED_ON,
+    fixes=_FBX_PBR,
+)
+TR2_LILY_RAFT = _tr2_pack(
+    "kenney-floor-raft-tr2",
+    "Floor",
+    "Kenney",
+    PackModel(
+        "tr2-lily-raft",
+        "floor",
+        "Plank raft",
+        "A square plank raft on cross-beams, 2.4 x 2.4 m and 0.4 m deep: the creek's raft "
+        "platform box, so the drawn top is the walkable top. Clearly not a lily, so it never "
+        "reads as a bounce pad. Kenney, Floor.",
+        source_url="https://poly.pizza/m/WkspOiggXw",
+        known_source_sha256="e7fcce908ac95aad7db98e9eb49c32aa485776e3be7f4267a8f003d710cdd268",
+        fit=None,
+        fit_box=(2.4, 0.4, 2.4),
+        center_footprint=True,
+        tags=("raft", "platform", "moving-platform"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek moving rafts (two). Reusable as a raft or a deck.",
+    verified_on=TR2_P1_VERIFIED_ON,
+)
+TR2_NEST_GEM = _tr2_pack(
+    "ipoly3d-crystal-tr2",
+    "Crystal",
+    "iPoly3D",
+    PackModel(
+        "tr2-nest-gem",
+        "crystal_26",
+        "High nest gem",
+        "A small cyan crystal cluster, 0.5 m tall, flat base: the sparkle at the end of the high "
+        "nest route (scenery; the engine collectible is what counts). iPoly3D, Crystal.",
+        source_url="https://poly.pizza/m/Wj8Qjq38T8",
+        known_source_sha256="28c7a6d9f04c83cc8545c95c2f6c6fb798692711ec39c9f5653dd801f28765b3",
+        fit=("y", 0.5),
+        center_footprint=True,
+        tags=("gem", "crystal", "reward", "scenery"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek high nest gem (LAI 01, 2026-12-01). Reusable as any small gem.",
+    verified_on=TR2_P2_VERIFIED_ON,
+)
+TR2_RAVINE_ROCK = _tr2_pack(
+    "quaternius-wall-modular-tr2",
+    "Wall Modular",
+    "Quaternius",
+    PackModel(
+        "tr2-ravine-rock",
+        "Wall_Modular",
+        "Ravine rock wall segment",
+        "A chunky rock wall segment, 3 m long, 3 m high and 1 m deep, made to repeat along the "
+        "ravine and cavern walls. The wall colliders are the layout's; this is only their look. "
+        "Quaternius, Wall Modular (flat colours, no texture).",
+        source_url="https://poly.pizza/m/itasw0GWNf",
+        known_source_sha256="052a5ff5a468c946dcfe170d907a0c4554a96c7f253c89ff54e72fdf048d22c6",
+        fit=None,
+        fit_box=(3.0, 3.0, 1.0),
+        center_footprint=True,
+        tags=("rock", "wall", "cliff", "modular", "scenery"),
+        collision=_DRAWN_ONLY,
+    ),
+    usage="Crocodile Creek ravine and cavern walls (LAI 01, 2026-12-01), one per 3 m of wall. "
+    "Reusable for any rock wall.",
+    verified_on=TR2_P2_VERIFIED_ON,
+)
 TR2_CREEK_PACKS = (
     TR2_DOUBLOON,
     TR2_STEPPING_STONE,
     TR2_SPRING_LILY,
     TR2_PATTERN_PAD,
     TR2_COCONUT_BELL,
+    TR2_BOUNCING_COCONUT,
+    TR2_CHECKPOINT_FLAG,
+    TR2_LILY_RAFT,
+    TR2_NEST_GEM,
+    TR2_RAVINE_ROCK,
 )
 
 PACKS = {
@@ -1207,7 +1355,9 @@ def import_pack(
                 "sourceFiles": _files_used,
             },
         }
-        existing = _existing_version(asset, stats["sha256"], source_sha256, model.node)
+        existing = _existing_version(
+            asset, stats["sha256"], source_sha256, model.node, prepared.dimensions
+        )
         stale = None
         if (
             existing is not None
@@ -1393,8 +1543,12 @@ def _definition(pack, model, provenance, report, *, dry_run) -> ContentAsset | N
     return asset
 
 
-def _existing_version(asset, sha256: str, source_sha256: str, node: str) -> AssetVersion | None:
-    """A non-rejected version with these bytes, or made by this pipeline from this source."""
+def _existing_version(
+    asset, sha256: str, source_sha256: str, node: str, dimensions: dict | None = None
+) -> AssetVersion | None:
+    """A non-rejected version with these bytes, or made by this pipeline from this source at the
+    same size. A pack whose preparation now gives the model another size (TR2-07: a stone refitted
+    to its collider box) is new geometry, so it becomes a new version beside the old one."""
     if asset.pk is None:
         return None
     versions = asset.versions.exclude(status=VersionStatus.REJECTED).order_by("number")
@@ -1407,6 +1561,17 @@ def _existing_version(asset, sha256: str, source_sha256: str, node: str) -> Asse
             provenance.get("sourceSha256") == source_sha256
             and provenance.get("pipelineVersion") == PIPELINE_VERSION
             and preparation.get("sourceNode") == node
+            and _same_size(version.dimensions, dimensions)
         ):
             return version
     return None
+
+
+def _same_size(recorded: dict | None, prepared: dict | None, tolerance: float = 1e-3) -> bool:
+    """Whether two `{x, y, z}` sizes agree to a millimetre (an unknown size never differs)."""
+    if not recorded or not prepared:
+        return True
+    try:
+        return all(abs(float(recorded[k]) - float(prepared[k])) <= tolerance for k in "xyz")
+    except (KeyError, TypeError, ValueError):
+        return True

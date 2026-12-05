@@ -71,6 +71,8 @@ SPATIAL_KEYS = (
     "platforming",
     "engineBridge",
     "answerMarks",
+    "instancedPickups",
+    "platformingBySetting",
 )
 
 
@@ -99,6 +101,23 @@ def upgrade_crocodile_creek(region: WorldRegion) -> bool:
     for key in ("copy", "environment"):
         scene.setdefault(key, fresh[key])
     scene["crocodileCreekVersion"] = CREEK_VERSION
+    region.scene = scene
+    region.version += 1
+    region.save(update_fields=["scene", "version", "updated_at"])
+    return True
+
+
+def fill_missing_copy(region: WorldRegion) -> bool:
+    """Add copy keys the layout has and the region lacks (#194's `altNavRegionId`).
+
+    Never changes a key that exists, so staff wording (ADR-047) stays. Returns whether it wrote.
+    """
+    scene = dict(region.scene) if isinstance(region.scene, dict) else {}
+    copy = scene.get("copy") if isinstance(scene.get("copy"), dict) else {}
+    missing = {k: v for k, v in layout.scene()["copy"].items() if k not in copy}
+    if not missing:
+        return False
+    scene["copy"] = {**copy, **missing}
     region.scene = scene
     region.version += 1
     region.save(update_fields=["scene", "version", "updated_at"])
@@ -147,6 +166,8 @@ def seed_crocodile_creek() -> list[str]:
     )
     if upgrade_crocodile_creek(region):
         created.append(f"layout v{CREEK_VERSION} for {REGION_ID}")
+    if fill_missing_copy(region):
+        created.append(f"copy keys for {REGION_ID}")
     get_or_create(
         SpawnPoint,
         {"region": region, "checkpoint_id": SPAWN_ID},
@@ -169,6 +190,8 @@ def seed_crocodile_creek() -> list[str]:
                 "placeholder_width": width,
                 "placeholder_height": height,
                 "placeholder_depth": depth,
+                "pickup_change_key": spec.get("pickup_change_key", ""),
+                "pickup_category": spec.get("pickup_category", ""),
             },
         )
 
