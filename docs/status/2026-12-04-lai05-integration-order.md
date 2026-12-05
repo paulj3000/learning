@@ -13,6 +13,8 @@ conflicts with no other open PR, and waits on no owner product decision. Merge i
    asset decisions D1 to D21, docs), #240 (LAI 05, docs).
 2. #244 (LAI 01, guard tests and TR2-02 checklist), #245 (LAI 01, content drafts, no seed change),
    #239 (LAI 04, engine tests).
+   Once their CI is green: #252 (LAI 01, Pip dialogue spec, docs) and #253 (LAI 06, #187
+   scoring-neutrality tests; useful evidence for the owner's #208 decision).
 3. #247 (LAI 01, Creek sound cues; silent until TR2-07 publishes). LAI 03's coming #229 fix
    changes the same file and goes after it.
 4. #242 (LAI 02, Castle 1.0 journey tests and guide), updated to `main` at `a1a6632a`; merge once
@@ -56,10 +58,12 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 | #247 | LAI 01 | Creek log, crate, coconut and Snappy-splash sound cues on existing engine presentation events (adventure audio; silent until TR2-07 publishes) | `3ec09170` | 7 | Clean | Green |
 | #250 | LAI 01 | More Creek puzzle and Cove stage variants (content and tests; LAI 06 reviewed): `crocodile_creek_content.py`, `treasure_cove_stages.py` and their JSON snapshots | `be8e5517` | 3 | Clean | Green |
 | #251 | LAI 01 | Child copy fixes, stacked on #250: Creek, Cove and Pirate's Leap content, the Bay adventures, `content/exported`, Treasure Rush strings in `regionPlayUi.ts` | `d5e7149d` | 3 | Clean; content-export group (section 5) | **Fails** typecheck and Django; LAI 01 fixing |
-| #246 | LAI 07 | Realm asset gaps audit (draft, docs; LAI 01 and LAI 03 reviews applied) | `25c94066` | 7 | Clean | Green |
+| #252 | LAI 01 | Pip dialogue revision spec (docs only; the two deferred Pip lines, applied by an admin release under ADR-047) | `d8c7d25c` | 0 | Clean; no conflict with any open PR | Running |
+| #253 | LAI 06 | #187 scoring-neutrality tests (2 server tests: an answer carrying the easier choice is refused with 400 and records nothing) and contract C-11 (tests and docs) | `809dc4b6` | 0 | Clean; no conflict with any open PR | Running |
+| #246 | LAI 07 | Realm asset gaps audit (draft, docs; LAI 01 and LAI 03 reviews applied) | `e932c9bc` | 7 | Clean | Running |
 | #248 | LAI 07 | `ASSET_LICENCES.md` corrections (counts, KayKit archive, where used, campfire and feather pins; no licence changed) | `0d8333e8` | 3 | Clean | Green |
 | #249 | LAI 07 | `ASSET_OWNER_DECISIONS.md`: 21 asset decisions D1 to D21 for one owner reply (docs) | `35d9a586` | 3 | Clean | Green |
-| #243 | LAI 07 | Audio, model, NPC and avatar sourcing sheets (draft, docs; owner approval) | `614a5303` | 15 | Clean | Green |
+| #243 | LAI 07 | Audio, model, NPC and avatar sourcing sheets (draft, docs; owner approval) | `6a5fb792` | 15 | Clean | Running |
 | #226 | LAI 07 | Asset Engine audit and budgets (draft) | `6353ff17` | 15 | Clean; conflicts with #119 on `docs/DECISIONS.md` | Green |
 | #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 23 | Clean | Green |
 | #211 | LAI 07 | Image packs (draft) | `e73576e8` | 23 | Clean | Green |
