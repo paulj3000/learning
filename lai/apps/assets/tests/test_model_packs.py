@@ -874,6 +874,10 @@ def test_tr2_creek_sizes_match_the_course_design():
     # The engine fits a platform's model into the collider box uniformly, so the stone fills the
     # creek's stone box exactly: its drawn top is the walkable top.
     stone_box = next(p["size"] for p in creek.platforms() if p["id"] == "cc-stone-a")
+    # Placed 7 times and reused in the cove: 256 px keeps it under the 150 KB repeated-prop budget.
+    assert {p.pack_id: p.max_texture_size for p in model_packs.TR2_CREEK_PACKS}[
+        "quaternius-pebble-square-tr2"
+    ] == 256
     assert models["tr2-stepping-stone"].fit is None
     assert models["tr2-stepping-stone"].fit_box == (
         stone_box["width"],

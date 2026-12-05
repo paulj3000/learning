@@ -686,6 +686,7 @@ def _tr2_pack(
     usage: str,
     verified_on: str = TR2_VERIFIED_ON,
     evidence: str = "",
+    max_texture_size: int = 512,
     **extra,
 ):
     return ModelPack(
@@ -705,7 +706,7 @@ def _tr2_pack(
         category=AssetCategory.PROP,
         tags=("treasure-rush-2", "crocodile-creek", "platforming", "cc0"),
         models=(model,),
-        max_texture_size=512,
+        max_texture_size=max_texture_size,
         **extra,
     )
 
@@ -753,6 +754,10 @@ TR2_STEPPING_STONE = _tr2_pack(
         collision=_DRAWN_ONLY,
     ),
     usage="Crocodile Creek L1 number stones (5 plus 2 decoys). Reusable as a stepping stone.",
+    # Placed 7 times in the creek (and reused for the cove's creek stones): 256 px keeps its
+    # one moss texture under the repeated-prop budget of 150 KB (ASSET_PERFORMANCE_BUDGETS,
+    # section 1). At 512 px the prepared file was 298.6 KB, almost all texture.
+    max_texture_size=256,
 )
 TR2_SPRING_LILY = _tr2_pack(
     "quaternius-lilypad-tr2",
