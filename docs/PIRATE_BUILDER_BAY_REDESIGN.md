@@ -2,7 +2,7 @@
 
 - **Status:** Proposed design, asset identification and dependency plan (owner priority 3, 2026-11-29). Not implemented. The implementation branch is created when the prerequisite gameplay work (#128 and #112) is stable. Owner decisions PBB-1 to PBB-5 (section 9) are open.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-12-01 (dependency refresh against LAI 04's engine capability matrix, PR #202; section 7.1)
+- **Last reviewed:** 2026-12-05 (Wave 2 refresh of the section 7 states against `main` `28cdb49a`; earlier: 2026-12-01 against LAI 04's capability matrix, PR #202, section 7.1)
 - **Related ADRs:** ADR-020, ADR-033, ADR-047, ADR-059, ADR-073 (a new Place with its own 3D Area)
 - **Related tickets:** Trello LAI-2202 (https://trello.com/c/qJve9jj9); GitHub #112 (new puzzle kinds in 3D), #128 (landing answers), #133 (Treasure Rush 2.0 epic), #135 (scoring), #137 (assets)
 - **Canonical sources:** [GAMEPLAY_DESIGN_PRINCIPLES.md](GAMEPLAY_DESIGN_PRINCIPLES.md), [TREASURE_RUSH_2_GAME_DESIGN.md](TREASURE_RUSH_2_GAME_DESIGN.md), [jumping standard](adventures/jumping-standard.md), [phaser-retirement-audit.md](engineering/game-engine/phaser-retirement-audit.md) (LAI-2202 row)
@@ -108,12 +108,12 @@ Every new asset has a stand-in that already works, so no build step waits on a m
 | Item | Needs | Owner | State | What can be built before it |
 |---|---|---|---|---|
 | Architecture choice | Owner decision PBB-1 | owner | open | this design |
-| J2 sort, J4 share and J5 route scenes and panels | #112 | LAI 01 | open, not started. Sequenced after the Crocodile Creek slice is integration-ready (owner priority) | layout data |
+| J2 sort, J4 share and J5 route scenes and panels | #112 | LAI 01 | content data **merged** (PR #245, `2e71a9d3`: route, sort, share and map-pieces bodies for three bands in `lai/apps/regions/content_drafts/treasure_rush_112.json`); the 3D scenes are open, after the Crocodile Creek owner gate | layout data, the content bodies |
 | Landing commits (J4 lids, J5 tiles) | ER-01 (PR #144) and the host wiring from #128 (PR #161) | LAI 04, LAI 01 | **merged** | none |
-| Carrying an item (J2, J3) | ER-10 carry and deposit on the avatar (#134). Today only the `PLACE_PLATFORMS` panel carry and `SOCKETS` exist | LAI 04 | not started. LAI 04 ranks it the most reused engine gap | panel carry (the accessible route) |
+| Carrying an item (J2, J3) | ER-10 carry and deposit on the avatar (#134). Today only the `PLACE_PLATFORMS` panel carry and `SOCKETS` exist | LAI 04 (Game Engine initiative) | first slice agreed in the capability matrix (2026-12-01, with `returnToSpawn`); not built on `main` `28cdb49a`, no open PR. LAI 04 ranks it the most reused engine gap | panel carry (the accessible route) |
 | Standing on a carried crate | a collider that moves with a held object: a collision-model change | LAI 04 (engine decision record) | **dropped from the design** (section 7.1) | n/a |
 | Doubloon pickups | #149 | LAI 06 | merged | placements |
-| Platforming settings in the host | ER-06 (PR #157, merged); host wiring PR #183 | LAI 04 | PR open | Standard default |
+| Platforming settings in the host | ER-06 (PR #157, merged); host wiring PR #183 | LAI 04 | **merged**; the parent control is #258 (open) | Standard default |
 | The supply cart (J4) | an existing `LOOP` moving platform with the supplies drawn on it (scenery only, never a hazard) | LAI 04 (existing) | exists | everything |
 | The crane lift (J2 shortcut) | a signal-raised lift (the Creek geyser lift pattern) | LAI 04 (existing) | exists | everything |
 | Sprouts route | LAI-2104S B1 (built) and the LAI-2303 playtest | LAI 04, owner | open | Pathfinder and Explorer first |
