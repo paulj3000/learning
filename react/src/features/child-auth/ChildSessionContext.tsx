@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { registerChildPrincipalHandlers, setChildPrincipal } from '../../api/childPrincipal';
+import { notePrincipal } from '../../api/principalCaches';
 import { useAuth } from '../auth/AuthContext';
 import {
   childSessionApi,
@@ -68,6 +69,8 @@ export function ChildSessionProvider({
 
   const apply = useCallback((session: ChildSession | null) => {
     sessionRef.current = session;
+    // A different child (or none) on this device: drop every cached answer first (AUTH-06).
+    notePrincipal('child', session?.child.id ?? null);
     setChildPrincipal(session?.csrfToken ?? null);
     setState({ status: session ? 'signedIn' : 'signedOut', session });
   }, []);

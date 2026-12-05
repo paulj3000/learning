@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { notePrincipal } from '../../api/principalCaches';
 import { cognitoAuth, isCognitoConfigured } from '../../lib/cognito';
 import { TimeoutError, withTimeout } from '../../lib/withTimeout';
 import { AUTH_CHECK_TIMEOUT_MS } from './authNoticeCopy';
@@ -78,6 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         'Reading the Cognito session',
       );
       if (current !== generation.current) return;
+      // Another parent (or a parent over a child) on this device: drop cached answers (AUTH-06).
+      notePrincipal('parent', user.userId);
       setUserId(user.userId);
       const groups = tokens?.idClaims?.['cognito:groups'];
       const access = adminAccessFromGroups(groups);
@@ -90,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus('unavailable');
         return;
       }
+      notePrincipal('parent', null);
       setUserId(null);
       setIsAdmin(false);
       setIsSuperuser(false);
