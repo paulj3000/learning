@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { childPrincipal, setChildPrincipal } from '../../api/childPrincipal';
+import { registerPrincipalCache, resetPrincipalsForTests } from '../../api/principalCaches';
 import type { AuthStatus } from '../auth/AuthContext';
 import { ChildSessionProvider, useChildSession } from './ChildSessionContext';
 import type { ChildSession, ChildSessionApi, SessionResult } from './childSessionApi';
@@ -49,6 +50,38 @@ describe('ChildSessionProvider', () => {
   beforeEach(() => {
     auth.status = 'unauthenticated';
     setChildPrincipal(null);
+    resetPrincipalsForTests();
+  });
+
+  it('clears cached answers when a sibling replaces the child on this device (AUTH-06)', async () => {
+    const clear = vi.fn();
+    const stop = registerPrincipalCache(clear);
+    const api = makeApi(ok('csrf-a'), none);
+    let adopt: ((next: ChildSession) => void) | undefined;
+    function Adopter() {
+      adopt = useChildSession().adopt;
+      return null;
+    }
+    render(
+      <ChildSessionProvider api={api}>
+        <Probe />
+        <Adopter />
+      </ChildSessionProvider>,
+    );
+    expect(await screen.findByText('child:c1')).toBeInTheDocument();
+    const afterFirst = clear.mock.calls.length;
+    expect(afterFirst).toBeGreaterThan(0);
+    const sibling: ChildSession = {
+      ...session('csrf-b'),
+      child: { id: 'c2', nickname: 'Juniper', ageBand: 'SPROUTS', avatarKey: 'owl' },
+    };
+    act(() => adopt?.(sibling));
+    expect(await screen.findByText('child:c2')).toBeInTheDocument();
+    expect(clear.mock.calls.length).toBe(afterFirst + 1);
+    await act(async () => screen.getByText('out').click());
+    expect(await screen.findByText('child:none')).toBeInTheDocument();
+    expect(clear.mock.calls.length).toBe(afterFirst + 2);
+    stop();
   });
 
   it('takes the server session and arms the API principal', async () => {

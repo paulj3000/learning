@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getIslandsFor, type IslandsView } from '../../api/play/islandsApi';
+import { registerPrincipalCache } from '../../api/principalCaches';
 import { getChildProfile, type ChildProfile } from '../child-profile/api';
 import { realmLoadFailure, type RealmLoadFailure } from './realmLoadFailure';
 
@@ -15,10 +16,12 @@ export const FRESH_MS = 30_000;
 
 const catalogCache = new Map<string, { at: number; view: IslandsView }>();
 
-/** Tests and sign-out: forget every cached catalog. */
+/** Tests, and any change of who is signed in (`principalCaches`): forget every cached catalog. */
 export function clearRealmCatalogCache(): void {
   catalogCache.clear();
 }
+
+registerPrincipalCache(clearRealmCatalogCache);
 
 export type RealmCatalogState =
   | { status: 'loading' }
