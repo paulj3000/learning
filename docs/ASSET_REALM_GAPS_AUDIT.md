@@ -154,6 +154,20 @@ CC-BY-4.0 for `feather` (it then needs an attribution surface, ADR-028) or repla
 feather; and confirm `npc-pip-pirate`'s source, licence and Mixamo terms, or remove the binary
 from the repository.
 
+### 5.2 Quaternius licence change (checked 2026-12-04)
+
+quaternius.com now publishes the **Quaternius Asset License (QAL) v1.0** (updated 2026-08-28),
+which is not CC0 and says it does not apply retroactively. The Quaternius assets already in the
+library were taken from pages still labelled CC0 on 2026-12-04:
+- poly.pizza model pages: `"Licence":"CC0 1.0"`;
+- the Ultimate Stylized Nature Pack page: "License CC0";
+- the poly.pizza nature bundle: CC0 1.0 on all 12 entries.
+
+So no current import is affected. Future intake must take each file from a CC0-labelled page,
+checked per model (some poly.pizza entries in the same bundles are CC-BY 3.0), and record the
+page and date. New QAL-only kits are excluded (`audio/ASSET_SOURCING_SHEETS.md` section 4.6,
+PR #243).
+
 ### 5.2 Coverage
 
 All 33 sound-pack files and all 30 library model ids are SHA-256 pinned, and every sound-pack
