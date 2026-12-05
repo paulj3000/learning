@@ -276,9 +276,19 @@ any deployment.
 ## 13. Status
 
 See `tasks/TASK_TRACKER.md` (Phase 28) for per-task status.
-Open gates are tracked as LAI-AQS-025 (live Bedrock, APPROVAL), 026 (Admin browser pass) and 028
-(other adventures adopt the bank). LAI-AQS-027 (task queue) is superseded by the ADR-055
-Lambda/SQS jobs path; its useful features were folded into that path (section 14).
+LAI-AQS-025 (live Bedrock) and 026 (Admin browser pass) were owner-accepted and merged on
+2026-11-07 (`docs/qa/aqs-2026-11-07/`). LAI-AQS-027 (task queue) is decided and built as the
+ADR-055 Lambda/SQS jobs path, with its useful features folded in (section 14); ADR-064 confirms it
+as the one processing path. Still open: LAI-AQS-028 (other adventures adopt the bank), and these
+owner items carried forward from 025 and 027:
+
+- confirm the Bedrock price for the US cross-Region Haiku 4.5 profile and set the three price
+  settings in the deployed environment (QA used list prices);
+- rerun `ai_live_check` and one Studio batch on the deployed host under the instance role (QA
+  used an IAM user);
+- judge the QA batches' question quality and decide on the two validation suggestions in
+  `docs/qa/aqs-2026-11-07/AQS-025-live-bedrock.md`;
+- live acceptance of the jobs path on AWS (LAI-LAMBDA-011).
 
 ## 14. Background processing, cancel and retry
 
