@@ -83,6 +83,7 @@ import {
 import { AvatarFacing, createPlayerAvatar, type PlayerAvatar } from '../playerAvatar';
 import {
   collisionDebugEnabled,
+  debugModeEnabled,
   createCollisionDebugOverlay,
   type CollisionDebugOverlay,
 } from './collisionDebug';
@@ -423,6 +424,13 @@ export interface LocationEngineOptions {
    * localStorage flag in a Vite development build; always off in a production build.
    */
   collisionDebug?: boolean;
+  /**
+   * Development only: the whole debug mode (`?debug` on the play URL or the `lai.debug`
+   * localStorage flag in a Vite development build; always off in a production build). Turns on
+   * the collision view with coordinates and zones, a console log of every gameplay event
+   * (`[lai-debug]`, `console.debug`) and the SC-R11 diagnostics (`window.__laiDiag`).
+   */
+  debug?: boolean;
 }
 
 /** The outdoor rig `sceneKit.createSceneBootstrap` defaults to; manifest lighting overrides per field. */
@@ -520,17 +528,25 @@ export function createLocationEngine<R extends RendererLike>(
   const ownedGeometries: BufferGeometry[] = [];
   const ownedMaterials: Material[] = [];
   const mixers: AnimationMixer[] = [];
+  // `?debug`: development builds only (`collisionDebug.ts`); production never turns it on.
+  const debugMode =
+    options.debug ??
+    (import.meta.env.DEV &&
+      typeof window !== 'undefined' &&
+      debugModeEnabled(true, window.location.search, safeLocalStorage()));
   // SC-R11: local-only profiling, never in a normal child session (see `diagnostics/`).
-  const diagnostics: EngineDiagnostics | null = diagnosticsRequested(
-    import.meta.env.DEV,
-    typeof window === 'undefined' ? '' : window.location.search,
-  )
-    ? createEngineDiagnostics(
-        manifest.regionId,
-        typeof window === 'undefined' ? undefined : window,
-        import.meta.env.MODE !== 'test',
-      )
-    : null;
+  const diagnostics: EngineDiagnostics | null =
+    debugMode ||
+    diagnosticsRequested(
+      import.meta.env.DEV,
+      typeof window === 'undefined' ? '' : window.location.search,
+    )
+      ? createEngineDiagnostics(
+          manifest.regionId,
+          typeof window === 'undefined' ? undefined : window,
+          import.meta.env.MODE !== 'test',
+        )
+      : null;
   diagnostics?.mark('mount', deps.now());
   function trackMixer(mixer: AnimationMixer): void {
     mixers.push(mixer);
@@ -2065,14 +2081,22 @@ export function createLocationEngine<R extends RendererLike>(
 
   // Development only (`collisionDebug.ts`): `import.meta.env.DEV` is `false` in production builds.
   const debugOn =
-    options.collisionDebug ??
-    (import.meta.env.DEV &&
+    debugMode ||
+    options.collisionDebug ||
+    (options.collisionDebug === undefined &&
+      import.meta.env.DEV &&
       typeof window !== 'undefined' &&
       collisionDebugEnabled(true, window.location.search, safeLocalStorage()));
   const collisionDebug: CollisionDebugOverlay | null = debugOn
     ? createCollisionDebugOverlay(parent)
     : null;
   if (collisionDebug) scene.add(collisionDebug.root);
+  const debugZones = collisionDebug ? manifest.zones.map((zone) => zone.rect) : undefined;
+  // `?debug`: every gameplay event on the console, by name. Ids and positions only, no child data.
+  const stopEventLog = debugMode
+    ? // eslint-disable-next-line no-console -- the `?debug` event log is development output by design
+      bus.tap((name, detail) => console.debug('[lai-debug]', name, detail))
+    : null;
 
   let assetsSettled = false;
   let lastFrameAt = deps.now();
@@ -2221,6 +2245,13 @@ export function createLocationEngine<R extends RendererLike>(
       locomotionSpeed: controller.locomotionSpeed,
       cameraMode: view.mode,
       cameraDistance: view.distance,
+      yaw: controller.yaw,
+      velocity: {
+        horizontal: Math.hypot(controller.horizontalVelocity.x, controller.horizontalVelocity.z),
+        vertical: controller.verticalVelocity,
+      },
+      grounded: controller.grounded,
+      zones: debugZones,
     });
 
     for (const mixer of mixers) mixer.update(delta);
@@ -2252,6 +2283,7 @@ export function createLocationEngine<R extends RendererLike>(
     for (const stop of stopCelebrating) stop();
     avatar?.dispose();
     collisionDebug?.dispose();
+    stopEventLog?.();
     stopFitting();
     for (const mounted of extensionMounts.values()) mounted.dispose?.();
     frameCallbacks.clear();
