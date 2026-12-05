@@ -598,14 +598,25 @@ PLATFORMING_ORDER = (
 )
 
 
+class CameraView(models.TextChoices):
+    """The child's camera perspective in a 3D location (LAI-JMP-01e, ADR-077 amendment). The
+    values are the engine's `CameraMode` (`game/src/camera/playerPresentation.ts`)."""
+
+    FIRST_PERSON = "first-person"
+    THIRD_PERSON = "third-person"
+
+
 class ChildGameplaySettings(ChildOwnedModel):
-    """One child's saved platforming setting, chosen by their parent (TR2-06, O-3).
+    """One child's saved platforming setting, chosen by their parent (TR2-06, O-3), and the
+    child's own camera view (LAI-JMP-01e).
 
     At most one row per child; no row means the defaults (Standard, and the child may pick
     Relaxed for a visit). `easiest_allowed` is the easiest setting the child may choose for
-    the current visit; that choice is client state and is never saved. Read only by the
-    gameplay settings API and the region bootstrap: grading, evidence, mastery, stars, rewards
-    and the scoring ledger never read it (a structural test pins that).
+    the current visit; that choice is client state and is never saved. `camera_view` is the only
+    field the child's own session may write (owner decision 2026-12-05); null means the
+    location's default. Read only by the gameplay settings API and the region bootstrap:
+    grading, evidence, mastery, stars, rewards and the scoring ledger never read it (a
+    structural test pins that).
     """
 
     platforming = models.CharField(
