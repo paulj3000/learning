@@ -832,6 +832,13 @@ export interface ThreeLocationManifest {
    */
   interactionAssist?: boolean;
   /**
+   * GitHub #221: guidance toward the child's next activity. With `nextActivity`, a companion
+   * that knows the next step (region play) marks its entity in the world, pulses the marker when
+   * a world change opens the way, and the HUD shows an edge arrow while it is off screen. Off by
+   * default, so no realm changes until its content opts in.
+   */
+  guidance?: { nextActivity?: boolean };
+  /**
    * Which things in this region stand for which options of which adventure
    * steps (Phase 8, `adventureStepBindings.ts`). Empty for a region whose
    * learning all happens on HUD cards; the Adventure Engine still owns every

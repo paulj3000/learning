@@ -57,6 +57,7 @@ One row per feature or component document, sorted alphabetically by file name (c
 | [environment-sprites-decals.md](environment-sprites-decals.md) | LAI-ENV-05 (ADR-074): Asset Library `SPRITES` (ground, upright and billboard cards) and ground `DECALS`, one draw call per item, sheets, reduced motion, never gameplay |
 | [guided-movement.md](guided-movement.md) | LAI-2104S B1: Sprouts tap-to-walk: walk grid, path search, reachability helper for realm tests, guided steering, assisted camera, live wiring and limits |
 | [instanced-pickups.md](instanced-pickups.md) | TR2 ER-07: opt-in instanced rendering for many identical pickups, and the trail helper for seeds |
+| [next-activity-guide.md](next-activity-guide.md) | GitHub #221: opt-in guidance to the next activity: an engine marker the host targets (`engine.guide`), an edge arrow, a pulse when the way opens, reduced motion; region play wiring |
 | [platforming-settings.md](platforming-settings.md) | TR2 ER-06: `platformingBySetting` (Relaxed, Standard, Challenge), the `platformingSetting` engine option, resolution order and what a setting may override |
 | [rolling-movers.md](rolling-movers.md) | TR2 ER-03 (ADR-078): the opt-in `gameplay.rollers` component: scripted, deterministic rolling logs and barrels, telegraph before every roll, contact as hazard recovery |
 | [target-commits.md](target-commits.md) | TR2 ER-01: the opt-in `gameplay.targets` capability and its `PlayerLandedOn`, `PlayerBouncedFrom`, `PlayerBumpedHead` events, with the own-versus-carried rule |
