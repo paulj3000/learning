@@ -1,8 +1,8 @@
 # Treasure Rush 2.0: Crocodile Creek owner playtest checklist
 
-- **Status:** Design approved 2026-11-28; the slice is not built. For the owner's playtest of the vertical slice in Phase 2. **Nothing here can be played yet.** Every box starts unticked; only the owner ticks a box, and no box is ticked from unit tests.
+- **Status:** Ready for the owner's playtest on `main`. The Crocodile Creek slice (layout v7) has been on `main` since 2026-12-04 (#223 `b3e178f9`; developer re-check on `main` `bc37052f`, section "Developer evidence on `main`"). Every box starts unticked; only the owner ticks a box, and no box is ticked from unit tests or browser runs. Items marked **Not on `main`** cannot be played yet; skip them and note it.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-28
+- **Last reviewed:** 2026-12-04 (LAI 01)
 - **Related ADRs:** ADR-053, ADR-059, ADR-063
 - **Related tickets:** GitHub #136 (slice), #133 (epic); Trello #288 (TR2-02), #295 (TR2-09)
 - **Canonical sources:** [TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md](TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md); [TREASURE_RUSH_PLAYTEST_CHECKLIST.md](TREASURE_RUSH_PLAYTEST_CHECKLIST.md) (the current cove, unchanged)
@@ -12,10 +12,30 @@ gamepad), child band and platforming setting.
 
 ## Setup
 
-The exact commands are added when the slice is built (Phase 2). Expected shape: the README's local
-setup, then `load_content`, `seed_treasure_rush` and `publish_treasure_rush`, then the slice's own
-seed and publish commands, `seed_npc_pip --publish`, and three children (Sprouts, Pathfinders,
-Explorers). Stand-in shapes are expected wherever a model is not yet published.
+From a checkout of `main`, with the local PostgreSQL running (`make up`), after the README's local
+setup (`load_content`, `seed_treasure_rush`, `publish_treasure_rush`, `seed_npc_pip --publish`):
+
+```sh
+make migrate
+cd lai
+../.venv/bin/python manage.py seed_crocodile_creek     # create-only; upgrades an older layout to v7
+../.venv/bin/python manage.py publish_crocodile_creek  # development only
+cd ..
+make runserver   # Django on DJANGO_DEV_PORT
+make web         # React on http://localhost:5183
+```
+
+Sign in as a local test parent with three children (Sprouts, Pathfinders, Explorers). Open the
+Realm Explorer, then Treasure Rush, then go to `/island/<childId>/explore/crocodile-creek`: there is
+no portal from the cove yet (C8).
+
+What to expect on `main`:
+- Stand-in shapes wherever a model is not published (Snappy, the gate curtain, the number post,
+  the nest gem). The waterfall is a translucent plane.
+- **No sound:** the Creek's cues and ambience are wired but silent until the TR2-07 sounds are
+  published to shared storage (owner decision).
+- There is no in-app choice of Relaxed or Challenge (GitHub #187), so the course plays on Standard
+  unless the setting is changed in Django Admin.
 
 ## A. First impressions (play before reading the design)
 
@@ -29,6 +49,8 @@ Explorers). Stand-in shapes are expected wherever a model is not yet published.
 
 - [ ] **B1.** Running starts and stops crisply; turning feels responsive.
 - [ ] **B2.** A tap of Jump gives a short hop and a hold gives a full jump (if ER-05 is in).
+  Known: a running jump from the bank can overshoot the 1.2 m stones (standing jumps land); LAI 04
+  tuning after the gate.
 - [ ] **B3.** Jumping just after running off an edge still works (coyote time); pressing Jump just
   before landing still jumps (buffer).
 - [ ] **B4.** Bounce pads B1 to B3 launch predictably; landing spots are readable.
@@ -38,21 +60,24 @@ Explorers). Stand-in shapes are expected wherever a model is not yet published.
 
 ## C. Sections
 
-- [ ] **C1. Trailhead.** Pip stands at the trailhead, says one short line and waves. The doubloon
-  arc over the log shows where to jump.
+- [ ] **C1. Trailhead.** The doubloon arc over the log shows where to jump; crate C1 breaks by a
+  stomp or the action button. **Not on `main`:** Pip at the trailhead (a stationary placement is
+  drafted; it needs an NPC release). Pip never follows the player.
 - [ ] **C2. Shallows.** Landing on the numbered stones in the sign's order lights them one by one.
   The right order makes Snappy roll over into a bridge.
-- [ ] **C3. Ravine.** A log's warning (dust, creak) comes well before it rolls; the alcoves are
-  safe; a log touch puts you back in the nearest alcove with a kind message.
+- [ ] **C3. Ravine.** A log's warning comes well before it rolls; the alcoves are safe; a log
+  touch puts you back at Snappy's Rock with a kind message. The lane is optional. The creak is
+  silent until sounds are published.
 - [ ] **C4. Canopy.** The Bouncing Coconut makes jumps higher only in the canopy; there is no
-  countdown; the high nest's gem is reachable with it.
+  countdown; the high nest is reachable with it (its gem is a stand-in until LAI 07's model).
 - [ ] **C5. Pattern pads.** Bouncing on the pad that continues the pattern launches you to the
   Waterfall Ledge and opens the gate.
 - [ ] **C6. Secret.** Breaking the cracked crates in the ravine wall opens a tunnel to the secret
   cavern.
 - [ ] **C7. Grotto.** Jumping up under the bells rings them; the right order parts the waterfall;
   the chest rises on the geyser; opening it feels like a reward.
-- [ ] **C8. Back.** A portal takes you back to the cove's creek ford; Pip celebrates at the
+- [ ] **C8. Back.** "Go back to Treasure Cove" opens the cove. **Not on `main`:** the portal at
+  the cove's creek ford (cove layout v11, an owner decision) and Pip's celebration at the
   trailhead.
 
 ## D. Learning without interruption
@@ -80,6 +105,8 @@ Explorers). Stand-in shapes are expected wherever a model is not yet published.
 - [ ] **E5.** Reduced motion on: no camera dips, gentler platforms, still celebration.
 - [ ] **E6.** Audio muted: the log warning is still visible.
 - [ ] **E7.** Relaxed, Standard and Challenge each change the jumps but not the learning.
+  **Partly on `main`:** set in Django Admin only (no app UI, GitHub #187); Relaxed does not yet
+  rest the rolling logs.
 - [ ] **E8.** Sprouts with tap-to-move (if PR #129 is merged): the walking route works.
 
 ## F. Safety and calm design
@@ -87,7 +114,7 @@ Explorers). Stand-in shapes are expected wherever a model is not yet published.
 - [ ] **F1.** No timer on any required step; the power-up shows no countdown.
 - [ ] **F2.** No lives, no game-over screen, nothing earned is ever lost.
 - [ ] **F3.** Snappy is friendly and never frightening; nothing chases you.
-- [ ] **F4.** Pip never follows you.
+- [ ] **F4.** Pip never follows you (Pip is not in the Creek on `main`; check Treasure Cove).
 - [ ] **F5.** No coins to spend, no random rewards, no leaderboard, no streak message.
 
 ## G. Collectibles, replay and saves
