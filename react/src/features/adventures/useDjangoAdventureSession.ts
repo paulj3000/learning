@@ -26,7 +26,7 @@ export interface DjangoAdventureSessionState {
   completion: CompletionView | null;
 }
 
-const CALM_ERROR = 'Something went wrong. Let us try that again.';
+const CALM_ERROR = 'That did not work. Let us try that again.';
 
 const LOWER: Record<string, Correctness> = {
   CORRECT: 'correct',

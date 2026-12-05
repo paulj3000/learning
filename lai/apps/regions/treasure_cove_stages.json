@@ -595,7 +595,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "The map says: not by the sand, and not by the old stones. Which way is left?",
+        "prompt": "The map says: not by the sand, and not by the old stones. Which sign do you follow?",
         "skill": "following-instructions"
        },
        {
@@ -641,7 +641,7 @@
       "variants": [
        {
         "answer": "grove",
-        "explanation": "The star on the map matches the star on the sign to Palm Tree Grove.",
+        "explanation": "The stars match. That is the way to the grove!",
         "id": "s1",
         "options": [
          {
@@ -660,7 +660,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Pip's map has a star by the X. Walk to the sign with the star.",
+        "prompt": "The map has a star. Walk to the sign with the star.",
         "skill": "observation"
        },
        {
@@ -684,7 +684,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "The map shows palm trees by the X. Walk to the sign that goes to the palm trees.",
+        "prompt": "The X is by the palm trees. Walk to that sign.",
         "skill": "observation"
        },
        {
@@ -708,7 +708,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "The map shows flowers and trees by the X. Which sign goes to the trees?",
+        "prompt": "The X is by flowers and trees. Which sign goes there?",
         "skill": "observation"
        },
        {
@@ -1207,7 +1207,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Snappy says: step on the stones in order. One dot, then two dots, then three dots.",
+        "prompt": "Step on one dot, then two dots, then three dots.",
         "skill": "counting-sets"
        },
        {
@@ -2041,7 +2041,7 @@
          "moon",
          "triangle"
         ],
-        "explanation": "The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots. You remembered them all!",
+        "explanation": "Star, moon, triangle. You remembered them all!",
         "id": "s1",
         "items": [
          {
@@ -2060,7 +2060,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Press the rune stones in order of their dots: 1 dot, then 2 dots, then 3 dots.",
+        "prompt": "Press 1 dot, then 2 dots, then 3 dots.",
         "skill": "observation"
        },
        {
@@ -2097,7 +2097,7 @@
          "star",
          "triangle"
         ],
-        "explanation": "Moon first. Then the star has fewer dots than the triangle. The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots.",
+        "explanation": "Moon first. Then the star, then the triangle: fewest dots to most.",
         "id": "p3",
         "items": [
          {
@@ -2152,7 +2152,7 @@
      "SPROUT": {
       "hintAfterAttempts": 2,
       "hints": [
-       "The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots.",
+       "Star 1. Moon 2. Triangle 3.",
        "Say the order out loud before you press the first stone."
       ],
       "itemEntities": {
@@ -2170,7 +2170,7 @@
          "moon",
          "triangle"
         ],
-        "explanation": "The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots. You remembered them all!",
+        "explanation": "Star, moon, triangle. You remembered them all!",
         "id": "s1",
         "items": [
          {
@@ -2189,7 +2189,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Press the rune stones in order of their dots: 1 dot, then 2 dots, then 3 dots.",
+        "prompt": "Press 1 dot, then 2 dots, then 3 dots.",
         "skill": "observation"
        },
        {
@@ -2198,7 +2198,7 @@
          "moon",
          "star"
         ],
-        "explanation": "The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots. Most to fewest: triangle, moon, star.",
+        "explanation": "Triangle, moon, star. Most dots to fewest!",
         "id": "s2",
         "items": [
          {
@@ -2217,7 +2217,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Press the stone with the most dots first, then the next, then the fewest.",
+        "prompt": "Press the stones from the most dots to the fewest.",
         "skill": "observation"
        },
        {
@@ -2603,7 +2603,7 @@
          "creek",
          "dock"
         ],
-        "explanation": "First the map, then the creek, then the crates at the dock. What an adventure!",
+        "explanation": "Map, creek, dock. What an adventure!",
         "id": "s1",
         "items": [
          {
@@ -2622,7 +2622,7 @@
           "symbol": "diamond"
          }
         ],
-        "prompt": "Light the torches in the order of your adventure. What did you do first?",
+        "prompt": "Light the torches in the order you went.",
         "skill": "sequencing"
        },
        {

@@ -304,15 +304,15 @@ def _map_reading() -> dict:
     sprout = [
         choose(
             "s1",
-            "Pip's map has a star by the X. Walk to the sign with the star.",
+            "The map has a star. Walk to the sign with the star.",
             PLACES,
             "grove",
-            "The star on the map matches the star on the sign to Palm Tree Grove.",
+            "The stars match. That is the way to the grove!",
             "observation",
         ),
         choose(
             "s2",
-            "The map shows palm trees by the X. Walk to the sign that goes to the palm trees.",
+            "The X is by the palm trees. Walk to that sign.",
             PLACES,
             "grove",
             "Palm Tree Grove is where the palm trees are. Its sign has a star.",
@@ -320,7 +320,7 @@ def _map_reading() -> dict:
         ),
         choose(
             "s3",
-            "The map shows flowers and trees by the X. Which sign goes to the trees?",
+            "The X is by flowers and trees. Which sign goes there?",
             PLACES,
             "grove",
             "The flowers and trees are in Palm Tree Grove. Well spotted!",
@@ -355,7 +355,7 @@ def _map_reading() -> dict:
         ),
         choose(
             "p3",
-            "The map says: not by the sand, and not by the old stones. Which way is left?",
+            "The map says: not by the sand, and not by the old stones. Which sign do you follow?",
             PLACES,
             "grove",
             "The beach is sand and the ruins are old stones, so the grove is the one left.",
@@ -460,7 +460,7 @@ def _creek() -> dict:
     sprout = [
         _creek_variant(
             "s1",
-            "Snappy says: step on the stones in order. One dot, then two dots, then three dots.",
+            "Step on one dot, then two dots, then three dots.",
             ["One dot", "Two dots", "Three dots"],
             "One, two, three! You counted your way across the creek.",
             "counting-sets",
@@ -808,18 +808,18 @@ def _cave() -> dict:
     sprout = [
         order(
             "s1",
-            "Press the rune stones in order of their dots: 1 dot, then 2 dots, then 3 dots.",
+            "Press 1 dot, then 2 dots, then 3 dots.",
             RUNES,
             ["star", "moon", "triangle"],
-            f"{REMEMBER} You remembered them all!",
+            "Star, moon, triangle. You remembered them all!",
             "observation",
         ),
         order(
             "s2",
-            "Press the stone with the most dots first, then the next, then the fewest.",
+            "Press the stones from the most dots to the fewest.",
             RUNES,
             ["triangle", "moon", "star"],
-            f"{REMEMBER} Most to fewest: triangle, moon, star.",
+            "Triangle, moon, star. Most dots to fewest!",
             "observation",
         ),
         order(
@@ -846,7 +846,7 @@ def _cave() -> dict:
             "The moon goes first. Then press the other two from fewest dots to most.",
             RUNES,
             ["moon", "star", "triangle"],
-            f"Moon first. Then the star has fewer dots than the triangle. {REMEMBER}",
+            "Moon first. Then the star, then the triangle: fewest dots to most.",
             "reading-comprehension",
         ),
         order(
@@ -894,7 +894,9 @@ def _cave() -> dict:
             "reading-comprehension",
         ),
     ]
-    hints = [REMEMBER, "Say the order out loud before you press the first stone."]
+    say = "Say the order out loud before you press the first stone."
+    hints = {SPROUT: ["Star 1. Moon 2. Triangle 3.", say], PATHFINDER: [REMEMBER, say]}
+    hints[EXPLORER] = hints[PATHFINDER]
     return _body(
         "cove-forgotten-cave",
         "ORDER_SEQUENCE",
@@ -903,7 +905,7 @@ def _cave() -> dict:
         PUZZLE_SOLVED_KEY,
         None,
         {
-            band: _band("SWITCHES", "LOGIC", "observation", RUNE_ENTITIES, variants, hints)
+            band: _band("SWITCHES", "LOGIC", "observation", RUNE_ENTITIES, variants, hints[band])
             for band, variants in ((SPROUT, sprout), (PATHFINDER, pathfinder), (EXPLORER, explorer))
         },
     )
@@ -932,10 +934,10 @@ def _finale() -> dict:
     sprout = [
         order(
             "s1",
-            "Light the torches in the order of your adventure. What did you do first?",
+            "Light the torches in the order you went.",
             items(three),
             three,
-            "First the map, then the creek, then the crates at the dock. What an adventure!",
+            "Map, creek, dock. What an adventure!",
             "sequencing",
         ),
         order(
