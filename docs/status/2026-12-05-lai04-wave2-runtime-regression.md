@@ -63,7 +63,7 @@ unregistered regions (LAI 07 audit, #246). LAI 03 is fixing it (silent fallback 
 
 ### 3. Engine dependency handoff (verified)
 
-`docs/engineering/game-engine/engine-initiative-requirements.md` (PR #241, `693d7ba6`, CI 3/3)
+`docs/engineering/game-engine/engine-initiative-requirements.md` (PR #241, merged by the owner on 2026-12-05 at `693d7ba6`; the GE-076 host-member line follows in PR #261)
 lists every unfinished engine need, with requester, card, acceptance tests and the contract to
 extend:
 - ER-10 to ER-16;
@@ -84,7 +84,8 @@ and owner approval of LAI-2304 (`phaser-retirement-audit.md` section 0.1).
 | PR | Recommendation |
 |---|---|
 | #239 regression tests (`352174e3`) | Ready. Test only, one new file, independent. |
-| #241 Phaser readiness and handoff (`693d7ba6`) | Ready. Docs only. |
+| #241 Phaser readiness and handoff | Merged by the owner, 2026-12-05 (`693d7ba6`). |
+| #261 GE-076 host-member line (follow-up to #241) | Ready. Docs only, one line. |
 | #208 child's "How tricky?" control (`b9d366de`) | Ready. Now based on `main` after #201. Land before #234. |
 | #234 next-activity guide (`2e776722`) | Can be integrated independently; see below. Needs the owner's FP-P0-D decision (card #340). After #208, merge `main` in and keep both imports in `ThreeLocationWorldView.tsx`. |
 
@@ -94,11 +95,11 @@ and owner approval of LAI-2304 (`phaser-retirement-audit.md` section 0.1).
 - an edge arrow in React;
 - opt-in through `guidance.nextActivity`, so no realm changes unless it turns this on.
 
-No initiative branch exists that touches `createLocationEngine.ts` or `ThreeLocationWorldView.tsx`, so it doesn't interfere today. When the initiative does the GE-076 runtime swap, `LocationEngine.guide` is one more host member to carry across; it is listed with the swap in the handoff document. Ownership stays with LAI 04 until merge.
+No initiative branch exists that touches `createLocationEngine.ts` or `ThreeLocationWorldView.tsx`, so it doesn't interfere today. When the initiative does the GE-076 runtime swap, `LocationEngine.guide` is one more host member to carry across; PR #261 adds it to the swap's acceptance in the handoff document. Ownership stays with LAI 04 until merge.
 
 ### 5. Trello
 
-- #261 LAI-2301R: confirmed in Owner QA on main via #113 (`2f90c699`); the card text is corrected.
-- #214 GE-001: Wave 2 results posted.
-- #227 and #262: still Blocked, reasons on the cards.
+- Trello #261 (LAI-2301R): confirmed in Owner QA on main via #113 (`2f90c699`); the card text is corrected.
+- Trello #214 (GE-001): Wave 2 results posted.
+- Trello #227 and #262: still Blocked, reasons on the cards.
 - #221 and #134 (GitHub): status comments.
