@@ -30,6 +30,7 @@
 @source '../realms/';
 @source '../../routes/RealmExplorerPage.tsx';
 @source '../../routes/RealmDetailPage.tsx';
+@source '../child-auth/ChildSignOutButton.tsx';
 @source '../child-home/';
 @source '../../routes/Home.tsx';
 @source '../../routes/WelcomeHarbor.tsx';
@@ -40,6 +41,7 @@
 @source '../../routes/ChildProfileNew.tsx';
 @source '../../routes/CoopSessionNew.tsx';
 @source '../../routes/StoryKeepsakes.tsx';
+@source '../../routes/ChildSignInManagement.tsx';
 
 @theme reference inline {
   --color-ocean-50: #eaf6fc;

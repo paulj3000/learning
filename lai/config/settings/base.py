@@ -151,9 +151,19 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
-    # Only the game launch routes declare a throttle (LAI-ANDROID-API-001); 429 `throttled`.
-    "DEFAULT_THROTTLE_RATES": {"game_launch": os.environ.get("LAI_GAME_LAUNCH_RATE", "30/min")},
+    # Only the game launch and child sign-in routes declare a throttle; 429 `throttled`.
+    "DEFAULT_THROTTLE_RATES": {
+        "game_launch": os.environ.get("LAI_GAME_LAUNCH_RATE", "30/min"),
+        "child_sign_in": os.environ.get("LAI_CHILD_SIGN_IN_RATE", "20/min"),
+        "child_account": os.environ.get("LAI_CHILD_ACCOUNT_RATE", "30/min"),
+    },
+    # How many trusted proxies add to `X-Forwarded-For` (DRF `get_ident`, used for per-address
+    # limits). 0 means the connection's own address, so a client cannot choose its address with
+    # a header. Set it to the load balancer chain when deployed (ADR-075 risk R8).
+    "NUM_PROXIES": int(os.environ.get("LAI_NUM_PROXIES", "0")),
 }
+if not 0 <= REST_FRAMEWORK["NUM_PROXIES"] <= 5:
+    raise ImproperlyConfigured("LAI_NUM_PROXIES must be between 0 and 5.")
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
@@ -507,6 +517,88 @@ if not (LAI_GAME_ENTRY_URL.startswith("/") or LAI_GAME_ENTRY_URL.startswith("htt
     raise ImproperlyConfigured("LAI_GAME_ENTRY_URL must be a path or an https URL.")
 if any(not origin.startswith("https://") for origin in LAI_GAME_ALLOWED_ORIGINS):
     raise ImproperlyConfigured("LAI_GAME_ALLOWED_ORIGINS must list https origins only.")
+
+
+# --- Independent child sign-in (LAI-AUTH-02 to 07, ADR-075) ------------------------------------
+# docs/platform/FAMILY_CHILD_AUTHENTICATION.md. Read by `apps.users.child_auth` and
+# `apps.users.child_session`. Session expiry is a security control, never a play-time limit
+# (ADR-053): a remembered device reopens an expired child session without interrupting play.
+def _bounded_seconds(name: str, default: int, low: int, high: int) -> int:
+    value = int(os.environ.get(name, str(default)))
+    if not low <= value <= high:
+        raise ImproperlyConfigured(f"{name} must be between {low} and {high}.")
+    return value
+
+
+LAI_CHILD_SESSION_IDLE_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SESSION_IDLE_SECONDS", 2 * 3600, 900, 4 * 3600
+)
+LAI_CHILD_SESSION_MAX_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SESSION_MAX_SECONDS", 12 * 3600, 3600, 86400
+)
+# "Remember me": how long a remembered device may reopen a child's session without a password.
+LAI_CHILD_DEVICE_REMEMBER_SECONDS = _bounded_seconds(
+    "LAI_CHILD_DEVICE_REMEMBER_SECONDS", 30 * 86400, 86400, 90 * 86400
+)
+# A child-pool token is exchanged for a session only right after the child signed in.
+LAI_CHILD_SIGN_IN_MAX_AGE_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SIGN_IN_MAX_AGE_SECONDS", 300, 60, 900
+)
+if LAI_CHILD_SESSION_IDLE_SECONDS > LAI_CHILD_SESSION_MAX_SECONDS:
+    raise ImproperlyConfigured(
+        "LAI_CHILD_SESSION_IDLE_SECONDS must not exceed LAI_CHILD_SESSION_MAX_SECONDS."
+    )
+LAI_CHILD_SESSION_COOKIE_NAME = "lai_child_session"
+LAI_CHILD_SESSION_COOKIE_PATH = "/api/v1/"
+LAI_CHILD_DEVICE_COOKIE_NAME = "lai_child_device"
+LAI_CHILD_DEVICE_COOKIE_PATH = "/api/v1/child-auth/"
+LAI_CHILD_COOKIE_SECURE = env_bool("LAI_CHILD_COOKIE_SECURE", True)
+# The site's own origin when the API sees another host (CloudFront forwards the API host, so
+# `Origin: https://<site>` differs from `Host`). Exact https origins only; the request's own
+# scheme and host are always accepted.
+LAI_CHILD_ALLOWED_ORIGINS = env_list("LAI_CHILD_ALLOWED_ORIGINS")
+if any(not origin.startswith("https://") for origin in LAI_CHILD_ALLOWED_ORIGINS):
+    raise ImproperlyConfigured("LAI_CHILD_ALLOWED_ORIGINS must list https origins only.")
+# The child Cognito pool (ADR-075): separate from the parent pool, username-only, no public
+# sign-up. Same region as the parent pool. Children sign in through Django only (OD-10): the
+# one app client allows `ADMIN_USER_PASSWORD_AUTH` and nothing a browser can use. No defaults:
+# with the pool or client empty, child sign-in is refused (fail closed).
+COGNITO_CHILD_USER_POOL_ID = os.environ.get("COGNITO_CHILD_USER_POOL_ID", "").strip()
+COGNITO_CHILD_CLIENT_ID = os.environ.get("COGNITO_CHILD_CLIENT_ID", "").strip()
+# Shared sign-in limits (OD-10, `apps.users.rate_limits`, in PostgreSQL so every process
+# agrees). Failures per login name lock that name for the rest of the window (a parent's new
+# password lifts it); attempts per client address limit guessing across many names.
+LAI_CHILD_SIGN_IN_MAX_FAILURES = int(os.environ.get("LAI_CHILD_SIGN_IN_MAX_FAILURES", "10"))
+LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS", 900, 60, 86400
+)
+LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS = int(os.environ.get("LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS", "50"))
+LAI_CHILD_SIGN_IN_ADDRESS_WINDOW_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SIGN_IN_ADDRESS_WINDOW_SECONDS", 900, 60, 86400
+)
+if not 3 <= LAI_CHILD_SIGN_IN_MAX_FAILURES <= 50:
+    raise ImproperlyConfigured("LAI_CHILD_SIGN_IN_MAX_FAILURES must be between 3 and 50.")
+if not 10 <= LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS <= 1000:
+    raise ImproperlyConfigured("LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS must be between 10 and 1000.")
+# "That username is already taken" answers one parent may get per day: names are unique across
+# every family, so the answer says a name exists somewhere; the cap stops it being a directory.
+LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY = int(
+    os.environ.get("LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY", "20")
+)
+if not 5 <= LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY <= 100:
+    raise ImproperlyConfigured("LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY must be between 5 and 100.")
+# Who creates and manages child-pool users: `cognito` (the admin API, production), `fake`
+# (in memory, local development and tests), or `disabled` (every provisioning call refused).
+LAI_CHILD_IDENTITY_PROVIDER = os.environ.get("LAI_CHILD_IDENTITY_PROVIDER", "disabled").strip()
+if LAI_CHILD_IDENTITY_PROVIDER not in {"cognito", "fake", "disabled"}:
+    raise ImproperlyConfigured("LAI_CHILD_IDENTITY_PROVIDER must be cognito, fake or disabled.")
+# The approved consent text for independent child sign-in (gate G9, LAI-0308). Empty means no
+# text is approved: no parent can consent, so no child can sign in (fails closed).
+LAI_CHILD_SIGN_IN_CONSENT_VERSION = os.environ.get("LAI_CHILD_SIGN_IN_CONSENT_VERSION", "").strip()
+# Consent text versions the owner and legal review have approved (OD-2). Production refuses any
+# other `LAI_CHILD_SIGN_IN_CONSENT_VERSION`, so real child sign-in cannot be switched on by
+# configuration alone: adding a version here is a reviewed code change. Empty until approved.
+LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS: tuple[str, ...] = ()
 
 
 # --- AI Question Studio (Phase 28, ADR-046, docs/AI_QUESTION_STUDIO.md) -----------------------
