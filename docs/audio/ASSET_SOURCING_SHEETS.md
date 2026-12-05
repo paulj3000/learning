@@ -198,16 +198,17 @@ Qvantor "Heal Restore" (fs 878621) also fits the page restore, but it is already
 
 ### 4.4 Firepeak and North Pole NPC models (no files today)
 
-**Clip contract:** LAI 03's content decision of 2026-12-04, pending their PR. Each NPC declares
-only the clips it needs, capitalised, and every other state falls back through
-`ANIMATION_FALLBACKS`, then to idle. Clips are trimmed and renamed to these names when the file
+**What the art should provide:** LAI 03's art brief of 2026-12-04. Firepeak's per-character
+lists will also become each asset's declared clips (`fix/npc-clip-contract`, pending). North
+Pole's lists are an art brief only: its seed never declares clips, by design. Every state without
+its own clip falls back through `ANIMATION_FALLBACKS`, then to idle. Clips are trimmed and renamed to these names when the file
 is prepared, as was done for `npc-harbor-master`. Budgets: ≤ 10,000 tris, ≤ 64 joints, one
 atlas, ≤ 8 clips. "UACP" is Quaternius's Ultimate Animated Character Pack
 (`https://opengameart.org/content/animated-characters-pack`, CC0, FBX). Its 11 clips are Defeat,
 Idle, PickUp, Punch, RecieveHit, Shoot_OneHanded, SitDown, StandUp, Victory, Walk and Walk_Carry,
 with about 32 bones. It needs GLB conversion and has no Run or Jump.
 
-| NPC | Required clips (LAI 03) | A (CC0) | B (CC0) | Clip gaps against the contract | Stand-in size fix |
+| NPC | Clips the art should provide (LAI 03) | A (CC0) | B (CC0) | Clip gaps against the contract | Stand-in size fix |
 |---|---|---|---|---|---|
 | `firepeak-flint` | Idle, Walk, Talk, Wave, Point, Celebrate | Quaternius "Adventurer" (Modular Men, `https://poly.pizza/m/5EGWBMpuXq`): 10,198 tris (just over), 62 joints, 24 clips incl. Idle, Walk, Wave, Interact | UACP `Cowboy_Male` (hat; recolour as explorer) | No Talk (use Idle_Neutral or retarget a UAL talk), no Point (Interact), Celebrate from Victory (B) | none (0.6 × 1.7 × 0.5 matches) |
 | `firepeak-kindle` | Idle, Talk, Celebrate, ReactHappy | Quaternius "Ghost" (Ultimate Monsters, `https://poly.pizza/m/Iip30bDHmu`): 3,192 tris, floating, clips Flying_Idle, Yes, No | Quaternius "Pink Slime" (`https://poly.pizza/m/AyP8sQmDLh`): 1,030 tris, Idle, Dance, Yes | Talk from Yes; Celebrate from Dance (B); ReactHappy from Yes. **No CC0 flame spirit exists:** both are recolour proxies (orange, emissive, soften the Ghost's grin) | **0.6 × 1.7 × 0.6 → 0.5 × 0.9 × 0.5** |
