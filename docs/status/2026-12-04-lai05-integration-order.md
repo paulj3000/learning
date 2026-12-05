@@ -27,13 +27,14 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 | #208 | LAI 04 | ER-06 "How tricky?" control (stacked on #201) | `b9d366de` | 76 | Clean | Green except Django, running |
 | #234 | LAI 04 | Next-activity guidance (#221) | `2e776722` | 0 | Clean (both import and dispose blocks kept by LAI 04) | Running |
 | #239 | LAI 04 | Presentation-event regression tests | `352174e3` | 8 | Clean | Running |
-| #241 | LAI 04 | Phaser retirement readiness section 0.1 (docs, follow-up to #202) | `bf9c38a1` | 1 | **Conflict** since #200 merged: `docs/engineering/game-engine/README.md` (keep both rows). LAI 04 | Not run (conflict) |
+| #241 | LAI 04 | Phaser retirement readiness section 0.1 (docs, follow-up to #202) | `693d7ba6` | 0 | Clean (README rows kept from both sides by LAI 04) | Running |
 | #242 | LAI 02 | Castle 1.0 journey tests (4, PostgreSQL) and the owner play-through guide (SC-R12) | `e3bb1613` | 80 | Clean; no conflict with any open PR (checked against `9c5d0a92`) | Running |
 | #244 | LAI 01 | #197 doubloon-counter guard tests and the TR2-02 owner checklist for `main` (test and docs) | `de8d62b2` | 10 | Clean; no conflict with any open PR | Green (all three checks) |
 | #245 | LAI 01 | #112 content drafts (data, a database-free test and docs; no seed or runtime change) | `b2d680a6` | 0 | Clean; no conflict with any open PR | Running |
 | #247 | LAI 01 | Creek log, crate, coconut and Snappy-splash sound cues on existing engine presentation events (adventure audio; silent until TR2-07 publishes) | `3ec09170` | 0 | Clean; no conflict with any open PR | Running |
-| #246 | LAI 07 | Realm asset gaps audit (draft, docs) | `9365e971` | 0 | Clean | Running |
-| #243 | LAI 07 | Audio and model sourcing sheets (draft, docs; owner approval) | `288de84f` | 0 | Clean | Running |
+| #246 | LAI 07 | Realm asset gaps audit (draft, docs; LAI 01 and LAI 03 reviews applied) | `1b092e33` | 0 | Clean | Running |
+| #248 | LAI 07 | `ASSET_LICENCES.md` corrections (counts, KayKit archive, where used, campfire and feather pins; no licence changed) | `0d8333e8` | 0 | Clean; no conflict with any open PR | Running |
+| #243 | LAI 07 | Audio and model sourcing sheets (draft, docs; owner approval) | `3fde536c` | 0 | Clean | Running |
 | #226 | LAI 07 | Asset Engine audit and budgets (draft) | `6353ff17` | 0 | Clean (was a conflict on `docs/IMPLEMENTATION_STATUS.md` at `7210ada7`; fixed by LAI 07) | Running |
 | #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 8 | Clean | Running |
 | #211 | LAI 07 | Image packs (draft) | `e73576e8` | 8 | Clean | Running |
@@ -74,9 +75,9 @@ green.
    owner's open #119 items (R9 password length; consent text OD-2 before real child accounts;
    phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
    Cognito gate). #238 (tests only) follows, retargeted to `main`.
-2. **Small items:** #239, #241 (after its README fix), #242, #244, #245, #247, once their running checks are green.
+2. **Small items:** #239, #241, #242, #244, #245, #247, #248, once their running checks are green.
 3. **#201 then #208** (#187). #208 adds the in-world "How tricky?" control, an owner decision.
-4. **#200** merged (`ad3f4873`); #241 now needs its README row merged with `main`.
+4. **#200** merged (`ad3f4873`); #241 resolved its README rows at `693d7ba6`.
 5. **#234** after the owner's FP-P0-D decision, and after #208 (their one code conflict).
 6. **Drafts held for owner decisions:** #209; #210, then the Realm 2.0 slices (section 5); #211
    (art direction, shared publication); #226 (budgets); #177 with #206.
