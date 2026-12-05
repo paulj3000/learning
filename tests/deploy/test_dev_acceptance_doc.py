@@ -44,7 +44,9 @@ def platform_settings() -> list[str]:
 
 
 def test_stack_list_matches_deploy_order():
-    listed = re.findall(r"^\d+\. `([A-Za-z-]+)`", section(doc(), "2. The dev stacks (ADR-055)"), re.M)
+    listed = re.findall(
+        r"^\d+\. `([A-Za-z-]+)`", section(doc(), "2. The dev stacks (ADR-055)"), re.M
+    )
     assert listed == NATIVE_STACKS
     header = DEPLOY_DEBUG.read_text(encoding="utf-8").split("set -", 1)[0]
     positions = [header.find(name) for name in NATIVE_STACKS]
@@ -54,7 +56,13 @@ def test_stack_list_matches_deploy_order():
 
 def test_stacks_are_synthesized_for_dev():
     source = APP.read_text(encoding="utf-8")
-    for prefix in ("LaiDevArtifacts", "LaiAssetStorage", "LaiChildPhotos", "LaiAiGuardrail", "LaiFrontend"):
+    for prefix in (
+        "LaiDevArtifacts",
+        "LaiAssetStorage",
+        "LaiChildPhotos",
+        "LaiAiGuardrail",
+        "LaiFrontend",
+    ):
         assert f"`{prefix}-${{envName}}`" in source, prefix
     assert "DEV_PLATFORM_STACK" in source
 
@@ -63,7 +71,9 @@ def test_ssm_names_match_the_platform_stack():
     expected = platform_settings()
     assert len(expected) >= 15, expected
     r2 = section(doc(), "4. Acceptance reads (owner, read-only)")
-    stack_part = r2.split("Written by `LaiDevPlatform-dev`:", 1)[1].split("Written by `install-debug.sh`", 1)[0]
+    stack_part = r2.split("Written by `LaiDevPlatform-dev`:", 1)[1].split(
+        "Written by `install-debug.sh`", 1
+    )[0]
     listed = re.findall(r"^- `([A-Z0-9_]+)`$", stack_part, re.M)
     assert listed == expected
 
@@ -80,13 +90,18 @@ def test_install_acceptance_checks_still_exist():
     acceptance = installer.split('step "11. acceptance checks"', 1)
     assert len(acceptance) == 2, "install-debug.sh step 11 moved; update the runbook"
     body = acceptance[1]
-    for label in ('check "CloudFront"', 'check "SPA route"', 'check "API through the site"', "PubliclyAccessible"):
+    for label in (
+        'check "CloudFront"',
+        'check "SPA route"',
+        'check "API through the site"',
+        "PubliclyAccessible",
+    ):
         assert label in body, label
     assert "anonymous GET" in body and "403" in body
 
 
 def test_verify_dev_scope_statement_is_still_true():
-    """The runbook says verify-dev.sh targets the Docker stack. If it is ported, update the runbook."""
+    """The runbook says verify-dev.sh targets the Docker stack; update it if that changes."""
     assert 'ec2_stack="LaiDjangoEc2-$env_name"' in VERIFY_DEV.read_text(encoding="utf-8")
     assert "`scripts/aws/verify-dev.sh` does **not** apply to the native environment" in doc()
 
