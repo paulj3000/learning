@@ -5,7 +5,7 @@
   placements and colliders, asset naming, and licence, attribution and provenance coverage, with
   an owner for each gap.
 - Verified by hand:
-  - the Firepeak clip-contract conflict (the seed declares 8 clips, the inventory asks for fewer,
+  - the Firepeak clip-contract conflict (latent: only if the NPC seed runs before the region seed; LAI 03 is fixing it), and North Pole has no clip defect (corrected the same day)
     and upload validation refuses the difference);
   - the `regionAudioFor` fallback to Treasure Rush for unregistered regions (Firepeak Volcano);
   - the licence gate covering only profiled images.

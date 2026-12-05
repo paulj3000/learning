@@ -42,35 +42,31 @@ realm notes marked as theirs. Nothing in any database was checked.
 | Wonderwild hive | Buzz | `npc-buzz` (~0.67 m) | none | | Idle, Talk, Celebrate | **Not placed anywhere** and no NPC record; the model is about half the documented 1.2 m |
 | Firepeak Volcano | Professor Ember | `firepeak-professor-ember`: **no file** | none | all | | Legacy placement only |
 | Heart of Firepeak | Flint, Kindle, Basalt, Cinder, Ignis | `firepeak-*`: **no files** | 8 states each | none on paper | | All stand-ins and DRAFT. See 1.3 |
-| North Pole | Santa, Mrs Claus and 7 elves | `north-pole-*`: **no files** | 8 states each | none on paper | | The spec (`north_pole_assets.py` `CHARACTER_CLIPS`) lists 6 clips with no ReactHappy or ReactConcerned; the seeded map expects 8 |
-| North Pole | Snowball (reindeer calf) | `north-pole-reindeer-calf`: no file | idle, walk, run, jump | talk, react | | The spec lists Talk and Celebrate; the map has neither |
+| North Pole | Santa, Mrs Claus and 7 elves | `north-pole-*`: **no files** | 8 states each | none on paper | | No files yet. The art brief is the core six clips (section 1.3; PR #243 section 4.4) |
+| North Pole | Snowball (reindeer calf) | `north-pole-reindeer-calf`: no file | idle, walk, run, jump | talk, react | | Talk and Celebrate are optional by design (they fall back to idle and jump) |
 | Fossil Ridge Camp | none | | | | | `npcs: []` |
 
 No bundled file has a generic Mixamo clip name. Upload validation already warns about one
 (`generic_clip_name`).
 
-### 1.3 Firepeak clip contract conflict (verified)
+### 1.3 Firepeak clip contract conflict (latent; fix in progress)
 
 `seed_npc_firepeak` creates each Firepeak NPC asset declaring all eight clips
-(`firepeak_content.CLIPS`: Idle, Walk, Talk, Wave, Point, Celebrate, ReactHappy, ReactConcerned).
-Upload validation refuses a file that lacks a declared clip (`validation.py`, `missing_clip`).
-But `docs/firepeak/FIREPEAK_ASSET_INVENTORY.md` asks the artist for fewer clips per character.
-Kindle, for example, has Idle, Talk, Celebrate and ReactHappy, and Cinder adds Activate. **A
-model made to the inventory would be refused.** If `seed_firepeak_heart` runs first, the asset is
-created with no declared clips and the same file passes, so the outcome depends on seed order.
-Owner: LAI 03, as a follow-up ticket. LAI 03's view (2026-12-04): the inventory is the art
-brief and the seed over-declares, so the fix is to declare each NPC's clips per NPC in the seed
-and let missing states fall back through `ANIMATION_FALLBACKS`.
+(`firepeak_content.CLIPS`), and upload validation refuses a file missing a declared clip
+(`missing_clip`). `FIREPEAK_ASSET_INVENTORY.md` asks the artist for fewer per character. **This
+is latent, not child-visible.** The documented order (`FIREPEAK_OWNER_QA.md` section 1) runs
+`seed_firepeak_heart` first, which creates the five assets with no declared clips, so the
+eight-clip default only applies if the NPC seed runs first on an empty database (LAI 03,
+2026-12-04).
 
-**North Pole has two mismatches** (LAI 03, verified):
-- **Count:** `north_pole_assets.CHARACTER_CLIPS` lists 6 clips; `north_pole_content.CLIPS`
-  and `ANIMATION_MAP` expect 8.
-- **Case:** `CHARACTER_CLIPS` is lowercase (`idle`, `walk` ...); `north_pole_content.CLIPS` and
-  `ANIMATION_MAP` are capitalised (`Idle`, `Walk` ...). Validation compares clip names exactly,
-  so a GLB authored to the animation map is refused as `missing_clip` on an asset that
-  `north_pole_assets` created first. A lowercase GLB would pass validation but not match the map.
+LAI 03 is fixing it anyway on `fix/npc-clip-contract`: each character declares only its
+inventory clips, Cinder's Activate becomes Point, and each map names only its own clips.
 
-Both need one clip contract per character before any North Pole model is uploaded.
+**North Pole: no defect** (corrected 2026-12-04; an earlier version of this section reported a
+count and case mismatch). `north_pole_assets.CHARACTER_CLIPS` lists runtime states, not clip
+names. Its docstring says the seed deliberately does not declare them as `clips`, so
+`missing_clip` cannot fire, and lowercase states against capitalised clips is by design. What the
+North Pole art should provide is in the sourcing sheet (PR #243, section 4.4).
 
 ## 2. Player avatars
 
@@ -215,7 +211,7 @@ are additions:
 | Owner | Gaps |
 |---|---|
 | Owner | `feather` licence; `npc-pip-pirate` provenance; avatar art (#132); Snappy commission; Orion's look and the Ember rig (#332); the new 2.0 characters; the naming rule in 6; `prodigy.png` |
-| LAI 03 | The Firepeak clip contract (1.3) and the North Pole count and case mismatches; Firepeak and North Pole stand-in sizes (3); the Volcano audio entry (4.1); the #229 fix |
+| LAI 03 | The latent Firepeak clip contract (1.3, fix in progress); Firepeak and North Pole stand-in sizes (3); the Volcano audio entry (4.1); the #229 fix |
 | LAI 04 | The `regionAudioFor` fallback (4.1, with LAI 03); the orphan `forest-*` files; legacy NPCs only play Idle (a migration to NPC Manager characters is the fix); the Buzz wiring |
 | LAI 01 | The `cove-pip` placeholder height; the boulder collider; the `barrel` duplicate; real Creek models must match their colliders |
 | LAI 02 | Ember and Orion stand-ins until #332 |
