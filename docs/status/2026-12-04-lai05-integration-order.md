@@ -56,7 +56,7 @@ Class 8: none. No open PR duplicates another. The stray commit `05fd63f1` on
 
 - **Contents:** `main` `25338bef` plus the five class 1 PRs: #257, #256, #259, #261 and #264. All
   are documentation. No engine, Asset Engine or AI Engine branch is in it.
-- **CI:** running.
+- **CI:** all three checks green (run 47490917571).
 - **v2:** `431038f8` on `28cdb49a`, eleven PRs, all three CI checks green (run 47488854197). The
   owner merged seven of its PRs between 06:24Z and 06:29Z.
 - **v1:** `0136bfcb` on `ef353c78`, eleven PRs, all three checks green (run 47487423021). The owner
@@ -119,7 +119,7 @@ Every open PR merges onto `main` without conflict. Heads, and commits behind `ma
 | #261 | `91633b74` | 0 | Running |
 | #263 | `a93a17a1` | 0 | Running |
 | #264 | `b01c3b92` | 0 | Running |
-| #254 | `b7227795` | 0 | Running (v3) |
+| #254 | `b7227795` | 0 | Green (v3) |
 
 ### 4. Conflicts and how to resolve them
 

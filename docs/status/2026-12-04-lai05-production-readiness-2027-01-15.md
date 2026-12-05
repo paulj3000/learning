@@ -12,15 +12,14 @@ Trello completion comments, and LAI 05's own runs. The merge order is in
 - **`main` `25338bef`:**
   - On 2026-12-05 the owner merged #239, #240, #241, #244, #245, #247 and #248 between 06:16Z and
     06:18Z, then #249, #242, #243, #252, #253, #246 and #255 between 06:24Z and 06:29Z.
-  - CI was green on each 2026-12-04 merge commit (#212 through #201). The runs on the 2026-12-05
-    merge commits were in progress at the time of writing.
+  - CI was green on each 2026-12-04 merge commit (#212 through #201). CI on `main` is green through `25338bef` (#255).
   - The EC2 workflow runs its Django tests only: `LAI_DEPLOY_ENABLED` is off, so nothing is built
     or deployed.
 - **Wave 2 integration candidate:**
   - **v1** (`0136bfcb`, eleven PRs): green on all three CI checks, run 47487423021.
   - **v2** (`431038f8`, eleven PRs): green on all three, run 47488854197.
   - **v3** (`b7227795` on `25338bef`): five docs PRs, #257, #256, #259, #261 and #264. Draft PR
-    #254 (do not merge); CI is running.
+    #254 (do not merge); green on all three checks, run 47490917571.
 - **Open PRs:** 21, plus #254 and this report's PR #262.
   - The owner parked #215 and #216 on 2026-12-05 (closed, branches kept).
   - New since 2026-12-04 and still open: #256 to #261, #263, #264.
@@ -167,7 +166,7 @@ the owner's triage. LAI 05 corrects only its own cards, or with the owner's inst
 **CI on the candidate (#254):**
 - v1 `0136bfcb`: all three checks green (run 47487423021).
 - v2 `431038f8`: all three checks green (run 47488854197).
-- v3 `b7227795`: running.
+- v3 `b7227795`: all three checks green (run 47490917571).
 
 **Product UX and accessibility (Priority 1).**
 - **Trello #126, AP-05 Featured Adventure.** LAI 01 claimed it on 2026-12-05 (branch
