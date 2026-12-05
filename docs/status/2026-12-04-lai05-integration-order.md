@@ -4,6 +4,29 @@ Status: Recommendation for the owner. LAI 05 merges nothing; every merge to `mai
 owner's authorization. Engine work (Game Engine, Asset Engine) stays apart from non-engine
 integration.
 
+### 0. Ready to merge now (owner list, `main` `ef353c78`)
+
+Each of these is not a draft, is green on all three CI checks, merges onto `main` with no conflict,
+conflicts with no other open PR, and waits on no owner product decision. Merge in this order:
+
+1. #241 (LAI 04, docs), #248 (LAI 07, licence ledger corrections, docs), #249 (LAI 07, owner
+   asset decisions D1 to D21, docs), #240 (LAI 05, docs).
+2. #244 (LAI 01, guard tests and TR2-02 checklist), #245 (LAI 01, content drafts, no seed change),
+   #239 (LAI 04, engine tests).
+3. #247 (LAI 01, Creek sound cues; silent until TR2-07 publishes). LAI 03's coming #229 fix
+   changes the same file and goes after it.
+4. #242 (LAI 02, Castle 1.0 journey tests and guide). It is 91 commits behind `main`: update the
+   branch and let CI run again first.
+
+Not on this list:
+- #119 waits on owner items (R9, OD-2, OD-3/G7, device and screen reader QA).
+- #208 waits on the owner's "How tricky?" decision and goes before #234.
+- #234 waits on FP-P0-D.
+- #250 changes seeded content and needs the Creek and Treasure Rush browser specs at a
+  merge-readiness gate.
+- #251 fails CI.
+- Every draft waits on owner decisions.
+
 ### 1. Merged on 2026-12-04 (owner)
 
 `bc37052f` #212; `10ad018c` #236 (the environmental stack: #227, #231, #232, #233 and LAI 05's
@@ -17,33 +40,33 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 - CI from each PR's latest checks on GitHub. A clean merge is not a green build: a PR far behind
   `main` ran CI on an older base and must run it again on the updated base before it merges.
 
-### 3. Each open PR against `main` `9dbbc6e2`
+### 3. Each open PR against `main` `ef353c78` (refreshed after #201)
 
 | PR | Agent | Kind | Head | Behind | Merges onto `main` | CI |
 |---|---|---|---|---|---|---|
-| #119 | LAI 08 | Child sign-in (ADR-075) | `d217b79b` | 190 | Clean | Green (old base) |
-| #238 | LAI 08 | Child-session isolation tests (draft, stacked on #119) | `cda004d8` | 190 | Clean | Running |
-| #208 | LAI 04 | ER-06 "How tricky?" control (#201 merged; GitHub retargeted the base to `main`) | `b9d366de` | 76 | Clean | Green except Django, running |
-| #234 | LAI 04 | Next-activity guidance (#221) | `2e776722` | 0 | Clean (both import and dispose blocks kept by LAI 04) | Running |
-| #239 | LAI 04 | Presentation-event regression tests | `352174e3` | 8 | Clean | Running |
-| #241 | LAI 04 | Phaser retirement readiness section 0.1 (docs, follow-up to #202) | `693d7ba6` | 0 | Clean (README rows kept from both sides by LAI 04) | Running |
-| #242 | LAI 02 | Castle 1.0 journey tests (4, PostgreSQL) and the owner play-through guide (SC-R12) | `e3bb1613` | 80 | Clean; no conflict with any open PR (checked against `9c5d0a92`) | Running |
-| #244 | LAI 01 | #197 doubloon-counter guard tests and the TR2-02 owner checklist for `main` (test and docs) | `8048c9a9` | 10 | Clean; no conflict with any open PR | Green (all three checks) |
-| #245 | LAI 01 | #112 content drafts (data, a database-free test and docs; no seed or runtime change) | `b2d680a6` | 0 | Clean; no conflict with any open PR | Running |
-| #247 | LAI 01 | Creek log, crate, coconut and Snappy-splash sound cues on existing engine presentation events (adventure audio; silent until TR2-07 publishes) | `3ec09170` | 0 | Clean; no conflict with any open PR | Running |
-| #250 | LAI 01 | More Creek puzzle and Cove stage variants (content and tests; LAI 06 reviewed): `crocodile_creek_content.py`, `treasure_cove_stages.py` and their JSON snapshots | `be8e5517` | 0 | Clean; no conflict with any open PR | Running |
-| #251 | LAI 01 | Child copy fixes, stacked on #250: Creek, Cove and Pirate's Leap content, the Bay adventures, `content/exported`, Treasure Rush strings in `regionPlayUi.ts` | `d5e7149d` | 0 | Clean onto `main`; **conflicts with #210, #206, #215, #216** on `content/exported/manifest.json` (section 5 rule) | Running |
-| #246 | LAI 07 | Realm asset gaps audit (draft, docs; LAI 01 and LAI 03 reviews applied) | `1b092e33` | 0 | Clean | Running |
-| #248 | LAI 07 | `ASSET_LICENCES.md` corrections (counts, KayKit archive, where used, campfire and feather pins; no licence changed) | `0d8333e8` | 0 | Clean; no conflict with any open PR | Running |
-| #249 | LAI 07 | `ASSET_OWNER_DECISIONS.md`: 19 asset decisions D1 to D19 for one owner reply (docs) | `57878dac` | 0 | Clean; no conflict with any open PR | Running |
-| #243 | LAI 07 | Audio and model sourcing sheets (draft, docs; owner approval) | `3fde536c` | 0 | Clean | Running |
-| #226 | LAI 07 | Asset Engine audit and budgets (draft) | `6353ff17` | 0 | Clean (was a conflict on `docs/IMPLEMENTATION_STATUS.md` at `7210ada7`; fixed by LAI 07) | Running |
-| #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 8 | Clean | Running |
-| #211 | LAI 07 | Image packs (draft) | `e73576e8` | 8 | Clean | Running |
-| #210 | LAI 06 | Realm 2.0 catalog objectives (draft) | `eff368a7` | 190 | Clean | Green (old base) |
-| #177, #206 | LAI 02 | Castle 2.0 design and slice (drafts; #206 on #177) | `7f39daf1`, `53f79b58` | 190 | Clean | Green (old base) |
-| #215 | LAI 03 | North Pole 2.0 slice (draft) | `e58613d3` | 187 | Clean | **Fails** `Typecheck, lint, unit test, build` |
-| #216 | LAI 03 | Firepeak 2.0 slice (draft) | `2a5babd2` | 188 | Clean | **Fails** `Typecheck, lint, unit test, build` |
+| #119 | LAI 08 | Child sign-in (ADR-075) | `1d737a23` | 15 | Clean | Green |
+| #238 | LAI 08 | Child-session isolation tests (draft, stacked on #119) | `85d416ab` | 15 | Clean | Green |
+| #208 | LAI 04 | ER-06 "How tricky?" control (#201 merged; GitHub retargeted the base to `main`) | `b9d366de` | 89 | Clean; conflicts with #234 (section 4) | Green |
+| #234 | LAI 04 | Next-activity guidance (#221) | `2e776722` | 15 | Clean; conflicts with #208 (section 4) | Green |
+| #239 | LAI 04 | Presentation-event regression tests | `352174e3` | 23 | Clean | Green |
+| #241 | LAI 04 | Phaser retirement readiness section 0.1 (docs, follow-up to #202) | `693d7ba6` | 3 | Clean | Green |
+| #242 | LAI 02 | Castle 1.0 journey tests (4, PostgreSQL) and the owner play-through guide (SC-R12) | `e3bb1613` | 91 | Clean | Green |
+| #244 | LAI 01 | #197 doubloon-counter guard tests and the TR2-02 owner checklist for `main` (test and docs) | `8048c9a9` | 11 | Clean | Green |
+| #245 | LAI 01 | #112 content drafts (data, a database-free test and docs; no seed or runtime change) | `b2d680a6` | 7 | Clean | Green |
+| #247 | LAI 01 | Creek log, crate, coconut and Snappy-splash sound cues on existing engine presentation events (adventure audio; silent until TR2-07 publishes) | `3ec09170` | 7 | Clean | Green |
+| #250 | LAI 01 | More Creek puzzle and Cove stage variants (content and tests; LAI 06 reviewed): `crocodile_creek_content.py`, `treasure_cove_stages.py` and their JSON snapshots | `be8e5517` | 3 | Clean | Green |
+| #251 | LAI 01 | Child copy fixes, stacked on #250: Creek, Cove and Pirate's Leap content, the Bay adventures, `content/exported`, Treasure Rush strings in `regionPlayUi.ts` | `d5e7149d` | 3 | Clean; content-export group (section 5) | **Fails** typecheck and Django; LAI 01 fixing |
+| #246 | LAI 07 | Realm asset gaps audit (draft, docs; LAI 01 and LAI 03 reviews applied) | `25c94066` | 7 | Clean | Green |
+| #248 | LAI 07 | `ASSET_LICENCES.md` corrections (counts, KayKit archive, where used, campfire and feather pins; no licence changed) | `0d8333e8` | 3 | Clean | Green |
+| #249 | LAI 07 | `ASSET_OWNER_DECISIONS.md`: 21 asset decisions D1 to D21 for one owner reply (docs) | `35d9a586` | 3 | Clean | Green |
+| #243 | LAI 07 | Audio, model, NPC and avatar sourcing sheets (draft, docs; owner approval) | `614a5303` | 15 | Clean | Green |
+| #226 | LAI 07 | Asset Engine audit and budgets (draft) | `6353ff17` | 15 | Clean; conflicts with #119 on `docs/DECISIONS.md` | Green |
+| #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 23 | Clean | Green |
+| #211 | LAI 07 | Image packs (draft) | `e73576e8` | 23 | Clean | Green |
+| #210 | LAI 06 | Realm 2.0 catalog objectives (draft) | `eff368a7` | 205 | Clean | Green (old base) |
+| #177, #206 | LAI 02 | Castle 2.0 design and literacy content spec (drafts; #206 on #177; LAI 06 approved #206) | `7f39daf1`, `c501d63e` | 205 | Clean | Green (old base) |
+| #215 | LAI 03 | North Pole 2.0 slice (draft) | `e58613d3` | 202 | Clean | **Fails** `Typecheck, lint, unit test, build` |
+| #216 | LAI 03 | Firepeak 2.0 slice (draft) | `2a5babd2` | 203 | Clean | **Fails** `Typecheck, lint, unit test, build` |
 
 ### 4. Conflicts and how to resolve them
 
@@ -73,7 +96,7 @@ green.
 
 ### 6. Recommended order
 
-1. **#119** (LAI 08). Before merging: update it to `main` and rerun CI (190 commits behind); the
+1. **#119** (LAI 08). Updated by LAI 08 (`1d737a23`, 15 behind, CI green). Before merging: the
    owner's open #119 items (R9 password length; consent text OD-2 before real child accounts;
    phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
    Cognito gate). #238 (tests only) follows, retargeted to `main`.
