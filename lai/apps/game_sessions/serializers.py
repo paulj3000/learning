@@ -492,6 +492,15 @@ def region_entry(entry) -> dict:
     }
 
 
+def featured_entry(featured) -> dict | None:
+    """AP-05: `{headline, region}` for the featured 3D Area, or None. `headline` is the staff
+    line, or null for the client's default; `region` has the same shape as every home region."""
+    if featured is None:
+        return None
+    slot, entry = featured
+    return {"headline": slot.headline or None, "region": region_entry(entry)}
+
+
 def adventure_entry(entry) -> dict:
     adventure = entry.adventure
     return {
@@ -527,6 +536,8 @@ class HomeSerializer(serializers.Serializer):
         child = state["child"]
         return {
             "child": ChildProfileSerializer(child).data,
+            # AP-05: the staff-chosen featured 3D Area this child can play, or null. Additive.
+            "featured": featured_entry(state["featured"]),
             "lastRegion": region_entry(state["last_region"]) if state["last_region"] else None,
             "resume": [region_entry(e) for e in state["resume"]],
             "nextRegions": [region_entry(e) for e in state["next_regions"]],

@@ -16,6 +16,7 @@ const region = (regionId: string, overrides: Partial<HomeRegion> = {}): HomeRegi
 });
 
 const home = (overrides: Partial<ChildHome> = {}): ChildHome => ({
+  featured: null,
   lastRegion: null,
   resume: [],
   nextRegions: [],
@@ -69,5 +70,40 @@ describe('pickFeatured (AP-02)', () => {
 
   it('features nothing for a brand new child', () => {
     expect(pickFeatured(home())).toBeNull();
+  });
+});
+
+describe('pickFeatured with a staff-featured 3D Area (AP-05)', () => {
+  const staff = (overrides: Partial<HomeRegion> = {}, headline: string | null = null) => ({
+    headline,
+    region: region('treasure-rush-cove', overrides),
+  });
+
+  it('features the staff choice over the last place and the suggestions', () => {
+    expect(
+      pickFeatured(
+        home({
+          featured: staff({}, 'Find the treasure'),
+          lastRegion: region('last'),
+          nextRegions: [region('next')],
+        }),
+      ),
+    ).toEqual({
+      kind: 'FEATURED',
+      region: expect.objectContaining({ regionId: 'treasure-rush-cove' }),
+      headline: 'Find the treasure',
+    });
+  });
+
+  it('still lets the child continue an open adventure first, so there is one button', () => {
+    expect(
+      pickFeatured(home({ featured: staff(), resume: [region('open', { canResume: true })] })),
+    ).toMatchObject({ kind: 'RESUME', region: { regionId: 'open' } });
+  });
+
+  it('falls back to the usual order when the featured Area cannot be played', () => {
+    expect(
+      pickFeatured(home({ featured: staff({ available: false }), lastRegion: region('last') })),
+    ).toMatchObject({ kind: 'RETURN', region: { regionId: 'last' } });
   });
 });
