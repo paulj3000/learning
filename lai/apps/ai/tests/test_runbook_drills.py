@@ -53,7 +53,7 @@ def test_rate_limit_drill_second_turn_makes_no_bedrock_call(families, api, runti
     second = turn(api, families.a, families.a1)
     assert (first["source"], second["source"]) == ("AI", "FALLBACK")
     assert len(runtime.calls) == 1
-    assert second["spokenText"]  # authored line, gameplay continues
+    assert second["turn"]["spokenText"].strip()  # authored line, gameplay continues
     statuses = sorted(status for status, _ in audit_rows())
     assert statuses == ["RATE_LIMITED", "VALID"]
     assert "RATE_LIMITED" not in json.dumps(second)
@@ -63,7 +63,7 @@ def test_kill_switch_drill_serves_authored_text_without_a_bedrock_call(families,
     AIServiceControl.objects.create(pk=1, model_calls_enabled=False, reason="drill")
     usage.clear_control_cache()
     body = turn(api, families.a, families.a1)
-    assert body["source"] == "FALLBACK" and body["spokenText"]
+    assert body["source"] == "FALLBACK" and body["turn"]["spokenText"].strip()
     assert runtime.calls == []
     assert audit_rows() == [("RATE_LIMITED", "KILL_SWITCH")]
 
