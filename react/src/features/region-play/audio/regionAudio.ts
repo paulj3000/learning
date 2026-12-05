@@ -1,5 +1,6 @@
 import type { SoundCue } from '../soundCues';
 import type { HazardWarningCue } from './hazardWarnings';
+import type { PresentationCues } from './presentationCues';
 import {
   CUE_SOUNDS,
   ENTRY_AMBIENCE,
@@ -45,6 +46,15 @@ export interface RegionAudio {
   >;
   /** GE-073F: telegraphed hazard id -> the warning cue and the zone it is heard in. */
   readonly hazardWarnings?: Readonly<Record<string, HazardWarningCue>>;
+  /** TR2-07: cues for the engine's presentation events (logs, crates, power-ups). */
+  readonly presentationCues?: PresentationCues;
+  /**
+   * Extra cues a moment plays for one puzzle (moment -> puzzle id -> cue ids), added to the
+   * moment's own sounds, e.g. Snappy's splash when the number stones are solved.
+   */
+  readonly puzzleMomentSounds?: Readonly<
+    Partial<Record<SoundCue, Readonly<Record<string, readonly string[]>>>>
+  >;
 }
 
 export const TREASURE_RUSH_REGION_ID = 'treasure-rush-cove';
@@ -277,7 +287,16 @@ export const CC_SOUND = {
   bell: 'sfx.bell.ring_2',
   bellLow: 'sfx.bell.ring_1',
   bellHigh: 'sfx.bell.ring_3',
+  logWarn: 'sfx.hazard.log_warn',
+  logRoll: 'sfx.hazard.log_roll',
+  crateBreak: 'sfx.crate.break',
+  powerupGain: 'sfx.powerup.gain',
+  powerupEnd: 'sfx.powerup.end',
+  snappySplash: 'sfx.snappy.splash',
 } as const;
+
+/** The number stones (L1): solving them rolls Snappy over into the bridge, with his splash. */
+export const CROCODILE_CREEK_STONES_PUZZLE_ID = 'cc-number-stones';
 
 /**
  * The grotto's three bells are three notes (C, E, G, LAI 07), so each can be told apart by ear:
@@ -332,8 +351,18 @@ const CROCODILE_CREEK_AUDIO: RegionAudio = {
   entityMomentSounds: { switchFlip: CROCODILE_CREEK_BELL_SOUNDS },
   checkpointCue: TR_SOUND.checkpoint,
   // Most recoveries in the Creek are out of the water: a soft splash, never alarming. A log bump
-  // shares it until the log cues (sfx.hazard.*) are wired to the bridge's roller events.
+  // shares it; the log's own warning and roll are the presentation cues below.
   recoverCue: CC_SOUND.splash,
+  presentationCues: {
+    rollerTelegraphed: CC_SOUND.logWarn,
+    rollerStarted: CC_SOUND.logRoll,
+    breakableBroken: CC_SOUND.crateBreak,
+    abilityGained: CC_SOUND.powerupGain,
+    abilityEnded: CC_SOUND.powerupEnd,
+  },
+  puzzleMomentSounds: {
+    puzzleComplete: { [CROCODILE_CREEK_STONES_PUZZLE_ID]: [CC_SOUND.snappySplash] },
+  },
 };
 
 export const REGION_AUDIO: Readonly<Record<string, RegionAudio>> = {
@@ -362,8 +391,9 @@ export function momentSoundsFor(
   regionId: string,
   cue: SoundCue,
   entityId?: string,
+  puzzleId?: string,
 ): readonly string[] {
-  return momentSoundsIn(regionAudioFor(regionId), cue, entityId);
+  return momentSoundsIn(regionAudioFor(regionId), cue, entityId, puzzleId);
 }
 
 /** A moment's cues in one region's audio: the entity's own when it has them, else the moment's. */
@@ -371,7 +401,10 @@ export function momentSoundsIn(
   audio: RegionAudio,
   cue: SoundCue,
   entityId?: string,
+  puzzleId?: string,
 ): readonly string[] {
   const own = entityId ? audio.entityMomentSounds?.[cue]?.[entityId] : undefined;
-  return own ?? audio.momentSounds[cue] ?? NO_MOMENT;
+  const base = own ?? audio.momentSounds[cue] ?? NO_MOMENT;
+  const extra = puzzleId ? audio.puzzleMomentSounds?.[cue]?.[puzzleId] : undefined;
+  return extra ? [...base, ...extra] : base;
 }
