@@ -659,7 +659,7 @@ describe('the chest', () => {
     apis.set(CHILD_A, api);
     render(<RegionPlayCompanion {...props({ claimedInteraction: interaction(CHEST) })} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Something went wrong. Let us try that again.',
+      'That did not work. Let us try that again.',
     );
     await userEvent.click(screen.getByRole('button', { name: 'Try that again' }));
     expect(await screen.findByRole('button', { name: '5' })).toBeInTheDocument();

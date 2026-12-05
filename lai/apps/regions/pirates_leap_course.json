@@ -3,7 +3,7 @@
  "pressurePlates": [],
  "zones": [
   {
-   "enterMessage": "Pip: Welcome to Pirate's Leap! Walk onto the first step, then press Jump to hop up the others.",
+   "enterMessage": "Welcome to Pirate's Leap! Step on, then press Jump to hop up.",
    "rect": {
     "id": "leap-zone-learn",
     "maxX": -14.6,
@@ -13,7 +13,7 @@
    }
   },
   {
-   "enterMessage": "Pip: Barrel Crossing! Jump from barrel to barrel. You can walk round the pool too.",
+   "enterMessage": "Barrel Crossing! Jump from barrel to barrel. You can walk round the pool too.",
    "rect": {
     "id": "leap-zone-barrels",
     "maxX": -21.4,
@@ -23,7 +23,7 @@
    }
   },
   {
-   "enterMessage": "Pip: The Fallen Log Trail. Run before you jump to go further!",
+   "enterMessage": "The Fallen Log Trail. Run before you jump to go further!",
    "rect": {
     "id": "leap-zone-logs",
     "maxX": -27.0,
@@ -33,7 +33,7 @@
    }
   },
   {
-   "enterMessage": "Pip: The Moving Dock. Wait for it to stop, then step on and ride across.",
+   "enterMessage": "The Moving Dock. Wait for it to stop, then step on and ride across.",
    "rect": {
     "id": "leap-zone-dock",
     "maxX": -21.0,
@@ -43,7 +43,7 @@
    }
   },
   {
-   "enterMessage": "Pip: Step on the gold plate to wake the Pirate Lift, then ride it up!",
+   "enterMessage": "Step on the gold plate to wake the Pirate Lift, then ride it up!",
    "rect": {
     "id": "leap-zone-lift",
     "maxX": -16.4,
@@ -53,7 +53,7 @@
    }
   },
   {
-   "enterMessage": "Pip: You found my secret treasure! Open the chest.",
+   "enterMessage": "You found my secret treasure! Open the chest.",
    "rect": {
     "id": "leap-zone-nest",
     "maxX": -16.4,

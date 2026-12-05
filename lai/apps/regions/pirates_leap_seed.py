@@ -260,8 +260,7 @@ def _authored_course() -> dict:
                 -14.6,
                 -21.6,
                 -16.6,
-                "Pip: Welcome to Pirate's Leap! Walk onto the first step, then press Jump to hop "
-                "up the others.",
+                "Welcome to Pirate's Leap! Step on, then press Jump to hop up.",
             ),
             _zone(
                 "leap-zone-barrels",
@@ -269,8 +268,7 @@ def _authored_course() -> dict:
                 -21.4,
                 -21.0,
                 -16.8,
-                "Pip: Barrel Crossing! Jump from barrel to barrel. "
-                "You can walk round the pool too.",
+                "Barrel Crossing! Jump from barrel to barrel. You can walk round the pool too.",
             ),
             _zone(
                 "leap-zone-logs",
@@ -278,7 +276,7 @@ def _authored_course() -> dict:
                 -27.0,
                 -31.0,
                 -21.2,
-                "Pip: The Fallen Log Trail. Run before you jump to go further!",
+                "The Fallen Log Trail. Run before you jump to go further!",
             ),
             _zone(
                 "leap-zone-dock",
@@ -286,7 +284,7 @@ def _authored_course() -> dict:
                 -21.0,
                 -35.0,
                 -31.2,
-                "Pip: The Moving Dock. Wait for it to stop, then step on and ride across.",
+                "The Moving Dock. Wait for it to stop, then step on and ride across.",
             ),
             _zone(
                 "leap-zone-lift",
@@ -294,7 +292,7 @@ def _authored_course() -> dict:
                 -16.4,
                 -30.8,
                 -26.8,
-                "Pip: Step on the gold plate to wake the Pirate Lift, then ride it up!",
+                "Step on the gold plate to wake the Pirate Lift, then ride it up!",
             ),
             _zone(
                 "leap-zone-nest",
@@ -302,7 +300,7 @@ def _authored_course() -> dict:
                 -16.4,
                 -24.2,
                 -21.6,
-                "Pip: You found my secret treasure! Open the chest.",
+                "You found my secret treasure! Open the chest.",
             ),
         ],
     }

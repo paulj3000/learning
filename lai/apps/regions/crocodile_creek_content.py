@@ -73,7 +73,7 @@ def _stones() -> dict:
     sprout = [
         _sequence(
             "s1",
-            "Touch the posts in order: one dot, then two dots, then three dots.",
+            "Touch one dot, then two dots, then three dots.",
             ["One dot", "Two dots", "Three dots"],
             "One, two, three! You counted your way across the creek.",
             "counting-sets",
@@ -159,7 +159,7 @@ def _stones() -> dict:
             "e1",
             "Add 3 each time. Start at 3.",
             ["3", "6", "9", "12", "15"],
-            "3, 6, 9, 12, 15: these are the 3 times table.",
+            "3, 6, 9, 12, 15: these are in the 3 times table.",
             "multiplication-facts",
             0,
         ),
@@ -191,7 +191,7 @@ def _stones() -> dict:
             "e5",
             "Add 4 each time. Start at 4.",
             ["4", "8", "12", "16", "20"],
-            "4, 8, 12, 16, 20: these are the 4 times table.",
+            "4, 8, 12, 16, 20: these are in the 4 times table.",
             "multiplication-facts",
             1,
         ),
@@ -359,7 +359,7 @@ def _pattern_pads() -> dict:
         ),
     ]
     hints = {
-        SPROUT: ["Say the pattern out loud.", "What came after the last one before?"],
+        SPROUT: ["Say the pattern out loud.", "Point to each one as you say it."],
         PATHFINDER: ["How much bigger is each number?", "Add that to the last number."],
         EXPLORER: ["Find the rule from the first two numbers.", "Check it with the next pair."],
     }
@@ -385,7 +385,7 @@ def _bells() -> dict:
     sprout = [
         _sequence(
             "s1",
-            "Ring the bells in order: one dot, then two dots, then three dots.",
+            "Ring one dot, then two dots, then three dots.",
             ["One dot", "Two dots", "Three dots"],
             "Ding, ding, ding! One, two, three.",
             "counting-sets",
