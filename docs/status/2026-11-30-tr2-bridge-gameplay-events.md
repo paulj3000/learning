@@ -1,6 +1,6 @@
 ## LAI-04 TR2: the engine bridge forwards gameplay presentation events (#134; 2026-11-30, `feature/TR2-bridge-forward-gameplay-events`, `main` `d17b530f`)
 
-Status: Development Complete on its branch; NOT merged, not owner-accepted. Found in the ER-01 to
+Status: Development Complete on its branch; merged to `main` in #223 (`b3e178f9`, 2026-12-04, with #181), not owner-accepted. Found in the ER-01 to
 ER-09 completion audit; `CollectiblePickedUp` requested by LAI 01 for Crocodile Creek doubloons.
 
 - **Gap closed:** on region play the host never heard of a break (ER-02), a roller's warning

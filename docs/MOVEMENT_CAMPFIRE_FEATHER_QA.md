@@ -110,6 +110,8 @@ Off by default, never in a production build, never a child-facing control. In `m
 (green cylinder), the controller's feet (white dot), the avatar's position (magenta dot), the
 camera's aim point (yellow), nearby solid (red) and jumpable (orange) colliders, and a status line:
 movement state, real speed, radius, avatar drift and camera distance.
+`?debug` turns on this view together with the coordinates, trigger zones, the gameplay event log
+and diagnostics ([debug-mode.md](engineering/game-engine/debug-mode.md)).
 
 ## 6. Owner QA checklist
 

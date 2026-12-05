@@ -60,16 +60,25 @@ describe('createRegionManifestRepository', () => {
     expect(relaxed.platformingSettingFor?.(REGION)).toBeUndefined(); // not loaded yet
     await relaxed.getPublished(REGION);
     expect(relaxed.platformingSettingFor?.(REGION)).toBe('RELAXED');
+    expect(relaxed.platformingRangeFor?.(REGION)).toEqual({
+      setting: 'RELAXED',
+      easiestAllowed: 'RELAXED',
+    });
 
     // An older server that omits it: Standard.
     const older = repositoryWith(async () => read(bootstrapJson(), parse.regionBootstrap));
     await older.getPublished(REGION);
     expect(older.platformingSettingFor?.(REGION)).toBe('STANDARD');
+    expect(older.platformingRangeFor?.(REGION)).toEqual({
+      setting: 'STANDARD',
+      easiestAllowed: 'RELAXED',
+    });
 
     // A source region has no per-child data.
     const sourceId = sourceLocationManifestRepository.listRegionIds()[0]!;
     await older.getPublished(sourceId);
     expect(older.platformingSettingFor?.(sourceId)).toBeUndefined();
+    expect(older.platformingRangeFor?.(sourceId)).toBeUndefined();
   });
 
   it('carries scene.platformingBySetting into the manifest (TR2 ER-06)', async () => {

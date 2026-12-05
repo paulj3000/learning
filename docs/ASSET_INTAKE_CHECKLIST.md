@@ -477,7 +477,8 @@ Rules for every row, on top of 1.1:
 - **No baked numbers or symbols.** Stone and pad faces change with the age band (dots, fish,
   numerals, symbol groups), so the model's top face is plain and the engine draws the face, as the
   stand-in label does today. Decal images for those faces would use the `decal` image role from
-  PR #116 (ADR-074), which is not merged yet; until then the engine label is the face.
+  PR #116 (ADR-074, merged 2026-11-28), but no engine code draws decals yet (LAI-ENV-05,
+  Trello #277); until then the engine label is the face.
 - **New definitions.** No seed creates these ids yet. Create each in **Add asset** with the id and
   kind below (step U2), or LAI 01's slice seed creates it. The id must not change after that.
 

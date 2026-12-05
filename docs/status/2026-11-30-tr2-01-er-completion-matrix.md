@@ -1,7 +1,8 @@
 ## LAI-04 TR2-01: ER-01 to ER-09 completion matrix for the Crocodile Creek slice (#134, Trello #287; 2026-11-30, audited on `main` `d17b530f`)
 
 Status: Audit. Every ER item's engine part is merged; the region-play (engine bridge) host gaps the
-audit found are in open PRs #164, #167, #181, #183, #185, #188 and #192 (none merged, none owner-accepted).
+audit found were closed by PRs #164, #167, #181, #183, #185, #188 and #192, merged to `main` with
+the Crocodile Creek set in #223 (`b3e178f9`, 2026-12-04); none is owner-accepted.
 "Browser validated" means a browser or Playwright run; LAI 04 ran none (browser checks run at merge
 readiness), so every row says no and lists who verifies.
 

@@ -106,8 +106,12 @@ export function mount(
     loadAvatarModel?: LocationEngineOptions['loadAvatarModel'];
     /** Asset Manager collision profiles, as the asset resolver would answer them. */
     collisionProfiles?: LocationEngineDeps<FakeRenderer>['assets']['collisionProfiles'];
+    /** LAI-ENV-04: Asset Library materials for `materialAssetId` surfaces. */
+    envMaterials?: LocationEngineDeps<FakeRenderer>['assets']['envMaterials'];
     /** Development collision view (`collisionDebug.ts`). */
     collisionDebug?: boolean;
+    /** The whole `?debug` mode (`collisionDebug.ts`, `debugModeEnabled`). */
+    debug?: boolean;
     /** LAI-2104S: the child's age band (Sprouts select the guided tap-to-move mode). */
     ageBand?: AgeBandValue;
     /** TR2 ER-06: the child's platforming setting. */
@@ -148,6 +152,7 @@ export function mount(
       withLod: vi.fn(async () => new Group()),
       ...(options.collisionProfiles ? { collisionProfiles: options.collisionProfiles } : {}),
       ...(options.attachRenderer ? { attachRenderer: options.attachRenderer } : {}),
+      ...(options.envMaterials ? { envMaterials: options.envMaterials } : {}),
     },
     attachControls: (_renderer, attachedController, attachOptions) => {
       controller = attachedController;
@@ -214,6 +219,7 @@ export function mount(
       publishedAvatar: options.publishedAvatar,
       loadAvatarModel: options.loadAvatarModel,
       ...(options.collisionDebug !== undefined ? { collisionDebug: options.collisionDebug } : {}),
+      ...(options.debug !== undefined ? { debug: options.debug } : {}),
       ...(options.ageBand !== undefined ? { ageBand: options.ageBand } : {}),
     },
     deps,

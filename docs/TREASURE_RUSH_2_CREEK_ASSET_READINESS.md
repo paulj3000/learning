@@ -227,7 +227,7 @@ layout colours; they ignore lighting and are a guide for the visual QA, not a pa
 | Asset | Tris | Placed | Scene tris | Materials | Texture | File |
 |---|---|---|---|---|---|---|
 | `tr2-doubloon` | 206 | 20 (instanced) | 4,120 | 2 | none | 12.9 KB |
-| `tr2-stepping-stone` | 52 | 7 | 364 | 1 | 512 px PNG | 298.6 KB |
+| `tr2-stepping-stone` | 52 | 7 | 364 | 1 | 256 px PNG (was 512 px, 298.6 KB; 2026-12-04) | 97.0 KB |
 | `tr2-spring-lily` | 372 | 3 | 1,116 | 2 | none | 22.9 KB |
 | `tr2-pattern-pad` | 478 | 3 | 1,434 | 1 | 512 px PNG | 53.1 KB |
 | `tr2-coconut-bell` | 98 | 3 | 294 | 2 | none | 8.7 KB |
@@ -236,7 +236,7 @@ layout colours; they ignore lighting and are a guide for the visual QA, not a pa
 | `tr2-bouncing-coconut` | 76 | 1 to 3 | 228 | 1 | 512 px PNG (Kenney atlas) | 17.1 KB |
 | `tr2-nest-gem` | 98 | 1 | 98 | 1 | 256 px | 10.8 KB |
 | `tr2-ravine-rock` | 1,670 | about 16 | **about 26,700** | 3 | none | 88.1 KB |
-| **Total** | | | **about 36,000** (9,200 without the rock) | | **4 textures** | **541 KB** |
+| **Total** | | | **about 36,000** (9,200 without the rock) | | **4 textures** | **about 340 KB** |
 
 **The rock is the exception.** At 1,670 triangles it is above the provisional budget of under 1,000 for anything placed more than five times, and about 16 segments quadruple the creek's model triangles. The scene total, about 36,000, is still small for a tablet. The options, for LAI 01 and LAI 04:
 - accept it, and check the frame rate on the LOW tier;
@@ -251,6 +251,17 @@ do not change.
 
 Every other model is under its budget (under 1,000 tris for anything placed more than five times, under
 5,000 otherwise; textures at most 512 px; files under 2 MB; no Draco; no skins or animations).
+
+**The stone's texture (2026-12-04).** The proposed per-asset budget
+(`ASSET_PERFORMANCE_BUDGETS.md` section 1, PR #226) is 150 KB for a repeated prop.
+At 512 px the stone was 298.6 KB, almost all of it its one moss texture. The pack now prepares it at
+256 px: 99,324 bytes (97.0 KB), measured by a local dry run. The stone is about 1.2 m across, so
+256 px is still about 210 px per metre. LAI 01 reuses this stone for the cove's creek stones.
+
+The importer never re-prepares a **published** version for a texture-only change (same source, same
+size). A fresh environment, including shared storage where nothing is published yet, therefore gets
+the 256 px stone as version 1. A local machine that already published version 2 keeps it; the
+difference is texture sharpness only, never size or collision.
 GPU texture memory is about 1.3 MB per 512 px RGBA texture with mipmaps, about 4 MB in all. The
 doubloons are one instanced batch per mesh (ER-07), so 20 cost about 2 draw calls. Sounds: the 20
 effects total about 390 KB; the three ambience loops are 0.5 to 0.65 MB each and stream. No

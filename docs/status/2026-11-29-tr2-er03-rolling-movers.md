@@ -1,6 +1,6 @@
 ## TR2 ER-03 rolling telegraphed movers, `gameplay.rollers` (2026-11-29, GitHub #134, Trello #287, `feature/TR2-ER03-rolling-movers`, base `0f54ae49`)
 
-Status: Development Complete, NOT merged, NOT owner accepted.
+Status: Development Complete, merged to `main` in #156 (`3a617146`, 2026-11-29), NOT owner accepted.
 
 - Adds the opt-in engine component `gameplay.rollers` (`game/src/components/rollers.ts`): scripted,
   deterministic, kinematic rolling logs and barrels, no physics library, no new dependency (owner

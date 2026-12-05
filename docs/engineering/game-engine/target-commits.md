@@ -1,6 +1,6 @@
 # Target commits (TR2 ER-01)
 
-- **Status:** Proposed (GitHub #134, Trello #287; not merged, not owner-accepted)
+- **Status:** Implemented (`main`): merged to `main` in #144 (`a20cdfd8`, 2026-11-28); not owner-accepted.
 - **Code:** `game/src/components/targetCommits.ts`, `game/src/movement/firstPersonController.ts` (`HEAD_BUMPED`)
 
 The opt-in capability `gameplay.targets` tells the host when the child deliberately chose a named

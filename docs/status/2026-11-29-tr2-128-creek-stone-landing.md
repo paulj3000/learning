@@ -1,6 +1,6 @@
 ## LAI-01 Treasure Rush 2.0: Crocodile Creek stones answer by landing (#128, #136; 2026-11-29, `feature/tr2-creek-stone-landing`, `main` `1686abf9`)
 
-Status: Development Complete on its branch; NOT merged, not owner-accepted. Owner priority 1 of
+Status: Development Complete on its branch; merged to `main` in #161 (`d17b530f`, 2026-11-29), not owner-accepted. Owner priority 1 of
 2026-11-29. Feature page: [regions/crocodile-creek.md](../regions/crocodile-creek.md), "Version 2".
 
 - **What it adds:**

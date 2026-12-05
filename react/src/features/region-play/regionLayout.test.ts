@@ -299,3 +299,105 @@ describe('low-detail twins in a Django 3D Area', () => {
     expect(error.message).toContain('unsupported scenery kind "LOD_PLACEMENTS"');
   });
 });
+
+describe('readRegionLayout: materialAssetId (LAI-ENV-04, ADR-074 E-7)', () => {
+  it('carries an Asset Library material id on a plane and a box, and leaves it off otherwise', () => {
+    const layout = readRegionLayout({
+      scenery: [
+        { ...plane, materialAssetId: 'tr-beach-sand' },
+        {
+          kind: 'BOX',
+          id: 'quay',
+          color: 0,
+          area: plane.area,
+          minY: 0,
+          maxY: 1,
+          materialAssetId: 'tr-rock',
+        },
+        { ...plane, id: 'sea-2' },
+      ],
+    });
+    expect(
+      layout.scenery.map((item) => ('materialAssetId' in item ? item.materialAssetId : null)),
+    ).toEqual(['tr-beach-sand', 'tr-rock', null]);
+  });
+
+  it('refuses an id that is not an asset library slug', () => {
+    expect(
+      failure({ scenery: [{ ...plane, materialAssetId: 'https://cdn.example/sand.png' }] }).message,
+    ).toMatch(/asset library id/);
+  });
+});
+
+describe('readRegionLayout: SPRITES and DECALS (LAI-ENV-05)', () => {
+  it('reads library sprites and decals with optional size and placement', () => {
+    const layout = readRegionLayout({
+      scenery: [
+        {
+          kind: 'SPRITES',
+          id: 'starfish',
+          spriteAssetId: 'tr-starfish',
+          positions: [{ x: 1, z: 2 }],
+          widthM: 0.3,
+          placement: 'GROUND',
+        },
+        { kind: 'DECALS', id: 'x', decalAssetId: 'tr-treasure-x', positions: [{ x: 0, z: 0 }] },
+      ],
+    });
+    expect(layout.scenery).toEqual([
+      {
+        kind: 'SPRITES',
+        id: 'starfish',
+        spriteAssetId: 'tr-starfish',
+        positions: [{ x: 1, z: 2 }],
+        widthM: 0.3,
+        placement: 'GROUND',
+      },
+      { kind: 'DECALS', id: 'x', decalAssetId: 'tr-treasure-x', positions: [{ x: 0, z: 0 }] },
+    ]);
+  });
+
+  it('refuses a missing id, a bad placement and a non-positive size', () => {
+    expect(failure({ scenery: [{ kind: 'DECALS', id: 'x', positions: [] }] }).message).toMatch(
+      /required/,
+    );
+    expect(
+      failure({
+        scenery: [
+          { kind: 'SPRITES', id: 's', spriteAssetId: 'a', positions: [], placement: 'SIDEWAYS' },
+        ],
+      }).message,
+    ).toMatch(/placement/);
+    expect(
+      failure({
+        scenery: [{ kind: 'SPRITES', id: 's', spriteAssetId: 'a', positions: [], widthM: 0 }],
+      }).message,
+    ).toMatch(/positive/);
+  });
+});
+
+describe('readRegionLayout: effects (LAI-ENV-06)', () => {
+  it('reads MOTES with an optional particle image and rise, and none when absent', () => {
+    expect(readRegionLayout({}).effects).toEqual([]);
+    const layout = readRegionLayout({
+      effects: [
+        {
+          kind: 'MOTES',
+          id: 'embers',
+          area: { id: 'embers:area', minX: 0, maxX: 1, minZ: 0, maxZ: 1 },
+          minY: 0,
+          maxY: 2,
+          color: 0xff8800,
+          count: 20,
+          riseSpeed: 0.3,
+          particleAssetId: 'tr-ember',
+        },
+      ],
+    });
+    expect(layout.effects[0]).toMatchObject({ riseSpeed: 0.3, particleAssetId: 'tr-ember' });
+  });
+
+  it('refuses another effect kind', () => {
+    expect(failure({ effects: [{ kind: 'LASERS', id: 'x' }] }).message).toMatch(/MOTES/);
+  });
+});

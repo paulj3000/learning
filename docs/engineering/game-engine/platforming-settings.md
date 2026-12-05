@@ -1,6 +1,6 @@
 # Platforming settings (`platformingBySetting`)
 
-- **Status:** Proposed (TR2 ER-06, GitHub #134, Trello #287); not merged, not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #157 (`771240e8`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-29
 - **Decision:** owner decision O-3 and ADR-077: Relaxed, Standard, Challenge, default Standard, parent-owned, independent of age band and mastery
 - **Source:** `react/src/features/island-map/three/runtime/manifestForSetting.ts`, tests in `manifestForSetting.test.ts` and `platformingSetting.engine.test.ts`
@@ -22,6 +22,27 @@ The Django-backed manifest repository remembers it per region
 (`LocationManifestRepository.platformingSettingFor`, optional), and `ThreeLocationWorldView`
 reads it after `getPublished` resolves, before the engine is created. A `platformingSetting` prop
 wins; a source region (no per-child data) gets none, so STANDARD.
+
+**The child's per-visit easier choice** (ADR-077 decision 5, GitHub #187, 2026-12-01). The
+bootstrap's whole range, `{setting, easiestAllowed}`, is kept too
+(`LocationManifestRepository.platformingRangeFor`). Pure helpers in `manifestForSetting.ts`:
+
+- `normalizePlatformingRange(value)`: unknown values are STANDARD, a missing `easiestAllowed` is
+  RELAXED, and an `easiestAllowed` harder than the setting is clamped to the setting (the server
+  enforces the same rule).
+- `visitPlatformingChoices(range)`: the settings the child may pick, easiest first, from
+  `easiestAllowed` up to the parent's setting. One entry means there is no choice: hide the control.
+- `resolveVisitPlatformingSetting(range, choice)`: the choice when it is inside the range, else the
+  parent's setting. A choice outside the range is ignored, never moved to a value the child did
+  not pick.
+
+`ThreeLocationWorldView` takes the child's pick as `visitPlatformingChoice` and reports
+`onPlatformingChoices(choices, current)` once the region is loaded and whenever either changes. The
+pick is client state the host keeps: never saved, never sent to Django, never read by grading.
+Changing the played setting rebuilds the scene: the engine reads its setting once, at creation. The
+child starts again at the latest checkpoint saved this visit (else the saved one), so a child is
+never sent further back than where they were. A `platformingSetting` prop is final: no choices are
+reported and the pick is ignored.
 
 **How a Django-authored Area opts in:** `scene.platformingBySetting` (the same shape as a source
 manifest's `platformingBySetting`) is carried into the manifest by `regionManifest.ts` and
@@ -86,5 +107,9 @@ the location in), so a location without it keeps the engine's 0.5.
   authors the optional stones in the base and removes them per setting.
 - There is no `enabled` field on hazards in the engine; `enabled: false` means the hazard is not
   built for that setting.
-- The per-visit "easier this time" choice (never below `easiestAllowed`, never saved) and the
-  parent's settings control have no UI yet (LAI 06 tracks both on TR2-06).
+- The engine and host contract for the per-visit choice is in place (above). The in-world control
+  that sets `visitPlatformingChoice` and the parent's settings control in the dashboard have no UI
+  yet; GitHub #187 tracks both, and LAI 05 assigns them.
+- A rebuild for a new setting resets what the scene alone remembers since the last checkpoint
+  (a broken crate, a moving platform's phase). Everything Django keeps (answers, doubloons,
+  checkpoints) is unchanged.
