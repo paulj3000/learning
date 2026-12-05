@@ -31,6 +31,7 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 | #241 | LAI 04 | Phaser retirement readiness section 0.1 (docs, follow-up to #202) | `e5c035b5` | 0 | Clean | Running |
 | #242 | LAI 02 | Castle 1.0 journey tests (4, PostgreSQL) and the owner play-through guide (SC-R12) | `e3bb1613` | 80 | Clean; no conflict with any open PR (checked against `9c5d0a92`) | Running |
 | #244 | LAI 01 | #197 doubloon-counter guard tests and the TR2-02 owner checklist for `main` (test and docs) | `de8d62b2` | 10 | Clean; no conflict with any open PR | Running |
+| #245 | LAI 01 | #112 content drafts (data, a database-free test and docs; no seed or runtime change) | `b2d680a6` | 0 | Clean; no conflict with any open PR | Running |
 | #243 | LAI 07 | Audio and model sourcing sheets (draft, docs; owner approval) | `288de84f` | 0 | Clean | Running |
 | #226 | LAI 07 | Asset Engine audit and budgets (draft) | `6353ff17` | 0 | Clean (was a conflict on `docs/IMPLEMENTATION_STATUS.md` at `7210ada7`; fixed by LAI 07) | Running |
 | #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 8 | Clean | Running |
@@ -72,7 +73,7 @@ green.
    owner's open #119 items (R9 password length; consent text OD-2 before real child accounts;
    phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
    Cognito gate). #238 (tests only) follows, retargeted to `main`.
-2. **Small items:** #239, #241, #242, #244, once their running checks are green.
+2. **Small items:** #239, #241, #242, #244, #245, once their running checks are green.
 3. **#201 then #208** (#187). #208 adds the in-world "How tricky?" control, an owner decision.
 4. **#200** (README conflict resolved at `70569a00`).
 5. **#234** after the owner's FP-P0-D decision, and after #208 (their one code conflict).
