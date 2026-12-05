@@ -96,7 +96,8 @@ The list is LAI 02's (2026-12-04): `docs/audio/STORYKEEPER_CASTLE_AUDIO.md` sect
 `seed_castle_sound`, assign to the Place `storykeeper-castle`, then publish a sound release.
 **SC-R06 has no recorded owner approval to source audio**, so nothing here is imported until the
 owner approves. LAI 02's recommended order: the hall bed, then effects 11 to 18, then beds 2 to 8,
-then music after the music decision.
+then music after the music decision. LAI 02 checked section 3 against `castleSounds.ts` and
+`castle_cues.py` on 2026-12-04: ids, channels, rooms and lengths match.
 
 ### 3.1 Room beds (30–60 s seamless loops, calm, never spooky)
 
@@ -107,7 +108,7 @@ then music after the music decision.
 | 3 | `ambient.castle.costume` | Costume room | "Fabric Rustle and Shuffle", khenshom (fs 527698, 44 s) | "Soft Fabric Rustle", IENBA (fs 850705, 12.5 s; a detail layer) | Same leohpaz pack | Over a soft room tone (trophy A) |
 | 4 | `ambient.castle.tower` | Setting tower, observatory | "Looping Gentle Wind Ambience", dhallcomposer (fs 697217, 41 s) | "Wind over chimney (open fire)", richwise (fs 482285, 96 s) | Same leohpaz pack (its best fit: wind heard indoors) | A is already `ambient.treasure_rush.wind`; prefer B so the realms sound different |
 | 5 | `ambient.castle.studio` | Illustration studio | "drawing on paper with pencil", Yuval (fs 185601, 88 s) | "brush painting sounds", digital.arts.MA (fs 729108, 22 s) | Same leohpaz pack | Detail layers over a room tone |
-| 6 | `ambient.castle.library` | Great library | "Quiet library ambience", xkeril (fs 620683, 581 s; voices outside at times, trim around them) | "10 Book Page Flips", StarNinjas (oga node 123492) over the hall hearth | Same leohpaz pack | |
+| 6 | `ambient.castle.library` | Great library | "Quiet library ambience", xkeril (fs 620683, 581 s; voices outside at times: trim so no human voice remains) | "10 Book Page Flips", StarNinjas (oga node 123492) over the hall hearth | Same leohpaz pack | |
 | 7 | `ambient.castle.trophy` | Trophy room | "Soft Room Tone", callmethefoo (fs 744447, 97 s) | "Some Airy Reverberation Ambience", 9voltplasma (fs 801939, 66 s; check for harshness) | Same leohpaz pack | |
 | 8 | `ambient.castle.secret` | Secret chamber | "Humming Magical Orb", SnowFightStudios (fs 670641, 163 s) | "Enchanted cave", xkeril (fs 714699, 39 s; the author mentions "suspense", check it isn't spooky) | leohpaz "Portals and Runes SFX", $2.49 | |
 
@@ -125,10 +126,10 @@ then music after the music decision.
 | 11 | `sfx.castle.book_open` | The Storybook opens (1 s) | "Book Open", Jbricker1997 (fs 426383, 0.5 s) | "Opening and Closing a Book", Ultra-Edward (fs 793604; cut a take) | leohpaz "Book/Parchment UI SFX", $1.99 (covers 11 to 13) |
 | 12 | `sfx.castle.book_close` | The Storybook closes (0.8 s) | "Book Close", 1475061 (fs 411058, 0.8 s) | "Close Book 1", qubodup (fs 862315, 0.3 s) | Same pack |
 | 13 | `sfx.castle.page_restore` | A page comes back (2 s) | "Fairy Dust Sparkles", Qvantor (fs 880767, 4.4 s) + a page flip from #11 B | "Magic Wand Glitter", qubodup (fs 211624; trim) + a page flip | Same pack plus a CC0 sparkle |
-| 14 | `sfx.castle.quest_start` | A tale or a Painted Words run starts (1.5 s) | "Shine Chime", Qvantor (fs 879797, 2.4 s) | "Good answer harp glissando", oggraphics (fs 610703; trim) | leohpaz "RPG Jingles and Fanfares", $3.49 |
+| 14 | `sfx.castle.quest_start` | The tale, the Secret Door story or a new Painted Words run starts (1.5 s) | "Shine Chime", Qvantor (fs 879797, 2.4 s) | "Good answer harp glissando", oggraphics (fs 610703; trim) | leohpaz "RPG Jingles and Fanfares", $3.49 |
 | 15 | `sfx.castle.npc_greet` | Approaching an NPC (1 s) | "Cartoon Wink Ting", Qvantor (fs 882268, 1.5 s) | "G4 soft - kalimba", hollandm (fs 691805, 2.5 s) | leohpaz "Modern UI SFX", $2.99 |
-| 16 | `sfx.castle.hint_chime` | The hint level rises; never a buzzer (0.8 s) | "Soft-Notifications - Bell - Ding-Dong", LegitCheese (fs 571513, 0.8 s) | "Success Chime", Qvantor (fs 878601, 1.5 s) | Same leohpaz pack |
-| 17 | `sfx.castle.artifact_found` | A castle collectible (1.5 s) | "Celesta Chime Descending", Qvantor (fs 879801, 2.0 s) | "Achievement Unlocked", Qvantor (fs 878604, 2.9 s) | leohpaz "Spell Effects II", $3.49 (previews unheard) |
+| 16 | `sfx.castle.hint_chime` | The hint level rises; never a buzzer (0.8 s) | "Soft-Notifications - Bell - Ding-Dong", LegitCheese (fs 571513, 0.8 s) | "Success Chime", Qvantor (fs 878601, 1.5 s). **LAI 02: a hint must not sound like a right answer** (`sfx.learning.correct` is the success sound), so prefer A or find a softer neutral chime | Same leohpaz pack |
+| 17 | `sfx.castle.artifact_found` | A castle collectible (1.5 s) | "Celesta Chime Descending", Qvantor (fs 879801, 2.0 s) | "Achievement Unlocked", Qvantor (fs 878604, 2.9 s). LAI 02 favours A for calm engagement | leohpaz "Spell Effects II", $3.49 (previews unheard) |
 | 18 | `ui.castle.door` | A room change (1 s) | "wooden door open, close", doppido01 (fs 805974, 3.3 s; cut) | "Wooden door open-close", Ryding (fs 125958, 2.9 s) | Stormwave "Wooden Door SFX Pack", $1.01 on sale (list $2.99); licence in a PDF |
 
 Kenney "RPG Audio" (CC0, `https://kenney.nl/assets/rpg-audio`) likely has book and door sounds.
