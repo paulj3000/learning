@@ -28,7 +28,8 @@ however, block every audible item of an acceptance playthrough.
 | Heart of Firepeak | 19 | 0 of 18 raised | 0 | All 19 files (no sourcing approval); G4 | **No** |
 | North Pole: The Missing Christmas Star | 25 | 0 | 0 | All files (no sourcing approval); G4 | **No** |
 | Storykeeper Castle | Castle module plus shared cues | Only the shared learning and reward cues (from the cove pack) | 0 | 16 castle cues and 2 music tracks (D3, D4); G4 | **No** |
-| Every other region | None of its own | Not applicable | Not applicable | Its own sound table | **No**: it plays Treasure Rush's cues (section 6) |
+| Firepeak Volcano | None of its own | Not applicable | Not applicable | Its own sound table | **No**: it borrows Treasure Rush's cues (section 6) |
+| Welcome Harbor, Pirate Builder Bay scene, Wonderwild and other source-controlled realms | None | Not applicable | Not applicable | An audio design (no cue ids exist) | **No**: silent, with no sound hook (section 6) |
 
 Pip's and the castle's spoken lines are Amazon Polly through Django, not asset files. Locally,
 speech is disabled and captions show in every case.
@@ -182,14 +183,24 @@ GitHub #229 also applies here. After the fix:
 - `firepeak-heart`;
 - `north-pole-village`.
 
-Every other playable region silently borrows Treasure Rush's moment sounds and music, including
-Firepeak Volcano and the realms listed in the realm asset manifests (LAI 07, a separate PR). Its zone
-ids match nothing, so it plays no ambience.
+The fallback is reached only by regions served through Django's region play (the `region-play`
+extension, which mounts the Sound Manager hook). Django serves five regions; the four above, plus
+`firepeak-volcano`. **Firepeak Volcano is the one that borrows Treasure Rush's moment sounds and
+music.** Its zone ids match nothing, so it plays no ambience.
 
-Once the cove pack is published, those regions would play pirate music and cove effects. This is
-recorded in PR #246, section 4.1. **Recommendation, for the region owners:** register an explicit
-entry (even an empty, silent one) for each region before G4, so that publishing Treasure Rush's
-sounds does not change other realms.
+The source-controlled manifests mount no sound hook and are **silent**, not borrowing:
+- Welcome Harbor;
+- the Pirate Builder Bay scene (Treasure Cove is its Django Area);
+- Wonderwild Forest;
+- the other source-controlled realms.
+
+They have no cue module and no audio inventory. The realm asset manifests (LAI 07, a separate PR)
+list them.
+
+Once the cove pack is published, Firepeak Volcano would play pirate music and cove effects. This
+is recorded in PR #246, section 4.1. **Recommendation, for LAI 03:** register an explicit entry for
+`firepeak-volcano`, even an empty, silent one, before G4, so that publishing Treasure Rush's sounds
+does not change another realm.
 
 ## 7. Storykeeper Castle
 
@@ -218,7 +229,8 @@ for the 18 cues are in PR #243, section 3, waiting on D3 and D4.
 | Firepeak | 19 files sourced; #229 fix | LAI 07 (sourcing), LAI 03 (#229) | **New:** sourcing approval for Firepeak audio |
 | North Pole | About 25 files, with the seasonal licence rules; #229 fix | LAI 07, LAI 03 | **New:** sourcing approval for North Pole audio |
 | Storykeeper Castle | 16 effects and beds, plus 2 music tracks | LAI 07 | D3, D4 |
-| Other regions | A sound table of their own | Region owners | Not a D item |
+| Firepeak Volcano | A sound table of its own | LAI 03 | Not a D item |
+| Source-controlled realms | An audio design and cue ids | Realm owners, then LAI 07 for sourcing | Not yet raised: listed in the realm manifests |
 
 Firepeak and North Pole audio are not covered by D1 to D21. The consolidated decision package
 (`docs/ASSET_OWNER_DECISIONS.md`, PR #249) adds them as D22 and D23.
