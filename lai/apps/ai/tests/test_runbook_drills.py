@@ -79,9 +79,7 @@ def test_restoring_the_kill_switch_reaches_bedrock_again(families, api, runtime)
     assert len(runtime.calls) == 1
 
 
-def test_the_kill_switch_takes_effect_only_after_the_control_cache_window(
-    families, api, runtime
-):
+def test_the_kill_switch_takes_effect_only_after_the_control_cache_window(families, api, runtime):
     assert turn(api, families.a, families.a1)["source"] == "AI"  # caches "enabled"
     AIServiceControl.objects.update_or_create(pk=1, defaults={"model_calls_enabled": False})
     assert turn(api, families.a, families.a1)["source"] == "AI"  # still inside the window
