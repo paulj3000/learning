@@ -1,10 +1,10 @@
 # Treasure Rush 2.0: Crocodile Creek owner playtest checklist
 
-- **Status:** Ready for the owner's playtest on `main`. The Crocodile Creek slice (layout v7) has been on `main` since 2026-12-04 (#223 `b3e178f9`; developer re-check on `main` `bc37052f`, section "Developer evidence on `main`"). Every box starts unticked; only the owner ticks a box, and no box is ticked from unit tests or browser runs. Items marked **Not on `main`** cannot be played yet; skip them and note it.
+- **Status:** Ready for the owner's playtest on `main`. The Crocodile Creek slice (layout v7) has been on `main` since 2026-12-04 (#223 `b3e178f9`; developer re-check on `main` `28cdb49a` on 2026-12-05, section "Developer evidence on `main`"). Every box starts unticked; only the owner ticks a box, and no box is ticked from unit tests or browser runs. Items marked **Not on `main`** cannot be played yet; skip them and note it.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-12-04 (LAI 01)
+- **Last reviewed:** 2026-12-05 (LAI 01, against `main` `28cdb49a`)
 - **Related ADRs:** ADR-053, ADR-059, ADR-063
-- **Related tickets:** GitHub #136 (slice), #133 (epic); Trello #288 (TR2-02), #295 (TR2-09)
+- **Related tickets:** GitHub #136 (slice), #133 (epic), #197 (doubloon counter), #128; Trello #288 (TR2-02), #295 (TR2-09), #361, #362
 - **Canonical sources:** [TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md](TREASURE_RUSH_2_CROCODILE_CREEK_DESIGN.md); [TREASURE_RUSH_PLAYTEST_CHECKLIST.md](TREASURE_RUSH_PLAYTEST_CHECKLIST.md) (the current cove, unchanged)
 
 Record for each run: the candidate SHA, browser, device, viewport, input (keyboard, touch,
@@ -125,12 +125,26 @@ What to expect on `main`:
 ## G. Collectibles, replay and saves
 
 - [ ] **G1.** Doubloons show as "found N of 20" for the course and are never spent.
+  Where all 20 are: Trailhead 6 (4 in the arc over the first log, 1 on the bounce ledge, 1 by
+  the logs); the raft islet in the Shallows 4; the canopy trail 5; round the
+  grotto 5 (one is up on a ledge). **Expected:** the count
+  reaches 20 of 20 and each coin is collected once.
 - [ ] **G2.** Leave mid-course and return: doubloons found stay found; solved interactions stay
   solved.
 - [ ] **G3.** Replay the course: interactions can be practised with new numbers; nothing is granted
   twice.
 - [ ] **G4.** A child with existing Treasure Cove progress still has every chest, keepsake and
   quest step; the cove's current stages still work.
+
+## I. HUD and overlays
+
+- [ ] **I1.** The doubloon counter never covers or blocks the camera button,
+  and a tap on the counter does nothing: it is not a button and taps pass through it (GitHub #197;
+  guarded on `main` by unit tests, including the CSS guard from PR #244).
+- [ ] **I2.** Zone messages, hints, toasts and the puzzle panel never cover the platform you are
+  about to jump to, and none of them takes input away from movement while it shows.
+- [ ] **I3.** Leaving the course from the backpack or exit and coming back leaves no overlay stuck
+  on screen.
 
 ## H. Recording results
 
@@ -142,3 +156,43 @@ What to expect on `main`:
 | Defects (issue numbers) | |
 | Felt like a game first? | |
 | Owner acceptance of the slice | Not given until the owner writes it here |
+
+## Owner acceptance items (Wave 2 brief, Priority 0) and where they are checked
+
+| Owner item | Checklist rows |
+|---|---|
+| 1. Latest merged implementation | Setup (play on the candidate SHA), H |
+| 2. Traversal, stones, water recovery, gates, crates, logs, coconut, hidden cavern, collectibles | B1 to B7, C1 to C7, D3 |
+| 3. All 20 doubloons | G1 |
+| 4. Counter does not block the camera button or take input | I1 |
+| 5. Learning objectives and puzzle completion | C2, C5, C7, D1, D2, D5, D6 |
+| 6. Progress persists; replay | G2, G3, G4 |
+| 7. Returning to Treasure Cove | C8 |
+| 8. Age-appropriate instructions | D5, E8 (and PR #251, child copy, once merged) |
+| 9. Pip stays put, never follows | C1, F4 |
+| 10. Overlays never obstruct play | E3, I2, I3 |
+| 11. Checklist against the latest `main` | this file, header |
+
+## Developer evidence on `main`
+
+This is developer evidence only. It ticks no box above and is not owner acceptance.
+
+- **2026-12-05, `main` `28cdb49a`** (after #244, #245 and #247 merged; #247 adds the Creek's
+  presentation cues, still silent until the sounds are published):
+  - Vitest: `region-play` and the `regionPlay` companion: 850 passed.
+  - Django on PostgreSQL 18: Creek play and content tests and the #112 drafts: 35 passed.
+
+- **2026-12-05, `main` `ef353c78`** (merged into PR #244's branch; Creek code changed since
+  `bc37052f` only in `regionLayout`, `regionManifest`, `regionAssets` and their tests, from the
+  environmental-assets merge #236):
+  - Django on PostgreSQL 18, by path: the Crocodile Creek content, layout, learning and play tests,
+    `test_dependencies`, the Treasure Cove adventure, layout and stages tests, and
+    `apps/progression`: 309 passed.
+  - Vitest: `region-play`, the `regionPlay` companion and `src/test`: 939 passed. The full
+    frontend suite also ran once (unintended): 626 files, 6987 tests passed.
+  - `npm run typecheck`: clean.
+  - CI is green on PRs #244, #245, #250, #251 and #252.
+- **Browser and Playwright:** not run by developers; they run at merge readiness in LAI 05's
+  acceptance run. The last full Creek acceptance run (LAI 05, `febf278c`) passed 33 of 33.
+- **2026-12-04, `main` `bc37052f`:** Creek Django 277 passed; Vitest 868 and 205 passed.
+
