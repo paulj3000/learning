@@ -242,7 +242,8 @@ def test_a_worker_killed_mid_batch_loses_only_its_chunk_and_the_batch_completes_
     client = FakeModelClient()
     batch = generation.create_batch(operator, params(count=10))
     with django_capture_on_commit_callbacks(execute=True):
-        generation.start_batch(batch)
+        generation.start_batch(batch)  # the first chunk's job is sent on commit
+    with django_capture_on_commit_callbacks(execute=True):
         assert jobs.apply_result(worker_result(sqs.sent[0], client)) == jobs.APPLIED
     assert len(sqs.sent) == 2  # the second chunk is in flight
     first_chunk = set(Question.objects.filter(batch=batch).values_list("pk", flat=True))
