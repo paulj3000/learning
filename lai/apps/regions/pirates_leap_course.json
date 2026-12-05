@@ -53,7 +53,7 @@
    }
   },
   {
-   "enterMessage": "You found my secret treasure! Open the chest.",
+   "enterMessage": "You found Pip's secret treasure! Open the chest.",
    "rect": {
     "id": "leap-zone-nest",
     "maxX": -16.4,

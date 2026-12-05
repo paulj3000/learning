@@ -300,7 +300,7 @@ def _authored_course() -> dict:
                 -16.4,
                 -24.2,
                 -21.6,
-                "You found my secret treasure! Open the chest.",
+                "You found Pip's secret treasure! Open the chest.",
             ),
         ],
     }
