@@ -101,10 +101,15 @@ pack declares a `fit` or `fit_box`, so no library model has an undeclared size.
 ### 4.1 Unregistered regions borrow Treasure Rush's sounds (verified)
 
 `regionAudioFor` (`react/src/features/region-play/audio/regionAudio.ts`) returns the Treasure
-Rush tables for any region that is not registered. Only `treasure-rush-cove`, `firepeak-heart`
-and `north-pole-village` are registered. So **Firepeak Volcano** (`firepeak-volcano`) gets Treasure
-Rush's zone ambience, music and moment sounds, such as key pickup and chest open, and has no cue
-registry of its own (LAI 03). Once cove audio is published, the Volcano would play the cove's
+Rush tables for any region that is not registered. Only `treasure-rush-cove`, `crocodile-creek`,
+`firepeak-heart` and `north-pole-village` are registered. So **Firepeak Volcano**
+(`firepeak-volcano`) gets Treasure Rush's music and moment sounds, such as key pickup and chest
+open. It gets no ambience, because its zone ids match nothing. It has no cue registry of its own
+(LAI 03).
+
+Only regions served through Django's region play reach this fallback. The source-controlled
+manifests mount no sound hook: Welcome Harbor, the Pirate Builder Bay scene and Wonderwild Forest
+are silent, not borrowing (correction 2026-12-05). Once cove audio is published, the Volcano would play the cove's
 sounds. Owners: LAI 03 and LAI 04. Add a Volcano entry or share the Heart's, and decide whether
 the fallback should be silence rather than Treasure Rush.
 
