@@ -170,8 +170,8 @@ the owner's triage. LAI 05 corrects only its own cards, or with the owner's inst
 **Product UX and accessibility (Priority 1).**
 - **Trello #126, AP-05 Featured Adventure.** LAI 01 claimed it on 2026-12-05 (branch
   `feature/ap-05-featured-adventure`). It adds a Django Admin `FeaturedArea` record in `regions`
-  with migration 0012. `main` ends at 0011, and no open PR touches the `regions` migrations. Not
-  built on `main`. `main` has AP-02's
+  with migration 0012. It is now PR #263 (`a93a17a1`), in classes 5, 6 and 2, with no conflict.
+  LAI 01 reports Django 96 and Vitest 25 passed by path. It is not on `main`. `main` has AP-02's
   featured rule (`react/src/features/child-home/featured.ts`: resume, return or start, picked
   from the child's own play), not the staff-chosen featured adventure, managed in Django Admin,
   that AP-05 asks for. `lai/apps/seasons` has a `featured_in_window` flag for seasonal events

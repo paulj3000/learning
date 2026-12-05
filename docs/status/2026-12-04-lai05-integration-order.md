@@ -41,6 +41,7 @@ of this order. The owner then merged seven of the first candidate's PRs (section
 | #251 | LAI 01 | 4, 6, 3 | Stacked on #250 (green, `0cceb9d8`); same gate as #250; in the content-export group with #210 and #206 (section 5) |
 | #258 | LAI 08 | 5, 6, 2 | Draft. Adds the parent's #187 platforming control; no server change, no conflict. It goes with the owner's #187 decision beside #208; CI pending |
 | #260 | LAI 06 | 6, 2 | AP-07 child treasure collection: React only, reads existing inventory records, no XP or coins (ADR-011). New child UI, so owner QA; CI pending |
+| #263 | LAI 01 | 5, 6, 2 | AP-05 Featured Adventure (Trello #126): new model and migration `regions` 0012 `FeaturedArea`, which the owner reviews; Admin, home API field, React card. No conflict with any open PR. At the gate: the child Home card at 320, 375, 768 and 1440 px, and AP-05 acceptance 1 and 2. The seed is create-only: rerun `seed_treasure_rush` or add the record in Admin. CI pending |
 | #119 | LAI 08 | 5, 6 | Green. Open owner and legal items: R9, D9, OD-2/G9, OD-3/G7, `LAI_NUM_PROXIES`, the live ADR-043 Cognito gate; phone, tablet and screen reader QA |
 | #238 | LAI 08 | 4 | Draft, stacked on #119 (`f09e4a72`); tests and the security acceptance doc |
 | #208 | LAI 04 | 5, 3 | The owner's "How tricky?" decision; conflicts with #234 in one file; merge it first |
@@ -125,6 +126,7 @@ Every open PR merges onto `main` without conflict. Heads, and commits behind `ma
 | #259 | `b0815aa7` | 0 | Running |
 | #260 | `c55c20e7` | 36 | Running |
 | #261 | `91633b74` | 0 | Running |
+| #263 | `a93a17a1` | 0 | Running |
 | #254 | `431038f8` | 0 | Running (v2) |
 
 ### 4. Conflicts and how to resolve them
