@@ -196,6 +196,70 @@ moonwell stays generated, as the design says.
 Qvantor "Heal Restore" (fs 878621) also fits the page restore, but it is already
 `sfx.player.recover` in Treasure Rush, so it is not used here.
 
+### 4.4 Firepeak and North Pole NPC models (no files today)
+
+**Clip contract:** LAI 03's content decision of 2026-12-04, pending their PR. Each NPC declares
+only the clips it needs, capitalised, and every other state falls back through
+`ANIMATION_FALLBACKS`, then to idle. Clips are trimmed and renamed to these names when the file
+is prepared, as was done for `npc-harbor-master`. Budgets: ≤ 10,000 tris, ≤ 64 joints, one
+atlas, ≤ 8 clips. "UACP" is Quaternius's Ultimate Animated Character Pack
+(`https://opengameart.org/content/animated-characters-pack`, CC0, FBX). Its 11 clips are Defeat,
+Idle, PickUp, Punch, RecieveHit, Shoot_OneHanded, SitDown, StandUp, Victory, Walk and Walk_Carry,
+with about 32 bones. It needs GLB conversion and has no Run or Jump.
+
+| NPC | Required clips (LAI 03) | A (CC0) | B (CC0) | Clip gaps against the contract | Stand-in size fix |
+|---|---|---|---|---|---|
+| `firepeak-flint` | Idle, Walk, Talk, Wave, Point, Celebrate | Quaternius "Adventurer" (Modular Men, `https://poly.pizza/m/5EGWBMpuXq`): 10,198 tris (just over), 62 joints, 24 clips incl. Idle, Walk, Wave, Interact | UACP `Cowboy_Male` (hat; recolour as explorer) | No Talk (use Idle_Neutral or retarget a UAL talk), no Point (Interact), Celebrate from Victory (B) | none (0.6 × 1.7 × 0.5 matches) |
+| `firepeak-kindle` | Idle, Talk, Celebrate, ReactHappy | Quaternius "Ghost" (Ultimate Monsters, `https://poly.pizza/m/Iip30bDHmu`): 3,192 tris, floating, clips Flying_Idle, Yes, No | Quaternius "Pink Slime" (`https://poly.pizza/m/AyP8sQmDLh`): 1,030 tris, Idle, Dance, Yes | Talk from Yes; Celebrate from Dance (B); ReactHappy from Yes. **No CC0 flame spirit exists:** both are recolour proxies (orange, emissive, soften the Ghost's grin) | **0.6 × 1.7 × 0.6 → 0.5 × 0.9 × 0.5** |
+| `firepeak-professor-basalt` | Idle, Talk, Point, Celebrate | UACP `Doctor_Male_Old` (lab coat; add goggles) | Kenney "Mini Characters" (`https://kenney.nl/assets/mini-characters`): chibi, shorter than 1.7 m, clips not listed | No Talk or Point in UACP: retarget from the Universal Animation Library (below) | none |
+| `firepeak-cinder` | Idle, Talk, Point, Celebrate | Quaternius "Worker" (Modular Men, `https://poly.pizza/m/Yg2bQZO6Hj`): 5,240 tris, 62 joints, same 24 clips as Adventurer | UACP `Worker_Male` (apron by retexture) | Talk and Point as for Flint; Celebrate from Victory (B) | **0.6 × 1.7 × 0.6 → 0.7 × 1.6 × 0.6** |
+| `firepeak-ignis` | Idle, Talk, Wave, Celebrate | Quaternius "Giant" (Cube World, `https://poly.pizza/m/BldaiPtyJa`): 3,812 tris, 12 joints, Idle, Walk, Jump; retexture as stone, scale to 2.4 m | Karmabub "Golem4" (`https://opengameart.org/content/golem4`): rigged, no clips, `.blend` only | No Talk, Wave or Celebrate: retarget from UAL | **0.6 × 1.7 × 0.6 → 1.2 × 2.4 × 1.0** (owner to confirm a guardian above 2.0 m) |
+| `firepeak-professor-ember` (Volcano) | Idle, Talk (Celebrate optional) | UACP `Doctor_Female_Old` | Quaternius "Woman in Dress" (`https://poly.pizza/m/zMyPlQXBzq`): 1,786 tris, Female_Idle, Female_Clapping | No Talk: retarget from UAL | Volcano placement uses no box size today; declare 0.6 × 1.7 × 0.5 |
+| `north-pole-santa` | Idle, Walk, Talk, Wave, Point, Celebrate | Polygonal Mind "Santa" (`https://poly.pizza/m/KtbHdsr07s`): 4,990 tris, **unrigged** | Lyricsz "Santa Claus" (`https://opengameart.org/content/santa-claus-2`): 2,980 tris, unrigged GLB | Both need a rig plus UAL clips (authored work, about a day each) | **0.8 × 1.7 × 0.8 → 0.8 × 1.85 × 0.8** |
+| `north-pole-mrs-claus` | same six | UACP `OldClassy_Female` (recolour red and white) | Quaternius "Woman in Dress" (as above) | Talk, Wave, Point: UAL retarget (A); B has Clapping for Celebrate | none (1.7 box; model ~1.6 m) |
+| `north-pole-elf-*` (7, one shared rig) | same six | UACP `Elf` (a real elf; one rig, seven recolours, scale to 1.2 m) | Kenney "Mini Characters" (chibi; no elf ears) | As for Mrs Claus | **0.8 × 1.7 × 0.8 → 0.6 × 1.2 × 0.6** |
+| `north-pole-reindeer-calf` (Snowball) | Idle, Walk, Run, Jump | Quaternius "Deer" (Animated Animal Pack, `https://poly.pizza/m/T6Cs7tmMHJ`): 2,096 tris, no antlers, Idle, Walk, Gallop, Gallop_Jump | Kenney "Cube Pets" (`https://kenney.nl/assets/cube-pets`): cube deer, clips not listed | A: rename Gallop → Run, Gallop_Jump → Jump. Talk and Celebrate stay optional | **0.8 × 1.7 × 0.8 → 0.5 × 1.1 × 1.2** |
+
+**Universal Animation Library (UAL)** fills the Talk, Point and Wave gaps: Quaternius,
+`https://opengameart.org/content/universal-animation-library` (CC0; `License.txt` "CC0 1.0
+Universal"). The free set has 46 clips on a 53-joint mannequin, including Idle_Loop,
+Idle_Talking_Loop, Walk_Loop, Jog_Fwd_Loop, Jump_Start, Jump_Loop, Jump_Land, Interact and
+Dance_Loop. Its rig differs from UACP and Modular Men, so clips must be **retargeted** (authored
+work in Blender), not dropped in. Quaternius's "Universal Base Characters" match the rig but
+average about 13k tris, over the NPC budget.
+
+### 4.5 Child avatar models (card #132)
+
+Required: Idle, Walk, Jump; Run optional. Height 1.2–1.5 m, ground pivot, facing +Z, no root
+motion (`docs/PLAYER_AVATAR_ASSETS.md`).
+
+| Avatar | A (CC0) | B (CC0) | Clip check | Fit |
+|---|---|---|---|---|
+| ROBOT | Quaternius "Animated Robot" (`https://poly.pizza/m/QCm7qe9uNJ`): 3,237 tris, 43 joints, Robot_Idle, Robot_Walking, Robot_Running, Robot_Jump, Robot_Wave, Robot_Dance | Kenney "Mini Characters" robot (clips not listed) | **Complete** (rename `Robot_*`) | **Strong** |
+| DRAGON | Quaternius "Dino" (`https://poly.pizza/m/wuerCFCWNR`): 5,414 tris, 43 joints, Idle, Walk, Run, Jump, Wave | Quaternius "Dragon" (`https://poly.pizza/m/3rUm1cN3yp`): flying clips only | A complete; B has no Walk or Jump | A needs wings added; B is the better look but needs clips |
+| FOX | Quaternius "Fox" (`https://poly.pizza/m/Bc97C66HKi`): 1,848 tris, Idle, Walk, Gallop, Gallop_Jump (quadruped) | Kenney "Cube Pets" fox (clips not listed) | A complete after renaming | Medium: a quadruped avatar needs LAI 04 to confirm the controller and camera suit it |
+| OTTER | Quaternius "Raccoon" (Cube World, `https://poly.pizza/m/xMmx6VQP3r`): 2,876 tris, Idle, Walk, Run, Jump_Start, Jump_Loop | Kenney "Cube Pets" brown pet (species unconfirmed) | A complete | **Weak:** no CC0 otter exists; a retextured proxy |
+| OWL | Quaternius "Birb" (`https://poly.pizza/m/gZ2ExU9OAB`): 3,164 tris, Idle, Walk, Jump | Quaternius "Pigeon" (`https://poly.pizza/m/9NGlBTpDEr`): same clips | Complete | **Weak:** no CC0 owl exists; round-bird proxies |
+| MERMAID | Quaternius "Cube Woman Character" (`https://poly.pizza/m/75ikp7NEDx`): 3,596 tris, Idle, Walk, Run, Jump | Quaternius "Woman in Dress" (as above) | Complete | **Weak:** no CC0 mermaid exists; a sea-themed restyle of a girl character. A tail-hop rig would be a commission |
+
+Bipedal animal bases with full clips also exist under CC0 (Quaternius Sushi Restaurant Kit
+Rabbit and Panda, 58 joints, 30 clips including Idle, Walk, Run, Jump and Wave). They could unify
+the animal avatars on one rig if the owner prefers bipeds. **Recommendation:** ROBOT and DRAGON
+(A) from CC0 now; FOX after LAI 04 confirms quadrupeds; OTTER, OWL and MERMAID by commission, or
+proxies for launch (owner decision D8 in `docs/ASSET_OWNER_DECISIONS.md`, PR #249).
+
+### 4.6 Quaternius licence change: take files only from CC0-labelled pages
+
+On 2026-08-28 quaternius.com changed its site licence to the **Quaternius Asset License (QAL)
+v1.0**. It is not CC0: it bans redistributing the assets as assets. It also states that it does
+not apply retroactively: "the version in effect at the time you obtained the Assets governs your
+use". Every candidate above was taken from a page still labelled CC0, either a poly.pizza
+`"Licence":"CC0 1.0"` field or an OpenGameArt CC0 badge, checked 2026-12-04. Some poly.pizza
+entries in the same bundles are **CC-BY 3.0** (for example Modular Women "Witch", "Worker",
+"Suit" and "Soldier"), so check the licence per model, never per bundle. The newest Quaternius
+kit ("Characters - Fantasy Races", November 2026) is QAL-only and is excluded. At intake, record
+the exact CC0 page, its date and the file's SHA-256 in the ledger.
+
 ## 5. Paid options in one place (owner approval needed for any purchase)
 
 | Pack | Price seen 2026-12-04 | Licence as stated | Covers |
