@@ -1,7 +1,7 @@
 # Storykeeper Castle 2.0: The Whispering Woods content spec (story world draft)
 
 - **Status:** Draft authored content, spec only (2026-12-05). Nothing is built and no runtime work
-  is proposed. SC-R13-08 stays in Backlog. Not owner accepted; LAI 06 has not reviewed it yet.
+  is proposed. SC-R13-08 stays in Backlog. Not owner accepted. LAI 06 reviewed the scoring side on 2026-12-05, and their fixes are applied (§8).
 - **Owner:** Project owner (which worlds, names, curriculum); LAI 06 (skills and evidence); LAI 02
   (authoring)
 - **Last reviewed:** 2026-12-05 (against `main` `ef353c78`)
@@ -70,17 +70,17 @@ always reaches every answer.
 
 | Id | Band | Prompt (spoken) | Options (a, b, c) | Answer | Feedback | Interim skill | CD-6 skill | Pictures (Sprouts) |
 |---|---|---|---|---|---|---|---|---|
-| s1 | Sprout | Hazel says mmm. Step on the stone that starts with mmm. | Mouse, Leaf, Sun | a | Mmm, mouse! The mouse squeaks hello. | phonemic-awareness | phonemic-awareness | pic-mouse, pic-leaf, pic-sun |
-| s2 | Sprout | Hazel says sss. Step on the stone that starts with sss. | Owl, Snail, Frog | b | Sss, snail! The snail waves its feelers. | phonemic-awareness | phonemic-awareness | pic-owl, pic-snail, pic-frog |
+| s1 | Sprout | Hazel says mmm. Step on the stone that starts with mmm. | Mouse, Leaf, Bird | a | Mmm, mouse! The mouse squeaks hello. | phonemic-awareness | phonemic-awareness | pic-mouse, pic-leaf, pic-bird |
+| s2 | Sprout | Hazel says sss. Step on the stone that starts with sss. | Owl, Sun, Frog | b | Sss, sun! The sun peeks through the trees. | phonemic-awareness | phonemic-awareness | pic-owl, pic-sun, pic-frog |
 | s3 | Sprout | Hazel says fff. Step on the stone that starts with fff. | Moon, Bird, Fox | c | Fff, fox! The fox swishes its tail. | phonemic-awareness | phonemic-awareness | pic-moon, pic-bird, pic-fox |
 | p1 | Pathfinder | Land on the stone that rhymes with tree. | Bee, Log, Sun | a | Tree and bee rhyme. Buzz! | phonemic-awareness | phonemic-awareness | — |
 | p2 | Pathfinder | Land on the stone that rhymes with cake. | Owl, Snake, Nut | b | Cake and snake rhyme. Hiss! | phonemic-awareness | phonemic-awareness | — |
 | p3 | Pathfinder | Land on the stone that rhymes with moon. | Fish, Star, Spoon | c | Moon and spoon rhyme. | phonemic-awareness | phonemic-awareness | — |
-| e1 | Explorer | These rhyme but are spelt differently. Which rhymes with bear? | Pear, Bean, Boat | a | Bear and pear rhyme, with different spellings. | phonemic-awareness | phonemic-awareness | — |
+| e1 | Explorer | These rhyme but are spelt differently. Which rhymes with bear? | Hair, Bean, Boat | a | Bear and hair rhyme: ear and air can make the same sound. | phonemic-awareness | phonemic-awareness | — |
 | e2 | Explorer | Which word rhymes with night? | Knot, Kite, Nest | b | Night and kite rhyme: igh and i-e can make the same sound. | phonemic-awareness | phonemic-awareness | — |
 | e3 | Explorer | Which word rhymes with blue? | Bow, Bus, Shoe | c | Blue and shoe rhyme: ue and oe can make the same sound. | phonemic-awareness | phonemic-awareness | — |
 
-Sprouts sounds start with ones a child can hold (m, s, f), matching the garden's Pathfinder letter
+Sprouts sounds are single consonants a child can hold (m, s, f), never a blend such as sn, matching the garden's Pathfinder letter
 order. Each Sprouts answer is the only option that starts with that sound.
 
 ## 4. Echo Logs (CHOOSE_ANSWER, three logs, crawl in or press)
@@ -93,14 +93,14 @@ Each log echoes what it hears. The right log echoes back the answer.
 | s2 | Sprout | Who says ribbit? Crawl into that log. | Owl, Frog, Bee | b | Ribbit! The frog hops out. | vocabulary | vocabulary | pic-owl, pic-frog, pic-bee |
 | s3 | Sprout | Who says buzz? Crawl into that log. | Mouse, Owl, Bee | c | Buzz! The bee flies home. | vocabulary | vocabulary | pic-mouse, pic-owl, pic-bee |
 | p1 | Pathfinder | Clap the beats. Which word has two claps? | Rabbit, Fox, Butterfly | a | Rab-bit. Two claps! | phonemic-awareness | phonemic-awareness | — |
-| p2 | Pathfinder | Clap the beats. Which word has one clap? | Badger, Owl, Hedgehog | b | Owl. Just one clap! | phonemic-awareness | phonemic-awareness | — |
+| p2 | Pathfinder | Clap the beats. Which word has one clap? | Badger, Fox, Hedgehog | b | Fox. Just one clap! | phonemic-awareness | phonemic-awareness | — |
 | p3 | Pathfinder | Clap the beats. Which word has three claps? | Mole, Acorn, Butterfly | c | But-ter-fly. Three claps! | phonemic-awareness | phonemic-awareness | — |
 | e1 | Explorer | Which word has four beats? | Caterpillar, Woodpecker, Ant | a | Cat-er-pil-lar. Four beats! | phonemic-awareness | phonemic-awareness | — |
 | e2 | Explorer | Which word has three beats? | Mushroom, Woodpecker, Fern | b | Wood-peck-er. Three beats! | phonemic-awareness | phonemic-awareness | — |
 | e3 | Explorer | Which word has one beat? | Acorn, Butterfly, Branch | c | Branch. One beat, even with six letters! | phonemic-awareness | phonemic-awareness | — |
 
 Every option has a single clear beat count. Words whose count depends on accent (for example
-squirrel) are left out.
+squirrel and owl) are left out.
 
 ## 5. Hazel's Story (ORDER_SEQUENCE, bounce flowers to the canopy)
 
@@ -109,17 +109,17 @@ The finale is the restored story.
 
 | Id | Band | Prompt (spoken) | Items in the right order | Feedback | Interim skill | CD-6 skill |
 |---|---|---|---|---|---|---|
-| s1 | Sprout | Bounce in the order an oak tree grows. | Acorn, Little tree, Big oak tree | Acorn, little tree, big oak tree! | sequencing | story-structure |
-| s2 | Sprout | Bounce in the order a baby bird comes. | Nest, Egg, Baby bird | Nest, egg, baby bird. Cheep cheep! | sequencing | story-structure |
-| s3 | Sprout | Bounce in the order of Hazel's walk home. | Light the lantern, Walk the path, Reach the den | Lantern, path, den. Home safe! | sequencing | story-structure |
+| s1 | Sprout | Bounce in the order an oak tree grows. | Acorn, Little tree, Big oak tree | Acorn, little tree, big oak tree! | sequencing | sequencing |
+| s2 | Sprout | Bounce in the order a baby bird comes. | Nest, Egg, Baby bird | Nest, egg, baby bird. Cheep cheep! | sequencing | sequencing |
+| s3 | Sprout | Bounce in the order of Hazel's walk home. | It gets dark, Light the lantern, Walk home safely | Dark, lantern, home. Safe and sound! | sequencing | story-structure |
 | p1 | Pathfinder | Put Hazel's story in order. | The wind blew the sounds away. / We found the sound stones. / The woods began to sing. | The woods are singing again! | sequencing | story-structure |
 | p2 | Pathfinder | Put the owl story in order. | Hazel heard a quiet owl. / We hooted back to the owl. / The owl showed us the path. | Hoo hoo! The path is open. | sequencing | story-structure |
 | p3 | Pathfinder | Put the rainy day in order. | Rain fell on the forest floor. / Mushrooms popped up overnight. / A mouse used one as an umbrella. | What a clever mouse! | sequencing | story-structure |
 | e1 | Explorer | Put the four parts of the story in order. | A gust of wind blew the woods' words away. / Hazel asked us to find the sound stones. / We matched every rhyme on the trail. / The trees began to whisper stories again. | Beginning, middle and end. The woods are whole again. | reading-comprehension | story-structure |
 | e2 | Explorer | Put Badger's story in order. | Badger could not sleep because it was too quiet. / He asked the woods to sing him a song. / The birds and frogs sang together. / Badger yawned and curled up in his den. | Goodnight, Badger! | reading-comprehension | story-structure |
-| e3 | Explorer | Put the hollow log story in order. | We crawled into the hollow log. / Inside, every word echoed twice. / We shouted the rhyme as loud as we could. / The log rolled aside and showed a hidden path. | A hidden path! Where will it lead? | reading-comprehension | story-structure |
+| e3 | Explorer | Put the hollow log story in order. | We crawled into the hollow log. / We whispered hello and it echoed twice. / So we shouted the rhyme as loud as we could. / The log rolled aside and showed a hidden path. | A hidden path! Where will it lead? | reading-comprehension | story-structure |
 
-Each story has a cause the child can see ("because", "so"), so there is only one sensible order.
+Sprouts s1 and s2 are life-cycle orders, not stories, so they stay `sequencing` under CD-6 too (LAI 06). Each story has a cause the child can see ("because", "so"), so there is only one sensible order.
 Every label is under 60 characters.
 
 ## 6. Lost Letters (exploration, never graded; waits for CD-8)
@@ -147,8 +147,14 @@ Stand-ins follow the garden's pattern (existing library models, clearly labelled
 
 ## 8. Review checklist (for LAI 06 and the owner)
 
+LAI 06 review (2026-12-05, scoring side only):
+- Fixed: Sound Stones e1 (pear shared bear's spelling; now hair); Echo Logs p2 (owl can be two beats; now fox); Sound Stones s2 (the sn blend; now sun); Hazel's Story Sprouts s3 and Explorer e3 made causal; Sprouts s1 and s2 mapped to `sequencing` under CD-6.
+- For CD-6: syllable beats are phonological awareness, the broader skill. Main has no such objective, so `phonemic-awareness` is the interim. A phonological/phonemic split is a candidate for the owner's catalog decision; no id is invented here.
+- Picture ids (`pic-*`) are proposed placeholders. They can't be validated until #204 decides the identifier form, and LAI 07 confirms real assets after CD-14 and CD-16.
+
+
 - [ ] CD-14 answered; this world is in or out of Phase 5
-- [ ] Rhyme and beat answers have exactly one right option (LAI 06)
+- [x] Rhyme and beat answers have exactly one right option (LAI 06, 2026-12-05, after fixes)
 - [ ] Skill mappings agreed (CD-6)
 - [ ] Hazel's name and role approved (D2)
 - [ ] Sprouts picture ids agreed with #204
