@@ -30,9 +30,9 @@ licence risks in `docs/ASSET_REALM_GAPS_AUDIT.md` (PR #246); infrastructure requ
 | D16 | **LOW-tier image variant** (`variants.low`; LAI 04 agreed the shape) | A: a published companion record. B: amend ADR-066. C: not now | **C** for launch; the Asset Engine initiative designs A or B | $0 | R4; LAI-ENV-10 |
 | D17 | **Compression tools** (gltfpack, toktx or basisu) | Approve the tools for the Asset Engine initiative's benchmark. Or not now | **Not now** for launch; approve with R6 and R7 | $0 | LAMBDA-010 #53 |
 | D18 | **Optional CC0 Treasure Cove props** (rocks, ferns, coconuts) | Import the CC0 packs locally, or skip | **Skip for launch** | $0 | #137 TR-NAT-04, 05, 09 |
+| D19 | **Old lambda design worktrees** (five, superseded) | Remove, or keep | **Remove** (content salvaged into PR #226) | $0 | Housekeeping |
 | D20 | **Quaternius licence change.** quaternius.com moved to the non-CC0 "Quaternius Asset License" on 2026-08-28; it says it is not retroactive | A: accept a file only with proof it was CC0 when taken (the CC0-labelled poly.pizza or OpenGameArt page, an archived copy or the in-file licence), recorded in the ledger before upload. B: stop using Quaternius | **A** (existing imports already meet it; PR #246 section 5.2) | $0 | Every Quaternius pick in D5, D6, D8, D21 |
 | D21 | **Retarget animations onto CC0 NPC models** (Talk, Point and Wave from Quaternius's CC0 Universal Animation Library; rigging the two Santas) | Yes: LAI 07 does the retargeting in Blender as sourcing work, local only, own PRs. No: LAI 03 makes Talk optional, and NPCs stand still while talking | **Yes** (a frozen talking NPC reads worse than a stand-in, per LAI 03) | $0 (authored work) | The 15 Firepeak and North Pole NPCs; Orion |
-| D19 | **Old lambda design worktrees** (five, superseded) | Remove, or keep | **Remove** (content salvaged into PR #226) | $0 | Housekeeping |
 
 ## Purchases
 
