@@ -68,7 +68,17 @@ report; the agent's own completion comment is the record.
    environmental contract and runtime.
 5. Art direction and shared publication of the image packs (#211). This also blocks the
    Treasure Rush pilot scene (#279).
-6. An owner for #243 (GE-090-D7, browser acceptance on `main`; no member assigned). LAI 05
+6. **Asset licences (release risk, from LAI 07's #246, `docs/ASSET_REALM_GAPS_AUDIT.md` section 5,
+   draft).** The licence gate covers profiled images only. Admin uploads and NPC commands can
+   publish a model or sound with no confirmed licence. Two cases are rated High:
+   - `feather` (Pirate's Leap) is CC-BY-4.0, and the app has no attribution surface. The pack is
+     held, but publishing it with `--licence-confirmed` would bypass that hold.
+   - `npc-pip-pirate` (committed in `content/models`, used for Pip in Treasure Cove) has an
+     unknown source and licence, and `add_pip_pirate_variant --publish` publishes it without a
+     licence check.
+   Owner: decide both before release. Asset Engine requirement R14 is a licence gate for models
+   and audio.
+7. An owner for #243 (GE-090-D7, browser acceptance on `main`; no member assigned). LAI 05
    recommends LAI 05: the open work is an acceptance rerun on current `main` and the Treasure
    Rush camera-button check, both integration QA.
 

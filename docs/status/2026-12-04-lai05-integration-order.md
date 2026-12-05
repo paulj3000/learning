@@ -87,6 +87,7 @@ green.
   image packs are published and a realm scene references them (owner: art direction and shared
   publication; Trello #279 is the Treasure Rush pilot).
 - **#226** proposes the budgets #230 (merged) already follows.
+- **#247 and LAI 03's coming #229 fix** both change `react/src/features/region-play/audio/regionAudio.ts`. Merge one, then the other updates to `main` and reruns the region-play audio tests by path.
 - **#234** depends on FP-P0-D (owner) and touches the world view #208 also touches; merge #208
   first.
 - **#119** depends on owner and legal items, not on code.
