@@ -91,6 +91,11 @@ doubtful. Nothing is replaced before a human listens to both the current file an
 | `sfx.hazard.log_roll` | A chair on a wooden floor (Ayliffe 94161) | "Rolling pin on carpet", Rinaldobowles56 (fs 708088, 7.0 s) | "Rolling Pin, WoodStick, Baking", quyuanleo (fs 719766, 14.3 s) | Gravity Sound "Objects on Wood", $4.99; **no licence stated**, rolling not listed |
 | `sfx.key.discover` | A keychain with no sparkle (ernyall 785683) | "keys-ring-catch", anational (fs 443957, 0.97 s), layered with Qvantor "Sparkle Burst" (fs 880771, CC0) | "Item Get", Qvantor (fs 878616, 1.88 s, music box) | leohpaz "RPG Jingles and Fanfares", $3.49 ("Special Item Found") |
 
+`sfx.snappy.yawn` is declared but not raised: no engine event fits an idle yawn (LAI 01,
+2026-12-04), so it needs no file until a trigger exists. LAI 01 is wiring the other Creek moments
+(log warn and roll, crate break, power-up gain and end, Snappy splash on the L1 solve) with
+existing events.
+
 No CC0 recording of an actual log rolling was found. Both log candidates are wooden rolling pins
 to pitch down. For the key, layering keeps one licence (both CC0). Qvantor 878614 ("Gem Sparkle")
 is already the doubloon cue, so the sparkle comes from 880771.
