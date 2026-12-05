@@ -32,6 +32,7 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 | #244 | LAI 01 | #197 doubloon-counter guard tests and the TR2-02 owner checklist for `main` (test and docs) | `de8d62b2` | 10 | Clean; no conflict with any open PR | Green (all three checks) |
 | #245 | LAI 01 | #112 content drafts (data, a database-free test and docs; no seed or runtime change) | `b2d680a6` | 0 | Clean; no conflict with any open PR | Running |
 | #247 | LAI 01 | Creek log, crate, coconut and Snappy-splash sound cues on existing engine presentation events (adventure audio; silent until TR2-07 publishes) | `3ec09170` | 0 | Clean; no conflict with any open PR | Running |
+| #250 | LAI 01 | More Creek puzzle and Cove stage variants (content and tests; LAI 06 reviewed): `crocodile_creek_content.py`, `treasure_cove_stages.py` and their JSON snapshots | `57b678ba` | 0 | Clean; no conflict with any open PR | Running |
 | #246 | LAI 07 | Realm asset gaps audit (draft, docs; LAI 01 and LAI 03 reviews applied) | `1b092e33` | 0 | Clean | Running |
 | #248 | LAI 07 | `ASSET_LICENCES.md` corrections (counts, KayKit archive, where used, campfire and feather pins; no licence changed) | `0d8333e8` | 0 | Clean; no conflict with any open PR | Running |
 | #249 | LAI 07 | `ASSET_OWNER_DECISIONS.md`: 19 asset decisions D1 to D19 for one owner reply (docs) | `57878dac` | 0 | Clean; no conflict with any open PR | Running |
@@ -77,8 +78,8 @@ green.
    phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
    Cognito gate). #238 (tests only) follows, retargeted to `main`.
 2. **Small items:** #239, #241, #242, #244, #245, #247, #248, #249, once their running checks are green.
-3. **#201 then #208** (#187). #208 adds the in-world "How tricky?" control, an owner decision.
-4. **#200** merged (`ad3f4873`); #241 resolved its README rows at `693d7ba6`.
+3. **#250** (content; at a merge-readiness gate with the Creek and Treasure Rush browser specs), then LAI 01's stacked copy fixes.
+4. **#201 then #208** (#187). #208 adds the in-world "How tricky?" control, an owner decision.
 5. **#234** after the owner's FP-P0-D decision, and after #208 (their one code conflict).
 6. **Drafts held for owner decisions:** #209; #210, then the Realm 2.0 slices (section 5); #211
    (art direction, shared publication); #226 (budgets); #177 with #206.
@@ -90,6 +91,7 @@ green.
   publication; Trello #279 is the Treasure Rush pilot).
 - **#226** proposes the budgets #230 (merged) already follows.
 - **#247 and LAI 03's coming #229 fix** both change `react/src/features/region-play/audio/regionAudio.ts`. Merge one, then the other updates to `main` and reruns the region-play audio tests by path.
+- **#250** changes the seeded Creek and Cove content. It needs the Creek and Treasure Rush browser specs at merge readiness, and the owner re-runs `seed_crocodile_creek`, `publish_crocodile_creek` and the Treasure Rush seed and publish commands before QA. LAI 01's copy fixes will stack on it.
 - **#234** depends on FP-P0-D (owner) and touches the world view #208 also touches; merge #208
   first.
 - **#119** depends on owner and legal items, not on code.
