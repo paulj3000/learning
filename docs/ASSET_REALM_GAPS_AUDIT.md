@@ -58,8 +58,19 @@ But `docs/firepeak/FIREPEAK_ASSET_INVENTORY.md` asks the artist for fewer clips 
 Kindle, for example, has Idle, Talk, Celebrate and ReactHappy, and Cinder adds Activate. **A
 model made to the inventory would be refused.** If `seed_firepeak_heart` runs first, the asset is
 created with no declared clips and the same file passes, so the outcome depends on seed order.
-Owner: LAI 03. Either declare per-NPC clip lists in the seed, or change the inventory to the
-eight-clip contract. North Pole has the opposite mismatch (section 1.2).
+Owner: LAI 03, as a follow-up ticket. LAI 03's view (2026-12-04): the inventory is the art
+brief and the seed over-declares, so the fix is to declare each NPC's clips per NPC in the seed
+and let missing states fall back through `ANIMATION_FALLBACKS`.
+
+**North Pole has two mismatches** (LAI 03, verified):
+- **Count:** `north_pole_assets.CHARACTER_CLIPS` lists 6 clips; `north_pole_content.CLIPS`
+  and `ANIMATION_MAP` expect 8.
+- **Case:** `CHARACTER_CLIPS` is lowercase (`idle`, `walk` ...); `north_pole_content.CLIPS` and
+  `ANIMATION_MAP` are capitalised (`Idle`, `Walk` ...). Validation compares clip names exactly,
+  so a GLB authored to the animation map is refused as `missing_clip` on an asset that
+  `north_pole_assets` created first. A lowercase GLB would pass validation but not match the map.
+
+Both need one clip contract per character before any North Pole model is uploaded.
 
 ## 2. Player avatars
 
@@ -103,10 +114,12 @@ the fallback should be silence rather than Treasure Rush.
 
 ### 4.2 Cues declared but not raised, or raised too broadly
 
-- `sfx.snappy.yawn`: declared, but no event fits (LAI 01). LAI 01 is wiring log warn and roll,
-  crate break, power-up gain and end, and the Snappy splash with existing events.
+- `sfx.snappy.yawn`: declared, but no event fits (LAI 01). LAI 01 wires log warn and roll,
+  crate break, power-up gain and end, and the Snappy splash with existing events in PR #247.
+  Their `wired` flags stay False on purpose: `wired=True` would make them required for
+  Treasure Rush's audio readiness (`reporting.py`).
 - `sfx.north_pole.fragment` and `star_restored`, and Firepeak `restore`: LAI 03 is fixing the
-  over-broad firing (GitHub #229). PR #228 records today's behaviour.
+  over-broad firing (GitHub #229). PR #228 (merged, `9c5d0a92`) records the behaviour before the fix.
 
 ## 5. Licences, attribution and provenance
 
@@ -124,6 +137,24 @@ the fallback should be silence rather than Treasure Rush.
 | Low | Palms, barrel, logs | Licence evidence is the owner's confirmation only; no `source_pages` | `model_packs.py` | Owner, or LAI 07 to check the pages |
 | Low | `docs/images/prodigy.png` (docs only) | Third-party UI screenshot; the ledger says cite or delete; unresolved | `ASSET_LICENCES.md` | Owner |
 | Low | Policy docs | `asset-standard.md` says the library has no licence fields (it has); `ASSET_INTAKE_CHECKLIST.md` says the ledger has no audio section (it has); `MODELS_NEEDED.md` claims every file resolves from the manifest (7 don't) | as cited | LAI 07 (docs) |
+
+### 5.1 Where `feather` and `npc-pip-pirate` are published (release risk)
+
+Checked on `main` `dd5c425a` from code and configuration. **No database was checked**, neither
+local nor the dev EC2 database: that needs the owner (dev access) or a local `manage.py` check
+by whoever ran the commands.
+
+| Asset | Web bundle (`react/public`) | Shared storage (S3, CloudFront) | Published by code | Local databases | Shipped release |
+|---|---|---|---|---|---|
+| `feather` (CC-BY-4.0) | No | No: shared asset storage has never been deployed (AM-16 Blocked) | **No.** `import_model_pack` holds the pack (`licence_confirmed=False`) unless someone passes `--licence-confirmed`. `pirates_leap_seed.link_feather_model` only links the placement; while the model is unpublished the game draws its primitive feather | Unknown; only if someone ran the import with `--licence-confirmed` | **No** |
+| `npc-pip-pirate` (licence unknown) | No: the file is in `content/models/`, which the web build does not serve | No (as above) | **Only by hand:** `add_pip_pirate_variant` uploads and publishes it, and `--publish` releases the NPC. No seed or migration runs it. Pip's default variant is `classic` (`npc-pip`) | Unknown; the NPC Manager QA report records it being used locally | **No.** The binary is committed to the Git repository, so it is distributed to anyone with repository access |
+
+Nothing has been unpublished or removed; that is the owner's decision. Owner decisions: accept
+CC-BY-4.0 for `feather` (it then needs an attribution surface, ADR-028) or replace it with a CC0
+feather; and confirm `npc-pip-pirate`'s source, licence and Mixamo terms, or remove the binary
+from the repository.
+
+### 5.2 Coverage
 
 All 33 sound-pack files and all 30 library model ids are SHA-256 pinned, and every sound-pack
 asset id equals its cue id with dashes. Nothing has been heard yet. Castle (18), Firepeak (19) and
@@ -170,7 +201,7 @@ are additions:
 | Owner | Gaps |
 |---|---|
 | Owner | `feather` licence; `npc-pip-pirate` provenance; avatar art (#132); Snappy commission; Orion's look and the Ember rig (#332); the new 2.0 characters; the naming rule in 6; `prodigy.png` |
-| LAI 03 | The Firepeak clip contract (1.3) and the North Pole clip mismatch; Firepeak and North Pole stand-in sizes (3); the Volcano audio entry (4.1); the #229 fix |
+| LAI 03 | The Firepeak clip contract (1.3) and the North Pole count and case mismatches; Firepeak and North Pole stand-in sizes (3); the Volcano audio entry (4.1); the #229 fix |
 | LAI 04 | The `regionAudioFor` fallback (4.1, with LAI 03); the orphan `forest-*` files; legacy NPCs only play Idle (a migration to NPC Manager characters is the fix); the Buzz wiring |
 | LAI 01 | The `cove-pip` placeholder height; the boulder collider; the `barrel` duplicate; real Creek models must match their colliders |
 | LAI 02 | Ember and Orion stand-ins until #332 |
