@@ -9,6 +9,10 @@ import {
 } from '../island-map/three/runtime/locationManifestRepository';
 import type { ThreeLocationManifest } from '../island-map/three/runtime/locationManifest';
 import {
+  normalizePlatformingRange,
+  type PlatformingRange,
+} from '../island-map/three/runtime/manifestForSetting';
+import {
   validateLocationManifest,
   type LocationManifestRegistries,
 } from '../island-map/three/runtime/validateLocationManifest';
@@ -83,6 +87,8 @@ export function createRegionManifestRepository(
   options: RegionManifestRepositoryOptions,
 ): LocationManifestRepository {
   const { source, api, worldSlugFor } = options;
+  /** TR2 ER-06: the platforming range each region's bootstrap carried, for the engine. */
+  const platformingRanges = new Map<string, PlatformingRange>();
 
   async function fromServer(regionId: string): Promise<ThreeLocationManifest> {
     let bootstrap;
@@ -94,6 +100,7 @@ export function createRegionManifestRepository(
       }
       throw error;
     }
+    platformingRanges.set(regionId, normalizePlatformingRange(bootstrap.platforming));
     const registries = withServerCatalog(options.registries, bootstrap);
     const clipsFor = (assetId: string) =>
       registries.assets.find((asset) => asset.id === assetId)?.clips ?? [];
@@ -130,6 +137,12 @@ export function createRegionManifestRepository(
     getPublished(regionId) {
       if (source.listRegionIds().includes(regionId)) return source.getPublished(regionId);
       return fromServer(regionId);
+    },
+    platformingSettingFor(regionId) {
+      return platformingRanges.get(regionId)?.setting;
+    },
+    platformingRangeFor(regionId) {
+      return platformingRanges.get(regionId);
     },
     listRegionIds() {
       return source.listRegionIds();

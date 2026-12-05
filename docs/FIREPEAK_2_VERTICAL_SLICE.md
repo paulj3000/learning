@@ -30,6 +30,9 @@ Creek (number stones): its learning centres on **measurement and science**.
   below is hazard-free, as Sprouts' guided movement requires).
 - Size about 48 x 40 m (half extents 24 x 20); levels: riverbed glow-flow `[-0.5]`, banks `[0]`,
   basalt terraces `[3]`, vent ledges `[6]`.
+- As built (PR #216, accepted 2026-12-01): 48 x 64 m, terrace `[1.2]` and vent ledge `[2.4]`. The
+  64-platform limit per Area and 0.2 m accessible stairs forced the change; the schematic's order of
+  sections and routes is unchanged.
 
 ## 3. Story beat
 

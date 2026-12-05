@@ -1,6 +1,6 @@
 # Platforming settings (`platformingBySetting`)
 
-- **Status:** Proposed (TR2 ER-06, GitHub #134, Trello #287); not merged, not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #157 (`771240e8`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-29
 - **Decision:** owner decision O-3 and ADR-077: Relaxed, Standard, Challenge, default Standard, parent-owned, independent of age band and mastery
 - **Source:** `react/src/features/island-map/three/runtime/manifestForSetting.ts`, tests in `manifestForSetting.test.ts` and `platformingSetting.engine.test.ts`
@@ -15,6 +15,40 @@ never changes learning content, the question asked or grading: the engine never 
 `createLocationEngine(parent, bus, manifest, { platformingSetting })` takes `'RELAXED' | 'STANDARD' | 'CHALLENGE'`.
 Absent or unknown (including a wrong case) is STANDARD; it never throws. `ThreeLocationWorldView`
 forwards an optional `platformingSetting` prop. The engine reads the option once, at creation.
+
+**Where the setting comes from on region play** (2026-11-30): the region bootstrap carries
+`platforming.setting` (`RegionPlatforming`, `react/src/api/play`; STANDARD from an older server).
+The Django-backed manifest repository remembers it per region
+(`LocationManifestRepository.platformingSettingFor`, optional), and `ThreeLocationWorldView`
+reads it after `getPublished` resolves, before the engine is created. A `platformingSetting` prop
+wins; a source region (no per-child data) gets none, so STANDARD.
+
+**The child's per-visit easier choice** (ADR-077 decision 5, GitHub #187, 2026-12-01). The
+bootstrap's whole range, `{setting, easiestAllowed}`, is kept too
+(`LocationManifestRepository.platformingRangeFor`). Pure helpers in `manifestForSetting.ts`:
+
+- `normalizePlatformingRange(value)`: unknown values are STANDARD, a missing `easiestAllowed` is
+  RELAXED, and an `easiestAllowed` harder than the setting is clamped to the setting (the server
+  enforces the same rule).
+- `visitPlatformingChoices(range)`: the settings the child may pick, easiest first, from
+  `easiestAllowed` up to the parent's setting. One entry means there is no choice: hide the control.
+- `resolveVisitPlatformingSetting(range, choice)`: the choice when it is inside the range, else the
+  parent's setting. A choice outside the range is ignored, never moved to a value the child did
+  not pick.
+
+`ThreeLocationWorldView` takes the child's pick as `visitPlatformingChoice` and reports
+`onPlatformingChoices(choices, current)` once the region is loaded and whenever either changes. The
+pick is client state the host keeps: never saved, never sent to Django, never read by grading.
+Changing the played setting rebuilds the scene: the engine reads its setting once, at creation. The
+child starts again at the latest checkpoint saved this visit (else the saved one), so a child is
+never sent further back than where they were. A `platformingSetting` prop is final: no choices are
+reported and the pick is ignored.
+
+**How a Django-authored Area opts in:** `scene.platformingBySetting` (the same shape as a source
+manifest's `platformingBySetting`) is carried into the manifest by `regionManifest.ts` and
+validated with it. An Area with no such key is unchanged by any setting. An Area that authors
+`{}` gets only the per-setting commit dwell for `gameplay.targets` (Relaxed 0.8 s, Standard 0.5 s,
+Challenge 0.4 s, unless a target config authors its own).
 
 ## Resolution order
 
@@ -48,7 +82,7 @@ platformingBySetting?: Partial<Record<'RELAXED' | 'STANDARD' | 'CHALLENGE', {
 | `jump` | `manifest.movement.jump` (coyote, buffer), over the authored jump values |
 | `commitDwellSeconds` | `commitDwellSeconds` of the `gameplay.targets` capability inside the `engineBridge` extension config |
 | `platformSpeedScale` | `motion.speed` of live platforms, `moving.speed` of engine bridge `gameplay.platforms`, and `speed` in staff tuning; result clamped to 0.2 to 4 m/s. Turntable spin is not scaled |
-| `hazards` | live `platforming.hazards` and engine bridge `gameplay.hazards` (`hazards` and `telegraphed`), by id |
+| `hazards` | live `platforming.hazards` and engine bridge `gameplay.hazards` (`hazards` and `telegraphed`), by id; an engine bridge `gameplay.rollers` roller with that id is kept with `enabled: false` (inert: no warning, roll, contact or view) |
 | `removePlatforms` | live platforms and engine bridge platforms, by id |
 | `addPlatforms` | live platform system only (a new id; an id that already exists is skipped) |
 | `platformTuning` | merged last over the scaled values, live `tuning` and the bridge `platformTuning`; never scaled again |
@@ -73,6 +107,9 @@ the location in), so a location without it keeps the engine's 0.5.
   authors the optional stones in the base and removes them per setting.
 - There is no `enabled` field on hazards in the engine; `enabled: false` means the hazard is not
   built for that setting.
-- The route does not yet pass the setting: the API value arrives with the region bootstrap
-  (`RegionPlatforming.setting`, `react/src/api/play`), after the engine is created. A host change
-  is needed to read it before creation or to recreate the engine.
+- The engine and host contract for the per-visit choice is in place (above). The in-world control
+  that sets `visitPlatformingChoice` and the parent's settings control in the dashboard have no UI
+  yet; GitHub #187 tracks both, and LAI 05 assigns them.
+- A rebuild for a new setting resets what the scene alone remembers since the last checkpoint
+  (a broken crate, a moving platform's phase). Everything Django keeps (answers, doubloons,
+  checkpoints) is unchanged.

@@ -7,6 +7,7 @@ import type {
   PlaceholderSize,
   RectZone,
   ScaleSpec,
+  EffectSpec,
   ScenerySpec,
   Vec3,
   ZoneSpec,
@@ -33,8 +34,8 @@ import {
  * inside the bounds) is left to `validateLocationManifest`, which checks the
  * assembled manifest before anything renders.
  *
- * Supported: scenery `FLAT_PLANE`, `BOX`, `TILED_GROUND`, `CLUSTER`, `MODEL`
- * and `SCATTER`; colliders; zones; `SPLINE_LOOP` ambient movers; `POINT`
+ * Supported: scenery `FLAT_PLANE`, `BOX`, `TILED_GROUND`, `CLUSTER`, `MODEL`,
+ * `SCATTER`, and Asset Library `SPRITES` and `DECALS` (LAI-ENV-05); colliders; zones; `SPLINE_LOOP` ambient movers; `POINT`
  * lights; and `procedural` placeholders, which go to the `region-play`
  * extension to draw. Two optional blocks go to the same extension: `unlock` (TR-17, what the
  * quest's completion opens) and `ambience` (TR-18, shimmering water and fireflies).
@@ -55,9 +56,12 @@ export interface RegionLayout {
   /** What a world change opens, without whether the child has it yet (the builder adds that). */
   unlock?: Omit<RegionPlayUnlockConfig, 'unlocked'>;
   ambience?: RegionPlayAmbienceConfig;
+  /** LAI-ENV-06: `MOTES` atmosphere (embers, smoke, dust), optionally with a particle image. */
+  effects: EffectSpec[];
 }
 
 export const EMPTY_LAYOUT: RegionLayout = {
+  effects: [],
   scenery: [],
   colliders: [],
   zones: [],
@@ -188,6 +192,42 @@ function clusterPosition(value: JsonValue, path: string): ClusterPosition {
   };
 }
 
+/** LAI-ENV-04 (ADR-074 E-7): an optional Asset Library material or surface texture id. */
+function materialAssetId(value: JsonValue | undefined, path: string): { materialAssetId?: string } {
+  if (value === undefined || value === null) return {};
+  const id = str(value, path);
+  if (!/^[-a-zA-Z0-9_]{1,100}$/.test(id)) {
+    throw new RegionLayoutError(path, 'must be an asset library id (letters, digits, - and _)');
+  }
+  return { materialAssetId: id };
+}
+
+/** LAI-ENV-06: one `MOTES` effect; the manifest validator checks its ranges. */
+function effect(value: JsonValue, path: string): EffectSpec {
+  const fields = object(value, path);
+  if (fields.kind !== 'MOTES') throw new RegionLayoutError(`${path}.kind`, 'must be MOTES');
+  const optional = (key: string) => optionalNum(fields[key], `${path}.${key}`);
+  const size = optional('size');
+  const driftSpeed = optional('driftSpeed');
+  const seed = optional('seed');
+  const riseSpeed = optional('riseSpeed');
+  const particle = materialAssetId(fields.particleAssetId, `${path}.particleAssetId`);
+  return {
+    kind: 'MOTES',
+    id: str(fields.id, `${path}.id`),
+    area: rect(fields.area, `${path}.area`),
+    minY: num(fields.minY, `${path}.minY`),
+    maxY: num(fields.maxY, `${path}.maxY`),
+    color: color(fields.color, `${path}.color`),
+    count: num(fields.count, `${path}.count`),
+    ...(size !== undefined ? { size } : {}),
+    ...(driftSpeed !== undefined ? { driftSpeed } : {}),
+    ...(seed !== undefined ? { seed } : {}),
+    ...(riseSpeed !== undefined ? { riseSpeed } : {}),
+    ...(particle.materialAssetId ? { particleAssetId: particle.materialAssetId } : {}),
+  };
+}
+
 function scenery(value: JsonValue, path: string): ScenerySpec {
   const fields = object(value, path);
   const id = str(fields.id, `${path}.id`);
@@ -199,6 +239,7 @@ function scenery(value: JsonValue, path: string): ScenerySpec {
         color: color(fields.color, `${path}.color`),
         area: rect(fields.area, `${path}.area`),
         y: num(fields.y, `${path}.y`),
+        ...materialAssetId(fields.materialAssetId, `${path}.materialAssetId`),
       };
     case 'BOX': {
       const minY = num(fields.minY, `${path}.minY`);
@@ -211,6 +252,7 @@ function scenery(value: JsonValue, path: string): ScenerySpec {
         area: rect(fields.area, `${path}.area`),
         minY,
         maxY,
+        ...materialAssetId(fields.materialAssetId, `${path}.materialAssetId`),
       };
     }
     case 'TILED_GROUND': {
@@ -222,6 +264,51 @@ function scenery(value: JsonValue, path: string): ScenerySpec {
         area: rect(fields.area, `${path}.area`),
         tileSize: positive(fields.tileSize, `${path}.tileSize`),
         ...(y !== undefined ? { y } : {}),
+      };
+    }
+    case 'SPRITES':
+    case 'DECALS': {
+      // LAI-ENV-05 (ADR-074 E-7): Asset Library sprites and decals, by `...AssetId`.
+      const idField = fields.kind === 'SPRITES' ? 'spriteAssetId' : 'decalAssetId';
+      const imageId = materialAssetId(fields[idField], `${path}.${idField}`).materialAssetId;
+      if (!imageId) throw new RegionLayoutError(`${path}.${idField}`, 'is required');
+      const positions = array(fields.positions, `${path}.positions`).map((item, index) =>
+        clusterPosition(item, `${path}.positions[${index}]`),
+      );
+      const widthM = optionalNum(fields.widthM, `${path}.widthM`);
+      const heightM = optionalNum(fields.heightM, `${path}.heightM`);
+      for (const [name, value] of [
+        ['widthM', widthM],
+        ['heightM', heightM],
+      ] as const) {
+        if (value !== undefined && !(value > 0)) {
+          throw new RegionLayoutError(`${path}.${name}`, 'must be a positive number of metres');
+        }
+      }
+      const sizes = {
+        ...(widthM !== undefined ? { widthM } : {}),
+        ...(heightM !== undefined ? { heightM } : {}),
+      };
+      if (fields.kind === 'DECALS') {
+        return { kind: 'DECALS', id, decalAssetId: imageId, positions, ...sizes };
+      }
+      const placement = fields.placement;
+      if (
+        placement !== undefined &&
+        placement !== 'GROUND' &&
+        placement !== 'UPRIGHT' &&
+        placement !== 'BILLBOARD' &&
+        placement !== 'BILLBOARD_Y'
+      ) {
+        throw new RegionLayoutError(`${path}.placement`, 'is not a sprite placement');
+      }
+      return {
+        kind: 'SPRITES',
+        id,
+        spriteAssetId: imageId,
+        positions,
+        ...sizes,
+        ...(placement !== undefined ? { placement } : {}),
       };
     }
     case 'CLUSTER':
@@ -449,6 +536,7 @@ export function readRegionLayout(value: JsonValue | undefined): RegionLayout {
     props: fields.props === undefined ? [] : each('props', prop),
     propReplaces: propReplaces(fields.propReplaces, `${path}.propReplaces`),
     vegetation: fields.vegetation === undefined ? [] : each('vegetation', prop),
+    effects: fields.effects === undefined ? [] : each('effects', effect),
     ...(fields.unlock !== undefined ? { unlock: unlock(fields.unlock, `${path}.unlock`) } : {}),
     ...(fields.ambience !== undefined
       ? { ambience: ambience(fields.ambience, `${path}.ambience`) }

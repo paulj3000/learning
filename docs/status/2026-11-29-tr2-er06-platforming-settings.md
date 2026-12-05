@@ -1,6 +1,6 @@
 ## TR2 ER-06 platforming settings, `platformingBySetting` (2026-11-29, GitHub #134, Trello #287, `feature/TR2-ER06-platforming-settings`, base `0f54ae49`)
 
-Status: Development Complete, NOT merged, NOT owner accepted.
+Status: Development Complete, merged to `main` in #157 (`771240e8`, 2026-11-29), NOT owner accepted.
 
 - Files: new `react/src/features/island-map/three/runtime/manifestForSetting.ts` (selection,
   resolution, validation) and its tests `manifestForSetting.test.ts` and

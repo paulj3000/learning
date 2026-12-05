@@ -161,6 +161,53 @@ def test_a_published_chest_and_a_scene_id_block_and_every_one_is_named():
     assert refused.value.details["regions"] == ["cove", "peak"]
 
 
+def test_environment_image_references_are_found_wherever_a_scene_names_them():
+    """LAI-ENV-04 to 06 (ADR-074 E-7): material, sprite, decal, sky and particle ids."""
+    scene = {
+        "environment": {"skyAssetId": "tr-sky-day", "variants": [{"skyAssetId": "tr-sky-night"}]},
+        "layout": {
+            "scenery": [
+                {"id": "sand", "kind": "FLAT_PLANE", "materialAssetId": "tr-beach-sand"},
+                {"id": "stars", "kind": "SPRITES", "spriteAssetId": "tr-starfish"},
+                {"id": "x", "kind": "DECALS", "decalAssetId": "tr-treasure-x"},
+            ],
+            "effects": [{"id": "embers", "kind": "MOTES", "particleAssetId": "tr-ember"}],
+        },
+    }
+    assert scene_asset_ids(scene) == {
+        "tr-sky-day": ["environment.skyAssetId"],
+        "tr-sky-night": ["environment.variants[0].skyAssetId"],
+        "tr-beach-sand": ["layout.scenery[0].materialAssetId"],
+        "tr-starfish": ["layout.scenery[1].spriteAssetId"],
+        "tr-treasure-x": ["layout.scenery[2].decalAssetId"],
+        "tr-ember": ["layout.effects[0].particleAssetId"],
+    }
+
+
+def test_a_published_sky_or_particle_reference_blocks_retiring_the_image():
+    sky = make_definition("tr-sky-day", kind="texture", category="texture")
+    make_version(sky, 1, status=VersionStatus.PUBLISHED)
+    ember = make_definition("tr-ember", kind="sprite", category="image")
+    make_version(ember, 1, status=VersionStatus.PUBLISHED)
+    area(
+        "peak",
+        scene={
+            "environment": {"skyAssetId": "tr-sky-day"},
+            "layout": {"effects": [{"id": "embers", "particleAssetId": "tr-ember"}]},
+        },
+    )
+    for asset, path in (
+        (sky, "environment.skyAssetId"),
+        (ember, "layout.effects[0].particleAssetId"),
+    ):
+        with pytest.raises(AssetActionRefused) as refused:
+            services.retire_asset(asset)
+        assert refused.value.code == REFUSAL_CODE
+        assert f"3D Area peak (published), scene {path}" in refused.value.message
+        asset.refresh_from_db()
+        assert asset.status == AssetStatus.ACTIVE
+
+
 @pytest.mark.parametrize("status", [ContentStatus.DRAFT, ContentStatus.RETIRED])
 def test_draft_and_retired_areas_are_reported_but_never_block(status):
     asset, _, _ = crate()

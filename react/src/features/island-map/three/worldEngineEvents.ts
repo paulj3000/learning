@@ -24,6 +24,10 @@ export type WorldEngineEventMap = {
   PlayerLeftZone: { zoneId: ZoneId };
   ObjectInteracted: { entityId: EntityId; interactionId: InteractionId };
   NpcApproached: { entityId: EntityId };
+  /**
+   * A collectible was picked up. The engine bridge forwards an engine collectible's
+   * `CollectiblePickedUp { collectibleId }` here as `{ entityId: collectibleId }` (TR2 doubloons).
+   */
   CollectiblePickedUp: { entityId: EntityId };
   /**
    * A build action on `entityId`. `order` carries the entity ids the child
@@ -112,6 +116,34 @@ export type WorldEngineEventMap = {
   };
   /** GE-066: the child stepped on a surface; `footstepCue` is its own sound cue, if any. */
   SurfaceFootstep: { surfaceId: string; footstepCue: string | null };
+  /*
+   * TR2 engine bridge (ER-02, ER-03, ER-04, ER-09): Game Engine Core gameplay presentation events
+   * the bridge forwards unchanged (payloads equal to the engine's `GameplayPresentationEventMap`;
+   * `engineEventParity.test.ts`). Presentation only: never a claim, never a grade.
+   */
+  /** ER-02: a breakable broke (once per visit). */
+  BreakableBroken: { breakableId: string; by: 'STOMP' | 'ACTION' };
+  /** ER-03: a roller's warning starts, at least 1.5 s before it rolls (steady under reduced motion). */
+  RollerTelegraphed: {
+    rollerId: string;
+    laneId: string;
+    kind: string;
+    secondsToRoll: number;
+    steadyWarning: boolean;
+  };
+  /** ER-03: the roller starts rolling down its lane. */
+  RollerStarted: { rollerId: string; laneId: string };
+  /** ER-03: the roller reached the lane end and despawned. */
+  RollerEnded: { rollerId: string; laneId: string };
+  /** ER-04: an ability was granted by its pickup (first pickup only). */
+  AbilityGained: { abilityId: string; pickupId: string };
+  /** ER-04: an ability's effect ended (left every zone, or a recovery). Never a time-out. */
+  AbilityEnded: { abilityId: string; reason: 'LEFT_ZONES' | 'RECOVERED' };
+  /** ER-09: the child entered a water hazard (once per entry), for a splash. */
+  PlayerEnteredWater: {
+    hazardId: string;
+    position: Readonly<{ x: number; y: number; z: number }>;
+  };
   // domain -> Three.js
   QuestStateChanged: { questId: string; state: string };
   WorldStateChanged: { worldStateKey: WorldStateKey };
@@ -123,11 +155,20 @@ export type WorldEngineEventName = keyof WorldEngineEventMap;
 
 type Listener<Name extends WorldEngineEventName> = (detail: WorldEngineEventMap[Name]) => void;
 
+/** Sees every event by name (`WorldEngineEventBus.tap`); development tooling only. */
+export type WorldEngineEventTap = <Name extends WorldEngineEventName>(
+  name: Name,
+  detail: WorldEngineEventMap[Name],
+) => void;
+
 /** A minimal typed pub/sub bus. One instance per mounted world-engine view. */
 export class WorldEngineEventBus {
   private readonly listeners = new Map<WorldEngineEventName, Set<Listener<WorldEngineEventName>>>();
+  private readonly taps = new Set<WorldEngineEventTap>();
 
   emit<Name extends WorldEngineEventName>(name: Name, detail: WorldEngineEventMap[Name]): void {
+    // Observers first (the debug event log), so the log shows an event before its consequences.
+    for (const tap of [...this.taps]) tap(name, detail);
     const forName = this.listeners.get(name);
     if (!forName) {
       return;
@@ -150,8 +191,20 @@ export class WorldEngineEventBus {
     };
   }
 
+  /**
+   * Observes every event, whatever its name: development tooling only (the `?debug` event log).
+   * A tap must only read; gameplay listens with `on`. Returns the unsubscribe.
+   */
+  tap(observer: WorldEngineEventTap): () => void {
+    this.taps.add(observer);
+    return () => {
+      this.taps.delete(observer);
+    };
+  }
+
   /** Drops every listener. Call on world-view unmount. */
   removeAllListeners(): void {
     this.listeners.clear();
+    this.taps.clear();
   }
 }

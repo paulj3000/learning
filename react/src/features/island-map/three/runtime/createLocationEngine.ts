@@ -83,6 +83,7 @@ import {
 import { AvatarFacing, createPlayerAvatar, type PlayerAvatar } from '../playerAvatar';
 import {
   collisionDebugEnabled,
+  debugModeEnabled,
   createCollisionDebugOverlay,
   type CollisionDebugOverlay,
 } from './collisionDebug';
@@ -134,6 +135,19 @@ import {
   type EngineDiagnostics,
 } from './diagnostics';
 import { createMaterialLibrary } from './visual/materialLibrary';
+import { createEnvMaterialLibrary, type EnvMaterialLibrary } from './visual/envMaterials';
+import { createMediaAssetLoader } from '../assets/mediaAssets';
+import type { EnvMaterialResolver } from '../assets/envAssets';
+import type { AssetResolver } from '../assets/assetResolver';
+import { boxUvsToMetres, planeUvsToMetres } from './visual/metreUvs';
+import { createSkyBackground, type SkyBackground } from './visual/envSky';
+import {
+  createDecalBatch,
+  createSpriteBatch,
+  thinPlacements,
+  type EnvPlacement,
+  type EnvSpriteBatch,
+} from './visual/envSprites';
 import {
   applyFog,
   createPrecipitation,
@@ -146,6 +160,7 @@ import { createMoteField, type MoteField } from './visual/motes';
 import {
   DEFAULT_RENDER_QUALITY,
   pixelRatioFor,
+  RENDER_QUALITY_PRESETS,
   selectLightsForQuality,
   type RenderQuality,
 } from './visual/renderQuality';
@@ -215,6 +230,31 @@ export interface LocationEngineAssets {
    * their GPU format from it, ADR-070). Returns the detach, called on dispose.
    */
   attachRenderer?(renderer: unknown): () => void;
+  /**
+   * LAI-ENV-04 (ADR-074): Asset Library materials and surface textures for the scene's own
+   * geometry (`materialAssetId`). Absent: every such surface keeps its authored colour. The
+   * engine makes one library per scene and disposes it with the scene.
+   */
+  envMaterials?(quality: RenderQuality): EnvMaterialLibrary;
+}
+
+/**
+ * LAI-ENV-04: env materials through one resolver: each scene gets its own texture loader and
+ * library, and disposing the library frees both. Materials come from the resolver when it
+ * serves them (the Django one); otherwise only plain surface textures are used.
+ */
+export function envMaterialsFrom(
+  resolver: AssetResolver & Partial<EnvMaterialResolver>,
+): (quality: RenderQuality) => EnvMaterialLibrary {
+  return (quality) =>
+    createEnvMaterialLibrary({
+      media: createMediaAssetLoader(resolver),
+      ...(typeof resolver.resolveEnvMaterial === 'function'
+        ? { materials: resolver as EnvMaterialResolver }
+        : {}),
+      quality,
+      ownsMedia: true,
+    });
 }
 
 export interface LocationEngineDeps<R extends RendererLike> {
@@ -384,6 +424,13 @@ export interface LocationEngineOptions {
    * localStorage flag in a Vite development build; always off in a production build.
    */
   collisionDebug?: boolean;
+  /**
+   * Development only: the whole debug mode (`?debug` on the play URL or the `lai.debug`
+   * localStorage flag in a Vite development build; always off in a production build). Turns on
+   * the collision view with coordinates and zones, a console log of every gameplay event
+   * (`[lai-debug]`, `console.debug`) and the SC-R11 diagnostics (`window.__laiDiag`).
+   */
+  debug?: boolean;
 }
 
 /** The outdoor rig `sceneKit.createSceneBootstrap` defaults to; manifest lighting overrides per field. */
@@ -481,17 +528,25 @@ export function createLocationEngine<R extends RendererLike>(
   const ownedGeometries: BufferGeometry[] = [];
   const ownedMaterials: Material[] = [];
   const mixers: AnimationMixer[] = [];
+  // `?debug`: development builds only (`collisionDebug.ts`); production never turns it on.
+  const debugMode =
+    options.debug ??
+    (import.meta.env.DEV &&
+      typeof window !== 'undefined' &&
+      debugModeEnabled(true, window.location.search, safeLocalStorage()));
   // SC-R11: local-only profiling, never in a normal child session (see `diagnostics/`).
-  const diagnostics: EngineDiagnostics | null = diagnosticsRequested(
-    import.meta.env.DEV,
-    typeof window === 'undefined' ? '' : window.location.search,
-  )
-    ? createEngineDiagnostics(
-        manifest.regionId,
-        typeof window === 'undefined' ? undefined : window,
-        import.meta.env.MODE !== 'test',
-      )
-    : null;
+  const diagnostics: EngineDiagnostics | null =
+    debugMode ||
+    diagnosticsRequested(
+      import.meta.env.DEV,
+      typeof window === 'undefined' ? '' : window.location.search,
+    )
+      ? createEngineDiagnostics(
+          manifest.regionId,
+          typeof window === 'undefined' ? undefined : window,
+          import.meta.env.MODE !== 'test',
+        )
+      : null;
   diagnostics?.mark('mount', deps.now());
   function trackMixer(mixer: AnimationMixer): void {
     mixers.push(mixer);
@@ -509,12 +564,41 @@ export function createLocationEngine<R extends RendererLike>(
     return new Mesh(geometry, material);
   }
 
+  /*
+    LAI-ENV-04: Asset Library materials on the runtime's own geometry. Made on first use, so a
+    scene that names none never builds a library. The authored colour stays until the
+    material arrives, and stays for good when it is not published (the library answers null).
+  */
+  let envLibrary: EnvMaterialLibrary | null | undefined;
+  /** One library per scene for materials, sprites, decals, skies and particles (one cache). */
+  function envLib(): EnvMaterialLibrary | null {
+    if (envLibrary === undefined) envLibrary = deps.assets.envMaterials?.(quality) ?? null;
+    return envLibrary;
+  }
+  const envBatches: EnvSpriteBatch[] = [];
+  function applyEnvMaterial(
+    assetId: string,
+    uvMetres: number,
+    apply: (material: MeshStandardMaterial) => void,
+    what: string,
+  ): void {
+    const library = envLib();
+    if (!library) return;
+    track(
+      library.get(assetId, uvMetres).then((material) => {
+        if (material && !disposed) apply(material);
+      }),
+      what,
+    );
+  }
+
   // Scene, camera, lights, renderer.
   const scene = new Scene();
   // The environment this child's world state resolves to: a harbour whose
   // lighthouse turns again has a different sky from one that is still dark.
   const environment = resolveEnvironment(manifest, worldState);
   scene.background = new Color(environment.backgroundColor);
+  let envSky: SkyBackground | null = null;
   const camera = new PerspectiveCamera(
     BASE_FIELD_OF_VIEW,
     parent.clientWidth > 0 && parent.clientHeight > 0
@@ -861,6 +945,7 @@ export function createLocationEngine<R extends RendererLike>(
   const sceneryRoots = new Map<string, Object3D>();
   /** Extensions that take over what interacting with one of their entities does. */
   const interactHandlers = new Set<(entityId: string) => boolean>();
+  const unfocusedInteractHandlers = new Set<() => boolean>();
   /** Roots of NPCs, props and collectibles, so an extension can fill one in. */
   const entityRoots = new Map<string, Object3D>();
   const pending: Promise<void>[] = [];
@@ -1205,27 +1290,93 @@ export function createLocationEngine<R extends RendererLike>(
       case 'FLAT_PLANE': {
         const width = item.area.maxX - item.area.minX;
         const depth = item.area.maxZ - item.area.minZ;
+        const planeGeometry = new PlaneGeometry(width, depth);
+        if (item.materialAssetId) planeUvsToMetres(planeGeometry, width, depth);
         const plane = ownMesh(
-          new PlaneGeometry(width, depth),
+          planeGeometry,
           new MeshStandardMaterial({ color: item.color, side: DoubleSide }),
         );
         plane.rotation.x = -Math.PI / 2;
+        if (item.materialAssetId) {
+          applyEnvMaterial(
+            item.materialAssetId,
+            1,
+            (material) => (plane.material = material),
+            `material ${item.materialAssetId} for ${item.id}`,
+          );
+        }
         root.position.set(item.area.minX + width / 2, item.y, item.area.minZ + depth / 2);
         root.add(plane);
         return;
       }
       case 'BOX': {
-        if (item.static) return; // batched with its neighbours by `buildStaticBoxes`
+        if (item.static && !item.materialAssetId) return; // batched with its neighbours by `buildStaticBoxes`
         const width = item.area.maxX - item.area.minX;
         const depth = item.area.maxZ - item.area.minZ;
         const height = item.maxY - item.minY;
-        const box = ownMesh(
-          new BoxGeometry(width, height, depth),
-          new MeshStandardMaterial({ color: item.color }),
-        );
+        const boxGeometry = new BoxGeometry(width, height, depth);
+        if (item.materialAssetId) boxUvsToMetres(boxGeometry, width, height, depth);
+        const box = ownMesh(boxGeometry, new MeshStandardMaterial({ color: item.color }));
+        if (item.materialAssetId) {
+          applyEnvMaterial(
+            item.materialAssetId,
+            1,
+            (material) => (box.material = material),
+            `material ${item.materialAssetId} for ${item.id}`,
+          );
+        }
         box.position.y = height / 2;
         root.position.set(item.area.minX + width / 2, item.minY, item.area.minZ + depth / 2);
         root.add(box);
+        return;
+      }
+      case 'SPRITES':
+      case 'DECALS': {
+        // LAI-ENV-05: Asset Library images, decorative only. Nothing until the image loads, and
+        // nothing at all when it is unpublished (the contract's "no sprite" fallback).
+        const placements: EnvPlacement[] = thinPlacements(
+          item.positions,
+          RENDER_QUALITY_PRESETS[quality].decorDensity,
+        ).map((position) => ({
+          x: position.x,
+          z: position.z,
+          ...(position.y !== undefined ? { y: position.y } : {}),
+          ...(position.rotationY !== undefined ? { rotationY: position.rotationY } : {}),
+          // Images scale uniformly: a position's x scale (or 1).
+          ...(position.scale?.x !== undefined ? { scale: position.scale.x } : {}),
+        }));
+        const library = envLib();
+        if (!library || placements.length === 0) return;
+        const isSprite = item.kind === 'SPRITES';
+        const imageId = isSprite ? item.spriteAssetId : item.decalAssetId;
+        track(
+          library
+            .image(imageId, isSprite ? ['SPRITE', 'BACKDROP', 'PICTURE'] : ['DECAL'])
+            .then((image) => {
+              if (!image || disposed) return;
+              const common = {
+                name: item.id,
+                texture: image.texture,
+                render: image.render,
+                placements,
+                ...(item.widthM !== undefined ? { widthM: item.widthM } : {}),
+                ...(item.heightM !== undefined ? { heightM: item.heightM } : {}),
+                reducedMotion: options.reducedMotion === true,
+              };
+              const batch = isSprite
+                ? createSpriteBatch({
+                    ...common,
+                    ...(item.placement ? { placement: item.placement } : {}),
+                  })
+                : createDecalBatch(common);
+              if (!batch) return;
+              envBatches.push(batch);
+              root.add(batch.mesh);
+              diagnostics?.count('materialsCreated');
+              frameCallbacks.add((deltaSeconds) => batch.update(camera, deltaSeconds));
+            }),
+          `${isSprite ? 'sprites' : 'decals'} ${item.id}`,
+        );
         return;
       }
       case 'CLUSTER': {
@@ -1343,6 +1494,36 @@ export function createLocationEngine<R extends RendererLike>(
     const mesh = new Mesh(geometry, materialLibrary.get(surface.materialId));
     mesh.name = `surface:${surface.id}`;
     root.add(mesh);
+    // LAI-ENV-04: the preset's library material replaces the painted one once it loads.
+    const libraryMaterialId = materialLibrary.spec(surface.materialId)?.materialAssetId;
+    if (libraryMaterialId) {
+      applyEnvMaterial(
+        libraryMaterialId,
+        metersPerRepeat,
+        (material) => (mesh.material = material),
+        `material ${libraryMaterialId} for ${surface.id}`,
+      );
+    }
+  }
+
+  /*
+    LAI-ENV-06: an Asset Library sky replaces the colour once it loads; the colour stays as the
+    fallback (unpublished, retired, the wrong role, a cube that cannot be cut).
+  */
+  if (environment.skyAssetId) {
+    const library = envLib();
+    if (library) {
+      track(
+        library.image(environment.skyAssetId, ['SKY']).then((image) => {
+          if (!image || disposed) return;
+          const sky = createSkyBackground(image.texture, image.render);
+          if (!sky) return;
+          envSky = sky;
+          scene.background = sky.background;
+        }),
+        `sky ${environment.skyAssetId}`,
+      );
+    }
   }
 
   // Atmosphere: motes, capped by the tier and still under reduced motion.
@@ -1351,6 +1532,23 @@ export function createLocationEngine<R extends RendererLike>(
     if (!areRequirementsMet(effect.requirements, worldState)) continue;
     const field = createMoteField(effect, quality);
     if (!field) continue;
+    if (effect.particleAssetId) {
+      // LAI-ENV-06: the plain points stay until the particle image loads, and for good if not.
+      const library = envLib();
+      if (library) {
+        track(
+          library.image(effect.particleAssetId, ['PARTICLE']).then((image) => {
+            if (!image || disposed) return;
+            field.useImage(
+              image.texture,
+              image.render?.particle?.blending ?? 'NORMAL',
+              image.render?.particle?.opacity ?? 1,
+            );
+          }),
+          `particles ${effect.id}`,
+        );
+      }
+    }
     field.setTime(0);
     scene.add(field.points);
     moteFields.push(field);
@@ -1548,7 +1746,16 @@ export function createLocationEngine<R extends RendererLike>(
   function interact(): void {
     if (disposed) return;
     const target = raycastFocus();
-    if (!target) return;
+    if (!target) {
+      // TR2 ER-02: nothing in focus; an extension may still use the press (a crate in reach).
+      for (const handler of unfocusedInteractHandlers) {
+        if (handler()) {
+          avatar?.interact();
+          return;
+        }
+      }
+      return;
+    }
     // The avatar's small gesture, where its model has one. Presentation only.
     avatar?.interact();
     // An extension may own this entity's interaction entirely (a plate going
@@ -1701,6 +1908,9 @@ export function createLocationEngine<R extends RendererLike>(
     guidedWalk.walkTo({ x: tapGround.x, z: tapGround.z });
   }
 
+  /** TR2 ER-01: extensions told about head bumps (`WorldExtensionContext.onHeadBumped`). */
+  const headBumpListeners = new Set<(colliderId: string) => void>();
+
   const controls = deps.attachControls(renderer, controller, {
     onInteract: interact,
     onToggleCamera: () => void toggleCameraMode(),
@@ -1744,6 +1954,13 @@ export function createLocationEngine<R extends RendererLike>(
         setEnvironment: (query) => controller.setEnvironment(query),
         carryPlayer: (dx, dy, dz) => controller.carry(dx, dy, dz),
         launchPlayer: (height) => controller.launch(height),
+        onHeadBumped: (listener) => {
+          headBumpListeners.add(listener);
+          return () => headBumpListeners.delete(listener);
+        },
+        setJumpHeightOverride: (height, weight) => {
+          controller.setJumpHeightOverride(height, weight);
+        },
         // GE-D4: kept a point test on purpose. Its callers are NPC Manager behaviours, and the
         // child's footprint would change how every NPC wanders.
         isBlocked: (x, z) =>
@@ -1758,6 +1975,12 @@ export function createLocationEngine<R extends RendererLike>(
         interceptInteract: (handler) => {
           interactHandlers.add(handler);
           return () => interactHandlers.delete(handler);
+        },
+        interceptUnfocusedInteract: (handler) => {
+          unfocusedInteractHandlers.add(handler);
+          return () => {
+            unfocusedInteractHandlers.delete(handler);
+          };
         },
         setFocusable: (entityId, focusable) => {
           const target = focusTargets.find((candidate) => candidate.entityId === entityId);
@@ -1858,14 +2081,22 @@ export function createLocationEngine<R extends RendererLike>(
 
   // Development only (`collisionDebug.ts`): `import.meta.env.DEV` is `false` in production builds.
   const debugOn =
-    options.collisionDebug ??
-    (import.meta.env.DEV &&
+    debugMode ||
+    options.collisionDebug ||
+    (options.collisionDebug === undefined &&
+      import.meta.env.DEV &&
       typeof window !== 'undefined' &&
       collisionDebugEnabled(true, window.location.search, safeLocalStorage()));
   const collisionDebug: CollisionDebugOverlay | null = debugOn
     ? createCollisionDebugOverlay(parent)
     : null;
   if (collisionDebug) scene.add(collisionDebug.root);
+  const debugZones = collisionDebug ? manifest.zones.map((zone) => zone.rect) : undefined;
+  // `?debug`: every gameplay event on the console, by name. Ids and positions only, no child data.
+  const stopEventLog = debugMode
+    ? // eslint-disable-next-line no-console -- the `?debug` event log is development output by design
+      bus.tap((name, detail) => console.debug('[lai-debug]', name, detail))
+    : null;
 
   let assetsSettled = false;
   let lastFrameAt = deps.now();
@@ -1932,6 +2163,12 @@ export function createLocationEngine<R extends RendererLike>(
         case 'LAUNCHED':
           // A bounce pad; the platform system reports it as PlayerBounced.
           break;
+        case 'HEAD_BUMPED': {
+          // TR2 ER-01: extensions (the engine bridge's BUMP targets) learn which box was hit.
+          const colliderId = supportIdOf(event.box);
+          if (colliderId !== null) for (const listener of headBumpListeners) listener(colliderId);
+          break;
+        }
       }
     }
 
@@ -2008,6 +2245,13 @@ export function createLocationEngine<R extends RendererLike>(
       locomotionSpeed: controller.locomotionSpeed,
       cameraMode: view.mode,
       cameraDistance: view.distance,
+      yaw: controller.yaw,
+      velocity: {
+        horizontal: Math.hypot(controller.horizontalVelocity.x, controller.horizontalVelocity.z),
+        vertical: controller.verticalVelocity,
+      },
+      grounded: controller.grounded,
+      zones: debugZones,
     });
 
     for (const mixer of mixers) mixer.update(delta);
@@ -2039,6 +2283,7 @@ export function createLocationEngine<R extends RendererLike>(
     for (const stop of stopCelebrating) stop();
     avatar?.dispose();
     collisionDebug?.dispose();
+    stopEventLog?.();
     stopFitting();
     for (const mounted of extensionMounts.values()) mounted.dispose?.();
     frameCallbacks.clear();
@@ -2060,6 +2305,11 @@ export function createLocationEngine<R extends RendererLike>(
       diagnostics?.count('materialsDisposed');
     }
     materialLibrary.dispose();
+    for (const batch of envBatches) batch.dispose();
+    envBatches.length = 0;
+    envSky?.dispose();
+    envSky = null;
+    envLibrary?.dispose();
     for (const field of moteFields) field.dispose();
     precipitation?.dispose();
     for (const ribbon of skyRibbons) ribbon.dispose();
@@ -2088,6 +2338,7 @@ export function createLocationEngine<R extends RendererLike>(
           walkable,
           focused: () => raycastFocus()?.entityId ?? null,
           scene,
+          platforms: () => platformSystem?.platforms ?? [],
         })
       : null;
 

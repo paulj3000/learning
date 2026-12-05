@@ -3,6 +3,8 @@ import type { InventoryEntry } from '../../../../../../api/play/types';
 import {
   AREA_COPY,
   journalEntries,
+  observeFinishLabel,
+  observeLayout,
   optionSpoken,
   readableDate,
   successLines,
@@ -84,14 +86,45 @@ function Feedback({
   );
 }
 
-// --- Telescope (OBSERVE_FEATURES) -------------------------------------------------------------
+// --- Telescope and explorer's map (OBSERVE_FEATURES) ----------------------------------------
 
-/** Where each known feature sits in the telescope picture (percent); others fall in a row. */
-const HOTSPOTS: Record<string, { left: number; top: number }> = {
-  crater: { left: 50, top: 14 },
-  'lava-flow': { left: 36, top: 52 },
-  'steam-vent': { left: 70, top: 34 },
-};
+/** Firepeak Volcano from Base Camp: the crater, a lava flow and a steam vent. */
+function TelescopeArt() {
+  return (
+    <svg viewBox="0 0 100 70" className={area.telescopeArt} aria-hidden="true">
+      <rect width="100" height="70" fill="#2a1f2e" />
+      <polygon points="10,70 46,12 54,12 90,70" fill="#5b4a4a" />
+      <ellipse cx="50" cy="12" rx="7" ry="2.5" fill="#ff6a1a" />
+      <path d="M48 14 C44 30 38 44 34 70" stroke="#ff7b2a" strokeWidth="3" fill="none" />
+      <path d="M70 34 q2 -6 0 -12 q-2 -6 1 -10" stroke="#e8e8e8" strokeWidth="1.5" fill="none" />
+    </svg>
+  );
+}
+
+/** A paper trail map: the path climbs from the landing at the bottom to the summit at the top. */
+function TrailMapArt() {
+  return (
+    <svg
+      viewBox="0 0 100 70"
+      preserveAspectRatio="none"
+      className={area.telescopeArt}
+      aria-hidden="true"
+    >
+      <rect width="100" height="70" fill="#f3e2b8" />
+      <polygon points="30,16 50,2 70,16" fill="#a1806a" />
+      <rect x="0" y="34" width="100" height="6" fill="#ff8a3d" opacity="0.55" />
+      <path
+        d="M50 68 C20 60 20 50 50 44 C80 38 80 28 50 22 C25 17 30 10 50 6"
+        stroke="#7a4b2a"
+        strokeWidth="1.6"
+        strokeDasharray="3 2"
+        fill="none"
+      />
+      <circle cx="12" cy="58" r="4" fill="#4f8a4b" />
+      <circle cx="88" cy="54" r="4" fill="#4f8a4b" />
+    </svg>
+  );
+}
 
 export interface TelescopePanelProps {
   title: string;
@@ -107,51 +140,78 @@ export interface TelescopePanelProps {
   onClose(): void;
 }
 
+/**
+ * Find every place in a picture (Firepeak Volcano's telescope, the Heart of Firepeak's explorer's
+ * map). Each place is a large glowing button; the count under the picture says how many are found,
+ * and the finish button names the NPC who asked (Django's `guideName`), so it never sends the
+ * child to look for a character who is not in this Area (Firepeak P0 #100).
+ */
 export function TelescopePanel(props: TelescopePanelProps) {
   const { params, observed } = props;
   const [focused, setFocused] = useState<string | null>(null);
   const seen = new Set(observed);
-  const allSeen = params.features.every((feature) => seen.has(feature.id));
+  const found = params.features.filter((feature) => seen.has(feature.id)).length;
+  const total = params.features.length;
+  const allSeen = found === total;
   const current = params.features.find((feature) => feature.id === focused);
+  const layout = observeLayout(params.features.map((feature) => feature.id));
   return (
     <GameDialog titleId="area-telescope-title" title={props.title} onClose={props.onClose}>
       <p className={styles.speech}>{params.intro}</p>
-      <div className={area.telescopeView} role="group" aria-label={props.title}>
-        <svg viewBox="0 0 100 70" className={area.telescopeArt} aria-hidden="true">
-          <rect width="100" height="70" fill="#2a1f2e" />
-          <polygon points="10,70 46,12 54,12 90,70" fill="#5b4a4a" />
-          <ellipse cx="50" cy="12" rx="7" ry="2.5" fill="#ff6a1a" />
-          <path d="M48 14 C44 30 38 44 34 70" stroke="#ff7b2a" strokeWidth="3" fill="none" />
-          <path
-            d="M70 34 q2 -6 0 -12 q-2 -6 1 -10"
-            stroke="#e8e8e8"
-            strokeWidth="1.5"
-            fill="none"
-          />
-        </svg>
-        {params.features.map((feature, index) => {
-          const spot = HOTSPOTS[feature.id] ?? { left: 15 + index * 20, top: 85 };
+      <div
+        className={[area.telescopeView, layout.art === 'map' ? area.trailMap : '']
+          .filter(Boolean)
+          .join(' ')}
+        role="group"
+        aria-label={props.title}
+        data-art={layout.art}
+      >
+        {layout.art === 'map' ? <TrailMapArt /> : <TelescopeArt />}
+        {params.features.map((feature) => {
+          const isSeen = seen.has(feature.id);
+          const place =
+            layout.art === 'map'
+              ? {
+                  gridRow: layout.cells[feature.id]!.row,
+                  gridColumn: layout.cells[feature.id]!.column,
+                }
+              : {
+                  left: `${layout.spots[feature.id]!.left}%`,
+                  top: `${layout.spots[feature.id]!.top}%`,
+                };
           return (
             <button
               key={feature.id}
               type="button"
-              className={[area.hotspot, seen.has(feature.id) ? area.hotspotSeen : ''].join(' ')}
-              style={{ left: `${spot.left}%`, top: `${spot.top}%` }}
-              aria-pressed={seen.has(feature.id)}
+              className={[
+                area.hotspot,
+                layout.art === 'map' ? area.mapPlace : '',
+                isSeen ? area.hotspotSeen : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              style={place}
+              aria-pressed={isSeen}
+              data-feature={feature.id}
               onClick={() => {
                 setFocused(feature.id);
                 props.onObserve(feature.id);
               }}
             >
-              <span>
-                {seen.has(feature.id) ? `${feature.label}: ${AREA_COPY.seen}` : feature.label}
-              </span>
+              {isSeen ? <span aria-hidden="true">{'✓ '}</span> : null}
+              <span>{feature.label}</span>
+              {isSeen ? (
+                <span className={styles.visuallyHidden}>{`: ${AREA_COPY.seen}`}</span>
+              ) : null}
             </button>
           );
         })}
       </div>
+      <p className={area.observeProgress} aria-live="polite" data-testid="observe-progress">
+        {found === 0 ? AREA_COPY.tapEachPlace : AREA_COPY.foundOf(found, total)}
+      </p>
       <p className={styles.speech} aria-live="polite">
-        {current ? `${current.label}. ${current.explanation}` : AREA_COPY.keepLooking}
+        {current ? `${current.label}. ${current.explanation}` : null}
       </p>
       <Feedback
         wrong={props.wrong}
@@ -161,15 +221,17 @@ export function TelescopePanel(props: TelescopePanelProps) {
         onAsk={props.onHintAsked}
       />
       <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.primary}
-          disabled={!allSeen || props.busy}
-          aria-busy={props.busy}
-          onClick={props.onSubmit}
-        >
-          {props.busy ? AREA_COPY.checking : AREA_COPY.tellProfessor}
-        </button>
+        {allSeen ? (
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={props.busy}
+            aria-busy={props.busy}
+            onClick={props.onSubmit}
+          >
+            {props.busy ? AREA_COPY.checking : observeFinishLabel(params.guideName)}
+          </button>
+        ) : null}
         <button type="button" className={styles.button} onClick={props.onClose}>
           {AREA_COPY.later}
         </button>

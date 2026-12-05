@@ -1,4 +1,5 @@
-import type { ThreeLocationManifest } from './locationManifest';
+import type { PlatformingSettingValue, ThreeLocationManifest } from './locationManifest';
+import type { PlatformingRange } from './manifestForSetting';
 import {
   validateLocationManifest,
   type LocationManifestIssue,
@@ -20,6 +21,19 @@ export interface LocationManifestRepository {
   getPublished(regionId: string): Promise<ThreeLocationManifest>;
   /** Every region id this repository can serve. */
   listRegionIds(): readonly string[];
+  /**
+   * TR2 ER-06: the child's platforming setting served with `regionId`'s manifest (the region
+   * bootstrap's `platforming.setting`), once `getPublished` has resolved. Undefined for a
+   * repository without per-child data (source regions); the engine then uses STANDARD.
+   */
+  platformingSettingFor?(regionId: string): PlatformingSettingValue | undefined;
+  /**
+   * ADR-077 decision 5 (GitHub #187): the parent's whole range for the child, the setting and the
+   * easiest setting the child may pick for this visit (`platforming` in the region bootstrap),
+   * once `getPublished` has resolved. Undefined for a repository without per-child data: no
+   * per-visit choice is offered there.
+   */
+  platformingRangeFor?(regionId: string): PlatformingRange | undefined;
 }
 
 /** No manifest is published for this region id. */

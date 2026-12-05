@@ -14,7 +14,7 @@
  * Pure, so the mapping is testable without a scene.
  */
 
-export const PICKUP_LOOKS = ['FEATHER', 'SHELL', 'KEY', 'GEM'] as const;
+export const PICKUP_LOOKS = ['FEATHER', 'SHELL', 'KEY', 'GEM', 'COIN'] as const;
 export type PickupLook = (typeof PICKUP_LOOKS)[number];
 
 export function isPickupLook(value: unknown): value is PickupLook {
@@ -25,6 +25,8 @@ interface PickupWords {
   entityId: string;
   label?: string | null;
   assetId?: string | null;
+  /** TR2-06: the server marks a course doubloon, which is always drawn as a coin. */
+  doubloon?: boolean;
 }
 
 const BY_WORD: readonly [RegExp, PickupLook][] = [
@@ -34,7 +36,8 @@ const BY_WORD: readonly [RegExp, PickupLook][] = [
   [/(^|[^a-z])key([^a-z]|$)/i, 'KEY'],
 ];
 
-export function pickupLook({ entityId, label, assetId }: PickupWords): PickupLook {
+export function pickupLook({ entityId, label, assetId, doubloon }: PickupWords): PickupLook {
+  if (doubloon) return 'COIN';
   for (const text of [assetId ?? '', `${entityId} ${label ?? ''}`]) {
     if (!text) continue;
     for (const [pattern, look] of BY_WORD) if (pattern.test(text)) return look;

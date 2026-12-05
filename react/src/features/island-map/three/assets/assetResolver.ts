@@ -1,4 +1,5 @@
 import { getAssetManifestEntry } from './manifest';
+import type { ImageRender } from './envAssets';
 
 /**
  * The one step between an asset id and the bytes a loader fetches
@@ -57,6 +58,8 @@ export interface ResolvedAsset {
   /** Changes whenever the published version changes (`asset@versionId`); a cache must key on it. */
   cacheKey?: string;
   media?: ResolvedMedia;
+  /** An image's env-assets/1 render profile (ADR-074), when staff gave it one. */
+  render?: ImageRender;
 }
 
 export interface AssetResolver {

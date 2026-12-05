@@ -110,7 +110,7 @@ Priority is for Treasure Rush 2.0: P0 slice, P1 main story, P2 later.
 | Companion follow | `FOLLOW` exists (Firepeak's Kindle) | `npcs/vocabulary.py`, `npc-manager/behavior/` | npc tests | | COMPLETE elsewhere; **not to be used** in Treasure Rush | none | none | none | n/a |
 | Asset Library | Versions, publishing, delivery, stand-ins, fallbacks | `lai/apps/assets/`; `areaStandIns.ts` | asset tests | LAI-07 | COMPLETE | The 2.0 models | LAI 07 | #137 | P0 |
 | Sound Manager | Cues, releases, per-child mix | `lai/apps/audio/`, `react/src/audio/` | audio tests | #252 | BLOCKED (no audio files) | All files | LAI 07 | Licensed audio | P0 |
-| Environment surfaces | Contract `env-assets/1` (ADR-074) | PR #116 | asset tests | #279 (LAI-ENV-07) | PARTIAL (no files) | Sourced images | LAI 01, LAI 07 | LAI-ENV-02 to 05 | P1 |
+| Environment surfaces | Contract `env-assets/1` (ADR-074) | PR #116 (merged `76eb7f7f`) | asset tests | #279 (LAI-ENV-07) | PARTIAL (Django side on `main`; no rendering, no pilot files) | Sourced images | LAI 01, LAI 07 | LAI-ENV-02 to 05 | P1 |
 | Player avatar models | Procedural explorer | `playerAvatar.ts` | avatar tests | LAI-JMP-01e | NOT STARTED (art) | Six models | LAI 07 | none | P1 |
 | Django authoring of courses | Puzzles and copy as revisions; layout seed-owned | `authoring_kinds.py`; LAI-0805 | authoring tests | LAI-JMP-14, LAI-0805 | PARTIAL | Course builder (later) | LAI 01, owner | LAI-0805 ADR | P2 |
 | Pirate's Leap | Optional course on the engine bridge | `pirates_leap_seed.py` | `piratesLeap*.engine.test.ts`, `test_pirates_leap.py` | LAI-JMP-03 | NEEDS OWNER QA | Expanded routes (bonus) | LAI 01 | none | P2 |

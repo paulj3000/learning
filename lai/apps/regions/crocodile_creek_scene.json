@@ -19,6 +19,26 @@
   {
    "assetId": "tr2-stone-mark",
    "kind": "prop"
+  },
+  {
+   "assetId": "tr2-doubloon",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-ravine-rock",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-gate-curtain",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-bouncing-coconut",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-nest-gem",
+   "kind": "prop"
   }
  ],
  "chest": {
@@ -225,6 +245,51 @@
    "z": -12.8
   },
   {
+   "asset": "tr2-stone-mark",
+   "elevation": 1.95,
+   "entity_id": "cc-pad-a-mark",
+   "kind": "SCENERY",
+   "label": "Drum A",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": -3.0,
+   "z": -12.8
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 1.95,
+   "entity_id": "cc-pad-b-mark",
+   "kind": "SCENERY",
+   "label": "Drum B",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 0.0,
+   "z": -12.8
+  },
+  {
+   "asset": "tr2-stone-mark",
+   "elevation": 1.95,
+   "entity_id": "cc-pad-c-mark",
+   "kind": "SCENERY",
+   "label": "Drum C",
+   "rotation_y": 0.0,
+   "size": [
+    0.8,
+    0.02,
+    0.8
+   ],
+   "x": 3.0,
+   "z": -12.8
+  },
+  {
    "asset": "tr2-coconut-bell",
    "elevation": 0.0,
    "entity_id": "cc-bell-a",
@@ -268,6 +333,511 @@
    ],
    "x": 3.0,
    "z": -26.0
+  },
+  {
+   "asset": "tr2-gate-curtain",
+   "elevation": 0.0,
+   "entity_id": "cc-gate-shallows-look",
+   "kind": "SCENERY",
+   "label": "Reed fence",
+   "rotation_y": 0.0,
+   "size": [
+    40.0,
+    1.6,
+    1.0
+   ],
+   "x": 0.0,
+   "z": -2.0
+  },
+  {
+   "asset": "tr2-gate-curtain",
+   "elevation": 0.0,
+   "entity_id": "cc-gate-waterfall-look",
+   "kind": "SCENERY",
+   "label": "Waterfall",
+   "rotation_y": 0.0,
+   "size": [
+    12.0,
+    3.0,
+    1.0
+   ],
+   "x": 0.0,
+   "z": -15.8
+  },
+  {
+   "asset": "tr2-gate-curtain",
+   "elevation": 0.0,
+   "entity_id": "cc-gate-cavern-look",
+   "kind": "SCENERY",
+   "label": "Little waterfall",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    2.4,
+    2.0
+   ],
+   "x": -10.3,
+   "z": -20.0
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-falls-wall-west-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    4.0,
+    3.0,
+    1.0
+   ],
+   "x": -18.0,
+   "z": -15.8
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-falls-wall-west-2-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    8.0,
+    3.0,
+    1.0
+   ],
+   "x": -10.0,
+   "z": -15.8
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-falls-wall-east-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    14.0,
+    3.0,
+    1.0
+   ],
+   "x": 13.0,
+   "z": -15.8
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-cavern-wall-north-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    10.0,
+    3.0,
+    0.6
+   ],
+   "x": -15.0,
+   "z": -23.7
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-cavern-wall-east-1-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    3.0,
+    2.4
+   ],
+   "x": -10.3,
+   "z": -22.2
+  },
+  {
+   "asset": "tr2-ravine-rock",
+   "elevation": 0.0,
+   "entity_id": "cc-cavern-wall-east-2-rock",
+   "kind": "SCENERY",
+   "label": "Rock wall",
+   "rotation_y": 0.0,
+   "size": [
+    0.6,
+    3.0,
+    2.7
+   ],
+   "x": -10.3,
+   "z": -17.65
+  },
+  {
+   "asset": "tr2-bouncing-coconut",
+   "elevation": 3.6,
+   "entity_id": "cc-bouncing-coconut",
+   "kind": "SCENERY",
+   "label": "Bouncing Coconut",
+   "rotation_y": 0.0,
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "x": 10.2,
+   "z": -5.8
+  },
+  {
+   "asset": "tr2-nest-gem",
+   "elevation": 5.5,
+   "entity_id": "cc-nest-gem",
+   "kind": "SCENERY",
+   "label": "Sparkly gem",
+   "rotation_y": 0.0,
+   "size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "x": 14.5,
+   "z": -9.4
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.6,
+   "entity_id": "cc-doubloon-01",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_01",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -2.0,
+   "z": 23.4
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 1.1,
+   "entity_id": "cc-doubloon-02",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_02",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -2.0,
+   "z": 22.6
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.6,
+   "entity_id": "cc-doubloon-03",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_03",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -2.0,
+   "z": 21.8
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.3,
+   "entity_id": "cc-doubloon-04",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_04",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -2.0,
+   "z": 21.0
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 1.8,
+   "entity_id": "cc-doubloon-05",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_05",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": 9.0,
+   "z": 17.0
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.3,
+   "entity_id": "cc-doubloon-06",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_06",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -5.0,
+   "z": 17.0
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.6,
+   "entity_id": "cc-doubloon-07",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_07",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -12.8,
+   "z": 4.6
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.6,
+   "entity_id": "cc-doubloon-08",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_08",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -11.2,
+   "z": 4.6
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.6,
+   "entity_id": "cc-doubloon-09",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_09",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -12.8,
+   "z": 3.4
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.6,
+   "entity_id": "cc-doubloon-10",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_10",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -11.2,
+   "z": 3.4
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 3.9,
+   "entity_id": "cc-doubloon-11",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_11",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": 11.0,
+   "z": -5.0
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 3.9,
+   "entity_id": "cc-doubloon-12",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_12",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": 11.0,
+   "z": -7.4
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 3.9,
+   "entity_id": "cc-doubloon-13",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_13",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": 11.0,
+   "z": -9.4
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 3.9,
+   "entity_id": "cc-doubloon-14",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_14",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": 11.0,
+   "z": -11.4
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 3.9,
+   "entity_id": "cc-doubloon-15",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_15",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": 11.0,
+   "z": -14.0
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.3,
+   "entity_id": "cc-doubloon-16",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_16",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -6.0,
+   "z": -20.0
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.3,
+   "entity_id": "cc-doubloon-17",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_17",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": 6.0,
+   "z": -20.0
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.3,
+   "entity_id": "cc-doubloon-18",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_18",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": -3.0,
+   "z": -29.0
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 0.3,
+   "entity_id": "cc-doubloon-19",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_19",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": 3.0,
+   "z": -29.0
+  },
+  {
+   "asset": "tr2-doubloon",
+   "elevation": 2.4,
+   "entity_id": "cc-doubloon-20",
+   "kind": "COLLECTIBLE",
+   "label": "Doubloon",
+   "pickup_category": "DOUBLOON",
+   "pickup_change_key": "CROCODILE_CREEK_DOUBLOON_20",
+   "rotation_y": 0.0,
+   "size": [
+    0.3,
+    0.3,
+    0.05
+   ],
+   "x": 9.0,
+   "z": -29.0
   },
   {
    "asset": "tr2-snappy",
@@ -1597,6 +2167,15 @@
  ],
  "scene": {
   "answerMarks": {
+   "cc-pad-a": [
+    "cc-pad-a-mark"
+   ],
+   "cc-pad-b": [
+    "cc-pad-b-mark"
+   ],
+   "cc-pad-c": [
+    "cc-pad-c-mark"
+   ],
    "cc-post-a": [
     "cc-stone-a-mark"
    ],
@@ -1634,10 +2213,24 @@
     "minZ": -16.3
    },
    {
+    "id": "cc-gate-cavern",
+    "maxX": -10.0,
+    "maxZ": -19.0,
+    "minX": -10.6,
+    "minZ": -21.0
+   },
+   {
     "id": "cc-falls-wall-west",
-    "maxX": -6.0,
+    "maxX": -16.0,
     "maxZ": -15.3,
     "minX": -20.0,
+    "minZ": -16.3
+   },
+   {
+    "id": "cc-falls-wall-west-2",
+    "maxX": -6.0,
+    "maxZ": -15.3,
+    "minX": -14.0,
     "minZ": -16.3
    },
    {
@@ -1646,6 +2239,27 @@
     "maxZ": -15.3,
     "minX": 6.0,
     "minZ": -16.3
+   },
+   {
+    "id": "cc-cavern-wall-north",
+    "maxX": -10.0,
+    "maxZ": -23.4,
+    "minX": -20.0,
+    "minZ": -24.0
+   },
+   {
+    "id": "cc-cavern-wall-east-1",
+    "maxX": -10.0,
+    "maxZ": -21.0,
+    "minX": -10.6,
+    "minZ": -23.4
+   },
+   {
+    "id": "cc-cavern-wall-east-2",
+    "maxX": -10.0,
+    "maxZ": -16.3,
+    "minX": -10.6,
+    "minZ": -19.0
    },
    {
     "id": "cc-log-1",
@@ -1726,10 +2340,11 @@
   ],
   "copy": {
    "altNavLabel": "Go back to Treasure Cove",
+   "altNavRegionId": "treasure-rush-cove",
    "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
    "loading": "Following the jungle trail to Crocodile Creek."
   },
-  "crocodileCreekVersion": 2,
+  "crocodileCreekVersion": 7,
   "effects": {
    "openings": [
     {
@@ -1738,6 +2353,10 @@
     },
     {
      "colliderId": "cc-gate-waterfall",
+     "whenChangeKey": "CROCODILE_CREEK_WATERFALL_OPEN"
+    },
+    {
+     "colliderId": "cc-gate-cavern",
      "whenChangeKey": "CROCODILE_CREEK_WATERFALL_OPEN"
     }
    ],
@@ -1808,6 +2427,21 @@
      "shape": "SWITCH"
     },
     {
+     "color": 15262416,
+     "entityId": "cc-pad-a-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-pad-b-mark",
+     "shape": "MARKER"
+    },
+    {
+     "color": 15262416,
+     "entityId": "cc-pad-c-mark",
+     "shape": "MARKER"
+    },
+    {
      "color": 10251068,
      "entityId": "cc-bell-a",
      "shape": "LANTERN"
@@ -1823,9 +2457,67 @@
      "shape": "LANTERN"
     },
     {
+     "color": 9211793,
+     "entityId": "cc-falls-wall-west-rock",
+     "shape": "BOX"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-falls-wall-west-2-rock",
+     "shape": "BOX"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-falls-wall-east-rock",
+     "shape": "BOX"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-cavern-wall-north-rock",
+     "shape": "BOX"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-cavern-wall-east-1-rock",
+     "shape": "BOX"
+    },
+    {
+     "color": 9211793,
+     "entityId": "cc-cavern-wall-east-2-rock",
+     "shape": "BOX"
+    },
+    {
+     "color": 8015405,
+     "entityId": "cc-bouncing-coconut",
+     "shape": "ROCK"
+    },
+    {
+     "color": 8377328,
+     "entityId": "cc-nest-gem",
+     "shape": "CRYSTAL"
+    },
+    {
      "color": 6126138,
      "entityId": "cc-snappy",
      "shape": "ANIMAL"
+    },
+    {
+     "color": 5209914,
+     "entityId": "cc-gate-shallows-look",
+     "hiddenWhenChangeKey": "CROCODILE_CREEK_STONES_CROSSED",
+     "shape": "BOX"
+    },
+    {
+     "color": 12576498,
+     "entityId": "cc-gate-waterfall-look",
+     "hiddenWhenChangeKey": "CROCODILE_CREEK_WATERFALL_OPEN",
+     "shape": "BOX"
+    },
+    {
+     "color": 12576498,
+     "entityId": "cc-gate-cavern-look",
+     "hiddenWhenChangeKey": "CROCODILE_CREEK_WATERFALL_OPEN",
+     "shape": "BOX"
     }
    ]
   },
@@ -1857,6 +2549,19 @@
          "y": 0.0,
          "z": 13.5
         },
+        "yaw": 3.142
+       },
+       {
+        "courseId": "crocodile-creek",
+        "halfSize": 6.0,
+        "id": "cc-cp-ravine",
+        "label": "the ravine floor",
+        "position": {
+         "x": -11.0,
+         "y": 0.0,
+         "z": -10.0
+        },
+        "requiresSignalId": "world:CROCODILE_CREEK_STONES_CROSSED",
         "yaw": 3.142
        },
        {
@@ -2617,10 +3322,473 @@
          "y": 2.2,
          "z": 3.0
         }
+       },
+       {
+        "color": 12946255,
+        "id": "cc-high-nest",
+        "position": {
+         "x": 14.5,
+         "y": 5.1,
+         "z": -9.4
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 2.0,
+         "y": 0.4,
+         "z": 2.0
+        }
+       },
+       {
+        "bounceHeight": 1.4,
+        "color": 15911244,
+        "id": "cc-pad-a-drum",
+        "position": {
+         "x": -3.0,
+         "y": 1.5,
+         "z": -12.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.1,
+         "y": 0.45,
+         "z": 1.1
+        }
+       },
+       {
+        "bounceHeight": 1.4,
+        "color": 15911244,
+        "id": "cc-pad-b-drum",
+        "position": {
+         "x": 0.0,
+         "y": 1.5,
+         "z": -12.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.1,
+         "y": 0.45,
+         "z": 1.1
+        }
+       },
+       {
+        "bounceHeight": 1.4,
+        "color": 15911244,
+        "id": "cc-pad-c-drum",
+        "position": {
+         "x": 3.0,
+         "y": 1.5,
+         "z": -12.8
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 1.1,
+         "y": 0.45,
+         "z": 1.1
+        }
+       },
+       {
+        "color": 10251068,
+        "id": "cc-bell-a-coconut",
+        "position": {
+         "x": -3.0,
+         "y": 2.15,
+         "z": -24.7
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.9,
+         "y": 0.3,
+         "z": 0.9
+        }
+       },
+       {
+        "color": 10251068,
+        "id": "cc-bell-b-coconut",
+        "position": {
+         "x": 0.0,
+         "y": 2.15,
+         "z": -24.7
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.9,
+         "y": 0.3,
+         "z": 0.9
+        }
+       },
+       {
+        "color": 10251068,
+        "id": "cc-bell-c-coconut",
+        "position": {
+         "x": 3.0,
+         "y": 2.15,
+         "z": -24.7
+        },
+        "route": "OPTIONAL",
+        "size": {
+         "x": 0.9,
+         "y": 0.3,
+         "z": 0.9
+        }
        }
       ]
      },
      "id": "gameplay.platforms"
+    },
+    {
+     "config": {
+      "collectibles": [
+       {
+        "id": "cc-doubloon-01",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -2.0,
+         "y": 0.6,
+         "z": 23.4
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-02",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -2.0,
+         "y": 1.1,
+         "z": 22.6
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-03",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -2.0,
+         "y": 0.6,
+         "z": 21.8
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-04",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -2.0,
+         "y": 0.3,
+         "z": 21.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-05",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 9.0,
+         "y": 1.8,
+         "z": 17.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-06",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -5.0,
+         "y": 0.3,
+         "z": 17.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-07",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -12.8,
+         "y": 0.6,
+         "z": 4.6
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-08",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -11.2,
+         "y": 0.6,
+         "z": 4.6
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-09",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -12.8,
+         "y": 0.6,
+         "z": 3.4
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-10",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -11.2,
+         "y": 0.6,
+         "z": 3.4
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-11",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 11.0,
+         "y": 3.9,
+         "z": -5.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-12",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 11.0,
+         "y": 3.9,
+         "z": -7.4
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-13",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 11.0,
+         "y": 3.9,
+         "z": -9.4
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-14",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 11.0,
+         "y": 3.9,
+         "z": -11.4
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-15",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 11.0,
+         "y": 3.9,
+         "z": -14.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-16",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -6.0,
+         "y": 0.3,
+         "z": -20.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-17",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 6.0,
+         "y": 0.3,
+         "z": -20.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-18",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": -3.0,
+         "y": 0.3,
+         "z": -29.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-19",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 3.0,
+         "y": 0.3,
+         "z": -29.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-doubloon-20",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 9.0,
+         "y": 2.4,
+         "z": -29.0
+        },
+        "setId": "crocodile-creek-doubloons",
+        "verticalReach": 0.9
+       },
+       {
+        "id": "cc-bouncing-coconut",
+        "pickupRadius": 0.6,
+        "position": {
+         "x": 10.2,
+         "y": 3.6,
+         "z": -5.8
+        },
+        "verticalReach": 0.9
+       }
+      ]
+     },
+     "id": "gameplay.collectibles"
+    },
+    {
+     "config": {
+      "breakables": [
+       {
+        "breakBy": [
+         "STOMP",
+         "ACTION"
+        ],
+        "id": "cc-crate-c1",
+        "interactRadius": 1.0,
+        "position": {
+         "x": -4.0,
+         "y": 0.0,
+         "z": 17.0
+        },
+        "size": {
+         "x": 0.8,
+         "y": 0.8,
+         "z": 0.8
+        }
+       },
+       {
+        "breakBy": [
+         "STOMP",
+         "ACTION"
+        ],
+        "id": "cc-crate-c3",
+        "interactRadius": 1.0,
+        "position": {
+         "x": 12.0,
+         "y": 3.5,
+         "z": -4.0
+        },
+        "size": {
+         "x": 0.8,
+         "y": 0.8,
+         "z": 0.8
+        }
+       },
+       {
+        "breakBy": [
+         "STOMP",
+         "ACTION"
+        ],
+        "id": "cc-crate-c4",
+        "interactRadius": 1.0,
+        "position": {
+         "x": -15.0,
+         "y": 0.0,
+         "z": -15.8
+        },
+        "size": {
+         "x": 2.0,
+         "y": 1.0,
+         "z": 1.0
+        }
+       }
+      ]
+     },
+     "id": "gameplay.breakables"
+    },
+    {
+     "config": {
+      "abilities": [
+       {
+        "grantedBy": "cc-bouncing-coconut",
+        "id": "bouncing-coconut",
+        "override": {
+         "jumpHeight": 2.2
+        },
+        "zones": [
+         {
+          "maxX": 16.5,
+          "maxY": 9.0,
+          "maxZ": -2.5,
+          "minX": 8.5,
+          "minY": 3.0,
+          "minZ": -15.5
+         }
+        ]
+       }
+      ]
+     },
+     "id": "gameplay.abilities"
+    },
+    {
+     "config": {
+      "rollers": [
+       {
+        "checkpointId": "cc-cp-ravine",
+        "id": "cc-log-roller-1",
+        "kind": "LOG",
+        "laneId": "cc-log-lane",
+        "messageKey": "creek.logBump",
+        "path": [
+         {
+          "x": -11.5,
+          "y": 0.0,
+          "z": 0.0
+         }
+        ],
+        "radius": 0.3,
+        "restSeconds": 1.0,
+        "route": "OPTIONAL",
+        "speed": 2.0,
+        "start": {
+         "x": -7.0,
+         "y": 0.0,
+         "z": -13.6
+        },
+        "startDelaySeconds": 0.0,
+        "telegraphSeconds": 1.5,
+        "width": 1.4
+       }
+      ]
+     },
+     "id": "gameplay.rollers"
     },
     {
      "config": {
@@ -2659,6 +3827,48 @@
         "via": [
          "LAND"
         ]
+       },
+       {
+        "entityId": "cc-pad-a",
+        "platformId": "cc-pad-a-drum",
+        "via": [
+         "BOUNCE"
+        ]
+       },
+       {
+        "entityId": "cc-pad-b",
+        "platformId": "cc-pad-b-drum",
+        "via": [
+         "BOUNCE"
+        ]
+       },
+       {
+        "entityId": "cc-pad-c",
+        "platformId": "cc-pad-c-drum",
+        "via": [
+         "BOUNCE"
+        ]
+       },
+       {
+        "entityId": "cc-bell-a",
+        "platformId": "cc-bell-a-coconut",
+        "via": [
+         "BUMP"
+        ]
+       },
+       {
+        "entityId": "cc-bell-b",
+        "platformId": "cc-bell-b-coconut",
+        "via": [
+         "BUMP"
+        ]
+       },
+       {
+        "entityId": "cc-bell-c",
+        "platformId": "cc-bell-c-coconut",
+        "via": [
+         "BUMP"
+        ]
        }
       ]
      },
@@ -2670,6 +3880,7 @@
    "backgroundColor": 10475720
   },
   "groundAssetId": "ground-tile-moss",
+  "instancedPickups": true,
   "layout": {
    "ambience": {
     "fireflies": [],
@@ -2721,6 +3932,19 @@
      "id": "cc-reed-walk",
      "kind": "FLAT_PLANE",
      "y": 0.02
+    },
+    {
+     "area": {
+      "id": "cc-glow-moss:area",
+      "maxX": -10.6,
+      "maxZ": -16.3,
+      "minX": -20.0,
+      "minZ": -23.4
+     },
+     "color": 8118448,
+     "id": "cc-glow-moss",
+     "kind": "FLAT_PLANE",
+     "y": 0.02
     }
    ],
    "zones": []
@@ -2751,7 +3975,7 @@
      }
     },
     {
-     "enterMessage": "The Log Ravine. Climb the steps, or bounce up to the treehouse in the trees.",
+     "enterMessage": "The Log Ravine. Climb the steps, or bounce up to the treehouse in the trees. On the ledge, jump on a drum or touch a pad to choose.",
      "rect": {
       "id": "cc-zone-ravine",
       "maxX": 20.0,
@@ -2769,9 +3993,30 @@
       "minX": -20.0,
       "minZ": -32.0
      }
+    },
+    {
+     "enterMessage": "A secret cavern! The glow moss lights the way. You found a hidden place.",
+     "rect": {
+      "id": "cc-zone-cavern",
+      "maxX": -10.6,
+      "maxZ": -16.3,
+      "minX": -20.0,
+      "minZ": -23.4
+     }
+    },
+    {
+     "enterMessage": "You reached the high nest! A sparkly gem glints in the twigs.",
+     "rect": {
+      "id": "cc-zone-high-nest",
+      "maxX": 15.5,
+      "maxZ": -8.4,
+      "minX": 13.5,
+      "minZ": -10.4
+     }
     }
    ]
-  }
+  },
+  "platformingBySetting": {}
  },
  "spawn": {
   "checkpointId": "cc-cp-trailhead",

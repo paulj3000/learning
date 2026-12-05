@@ -4,8 +4,11 @@ import { manifestForBand } from './manifestForBand';
 import {
   DEFAULT_COMMIT_DWELL_BY_SETTING,
   manifestForSetting,
+  normalizePlatformingRange,
   normalizePlatformingSetting,
+  resolveVisitPlatformingSetting,
   validatePlatformingBySetting,
+  visitPlatformingChoices,
 } from './manifestForSetting';
 import { SOURCE_LOCATION_MANIFESTS } from './manifests';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
@@ -259,6 +262,60 @@ describe('manifestForSetting', () => {
   });
 });
 
+describe('TR2 ER-03 / ER-06: a setting switches rolling movers off', () => {
+  const withRollers = (
+    variants: ThreeLocationManifest['platformingBySetting'],
+  ): ThreeLocationManifest => ({
+    ...AUTHORED,
+    extensions: [
+      {
+        extensionId: 'engineBridge',
+        config: {
+          capabilities: [
+            {
+              id: 'gameplay.rollers',
+              config: {
+                rollers: [
+                  { id: 'cc-log-1', speed: 2 },
+                  { id: 'cc-log-2', speed: 2 },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    ],
+    platformingBySetting: variants,
+  });
+  const rollersOf = (m: ThreeLocationManifest) =>
+    (
+      m.extensions[0]!.config.capabilities as {
+        config: { rollers: { id: string; enabled?: boolean }[] };
+      }[]
+    )[0]!.config.rollers;
+
+  it('hazards[id].enabled false makes that roller inert for the setting, and keeps the others', () => {
+    const m = withRollers({ RELAXED: { hazards: { 'cc-log-1': { enabled: false } } } });
+    expect(rollersOf(manifestForSetting(m, 'RELAXED'))).toEqual([
+      { id: 'cc-log-1', speed: 2, enabled: false },
+      { id: 'cc-log-2', speed: 2 },
+    ]);
+    expect(rollersOf(manifestForSetting(m, 'STANDARD'))).toEqual(rollersOf(m));
+    expect(rollersOf(m)[0]).not.toHaveProperty('enabled'); // the input is never mutated
+  });
+
+  it('validation accepts a roller id as a hazard of this location', () => {
+    const m = withRollers({ RELAXED: { hazards: { 'cc-log-1': { enabled: false } } } });
+    const issues = validatePlatformingBySetting(m, {
+      propIds: new Set<string>(),
+      zoneIds: new Set<string>(),
+      bounds: m.bounds,
+      solids: [],
+    });
+    expect(issues).toEqual([]);
+  });
+});
+
 describe('validatePlatformingBySetting', () => {
   const ctx = (m: ThreeLocationManifest) => ({
     propIds: new Set<string>(),
@@ -320,5 +377,63 @@ describe('validatePlatformingBySetting', () => {
     expect(issues.some((i) => i.path === 'platformingBySetting.RELAXED.platformSpeedScale')).toBe(
       true,
     );
+  });
+});
+
+describe('ADR-077 decision 5: the child per-visit easier choice (GitHub #187)', () => {
+  it('normalizes the served range: defaults, unknown values, and never harder than the parent', () => {
+    expect(normalizePlatformingRange(undefined)).toEqual({
+      setting: 'STANDARD',
+      easiestAllowed: 'RELAXED',
+    });
+    expect(normalizePlatformingRange({ setting: 'CHALLENGE' })).toEqual({
+      setting: 'CHALLENGE',
+      easiestAllowed: 'RELAXED',
+    });
+    expect(normalizePlatformingRange({ setting: 'nope', easiestAllowed: 'bad' })).toEqual({
+      setting: 'STANDARD',
+      easiestAllowed: 'STANDARD',
+    });
+    // An easiest-allowed harder than the setting is clamped: no choice, never harder.
+    expect(normalizePlatformingRange({ setting: 'RELAXED', easiestAllowed: 'CHALLENGE' })).toEqual({
+      setting: 'RELAXED',
+      easiestAllowed: 'RELAXED',
+    });
+  });
+
+  it('offers the settings from easiest allowed up to the parent setting, easiest first', () => {
+    expect(visitPlatformingChoices({ setting: 'CHALLENGE', easiestAllowed: 'RELAXED' })).toEqual([
+      'RELAXED',
+      'STANDARD',
+      'CHALLENGE',
+    ]);
+    expect(visitPlatformingChoices({ setting: 'CHALLENGE', easiestAllowed: 'STANDARD' })).toEqual([
+      'STANDARD',
+      'CHALLENGE',
+    ]);
+    // Equal values turn the choice off: one entry, the control is hidden.
+    expect(visitPlatformingChoices({ setting: 'STANDARD', easiestAllowed: 'STANDARD' })).toEqual([
+      'STANDARD',
+    ]);
+    expect(visitPlatformingChoices({ setting: 'RELAXED', easiestAllowed: 'RELAXED' })).toEqual([
+      'RELAXED',
+    ]);
+  });
+
+  it('plays the child choice only inside the range, else the parent setting', () => {
+    const range = { setting: 'STANDARD', easiestAllowed: 'RELAXED' } as const;
+    expect(resolveVisitPlatformingSetting(range)).toBe('STANDARD');
+    expect(resolveVisitPlatformingSetting(range, 'RELAXED')).toBe('RELAXED');
+    expect(resolveVisitPlatformingSetting(range, 'STANDARD')).toBe('STANDARD');
+    // Never harder than the parent chose, and never easier than allowed.
+    expect(resolveVisitPlatformingSetting(range, 'CHALLENGE')).toBe('STANDARD');
+    expect(
+      resolveVisitPlatformingSetting(
+        { setting: 'CHALLENGE', easiestAllowed: 'STANDARD' },
+        'RELAXED',
+      ),
+    ).toBe('CHALLENGE');
+    expect(resolveVisitPlatformingSetting(range, 'nonsense')).toBe('STANDARD');
+    expect(resolveVisitPlatformingSetting(undefined, 'RELAXED')).toBe('RELAXED');
   });
 });

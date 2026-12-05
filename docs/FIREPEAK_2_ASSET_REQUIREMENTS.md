@@ -2,7 +2,7 @@
 
 - **Status:** Proposed (identification only). Nothing is purchased, commissioned or generated without owner approval; intake follows the Asset Library and Sound Manager pipelines (LAI 07).
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-30
+- **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-028 (licensing), ADR-033
 - **Related tickets:** #137 (TR2-07, LAI 07); Trello #244, #246, #247 (intake), #281 (LAI-ENV-09); Firepeak 2.0 epic, FP2-07 (see [FIREPEAK_2_IMPLEMENTATION_PLAN.md](FIREPEAK_2_IMPLEMENTATION_PLAN.md) section 4)
 - **Canonical sources:** [asset standard](adventures/asset-standard.md), [audio standard](adventures/audio-standard.md), [firepeak/FIREPEAK_ASSET_INVENTORY.md](firepeak/FIREPEAK_ASSET_INVENTORY.md), [firepeak/FIREPEAK_AUDIO_INVENTORY.md](firepeak/FIREPEAK_AUDIO_INVENTORY.md), [regions/firepeak_assets.md](regions/firepeak_assets.md), [ASSET_LICENCES.md](ASSET_LICENCES.md)
@@ -36,10 +36,26 @@ or licensed only, tablet budgets as in the shipped inventory. Firepeak adds:
 
 ### 2.2 Shared assets
 
-Crocodile Creek's breakable crate (retextured as rock) and checkpoint flags (TR2-07, PR #163); the
-player avatar.
+Corrected 2026-12-01 against LAI 07's inventory (`docs/REALM_REDESIGN_ASSET_INVENTORY.md`, PR
+#209):
+
+| Asset | Source | 2.0 use |
+|---|---|---|
+| Breakable crate | The bundled Pirate Builder Bay `crate` | Breakable rocks (retextured) |
+| `tr2-lily-raft` | Crocodile Creek props (PR #163) | Glow-flow rafts in S3 (re-tinted) |
+| `tr2-spring-lily` | PR #163 | Spring pads, if a course uses them |
+| `tr2-pattern-pad`, `tr2-stepping-stone` | PR #163 | Slab plates, sample pads and cooling stones, with engine-drawn faces (numbers, symbols) |
+| `tr2-coconut-bell` | PR #163 | The pattern for the overhead valve wheels (bump targets) |
+| `tr2-checkpoint-flag` | PR #178 (not merged) | Checkpoint flags; the shipped stand-in until #178 merges |
+| One boots model | Shared with North Pole's Spring Boots | Pumice Boots |
+| One lever model | Shared with North Pole's levers | The Open and Cool! levers |
+| Player avatar | Shared | Unchanged |
 
 ### 2.3 Audio (shipped cue ids, no files yet)
+
+LAI 07 proposes reusing the Crocodile Creek sound files under Firepeak cue ids: the same audio
+asset, assigned in Sound Manager (PR #209). The cues are bounce, log roll and log warning (for the
+rolling rocks), collectible (doubloon) and retry. No new file is needed for those cues.
 
 `music.firepeak.realm`, `music.firepeak.finale`; `ambient.firepeak.landing`, `.forest`, `.lava`,
 `.cave`, `.forge`, `.summit_wind`, `.heart`; `voice.firepeak.npc_greet`; the rest of the 19 cues

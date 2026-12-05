@@ -1,6 +1,6 @@
 # Breakable objects (`gameplay.breakables`)
 
-- **Status:** Proposed (TR2 ER-02, GitHub #134, Trello #287); not merged, not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #140 (`10f7fc72`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-28
 - **Source:** `game/src/components/breakables.ts`, tests in `breakables.test.ts`
 
@@ -51,9 +51,9 @@ configured).
    never removed: a `BREAKABLE_REFUSED_GATE` diagnostic is recorded).
 2. Revealed collectibles become visible and collectable (`CollectiblesApi.setHidden`, `isHidden`).
 3. The presentation event `BreakableBroken { breakableId, by: 'STOMP' | 'ACTION' }` is emitted
-   on the engine runtime bus (declared in `GameplayPresentationEventMap`, like the chest and
-   door events, so it is not in the bridge's forwarded-name list). The host hides the crate mesh
-   and plays the cue.
+   on the engine runtime bus (declared in `GameplayPresentationEventMap`). On region play the
+   engine bridge forwards it to the host bus unchanged (`FORWARDED_GAMEPLAY_EVENTS`). The host
+   hides the crate mesh and plays the cue.
 
 A child standing on it when it breaks loses the support and falls or settles through normal
 movement rules: no teleport, no recovery event.
@@ -66,3 +66,16 @@ naming no breakable). `validateGameplayLayout` (pass `breakables`, `collectibles
 `platforms`) additionally refuses a breakable whose `removesColliders` names a door or a
 `REQUIRED` platform (required routes never depend on a breakable), a breakable id that collides
 with a door or required platform id, and `reveals` naming a collectible that does not exist.
+
+## On the engine bridge (region play)
+
+- **View:** with a host scene the bridge draws each breakable as a crate box at its authored box
+  and hides it once broken (`bridgeMoverViews.ts`). If the Area also places an entity whose id is
+  the breakable's id (a PROP with a model, no collider of its own: the breakable's box is the
+  collider), the bridge draws nothing for it and hides that entity's root (`entityRoot`) instead.
+- **ACTION:** the host's interact button on a focused entity whose id is a breakable's calls
+  `requestBreak` (`interceptInteract`). With nothing in focus (a crate the bridge draws has no
+  placement to focus), the press breaks the nearest unbroken breakable in reach that allows
+  ACTION (`interceptUnfocusedInteract`). Reach (`interactRadius` from the box edge) and `breakBy`
+  are checked by the engine. Stomps need nothing extra.
+- `BreakableBroken` reaches the host bus (forwarded) for the cue.
