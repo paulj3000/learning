@@ -34,6 +34,7 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 | #247 | LAI 01 | Creek log, crate, coconut and Snappy-splash sound cues on existing engine presentation events (adventure audio; silent until TR2-07 publishes) | `3ec09170` | 0 | Clean; no conflict with any open PR | Running |
 | #246 | LAI 07 | Realm asset gaps audit (draft, docs; LAI 01 and LAI 03 reviews applied) | `1b092e33` | 0 | Clean | Running |
 | #248 | LAI 07 | `ASSET_LICENCES.md` corrections (counts, KayKit archive, where used, campfire and feather pins; no licence changed) | `0d8333e8` | 0 | Clean; no conflict with any open PR | Running |
+| #249 | LAI 07 | `ASSET_OWNER_DECISIONS.md`: 19 asset decisions D1 to D19 for one owner reply (docs) | `57878dac` | 0 | Clean; no conflict with any open PR | Running |
 | #243 | LAI 07 | Audio and model sourcing sheets (draft, docs; owner approval) | `3fde536c` | 0 | Clean | Running |
 | #226 | LAI 07 | Asset Engine audit and budgets (draft) | `6353ff17` | 0 | Clean (was a conflict on `docs/IMPLEMENTATION_STATUS.md` at `7210ada7`; fixed by LAI 07) | Running |
 | #209 | LAI 07 | Realm asset inventories (draft, docs) | `95463a67` | 8 | Clean | Running |
@@ -75,7 +76,7 @@ green.
    owner's open #119 items (R9 password length; consent text OD-2 before real child accounts;
    phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
    Cognito gate). #238 (tests only) follows, retargeted to `main`.
-2. **Small items:** #239, #241, #242, #244, #245, #247, #248, once their running checks are green.
+2. **Small items:** #239, #241, #242, #244, #245, #247, #248, #249, once their running checks are green.
 3. **#201 then #208** (#187). #208 adds the in-world "How tricky?" control, an owner decision.
 4. **#200** merged (`ad3f4873`); #241 resolved its README rows at `693d7ba6`.
 5. **#234** after the owner's FP-P0-D decision, and after #208 (their one code conflict).

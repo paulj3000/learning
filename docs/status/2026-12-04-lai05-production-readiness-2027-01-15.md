@@ -34,7 +34,7 @@ Trello completion comments, and LAI 05's own runs. The merge order is in
 | LAI 04 | Game Engine | TR2-01 (In Development), GE-001, GE-076, LAI-ENV-04 to 06 | #201 `52e3442d`, #208 `b9d366de`, #234 `2e776722`, #239 `352174e3`, #241 `693d7ba6` | #227, #232, #233 browser 6 passed (desktop and tablet), engine 911, Vitest by path green; #201, #208 CI running | LAI-ENV-04 and 05 in Owner QA; TR2-01 updated 2026-12-04 | FP-P0-D decision (#234); "How tricky?" control (#208); terrain blend map; LOW tier for children | #201 then #208 |
 | LAI 05 | Integration, QA, infrastructure review | QA-198 (Owner QA); this report | this docs PR | Docs check, Prettier | Census comments 2026-12-04 | Owner merge authorizations; owner QA handoffs | Keep this report current; Trello reconciliation |
 | LAI 06 | Learning design, scoring | TR2-06 | #210 `eff368a7` (draft) | Green on an old base (190 behind) | Not verified by LAI 05 | Merge #210 before the Realm 2.0 slices; learning-matrix owner items | Rebase #210 |
-| LAI 07 | Asset Engine | LAI-ENV-01 to 03 (Owner QA), LAMBDA-010 and 012 (In Development), LAMBDA-011 (Backlog) | #209 `95463a67`, #211 `e73576e8`, #226 `6353ff17`, #243 `3fde536c`, #246 `1b092e33` (drafts); #248 `0d8333e8` (licence ledger) | #228: 44 passed, #230: 49 passed, #231: 9 passed (PostgreSQL 18); CI running on the new heads | Updated 2026-12-04 | Art direction and shared publication (#211); budgets (#226); LAMBDA-011 dev acceptance and LAMBDA-012 prod rollout (owner-gated) | #226 and #211 owner decisions (#228 and #230 merged) |
+| LAI 07 | Asset Engine | LAI-ENV-01 to 03 (Owner QA), LAMBDA-010 and 012 (In Development), LAMBDA-011 (Backlog) | #209 `95463a67`, #211 `e73576e8`, #226 `6353ff17`, #243 `3fde536c`, #246 `1b092e33` (drafts); #248 `0d8333e8` (licence ledger), #249 `57878dac` (owner decisions D1 to D19) | #228: 44 passed, #230: 49 passed, #231: 9 passed (PostgreSQL 18); CI running on the new heads | Updated 2026-12-04 | Art direction and shared publication (#211); budgets (#226); LAMBDA-011 dev acceptance and LAMBDA-012 prod rollout (owner-gated) | #226 and #211 owner decisions (#228 and #230 merged) |
 | LAI 08 | Family and child sign-in | Child Authentication subproject; #98, #100, #103 to #105 Dev Complete; #101, #102 Blocked | #119 `d217b79b`, #238 `cda004d8` (draft, tests) | #119 green on an old base (190 behind); #238 10 passed on PostgreSQL 18 | Per LAI 08, 2026-12-04 | R9 password length; consent text OD-2 (owner and legal); `LAI_NUM_PROXIES`; phone, tablet and screen reader QA; live ADR-043 Cognito gate; OD-3/G7 for #101 | Update #119 to `main`, rerun CI |
 | AI Engine (LAI 09) | AI infrastructure audit | #342 LAI-AI-01 (Ready for Development) | none | none | No activity yet | Live Bedrock acceptance (#67, #23); `LaiAiGuardrail-prod` | Start #342 |
 
@@ -78,6 +78,13 @@ report; the agent's own completion comment is the record.
      licence check.
    Owner: decide both before release. Asset Engine requirement R14 is a licence gate for models
    and audio.
+   All asset decisions are collected for one reply in LAI 07's #249
+   (`docs/ASSET_OWNER_DECISIONS.md`, D1 to D19, each with options, a recommendation and a cost):
+   music and effects, the Castle audio, Orion, Ember and Snappy, avatars, the texture art
+   direction (D9, also #211), shared publication (D10), `feather` (D11) and `npc-pip-pirate`
+   (D12), the licence-gate scope (D13), AWS for A7 and LAMBDA-011 (D14), budgets (D15), the LOW
+   image variant (D16), compression tools (D17), Cove props (D18), and removing the five old
+   lambda worktrees (D19). No purchase is recommended for 2027-01-15.
 7. An owner for #243 (GE-090-D7, browser acceptance on `main`; no member assigned). LAI 05
    recommends LAI 05: the open work is an acceptance rerun on current `main` and the Treasure
    Rush camera-button check, both integration QA.
