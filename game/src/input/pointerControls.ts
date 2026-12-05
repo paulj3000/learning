@@ -57,6 +57,44 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
+/**
+ * Buttons, links and other controls that Space or Enter activate. Matched with
+ * `closest`, so an icon or label inside a button counts as the button.
+ */
+const ACTIVATABLE_SELECTOR = [
+  'button',
+  'a[href]',
+  'area[href]',
+  'summary',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="checkbox"]',
+  '[role="switch"]',
+  '[role="radio"]',
+  '[role="tab"]',
+  '[role="menuitem"]',
+  '[role="menuitemcheckbox"]',
+  '[role="menuitemradio"]',
+  '[role="option"]',
+].join(',');
+
+function isActivatableTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(ACTIVATABLE_SELECTOR) !== null;
+}
+
+/**
+ * AP-10 / LAI-CORE-T79a: Space and Enter belong to a focused button or link
+ * ("Leave island", the adult exit), not to the 3D controls. Checks the event
+ * target and, for events that reach the window from elsewhere, the focused element.
+ */
+function isActivationKeyForFocusedControl(event: KeyboardEvent): boolean {
+  if (!isJumpKey(event) && event.key !== 'Enter') return false;
+  return (
+    isActivatableTarget(event.target) ||
+    (typeof document !== 'undefined' && isActivatableTarget(document.activeElement))
+  );
+}
+
 export interface PointerControls {
   /** Reads this frame's held/dragged input and advances `controller` by `deltaSeconds`. Call once per frame. */
   update(deltaSeconds: number): void;
@@ -166,6 +204,9 @@ export function attachPointerControls(
     // typing, not playing: no movement, no jump, no interact, and the page
     // keeps its usual Space and arrow behaviour there.
     if (isEditableTarget(event.target)) return;
+    // Space or Enter on a focused button or link presses that control: no jump,
+    // no interact, and no preventDefault, so the browser's activation still runs.
+    if (isActivationKeyForFocusedControl(event)) return;
     // Arrow keys and space move the player, so stop them also scrolling the page.
     if (SCROLL_KEYS.has(event.key)) {
       event.preventDefault();
