@@ -57,10 +57,16 @@ commission and the CC0 tracks below.
 
 ### 2.3 Optional effects the game already raises
 
-These cues are raised today and stay silent without a file. The owner instruction on #252 of
-2026-12-01 ("complete the Treasure Rush audio inventory ... CC0 only, no cost") covers them, so
-LAI 07 can prepare and import the recommended pick **locally** through `import_sound_pack`.
-Shared publication is still a separate owner step.
+These cues are raised today and stay silent without a file. **They are held for an owner
+decision.** The written record that comes closest is an owner instruction of 2026-12-01, as
+recorded by LAI 07 in `docs/ASSET_LICENCES.md` (Audio, third batch) and `sound_packs.py`
+(`TR2_COVE_SOUND_OWNER_APPROVAL`): "complete the Treasure Rush audio inventory, including
+correct and incorrect feedback, environmental ambience, treasure discovery and completion, with
+original or verified appropriately licensed assets. CC0 only, no cost". That paraphrase is not
+the owner's verbatim text, and its scope does not name footsteps or platform effects. So LAI 07
+does not treat it as covering these six. If the owner approves, the import stays local-only, with
+ledger rows, in its own PR (LAI 04 boundary check, LAI 05 ordering), and with no shared upload or
+sound release.
 
 | Cue | Plays | A (CC0) | B (CC0) | Under $5 | Recommended |
 |---|---|---|---|---|---|
@@ -212,10 +218,12 @@ Sale prices end; recheck the price and the terms on the day of any purchase.
 
 1. **Music** for Treasure Rush (5 tracks) and the castle (2): a commission, or the CC0 tracks
    above after a listening pass.
-2. **Castle audio (SC-R06):** approval to source the 16 non-music castle cues as CC0, as was
+2. **Treasure Rush optional effects (section 2.3):** approve local CC0 import of the six
+   recommended picks, or leave them silent.
+3. **Castle audio (SC-R06):** approval to source the 16 non-music castle cues as CC0, as was
    given for Treasure Rush on 2026-12-01.
-3. **Any purchase** in section 5 or section 4.
-4. **Castle NPC models (#332):** confirm Orion's look, and approve sourcing CC0 models for Orion
+4. **Any purchase** in section 5 or section 4.
+5. **Castle NPC models (#332):** confirm Orion's look, and approve sourcing CC0 models for Orion
    and the Ember rig. Castle 2.0 (#322) waits on the D2 design gate first.
-5. **Shared publication** of anything imported locally (upload, cue seed, sound release), one
+6. **Shared publication** of anything imported locally (upload, cue seed, sound release), one
    step at a time.
