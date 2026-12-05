@@ -276,6 +276,7 @@ but the photo was not.") and retry the photo against the saved child, never `POS
 ```json
 {
   "child": { "...profile..." },
+  "featured": {"headline": "Pip needs your help", "region": { "...region entry..." }},
   "lastRegion": { "...region entry or null..." },
   "resume": [ { "...region entries with an open session..." } ],
   "nextRegions": [ { "...playable regions with unopened chests and no open session..." } ],
@@ -294,6 +295,13 @@ but the photo was not.") and retry the photo against the saved child, never `POS
                    "readingMode": "READ_ALONG"}
 }
 ```
+
+`featured` (AP-05, additive) is the 3D Area staff feature in Django Admin (`FeaturedArea`), or
+`null`. It is only present when this child can see and play that Area (published, active Place
+and Island, the child's age band, an unlocked Place, a challenge or puzzle for the band, not hidden
+by a season); otherwise it is `null`, never a locked entry. `headline` is the staff's optional
+child-facing line, or `null` for the client's default heading. A client should still show an open
+adventure (`resume`) first.
 
 Everything here comes from the existing sessions, world changes, inventory and quest progress.
 There is no XP, coin or achievement system, and none was added. `restrictions` is every parental

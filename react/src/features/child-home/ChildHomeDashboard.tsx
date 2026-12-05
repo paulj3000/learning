@@ -14,8 +14,12 @@ interface ChildHomeDashboardProps {
 
 const RECENT_ITEMS_SHOWN = 3;
 
+/** The card's picture until 3D Areas carry published art (the API's `thumbnailAssetId`). */
+const FEATURED_ICON = { RESUME: '🧭', FEATURED: '⭐', RETURN: '🧭', START: '🗺️' } as const;
+
 /**
- * The child home dashboard (AP-02): a featured "Continue your adventure", then short summaries
+ * The child home dashboard (AP-02): a featured card (continue an open adventure, the adventure
+ * staff feature in Django Admin (AP-05), go back, or start), then short summaries
  * of quests, treasures and how the island has changed, all from the Django home API.
  *
  * Every number is a count the server keeps (adventures finished, quests, items, world changes);
@@ -59,11 +63,13 @@ export function ChildHomeDashboard({ childId, state }: ChildHomeDashboardProps) 
       {featured ? (
         <PortalCard as="article" tone="treasure" className="gap-3 p-6 md:flex-row md:items-center">
           <span aria-hidden="true" className="text-5xl">
-            {featured.kind === 'START' ? '🗺️' : '🧭'}
+            {FEATURED_ICON[featured.kind]}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <h3 className="m-0 font-display text-2xl text-ink">
-              {FEATURED_COPY[featured.kind].heading}
+              {featured.kind === 'FEATURED' && featured.headline
+                ? featured.headline
+                : FEATURED_COPY[featured.kind].heading}
             </h3>
             <p className="m-0 text-lg font-semibold">
               {featured.region.title}

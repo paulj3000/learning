@@ -41,6 +41,7 @@ from apps.users.models import AgeBand
 
 from .models import (
     AdventureLaunchPoint,
+    FeaturedArea,
     LaunchObjectKind,
     PlacementKind,
     SpawnPoint,
@@ -266,6 +267,11 @@ def seed_treasure_rush() -> list[str]:
         region.offered_quests.add(quest)
     # LAI-JMP-03: Pirate's Leap, in its own versioned scene block (never the cove layout).
     created.extend(seed_pirates_leap(region, get_or_create))
+    # AP-05: feature the cove on the child Home dashboard. Create-only: a record staff already
+    # have for the cove (enabled or not, any headline) is left alone.
+    if not FeaturedArea.objects.filter(region=region).exists():
+        featured = FeaturedArea.objects.create(region=region, order=0, enabled=True)
+        created.append(f"FeaturedArea {featured}")
     # ADR-047: seed-authored content rows get their first published version.
     for row in [region, *specs.values()]:
         record_seed_revision(row)

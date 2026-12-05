@@ -17,6 +17,9 @@ because it exists). Draft and retired content is indistinguishable from absent c
 
 from dataclasses import dataclass
 
+from django.db.models import Q
+from django.utils import timezone
+
 from apps.assets.models import VersionStatus
 from apps.catalog import authoring
 from apps.catalog.models import (
@@ -36,7 +39,7 @@ from apps.progression.services import world_change_keys
 from apps.quests import engine
 from apps.quests.models import QuestProgress, QuestStatus
 from apps.quests.services import build_context
-from apps.regions.models import ChestPresentation, WorldRegion
+from apps.regions.models import ChestPresentation, FeaturedArea, WorldRegion
 from apps.seasons.availability import SeasonalIndex
 
 from .models import OPEN_STATUSES, AdventureSession, SessionKind, SessionStatus
@@ -233,6 +236,7 @@ def child_home(child) -> dict:
     ][:HOME_NEXT]
     return {
         "child": child,
+        "featured": featured_area(child, regions),
         "last_region": last_region,
         "resume": [e for e in regions if e.open_session is not None][:HOME_NEXT],
         "next_regions": next_regions,
@@ -253,6 +257,47 @@ def child_home(child) -> dict:
 
 MAX_ISLANDS = 20
 MAX_PLACES = 50
+MAX_FEATURED = 10
+
+
+def featured_area(child, entries: list[RegionEntry], now=None):
+    """The staff-chosen featured 3D Area for this child, as `(FeaturedArea, RegionEntry)`, or None
+    (AP-05).
+
+    The first enabled record, in order, whose window covers `now` and whose 3D Area the child can
+    see and play: it is in `entries` (published, active Place and Island, the child's band), it
+    has a challenge or puzzle for the band, its Place is unlocked, its Island is open and the
+    seasons do not hide it. Anything else is skipped, so locked or unpublished content is never
+    offered; with nothing eligible the home has no featured card.
+    """
+    now = now or timezone.now()
+    by_region = {entry.region.pk: entry for entry in entries}
+    slots = (
+        FeaturedArea.objects.filter(enabled=True)
+        .filter(Q(starts_at__isnull=True) | Q(starts_at__lte=now))
+        .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
+        .order_by("order", "pk")[:MAX_FEATURED]
+    )
+    change_keys: set[str] | None = None
+    seasons: SeasonalIndex | None = None
+    for slot in slots:
+        entry = by_region.get(slot.region_id)
+        if entry is None or not entry.playable:
+            continue
+        if change_keys is None:
+            change_keys = world_change_keys(child)
+            seasons = SeasonalIndex()
+        place = entry.region.location
+        island = place.world
+        if (
+            place_unlocked(place, change_keys)
+            and island_unlock(island, change_keys)[0]
+            and seasons.world_visible(island)
+            and seasons.place_visible(place)
+        ):
+            return slot, entry
+    return None
+
 
 # AP-03 Realm Explorer filters. The four subject areas a child can filter by, in display order,
 # and the published `LearningObjective.domain` each one stands for. A Place's subject areas are
