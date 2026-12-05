@@ -54,3 +54,12 @@ No box is ticked.
   - A clean rerun was stopped by the host's memory guard.
   - `main` has changed 46 engine and region-play files since `b3e178f9` (mostly #224), so that run
     should include the Creek spec.
+
+## Update 2026-12-05 (Wave 2, Priority 0)
+
+- Merged `main` `ef353c78` into this branch (no rebase).
+- Checklist re-checked against `ef353c78`: added section I (HUD and overlays, including #197),
+  the location of all 20 doubloons in G1, a table mapping the owner's eleven Priority 0 items to
+  checklist rows, and the "Developer evidence on `main`" section.
+- Evidence by path on `ef353c78`: Django 309 passed (Creek, Cove, progression); Vitest 939 passed;
+  typecheck clean. Owner playtest not yet performed; nothing is accepted.
