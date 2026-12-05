@@ -1,7 +1,7 @@
 # Environment skies and particle images (LAI-ENV-06, Trello #278)
 
-Status: Development Complete on `feature/LAI-ENV-06-sky-particles`, stacked on #232
-(LAI-ENV-05) and #227 (LAI-ENV-04). Not merged, not owner-accepted. ADR-074, contract
+Status: Implemented (`main`): merged to `main` in #233 through #236 (`10ad018c`, 2026-12-04); not
+owner-accepted. ADR-074, contract
 `env-assets/1`.
 
 ## Skies
