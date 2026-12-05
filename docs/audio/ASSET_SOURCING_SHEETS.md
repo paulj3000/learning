@@ -220,8 +220,7 @@ Sale prices end; recheck the price and the terms on the day of any purchase.
    above after a listening pass.
 2. **Treasure Rush optional effects (section 2.3):** approve local CC0 import of the six
    recommended picks, or leave them silent.
-3. **Castle audio (SC-R06):** approval to source the 16 non-music castle cues as CC0, as was
-   given for Treasure Rush on 2026-12-01.
+3. **Castle audio (SC-R06):** approval to source the 16 non-music castle cues as CC0.
 4. **Any purchase** in section 5 or section 4.
 5. **Castle NPC models (#332):** confirm Orion's look, and approve sourcing CC0 models for Orion
    and the Ember rig. Castle 2.0 (#322) waits on the D2 design gate first.
