@@ -92,4 +92,13 @@ export const LEARNING_OBJECTIVES: LearningObjective[] = [
     title: 'Rocks, volcanoes and how the land changes',
   },
   { code: 'earth-and-space', domain: 'science', title: 'The Sun, Moon and stars' },
+  // Realm 2.0 objectives (owner decision 2026-12-01; Firepeak 2.0 and North Pole 2.0, TR2-06).
+  { code: 'data-and-graphs', domain: 'numeracy', title: 'Reading tallies, charts and graphs' },
+  {
+    code: 'materials-and-properties',
+    domain: 'science',
+    title: 'What things are made of and how they behave',
+  },
+  { code: 'states-of-matter', domain: 'science', title: 'Solids, liquids and gases' },
+  { code: 'light-and-colour', domain: 'science', title: 'How light and colour work' },
 ];

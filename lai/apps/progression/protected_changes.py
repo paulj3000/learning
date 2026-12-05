@@ -38,8 +38,11 @@ STORY = "story"
 #: discovery, a castle room). The generic POST always refuses these.
 SERVER_ONLY = "server"
 
-#: Keys that are protected by name even if the export did not list them.
-PROTECTED_PREFIXES = ("GREAT_STORYBOOK_RESTORED", "castle-room:")
+#: Keys that are protected by name even if the export did not list them. `FP2_` and `NP2_` are
+#: the Firepeak 2.0 and North Pole 2.0 realms' keys (TR2-06): only region play records them (a
+#: chest, an Area puzzle or a pickup), so the generic write refuses them before any is seeded, not
+#: only once `is_region_play_key` can find the region row.
+PROTECTED_PREFIXES = ("GREAT_STORYBOOK_RESTORED", "castle-room:", "FP2_", "NP2_")
 
 
 @dataclass(frozen=True)

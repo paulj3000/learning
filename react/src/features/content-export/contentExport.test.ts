@@ -167,7 +167,7 @@ describe('preservation of the existing content', () => {
       islands: 3, // + North Pole
       locations: 14, // + Heart of Firepeak, + Crocodile Creek (#136)
       adventures: 29, // + the Writing Room's three per-band stories (SC-final-B)
-      learningObjectives: 33, // + 12 for Area puzzle skills (FPV-D10) + position-and-direction (#102)
+      learningObjectives: 37, // + 12 for Area puzzle skills (FPV-D10) + position-and-direction (#102) + 4 realm 2.0 (TR2-06)
       wonderWallQuestions: 4,
       stories: 5,
       quests: 24, // 9 + the three Great Storybook quests (SC-R04) + the Pathfinder follow-up + Pirate's Leap (LAI-JMP-03) + Firepeak and North Pole

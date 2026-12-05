@@ -30,7 +30,23 @@ a movement puzzle that names none. The rules below apply unchanged. See
 One more objective (owner, 2026-11-27): `position-and-direction`, numeracy, "Using directions and
 positions on a map". `NAVIGATE_ROUTE` names it, and so do the Treasure Cove map's compass clues
 (`cove-treasure-map` p2, e1, e2, e4). Landmark matching stays `observation`, and the elimination
-clues (p3) stay `following-instructions`. The catalog now holds 33 objectives.
+clues (p3) stay `following-instructions`. The catalog then held 33 objectives.
+
+### Realm 2.0 objectives (TR2-06)
+
+Four more objectives, approved by the owner on 2026-12-01 (Firepeak 2.0 FP2-O5, #179; North Pole
+2.0 NP2-O4, #168):
+
+| Code | Domain | Title | Used by | Fallback until merged |
+|---|---|---|---|---|
+| `data-and-graphs` | numeracy | Reading tallies, charts and graphs | Firepeak 2.0 | `comparing-and-ordering-numbers` |
+| `materials-and-properties` | science | What things are made of and how they behave | Firepeak 2.0 | `earth-science` |
+| `states-of-matter` | science | Solids, liquids and gases | North Pole 2.0 | `cause-and-effect` |
+| `light-and-colour` | science | How light and colour work | North Pole 2.0 | `patterns` |
+
+The catalog now holds 37 objectives. A puzzle names a new code only once this change is on
+`main`; until then it keeps its fallback. The Castle 2.0 literacy codes (CD-6) are still an
+owner decision.
 
 ## Rules used
 
