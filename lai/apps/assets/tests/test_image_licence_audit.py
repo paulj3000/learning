@@ -56,7 +56,10 @@ def by_key(rows):
         ({"provenance": {"licenceStatus": "confirmed"}}, "no_licence_id"),
         ({"provenance": {"licenceStatus": "confirmed", "licenceId": " "}}, "no_licence_id"),
         ({"provenance": {"licenceStatus": "confirmed", "licenceId": "CC-BY-4.0"}}, "attribution"),
-        ({"provenance": {"licenceStatus": "confirmed", "licenceId": "cc-by-sa-4.0"}}, "attribution"),
+        (
+            {"provenance": {"licenceStatus": "confirmed", "licenceId": "cc-by-sa-4.0"}},
+            "attribution",
+        ),
         ({"provenance": {"licenceStatus": "confirmed", "licenceId": "MIT"}}, "not_permitted"),
         ({"provenance": CC0}, None),
         ({"provenance": {**CC0, "licenceId": "original"}}, None),

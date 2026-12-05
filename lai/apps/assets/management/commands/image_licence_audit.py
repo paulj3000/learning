@@ -23,7 +23,7 @@ from apps.assets.models import VersionStatus
 
 
 class Command(BaseCommand):
-    help = "Report image asset versions with no verified, permitted licence, and where each is used."
+    help = "Report image versions with no verified, permitted licence, and where each is used."
 
     def add_arguments(self, parser):
         parser.add_argument(
