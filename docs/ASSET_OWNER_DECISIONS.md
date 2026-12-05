@@ -1,12 +1,76 @@
-# Open asset decisions for the owner (LAI 07, 2026-12-04)
+# Asset decision package for the owner (LAI 07, updated 2026-12-05)
 
-Status: **waiting for the owner.** One line per decision, so it can be answered in one reply,
-for example "D1 B, D2 yes, D3 yes, D4 A, …". Nothing listed here has been bought, imported to
-shared storage, published to children or deployed. Baseline `main` `ad3f4873`.
+Status: **waiting for the owner.** This is the one consolidated package that the Wave 2 brief
+(2026-12-04) asks for: D1 to D21 from 2026-12-04, plus D22 and D23, which were found by the audio
+readiness report. It can be answered in one reply, for example "D1 A, D2 yes, D3 yes, …".
+Nothing listed here has been bought, imported to shared storage, published to children or
+deployed. Baseline `main` `ef353c78`.
 
-Evidence: sourcing candidates in `docs/audio/ASSET_SOURCING_SHEETS.md` (PR #243); gaps and
-licence risks in `docs/ASSET_REALM_GAPS_AUDIT.md` (PR #246); infrastructure requirements in
-`docs/ASSET_ENGINE_AUDIT.md` section 9 (PR #226).
+Evidence:
+- audio state per cue: `docs/audio/AUDIO_READINESS_REPORT.md` (PR #255);
+- sourcing candidates: `docs/audio/ASSET_SOURCING_SHEETS.md` (PR #243);
+- gaps and licence risks: `docs/ASSET_REALM_GAPS_AUDIT.md` (PR #246);
+- infrastructure requirements: `docs/ASSET_ENGINE_AUDIT.md` section 9 (PR #226).
+
+## How to read this package
+
+**Answer first: the eleven decisions, in eight steps, that block the 2027-01-15 release or an
+adventure's acceptance.**
+
+| Order | Decision | Why it comes first |
+|---|---|---|
+| 1 | **D10** shared publication | Without it, every adventure is silent and shows no new asset outside local development |
+| 2 | **D1** Treasure Rush music | The last 3 of Treasure Rush's 16 required cues; also the Creek's music |
+| 3 | **D20** Quaternius licence evidence | Every Quaternius pick (D5, D6, D8, D21) depends on it |
+| 4 | **D21** retarget NPC animations | 15 Firepeak and North Pole NPCs and Orion need Talk; LAI 03 needs the answer |
+| 5 | **D22, D23** Firepeak and North Pole audio sourcing | Neither realm has a single audio file or any sourcing approval |
+| 6 | **D3, D4** castle audio and music | SC-R06, and SC-R12 playthrough step P-13 |
+| 7 | **D5, D6** Orion and Ember | SC-R05-F (castle) |
+| 8 | **D12** `npc-pip-pirate` | A binary of unknown licence is committed in the repository |
+
+The other twelve can wait without blocking 2027-01-15.
+
+### Classification
+
+Legend:
+- **Prod**: blocks the production release.
+- **Accept**: blocks an adventure's acceptance.
+- **Defer**: can be deferred past 2027-01-15.
+- **Buy**: needs purchase or commission authorization.
+- **Look**: needs the owner's visual approval.
+- **Listen**: needs the owner's listening approval.
+- **Licence**: needs licensing clarification.
+
+| # | Short name | Prod | Accept | Defer | Buy | Look | Listen | Licence |
+|---|---|---|---|---|---|---|---|---|
+| D1 | Treasure Rush music | ● | ● (Treasure Rush, Creek) | | Only option B | | ● | |
+| D2 | Six optional Treasure Rush effects | | | ● | | | ● | |
+| D3 | Castle effects and beds | | ● (SC-R06, SC-R12) | | | | ● | |
+| D4 | Castle music | | ● (SC-R06) | | Only option B | | ● | |
+| D5 | Professor Orion model | | ● (SC-R05-F) | | Option B, $3.99 | ● | | Through D20 |
+| D6 | Ember dragon | | ● (SC-R05-F) | | Option B | ● | | Through D20 |
+| D7 | Snappy | | Only if the stand-in is refused | ● (option C) | Option A | ● | | |
+| D8 | Player avatars | | ● (LAI-JMP-01c) | Option C | Option B | ● | | Through D20 |
+| D9 | Texture art direction | | PR #211, LAI-ENV-07 | ● | | ● | | |
+| D10 | Shared publication | ● | ● (all) | | AWS cost | | | |
+| D11 | `feather` (CC-BY) | | Feather reward | | | ● (replacement) | | ● |
+| D12 | `npc-pip-pirate` | ● (repository risk) | | | | | | ● |
+| D13 | Licence gate scope (R14) | | | ● | | | | ● |
+| D14 | AWS for A7 and LAMBDA-011 | | | ● | AWS cost | | | |
+| D15 | Asset budgets | | | ● | | | | |
+| D16 | LOW-tier image variant | | | ● | | | | |
+| D17 | Compression tools | | | ● | | | | |
+| D18 | Optional cove props | | | ● | | | | |
+| D19 | Old lambda worktrees | | | ● | | | | |
+| D20 | Quaternius licence evidence | ● (all Quaternius picks) | | | | | | ● |
+| D21 | Retarget NPC animations | | ● (Firepeak, North Pole NPCs) | | | ● | | Through D20 |
+| D22 | Firepeak audio sourcing | | ● (Firepeak audio) | | Only a commission | | ● | |
+| D23 | North Pole audio sourcing | | ● (North Pole audio) | | Only a commission | | ● | ● (seasonal music) |
+
+Purchases: none of LAI 07's recommendations needs a purchase. The only priced options are:
+- D5 B ($3.99);
+- the commissions (D1 B, D4 B, D6 B, D7 A, D8 B);
+- the fallback options under $5 in the sourcing sheet, section 5.
 
 ## Decisions
 
@@ -33,6 +97,8 @@ licence risks in `docs/ASSET_REALM_GAPS_AUDIT.md` (PR #246); infrastructure requ
 | D19 | **Old lambda design worktrees** (five, superseded) | Remove, or keep | **Remove** (content salvaged into PR #226) | $0 | Housekeeping |
 | D20 | **Quaternius licence change.** quaternius.com moved to the non-CC0 "Quaternius Asset License" on 2026-08-28; it says it is not retroactive | A: accept a file only with proof it was CC0 when taken (the CC0-labelled poly.pizza or OpenGameArt page, an archived copy or the in-file licence), recorded in the ledger before upload. B: stop using Quaternius | **A** (existing imports already meet it; PR #246 section 5.2) | $0 | Every Quaternius pick in D5, D6, D8, D21 |
 | D21 | **Retarget animations onto CC0 NPC models** (Talk, Point and Wave from Quaternius's CC0 Universal Animation Library; rigging the two Santas) | Yes: LAI 07 does the retargeting in Blender as sourcing work, local only, own PRs. No: LAI 03 makes Talk optional, and NPCs stand still while talking | **Yes** (a frozen talking NPC reads worse than a stand-in, per LAI 03) | $0 (authored work) | The 15 Firepeak and North Pole NPCs; Orion |
+| D22 | **Firepeak audio sourcing** (19 cues: 2 music, 7 ambience, 9 effects, 1 optional greeting; `docs/firepeak/FIREPEAK_AUDIO_INVENTORY.md`) | A: LAI 07 writes a CC0 sourcing sheet for approval, local only, with the same intake as the Treasure Rush packs. B: commission. C: Firepeak stays silent for 2027-01-15 | **A** (sheet first; nothing is imported until you approve it) | $0 (A) | Firepeak audio acceptance; Trello #331 |
+| D23 | **North Pole audio sourcing** (about 25 cues; seasonal rules: no carol recordings unless the recording is licensed, no vocals, secular) | Same options as D22 | **A** for effects and ambience. For music, A with original or CC0 instrumental only, or B | $0 (A) | North Pole audio acceptance |
 
 ## Purchases
 
