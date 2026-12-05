@@ -1,0 +1,820 @@
+{
+  "status": "DRAFT: authored content for GitHub #112 / Trello #260. Not seeded, not placed in any Area.",
+  "puzzles": [
+    {
+      "puzzleId": "tr-tide-map-route",
+      "kind": "NAVIGATE_ROUTE",
+      "title": "Pip's tide map",
+      "worldChangeKey": "TREASURE_RUSH_TIDE_MAP_WALKED",
+      "requiresChangeKeys": [],
+      "rewardRuleId": null,
+      "ageBands": {
+        "SPROUT": {
+          "presentation": "MAP",
+          "subject": "MATHEMATICS",
+          "skill": "position-and-direction",
+          "variants": [
+            {
+              "id": "s1",
+              "prompt": "Walk to the X. Two steps that way!",
+              "columns": 3,
+              "rows": 3,
+              "start": [0, 1],
+              "goal": [2, 1],
+              "maxMoves": 4
+            },
+            {
+              "id": "s2",
+              "prompt": "Walk down to the X by the palm tree.",
+              "columns": 3,
+              "rows": 3,
+              "start": [1, 0],
+              "goal": [1, 2],
+              "maxMoves": 4
+            }
+          ],
+          "hints": ["Look for the big X on the sand.", "Walk one tile at a time."]
+        },
+        "PATHFINDER": {
+          "presentation": "MAP",
+          "subject": "MATHEMATICS",
+          "skill": "position-and-direction",
+          "variants": [
+            {
+              "id": "p1",
+              "prompt": "Walk to the X, but go round the rocks.",
+              "columns": 4,
+              "rows": 4,
+              "start": [0, 0],
+              "goal": [3, 3],
+              "maxMoves": 8,
+              "blocked": [
+                [1, 1],
+                [2, 1],
+                [2, 2]
+              ]
+            },
+            {
+              "id": "p2",
+              "prompt": "The tide pool is in the way. Find a path to the X.",
+              "columns": 4,
+              "rows": 4,
+              "start": [0, 3],
+              "goal": [3, 0],
+              "maxMoves": 8,
+              "blocked": [
+                [1, 2],
+                [2, 2],
+                [2, 1]
+              ]
+            }
+          ],
+          "hints": [
+            "The rocks block the middle. Try going along the edge.",
+            "Count your steps: you have enough to go round."
+          ]
+        },
+        "EXPLORER": {
+          "presentation": "MAP",
+          "subject": "MATHEMATICS",
+          "skill": "position-and-direction",
+          "variants": [
+            {
+              "id": "e1",
+              "prompt": "Plan a route to the X in ten steps or fewer. Rocks block the way.",
+              "columns": 5,
+              "rows": 5,
+              "start": [0, 0],
+              "goal": [4, 4],
+              "maxMoves": 10,
+              "blocked": [
+                [1, 0],
+                [1, 1],
+                [1, 2],
+                [3, 1],
+                [3, 2],
+                [3, 3]
+              ]
+            },
+            {
+              "id": "e2",
+              "prompt": "Reach the X before your steps run out. Go round the tide pools.",
+              "columns": 5,
+              "rows": 5,
+              "start": [0, 4],
+              "goal": [4, 0],
+              "maxMoves": 10,
+              "blocked": [
+                [0, 2],
+                [1, 2],
+                [2, 2],
+                [3, 0],
+                [3, 1]
+              ]
+            }
+          ],
+          "hints": [
+            "Find a gap in the rocks first, then plan from there.",
+            "Try planning the route backwards from the X."
+          ]
+        }
+      }
+    },
+    {
+      "puzzleId": "tr-sort-cargo",
+      "kind": "SORT_ITEMS",
+      "title": "Pip's muddled cargo",
+      "worldChangeKey": "TREASURE_RUSH_CARGO_SORTED",
+      "requiresChangeKeys": [],
+      "rewardRuleId": null,
+      "ageBands": {
+        "SPROUT": {
+          "presentation": "BINS",
+          "subject": "LOGIC",
+          "skill": "classification",
+          "binEntities": {
+            "bin-a": "tr-cargo-bin-a",
+            "bin-b": "tr-cargo-bin-b"
+          },
+          "itemEntities": {
+            "item-1": "tr-cargo-item-1",
+            "item-2": "tr-cargo-item-2",
+            "item-3": "tr-cargo-item-3",
+            "item-4": "tr-cargo-item-4"
+          },
+          "variants": [
+            {
+              "id": "s1",
+              "prompt": "Shells go in the bucket. Stones go in the crate.",
+              "bins": [
+                {
+                  "id": "bin-a",
+                  "label": "Shells",
+                  "symbol": "moon"
+                },
+                {
+                  "id": "bin-b",
+                  "label": "Stones",
+                  "symbol": "square"
+                }
+              ],
+              "items": [
+                {
+                  "id": "item-1",
+                  "label": "Shell",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-2",
+                  "label": "Stone",
+                  "bin": "bin-b"
+                },
+                {
+                  "id": "item-3",
+                  "label": "Shell",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-4",
+                  "label": "Stone",
+                  "bin": "bin-b"
+                }
+              ]
+            },
+            {
+              "id": "s2",
+              "prompt": "Stars in one barrel, hearts in the other.",
+              "bins": [
+                {
+                  "id": "bin-a",
+                  "label": "Stars",
+                  "symbol": "star"
+                },
+                {
+                  "id": "bin-b",
+                  "label": "Hearts",
+                  "symbol": "heart"
+                }
+              ],
+              "items": [
+                {
+                  "id": "item-1",
+                  "label": "Star",
+                  "bin": "bin-a",
+                  "symbol": "star"
+                },
+                {
+                  "id": "item-2",
+                  "label": "Heart",
+                  "bin": "bin-b",
+                  "symbol": "heart"
+                },
+                {
+                  "id": "item-3",
+                  "label": "Heart",
+                  "bin": "bin-b",
+                  "symbol": "heart"
+                },
+                {
+                  "id": "item-4",
+                  "label": "Star",
+                  "bin": "bin-a",
+                  "symbol": "star"
+                }
+              ]
+            }
+          ],
+          "hints": ["Look at the picture on each barrel.", "Put each thing with the ones like it."]
+        },
+        "PATHFINDER": {
+          "presentation": "BINS",
+          "subject": "LOGIC",
+          "skill": "classification",
+          "binEntities": {
+            "bin-a": "tr-cargo-bin-a",
+            "bin-b": "tr-cargo-bin-b",
+            "bin-c": "tr-cargo-bin-c"
+          },
+          "itemEntities": {
+            "item-1": "tr-cargo-item-1",
+            "item-2": "tr-cargo-item-2",
+            "item-3": "tr-cargo-item-3",
+            "item-4": "tr-cargo-item-4",
+            "item-5": "tr-cargo-item-5",
+            "item-6": "tr-cargo-item-6"
+          },
+          "variants": [
+            {
+              "id": "p1",
+              "prompt": "Sort the cargo by shape: circles, squares and triangles.",
+              "bins": [
+                {
+                  "id": "bin-a",
+                  "label": "Circles",
+                  "symbol": "circle"
+                },
+                {
+                  "id": "bin-b",
+                  "label": "Squares",
+                  "symbol": "square"
+                },
+                {
+                  "id": "bin-c",
+                  "label": "Triangles",
+                  "symbol": "triangle"
+                }
+              ],
+              "items": [
+                {
+                  "id": "item-1",
+                  "label": "Round shield",
+                  "bin": "bin-a",
+                  "symbol": "circle"
+                },
+                {
+                  "id": "item-2",
+                  "label": "Square box",
+                  "bin": "bin-b",
+                  "symbol": "square"
+                },
+                {
+                  "id": "item-3",
+                  "label": "Triangle flag",
+                  "bin": "bin-c",
+                  "symbol": "triangle"
+                },
+                {
+                  "id": "item-4",
+                  "label": "Round plate",
+                  "bin": "bin-a",
+                  "symbol": "circle"
+                },
+                {
+                  "id": "item-5",
+                  "label": "Square map",
+                  "bin": "bin-b",
+                  "symbol": "square"
+                },
+                {
+                  "id": "item-6",
+                  "label": "Triangle sail",
+                  "bin": "bin-c",
+                  "symbol": "triangle"
+                }
+              ]
+            },
+            {
+              "id": "p2",
+              "prompt": "Fruit, tools and treasure each have their own barrel.",
+              "bins": [
+                {
+                  "id": "bin-a",
+                  "label": "Fruit"
+                },
+                {
+                  "id": "bin-b",
+                  "label": "Tools"
+                },
+                {
+                  "id": "bin-c",
+                  "label": "Treasure"
+                }
+              ],
+              "items": [
+                {
+                  "id": "item-1",
+                  "label": "Banana",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-2",
+                  "label": "Hammer",
+                  "bin": "bin-b"
+                },
+                {
+                  "id": "item-3",
+                  "label": "Pearl",
+                  "bin": "bin-c"
+                },
+                {
+                  "id": "item-4",
+                  "label": "Coconut",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-5",
+                  "label": "Rope",
+                  "bin": "bin-b"
+                },
+                {
+                  "id": "item-6",
+                  "label": "Gold ring",
+                  "bin": "bin-c"
+                }
+              ]
+            }
+          ],
+          "hints": ["Each barrel has a sign. Read it first.", "Check one thing at a time."]
+        },
+        "EXPLORER": {
+          "presentation": "BINS",
+          "subject": "LIFE_SCIENCE",
+          "skill": "classification",
+          "binEntities": {
+            "bin-a": "tr-cargo-bin-a",
+            "bin-b": "tr-cargo-bin-b",
+            "bin-c": "tr-cargo-bin-c"
+          },
+          "itemEntities": {
+            "item-1": "tr-cargo-item-1",
+            "item-2": "tr-cargo-item-2",
+            "item-3": "tr-cargo-item-3",
+            "item-4": "tr-cargo-item-4",
+            "item-5": "tr-cargo-item-5",
+            "item-6": "tr-cargo-item-6",
+            "item-7": "tr-cargo-item-7",
+            "item-8": "tr-cargo-item-8"
+          },
+          "variants": [
+            {
+              "id": "e1",
+              "prompt": "Sort the animals: ones that live in the sea, on land, or both.",
+              "bins": [
+                {
+                  "id": "bin-a",
+                  "label": "Sea"
+                },
+                {
+                  "id": "bin-b",
+                  "label": "Land"
+                },
+                {
+                  "id": "bin-c",
+                  "label": "Sea and land"
+                }
+              ],
+              "items": [
+                {
+                  "id": "item-1",
+                  "label": "Fish",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-2",
+                  "label": "Parrot",
+                  "bin": "bin-b"
+                },
+                {
+                  "id": "item-3",
+                  "label": "Crab",
+                  "bin": "bin-c"
+                },
+                {
+                  "id": "item-4",
+                  "label": "Octopus",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-5",
+                  "label": "Monkey",
+                  "bin": "bin-b"
+                },
+                {
+                  "id": "item-6",
+                  "label": "Turtle",
+                  "bin": "bin-c"
+                },
+                {
+                  "id": "item-7",
+                  "label": "Starfish",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-8",
+                  "label": "Goat",
+                  "bin": "bin-b"
+                }
+              ]
+            },
+            {
+              "id": "e2",
+              "prompt": "Sort the cargo: things that float, sink, or roll.",
+              "explanation": "Wood and corks float, metal sinks, and round things roll.",
+              "bins": [
+                {
+                  "id": "bin-a",
+                  "label": "Floats"
+                },
+                {
+                  "id": "bin-b",
+                  "label": "Sinks"
+                },
+                {
+                  "id": "bin-c",
+                  "label": "Rolls"
+                }
+              ],
+              "items": [
+                {
+                  "id": "item-1",
+                  "label": "Cork",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-2",
+                  "label": "Anchor",
+                  "bin": "bin-b"
+                },
+                {
+                  "id": "item-3",
+                  "label": "Barrel",
+                  "bin": "bin-c"
+                },
+                {
+                  "id": "item-4",
+                  "label": "Plank",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-5",
+                  "label": "Iron key",
+                  "bin": "bin-b"
+                },
+                {
+                  "id": "item-6",
+                  "label": "Cannonball",
+                  "bin": "bin-c"
+                },
+                {
+                  "id": "item-7",
+                  "label": "Driftwood",
+                  "bin": "bin-a"
+                },
+                {
+                  "id": "item-8",
+                  "label": "Gold bar",
+                  "bin": "bin-b"
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "Think about where each one lives, or what it does in water.",
+            "Some things belong in the middle group."
+          ]
+        }
+      }
+    },
+    {
+      "puzzleId": "tr-share-coconuts",
+      "kind": "SHARE_ITEMS",
+      "title": "Coconuts for the crew",
+      "worldChangeKey": "TREASURE_RUSH_COCONUTS_SHARED",
+      "requiresChangeKeys": [],
+      "rewardRuleId": null,
+      "ageBands": {
+        "SPROUT": {
+          "presentation": "BASKETS",
+          "subject": "MATHEMATICS",
+          "skill": "equal-sharing",
+          "containerEntities": {
+            "basket-a": "tr-share-basket-a",
+            "basket-b": "tr-share-basket-b"
+          },
+          "variants": [
+            {
+              "id": "s1",
+              "prompt": "Share 4 coconuts so both baskets have the same.",
+              "total": 4,
+              "containers": [
+                {
+                  "id": "basket-a",
+                  "label": "Basket 1",
+                  "target": 2
+                },
+                {
+                  "id": "basket-b",
+                  "label": "Basket 2",
+                  "target": 2
+                }
+              ]
+            },
+            {
+              "id": "s2",
+              "prompt": "Share 6 coconuts so both baskets have the same.",
+              "total": 6,
+              "containers": [
+                {
+                  "id": "basket-a",
+                  "label": "Basket 1",
+                  "target": 3
+                },
+                {
+                  "id": "basket-b",
+                  "label": "Basket 2",
+                  "target": 3
+                }
+              ]
+            }
+          ],
+          "hints": ["Put one in each basket, then one more in each.", "Count each basket."]
+        },
+        "PATHFINDER": {
+          "presentation": "BASKETS",
+          "subject": "MATHEMATICS",
+          "skill": "equal-sharing",
+          "containerEntities": {
+            "basket-a": "tr-share-basket-a",
+            "basket-b": "tr-share-basket-b",
+            "basket-c": "tr-share-basket-c"
+          },
+          "variants": [
+            {
+              "id": "p1",
+              "prompt": "Share 9 coconuts fairly between 3 baskets.",
+              "total": 9,
+              "containers": [
+                {
+                  "id": "basket-a",
+                  "label": "Basket 1",
+                  "target": 3
+                },
+                {
+                  "id": "basket-b",
+                  "label": "Basket 2",
+                  "target": 3
+                },
+                {
+                  "id": "basket-c",
+                  "label": "Basket 3",
+                  "target": 3
+                }
+              ]
+            },
+            {
+              "id": "p2",
+              "prompt": "Share 12 coconuts fairly between 3 baskets.",
+              "total": 12,
+              "containers": [
+                {
+                  "id": "basket-a",
+                  "label": "Basket 1",
+                  "target": 4
+                },
+                {
+                  "id": "basket-b",
+                  "label": "Basket 2",
+                  "target": 4
+                },
+                {
+                  "id": "basket-c",
+                  "label": "Basket 3",
+                  "target": 4
+                }
+              ]
+            }
+          ],
+          "hints": ["Go round the baskets, one coconut each time.", "Every basket should match."]
+        },
+        "EXPLORER": {
+          "presentation": "BASKETS",
+          "subject": "MATHEMATICS",
+          "skill": "equal-sharing",
+          "containerEntities": {
+            "basket-a": "tr-share-basket-a",
+            "basket-b": "tr-share-basket-b",
+            "basket-c": "tr-share-basket-c",
+            "basket-d": "tr-share-basket-d"
+          },
+          "variants": [
+            {
+              "id": "e1",
+              "prompt": "Share 16 coconuts fairly between 4 baskets.",
+              "total": 16,
+              "containers": [
+                {
+                  "id": "basket-a",
+                  "label": "Basket 1",
+                  "target": 4
+                },
+                {
+                  "id": "basket-b",
+                  "label": "Basket 2",
+                  "target": 4
+                },
+                {
+                  "id": "basket-c",
+                  "label": "Basket 3",
+                  "target": 4
+                },
+                {
+                  "id": "basket-d",
+                  "label": "Basket 4",
+                  "target": 4
+                }
+              ]
+            },
+            {
+              "id": "e2",
+              "prompt": "Share 20 coconuts fairly between 4 baskets.",
+              "total": 20,
+              "containers": [
+                {
+                  "id": "basket-a",
+                  "label": "Basket 1",
+                  "target": 5
+                },
+                {
+                  "id": "basket-b",
+                  "label": "Basket 2",
+                  "target": 5
+                },
+                {
+                  "id": "basket-c",
+                  "label": "Basket 3",
+                  "target": 5
+                },
+                {
+                  "id": "basket-d",
+                  "label": "Basket 4",
+                  "target": 5
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "How many in each basket? Think of 4 equal groups.",
+            "Check: the baskets together must hold every coconut."
+          ]
+        }
+      }
+    },
+    {
+      "puzzleId": "tr-map-pieces-order",
+      "kind": "ORDER_SEQUENCE",
+      "title": "Put Pip's map together",
+      "worldChangeKey": "TREASURE_RUSH_MAP_PIECES_ORDERED",
+      "requiresChangeKeys": [],
+      "rewardRuleId": null,
+      "ageBands": {
+        "SPROUT": {
+          "presentation": "MAP_PIECES",
+          "subject": "MATHEMATICS",
+          "skill": "counting-sets",
+          "itemEntities": {
+            "piece-1": "tr-map-piece-slot-1",
+            "piece-2": "tr-map-piece-slot-2",
+            "piece-3": "tr-map-piece-slot-3"
+          },
+          "variants": [
+            {
+              "id": "s1",
+              "prompt": "Put the pieces in order: one star, two stars, three stars.",
+              "items": [
+                {
+                  "id": "piece-2",
+                  "label": "Two stars",
+                  "symbol": "star"
+                },
+                {
+                  "id": "piece-1",
+                  "label": "One star",
+                  "symbol": "star"
+                },
+                {
+                  "id": "piece-3",
+                  "label": "Three stars",
+                  "symbol": "star"
+                }
+              ],
+              "answer": ["piece-1", "piece-2", "piece-3"],
+              "explanation": "One, two, three. Each piece has one more star."
+            }
+          ],
+          "hints": ["Count the stars on each piece.", "Start with the piece with one star."]
+        },
+        "PATHFINDER": {
+          "presentation": "MAP_PIECES",
+          "subject": "LOGIC",
+          "skill": "sequencing",
+          "itemEntities": {
+            "piece-1": "tr-map-piece-slot-1",
+            "piece-2": "tr-map-piece-slot-2",
+            "piece-3": "tr-map-piece-slot-3",
+            "piece-4": "tr-map-piece-slot-4"
+          },
+          "variants": [
+            {
+              "id": "p1",
+              "prompt": "Put the map in the order Pip walked: beach, grove, river, cave.",
+              "items": [
+                {
+                  "id": "piece-3",
+                  "label": "River"
+                },
+                {
+                  "id": "piece-1",
+                  "label": "Beach"
+                },
+                {
+                  "id": "piece-4",
+                  "label": "Cave"
+                },
+                {
+                  "id": "piece-2",
+                  "label": "Grove"
+                }
+              ],
+              "answer": ["piece-1", "piece-2", "piece-3", "piece-4"],
+              "explanation": "Pip landed on the beach, walked through the grove, crossed the river and found the cave."
+            }
+          ],
+          "hints": ["Where did Pip land first?", "The cave is the last stop."]
+        },
+        "EXPLORER": {
+          "presentation": "MAP_PIECES",
+          "subject": "MATHEMATICS",
+          "skill": "comparing-and-ordering-numbers",
+          "itemEntities": {
+            "piece-1": "tr-map-piece-slot-1",
+            "piece-2": "tr-map-piece-slot-2",
+            "piece-3": "tr-map-piece-slot-3",
+            "piece-4": "tr-map-piece-slot-4",
+            "piece-5": "tr-map-piece-slot-5"
+          },
+          "variants": [
+            {
+              "id": "e1",
+              "prompt": "Each piece shows a distance. Order them from nearest to farthest.",
+              "items": [
+                {
+                  "id": "piece-4",
+                  "label": "40 steps"
+                },
+                {
+                  "id": "piece-1",
+                  "label": "8 steps"
+                },
+                {
+                  "id": "piece-5",
+                  "label": "55 steps"
+                },
+                {
+                  "id": "piece-2",
+                  "label": "15 steps"
+                },
+                {
+                  "id": "piece-3",
+                  "label": "26 steps"
+                }
+              ],
+              "answer": ["piece-1", "piece-2", "piece-3", "piece-4", "piece-5"],
+              "explanation": "8, 15, 26, 40, 55: each distance is bigger than the one before."
+            }
+          ],
+          "hints": ["Find the smallest number first.", "Compare the tens, then the ones."]
+        }
+      }
+    }
+  ]
+}
