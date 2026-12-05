@@ -10,6 +10,7 @@
 import { childPath, djangoClient } from '../../api/djangoClient';
 import { read } from '../../api/parse';
 import { EMPTY_INVENTORY, parseInventory } from './inventory';
+import type { OwnedItem } from './collection';
 import type { Inventory } from './types';
 
 export interface ChildInventoryState {
@@ -29,6 +30,34 @@ export async function getInventory(childProfileId: string): Promise<ChildInvento
   return read(response.data, (r) => ({
     ownedItemIds: parseInventory(r.field('ownedItemIds').value),
     grantedRuleIds: r.field('grantedRuleIds').array((id) => id.string()),
+  }));
+}
+
+export interface OwnedItemsState {
+  items: OwnedItem[];
+  /** True when the server capped the list; the page says so rather than implying it is all. */
+  truncated: boolean;
+}
+
+/**
+ * Every item this child holds, newest first, with the server's names and categories
+ * (`children/<id>/inventory/`). Read-only: the collection page shows earned records only.
+ */
+export async function getOwnedItems(childProfileId: string): Promise<OwnedItemsState> {
+  const response = await djangoClient().request('GET', childPath(childProfileId, 'inventory/'));
+  return read(response.data, (r) => ({
+    items: r.field('items').array((entry) => {
+      const item = entry.field('item');
+      return {
+        itemId: item.field('itemId').string(),
+        displayName: item.field('displayName').string(),
+        description: item.field('description').string(),
+        category: item.field('category').string(),
+        setId: item.field('setId').nullable((id) => id.string()),
+        grantedAt: entry.field('grantedAt').string(),
+      };
+    }),
+    truncated: r.field('truncated').boolean(),
   }));
 }
 
