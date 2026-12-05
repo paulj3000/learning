@@ -17,6 +17,7 @@ import type { ChildProfile } from '../features/child-profile/api';
 import { locationWorldPath } from '../features/island-map/three/runtime/locationWorldPath';
 import { WRITING_ROOM_WRITE_PATH } from '../features/island-map/worldObjects';
 import { WRITING_ROOM_LOCATION_SLUG } from '../features/adventures/content/writingRoomStories';
+import { GARDENS_PLACE_SLUG } from '../features/content-export/castleGardensContent';
 import { usePlaceArea } from '../features/region-play/usePlaceArea';
 import {
   CASTLE_WRITING_ROOM_REGION_ID,
@@ -34,6 +35,15 @@ export function IslandLocationPage() {
   const location = locationSlug ? getIslandLocation(locationSlug) : undefined;
   /** This Place's published 3D Area from Django, if any (ADR-041); exploring comes first. */
   const area = usePlaceArea(childId, locationSlug);
+  /**
+   * Castle 2.0 (SC-R13-01): the castle's first new wing, the Enchanted Gardens, is its own Place
+   * and Django 3D Area. Asked for only on the castle's page, and offered only once Django has
+   * published it for this child, so the accepted Castle 1.0 page is unchanged until then.
+   */
+  const gardens = usePlaceArea(
+    childId,
+    locationSlug === 'storykeeper-castle' ? GARDENS_PLACE_SLUG : undefined,
+  );
   /**
    * Phase 29: "back to the map" has to mean the map this place is actually
    * on. Sending a child standing at the cove back to the home harbor would
@@ -314,6 +324,11 @@ export function IslandLocationPage() {
         {location.slug === 'storykeeper-castle' && childProfile.ageBand !== 'SPROUT' ? (
           <Link className={styles.walkLink} to={`/island/${childId}/world/storykeeper-castle`}>
             Explore the castle from above instead
+          </Link>
+        ) : null}
+        {location.slug === 'storykeeper-castle' && gardens?.available ? (
+          <Link className={styles.walkLink} to={locationWorldPath(childId, gardens.regionId)}>
+            Visit {gardens.title}
           </Link>
         ) : null}
         {location.slug === 'dragons-sanctuary' ? (

@@ -25,6 +25,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toJsonValue } from './canonical';
+import { GARDENS_LOCATIONS, GARDENS_PACK_ADDITIONS } from './castleGardensContent';
 import { CREEK_LOCATIONS, CREEK_PACK_ADDITIONS, CREEK_REWARD_RULES } from './crocodileCreekContent';
 import {
   FIREPEAK_COLLECTIBLE_SETS,
@@ -103,6 +104,7 @@ function withExportOnly(worldSlug: string, pack: PackBody): PackBody {
       ...FIREPEAK_PACK_ADDITIONS.locationSlugs,
       ...HEART_PACK_ADDITIONS.locationSlugs,
       ...CREEK_PACK_ADDITIONS.locationSlugs,
+      ...GARDENS_PACK_ADDITIONS.locationSlugs,
     ],
     questIds: [
       ...pack.questIds,
@@ -143,6 +145,7 @@ export async function buildContentPackage(): Promise<ContentPackage> {
       ...FIREPEAK_LOCATIONS,
       ...HEART_LOCATIONS,
       ...CREEK_LOCATIONS,
+      ...GARDENS_LOCATIONS,
       ...NORTH_POLE_LOCATIONS,
     ],
     adventures: [...ADVENTURE_TEMPLATES],

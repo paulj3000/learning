@@ -232,6 +232,50 @@ describe('Storykeeper Castle entry, by age band (#99)', () => {
   );
 });
 
+/**
+ * Castle 2.0 (SC-R13-01): the Enchanted Gardens are their own Place and 3D Area. The castle's page
+ * offers them only once Django has published them for the child, as a secondary link, so Castle
+ * 1.0's accepted entry (#99) is unchanged.
+ */
+describe('Storykeeper Castle offers its Enchanted Gardens wing once published', () => {
+  const GARDENS = {
+    regionId: 'castle-enchanted-gardens',
+    title: 'The Enchanted Gardens',
+    available: true,
+  };
+
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    'offers a %s the gardens after the castle, never instead of it',
+    async (band) => {
+      placeArea.mockImplementation((_child?: string, slug?: string) =>
+        slug === 'castle-enchanted-gardens' ? GARDENS : null,
+      );
+      renderLocation('storykeeper-castle', band);
+      const visit = await screen.findByRole('link', { name: 'Visit The Enchanted Gardens' });
+      expect(visit).toHaveAttribute('href', '/island/child-1/explore/castle-enchanted-gardens');
+      const castle = screen.getByRole('link', {
+        name: band === 'SPROUT' ? 'Walk inside the castle' : 'Enter the castle',
+      });
+      expect(castle.compareDocumentPosition(visit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(placeArea).toHaveBeenCalledWith('child-1', 'castle-enchanted-gardens');
+    },
+  );
+
+  it('shows no gardens link while they are not published', async () => {
+    placeArea.mockReturnValue(null);
+    renderLocation('storykeeper-castle', 'PATHFINDER');
+    await screen.findByRole('link', { name: 'Enter the castle' });
+    expect(screen.queryByRole('link', { name: /Enchanted Gardens/ })).not.toBeInTheDocument();
+  });
+
+  it('asks about the gardens only on the castle page', async () => {
+    placeArea.mockReturnValue(null);
+    renderLocation('pirate-builder-bay', 'PATHFINDER');
+    await screen.findByRole('link', { name: /^Start: / });
+    expect(placeArea).not.toHaveBeenCalledWith('child-1', 'castle-enchanted-gardens');
+  });
+});
+
 describe('a Place with a published 3D Area (ADR-041)', () => {
   it('offers exploring its 3D Area first, and keeps its adventures', async () => {
     placeArea.mockReturnValue({
