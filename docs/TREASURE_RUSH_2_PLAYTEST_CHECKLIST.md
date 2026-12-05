@@ -25,6 +25,11 @@ make runserver   # Django on DJANGO_DEV_PORT
 make web         # React on http://localhost:5183
 ```
 
+Seeding is create-only. After a content change such as PR #250 (more puzzle variants) or #251
+(copy), rerunning the seed and publish commands does not update puzzles that already exist. Play
+on a fresh local database (recreate it, then run the commands above), or publish the new bodies in
+Django Admin.
+
 Sign in as a local test parent with three children (Sprouts, Pathfinders, Explorers). Open the
 Realm Explorer, then Treasure Rush, then go to `/island/<childId>/explore/crocodile-creek`: there is
 no portal from the cove yet (C8).
