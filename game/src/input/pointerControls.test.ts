@@ -149,6 +149,45 @@ describe('attachPointerControls jump input (LAI-JMP-01)', () => {
     expect(controller.grounded).toBe(false);
   });
 
+  it('an A/Cross tap cuts the jump where jump cut is on, and a hold does not (TR2-01, ER-05)', () => {
+    const run = (tapIt: boolean) => {
+      const buttons = Array.from({ length: 16 }, () => ({ pressed: false }));
+      const gamepad: GamepadLike = {
+        connected: true,
+        mapping: 'standard',
+        axes: [0, 0, 0, 0],
+        buttons,
+      };
+      vi.stubGlobal('navigator', { ...navigator, getGamepads: () => [gamepad] });
+      const canvas = document.createElement('canvas');
+      document.body.appendChild(canvas);
+      const controller = new FirstPersonController({ jump: { jumpCut: { enabled: true } } });
+      const release = vi.spyOn(controller, 'releaseJump');
+      const attached = attachPointerControls(
+        { domElement: canvas } as unknown as WebGLRenderer,
+        controller,
+        {},
+      );
+      buttons[GAMEPAD_BUTTON_JUMP] = { pressed: true };
+      attached.update(FRAME);
+      if (tapIt) buttons[GAMEPAD_BUTTON_JUMP] = { pressed: false };
+      let apex = 0;
+      for (let i = 0; i < 90; i += 1) {
+        attached.update(FRAME);
+        apex = Math.max(apex, controller.position.y);
+      }
+      attached.dispose();
+      vi.unstubAllGlobals();
+      return { apex, releases: release.mock.calls.length };
+    };
+    const tap = run(true);
+    const hold = run(false);
+    expect(tap.releases).toBe(1);
+    expect(tap.apex).toBeLessThan(0.6);
+    expect(hold.releases).toBe(0);
+    expect(hold.apex).toBeGreaterThan(1.1);
+  });
+
   it('works where the Gamepad API is missing', () => {
     vi.stubGlobal('navigator', { ...navigator, getGamepads: undefined });
     const { controls: attached } = setup();
