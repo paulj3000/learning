@@ -1,4 +1,4 @@
-## LAI 05: consolidated readiness report for production on 2027-01-15 (living; 2026-12-04, refreshed 2026-12-05 for Wave 2, `main` `28cdb49a`)
+## LAI 05: consolidated readiness report for production on 2027-01-15 (living; 2026-12-04, refreshed 2026-12-05 for Wave 2, `main` `25338bef`)
 
 Status: Living report, updated by LAI 05 as agents report. Developer evidence only: nothing here
 is owner acceptance, and nothing is deployed. Sources: GitHub (the source of truth), the agents'
@@ -9,20 +9,21 @@ Trello completion comments, and LAI 05's own runs. The merge order is in
 
 ### 1. Summary
 
-- **`main` `28cdb49a`:**
-  - On 2026-12-05 the owner merged #239, #240, #241, #244, #245, #247 and #248, between 06:16Z and
-    06:18Z.
-  - CI was green on each 2026-12-04 merge commit (#212 through #201).
+- **`main` `25338bef`:**
+  - On 2026-12-05 the owner merged #239, #240, #241, #244, #245, #247 and #248 between 06:16Z and
+    06:18Z, then #249, #242, #243, #252, #253, #246 and #255 between 06:24Z and 06:29Z.
+  - CI was green on each 2026-12-04 merge commit (#212 through #201). The runs on the 2026-12-05
+    merge commits were in progress at the time of writing.
   - The EC2 workflow runs its Django tests only: `LAI_DEPLOY_ENABLED` is off, so nothing is built
     or deployed.
 - **Wave 2 integration candidate:**
-  - **v1** (`0136bfcb` on `ef353c78`, eleven PRs): green on all three CI checks, run
-    47487423021.
-  - **v2** (`431038f8` on `28cdb49a`): the remaining eleven PRs in class 1 of the integration
-    order, section 0. Draft PR #254 (do not merge); CI is running.
-- **Open PRs:** 25, plus #254.
+  - **v1** (`0136bfcb`, eleven PRs): green on all three CI checks, run 47487423021.
+  - **v2** (`431038f8`, eleven PRs): green on all three, run 47488854197.
+  - **v3** (`b7227795` on `25338bef`): five docs PRs, #257, #256, #259, #261 and #264. Draft PR
+    #254 (do not merge); CI is running.
+- **Open PRs:** 21, plus #254 and this report's PR #262.
   - The owner parked #215 and #216 on 2026-12-05 (closed, branches kept).
-  - New since 2026-12-04: #255, #256, #257, #258, #259, #260, #261.
+  - New since 2026-12-04 and still open: #256 to #261, #263, #264.
   - #210, #177 and #206 were last built on a base over 200 commits old.
 - **Product on `main`, awaiting the owner's QA:**
   - Crocodile Creek (TR2-02);
@@ -41,13 +42,13 @@ Trello completion comments, and LAI 05's own runs. The merge order is in
 
 | Agent | Area | Card(s) | Open PRs (head) | Tests and CI | Trello | Remaining, dependencies, owner decisions | Next |
 |---|---|---|---|---|---|---|---|
-| LAI 01 | Treasure Rush 2.0 | TR2-02 (Owner QA), TR2-07 (In Development), AP-05 #126 (claimed 2026-12-05) | #244, #245, #247 merged 2026-12-05; #250 `be8e5517`, #251 `0cceb9d8` (stacked; both green, gate needed), #252 `d8c7d25c` (Pip spec), #259 `b0815aa7` (Creek checklist on `28cdb49a`) | Creek browser 33 passed, 4 fixme, on the frozen candidate and the env stack | TR2-02 updated 2026-12-04 | Owner play-through of the creek; Relaxed log rest after #192; sound cues; #187 UI (#208) | Pirate Builder Bay (LAI-2202) per #207 |
-| LAI 02 | Storykeeper Castle 2.0 | [Subproject] Storykeeper's Castle | #242 `a1a6632a` (Castle 1.0 journey tests and play-through guide; in candidate v2); #177 `37673f38` (review package, Whispering Woods spec), #206 `c501d63e` (drafts) | #242 green; LAI 02 reports Django 321 and Vitest 426 passed by path | Not verified by LAI 05 | Owner design acceptance (Inkstorm); golden-file rule against #210 | Owner review of #177 |
+| LAI 01 | Treasure Rush 2.0 | TR2-02 (Owner QA), TR2-07 (In Development), AP-05 #126 (claimed 2026-12-05) | #244, #245, #247 merged 2026-12-05; #250 `be8e5517`, #251 `0cceb9d8` (stacked; both green, gate needed), #259 `b0815aa7` (Creek checklist), #264 (PBB dependency refresh), #263 `a93a17a1` (AP-05); #252 merged | Creek browser 33 passed, 4 fixme, on the frozen candidate and the env stack | TR2-02 updated 2026-12-04 | Owner play-through of the creek; Relaxed log rest after #192; sound cues; #187 UI (#208) | Pirate Builder Bay (LAI-2202) per #207 |
+| LAI 02 | Storykeeper Castle 2.0 | [Subproject] Storykeeper's Castle |  #177 `37673f38` (review package, Whispering Woods spec), #206 `c501d63e` (drafts); #242 merged 2026-12-05 | #242 green; LAI 02 reports Django 321 and Vitest 426 passed by path | Not verified by LAI 05 | Owner design acceptance (Inkstorm); golden-file rule against #210 | Owner review of #177 |
 | LAI 03 | Firepeak, North Pole | P0 Firepeak, FPV-22, FPV-24, SEA-04, FP2-00, NP2-00 (Owner QA) | none open: #215 and #216 parked by the owner 2026-12-05 (closed, branches kept) | n/a | FP2-00 and NP2-00 in Owner QA | #229 audio fix after #247 (same file); Firepeak retest by the owner | #229 |
 | LAI 04 | Game Engine | TR2-01 (In Development), GE-001, GE-076, LAI-ENV-04 to 06 | #239, #241 merged 2026-12-05; #208 `b9d366de`, #234 `2e776722`, #256 `b646e757` (Wave 2 regression report), #261 `91633b74` (GE-076 line) | #227, #232, #233 browser 6 passed (desktop and tablet), engine 911, Vitest by path green; #208 and #234 green | LAI-ENV-04 and 05 in Owner QA; TR2-01 updated 2026-12-04 | FP-P0-D decision (#234); "How tricky?" control (#208); terrain blend map; LOW tier for children | #208 (#201 merged) |
 | LAI 05 | Integration, QA, infrastructure review | QA-198 (Owner QA); this report | this docs PR | Docs check, Prettier | Census comments 2026-12-04 | Owner merge authorizations; owner QA handoffs | Keep this report current; Trello reconciliation |
-| LAI 06 | Learning design, scoring | TR2-06 | #210 `eff368a7` (draft), #253 `809dc4b6` (#187 scoring-neutrality tests) | Green on an old base (190 behind) | Not verified by LAI 05 | Merge #210 before the Realm 2.0 slices; learning-matrix owner items | Rebase #210 |
-| LAI 07 | Asset Engine | LAI-ENV-01 to 03 (Owner QA), LAMBDA-010 and 012 (In Development), LAMBDA-011 (Backlog) | #209, #211, #226 (drafts); #243 `6a5fb792`, #246 `431c6de8`, #249 `a0f59302` (D1 to D23), #255 `eea04016` (audio readiness), #257 `8288b160` (realm manifests, licensing report), all in candidate v2; #248 merged 2026-12-05 | #228: 44 passed, #230: 49 passed, #231: 9 passed (PostgreSQL 18); all green on GitHub 2026-12-05 | Updated 2026-12-04 | Art direction and shared publication (#211); budgets (#226); LAMBDA-011 dev acceptance and LAMBDA-012 prod rollout (owner-gated) | #226 and #211 owner decisions (#228 and #230 merged) |
+| LAI 06 | Learning design, scoring | TR2-06 | #210 `eff368a7` (draft), #260 `c55c20e7` (AP-07 treasure collection); #253 merged 2026-12-05 | #210 green on an old base (241 behind); progression rerun 2,450 Django and 651 Vitest passed (section 6) | Not verified by LAI 05 | Merge #210 before the Realm 2.0 slices; learning-matrix owner items | Rebase #210 |
+| LAI 07 | Asset Engine | LAI-ENV-01 to 03 (Owner QA), LAMBDA-010 and 012 (In Development), LAMBDA-011 (Backlog) | #209, #211, #226 (drafts); #257 `8288b160` (realm manifests, licensing report; candidate v3); #243, #246, #248, #249, #255 merged 2026-12-05 | #228: 44 passed, #230: 49 passed, #231: 9 passed (PostgreSQL 18); all green on GitHub 2026-12-05 | Updated 2026-12-04 | Art direction and shared publication (#211); budgets (#226); LAMBDA-011 dev acceptance and LAMBDA-012 prod rollout (owner-gated) | #226 and #211 owner decisions (#228 and #230 merged) |
 | LAI 08 | Family and child sign-in | Child Authentication subproject; #98, #100, #103 to #105 Dev Complete; #101, #102 Blocked | #119 `1d737a23`, #238 `f09e4a72` (draft, tests and security acceptance doc), #258 `ef0cfe13` (draft, #187 parent control) | #119 green (51 behind); LAI 08 reports Django 1065 and Vitest 376 passed by path | Per LAI 08, 2026-12-04 | R9 password length; consent text OD-2 (owner and legal); `LAI_NUM_PROXIES`; phone, tablet and screen reader QA; live ADR-043 Cognito gate; OD-3/G7 for #101 | Update #119 to `main`, rerun CI |
 | AI Engine (LAI 09) | AI infrastructure audit | #342 LAI-AI-01 (Ready for Development) | none | none | No activity yet | Live Bedrock acceptance (#67, #23); `LaiAiGuardrail-prod` | Start #342 |
 
@@ -165,7 +166,8 @@ the owner's triage. LAI 05 corrects only its own cards, or with the owner's inst
 
 **CI on the candidate (#254):**
 - v1 `0136bfcb`: all three checks green (run 47487423021).
-- v2 `431038f8`: running.
+- v2 `431038f8`: all three checks green (run 47488854197).
+- v3 `b7227795`: running.
 
 **Product UX and accessibility (Priority 1).**
 - **Trello #126, AP-05 Featured Adventure.** LAI 01 claimed it on 2026-12-05 (branch
@@ -199,3 +201,11 @@ the owner's triage. LAI 05 corrects only its own cards, or with the owner's inst
 **Trello compliance (2026-12-05).** The 12 In Development cards are all parents or have open
 scope; none is merged code waiting only for a status move. LAI 06's AP-07 start comment
 carries authorization, branch, worktree, starting SHA and scope, as section 5 of the brief asks.
+
+**LAI 06 progression integrity rerun (reported by LAI 06, 2026-12-05).** On `ef353c78` plus
+#253's tests, PostgreSQL 18:
+- Django 2,450 passed, 0 failed, 2 intentional skips.
+- Vitest 651 passed (scoring, rewards, region play, quests).
+- Two asset test files did not load locally (symlinked `node_modules`); CI covers them.
+- No gap beyond #187, which #253 (merged) covers.
+

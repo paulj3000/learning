@@ -1,10 +1,10 @@
-## LAI 05: integration order and dependency matrix for the open PRs (2026-12-04, refreshed 2026-12-05, `main` `28cdb49a`)
+## LAI 05: integration order and dependency matrix for the open PRs (2026-12-04, refreshed 2026-12-05, `main` `25338bef`)
 
 Status: Recommendation for the owner. LAI 05 merges nothing; every merge to `main` needs the
 owner's authorization. Engine work (Game Engine, Asset Engine, AI Engine) stays apart from
 non-engine integration.
 
-### 0. Wave 2 classification and integration candidate (2026-12-05, `main` `28cdb49a`)
+### 0. Wave 2 classification and integration candidate (2026-12-05, `main` `25338bef`)
 
 The owner's Wave 2 brief (Priority 0) asks for each open PR to be put into one or more of eight
 classes:
@@ -19,25 +19,18 @@ classes:
 8. Superseded or duplicated.
 
 CI comes from GitHub and conflicts from `git merge-tree` (section 2), both refreshed on
-2026-12-05 against `28cdb49a`.
+2026-12-05 (conflicts against `28cdb49a`, then `25338bef`).
 
 The owner closed #215 and #216 as parked on 2026-12-05, with their branches kept, so they are out
-of this order. The owner then merged seven of the first candidate's PRs (section 1).
+of this order. The owner then merged seven of the first candidate's PRs and seven of the second's (section 1).
 
 | PR | Agent | Class | Why |
 |---|---|---|---|
-| #242 | LAI 02 | 1 | Castle 1.0 journey tests and the play-through guide; green (36 behind; green again inside the candidate) |
-| #252 | LAI 01 | 1 | Docs; green |
-| #253 | LAI 06 | 1 | Server tests and contract C-11; green; evidence for #208 |
-| #249 | LAI 07 | 1 | Docs; owner asset decisions D1 to D23, which the owner answers after the merge; green |
-| #255 | LAI 07 | 1 | Docs; audio readiness report |
-| #246 | LAI 07 | 1 | Docs; realm asset gaps audit |
-| #243 | LAI 07 | 1 | Docs; sourcing sheets, candidates only, nothing imported; green |
-| #257 | LAI 07 | 1, 4 | Docs; realm manifests and licensing report; it links to files in #243, #246, #249 and #255, so it merges after them |
+| #257 | LAI 07 | 1 | Docs; realm manifests and licensing report (the files it links to, from #243, #246, #249 and #255, are now on `main`) |
 | #256 | LAI 04 | 1 | Docs; Wave 2 runtime regression report |
 | #259 | LAI 01 | 1 | Docs; the owner's Creek checklist against `28cdb49a` |
 | #261 | LAI 04 | 1 | Docs; the GE-076 line left out when #241 merged at `693d7ba6` |
-| #264 | LAI 01 | 1 | Docs; Pirate Builder Bay dependency states for Wave 2 (LAI-2202). Joins the candidate at its next update, after v2's CI run, so runners are not used twice |
+| #264 | LAI 01 | 1 | Docs; Pirate Builder Bay dependency states for Wave 2 (LAI-2202) |
 | #250 | LAI 01 | 6 | Green and conflict-free, but it changes seeded Creek, Cove and Pirate's Leap content. It needs the Creek and Treasure Rush browser specs at a merge-readiness gate, then owner QA on a fresh database (section 7) |
 | #251 | LAI 01 | 4, 6, 3 | Stacked on #250 (green, `0cceb9d8`); same gate as #250; in the content-export group with #210 and #206 (section 5) |
 | #258 | LAI 08 | 5, 6, 2 | Draft. Adds the parent's #187 platforming control; no server change, no conflict. It goes with the owner's #187 decision beside #208; CI pending |
@@ -58,22 +51,24 @@ of this order. The owner then merged seven of the first candidate's PRs (section
 Class 8: none. No open PR duplicates another. The stray commit `05fd63f1` on
 `docs/2026-12-04-merged-status-reconcile` is not a PR (owner: delete the branch or keep it).
 
-**Non-engine integration candidate, v2.** Branch `integration/2026-12-05-wave2-candidate` at
-`431038f8`, draft PR #254 marked "do not merge":
+**Non-engine integration candidate, v3.** Branch `integration/2026-12-05-wave2-candidate` at
+`b7227795`, draft PR #254 marked "do not merge":
 
-- **Contents:** `main` `28cdb49a`, plus the eleven class 1 PRs in the order of the table. No
-  engine, Asset Engine or AI Engine branch is in it.
-- **Change:** everything except #242 and #253 is documentation, and neither of those changes
-  runtime code.
-- **v1:** `0136bfcb` on `ef353c78`, eleven PRs, all three CI checks green (run 47487423021).
-  The owner merged seven of its PRs at 06:17Z.
+- **Contents:** `main` `25338bef` plus the five class 1 PRs: #257, #256, #259, #261 and #264. All
+  are documentation. No engine, Asset Engine or AI Engine branch is in it.
+- **CI:** running.
+- **v2:** `431038f8` on `28cdb49a`, eleven PRs, all three CI checks green (run 47488854197). The
+  owner merged seven of its PRs between 06:24Z and 06:29Z.
+- **v1:** `0136bfcb` on `ef353c78`, eleven PRs, all three checks green (run 47487423021). The owner
+  merged seven of its PRs at 06:17Z.
 
-**Owner QA scope for v2:** nothing changes for a child or parent, so there is no play-through to
-do on it. What the owner can do on it:
+**Owner QA scope for v3:** documentation only, so there is no play-through. What the owner can do
+on it:
 
-- Run the Castle 1.0 play-through (#242, acceptance doc section 4.6) on `main`.
-- Use the updated Creek checklist (#259) for the Creek play-through already awaiting the owner.
-- Answer the asset decisions D1 to D23 (#249).
+- Use the updated Creek checklist (#259) for the Creek play-through.
+- Read the Pirate Builder Bay dependency table (#264) before the PBB-1 to PBB-5 decisions.
+- Do on `main`, now that #242 and #249 are merged: the Castle 1.0 play-through (#242,
+  acceptance doc section 4.6) and the asset decisions D1 to D23 (#249).
 
 **Merging.** Each PR merges to `main` on its own, with the owner's authorization, in the order of
 the table; #254 is then closed.
@@ -87,6 +82,8 @@ the table; #254 is then closed.
 - **2026-12-05, 06:16Z to 06:18Z:** `cc2cf76c` #239; `b34cc0a5` #240; `9ffc05c7` #241 (at
   `693d7ba6`; its later line is #261); `55a45c5c` #244; `2e71a9d3` #245; `230f7b64` #247;
   `28cdb49a` #248.
+- **2026-12-05, 06:24Z to 06:29Z:** `f8ddfdc3` #249; `3b1f25ba` #242; `c0bb5494` #243;
+  `56c3cef1` #252; `ee49265f` #253; `181ad06a` #246; `25338bef` #255.
 
 ### 2. Method
 
@@ -112,15 +109,8 @@ Every open PR merges onto `main` without conflict. Heads, and commits behind `ma
 | #226 | `6353ff17` | 51 | Green |
 | #234 | `2e776722` | 51 | Green |
 | #238 | `f09e4a72` | 51 (on #119) | Running |
-| #242 | `a1a6632a` | 36 | Green |
-| #243 | `6a5fb792` | 51 | Green |
-| #246 | `431c6de8` | 43 | Running |
-| #249 | `a0f59302` | 51 | Green |
 | #250 | `be8e5517` | 39 | Green |
 | #251 | `0cceb9d8` | 39 (on #250) | Green |
-| #252 | `d8c7d25c` | 36 | Green |
-| #253 | `809dc4b6` | 36 | Green |
-| #255 | `eea04016` | 36 | Running |
 | #256 | `b646e757` | 36 | Running |
 | #257 | `8288b160` | 36 | Running |
 | #258 | `ef0cfe13` | 36 | Running |
@@ -129,7 +119,7 @@ Every open PR merges onto `main` without conflict. Heads, and commits behind `ma
 | #261 | `91633b74` | 0 | Running |
 | #263 | `a93a17a1` | 0 | Running |
 | #264 | `b01c3b92` | 0 | Running |
-| #254 | `431038f8` | 0 | Running (v2) |
+| #254 | `b7227795` | 0 | Running (v3) |
 
 ### 4. Conflicts and how to resolve them
 
@@ -163,7 +153,7 @@ then regenerate. If the owner authorizes #210 first, #251 regenerates instead.
    owner's open #119 items (R9 password length; consent text OD-2 before real child accounts;
    phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
    Cognito gate). #238 (tests only) follows, retargeted to `main`.
-2. **Class 1 items** in the order of section 0 (candidate v2, #254).
+2. **Class 1 items** in the order of section 0 (candidate v3, #254).
 3. **#250 then #251** (content; at a merge-readiness gate with the Creek and Treasure Rush browser specs). #251 is in the content-export group: if #210 or #206 lands first, #251 regenerates `content/exported`.
 4. **#208** (#187): the in-world "How tricky?" control, an owner decision. #258 (the parent side of #187) and #260 (AP-07) after their CI and the owner's decision or QA.
 5. **#234** after the owner's FP-P0-D decision, and after #208 (their one code conflict).
