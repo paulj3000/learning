@@ -4,6 +4,7 @@ import styles from './AdventureLog.module.css';
 import { IslandLayout } from '../features/island/IslandLayout';
 import { listSessions } from '../features/adventures/api';
 import { getAdventureTemplate } from '../features/adventures/content';
+import { TreasureCollection } from '../features/rewards/TreasureCollection';
 import type { AdventureSession } from '../features/adventures/api';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -55,6 +56,11 @@ export function AdventureLog() {
     <IslandLayout childId={childId}>
       <div className={styles.content}>
         <h1 className={styles.heading}>Adventure log</h1>
+
+        {/* AP-07: the "Treasures" nav lands here, so the child's collection leads the page. */}
+        <TreasureCollection childId={childId} />
+
+        <h2 className={styles.heading}>Your adventures</h2>
 
         {loadState === 'loading' ? <p className={styles.lead}>Loading your adventures...</p> : null}
         {loadState === 'error' ? (
