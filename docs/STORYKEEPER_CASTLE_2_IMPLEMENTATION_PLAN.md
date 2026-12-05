@@ -1,6 +1,7 @@
 # Storykeeper Castle 2.0: audit, reconciliation and implementation plan
 
 - **Status:** Proposed (owner Priority 2, 2026-11-30); reconciled 2026-12-01. On 2026-12-01 the owner accepted Castle 1.0 as the baseline and authorized SC-R13-01 and SC-R13-02 to start. Increment 1 of the garden is on `feature/sc-r13-01-enchanted-gardens` (stacked on this design PR), not merged. Later phases still wait for owner acceptance of the slice. The audit is a record of `main` at `d17b530f`.
+- **Owner review entry point:** [STORYKEEPER_CASTLE_2_DESIGN_REVIEW_PACKAGE.md](STORYKEEPER_CASTLE_2_DESIGN_REVIEW_PACKAGE.md) (reading order, decisions grouped by when they matter, blockers)
 - **Owner:** Project owner
 - **Last reviewed:** 2026-12-01
 - **Related ADRs:** ADR-008, ADR-020, ADR-027, ADR-028, ADR-033, ADR-047, ADR-053, ADR-065, ADR-072, ADR-073, ADR-076 (Proposed), ADR-077 (Proposed), ADR-078 (Proposed)
@@ -162,7 +163,7 @@ confirm. The rest are open, each with the recommended answer and what follows fr
 | CD-5 | Read as approved | The Garden of Scattered Letters | Built (increment 1) | Another slice would reuse the wing seed pattern |
 | CD-6 | Open | LAI 06's list (PR #199): `letter-recognition`, `letter-sounds`, `spelling`, `sentence-building`, `story-structure`; defer `word-types` and `inference` | LAI 06 adds them; the garden's band `skill`s change in one content revision | Interim skills stay (`classification`, `phonemic-awareness`, `vocabulary`, `sequencing`, `reading-comprehension`); the parent sees less precise skill names |
 | CD-7 | Open | Edition 3 | The garden page joins the Great Storybook | `GARDEN_PAGE_RESTORED` is recorded but no page shows it; nothing breaks |
-| CD-8 | Open | Lost Letters under the Doubloon rules (`PickupCategory.DOUBLOON`, LAI 06) | Increment 2 places the 20 letters once PR #184 is merged | Letters stay data only |
+| CD-8 | Open | Lost Letters under the Doubloon rules (`PickupCategory.DOUBLOON`, LAI 06) | Increment 2 places the 20 letters (PR #184 merged 2026-12-04) | Letters stay data only |
 | CD-9 | Open | No keepsake; the page is the reward | As built: no chest | A chest needs a reward rule (an existing keepsake, or owner approval for a new item) |
 | CD-10 | Open | Sprouts walk in, with the card route kept | Garden open to every band (as built) | Hide the garden link for Sprouts until SC-R11-F's playtest |
 | CD-11 | Open | Door hooks that replace decor one for one, behind a flag | Door work starts once CR-5 (creek portal) is merged | Entry stays on the Place page and the harbor card |
