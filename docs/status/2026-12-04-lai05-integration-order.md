@@ -1,4 +1,4 @@
-## LAI 05: integration order and dependency matrix for the open PRs (2026-12-04, `main` `ad3f4873`)
+## LAI 05: integration order and dependency matrix for the open PRs (2026-12-04, `main` `ef353c78`)
 
 Status: Recommendation for the owner. LAI 05 merges nothing; every merge to `main` needs the
 owner's authorization. Engine work (Game Engine, Asset Engine) stays apart from non-engine
@@ -8,7 +8,7 @@ integration.
 
 `bc37052f` #212; `10ad018c` #236 (the environmental stack: #227, #231, #232, #233 and LAI 05's
 seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7e6e9c6` #182;
-`ab8d28d4` #199; `d8dbd8b9` #202; `ce4b372a` #207; `059d0fe2` #237 (#225); `9dbbc6e2` #235; `9c5d0a92` #228; `dd5c425a` #230; `ad3f4873` #200.
+`ab8d28d4` #199; `d8dbd8b9` #202; `ce4b372a` #207; `059d0fe2` #237 (#225); `9dbbc6e2` #235; `9c5d0a92` #228; `dd5c425a` #230; `ad3f4873` #200; `ef353c78` #201.
 
 ### 2. Method
 
@@ -23,16 +23,16 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 |---|---|---|---|---|---|---|
 | #119 | LAI 08 | Child sign-in (ADR-075) | `d217b79b` | 190 | Clean | Green (old base) |
 | #238 | LAI 08 | Child-session isolation tests (draft, stacked on #119) | `cda004d8` | 190 | Clean | Running |
-| #201 | LAI 04 | ER-06 engine contract (#187) | `52e3442d` | 76 | Clean | Green except Django, running |
-| #208 | LAI 04 | ER-06 "How tricky?" control (stacked on #201) | `b9d366de` | 76 | Clean | Green except Django, running |
+| #208 | LAI 04 | ER-06 "How tricky?" control (#201 merged; GitHub retargeted the base to `main`) | `b9d366de` | 76 | Clean | Green except Django, running |
 | #234 | LAI 04 | Next-activity guidance (#221) | `2e776722` | 0 | Clean (both import and dispose blocks kept by LAI 04) | Running |
 | #239 | LAI 04 | Presentation-event regression tests | `352174e3` | 8 | Clean | Running |
 | #241 | LAI 04 | Phaser retirement readiness section 0.1 (docs, follow-up to #202) | `693d7ba6` | 0 | Clean (README rows kept from both sides by LAI 04) | Running |
 | #242 | LAI 02 | Castle 1.0 journey tests (4, PostgreSQL) and the owner play-through guide (SC-R12) | `e3bb1613` | 80 | Clean; no conflict with any open PR (checked against `9c5d0a92`) | Running |
-| #244 | LAI 01 | #197 doubloon-counter guard tests and the TR2-02 owner checklist for `main` (test and docs) | `de8d62b2` | 10 | Clean; no conflict with any open PR | Green (all three checks) |
+| #244 | LAI 01 | #197 doubloon-counter guard tests and the TR2-02 owner checklist for `main` (test and docs) | `8048c9a9` | 10 | Clean; no conflict with any open PR | Green (all three checks) |
 | #245 | LAI 01 | #112 content drafts (data, a database-free test and docs; no seed or runtime change) | `b2d680a6` | 0 | Clean; no conflict with any open PR | Running |
 | #247 | LAI 01 | Creek log, crate, coconut and Snappy-splash sound cues on existing engine presentation events (adventure audio; silent until TR2-07 publishes) | `3ec09170` | 0 | Clean; no conflict with any open PR | Running |
-| #250 | LAI 01 | More Creek puzzle and Cove stage variants (content and tests; LAI 06 reviewed): `crocodile_creek_content.py`, `treasure_cove_stages.py` and their JSON snapshots | `57b678ba` | 0 | Clean; no conflict with any open PR | Running |
+| #250 | LAI 01 | More Creek puzzle and Cove stage variants (content and tests; LAI 06 reviewed): `crocodile_creek_content.py`, `treasure_cove_stages.py` and their JSON snapshots | `be8e5517` | 0 | Clean; no conflict with any open PR | Running |
+| #251 | LAI 01 | Child copy fixes, stacked on #250: Creek, Cove and Pirate's Leap content, the Bay adventures, `content/exported`, Treasure Rush strings in `regionPlayUi.ts` | `17a0bc06` | 0 | Clean onto `main`; **conflicts with #210, #206, #215, #216** on `content/exported/manifest.json` (section 5 rule) | Running |
 | #246 | LAI 07 | Realm asset gaps audit (draft, docs; LAI 01 and LAI 03 reviews applied) | `1b092e33` | 0 | Clean | Running |
 | #248 | LAI 07 | `ASSET_LICENCES.md` corrections (counts, KayKit archive, where used, campfire and feather pins; no licence changed) | `0d8333e8` | 0 | Clean; no conflict with any open PR | Running |
 | #249 | LAI 07 | `ASSET_OWNER_DECISIONS.md`: 19 asset decisions D1 to D19 for one owner reply (docs) | `57878dac` | 0 | Clean; no conflict with any open PR | Running |
@@ -51,13 +51,13 @@ seed line; GitHub marked all four merged); `22952a5c` #165; `067ceae0` #170; `e7
 |---|---|---|---|
 | #208 | #234 | `react/src/features/island-map/three/runtime/ThreeLocationWorldView.tsx` | **Code.** Keep both imports (`PlatformingChoiceControl`, `GuideArrow`) and both uses; typecheck and the world-view tests by path. The second to land resolves it (recommended: #234, after #208) |
 | #226 | #119 | `docs/DECISIONS.md` | Same ADR-074 and ADR-075 rows on both sides: keep #119's ADR-075 row and #226's ADR-074 wording. The second to land resolves it |
-| #210, #206, #215, #216 | each other | `content/exported/*.json`, `tests/golden/director-content.json`, `react/src/features/content-export/*` | Never hand-merge: section 5 |
+| #210, #206, #215, #216, #251 | each other | `content/exported/*.json`, `tests/golden/director-content.json`, `react/src/features/content-export/*` | Never hand-merge: section 5 |
 
 No other pair of open PRs conflicts.
 
 ### 5. The content export and golden-file rule (#210 and the Realm 2.0 slices)
 
-#210, #206, #215 and #216 each regenerate `content/exported/` and
+#210, #206, #215, #216 and #251 each regenerate `content/exported/` and
 `tests/golden/director-content.json`; #215 and #216 also change the export builder. They
 conflict with each other in every order. The rule:
 
@@ -78,8 +78,8 @@ green.
    phone, tablet and screen reader QA; `LAI_NUM_PROXIES` behind a load balancer; the live ADR-043
    Cognito gate). #238 (tests only) follows, retargeted to `main`.
 2. **Small items:** #239, #241, #242, #244, #245, #247, #248, #249, once their running checks are green.
-3. **#250** (content; at a merge-readiness gate with the Creek and Treasure Rush browser specs), then LAI 01's stacked copy fixes.
-4. **#201 then #208** (#187). #208 adds the in-world "How tricky?" control, an owner decision.
+3. **#250 then #251** (content; at a merge-readiness gate with the Creek and Treasure Rush browser specs). #251 is in the content-export group: if #210 or a Realm 2.0 slice lands first, #251 regenerates `content/exported`.
+4. **#208** (#187; #201 merged as `ef353c78`). #208 adds the in-world "How tricky?" control, an owner decision.
 5. **#234** after the owner's FP-P0-D decision, and after #208 (their one code conflict).
 6. **Drafts held for owner decisions:** #209; #210, then the Realm 2.0 slices (section 5); #211
    (art direction, shared publication); #226 (budgets); #177 with #206.
@@ -91,7 +91,7 @@ green.
   publication; Trello #279 is the Treasure Rush pilot).
 - **#226** proposes the budgets #230 (merged) already follows.
 - **#247 and LAI 03's coming #229 fix** both change `react/src/features/region-play/audio/regionAudio.ts`. Merge one, then the other updates to `main` and reruns the region-play audio tests by path.
-- **#250** changes the seeded Creek and Cove content. It needs the Creek and Treasure Rush browser specs at merge readiness, and the owner re-runs `seed_crocodile_creek`, `publish_crocodile_creek` and the Treasure Rush seed and publish commands before QA. LAI 01's copy fixes will stack on it.
+- **#250 and #251** change seeded Creek, Cove and Pirate's Leap content. At merge readiness they need the Creek and Treasure Rush browser specs. The specs read the served variants by prompt and pin no answer, per LAI 01. Re-running the seed commands does **not** update existing puzzles: `seed_puzzle` is create-only (ADR-047). For owner QA, use a fresh local database (recreate, then setup, seed and publish), or publish the new bodies in Django Admin. Refreshing unedited seed content in existing environments is an owner decision.
 - **#234** depends on FP-P0-D (owner) and touches the world view #208 also touches; merge #208
   first.
 - **#119** depends on owner and legal items, not on code.
