@@ -1,0 +1,40 @@
+## LAI-NAV-03: Firepeak, North Pole and the secret Places enter their own adventure (2026-12-06, `fix/LAI-NAV-03-firepeak-np-direct-entry`, from `main` `125d95dc`)
+
+Status: Development Complete (LAI 03). Not merged, not owner-accepted. Part of the P0 navigation
+initiative (Trello sicxnDVb, card PTZvPIti). Merges with LAI 06's `fix/LAI-NAV-06-progression-integrity`
+(or after it): its secret-Place session gate exempts a story chapter from its own story's lock.
+
+- **Audit:** Firepeak Volcano and Heart of Firepeak open their own 3D Area straight from the
+  Realm Explorer (no intermediate Place page). Each scene is chosen by its URL alone, with its own
+  intro NPC (Professor Ember, Flint, Jingle) and spawn (`base-camp`, `fh-cp-landing`,
+  `np-cp-landing`). The Firepeak P0 fixes #337, #338 and #339 (PR #222) and the Realm entry fix
+  (PR #107) are still on `main` and their tests pass.
+- **Scene copy (`dc4ec0c4`):** Ignis and Noel no longer show "Show Professor Ember the crystal"
+  (the button uses the puzzle's own title; Firepeak Volcano keeps its Ember line), and the "all
+  done" hint names the volcano, the mountain or the North Pole instead of "the cove". Treasure
+  Rush copy is unchanged.
+- **Volcano audio (`a27837d4`, cherry-pick of `a7839dd2`; `b875e589` adapts its test):**
+  `firepeak-volcano` is registered, so it no longer falls back to Treasure Rush ocean ambience and
+  pirate music; an unregistered region is silent.
+- **M-SEC-1 (`562b9903`, `29c87eac`):** the dragon, dinosaur and robot chapters belong to The
+  Dragon's Sanctuary, Fossil Ridge Camp and Bolt's Workshop, so those Places stop showing "0
+  adventures", and each Place page lists its chapters for the child's band. Only the
+  adventure-level `locationSlug` moved; every WORLD_CHANGE payload keeps its story-only slug, so no
+  saved progress moves or duplicates (reviewed by LAI 06). Butterfly stays story-only (owner D-A).
+  Content export and director golden vectors regenerated.
+- **North Pole card (`09ff5067`):** a Realm whose only destination is one 3D Area opens it from
+  its card ("Start exploring"); the preview stays as "More about it". Agreed with LAI 04.
+- **Owned elsewhere:** exits and the in-scene title (LAI 04 registry: Firepeak and the secret
+  Places "Back to Welcome Harbor", North Pole "Back to North Pole"); Heart of Firepeak's
+  prerequisite `FIREPEAK_VOLCANO_AWAKENED` (LAI 06) with LAI 03's locked copy; Fossil Ridge Camp
+  Sprout entry to the 3D camp (LAI 04 registry).
+- **Tests:** `realmSceneCopy.test.ts` (new), `secretPlaceChapters.test.ts` (new), updated
+  adventure invariant, library arc, pack, Place page, realm catalog and Realm Explorer tests.
+  Targeted runs: region play and realms 640 passed; audio 89 passed; M-SEC-1 set 405 of 407 with
+  two load timeouts that passed on rerun (45 of 45); Realm Explorer 31 passed; audio and scene copy
+  merged with `main` `bd218fde` 83 of 83. `npm run typecheck` passed.
+- **Not run:** lint and format, the full suite, the build, browser and e2e checks (merge
+  readiness, LAI 05). Adventure `authority` for the eight chapter rows was not checked in any
+  database; a Django-owned row is not moved by `load_content` and would need an Admin revision.
+- **Follow-ups:** PipDialog's Treasure Cove fallback lines (shown only if an NPC has no authored
+  dialogue) and the coin wording of North Pole chests (matches the coin picture; needs art).
