@@ -23,7 +23,14 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
   });
 
   it('names Welcome Harbor as the harbor page, with the 3D walk returning to it (D1)', () => {
-    expect(resolveDestination({ childId: CHILD, destinationId: 'welcome-harbor', ageBand: 'EXPLORER', available: true })).toMatchObject({
+    expect(
+      resolveDestination({
+        childId: CHILD,
+        destinationId: 'welcome-harbor',
+        ageBand: 'EXPLORER',
+        available: true,
+      }),
+    ).toMatchObject({
       status: 'open',
       href: `/island/${CHILD}`,
     });
@@ -36,13 +43,28 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
   });
 
   it('opens Pirate Builder Bay directly per band and never Treasure Cove (D-NAV-01-A, R2)', () => {
-    const bay = resolveDestination({ childId: CHILD, destinationId: 'pirate-builder-bay', ageBand: 'PATHFINDER', available: true });
-    expect(bay).toMatchObject({ status: 'open', href: `/island/${CHILD}/explore/pirate-builder-bay` });
+    const bay = resolveDestination({
+      childId: CHILD,
+      destinationId: 'pirate-builder-bay',
+      ageBand: 'PATHFINDER',
+      available: true,
+    });
+    expect(bay).toMatchObject({
+      status: 'open',
+      href: `/island/${CHILD}/explore/pirate-builder-bay`,
+    });
 
-    const sprout = resolveDestination({ childId: CHILD, destinationId: 'pirate-builder-bay', ageBand: 'SPROUT', available: true });
+    const sprout = resolveDestination({
+      childId: CHILD,
+      destinationId: 'pirate-builder-bay',
+      ageBand: 'SPROUT',
+      available: true,
+    });
     if (sprout.status !== 'open') throw new Error('expected open');
     const [route, query] = sprout.href.split('?');
-    expect(route).toBe(`/island/${CHILD}/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge`);
+    expect(route).toBe(
+      `/island/${CHILD}/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge`,
+    );
     const back = new URLSearchParams(query).get('returnTo');
     expect(back).toBe(`/island/${CHILD}`);
     expect(safeReturnPath(CHILD, back)).toBe(back);
@@ -54,19 +76,33 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
   });
 
   it('resolves a destination the child cannot open yet to locked, never a link (R5)', () => {
-    const result = resolveDestination({ childId: CHILD, destinationId: 'treasure-cove', ageBand: 'EXPLORER', available: false });
+    const result = resolveDestination({
+      childId: CHILD,
+      destinationId: 'treasure-cove',
+      ageBand: 'EXPLORER',
+      available: false,
+    });
     expect(result.status).toBe('locked');
     expect(result).not.toHaveProperty('href');
   });
 
   it('keeps the Heart of Firepeak locked until the volcano has awakened, failing closed', () => {
-    const base = { childId: CHILD, destinationId: 'firepeak-heart', ageBand: 'EXPLORER' as const, available: true };
+    const base = {
+      childId: CHILD,
+      destinationId: 'firepeak-heart',
+      ageBand: 'EXPLORER' as const,
+      available: true,
+    };
     expect(resolveDestination(base)).toMatchObject({
       status: 'locked',
       hint: 'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
     });
-    expect(resolveDestination({ ...base, worldChanges: new Set(['BRIDGE_REPAIRED']) }).status).toBe('locked');
-    expect(resolveDestination({ ...base, worldChanges: new Set(['FIREPEAK_VOLCANO_AWAKENED']) })).toMatchObject({
+    expect(resolveDestination({ ...base, worldChanges: new Set(['BRIDGE_REPAIRED']) }).status).toBe(
+      'locked',
+    );
+    expect(
+      resolveDestination({ ...base, worldChanges: new Set(['FIREPEAK_VOLCANO_AWAKENED']) }),
+    ).toMatchObject({
       status: 'open',
       href: `/island/${CHILD}/explore/firepeak-heart`,
     });
@@ -75,7 +111,14 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
   it('knows nothing about an unregistered or prototype id', () => {
     expect(getDestination('constructor')).toBeNull();
     expect(getDestination('__proto__')).toBeNull();
-    expect(resolveDestination({ childId: CHILD, destinationId: 'nowhere', ageBand: null, available: true })).toEqual({ status: 'unknown' });
+    expect(
+      resolveDestination({
+        childId: CHILD,
+        destinationId: 'nowhere',
+        ageBand: null,
+        available: true,
+      }),
+    ).toEqual({ status: 'unknown' });
   });
 
   it('names the place every exit returns to, and only the harbor exit says harbor (D1-R)', () => {
@@ -99,14 +142,28 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
   });
 
   it('starts the castle story for a Sprout, finishing with a walk inside the castle', () => {
-    const sprout = resolveDestination({ childId: CHILD, destinationId: 'storykeeper-castle', ageBand: 'SPROUT', available: true });
+    const sprout = resolveDestination({
+      childId: CHILD,
+      destinationId: 'storykeeper-castle',
+      ageBand: 'SPROUT',
+      available: true,
+    });
     if (sprout.status !== 'open') throw new Error('expected open');
     const [route, query] = sprout.href.split('?');
-    expect(route).toBe(`/island/${CHILD}/locations/storykeeper-castle/adventures/quills-picture-story`);
+    expect(route).toBe(
+      `/island/${CHILD}/locations/storykeeper-castle/adventures/quills-picture-story`,
+    );
     const back = new URLSearchParams(query).get('returnTo');
     expect(back).toBe(`/island/${CHILD}/explore/storykeeper-castle`);
     expect(returnLabel(CHILD, back)).toBe('Walk inside the castle');
-    expect(resolveDestination({ childId: CHILD, destinationId: 'storykeeper-castle', ageBand: 'EXPLORER', available: true })).toMatchObject({
+    expect(
+      resolveDestination({
+        childId: CHILD,
+        destinationId: 'storykeeper-castle',
+        ageBand: 'EXPLORER',
+        available: true,
+      }),
+    ).toMatchObject({
       href: `/island/${CHILD}/explore/storykeeper-castle`,
     });
   });
@@ -138,7 +195,13 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
 
     // The default origin adds nothing to the URL.
     expect(
-      resolveDestination({ childId: CHILD, destinationId: 'treasure-cove', ageBand: 'EXPLORER', available: true, origin: `/island/${CHILD}` }),
+      resolveDestination({
+        childId: CHILD,
+        destinationId: 'treasure-cove',
+        ageBand: 'EXPLORER',
+        available: true,
+        origin: `/island/${CHILD}`,
+      }),
     ).toMatchObject({ href: `/island/${CHILD}/explore/treasure-rush-cove` });
 
     // The Heart, walked into from the volcano, goes back to the volcano by name.
@@ -151,9 +214,17 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     // An unsafe or foreign origin is dropped: the destination's own return is used.
     for (const origin of ['https://evil.example/', `/island/${OTHER}/realms`, '//evil.example']) {
       expect(
-        resolveDestination({ childId: CHILD, destinationId: 'treasure-cove', ageBand: 'EXPLORER', available: true, origin }),
+        resolveDestination({
+          childId: CHILD,
+          destinationId: 'treasure-cove',
+          ageBand: 'EXPLORER',
+          available: true,
+          origin,
+        }),
       ).toMatchObject({ href: `/island/${CHILD}/explore/treasure-rush-cove` });
-      expect(destinationExit(CHILD, DESTINATIONS['treasure-cove'], origin).href).toBe(`/island/${CHILD}`);
+      expect(destinationExit(CHILD, DESTINATIONS['treasure-cove'], origin).href).toBe(
+        `/island/${CHILD}`,
+      );
     }
   });
 
@@ -171,25 +242,59 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     );
   });
 
-  it('opens Clockwork Harbor in 3D; Bolt\'s Workshop is not a registered destination yet', () => {
-    expect(resolveDestination({ childId: CHILD, destinationId: 'clockwork-harbor', ageBand: 'PATHFINDER', available: true })).toMatchObject({
+  it("opens Clockwork Harbor in 3D; Bolt's Workshop is not a registered destination yet", () => {
+    expect(
+      resolveDestination({
+        childId: CHILD,
+        destinationId: 'clockwork-harbor',
+        ageBand: 'PATHFINDER',
+        available: true,
+      }),
+    ).toMatchObject({
       href: `/island/${CHILD}/explore/clockwork-harbor`,
     });
     expect(getDestination('bolts-workshop')).toBeNull();
   });
 
   it('opens the 3D fossil camp for every band and gates both LAI 03 secret places', () => {
-    const camp = { childId: CHILD, destinationId: 'fossil-ridge-camp', available: true, worldChanges: new Set(['DINOSAUR_EXPEDITION_COMPLETE']) };
-    expect(resolveDestination({ ...camp, ageBand: 'SPROUT' })).toMatchObject({ href: `/island/${CHILD}/explore/fossil-ridge-camp` });
-    expect(resolveDestination({ ...camp, ageBand: 'EXPLORER' })).toMatchObject({ href: `/island/${CHILD}/explore/fossil-ridge-camp` });
-    expect(resolveDestination({ ...camp, ageBand: 'EXPLORER', worldChanges: new Set() }).status).toBe('locked');
-    expect(resolveDestination({ childId: CHILD, destinationId: 'dragons-sanctuary', ageBand: 'EXPLORER', available: true }).status).toBe('locked');
-    expect(destinationExit(CHILD, DESTINATIONS['dragons-sanctuary']).label).toBe('Back to Welcome Harbor');
+    const camp = {
+      childId: CHILD,
+      destinationId: 'fossil-ridge-camp',
+      available: true,
+      worldChanges: new Set(['DINOSAUR_EXPEDITION_COMPLETE']),
+    };
+    expect(resolveDestination({ ...camp, ageBand: 'SPROUT' })).toMatchObject({
+      href: `/island/${CHILD}/explore/fossil-ridge-camp`,
+    });
+    expect(resolveDestination({ ...camp, ageBand: 'EXPLORER' })).toMatchObject({
+      href: `/island/${CHILD}/explore/fossil-ridge-camp`,
+    });
+    expect(
+      resolveDestination({ ...camp, ageBand: 'EXPLORER', worldChanges: new Set() }).status,
+    ).toBe('locked');
+    expect(
+      resolveDestination({
+        childId: CHILD,
+        destinationId: 'dragons-sanctuary',
+        ageBand: 'EXPLORER',
+        available: true,
+      }).status,
+    ).toBe('locked');
+    expect(destinationExit(CHILD, DESTINATIONS['dragons-sanctuary']).label).toBe(
+      'Back to Welcome Harbor',
+    );
   });
 
   it('opens the 3D forest for every band, Sprouts included (D-NAV-02-E)', () => {
     for (const ageBand of ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const) {
-      expect(resolveDestination({ childId: CHILD, destinationId: 'wonderwild-forest', ageBand, available: true })).toMatchObject({
+      expect(
+        resolveDestination({
+          childId: CHILD,
+          destinationId: 'wonderwild-forest',
+          ageBand,
+          available: true,
+        }),
+      ).toMatchObject({
         href: `/island/${CHILD}/explore/wonderwild-forest`,
       });
     }
@@ -203,7 +308,9 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
           destinationId: destination.id,
           ageBand,
           available: true,
-          worldChanges: new Set(destination.prerequisite ? [destination.prerequisite.worldChange] : []),
+          worldChanges: new Set(
+            destination.prerequisite ? [destination.prerequisite.worldChange] : [],
+          ),
         });
         if (result.status === 'open') expect(result.href).not.toMatch(/\/world(\/|$|\?)/);
       }
@@ -218,9 +325,12 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
 });
 
 describe('safe in-app paths (shared with LAI 08)', () => {
-  it.each(['/island/x', '/home', '/island/x/explore/y?returnTo=%2Fisland'])('accepts %s', (value) => {
-    expect(isSafeInAppPath(value)).toBe(true);
-  });
+  it.each(['/island/x', '/home', '/island/x/explore/y?returnTo=%2Fisland'])(
+    'accepts %s',
+    (value) => {
+      expect(isSafeInAppPath(value)).toBe(true);
+    },
+  );
 
   it.each([
     ['empty', ''],
@@ -245,7 +355,11 @@ describe('destination return paths (R4)', () => {
     ['the Realm Explorer', `/island/${CHILD}/realms`, 'Back to Realms'],
     ['a Realm', `/island/${CHILD}/realms/learning-adventure-island`, 'Back to Realms'],
     ['a registered Realm', `/island/${CHILD}/realms/north-pole`, 'Back to North Pole'],
-    ['a registered 3D Area', `/island/${CHILD}/explore/treasure-rush-cove`, 'Back to Treasure Cove'],
+    [
+      'a registered 3D Area',
+      `/island/${CHILD}/explore/treasure-rush-cove`,
+      'Back to Treasure Cove',
+    ],
     ['an unregistered 3D Area', `/island/${CHILD}/explore/some-area`, 'Back to exploring'],
     ['a Place page', `/island/${CHILD}/locations/pirate-builder-bay`, null],
   ])('accepts %s', (_label, value, label) => {
