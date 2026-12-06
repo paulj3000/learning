@@ -7,6 +7,7 @@ import { getHomeWorld } from '../features/worlds/worlds';
 import {
   getAdventureTemplatesForLocation,
   resolveAdventureForAgeBand,
+  storyChaptersForPlace,
 } from '../features/adventures/content';
 import { listAllWorldChanges } from '../features/adventures/api';
 import { isIslandAvailable } from '../features/catalog/availability';
@@ -164,6 +165,9 @@ export function IslandLocationPage() {
       firstTemplate)
     : undefined;
   const isAgeSupported = template ? template.ageBands.includes(childProfile.ageBand) : false;
+  // LAI-NAV-03 M-SEC-1 (D-B): a secret Place lists its story's chapters, so it offers what its
+  // card counts. A chapter is "again" once its world change exists (kept at the story's slug).
+  const storyChapters = storyChaptersForPlace(location.slug, childProfile.ageBand);
   const worldChangeStep = template?.steps.find((step) => step.type === 'WORLD_CHANGE');
   const worldChangePresentation =
     worldChangeStep?.presentation.kind === 'world-change'
@@ -227,7 +231,34 @@ export function IslandLocationPage() {
             Walk into the bay
           </Link>
         ) : null}
-        {template && isAgeSupported ? (
+        {storyChapters.length > 0 ? (
+          <ul className={styles.chapterList} aria-label="Story chapters">
+            {storyChapters.map((chapterTemplate) => {
+              const change = chapterTemplate.steps.find((step) => step.type === 'WORLD_CHANGE')
+                ?.presentation;
+              const played =
+                change?.kind === 'world-change' &&
+                allWorldChanges.some(
+                  (saved) =>
+                    saved.changeKey === change.payload.changeKey &&
+                    saved.locationSlug === change.payload.locationSlug,
+                );
+              return (
+                <li key={chapterTemplate.slug}>
+                  <Link
+                    className={styles.startLink}
+                    to={`/island/${childId}/locations/${location.slug}/adventures/${chapterTemplate.slug}`}
+                  >
+                    {played
+                      ? `Play "${chapterTemplate.title}" again`
+                      : `Start: ${chapterTemplate.title}`}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        {template && isAgeSupported && storyChapters.length === 0 ? (
           <Link
             className={styles.startLink}
             to={
