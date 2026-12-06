@@ -21,6 +21,7 @@ import {
 } from '../features/realms/realmFilters';
 import { RealmLoadError } from '../features/realms/RealmNotices';
 import { useRealmCatalog } from '../features/realms/useRealmCatalog';
+import { useWorldChangeKeys } from '../features/realms/useWorldChangeKeys';
 import type { AgeBand } from '../api/play/types';
 import {
   placeCardEntry,
@@ -44,6 +45,8 @@ function RealmExplorer({ childId }: { childId: string | undefined }) {
   const { state, retry } = useRealmCatalog(childId);
   const resolveImage = useMemo(() => (childId ? imageResolverFor(childId) : null), [childId]);
   const filter = readFilter(params);
+  // LAI-NAV-03: for the registry prerequisites of Place cards (unknown until loaded).
+  const worldChangeKeys = useWorldChangeKeys(childId);
 
   if (!childId || state.status === 'not-found') {
     return <p role="alert">We could not find that child profile.</p>;
@@ -54,6 +57,7 @@ function RealmExplorer({ childId }: { childId: string | undefined }) {
     realms,
     childId,
     state.status === 'ready' ? state.child.ageBand : null,
+    worldChangeKeys,
   );
   const shown = filterRealms(destinations, filter);
   const home = realms.find((realm) => realm.isHome && realm.state === 'AVAILABLE');
@@ -213,6 +217,7 @@ function explorerDestinations(
   realms: readonly Realm[],
   childId: string,
   ageBand: AgeBand | null,
+  worldChangeKeys: ReadonlySet<string> | undefined,
 ): Destination[] {
   const destinations = realms.flatMap<Destination>((realm) => {
     if (realm.isHome && realm.state === 'AVAILABLE') {
@@ -225,7 +230,13 @@ function explorerDestinations(
           const entry =
             part === 'area'
               ? null
-              : placeCardEntry(childId, place.slug, ageBand, `/island/${childId}/realms`);
+              : placeCardEntry(
+                  childId,
+                  place.slug,
+                  ageBand,
+                  `/island/${childId}/realms`,
+                  worldChangeKeys,
+                );
           return {
             key: `place:${realm.slug}:${place.slug}${part === 'whole' ? '' : `:${part}`}`,
             kind: 'place',

@@ -114,3 +114,36 @@ describe('splitLinkedArea (LAI-NAV-01, contract R2)', () => {
     expect(hidesLinkedArea('firepeak-volcano')).toBe(false);
   });
 });
+
+describe('LAI 03 Places on their cards (LAI-NAV-03)', () => {
+  const ORIGIN = '/island/child-1/realms';
+  const entryOf = (slug: string, worldChanges?: ReadonlySet<string>) =>
+    placeCardEntry('child-1', slug, 'PATHFINDER', ORIGIN, worldChanges);
+  const pathOf = (entry: ReturnType<typeof placeCardEntry>) =>
+    entry?.status === 'open' ? entry.href.split('?')[0] : null;
+
+  it('opens Firepeak Volcano and North Pole Village directly (no prerequisite)', () => {
+    expect(pathOf(entryOf('firepeak-volcano'))).toBe('/island/child-1/explore/firepeak-volcano');
+    expect(pathOf(entryOf('north-pole-village'))).toBe(
+      '/island/child-1/explore/north-pole-village',
+    );
+  });
+
+  it.each([
+    ['firepeak-heart', 'FIREPEAK_VOLCANO_AWAKENED'],
+    ['dragons-sanctuary', 'DRAGON_OF_EMBER_MOUNTAIN_COMPLETE'],
+    ['fossil-ridge-camp', 'DINOSAUR_EXPEDITION_COMPLETE'],
+  ])('%s: unknown keeps the card link, missing is locked, present opens', (slug, key) => {
+    // Not loaded (or failed): unknown, so the card keeps its own link; never a lock.
+    expect(entryOf(slug)).toBeNull();
+    expect(entryOf(slug, new Set())).toMatchObject({ status: 'locked' });
+    expect(pathOf(entryOf(slug, new Set([key])))).toBe(`/island/child-1/explore/${slug}`);
+  });
+
+  it("gives the Heart LAI 03's calm locked copy", () => {
+    expect(entryOf('firepeak-heart', new Set())).toEqual({
+      status: 'locked',
+      hint: 'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
+    });
+  });
+});

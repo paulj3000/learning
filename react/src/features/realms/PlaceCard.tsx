@@ -98,7 +98,9 @@ export function PlaceCard({
               <span aria-hidden="true">⛵ </span>Sail to {realmTitle} to visit.
             </p>
           ) : null}
-          {place.area ? (
+          {/* LAI-NAV-03: a registry entry (open or locked) answers for the Place's own Area, so the
+              Area link is not a second launch (R1, R2) nor a way round a lock (R5). */}
+          {place.area && !entry ? (
             <PortalButton asChild tone={place.area.inProgress ? 'treasure' : 'ocean'} block>
               <Link to={place.area.href}>
                 <span aria-hidden="true">{place.area.inProgress ? '▶️' : '🧭'}</span>
@@ -111,10 +113,10 @@ export function PlaceCard({
             </PortalButton>
           ) : null}
           {open ? (
-            <PortalButton asChild tone="ocean" block>
+            <PortalButton asChild tone={place.area?.inProgress ? 'treasure' : 'ocean'} block>
               <Link to={open.href}>
-                <span aria-hidden="true">🧭</span>
-                {open.label}
+                <span aria-hidden="true">{place.area?.inProgress ? '▶️' : '🧭'}</span>
+                {place.area?.inProgress ? `Continue in ${areaTitle}` : open.label}
               </Link>
             </PortalButton>
           ) : null}
