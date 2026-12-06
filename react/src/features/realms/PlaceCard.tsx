@@ -5,6 +5,7 @@ import type { RealmPlace } from './realmCatalog';
 import { SubjectBadges } from './RealmParts';
 import { RealmPicture } from './RealmPicture';
 import { themeFor } from './realmThemes';
+import type { PlaceCardEntry } from '../portal/destinations/placeEntry';
 
 /**
  * A Place in a Realm's preview (AP-03), with its own look: Treasure Cove's ship and treasure,
@@ -29,14 +30,17 @@ export function PlaceCard({
   /**
    * The Place's own playable destination (LAI-NAV-01, contract R1), from
    * `portal/destinations/placeEntry`. When given it is the card's primary button, and the
-   * Place's page (`place.href`) stays as a quiet fallback (R6).
+   * Place's page (`place.href`) stays as a quiet fallback (R6). A locked entry shows a calm
+   * note instead, and no link around it (R5).
    */
-  entry?: { href: string; label: string };
+  entry?: PlaceCardEntry;
 }) {
   const theme = themeFor(place.slug);
   const adventureTotal = place.adventureCount + place.questCount;
   // useId, not the slug: one Place can show as two cards (LAI-NAV-01), each with its own label.
   const titleId = `place-card-${place.slug}-${useId()}`;
+  const open = entry?.status === 'open' ? entry : null;
+  const locked = entry?.status === 'locked';
   const areaTitle =
     displayTitle === place.title ? (place.area?.title ?? displayTitle) : displayTitle;
   return (
@@ -106,19 +110,25 @@ export function PlaceCard({
               </Link>
             </PortalButton>
           ) : null}
-          {entry ? (
+          {open ? (
             <PortalButton asChild tone="ocean" block>
-              <Link to={entry.href}>
+              <Link to={open.href}>
                 <span aria-hidden="true">🧭</span>
-                {entry.label}
+                {open.label}
               </Link>
             </PortalButton>
           ) : null}
-          {place.href ? (
-            <PortalButton asChild tone={place.area || entry ? 'quiet' : 'ocean'} block>
+          {entry?.status === 'locked' ? (
+            <p className="m-0 rounded-2xl bg-sand px-4 py-2 text-ink">
+              <span aria-hidden="true">🔒 </span>
+              {entry.hint ?? 'This place is not open yet. Keep exploring to find the way in.'}
+            </p>
+          ) : null}
+          {place.href && !locked ? (
+            <PortalButton asChild tone={place.area || open ? 'quiet' : 'ocean'} block>
               <Link to={place.href}>
                 <span aria-hidden="true">🗺️</span>
-                {entry
+                {open
                   ? 'More ways to play here'
                   : `Visit ${place.area ? place.title : displayTitle}`}
               </Link>

@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { hidesLinkedArea, placeCardEntry, splitLinkedArea } from './placeEntry';
 import { resolveDestination } from './destinations';
 
+/** The open entry's href, or null. */
+const hrefOf = (...args: Parameters<typeof placeCardEntry>) => {
+  const entry = placeCardEntry(...args);
+  return entry?.status === 'open' ? entry.href : null;
+};
+
 const PIRATE_BUILDER_BAY_SPROUT_ADVENTURE = 'three-planks-for-the-bridge';
 import { getAdventureTemplate } from '../../adventures/content';
 
@@ -38,6 +44,7 @@ describe('placeCardEntry (LAI-NAV-01, contract R1, R4, R7)', () => {
     });
     expect(resolved.status).toBe('open');
     expect(placeCardEntry('c1', 'pirate-builder-bay', band, ORIGIN)).toEqual({
+      status: 'open',
       href: resolved.status === 'open' ? resolved.href : null,
       label: 'Visit Pirate Builder Bay',
     });
@@ -45,14 +52,14 @@ describe('placeCardEntry (LAI-NAV-01, contract R1, R4, R7)', () => {
 
   it('opens the 3D bay for Pathfinders and Explorers, returning to the card page', () => {
     for (const band of ['PATHFINDER', 'EXPLORER'] as const) {
-      expect(placeCardEntry('c1', 'pirate-builder-bay', band, ORIGIN)?.href).toBe(
+      expect(hrefOf('c1', 'pirate-builder-bay', band, ORIGIN)).toBe(
         `/island/c1/explore/pirate-builder-bay?returnTo=${encodeURIComponent(ORIGIN)}`,
       );
     }
   });
 
   it("starts the Sprouts' bay adventure, whose finish leads back to the card page", () => {
-    expect(placeCardEntry('c1', 'pirate-builder-bay', 'SPROUT', ORIGIN)?.href).toBe(
+    expect(hrefOf('c1', 'pirate-builder-bay', 'SPROUT', ORIGIN)).toBe(
       `/island/c1/locations/pirate-builder-bay/adventures/${PIRATE_BUILDER_BAY_SPROUT_ADVENTURE}` +
         `?returnTo=${encodeURIComponent(ORIGIN)}`,
     );
@@ -63,10 +70,15 @@ describe('placeCardEntry (LAI-NAV-01, contract R1, R4, R7)', () => {
 
   it('never resolves the bay card to Treasure Cove, for any band or none', () => {
     for (const band of [...BANDS, null]) {
-      expect(placeCardEntry('c1', 'pirate-builder-bay', band, ORIGIN)?.href).not.toContain(
-        'treasure-rush-cove',
-      );
+      expect(hrefOf('c1', 'pirate-builder-bay', band, ORIGIN)).not.toContain('treasure-rush-cove');
     }
+  });
+
+  it('passes world changes through, so a prerequisite locks calmly (LAI 03)', () => {
+    // The bay has no prerequisite: world changes, known or not, never lock it.
+    expect(placeCardEntry('c1', 'pirate-builder-bay', 'EXPLORER', ORIGIN, new Set())?.status).toBe(
+      'open',
+    );
   });
 
   it("keeps other Places' cards on their own page until their agents opt in", () => {

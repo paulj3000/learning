@@ -22,7 +22,11 @@ import {
 import { RealmLoadError } from '../features/realms/RealmNotices';
 import { useRealmCatalog } from '../features/realms/useRealmCatalog';
 import type { AgeBand } from '../api/play/types';
-import { placeCardEntry, splitLinkedArea } from '../features/portal/destinations/placeEntry';
+import {
+  placeCardEntry,
+  splitLinkedArea,
+  type PlaceCardEntry,
+} from '../features/portal/destinations/placeEntry';
 
 /**
  * The Realm Explorer (AP-03) at `/island/:childId/realms`: every Realm this child can see, from
@@ -165,7 +169,7 @@ type Destination = Pick<Realm, 'subjectAreas' | 'ageBands'> &
         displayTitle?: string;
         displayTagline?: string;
         /** The Place's own direct entry (LAI-NAV-01), when it has one for this child's band. */
-        entry?: { href: string; label: string };
+        entry?: PlaceCardEntry;
       }
   );
 

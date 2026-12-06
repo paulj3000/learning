@@ -21,18 +21,24 @@ import { resolveDestination } from './destinations';
  */
 const CARD_ENTRY_PLACES: ReadonlySet<string> = new Set(['pirate-builder-bay']);
 
+/** What a Place card shows for its destination: its way in, or the calm locked note (R5). */
+export type PlaceCardEntry =
+  { status: 'open'; href: string; label: string } | { status: 'locked'; hint: string | null };
+
 /**
  * A Place card's direct entry: the registry's href for this child's band, carrying the page the
  * card is on as the destination's return (R4, D1-R). Null keeps the card's Place page link.
- * The card is shown only for a Place the catalog says is open, so `available` is true here; the
- * page it opens still runs its own guard and Django decides (R5).
+ * The card is shown only for a Place the catalog says is open, so `available` is true here; a
+ * registry `prerequisite` is checked against `worldChanges` (unknown fails closed, LAI 03), and
+ * the page it opens still runs its own guard while Django decides (R5).
  */
 export function placeCardEntry(
   childId: string,
   placeSlug: string,
   ageBand: AgeBand | null,
   origin: string,
-): { href: string; label: string } | null {
+  worldChanges?: ReadonlySet<string>,
+): PlaceCardEntry | null {
   if (!CARD_ENTRY_PLACES.has(placeSlug)) return null;
   const resolved = resolveDestination({
     childId,
@@ -40,9 +46,11 @@ export function placeCardEntry(
     ageBand,
     available: true,
     origin,
+    worldChanges,
   });
+  if (resolved.status === 'locked') return { status: 'locked', hint: resolved.hint };
   if (resolved.status !== 'open') return null;
-  return { href: resolved.href, label: `Visit ${resolved.destination.title}` };
+  return { status: 'open', href: resolved.href, label: `Visit ${resolved.destination.title}` };
 }
 
 /**
