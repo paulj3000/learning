@@ -150,9 +150,7 @@ def _check_component(value: object, issues: list[Issue]) -> None:
         isinstance(lines, list)
         and 1 <= len(lines) <= MAX_DECISION_LINES
         and all(
-            isinstance(line, str)
-            and js_trim(line)
-            and js_length(line) <= MAX_DECISION_LINE_LENGTH
+            isinstance(line, str) and js_trim(line) and js_length(line) <= MAX_DECISION_LINE_LENGTH
             for line in lines
         )
     ):

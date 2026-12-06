@@ -16,8 +16,14 @@
       "tag": "curious",
       "lines": {
         "SPROUT": ["Splash! The creek is bubbling."],
-        "PATHFINDER": ["Splash! The creek bubbles over the stones.", "What can you spot along the water?"],
-        "EXPLORER": ["The creek splashes and bubbles over smooth stones.", "Take a look around. What do you notice along the water?"]
+        "PATHFINDER": [
+          "Splash! The creek bubbles over the stones.",
+          "What can you spot along the water?"
+        ],
+        "EXPLORER": [
+          "The creek splashes and bubbles over smooth stones.",
+          "Take a look around. What do you notice along the water?"
+        ]
       }
     },
     {
@@ -35,7 +41,10 @@
       "lines": {
         "SPROUT": ["Ahoy! Pip waves hello."],
         "PATHFINDER": ["Ahoy, explorer! Pip is glad to see you by the creek."],
-        "EXPLORER": ["Ahoy, explorer! Pip waves from the creek bank.", "There is plenty to explore here, whenever you are ready."]
+        "EXPLORER": [
+          "Ahoy, explorer! Pip waves from the creek bank.",
+          "There is plenty to explore here, whenever you are ready."
+        ]
       }
     },
     {
@@ -71,7 +80,10 @@
       "lines": {
         "SPROUT": ["Let's look again together."],
         "PATHFINDER": ["Arr, let's look again together.", "Try going slowly, one at a time."],
-        "EXPLORER": ["Arr, let's take another look together.", "Going slowly, one piece at a time, can help."]
+        "EXPLORER": [
+          "Arr, let's take another look together.",
+          "Going slowly, one piece at a time, can help."
+        ]
       }
     },
     {

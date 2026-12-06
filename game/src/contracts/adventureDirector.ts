@@ -131,14 +131,15 @@ export interface AdventureDecision {
 
 // --- validation --------------------------------------------------------------------------
 
-const PAYLOAD_FIELDS: { [T in AdventureSignalType]: readonly (keyof AdventureSignalPayloads[T])[] } =
-  {
-    'area.entered': ['areaId'],
-    'quest.step.started': ['questId', 'stepId'],
-    'quest.step.completed': ['questId', 'stepId'],
-    'help.requested': ['challengeId'],
-    'challenge.retried': ['challengeId'],
-  };
+const PAYLOAD_FIELDS: {
+  [T in AdventureSignalType]: readonly (keyof AdventureSignalPayloads[T])[];
+} = {
+  'area.entered': ['areaId'],
+  'quest.step.started': ['questId', 'stepId'],
+  'quest.step.completed': ['questId', 'stepId'],
+  'help.requested': ['challengeId'],
+  'challenge.retried': ['challengeId'],
+};
 
 const SIGNAL_KEYS = [
   'schema',
@@ -165,7 +166,10 @@ function strictKeys(
 ): void {
   for (const key of Object.keys(value)) {
     if (!allowed.includes(key)) {
-      issues.push({ path: path ? `${path}.${key}` : key, message: 'is not part of the v1 contract' });
+      issues.push({
+        path: path ? `${path}.${key}` : key,
+        message: 'is not part of the v1 contract',
+      });
     }
   }
   for (const key of allowed) {
@@ -178,7 +182,10 @@ function strictKeys(
 function checkId(value: unknown, path: string, issues: ValidationIssue[], nullable = false): void {
   if (value === null && nullable) return;
   if (typeof value !== 'string' || !SEMANTIC_ID.test(value)) {
-    issues.push({ path, message: nullable ? 'must be a semantic id or null' : 'must be a semantic id' });
+    issues.push({
+      path,
+      message: nullable ? 'must be a semantic id or null' : 'must be a semantic id',
+    });
   }
 }
 

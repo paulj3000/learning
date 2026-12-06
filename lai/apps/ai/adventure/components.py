@@ -144,7 +144,10 @@ def component_problems(body: object) -> list[str]:
 
     bands = body["bands"]
     if not (
-        isinstance(bands, list) and bands and set(bands) <= set(BANDS) and len(set(bands)) == len(bands)
+        isinstance(bands, list)
+        and bands
+        and set(bands) <= set(BANDS)
+        and len(set(bands)) == len(bands)
     ):
         problems.append(f"$.bands: must be a non-empty list of {', '.join(BANDS)}")
         return problems
