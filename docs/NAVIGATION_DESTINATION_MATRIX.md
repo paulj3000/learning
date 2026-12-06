@@ -1,0 +1,140 @@
+# Navigation destination matrix (P0 LAI-NAV)
+
+Status: v1, 2026-12-06. Owner: LAI 05 (integration). Trello: master LAI-NAV-00
+(https://trello.com/c/sicxnDVb), LAI-NAV-05 (https://trello.com/c/2S93dfCx).
+Baseline: origin/main `125d95dc`. Keyed on `destination.id` from LAI 04's destination-routing
+contract v0 (`react/src/features/portal/destinations/`, on `fix/LAI-NAV-04-destination-routing`).
+This is a living document: each agent's branch updates its own rows. LAI 05 reconciles.
+
+Read-only audit of main. Every "today" fact below is cited to a file on `125d95dc` and was read,
+not run. Browser verification against real local Django and React happens on the integration
+candidate (section 6).
+
+Legend: `C` = childId. S/P/E = Sprout/Pathfinder/Explorer. "Place page" =
+`/island/C/locations/<slug>` (`routes/IslandLocationPage.tsx`). "Homepage" = `/island/C`
+(`routes/WelcomeHarbor.tsx`, which is the child dashboard and does not say "Welcome Harbor").
+Paths are under `react/src/` unless they start with `lai/`.
+
+## 1. Owner decisions reflected here (2026-12-06)
+
+| Id | Decision | Owner agent |
+|---|---|---|
+| D1 | `/island/C` becomes the identifiable "Welcome Harbor" page. Its primary CTA, "Walk the harbor and fix the bridge", opens `explore/welcome-harbor`. Sprouts keep the card hub. "Go back to the harbor" lands on `/island/C`. | LAI 04 |
+| D-NAV-01-A | Sprout "Visit Pirate Builder Bay" starts Three Planks for the Bridge. P/E go to `explore/pirate-builder-bay`. Fallbacks remain. | LAI 01 |
+| D-NAV-02-A | Castle: Sprout starts Quill's Picture Story. P/E go to `explore/storykeeper-castle`. The Place page is a fallback only. | LAI 02 |
+| D-NAV-02-B | An always-open Writing Room door in the Great Library, for all bands. The secret bookshelf stays Explorer-only. | LAI 02 |
+| D-NAV-02-C | Castle Phaser "from above" is hidden from the primary flow. The URL works and the Phaser gates are untouched. | LAI 02 |
+| D-NAV-06-A | BRIDGE_REPAIRED and TIDE_GATE_SET stay unprotected in P0. A follow-up ticket covers protecting them. | LAI 06 |
+| D24 / Q1 | Sign text is a code-generated canvas texture. The current WH/PBB primitives are accepted for P0. | LAI 04 / LAI 07 |
+
+Server gaps being closed in P0 by LAI 06: **G1** region bootstrap and session endpoints ignore
+`place_unlocked`/`island_unlock`, seasonal hiding and World active (`lai/apps/game_sessions/play_state.py:37-45`);
+**G2** `POST adventures/<slug>/session/` ignores the age band and island travel
+(`lai/apps/game_sessions/adventure_views.py:72-107`).
+
+## 2. Hubs (not playable destinations, but every return path lands on one)
+
+| Hub | URL | Title today | Role after P0 | Notes |
+|---|---|---|---|---|
+| Welcome Harbor page (homepage) | `/island/C` | "Adventure Island" / "Welcome back, {nickname}!" (`routes/WelcomeHarbor.tsx:106-109`) | D1: titled "Welcome Harbor", primary CTA into `explore/welcome-harbor` (P/E), card hub (S) | Today the 3D harbor link is the last "More to explore" tile, "Explore the harbor in 3D (new!)" (`:207-213`) |
+| Realm Explorer | `/island/C/realms` | "Choose your destination" | Unchanged. "Leave island" target | Home Realm flattened into Place cards. PBB card retitled "Treasure Rush" when its area is the cove (`routes/RealmExplorerPage.tsx:163-183`) |
+| Realm detail | `/island/C/realms/:realmId` | Realm title | Unchanged | PlaceCards without display overrides, so the same Place shows different titles on the two pages |
+| World hub | `/island/C/worlds/:worldSlug` | world title | Unchanged (Creature Care Cove only) | Travel arrival required |
+| Sailing Dock | `/island/C/travel` | "The Sailing Dock" | Unchanged | No UI link on main |
+
+## 3. Destination matrix
+
+Columns follow contract v0: entry per band (today, then target), scene + spawn, title, returnTo,
+gate. "Gate (client)" is what React checks. "Gate (server)" is what Django enforces. A URL never
+grants access (R5).
+
+### 3a. Home Realm: learning-adventure-island
+
+| destination.id | Owner | Title (today → target) | Entry today (S / P / E) | Entry target (S / P / E) | Scene + spawn | returnTo today → target | Gate client / server | Flags |
+|---|---|---|---|---|---|---|---|---|
+| `welcome-harbor` | LAI 04 | No visible title; `manifest.title` unrendered; name only in loading text, Chatty line, dock sign (`worldObjects.ts:235,247`) → "Welcome Harbor" visible (D1, D24) | Homepage last tile, all bands; or "world" NAVIGATE from other 3D regions (`runtime/navigationTarget.ts:33`) | S: card hub at `/island/C`; P/E: `/island/C` primary CTA → `explore/welcome-harbor` | `welcome-harbor`, bundled `runtime/manifests/welcomeHarbor.ts`; spawn `welcome-harbor:dock` (0,8) or saved checkpoint (`features/discovery/checkpoints.ts:33-41,520-533`) | HUD "Go back to the harbor" → `/island/C` (`welcomeHarbor.ts:372`); Leave island → `/realms`. Target: same, but `/island/C` is now identifiable | none / no region API (bundled) | **M-WH-1** not identifiable (finding 1-3). **M-WH-2** dock sign em dash (`worldObjects.ts:247`). **M-WH-3** bridge crossing and forest/castle paths go to 2D Place pages (`worldObjects.ts:199-226`); target their 3D or per-band entry |
+| `welcome-harbor` (bridge) | LAI 04 + LAI 01 + LAI 06 | "The broken bridge to Pirate Builder Bay" | In 3D/Phaser harbor: START_ADVENTURE resolves per band: S three-planks, P repair-the-moonlight-bridge, E the-tide-gate-calculation; returnTo `explore/welcome-harbor` | Same; clearer instructions (LAI 01 finding 6) | gap collider active while BRIDGE_REPAIRED absent (`welcomeHarbor.ts:63-70,107-125`) | Adventure page "Back to exploring" → `explore/welcome-harbor` | world change BRIDGE_REPAIRED / unprotected (D-NAV-06-A) | **M-WH-4 (needs LAI 01/06 decision)** Explorer's Tide Gate writes TIDE_GATE_SET, not BRIDGE_REPAIRED (`theTideGateCalculation.ts:184`), so the harbor bridge stays broken for Explorers unless they do the 3D bay Tide Trial (`runtime/manifests/pirateBuilderBay.ts:367-391`) |
+| `pirate-builder-bay` | LAI 01 | "Pirate Builder Bay"; Realm Explorer card says "Treasure Rush" | Realm Explorer "Treasure Rush" card second button "Visit Pirate Builder Bay" (`features/realms/PlaceCard.tsx:100-105`) → Place page with 4-5 CTAs incl. "Explore Treasure Cove" (all bands) | S: `/island/C/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge`; P/E: `explore/pirate-builder-bay` (D-NAV-01-A) | `pirate-builder-bay`, bundled `runtime/manifests/pirateBuilderBay.ts`; spawn `pirate-builder-bay:dock` (-8,0) | 3D bottom link → Place page (`pirateBuilderBay.ts:400-403`); "path back to Welcome Harbor" → `explore/welcome-harbor`. Target: returnTo = the card it was chosen from (R4) | none / adventures: launch only via cove signpost or G2 | **M-PBB-1** intermediate page (finding 4). **M-PBB-2** Place copy "A repair quest is coming soon." (`features/island/locations.ts:61`). **M-PBB-3** card titles differ: Explorer "Treasure Rush", Realm detail "Pirate Builder Bay" |
+| `treasure-cove` (Treasure Rush) | LAI 01 | Django "Treasure Cove"; Explorer card "Treasure Rush" | Realm Explorer card primary "Explore Treasure Rush in 3D" → `explore/treasure-rush-cove`; also first CTA on the PBB Place page | Own card, primary → `explore/treasure-rush-cove`; never a CTA inside `pirate-builder-bay` (R2) | `treasure-rush-cove` (server, `lai/apps/regions/treasure_rush_seed.py:63`); spawn `cove-landing` (:100) | "Go back to the harbor" → `/island/C` (`features/region-play/regionManifest.ts:85,665`); Leave island → `/realms`. Target: `/island/C` = Welcome Harbor (D1) | none / `visible_region` for list/launch; bootstrap+session weaker until **G1** | **M-TC-1** filed under Place pirate-builder-bay (ADR-041, one Area per Place, `lai/apps/regions/migrations/0002_place_area_and_launch_points.py:136-141`), which causes M-PBB-1. Not changed in P0: React separates the two (LAI 01 `features/realms/placeEntry.ts`) |
+| `pirates-leap` | LAI 01 | in-cove quest | Pip in Treasure Cove (`features/region-play/treasureCoveAdventure.ts:16-18`) | Unchanged (not a separate destination) | inside `treasure-rush-cove` | as Treasure Cove | quest offer | Treasure Rush quests are in no Island pack (`content/exported/islands.json`), M-TC-2, report only |
+| `crocodile-creek` | LAI 01 | "Crocodile Creek" | PlaceCard area button if Django lists it; cove portal | Own card → `explore/crocodile-creek` | `crocodile-creek` (server); spawn `cc-cp-trailhead` (0,28) | "Go back to Treasure Cove" → `explore/treasure-rush-cove` (`lai/apps/regions/crocodile_creek_layout.py:1127-1129`). Correct by design | in-scene / G1 | Listed as a standalone home-Island Place though narratively a cove sub-area (M-CC-1) |
+| `storykeeper-castle` | LAI 02 | "Storykeeper Castle"; Explorer card "Storykeeper's Castle" | Place page (3-5 CTAs, band-specific, `IslandLocationPage.tsx:206-318`); harbor `castle-entrance` → Place page (`worldObjects.ts:218`) | S: Quill's Picture Story adventure; P/E: `explore/storykeeper-castle` (D-NAV-02-A); harbor castle path to the same per-band entry | `storykeeper-castle`, bundled; spawn `storykeeper-castle:entrance` (-12,0) or saved | 3D bottom link → Place page; `castle-harbor-exit` → `explore/welcome-harbor` (an in-world walk, not the generic harbor return, per LAI 02); in-mission back links → Place page (LAI 02 fixing to stay in castle) | none / castle/* APIs | **M-SC-1** intermediate page. **M-SC-2** title mismatch "Storykeeper's Castle". Explorer adventure starts inside (Great Library secret door) |
+| `castle-writing-room` | LAI 02 | "The Writing Room" | Place page "Write a story", Phaser, "3D room (preview)"; castle bookshelf gated THE_CASTLES_SECRET_DOOR_COMPLETE (`castleLayout.ts:351-358`) | `explore/castle-writing-room` for all bands; always-open Great Library door (D-NAV-02-B) | `castle-writing-room`, bundled; spawn `castle-writing-room:entry` | door → `explore/storykeeper-castle`; `/write` → `explore/castle-writing-room` | none / Place open to all | **M-WR-1** the castle exit is gated, but the Place is open (fixed by D-NAV-02-B). Great Storybook and Trophy Room are in-castle rooms, not destinations |
+| `wonderwild-forest` | **unassigned (flag to manager)** | "Wonderwild Forest" | Place page: P "Walk into the forest" + Start: Buzz; S/E: "not available for your age yet" plus Phaser link | Proposed: P/E `explore/wonderwild-forest`; S keeps Phaser/card (ADR-008). Template is Pathfinder-only | `wonderwild-forest`, bundled; spawn `wonderwild-forest:harbor-path` (-16,0) | bottom → Place page; "world" → 3D harbor | none / none | **M-WF-1** same intermediate pattern; S and E have no adventure here |
+| `clockwork-harbor` | **unassigned (flag)** | "Clockwork Harbor" | Place page "Start: The Dark Lighthouse"; no 3D CTA on Place page (3D reachable only by `/world/clockwork-harbor` redirect) | Proposed: Start per band directly | `clockwork-harbor`, bundled; spawn `harbor-entrance` (0,18) | bottom → `/island/C` ("Go back to the island map": there is no map) | none / none | **M-CH-1** 3D region orphaned from UI |
+| `dragons-sanctuary` | LAI 03? (**confirm**) | "The Dragon's Sanctuary" | secret; harbor mountain path → Place page → "Try exploring the sanctuary" → `explore/dragons-sanctuary` | `explore/dragons-sanctuary` directly | bundled; spawn `dragons-sanctuary:gate` (0,21) | bottom → `/island/C` "island map" | world change DRAGON_OF_EMBER_MOUNTAIN_COMPLETE (client `entryRequirements`) / Place hidden in list only (G1 for region routes n/a, bundled) | **M-SEC-1** 0 adventures by FK: chapters export `ember-mountain` (`lai/apps/catalog/importer.py:300-307`) |
+| `fossil-ridge-camp` | LAI 03? (**confirm**) | "Fossil Ridge Camp" | secret; Place page → Phaser (all), 3D preview (P/E) | TBD (Phaser gate: LAI-2206/LAI-2303) | bundled; spawn `fossil-ridge-camp:trailhead` | bottom → Place page | DINOSAUR_EXPEDITION_COMPLETE | M-SEC-1 (`fossil-ridge`). Phaser retirement gates untouched (R6) |
+| `bolts-workshop` | **unassigned (flag)** | "Bolt's Workshop" | secret; Place page → Phaser only | Unchanged in P0 (Phaser) | Phaser | → Place page | ROBOT_RESCUE_COMPLETE | M-SEC-1 (`robot-repair-reef`) |
+| `firepeak-volcano` | LAI 03 | Django "Firepeak Volcano" | Home-Realm PlaceCard (Place is on learning-adventure-island, `content/exported/locations.json:154`) in Realm Explorer and Realm detail: area button → `explore/firepeak-volcano`; S: no Area (bands [P,E]), so the card has no 3D link | Own card primary → explore; S: calm "not for your age yet" card | `firepeak-volcano` (server, `lai/apps/regions/firepeak_seed.py:46-47`), spawn from Django | "Go back to the harbor" → `/island/C` (`firepeak_seed.py:111`) → Welcome Harbor (D1) | band P/E / `supports_band`; G1 | Preserve the Firepeak P0 fixes |
+| `firepeak-heart` | LAI 03 | Django "Heart of Firepeak" | Home-Realm PlaceCard area (`content/exported/locations.json:173`); `features/region-play/firepeak/storybookContract.ts:28` hard-codes `explore/firepeak-heart` | Own card → explore | `firepeak-heart` (server); spawn `fh-cp-landing` | "Go back to the harbor" → `/island/C` | P/E / no server prereq on finishing Firepeak (quest prereq ALWAYS) | **M-FH-1** needs LAI 03 to confirm intended unlock |
+
+### 3b. Creature Care Cove (travel Realm: BRIDGE_REPAIRED or TIDE_GATE_SET)
+
+| destination.id | Owner | Entry today | Entry target | Scene | returnTo | Gate client / server | Flags |
+|---|---|---|---|---|---|---|---|
+| `cove-care-beach` | **unassigned (flag)** | Realm detail "Start Exploring" → `/worlds/creature-care-cove` → Place page → Start per band (breakfast-at-the-cove S, the-morning-care-round P, the-cove-care-plan E) | Start per band directly (single adventure per band) | 2D adventure | Place "Back to the map" → `/island/C/worlds/creature-care-cove` | travel arrival (client) / Island `unlocked` reported only; **G2** closes session start | Acceptance case: locked deep link must be refused |
+| `lantern-tide-pools` | **unassigned** | World hub card → Place page | Unchanged (no adventures) | none | same | same | 0 adventures |
+
+### 3c. North Pole (seasonal Realm)
+
+| destination.id | Owner | Entry today | Entry target | Scene + spawn | returnTo | Gate | Flags |
+|---|---|---|---|---|---|---|---|
+| `north-pole` (`north-pole-village`) | LAI 03 | Realm detail PlaceCard area → `explore/north-pole-village` | Own card primary → explore | server `north-pole-village`; spawn `np-cp-landing` "Santa's Landing" (0,92) | "Go back to the harbor" → `/island/C` (`lai/apps/regions/north_pole_layout.py:2269`) | seasonal (`discovery.py:59-61`) / bootstrap ignores seasonal until **G1** | 0 step adventures; nine np quests |
+
+## 4. Cross-cutting mismatches
+
+| # | Mismatch | Owner |
+|---|---|---|
+| X1 | "Go back to the harbor" (every server Area except Crocodile Creek, plus the 3D harbor's own bottom link) → `/island/C`, which isn't identifiable today | LAI 04 (D1) |
+| X2 | "Leave island" (→ `/realms`) and "Go back to the harbor" (→ `/island/C`) sit side by side and go to different hubs | LAI 04 (copy) |
+| X3 | Every "Back to the map" / "Go back to the island map" → `/island/C`, which has no map; Phaser harbor "Use the location list instead" → no list; `features/island/IslandExplorer.tsx` is unrouted | LAI 04 |
+| X4 | `/explore/:regionId` has no client age-band or availability check (`routes/LocationWorldPage.tsx`); bundled regions open by URL for any band | LAI 04 / LAI 06 (server for server regions via G1) |
+| X5 | `POST adventures/<slug>/session/` lets any active slug start, including Place-less chapters and wrong-band templates | LAI 06 (G2) |
+| X6 | Place-less adventures: dragon/dino/robot/butterfly/secret-door chapters have `location=None` | report only (content export); not P0 |
+
+## 5. Shared files (LAI 04 gate) and merge order
+
+Hotspot files and who plans to touch them (send hunks to LAI 04 and LAI 05 first):
+
+| File | LAI 01 | LAI 02 | LAI 03 | LAI 04 | LAI 06 | LAI 08 | Open non-P0 PR |
+|---|---|---|---|---|---|---|---|
+| `routes/IslandLocationPage.tsx` | PBB | castle, writing room | dragons/fossil? | | | | |
+| `routes/RealmExplorerPage.tsx`, `features/realms/PlaceCard.tsx`, `realmCatalog.ts` | yes | castle title? | | | | | #238 `useRealmCatalog.ts` |
+| `routes/WelcomeHarbor.tsx` | | | | D1 | | | #263 (test only) |
+| `runtime/manifests/welcomeHarbor.ts`, `features/island-map/worldObjects.ts` | bridge copy | castle-entrance | | D1, D24, M-WH-3 | | | |
+| `features/region-play/regionManifest.ts` | | | | altNav | | | #234 |
+| `app/AppRoutes.tsx` | | | | if needed | | auth redirects | #119 |
+| `lai/apps/game_sessions/play_state.py`, `adventure_views.py`, `discovery.py` | | | | | G1, G2 | | #263 `discovery.py` |
+| `lai/apps/regions/treasure_rush_seed.py`, `models.py` | | | | | | | #263 (+ migration 0012) |
+
+Proposed merge order for the integration candidate (each merges into `integration/2026-12-06-nav-p0`, never main):
+
+1. **LAI 04** contract module `features/portal/destinations/` plus D1 Welcome Harbor page and return validator. It's the foundation, and the others call `resolveDestination`.
+2. **LAI 06** G1/G2 server gates (Django-only, independent of the front end).
+3. **LAI 08** auth/deep-link fixes (branch from main, independent of #119/#238).
+4. **LAI 01** PBB/Treasure Cove entry (IslandLocationPage + PlaceCard hunks first in the hotspot file).
+5. **LAI 02** castle and Writing Room (rebased on LAI 01's IslandLocationPage hunk).
+6. **LAI 03** Firepeak/North Pole (mostly realm-local seeds and layouts).
+7. **LAI 07** signage/assets (manifest hunks after LAI 04).
+
+Non-P0 PRs #119, #234, #238 and #263 are not in the candidate. Each P0 branch gets a trial merge
+against them, and real conflicts go to the manager.
+
+## 6. Browser acceptance plan (real local Django + React)
+
+Run on the integration candidate against local PostgreSQL, with Treasure Rush, Firepeak, Firepeak
+Heart, Crocodile Creek and North Pole seeded and published by their dev-only publish commands.
+There are three children, one per band, under one parent, plus a second family for isolation.
+
+For each destination.id × band: click from the Realm Explorer, Realm detail and the Welcome Harbor
+page → assert URL == matrix target, visible title == destination title, spawn at the named
+checkpoint, no CTA for another destination id, "back" → returnTo, "Leave island" → `/realms`,
+refresh keeps the place, and a re-entry keeps progress without duplicating rewards.
+
+Required negative and continuity cases:
+- a deep link to a locked Place (secret Place before its world change) is refused;
+- a deep link to a locked Creature Care Cove adventure before BRIDGE_REPAIRED/TIDE_GATE_SET is refused (G2);
+- a deep link to another family's child (any URL above) is refused with 404 and no data;
+- resuming an open session still works after G1/G2;
+- a wrong-band deep link (Sprout to `explore/firepeak-volcano`) is refused by the server (G1);
+- desktop pointer and touch emulation on Welcome Harbor, PBB and the castle.
