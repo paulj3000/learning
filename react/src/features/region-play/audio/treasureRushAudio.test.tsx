@@ -798,6 +798,64 @@ describe('player movement sounds (LAI-JMP-01)', () => {
   });
 });
 
+describe('platforming sounds (LAI-JMP-06)', () => {
+  const heardAfter = (engine: RecordingEngine, before: number) => engine.heard().slice(before);
+
+  it('plays bounce, checkpoint and course-goal cues, once per engine event', async () => {
+    const { engine, bus } = await mount();
+    const before = engine.heard().length;
+    act(() => {
+      bus.emit('PlayerBounced', { platformId: 'leap-drum' });
+      bus.emit('CourseCheckpointReached', { checkpointId: 'cp-1', label: 'the dock' });
+      bus.emit('PlatformGoalReached', { goalId: 'leap-goal' });
+    });
+    await flush();
+    expect(heardAfter(engine, before)).toEqual([
+      TR_SOUND.bounce,
+      TR_SOUND.checkpoint,
+      TR_SOUND.platformGoal,
+    ]);
+  });
+
+  it("plays a bounce platform's own cue when it names one", async () => {
+    const { engine, bus } = await mount();
+    const before = engine.heard().length;
+    act(() => bus.emit('PlayerBounced', { platformId: 'leap-drum', cue: TR_SOUND.platformGoal }));
+    await flush();
+    expect(heardAfter(engine, before)).toEqual([TR_SOUND.platformGoal]);
+  });
+
+  it('a fall back to a checkpoint plays only the gentle recovery cue: no failure sound', async () => {
+    const { engine, bus } = await mount();
+    const before = engine.heard().length;
+    act(() => bus.emit('PlayerRecovered', { reason: 'FELL_OUT_OF_WORLD', checkpointId: 'cp-1' }));
+    await flush();
+    expect(heardAfter(engine, before)).toEqual([TR_SOUND.playerRecover]);
+    expect(heardAfter(engine, before)).not.toContain(TR_SOUND.learningRetry);
+  });
+
+  it('platforming carries on silently when none of its audio is published', async () => {
+    const platforming = new Set<string>([
+      TR_SOUND.bounce,
+      TR_SOUND.checkpoint,
+      TR_SOUND.platformGoal,
+      TR_SOUND.playerRecover,
+    ]);
+    const { engine, bus } = await mount(build(ALL_CUES.filter((cue) => !platforming.has(cue))));
+    const before = engine.heard().length;
+    expect(() =>
+      act(() => {
+        bus.emit('PlayerBounced', { platformId: 'leap-drum' });
+        bus.emit('CourseCheckpointReached', { checkpointId: 'cp-1', label: 'the dock' });
+        bus.emit('PlatformGoalReached', { goalId: 'leap-goal' });
+        bus.emit('PlayerRecovered', { reason: 'HAZARD', checkpointId: 'cp-1' });
+      }),
+    ).not.toThrow();
+    await flush();
+    expect(heardAfter(engine, before)).toEqual([]);
+  });
+});
+
 describe('footsteps (running & sprinting)', () => {
   it('plays the optional footstep cue for each step the engine reports', async () => {
     const { engine, bus } = await mount();
