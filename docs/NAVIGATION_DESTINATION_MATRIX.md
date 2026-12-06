@@ -166,7 +166,7 @@ Proposed merge order for the integration candidate (each merges into `integratio
 6. **LAI 03** Firepeak/North Pole (mostly realm-local seeds and layouts).
 7. **LAI 07** signage/assets (manifest hunks after LAI 04).
 
-Non-P0 PRs #119, #234, #238 and #263 are not in the candidate. P0 branches stay on `125d95dc`; the candidate is also trial-merged against current origin/main (`bd218fd2`: #282/#283, docs and tests only), and LAI 03's a7839dd2 audio cherry-pick must pass the new `region-play/audio/treasureRushAudio.test.tsx`. Each P0 branch gets a trial merge
+Non-P0 PRs #119, #234, #238 and #263 are not in the candidate. P0 branches stay on `125d95dc`; the candidate is also trial-merged against current origin/main (`bd218fde`: #282/#283, docs and tests only), and LAI 03's a7839dd2 audio cherry-pick must pass the new `region-play/audio/treasureRushAudio.test.tsx`. Each P0 branch gets a trial merge
 against them, and real conflicts go to the manager.
 
 ## 6. Browser acceptance plan (real local Django + React)
