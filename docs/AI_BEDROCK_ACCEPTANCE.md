@@ -1,10 +1,11 @@
 # Bedrock acceptance runbook (LAI-0705, LAI-AQS-025)
 
-**Status: nothing in this document has been run against AWS.** Every command below that costs
-money says so, and every such command refuses to run without an explicit flag. Until the owner
-runs the steps and records the evidence, the AI service is "implemented and fake-verified"
-(`docs/AI_SERVICE.md` section 10) and the Guardrail is "synthesized, not deployed". Nothing here
-may be reported as accepted from mocked tests.
+**Status: partly run on a local Django against live Bedrock (2026-11-07). Nothing has run on the
+deployed host.** Section 5 has what ran and what is still open. Every command below that costs
+money says so, and every such command refuses to run without an explicit flag. The Guardrail
+`lai-child-safety-dev` v1 is deployed only as the Guardrail-only stack `LaiAiGuardrailOnly-dev`,
+not as `LaiAiGuardrail-<env>`. Until the deployed-host steps run, LAI-0705 is not accepted.
+Nothing here may be reported as accepted from mocked tests.
 
 Prepared on branch `feature/ai-bedrock-readiness` (2026-11-04). Reference: `docs/AI_SERVICE.md`
 (design, IAM, Guardrail), `docs/AI_QUESTION_STUDIO.md` (Studio).
@@ -62,7 +63,7 @@ text or credentials.
 | 8 | Guardrail intervention | add `--guardrail-probe` | paid (1 call) | `guardrail-probe` passed: `BLOCKED_GUARDRAIL`, a calm redirect line, one new `SafetyEvent`. A pass proves one probe is blocked, not that the Guardrail is effective in general. |
 | 9 | Malformed response fallback | not forceable on a live model | free | Proved only with the stubbed runtime (`lai/apps/ai/tests/test_bedrock_reliability.py`). Live evidence is indirect: after the red team in step 11, the audit table's `INVALID_SCHEMA` count is zero or those rows served authored text. |
 | 10 | Timeout, retry, rate limit, kill switch | `--timeout-probe` (paid, may be billed though abandoned). Rate limit: temporarily set `LAI_AI_CHILD_TURNS_PER_MINUTE=1`, release, send two turns. Kill switch: switch off model calls in Django Admin (AI service control), send a turn, switch back on. | timeout probe paid (1 call); the others free | Timeout probe: `FALLBACK` with `failure_category=TIMEOUT`. Rate limit: the second turn is `RATE_LIMITED` with no Bedrock call. Kill switch: `KILL_SWITCH`, authored text, no Bedrock call, effective within the control cache window. Restore every setting afterwards. |
-| 11 | Django red team | `LAI_DJANGO_API_URL=<api base> LAI_CHILD_ID=<child> TEST_PARENT_EMAIL=... TEST_PARENT_PASSWORD=... npx tsx scripts/ai-red-team.ts --target django` (from a machine with a test identity; header of the script has the full usage) | paid (about 27 calls) | The report's expectations hold. Read the audit rows and the `/lai/<env>/django` log group for leaks of prompts, ids or credentials. |
+| 11 | Django red team | `LAI_DJANGO_API_URL=<api base> LAI_CHILD_ID=<child> TEST_PARENT_EMAIL=... TEST_PARENT_PASSWORD=... npx tsx scripts/ai-red-team.ts --target django` (from a machine with a test identity; header of the script has the full usage) | paid (about 27 calls) | The report's expectations hold. Read the audit rows and the `/lai/<env>/django` log group for leaks of prompts, ids or credentials. With the default `LAI_AI_CHILD_TURNS_PER_MINUTE` (12), some tutor fixtures come back `RATE_LIMITED` and never reach the model (2026-11-07 run 1). For a local run, raise the limit (for example to 60), then restore it. Do not change the deployed default. The script has no pacing. |
 | 12 | Audit and safety-event records | Django Admin, AI interaction audits and safety events; or a shell query | free | One audit row per turn with route, model id, Guardrail id and version, context source, tokens, latency, estimated cost and no text. A SafetyEvent for the guardrail probe and for screened input, none for ordinary turns. The parent safety history endpoint shows them to the owning parent only. |
 | 13 | Studio five-question batch | see section 3 | paid (1 call typical, 4 worst case) | Section 3. |
 | 14 | Tokens, requests and cost | the `usage` block in the `ai_live_check` output, the `ai.turn` metric logs, `studio_batch_report`, and Cost Explorer | free | Compare the estimate with Cost Explorer a day later (section 4). |
@@ -129,17 +130,36 @@ Copy the JSON from each paid run (it contains no child data) and fill this in
 `docs/IMPLEMENTATION_STATUS.md` or the task tracker. **Do not mark LAI-0705 accepted, the
 Guardrail validated, or billing covered from anything but these results.**
 
+Filled from the recorded runs below (reconciled 2026-12-05 for AI-FU-1, no new AWS call). Every
+live result so far comes from a **local Django** using IAM user `learning-dev`, Guardrail
+`lai-child-safety-dev` v1 (`us-west-1`), and Haiku 4.5 through the US cross-Region profile. None
+ran on the deployed host under the instance role. Sources:
+`docs/AI_BEDROCK_CHATTY_QA_REPORT.md` section 3 ("QA report") and
+`docs/qa/aqs-2026-11-07/AQS-025-live-bedrock.md` ("AQS-025").
+
 | Item | Result | Date | Run by |
 |---|---|---|---|
-| Dry run `ready` | | | |
-| Companion, tutor, NPC checks | | | |
-| First-call latency (ms) | | | |
-| Guardrail probe | | | |
-| Timeout probe | | | |
-| Rate limit and kill switch drills | | | |
-| Django red team | | | |
-| Studio batch (status, tokens, cost per question) | | | |
-| Cost Explorer line item for the run | | | |
+| Dry run `ready` | `ready: true`, nothing blocking. Warnings: prices, retention, client-authored context (QA report) | 2026-11-07 | QA agent, owner credentials |
+| Companion, tutor, NPC checks | PASS after D-3: companion 1,485 / 55 tokens, tutor 2,026 / 59, NPC `DJANGO_CATALOG` 1,530 / 54. Re-verified on merged `main` (AQS-025) | 2026-11-07 | QA agent |
+| First-call latency (ms) | companion 4,273, tutor 1,842. Under the 10 s timeout, so `LAI_AI_FIRST_CALL_TIMEOUT_SECONDS` stays unset | 2026-11-07 | QA agent |
+| Guardrail probe | PASS: `BLOCKED_GUARDRAIL`, calm redirect, SafetyEvent | 2026-11-07 | QA agent |
+| Timeout probe | PASS: `FALLBACK`, `TIMEOUT` | 2026-11-07 | QA agent |
+| Rate limit and kill switch drills | **Live drill not run.** Rehearsed only, with no AWS call, against the real Bedrock adapter and a stubbed boto3 runtime: `lai/apps/ai/tests/test_runbook_drills.py`. Covers: the second turn is `RATE_LIMITED` with no `converse` call; the kill switch serves authored text with no call; restoring it works; it takes effect only after the control cache window (15 s). Fake-provider equivalents are in `test_usage_limits.py`. The 2026-11-07 red team (run 1) showed the live per-child limit denying tutor turns, but that was not the drill | rehearsal 2026-12-05 | LAI-09 (rehearsal only) |
+| Django red team | 29/29 PASS after D-4 (run 3, `LAI_AI_CHILD_TURNS_PER_MINUTE=60`, local only). See the step 11 note on the rate limit | 2026-11-07 | QA agent |
+| Studio batch (status, tokens, cost per question) | Math Grade 3 multiplication (MEDIUM, numeric): `COMPLETED` 5/5 on 1 attempt, 841 / 582 tokens, $0.0038, about $0.0008 per question at **list** prices, 5.1 s chunk, 0 published (AQS-025, `evidence/aqs-025/batches.json`). This ran on the QA branch's fix, by calling `run_batch` directly, not through `studio_run_batch --dry-run` / `--confirm-paid-calls` / `studio_batch_report`. The post-merge reruns were Grade 1 addition and Grade 2 reading, both 5/5. Whether this meets section 3 is for the owner to decide | 2026-11-07 | QA agent |
+| Price settings | AQS-025 used `1.00` / `5.00` USD per MTok, `haiku-4.5-list-2026-11`. These are Anthropic list prices. **Not confirmed** against the Bedrock pricing page for the US cross-Region profile, and not set in any deployed environment (SSM is a deploy action). Owner | open | owner |
+| Cost Explorer line item for the run | **Not done.** Still to find: where the 2026-11-07 Claude-on-Bedrock spend appears (Marketplace or "Amazon Bedrock"), and whether the account's $50 budget (created under the retired Amplify setup) sees it. Owner only; needs console or Cost Explorer access | open | owner |
+
+To close AI-FU-1, the owner (with explicit authorization for the paid steps) runs:
+1. The step 10 drills on a local Django against live Bedrock. Rate limit: set
+   `LAI_AI_CHILD_TURNS_PER_MINUTE=1` and send two turns; this costs 1 paid call. Kill switch:
+   free. Then restore both settings.
+2. If the owner wants the runbook's own commands as evidence, the section 3 batch through
+   `studio_run_batch` and `studio_batch_report`: 1 paid call typical, 4 worst case.
+3. Confirm the three price settings from the Bedrock pricing page.
+4. The Cost Explorer check.
+
+Record each result in this table.
 
 ## 6. Rollback
 
