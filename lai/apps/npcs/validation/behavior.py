@@ -13,6 +13,9 @@ For every behaviour a placement uses, on its *published* parameters (defaults fi
 - guide `waitForPlayerDistance` is no larger than the bounds circle's diameter (beyond it the guide
   could never wait for a player inside its own area).
 
+For every placement of an anchored character (`ANCHORED_NPC_IDS`, Pip; LAI-AI-05): the behaviour
+is stationary or reactive, so the character never follows, guides or wanders after the child.
+
 Unknown behaviour keys are reported by `structure_problems`, not here.
 """
 
@@ -72,6 +75,33 @@ def behavior_problems(behavior_type: str, parameters) -> list[str]:
     return found
 
 
+#: Characters that stay at their placement (LAI-AI-05: "Pip must not follow the player"). Their
+#: placements may use only a behaviour that never moves them toward, after or ahead of the child.
+#: The ids are NPC Manager character slugs (`pip_content.NPC_ID` is "pirate-pip").
+ANCHORED_NPC_IDS = frozenset({"pirate-pip"})
+ANCHORED_BEHAVIOR_TYPES = frozenset({"stationary", "reactive"})
+
+
+def anchored_problems(snapshot: dict) -> list[str]:
+    """An anchored character placed with a moving behaviour (or a behaviour missing from the
+    snapshot, which cannot be shown to be still)."""
+    behaviors = snapshot.get("behaviors", {})
+    found: list[str] = []
+    for placement in snapshot.get("placements", []):
+        npc_id, key = placement.get("npcId"), placement.get("behavior")
+        if npc_id not in ANCHORED_NPC_IDS or not key:
+            continue  # no behaviour profile: the runtime keeps the NPC at its placement
+        spec = behaviors.get(key)
+        behavior_type = spec.get("type") if isinstance(spec, dict) else None
+        if behavior_type not in ANCHORED_BEHAVIOR_TYPES:
+            found.append(
+                f"placement {placement.get('place')}/{placement.get('placementKey')}: {npc_id} "
+                f"stays at his placement and may only use a stationary or reactive behaviour, "
+                f"not {behavior_type or 'an unknown behaviour'} ({key})"
+            )
+    return found
+
+
 def problems(snapshot: dict) -> list[str]:
     behaviors = snapshot.get("behaviors", {})
     used: list[str] = []
@@ -86,4 +116,5 @@ def problems(snapshot: dict) -> list[str]:
             continue
         for problem in behavior_problems(spec.get("type"), spec.get("parameters")):
             found.append(f"behaviour {key}: {problem}")
+    found.extend(anchored_problems(snapshot))
     return found
