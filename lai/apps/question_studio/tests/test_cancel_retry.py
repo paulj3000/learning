@@ -20,7 +20,7 @@ from apps.ai.providers.base import ProviderError
 from apps.ai.providers.fake import FakeModelClient, studio_output
 from apps.jobs import services as jobs
 from apps.jobs.core import envelope
-from apps.jobs.models import ProcessingJob
+from apps.jobs.models import JobStatus, ProcessingJob
 from apps.jobs.tests.helpers import FakeSQS, use_sqs
 from apps.question_studio import generation
 from apps.question_studio.models import BatchStatus, GenerationBatch, Question
@@ -230,6 +230,56 @@ def test_retry_in_jobs_mode_submits_chunk_jobs_for_the_missing_slots(operator, s
     (job,) = ProcessingJob.objects.filter(subject_id=str(batch.pk))
     assert (job.payload["chunk_index"], job.payload["requested_before"]) == (2, 5)
     assert job.payload["want"] == 5
+
+
+def test_a_worker_killed_mid_batch_loses_only_its_chunk_and_the_batch_completes_on_retry(
+    operator, sqs, django_capture_on_commit_callbacks
+):
+    """LAI-AQS-027 acceptance, end to end on the SQS path: the first chunk is applied, the worker
+    dies holding the second, the sweep times that job out, and a staff retry asks only for the
+    lost slots. The stored drafts survive untouched and the dead worker's late answer stores
+    nothing."""
+    client = FakeModelClient()
+    batch = generation.create_batch(operator, params(count=10))
+    with django_capture_on_commit_callbacks(execute=True):
+        generation.start_batch(batch)  # the first chunk's job is sent on commit
+    with django_capture_on_commit_callbacks(execute=True):
+        assert jobs.apply_result(worker_result(sqs.sent[0], client)) == jobs.APPLIED
+    assert len(sqs.sent) == 2  # the second chunk is in flight
+    first_chunk = set(Question.objects.filter(batch=batch).values_list("pk", flat=True))
+    assert len(first_chunk) == 5
+
+    # The worker dies holding the second chunk; the sweep times the job out.
+    lost = sqs.sent[1]
+    ProcessingJob.objects.filter(status__in=[JobStatus.PENDING, JobStatus.RUNNING]).update(
+        created_at=now() - timedelta(hours=2)
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        assert jobs.sweep()["timed_out"] == 1
+    batch.refresh_from_db()
+    assert batch.status == BatchStatus.PARTIAL and batch.failure_category == "JOB_TIMEOUT"
+    assert slots(batch) == [0, 1, 2, 3, 4] and len(sqs.sent) == 2
+
+    # Staff retry: one chunk job for the five lost slots only.
+    with django_capture_on_commit_callbacks(execute=True):
+        _, missing = generation.retry_batch(batch.pk, operator)
+        generation.start_batch(batch)
+    assert missing == 5 and len(sqs.sent) == 3
+    payload = envelope.parse_work(sqs.sent[2]["Body"])["payload"]
+    assert (payload["requested_before"], payload["want"]) == (5, 5)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert jobs.apply_result(worker_result(sqs.sent[2], client)) == jobs.APPLIED
+    batch.refresh_from_db()
+    assert batch.status == BatchStatus.COMPLETED and batch.produced_count == 10
+    assert slots(batch) == list(range(10)) and batch.retry_count == 1
+    assert first_chunk <= set(Question.objects.filter(batch=batch).values_list("pk", flat=True))
+    assert len(sqs.sent) == 3  # nothing more submitted after the last slot
+
+    # The dead worker's answer arrives late: its job is already finished, so nothing is stored.
+    with django_capture_on_commit_callbacks(execute=True):
+        assert jobs.apply_result(worker_result(lost, FakeModelClient())) == jobs.DUPLICATE
+    assert Question.objects.filter(batch=batch).count() == 10
+    assert len(client.requests) == 2  # the lost chunk was never asked for again by Django
 
 
 def test_retry_refusals(author, operator, settings, fake, monkeypatch):

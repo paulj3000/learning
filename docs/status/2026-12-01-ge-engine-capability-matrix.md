@@ -28,3 +28,15 @@ Status: Audit (Proposed). Docs only. Not merged, not owner-accepted.
 - **`phaser-retirement-audit.md` section 0:** the checklist of what still prevents removing Phaser
   (Bolt's Workshop, the G4 defaults, the Sprouts routes, castle C2 to C5, LAI-2302, the LAI-2303
   human playtest, owner LAI-2304), with code evidence. Gates are unchanged: 22 of 48.
+
+## 2026-12-04 (later): Phaser readiness for the Game Engine initiative (card #27)
+
+- Merged `main` `bc37052f` into this branch (no force-push).
+- `phaser-retirement-audit.md` section 0.1: per-world parity from the LAI-2301R ratchet (`GAPS` and
+  `STATE_GAPS` empty on `main`), deletion blockers in order, and an engine compatibility and
+  integration checklist for the Game Engine initiative. Docs only; nothing removed.
+- Checks: `make docs-check` passes (gates 22 of 48, unchanged); Prettier passes.
+- Added `engine-initiative-requirements.md`, the handoff to the Game Engine initiative. It lists ER-10 to ER-16,
+  CR-1 to CR-8, FP-N1 to FP-N3, NP-N1/N2/N3/N5, the #112 puzzle scenes, host `groundHeightAt`, the
+  terrain blend-map role and the GE-076 runtime swap. Each need has its requester, card, acceptance tests and the
+  contract it extends. It is linked from the section 0.1 checklist and the game-engine README.

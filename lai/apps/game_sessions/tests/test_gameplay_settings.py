@@ -19,6 +19,7 @@ from apps.game_sessions.tests.test_gameplay_submissions import record
 from apps.game_sessions.tests.test_treasure_cove_stages import (
     Play,
     play_every_stage,
+    post,
     publish_stages,
 )
 from apps.users.deletion import delete_child_profile
@@ -210,6 +211,54 @@ def test_identical_play_under_relaxed_and_challenge_records_identically(treasure
     play_every_stage(challenge, wrong_first=True)
     assert record(relaxed.child) == record(challenge.child)
     assert record(relaxed.child)["evidence"]
+
+
+# --- the child's per-visit easier choice (#187, #201) ---------------------------------------
+
+MAP = "cove-treasure-map"
+#: The child's per-visit "make it easier" pick is client state, clamped to
+#: [easiestAllowed, setting] and never sent to Django (#201, agreed with LAI 04). If a client
+#: ever sent it with an answer, the server refuses the whole request and records nothing, so the
+#: pick can never lower, mark or change a grade, evidence, mastery or a reward.
+VISIT_CHOICE_FIELDS = ("platforming", "visitPlatformingChoice", "easiestAllowed")
+
+
+def _at_the_map(treasure, api) -> Play:
+    publish_stages()
+    play = Play(api(treasure.families.a), treasure.families.a1)
+    play.accept()
+    for n in (1, 2, 3):
+        play.solve(f"cove-map-piece-{n}")
+    return play
+
+
+@pytest.mark.parametrize("field", VISIT_CHOICE_FIELDS)
+def test_an_answer_carrying_a_visit_choice_is_refused_and_records_nothing(treasure, api, field):
+    play = _at_the_map(treasure, api)
+    before = record(play.child)
+    url = f"{play.base}sessions/{play.session}/puzzles/{MAP}/solve/"
+    beside = post(play.client, url, {"submission": play.right(MAP), field: "RELAXED"})
+    inside = post(play.client, url, {"submission": {**play.right(MAP), field: "RELAXED"}})
+    assert beside.status_code == 400, beside.json()
+    assert inside.status_code == 400, inside.json()
+    assert record(play.child) == before
+
+
+def test_after_a_refused_visit_choice_the_same_answer_earns_the_full_record(treasure, api):
+    """The refusal costs nothing: the next plain answer is graded and recorded as usual."""
+    refused = _at_the_map(treasure, api)
+    url = f"{refused.base}sessions/{refused.session}/puzzles/{MAP}/solve/"
+    post(refused.client, url, {"submission": refused.right(MAP), "platforming": "RELAXED"})
+    refused.solve(MAP)
+
+    plain = Play(refused.client, treasure.families.a2)
+    plain.accept()
+    for n in (1, 2, 3):
+        plain.solve(f"cove-map-piece-{n}")
+    plain.solve(MAP)
+
+    assert record(refused.child) == record(plain.child)
+    assert record(refused.child)["evidence"]
 
 
 #: The only code that may read the setting. Grading, evidence, mastery, rewards and scoring

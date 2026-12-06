@@ -12,9 +12,10 @@ acceptance. Nothing is deployed: on every `main` push today the deploy jobs were
   - #214 (`85eb24d8`): e2e test server `CONN_MAX_AGE=0`.
   - #224 (`919360d8`): Firepeak P0 (#222) on top, branch `integration/20261204-firepeak-p0`.
   - CI passed on each merge commit.
-- **Not merged:** #212 (Realm Explorer and P0 navigation specs, GitHub #198, test-only, CI green).
-  It was not in the owner's authorization. Until it merges, `realm-explorer.spec.ts` and
-  `p0-navigation.spec.ts` fail on `main` on outdated wording (not a product defect).
+- **Merged later on 2026-12-04** (owner): #212 (`bc37052f`, the Realm Explorer and P0 navigation
+  specs, GitHub #198); #236 (`10ad018c`, the environmental stack #227, #231, #232, #233);
+  #165, #170, #182, #199, #202 and #207 (docs and designs); #225 through #237 and #235 (`main`
+  `9dbbc6e2`).
 
 ### 1. Integration waves
 
@@ -24,8 +25,8 @@ Each wave is independently reviewable and proceeds when its own dependencies are
 |---|---|---|---|---|
 | A | Firepeak and shared puzzle stabilization | #222 via #224; #203, #196 (shared puzzle fixes) | Creek set | Merged; owner retest pending |
 | B | Asset Engine environmental contract and backend delivery | #116 (LAI-ENV-01 to 03), ADR-074 | none | Merged 2026-11-28; owner QA pending |
-| C | Shared Three.js terrain materials and texture rendering | LAI-ENV-04 (Trello #276), LAI 04 | B | In development, no PR yet |
-| D | Sprites, decals, billboards, skyboxes, particles | Trello #277, #278 (LAI 04) | C | Not started |
+| C | Shared Three.js terrain materials and texture rendering | #227 (LAI-ENV-04, Trello #276), #231 (test fixture), LAI 04 and LAI 07 | B | Merged through #236 (`10ad018c`); owner QA pending |
+| D | Sprites, decals, billboards, skyboxes, particles | #232 (Trello #277), #233 (Trello #278), LAI 04 | C | Merged through #236 (`10ad018c`); owner QA pending |
 | E | Asset optimization and automated processing | #211 (image packs, draft), processing on `main` (#71) | B; owner art direction and shared publication | Code done on #211; owner gates |
 | F | Realm environmental rollout | Trello #279 (Treasure Rush pilot) and later realms | C, D, E | Not started |
 | G | Remaining Phaser retirement and compatibility | LAI-2208, LAI-2303 (Sprouts gate), LAI-2304 | parity gates, owner | Not authorized |
@@ -34,9 +35,10 @@ Each wave is independently reviewable and proceeds when its own dependencies are
 Independent engine work that does not wait for any wave:
 - #200 (`?debug` switch);
 - #201, then #208 (the child's per-visit easier choice, GitHub #187);
-- #202 (engine capability matrix, docs).
+- #202 (engine capability matrix, docs): merged (`d8dbd8b9`).
 
-Each has green CI and merges cleanly with `main`. #208 is stacked on #201.
+Each has green CI. #208 is stacked on #201. The current merge order and conflicts are in LAI 05's integration-order
+status entry (`docs/status/2026-12-04-lai05-integration-order.md`, its own PR).
 
 **Acceptance checklist per wave** (a wave is ready to merge when every line holds):
 - **A:**

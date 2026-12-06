@@ -1,6 +1,6 @@
 ## LAI-04 LAI-ENV-05: Asset Library sprites and decals (2026-12-04, `feature/LAI-ENV-05-sprites-decals`, stacked on #227)
 
-Status: Development Complete. Not merged, not owner-accepted. Trello #277, ADR-074. Doc:
+Status: Development Complete. Merged to `main` in #232 through #236 (`10ad018c`, 2026-12-04); not owner-accepted. Trello #277, ADR-074. Doc:
 [environment-sprites-decals.md](../engineering/game-engine/environment-sprites-decals.md).
 
 - **Code:**
