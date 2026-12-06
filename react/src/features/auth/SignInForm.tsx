@@ -14,6 +14,8 @@ interface LocationState {
   from?: unknown;
   /** Set by the confirmation page when it could not sign in by itself. */
   confirmed?: boolean;
+  /** Set by RequireParent when Django ended the session mid-use (LAI-NAV-08). */
+  sessionExpired?: boolean;
 }
 
 export function SignInForm() {
@@ -62,6 +64,11 @@ export function SignInForm() {
       <form className={styles.card} onSubmit={handleSubmit} noValidate>
         <h1 className={styles.heading}>Sign in</h1>
         <p className={styles.lead}>Welcome back. Sign in to reach your parent dashboard.</p>
+        {state?.sessionExpired && !formError ? (
+          <p className={styles.notice}>
+            You were signed out. Sign in again to go back to where you were.
+          </p>
+        ) : null}
         {state?.confirmed && !formError ? (
           <p className={styles.notice}>Your email is confirmed. Sign in to continue.</p>
         ) : null}

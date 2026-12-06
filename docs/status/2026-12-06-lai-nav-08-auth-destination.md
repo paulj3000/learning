@@ -31,10 +31,47 @@ initiative, Trello sicxnDVb). Not owner-accepted, and no owner QA has been perfo
   as the manager instructed.
 - **No shared navigation file, Django or schema change.** `AppRoutes.tsx` and
   `useAdventureLaunch.ts` are untouched.
+- **Session-expiry round trip (owner decision D-NAV-08-A, second commit):** before this, when
+  Django refused the session mid-play, the page showed an error. Now the parent goes to sign in
+  and comes back to the same URL.
+  - `react/src/api/sessionExpiry.ts` (new) is one app-wide signal with no React or Cognito in it.
+    It fires at most once per signed-in session and re-arms on the next sign-in, so ten refused
+    requests produce one sign-out and nothing loops.
+  - `api/client.ts` reports to it:
+    - when Django still answers 401 after the forced token refresh;
+    - when the token disappeared mid-session.
+    It never reports a slow token read, a 403, a 404 or a 503. The report is the client's
+    default, so all 19 places that create a client are covered, the 3D gameplay client
+    (`playApi`) included, not only `djangoClient`. The web app calls Django only with the
+    bearer token; the ADR-036 game cookie belongs to the game WebView, and no web code sends it.
+  - `AuthContext.tsx` listens. If the parent is signed in and no recent sign-in verification
+    (LAI-0209) is running, it signs out locally and sets `sessionExpired`. Only re-reading the
+    session would not be enough: Django refused a token Cognito had just refreshed, so the local
+    Cognito session still looks valid.
+  - `RequireParent` then sends the parent to `/sign-in` with the whole location remembered.
+    `SignInForm` says "You were signed out. Sign in again to go back to where you were."
+    `afterSignInPath` (first commit) returns them to the same URL, and an unsafe stored path
+    still falls back to `/home`.
+  - Progress (LAI 06, checked against `main` `125d95dc`): nothing is lost or duplicated.
+    - Every progress write is one transactional Django request, and a 401 wrote nothing.
+    - Nothing is queued or batched. Re-entry resumes the same session, because sessions are
+      unique per child and adventure or region.
+    - Answers, rewards and ledger awards are idempotent.
+  - Known minor gaps (LAI 06):
+    - A pickup or character-met write refused with 401 shows as collected until re-entry. It is
+      then collectable again and recorded once.
+    - A sound preference changed within 500 ms of the expiry may not be saved. It is a
+      preference, not progress.
+    - The step answer being submitted when the session expired is answered again.
 - **Tests (development checks, 2026-12-06):**
-  - Vitest, through `scripts/dev/test_gate.py`: `safeRedirect.test.ts`,
-    `RequireGuest.test.tsx`, `SignInForm.test.tsx` and `RequireAdmin.test.tsx`. 4 files, 51
-    tests passed.
+  - Vitest, through `scripts/dev/test_gate.py`:
+    - First commit: `safeRedirect`, `RequireGuest`, `SignInForm` and `RequireAdmin`. 4 files,
+      51 passed.
+    - Second commit: `src/api/client.test.ts`, `src/api/sessionExpiry.test.ts` and all of
+      `src/features/auth`, including the new `sessionExpiryRoundTrip.test.tsx`. 14 files, 150
+      passed. This covers: expiry fires once (no loop), it re-arms after sign-in, the return
+      lands on the same adventure URL with its query, and slow, 403, 404 and 503 answers are
+      never reported.
   - `npm run typecheck`: exit 0.
   - pytest on PostgreSQL 18 (slot 5468, `uv` python3.12 image), cross-family isolation evidence:
     `users/tests/test_tenant_isolation.py`, `progression/tests/test_child_state_api.py`,
@@ -50,7 +87,5 @@ initiative, Trello sicxnDVb). Not owner-accepted, and no owner QA has been perfo
      LAI 04 folded the proposed "Back to your family page" link into
      `fix/LAI-NAV-04-destination-routing` (a gated file), with tests for both states. This branch
      does not edit `WelcomeHarbor.tsx`.
-  2. After a second 401, `api/client.ts` reports `unauthenticated` to the page. The page does not
-     send the parent to sign in with the page remembered.
-  3. Child sign-in (#119, ADR-075) is not on `main`. The same rule will be applied to the child
+  2. Child sign-in (#119, ADR-075) is not on `main`. The same rule will be applied to the child
      guard in a follow-up after #119 merges.

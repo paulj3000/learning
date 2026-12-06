@@ -3,6 +3,7 @@ import { cognitoAuth, isCognitoConfigured } from '../../lib/cognito';
 import { TimeoutError, withTimeout } from '../../lib/withTimeout';
 import { AUTH_CHECK_TIMEOUT_MS } from './authNoticeCopy';
 import { isReauthenticating, onReauthenticationEnd } from './recentSignIn/recentSignIn';
+import { onSessionExpired, rearmSessionExpiry } from '../../api/sessionExpiry';
 
 /**
  * - `unconfigured`: this build has no Cognito pool and client (`VITE_COGNITO_*`).
@@ -31,6 +32,11 @@ interface AuthContextValue {
    * on its own (Django checks the same group claim).
    */
   isSuperuser: boolean;
+  /**
+   * True when the last session ended because Django refused it mid-use (LAI-NAV-08), so the
+   * sign-in page can say why. Cleared by the next sign-in.
+   */
+  sessionExpired?: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -57,6 +63,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperuser, setIsSuperuser] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  // The listener below is registered once, so it reads the status through a ref.
+  const statusRef = useRef<AuthStatus>(status);
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
 
   async function refresh(options: { quiet?: boolean } = {}): Promise<void> {
     if (!isCognitoConfigured) {
@@ -83,6 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const access = adminAccessFromGroups(groups);
       setIsAdmin(access.isAdmin);
       setIsSuperuser(access.isSuperuser);
+      setSessionExpired(false);
+      rearmSessionExpiry();
       setStatus('authenticated');
     } catch (error) {
       if (current !== generation.current) return;
@@ -109,9 +123,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
     const stopReauth = onReauthenticationEnd(() => void refresh({ quiet: true }));
+    // Django refused the session mid-use (LAI-NAV-08, D-NAV-08-A). The Cognito session may still
+    // look valid locally (Django refused a freshly refreshed token), so it is ended here; the
+    // page's guard then sends the parent to sign in with the page remembered, and signing in
+    // brings them back to it. Fires at most once per session (`sessionExpiry`), so nothing loops.
+    const stopExpiry = onSessionExpired(() => {
+      if (isReauthenticating() || statusRef.current !== 'authenticated') return;
+      setSessionExpired(true);
+      void signOut();
+    });
     return () => {
       stopListening();
       stopReauth();
+      stopExpiry();
     };
   }, []);
 
@@ -122,7 +146,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ status, userId, isAdmin, isSuperuser, refresh: () => refresh(), signOut }}
+      value={{
+        status,
+        userId,
+        isAdmin,
+        isSuperuser,
+        sessionExpired,
+        refresh: () => refresh(),
+        signOut,
+      }}
     >
       {children}
     </AuthContext.Provider>

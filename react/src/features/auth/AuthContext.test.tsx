@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, adminAccessFromGroups, useAuth } from './AuthContext';
 import { AUTH_CHECK_TIMEOUT_MS } from './authNoticeCopy';
 import { endReauthentication, verifyRecentSignIn } from './recentSignIn/recentSignIn';
+import { reportSessionExpired, resetSessionExpiryForTests } from '../../api/sessionExpiry';
 
 const fake = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -24,6 +25,11 @@ function Probe() {
 
 beforeEach(() => {
   endReauthentication();
+  resetSessionExpiryForTests();
+  fake.signOut.mockReset();
+  fake.signOut.mockImplementation(async () => {
+    getCurrentUser.mockRejectedValue(new Error('signed out'));
+  });
   fake.onEvent.mockImplementation((callback: EventCallback) => {
     eventCallback = callback;
     return () => undefined;
@@ -131,5 +137,85 @@ describe('AuthContext bounds the session read (P0)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('AuthContext ends a session Django refused (LAI-NAV-08, D-NAV-08-A)', () => {
+  function Expired() {
+    const { status, sessionExpired } = useAuth();
+    return <p>{`status:${status} expired:${String(sessionExpired)}`}</p>;
+  }
+
+  it('signs out once, however many requests report it', async () => {
+    render(
+      <AuthProvider>
+        <Expired />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:authenticated expired:false')).toBeInTheDocument();
+    act(() => {
+      for (let i = 0; i < 5; i += 1) reportSessionExpired();
+    });
+    expect(await screen.findByText('status:unauthenticated expired:true')).toBeInTheDocument();
+    expect(fake.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the flag and re-arms on the next sign-in', async () => {
+    render(
+      <AuthProvider>
+        <Expired />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:authenticated expired:false')).toBeInTheDocument();
+    act(() => reportSessionExpired());
+    expect(await screen.findByText('status:unauthenticated expired:true')).toBeInTheDocument();
+
+    getCurrentUser.mockResolvedValue({ userId: 'u1', username: 'u1' });
+    act(() => hubCallback({ payload: { event: 'signedIn' } }));
+    expect(await screen.findByText('status:authenticated expired:false')).toBeInTheDocument();
+
+    act(() => reportSessionExpired());
+    expect(await screen.findByText('status:unauthenticated expired:true')).toBeInTheDocument();
+    expect(fake.signOut).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores a report while nobody is signed in', async () => {
+    getCurrentUser.mockRejectedValue(new Error('signed out'));
+    render(
+      <AuthProvider>
+        <Expired />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:unauthenticated expired:false')).toBeInTheDocument();
+    act(() => reportSessionExpired());
+    expect(fake.signOut).not.toHaveBeenCalled();
+    expect(screen.getByText('status:unauthenticated expired:false')).toBeInTheDocument();
+  });
+
+  it('ignores a report during a recent sign-in verification (LAI-0209)', async () => {
+    render(
+      <AuthProvider>
+        <Expired />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:authenticated expired:false')).toBeInTheDocument();
+    let resolveSignIn: () => void = () => undefined;
+    const signIn = vi.fn(
+      () =>
+        new Promise<{ isSignedIn: boolean; nextStep: { signInStep: string } }>((resolve) => {
+          resolveSignIn = () => resolve({ isSignedIn: true, nextStep: { signInStep: 'DONE' } });
+        }),
+    );
+    const verification = verifyRecentSignIn({ userId: 'u1', loginId: 'p' }, 'pw', {
+      getCurrentUser: vi.fn(async () => ({ userId: 'u1', username: 'u1' })),
+      signOut: vi.fn(async () => undefined),
+      signIn,
+    });
+    await waitFor(() => expect(signIn).toHaveBeenCalled());
+    act(() => reportSessionExpired());
+    expect(fake.signOut).not.toHaveBeenCalled();
+    resolveSignIn();
+    await verification;
+    act(() => endReauthentication());
   });
 });
