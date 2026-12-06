@@ -304,6 +304,7 @@ export const PIRATE_BUILDER_BAY_MANIFEST: ThreeLocationManifest = {
       kind: 'MODEL',
       id: 'bay-signpost',
       assetId: 'signpost',
+      sign: { textKey: 'bay.sign.toHarbor' },
       position: {
         x: (HARBOR_EXIT_ZONE.minX + HARBOR_EXIT_ZONE.maxX) / 2,
         y: 0,
@@ -311,19 +312,20 @@ export const PIRATE_BUILDER_BAY_MANIFEST: ThreeLocationManifest = {
       },
     },
     // LAI-NAV-07: destination identity at the spawn checkpoint (-8, 0), beside the path, not on it.
-    // Sign text (D24, drawn in code by LAI 04): key `bay.sign.welcome`, "Pirate Builder Bay".
+    // The words on the bay's signs are drawn in code (D24, `signCopy.ts`).
     {
       kind: 'MODEL',
       id: 'bay-welcome-signpost',
       assetId: 'signpost',
+      sign: { textKey: 'bay.sign.welcome' },
       position: { x: -7.2, y: 0, z: -1.6 },
     },
     // LAI-NAV-07: points the child at the broken bridge from the dock bank, outside the approach zone.
-    // Sign text key `bay.sign.bridge`, "Fix the bridge here".
     {
       kind: 'MODEL',
       id: 'bay-bridge-signpost',
       assetId: 'signpost',
+      sign: { textKey: 'bay.sign.bridge' },
       requirements: WHILE_BROKEN,
       position: { x: CHANNEL_MIN_X - 0.6, y: 0, z: BRIDGE_MIN_Z - 0.5 },
     },
