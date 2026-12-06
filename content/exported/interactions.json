@@ -89,7 +89,7 @@
         {
           "action": {
             "kind": "SHOW_MESSAGE",
-            "message": "WELCOME HARBOR — Bridge: east. Forest: west. Castle: north."
+            "message": "Welcome Harbor. The bridge is east. The forest is west. The castle is north."
           },
           "id": "dock-sign",
           "requirements": [
