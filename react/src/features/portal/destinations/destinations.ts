@@ -342,9 +342,11 @@ export function destinationHref(
 export function resolveDestination(selection: DestinationSelection): ResolvedDestination {
   const destination = getDestination(selection.destinationId);
   if (!destination) return { status: 'unknown' };
-  if (!selection.available) return { status: 'locked', destination, hint: destination.lockedHint ?? null };
+  if (!selection.available)
+    return { status: 'locked', destination, hint: destination.lockedHint ?? null };
   const needed = destination.prerequisite?.worldChange;
-  if (needed && !selection.worldChanges?.has(needed)) return { status: 'locked', destination, hint: destination.lockedHint ?? null };
+  if (needed && !selection.worldChanges?.has(needed))
+    return { status: 'locked', destination, hint: destination.lockedHint ?? null };
   const entry = entryFor(destination, selection.ageBand);
   return {
     status: 'open',
@@ -369,7 +371,10 @@ export function destinationExit(
 ): { href: string; label: string } {
   const href = safeReturnPath(childId, carried);
   if (href) return { href, label: registeredReturnLabel(childId, href) ?? 'Go back' };
-  return { href: portalPath(childId, destination.returnTo.to), label: exitLabel(destination.returnTo) };
+  return {
+    href: portalPath(childId, destination.returnTo.to),
+    label: exitLabel(destination.returnTo),
+  };
 }
 
 /**
@@ -380,7 +385,8 @@ export function registeredReturnLabel(childId: string, path: string): string | n
   for (const destination of Object.values(DESTINATIONS)) {
     const targets: ReturnTarget[] = [destination.returnTo];
     const { default: base, bands } = destination.entries;
-    for (const entry of [base, ...Object.values(bands ?? {})]) if (entry?.then) targets.push(entry.then);
+    for (const entry of [base, ...Object.values(bands ?? {})])
+      if (entry?.then) targets.push(entry.then);
     for (const target of targets) {
       if (portalPath(childId, target.to) === path) return exitLabel(target);
     }
@@ -392,7 +398,8 @@ export function registeredReturnLabel(childId: string, path: string): string | n
     }
   }
   if (path === portalPath(childId, { kind: 'realm-explorer' })) return 'Back to Realms';
-  if (path.startsWith(`${portalPath(childId, { kind: 'realm-explorer' })}/`)) return 'Back to Realms';
+  if (path.startsWith(`${portalPath(childId, { kind: 'realm-explorer' })}/`))
+    return 'Back to Realms';
   return null;
 }
 

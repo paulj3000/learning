@@ -128,11 +128,17 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
         const places = page.getByRole('region', {
           name: 'Places in Learning Adventure Island',
         });
+        // LAI-NAV-01: Treasure Cove is its own card; the bay's card opens the bay itself.
         await expect(
           places
-            .getByRole('article', { name: 'Pirate Builder Bay' })
+            .getByRole('article', { name: 'Treasure Cove' })
             .getByRole('link', { name: /Treasure Cove/ }),
         ).toBeVisible();
+        const bayEntry = places
+          .getByRole('article', { name: 'Pirate Builder Bay' })
+          .getByRole('link', { name: 'Visit Pirate Builder Bay' });
+        await expect(bayEntry).toBeVisible();
+        expect(await bayEntry.getAttribute('href')).not.toContain('treasure-rush-cove');
         const castle = places.getByRole('article', { name: 'Storykeeper Castle' });
         await expect(castle.getByRole('link', { name: 'Visit Storykeeper Castle' })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Start Exploring' })).toBeVisible();
@@ -189,7 +195,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
       (r) => /\/regions\/treasure-rush-cove\/$/.test(r.url()) && r.request().method() === 'GET',
     );
     await page
-      .getByRole('article', { name: 'Pirate Builder Bay' })
+      .getByRole('article', { name: 'Treasure Cove' })
       .getByRole('link', { name: /Treasure Cove/ })
       .click();
     expect((await bootstrap).status()).toBe(200);

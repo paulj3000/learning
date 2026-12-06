@@ -83,11 +83,13 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
           : page.getByRole('banner');
       await expect(brandHolder.getByText(/Learning Adventure Island/)).toBeVisible();
       // The first two cards in reading order, whatever else the catalog holds. The featured
-      // destinations lead: Treasure Rush (Pirate Builder Bay's Place), then Storykeeper's Castle.
+      // destinations lead: Treasure Rush (Pirate Builder Bay's Place), then the bay itself
+      // (LAI-NAV-01: one card per destination), then Storykeeper's Castle.
       const cards = page.locator(CARDS);
-      expect(await cards.count()).toBeGreaterThanOrEqual(2);
+      expect(await cards.count()).toBeGreaterThanOrEqual(3);
       await expect(cards.nth(0)).toHaveAttribute('data-place', 'pirate-builder-bay');
-      await expect(cards.nth(1)).toHaveAttribute('data-place', 'storykeeper-castle');
+      await expect(cards.nth(1)).toHaveAttribute('data-place', 'pirate-builder-bay');
+      await expect(cards.nth(2)).toHaveAttribute('data-place', 'storykeeper-castle');
       const lastCardEl = cards.last();
       const [a, b] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
       expect(a && b).toBeTruthy();
@@ -242,8 +244,10 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
       page.getByRole('navigation', { name: 'Island' }).getByRole('link', { name: 'Realms' }),
     ).toHaveAttribute('aria-current', 'page');
     const places = page.getByRole('region', { name: 'Places in Learning Adventure Island' });
+    const cove = places.getByRole('article', { name: 'Treasure Cove' });
+    await expect(cove.getByRole('link', { name: 'Explore Treasure Cove in 3D' })).toBeVisible();
     const bay = places.getByRole('article', { name: 'Pirate Builder Bay' });
-    await expect(bay.getByRole('link', { name: 'Explore Treasure Cove in 3D' })).toBeVisible();
+    await expect(bay.getByRole('link', { name: 'Visit Pirate Builder Bay' })).toBeVisible();
     await expect(places.getByRole('article', { name: 'Storykeeper Castle' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Start Exploring' })).toBeVisible();
     // No Three.js scene is created just to show cards.

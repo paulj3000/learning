@@ -18,6 +18,7 @@ import { locationWorldPath } from '../features/island-map/three/runtime/location
 import { WRITING_ROOM_WRITE_PATH } from '../features/island-map/worldObjects';
 import { WRITING_ROOM_LOCATION_SLUG } from '../features/adventures/content/writingRoomStories';
 import { usePlaceArea } from '../features/region-play/usePlaceArea';
+import { hidesLinkedArea } from '../features/portal/destinations/placeEntry';
 import {
   CASTLE_WRITING_ROOM_REGION_ID,
   DRAGONS_SANCTUARY_REGION_ID,
@@ -191,7 +192,8 @@ export function IslandLocationPage() {
             ? worldChangePresentation.text
             : location.decoration}
         </p>
-        {area?.available ? (
+        {/* LAI-NAV-01 (R2): the bay's linked Area is Treasure Cove, its own destination. */}
+        {area?.available && !hidesLinkedArea(location.slug) ? (
           <Link className={styles.startLink} to={locationWorldPath(childId, area.regionId)}>
             Explore {area.title}
           </Link>

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { PortalButton, cn } from '../portal/ui';
 import type { RealmPlace } from './realmCatalog';
@@ -17,6 +18,7 @@ export function PlaceCard({
   displayTitle = place.title,
   displayTagline = place.tagline,
   eager = false,
+  entry,
 }: {
   place: RealmPlace;
   realmTitle: string;
@@ -24,10 +26,17 @@ export function PlaceCard({
   displayTitle?: string;
   displayTagline?: string;
   eager?: boolean;
+  /**
+   * The Place's own playable destination (LAI-NAV-01, contract R1), from
+   * `portal/destinations/placeEntry`. When given it is the card's primary button, and the
+   * Place's page (`place.href`) stays as a quiet fallback (R6).
+   */
+  entry?: { href: string; label: string };
 }) {
   const theme = themeFor(place.slug);
   const adventureTotal = place.adventureCount + place.questCount;
-  const titleId = `place-card-${place.slug}`;
+  // useId, not the slug: one Place can show as two cards (LAI-NAV-01), each with its own label.
+  const titleId = `place-card-${place.slug}-${useId()}`;
   const areaTitle =
     displayTitle === place.title ? (place.area?.title ?? displayTitle) : displayTitle;
   return (
@@ -80,7 +89,7 @@ export function PlaceCard({
           </p>
         ) : null}
         <div className="mt-auto flex flex-col gap-2 pt-1">
-          {!place.area && !place.href ? (
+          {!place.area && !place.href && !entry ? (
             <p className="m-0 rounded-2xl bg-sand px-4 py-2 text-ink">
               <span aria-hidden="true">⛵ </span>Sail to {realmTitle} to visit.
             </p>
@@ -97,10 +106,21 @@ export function PlaceCard({
               </Link>
             </PortalButton>
           ) : null}
+          {entry ? (
+            <PortalButton asChild tone="ocean" block>
+              <Link to={entry.href}>
+                <span aria-hidden="true">🧭</span>
+                {entry.label}
+              </Link>
+            </PortalButton>
+          ) : null}
           {place.href ? (
-            <PortalButton asChild tone={place.area ? 'quiet' : 'ocean'} block>
+            <PortalButton asChild tone={place.area || entry ? 'quiet' : 'ocean'} block>
               <Link to={place.href}>
-                <span aria-hidden="true">🗺️</span>Visit {place.area ? place.title : displayTitle}
+                <span aria-hidden="true">🗺️</span>
+                {entry
+                  ? 'More ways to play here'
+                  : `Visit ${place.area ? place.title : displayTitle}`}
               </Link>
             </PortalButton>
           ) : null}
