@@ -40,6 +40,12 @@ export function PlaceCard({
   // useId, not the slug: one Place can show as two cards (LAI-NAV-01), each with its own label.
   const titleId = `place-card-${place.slug}-${useId()}`;
   const open = entry?.status === 'open' ? entry : null;
+  // "Continue in <Area>" only when the entry is that Area (LAI 04): a band's entry can be another
+  // destination, such as a Sprout's bay adventure while Treasure Cove has an open session.
+  const continuesArea =
+    open !== null &&
+    place.area?.inProgress === true &&
+    open.href.split('?')[0] === place.area.href.split('?')[0];
   const locked = entry?.status === 'locked';
   const areaTitle =
     displayTitle === place.title ? (place.area?.title ?? displayTitle) : displayTitle;
@@ -113,10 +119,10 @@ export function PlaceCard({
             </PortalButton>
           ) : null}
           {open ? (
-            <PortalButton asChild tone={place.area?.inProgress ? 'treasure' : 'ocean'} block>
+            <PortalButton asChild tone={continuesArea ? 'treasure' : 'ocean'} block>
               <Link to={open.href}>
-                <span aria-hidden="true">{place.area?.inProgress ? '▶️' : '🧭'}</span>
-                {place.area?.inProgress ? `Continue in ${areaTitle}` : open.label}
+                <span aria-hidden="true">{continuesArea ? '▶️' : '🧭'}</span>
+                {continuesArea ? `Continue in ${areaTitle}` : open.label}
               </Link>
             </PortalButton>
           ) : null}

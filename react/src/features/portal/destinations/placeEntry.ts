@@ -29,6 +29,11 @@ const CARD_ENTRY_PLACES: ReadonlySet<string> = new Set([
   'fossil-ridge-camp',
 ]);
 
+/** The Places whose card follows the registry (for the invariant tests). */
+export function cardEntryPlaces(): readonly string[] {
+  return [...CARD_ENTRY_PLACES];
+}
+
 /** What a Place card shows for its destination: its way in, or the calm locked note (R5). */
 export type PlaceCardEntry =
   { status: 'open'; href: string; label: string } | { status: 'locked'; hint: string | null };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hidesLinkedArea, placeCardEntry, splitLinkedArea } from './placeEntry';
-import { resolveDestination } from './destinations';
+import { cardEntryPlaces, hidesLinkedArea, placeCardEntry, splitLinkedArea } from './placeEntry';
+import { getDestination, resolveDestination } from './destinations';
 
 /** The open entry's href, or null. */
 const hrefOf = (...args: Parameters<typeof placeCardEntry>) => {
@@ -145,5 +145,14 @@ describe('LAI 03 Places on their cards (LAI-NAV-03)', () => {
       status: 'locked',
       hint: 'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
     });
+  });
+});
+
+describe('card-entry Places own the Area they hide (LAI 01 guard, LAI-NAV-03)', () => {
+  it("opens each non-split card Place's own scene, so hiding its Area link loses nothing", () => {
+    for (const slug of cardEntryPlaces()) {
+      if (hidesLinkedArea(slug)) continue;
+      expect(getDestination(slug)?.scene?.regionId, slug).toBe(slug);
+    }
   });
 });
