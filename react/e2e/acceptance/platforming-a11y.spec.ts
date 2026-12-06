@@ -220,7 +220,7 @@ test.describe('keyboard, gamepad and reduced motion', () => {
   });
 
   test.describe('reduced motion', () => {
-    test.use({ reducedMotion: 'reduce' });
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
     test('jumping and the camera view still work with reduced motion @tablet', async ({
       page,
