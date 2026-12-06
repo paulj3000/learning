@@ -1,6 +1,6 @@
 # Environment materials and surface textures (LAI-ENV-04, Trello #276)
 
-Status: Development Complete on `feature/LAI-ENV-04-env-materials` (2026-12-04). Not merged, not
+Status: Implemented (`main`): merged to `main` in #227 through #236 (`10ad018c`, 2026-12-04); not
 owner-accepted. This is the runtime half of ADR-074 and contract `env-assets/1`
 ([ENVIRONMENT_ASSETS.md](../../ENVIRONMENT_ASSETS.md)); LAI 07 owns the Asset Library half.
 

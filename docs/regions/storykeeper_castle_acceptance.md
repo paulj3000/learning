@@ -114,6 +114,7 @@ python manage.py seed_npc_quill --publish
 python manage.py seed_npc_ember --publish
 python manage.py seed_npc_orion --publish
 python manage.py seed_castle_sound
+python manage.py seed_speech_voices              # before the castle lines; they refuse without the narrator voice
 python manage.py seed_castle_speech_lines
 python manage.py import_castle_events
 python manage.py backfill_castle_keepsakes          # dry run; add --apply to grant
@@ -272,3 +273,71 @@ Setup: section 4.0 data, the Place sound assignment from 4.4, one child profile 
 | P-14 | Rewards and progression | Finish The Painted Words and the Secret Door arc; find the mouse door in the Secret Chamber | Keepsakes are granted once by the server's reward rules. The mouse door gives the Tiny Brass Knob once, with no new pedestal. A forged world-change POST for a page key is refused | Ranks ship switched off (`CASTLE_RANKS.enabled = false`): keep or drop is an owner decision. `backfill_castle_keepsakes --apply` is run per environment by the owner | A-17, O-5, O-10, O-12, O-19 | |
 | P-15 | Returning to the hub | From each room, use the guide's "Go to" for the Story Hall; leave the Writing Room by its door; come back from the map | You arrive in the Story Hall. The Writing Room's exit returns you to the castle. Coming back later resumes at your saved checkpoint | Storybook 3D adventure portals (SC-JMP-04) are not built: pages lead to their room, not into a story world | A-15, O-15, Q-3 | |
 | P-16 | Child-safe adult exit | From every room: "Leave island", then the adult exit; once mid-encounter and once mid-answer; at phone size (375 x 667) in full screen | "Leave island" is always reachable and never behind arithmetic. It asks "Leave the island now?" only while an encounter is open, saves before leaving, and goes to the Realm Explorer. The adult exit goes to the parent space (no check, owner decision 2026-11-10). After leaving mid-answer and coming back, the answer is recorded once or not at all, never twice | At phone size in full screen an NPC panel can cover "Exit full screen" (`portal-adult-exit:142`, proposed GE-090-D8, shared portal code, not castle code) | O-16, Q-3, Q-13 | |
+
+### 4.6 Ready-to-run owner playthrough on `main` `bc37052f` (2026-12-04)
+
+This is the one remaining step for SC-R12 (Trello #171). It runs the P-rows of section 4.5 in a
+single order, on today's `main`, with the setup already checked. Castle 1.0 was accepted by the
+owner on 2026-12-01 as meeting its specifications; this pass records the browser results that
+section 4.5 leaves blank. It is not a redesign: anything that differs from "Expected" becomes a
+defect card linked to SC-R12.
+
+**What is already proven without a browser** (so the playthrough can focus on what only eyes and
+ears can judge). `lai/apps/game_sessions/tests/test_castle1_journey.py` plays one child of each
+band through the routes the castle client calls:
+
+- **Pathfinder:** accepts the Storybook quest, then plays the tale (with a wrong answer that
+  records nothing) and The Painted Words. The two pages come back, the quest completes, and the
+  seal and brush are granted once.
+- **Sprout:** the picture story restores the book and grants the seal once.
+- **Explorer:** the Secret Door story gives the lens, then the key, then the final page.
+  - Claiming the quest early is refused.
+  - The client's saved projection completes the quest once, and the seal is granted once.
+- **Rooms:** they are recorded in the castle's order and grant nothing. The Secret Chamber is refused
+  until the tapestry nook is found. The nook gives only its own reward and the bonus page.
+- **Replay** of everything changes no record, item, rule or quest completion. A sibling and another
+  family see nothing.
+
+The per-feature tests listed in section 1 stay as they are.
+
+**Setup (verified on a fresh PostgreSQL 18 database at `bc37052f`, 2026-12-04).** From `lai/`,
+against your local database only, run section 4.0 in its order. Every command succeeded.
+`seed_castle_sound` reports `ASSET NEEDED` for all 18 castle sounds, because none exist yet
+(`docs/audio/STORYKEEPER_CASTLE_AUDIO.md` section 4; tracked on SC-R06). The backfill dry run
+reports nothing eligible on a fresh database. Then:
+
+1. Start the local stack with fake providers (no live AWS).
+2. Create three child profiles: one Sprout, one Pathfinder, one Explorer.
+3. Optional, for P-13 only: assign any castle cue you have to the **Place** `storykeeper-castle`
+   and publish a sound release. Without it the castle is silent apart from shared cues, which is
+   expected.
+
+**Order (about 60 to 75 minutes).** Open `/island/:childId/explore/storykeeper-castle` and fill
+the "Result" column of section 4.5 as you go.
+
+| Step | Profile | Rows | Time |
+| --- | --- | --- | --- |
+| 1 | Pathfinder, desktop | P-1 entry, P-2 every archway both ways, P-6 "Go to", P-15 back to the hub | 10 min |
+| 2 | Pathfinder | P-8 The Painted Words (wrong answers on purpose), then P-9 pages and replay, P-7 the 3D book | 15 min |
+| 3 | Pathfinder | P-10 one adventure by jumping and one by the HUD card only, P-11 walls, NPCs and a fall | 10 min |
+| 4 | Explorer | P-3 the clue wall and the Secret Door arc, P-4 Trophy Room before and after, P-14 the mouse door | 15 min |
+| 5 | Any | P-5 Observatory and Orion, P-12 Quill, Ember and Orion before and after a page | 5 min |
+| 6 | Sprout, touch (iPad Safari) | Q-12: walk in, flat markers, finish the picture story unaided | 10 min |
+| 7 | Any | P-16 the exits from every room, including at 375 x 667 full screen; P-13 sound and captions | 10 min |
+| 8 | Any | Q-14 keyboard only, Q-16 reduced motion, Q-17 speech off and muted | 10 min |
+
+**Known limitations on `bc37052f`** (expected, not defects):
+
+- No castle sound files exist, so room beds and castle cues are silent; P-13 can only confirm
+  shared cues and captions.
+- Ember is drawn with a stand-in model (`npc-pip`) and Orion with `npc-professor-ticktock`
+  (SC-R05-F, Trello #332).
+- Ranks are off (`CASTLE_RANKS.enabled = false`); the decision is O-12 on SC-R07-F (Trello #333).
+- GE-090-D8 is merged (PR #67, `2319af54`): NPC dialogue panels no longer cover "Exit full
+  screen". The castle's own caption strip does not use that inset, so in step 7 check whether
+  castle captions overlap the exits at 375 x 667 (unverified, not a confirmed defect).
+- D-1 tablet profiling and D-2 Sprouts playtest stay separate gates (SC-R11-F, Trello #334).
+
+**How to report.** Either fill "Result" in section 4.5, or reply on SC-R12 with the row ids
+that differed and one line each. Rows you did not run stay blank. LAI 02 turns each difference
+into a defect card linked to SC-R12.

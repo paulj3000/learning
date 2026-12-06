@@ -429,3 +429,96 @@ describe('attachPointerControls keyboard access (SC-R11)', () => {
     dispose();
   });
 });
+
+describe('attachPointerControls focused buttons and links (LAI-CORE-T79a / AP-10)', () => {
+  function focusedButton(label = 'Leave island') {
+    const button = document.createElement('button');
+    button.textContent = label;
+    document.body.appendChild(button);
+    button.focus();
+    return button;
+  }
+
+  it('Space on a focused button presses the button, not the jump', () => {
+    const { pressJump } = setup();
+    const button = focusedButton();
+    const space = key('keydown', { key: ' ', code: 'Space' }, button);
+    key('keyup', { key: ' ', code: 'Space' }, button);
+    expect(pressJump).not.toHaveBeenCalled();
+    expect(space.defaultPrevented).toBe(false);
+  });
+
+  it('Enter on a focused button presses the button and does not interact', () => {
+    const { onInteract } = setup();
+    const button = focusedButton();
+    const enter = key('keydown', { key: 'Enter', code: 'Enter' }, button);
+    expect(onInteract).not.toHaveBeenCalled();
+    expect(enter.defaultPrevented).toBe(false);
+  });
+
+  it('ignores Space and Enter on a link, a role="button" control and an icon inside a button', () => {
+    const { pressJump, onInteract } = setup();
+    const link = document.createElement('a');
+    link.href = '#exit';
+    const roleButton = document.createElement('div');
+    roleButton.setAttribute('role', 'button');
+    roleButton.tabIndex = 0;
+    const button = document.createElement('button');
+    const icon = document.createElement('span');
+    button.appendChild(icon);
+    document.body.append(link, roleButton, button);
+    for (const target of [link, roleButton, icon]) {
+      const space = key('keydown', { key: ' ', code: 'Space' }, target);
+      key('keyup', { key: ' ', code: 'Space' }, target);
+      key('keydown', { key: 'Enter' }, target);
+      expect(space.defaultPrevented).toBe(false);
+    }
+    expect(pressJump).not.toHaveBeenCalled();
+    expect(onInteract).not.toHaveBeenCalled();
+  });
+
+  it('ignores Space and Enter reaching the window while a button has focus', () => {
+    const { pressJump, onInteract } = setup();
+    focusedButton();
+    key('keydown', { key: ' ', code: 'Space' });
+    key('keydown', { key: 'Enter' });
+    expect(pressJump).not.toHaveBeenCalled();
+    expect(onInteract).not.toHaveBeenCalled();
+  });
+
+  it('still lets E interact and arrows move while a button has focus', () => {
+    const { onInteract, controller, controls: attached } = setup();
+    const button = focusedButton();
+    key('keydown', { key: 'e' }, button);
+    key('keydown', { key: 'ArrowUp' }, button);
+    attached.update(FRAME);
+    expect(onInteract).toHaveBeenCalledTimes(1);
+    expect(controller.position.z).toBeGreaterThan(0);
+  });
+
+  it('keeps the text-field rule: Enter in an input does not interact', () => {
+    const { onInteract } = setup();
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+    key('keydown', { key: 'Enter' }, input);
+    expect(onInteract).not.toHaveBeenCalled();
+  });
+
+  it('with the canvas focused, movement, Space and Enter work as before', () => {
+    const { pressJump, onInteract, controller, controls: attached, canvas } = setup();
+    canvas.tabIndex = 0;
+    canvas.focus();
+    expect(document.activeElement).toBe(canvas);
+    key('keydown', { key: 'w' }, canvas);
+    const space = key('keydown', { key: ' ', code: 'Space' }, canvas);
+    key('keydown', { key: 'Enter' }, canvas);
+    attached.update(FRAME);
+    attached.update(FRAME);
+    expect(pressJump).toHaveBeenCalledTimes(1);
+    expect(space.defaultPrevented).toBe(true);
+    expect(onInteract).toHaveBeenCalledTimes(1);
+    expect(controller.position.z).toBeGreaterThan(0);
+    expect(controller.grounded).toBe(false);
+  });
+});

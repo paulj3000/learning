@@ -1,6 +1,6 @@
 ## LAI-04 LAI-ENV-06: Asset Library skies and particle images (2026-12-04, `feature/LAI-ENV-06-sky-particles`, stacked on #232)
 
-Status: Development Complete for skies and particle images. Not merged, not owner-accepted. Trello
+Status: Development Complete for skies and particle images. Merged to `main` in #233 through #236 (`10ad018c`, 2026-12-04); not owner-accepted. Trello
 #278, ADR-074. Doc: [environment-sky-particles.md](../engineering/game-engine/environment-sky-particles.md).
 
 - **Code:**
