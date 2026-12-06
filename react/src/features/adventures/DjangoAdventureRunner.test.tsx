@@ -173,4 +173,28 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
     expect(screen.getByText('How many planks?')).not.toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('continues past a world-change step once, so the adventure can finish (LAI-NAV-01)', async () => {
+    const changeView = viewJson({
+      step: {
+        id: 'bridge-mended',
+        type: 'WORLD_CHANGE',
+        objectiveIds: [],
+        presentation: { kind: 'world-change', text: 'The bridge is whole. The lanterns glow!' },
+        hasHints: false,
+      },
+    });
+    const api = fakeApi({ start: vi.fn().mockResolvedValue(read(changeView, parseStepView)) });
+    const onComplete = vi.fn();
+    renderRunner(api, onComplete);
+    expect(await screen.findByText('Well done, builder!')).not.toBeNull();
+    expect(api.submitAnswer).toHaveBeenCalledTimes(1);
+    expect(api.submitAnswer).toHaveBeenCalledWith(
+      expect.any(String),
+      'bridge-mended',
+      { kind: 'world-change' },
+      expect.any(String),
+    );
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+  });
 });
