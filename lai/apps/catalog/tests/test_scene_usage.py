@@ -63,6 +63,8 @@ def test_the_shipped_export_lists_every_welcome_harbor_asset():
 
     hub = report.scene_assets_without_place["welcome-harbor"]
     # LAI-2201: the 3D harbor hub adds the bridge (broken and repaired), Chatty and the dock sign.
+    # LAI-NAV-07: the bridge signposts are scenery, so `signpost` is first used right after the
+    # bridge planks (the list is in first-use order).
     assert hub == [
         "wall",
         "roof",
@@ -70,6 +72,7 @@ def test_the_shipped_export_lists_every_welcome_harbor_asset():
         "ground-tile",
         "bridge-plank-repaired",
         "bridge-plank",
+        "signpost",
         "rock",
         "foliage-tree",
         "foliage-tree-lod1",
@@ -77,7 +80,6 @@ def test_the_shipped_export_lists_every_welcome_harbor_asset():
         "fence",
         "npc-pip",
         "companion-chatty",
-        "signpost",
         "collectible-gem",
     ]
     for asset_id in hub:
