@@ -107,7 +107,11 @@ describe('learning profile on Django (LAI-AI-03)', () => {
   });
 
   it('sends only the changed preferences and reads back the saved row', async () => {
-    api.on('PATCH', PREFS, (body) => ({ ...DEFAULT_PREFS, ...body, saved: true }));
+    api.on('PATCH', PREFS, (body: Record<string, unknown> | undefined) => ({
+      ...DEFAULT_PREFS,
+      ...body,
+      saved: true,
+    }));
     const saved = await profileApi.updateLearningPreferences('child-1', {
       adaptiveEnabled: false,
     });
