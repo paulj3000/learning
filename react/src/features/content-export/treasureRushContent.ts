@@ -1,4 +1,5 @@
 import type { QuestDefinition } from '../quests/types';
+import { HOME_WORLD_SLUG } from '../worlds/slugs';
 import type { ItemDefinition, RewardTable } from '../rewards/types';
 
 /**
@@ -295,3 +296,15 @@ export const TREASURE_RUSH_QUESTS: readonly QuestDefinition[] = [
     },
   },
 ];
+
+/**
+ * M-TC-2 (LAI-NAV-01, P0 navigation, 2026-12-06): Treasure Cove's quests belong to the home
+ * Island's pack, like the cove's Place (`pirate-builder-bay`). Before this they were in no pack,
+ * so `load_content` imported them with no Island. Export-only, like the quests themselves.
+ * ADR-047: the import sets the Island only on a quest it still owns; a quest an administrator
+ * has taken over in Django keeps its own record.
+ */
+export const TREASURE_RUSH_PACK_ADDITIONS = {
+  worldSlug: HOME_WORLD_SLUG,
+  questIds: TREASURE_RUSH_QUESTS.map((quest) => quest.id),
+} as const;

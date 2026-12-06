@@ -237,6 +237,15 @@ def test_the_shipped_export_imports_cleanly():
     )
 
 
+def test_every_shipped_quest_belongs_to_an_island():
+    """M-TC-2 (LAI-NAV-01): Treasure Cove's quests were imported with no Island."""
+    import_content()
+    assert list(Quest.objects.filter(world__isnull=True).values_list("slug", flat=True)) == []
+    home = World.objects.get(slug="learning-adventure-island")
+    for slug in ("treasure-rush-cove", "pips-missing-treasure", "pirates-leap"):
+        assert Quest.objects.get(slug=slug).world == home, slug
+
+
 def test_the_command_reports_counts_and_fails_cleanly_on_an_invalid_export(tmp_path):
     out = StringIO()
     call_command("load_content", path=write_export(tmp_path / "v1"), stdout=out)
