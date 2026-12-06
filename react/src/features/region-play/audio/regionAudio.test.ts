@@ -170,6 +170,7 @@ describe('region audio registry', () => {
     expect(Object.keys(REGION_AUDIO)).toEqual([
       TREASURE_RUSH_REGION_ID,
       FIREPEAK_REGION_ID,
+      FIREPEAK_VOLCANO_REGION_ID,
       NORTH_POLE_REGION_ID,
       CROCODILE_CREEK_REGION_ID,
     ]);
@@ -195,14 +196,14 @@ describe('region audio registry', () => {
     expect(trCues.filter((cue) => cue && firepeakCues.has(cue))).toEqual([]);
     // A solve that finishes no quest raises no finale anywhere.
     expect(
-      puzzleSolveCues({
+      puzzleSolveCues('OBSERVE_FEATURES', {
         correct: true,
         solvedNow: true,
         questUpdates: [{ justCompleted: false }],
       }),
     ).not.toContain('questComplete');
     expect(
-      puzzleSolveCues({
+      puzzleSolveCues('OBSERVE_FEATURES', {
         correct: true,
         solvedNow: true,
         questUpdates: [{ justCompleted: true }],
