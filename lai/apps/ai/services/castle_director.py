@@ -65,6 +65,8 @@ def build_spec(
         redirect=lambda disposition: {**default_turn, "safetyDisposition": disposition},
         fake_hints={"candidateIds": [c["id"] for c in candidates]},
         step_id=room_id[:100],
+        # LAI-AI-17: age band, room id and catalog candidates only, so a reply is reusable.
+        cacheable=True,
     )
 
 
