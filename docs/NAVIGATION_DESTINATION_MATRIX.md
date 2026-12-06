@@ -191,6 +191,7 @@ Evidence log (reported by agents; the candidate run is the matched comparison):
   treasureRushAudio.test.tsx, realmSceneCopy.test.ts: exit 0, 83/83, first run (M-FV-1 vs main's new test).
 - LAI 03 branch: 407 targeted tests, 2 load flakes passed on rerun (supporting information only); typecheck clean.
 - LAI 08 #285 @ 08ff236c: Vitest 51 passed, typecheck 0, pytest 96 passed on PG18.
+- LAI 02 PR #288 @ 34724a66: trial-merges cleanly onto candidate and onto candidate + LAI 01 + LAI 03; evidence requested.
 - LAI 04 @ a643a446 (slot 1, replaces b6771ccb): 56 targeted files 985/987; the 2 stale "Back to the map" assertions were fixed and the 4 affected files rerun 91/91; root typecheck exit 0.
 - Candidate rebuilt 2026-12-06: 125d95dc + a643a446 (18bc13ba) + #285 08ff236c (a488cba0); clean vs main bd218fde; gated typecheck of the combined tree queued.
 
@@ -236,3 +237,9 @@ Required negative and continuity cases:
 - Bolt's Workshop shows no primary card until the 3D world is verified;
 - session expiry mid-adventure (D-NAV-08-A): expire the Cognito session, take the next action → sign-in, then back to the same adventure URL with progress intact and no duplicate rewards;
 - Creature Care Cove: entry per band == matrix target once LAI 01 publishes it.
+- castle (LAI 02, PR #288): P/E → 3D castle; Sprout → Quill's Picture Story → finish offers "Walk inside the castle";
+- castle: Great Library north door → 3D Writing Room → its door → back into the castle (D-NAV-02-B);
+- castle: tale "Not now", then re-entry resumes the tale;
+- castle: Explorer at the story hall gets a calm pointer to the secret door;
+- forest: Sprout → 3D forest (D-NAV-02-E);
+- castle: visual check of the new door's placement (desktop and touch).
