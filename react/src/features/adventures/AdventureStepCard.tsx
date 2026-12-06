@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './AdventureRunner.module.css';
 import { HintPanel } from './HintPanel';
@@ -6,9 +7,10 @@ import { ChoiceStep } from './steps/ChoiceStep';
 import { NumberInputStep } from './steps/NumberInputStep';
 import { OrderingStep } from './steps/OrderingStep';
 import { ReflectionStep } from './steps/ReflectionStep';
+import { StepScenePicture } from './steps/StepScenePicture';
 import { CompanionBubble } from '../companion/CompanionBubble';
 import { RepresentationAid } from '../tutor/RepresentationAid';
-import type { AdventureStep } from './engine/types';
+import type { AdventureStep, StepScene } from './engine/types';
 import type { StepAnswer } from './engine/validators';
 import type { StoryScene } from './api';
 import type { CompanionTurnState } from '../companion/useCompanionTurn';
@@ -73,6 +75,24 @@ export function AdventureStepCard({
 }: AdventureStepCardProps) {
   const { presentation } = currentStep;
   const showHints = hintLevel > 0 || currentStep.hintPolicy;
+  const scene: StepScene | undefined =
+    presentation.kind === 'narrative' ||
+    presentation.kind === 'number-input' ||
+    presentation.kind === 'choice'
+      ? presentation.scene
+      : undefined;
+  /*
+    LAI-NAV-01 (owner QA finding 6): a wrong answer used to change nothing on the card, so a child
+    could not tell whether the tap had counted. The verdict is the engine's or the server's; this
+    only says it back, calmly, until the child answers again or the step changes.
+  */
+  const [notYet, setNotYet] = useState<string | null>(null);
+  const answer = (value: StepAnswer) => {
+    setNotYet(null);
+    void Promise.resolve(submitAnswer(value)).then((verdict) => {
+      if (verdict === 'incorrect') setNotYet(currentStep.id);
+    });
+  };
 
   return (
     <div className={styles.page}>
@@ -90,6 +110,8 @@ export function AdventureStepCard({
 
       <CompanionBubble state={companionTurn} />
 
+      <StepScenePicture key={`scene-${currentStep.id}`} scene={scene} />
+
       {presentation.kind === 'narrative' ? (
         <NarrativeStep
           key={currentStep.id}
@@ -105,7 +127,7 @@ export function AdventureStepCard({
           key={currentStep.id}
           prompt={presentation.prompt}
           disabled={submitting}
-          onSubmit={(value) => void submitAnswer({ kind: 'number-input', value })}
+          onSubmit={(value) => answer({ kind: 'number-input', value })}
         />
       ) : null}
 
@@ -115,7 +137,7 @@ export function AdventureStepCard({
           prompt={presentation.prompt}
           options={presentation.options}
           disabled={submitting}
-          onSelect={(optionId) => void submitAnswer({ kind: 'choice', optionId })}
+          onSelect={(optionId) => answer({ kind: 'choice', optionId })}
         />
       ) : null}
 
@@ -125,7 +147,7 @@ export function AdventureStepCard({
           prompt={presentation.prompt}
           items={presentation.items}
           disabled={submitting}
-          onSubmit={(order) => void submitAnswer({ kind: 'ordering', order })}
+          onSubmit={(order) => answer({ kind: 'ordering', order })}
         />
       ) : null}
 
@@ -166,6 +188,12 @@ export function AdventureStepCard({
           ) : null}
           <Link to={backToMapHref}>{backToMapLabel}</Link>
         </div>
+      ) : null}
+
+      {notYet === currentStep.id && !submitting ? (
+        <p className={styles.notYet} role="status">
+          Not quite yet. Have another look and try again. You can ask for a hint any time.
+        </p>
       ) : null}
 
       {showHints ? (

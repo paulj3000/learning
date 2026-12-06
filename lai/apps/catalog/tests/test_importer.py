@@ -178,7 +178,7 @@ def test_the_release_records_digest_schema_and_report(tmp_path):
     release = ContentRelease.objects.get()
     manifest = json.loads((export / "manifest.json").read_text())
     assert release.content_digest == manifest["contentDigest"] == report.content_digest
-    assert release.schema_version == 3
+    assert release.schema_version == 4
     assert release.report["counts"]["worlds"]["created"] == 1
 
 

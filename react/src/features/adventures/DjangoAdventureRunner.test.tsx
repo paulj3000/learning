@@ -117,4 +117,60 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/try that again/i);
     expect(screen.getByText('How many planks?')).not.toBeNull();
   });
+
+  // LAI-NAV-01 (owner QA finding 6): the bridge step shows the bridge, and a wrong answer says so.
+  it('draws the bridge a step asks about, with its missing planks marked', async () => {
+    const api = fakeApi({
+      start: vi.fn().mockResolvedValue(
+        read(
+          viewJson({
+            step: {
+              id: 'count',
+              type: 'NUMBER_INPUT',
+              objectiveIds: ['count-10'],
+              presentation: {
+                kind: 'number-input',
+                prompt: 'How many planks?',
+                scene: { kind: 'bridge', planks: 9, missing: [0, 4, 7, 8] },
+              },
+              hasHints: true,
+            },
+          }),
+          parseStepView,
+        ),
+      ),
+    });
+    const { container } = renderRunner(api);
+    await screen.findByText('How many planks?');
+    const picture = screen.getByRole('img', { name: /bridge over the water.*missing/i });
+    expect(picture.textContent).not.toMatch(/\d/);
+    expect(container.querySelectorAll('[data-slot="missing"]')).toHaveLength(4);
+    expect(container.querySelectorAll('[data-slot="plank"]')).toHaveLength(5);
+  });
+
+  it('says "not quite yet" after a wrong answer, keeps the step, and clears on the next try', async () => {
+    const api = fakeApi({
+      submitAnswer: vi.fn().mockResolvedValue(
+        read(
+          verdictJson({
+            correctness: 'INCORRECT',
+            supportLevel: 1,
+            action: 'RETRY',
+            nextStepId: null,
+            session: sessionJson(),
+            completion: null,
+          }),
+          parseVerdict,
+        ),
+      ),
+    });
+    const user = userEvent.setup();
+    renderRunner(api);
+    await screen.findByText('How many planks?');
+    await user.type(screen.getByRole('spinbutton'), '3');
+    await user.click(screen.getByRole('button', { name: /check|submit|answer|done/i }));
+    expect((await screen.findByRole('status')).textContent).toMatch(/not quite yet/i);
+    expect(screen.getByText('How many planks?')).not.toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

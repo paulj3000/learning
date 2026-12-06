@@ -16,8 +16,18 @@
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                0,
+                4,
+                7,
+                8
+              ],
+              "planks": 9
+            },
             "speaker": "Pirate Pip",
-            "text": "Ahoy! The bridge into the bay has planks missing. Will you help me repair it?"
+            "text": "Ahoy! The Moonlight Bridge into the bay has planks missing, so nobody can cross. Will you help me count the gaps, pick the planks and fix it?"
           },
           "transitions": [
             {
@@ -47,7 +57,17 @@
           "presentation": {
             "correctValue": 4,
             "kind": "number-input",
-            "prompt": "How many planks are missing from the bridge?"
+            "prompt": "Look at the bridge. Each gap has a yellow circle. How many planks are missing?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                0,
+                4,
+                7,
+                8
+              ],
+              "planks": 9
+            }
           },
           "transitions": [
             {
@@ -107,7 +127,17 @@
                 "label": "3 planks and 3 planks"
               }
             ],
-            "prompt": "Which bundle of planks adds up to what Pirate Pip needs?"
+            "prompt": "Which bundle of planks adds up to the number of gaps in the bridge?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                0,
+                4,
+                7,
+                8
+              ],
+              "planks": 9
+            }
           },
           "transitions": [
             {
@@ -219,8 +249,20 @@
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                4
+              ],
+              "planks": 9,
+              "repaired": [
+                0,
+                7,
+                8
+              ]
+            },
             "speaker": "Pirate Pip",
-            "text": "Last, hammer the nail in firmly. Now, where does the final plank go?"
+            "text": "Last, hammer the nail in firmly. Three gaps are fixed. Now, where does the final plank go?"
           },
           "transitions": [
             {
@@ -264,7 +306,19 @@
                 "label": "The right gap"
               }
             ],
-            "prompt": "Where does the final plank go?"
+            "prompt": "Look at the bridge. Where does the final plank go?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                4
+              ],
+              "planks": 9,
+              "repaired": [
+                0,
+                7,
+                8
+              ]
+            }
           },
           "transitions": [
             {
@@ -334,8 +388,17 @@
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                3,
+                5
+              ],
+              "planks": 7
+            },
             "speaker": "Chatty the Parrot",
-            "text": "Pip's bridge has holes. Let us help fix it!"
+            "text": "Pip's bridge has holes, so nobody can cross. Let us count the holes and fill them with planks!"
           },
           "transitions": [
             {
@@ -352,7 +415,7 @@
           "hintPolicy": {
             "ladder": [
               "Let us count the holes together.",
-              "Point at each hole in the bridge.",
+              "Point at each yellow circle on the bridge.",
               "Count them out loud: one, two...",
               "There is one more hole after two.",
               "There are three holes. Tap \"Three holes\"."
@@ -379,7 +442,16 @@
                 "label": "Five holes"
               }
             ],
-            "prompt": "Look at the bridge. How many holes need a new plank?"
+            "prompt": "Look at the bridge. Each hole has a yellow circle. How many holes need a new plank?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                3,
+                5
+              ],
+              "planks": 7
+            }
           },
           "transitions": [
             {
@@ -427,7 +499,16 @@
                 "label": "A round barrel"
               }
             ],
-            "prompt": "Which one is flat to walk on?"
+            "prompt": "Which one is flat, so it can fill a hole in the bridge?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                3,
+                5
+              ],
+              "planks": 7
+            }
           },
           "transitions": [
             {
@@ -475,7 +556,17 @@
                 "label": "We wait for rain"
               }
             ],
-            "prompt": "We laid the three planks down. What happens now?"
+            "prompt": "We laid the three planks down. What happens now?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [],
+              "planks": 7,
+              "repaired": [
+                1,
+                3,
+                5
+              ]
+            }
           },
           "transitions": [
             {
@@ -497,6 +588,16 @@
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [],
+              "planks": 7,
+              "repaired": [
+                1,
+                3,
+                5
+              ]
+            },
             "speaker": "Chatty the Parrot",
             "text": "Three planks, one mended bridge. You did it!"
           },
@@ -6448,7 +6549,7 @@
       "title": "The Sun, Moon and stars"
     }
   ],
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "wonderWallQuestions": [
     {
       "category": "Animals",

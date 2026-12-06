@@ -53,7 +53,9 @@ from apps.core import content_schema
 from . import authoring, records
 
 # Schema 3 adds `locationAssets`; a schema 2 export imports with no asset associations.
-SUPPORTED_SCHEMA_VERSIONS = (2, 3)
+# Schema 4 adds an optional, display-only step `scene` (LAI-NAV-01); it is stored with the step
+# body like any other presentation field, so nothing else changes on import.
+SUPPORTED_SCHEMA_VERSIONS = (2, 3, 4)
 DEFAULT_EXPORT_DIR = Path(settings.CONTENT_DIR) / "exported"
 SORT_ORDER_STEP = 10
 # Arbitrary constant key for pg_advisory_xact_lock: one content import at a time.
