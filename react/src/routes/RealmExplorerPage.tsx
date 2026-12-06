@@ -184,7 +184,8 @@ function placeCopy(place: RealmPlace): { displayTitle?: string; displayTagline?:
         : {};
     case 'storykeeper-castle':
       return {
-        displayTitle: "Storykeeper's Castle",
+        // LAI-NAV-02 (M-SC-2): the same name the castle and its scene use, everywhere.
+        displayTitle: 'Storykeeper Castle',
         displayTagline: 'Explore stories and solve mysteries.',
       };
     // Keeps Django's title: "Heart of Firepeak" is the firepeak-heart Place's own name.

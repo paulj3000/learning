@@ -115,11 +115,15 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
             .getByRole('article', { name: 'Treasure Rush' })
             .getByRole('link', { name: 'Explore Treasure Rush in 3D' }),
         ).toHaveAttribute('href', `/island/${childId}/explore/treasure-rush-cove`);
+        // LAI-NAV-02 (D-NAV-02-A): a Pathfinder's castle card opens the 3D castle itself.
         await expect(
           page
-            .getByRole('article', { name: "Storykeeper's Castle" })
-            .getByRole('link', { name: "Visit Storykeeper's Castle" }),
-        ).toHaveAttribute('href', `/island/${childId}/locations/storykeeper-castle`);
+            .getByRole('article', { name: 'Storykeeper Castle' })
+            .getByRole('link', { name: 'Visit Storykeeper Castle' }),
+        ).toHaveAttribute(
+          'href',
+          new RegExp(`^/island/${childId}/explore/storykeeper-castle(\\?|$)`),
+        );
         // The original home overview stays reachable through the secondary link.
         await page.getByRole('link', { name: 'See all places on Adventure Island' }).click();
         await expect(page).toHaveURL(
@@ -164,13 +168,12 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
 
       await test.step('Storykeeper Castle is launchable', async () => {
         await page.goto(`/island/${childId}/realms/learning-adventure-island`);
+        // LAI-NAV-02 (D-NAV-02-A): the card opens the 3D castle, with no Place page between.
         await page.getByRole('link', { name: 'Visit Storykeeper Castle' }).click();
         await expect(page).toHaveURL(
-          new RegExp(`/island/${childId}/locations/storykeeper-castle$`),
+          new RegExp(`/island/${childId}/explore/storykeeper-castle(\\?|$)`),
         );
-        await expect(
-          page.getByRole('heading', { level: 1, name: 'Storykeeper Castle' }),
-        ).toBeVisible();
+        await expect(page.locator('canvas').first()).toBeVisible({ timeout: 30_000 });
         await expect(page.getByRole('alert')).toHaveCount(0);
         await page.screenshot({ path: `${SHOTS}/castle-${viewport.name}.png`, fullPage: true });
       });
@@ -208,7 +211,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
     page,
     problems,
   }) => {
-    // #99/#106: "Enter the castle" is the castle's front door for Pathfinders and Explorers.
+    // LAI-NAV-02 (D-NAV-02-A): the card is the castle's front door for Pathfinders and Explorers.
     void problems;
     await page.setViewportSize({ width: 1280, height: 900 });
     await signInAs(page, parent);
@@ -218,13 +221,9 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
       .getByRole('article', { name: 'Storykeeper Castle' })
       .getByRole('link', { name: 'Visit Storykeeper Castle' })
       .click();
-    await expect(page).toHaveURL(new RegExp(`/island/${childId}/locations/storykeeper-castle$`));
-    // The old preview link is a Sprout-only second option now.
-    await expect(page.getByRole('link', { name: 'Try exploring the castle (new!)' })).toHaveCount(
-      0,
+    await expect(page).toHaveURL(
+      new RegExp(`/island/${childId}/explore/storykeeper-castle(\\?|$)`),
     );
-    await page.getByRole('link', { name: 'Enter the castle' }).click();
-    await expect(page).toHaveURL(new RegExp(`/island/${childId}/explore/storykeeper-castle$`));
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
@@ -266,7 +265,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
   });
 });
 
-test.describe("P0: a Sprout's Storykeeper Castle keeps the card adventure first", () => {
+test.describe("P0: a Sprout's Storykeeper Castle card starts Quill's Picture Story", () => {
   let parent: Parent;
   let childId: string;
 
@@ -277,29 +276,23 @@ test.describe("P0: a Sprout's Storykeeper Castle keeps the card adventure first"
     }));
   });
 
-  test('the card adventure comes first and the 3D castle is a plainly worded second option', async ({
+  test('the card opens the card adventure directly, returning into the 3D castle', async ({
     page,
     problems,
   }) => {
-    // C-10, ADR-008: first-person navigation is not a Sprout's primary route yet.
+    // D-NAV-02-A: the card adventure comes first, with no Place page between; its finish
+    // says "Walk inside the castle" and leads into the 3D castle.
     void problems;
     await page.setViewportSize({ width: 1280, height: 900 });
     await signInAs(page, parent);
     await page.goto(`/island/${childId}/realms/learning-adventure-island`);
     await page.getByRole('link', { name: 'Visit Storykeeper Castle' }).click();
-    await expect(page).toHaveURL(new RegExp(`/island/${childId}/locations/storykeeper-castle$`));
-    await expect(page.getByRole('link', { name: 'Enter the castle' })).toHaveCount(0);
-
-    const entries = page.getByRole('link', {
-      name: /^(Start: Quill's Picture Story|Walk inside the castle)$/,
-    });
-    await expect(entries).toHaveCount(2);
-    await expect(entries.first()).toHaveText("Start: Quill's Picture Story");
-    await expect(entries.nth(1)).toHaveText('Walk inside the castle');
-
-    await entries.nth(1).click();
-    await expect(page).toHaveURL(new RegExp(`/island/${childId}/explore/storykeeper-castle$`));
-    await expect(page.locator('canvas').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(
+      new RegExp(
+        `/island/${childId}/locations/storykeeper-castle/adventures/quills-picture-story\\?returnTo=`,
+      ),
+    );
+    await expect(page.getByRole('main')).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });
