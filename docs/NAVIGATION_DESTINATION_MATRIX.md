@@ -193,11 +193,17 @@ Evidence log (reported by agents; the candidate run is the matched comparison):
 - LAI 08 #285 @ 08ff236c: Vitest 51 passed, typecheck 0, pytest 96 passed on PG18.
 - LAI 02 PR #288 @ 34724a66: trial-merges cleanly onto candidate and onto candidate + LAI 01 + LAI 03; evidence requested.
 - LAI 08 #285 tip @ 610e9de5 (D-NAV-08-A, on 08ff236c): Vitest 14 files 150 passed (client, sessionExpiry, features/auth incl. sessionExpiryRoundTrip), typecheck 0; LAI 06 confirmed no lost or duplicated progress (quoted on PR).
+- LAI 01 #286 @ aedba2a5 (slot 4, rebased on a643a446; replaces 761cb4e6): commits a1b34e90 direct entry via resolveDestination with origin (bay card only; `CARD_ENTRY_PLACES` opt-in), 7c21d2b5 export for M-PBB-2, dea49196 bridge activity (finding 6) with content export **schema 4** (display-only step `scene`; Django `export.SCHEMA_VERSION = 4`, importer accepts 4), 6de9bdf0 fix for a defect on main (DjangoAdventureRunner stalled at a WORLD_CHANGE step), aedba2a5 M-WH-4 (Tide Gate writes BRIDGE_REPAIRED then TIDE_GATE_SET, new `game_sessions/tests/test_tide_gate_bridge.py`). Reported: typecheck, Vitest by path, content:check, golden:check, pytest on PG18 (catalog, core, step_runner, adventure_launch, native_api, content_reads, importer, tide_gate_bridge), ruff on changed files all pass. Trial-merges cleanly onto the candidate.
+- Known merge with LAI 03 on top of LAI 01: `IslandLocationPage.tsx` single hunk; resolution keeps both (LAI 03's `storyChapters` line and LAI 01's `findLast` WORLD_CHANGE step), done by LAI 05 at merge; generated files are regenerated (schema 4).
 - LAI 04 @ a643a446 (slot 1, replaces b6771ccb): 56 targeted files 985/987; the 2 stale "Back to the map" assertions were fixed and the 4 affected files rerun 91/91; root typecheck exit 0.
 - Candidate rebuilt 2026-12-06: 125d95dc + a643a446 (18bc13ba) + #285 08ff236c (a488cba0) + #285 tip 610e9de5 (3e3432df); clean vs main bd218fde; gated typecheck of 3e3432df queued.
 
 Non-P0 PRs #119, #234, #238 and #263 are not in the candidate. P0 branches stay on `125d95dc`; the candidate is also trial-merged against current origin/main (`bd218fde`: #282/#283, docs and tests only), and LAI 03's a7839dd2 audio cherry-pick must pass the new `region-play/audio/treasureRushAudio.test.tsx`. Each P0 branch gets a trial merge
 against them, and real conflicts go to the manager.
+
+Owner QA data: the bridge, Tide Gate and bay copy changes reach Django only through a fresh
+`manage.py load_content` database. Under ADR-047 an existing database keeps its imported revisions,
+so the owner QA environment must be loaded fresh from the candidate's export (schema 4).
 
 Known gaps outside P0 PRs so far (LAI 08): the WelcomeHarbor not-found and error states have no
 exit link (hunk sent to LAI 04, its file); a second 401 mid-play (session expiry) shows an error
