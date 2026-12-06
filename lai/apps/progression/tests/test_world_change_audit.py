@@ -83,6 +83,18 @@ CHILD_WRITE_ROUTES = {
     "PUT /companion/",
     "PUT /photo/",
     "PUT /quests/<slug:quest_slug>/",
+    # Child sign-in management (ADR-075): parent-only, never on CHILD_SESSION_ROUTES.
+    "DELETE /consents/child-sign-in/",
+    "DELETE /sign-in/",
+    "DELETE /sign-in/devices/<uuid:device_id>/",
+    "PATCH /sign-in/",
+    "POST /consents/child-sign-in/",
+    "POST /sign-in/",
+    "POST /sign-in/password/",
+    "PUT /sign-in/remember-me/",
+    "POST /sign-in/resume/",
+    "POST /sign-in/sign-out-everywhere/",
+    "POST /sign-in/suspend/",
 }
 
 

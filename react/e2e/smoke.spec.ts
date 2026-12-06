@@ -22,9 +22,14 @@ test('sign-up page renders its form fields', async ({ page }) => {
 test('sign-in page renders its form fields', async ({ page }) => {
   await page.goto('/sign-in');
 
-  await expect(page.getByRole('heading', { level: 1, name: /^sign in$/i })).toBeVisible();
-  await expect(page.getByLabel(/email address/i)).toBeVisible();
-  await expect(page.getByLabel(/^password$/i)).toBeVisible();
+  // One landing page, two separate ways in (ADR-075): a child panel and the parent form.
+  await expect(
+    page.getByRole('heading', { level: 1, name: /welcome to learning adventure island/i }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /^i am a child$/i })).toBeVisible();
+  const parent = page.getByRole('form', { name: /i am a parent or grown-up/i });
+  await expect(parent.getByLabel(/email address/i)).toBeVisible();
+  await expect(parent.getByLabel(/^password$/i)).toBeVisible();
 });
 
 test('/home is the parent dashboard route and shows the no-backend guard', async ({ page }) => {

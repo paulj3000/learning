@@ -16,7 +16,8 @@ recreates that database on every start so each run begins from the same state:
    section 10 (passwords are synthetic, local, and printed nowhere but this file);
 3. a locally generated RSA key stands in for Cognito's signing key: the JWKS cache for the
    configured issuer is replaced in-process (no production code reads this), and the private key
-   is written to the state directory so the browser tests can mint access and ID tokens;
+   is written to the state directory so the browser tests can mint access and ID tokens, and
+   the recent sign-in revocation check (Cognito `GetUser`) answers locally;
 4. `runserver` on loopback without the reloader.
 
 Settings are `config.settings.local` driven by environment variables: fake AI and speech
@@ -56,6 +57,15 @@ E2E_ENV = {
     # Small enough that the oversized-upload test needs only a few megabytes.
     "LAI_ASSET_MAX_UPLOAD_BYTES": str(2 * 1024 * 1024),
     "DJANGO_LOG_LEVEL": "WARNING",
+    # Independent child sign-in (ADR-075): the in-memory fake child pool, never Cognito, and a
+    # local-only consent version (production refuses any version not approved in code, OD-2).
+    "LAI_CHILD_IDENTITY_PROVIDER": "fake",
+    "LAI_CHILD_SIGN_IN_CONSENT_VERSION": "e2e-local-unapproved",
+    "LAI_CHILD_COOKIE_SECURE": "false",
+    # One loopback address drives every test, so the per-address route throttle (20/min by
+    # default) would refuse the suite itself. The shared per-name and per-address failure limits
+    # in PostgreSQL stay at their defaults.
+    "LAI_CHILD_SIGN_IN_RATE": "600/min",
 }
 
 STAFF_PASSWORD = "e2e-Local-Only-Passw0rd!"  # noqa: S105 - synthetic, loopback database only
@@ -225,6 +235,20 @@ def trust_local_signing_key(jwks: dict) -> None:
     authentication._cache_for = lambda _issuer: cache
 
 
+def check_revocation_locally() -> None:
+    """Recent sign-in (LAI-0209) asks Cognito `GetUser` whether the token is revoked. The minted
+    tokens are not Cognito's, so here the check answers with the token's own `sub` (its signature
+    was already verified against the local key) and no request leaves the machine."""
+    import jwt
+
+    from apps.users import recent_auth
+
+    def local_check(access_token: str) -> str:
+        return jwt.decode(access_token, options={"verify_signature": False})["sub"]
+
+    recent_auth.get_revocation_check = lambda: local_check
+
+
 def main() -> None:
     configure_environment()
     recreate_database()
@@ -235,6 +259,7 @@ def main() -> None:
     guard_loopback()
     seed()
     trust_local_signing_key(jwks)
+    check_revocation_locally()
     from django.core.management import call_command
 
     print(f"e2e Django ready on 127.0.0.1:{PORT}", flush=True)
