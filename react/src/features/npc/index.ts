@@ -7,3 +7,4 @@ export * from './memory';
 export * from './questGiver';
 export * from './content';
 export * from './api';
+export * from './npcAsks';
