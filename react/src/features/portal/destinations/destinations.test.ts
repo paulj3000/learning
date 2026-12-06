@@ -6,8 +6,9 @@ import {
   entryFor,
   getDestination,
   resolveDestination,
+  returnLabel,
 } from './destinations';
-import { isSafeInAppPath, returnLabel, safeReturnPath } from './safePath';
+import { isSafeInAppPath, safeReturnPath } from './safePath';
 
 const CHILD = 'child-a';
 const OTHER = 'child-b';
@@ -58,6 +59,19 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     expect(result).not.toHaveProperty('href');
   });
 
+  it('keeps the Heart of Firepeak locked until the volcano has awakened, failing closed', () => {
+    const base = { childId: CHILD, destinationId: 'firepeak-heart', ageBand: 'EXPLORER' as const, available: true };
+    expect(resolveDestination(base)).toMatchObject({
+      status: 'locked',
+      hint: 'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
+    });
+    expect(resolveDestination({ ...base, worldChanges: new Set(['BRIDGE_REPAIRED']) }).status).toBe('locked');
+    expect(resolveDestination({ ...base, worldChanges: new Set(['FIREPEAK_VOLCANO_AWAKENED']) })).toMatchObject({
+      status: 'open',
+      href: `/island/${CHILD}/explore/firepeak-heart`,
+    });
+  });
+
   it('knows nothing about an unregistered or prototype id', () => {
     expect(getDestination('constructor')).toBeNull();
     expect(getDestination('__proto__')).toBeNull();
@@ -79,6 +93,7 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     });
     for (const destination of Object.values(DESTINATIONS)) {
       const exit = destinationExit(CHILD, destination);
+      expect(exit.label).not.toBe('Go back');
       expect(exit.label.toLowerCase().includes('harbor')).toBe(exit.href === `/island/${CHILD}`);
     }
   });
@@ -94,6 +109,105 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     expect(resolveDestination({ childId: CHILD, destinationId: 'storykeeper-castle', ageBand: 'EXPLORER', available: true })).toMatchObject({
       href: `/island/${CHILD}/explore/storykeeper-castle`,
     });
+  });
+
+  it('returns the Writing Room to the castle it was entered from', () => {
+    expect(destinationExit(CHILD, DESTINATIONS['castle-writing-room'])).toEqual({
+      href: `/island/${CHILD}/explore/storykeeper-castle`,
+      label: 'Back to Storykeeper Castle',
+    });
+  });
+
+  it('carries the page a destination was chosen from, and its exit goes back there (R4, D1-R)', () => {
+    const fromRealms = resolveDestination({
+      childId: CHILD,
+      destinationId: 'treasure-cove',
+      ageBand: 'EXPLORER',
+      available: true,
+      origin: `/island/${CHILD}/realms`,
+    });
+    if (fromRealms.status !== 'open') throw new Error('expected open');
+    expect(fromRealms.href).toBe(
+      `/island/${CHILD}/explore/treasure-rush-cove?returnTo=${encodeURIComponent(`/island/${CHILD}/realms`)}`,
+    );
+    const carried = new URLSearchParams(fromRealms.href.split('?')[1]).get('returnTo');
+    expect(destinationExit(CHILD, DESTINATIONS['treasure-cove'], carried)).toEqual({
+      href: `/island/${CHILD}/realms`,
+      label: 'Back to Realms',
+    });
+
+    // The default origin adds nothing to the URL.
+    expect(
+      resolveDestination({ childId: CHILD, destinationId: 'treasure-cove', ageBand: 'EXPLORER', available: true, origin: `/island/${CHILD}` }),
+    ).toMatchObject({ href: `/island/${CHILD}/explore/treasure-rush-cove` });
+
+    // The Heart, walked into from the volcano, goes back to the volcano by name.
+    const volcano = `/island/${CHILD}/explore/firepeak-volcano`;
+    expect(destinationExit(CHILD, DESTINATIONS['firepeak-heart'], volcano)).toEqual({
+      href: volcano,
+      label: 'Back to Firepeak Volcano',
+    });
+
+    // An unsafe or foreign origin is dropped: the destination's own return is used.
+    for (const origin of ['https://evil.example/', `/island/${OTHER}/realms`, '//evil.example']) {
+      expect(
+        resolveDestination({ childId: CHILD, destinationId: 'treasure-cove', ageBand: 'EXPLORER', available: true, origin }),
+      ).toMatchObject({ href: `/island/${CHILD}/explore/treasure-rush-cove` });
+      expect(destinationExit(CHILD, DESTINATIONS['treasure-cove'], origin).href).toBe(`/island/${CHILD}`);
+    }
+  });
+
+  it('keeps an owner-decided finish over the origin (castle Sprout story, D-NAV-02-A)', () => {
+    const sprout = resolveDestination({
+      childId: CHILD,
+      destinationId: 'storykeeper-castle',
+      ageBand: 'SPROUT',
+      available: true,
+      origin: `/island/${CHILD}/realms`,
+    });
+    if (sprout.status !== 'open') throw new Error('expected open');
+    expect(new URLSearchParams(sprout.href.split('?')[1]).get('returnTo')).toBe(
+      `/island/${CHILD}/explore/storykeeper-castle`,
+    );
+  });
+
+  it('opens Clockwork Harbor in 3D; Bolt\'s Workshop is not a registered destination yet', () => {
+    expect(resolveDestination({ childId: CHILD, destinationId: 'clockwork-harbor', ageBand: 'PATHFINDER', available: true })).toMatchObject({
+      href: `/island/${CHILD}/explore/clockwork-harbor`,
+    });
+    expect(getDestination('bolts-workshop')).toBeNull();
+  });
+
+  it('opens the 3D fossil camp for every band and gates both LAI 03 secret places', () => {
+    const camp = { childId: CHILD, destinationId: 'fossil-ridge-camp', available: true, worldChanges: new Set(['DINOSAUR_EXPEDITION_COMPLETE']) };
+    expect(resolveDestination({ ...camp, ageBand: 'SPROUT' })).toMatchObject({ href: `/island/${CHILD}/explore/fossil-ridge-camp` });
+    expect(resolveDestination({ ...camp, ageBand: 'EXPLORER' })).toMatchObject({ href: `/island/${CHILD}/explore/fossil-ridge-camp` });
+    expect(resolveDestination({ ...camp, ageBand: 'EXPLORER', worldChanges: new Set() }).status).toBe('locked');
+    expect(resolveDestination({ childId: CHILD, destinationId: 'dragons-sanctuary', ageBand: 'EXPLORER', available: true }).status).toBe('locked');
+    expect(destinationExit(CHILD, DESTINATIONS['dragons-sanctuary']).label).toBe('Back to Welcome Harbor');
+  });
+
+  it('opens the 3D forest for every band, Sprouts included (D-NAV-02-E)', () => {
+    for (const ageBand of ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const) {
+      expect(resolveDestination({ childId: CHILD, destinationId: 'wonderwild-forest', ageBand, available: true })).toMatchObject({
+        href: `/island/${CHILD}/explore/wonderwild-forest`,
+      });
+    }
+  });
+
+  it('never routes a primary entry to a Phaser page (owner rule 2026-12-06)', () => {
+    for (const destination of Object.values(DESTINATIONS)) {
+      for (const ageBand of ['SPROUT', 'PATHFINDER', 'EXPLORER', null] as const) {
+        const result = resolveDestination({
+          childId: CHILD,
+          destinationId: destination.id,
+          ageBand,
+          available: true,
+          worldChanges: new Set(destination.prerequisite ? [destination.prerequisite.worldChange] : []),
+        });
+        if (result.status === 'open') expect(result.href).not.toMatch(/\/world(\/|$|\?)/);
+      }
+    }
   });
 
   it('finds the destination of a 3D region', () => {

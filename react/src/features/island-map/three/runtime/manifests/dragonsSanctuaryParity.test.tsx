@@ -170,7 +170,7 @@ describe("The Dragon's Sanctuary on the generic view: parity with DragonsSanctua
       ),
     ).toBeInTheDocument();
     expect(engine.bus).toBeNull();
-    expect(screen.getByRole('link', { name: 'Back to the map' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
       'href',
       '/island/child-1',
     );
@@ -314,7 +314,7 @@ describe("The Dragon's Sanctuary on the generic view: parity with DragonsSanctua
   it('always offers the way back to the island map', async () => {
     await renderAndWait();
     expect(
-      screen.getByRole('link', { name: 'Prefer not to walk in 3D? Go back to the island map' }),
+      screen.getByRole('link', { name: 'Back to Welcome Harbor' }),
     ).toHaveAttribute('href', '/island/child-1');
   });
 

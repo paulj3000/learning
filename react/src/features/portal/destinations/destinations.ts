@@ -17,6 +17,7 @@
  */
 import type { AgeBand } from '../../../api/play/types';
 import { portalPath, type PortalDestination } from '../exit/adventureRoutes';
+import { safeReturnPath } from './safePath';
 
 export type DestinationId =
   | 'welcome-harbor'
@@ -28,7 +29,11 @@ export type DestinationId =
   | 'castle-writing-room'
   | 'firepeak-volcano'
   | 'firepeak-heart'
-  | 'north-pole-village';
+  | 'north-pole-village'
+  | 'clockwork-harbor'
+  | 'wonderwild-forest'
+  | 'dragons-sanctuary'
+  | 'fossil-ridge-camp';
 
 /**
  * A place a "back" link leads to, with the name its label says (owner decision D1-R): "Back to
@@ -73,6 +78,13 @@ export interface PlayableDestination {
   returnTo: ReturnTarget;
   /** Unlocks, ownership and age band are always Django's answer (R5). */
   gate: 'server';
+  /**
+   * A server prerequisite the catalog does not report yet, mirrored so the card fails closed
+   * (LAI 06: the Heart of Firepeak refuses a new session until the volcano has awakened).
+   */
+  prerequisite?: { worldChange: string };
+  /** Child-facing words for the calm locked card, so the card and the resolver say the same. */
+  lockedHint?: string;
 }
 
 const HOME_REALM = 'learning-adventure-island';
@@ -179,7 +191,8 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     realmSlug: HOME_REALM,
     entries: { default: area('castle-writing-room') },
     scene: { regionId: 'castle-writing-room', spawnId: 'castle-writing-room:entry' },
-    returnTo: HARBOR,
+    // Entered from the castle (the Great Library door, the bookshelf), so it returns there (D1-R).
+    returnTo: { to: { kind: 'area', regionId: 'storykeeper-castle' }, title: 'Storykeeper Castle' },
     gate: 'server',
   },
   'firepeak-volcano': {
@@ -199,6 +212,9 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     scene: { regionId: 'firepeak-heart', spawnId: 'fh-cp-landing' },
     returnTo: HARBOR,
     gate: 'server',
+    prerequisite: { worldChange: 'FIREPEAK_VOLCANO_AWAKENED' },
+    lockedHint:
+      'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
   },
   'north-pole-village': {
     id: 'north-pole-village',
@@ -209,10 +225,61 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     returnTo: { to: { kind: 'realm', realmSlug: 'north-pole' }, title: 'North Pole' },
     gate: 'server',
   },
+  'clockwork-harbor': {
+    id: 'clockwork-harbor',
+    title: 'Clockwork Harbor',
+    realmSlug: HOME_REALM,
+    entries: { default: area('clockwork-harbor') },
+    scene: { regionId: 'clockwork-harbor', spawnId: null },
+    returnTo: HARBOR,
+    gate: 'server',
+  },
+  // Owned by LAI 02. Owner decision D-NAV-02-E: every band, Sprouts included, opens the 3D forest
+  // (an owner waiver of ADR-008 for this entry).
+  'wonderwild-forest': {
+    id: 'wonderwild-forest',
+    title: 'Wonderwild Forest',
+    realmSlug: HOME_REALM,
+    entries: { default: area('wonderwild-forest') },
+    scene: { regionId: 'wonderwild-forest', spawnId: 'wonderwild-forest:harbor-path' },
+    returnTo: HARBOR,
+    gate: 'server',
+  },
+  // Rows owned by LAI 03 (owner decision 2026-12-06). Unlocks mirror `ISLAND_LOCATIONS`.
+  'dragons-sanctuary': {
+    id: 'dragons-sanctuary',
+    title: "The Dragon's Sanctuary",
+    realmSlug: HOME_REALM,
+    entries: { default: area('dragons-sanctuary') },
+    scene: { regionId: 'dragons-sanctuary', spawnId: null },
+    returnTo: HARBOR,
+    gate: 'server',
+    prerequisite: { worldChange: 'DRAGON_OF_EMBER_MOUNTAIN_COMPLETE' },
+  },
+  'fossil-ridge-camp': {
+    id: 'fossil-ridge-camp',
+    title: 'Fossil Ridge Camp',
+    realmSlug: HOME_REALM,
+    // Owner decision 2026-12-06: every band, Sprouts included, opens the 3D camp (an owner waiver
+    // of ADR-008 for this entry); no primary entry goes to a Phaser view.
+    entries: { default: area('fossil-ridge-camp') },
+    scene: { regionId: 'fossil-ridge-camp', spawnId: null },
+    returnTo: HARBOR,
+    gate: 'server',
+    prerequisite: { worldChange: 'DINOSAUR_EXPEDITION_COMPLETE' },
+  },
 };
 
 export function getDestination(id: string): PlayableDestination | null {
   return Object.hasOwn(DESTINATIONS, id) ? DESTINATIONS[id as DestinationId] : null;
+}
+
+/**
+ * The registered destination a Place slug stands for (the slug is the destination id, or its 3D
+ * region), if any. Used where older tables still name Places (`locations/<slug>`).
+ */
+export function destinationForPlace(placeSlug: string): PlayableDestination | null {
+  return getDestination(placeSlug) ?? destinationForRegion(placeSlug);
 }
 
 /** The registered destination a 3D region belongs to, if any. */
@@ -230,11 +297,18 @@ export interface DestinationSelection {
    * covers every Place, the static client lock (`isLocationUnlocked`). False resolves to locked.
    */
   available: boolean;
+  /** The child's world-change keys, for a `prerequisite`. Unknown (undefined) fails closed. */
+  worldChanges?: ReadonlySet<string>;
+  /**
+   * The page the child chose it from (R4, D1-R), such as `/island/:id/realms`. Carried on the
+   * entry as `returnTo` so the destination's exit goes back there; validated on both ends.
+   */
+  origin?: string;
 }
 
 export type ResolvedDestination =
   | { status: 'open'; destination: PlayableDestination; entry: DestinationEntry; href: string }
-  | { status: 'locked'; destination: PlayableDestination }
+  | { status: 'locked'; destination: PlayableDestination; hint: string | null }
   | { status: 'unknown' };
 
 /** The one entry for this child's band: the band's own, else the default. */
@@ -253,23 +327,30 @@ export function destinationHref(
   childId: string,
   destination: PlayableDestination,
   entry: DestinationEntry,
+  origin?: string,
 ): string {
   const path = portalPath(childId, entry.to);
-  if (entry.to.kind !== 'adventure') return path;
-  const back = portalPath(childId, (entry.then ?? destination.returnTo).to);
-  return `${path}?returnTo=${encodeURIComponent(back)}`;
+  const fallback = portalPath(childId, (entry.then ?? destination.returnTo).to);
+  // An entry's own `then` (an owner-decided finish, such as the castle walk) wins over the origin.
+  const chosen = entry.then ? fallback : (safeReturnPath(childId, origin) ?? fallback);
+  if (entry.to.kind !== 'adventure' && chosen === portalPath(childId, destination.returnTo.to)) {
+    return path;
+  }
+  return `${path}?returnTo=${encodeURIComponent(chosen)}`;
 }
 
 export function resolveDestination(selection: DestinationSelection): ResolvedDestination {
   const destination = getDestination(selection.destinationId);
   if (!destination) return { status: 'unknown' };
-  if (!selection.available) return { status: 'locked', destination };
+  if (!selection.available) return { status: 'locked', destination, hint: destination.lockedHint ?? null };
+  const needed = destination.prerequisite?.worldChange;
+  if (needed && !selection.worldChanges?.has(needed)) return { status: 'locked', destination, hint: destination.lockedHint ?? null };
   const entry = entryFor(destination, selection.ageBand);
   return {
     status: 'open',
     destination,
     entry,
-    href: destinationHref(selection.childId, destination, entry),
+    href: destinationHref(selection.childId, destination, entry, selection.origin),
   };
 }
 
@@ -277,11 +358,17 @@ export function exitLabel(target: ReturnTarget): string {
   return target.label ?? `Back to ${target.title}`;
 }
 
-/** A destination's own exit (R4, D1-R): one control, its href and its label. */
+/**
+ * A destination's own exit (R4, D1-R): one control, its href and its label. A `returnTo` the
+ * entry carried (the page it was chosen from) wins when it passes the validator.
+ */
 export function destinationExit(
   childId: string,
   destination: PlayableDestination,
+  carried?: string | null,
 ): { href: string; label: string } {
+  const href = safeReturnPath(childId, carried);
+  if (href) return { href, label: registeredReturnLabel(childId, href) ?? 'Go back' };
   return { href: portalPath(childId, destination.returnTo.to), label: exitLabel(destination.returnTo) };
 }
 
@@ -298,5 +385,28 @@ export function registeredReturnLabel(childId: string, path: string): string | n
       if (portalPath(childId, target.to) === path) return exitLabel(target);
     }
   }
+  // A destination's own 3D entry, such as the volcano a child walked into the Heart from.
+  for (const destination of Object.values(DESTINATIONS)) {
+    if (destination.scene && portalPath(childId, destination.entries.default.to) === path) {
+      return `Back to ${destination.title}`;
+    }
+  }
+  if (path === portalPath(childId, { kind: 'realm-explorer' })) return 'Back to Realms';
+  if (path.startsWith(`${portalPath(childId, { kind: 'realm-explorer' })}/`)) return 'Back to Realms';
   return null;
+}
+
+/**
+ * Child-facing label for a "back" link to a `returnTo` a page received, or null for the page's
+ * own default. Names the place (D1-R); only the harbor page is called "harbor".
+ */
+export function returnLabel(childId: string, path: string | null): string | null {
+  const safe = safeReturnPath(childId, path);
+  if (!safe) return null;
+  return (
+    registeredReturnLabel(childId, safe) ??
+    (safe.startsWith(`${portalPath(childId, { kind: 'island-explorer' })}/explore/`)
+      ? 'Back to exploring'
+      : null)
+  );
 }

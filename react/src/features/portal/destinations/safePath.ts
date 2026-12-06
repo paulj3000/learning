@@ -10,8 +10,6 @@
  * and Django still decides ownership, unlocks and age band. Pure: no React, no router.
  */
 
-import { registeredReturnLabel, WELCOME_HARBOR_TITLE } from './destinations';
-
 const SAFE_ORIGIN = 'https://lai.invalid';
 
 /**
@@ -66,19 +64,4 @@ export function safeReturnPath(childId: string, value: string | null | undefined
   if (owner !== childId) return null;
   const rest = match[2] ?? '';
   return RETURN_SHAPES.some((shape) => shape.test(rest)) ? value : null;
-}
-
-/**
- * Child-facing label for a "back" link to an accepted return path, or null for the page's default.
- * A registered return target names its place (D1-R); otherwise only the harbor page says "harbor".
- */
-export function returnLabel(childId: string, path: string | null): string | null {
-  if (!path || safeReturnPath(childId, path) === null) return null;
-  const registered = registeredReturnLabel(childId, path);
-  if (registered) return registered;
-  const rest = CHILD_PATH.exec(path)?.[2] ?? '';
-  if (rest === '') return `Back to ${WELCOME_HARBOR_TITLE}`;
-  if (rest.startsWith('/realms')) return 'Back to Realms';
-  if (rest.startsWith('/explore/')) return 'Back to exploring';
-  return null;
 }

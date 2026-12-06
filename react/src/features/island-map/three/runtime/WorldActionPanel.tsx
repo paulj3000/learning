@@ -7,6 +7,7 @@ import type { WorldAction, WorldInteraction } from '../../worldObjects';
 import { resumeOrStartSession } from '../../../adventures/api';
 import { locationWorldPath } from './locationWorldPath';
 import { threeNavigationHref } from './navigationTarget';
+import { destinationForPlace, resolveDestination } from '../../../portal/destinations/destinations';
 import { resolveAdventureForAgeBand } from '../../../adventures/content';
 import { adventureStartErrorMessage } from '../../../catalog/availabilityApi';
 import type { AgeBandValue } from '../../../child-profile/constants';
@@ -85,7 +86,10 @@ function WorldActionBody({
     case 'NAVIGATE':
       return (
         // GE-077: a Phaser target with a 3D location lands in 3D, so a child stays in Three.js.
-        <Link className={styles.goLink} to={threeNavigationHref(childId, action.to)}>
+        <Link
+          className={styles.goLink}
+          to={navigateHref(childId, ageBand, action.to, regionId)}
+        >
           Go there
         </Link>
       );
@@ -152,7 +156,8 @@ function StartAdventureButton({
   // One authored spot serves every age band (`resolveAdventureForAgeBand`).
   const definition = resolveAdventureForAgeBand(locationSlug, templateSlug, ageBand);
   if (!definition) {
-    return <p>This adventure is not available for your age yet.</p>;
+    // LAI-NAV-04: calm and forward-looking, never "not for you" (castle and forest walk-ups).
+    return <p>{OTHER_BAND_COPY}</p>;
   }
   const resolved = definition;
 
@@ -191,4 +196,39 @@ function StartAdventureButton({
       </button>
     </>
   );
+}
+
+const PLACE_PREFIX = 'locations/';
+
+/** A walk-up whose adventure is for another age band. Readable aloud, no em dash. */
+export const OTHER_BAND_COPY =
+  'This one is for another age group. Keep exploring: there is more to find nearby.';
+
+/**
+ * LAI-NAV-04 (M-WH-3, R1): a path to a Place that is a registered destination (the harbor's
+ * bridge crossing to Pirate Builder Bay, the castle entrance) opens that destination's entry for
+ * this child's band, carrying this scene as where to come back to. The interaction's own
+ * requirements already decided it may be offered; the destination's server gate still applies.
+ * Anything else keeps the GE-077 resolution.
+ */
+function navigateHref(
+  childId: string,
+  ageBand: AgeBandValue,
+  to: string,
+  regionId: string | undefined,
+): string {
+  const destination = to.startsWith(PLACE_PREFIX)
+    ? destinationForPlace(to.slice(PLACE_PREFIX.length))
+    : null;
+  if (destination) {
+    const resolved = resolveDestination({
+      childId,
+      destinationId: destination.id,
+      ageBand,
+      available: true,
+      ...(regionId ? { origin: locationWorldPath(childId, regionId) } : {}),
+    });
+    if (resolved.status === 'open') return resolved.href;
+  }
+  return threeNavigationHref(childId, to);
 }

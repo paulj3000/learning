@@ -6,7 +6,8 @@ import { DjangoAdventureRunner } from '../features/adventures/DjangoAdventureRun
 import { getAdventureTemplate } from '../features/adventures/content';
 import { getChildProfile } from '../features/child-profile/api';
 import type { ChildProfile } from '../features/child-profile/api';
-import { returnLabel, safeReturnPath } from '../features/portal/destinations/safePath';
+import { returnLabel } from '../features/portal/destinations/destinations';
+import { safeReturnPath } from '../features/portal/destinations/safePath';
 
 /** The finish link when the child began this Adventure from an object in a 3D Area (ADR-041). */
 export const BACK_TO_AREA_LABEL = 'Back to exploring';

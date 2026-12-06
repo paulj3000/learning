@@ -11,11 +11,13 @@ import { ChildHomeDashboard, type ChildHomeState } from '../features/child-home/
 import { WELCOME_HARBOR_REGION_ID } from '../features/discovery/checkpoints';
 import { isLeftIslandState, LEAVE_ISLAND_COPY, realmExplorerPath } from '../features/portal/exit';
 import { PortalButton } from '../features/portal/ui';
-import { DESTINATIONS } from '../features/portal/destinations/destinations';
+import { DESTINATIONS, resolveDestination } from '../features/portal/destinations/destinations';
 import type { ChildProfile } from '../features/child-profile/api';
 
 /** The harbor page's primary entry into the 3D harbor (owner decision D1). */
 export const WALK_HARBOR_LABEL = 'Walk the harbor and fix the bridge';
+
+const FAMILY_PAGE_LABEL = 'Back to your family page';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
@@ -75,11 +77,25 @@ export function WelcomeHarbor() {
   if (loadState === 'loading') {
     return <p>Loading the island...</p>;
   }
+  /*
+    LAI-NAV-08 (folded in by LAI-NAV-04): neither state is a dead end. The copy is the same for a
+    missing child and another family's child (contract R5), so it never confirms an id exists.
+  */
   if (loadState === 'not-found') {
-    return <p role="alert">We could not find that child profile.</p>;
+    return (
+      <div>
+        <p role="alert">We could not find that child profile.</p>
+        <Link to="/home">{FAMILY_PAGE_LABEL}</Link>
+      </div>
+    );
   }
   if (loadState === 'error') {
-    return <p role="alert">Something went wrong loading the island.</p>;
+    return (
+      <div>
+        <p role="alert">Something went wrong loading the island.</p>
+        <Link to="/home">{FAMILY_PAGE_LABEL}</Link>
+      </div>
+    );
   }
   if (!childId || !childProfile) {
     return null;
@@ -88,6 +104,17 @@ export function WelcomeHarbor() {
   const harbor = DESTINATIONS['welcome-harbor'];
   const walkHref = locationWorldPath(childId, WELCOME_HARBOR_REGION_ID);
   const walkPrimary = childProfile.ageBand !== 'SPROUT';
+  /*
+    Owner decision 2026-12-06: Clockwork Harbor gets an entry tile here (client-only; a Django
+    Place can follow). Ungated today (`ISLAND_LOCATIONS`); the 3D route still asks the server, and
+    a locked result shows calm copy and no link (R5).
+  */
+  const clockwork = resolveDestination({
+    childId,
+    destinationId: 'clockwork-harbor',
+    ageBand: childProfile.ageBand,
+    available: true,
+  });
 
   return (
     <IslandLayout childId={childId}>
@@ -202,11 +229,11 @@ export function WelcomeHarbor() {
               <Link to={`/island/${childId}/quests`}>Open your quest journal (new!)</Link>
             </PortalButton>
           </li>
-          <li className="flex">
-            <PortalButton asChild tone="tropical" size="lg" block>
-              <Link to={`/island/${childId}/world`}>Try walking around the island (new!)</Link>
-            </PortalButton>
-          </li>
+          {/*
+            LAI-NAV-04: the Phaser harbor tile ("Try walking around the island") left the page
+            under the owner rule of 2026-12-06 (no Phaser view in the primary flow). Its URL,
+            /island/:childId/world, still works.
+          */}
           {/*
             Phase 15 replaced the single hardcoded "read The Dragon of Ember
             Mountain" link with the Adventure Library, which age-gates and
@@ -241,6 +268,17 @@ export function WelcomeHarbor() {
             limitations (Phase 32)"). Older bands can already use it as a real
             alternative way to explore.
           */}
+          <li className="flex">
+            {clockwork.status === 'open' ? (
+              <PortalButton asChild tone="ocean" size="lg" block>
+                <Link to={clockwork.href}>Visit {clockwork.destination.title}</Link>
+              </PortalButton>
+            ) : clockwork.status === 'locked' ? (
+              <p className="m-0 rounded-2xl bg-sand px-4 py-2 text-ink">
+                {clockwork.hint ?? `${clockwork.destination.title} is not open yet.`}
+              </p>
+            ) : null}
+          </li>
           {walkPrimary ? null : (
             <li className="flex">
               <PortalButton asChild tone="treasure" size="lg" block>

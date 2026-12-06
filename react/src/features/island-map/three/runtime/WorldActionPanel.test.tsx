@@ -79,3 +79,53 @@ describe('starting an adventure from a 3D Area', () => {
     );
   });
 });
+
+describe('a path to a Place inside a 3D scene (LAI-NAV-04, M-WH-3)', () => {
+  function navigate(to: string, ageBand: 'SPROUT' | 'PATHFINDER', regionId?: string) {
+    const interaction: WorldInteraction = {
+      id: 'path',
+      type: 'LOCATION',
+      trigger: 'TAP',
+      title: 'A path',
+      targetId: 'path',
+      action: { kind: 'NAVIGATE', to },
+    };
+    return render(
+      <MemoryRouter>
+        <WorldActionPanel
+          childId="child-1"
+          ageBand={ageBand}
+          interaction={interaction}
+          onDismiss={vi.fn()}
+          onDiscovered={vi.fn()}
+          regionId={regionId}
+        />
+      </MemoryRouter>,
+    );
+  }
+
+  it('opens Pirate Builder Bay in 3D for a Pathfinder, coming back to the harbor walk', () => {
+    navigate('locations/pirate-builder-bay', 'PATHFINDER', 'welcome-harbor');
+    const back = encodeURIComponent('/island/child-1/explore/welcome-harbor');
+    expect(screen.getByRole('link', { name: 'Go there' })).toHaveAttribute(
+      'href',
+      `/island/child-1/explore/pirate-builder-bay?returnTo=${back}`,
+    );
+  });
+
+  it('starts the bridge adventure directly for a Sprout (D-NAV-01-A), never the Place page', () => {
+    navigate('locations/pirate-builder-bay', 'SPROUT', 'welcome-harbor');
+    const href = screen.getByRole('link', { name: 'Go there' }).getAttribute('href') ?? '';
+    expect(href.startsWith(
+      '/island/child-1/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge?returnTo=',
+    )).toBe(true);
+  });
+
+  it('keeps a Place that is not a registered destination as it was (GE-077)', () => {
+    navigate('locations/lantern-tide-pools', 'PATHFINDER', 'welcome-harbor');
+    expect(screen.getByRole('link', { name: 'Go there' })).toHaveAttribute(
+      'href',
+      '/island/child-1/locations/lantern-tide-pools',
+    );
+  });
+});

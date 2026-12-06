@@ -9,7 +9,7 @@ import {
   type PlatformingSettingValue,
 } from './manifestForSetting';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import styles from '../../WorldView.module.css';
 import { ThreeGameContainer } from '../ThreeGameContainer';
 import { WorldStage } from '../WorldStage';
@@ -57,6 +57,7 @@ import {
   zoneEnterMessage,
 } from './manifestBindings';
 import { WorldActionPanel } from './WorldActionPanel';
+import { signText } from './signCopy';
 import type { AnyGameplayEvent } from '@lai/game-engine/contracts';
 import {
   EXPLORE_ADVENTURE_PREFIX,
@@ -568,6 +569,10 @@ export function ThreeLocationWorldView({
     if (panelOpen) engine?.resetInput?.();
   }, [panelOpen, engine]);
 
+  /* LAI-NAV-04 (R4): the page the child chose this scene from, if the entry carried one. */
+  const [searchParams] = useSearchParams();
+  const carriedReturn = searchParams.get('returnTo');
+
   /* LAI-NAV-04 (contract R3): the browser tab names the destination too. */
   const sceneTitle = manifest ? sceneTitleFor(manifest) : null;
   useEffect(() => {
@@ -663,7 +668,8 @@ export function ThreeLocationWorldView({
     return Companion ? [{ id: binding.extensionId, Companion, config: binding.config }] : [];
   });
   const thingsToDo = availableInteractions(manifest, snapshot.context);
-  const exit = sceneExit(childId, manifest);
+  const exit = sceneExit(childId, manifest, carriedReturn);
+  const signs = visibleSignTexts(manifest, snapshot.context);
   const title = sceneTitleFor(manifest);
 
   const statusLine = resolveStatusLine(manifest, snapshot.context);
@@ -787,6 +793,14 @@ export function ThreeLocationWorldView({
       {/* LAI-NAV-04 (contract R3): the child sees where they are. */}
       <h1 className={styles.sceneTitle}>{title}</h1>
       <p className={styles.instructions}>{manifest.copy.instructions}</p>
+      {/* D24: a sign's words are drawn in the scene; this keeps them for screen readers too. */}
+      {signs.length > 0 ? (
+        <ul className="sr-only" aria-label="Signs here">
+          {signs.map((text, index) => (
+            <li key={`${index}:${text}`}>{text}</li>
+          ))}
+        </ul>
+      ) : null}
       {snapshot.unavailable && manifest.copy.progressUnavailable ? (
         <p className={styles.status}>{manifest.copy.progressUnavailable}</p>
       ) : null}
@@ -948,7 +962,7 @@ export function bridgeCheckpointLabels(
 
 /** The label of a link that really goes to the Welcome Harbor page (owner decision D1-R). */
 const HARBOR_EXIT_LABEL = `Back to ${WELCOME_HARBOR_TITLE}`;
-const LEGACY_HARBOR_LABEL = /go back to the harbor/i;
+const LEGACY_HARBOR_LABEL = /(go back to the (harbor|island map))|back to the map/i;
 
 /** LAI-NAV-04 (R3): the registered destination's title, else the manifest's own. */
 function sceneTitleFor(manifest: ThreeLocationManifest): string {
@@ -956,22 +970,42 @@ function sceneTitleFor(manifest: ThreeLocationManifest): string {
 }
 
 /**
- * LAI-NAV-04 (R4, D1-R): a scene's one exit. A registered destination returns to its own
- * `returnTo`, named. An unregistered scene keeps its authored target (`copy.altNav`); a label that
- * says "harbor" is kept only when the link really goes to the Welcome Harbor page. An exit to the
- * Realm Explorer is left to "Leave island", which already goes there and saves first.
+ * LAI-NAV-04 (R4, D1-R): a scene's one exit, in this order:
+ * 1. the page the entry says the child chose it from (`?returnTo`, validated), named;
+ * 2. an authored non-harbor target (`copy.altNav.to`): the "prefer not to walk" 2D alternative
+ *    (R6 accessible fallback) or the region it was entered from (#194), kept as authored;
+ * 3. the registered destination's own return, named;
+ * 4. the Welcome Harbor page.
+ * A label says "harbor" only when the link goes to the Welcome Harbor page. An exit to the Realm
+ * Explorer is left to "Leave island", which already goes there and saves first.
  */
 export function sceneExit(
   childId: string,
   manifest: ThreeLocationManifest,
+  carriedReturn: string | null = null,
 ): { href: string; label: string } | null {
   const destination = destinationForRegion(manifest.regionId);
-  if (destination) {
-    const exit = destinationExit(childId, destination);
-    return exit.href === realmExplorerPath(childId) ? null : exit;
-  }
   const { to, label } = manifest.copy.altNav;
   const saysHarbor = LEGACY_HARBOR_LABEL.test(label);
+  if (destination && (carriedReturn || !to)) {
+    const exit = destinationExit(childId, destination, carriedReturn);
+    return exit.href === realmExplorerPath(childId) ? null : exit;
+  }
   if (!to) return { href: `/island/${childId}`, label: saysHarbor ? HARBOR_EXIT_LABEL : label };
   return { href: `/island/${childId}/${to}`, label: saysHarbor ? 'Go back' : label };
+}
+
+/** D24: the words of every sign present in the scene now, for the accessible "Signs here" list. */
+export function visibleSignTexts(
+  manifest: ThreeLocationManifest,
+  context: Parameters<typeof areRequirementsMet>[1],
+): string[] {
+  const texts: string[] = [];
+  for (const item of manifest.scenery) {
+    if (item.sign && areRequirementsMet(item.requirements, context)) texts.push(signText(item.sign));
+  }
+  for (const prop of manifest.props) {
+    if (prop.sign && areRequirementsMet(prop.requirements, context)) texts.push(signText(prop.sign));
+  }
+  return texts;
 }
