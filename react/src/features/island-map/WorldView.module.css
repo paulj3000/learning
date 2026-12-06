@@ -11,6 +11,11 @@
   width: min(100%, 960px, max(320px, calc((100dvh - 220px) * 4 / 3)));
 }
 
+.sceneTitle {
+  margin: 0;
+  font-size: var(--font-size-xl, 1.5rem);
+}
+
 .instructions {
   margin: 0;
   color: var(--color-text-muted);

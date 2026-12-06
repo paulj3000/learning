@@ -67,7 +67,12 @@ import type { LocationViewExtensionRegistry } from './viewExtensionRegistry';
 import { SOURCE_VIEW_EXTENSIONS } from '../extensions/viewExtensions';
 import { chooseRenderQuality, deviceHintsFromNavigator } from './visual/renderQuality';
 import { prefersReducedMotion } from '../../../../lib/motionPreference';
-import { createPendingWrites, useExitParticipant } from '../../../portal/exit';
+import { createPendingWrites, realmExplorerPath, useExitParticipant } from '../../../portal/exit';
+import {
+  destinationExit,
+  destinationForRegion,
+  WELCOME_HARBOR_TITLE,
+} from '../../../portal/destinations/destinations';
 import {
   loadCameraPreference,
   loadSprintModePreference,
@@ -563,6 +568,17 @@ export function ThreeLocationWorldView({
     if (panelOpen) engine?.resetInput?.();
   }, [panelOpen, engine]);
 
+  /* LAI-NAV-04 (contract R3): the browser tab names the destination too. */
+  const sceneTitle = manifest ? sceneTitleFor(manifest) : null;
+  useEffect(() => {
+    if (!sceneTitle) return;
+    const previous = document.title;
+    document.title = `${sceneTitle} | Learning Adventure Island`;
+    return () => {
+      document.title = previous;
+    };
+  }, [sceneTitle]);
+
   if (manifestState.status === 'not-found' || manifestState.status === 'error') {
     return (
       <div className={styles.wrapper}>
@@ -572,7 +588,7 @@ export function ThreeLocationWorldView({
             : "This part of the island couldn't be loaded. Please try again later."}
         </p>
         <Link className={styles.altNavLink} to={`/island/${childId}`}>
-          Go back to the harbor
+          {HARBOR_EXIT_LABEL}
         </Link>
       </div>
     );
@@ -602,7 +618,7 @@ export function ThreeLocationWorldView({
             'This part of the island has not been discovered yet. Maybe a new story will lead you here.'}
         </p>
         <Link className={styles.altNavLink} to={`/island/${childId}`}>
-          Back to the map
+          {HARBOR_EXIT_LABEL}
         </Link>
       </div>
     );
@@ -647,9 +663,8 @@ export function ThreeLocationWorldView({
     return Companion ? [{ id: binding.extensionId, Companion, config: binding.config }] : [];
   });
   const thingsToDo = availableInteractions(manifest, snapshot.context);
-  const altNavPath = manifest.copy.altNav.to
-    ? `/island/${childId}/${manifest.copy.altNav.to}`
-    : `/island/${childId}`;
+  const exit = sceneExit(childId, manifest);
+  const title = sceneTitleFor(manifest);
 
   const statusLine = resolveStatusLine(manifest, snapshot.context);
   const thingsToDoNotes = resolveThingsToDoNotes(manifest, snapshot.context);
@@ -769,6 +784,8 @@ export function ThreeLocationWorldView({
 
   return (
     <div className={styles.wrapper}>
+      {/* LAI-NAV-04 (contract R3): the child sees where they are. */}
+      <h1 className={styles.sceneTitle}>{title}</h1>
       <p className={styles.instructions}>{manifest.copy.instructions}</p>
       {snapshot.unavailable && manifest.copy.progressUnavailable ? (
         <p className={styles.status}>{manifest.copy.progressUnavailable}</p>
@@ -826,7 +843,7 @@ export function ThreeLocationWorldView({
             ? {
                 focusAction: focusedAction,
                 onInteract: () => engineRef.current?.interact(),
-                exitLink: { label: manifest.copy.altNav.label, to: altNavPath },
+                ...(exit ? { exitLink: { label: exit.label, to: exit.href } } : {}),
               }
             : {})}
           showBackpack={!companionOwnsBackpack}
@@ -894,9 +911,12 @@ export function ThreeLocationWorldView({
           regionId={manifest.regionId}
         />
       ) : null}
-      <Link className={styles.altNavLink} to={altNavPath}>
-        {manifest.copy.altNav.label}
-      </Link>
+      {/* One exit per scene (D1-R): the HUD's when it has one, else this link. */}
+      {exit && !interactionAssist ? (
+        <Link className={styles.altNavLink} to={exit.href}>
+          {exit.label}
+        </Link>
+      ) : null}
     </div>
   );
 }
@@ -924,4 +944,34 @@ export function bridgeCheckpointLabels(
     }
   }
   return labels;
+}
+
+/** The label of a link that really goes to the Welcome Harbor page (owner decision D1-R). */
+const HARBOR_EXIT_LABEL = `Back to ${WELCOME_HARBOR_TITLE}`;
+const LEGACY_HARBOR_LABEL = /go back to the harbor/i;
+
+/** LAI-NAV-04 (R3): the registered destination's title, else the manifest's own. */
+function sceneTitleFor(manifest: ThreeLocationManifest): string {
+  return destinationForRegion(manifest.regionId)?.title ?? manifest.title;
+}
+
+/**
+ * LAI-NAV-04 (R4, D1-R): a scene's one exit. A registered destination returns to its own
+ * `returnTo`, named. An unregistered scene keeps its authored target (`copy.altNav`); a label that
+ * says "harbor" is kept only when the link really goes to the Welcome Harbor page. An exit to the
+ * Realm Explorer is left to "Leave island", which already goes there and saves first.
+ */
+export function sceneExit(
+  childId: string,
+  manifest: ThreeLocationManifest,
+): { href: string; label: string } | null {
+  const destination = destinationForRegion(manifest.regionId);
+  if (destination) {
+    const exit = destinationExit(childId, destination);
+    return exit.href === realmExplorerPath(childId) ? null : exit;
+  }
+  const { to, label } = manifest.copy.altNav;
+  const saysHarbor = LEGACY_HARBOR_LABEL.test(label);
+  if (!to) return { href: `/island/${childId}`, label: saysHarbor ? HARBOR_EXIT_LABEL : label };
+  return { href: `/island/${childId}/${to}`, label: saysHarbor ? 'Go back' : label };
 }

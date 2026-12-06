@@ -11,12 +11,16 @@ import { ChildHomeDashboard, type ChildHomeState } from '../features/child-home/
 import { WELCOME_HARBOR_REGION_ID } from '../features/discovery/checkpoints';
 import { isLeftIslandState, LEAVE_ISLAND_COPY, realmExplorerPath } from '../features/portal/exit';
 import { PortalButton } from '../features/portal/ui';
+import { DESTINATIONS } from '../features/portal/destinations/destinations';
 import type { ChildProfile } from '../features/child-profile/api';
+
+/** The harbor page's primary entry into the 3D harbor (owner decision D1). */
+export const WALK_HARBOR_LABEL = 'Walk the harbor and fix the bridge';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
 /**
- * The child's homepage. The dashboard comes from Django's home summary (AP-02), and the Realms
+ * Welcome Harbor, the child's homepage (LAI-NAV-04, owner decision D1). The dashboard comes from Django's home summary (AP-02), and the Realms
  * live on their own page, the Realm Explorer (AP-03), which Home links to. Django is the only
  * backend (AMP-03). Chatty is the only companion, so no companion step is shown here.
  */
@@ -81,6 +85,10 @@ export function WelcomeHarbor() {
     return null;
   }
 
+  const harbor = DESTINATIONS['welcome-harbor'];
+  const walkHref = locationWorldPath(childId, WELCOME_HARBOR_REGION_ID);
+  const walkPrimary = childProfile.ageBand !== 'SPROUT';
+
   return (
     <IslandLayout childId={childId}>
       {/*
@@ -102,11 +110,17 @@ export function WelcomeHarbor() {
               size="large"
             />
           </span>
+          {/*
+            LAI-NAV-04 (owner decision D1, 2026-12-06): this page IS Welcome Harbor, the place every
+            "Go back to the harbor" lands, so its heading names it (contract R3).
+          */}
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="m-0 text-lg font-semibold text-white">Adventure Island</p>
             <h1 id="welcome-heading" className="m-0 font-display text-3xl text-white md:text-4xl">
-              Welcome back, {childProfile.nickname}!
+              {harbor.title}
             </h1>
+            <p className="m-0 text-lg font-semibold text-white">
+              Welcome back, {childProfile.nickname}!
+            </p>
           </div>
         </div>
         {leftIsland ? (
@@ -128,6 +142,29 @@ export function WelcomeHarbor() {
           </p>
         </div>
       </section>
+
+      {/*
+        LAI-NAV-04 (D1): the harbor's own playable entry, the 3D harbor with Pip and the broken
+        bridge. Primary for Pathfinders and Explorers; Sprouts keep the card hub, so for them it
+        stays in "More to explore" below until the Sprouts 3D gate (ADR-008, LAI-2303) allows it.
+      */}
+      {walkPrimary ? (
+        <section
+          aria-labelledby="harbor-walk-heading"
+          data-portal="harbor-walk"
+          className="flex w-full max-w-5xl flex-col gap-3 rounded-3xl border-2 border-ocean-100 bg-ocean-50 p-6 text-ink shadow-sm md:flex-row md:items-center md:justify-between"
+        >
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 id="harbor-walk-heading" className="m-0 font-display text-2xl text-ocean-900">
+              <span aria-hidden="true">🌉 </span>The harbor bridge is broken
+            </h2>
+            <p className="m-0">Walk around the harbor, say hello to Pip and help fix the bridge.</p>
+          </div>
+          <PortalButton asChild tone="treasure" size="lg">
+            <Link to={walkHref}>{WALK_HARBOR_LABEL}</Link>
+          </PortalButton>
+        </section>
+      ) : null}
 
       {/* AP-02 dashboard, then the way to the Realms (the Realm Explorer, AP-03). */}
       <ChildHomeDashboard childId={childId} state={home} />
@@ -204,13 +241,13 @@ export function WelcomeHarbor() {
             limitations (Phase 32)"). Older bands can already use it as a real
             alternative way to explore.
           */}
-          <li className="flex">
-            <PortalButton asChild tone="treasure" size="lg" block>
-              <Link to={locationWorldPath(childId, WELCOME_HARBOR_REGION_ID)}>
-                Explore the harbor in 3D (new!)
-              </Link>
-            </PortalButton>
-          </li>
+          {walkPrimary ? null : (
+            <li className="flex">
+              <PortalButton asChild tone="treasure" size="lg" block>
+                <Link to={walkHref}>Explore the harbor in 3D (new!)</Link>
+              </PortalButton>
+            </li>
+          )}
         </ul>
       </section>
     </IslandLayout>

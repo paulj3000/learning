@@ -6,7 +6,7 @@ import { DjangoAdventureRunner } from '../features/adventures/DjangoAdventureRun
 import { getAdventureTemplate } from '../features/adventures/content';
 import { getChildProfile } from '../features/child-profile/api';
 import type { ChildProfile } from '../features/child-profile/api';
-import { safeReturnPath } from '../features/region-play/useAdventureLaunch';
+import { returnLabel, safeReturnPath } from '../features/portal/destinations/safePath';
 
 /** The finish link when the child began this Adventure from an object in a 3D Area (ADR-041). */
 export const BACK_TO_AREA_LABEL = 'Back to exploring';
@@ -24,8 +24,12 @@ export function AdventurePage() {
   const [searchParams] = useSearchParams();
   /** Set only when this adventure was opened from a Phase 17 coop-session launch link (src/routes/CoopSessionNew.tsx). */
   const coopSessionId = searchParams.get('coop') ?? undefined;
-  /** Set when an object in a 3D Area began this Adventure; only that child's own 3D Area path. */
+  /**
+   * Set when a 3D Area object or a direct destination entry (LAI-NAV-04) began this Adventure;
+   * only this child's own allowlisted pages (contract R4).
+   */
   const returnTo = childId ? safeReturnPath(childId, searchParams.get('returnTo')) : null;
+  const returnToLabel = childId && returnTo ? (returnLabel(childId, returnTo) ?? BACK_TO_AREA_LABEL) : undefined;
 
   useEffect(() => {
     let cancelled = false;
@@ -64,7 +68,7 @@ export function AdventurePage() {
           childId={childId}
           adventureSlug={templateSlug}
           backToMapHref={returnTo ?? `/island/${childId}/locations/${locationSlug}`}
-          backToMapLabel={returnTo ? BACK_TO_AREA_LABEL : undefined}
+          backToMapLabel={returnToLabel}
         />
       </IslandLayout>
     );
@@ -106,7 +110,7 @@ export function AdventurePage() {
         ageBand={childProfile.ageBand}
         aiEnabled={childProfile.aiEnabled ?? true}
         backToMapHref={returnTo ?? `/island/${childId}/locations/${locationSlug}`}
-        backToMapLabel={returnTo ? BACK_TO_AREA_LABEL : undefined}
+        backToMapLabel={returnToLabel}
         coopSessionId={coopSessionId}
       />
     </IslandLayout>

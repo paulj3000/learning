@@ -244,8 +244,11 @@ describe('ThreeLocationWorldView', () => {
     expect(await screen.findByText(/Walk up to Pip and press E/)).toBeInTheDocument();
     await waitFor(() => expect(engine.options?.startCheckpointId).toBe('welcome-harbor:shed'));
     expect(
-      screen.getByRole('link', { name: 'Prefer not to walk in 3D? Go back to the harbor' }),
+      screen.getByRole('link', { name: 'Back to Welcome Harbor' }),
     ).toHaveAttribute('href', '/island/child-1');
+    // LAI-NAV-04 (R3): the scene names itself, and the tab does too.
+    expect(screen.getByRole('heading', { level: 1, name: 'Welcome Harbor' })).toBeInTheDocument();
+    expect(document.title).toBe('Welcome Harbor | Learning Adventure Island');
   });
 
   it('builds the scene with the bundled models unless it is given other assets (TR-10)', async () => {
@@ -275,7 +278,7 @@ describe('ThreeLocationWorldView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "This part of the island isn't open yet.",
     );
-    expect(screen.getByRole('link', { name: 'Go back to the harbor' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
       'href',
       '/island/child-1',
     );
@@ -663,7 +666,7 @@ describe('entryRequirements', () => {
     renderGated(GATED_BY({ type: 'WORLD_CHANGE_PRESENT', changeKey: 'A_KEY' }));
     expect(await screen.findByText('Not discovered yet.')).toBeInTheDocument();
     expect(engine.bus).toBeNull();
-    expect(screen.getByRole('link', { name: 'Back to the map' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
       'href',
       '/island/child-1',
     );
