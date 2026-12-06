@@ -186,6 +186,13 @@ conflict in any of them the candidate takes neither side: it regenerates after t
 Trial merges recorded: LAI 03 @ 29c87eac onto candidate (LAI 04 b6771ccb + LAI 08 08ff236c) is clean,
 and is also clean on top of candidate + LAI 01 #286 @ 761cb4e6 (IslandLocationPage auto-merges).
 
+Evidence log (reported by agents; the candidate run is the matched comparison):
+- LAI 03 @ 29c87eac merged with origin/main bd218fde (throwaway 96d974bc): regionAudio.test.ts,
+  treasureRushAudio.test.tsx, realmSceneCopy.test.ts: exit 0, 83/83, first run (M-FV-1 vs main's new test).
+- LAI 03 branch: 407 targeted tests, 2 load flakes passed on rerun (supporting information only); typecheck clean.
+- LAI 08 #285 @ 08ff236c: Vitest 51 passed, typecheck 0, pytest 96 passed on PG18.
+- LAI 04 @ b6771ccb: unverified (tests pending under load).
+
 Non-P0 PRs #119, #234, #238 and #263 are not in the candidate. P0 branches stay on `125d95dc`; the candidate is also trial-merged against current origin/main (`bd218fde`: #282/#283, docs and tests only), and LAI 03's a7839dd2 audio cherry-pick must pass the new `region-play/audio/treasureRushAudio.test.tsx`. Each P0 branch gets a trial merge
 against them, and real conflicts go to the manager.
 
