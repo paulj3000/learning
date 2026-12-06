@@ -82,6 +82,7 @@ function islandsView() {
 }
 
 const HOME = {
+  featured: null,
   lastRegion: null,
   resume: [
     {
