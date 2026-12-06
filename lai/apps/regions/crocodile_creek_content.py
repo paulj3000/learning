@@ -95,6 +95,22 @@ def _stones() -> dict:
             "counting-sets",
             2,
         ),
+        _sequence(
+            "s4",
+            "Touch the posts from the smallest shell to the biggest shell.",
+            ["Small shell", "Middle shell", "Big shell"],
+            "Small, then middle, then big. You put them in order of size.",
+            "comparing-lengths",
+            1,
+        ),
+        _sequence(
+            "s5",
+            "Touch three dots, then two, then one.",
+            ["Three dots", "Two dots", "One dot"],
+            "Three, two, one! You counted back across the creek.",
+            "counting-sets",
+            2,
+        ),
     ]
     pathfinder = [
         _sequence(
@@ -120,6 +136,22 @@ def _stones() -> dict:
             "9 is biggest, then 7, then 4, and 2 is smallest.",
             "comparing-and-ordering-numbers",
             2,
+        ),
+        _sequence(
+            "p4",
+            "Count by tens. Start at 10.",
+            ["10", "20", "30", "40"],
+            "10, 20, 30, 40: each number is 10 more than the one before.",
+            "patterns",
+            3,
+        ),
+        _sequence(
+            "p5",
+            "Touch the numbers from the smallest to the biggest.",
+            ["6", "9", "13", "18"],
+            "6 is smallest, then 9, then 13, and 18 is biggest.",
+            "comparing-and-ordering-numbers",
+            1,
         ),
     ]
     explorer = [
@@ -154,6 +186,14 @@ def _stones() -> dict:
             "14, 19, 23, 31, 40: compare the tens first, then the ones.",
             "comparing-and-ordering-numbers",
             3,
+        ),
+        _sequence(
+            "e5",
+            "Add 4 each time. Start at 4.",
+            ["4", "8", "12", "16", "20"],
+            "4, 8, 12, 16, 20: these are the 4 times table.",
+            "multiplication-facts",
+            1,
         ),
     ]
     bands = {}
@@ -217,6 +257,22 @@ def _pattern_pads() -> dict:
             "One, two, three, four! Each pad has one more dot.",
             "counting-sets",
         ),
+        choose(
+            "s4",
+            "Heart, star, heart, star. What comes next?",
+            [("a", "Moon", "moon"), ("b", "Heart", "heart"), ("c", "Star", "star")],
+            "b",
+            "Heart, star, heart, star, heart! The pattern goes round again.",
+            "patterns",
+        ),
+        choose(
+            "s5",
+            "One dot, two dots, one dot, two dots. What comes next?",
+            _pads(["One dot", "Three dots", "Two dots"]),
+            "a",
+            "One, two, one, two, one! The pattern goes round again.",
+            "patterns",
+        ),
     ]
     pathfinder = [
         choose(
@@ -243,6 +299,22 @@ def _pattern_pads() -> dict:
             "5, 10, 15, 20: count on by fives.",
             "patterns",
         ),
+        choose(
+            "p4",
+            "20, 30, 40. What comes next?",
+            _pads(["41", "60", "50"]),
+            "c",
+            "20, 30, 40, 50: count on by tens.",
+            "patterns",
+        ),
+        choose(
+            "p5",
+            "9, 8, 7. What comes next?",
+            _pads(["6", "10", "5"]),
+            "a",
+            "9, 8, 7, 6: count back by ones.",
+            "patterns",
+        ),
     ]
     explorer = [
         choose(
@@ -267,6 +339,22 @@ def _pattern_pads() -> dict:
             _pads(["10", "16", "12"]),
             "b",
             "1, 2, 4, 8, 16: each number doubles.",
+            "patterns",
+        ),
+        choose(
+            "e4",
+            "6, 12, 18, 24. What comes next?",
+            _pads(["28", "30", "36"]),
+            "b",
+            "6, 12, 18, 24, 30: the 6 times table.",
+            "multiplication-facts",
+        ),
+        choose(
+            "e5",
+            "100, 90, 80, 70. What comes next?",
+            _pads(["60", "50", "65"]),
+            "a",
+            "100, 90, 80, 70, 60: count back by tens.",
             "patterns",
         ),
     ]
@@ -322,6 +410,24 @@ def _bells() -> dict:
             0,
             "abc",
         ),
+        _sequence(
+            "s4",
+            "Ring the bells from the shortest fish to the longest fish.",
+            ["Short fish", "Middle fish", "Long fish"],
+            "Short, then middle, then long. You put them in order of length.",
+            "comparing-lengths",
+            1,
+            "abc",
+        ),
+        _sequence(
+            "s5",
+            "Ring the bells from the fewest stars to the most stars.",
+            ["1 star", "2 stars", "3 stars"],
+            "1 star, then 2, then 3. Each bell has one more star.",
+            "counting-sets",
+            2,
+            "abc",
+        ),
     ]
     pathfinder = [
         _sequence(
@@ -351,6 +457,24 @@ def _bells() -> dict:
             0,
             "abc",
         ),
+        _sequence(
+            "p4",
+            "Count back by tens. Start at 30. Ring the bells in order.",
+            ["30", "20", "10"],
+            "30, 20, 10: each bell is 10 less.",
+            "patterns",
+            2,
+            "abc",
+        ),
+        _sequence(
+            "p5",
+            "Ring the numbers from the biggest to the smallest.",
+            ["14", "9", "3"],
+            "14 is biggest, then 9, and 3 is smallest.",
+            "comparing-and-ordering-numbers",
+            1,
+            "abc",
+        ),
     ]
     explorer = [
         _sequence(
@@ -378,6 +502,24 @@ def _bells() -> dict:
             "45 is biggest, then 32, and 27 is smallest.",
             "comparing-and-ordering-numbers",
             0,
+            "abc",
+        ),
+        _sequence(
+            "e4",
+            "Ring the 7 times table in order. Start at 7.",
+            ["7", "14", "21"],
+            "7, 14, 21: one seven, two sevens, three sevens.",
+            "multiplication-facts",
+            0,
+            "abc",
+        ),
+        _sequence(
+            "e5",
+            "Ring the numbers from the smallest to the biggest.",
+            ["58", "63", "71"],
+            "58 is smallest, then 63, and 71 is biggest.",
+            "comparing-and-ordering-numbers",
+            2,
             "abc",
         ),
     ]

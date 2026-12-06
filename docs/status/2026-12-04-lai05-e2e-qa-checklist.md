@@ -43,6 +43,7 @@ viewport, pass or fail, and the GitHub issue for a failure.
 | C11 | Pip and the other NPCs | Talk prompt, one live line, choices labelled, exits never covered | `npc-1-admin` then `npc-2-treasure`, `npc-3-castle`, `npc-4-a11y` |
 | C12 | Leave island, adult exit | Reachable by keyboard and touch with any panel open | `portal-adult-exit`, `npc-4-a11y` |
 | C13 | Reload in the middle of any realm | Resumes at the checkpoint; nothing granted twice | `crocodile-creek`, `treasure-rush` |
+| C15 | Featured adventure on child Home (#263, after it merges) | A Pathfinder sees Treasure Cove featured; one click opens `/island/:childId/explore/treasure-rush-cove`; with an open session the card says "Keep going"; no nav overlap at 320, 375, 768 and 1440 px; staff change it in Django Admin | Manual (no spec yet) |
 | C14 | Environment images (opt-in; no shipped scene uses them yet) | Test materials, sprites, decals, sky and particles draw; a missing image falls back to the authored shape | `environment-assets` |
 
 ### 3. Browsers, devices and responsive layout
