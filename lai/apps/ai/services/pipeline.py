@@ -8,9 +8,12 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
    generic authored line that does not echo the text.
 3. Shared limits and the runtime kill switch (`services/usage.py`): RATE_LIMITED (or
    KILL_SWITCH / RATE_LIMIT_UNAVAILABLE), authored content, no model call.
-4. Provider: built from settings; a misconfiguration fails closed (CONFIGURATION).
-5. Model call: a timeout, throttle or AWS error is ERROR with a closed failure category; an
-   unparseable reply is INVALID_SCHEMA.
+4. Provider: the route's client from settings (`providers.get_routed_client`: model routing,
+   approved providers only); a misconfiguration fails closed (CONFIGURATION).
+5. Model call: the outbound privacy review runs first for external providers (a refusal is
+   REQUEST_REJECTED, no call); a timeout, throttle or AWS error is ERROR with a closed failure
+   category, after at most one fallback to the route's second target on a retryable failure;
+   an unparseable reply is INVALID_SCHEMA. The audit row names the provider that answered.
 6. Guardrail intervention: BLOCKED_GUARDRAIL, the redirect line, a SafetyEvent (SYSTEM). The
    blocked text never leaves the provider.
 7. Contract validation (the golden-vector ports): INVALID_CONTENT, authored content.
@@ -34,7 +37,7 @@ from ..contracts import Invalid, Valid
 from ..models import FailureCategory, GuardrailAction, SafetyAction, SafetyEventSource
 from ..models import ValidationStatus as Status
 from ..prompts import Persona
-from ..providers import get_model_client
+from ..providers import get_routed_client
 from ..providers.base import (
     ContentPart,
     InvalidModelResponse,
@@ -174,19 +177,23 @@ def _decide(child, spec: TurnSpec, blocked: list[str], audit: auditing.AuditFiel
         usage.release(child, admission)
 
 
+def _audit_provider(audit: auditing.AuditFields, client) -> None:
+    audit.provider = client.provider
+    audit.model_id = client.model_id
+    audit.guardrail_id = client.guardrail_id
+    audit.guardrail_version = client.guardrail_version
+
+
 def _call_model(spec: TurnSpec, audit: auditing.AuditFields):
     try:
-        client = get_model_client()
+        client = get_routed_client(spec.route)
         if client is None:
             raise ProviderConfigurationError
     except ProviderConfigurationError:
         audit.failure_category = FailureCategory.CONFIGURATION
         return spec.fallback(True), "FALLBACK"
 
-    audit.provider = client.provider
-    audit.model_id = client.model_id
-    audit.guardrail_id = client.guardrail_id
-    audit.guardrail_version = client.guardrail_version
+    _audit_provider(audit, client)
     request = ModelRequest(
         route=spec.route,
         system_prompt=spec.persona.system_prompt,
@@ -200,16 +207,20 @@ def _call_model(spec: TurnSpec, audit: auditing.AuditFields):
     try:
         response = client.invoke(request)
     except InvalidModelResponse:
+        _audit_provider(audit, client)
         audit.validation_status = Status.INVALID_SCHEMA
         audit.failure_category = FailureCategory.INVALID_RESPONSE
         return spec.fallback(True), "FALLBACK"
     except ProviderError as error:
+        _audit_provider(audit, client)
         audit.failure_category = error.category
         return spec.fallback(True), "FALLBACK"
     except Exception:  # noqa: BLE001 - a provider bug must still give the child a safe line
         auditing.logger.exception("ai.provider unexpected failure")
         audit.failure_category = FailureCategory.UNKNOWN
         return spec.fallback(True), "FALLBACK"
+    # A routed client may have fallen back to its second target (LAI-AI-16): audit who answered.
+    _audit_provider(audit, client)
 
     audit.input_tokens = response.input_tokens
     audit.output_tokens = response.output_tokens
