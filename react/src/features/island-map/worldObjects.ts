@@ -244,7 +244,7 @@ export const WELCOME_HARBOR_INTERACTIONS: WorldInteraction[] = [
     requirements: [{ type: 'ALWAYS' }],
     action: {
       kind: 'SHOW_MESSAGE',
-      message: 'WELCOME HARBOR — Bridge: east. Forest: west. Castle: north.',
+      message: 'Welcome Harbor. The bridge is east. The forest is west. The castle is north.',
     },
   },
   {

@@ -132,6 +132,7 @@
         "ground-tile",
         "bridge-plank-repaired",
         "bridge-plank",
+        "signpost",
         "rock",
         "foliage-tree",
         "foliage-tree-lod1",
@@ -139,7 +140,6 @@
         "fence",
         "npc-pip",
         "companion-chatty",
-        "signpost",
         "collectible-gem"
       ]
     },
