@@ -13,6 +13,7 @@ from django.test import override_settings
 
 from apps.ai.contracts import COMPANION_OUTPUT_SCHEMA
 from apps.ai.models import AIInteractionAudit
+from apps.ai.prompts import PERSONAS
 from apps.ai.providers import (
     get_model_client,
     get_routed_client,
@@ -329,6 +330,13 @@ def test_privacy_review_finds_identifiers_and_contact_details(text, finding):
 def test_privacy_review_passes_ordinary_game_context():
     context = json.dumps({"characterName": "Captain Pip", "questTitle": "Moonlight Bridge"})
     assert privacy.findings(request(content=(ContentPart(context),))) == []
+
+
+@pytest.mark.parametrize("persona", list(PERSONAS.values()), ids=lambda persona: persona.key)
+def test_every_shipped_system_prompt_passes_privacy_review(persona):
+    """The review now runs before every Bedrock call: a shipped prompt must never trip it, or
+    every turn on that route would silently become authored fallback content."""
+    assert privacy.findings(request(system_prompt=persona.system_prompt)) == []
 
 
 def test_a_privacy_refusal_makes_no_call_and_no_fallback():
