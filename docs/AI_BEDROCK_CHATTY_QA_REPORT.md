@@ -171,6 +171,15 @@ cents. Full suite after D-3: pytest 2,427 passed; after D-4: 2,446 passed. Ruff 
 above ran on local Django); rate-limit and kill-switch drills; the Studio five-question
 batch; price settings; Cost Explorer check.
 
+**Reconciled against `main` on 2026-12-05 (AI-FU-1, Trello LAI-CORE-T67, branch
+`feature/lai-09-ai-engine-core`, base `21569647`).** No AWS call was made. The record is in
+`docs/AI_BEDROCK_ACCEPTANCE.md` section 5:
+- Studio batch: done live in LAI-AQS-025, not by the commands the runbook names.
+- Prices: list prices used, not confirmed against Bedrock.
+- Drills: rehearsed against stubbed Bedrock only.
+- Cost Explorer: not done, owner only.
+- Red-team pacing: documented in step 11.
+
 ### Re-check after owner credential update (2026-11-07, earlier the same day)
 
 ### Re-check after owner credential update (2026-11-07, later the same day)

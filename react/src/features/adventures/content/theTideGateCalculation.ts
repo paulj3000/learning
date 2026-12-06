@@ -43,10 +43,10 @@ export const THE_TIDE_GATE_CALCULATION: AdventureDefinition = {
       presentation: {
         kind: 'narrative',
         speaker: 'Pirate Pip',
-        text: 'The bridge stands, but the spring tide comes tonight. If the water rises above the deck, my new planks float away. Help me work out how high to set the tide gate.',
+        text: 'The bridge stands, but when the spring tide comes, the water may rise above the deck and float my new planks away. Help me work out how high to set the tide gate.',
       },
       transitions: [{ when: 'always', nextStepId: 'read-the-tide-board' }],
-      fallback: { text: 'Pip needs help setting the tide gate before tonight.' },
+      fallback: { text: 'Pip needs help setting the tide gate.' },
     },
     {
       id: 'read-the-tide-board',
@@ -66,8 +66,8 @@ export const THE_TIDE_GATE_CALCULATION: AdventureDefinition = {
         ladder: [
           'Take your time. Two measurements are given, and you need their total.',
           'Start from low water and add the rise on top of it.',
-          'Set it out as 40 + 85, then add the tens and the ones separately.',
-          '40 + 80 is 120, and there are 5 more centimetres to add.',
+          'Set it out as 40 plus 85, then add the tens and the ones separately.',
+          '40 plus 80 is 120, and there are 5 more centimetres to add.',
           'The water reaches 125 centimetres. Type 125 to keep going.',
         ],
       },
@@ -91,7 +91,7 @@ export const THE_TIDE_GATE_CALCULATION: AdventureDefinition = {
         ladder: [
           'Good. Now compare the deck height with the water height you found.',
           'Clearance is the gap between them, so this is a subtraction.',
-          'Set it out as 140 - 125.',
+          'Set it out as 140 take away 125.',
           '125 plus 5 is 130, and 10 more makes 140.',
           'The clearance is 15 centimetres. Type 15 to keep going.',
         ],
@@ -153,8 +153,8 @@ export const THE_TIDE_GATE_CALCULATION: AdventureDefinition = {
         ladder: [
           'Read the rule again: at least 5 centimetres above the highest water.',
           'The highest water he expects is 145 centimetres.',
-          'So the gate needs to be at 145 + 5 or higher.',
-          '145 + 5 is 150, so 150 centimetres is the lowest setting that follows the rule.',
+          'So the gate needs to be at 145 plus 5 or higher.',
+          '145 plus 5 is 150, so 150 centimetres is the lowest setting that follows the rule.',
           'The answer is 150 centimetres. Choose that setting.',
         ],
       },
@@ -167,7 +167,7 @@ export const THE_TIDE_GATE_CALCULATION: AdventureDefinition = {
       presentation: {
         kind: 'narrative',
         speaker: 'Pirate Pip',
-        text: 'You worked that out properly, with numbers instead of guessing. I will set the gate tonight and sleep easy.',
+        text: 'You worked that out with numbers. Now I can set the gate and sleep easy.',
       },
       transitions: [{ when: 'always', nextStepId: 'tide-gate-set' }],
       fallback: { text: 'Pip will set the tide gate tonight.' },
