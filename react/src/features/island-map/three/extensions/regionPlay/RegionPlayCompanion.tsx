@@ -709,7 +709,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
   ) {
     const outcome = await solvePuzzle(puzzleId, submission, options);
     const kind = state.bootstrap?.puzzles.find((p) => p.puzzleId === puzzleId)?.kind;
-    for (const cue of puzzleSolveCues(kind, outcome)) playCue(cue);
+    for (const cue of puzzleSolveCues(kind, outcome)) playCue(cue, { puzzleId });
     // GE-073: the server's grading, restated as claims for the visit's sink.
     if (outcome) {
       // Managed NPCs react to the grading (Pip's treasure line once the reward closes: the host

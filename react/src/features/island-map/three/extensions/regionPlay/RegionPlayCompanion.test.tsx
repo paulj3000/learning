@@ -1147,7 +1147,12 @@ describe("Pip's Missing Treasure (TR-14)", () => {
       const counter = total > 0 ? await screen.findByText(/Doubloons:/) : null;
       const backpack = await screen.findByRole('button', { name: /Backpack/ });
       const count = slot.children.length;
-      if (counter) expect(counter.parentElement).toBe(backpack.parentElement);
+      if (counter) {
+        expect(counter.parentElement).toBe(backpack.parentElement);
+        // A status, not a control: it uses the stage class, which lets a click pass through.
+        expect(counter.className).toMatch(/stageDoubloonCount/);
+        expect(counter.closest('button')).toBeNull();
+      }
       view.unmount();
       slot.remove();
       return { count, counter: Boolean(counter) };
@@ -1157,6 +1162,29 @@ describe("Pip's Missing Treasure (TR-14)", () => {
     expect(without.counter).toBe(false);
     expect(withCoins.counter).toBe(true);
     expect(withCoins.count).toBe(without.count);
+  });
+
+  it('the stage doubloon count never takes a click from the camera View button (#197)', () => {
+    const css = readFileSync(
+      resolve(
+        process.cwd(),
+        'src/features/island-map/three/extensions/regionPlay/ui/RegionPlayPanels.module.css',
+      ),
+      'utf8',
+    );
+    const rules = [...css.matchAll(/(^|\n)([^{}]+)\{([^}]*)\}/g)].map((m) => ({
+      selectors: m[2]!.split(',').map((s) => s.trim()),
+      body: m[3]!,
+    }));
+    const stage = rules.filter((r) => r.selectors.includes('.stageDoubloonCount'));
+    const declared = (prop: string) =>
+      stage
+        .map((r) => new RegExp(`(^|[;\\s])${prop}\\s*:\\s*([^;]+);`).exec(r.body)?.[2]?.trim())
+        .filter(Boolean);
+    // It ignores the pointer, so a tap or click on it reaches whatever is underneath.
+    expect(declared('pointer-events').at(-1)).toBe('none');
+    // It flows in the backpack's row; it is never positioned over the control column.
+    expect(declared('position')).toEqual([]);
   });
 
   it('picks the key up through the server and shows what was found', async () => {
