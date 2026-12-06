@@ -197,4 +197,30 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
     );
     await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
   });
+
+  it('offers "Try again" when continuing past a world-change step fails, and then finishes', async () => {
+    const changeView = viewJson({
+      step: {
+        id: 'bridge-mended',
+        type: 'WORLD_CHANGE',
+        objectiveIds: [],
+        presentation: { kind: 'world-change', text: 'The bridge is whole. The lanterns glow!' },
+        hasHints: false,
+      },
+    });
+    const submitAnswer = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(read(verdictJson(), parseVerdict));
+    const api = fakeApi({
+      start: vi.fn().mockResolvedValue(read(changeView, parseStepView)),
+      submitAnswer,
+    });
+    renderRunner(api);
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(submitAnswer).toHaveBeenCalledTimes(1);
+    await userEvent.click(retry);
+    expect(await screen.findByText('Well done, builder!')).not.toBeNull();
+    expect(submitAnswer).toHaveBeenCalledTimes(2);
+  });
 });

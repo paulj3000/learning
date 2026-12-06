@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './AdventureRunner.module.css';
+import stepStyles from './steps/StepShell.module.css';
 import { HintPanel } from './HintPanel';
 import { NarrativeStep } from './steps/NarrativeStep';
 import { ChoiceStep } from './steps/ChoiceStep';
@@ -170,7 +171,23 @@ export function AdventureStepCard({
         />
       ) : null}
 
-      {presentation.kind === 'world-change' ? <p>{presentation.text}</p> : null}
+      {presentation.kind === 'world-change' ? (
+        <>
+          <p>{presentation.text}</p>
+          {/* LAI-NAV-01: a world-change step continues on its own; if that send failed, the
+              child gets a way on instead of a card with nothing to press (LAI 06). */}
+          {error ? (
+            <button
+              type="button"
+              className={stepStyles.primaryButton}
+              disabled={submitting}
+              onClick={() => void submitAnswer({ kind: 'world-change' })}
+            >
+              Try again
+            </button>
+          ) : null}
+        </>
+      ) : null}
 
       {presentation.kind === 'complete' ? (
         <div className={styles.completeCard}>
