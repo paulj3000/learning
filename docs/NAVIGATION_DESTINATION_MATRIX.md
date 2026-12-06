@@ -1,6 +1,6 @@
 # Navigation destination matrix (P0 LAI-NAV)
 
-Status: v2, 2026-12-06. Owner: LAI 05 (integration). Trello: master LAI-NAV-00
+Status: v3, 2026-12-06. Owner: LAI 05 (integration). Trello: master LAI-NAV-00
 (https://trello.com/c/sicxnDVb), LAI-NAV-05 (https://trello.com/c/2S93dfCx).
 Baseline: origin/main `125d95dc`. Keyed on `destination.id` from LAI 04's destination-routing
 contract v0 (`react/src/features/portal/destinations/`, on `fix/LAI-NAV-04-destination-routing`).
@@ -29,7 +29,7 @@ Paths are under `react/src/` unless they start with `lai/`.
 | D-NAV-ASSIGN | creature-care-cove → LAI 01; dragons-sanctuary, fossil-ridge-camp → LAI 03; wonderwild-forest → LAI 02; clockwork-harbor, bolts-workshop → LAI 04 (after its contract and D1 land) | manager |
 | M-WH-4 | Fix in P0: the Explorer's harbor bridge must produce BRIDGE_REPAIRED | LAI 01 (LAI 06 reviews, LAI 04 agrees harbor hunk) |
 | M-FH-1 | In P0: a server prerequisite so Heart of Firepeak requires Firepeak finished | LAI 06 |
-| M-SEC-1 | In P0: dragon/dino/robot chapter adventures get real Place slugs | LAI 03 (LAI 06 reviews) |
+| M-SEC-1 | In P0: every Place-less chapter gets a real Place slug through the content export and `load_content`: dragon/dino/robot and butterfly (`butterfly-garden`) chapters → LAI 03; castle secret-door chapters (`castle-secret-passage`) → LAI 02 | LAI 03, LAI 02 (LAI 06 reviews) |
 | M-TC-2 | In P0: Treasure Rush quests added to an Island pack | LAI 01 (LAI 06 reviews) |
 
 Server gaps being closed in P0 by LAI 06: **G1** region bootstrap and session endpoints ignore
@@ -95,7 +95,7 @@ grants access (R5).
 | X3 | Every "Back to the map" / "Go back to the island map" → `/island/C`, which has no map; Phaser harbor "Use the location list instead" → no list; `features/island/IslandExplorer.tsx` is unrouted | LAI 04 |
 | X4 | `/explore/:regionId` has no client age-band or availability check (`routes/LocationWorldPage.tsx`); bundled regions open by URL for any band | LAI 04 / LAI 06 (server for server regions via G1) |
 | X5 | `POST adventures/<slug>/session/` lets any active slug start, including Place-less chapters and wrong-band templates | LAI 06 (G2) |
-| X6 | Place-less adventures: dragon/dino/robot chapters get real Place slugs in P0 (M-SEC-1). Butterfly and secret-door chapters stay Place-less (not in the decision) | LAI 03 (LAI 06 reviews) |
+| X6 | Place-less adventures, all P0 (M-SEC-1): dragon/dino/robot and butterfly-chapter-1/2 [S,P] (`butterfly-garden`) → LAI 03; secret-door-chapter-1/2 [E] (`castle-secret-passage`) → LAI 02. Via content export + `load_content` | LAI 03, LAI 02 (LAI 06 reviews) |
 
 ## 5. Shared files (LAI 04 gate) and merge order
 
@@ -145,6 +145,6 @@ Required negative and continuity cases:
 - desktop pointer and touch emulation on Welcome Harbor, PBB and the castle;
 - Heart of Firepeak started (Area, region session and quest) before Firepeak is finished is refused by the server (M-FH-1);
 - an Explorer repairs the harbor bridge from the 3D harbor → BRIDGE_REPAIRED is recorded, and the bridge shows repaired with the crossing available on return and after a refresh (M-WH-4);
-- after the M-SEC-1 slug fix, each secret Place lists its chapter adventures once unlocked, and they stay hidden and refused before the unlocking world change;
+- after the M-SEC-1 slug fix, each secret Place lists its chapter adventures once unlocked, and they stay hidden and refused before the unlocking world change; the butterfly chapters resolve to their Place for Sprout and Pathfinder; the secret-door chapters start from the castle's Great Library for Explorers only, and an existing secret-door save resumes;
 - the Treasure Rush quests (treasure-rush-cove, pips-missing-treasure, pirates-leap) appear in the Island pack's quest list and quest journal, with existing quest progress preserved (M-TC-2);
 - Creature Care Cove, Wonderwild Forest, Clockwork Harbor and Bolt's Workshop: entry per band == matrix target once their owners publish targets.
