@@ -169,6 +169,10 @@ Proposed merge order for the integration candidate (each merges into `integratio
 Non-P0 PRs #119, #234, #238 and #263 are not in the candidate. P0 branches stay on `125d95dc`; the candidate is also trial-merged against current origin/main (`bd218fde`: #282/#283, docs and tests only), and LAI 03's a7839dd2 audio cherry-pick must pass the new `region-play/audio/treasureRushAudio.test.tsx`. Each P0 branch gets a trial merge
 against them, and real conflicts go to the manager.
 
+Known gaps outside P0 PRs so far (LAI 08): the WelcomeHarbor not-found and error states have no
+exit link (hunk sent to LAI 04, its file); a second 401 mid-play (session expiry) shows an error
+instead of a sign-in round trip; child sign-in redirect waits on #119.
+
 ## 6. Browser acceptance plan (real local Django + React)
 
 Run on the integration candidate against local PostgreSQL, with Treasure Rush, Firepeak, Firepeak
@@ -194,4 +198,7 @@ Required negative and continuity cases:
 - every 3D region (bundled and server) shows destination.title in-scene, not only in loading or intro text (R3);
 - every in-scene exit names its target and reaches the matrix returnTo; no duplicated "Go back to the harbor" (it currently appears twice in server regions);
 - Firepeak Volcano and Heart of Firepeak play no pirate or ocean (Treasure Rush) audio, which today means silence (M-FV-1, LAI 03);
+- auth (LAI 08, PR #285): signed out, open an adventure URL with `?returnTo=/island/C/explore/<region>`, sign in → the same URL including its query; signed out, open `/island/C/realms`, sign in → `/realms`, not `/home`;
+- auth: signed in as family A, deep-link to family B's child at `/island/<B1>`, `/island/<B1>/explore/treasure-rush-cove` and `/home/children/<B1>` → each shows the same "could not find" state as a random uuid, and the network panel shows 404s with no child data;
+- auth: sign out from inside a child page, then press browser Back → sign-in, no cached child data;
 - Creature Care Cove, Wonderwild Forest, Clockwork Harbor and Bolt's Workshop: entry per band == matrix target once their owners publish targets.
