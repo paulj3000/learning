@@ -3,13 +3,15 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cognitoAuth } from '../../lib/cognito';
 import styles from './AuthForm.module.css';
 import { describeAuthError } from './errors';
+import { afterSignInPath } from './safeRedirect';
 import { validateEmail, validatePassword } from './validators';
 
 const UNSUPPORTED_STEP =
   'This account needs a step this app cannot finish yet. Please reset your password and try again.';
 
 interface LocationState {
-  from?: { pathname?: string };
+  /** The page a guard sent the visitor away from; validated by afterSignInPath. */
+  from?: unknown;
   /** Set by the confirmation page when it could not sign in by itself. */
   confirmed?: boolean;
 }
@@ -47,7 +49,7 @@ export function SignInForm() {
         setFormError(UNSUPPORTED_STEP);
         return;
       }
-      navigate(state?.from?.pathname ?? '/home', { replace: true });
+      navigate(afterSignInPath(state), { replace: true });
     } catch (error) {
       setFormError(describeAuthError(error));
     } finally {
