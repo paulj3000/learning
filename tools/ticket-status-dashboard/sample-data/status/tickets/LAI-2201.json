@@ -1,0 +1,8 @@
+{
+  "status": "IMPLEMENTED",
+  "files": ["react/src/game/manifests/welcomeHarbor.ts", "react/src/game/phaserParity.test.ts"],
+  "tests": [{ "cmd": "npx vitest run react/src/game/phaserParity.test.ts", "exit": 0, "summary": "42 passed" }],
+  "blockers": [],
+  "owner_gates": ["Owner acceptance"],
+  "remaining": []
+}

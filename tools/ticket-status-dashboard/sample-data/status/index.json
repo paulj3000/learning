@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-06T00:40:00Z",
+  "source": "lai-wsl-orchestrator (sample data)",
+  "tickets": [
+    {
+      "id": "LAI-2201",
+      "title": "Welcome Harbor 3D hub parity",
+      "status": "REVIEW",
+      "agent": "agent-3",
+      "branch": "feature/LAI-2201-welcome-harbor-hub",
+      "baseline_sha": "fd3d3974",
+      "commit": "6d5852fa",
+      "pr_url": "https://github.com/example/learning/pull/126",
+      "started_at": "2026-12-05T18:02:00Z",
+      "updated_at": "2026-12-06T00:31:00Z",
+      "summary": "Development Complete; waiting for integration review.",
+      "detail_path": "tickets/LAI-2201.json",
+      "history": [
+        { "at": "2026-12-05T17:58:00Z", "status": "QUEUED" },
+        { "at": "2026-12-05T18:02:00Z", "status": "RUNNING", "note": "Dispatched to agent-3" },
+        { "at": "2026-12-06T00:31:00Z", "status": "REVIEW", "note": "Worker exited 0" }
+      ]
+    },
+    {
+      "id": "LAI-2206",
+      "title": "Fossil Ridge camp",
+      "status": "RUNNING",
+      "agent": "agent-1",
+      "branch": "feature/LAI-2206-fossil-ridge-camp",
+      "updated_at": "2026-12-06T00:38:00Z",
+      "summary": "Writing unit tests for the dig-site quest.",
+      "detail_path": "tickets/LAI-2206.md"
+    },
+    {
+      "id": "LAI-2104S",
+      "title": "Sprouts guided move",
+      "status": "BLOCKED",
+      "agent": "agent-2",
+      "branch": "feature/LAI-2104S-sprouts-guided-move",
+      "updated_at": "2026-12-05T21:10:00Z",
+      "summary": "Needs owner approval: touches allowed_paths."
+    },
+    {
+      "id": "LAI-2205",
+      "title": "Dragons sanctuary",
+      "status": "interrupted (restart hold)",
+      "agent": "agent-4",
+      "updated_at": "2026-12-05T09:00:00Z"
+    },
+    { "id": "TR2-ER05", "title": "Jump cut", "status": "QUEUED", "updated_at": "2026-12-06T00:35:00Z" },
+    { "id": "GE-077", "title": "3D exits stay 3D", "status": "RELEASED", "updated_at": "2026-12-04T15:20:00Z" },
+    { "id": "LAI-2001", "title": "Engine docs", "status": "RUNNING", "agent": "agent-5", "updated_at": "2026-12-03T10:00:00Z", "summary": "Long-silent job (shows the stale flag)." }
+  ]
+}
