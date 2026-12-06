@@ -46,8 +46,10 @@ initiative, Trello sicxnDVb). Not owner-accepted, and no owner QA has been perfo
   - LAI 05's browser acceptance against real local Django and React (matrix section 6:
     cross-family deep links, signed-out deep link round trip).
 - **Open findings, not changed here:**
-  1. The not-found and error states of `WelcomeHarbor.tsx` are dead ends with no link back to
-     the parent home. That file is LAI 04-gated, so a hunk was proposed to LAI 04 and LAI 05.
+  1. The not-found and error states of `WelcomeHarbor.tsx` had no link back to the parent home.
+     LAI 04 folded the proposed "Back to your family page" link into
+     `fix/LAI-NAV-04-destination-routing` (a gated file), with tests for both states. This branch
+     does not edit `WelcomeHarbor.tsx`.
   2. After a second 401, `api/client.ts` reports `unauthenticated` to the page. The page does not
      send the parent to sign in with the page remembered.
   3. Child sign-in (#119, ADR-075) is not on `main`. The same rule will be applied to the child
