@@ -7,10 +7,11 @@ import {
   LocationManifestNotFoundError,
   type LocationManifestRepository,
 } from '../island-map/three/runtime/locationManifestRepository';
-import type {
-  PlatformingSettingValue,
-  ThreeLocationManifest,
-} from '../island-map/three/runtime/locationManifest';
+import type { ThreeLocationManifest } from '../island-map/three/runtime/locationManifest';
+import {
+  normalizePlatformingRange,
+  type PlatformingRange,
+} from '../island-map/three/runtime/manifestForSetting';
 import {
   validateLocationManifest,
   type LocationManifestRegistries,
@@ -86,8 +87,8 @@ export function createRegionManifestRepository(
   options: RegionManifestRepositoryOptions,
 ): LocationManifestRepository {
   const { source, api, worldSlugFor } = options;
-  /** TR2 ER-06: the platforming setting each region's bootstrap carried, for the engine. */
-  const platformingSettings = new Map<string, PlatformingSettingValue>();
+  /** TR2 ER-06: the platforming range each region's bootstrap carried, for the engine. */
+  const platformingRanges = new Map<string, PlatformingRange>();
 
   async function fromServer(regionId: string): Promise<ThreeLocationManifest> {
     let bootstrap;
@@ -99,7 +100,7 @@ export function createRegionManifestRepository(
       }
       throw error;
     }
-    platformingSettings.set(regionId, bootstrap.platforming.setting);
+    platformingRanges.set(regionId, normalizePlatformingRange(bootstrap.platforming));
     const registries = withServerCatalog(options.registries, bootstrap);
     const clipsFor = (assetId: string) =>
       registries.assets.find((asset) => asset.id === assetId)?.clips ?? [];
@@ -138,7 +139,10 @@ export function createRegionManifestRepository(
       return fromServer(regionId);
     },
     platformingSettingFor(regionId) {
-      return platformingSettings.get(regionId);
+      return platformingRanges.get(regionId)?.setting;
+    },
+    platformingRangeFor(regionId) {
+      return platformingRanges.get(regionId);
     },
     listRegionIds() {
       return source.listRegionIds();

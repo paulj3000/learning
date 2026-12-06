@@ -484,6 +484,30 @@
         ],
         "prompt": "The X is to the north-west of the landing. Which sign points nearest to north-west?",
         "skill": "position-and-direction"
+       },
+       {
+        "answer": "grove",
+        "explanation": "The waves are at the beach and the broken stones are in the ruins, so the X is in the grove.",
+        "id": "e5",
+        "options": [
+         {
+          "id": "grove",
+          "label": "Palm Tree Grove",
+          "symbol": "star"
+         },
+         {
+          "id": "beach",
+          "label": "Shipwreck Beach",
+          "symbol": "circle"
+         },
+         {
+          "id": "ruins",
+          "label": "Ancient Ruins",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "The map says: not where the waves are, and not where the stones are broken. Which sign leads to the X?",
+        "skill": "following-instructions"
        }
       ]
      },
@@ -571,8 +595,32 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "The map says: not by the sand, and not by the old stones. Which way is left?",
+        "prompt": "The map says: not by the sand, and not by the old stones. Which sign do you follow?",
         "skill": "following-instructions"
+       },
+       {
+        "answer": "grove",
+        "explanation": "Away from the sea and into the trees is the way to Palm Tree Grove.",
+        "id": "p4",
+        "options": [
+         {
+          "id": "grove",
+          "label": "Palm Tree Grove",
+          "symbol": "star"
+         },
+         {
+          "id": "beach",
+          "label": "Shipwreck Beach",
+          "symbol": "circle"
+         },
+         {
+          "id": "ruins",
+          "label": "Ancient Ruins",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "The map says: walk away from the sea and into the trees. Which sign shows the way?",
+        "skill": "position-and-direction"
        }
       ]
      },
@@ -593,7 +641,7 @@
       "variants": [
        {
         "answer": "grove",
-        "explanation": "The star on the map matches the star on the sign to Palm Tree Grove.",
+        "explanation": "The stars match. That is the way to the grove!",
         "id": "s1",
         "options": [
          {
@@ -612,7 +660,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Pip's map has a star by the X. Walk to the sign with the star.",
+        "prompt": "The map has a star. Walk to the sign with the star.",
         "skill": "observation"
        },
        {
@@ -636,7 +684,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "The map shows palm trees by the X. Walk to the sign that goes to the palm trees.",
+        "prompt": "The X is by the palm trees. Walk to that sign.",
         "skill": "observation"
        },
        {
@@ -660,7 +708,31 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "The map shows flowers and trees by the X. Which sign goes to the trees?",
+        "prompt": "The X is by flowers and trees. Which sign goes there?",
+        "skill": "observation"
+       },
+       {
+        "answer": "grove",
+        "explanation": "The parrot lives in Palm Tree Grove. Well spotted!",
+        "id": "s4",
+        "options": [
+         {
+          "id": "grove",
+          "label": "Palm Tree Grove",
+          "symbol": "star"
+         },
+         {
+          "id": "beach",
+          "label": "Shipwreck Beach",
+          "symbol": "circle"
+         },
+         {
+          "id": "ruins",
+          "label": "Ancient Ruins",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "The parrot is in the palm trees. Walk to that sign.",
         "skill": "observation"
        }
       ]
@@ -864,6 +936,46 @@
         ],
         "prompt": "Each stone doubles the one before. Start at 1.",
         "skill": "patterns"
+       },
+       {
+        "answer": [
+         "e",
+         "a",
+         "b",
+         "c",
+         "d"
+        ],
+        "explanation": "3, 7, 11, 15, 19: add 4 each time.",
+        "id": "e5",
+        "items": [
+         {
+          "id": "a",
+          "label": "7",
+          "symbol": "circle"
+         },
+         {
+          "id": "b",
+          "label": "11",
+          "symbol": "square"
+         },
+         {
+          "id": "c",
+          "label": "15",
+          "symbol": "triangle"
+         },
+         {
+          "id": "d",
+          "label": "19",
+          "symbol": "star"
+         },
+         {
+          "id": "e",
+          "label": "3",
+          "symbol": "diamond"
+         }
+        ],
+        "prompt": "Add 4 each time. Start at 3 and cross.",
+        "skill": "patterns"
        }
       ]
      },
@@ -1018,6 +1130,40 @@
         ],
         "prompt": "Count back by ones to cross. Start at 8.",
         "skill": "counting-sets"
+       },
+       {
+        "answer": [
+         "b",
+         "c",
+         "d",
+         "a"
+        ],
+        "explanation": "5, 10, 15, 20: each stone is five more than the one before.",
+        "id": "p5",
+        "items": [
+         {
+          "id": "a",
+          "label": "20",
+          "symbol": "circle"
+         },
+         {
+          "id": "b",
+          "label": "5",
+          "symbol": "square"
+         },
+         {
+          "id": "c",
+          "label": "10",
+          "symbol": "triangle"
+         },
+         {
+          "id": "d",
+          "label": "15",
+          "symbol": "star"
+         }
+        ],
+        "prompt": "Count by fives to cross. Start at 5.",
+        "skill": "patterns"
        }
       ]
      },
@@ -1061,7 +1207,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Snappy says: step on the stones in order. One dot, then two dots, then three dots.",
+        "prompt": "Step on one dot, then two dots, then three dots.",
         "skill": "counting-sets"
        },
        {
@@ -1119,6 +1265,62 @@
         ],
         "prompt": "Step on the stones from the fewest frogs to the most frogs.",
         "skill": "counting-sets"
+       },
+       {
+        "answer": [
+         "b",
+         "c",
+         "a"
+        ],
+        "explanation": "1 shell, then 2, then 3. Each stone has one more shell.",
+        "id": "s4",
+        "items": [
+         {
+          "id": "a",
+          "label": "3 shells",
+          "symbol": "circle"
+         },
+         {
+          "id": "b",
+          "label": "1 shell",
+          "symbol": "square"
+         },
+         {
+          "id": "c",
+          "label": "2 shells",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "Step on the stones from the fewest shells to the most shells.",
+        "skill": "counting-sets"
+       },
+       {
+        "answer": [
+         "c",
+         "a",
+         "b"
+        ],
+        "explanation": "Short, then middle, then long. You put them in order of length.",
+        "id": "s5",
+        "items": [
+         {
+          "id": "a",
+          "label": "Middle log",
+          "symbol": "circle"
+         },
+         {
+          "id": "b",
+          "label": "Long log",
+          "symbol": "square"
+         },
+         {
+          "id": "c",
+          "label": "Short log",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "Step on the stones from the shortest log to the longest log.",
+        "skill": "comparing-lengths"
        }
       ]
      }
@@ -1255,6 +1457,30 @@
         ],
         "prompt": "Pip needs tools, not food. Which crate goes on the tool shelf?",
         "skill": "classification"
+       },
+       {
+        "answer": "c",
+        "explanation": "5 and 5 and 5 and 5 make 20, so each sailor gets 5 biscuits.",
+        "id": "e5",
+        "options": [
+         {
+          "id": "a",
+          "label": "4",
+          "symbol": "square"
+         },
+         {
+          "id": "b",
+          "label": "6",
+          "symbol": "diamond"
+         },
+         {
+          "id": "c",
+          "label": "5",
+          "symbol": "hexagon"
+         }
+        ],
+        "prompt": "4 sailors share 20 biscuits equally. Which crate shows each sailor's share?",
+        "skill": "equal-sharing"
        }
       ]
      },
@@ -1368,6 +1594,30 @@
         ],
         "prompt": "Which crate has only fruit in it?",
         "skill": "classification"
+       },
+       {
+        "answer": "a",
+        "explanation": "10 take away 4 is 6. Count back from 10: 9, 8, 7, 6.",
+        "id": "p5",
+        "options": [
+         {
+          "id": "a",
+          "label": "6",
+          "symbol": "square"
+         },
+         {
+          "id": "b",
+          "label": "5",
+          "symbol": "diamond"
+         },
+         {
+          "id": "c",
+          "label": "7",
+          "symbol": "hexagon"
+         }
+        ],
+        "prompt": "Pip has 10 ropes. He uses 4. Which crate shows how many are left?",
+        "skill": "subtraction-within-ten"
        }
       ]
      },
@@ -1457,6 +1707,54 @@
         ],
         "prompt": "The boat needs food. Which crate has food in it?",
         "skill": "classification"
+       },
+       {
+        "answer": "c",
+        "explanation": "That crate has 2 apples. Count them: 1, 2.",
+        "id": "s4",
+        "options": [
+         {
+          "id": "a",
+          "label": "4 apples",
+          "symbol": "square"
+         },
+         {
+          "id": "b",
+          "label": "1 apple",
+          "symbol": "diamond"
+         },
+         {
+          "id": "c",
+          "label": "2 apples",
+          "symbol": "hexagon"
+         }
+        ],
+        "prompt": "Walk to the crate with 2 apples.",
+        "skill": "number-recognition"
+       },
+       {
+        "answer": "b",
+        "explanation": "1 shell is fewer than 3 shells and fewer than 5 shells.",
+        "id": "s5",
+        "options": [
+         {
+          "id": "a",
+          "label": "3 shells",
+          "symbol": "square"
+         },
+         {
+          "id": "b",
+          "label": "1 shell",
+          "symbol": "diamond"
+         },
+         {
+          "id": "c",
+          "label": "5 shells",
+          "symbol": "hexagon"
+         }
+        ],
+        "prompt": "Which crate has the fewest shells? Walk to it.",
+        "skill": "counting-sets"
        }
       ]
      }
@@ -1691,6 +1989,34 @@
         ],
         "prompt": "The star is last. The moon is not first. What order opens the cave?",
         "skill": "reading-comprehension"
+       },
+       {
+        "answer": [
+         "star",
+         "triangle",
+         "moon"
+        ],
+        "explanation": "The moon is last, so the star and then the triangle go first. The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots.",
+        "id": "e4",
+        "items": [
+         {
+          "id": "star",
+          "label": "Star",
+          "symbol": "star"
+         },
+         {
+          "id": "moon",
+          "label": "Moon",
+          "symbol": "moon"
+         },
+         {
+          "id": "triangle",
+          "label": "Triangle",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "The moon is last, and the star comes before the triangle.",
+        "skill": "reading-comprehension"
        }
       ]
      },
@@ -1715,7 +2041,7 @@
          "moon",
          "triangle"
         ],
-        "explanation": "The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots. You remembered them all!",
+        "explanation": "Star, moon, triangle. You remembered them all!",
         "id": "s1",
         "items": [
          {
@@ -1734,7 +2060,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Press the rune stones in order of their dots: 1 dot, then 2 dots, then 3 dots.",
+        "prompt": "Press 1 dot, then 2 dots, then 3 dots.",
         "skill": "observation"
        },
        {
@@ -1771,7 +2097,7 @@
          "star",
          "triangle"
         ],
-        "explanation": "Moon first. Then the star has fewer dots than the triangle. The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots.",
+        "explanation": "Moon first. Then the star, then the triangle: fewest dots to most.",
         "id": "p3",
         "items": [
          {
@@ -1792,13 +2118,41 @@
         ],
         "prompt": "The moon goes first. Then press the other two from fewest dots to most.",
         "skill": "reading-comprehension"
+       },
+       {
+        "answer": [
+         "triangle",
+         "star",
+         "moon"
+        ],
+        "explanation": "The triangle first. Then the star has fewer dots than the moon. The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots.",
+        "id": "p4",
+        "items": [
+         {
+          "id": "star",
+          "label": "Star",
+          "symbol": "star"
+         },
+         {
+          "id": "moon",
+          "label": "Moon",
+          "symbol": "moon"
+         },
+         {
+          "id": "triangle",
+          "label": "Triangle",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "The triangle goes first. Then press the other two from fewest dots to most.",
+        "skill": "reading-comprehension"
        }
       ]
      },
      "SPROUT": {
       "hintAfterAttempts": 2,
       "hints": [
-       "The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots.",
+       "Star 1. Moon 2. Triangle 3.",
        "Say the order out loud before you press the first stone."
       ],
       "itemEntities": {
@@ -1816,7 +2170,7 @@
          "moon",
          "triangle"
         ],
-        "explanation": "The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots. You remembered them all!",
+        "explanation": "Star, moon, triangle. You remembered them all!",
         "id": "s1",
         "items": [
          {
@@ -1835,7 +2189,7 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Press the rune stones in order of their dots: 1 dot, then 2 dots, then 3 dots.",
+        "prompt": "Press 1 dot, then 2 dots, then 3 dots.",
         "skill": "observation"
        },
        {
@@ -1844,7 +2198,7 @@
          "moon",
          "star"
         ],
-        "explanation": "The star had 1 dot, the moon had 2 dots, and the triangle had 3 dots. Most to fewest: triangle, moon, star.",
+        "explanation": "Triangle, moon, star. Most dots to fewest!",
         "id": "s2",
         "items": [
          {
@@ -1863,7 +2217,35 @@
           "symbol": "triangle"
          }
         ],
-        "prompt": "Press the stone with the most dots first, then the next, then the fewest.",
+        "prompt": "Press the stones from the most dots to the fewest.",
+        "skill": "observation"
+       },
+       {
+        "answer": [
+         "moon",
+         "star",
+         "triangle"
+        ],
+        "explanation": "Moon, star, triangle. You remembered!",
+        "id": "s3",
+        "items": [
+         {
+          "id": "star",
+          "label": "Star",
+          "symbol": "star"
+         },
+         {
+          "id": "moon",
+          "label": "Moon",
+          "symbol": "moon"
+         },
+         {
+          "id": "triangle",
+          "label": "Triangle",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "Press 2 dots first, then 1 dot, then 3 dots.",
         "skill": "observation"
        }
       ]
@@ -2009,6 +2391,40 @@
         ],
         "prompt": "Light the places with water first, in the order you went, then the others in order.",
         "skill": "reading-comprehension"
+       },
+       {
+        "answer": [
+         "dock",
+         "cave",
+         "creek",
+         "map"
+        ],
+        "explanation": "The dock first. Then backwards: the cave, the creek, then the map.",
+        "id": "e4",
+        "items": [
+         {
+          "id": "map",
+          "label": "Pip's map",
+          "symbol": "star"
+         },
+         {
+          "id": "creek",
+          "label": "Crocodile Creek",
+          "symbol": "moon"
+         },
+         {
+          "id": "dock",
+          "label": "The supply dock",
+          "symbol": "diamond"
+         },
+         {
+          "id": "cave",
+          "label": "The forgotten cave",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "Light the dock torch first. Then light the others backwards, from the last place you went.",
+        "skill": "reading-comprehension"
        }
       ]
      },
@@ -2129,6 +2545,40 @@
         ],
         "prompt": "The cave torch goes first. Then light the others in the order of your adventure.",
         "skill": "sequencing"
+       },
+       {
+        "answer": [
+         "creek",
+         "dock",
+         "cave",
+         "map"
+        ],
+        "explanation": "The creek, the dock and the cave in the order you went, and the map last.",
+        "id": "p4",
+        "items": [
+         {
+          "id": "map",
+          "label": "Pip's map",
+          "symbol": "star"
+         },
+         {
+          "id": "creek",
+          "label": "Crocodile Creek",
+          "symbol": "moon"
+         },
+         {
+          "id": "dock",
+          "label": "The supply dock",
+          "symbol": "diamond"
+         },
+         {
+          "id": "cave",
+          "label": "The forgotten cave",
+          "symbol": "triangle"
+         }
+        ],
+        "prompt": "Light the map torch last. Light the others in the order you went.",
+        "skill": "sequencing"
        }
       ]
      },
@@ -2153,7 +2603,7 @@
          "creek",
          "dock"
         ],
-        "explanation": "First the map, then the creek, then the crates at the dock. What an adventure!",
+        "explanation": "Map, creek, dock. What an adventure!",
         "id": "s1",
         "items": [
          {
@@ -2172,7 +2622,7 @@
           "symbol": "diamond"
          }
         ],
-        "prompt": "Light the torches in the order of your adventure. What did you do first?",
+        "prompt": "Light the torches in the order you went.",
         "skill": "sequencing"
        },
        {
@@ -2201,6 +2651,34 @@
          }
         ],
         "prompt": "Light the torches backwards: start with the last place you went.",
+        "skill": "sequencing"
+       },
+       {
+        "answer": [
+         "creek",
+         "map",
+         "dock"
+        ],
+        "explanation": "The creek first, then the map, then the dock. You followed the clue!",
+        "id": "s3",
+        "items": [
+         {
+          "id": "map",
+          "label": "Pip's map",
+          "symbol": "star"
+         },
+         {
+          "id": "creek",
+          "label": "Crocodile Creek",
+          "symbol": "moon"
+         },
+         {
+          "id": "dock",
+          "label": "The supply dock",
+          "symbol": "diamond"
+         }
+        ],
+        "prompt": "Light the creek torch first. Then the map, then the dock.",
         "skill": "sequencing"
        }
       ]

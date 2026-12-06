@@ -1,7 +1,8 @@
 ## LAI-04 TR2-01: ER-01 to ER-09 completion matrix for the Crocodile Creek slice (#134, Trello #287; 2026-11-30, audited on `main` `d17b530f`)
 
 Status: Audit. Every ER item's engine part is merged; the region-play (engine bridge) host gaps the
-audit found are in open PRs #164, #167, #181, #183, #185, #188 and #192 (none merged, none owner-accepted).
+audit found were closed by PRs #164, #167, #181, #183, #185, #188 and #192, merged to `main` with
+the Crocodile Creek set in #223 (`b3e178f9`, 2026-12-04); none is owner-accepted.
 "Browser validated" means a browser or Playwright run; LAI 04 ran none (browser checks run at merge
 readiness), so every row says no and lists who verifies.
 
@@ -39,6 +40,15 @@ readiness), so every row says no and lists who verifies.
   stone made no solve request (a `test.fail` on `main`, fixed by #167, re-run on the candidate).
   Releasing the keys mid-air did not reproduce reliably (fixme). Teleport drops and walk-off falls
   never commit, as ER-01 designs.
+- **Reconciliation on `main` `21569647` (LAI-11, 2026-12-05):** every PR listed above is merged
+  (#164, #167, #181, #183, #185, #188 and #192 through #223). Re-checking the audit list against
+  the engine found one gap: tests covered the jump cut for keyboard Space
+  (`pointerControls.test.ts`), the touch Jump button (`WorldHud.test.tsx`) and the gamepad reader
+  (`gamepadInput.test.ts`), but no test checked that letting go of A/Cross reaches
+  `controller.releaseJump()`. A new `pointerControls` test closes it: an A/Cross tap cuts the
+  jump and a hold reaches full height. Engine behaviour is unchanged. Still open: owner feel QA
+  (ER-05, ER-08), the ADR-078 decision, the running-jump overshoot choice, Creek authoring by
+  LAI 01, and LAI 05's browser runs.
 - **Accessible alternatives:**
   - Every Creek answer stays answerable with no jump: reed-walk posts and the panel.
   - Breakables never gate a required route (engine validation), and a placed crate breaks with the

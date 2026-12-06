@@ -62,6 +62,9 @@ WIRED = {
     "music.north_pole.celebration",
     *{cue for cue in DESIGN_IDS if cue.startswith("ambient.")},
     "sfx.north_pole.collect",
+    # `crystalCollect` (an item pickup) and `restoration` (a COLLECT_OBJECT solve): #331.
+    "sfx.north_pole.fragment",
+    "sfx.north_pole.star_restored",
     "sfx.north_pole.answer_right",
     "sfx.north_pole.answer_retry",
     "sfx.north_pole.quest_complete",

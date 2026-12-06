@@ -1183,7 +1183,7 @@
         "d",
         "e"
        ],
-       "explanation": "3, 6, 9, 12, 15: these are the 3 times table.",
+       "explanation": "3, 6, 9, 12, 15: these are in the 3 times table.",
        "id": "e1",
        "items": [
         {
@@ -1334,6 +1334,46 @@
        ],
        "prompt": "Order the numbers from the smallest to the biggest.",
        "skill": "comparing-and-ordering-numbers"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "d",
+        "e",
+        "a"
+       ],
+       "explanation": "4, 8, 12, 16, 20: these are in the 4 times table.",
+       "id": "e5",
+       "items": [
+        {
+         "id": "a",
+         "label": "20",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "4",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "8",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "12",
+         "symbol": "star"
+        },
+        {
+         "id": "e",
+         "label": "16",
+         "symbol": "diamond"
+        }
+       ],
+       "prompt": "Add 4 each time. Start at 4.",
+       "skill": "multiplication-facts"
       }
      ]
     },
@@ -1454,6 +1494,74 @@
        ],
        "prompt": "Count back. Touch the numbers from the biggest to the smallest.",
        "skill": "comparing-and-ordering-numbers"
+      },
+      {
+       "answer": [
+        "d",
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "10, 20, 30, 40: each number is 10 more than the one before.",
+       "id": "p4",
+       "items": [
+        {
+         "id": "a",
+         "label": "20",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "30",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "40",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "10",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Count by tens. Start at 10.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "d",
+        "a"
+       ],
+       "explanation": "6 is smallest, then 9, then 13, and 18 is biggest.",
+       "id": "p5",
+       "items": [
+        {
+         "id": "a",
+         "label": "18",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "6",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "9",
+         "symbol": "triangle"
+        },
+        {
+         "id": "d",
+         "label": "13",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Touch the numbers from the smallest to the biggest.",
+       "skill": "comparing-and-ordering-numbers"
       }
      ]
     },
@@ -1497,7 +1605,7 @@
          "symbol": "triangle"
         }
        ],
-       "prompt": "Touch the posts in order: one dot, then two dots, then three dots.",
+       "prompt": "Touch one dot, then two dots, then three dots.",
        "skill": "counting-sets"
       },
       {
@@ -1554,6 +1662,62 @@
         }
        ],
        "prompt": "Touch the posts from the fewest frogs to the most frogs.",
+       "skill": "counting-sets"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "Small, then middle, then big. You put them in order of size.",
+       "id": "s4",
+       "items": [
+        {
+         "id": "a",
+         "label": "Big shell",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Small shell",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Middle shell",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Touch the posts from the smallest shell to the biggest shell.",
+       "skill": "comparing-lengths"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "Three, two, one! You counted back across the creek.",
+       "id": "s5",
+       "items": [
+        {
+         "id": "a",
+         "label": "Two dots",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "One dot",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Three dots",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Touch three dots, then two, then one.",
        "skill": "counting-sets"
       }
      ]
@@ -1658,6 +1822,54 @@
        ],
        "prompt": "1, 2, 4, 8. What comes next?",
        "skill": "patterns"
+      },
+      {
+       "answer": "b",
+       "explanation": "6, 12, 18, 24, 30: the 6 times table.",
+       "id": "e4",
+       "options": [
+        {
+         "id": "a",
+         "label": "28",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "30",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "36",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "6, 12, 18, 24. What comes next?",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": "a",
+       "explanation": "100, 90, 80, 70, 60: count back by tens.",
+       "id": "e5",
+       "options": [
+        {
+         "id": "a",
+         "label": "60",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "50",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "65",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "100, 90, 80, 70. What comes next?",
+       "skill": "patterns"
       }
      ]
     },
@@ -1747,6 +1959,54 @@
        ],
        "prompt": "5, 10, 15. What comes next?",
        "skill": "patterns"
+      },
+      {
+       "answer": "c",
+       "explanation": "20, 30, 40, 50: count on by tens.",
+       "id": "p4",
+       "options": [
+        {
+         "id": "a",
+         "label": "41",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "60",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "50",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "20, 30, 40. What comes next?",
+       "skill": "patterns"
+      },
+      {
+       "answer": "a",
+       "explanation": "9, 8, 7, 6: count back by ones.",
+       "id": "p5",
+       "options": [
+        {
+         "id": "a",
+         "label": "6",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "10",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "5",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "9, 8, 7. What comes next?",
+       "skill": "patterns"
       }
      ]
     },
@@ -1754,7 +2014,7 @@
      "hintAfterAttempts": 2,
      "hints": [
       "Say the pattern out loud.",
-      "What came after the last one before?"
+      "Point to each one as you say it."
      ],
      "optionEntities": {
       "a": "cc-pad-a",
@@ -1836,6 +2096,54 @@
        ],
        "prompt": "One dot, two dots, three dots. What comes next?",
        "skill": "counting-sets"
+      },
+      {
+       "answer": "b",
+       "explanation": "Heart, star, heart, star, heart! The pattern goes round again.",
+       "id": "s4",
+       "options": [
+        {
+         "id": "a",
+         "label": "Moon",
+         "symbol": "moon"
+        },
+        {
+         "id": "b",
+         "label": "Heart",
+         "symbol": "heart"
+        },
+        {
+         "id": "c",
+         "label": "Star",
+         "symbol": "star"
+        }
+       ],
+       "prompt": "Heart, star, heart, star. What comes next?",
+       "skill": "patterns"
+      },
+      {
+       "answer": "a",
+       "explanation": "One, two, one, two, one! The pattern goes round again.",
+       "id": "s5",
+       "options": [
+        {
+         "id": "a",
+         "label": "One dot",
+         "symbol": "square"
+        },
+        {
+         "id": "b",
+         "label": "Three dots",
+         "symbol": "diamond"
+        },
+        {
+         "id": "c",
+         "label": "Two dots",
+         "symbol": "hexagon"
+        }
+       ],
+       "prompt": "One dot, two dots, one dot, two dots. What comes next?",
+       "skill": "patterns"
       }
      ]
     }
@@ -1949,6 +2257,62 @@
        ],
        "prompt": "Ring the numbers from the biggest to the smallest.",
        "skill": "comparing-and-ordering-numbers"
+      },
+      {
+       "answer": [
+        "a",
+        "b",
+        "c"
+       ],
+       "explanation": "7, 14, 21: one seven, two sevens, three sevens.",
+       "id": "e4",
+       "items": [
+        {
+         "id": "a",
+         "label": "7",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "14",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "21",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the 7 times table in order. Start at 7.",
+       "skill": "multiplication-facts"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "58 is smallest, then 63, and 71 is biggest.",
+       "id": "e5",
+       "items": [
+        {
+         "id": "a",
+         "label": "63",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "71",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "58",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the numbers from the smallest to the biggest.",
+       "skill": "comparing-and-ordering-numbers"
       }
      ]
     },
@@ -2050,6 +2414,62 @@
        ],
        "prompt": "Ring the numbers from the smallest to the biggest.",
        "skill": "comparing-and-ordering-numbers"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "30, 20, 10: each bell is 10 less.",
+       "id": "p4",
+       "items": [
+        {
+         "id": "a",
+         "label": "20",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "10",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "30",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Count back by tens. Start at 30. Ring the bells in order.",
+       "skill": "patterns"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "14 is biggest, then 9, and 3 is smallest.",
+       "id": "p5",
+       "items": [
+        {
+         "id": "a",
+         "label": "3",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "14",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "9",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the numbers from the biggest to the smallest.",
+       "skill": "comparing-and-ordering-numbers"
       }
      ]
     },
@@ -2093,7 +2513,7 @@
          "symbol": "triangle"
         }
        ],
-       "prompt": "Ring the bells in order: one dot, then two dots, then three dots.",
+       "prompt": "Ring one dot, then two dots, then three dots.",
        "skill": "counting-sets"
       },
       {
@@ -2150,6 +2570,62 @@
         }
        ],
        "prompt": "Ring the bells from the fewest shells to the most shells.",
+       "skill": "counting-sets"
+      },
+      {
+       "answer": [
+        "b",
+        "c",
+        "a"
+       ],
+       "explanation": "Short, then middle, then long. You put them in order of length.",
+       "id": "s4",
+       "items": [
+        {
+         "id": "a",
+         "label": "Long fish",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "Short fish",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "Middle fish",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the bells from the shortest fish to the longest fish.",
+       "skill": "comparing-lengths"
+      },
+      {
+       "answer": [
+        "c",
+        "a",
+        "b"
+       ],
+       "explanation": "1 star, then 2, then 3. Each bell has one more star.",
+       "id": "s5",
+       "items": [
+        {
+         "id": "a",
+         "label": "2 stars",
+         "symbol": "circle"
+        },
+        {
+         "id": "b",
+         "label": "3 stars",
+         "symbol": "square"
+        },
+        {
+         "id": "c",
+         "label": "1 star",
+         "symbol": "triangle"
+        }
+       ],
+       "prompt": "Ring the bells from the fewest stars to the most stars.",
        "skill": "counting-sets"
       }
      ]
@@ -2341,7 +2817,7 @@
   "copy": {
    "altNavLabel": "Go back to Treasure Cove",
    "altNavRegionId": "treasure-rush-cove",
-   "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
+   "instructions": "Cross the creek and find Snappy's treasure.",
    "loading": "Following the jungle trail to Crocodile Creek."
   },
   "crocodileCreekVersion": 7,
@@ -3955,7 +4431,7 @@
    "recoveryLead": "Splash! Snappy nudged you back.",
    "zones": [
     {
-     "enterMessage": "Crocodile Creek! Press Jump to hop the logs, or walk round them. Try the spring lily pad.",
+     "enterMessage": "Crocodile Creek! Hop the logs with Jump, or walk round them.",
      "rect": {
       "id": "cc-zone-trailhead",
       "maxX": 20.0,
@@ -3965,7 +4441,7 @@
      }
     },
     {
-     "enterMessage": "Snappy's Shallows. Walk the reed path and touch the number posts in order. You can jump the stones too.",
+     "enterMessage": "Snappy's Shallows. Touch the number posts in order, or jump on the stones.",
      "rect": {
       "id": "cc-zone-shallows",
       "maxX": 20.0,
@@ -3975,7 +4451,7 @@
      }
     },
     {
-     "enterMessage": "The Log Ravine. Climb the steps, or bounce up to the treehouse in the trees. On the ledge, jump on a drum or touch a pad to choose.",
+     "enterMessage": "The Log Ravine. Climb the steps, then jump on a drum or touch a pad.",
      "rect": {
       "id": "cc-zone-ravine",
       "maxX": 20.0,

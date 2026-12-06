@@ -1,4 +1,5 @@
-import { Scene } from 'three';
+import { Scene, Vector3 } from 'three';
+import { FirstPersonController } from '../movement/firstPersonController';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SURFACE, EnvironmentQueryService } from '../contracts/physics';
 import {
@@ -141,6 +142,44 @@ describe('force volumes', () => {
     on = true;
     query.tick(0.1, undefined);
     expect(query.rampOf('wind.a')).toBe(0);
+  });
+
+  it('a CONVEYOR belt carries an idle child gently along it, and the child can always walk off it', () => {
+    // A belt on the ground, x 0..10, pushing toward +x at the strongest allowed push. Conveyors
+    // share the force path with WIND: a grounded child drifts slowly (well under walking speed),
+    // so a belt can never sweep a child away or into anything.
+    const belt = {
+      id: 'belt.a',
+      kind: 'CONVEYOR',
+      box: box(0, 0, -2, 10, 0.5, 2),
+      direction: { x: 1, y: 0, z: 0 },
+      strength: 20,
+      maxAcceleration: 12,
+      rampInSeconds: 0,
+    };
+    const query = createEnvironmentQuery(volumes({ forces: [belt] }));
+    const [force] = query.forcesAt(5, 0.1, 0);
+    expect(force).toMatchObject({ id: 'belt.a', kind: 'CONVEYOR', affectsGrounded: true });
+    expect(force!.acceleration.x).toBe(12);
+    expect(query.forcesAt(5, 0.1, 5)).toEqual([]); // off the belt
+
+    const DT = 1 / 60;
+    const idle = new FirstPersonController({
+      environment: query,
+      startPosition: new Vector3(2, 0, 0),
+    });
+    for (let i = 0; i < 120; i += 1) idle.update(DT, { forward: 0, strafe: 0 });
+    expect(idle.position.x).toBeGreaterThan(2.5); // carried along the belt
+    expect(idle.horizontalSpeed).toBeLessThan(0.4 * 4); // never faster than 40% of a walk
+
+    // Walking against the belt (-x) still gets the child off it within a few seconds.
+    const walker = new FirstPersonController({
+      environment: query,
+      startPosition: new Vector3(3, 0, 0),
+    });
+    walker.yaw = -Math.PI / 2;
+    for (let i = 0; i < 180; i += 1) walker.update(DT, { forward: 1, strafe: 0 });
+    expect(walker.position.x).toBeLessThan(0);
   });
 
   it('inactiveWhenSignalId switches a force off, and is validated (GE-066)', () => {

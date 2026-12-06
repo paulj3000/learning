@@ -1,0 +1,64 @@
+# Asset licensing report (LAI 07, 2026-12-05)
+
+Status: **report, waiting on owner decisions D11, D12, D13 and D20.** Written for the owner's Wave 2
+brief (LAI 07, required deliverable "Asset licensing report"), against baseline `main`
+`ef353c78`. The authoritative record is still [ASSET_LICENCES.md](ASSET_LICENCES.md). This report
+summarises it, lists the risks, and says what each needs. It changes no licence and imports
+nothing.
+
+Corrections to the ledger itself are in PR #248:
+- the generated count (112);
+- the KayKit archive row;
+- "where used" additions;
+- the campfire and feather pins.
+
+## 1. Summary
+
+| Group | What | Licence | Ledger | Shipped or served | Risk |
+|---|---|---|---|---|---|
+| Generated models | 112 `.gltf` files from `scripts/generate-world-assets.ts` | Original to the project | Blanket line (count corrected by PR #248) | Bundled in `react/public/models/` | None |
+| Orphaned generated files | `forest-bush.gltf`, `forest-tree.gltf`: generator-tagged, no longer generated, unreferenced | Original | Not counted | Bundled but unused | None (housekeeping) |
+| Kenney models | `kenney-rock-small.glb`, `kenney-tree-large.glb`, `kenney-tree-small.glb` | CC0 1.0 (`License.txt`) | Rows | Bundled | None |
+| Quaternius character models | `npc-harbor-master`, `npc-professor-ticktock` (Ultimate Modular Men, Feb 2022) | CC0 1.0, taken before the QAL change | Rows | Bundled (Clockwork Harbor; Ticktock stands in for Orion) | None, if D20 A is accepted |
+| Asset Library models | TR-ENV, TR-PALM, gameplay and TR2-07 slice packs (Kenney, Quaternius, Poly Pizza, KayKit) | CC0 1.0, page-checked, SHA-256 pinned | Rows | Local development only; not in shared storage | None for the files; publication waits on D10 |
+| Audio | 33 Freesound files in `tr2-creek-sounds` and `tr2-cove-sounds` | CC0 1.0, each page checked 2026-11-29 to 2026-12-01, pinned | Rows | Local development only | None for the files; a listening pass is still due (gentleness, no franchise likeness) |
+| Fonts, favicon, reference images | See the ledger | As recorded | Rows | Fonts shipped; references not shipped | None |
+| **`feather`** | dudecon, "Light Princess Feather LowPoly" | **CC-BY-4.0** | Row; held | Never published, in no release | **Medium**: needs attribution under ADR-028 (**D11**: replace it with CC0) |
+| **`npc-pip-pirate`** | Owner-supplied Mixamo motion merged onto a mesh; binary committed in `content/models/` | **Not recorded** | Row says "Not recorded" | Published only by the manual `add_pip_pirate_variant`; in no web bundle, S3 bucket or release | **High** (a repository binary of unknown licence; **D12**) |
+
+**Attribution.** Every asset in use is CC0 or original, so no attribution surface is needed today
+(ADR-028). `feather` is the only CC-BY item. It is held, and D11 recommends replacing it rather
+than building an attribution surface.
+
+## 2. Risks and what each needs
+
+| # | Risk | Evidence | Needs | Decision |
+|---|---|---|---|---|
+| L1 | `npc-pip-pirate` has no recorded source or licence. Its animations come from Mixamo, whose terms allow use inside a game but limit redistributing the raw files. The binary sits in Git. | `ASSET_LICENCES.md` row; `docs/NPC_MANAGER_QA_REPORT.md`; PR #246 section 5.1 | The owner confirms the character's source, its licence and Mixamo's terms. If unknown, remove the file (rewriting history is a separate decision). | **D12** |
+| L2 | `feather` is CC-BY-4.0. | Ledger row (held) | Replace it with a CC0 feather (recommended), or accept CC-BY and build an attribution surface | **D11** |
+| L3 | Quaternius changed the licence on its own site to the Quaternius Asset License (QAL) v1.0 on 2026-08-28. QAL is not CC0, and it says it is not retroactive. Some bundle entries on third-party mirrors are CC-BY 3.0. | PR #246 section 5.2; sheet section 4.6 | Take a Quaternius file only with proof it was CC0 when taken: the CC0-labelled Poly Pizza or OpenGameArt page, an archived copy, or the in-file licence. Record that proof in the ledger before upload. Existing imports already meet this. | **D20** |
+| L4 | The licence gate (`publish_refusal`) checks only images that have an image profile. Models and audio are gated at pack level (pinned declarations), not at publication. | `lai/apps/assets/licences.py`; PR #226 R14 | Extend the gate to models and audio. That is requirement R14, handed to the Asset Engine initiative. | **D13** |
+| L5 | Paid options in the sourcing sheet: several are sale prices, some state no licence, and one needs credit. | Sheet section 5 | No purchase without owner approval. Recheck price and terms on the day; never buy a pack with no written terms. | None recommended |
+| L6 | North Pole seasonal music: a public-domain carol tune can still be a copyrighted recording or arrangement. | `NORTH_POLE_AUDIO_INVENTORY.md` | Original or CC0 instrumental only; no carol recording unless the recording itself is licensed; no vocals | **D23** |
+
+## 3. Provenance practice in effect
+
+These practices are unchanged and recorded for completeness.
+
+- Every third-party file has a ledger row before upload: source page, author, licence, the
+  SHA-256 of the source and of the prepared file, and modifications.
+- Packs pin SHA-256 values in code (`model_packs.py`, `sound_packs.py`), and an import refuses a
+  mismatched file.
+- Binaries stay out of Git: Asset Library files are uploaded, not committed. `npc-pip-pirate` is
+  the one exception (L1).
+- Rejected candidates are recorded with the reason, for example CC-BY crocodiles, lily pads and
+  rocks.
+- Retirement and dependency protection apply to any replacement (D11, and D12 B).
+
+## 4. Next steps
+
+LAI 07 acts only on what the owner approves:
+- D11 A: source a CC0 feather in its own PR, with a ledger row;
+- D12: record the confirmation in the ledger, or prepare the removal PR;
+- D20: apply the evidence rule to every new Quaternius pick;
+- D13: nothing in LAI 07's scope; it belongs to the Asset Engine initiative.

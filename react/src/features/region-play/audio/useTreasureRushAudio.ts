@@ -21,6 +21,7 @@ import { createTreasureRushMusic } from './treasureRushMusic';
 import { momentSoundsIn, regionAudioFor, type RegionAudio } from './regionAudio';
 import { listenFootsteps } from './surfaceFootsteps';
 import { listenHazardWarnings } from './hazardWarnings';
+import { listenPresentationCues } from './presentationCues';
 import {
   FOOTSTEP_VOLUME,
   LANDING_SOUND_MIN_SPEED,
@@ -206,6 +207,7 @@ export function useTreasureRushAudio(options: UseTreasureRushAudioOptions): Trea
       bus.on('PlayerRecovered', () => play(regionAudio.recoverCue)),
       bus.on('PlatformGoalReached', () => play(TR_SOUND.platformGoal)),
       listenHazardWarnings(bus, play, regionAudio.hazardWarnings ?? {}),
+      listenPresentationCues(bus, play, regionAudio.presentationCues ?? {}),
     ];
     return () => {
       for (const off of offs) off();
@@ -260,7 +262,7 @@ export function useTreasureRushAudio(options: UseTreasureRushAudioOptions): Trea
       const read = readerFor(at);
       const spot: [number, number, number] = [0, 0, 0];
       const placed = read?.(spot) === true;
-      for (const soundId of momentSoundsIn(regionAudio, cue, at?.entityId)) {
+      for (const soundId of momentSoundsIn(regionAudio, cue, at?.entityId, at?.puzzleId)) {
         if (placed && POSITIONAL_CUES.has(soundId)) {
           void emitters.playAt(soundId, [...spot], ONE_SHOT_SPATIAL).catch(() => undefined);
         } else {

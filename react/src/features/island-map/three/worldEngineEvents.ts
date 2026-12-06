@@ -155,11 +155,20 @@ export type WorldEngineEventName = keyof WorldEngineEventMap;
 
 type Listener<Name extends WorldEngineEventName> = (detail: WorldEngineEventMap[Name]) => void;
 
+/** Sees every event by name (`WorldEngineEventBus.tap`); development tooling only. */
+export type WorldEngineEventTap = <Name extends WorldEngineEventName>(
+  name: Name,
+  detail: WorldEngineEventMap[Name],
+) => void;
+
 /** A minimal typed pub/sub bus. One instance per mounted world-engine view. */
 export class WorldEngineEventBus {
   private readonly listeners = new Map<WorldEngineEventName, Set<Listener<WorldEngineEventName>>>();
+  private readonly taps = new Set<WorldEngineEventTap>();
 
   emit<Name extends WorldEngineEventName>(name: Name, detail: WorldEngineEventMap[Name]): void {
+    // Observers first (the debug event log), so the log shows an event before its consequences.
+    for (const tap of [...this.taps]) tap(name, detail);
     const forName = this.listeners.get(name);
     if (!forName) {
       return;
@@ -182,8 +191,20 @@ export class WorldEngineEventBus {
     };
   }
 
+  /**
+   * Observes every event, whatever its name: development tooling only (the `?debug` event log).
+   * A tap must only read; gameplay listens with `on`. Returns the unsubscribe.
+   */
+  tap(observer: WorldEngineEventTap): () => void {
+    this.taps.add(observer);
+    return () => {
+      this.taps.delete(observer);
+    };
+  }
+
   /** Drops every listener. Call on world-view unmount. */
   removeAllListeners(): void {
     this.listeners.clear();
+    this.taps.clear();
   }
 }
