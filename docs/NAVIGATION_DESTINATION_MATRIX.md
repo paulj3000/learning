@@ -244,6 +244,8 @@ Required negative and continuity cases:
 - Bolt's Workshop shows no primary card until the 3D world is verified;
 - session expiry mid-adventure (D-NAV-08-A): sign in, open an adventure, then make local Django refuse the token with a real 401, by setting a wrong COGNITO_* audience and restarting Django, or by deleting the local session from browser storage. (Deactivating the parent in Admin gives 403, which correctly does not trigger it.) Expect one redirect to /sign-in with "You were signed out...", then after sign-in the same adventure URL including its query, progress intact, no duplicate rewards and no repeated sign-outs. Web uses bearer tokens only; the ADR-036 game cookie routes are WebView-only;
 - Creature Care Cove: entry per band == matrix target once LAI 01 publishes it.
+- adventure runner (LAI 01 6de9bdf0): every adventure ending in a WORLD_CHANGE step (Three Planks, Moonlight Bridge, Tide Gate and others) reaches its completion card automatically, once, with the world change recorded once and no duplicate rewards on refresh or replay;
+- Explorer Tide Gate (M-WH-4): BRIDGE_REPAIRED and TIDE_GATE_SET are both recorded; the harbor bridge shows repaired;
 - castle (LAI 02, PR #288): P/E → 3D castle; Sprout → Quill's Picture Story → finish offers "Walk inside the castle";
 - castle: Great Library north door → 3D Writing Room → its door → back into the castle (D-NAV-02-B);
 - castle: tale "Not now", then re-entry resumes the tale;
