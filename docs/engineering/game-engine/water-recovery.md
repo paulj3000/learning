@@ -1,6 +1,6 @@
 # Water entry and nearest recovery (`gameplay.hazards`, ER-09)
 
-- **Status:** Proposed (TR2 ER-09); not merged, not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #153 (`dec34963`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-29
 - **Source:** `game/src/components/hazards.ts`, `registerGameplayComponents.ts`, tests in
   `game/src/components/waterRecovery.test.ts` and `game/src/engine/waterRecovery.engine.test.ts`

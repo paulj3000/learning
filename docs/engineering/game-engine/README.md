@@ -28,6 +28,7 @@ Core documents, in reading order. Feature and component documents are in the tab
 | [public-contracts.md](public-contracts.md) | Versioned public interfaces: gameplay events v1, presentation events, player, physics, environment, capabilities, SDK |
 | [decisions.md](decisions.md) | Engine decisions taken, the draft ADR and the owner decisions still needed |
 | [migration-matrix.md](migration-matrix.md) | Per realm and location: what moves, in what order, with what evidence |
+| [capability-matrix.md](capability-matrix.md) | Engine capabilities for Treasure Rush 2.0, Storykeeper Castle 2.0, Firepeak 2.0, North Pole 2.0 and Pirate Builder Bay: existing, not merged, missing, realm content; the quality audit and the recommended order |
 | [dependency-matrix.md](dependency-matrix.md) | Package, module and branch dependencies |
 | [agent-ownership.md](agent-ownership.md) | Who owns which files and the merge sequence |
 | [implementation-status.md](implementation-status.md) | What is built, tested and pushed, with commits |
@@ -49,6 +50,11 @@ One row per feature or component document, sorted alphabetically by file name (c
 | [abilities.md](abilities.md) | TR2 ER-04: the opt-in `gameplay.abilities` component, zone-scoped jump height override, no timer, `AbilityGained` and `AbilityEnded` |
 | [breakables.md](breakables.md) | TR2 ER-02: the opt-in `gameplay.breakables` component, stomp rule, action route, collider removal and reveals |
 | [camera-assist.md](camera-assist.md) | TR2 ER-08: opt-in gentle camera recentre behind the direction of travel (idle delay, bounded rate, off under reduced motion), owner QA required |
+| [debug-mode.md](debug-mode.md) | `?debug` (development only): coordinates, collision boundaries, trigger zones, the gameplay event log and diagnostics in one switch |
+| [engine-initiative-requirements.md](engine-initiative-requirements.md) | Handoff to the Game Engine initiative: ER-10 to ER-16, CR-1 to CR-8, FP-N and NP-N needs, #112 puzzle scenes, host `groundHeightAt`, terrain blend-map role and the GE-076 runtime swap, each with acceptance tests and the contract it extends |
+| [environment-materials.md](environment-materials.md) | LAI-ENV-04 (ADR-074): Asset Library materials and surface textures on planes, boxes and built surfaces (`materialAssetId`), colour space, metre tiling, caching, disposal and fallbacks |
+| [environment-sky-particles.md](environment-sky-particles.md) | LAI-ENV-06 (ADR-074): Asset Library skies (`skyAssetId`: equirectangular, cube strip, cube grid) and particle images on `MOTES` (`particleAssetId`, `riseSpeed`); terrain blending deferred |
+| [environment-sprites-decals.md](environment-sprites-decals.md) | LAI-ENV-05 (ADR-074): Asset Library `SPRITES` (ground, upright and billboard cards) and ground `DECALS`, one draw call per item, sheets, reduced motion, never gameplay |
 | [guided-movement.md](guided-movement.md) | LAI-2104S B1: Sprouts tap-to-walk: walk grid, path search, reachability helper for realm tests, guided steering, assisted camera, live wiring and limits |
 | [instanced-pickups.md](instanced-pickups.md) | TR2 ER-07: opt-in instanced rendering for many identical pickups, and the trail helper for seeds |
 | [platforming-settings.md](platforming-settings.md) | TR2 ER-06: `platformingBySetting` (Relaxed, Standard, Challenge), the `platformingSetting` engine option, resolution order and what a setting may override |

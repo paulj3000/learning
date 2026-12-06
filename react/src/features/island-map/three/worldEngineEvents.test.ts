@@ -90,4 +90,24 @@ describe('WorldEngineEventBus', () => {
 
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it('a tap sees every event by name before the listeners, until unsubscribed or cleared', () => {
+    const bus = new WorldEngineEventBus();
+    const order: string[] = [];
+    const tap = vi.fn((name: string) => order.push(`tap:${name}`));
+    bus.on('PlayerEnteredZone', () => order.push('listener'));
+    const stop = bus.tap(tap);
+    bus.emit('PlayerEnteredZone', { zoneId: 'dock' });
+    bus.emit('WorldStateChanged', { worldStateKey: 'sandbox:visited' });
+    expect(order).toEqual(['tap:PlayerEnteredZone', 'listener', 'tap:WorldStateChanged']);
+    expect(tap).toHaveBeenCalledWith('PlayerEnteredZone', { zoneId: 'dock' });
+    stop();
+    bus.emit('PlayerEnteredZone', { zoneId: 'dock' });
+    expect(tap).toHaveBeenCalledTimes(2);
+    const other = vi.fn();
+    bus.tap(other);
+    bus.removeAllListeners();
+    bus.emit('PlayerEnteredZone', { zoneId: 'dock' });
+    expect(other).not.toHaveBeenCalled();
+  });
 });

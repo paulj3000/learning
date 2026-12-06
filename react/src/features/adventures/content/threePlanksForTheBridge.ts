@@ -38,7 +38,7 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
       presentation: {
         kind: 'narrative',
         speaker: 'Chatty the Parrot',
-        text: 'Pip is fixing the bridge. Some planks are missing. Let us help him find them!',
+        text: "Pip's bridge has holes. Let us help fix it!",
       },
       transitions: [{ when: 'always', nextStepId: 'count-the-gaps' }],
       fallback: { text: 'Pip needs help fixing the bridge.' },
@@ -78,7 +78,7 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
       objectiveIds: ['classification'],
       presentation: {
         kind: 'choice',
-        prompt: 'Pip needs something flat to walk on. Which one should we give him?',
+        prompt: 'Which one is flat to walk on?',
         options: [
           { id: 'plank', label: 'A flat wooden plank' },
           { id: 'rope', label: 'A coil of rope' },
@@ -137,7 +137,7 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
       presentation: {
         kind: 'narrative',
         speaker: 'Chatty the Parrot',
-        text: 'Pip waves his hat at you. Three planks, three holes, one mended bridge. You did that!',
+        text: 'Three planks, one mended bridge. You did it!',
       },
       transitions: [{ when: 'always', nextStepId: 'bridge-mended' }],
       fallback: { text: 'Pip waves his hat to say thank you.' },
@@ -148,7 +148,7 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
       objectiveIds: [],
       presentation: {
         kind: 'world-change',
-        text: 'The bridge is whole again, and the lanterns along it glow in the moonlight.',
+        text: 'The bridge is whole. The lanterns glow!',
         payload: {
           changeType: 'REPAIR',
           changeKey: 'BRIDGE_REPAIRED',

@@ -1,6 +1,6 @@
 # Platforming settings (`platformingBySetting`)
 
-- **Status:** Proposed (TR2 ER-06, GitHub #134, Trello #287); not merged, not owner-accepted
+- **Status:** Implemented (`main`): merged to `main` in #157 (`771240e8`, 2026-11-29); not owner-accepted.
 - **Last reviewed:** 2026-11-29
 - **Decision:** owner decision O-3 and ADR-077: Relaxed, Standard, Challenge, default Standard, parent-owned, independent of age band and mastery
 - **Source:** `react/src/features/island-map/three/runtime/manifestForSetting.ts`, tests in `manifestForSetting.test.ts` and `platformingSetting.engine.test.ts`

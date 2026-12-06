@@ -4,6 +4,15 @@ Status: inventory for the release playthrough (LAI 01, 2026-11-25, `main` `05b54
 what Treasure Cove and Pirate's Leap can play, what is missing, and what each file must be. No
 audio file exists for any cue today, so the game is silent. **No audible check has passed.**
 
+> **Superseded for availability (LAI 07, 2026-12-05, `main` `ef353c78`).** The "Available"
+> columns below describe `05b54d8a`. Since then two owner-approved CC0 sound packs have landed,
+> `tr2-creek-sounds` (Trello #293) and `tr2-cove-sounds` (Trello #252). Together they cover 13 of
+> the 16 required cues (the three music tracks are still missing) and 5 of the 11 raised optional
+> cues. They are published in local development only: none is in shared storage, and none has
+> been heard. The current state per cue is in
+> [AUDIO_READINESS_REPORT.md](AUDIO_READINESS_REPORT.md), section 2. The cue definitions, file
+> requirements and fallback behaviour below are unchanged.
+
 Sources of truth: the cue specs in `lai/apps/audio/treasure_rush_cues.py` (37 cues), the cue ids
 the game plays in `react/src/features/region-play/audio/treasureRushSounds.ts`, and the wiring
 in `docs/audio/TREASURE_RUSH_AUDIO.md`. This file adds the format, availability and licence

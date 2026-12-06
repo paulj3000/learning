@@ -44,6 +44,8 @@ export interface SoundPlace {
   unlock?: true;
   /** An NPC by its stable id (`pirate-pip`), for the NPC cues. */
   npcId?: string;
+  /** The puzzle a solve moment belongs to, for a region's per-puzzle extra cues. */
+  puzzleId?: string;
 }
 
 export type SoundSink = (cue: SoundCue, at?: SoundPlace) => void;

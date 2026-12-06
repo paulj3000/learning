@@ -2,7 +2,7 @@
 
 - **Status:** Proposed (audit and plan; nothing is removed by it)
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-27
+- **Last reviewed:** 2026-11-27; removal checklist added 2026-12-04 (LAI 04)
 - **Related ADRs:** ADR-007 (retirement mandated), ADR-008 (Sprouts fallback), ADR-020 (Accepted), ADR-029 (Accepted), ADR-032 (Accepted), ADR-033 (Accepted)
 - **Related tickets:** Trello #18 (Three.js Engine / Phaser Retirement), #27 (LAI-2001 to 2305 audit), #214 (GE-001), #227 (GE-076), #168 (SC-R10-01/02), #169 (SC-R10-03), #128 (LAI-JMP-01b); LAI-2001 to LAI-2305
 - **Canonical sources:** [THREEJS_ENGINE_CONVERSION](../../THREEJS_ENGINE_CONVERSION.md) (plan of record, partly stale, see section 9), [legacy-retirement-plan.md](legacy-retirement-plan.md) (engine shims, GE-076), [storykeeper_castle_phaser_retirement.md](../../regions/storykeeper_castle_phaser_retirement.md) (castle gate C1 to C5)
@@ -12,6 +12,107 @@ Baseline: `main` `41ee7320` (2026-11-27). The MVP integration candidate
 changes are marked **[MVP]**. Method: static reading of routes, views, scenes, manifests,
 interaction tables and tests, with every claim below checked against code; no browser, device or
 Playwright run. Guarded by `react/src/test/phaserRetirement.test.ts` (section 8).
+
+## 0. What still prevents removing Phaser (checklist, 2026-12-04)
+
+Checked on `main` `919360d8` (LAI 04, read-only audit of routes, manifests, tests and Trello). Phaser
+stays until **every** box is ticked and the owner approves LAI-2304. Nothing was removed.
+
+**Locations still mounting Phaser** (`react/src/app/AppRoutes.tsx`; links in
+`routes/IslandLocationPage.tsx` and `routes/WelcomeHarbor.tsx`):
+
+| Location | Three.js replacement | Parity tests | Still on Phaser because |
+|---|---|---|---|
+| Welcome Harbor | `manifests/welcomeHarbor.ts` | `phaserParity.test.ts`, `welcomeHarborParity.test.tsx`, `welcomeHarborDiscoveries.test.tsx` | The Phaser walk is offered first for every band (`WelcomeHarbor.tsx`); 3D is an extra link. Chatty is a still prop, not a follower |
+| Pirate Builder Bay | `manifests/pirateBuilderBay.ts` | `pirateBuilderBayParity.test.tsx` | 3D is first for Pathfinders and Explorers only; Sprouts get Phaser first. The 2.0 redesign (#162, #207) waits on ER-10 and PBB-1 to PBB-5 (card #270) |
+| Wonderwild Forest | `manifests/wonderwildForest.ts` | `wonderwildForestParity.test.tsx` | No Sprouts 3D route (WF-10, card #271) |
+| Fossil Ridge Camp | `manifests/fossilRidgeCamp.ts` (#131) | `fossilRidgeCampParity.test.tsx` | 3D is a preview listed second; Sprouts excluded; final models from LAI 07 pending (card #268) |
+| Bolt's Workshop | **None** | None (`phaserRetirement.test.ts` pins `replacementRegionId: null`) | No Three.js region. `metBolt` and stage 1 of `sort-the-workshop` can only be earned in Phaser (`npc/content/islandNpcs.ts`, `quests/content/islandQuests.ts`). Card #267 is on hold until MVP acceptance |
+| Storykeeper Castle and Writing Room | Castle manifests | Castle parity tests | Castle gates C2 to C5 (`storykeeper_castle_phaser_retirement.md`) |
+
+**Checklist:**
+
+- [ ] Bolt's Workshop Three.js region with `metBolt` and the quest stage earnable in 3D (LAI-2208, #267; owner hold).
+- [ ] Every location defaults to Three.js for every band (gate G4): harbor, bay (Sprouts), forest, camp.
+- [ ] A Sprouts 3D route for Wonderwild Forest and Fossil Ridge Camp (WF-10; guided movement B2, terrain height, card #262).
+- [ ] Castle gates C2 to C5.
+- [ ] LAI-2302: device budget measured on physical tablets (no record found).
+- [ ] **LAI-2303: the human Sprouts playtest** (card #269; not run, no record).
+- [ ] Owner approval of LAI-2304 (the removal itself), after LAI-2201 to 2208, 2301, 2302 and 2303.
+- [ ] Then: remove the 8 `*WorldView.tsx`, `PhaserGameContainer.tsx`, `scenes/LocationScene.ts` and the 8 scene subclasses, the 7 Phaser routes, and `phaser` from `package.json` and `react/package.json`. `phaserRetirement.test.ts` is updated in the same change.
+
+**Done (do not redo):** parity ratchet `phaserParity.test.ts` (#113; card #261 still says Backlog);
+Dragon's Sanctuary redirects to 3D; the bay is 3D-first for Pathfinders and Explorers (#132);
+guided movement B1 (#129).
+
+**Stale rows below:** section 3's matrix (last reviewed 2026-11-27) still says some parity tests
+compare against "deleted 3D views" and that exits land in the Phaser harbor; this section and the
+code supersede it. `python3 scripts/phaser_audit_gates.py` still derives the gate totals from
+section 1.
+
+### 0.1 Readiness for the Game Engine initiative (card #27, 2026-12-04)
+
+Rechecked on `main` `bc37052f` (LAI 04, docs only). Routes, Phaser files and the two guard tests
+are unchanged since `919360d8`, so the checklist above still holds.
+
+**Parity by world (LAI-2301R ratchet, `react/src/test/phaserParity.test.ts`, card #261).** On
+`main` the ratchet's `GAPS` and `STATE_GAPS` lists are both **empty**: every Phaser interaction
+id, action and world-state change of the seven converted worlds exists in its Three.js
+manifest. The lists may only shrink, so parity cannot regress silently. What remains is not
+content parity:
+
+| World | Content parity (G2, G3) | Remaining before deletion |
+|---|---|---|
+| Welcome Harbor | Met, no gaps | G4 default route for every band; G5 Sprouts playtest |
+| Pirate Builder Bay | Met, no gaps | G4 for Sprouts; G5 |
+| Wonderwild Forest | Met, no gaps | Sprouts 3D route (WF-10, #271); G4; G5 |
+| Storykeeper Castle | Met (`castleRebootContracts`) | Castle gates C2 to C5; G4 for Sprouts; G5 |
+| Castle Writing Room | Met (3D adds 2) | G4 (test pins the Phaser default); G5 |
+| Dragon's Sanctuary | Met, no gaps; route already redirects | G5 only |
+| Fossil Ridge Camp | Met, no gaps | G4 (3D is a preview, no Sprouts); final models (#268); G5 |
+| Bolt's Workshop | **Not started**: no Three.js region | Everything (LAI-2208, #267, owner hold) |
+
+**What blocks deletion, in order:** Bolt's Workshop region (#267, on hold); 3D-first for every
+band (G4); the Sprouts 3D routes (WF-10; guided movement B2 with terrain height, #262); castle
+C2 to C5; the tablet budget measurement (LAI-2302); the **human Sprouts playtest** (LAI-2303,
+#269, an APPROVAL gate no engineering work can pass); then owner approval of LAI-2304.
+
+**Engine compatibility and integration checklist.** New engine work (the Game Engine initiative)
+must keep every item below true, or the retirement path above breaks. Each item names the guard
+that fails first. The engine needs adventures are waiting on, with acceptance tests and the
+contract each should extend, are in [engine-initiative-requirements.md](engine-initiative-requirements.md).
+
+- [ ] `phaserParity.test.ts` and `phaserRetirement.test.ts` stay green; `GAPS` is never widened
+  to land engine work.
+- [ ] Manifest interaction ids, actions, gates and `WorldChange` names are a contract: renaming
+  one needs a `RENAMED` entry in the ratchet, never a deletion.
+- [ ] An interaction is processed exactly once per press, including across React re-renders
+  (#219, fixed on `main` by #198 and #223; regression test in #222).
+- [ ] The pure engine boundary holds: `game/` imports no React, Django client or AWS SDK
+  (`game/src/boundary.test.ts`).
+- [ ] Gameplay claims keep the `lai.gameplay-event` v1 shape (golden vectors in
+  `game/src/contracts/gameplayEventVectors.ts`); presentation events keep their names and
+  payloads (`island-map/three/engineEventParity.test.ts`; `components/presentationEvents.test.ts`
+  in #239). The engine never grades.
+- [ ] Movement, camera and collision defaults change only opt-in, with regression evidence
+  (jump, running, clearance, collision-profile, archway and fixed-timestep tests).
+- [ ] Every required route has a non-jump, non-moving-platform alternative (moving platforms are
+  `route: 'OPTIONAL'`; a jump challenge that gates anything needs an `ACCESSIBLE` route).
+- [ ] Sprouts guided movement (B1, #129) keeps working; B2 (terrain height) is the Sprouts route
+  dependency for the forest and camp.
+- [ ] Reduced motion and the LOW quality tier keep a playable scene: no required cue is only a
+  particle, a normal map or an animation.
+- [ ] One asset registry: environment images and models resolve through the Asset Library
+  contract (ADR-074, `env-assets/1`), never a second registry or a bundled path.
+- [ ] Draw calls and texture sizes stay within the tablet budget LAI-2302 will measure
+  (`countBoxDrawCalls`, `chooseRenderQuality`).
+- [ ] No timer or time limit reaches the child (product rule; `sdk/validation.ts`
+  `findTimerFields`).
+
+**Removal change (LAI-2304, only after owner approval):** delete the 8 Phaser `*WorldView.tsx`
+views, `PhaserGameContainer.tsx` and its CSS module, `scenes/LocationScene.ts` and the 8 scene
+subclasses, the Phaser routes in `AppRoutes.tsx`, and `phaser` from both `package.json` files,
+updating `phaserRetirement.test.ts` in the same change.
 
 ## 1. Migration completion (gates met over 48; 27% at the first audit)
 
