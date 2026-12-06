@@ -1,6 +1,6 @@
 # Navigation destination matrix (P0 LAI-NAV)
 
-Status: v3, 2026-12-06. Owner: LAI 05 (integration). Trello: master LAI-NAV-00
+Status: v4, 2026-12-06. Owner: LAI 05 (integration). Trello: master LAI-NAV-00
 (https://trello.com/c/sicxnDVb), LAI-NAV-05 (https://trello.com/c/2S93dfCx).
 Baseline: origin/main `125d95dc`. Keyed on `destination.id` from LAI 04's destination-routing
 contract v0 (`react/src/features/portal/destinations/`, on `fix/LAI-NAV-04-destination-routing`).
@@ -26,6 +26,7 @@ Paths are under `react/src/` unless they start with `lai/`.
 | D-NAV-02-C | Castle Phaser "from above" is hidden from the primary flow. The URL works and the Phaser gates are untouched. | LAI 02 |
 | D-NAV-06-A | BRIDGE_REPAIRED and TIDE_GATE_SET stay unprotected in P0. A follow-up ticket covers protecting them. | LAI 06 |
 | D24 / Q1 | Sign text is a code-generated canvas texture. The current WH/PBB primitives are accepted for P0. | LAI 04 / LAI 07 |
+| D1-R | Exits return to the page the destination was chosen from, labelled with that place's name ("Back to North Pole" → `/island/C/realms/north-pole`). Destinations chosen from the harbor return to the Welcome Harbor page `/island/C`. D1 still defines `/island/C`. Applied in section 3d | LAI 04 (contract R4), each realm owner for labels |
 | D-NAV-ASSIGN | creature-care-cove → LAI 01; dragons-sanctuary, fossil-ridge-camp → LAI 03; wonderwild-forest → LAI 02; clockwork-harbor, bolts-workshop → LAI 04 (after its contract and D1 land) | manager |
 | M-WH-4 | Fix in P0: the Explorer's harbor bridge must produce BRIDGE_REPAIRED | LAI 01 (LAI 06 reviews, LAI 04 agrees harbor hunk) |
 | M-FH-1 | In P0: a server prerequisite so Heart of Firepeak requires Firepeak finished | LAI 06 |
@@ -84,7 +85,33 @@ grants access (R5).
 
 | destination.id | Owner | Entry today | Entry target | Scene + spawn | returnTo | Gate | Flags |
 |---|---|---|---|---|---|---|---|
-| `north-pole` (`north-pole-village`) | LAI 03 | Realm detail PlaceCard area → `explore/north-pole-village` | Own card primary → explore | server `north-pole-village`; title "North Pole Village" (`north_pole_seed.py:247`), not shown in-scene; spawn `np-cp-landing` "Santa's Landing" (0,92), resumes | "Go back to the harbor" → `/island/C` (`lai/apps/regions/north_pole_layout.py:2269`), shown twice. LAI 03 proposes returnTo `/island/C/realms/north-pole` (its own Realm, per R4 default); **awaiting LAI 04** | seasonal (`discovery.py:59-61`) / bootstrap ignores seasonal until **G1** | 0 step adventures; nine np quests. Entry is already direct, with one preview step; the direct card start goes to LAI 04 (LAI 03 hunk) |
+| `north-pole` (`north-pole-village`) | LAI 03 | Realm detail PlaceCard area → `explore/north-pole-village` | Own card primary → explore | server `north-pole-village`; title "North Pole Village" (`north_pole_seed.py:247`), not shown in-scene; spawn `np-cp-landing` "Santa's Landing" (0,92), resumes | "Go back to the harbor" → `/island/C` (`lai/apps/regions/north_pole_layout.py:2269`), shown twice. Target (D1-R): "Back to North Pole" → `/island/C/realms/north-pole` | seasonal (`discovery.py:59-61`) / bootstrap ignores seasonal until **G1** | 0 step adventures; nine np quests. Entry is already direct, with one preview step; the direct card start goes to LAI 04 (LAI 03 hunk) |
+
+### 3d. returnTo under D1-R (target; supersedes the "returnTo target" text in 3a-3c)
+
+Rule: returnTo is the page the child chose the destination from, carried as `?from=` and
+accepted only by the single safe-return validator (R4). The label names that place. The default
+(no or invalid `from`, deep link, refresh) is the destination's home page below. "Leave island"
+stays → `/island/C/realms` (unchanged).
+
+| destination.id | Typical origin(s) | Default returnTo | Label |
+|---|---|---|---|
+| `welcome-harbor` (3D) | Welcome Harbor page | `/island/C` | "Back to Welcome Harbor" |
+| `pirate-builder-bay` | Welcome Harbor page, Realm Explorer card, harbor bridge crossing | origin, default `/island/C` | "Back to Welcome Harbor" (or the origin's name) |
+| `treasure-cove` | Realm Explorer card, Welcome Harbor page | origin, default `/island/C` | "Back to Welcome Harbor" (or origin) |
+| `crocodile-creek` | Treasure Cove portal | `/island/C/explore/treasure-rush-cove` | "Back to Treasure Cove" (as on main) |
+| `storykeeper-castle` | Welcome Harbor page, harbor castle path, Realm Explorer | origin, default `/island/C` | "Back to Welcome Harbor" (or origin); `castle-harbor-exit` stays an in-world walk |
+| `castle-writing-room` | castle Great Library door, castle bookshelf | `/island/C/explore/storykeeper-castle` | "Back to Storykeeper Castle" |
+| `wonderwild-forest`, `clockwork-harbor` | Welcome Harbor page, Realm Explorer | origin, default `/island/C` | "Back to Welcome Harbor" (or origin) |
+| `dragons-sanctuary`, `fossil-ridge-camp`, `bolts-workshop` | harbor secret paths | `/island/C` | "Back to Welcome Harbor" |
+| `firepeak-volcano`, `firepeak-heart` | Realm Explorer (home Realm card), Realm detail | origin, default `/island/C` | "Back to Welcome Harbor" (or origin); Heart from the volcano → "Back to Firepeak Volcano" if chosen there |
+| `cove-care-beach`, `lantern-tide-pools` | Creature Care Cove world hub | `/island/C/worlds/creature-care-cove` | "Back to Creature Care Cove" |
+| `north-pole` | North Pole Realm page | `/island/C/realms/north-pole` | "Back to North Pole" |
+| any adventure started in a 3D region | that region | `/island/C/explore/<regionId>` (existing `safeReturnPath`) | "Back to <region title>" |
+
+Acceptance: for each row, enter from each listed origin and from a cold deep link; the exit label
+names the expected place and lands on the origin (or the default). A tampered `from` (another
+child, external URL, unknown shape) falls back to the default.
 
 ## 4. Cross-cutting mismatches
 
