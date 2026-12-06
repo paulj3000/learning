@@ -1,6 +1,6 @@
 # Navigation destination matrix (P0 LAI-NAV)
 
-Status: v4, 2026-12-06. Owner: LAI 05 (integration). Trello: master LAI-NAV-00
+Status: v5, 2026-12-06. Ids aligned with LAI 04 registry at b6771ccb (`react/src/features/portal/destinations/destinations.ts`). Owner: LAI 05 (integration). Trello: master LAI-NAV-00
 (https://trello.com/c/sicxnDVb), LAI-NAV-05 (https://trello.com/c/2S93dfCx).
 Baseline: origin/main `125d95dc`. Keyed on `destination.id` from LAI 04's destination-routing
 contract v0 (`react/src/features/portal/destinations/`, on `fix/LAI-NAV-04-destination-routing`).
@@ -58,7 +58,7 @@ grants access (R5).
 
 | destination.id | Owner | Title (today → target) | Entry today (S / P / E) | Entry target (S / P / E) | Scene + spawn | returnTo today → target | Gate client / server | Flags |
 |---|---|---|---|---|---|---|---|---|
-| `welcome-harbor` | LAI 04 | No visible title; `manifest.title` unrendered; name only in loading text, Chatty line, dock sign (`worldObjects.ts:235,247`) → "Welcome Harbor" visible (D1, D24) | Homepage last tile, all bands; or "world" NAVIGATE from other 3D regions (`runtime/navigationTarget.ts:33`) | S: card hub at `/island/C`; P/E: `/island/C` primary CTA → `explore/welcome-harbor` | `welcome-harbor`, bundled `runtime/manifests/welcomeHarbor.ts`; spawn `welcome-harbor:dock` (0,8) or saved checkpoint (`features/discovery/checkpoints.ts:33-41,520-533`) | HUD "Go back to the harbor" → `/island/C` (`welcomeHarbor.ts:372`); Leave island → `/realms`. Target: same, but `/island/C` is now identifiable | none / no region API (bundled) | **M-WH-1** not identifiable (finding 1-3). **M-WH-2** dock sign em dash (`worldObjects.ts:247`). **M-WH-3** bridge crossing and forest/castle paths go to 2D Place pages (`worldObjects.ts:199-226`); target their 3D or per-band entry |
+| `welcome-harbor` (page) / `welcome-harbor-walk` (3D) | LAI 04 | No visible title; `manifest.title` unrendered; name only in loading text, Chatty line, dock sign (`worldObjects.ts:235,247`) → "Welcome Harbor" visible (D1, D24) | Homepage last tile, all bands; or "world" NAVIGATE from other 3D regions (`runtime/navigationTarget.ts:33`) | S: card hub at `/island/C`; P/E: `/island/C` primary CTA → `explore/welcome-harbor` | `welcome-harbor`, bundled `runtime/manifests/welcomeHarbor.ts`; spawn `welcome-harbor:dock` (0,8) or saved checkpoint (`features/discovery/checkpoints.ts:33-41,520-533`) | HUD "Go back to the harbor" → `/island/C` (`welcomeHarbor.ts:372`); Leave island → `/realms`. Target: same, but `/island/C` is now identifiable | none / no region API (bundled) | **M-WH-1** not identifiable (finding 1-3). **M-WH-2** dock sign em dash (`worldObjects.ts:247`). **M-WH-3** bridge crossing and forest/castle paths go to 2D Place pages (`worldObjects.ts:199-226`); target their 3D or per-band entry |
 | `welcome-harbor` (bridge) | LAI 04 + LAI 01 + LAI 06 | "The broken bridge to Pirate Builder Bay" | In 3D/Phaser harbor: START_ADVENTURE resolves per band: S three-planks, P repair-the-moonlight-bridge, E the-tide-gate-calculation; returnTo `explore/welcome-harbor` | Same; clearer instructions (LAI 01 finding 6) | gap collider active while BRIDGE_REPAIRED absent (`welcomeHarbor.ts:63-70,107-125`) | Adventure page "Back to exploring" → `explore/welcome-harbor` | world change BRIDGE_REPAIRED / unprotected (D-NAV-06-A) | **M-WH-4 (P0 fix, LAI 01)** Explorer's Tide Gate writes TIDE_GATE_SET, not BRIDGE_REPAIRED (`theTideGateCalculation.ts:184`), so the harbor bridge stays broken for Explorers unless they do the 3D bay Tide Trial (`runtime/manifests/pirateBuilderBay.ts:367-391`) |
 | `pirate-builder-bay` | LAI 01 | "Pirate Builder Bay"; Realm Explorer card says "Treasure Rush" | Realm Explorer "Treasure Rush" card second button "Visit Pirate Builder Bay" (`features/realms/PlaceCard.tsx:100-105`) → Place page with 4-5 CTAs incl. "Explore Treasure Cove" (all bands) | S: `/island/C/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge`; P/E: `explore/pirate-builder-bay` (D-NAV-01-A) | `pirate-builder-bay`, bundled `runtime/manifests/pirateBuilderBay.ts`; spawn `pirate-builder-bay:dock` (-8,0) | 3D bottom link → Place page (`pirateBuilderBay.ts:400-403`); "path back to Welcome Harbor" → `explore/welcome-harbor`. Target: returnTo = the card it was chosen from (R4) | none / adventures: launch only via cove signpost or G2 | **M-PBB-1** intermediate page (finding 4). **M-PBB-2** Place copy "A repair quest is coming soon." (`features/island/locations.ts:61`). **M-PBB-3** card titles differ: Explorer "Treasure Rush", Realm detail "Pirate Builder Bay" |
 | `treasure-cove` (Treasure Rush) | LAI 01 | Django "Treasure Cove"; Explorer card "Treasure Rush" | Realm Explorer card primary "Explore Treasure Rush in 3D" → `explore/treasure-rush-cove`; also first CTA on the PBB Place page | Own card, primary → `explore/treasure-rush-cove`; never a CTA inside `pirate-builder-bay` (R2) | `treasure-rush-cove` (server, `lai/apps/regions/treasure_rush_seed.py:63`); spawn `cove-landing` (:100) | "Go back to the harbor" → `/island/C` (`features/region-play/regionManifest.ts:85,665`); Leave island → `/realms`. Target: `/island/C` = Welcome Harbor (D1) | none / `visible_region` for list/launch; bootstrap+session weaker until **G1** | **M-TC-1** filed under Place pirate-builder-bay (ADR-041, one Area per Place, `lai/apps/regions/migrations/0002_place_area_and_launch_points.py:136-141`), which causes M-PBB-1. Not changed in P0: React separates the two (LAI 01 `features/realms/placeEntry.ts`) |
@@ -85,7 +85,7 @@ grants access (R5).
 
 | destination.id | Owner | Entry today | Entry target | Scene + spawn | returnTo | Gate | Flags |
 |---|---|---|---|---|---|---|---|
-| `north-pole` (`north-pole-village`) | LAI 03 | Realm detail PlaceCard area → `explore/north-pole-village` | Own card primary → explore | server `north-pole-village`; title "North Pole Village" (`north_pole_seed.py:247`), not shown in-scene; spawn `np-cp-landing` "Santa's Landing" (0,92), resumes | "Go back to the harbor" → `/island/C` (`lai/apps/regions/north_pole_layout.py:2269`), shown twice. Target (D1-R): "Back to North Pole" → `/island/C/realms/north-pole` | seasonal (`discovery.py:59-61`) / bootstrap ignores seasonal until **G1** | 0 step adventures; nine np quests. Entry is already direct, with one preview step; the direct card start goes to LAI 04 (LAI 03 hunk) |
+| `north-pole-village` | LAI 03 | Realm detail PlaceCard area → `explore/north-pole-village` | Own card primary → explore | server `north-pole-village`; title "North Pole Village" (`north_pole_seed.py:247`), not shown in-scene; spawn `np-cp-landing` "Santa's Landing" (0,92), resumes | "Go back to the harbor" → `/island/C` (`lai/apps/regions/north_pole_layout.py:2269`), shown twice. Target (D1-R): "Back to North Pole" → `/island/C/realms/north-pole` | seasonal (`discovery.py:59-61`) / bootstrap ignores seasonal until **G1** | 0 step adventures; nine np quests. Entry is already direct, with one preview step; the direct card start goes to LAI 04 (LAI 03 hunk) |
 
 ### 3d. returnTo under D1-R (target; supersedes the "returnTo target" text in 3a-3c)
 
@@ -96,7 +96,7 @@ stays → `/island/C/realms` (unchanged).
 
 | destination.id | Typical origin(s) | Default returnTo | Label |
 |---|---|---|---|
-| `welcome-harbor` (3D) | Welcome Harbor page | `/island/C` | "Back to Welcome Harbor" |
+| `welcome-harbor-walk` (3D) | Welcome Harbor page | `/island/C` | "Back to Welcome Harbor" |
 | `pirate-builder-bay` | Welcome Harbor page, Realm Explorer card, harbor bridge crossing | origin, default `/island/C` | "Back to Welcome Harbor" (or the origin's name) |
 | `treasure-cove` | Realm Explorer card, Welcome Harbor page | origin, default `/island/C` | "Back to Welcome Harbor" (or origin) |
 | `crocodile-creek` | Treasure Cove portal | `/island/C/explore/treasure-rush-cove` | "Back to Treasure Cove" (as on main) |
@@ -106,12 +106,29 @@ stays → `/island/C/realms` (unchanged).
 | `dragons-sanctuary`, `fossil-ridge-camp`, `bolts-workshop` | harbor secret paths | `/island/C` | "Back to Welcome Harbor" |
 | `firepeak-volcano`, `firepeak-heart` | Realm Explorer (home Realm card), Realm detail | origin, default `/island/C` | "Back to Welcome Harbor" (or origin); Heart from the volcano → "Back to Firepeak Volcano" if chosen there |
 | `cove-care-beach`, `lantern-tide-pools` | Creature Care Cove world hub | `/island/C/worlds/creature-care-cove` | "Back to Creature Care Cove" |
-| `north-pole` | North Pole Realm page | `/island/C/realms/north-pole` | "Back to North Pole" |
+| `north-pole-village` | North Pole Realm page | `/island/C/realms/north-pole` | "Back to North Pole" |
 | any adventure started in a 3D region | that region | `/island/C/explore/<regionId>` (existing `safeReturnPath`) | "Back to <region title>" |
 
 Acceptance: for each row, enter from each listed origin and from a cold deep link; the exit label
 names the expected place and lands on the origin (or the default). A tampered `from` (another
 child, external URL, unknown shape) falls back to the default.
+
+### 3e. Contract b6771ccb vs D1-R (open, with LAI 04)
+
+The registry gives each destination one static `returnTo`. An origin is carried only for
+adventures (`?returnTo=`), not for 3D entries. Differences from section 3d:
+
+| # | destination.id | Registry b6771ccb | Section 3d (D1-R) | Status |
+|---|---|---|---|---|
+| C1 | `castle-writing-room` | Back to Welcome Harbor | Back to Storykeeper Castle (entered from the castle door, D-NAV-02-B) | open: LAI 04 + LAI 02 |
+| C2 | `treasure-cove`, `pirate-builder-bay`, `firepeak-volcano`, `firepeak-heart` (P/E) | Back to Welcome Harbor, always | the origin; from a Realm Explorer card that is `/realms`, so the exit is suppressed and "Leave island" is the exit | open: LAI 04 (carry origin, or confirm harbor default) |
+| C3 | `storykeeper-castle` Sprout adventure | finish → `explore/storykeeper-castle` ("Walk inside the castle") | origin (harbor or realms); Sprouts' primary is not 3D (ADR-008); PBB Sprout finish → `/island/C` | open: LAI 04 + LAI 02 |
+| ok | `crocodile-creek`, `north-pole-village`, `welcome-harbor-walk`, `welcome-harbor` | as 3d | as 3d | agreed |
+
+Wording agreed with LAI 04: an exit whose returnTo is the Realm Explorer is suppressed in 3D
+("Leave island" covers it). The fallback label is "Back to Realms". Every other label is
+"Back to <title>", and only links to `/island/C` say "harbor". `castle-harbor-exit` is an in-world
+walk labelled "The path to Welcome Harbor".
 
 ## 4. Cross-cutting mismatches
 
