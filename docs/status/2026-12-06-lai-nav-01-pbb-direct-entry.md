@@ -1,0 +1,93 @@
+## LAI-NAV-01 Pirate Builder Bay direct entry, bridge activity and Treasure Rush audit (2026-12-06, `fix/LAI-NAV-01-pbb-direct-entry`, from `125d95dc`, stacked on LAI-NAV-04 `a643a446`); Development Complete, NOT owner accepted
+
+P0 Navigation and Adventure Entry initiative, LAI 01 package (Trello A8XgTg9R LAI-NAV-01, qJve9jj9
+#270 LAI-2202). PR #286 (draft, base `fix/LAI-NAV-04-destination-routing`). Owner decisions applied
+as relayed by the manager on 2026-12-06: D-NAV-01-A = (c), D1, M-WH-4, M-TC-2, Creature Care Cove
+ownership. Not merged, not deployed. LAI 05 holds merge slot 4.
+
+- **Owner findings 4 and 5: Pirate Builder Bay opens directly** (`a1b34e90`).
+  - Root cause: Django's Treasure Cove Area (`treasure-rush-cove`) belongs to the Place
+    `pirate-builder-bay` (`lai/apps/regions/treasure_rush_seed.py`). So "Visit Pirate Builder Bay"
+    opened the bay's location page, which listed "Explore Treasure Cove" next to the bay's own
+    adventure.
+  - The bay card now takes its href from LAI 04's `resolveDestination`, with origin set to the page
+    the card is on (R1, R4, D1-R). A Sprout starts Three Planks for the Bridge. Pathfinders and
+    Explorers open the 3D bay.
+  - Treasure Cove is its own card (R2). The bay page no longer offers the cove, and it stays as the
+    quiet fallback (R6).
+  - Module: `react/src/features/portal/destinations/placeEntry.ts`. It has no band table.
+    `CARD_ENTRY_PLACES` is opt-in per realm agent, per LAI 05's ownership call: LAI 02 and LAI 03
+    add their own Places.
+- **Owner finding 6: the bridge activity** (`dea49196`).
+  - A display-only step `scene` draws the bridge. Each missing plank has a dashed outline and a "?"
+    marker, so missing planks are never shown by colour alone (LAI 07 palette, no new asset).
+  - Clearer prompts.
+  - A calm "Not quite yet" after a wrong answer.
+  - Export schema 4 in the TS export, the Django exporter and the importer. Step ids, answers,
+    keys and versions are unchanged.
+  - LAI 07's 3D signs and plank markers are in their PR #291 and #292.
+- **Defect on main** (`6de9bdf0`, with `9638b4b4`): the Django adventure runner stalled at every
+  WORLD_CHANGE step. It now continues once per step. If that send fails, the card shows "Try
+  again". LAI 06 approved.
+- **M-WH-4** (`aedba2a5`): the Explorer's Tide Gate now mends the bridge first (BRIDGE_REPAIRED),
+  then sets the gate (TIDE_GATE_SET). Version 1. LAI 06 approved.
+- **M-TC-2** (`b9f3ae68`): the three Treasure Rush quests join the home Island pack. Django-owned
+  quests are left alone (ADR-047). LAI 06 approved.
+- **Place card locked state** (`7ccc2a23`): `placeCardEntry` takes world changes and returns open
+  or locked. PlaceCard shows a locked state as a calm note with no links. LAI 04 agreed.
+- **Blocking fix** (`9bca8afb`, found by LAI 05): the Admin step editor materialised an absent
+  optional `scene`. An optional union now stays absent unless the author fills it in. LAI 06
+  approved.
+- **Creature Care Cove** (`9fcfb62e`): a direct `/locations/cove-care-beach` or
+  `lantern-tide-pools` link opened the Place before the voyage was earned. The location page now
+  checks the Realm's travel rule and shows its calm locked hint. LAI 06's G2 enforces this on the
+  server.
+- **Audit of Treasure Cove, Crocodile Creek and Pirate's Leap** (entry, title, spawn, exits; LAI 05
+  matrix rows):
+  - Treasure Cove (`treasure-rush-cove`):
+    - It is now its own card and its own registry destination (`treasure-cove`).
+    - It has a landing spawn, `cove-landing`.
+    - It returns to the harbor or the origin.
+    - **M-PBB-3, open for an owner decision:** the card is titled "Treasure Rush" in Realm
+      Explorer but "Treasure Cove" in Realm detail and in the 3D scene.
+  - Crocodile Creek: it enters at its own spawn, and its exit says "Go back to Treasure Cove",
+    leading to `explore/treasure-rush-cove`. That is correct by design. **M-CC-1** (it is listed as
+    a standalone home-Island Place while being a cove sub-area) is unchanged and left to PBB 2.0.
+  - Pirate's Leap: it is a quest inside the cove, offered by Pip, not a separate destination. It is
+    unchanged. Its quest is now in the home pack (M-TC-2).
+  - The 3D bay exit goes to the Phaser `/world` until GE-077. This is a finding for LAI 04 and
+    LAI 05, not fixed on this branch.
+- **Follow-ups (not changed here):**
+  - Only Pathfinders get `reward-bridge-repaired`.
+  - Quest `fix-the-bridge`'s SOLVE objective names the Pathfinder adventure. LAI 06 suggested a
+    WORLD_CHANGE_PRESENT objective.
+  - M-TC-2 makes the home REALM_MILESTONE also need the three Treasure Rush quests. This is a
+    scoring-policy question for the owner.
+  - The Admin editor cannot remove an existing `scene`.
+  - The cove page guard reads the static `worlds.ts` travel rule. LAI 06 prefers the server's
+    `unlocked`; they agree today.
+  - PBB 2.0 (ER-10, #112, PBB-1 to PBB-5) is separate and not started here.
+- **Tests (development checks):**
+  - `npm run typecheck` passes.
+  - Vitest by path passes: placeEntry, destinations, PlaceCard, RealmExplorerPage,
+    IslandLocationPage (37), AdventurePage, `features/adventures`, DjangoAdventureRunner,
+    `content-export` (101).
+  - `content:check` and `golden:check` pass.
+  - Django on PostgreSQL 18:
+    - catalog, core, step_runner, adventure_launch, native_api;
+    - test_content_reads, test_importer, the new test_tide_gate_bridge;
+    - test_authoring_forms with test_importer (47);
+    - admin and authoring (92).
+  - Ruff passes on changed Python files.
+  - Deferred to LAI 05's merge readiness: the edited acceptance specs (`p0-navigation`,
+    `realm-explorer`), browser checks, full lint and build.
+- **Owner QA:**
+  - Use a fresh `load_content` database. ADR-047 means an existing database keeps the old bridge
+    and Tide Gate copy until an Admin revision is published.
+  - As a Sprout, Pathfinder and Explorer, select Pirate Builder Bay from Realm Explorer and from
+    Realm detail. Each band should open one destination directly, and its exit should return to
+    that page.
+  - Play each bridge activity. Check the picture, the prompts and the wrong-tap message.
+  - As an Explorer, finish the Tide Gate. The harbor bridge should then be mended.
+  - Open `/island/<child>/locations/cove-care-beach` before helping Pip. The page should show the
+    calm locked note.
