@@ -2335,7 +2335,7 @@
         "PATHFINDER"
       ],
       "entryStepId": "inspect-path",
-      "locationSlug": "ember-mountain",
+      "locationSlug": "dragons-sanctuary",
       "slug": "dragon-chapter-1-broken-path",
       "steps": [
         {
@@ -2507,7 +2507,7 @@
         "PATHFINDER"
       ],
       "entryStepId": "enter-forest",
-      "locationSlug": "ember-mountain",
+      "locationSlug": "dragons-sanctuary",
       "slug": "dragon-chapter-2-whispering-forest",
       "steps": [
         {
@@ -2672,7 +2672,7 @@
         "PATHFINDER"
       ],
       "entryStepId": "find-tracks",
-      "locationSlug": "ember-mountain",
+      "locationSlug": "dragons-sanctuary",
       "slug": "dragon-chapter-3-dragon-tracks",
       "steps": [
         {
@@ -2822,7 +2822,7 @@
         "PATHFINDER"
       ],
       "entryStepId": "what-the-dragon-needs",
-      "locationSlug": "ember-mountain",
+      "locationSlug": "dragons-sanctuary",
       "slug": "dragon-chapter-5-save-the-dragon",
       "steps": [
         {
@@ -3019,7 +3019,7 @@
         "EXPLORER"
       ],
       "entryStepId": "arrive-at-the-ridge",
-      "locationSlug": "fossil-ridge",
+      "locationSlug": "fossil-ridge-camp",
       "slug": "dino-chapter-1-fossil-dig",
       "steps": [
         {
@@ -3240,7 +3240,7 @@
         "EXPLORER"
       ],
       "entryStepId": "find-the-trail",
-      "locationSlug": "fossil-ridge",
+      "locationSlug": "fossil-ridge-camp",
       "slug": "dino-chapter-2-footprint-trail",
       "steps": [
         {
@@ -3461,7 +3461,7 @@
         "EXPLORER"
       ],
       "entryStepId": "find-bolt",
-      "locationSlug": "robot-repair-reef",
+      "locationSlug": "bolts-workshop",
       "slug": "robot-chapter-1-gather-parts",
       "steps": [
         {
@@ -3682,7 +3682,7 @@
         "EXPLORER"
       ],
       "entryStepId": "open-the-manual",
-      "locationSlug": "robot-repair-reef",
+      "locationSlug": "bolts-workshop",
       "slug": "robot-chapter-2-build-it-back",
       "steps": [
         {

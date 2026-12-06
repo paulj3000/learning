@@ -55,9 +55,9 @@ describe.each(EMBER_MOUNTAIN_CHAPTER_ADVENTURES)('$title ($slug)', (definition) 
     }
   });
 
-  it('is scoped to Pathfinders only, and to the story-only ember-mountain location', () => {
+  it('is scoped to Pathfinders only, and belongs to The Dragon\'s Sanctuary (LAI-NAV-03 M-SEC-1)', () => {
     expect(definition.ageBands).toEqual(['PATHFINDER']);
-    expect(definition.locationSlug).toBe('ember-mountain');
+    expect(definition.locationSlug).toBe('dragons-sanctuary');
   });
 });
 
