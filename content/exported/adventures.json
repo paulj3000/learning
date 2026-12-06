@@ -640,10 +640,153 @@
       "ageBands": [
         "EXPLORER"
       ],
-      "entryStepId": "pip-has-a-problem",
+      "entryStepId": "explorer-bridge-arrives",
       "locationSlug": "pirate-builder-bay",
       "slug": "the-tide-gate-calculation",
       "steps": [
+        {
+          "fallback": {
+            "text": "Pip needs help mending the Moonlight Bridge."
+          },
+          "id": "explorer-bridge-arrives",
+          "objectiveIds": [],
+          "presentation": {
+            "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                4,
+                8,
+                9,
+                13
+              ],
+              "planks": 16
+            },
+            "speaker": "Pirate Pip",
+            "text": "Ahoy, explorer! The Moonlight Bridge has planks missing, so nobody can cross. Help me work out what we need to mend it. Then we will make sure the tide cannot wash it away."
+          },
+          "transitions": [
+            {
+              "nextStepId": "planks-still-in-place",
+              "when": "always"
+            }
+          ],
+          "type": "NARRATIVE"
+        },
+        {
+          "fallback": {
+            "text": "There are 11 planks still in place."
+          },
+          "hintPolicy": {
+            "ladder": [
+              "Take your time. You can count the planks, or count the gaps and work it out.",
+              "Count the yellow circles first. Each one is a missing plank.",
+              "There are 5 gaps. A whole deck has 16 planks.",
+              "16 take away 5: 16 take away 6 is 10, so 16 take away 5 is one more.",
+              "There are 11 planks still in place. Type 11 to keep going."
+            ]
+          },
+          "id": "planks-still-in-place",
+          "objectiveIds": [
+            "counting-sets"
+          ],
+          "presentation": {
+            "correctValue": 11,
+            "kind": "number-input",
+            "prompt": "The bridge deck holds 16 planks when it is whole. Look at the bridge: each gap has a yellow circle. How many planks are still in place?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                4,
+                8,
+                9,
+                13
+              ],
+              "planks": 16
+            }
+          },
+          "transitions": [
+            {
+              "nextStepId": "nails-for-the-new-planks",
+              "when": "correct"
+            },
+            {
+              "nextStepId": "planks-still-in-place",
+              "when": "incorrect"
+            }
+          ],
+          "type": "NUMBER_INPUT"
+        },
+        {
+          "fallback": {
+            "text": "Five planks with 4 nails each need 20 nails."
+          },
+          "hintPolicy": {
+            "ladder": [
+              "Good. Now think about the nails, not the planks.",
+              "Every new plank needs the same number of nails: 4.",
+              "There are 5 new planks, so you need 5 groups of 4 nails.",
+              "Count in fours: 4, 8, 12, 16, and one more group.",
+              "Pip needs 20 nails. Type 20 to keep going."
+            ]
+          },
+          "id": "nails-for-the-new-planks",
+          "objectiveIds": [
+            "multiplication-facts"
+          ],
+          "presentation": {
+            "correctValue": 20,
+            "kind": "number-input",
+            "prompt": "Each new plank needs 4 nails to hold it down. How many nails does Pip need for all 5 new planks?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                4,
+                8,
+                9,
+                13
+              ],
+              "planks": 16
+            }
+          },
+          "transitions": [
+            {
+              "nextStepId": "bridge-mended",
+              "when": "correct"
+            },
+            {
+              "nextStepId": "nails-for-the-new-planks",
+              "when": "incorrect"
+            }
+          ],
+          "type": "NUMBER_INPUT"
+        },
+        {
+          "fallback": {
+            "text": "The Moonlight Bridge is mended."
+          },
+          "id": "bridge-mended",
+          "objectiveIds": [],
+          "presentation": {
+            "kind": "world-change",
+            "payload": {
+              "changeKey": "BRIDGE_REPAIRED",
+              "changeType": "REPAIR",
+              "locationSlug": "pirate-builder-bay"
+            },
+            "text": "Hammer, nails, and five new planks. The Moonlight Bridge is whole again!"
+          },
+          "transitions": [
+            {
+              "nextStepId": "pip-has-a-problem",
+              "when": "always"
+            }
+          ],
+          "type": "WORLD_CHANGE"
+        },
         {
           "fallback": {
             "text": "Pip needs help setting the tide gate."

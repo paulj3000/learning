@@ -165,7 +165,9 @@ export function IslandLocationPage() {
       firstTemplate)
     : undefined;
   const isAgeSupported = template ? template.ageBands.includes(childProfile.ageBand) : false;
-  const worldChangeStep = template?.steps.find((step) => step.type === 'WORLD_CHANGE');
+  // The adventure's final consequence (M-WH-4: the Explorer bay adventure mends the bridge on the
+  // way to setting the tide gate, so it has two).
+  const worldChangeStep = template?.steps.findLast((step) => step.type === 'WORLD_CHANGE');
   const worldChangePresentation =
     worldChangeStep?.presentation.kind === 'world-change'
       ? worldChangeStep.presentation
