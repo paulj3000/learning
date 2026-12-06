@@ -192,8 +192,9 @@ Evidence log (reported by agents; the candidate run is the matched comparison):
 - LAI 03 branch: 407 targeted tests, 2 load flakes passed on rerun (supporting information only); typecheck clean.
 - LAI 08 #285 @ 08ff236c: Vitest 51 passed, typecheck 0, pytest 96 passed on PG18.
 - LAI 02 PR #288 @ 34724a66: trial-merges cleanly onto candidate and onto candidate + LAI 01 + LAI 03; evidence requested.
+- LAI 08 #285 tip @ 610e9de5 (D-NAV-08-A, on 08ff236c): Vitest 14 files 150 passed (client, sessionExpiry, features/auth incl. sessionExpiryRoundTrip), typecheck 0; LAI 06 confirmed no lost or duplicated progress (quoted on PR).
 - LAI 04 @ a643a446 (slot 1, replaces b6771ccb): 56 targeted files 985/987; the 2 stale "Back to the map" assertions were fixed and the 4 affected files rerun 91/91; root typecheck exit 0.
-- Candidate rebuilt 2026-12-06: 125d95dc + a643a446 (18bc13ba) + #285 08ff236c (a488cba0); clean vs main bd218fde; gated typecheck of the combined tree queued.
+- Candidate rebuilt 2026-12-06: 125d95dc + a643a446 (18bc13ba) + #285 08ff236c (a488cba0) + #285 tip 610e9de5 (3e3432df); clean vs main bd218fde; gated typecheck of 3e3432df queued.
 
 Non-P0 PRs #119, #234, #238 and #263 are not in the candidate. P0 branches stay on `125d95dc`; the candidate is also trial-merged against current origin/main (`bd218fde`: #282/#283, docs and tests only), and LAI 03's a7839dd2 audio cherry-pick must pass the new `region-play/audio/treasureRushAudio.test.tsx`. Each P0 branch gets a trial merge
 against them, and real conflicts go to the manager.
@@ -235,7 +236,7 @@ Required negative and continuity cases:
 - Sprout opens Wonderwild Forest and Fossil Ridge Camp in 3D directly, the server accepts the Sprout band for each, and the Sprout controls profile applies;
 - secret Place pages (once unlocked) list every chapter for the band (D-NAV-03-B);
 - Bolt's Workshop shows no primary card until the 3D world is verified;
-- session expiry mid-adventure (D-NAV-08-A): expire the Cognito session, take the next action → sign-in, then back to the same adventure URL with progress intact and no duplicate rewards;
+- session expiry mid-adventure (D-NAV-08-A): sign in, open an adventure, then make local Django refuse the token with a real 401, by setting a wrong COGNITO_* audience and restarting Django, or by deleting the local session from browser storage. (Deactivating the parent in Admin gives 403, which correctly does not trigger it.) Expect one redirect to /sign-in with "You were signed out...", then after sign-in the same adventure URL including its query, progress intact, no duplicate rewards and no repeated sign-outs. Web uses bearer tokens only; the ADR-036 game cookie routes are WebView-only;
 - Creature Care Cove: entry per band == matrix target once LAI 01 publishes it.
 - castle (LAI 02, PR #288): P/E → 3D castle; Sprout → Quill's Picture Story → finish offers "Walk inside the castle";
 - castle: Great Library north door → 3D Writing Room → its door → back into the castle (D-NAV-02-B);
