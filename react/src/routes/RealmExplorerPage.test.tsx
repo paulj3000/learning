@@ -156,7 +156,12 @@ describe('RealmExplorerPage (AP-03)', () => {
     mocks.getIslandsFor.mockResolvedValue(catalog);
     renderAt('/island/child-1/realms');
     const north = await screen.findByRole('article', { name: 'North Pole' });
-    expect(within(north).getByRole('link', { name: 'Explore North Pole' })).toHaveAttribute(
+    // LAI-NAV-03 R1: North Pole's only destination opens straight from the card; the preview
+    // stays as a secondary link.
+    expect(
+      within(north).getByRole('link', { name: 'Start exploring North Pole' }),
+    ).toHaveAttribute('href', '/island/child-1/explore/north-pole-village');
+    expect(within(north).getByRole('link', { name: 'More about North Pole' })).toHaveAttribute(
       'href',
       '/island/child-1/realms/north-pole',
     );
@@ -495,11 +500,22 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
     expect(screen.queryByText(/could not find/i)).not.toBeInTheDocument();
   });
 
-  it('reaches North Pole from the Realm Explorer card, then its preview', async () => {
+  it('enters North Pole Village straight from the Realm Explorer card (LAI-NAV-03 R1)', async () => {
     mocks.getIslandsFor.mockResolvedValue(catalogWith());
     renderAt('/island/child-1/realms');
     const northPole = await screen.findByRole('article', { name: 'North Pole' });
+    // The primary (first) link is the destination itself, not the preview.
     await userEvent.click(within(northPole).getAllByRole('link')[0]);
+    expect(screen.getByTestId('where')).toHaveTextContent(
+      '/island/child-1/explore/north-pole-village',
+    );
+  });
+
+  it('still reaches North Pole through its preview from the secondary card link', async () => {
+    mocks.getIslandsFor.mockResolvedValue(catalogWith());
+    renderAt('/island/child-1/realms');
+    const northPole = await screen.findByRole('article', { name: 'North Pole' });
+    await userEvent.click(within(northPole).getByRole('link', { name: 'More about North Pole' }));
     await userEvent.click(await screen.findByRole('link', { name: 'Start Exploring' }));
     expect(screen.getByTestId('where')).toHaveTextContent(
       '/island/child-1/explore/north-pole-village',

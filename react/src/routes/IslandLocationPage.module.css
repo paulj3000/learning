@@ -72,3 +72,18 @@
   box-shadow: var(--lip-primary);
   color: var(--color-primary-contrast);
 }
+
+/* LAI-NAV-03 M-SEC-1: a secret Place's story chapters, one start button each. */
+.chapterList {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapterList .startLink {
+  display: inline-block;
+}

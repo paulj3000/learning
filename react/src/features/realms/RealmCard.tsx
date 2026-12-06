@@ -89,13 +89,25 @@ export function RealmCard({ realm, search = '', eager = false }: RealmCardProps)
                 </Link>
               </PortalButton>
             ) : null}
-            <PortalButton asChild tone={realm.continueHref ? 'quiet' : 'ocean'} size="lg">
+            {realm.directHref && !realm.continueHref ? (
+              <PortalButton asChild tone="ocean" size="lg">
+                <Link to={realm.directHref} aria-label={`Start exploring ${realm.title}`}>
+                  <span aria-hidden="true">🧭</span>Start exploring
+                </Link>
+              </PortalButton>
+            ) : null}
+            <PortalButton
+              asChild
+              tone={realm.continueHref || realm.directHref ? 'quiet' : 'ocean'}
+              size="lg"
+            >
               <Link
                 to={realm.detailHref}
                 state={{ realmSearch: search }}
-                aria-label={`Explore ${realm.title}`}
+                aria-label={realm.directHref ? `More about ${realm.title}` : `Explore ${realm.title}`}
               >
-                <span aria-hidden="true">🧭</span>Explore
+                <span aria-hidden="true">{realm.directHref ? 'ℹ️' : '🧭'}</span>
+                {realm.directHref ? 'More about it' : 'Explore'}
               </Link>
             </PortalButton>
           </div>
