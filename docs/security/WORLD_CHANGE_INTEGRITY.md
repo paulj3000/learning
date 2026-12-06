@@ -145,7 +145,7 @@ Frozen write-route list (method and path after `children/<id>`):
 - `PATCH /audio/settings/`
 - `PATCH /gameplay-settings/`
 - `PATCH /world-state/`
-- `POST /adventure/director/` (LAI-AI-02: integration still has to add it to `CHILD_WRITE_ROUTES` in `lai/apps/progression/tests/test_world_change_audit.py`, outside that ticket's paths)
+- `POST /adventure/director/` (LAI-AI-02; audited by LAI-17 on 2026-12-05)
 - `POST /adventures/<slug:adventure_slug>/session/`
 - `POST /ai/companion-turns/`
 - `POST /ai/tutor-turns/`

@@ -36,6 +36,7 @@ CHILD_WRITE_ROUTES = {
     "PATCH /audio/settings/",
     "PATCH /gameplay-settings/",
     "PATCH /world-state/",
+    "POST /adventure/director/",
     "POST /adventures/<slug:adventure_slug>/session/",
     "POST /ai/companion-turns/",
     "POST /ai/tutor-turns/",
