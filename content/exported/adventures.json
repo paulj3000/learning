@@ -10,14 +10,14 @@
       "steps": [
         {
           "fallback": {
-            "text": "The bridge needs repairing before the moon rises."
+            "text": "The bridge into the bay needs repairing."
           },
           "id": "inspect-bridge",
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
             "speaker": "Pirate Pip",
-            "text": "Ahoy! The bridge into the bay has planks missing, and the moon rises soon. Will you help me repair it?"
+            "text": "Ahoy! The bridge into the bay has planks missing. Will you help me repair it?"
           },
           "transitions": [
             {
@@ -67,7 +67,7 @@
           },
           "hintPolicy": {
             "ladder": [
-              "You've got this! Which bundle adds up to what Pirate Pip needs?",
+              "You've got this! Which bundle makes the planks we need?",
               "Pirate Pip needs 4 planks in total.",
               "Add the two numbers in each bundle together.",
               "2 planks plus 2 planks makes 4 planks.",
@@ -88,7 +88,7 @@
                   2
                 ],
                 "id": "bundle-2-2",
-                "label": "2 planks + 2 planks"
+                "label": "2 planks and 2 planks"
               },
               {
                 "groups": [
@@ -96,7 +96,7 @@
                   2
                 ],
                 "id": "bundle-1-2",
-                "label": "1 plank + 2 planks"
+                "label": "1 plank and 2 planks"
               },
               {
                 "groups": [
@@ -104,7 +104,7 @@
                   3
                 ],
                 "id": "bundle-3-3",
-                "label": "3 planks + 3 planks"
+                "label": "3 planks and 3 planks"
               }
             ],
             "prompt": "Which bundle of planks adds up to what Pirate Pip needs?"
@@ -238,7 +238,7 @@
             "ladder": [
               "Almost there! One more plank to place.",
               "Look for the last empty gap in the bridge.",
-              "Pirate Pip pointed at the middle of the bridge earlier.",
+              "Look at the middle of the bridge. Is that gap still empty?",
               "The gap right in the middle is still empty.",
               "Place the final plank in the middle gap."
             ]
@@ -335,7 +335,7 @@
           "presentation": {
             "kind": "narrative",
             "speaker": "Chatty the Parrot",
-            "text": "Pip is fixing the bridge. Some planks are missing. Let us help him find them!"
+            "text": "Pip's bridge has holes. Let us help fix it!"
           },
           "transitions": [
             {
@@ -427,7 +427,7 @@
                 "label": "A round barrel"
               }
             ],
-            "prompt": "Pip needs something flat to walk on. Which one should we give him?"
+            "prompt": "Which one is flat to walk on?"
           },
           "transitions": [
             {
@@ -498,7 +498,7 @@
           "presentation": {
             "kind": "narrative",
             "speaker": "Chatty the Parrot",
-            "text": "Pip waves his hat at you. Three planks, three holes, one mended bridge. You did that!"
+            "text": "Three planks, one mended bridge. You did it!"
           },
           "transitions": [
             {
@@ -521,7 +521,7 @@
               "changeType": "REPAIR",
               "locationSlug": "pirate-builder-bay"
             },
-            "text": "The bridge is whole again, and the lanterns along it glow in the moonlight."
+            "text": "The bridge is whole. The lanterns glow!"
           },
           "transitions": [
             {
@@ -545,14 +545,14 @@
       "steps": [
         {
           "fallback": {
-            "text": "Pip needs help setting the tide gate before tonight."
+            "text": "Pip needs help setting the tide gate."
           },
           "id": "pip-has-a-problem",
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
             "speaker": "Pirate Pip",
-            "text": "The bridge stands, but the spring tide comes tonight. If the water rises above the deck, my new planks float away. Help me work out how high to set the tide gate."
+            "text": "The bridge stands, but when the spring tide comes, the water may rise above the deck and float my new planks away. Help me work out how high to set the tide gate."
           },
           "transitions": [
             {
@@ -570,8 +570,8 @@
             "ladder": [
               "Take your time. Two measurements are given, and you need their total.",
               "Start from low water and add the rise on top of it.",
-              "Set it out as 40 + 85, then add the tens and the ones separately.",
-              "40 + 80 is 120, and there are 5 more centimetres to add.",
+              "Set it out as 40 plus 85, then add the tens and the ones separately.",
+              "40 plus 80 is 120, and there are 5 more centimetres to add.",
               "The water reaches 125 centimetres. Type 125 to keep going."
             ]
           },
@@ -604,7 +604,7 @@
             "ladder": [
               "Good. Now compare the deck height with the water height you found.",
               "Clearance is the gap between them, so this is a subtraction.",
-              "Set it out as 140 - 125.",
+              "Set it out as 140 take away 125.",
               "125 plus 5 is 130, and 10 more makes 140.",
               "The clearance is 15 centimetres. Type 15 to keep going."
             ]
@@ -686,8 +686,8 @@
             "ladder": [
               "Read the rule again: at least 5 centimetres above the highest water.",
               "The highest water he expects is 145 centimetres.",
-              "So the gate needs to be at 145 + 5 or higher.",
-              "145 + 5 is 150, so 150 centimetres is the lowest setting that follows the rule.",
+              "So the gate needs to be at 145 plus 5 or higher.",
+              "145 plus 5 is 150, so 150 centimetres is the lowest setting that follows the rule.",
               "The answer is 150 centimetres. Choose that setting."
             ]
           },
@@ -735,7 +735,7 @@
           "presentation": {
             "kind": "narrative",
             "speaker": "Pirate Pip",
-            "text": "You worked that out properly, with numbers instead of guessing. I will set the gate tonight and sleep easy."
+            "text": "You worked that out with numbers. Now I can set the gate and sleep easy."
           },
           "transitions": [
             {
