@@ -62,8 +62,21 @@ def test_a_line_longer_than_any_band_allows_is_rejected():
 def test_no_decision_key_could_carry_authority():
     """Scoring, unlocks and physics have no field in the wire shape at all."""
     keys = {k.lower() for k in contracts.DECISION_KEYS + contracts.COMPONENT_KEYS}
-    for word in ("point", "score", "reward", "unlock", "xp", "level", "progress", "mastery",
-                 "gravity", "speed", "physics", "position", "quest"):
+    for word in (
+        "point",
+        "score",
+        "reward",
+        "unlock",
+        "xp",
+        "level",
+        "progress",
+        "mastery",
+        "gravity",
+        "speed",
+        "physics",
+        "position",
+        "quest",
+    ):
         assert not any(word in key for key in keys), word
 
 

@@ -30,7 +30,10 @@ class AdventureDirectorView(ChildScopedAPIView):
                 details.setdefault(issue.path or "non_field_errors", []).append(issue.message)
             raise ValidationError(details)
         session_ref = signal["sessionRef"]
-        if session_ref and not self.scoped(AdventureSession.objects).filter(pk=session_ref).exists():
+        if (
+            session_ref
+            and not self.scoped(AdventureSession.objects).filter(pk=session_ref).exists()
+        ):
             # Another child's session and a nonexistent one give the same 404.
             raise NotFound
         return Response(decide(self.child, signal))

@@ -136,14 +136,19 @@ def test_the_childs_own_session_ref_is_accepted_and_correlates_the_audit(
     ("payload", "field"),
     [
         (signal(points=10), "points"),
-        (signal(payload={"areaId": "creek-landing", "childText": "my name is Sam"}), "payload.childText"),
+        (
+            signal(payload={"areaId": "creek-landing", "childText": "my name is Sam"}),
+            "payload.childText",
+        ),
         (signal(realmId="my house"), "realmId"),
         (signal(kind="chat.message", payload={}), "type"),
         (signal(signalId="x"), "signalId"),
         (["not", "a", "signal"], "non_field_errors"),
     ],
 )
-def test_an_invalid_signal_is_400_without_echoing_values(families, api, engine_on, fake_model, payload, field):
+def test_an_invalid_signal_is_400_without_echoing_values(
+    families, api, engine_on, fake_model, payload, field
+):
     fake = fake_model()
     response = post(api(families.a), families.a1, payload)
     assert response.status_code == 400

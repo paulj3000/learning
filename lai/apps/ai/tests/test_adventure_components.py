@@ -146,9 +146,7 @@ def test_unknown_and_missing_fields_are_reported():
     ],
 )
 def test_copy_that_breaks_a_child_safety_rule_is_rejected(line):
-    problems = components.component_problems(
-        body(lines={"SPROUT": ["Hi."], "PATHFINDER": [line]})
-    )
+    problems = components.component_problems(body(lines={"SPROUT": ["Hi."], "PATHFINDER": [line]}))
     assert problems
     assert all(line not in p for p in problems)  # problems never echo the copy
 
