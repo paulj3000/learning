@@ -92,11 +92,7 @@ function segment(id: string): string {
   return encodeURIComponent(id);
 }
 
-export function createNpcAskApi(
-  client: ApiClient,
-  childId: string,
-  scope: NpcAskScope,
-): NpcAskApi {
+export function createNpcAskApi(client: ApiClient, childId: string, scope: NpcAskScope): NpcAskApi {
   const base =
     `children/${segment(childId)}/` +
     (scope.kind === 'area'

@@ -48,7 +48,11 @@ describe('npc asks contract', () => {
   });
 
   it('reads an answer, and an older server without the echoed ask', () => {
-    const hint = { text: 'Next on your quest: Find the map pieces.', source: 'FALLBACK', speech: null };
+    const hint = {
+      text: 'Next on your quest: Find the map pieces.',
+      source: 'FALLBACK',
+      speech: null,
+    };
     expect(parseAskAnswer({ contractVersion: 1, hint, ask: 'NEXT_STEP' }, 'NEXT_STEP')).toEqual({
       ask: 'NEXT_STEP',
       text: hint.text,
