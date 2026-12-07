@@ -95,6 +95,16 @@ authored fallback at once (`ERROR` / `CIRCUIT_OPEN`, so the existing `ProviderEr
 fires). The next call after the pause is a probe: a success closes it, a failure reopens it.
 Access-denied and rejected requests do not trip it. `LAI_AI_BREAKER_FAILURES=0` turns it off.
 
+With provider routing (LAI-AI-16, `providers/routing.py`) the routed client is built per turn,
+so the breaker is keyed on the provider client it serves from, which the provider factory keeps
+per configuration: before the call, the route's primary target; after it, the target that
+answered or raised. Known limits, to revisit if a second provider is ever enabled: a primary
+failure followed by a successful fallback is recorded only as the fallback's success, and an
+open primary breaker gives the authored fallback without trying the second target. An outbound
+privacy refusal (`REQUEST_REJECTED`) reaches no provider, so it is neither charged nor counted.
+A reply from a fallback target is served but never cached, because the cache key names the
+primary target.
+
 ## 6. Telemetry
 
 `ai.cost v1 <route> <HIT|STORED|MISS|SKIP> <CLOSED|OPEN|-> <failure|-> <charged_tokens>` on
