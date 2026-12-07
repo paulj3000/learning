@@ -488,3 +488,92 @@ def test_the_cache_and_breaker_are_thread_safe(settings):
     for thread in threads:
         thread.join(timeout=30)
     assert errors == [] and response_cache.size() <= 50
+
+
+# --- with provider routing (LAI-AI-16) ----------------------------------------------------------
+
+
+def _spec(name, external=False):
+    from apps.ai.providers.registry import ProviderSpec, StructuredOutputMode
+
+    return ProviderSpec(
+        name=name,
+        external=external,
+        approved=True,
+        guarded=False,
+        structured_output=StructuredOutputMode.NATIVE,
+    )
+
+
+@pytest.fixture
+def routed_per_turn():
+    """Installs a route whose RoutedModelClient is rebuilt on every turn, as in production, over
+    provider clients that persist (as the provider factory's Bedrock clients do)."""
+    from apps.ai.providers.routing import RoutedModelClient, RouteTarget
+
+    def install(*clients, external=False):
+        names = ("primary", "secondary")
+
+        def build(route):
+            return RoutedModelClient(
+                tuple(
+                    RouteTarget(_spec(name, external), f"model-{name}", client)
+                    for name, client in zip(names, clients, strict=False)
+                )
+            )
+
+        patcher = mock.patch("apps.ai.services.pipeline.get_routed_client", build)
+        patcher.start()
+        return patcher
+
+    patchers = []
+    yield lambda *clients, **kwargs: patchers.append(install(*clients, **kwargs))
+    for patcher in patchers:
+        patcher.stop()
+
+
+@pytest.mark.django_db
+def test_the_breaker_survives_per_turn_routed_clients(families, api, settings, routed_per_turn):
+    from apps.ai.providers.fake import FakeModelClient
+
+    settings.LAI_AI_BREAKER_FAILURES = 3
+    provider = FakeModelClient([ProviderTimeout(), ProviderTimeout(), ProviderTimeout()])
+    routed_per_turn(provider)
+    sources = [companion(api, families.a, families.a1).json()["source"] for _ in range(5)]
+    assert sources == ["FALLBACK"] * 5
+    assert len(provider.requests) == 3
+    rows = AIInteractionAudit.objects.order_by("created_at", "id")
+    assert [r.failure_category for r in rows][-2:] == ["CIRCUIT_OPEN", "CIRCUIT_OPEN"]
+
+
+@pytest.mark.django_db
+def test_a_privacy_refusal_is_not_charged_and_does_not_trip_the_breaker(
+    families, api, settings, routed_per_turn
+):
+    from apps.ai.providers.fake import FakeModelClient
+    from apps.ai.providers.privacy import PrivacyReviewError
+
+    settings.LAI_AI_BREAKER_FAILURES = 1
+    provider = FakeModelClient()
+    routed_per_turn(provider, external=True)
+    with mock.patch("apps.ai.providers.privacy.review", side_effect=PrivacyReviewError()):
+        body = companion(api, families.a, families.a1).json()
+    assert body["source"] == "FALLBACK" and provider.requests == []
+    assert AIInteractionAudit.objects.get().failure_category == "REQUEST_REJECTED"
+    assert tokens(UsageScope.CHILD_TOKENS, f"child:{families.a1.pk}") == 0
+    assert not circuit.is_open(provider)
+
+
+@pytest.mark.django_db
+def test_a_fallback_targets_reply_is_served_but_never_cached(
+    families, api, settings, routed_per_turn
+):
+    from apps.ai.providers.fake import FakeModelClient
+
+    settings.LAI_AI_RESPONSE_CACHE_ENABLED = True
+    primary, secondary = FakeModelClient([ProviderTimeout()]), FakeModelClient()
+    routed_per_turn(primary, secondary)
+    assert castle(api, families.a, families.a1).json()["source"] == "AI"
+    assert len(secondary.requests) == 1 and response_cache.size() == 0
+    assert castle(api, families.b, families.b1).json()["source"] == "AI"  # primary answers
+    assert response_cache.size() == 1

@@ -15,12 +15,17 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
    d. the circuit breaker: open after repeated provider failures, ERROR / CIRCUIT_OPEN;
    e. shared limits and token budgets (`services/usage.py`): RATE_LIMITED (or
       BUDGET_EXHAUSTED / RATE_LIMIT_UNAVAILABLE), authored content, no model call.
-4. Provider: see 3b. It is built before the cache lookup so the cache key names the model and
-   the Guardrail version.
-5. Model call: a timeout, throttle or AWS error is ERROR with a closed failure category; an
-   unparseable reply is INVALID_SCHEMA. Its tokens are charged to the budgets (an estimate
-   when the provider reported none), its outcome is recorded by the breaker, and a reply that
-   ends as a validated ALLOW turn is stored in the cache when the turn is cacheable.
+4. Provider: see 3b: the route's client from settings (`providers.get_routed_client`: model
+   routing, approved providers only; LAI-AI-16). It is built before the cache lookup so the
+   cache key names the model and the Guardrail version.
+5. Model call: the outbound privacy review runs first for external providers (a refusal is
+   REQUEST_REJECTED, no call, nothing charged); a timeout, throttle or AWS error is ERROR with a
+   closed failure category, after at most one fallback to the route's second target on a
+   retryable failure; an unparseable reply is INVALID_SCHEMA. The audit row names the provider
+   that answered. Its tokens are charged to the budgets (an estimate when the provider reported
+   none), its outcome is recorded by the breaker of the provider client that answered, and a
+   reply that ends as a validated ALLOW turn from the route's primary target is stored in the
+   cache when the turn is cacheable.
 6. Guardrail intervention: BLOCKED_GUARDRAIL, the redirect line, a SafetyEvent (SYSTEM). The
    blocked text never leaves the provider.
 7. Contract validation (the golden-vector ports): INVALID_CONTENT, authored content.
@@ -47,7 +52,7 @@ from ..contracts import Invalid, Valid
 from ..models import FailureCategory, GuardrailAction, Provider, SafetyAction, SafetyEventSource
 from ..models import ValidationStatus as Status
 from ..prompts import Persona
-from ..providers import get_model_client
+from ..providers import get_routed_client
 from ..providers.base import (
     ContentPart,
     InvalidModelResponse,
@@ -55,6 +60,7 @@ from ..providers.base import (
     ProviderConfigurationError,
     ProviderError,
 )
+from ..providers.privacy import PrivacyReviewError
 from . import auditing, circuit, response_cache, usage
 from .costs import estimate_microusd
 from .safety import screen_untrusted_text
@@ -202,7 +208,7 @@ def _decide(
         return spec.fallback(True), "FALLBACK"
 
     try:
-        client = get_model_client()
+        client = get_routed_client(spec.route)
         if client is None:
             raise ProviderConfigurationError
     except ProviderConfigurationError:
@@ -225,7 +231,7 @@ def _decide(
             audit.validation_status, audit.safety_disposition = Status.ERROR, "ALLOW"
         cost.cache = "MISS"
 
-    if circuit.is_open(client):
+    if circuit.is_open(_breaker_client(client)):
         cost.breaker = "OPEN"
         audit.failure_category = FailureCategory.CIRCUIT_OPEN
         return spec.fallback(True), "FALLBACK"
@@ -244,7 +250,8 @@ def _decide(
     if sent:
         cost.charged_tokens = _tokens_used(audit, request)
         usage.charge(child, session_id=spec.session_id, tokens=cost.charged_tokens)
-    if key is not None and outcome[1] == "AI":
+    # The key names the primary target; a reply from the fallback target is never stored.
+    if key is not None and outcome[1] == "AI" and not getattr(client, "fell_back", False):
         response_cache.put(key, output)
         cost.cache = "STORED"
     return outcome
@@ -293,30 +300,52 @@ def _describe(audit: auditing.AuditFields, client) -> None:
     audit.guardrail_version = client.guardrail_version
 
 
+def _breaker_client(client):
+    """The client whose circuit breaker applies. A routed client (LAI-AI-16) is built per turn,
+    so its breaker state would be forgotten at once: use the provider client it is serving
+    from (the primary target before the call, the one that answered after it), which the
+    provider factory keeps per configuration."""
+    served_by = getattr(client, "served_by", None)
+    return served_by.client if served_by is not None else client
+
+
 def _call_model(spec: TurnSpec, audit: auditing.AuditFields, client, request: ModelRequest):
-    """Returns (outcome, raw output or None, whether the request reached the provider)."""
+    """Returns (outcome, raw output or None, whether the request reached the provider).
+
+    A routed client may fall back to its second target (LAI-AI-16), so the audit row and the
+    breaker are updated from the target that answered or raised, after the call."""
     _describe(audit, client)
     try:
         response = client.invoke(request)
     except ProviderConfigurationError:
+        _describe(audit, client)
         audit.failure_category = FailureCategory.CONFIGURATION
         return (spec.fallback(True), "FALLBACK"), None, False
+    except PrivacyReviewError as error:
+        # Refused before any call: nothing reached the provider, so nothing is charged.
+        _describe(audit, client)
+        audit.failure_category = error.category
+        return (spec.fallback(True), "FALLBACK"), None, False
     except InvalidModelResponse:
-        circuit.record(client, None)  # the provider answered
+        _describe(audit, client)
+        circuit.record(_breaker_client(client), None)  # the provider answered
         audit.validation_status = Status.INVALID_SCHEMA
         audit.failure_category = FailureCategory.INVALID_RESPONSE
         return (spec.fallback(True), "FALLBACK"), None, True
     except ProviderError as error:
-        circuit.record(client, error.category)
+        _describe(audit, client)
+        circuit.record(_breaker_client(client), error.category)
         audit.failure_category = error.category
         return (spec.fallback(True), "FALLBACK"), None, True
     except Exception:  # noqa: BLE001 - a provider bug must still give the child a safe line
         auditing.logger.exception("ai.provider unexpected failure")
-        circuit.record(client, FailureCategory.UNKNOWN)
+        _describe(audit, client)
+        circuit.record(_breaker_client(client), FailureCategory.UNKNOWN)
         audit.failure_category = FailureCategory.UNKNOWN
         return (spec.fallback(True), "FALLBACK"), None, True
+    _describe(audit, client)
 
-    circuit.record(client, None)
+    circuit.record(_breaker_client(client), None)
     audit.input_tokens = response.input_tokens
     audit.output_tokens = response.output_tokens
     audit.estimated_cost_microusd = estimate_microusd(response.input_tokens, response.output_tokens)

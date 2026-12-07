@@ -458,17 +458,9 @@ def _zone(zid, min_x, max_x, min_z, max_z, message):
 
 
 ZONE_MESSAGES = {
-    "trailhead": (
-        "Crocodile Creek! Press Jump to hop the logs, or walk round them. Try the spring lily pad."
-    ),
-    "shallows": (
-        "Snappy's Shallows. Walk the reed path and touch the number posts in order. "
-        "You can jump the stones too."
-    ),
-    "ravine": (
-        "The Log Ravine. Climb the steps, or bounce up to the treehouse in the trees. "
-        "On the ledge, jump on a drum or touch a pad to choose."
-    ),
+    "trailhead": ("Crocodile Creek! Hop the logs with Jump, or walk round them."),
+    "shallows": ("Snappy's Shallows. Touch the number posts in order, or jump on the stones."),
+    "ravine": ("The Log Ravine. Climb the steps, then jump on a drum or touch a pad."),
     "grotto": "The Waterfall Grotto. Ring the bells in order to find Snappy's treasure.",
 }
 
@@ -1131,7 +1123,7 @@ def scene() -> dict:
         "groundAssetId": "ground-tile-moss",
         "copy": {
             "loading": "Following the jungle trail to Crocodile Creek.",
-            "instructions": "Cross the creek, climb to the waterfall and find Snappy's treasure.",
+            "instructions": "Cross the creek and find Snappy's treasure.",
             "altNavLabel": "Go back to Treasure Cove",
             # The link leads to the cove's 3D Area, not the harbor (#194).
             "altNavRegionId": COVE_REGION_ID,

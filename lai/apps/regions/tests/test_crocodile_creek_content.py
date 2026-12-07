@@ -41,12 +41,16 @@ def test_three_puzzles_in_story_order_on_existing_kinds():
 
 
 @pytest.mark.parametrize("row", ROWS, ids=[r[0] for r in ROWS])
-def test_every_band_has_two_to_four_variants_hints_and_symbols(row):
+def test_every_band_has_five_or_more_variants_hints_and_symbols(row):
     _pid, kind, entity_ids, body = row
     assert set(body["ageBands"]) == set(BANDS)
     for band in BANDS:
         params = body["ageBands"][band]
-        assert 2 <= len(params["variants"]) <= min(4, MAX_VARIANTS), band
+        # Replay variety (2026-12-04): at least five variants per band, ids unique, answers varied.
+        assert 5 <= len(params["variants"]) <= MAX_VARIANTS, band
+        assert len({v["id"] for v in params["variants"]}) == len(params["variants"]), band
+        answers = [str(v["answer"]) for v in params["variants"]]
+        assert len(set(answers)) > 1, band
         assert 1 <= len(params["hints"]) <= 4
         entities = params.get("optionEntities") or params.get("itemEntities")
         assert set(entities.values()) <= set(entity_ids)

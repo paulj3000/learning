@@ -150,6 +150,11 @@ SQL write).
 - **Credentials**: the default boto3 chain (the EC2 instance role). None in settings.
 - **Errors**: mapped to a closed `FailureCategory`; AWS messages are dropped, never logged.
 
+Bedrock is the approved default behind a provider-neutral contract (LAI-AI-16): provider
+registry and approval gates, per-route model routing, the outbound privacy review, structured
+output modes and provider fallback are described in [AI_PROVIDERS.md](AI_PROVIDERS.md). No other
+external provider is enabled.
+
 ## 5. Configuration
 
 | Setting | Default | Notes |
