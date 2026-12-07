@@ -163,6 +163,7 @@ def test_success_answers_an_ai_hint_and_writes_only_an_audit_row(hybrid, a, fake
     assert response.json() == {
         "contractVersion": 1,
         "hint": {"text": GOOD_HINT, "source": "AI", "speech": None},
+        "ask": "HINT",  # LAI-AI-05: additive; an empty body is still a HINT
     }
     assert gameplay_counts() == before
     assert cursor(child) == before_cursor  # a hint never moves the conversation
