@@ -714,9 +714,7 @@ export function useNpcSceneHost(options: UseNpcSceneHostOptions): NpcSceneHost {
         : null;
     // "Hear it again": only for a voiced line the child can hear, and not over a hint's words.
     const showingHint = Boolean(lineHint?.text);
-    const nodeChoices = node
-      ? view.choices.map((c) => ({ key: c.choiceKey, label: c.label }))
-      : [];
+    const nodeChoices = node ? view.choices.map((c) => ({ key: c.choiceKey, label: c.label })) : [];
     // The asks on offer come first as large buttons, then the line's own choices; a line with no
     // choices of its own keeps a way on (Continue), since buttons replace the Continue button.
     const askChoices = (lineHint?.asks ?? []).map((option) => ({
