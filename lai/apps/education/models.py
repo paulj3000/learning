@@ -214,3 +214,59 @@ class StoryArtifact(ChildOwnedModel):
                 fields=["adventure_session"], name="story_artifact_once_per_session"
             ),
         ]
+
+
+class PreferredModality(models.TextChoices):
+    """How the child seems to like a learning moment presented. A hint for authored variants."""
+
+    NO_PREFERENCE = "NO_PREFERENCE", "No preference"
+    LISTENING = "LISTENING", "Listening"
+    PICTURES = "PICTURES", "Pictures"
+    HANDS_ON = "HANDS_ON", "Hands-on"
+
+
+class SessionPace(models.TextChoices):
+    NO_PREFERENCE = "NO_PREFERENCE", "No preference"
+    SHORT = "SHORT", "Short visits"
+    LONGER = "LONGER", "Longer visits"
+
+
+class LearningPreferences(ChildOwnedModel):
+    """A parent's settings for one child's learning profile (LAI-AI-03).
+
+    At most one row per child; no row means the defaults (adaptive on, no preference). Only
+    closed choices: no free text, nothing a child types. Written only by the parent route
+    (`education.learning_profile_api`); never by the child, the game runtime or an AI turn.
+    Deleted with the child (`ChildOwnedModel`).
+
+    `adaptive_enabled` is the parent control: when false, nothing outside the parent's own view
+    (the AI learner summary, the profile's `adaptive` block) uses the child's evidence, and
+    callers fall back to the age band alone. Evidence and mastery are still recorded, because
+    the parent dashboard shows them.
+
+    Motor skill is deliberately absent: the platforming setting lives in
+    `game_sessions.ChildGameplaySettings` (ADR-077), and nothing that reads this row reads that.
+    """
+
+    adaptive_enabled = models.BooleanField(default=True)
+    preferred_modality = models.CharField(
+        max_length=16, choices=PreferredModality.choices, default=PreferredModality.NO_PREFERENCE
+    )
+    session_pace = models.CharField(
+        max_length=16, choices=SessionPace.choices, default=SessionPace.NO_PREFERENCE
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "learning preferences"
+        constraints = [
+            models.UniqueConstraint(fields=["child"], name="learning_preferences_once"),
+            models.CheckConstraint(
+                condition=Q(preferred_modality__in=PreferredModality.values),
+                name="learning_preferences_modality_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(session_pace__in=SessionPace.values),
+                name="learning_preferences_pace_valid",
+            ),
+        ]

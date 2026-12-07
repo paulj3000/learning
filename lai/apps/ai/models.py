@@ -27,6 +27,9 @@ class RouteName(models.TextChoices):
     NPC_HINT = "generateNpcHint"
     # Django only (SC-R09-01): a choice of one id from the castle's authored ambient events.
     CASTLE_DIRECTOR = "generateCastleDirector"
+    # Django only (LAI-AI-02): a choice of one id from the AI Adventure Engine's authored
+    # components.
+    ADVENTURE_DIRECTOR = "generateAdventureDirector"
 
 
 class ValidationStatus(models.TextChoices):
