@@ -1,0 +1,197 @@
+# Owner-dispatched native DEV provisioning and first installation (ADR-055).
+# The bootstrap role is external to these stacks; never use the runtime power role.
+name: Prepare DEV Environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Plan changes or prepare the native DEV environment
+        type: choice
+        options:
+          - plan
+          - provision-artifacts
+          - provision
+          - install
+          - prepare
+        default: plan
+      confirm_apply:
+        description: I reviewed the plan, DNS ownership and AWS costs and authorize applying changes
+        type: boolean
+        default: false
+      publish_seed_content:
+        description: Publish seed content during installation (DEV only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manage-dev-infrastructure
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: dev-provisioning
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.LAI_AWS_REGION || 'us-west-1' }}
+      LAI_DEV_ACCOUNT_ID: ${{ vars.LAI_DEV_ACCOUNT_ID }}
+      LAI_DEV_BEDROCK_REGION: ${{ vars.LAI_DEV_BEDROCK_REGION || vars.LAI_AWS_REGION || 'us-west-1' }}
+      LAI_GITHUB_REPOSITORY: ${{ github.repository }}
+      LAI_ENV: dev
+      LAI_ALLOW_DB_REPLACEMENT: 'false'
+      LAI_ALLOW_LEGACY_DEV_STACK: 'false'
+      LAI_DB_DELETION_PROTECTION: 'true'
+      LAI_SITE_DOMAIN: ${{ vars.LAI_SITE_DOMAIN }}
+      LAI_API_DOMAIN: ${{ vars.LAI_API_DOMAIN }}
+      LAI_ADMIN_DOMAIN: ${{ vars.LAI_ADMIN_DOMAIN }}
+      LAI_HOSTED_ZONE_ID: ${{ vars.LAI_HOSTED_ZONE_ID }}
+      LAI_HOSTED_ZONE_NAME: ${{ vars.LAI_HOSTED_ZONE_NAME }}
+      LAI_COGNITO_USER_POOL_ID: ${{ vars.LAI_COGNITO_USER_POOL_ID }}
+      LAI_COGNITO_CLIENT_IDS: ${{ vars.LAI_COGNITO_CLIENT_IDS }}
+      LAI_ADMIN_ALLOWED_CIDR: ${{ vars.LAI_ADMIN_ALLOWED_CIDR }}
+      LAI_CERT_EMAIL: ${{ vars.LAI_CERT_EMAIL }}
+      LAI_ALARM_EMAIL: ${{ vars.LAI_ALARM_EMAIL }}
+    steps:
+      - name: Validate explicit authorization and configuration
+        env:
+          OPERATION: ${{ inputs.operation }}
+          CONFIRM_APPLY: ${{ inputs.confirm_apply }}
+          ROLE: ${{ vars.LAI_DEV_PROVISION_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+          if [[ "$OPERATION" != plan && "$CONFIRM_APPLY" != true ]]; then
+            echo "::error::Review the plan and explicitly authorize applying changes."
+            exit 1
+          fi
+          for key in ROLE LAI_DEV_ACCOUNT_ID LAI_SITE_DOMAIN LAI_API_DOMAIN LAI_ADMIN_DOMAIN LAI_HOSTED_ZONE_ID LAI_HOSTED_ZONE_NAME LAI_COGNITO_USER_POOL_ID LAI_COGNITO_CLIENT_IDS; do
+            [[ -n "${!key}" ]] || { echo "::error::Missing dev-provisioning variable $key"; exit 1; }
+          done
+          [[ "$LAI_DEV_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]
+          [[ "$ROLE" == "arn:aws:iam::$LAI_DEV_ACCOUNT_ID:role/"* ]]
+          [[ "$LAI_SITE_DOMAIN" != "$LAI_API_DOMAIN" && "$LAI_SITE_DOMAIN" != "$LAI_ADMIN_DOMAIN" && "$LAI_API_DOMAIN" != "$LAI_ADMIN_DOMAIN" ]]
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned JavaScript dependencies
+        run: npm ci --no-audit --no-fund
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.LAI_DEV_PROVISION_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ env.LAI_DEV_ACCOUNT_ID }}
+          role-duration-seconds: 10800
+          role-session-name: lai-dev-prepare-${{ github.run_id }}
+
+      - name: Check production DNS ownership (read only)
+        run: |
+          set -euo pipefail
+          for entry in "$AWS_REGION/LaiDjangoEc2-prod" "us-east-1/LaiFrontend-prod"; do
+            region=${entry%%/*}
+            name=${entry#*/}
+            if stack=$(aws cloudformation describe-stacks --region "$region" --stack-name "$name" --output json 2>stack-error.txt); then
+              for domain in "$LAI_SITE_DOMAIN" "$LAI_API_DOMAIN" "$LAI_ADMIN_DOMAIN"; do
+                if jq -e --arg domain "$domain" '
+                  .Stacks[0].Parameters[]?
+                  | select(.ParameterKey == "SiteDomainName" or .ParameterKey == "ApiDomainName" or .ParameterKey == "AdminDomainName")
+                  | select((.ParameterValue | ascii_downcase | rtrimstr(".")) == ($domain | ascii_downcase | rtrimstr(".")))
+                  ' <<<"$stack" >/dev/null; then
+                  echo "::error::DEV domain $domain conflicts with $name. Choose a different domain."
+                  exit 1
+                fi
+              done
+            elif ! grep -q 'does not exist' stack-error.txt; then
+              cat stack-error.txt >&2
+              exit 1
+            fi
+          done
+
+      - name: Plan CloudFormation changes
+        if: inputs.operation == 'plan'
+        run: |
+          for key in LAI_ADMIN_ALLOWED_CIDR LAI_CERT_EMAIL LAI_ALARM_EMAIL; do
+            [[ -n "${!key}" ]] || unset "$key"
+          done
+          scripts/aws/deploy-debug.sh --plan
+
+      - name: Provision only the artifacts stack (first-plan prerequisite)
+        if: inputs.operation == 'provision-artifacts'
+        run: |
+          for key in LAI_ADMIN_ALLOWED_CIDR LAI_CERT_EMAIL LAI_ALARM_EMAIL; do
+            [[ -n "${!key}" ]] || unset "$key"
+          done
+          scripts/aws/deploy-debug.sh --execute --only LaiDevArtifacts-dev
+
+      - name: Start existing stopped infrastructure before updating
+        if: inputs.operation == 'provision' || inputs.operation == 'prepare'
+        run: |
+          set -euo pipefail
+          # shellcheck source=/dev/null
+          source scripts/aws/lib-dev.sh
+          dev_init
+          dev_guard_account required
+          dev_guard_stack "$DEV_PLATFORM_STACK"
+          status=$(dev_stack_status "$DEV_PLATFORM_STACK")
+          case "$status" in
+            "" | REVIEW_IN_PROGRESS | DELETE_COMPLETE)
+              echo 'Native DEV platform is absent; provisioning will create it.'
+              ;;
+            CREATE_COMPLETE | UPDATE_COMPLETE | UPDATE_ROLLBACK_COMPLETE)
+              dev_require_platform
+              database=$(dev_out DatabaseIdentifier)
+              dev_guard_name "$database"
+              [[ -n "$database" ]] || die "$EX_MISSING" "Missing DatabaseIdentifier"
+              ec2_state=$(dev_ec2_state "$DEV_INSTANCE_ID")
+              rds_state=$(dev_rds_state "$database")
+              if [[ "$ec2_state" != running || "$rds_state" != available ]]; then
+                scripts/aws/manage-dev.sh start
+              fi
+              ;;
+            *) die "$EX_CONFLICT" "Platform stack is $status; inspect before retrying." ;;
+          esac
+
+      - name: Provision or update native DEV stacks
+        if: inputs.operation == 'provision' || inputs.operation == 'prepare'
+        run: |
+          for key in LAI_ADMIN_ALLOWED_CIDR LAI_CERT_EMAIL LAI_ALARM_EMAIL; do
+            [[ -n "${!key}" ]] || unset "$key"
+          done
+          scripts/aws/deploy-debug.sh --execute
+
+      - name: Install application, bootstrap content and verify endpoints
+        if: inputs.operation == 'install' || inputs.operation == 'prepare'
+        env:
+          PUBLISH_SEED: ${{ inputs.publish_seed_content }}
+        run: |
+          set -euo pipefail
+          flags=(--start --skip-github --remote-acceptance)
+          if [[ "$PUBLISH_SEED" == true ]]; then
+            flags+=(--dev-bootstrap-publish)
+          fi
+          scripts/aws/install-debug.sh "${flags[@]}"
+
+      - name: DEV infrastructure summary
+        if: always()
+        run: |
+          echo 'See the preceding steps for CloudFormation and application results.' >> "$GITHUB_STEP_SUMMARY"
