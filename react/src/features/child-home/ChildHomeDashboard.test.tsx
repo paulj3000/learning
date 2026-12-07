@@ -20,6 +20,7 @@ const region = (overrides: Partial<HomeRegion> = {}): HomeRegion => ({
 });
 
 const home = (overrides: Partial<ChildHome> = {}): ChildHome => ({
+  featured: null,
   lastRegion: null,
   resume: [],
   nextRegions: [],
@@ -57,6 +58,42 @@ describe('ChildHomeDashboard (AP-02)', () => {
       'href',
       `/island/${CHILD}/explore/treasure-rush-cove`,
     );
+  });
+
+  it('features the staff-chosen adventure with a Play now link straight into its 3D Area (AP-05)', () => {
+    const cove = region({ status: 'NOT_STARTED', chestsOpened: 0, canResume: false });
+    renderDashboard({
+      status: 'ready',
+      home: home({ featured: { headline: null, region: cove } }),
+    });
+    const card = screen.getByRole('heading', { name: 'Featured adventure' }).closest('article')!;
+    expect(within(card).getByText('Treasure Cove')).toBeInTheDocument();
+    expect(within(card).getByText('Help Pip find the chests.')).toBeInTheDocument();
+    expect(within(card).getAllByRole('link')).toHaveLength(1);
+    expect(within(card).getByRole('link', { name: 'Play now' })).toHaveAttribute(
+      'href',
+      `/island/${CHILD}/explore/treasure-rush-cove`,
+    );
+  });
+
+  it('uses the staff headline when one is set (AP-05)', () => {
+    const cove = region({ status: 'NOT_STARTED', canResume: false });
+    renderDashboard({
+      status: 'ready',
+      home: home({ featured: { headline: 'Pip needs your help', region: cove } }),
+    });
+    expect(screen.getByRole('heading', { name: 'Pip needs your help' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Featured adventure' })).toBeNull();
+  });
+
+  it('shows Continue, not a second Play now, while the featured adventure is open (AP-05)', () => {
+    const cove = region();
+    renderDashboard({
+      status: 'ready',
+      home: home({ featured: { headline: null, region: cove }, resume: [cove] }),
+    });
+    expect(screen.getByRole('link', { name: 'Keep going' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull();
   });
 
   it('summarises quests, treasures and the island from the server’s counts', () => {

@@ -21,6 +21,36 @@ export const REGION_JSON = {
 };
 
 describe('childHome (AP-02)', () => {
+  it('reads the staff-featured 3D Area, and none from a server without the field (AP-05)', () => {
+    const body = (featured?: unknown) => ({
+      lastRegion: null,
+      resume: [],
+      nextRegions: [],
+      progress: {
+        completedSessions: 0,
+        worldChanges: 0,
+        items: 0,
+        questsCompleted: 0,
+        questsActive: 0,
+      },
+      recentItems: [],
+      ...(featured === undefined ? {} : { featured }),
+    });
+    const withOne = childHome(
+      new Reader(body({ headline: 'Find Pip', region: { ...REGION_JSON, resume: null } })),
+    );
+    expect(withOne.featured).toMatchObject({
+      headline: 'Find Pip',
+      region: { regionId: 'treasure-rush-cove', canResume: false },
+    });
+    expect(
+      childHome(new Reader(body({ headline: null, region: REGION_JSON }))).featured?.headline,
+    ).toBeNull();
+    expect(childHome(new Reader(body(null))).featured).toBeNull();
+    expect(childHome(new Reader(body())).featured).toBeNull();
+    expect(() => childHome(new Reader(body({ headline: 3, region: REGION_JSON })))).toThrow();
+  });
+
   it('reads the regions, counts and newest items the dashboard draws', () => {
     const home = childHome(
       new Reader({

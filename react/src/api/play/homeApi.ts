@@ -36,7 +36,15 @@ export interface HomeItem {
   displayName: string;
 }
 
+/** AP-05: the 3D Area staff feature in Django Admin, when this child can play it. */
+export interface HomeFeatured {
+  /** The staff's child-facing line, or null for the dashboard's default heading. */
+  headline: string | null;
+  region: HomeRegion;
+}
+
 export interface ChildHome {
+  featured: HomeFeatured | null;
   lastRegion: HomeRegion | null;
   resume: HomeRegion[];
   nextRegions: HomeRegion[];
@@ -60,7 +68,16 @@ function region(r: Reader): HomeRegion {
 
 export function childHome(r: Reader): ChildHome {
   const progress = r.field('progress');
+  const featured = r.field('featured');
   return {
+    // Additive (AP-05): a server without the field features nothing.
+    featured:
+      featured.value === undefined
+        ? null
+        : featured.nullable((f) => ({
+            headline: f.field('headline').nullable((h) => h.string()),
+            region: region(f.field('region')),
+          })),
     lastRegion: r.field('lastRegion').nullable(region),
     resume: r.field('resume').array(region),
     nextRegions: r.field('nextRegions').array(region),

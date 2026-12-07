@@ -815,6 +815,16 @@ challenge slot per age band, the reward rule and the world change key). They are
 temporary source of truth for that spatial data (ADR-033); LAI-0805 decides how layouts are
 authored. Asset ids on them are checked against `ContentAsset` (`apps/catalog/asset_refs.py`).
 
+**Featured 3D Area (AP-05, `apps/regions` `FeaturedArea`, migration `0012_featured_area`).**
+Staff choose the adventure the child Home dashboard features in Django Admin: a 3D Area
+(`region`, a foreign key to `WorldRegion`), an optional child-facing `headline` (at most 60
+characters, no dashes), `enabled`, an optional `starts_at`/`ends_at` window (the end must be after
+the start, also a database check) and an `order`. It is configuration, not a second catalog: the
+title, description and progress shown come from the 3D Area. `child_home` returns the first
+enabled, in-window record, by `order`, whose Area the child can see and play (published, active,
+their band, an unlocked Place and Island, not hidden by a season), else nothing. No child data is
+stored. `seed_treasure_rush` creates one record for Treasure Cove, create-only.
+
 **Importer** (`apps/catalog/importer.py`, `manage.py load_content [--path] [--dry-run] [--force]`): verifies
 each file's sha256 against the manifest and recomputes the content digest, so the files are exactly what
 the TypeScript exporter produced and validated against its JSON Schema; checks every imported record and

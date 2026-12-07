@@ -711,3 +711,70 @@ class CastleEvent(Authorable, models.Model):
 
     def __str__(self) -> str:
         return self.event_id
+
+
+# AP-05: a featured headline is child-facing copy: short, readable aloud, no em or en dashes.
+FEATURED_HEADLINE_MAX = 60
+_FEATURED_DASHES = ("—", "–")
+
+
+class FeaturedArea(models.Model):
+    """The 3D Area staff feature on the child Home dashboard (AP-05, Trello #126).
+
+    Staff choose it in Django Admin, so changing the featured adventure needs no React release.
+    The home API shows the first enabled record, in `order`, whose window covers now and whose
+    3D Area this child can see and play (published, active, their age band, an unlocked Place
+    and Island, a challenge or puzzle for their band). Otherwise there is no featured card, so
+    locked or unpublished content is never offered. This is a pointer to a catalog row, not a
+    second catalog: the title, description and progress shown come from the 3D Area itself.
+    """
+
+    region = models.ForeignKey(
+        WorldRegion,
+        on_delete=models.CASCADE,
+        related_name="featured_slots",
+        verbose_name="3D Area",
+    )
+    headline = models.CharField(
+        max_length=FEATURED_HEADLINE_MAX,
+        blank=True,
+        help_text=(
+            "Optional child-facing line shown above the 3D Area's title, read aloud. Short; no "
+            "dashes. Leave blank for the default."
+        ),
+    )
+    enabled = models.BooleanField(default=True)
+    starts_at = models.DateTimeField(
+        null=True, blank=True, help_text="Optional. Not shown before this time."
+    )
+    ends_at = models.DateTimeField(
+        null=True, blank=True, help_text="Optional. Not shown from this time on."
+    )
+    order = models.PositiveSmallIntegerField(
+        default=0, help_text="Lower comes first when more than one record could be shown."
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name = "featured 3D Area"
+        verbose_name_plural = "featured 3D Areas"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(starts_at__isnull=True)
+                | models.Q(ends_at__isnull=True)
+                | models.Q(ends_at__gt=models.F("starts_at")),
+                name="featured_area_window_order",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({"ends_at": "The end must be after the start."})
+        if any(dash in self.headline for dash in _FEATURED_DASHES):
+            raise ValidationError({"headline": "Use a full stop or comma instead of a dash."})
+
+    def __str__(self) -> str:
+        return f"{self.region.region_id} (order {self.order})"
