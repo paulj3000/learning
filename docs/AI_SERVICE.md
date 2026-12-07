@@ -188,6 +188,11 @@ fail closed (no model call). **Kill switch**: `AIServiceControl` in Django Admin
 effective on every process within 15 s, no deploy; `LAI_AI_PROVIDER=disabled` remains the
 deploy-time switch.
 
+**Cost controls (LAI-AI-17).** Daily token budgets per session and per child, a per-route kill
+switch, a cache switch, an opt-in response cache for catalog-only routes (no child data, off by
+default), a circuit breaker over provider failures and an `ai.cost v1` telemetry line:
+`docs/AI_COST_CONTROLS.md`.
+
 Fail closed: `bedrock` without region, model or Guardrail raises `ImproperlyConfigured` in
 production and `ProviderConfigurationError` (fallback, audited) anywhere else. There is no
 unguarded Bedrock mode. In AWS the values are SSM parameters `/lai/<env>/django/LAI_AI_*`,

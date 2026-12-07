@@ -86,6 +86,9 @@ def build_spec(child, signal: dict, candidates: list[dict], default: dict) -> Tu
         # The session UUID bounds turns per session (`usage.admit`) and correlates the audit row.
         session_id=signal["sessionRef"] or "",
         step_id=f"{default['realmId']}:{signal['type']}"[:100],
+        # LAI-AI-17: age band, realm, signal type and catalog candidates only (the session id is
+        # never in the prompt), so a reply is reusable across children.
+        cacheable=True,
     )
 
 
