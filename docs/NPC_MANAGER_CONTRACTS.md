@@ -122,6 +122,14 @@ assets are all still live; `retire(release)` withdraws one for good (retiring th
 leaves no NPC content served, which every client must treat as "no NPCs here", not as an error
 screen). Releases are immutable and never deleted.
 
+**Anchored characters** (LAI-AI-05, "Pip must not follow the player"): a character listed in
+`ANCHORED_NPC_IDS` (`lai/apps/npcs/validation/behavior.py`; today only `pirate-pip`) stays at
+its placement. Every placement of it may use only a `stationary` or `reactive` behaviour, or no
+behaviour profile at all (the runtime then keeps it where it stands). `follow`, `wander`,
+`patrol` and `guide`, and a behaviour key missing from the snapshot, fail publish validation.
+Conversations and hint answers never move a character either, so an anchored character keeps
+its place whatever the child asks it.
+
 ## 4. Conditions, triggers and events
 
 **Conditions** (`conditions.py`): `ALWAYS`, `AGE_BAND{in}`, `WORLD_CHANGE{key, present?, place?}`,
@@ -223,6 +231,45 @@ eligible for the child, else `404 npc_not_found`.
   fallback with `source: "FALLBACK"`. AI off or rate-limited: fallback, never an error screen.
   Nothing here changes gameplay state.
 
+**Context-aware asks (LAI-AI-05, additive to v1).** The child never types to a character; at a
+node that allows hints they tap one of a closed set of asks:
+
+| Ask | Offered when | Grounded in |
+|---|---|---|
+| `HINT` | always, where a hint is allowed at all | persona, node `allowedTopic`, approved hint lines |
+| `NEXT_STEP` | the child has an active quest stage | the child's own quest: title, stage title, required objective labels only |
+| `ABOUT_HERE` | the NPC's placement resolves to a published place | active Island and Place titles, the published 3D Area title |
+
+- `GET interactions/<conversation_id>/hint/` -> `{contractVersion, asks: [{ask, label}]}`, in
+  the order above. `label` is server-authored, child-facing button text (`ASK_LABELS` in
+  `lai/apps/npcs/ai.py`: "Can I have a hint?", "What do I do next?", "Where am I?"): short,
+  readable aloud, no em dashes, the same for every age band. `asks` is empty when the node or the
+  character's mode allows no hint. Read only: no model call, no audit row.
+- `POST interactions/<conversation_id>/hint/` body `{}` or `{"ask": "<ASK>"}` ->
+  `{contractVersion, hint: {text, source, speech}, ask}`. `ask` defaults to `HINT`, so a v1
+  client posting `{}` gets exactly the v1 answer (it may ignore the echoed `ask`). `speech` is
+  always null for now (no per-NPC approved utterance yet; workstream E).
+- Errors (same as the interaction routes): `400` for any other body field or an unknown ask;
+  `404` `npc_not_found`, `conversation_not_found` or another family's child; `409`
+  `conversation_ended`; `409` `dialogue_unavailable` when the node or mode allows no hint, or the
+  ask is not available here (no active quest stage, no published place).
+- Fallbacks: AI off, rate limits, provider failure and unsafe or over-long output are never
+  errors. The answer is a static authored line with `source: "FALLBACK"`: for `NEXT_STEP` "Your
+  quest is <quest>. Next: <stage>." (or a shorter form), for `ABOUT_HERE` "Welcome to <area or
+  place> on <island>!" (or a shorter form), built only from authored, published titles; a line
+  that is too long or breaks a copy rule gives way to the persona's authored hint line.
+- Client (React): the route has one client, `react/src/features/npc-manager/host/npcHintApi.ts`
+  (`hint` = v1 `{}`, `options` = GET, `ask` = POST `{ask}`). The contract types and parsers live
+  in `react/src/features/npc/npcAsks.ts`; an ask the client does not know, a blank label or a
+  repeated ask is dropped from the list, and an unknown ask is refused before any request.
+- Host UI (`useNpcSceneHost`, LAI-AI-05b): after a `REQUEST_HINT` choice the host GETs the asks.
+  Two or more show as large buttons (their labels) above the line's own choices, or above a
+  Continue button when the line has none; the chosen ask is POSTed and its words replace the
+  line, and each ask is offered once per line. One ask is answered at once. An empty list keeps
+  the authored line. A GET that fails (an older server) falls back to the v1 `{}` hint. A
+  refused or failed ask keeps the line on screen, drops that button and never shows an error.
+  The asks go when the conversation moves to another line or ends.
+
 ### 5.4 Speech (workstream E, LAI-NPC-028/029)
 
 The existing speech API (ADR-049) gains one reference kind:
@@ -259,7 +306,10 @@ Publishing may pre-generate clips for every node of a voiced character (fake cli
 5. Rewards, quest completion, world changes and relationship points stay with the existing play
    services (`game_sessions.play`, `quests`, `progression`, `inventory`).
 6. AI output never changes gameplay state; personas and dialogue trees are never sent to clients.
-7. No child free text reaches an NPC route in contract v1.
+7. No child free text reaches an NPC route in contract v1. The hint asks (section 5.3) are a
+   closed set of values, not text.
+8. An anchored character (section 3, `ANCHORED_NPC_IDS`) never follows, guides or wanders after
+   the child.
 
 ## 8. File ownership for parallel work
 
@@ -289,3 +339,4 @@ integrator; it does not add migrations to `npcs`.
 | 1.1 | 2026-11-05 | Integrator, after wave 1 (additive, backward compatible): `BehaviorControllerArgs.reducedMotion?`, `BehaviorFrame.animation?` (scripted `play`), `BehaviorController.cancel()`; interaction routes use `path()` converters (`<uuid:conversation_id>`; `choose`, `advance`, `end`, `hint` as fixed segments); Place and catalog NPC routes are bearer-only (`api.bearer_only`), so the game cookie gets 401/403 there instead of 404; `SpeechReference` gains `npcDialogueNode`; publish and rollback schedule speech pre-generation after commit; `npcs/management/` added to workstream A. |
 | 1.1 | 2026-11-05 | Clarified (no code change) for the Treasure Rush integration. The clarification concerned the session-time stop, which ADR-053 later retired. |
 | 1.1 | 2026-11-17 | LAI-LAMBDA-009 (additive, no schema or contract change): `npcs/animation_inspection.py` (job handler) and `npcs/admin_animation.py` (variant admin action and read-only report), with a section hook in `admin_characters.py`; see section 2. |
+| 1.1 | 2026-12-06 | LAI-AI-05 / LAI-AI-05b (additive, backward compatible: `POST {}` unchanged): context-aware asks on the hint route (`GET` lists `HINT`, `NEXT_STEP`, `ABOUT_HERE` with authored labels; `POST {"ask"}`; `ask` echoed), grounded fallbacks, and the NPC host's ask buttons; anchored characters (`ANCHORED_NPC_IDS`, Pip) limited to stationary or reactive behaviour. See sections 3, 5.3 and 7. |

@@ -360,7 +360,7 @@ describe('NPC Manager acceptance: Treasure Cove with managed Pip (fakes only)', 
       getAreaNpcs: vi.fn(async () => SCENE),
       getPlaceNpcs: vi.fn(),
     };
-    const hintApi: NpcHintApi = { hint: vi.fn() };
+    const hintApi: NpcHintApi = { hint: vi.fn(), options: vi.fn(), ask: vi.fn() };
     const speechSource: SpeechSource = {
       request: vi.fn(async () => ({
         url: 'https://speech.test/pip.mp3',
