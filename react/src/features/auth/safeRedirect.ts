@@ -9,6 +9,8 @@
  * still authorize every request, so a remembered path never grants access to anything.
  */
 
+import { isSafeInAppPath } from '../portal/destinations/safePath';
+
 export const DEFAULT_AFTER_SIGN_IN = '/home';
 
 /** The part of a router location a guard stores. */
@@ -21,11 +23,6 @@ export interface RememberedLocation {
 /** Routes a remembered destination must never be: going back to them would loop or confuse. */
 const AUTH_PAGES = ['/sign-in', '/sign-up', '/confirm', '/forgot-password'];
 
-// Characters that let a browser or router read a path as another origin or scheme:
-// backslash (some browsers treat `/\host` as `//host`), and control or whitespace characters.
-// eslint-disable-next-line no-control-regex
-const UNSAFE_CHARS = /[\\\u0000-\u001f\u007f\s]/;
-
 function isAuthPage(pathname: string): boolean {
   const lower = pathname.toLowerCase().replace(/\/+$/, '');
   return AUTH_PAGES.some((page) => lower === page);
@@ -33,29 +30,19 @@ function isAuthPage(pathname: string): boolean {
 
 /**
  * The remembered destination as `pathname + search + hash` if it is safe, otherwise null.
- * Deny by default: a value must be a string path that starts with exactly one `/`.
+ * Deny by default. The whole value must pass the one shared primitive, `isSafeInAppPath`
+ * (LAI 04's `features/portal/destinations/safePath.ts`): a same-origin path with one leading
+ * `/`, no `//` anywhere, no backslash, whitespace or control character. This policy then adds
+ * its own two rules: never an auth page, and a search or hash only with its leading marker.
  */
 export function safeRememberedPath(from: unknown): string | null {
   if (!from || typeof from !== 'object') return null;
   const { pathname, search, hash } = from as RememberedLocation;
-  if (typeof pathname !== 'string') return null;
-  if (!pathname.startsWith('/') || pathname.startsWith('//')) return null;
-  if (UNSAFE_CHARS.test(pathname)) return null;
-  if (isAuthPage(pathname)) return null;
-
+  if (typeof pathname !== 'string' || isAuthPage(pathname)) return null;
   const query = typeof search === 'string' && search.startsWith('?') ? search : '';
   const fragment = typeof hash === 'string' && hash.startsWith('#') ? hash : '';
-  if (UNSAFE_CHARS.test(query) || UNSAFE_CHARS.test(fragment)) return null;
-
   const target = `${pathname}${query}${fragment}`;
-  // Final check with the URL parser: the result must stay on this origin.
-  try {
-    const base = 'https://lai.invalid';
-    if (new URL(target, base).origin !== base) return null;
-  } catch {
-    return null;
-  }
-  return target;
+  return isSafeInAppPath(pathname) && isSafeInAppPath(target) ? target : null;
 }
 
 /** Where to go after sign-in: the safe remembered destination, else the parent home. */

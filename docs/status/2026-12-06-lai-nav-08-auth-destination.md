@@ -24,11 +24,12 @@ initiative, Trello sicxnDVb). Not owner-accepted, and no owner QA has been perfo
     `main` (`apps/users/scoping.py`) and tested structurally: every real route must be
     public, parent-scoped or child-scoped.
   - The client shows "We could not find that child profile." with no data.
-- **Shared rule:** the agreed design with LAI 04 is one primitive with two policies. LAI 04's
-  `features/portal/destinations/safePath.ts` (`isSafeInAppPath`, on
-  `fix/LAI-NAV-04-destination-routing`) is the single primitive. Once it reaches `main`, a
-  follow-up makes `safeRememberedPath` delegate to it. Until then this branch stays independent,
-  as the manager instructed.
+- **Shared rule (done 2026-12-07):** one primitive with two policies, as agreed with LAI 04.
+  Once LAI 04's #296 reached `main`, the branch merged `main` (`aabbdaa0`), and
+  `safeRememberedPath` now delegates to `isSafeInAppPath` in
+  `features/portal/destinations/safePath.ts`. It rejects `//` anywhere and any path over 2048
+  characters, and it keeps its own two rules: never an auth page, and a search or hash only with
+  its marker.
 - **No shared navigation file, Django or schema change.** `AppRoutes.tsx` and
   `useAdventureLaunch.ts` are untouched.
 - **Session-expiry round trip (owner decision D-NAV-08-A, second commit):** before this, when
@@ -72,7 +73,10 @@ initiative, Trello sicxnDVb). Not owner-accepted, and no owner QA has been perfo
       passed. This covers: expiry fires once (no loop), it re-arms after sign-in, the return
       lands on the same adventure URL with its query, and slow, 403, 404 and 503 answers are
       never reported.
-  - `npm run typecheck`: exit 0.
+  - Third change (shared primitive, after merging `main` `aabbdaa0`): `src/features/auth`,
+    `src/features/portal/destinations`, `client.test.ts` and `sessionExpiry.test.ts`. 15 files,
+    203 passed.
+  - `npm run typecheck`: exit 0 on each commit, the last after merging `main`.
   - pytest on PostgreSQL 18 (slot 5468, `uv` python3.12 image), cross-family isolation evidence:
     `users/tests/test_tenant_isolation.py`, `progression/tests/test_child_state_api.py`,
     `quests/tests/test_quest_state_api.py` and `progression/tests/test_protected_world_changes.py`.

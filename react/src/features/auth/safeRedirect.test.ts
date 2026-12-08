@@ -38,6 +38,12 @@ describe('safeRememberedPath (LAI-NAV-08)', () => {
     ['string instead of location', '/home'],
     ['null', null],
     ['unsafe query', { pathname: '/home', search: '?a=\\b c' }],
+    ['double slash inside the path (shared primitive)', { pathname: '/home//evil.example' }],
+    [
+      'raw double slash in the query (shared primitive)',
+      { pathname: '/home', search: '?next=//evil' },
+    ],
+    ['over-long path (shared primitive)', { pathname: `/${'a'.repeat(2100)}` }],
   ])('rejects %s', (_label, from) => {
     expect(safeRememberedPath(from)).toBeNull();
   });
