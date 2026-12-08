@@ -6,9 +6,11 @@ records evidence or allows practice changes.
 """
 
 import json
+from pathlib import Path
 
 import pytest
 
+from apps.core import content_schema
 from apps.regions import puzzles
 from apps.regions.authoring_kinds import LIST_ENTITY_KEYS, MAP_ENTITY_KEYS
 from apps.regions.models import PuzzleKind
@@ -54,11 +56,12 @@ def test_the_descriptors_are_json_data_without_graders_or_answers():
     text = json.dumps(puzzles.describe_all())
     assert "answer" not in text and "function" not in text
     for descriptor in puzzles.describe_all():
+        assert descriptor["descriptorVersion"] == puzzles.DESCRIPTOR_VERSION == "1.0.0"
         assert descriptor["configSchemaVersion"] == 1
-        assert descriptor["secretFields"] == [] and descriptor["assetSlots"] == []
+        assert descriptor["secretFields"] == [] and descriptor["assetSlots"] == {}
         assert "PANEL" in descriptor["commitMethods"]
         assert descriptor["ageBands"] == sorted(AgeBand.values)
-        assert (descriptor["skill"] == "none") is (descriptor["evidence"] == "accomplishment")
+        assert (descriptor["skillRule"] == "none") is (descriptor["evidence"] == "accomplishment")
 
 
 def test_quiz_kinds_declare_variants_and_only_rendered_ones_declare_gameplay_commits():
@@ -96,7 +99,56 @@ def test_a_body_without_a_config_schema_version_reads_as_version_one():
     assert puzzles.body_problems(PuzzleKind.COLLECT_OBJECT, _body(configSchemaVersion=1)) == []
 
 
-@pytest.mark.parametrize("version", [2, 0, "1", True, None])
+@pytest.mark.parametrize("version", [2, 0, "1", True, None, 1.0])
 def test_an_unknown_config_schema_version_is_refused(version):
     problems = puzzles.body_problems(PuzzleKind.COLLECT_OBJECT, _body(configSchemaVersion=version))
     assert problems == ["$.configSchemaVersion: must be 1 (the version COLLECT_OBJECT reads)"]
+
+
+def _check(schema: dict, value: object) -> list[str]:
+    try:
+        content_schema.validate_record("s", value, schema={"$defs": {"s": schema}})
+    except content_schema.ContentSchemaError as error:
+        return error.errors
+    return []
+
+
+EXAMPLES = {
+    PuzzleKind.OBSERVE_FEATURES: {"observed": ["shell"]},
+    PuzzleKind.PLACE_PLATFORMS: {"placements": {"gap-a": "stone-a"}},
+    PuzzleKind.VALVE_SEQUENCE: {"sequence": ["valve-a"]},
+    PuzzleKind.COLLECT_OBJECT: {},
+    PuzzleKind.RETURN_TO_NPC: {},
+    PuzzleKind.CHOOSE_ANSWER: {"variantId": "v1", "choice": "a"},
+    PuzzleKind.ORDER_SEQUENCE: {"variantId": "v1", "order": ["a", "b"]},
+    PuzzleKind.NAVIGATE_ROUTE: {"variantId": "v1", "moves": ["N", "E"]},
+    PuzzleKind.SORT_ITEMS: {"variantId": "v1", "placements": {"conch": "bucket"}},
+    PuzzleKind.SHARE_ITEMS: {"variantId": "v1", "counts": {"pip": 2}},
+}
+
+
+@pytest.mark.parametrize("kind", list(puzzles.RULES))
+def test_the_submission_schema_is_closed_and_in_the_content_schema_subset(kind):
+    schema = puzzles.describe(kind)["submissionSchema"]
+    assert schema["additionalProperties"] is False
+    assert set(schema["properties"]) == puzzles.RULES[kind].submission_keys
+    assert _check(schema, EXAMPLES[kind]) == []
+    assert _check(schema, EXAMPLES[kind] | {"undeclared": 1}) == ["$: unknown field undeclared"]
+
+
+def test_the_route_schema_names_exactly_the_moves_the_grader_accepts():
+    moves = puzzles.describe(PuzzleKind.NAVIGATE_ROUTE)["submissionSchema"]["properties"]["moves"]
+    assert moves["items"]["enum"] == sorted(puzzles.MOVES)
+
+
+def test_describe_returns_a_copy_a_caller_cannot_use_to_change_the_rules():
+    puzzles.describe(PuzzleKind.CHOOSE_ANSWER)["submissionSchema"]["properties"].clear()
+    assert puzzles.RULES[PuzzleKind.CHOOSE_ANSWER].submission_keys == {"variantId", "choice"}
+
+
+def test_the_engine_capability_is_the_id_the_engine_declares():
+    """Ties the descriptor's capability string to `TARGET_COMMITS_CAPABILITY_ID` (LAI-17 N4)."""
+    source = (
+        Path(__file__).resolve().parents[4] / "game" / "src" / "components" / "targetCommits.ts"
+    ).read_text()
+    assert f"TARGET_COMMITS_CAPABILITY_ID = '{puzzles.TARGETS_CAPABILITY}';" in source
