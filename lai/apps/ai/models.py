@@ -27,6 +27,9 @@ class RouteName(models.TextChoices):
     NPC_HINT = "generateNpcHint"
     # Django only (SC-R09-01): a choice of one id from the castle's authored ambient events.
     CASTLE_DIRECTOR = "generateCastleDirector"
+    # Django only (LAI-AI-02): a choice of one id from the AI Adventure Engine's authored
+    # components.
+    ADVENTURE_DIRECTOR = "generateAdventureDirector"
 
 
 class ValidationStatus(models.TextChoices):
@@ -51,6 +54,8 @@ class Provider(models.TextChoices):
     BEDROCK = "bedrock"
     FAKE = "fake"
     NONE = "none"  # no model call was made
+    # LAI-AI-17: a validated reply reused from the in-process response cache; no model call.
+    CACHE = "cache"
 
 
 class GuardrailAction(models.TextChoices):
@@ -71,6 +76,10 @@ class FailureCategory(models.TextChoices):
     TRUNCATED = "TRUNCATED"
     RATE_LIMIT_UNAVAILABLE = "RATE_LIMIT_UNAVAILABLE"
     KILL_SWITCH = "KILL_SWITCH"
+    # LAI-AI-17: the session's or child's daily token budget is spent; no model call.
+    BUDGET_EXHAUSTED = "BUDGET_EXHAUSTED"
+    # LAI-AI-17: the provider kept failing, so calls pause briefly (`services/circuit.py`).
+    CIRCUIT_OPEN = "CIRCUIT_OPEN"
     UNKNOWN = "UNKNOWN"
 
 
@@ -219,6 +228,9 @@ class UsageScope(models.TextChoices):
     SESSION_DAY = "session-day"
     GLOBAL_DAY = "global-day"
     CHILD_INFLIGHT = "child-inflight"
+    # LAI-AI-17: model tokens spent (input plus output), not turns.
+    SESSION_TOKENS = "session-tokens"
+    CHILD_TOKENS = "child-tokens"
 
 
 class AIUsageCounter(models.Model):
@@ -257,9 +269,23 @@ class AIServiceControl(models.Model):
     When `model_calls_enabled` is false, no turn reaches a model; every child gets authored
     content, gameplay continues. Takes effect within `CONTROL_CACHE_SECONDS` on every process,
     without a deploy. `LAI_AI_PROVIDER=disabled` remains the deploy-time switch.
+
+    LAI-AI-17 adds two narrower switches: `disabled_routes` stops model calls for the listed
+    routes only, and `response_cache_enabled` stops serving cached replies. Any save of this row
+    also invalidates every cached reply (its `updated_at` is part of the cache key).
     """
 
     model_calls_enabled = models.BooleanField(default=True)
+    response_cache_enabled = models.BooleanField(
+        default=True,
+        help_text="Serve reusable cached AI replies (only when the deploy setting allows it).",
+    )
+    disabled_routes = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Comma-separated route names whose model calls are off, e.g. "
+        "generateCastleDirector. Empty means none.",
+    )
     reason = models.CharField(
         max_length=200, blank=True, help_text="Operational note, never child data."
     )
@@ -271,3 +297,13 @@ class AIServiceControl(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(pk=1), name="ai_service_control_singleton"),
         ]
+
+    def disabled_route_set(self) -> frozenset[str]:
+        return frozenset(name.strip() for name in self.disabled_routes.split(",") if name.strip())
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        unknown = sorted(self.disabled_route_set() - set(RouteName.values))
+        if unknown:
+            raise ValidationError({"disabled_routes": f"Unknown route names: {', '.join(unknown)}"})

@@ -10,9 +10,15 @@ from apps.ai.providers.fake import FakeModelClient
 def _fresh_rate_limit_counters():
     from django.core.cache import cache
 
+    from apps.ai.services import circuit, response_cache
+
     cache.clear()
+    response_cache.clear()
+    circuit.reset()
     yield
     cache.clear()
+    response_cache.clear()
+    circuit.reset()
 
 
 @pytest.fixture

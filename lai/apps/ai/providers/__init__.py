@@ -1,12 +1,18 @@
-"""Model client selection from settings (LAI-0701).
+"""Model client selection from settings (LAI-0701, LAI-AI-16).
 
 `LAI_AI_PROVIDER`:
 * `fake` (local and test default): `FakeModelClient`, no network.
-* `bedrock`: `BedrockModelClient`; refuses to build without region, model and Guardrail.
+* `bedrock` (the approved default for real calls): `BedrockModelClient`; refuses to build without
+  region, model and Guardrail.
 * `disabled`: no client at all; every turn is authored fallback content.
 
-Tests replace the client with `override_model_client` (or the `fake_model` fixture); production
-code always calls `get_model_client()`.
+Which providers exist and which are approved lives in `registry.py`; per-route model choice and
+provider fallback in `routing.py`; the outbound privacy gate in `privacy.py`. The turn pipeline
+calls `get_routed_client(route)`; other callers (Question Studio, the live check) call
+`get_model_client()` for the default provider and model.
+
+Tests replace the client with `override_model_client` (or the `fake_model` fixture); it wins over
+both functions.
 """
 
 import threading
@@ -14,7 +20,7 @@ from contextlib import contextmanager
 
 from django.conf import settings
 
-from .base import ModelClient, ProviderConfigurationError
+from .base import ModelClient
 
 _override: ModelClient | None = None
 # One Bedrock client per configuration, shared by every request in the process: it keeps the
@@ -24,38 +30,53 @@ _bedrock_clients: dict[tuple, ModelClient] = {}
 _bedrock_lock = threading.Lock()
 
 
+def bedrock_client_for(model_id: str) -> ModelClient:
+    """The shared Bedrock client for one model id, built from settings."""
+    from .bedrock import BedrockModelClient
+
+    arguments = {
+        "region": settings.LAI_AI_BEDROCK_REGION,
+        "model_id": model_id,
+        "guardrail_id": settings.LAI_AI_GUARDRAIL_ID,
+        "guardrail_version": settings.LAI_AI_GUARDRAIL_VERSION,
+        "timeout_seconds": settings.LAI_AI_TIMEOUT_SECONDS,
+        "structured_output": settings.LAI_AI_STRUCTURED_OUTPUT,
+        "max_attempts": settings.LAI_AI_MAX_ATTEMPTS,
+        "first_call_timeout_seconds": settings.LAI_AI_FIRST_CALL_TIMEOUT_SECONDS,
+    }
+    # A missing setting raises ProviderConfigurationError from the constructor each time
+    # (fail closed); only a fully configured client is cached.
+    key = tuple(sorted(arguments.items()))
+    with _bedrock_lock:
+        client = _bedrock_clients.get(key)
+        if client is None:
+            client = _bedrock_clients[key] = BedrockModelClient(**arguments)
+    return client
+
+
 def get_model_client() -> ModelClient | None:
+    """The default provider's client for the default model (no routing, no fallback)."""
     if _override is not None:
         return _override
     provider = settings.LAI_AI_PROVIDER
     if provider == "disabled":
         return None
-    if provider == "fake":
-        from .fake import FakeModelClient
+    from .registry import build_client
 
-        return FakeModelClient()
-    if provider == "bedrock":
-        from .bedrock import BedrockModelClient
+    return build_client(provider, settings.LAI_AI_MODEL_ID)
 
-        arguments = {
-            "region": settings.LAI_AI_BEDROCK_REGION,
-            "model_id": settings.LAI_AI_MODEL_ID,
-            "guardrail_id": settings.LAI_AI_GUARDRAIL_ID,
-            "guardrail_version": settings.LAI_AI_GUARDRAIL_VERSION,
-            "timeout_seconds": settings.LAI_AI_TIMEOUT_SECONDS,
-            "structured_output": settings.LAI_AI_STRUCTURED_OUTPUT,
-            "max_attempts": settings.LAI_AI_MAX_ATTEMPTS,
-            "first_call_timeout_seconds": settings.LAI_AI_FIRST_CALL_TIMEOUT_SECONDS,
-        }
-        # A missing setting raises ProviderConfigurationError from the constructor each time
-        # (fail closed); only a fully configured client is cached.
-        key = tuple(sorted(arguments.items()))
-        with _bedrock_lock:
-            client = _bedrock_clients.get(key)
-            if client is None:
-                client = _bedrock_clients[key] = BedrockModelClient(**arguments)
-        return client
-    raise ProviderConfigurationError
+
+def get_routed_client(route: str) -> ModelClient | None:
+    """The client for one AI route: its routed model(s), privacy review and provider fallback.
+    None when AI is disabled. Raises ProviderConfigurationError when the routing is unsafe."""
+    if _override is not None:
+        return _override
+    from .routing import RoutedModelClient, resolve_targets
+
+    targets = resolve_targets(route)
+    if not targets:
+        return None
+    return RoutedModelClient(targets)
 
 
 def reset_model_client_cache() -> None:
