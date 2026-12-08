@@ -213,6 +213,19 @@ Slot 1b: LAI 04 #310 (draft) @ 8c15dd48, from main aabbdaa0. LAI 04: 55 files 91
   - build 0 (chunk-size warning only); content:check 0; golden:check 0.
   - test:e2e (mocked): first attempt INFRASTRUCTURE failure. Playwright's webServer (`npm run build && npm run preview`) timed out at 60 s, and the build alone takes ~82 s on this host, so no test ran. Rerun with the preview server prestarted (reuseExistingServer): 7 passed, 11 skipped. The 11 are the prepared test.fixme placeholders in e2e/firepeak.spec.ts.
   Note for the owner: playwright.config.ts's 60 s webServer timeout is too short for this host.
+- REBUILT CANDIDATE from main 942dcf2f (old tip tagged lai05/cand-9436b0c2-pre-main-rebuild): integration/2026-12-06-nav-p0 @ 10894aa7, local. Slot order:
+  - #310 b564c075, #311 7b528f97;
+  - #288 5d9b3e9c, #312 0b598557;
+  - #289 60299f40, 6b 7c7f1217 (cf961534, CANDIDATE-ONLY CARD_ENTRY_PLACES union, exact lines in its message);
+  - ffce059b, candidate-only cardEntryUnion.test.ts;
+  - #322 857d0c26, #314 3bb17101;
+  - #291 ed40ddf5 + #292 c464cc47;
+  - #321 61118ad5;
+  - #324 a294c4b8 + #320 e58549c0.
+  Every other conflict was resolved in its PR by its owner; generated files were regenerated. Not yet in: #313 3885ba18 and #323 f9658e7b (LAI 12 review pending), #318 (rework), LAI 02's Writing Room adoption. Clean against main. Evidence for 10894aa7 ONLY, all gated, first run:
+  - content:check 0, golden:check 0, typecheck 0;
+  - Vitest targeted (portal, routes, auth, api, app, island-map, realms, writing-room, adventures, region-play, content-export): 399 files, 4702 passed;
+  - pytest on the changed Django apps (catalog, inventory, progression), PG18: 433 passed.
 - #234 (GE-221 guide, LAI 04; D-NAV-2: development and integration prep only) rebased on main aabbdaa0 @ 4ce6cca1 (backup 2e776722); LAI 04 targeted 113 files 1565/1565, typecheck clean. Touches ThreeLocationWorldView.tsx and createLocationEngine.ts. Trial merge onto candidate 59b00b63: clean. Slot 9, last, with its own owner authorization; not in the P0 candidate.
 Implementation (LAI 04): branch `fix/LAI-NAV-16-standard-exits` from main aabbdaa0, worktree `/Coding/learning-worktrees/nav16`, SHA to follow. LAI 04's readings agree with the manager's: Back to [Realm] is always the Realm page; the harbor is always `/island/C`, including inside the 3D harbor walk; exits de-duplicate only on equal resolved paths and the current page. Previous is a safe carried `?returnTo`, else the registry parent when that parent is neither the harbor nor a Realm (Writing Room → Castle, Creek → Cove); the adventure page → its Place page. Overlays can register a close callback. Placement: the shell top bar on every island page, and the same component in the 3D stage when full screen; scene-specific duplicate exits are removed. Shared files touched: portal/exit (IslandExitContext, new StandardExitControls, ExitIcons), portal/destinations (new standardExits), IslandLayout, WorldStage, ThreeLocationWorldView, AdventurePage. Candidate overlap: beyond main, the candidate does not change IslandExitContext, IslandLayout or WorldStage; ThreeLocationWorldView and AdventurePage differ only by LAI 01 c1d5c1c0's Prettier pass, so a small formatting conflict is possible. Merge slot: 1b (after slot 1, before the rest), trial-merged as soon as the SHA arrives.
 
