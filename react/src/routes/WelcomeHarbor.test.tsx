@@ -169,7 +169,9 @@ describe('WelcomeHarbor (AP-02, AP-03; Django is the only backend)', () => {
   it('draws the homepage with the Adventure Portal theme inside the child shell (AP-01)', async () => {
     renderHome();
     const hero = await screen.findByRole('region', { name: 'Welcome Harbor' });
-    expect(within(hero).getByRole('heading', { level: 1, name: 'Welcome Harbor' })).toBeInTheDocument();
+    expect(
+      within(hero).getByRole('heading', { level: 1, name: 'Welcome Harbor' }),
+    ).toBeInTheDocument();
     expect(within(hero).getByText('Welcome back, Robin!')).toBeInTheDocument();
     expect(hero).toHaveAttribute('data-portal', 'welcome-hero');
     expect(hero).toHaveClass('bg-ocean-700', 'text-white');
@@ -196,7 +198,10 @@ describe('WelcomeHarbor (AP-02, AP-03; Django is the only backend)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Something went wrong loading the island.',
     );
-    expect(screen.getByRole('link', { name: 'Back to your family page' })).toHaveAttribute('href', '/home');
+    expect(screen.getByRole('link', { name: 'Back to your family page' })).toHaveAttribute(
+      'href',
+      '/home',
+    );
   });
 
   it('says so when the child profile does not exist', async () => {
@@ -205,7 +210,10 @@ describe('WelcomeHarbor (AP-02, AP-03; Django is the only backend)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'We could not find that child profile.',
     );
-    expect(screen.getByRole('link', { name: 'Back to your family page' })).toHaveAttribute('href', '/home');
+    expect(screen.getByRole('link', { name: 'Back to your family page' })).toHaveAttribute(
+      'href',
+      '/home',
+    );
   });
 });
 
@@ -241,10 +249,9 @@ describe('Welcome Harbor identity and entry (LAI-NAV-04, owner decision D1)', ()
       avatarKey: 'parrot',
     });
     renderHome();
-    expect(await screen.findByRole('link', { name: 'Explore the harbor in 3D (new!)' })).toHaveAttribute(
-      'href',
-      '/island/child-1/explore/welcome-harbor',
-    );
+    expect(
+      await screen.findByRole('link', { name: 'Explore the harbor in 3D (new!)' }),
+    ).toHaveAttribute('href', '/island/child-1/explore/welcome-harbor');
     expect(screen.queryByRole('region', { name: /The harbor bridge is broken/ })).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome Harbor' })).toBeInTheDocument();
   });

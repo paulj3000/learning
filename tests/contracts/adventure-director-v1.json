@@ -1,0 +1,483 @@
+{
+  "description": "Golden vectors for lai.adventure-signal and lai.adventure-decision v1 (LAI-AI-02). Shared by game/src/contracts/adventureDirector.ts (TypeScript) and lai/apps/ai/adventure/contracts.py (Django). Change only together, with a note in docs/ai/AI_ADVENTURE_ENGINE.md.",
+  "version": 1,
+  "signals": {
+    "valid": [
+      {
+        "name": "area.entered in an adventure session",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "5d1f3a9e-2b7c-4e10-8a6f-000000000001",
+          "realmId": "treasure-rush",
+          "adventureId": "crocodile-creek",
+          "sessionRef": "3b9f6a2e-1c4d-4f8a-b7e2-9d0c5a6f1e23",
+          "type": "area.entered",
+          "payload": { "areaId": "creek-landing" }
+        }
+      },
+      {
+        "name": "quest.step.started outside a session",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0002",
+          "realmId": "firepeak",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "quest.step.started",
+          "payload": { "questId": "warm-the-heart", "stepId": "find-ember" }
+        }
+      },
+      {
+        "name": "quest.step.completed",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0003",
+          "realmId": "treasure-rush",
+          "adventureId": "crocodile-creek",
+          "sessionRef": null,
+          "type": "quest.step.completed",
+          "payload": { "questId": "creek-crossing", "stepId": "stone-one" }
+        }
+      },
+      {
+        "name": "help.requested",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0004",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "help.requested",
+          "payload": { "challengeId": "chest:counting-1" }
+        }
+      },
+      {
+        "name": "challenge.retried",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0005",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "challenge.retried",
+          "payload": { "challengeId": "chest:counting-1" }
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "name": "not an object",
+        "signal": ["area.entered"],
+        "issuePath": ""
+      },
+      {
+        "name": "wrong schema",
+        "signal": {
+          "schema": "lai.gameplay-event",
+          "version": 1,
+          "signalId": "signal-0006",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "area.entered",
+          "payload": { "areaId": "creek-landing" }
+        },
+        "issuePath": "schema"
+      },
+      {
+        "name": "version 2",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 2,
+          "signalId": "signal-0007",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "area.entered",
+          "payload": { "areaId": "creek-landing" }
+        },
+        "issuePath": "version"
+      },
+      {
+        "name": "signalId too short",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "abc",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "area.entered",
+          "payload": { "areaId": "creek-landing" }
+        },
+        "issuePath": "signalId"
+      },
+      {
+        "name": "free text in realmId",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0008",
+          "realmId": "my name is Sam",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "area.entered",
+          "payload": { "areaId": "creek-landing" }
+        },
+        "issuePath": "realmId"
+      },
+      {
+        "name": "sessionRef not a UUID",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0009",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": "session-1",
+          "type": "area.entered",
+          "payload": { "areaId": "creek-landing" }
+        },
+        "issuePath": "sessionRef"
+      },
+      {
+        "name": "missing adventureId",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0010",
+          "realmId": "treasure-rush",
+          "sessionRef": null,
+          "type": "area.entered",
+          "payload": { "areaId": "creek-landing" }
+        },
+        "issuePath": "adventureId"
+      },
+      {
+        "name": "unknown type",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0011",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "chat.message",
+          "payload": {}
+        },
+        "issuePath": "type"
+      },
+      {
+        "name": "a scoring claim cannot ride along in the envelope",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0012",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "quest.step.completed",
+          "payload": { "questId": "creek-crossing", "stepId": "stone-one" },
+          "points": 10
+        },
+        "issuePath": "points"
+      },
+      {
+        "name": "free text cannot ride along in the payload",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0013",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "help.requested",
+          "payload": { "challengeId": "chest:counting-1", "childText": "help me" }
+        },
+        "issuePath": "payload.childText"
+      },
+      {
+        "name": "a retry count is not part of the contract",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0014",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "challenge.retried",
+          "payload": { "challengeId": "chest:counting-1", "attempts": 3 }
+        },
+        "issuePath": "payload.attempts"
+      },
+      {
+        "name": "payload id missing",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0015",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "quest.step.started",
+          "payload": { "questId": "creek-crossing" }
+        },
+        "issuePath": "payload.stepId"
+      },
+      {
+        "name": "payload not an object",
+        "signal": {
+          "schema": "lai.adventure-signal",
+          "version": 1,
+          "signalId": "signal-0016",
+          "realmId": "treasure-rush",
+          "adventureId": null,
+          "sessionRef": null,
+          "type": "area.entered",
+          "payload": "creek-landing"
+        },
+        "issuePath": "payload"
+      }
+    ]
+  },
+  "decisions": {
+    "valid": [
+      {
+        "name": "an AI choice",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0004",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-help-pip-look-closer",
+            "kind": "HINT_OFFER",
+            "npcId": "pirate-pip",
+            "cue": "point",
+            "lines": ["Arr, let's look again together.", "Try counting from the left."]
+          }
+        }
+      },
+      {
+        "name": "the deterministic default",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "FALLBACK",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": null,
+            "lines": ["The creek bubbles and splashes."]
+          }
+        }
+      },
+      {
+        "name": "no eligible component",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0002",
+          "source": "FALLBACK",
+          "component": null
+        }
+      },
+      {
+        "name": "disabled",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0002",
+          "source": "DISABLED",
+          "component": null
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "name": "unknown source",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "MODEL",
+          "component": null
+        },
+        "issuePath": "source"
+      },
+      {
+        "name": "a component while disabled",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "DISABLED",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": null,
+            "lines": ["The creek bubbles and splashes."]
+          }
+        },
+        "issuePath": "component"
+      },
+      {
+        "name": "an unlock cannot ride along",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": null,
+          "unlock": "next-area"
+        },
+        "issuePath": "unlock"
+      },
+      {
+        "name": "points cannot ride along in a component",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": null,
+            "lines": ["The creek bubbles and splashes."],
+            "points": 5
+          }
+        },
+        "issuePath": "component.points"
+      },
+      {
+        "name": "physics cannot ride along in a component",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": null,
+            "lines": ["The creek bubbles and splashes."],
+            "gravity": 0.5
+          }
+        },
+        "issuePath": "component.gravity"
+      },
+      {
+        "name": "unknown kind",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "REWARD",
+            "npcId": null,
+            "cue": null,
+            "lines": ["The creek bubbles and splashes."]
+          }
+        },
+        "issuePath": "component.kind"
+      },
+      {
+        "name": "unknown cue",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "fireworks",
+            "lines": ["The creek bubbles and splashes."]
+          }
+        },
+        "issuePath": "component.cue"
+      },
+      {
+        "name": "no lines",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": null,
+            "lines": []
+          }
+        },
+        "issuePath": "component.lines"
+      },
+      {
+        "name": "a blank line",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": null,
+            "lines": ["   "]
+          }
+        },
+        "issuePath": "component.lines"
+      },
+      {
+        "name": "too many lines",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": null,
+            "lines": ["One.", "Two.", "Three.", "Four."]
+          }
+        },
+        "issuePath": "component.lines"
+      },
+      {
+        "name": "component missing npcId",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival",
+            "kind": "NARRATION",
+            "cue": null,
+            "lines": ["The creek bubbles and splashes."]
+          }
+        },
+        "issuePath": "component.npcId"
+      }
+    ]
+  }
+}

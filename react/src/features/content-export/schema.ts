@@ -65,7 +65,10 @@ const defs: Record<string, Schema> = {
   }),
   worldChangePayload: obj({ changeType: text, changeKey: text, locationSlug: text }),
   presentation: tagged('kind', {
-    narrative: [{ speaker: text, text }, { aiNarrated: bool, scene: ref('stepScene') }],
+    narrative: [
+      { speaker: text, text },
+      { aiNarrated: bool, scene: ref('stepScene') },
+    ],
     'number-input': [{ prompt: text, correctValue: num }, { scene: ref('stepScene') }],
     choice: [
       { prompt: text, options: arr(ref('choiceOption')), correctOptionId: text },

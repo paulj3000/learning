@@ -1,4 +1,11 @@
-import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
+import {
+  CanvasTexture,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
+} from 'three';
 
 /**
  * D24: a sign's words as a canvas-texture face (no asset). Two faces back to back, so the words
@@ -17,7 +24,10 @@ export interface SignFace {
   dispose(): void;
 }
 
-export function createSignFace(text: string, doc: Document | undefined = globalThis.document): SignFace | null {
+export function createSignFace(
+  text: string,
+  doc: Document | undefined = globalThis.document,
+): SignFace | null {
   const canvas = doc?.createElement('canvas');
   let context: CanvasRenderingContext2D | null = null;
   try {

@@ -30,7 +30,8 @@ export function AdventurePage() {
    * only this child's own allowlisted pages (contract R4).
    */
   const returnTo = childId ? safeReturnPath(childId, searchParams.get('returnTo')) : null;
-  const returnToLabel = childId && returnTo ? (returnLabel(childId, returnTo) ?? BACK_TO_AREA_LABEL) : undefined;
+  const returnToLabel =
+    childId && returnTo ? (returnLabel(childId, returnTo) ?? BACK_TO_AREA_LABEL) : undefined;
 
   useEffect(() => {
     let cancelled = false;

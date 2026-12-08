@@ -37,6 +37,8 @@ VENDORED = {
     "jobs_worker/vendor/ai_providers/__init__.py": None,
     "jobs_worker/vendor/ai_providers/base.py": ROOT / "lai/apps/ai/providers/base.py",
     "jobs_worker/vendor/ai_providers/bedrock.py": ROOT / "lai/apps/ai/providers/bedrock.py",
+    # bedrock.py imports the provider-neutral JSON parser from here (LAI-AI-16).
+    "jobs_worker/vendor/ai_providers/structured.py": ROOT / "lai/apps/ai/providers/structured.py",
 }
 #: The processing library, vendored at the zip root so `import lai_processing` works in Lambda.
 PROCESSING = ROOT / "processing" / "lai_processing"

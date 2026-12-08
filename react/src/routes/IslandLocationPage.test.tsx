@@ -332,3 +332,31 @@ describe("Dragon's Sanctuary walk link, by unlock (LAI-2205)", () => {
     expect(screen.queryByText(/\(new!\)/)).not.toBeInTheDocument();
   });
 });
+
+describe('Creature Care Cove Places need the voyage first (LAI-NAV-01)', () => {
+  const HINT = /The little boat at the end of the dock is not ready yet/;
+
+  it.each(['cove-care-beach', 'lantern-tide-pools'])(
+    'shows the calm locked note, not the Place, at %s before the bay is helped',
+    async (slug) => {
+      renderLocation(slug, 'PATHFINDER');
+      expect(await screen.findByText(HINT)).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Back to the map' })).toBeInTheDocument();
+    },
+  );
+
+  it.each(['BRIDGE_REPAIRED', 'TIDE_GATE_SET'])(
+    'opens the beach once %s is recorded',
+    async (key) => {
+      renderLocation('cove-care-beach', 'PATHFINDER', [{ changeKey: key }]);
+      expect(await screen.findByRole('heading', { name: 'The Care Beach' })).toBeInTheDocument();
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    },
+  );
+
+  it('never locks a home-Island Place', async () => {
+    renderLocation('pirate-builder-bay', 'PATHFINDER');
+    expect(await screen.findByRole('heading', { name: 'Pirate Builder Bay' })).toBeInTheDocument();
+  });
+});

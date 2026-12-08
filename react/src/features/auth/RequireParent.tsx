@@ -5,7 +5,7 @@ import { AuthStatusNotice } from './AuthStatusNotice';
 import styles from './AuthForm.module.css';
 
 export function RequireParent({ children }: { children: ReactNode }) {
-  const { status, refresh } = useAuth();
+  const { status, refresh, sessionExpired } = useAuth();
   const location = useLocation();
 
   if (status === 'unconfigured' || status === 'unavailable') {
@@ -21,7 +21,14 @@ export function RequireParent({ children }: { children: ReactNode }) {
   }
 
   if (status === 'unauthenticated') {
-    return <Navigate to="/sign-in" replace state={{ from: location }} />;
+    // The whole location (path, query, hash) is remembered; `afterSignInPath` validates it.
+    return (
+      <Navigate
+        to="/sign-in"
+        replace
+        state={sessionExpired ? { from: location, sessionExpired: true } : { from: location }}
+      />
+    );
   }
 
   return <>{children}</>;

@@ -1,9 +1,14 @@
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { RequireGuest } from './RequireGuest';
 import { useAuth } from './AuthContext';
 import type { AuthStatus } from './AuthContext';
+
+function LocationProbe() {
+  const location = useLocation();
+  return <p>At {`${location.pathname}${location.search}`}</p>;
+}
 
 vi.mock('./AuthContext', () => ({
   useAuth: vi.fn(),
@@ -11,7 +16,7 @@ vi.mock('./AuthContext', () => ({
 
 const useAuthMock = vi.mocked(useAuth);
 
-function renderAtSignIn(status: AuthStatus) {
+function renderAtSignIn(status: AuthStatus, from?: unknown) {
   useAuthMock.mockReturnValue({
     status,
     userId: status === 'authenticated' ? 'parent-1' : null,
@@ -22,7 +27,7 @@ function renderAtSignIn(status: AuthStatus) {
   });
 
   return render(
-    <MemoryRouter initialEntries={['/sign-in']}>
+    <MemoryRouter initialEntries={[{ pathname: '/sign-in', state: from ? { from } : null }]}>
       <Routes>
         <Route
           path="/sign-in"
@@ -33,6 +38,7 @@ function renderAtSignIn(status: AuthStatus) {
           }
         />
         <Route path="/home" element={<p>Parent dashboard</p>} />
+        <Route path="/adventures/:id" element={<LocationProbe />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -59,5 +65,20 @@ describe('RequireGuest', () => {
     renderAtSignIn('authenticated');
     expect(screen.getByText('Parent dashboard')).toBeInTheDocument();
     expect(screen.queryByText('Sign-in form')).not.toBeInTheDocument();
+  });
+
+  it('returns an authenticated parent to the remembered deep link, query kept (LAI-NAV-08)', () => {
+    renderAtSignIn('authenticated', {
+      pathname: '/adventures/three-planks',
+      search: '?returnTo=%2Fisland%2Fc-1',
+    });
+    expect(
+      screen.getByText('At /adventures/three-planks?returnTo=%2Fisland%2Fc-1'),
+    ).toBeInTheDocument();
+  });
+
+  it('never follows a remembered destination off this app (LAI-NAV-08)', () => {
+    renderAtSignIn('authenticated', { pathname: '//evil.example/adventures/x' });
+    expect(screen.getByText('Parent dashboard')).toBeInTheDocument();
   });
 });

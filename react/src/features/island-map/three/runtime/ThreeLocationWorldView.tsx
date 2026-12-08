@@ -1002,10 +1002,12 @@ export function visibleSignTexts(
 ): string[] {
   const texts: string[] = [];
   for (const item of manifest.scenery) {
-    if (item.sign && areRequirementsMet(item.requirements, context)) texts.push(signText(item.sign));
+    if (item.sign && areRequirementsMet(item.requirements, context))
+      texts.push(signText(item.sign));
   }
   for (const prop of manifest.props) {
-    if (prop.sign && areRequirementsMet(prop.requirements, context)) texts.push(signText(prop.sign));
+    if (prop.sign && areRequirementsMet(prop.requirements, context))
+      texts.push(signText(prop.sign));
   }
   return texts;
 }

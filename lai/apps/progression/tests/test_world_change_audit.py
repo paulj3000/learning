@@ -25,6 +25,7 @@ DOOR_STORY = "the-castles-secret-door"
 CHILD_WRITE_ROUTES = {
     "DELETE /",
     "DELETE /ai/history/",
+    "DELETE /learning-profile/preferences/",
     "DELETE /npc-memory/",
     "DELETE /photo/",
     "DELETE /quests/",
@@ -35,7 +36,9 @@ CHILD_WRITE_ROUTES = {
     "PATCH /",
     "PATCH /audio/settings/",
     "PATCH /gameplay-settings/",
+    "PATCH /learning-profile/preferences/",
     "PATCH /world-state/",
+    "POST /adventure/director/",
     "POST /adventures/<slug:adventure_slug>/session/",
     "POST /ai/companion-turns/",
     "POST /ai/tutor-turns/",

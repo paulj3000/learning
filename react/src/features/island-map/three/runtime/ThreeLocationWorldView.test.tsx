@@ -243,9 +243,10 @@ describe('ThreeLocationWorldView', () => {
     renderView();
     expect(await screen.findByText(/Walk up to Pip and press E/)).toBeInTheDocument();
     await waitFor(() => expect(engine.options?.startCheckpointId).toBe('welcome-harbor:shed'));
-    expect(
-      screen.getByRole('link', { name: 'Back to Welcome Harbor' }),
-    ).toHaveAttribute('href', '/island/child-1');
+    expect(screen.getByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
+      'href',
+      '/island/child-1',
+    );
     // LAI-NAV-04 (R3): the scene names itself, and the tab does too.
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome Harbor' })).toBeInTheDocument();
     expect(document.title).toBe('Welcome Harbor | Learning Adventure Island');
