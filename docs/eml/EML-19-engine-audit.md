@@ -230,7 +230,7 @@ Native and mobile clients are out of MVP scope (CLAUDE.md section 12; ADR-010 an
 
 The principle: extend what exists. The server stays the only judge, and the engine emits typed events.
 
-**Split, agreed with LAI 01:**
+**Reconciled with EML-01** (LAI 01, draft #340 @ `760f0b17`, section 9.1). **Split, agreed with LAI 01:**
 - MechanicDescriptor and MechanicConfig are LAI 01's (EML-01).
 - RuntimeAdapter and the standard events are LAI 04's (EML-19).
 - "Mechanic kind" is the EML name and `PuzzleKind` the storage name: the same ids, and no new enum.
@@ -245,20 +245,25 @@ MechanicDescriptor
   kind                 PuzzleKind id, unchanged (SORT_ITEMS, SHARE_ITEMS, ORDER_SEQUENCE, ...)
   descriptorVersion    semver of this descriptor
   configSchemaVersion  integer; bumps on any change to the band config shape (new)
-  configSchema         JSON Schema exported from the existing validator (new; generated, not hand-written)
+  configSchema         declarative schema in the content_schema subset, {kind, version, bands} (new; agreed by
+                       LAI 01 and LAI 02, EML-01 #340 section 9.1 and EML-07 #337). band_problems stays for
+                       cross-field rules; a body must pass both
   submissionSchema     JSON Schema of the closed submission shape (new; generated from _closed)
   grading              reference to PuzzleRules.grade, server only
   evidence             SKILL_KINDS / OPTIONAL_SKILL_KINDS / EVIDENCE_KINDS membership
-  objectiveIds         NAV-ENGINE-02 objective ids (LAI-17)
+  skillRule            required / optional / none (from SKILL_KINDS and OPTIONAL_SKILL_KINDS)
   commitMethods        allowed physical and accessible methods, all equal credit (C-2, C-3)
   ageBands             supported bands
   assetSlots           role -> count and constraints (new; needs the Asset Engine gap in 7)
-  secretFields         config paths the server must withhold from the client (new; see risk 11)
+  secretFields         config paths the server must withhold from the client (new; empty for every kind
+                       today; filling it is an owner question, see risk 11)
+  entitySlots          Area placement bindings (optionEntities, binEntities, ...), kept separate from assetSlots
 ```
 
 ### 6.2 MechanicConfig (server, LAI 01)
 
-The existing `AreaPuzzle` revision body, plus `configSchemaVersion`. There is no new model, so
+The existing `AreaPuzzle` revision body, plus `configSchemaVersion`. The configured puzzle, not the
+kind, carries its NAV-ENGINE-02 `objectiveIds` (where it sits in the world graph; LAI-17). There is no new model, so
 ADR-047 revisions, pinning and history are unchanged. Old revisions without a version read as
 version 1.
 
@@ -337,7 +342,7 @@ rules (`public-contracts.md:10-28`). Semantic ids only. None carries correctness
 
 | # | Gap | Owner | Existing ticket | Blocks |
 |---|---|---|---|---|
-| G1 | Exported config and submission schemas, `configSchemaVersion` | LAI 01 | EML-01 | Phase 1 descriptor |
+| G1 | Declarative config schemas and submission shapes, `configSchemaVersion` | LAI 01 + LAI 02 | EML-01 #340, EML-07 #337 | Phase 1 descriptor |
 | G2 | Client attempt id on `PuzzleAttempt` (DB schema change) | LAI 01 + LAI 06 | none: new, owner question Q1 | Retry idempotency |
 | G3 | Withhold secret answer fields from the bootstrap | LAI 01 + LAI 06 + LAI 08 | none: new, owner question Q2 | Assessment integrity |
 | G4 | Server-recorded served variant and hint count | LAI 06 | none: new | Evidence integrity |
