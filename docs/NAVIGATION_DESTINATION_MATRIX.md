@@ -458,4 +458,5 @@ This is local evidence only. Before any deployed import, the owner reviews the d
   - b07fddef = 4d177485 + #322 debdc3b8 (D2; the Bolt's walk-in kept for every band, owner (b)). typecheck 0; Vitest (routes, app, portal/destinations) 17 files, 283 passed.
   - 2d628477 = b07fddef + #318 10853474 (seed door spawn). test_bolts_workshop_gate on PG18: 22 passed.
   All gated, first run. Next: #313 and #323 fixed heads (REV-02), then #325 final, LAI 04's Bolt's adapter, LAI-NAV-D1-F1, and the LAI 12 reviews; then the final full regression and browser run.
+- ThreeLocationWorldView.test.tsx (react/src/features/island-map/three/runtime): LAI-17 saw 7 failures on WSL at #327 09edc3fd, and the same on main 942dcf2f (suspected WSL local-storage behaviour, like cameraPreference). Final candidate: run the file on its own on this host and compare with CI on the PR heads. Record it either as an environment-only failure with evidence (same failures on main, green in CI and on this host) or as a regression. It is not counted as passing without that evidence.
 
