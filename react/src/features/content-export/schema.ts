@@ -53,11 +53,27 @@ const ageBands = arr(enumOf(...AGE_BANDS));
 
 const defs: Record<string, Schema> = {
   choiceOption: obj({ id: text, label: text }, { groups: arr(num) }),
+  // Schema 4 (LAI-NAV-01): the picture a step asks about; display only, never an answer key.
+  stepScene: tagged('kind', {
+    bridge: [
+      {
+        planks: { type: 'integer', minimum: 1, maximum: 20 },
+        missing: arr({ type: 'integer', minimum: 0 }),
+      },
+      { repaired: arr({ type: 'integer', minimum: 0 }), assetId: text },
+    ],
+  }),
   worldChangePayload: obj({ changeType: text, changeKey: text, locationSlug: text }),
   presentation: tagged('kind', {
-    narrative: [{ speaker: text, text }, { aiNarrated: bool }],
-    'number-input': [{ prompt: text, correctValue: num }],
-    choice: [{ prompt: text, options: arr(ref('choiceOption')), correctOptionId: text }],
+    narrative: [
+      { speaker: text, text },
+      { aiNarrated: bool, scene: ref('stepScene') },
+    ],
+    'number-input': [{ prompt: text, correctValue: num }, { scene: ref('stepScene') }],
+    choice: [
+      { prompt: text, options: arr(ref('choiceOption')), correctOptionId: text },
+      { scene: ref('stepScene') },
+    ],
     ordering: [{ prompt: text, items: arr(ref('choiceOption')), correctOrder: texts }],
     matching: [{ prompt: text, pairs: arr(obj({ leftId: text, rightId: text })) }],
     'short-response': [
