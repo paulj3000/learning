@@ -3,7 +3,8 @@
 - **Reviewer:** LAI 12 (Navigation Engine architecture and contract review, owner decision 16h,
   2026-12-08). Coordination and reporting: LAI-17. Privacy review: LAI 08. Integration: LAI 05.
 - **Cards:** NAV-ENGINE-REV-01 (pass 1), NAV-ENGINE-REV-02 (pass 2 of #313 and the 16h review of
-  #323, both below), LAI-NAV-16g and LAI-NAV-16h (work under review).
+  #323, both below), NAV-ENGINE-REV-06 (pass 3 re-check of both, at the end), LAI-NAV-16g and
+  LAI-NAV-16h (work under review).
 - **Method:** read-only. Only `git show`, `git diff` and `git log`/`git grep` against the shared
   commits; the reviewed branches were not checked out or edited. No tests were run against them.
 - **Status:** review findings only. Not a merge approval and not owner acceptance.
@@ -605,3 +606,164 @@ blocker reset by a completed navigation while the warning is open), H-N2 (a seco
 POP-only rule: one blocker, a pure predicate, no history entries of its own, and no hold on
 sign-out, expiry or redirects. Every route is preserved. Fix H-B1 (and M3 on #313); then #323 is
 acceptable from the Navigation Engine side. This is not a merge approval and not owner acceptance.
+
+---
+
+## Pass 3: re-check (#313 @ 8d14a062, #323 @ 6fa64c24)
+
+**Card:** NAV-ENGINE-REV-06. **Under review:**
+
+- **#313**, `feature/LAI-NAV-16g-unsaved-work` @ `8d14a062`. Delta `3885ba18..8d14a062`: one
+  commit, 5 files, +170/-5 (`IslandExitContext.tsx`, new `dialogFullscreen.ts`,
+  `unsavedWork.test.tsx`, `standard-exits.md`, the 16g status file).
+- **#323**, `feature/LAI-NAV-16h-history-guard` @ `6fa64c24`. `f9658e7b..6fa64c24` is the merge
+  `8333bcee` (of `8d14a062`) plus the commit `6fa64c24` (7 files, +242/-23: `App.tsx`,
+  `ErrorBoundary.tsx`, new `routeError.test.tsx`, `IslandExitContext.tsx`,
+  `historyGuard.test.tsx`, `standard-exits.md`, the 16h status file).
+
+**Method:** read-only, as in passes 1 and 2 (`git show`, `git diff`, `git log`, `git grep`). The
+reviewed branches were not checked out and **no tests were run**. Every "fails without the fix"
+statement below comes from reading each test against the pre-fix code, not from a run. The
+author's counts (portal/exit 80/80, historyGuard 18/18) are theirs. LAI 05 owns the full run.
+
+Abbreviations: `ctx313` = `react/src/features/portal/exit/IslandExitContext.tsx` @ `8d14a062`;
+`ctx` = the same file @ `6fa64c24`; `fs` = `.../portal/exit/dialogFullscreen.ts`; `uwt` =
+`.../portal/exit/unsavedWork.test.tsx` (the same at both heads, because `6fa64c24` does not touch
+it); `hg` = `.../portal/exit/historyGuard.test.tsx` @ `6fa64c24`; `app` = `react/src/app/App.tsx` @
+`6fa64c24`; `eb` = `react/src/app/ErrorBoundary.tsx` @ `6fa64c24`; `rt` =
+`react/src/app/routeError.test.tsx` @ `6fa64c24`; `ws` =
+`react/src/features/island-map/three/WorldStage.tsx` (unchanged in both deltas).
+
+### Summary
+
+The two blocking items from REV-02 are fixed, and each has tests that fail without the fix.
+
+- **M3 (#313).** The shared provider ends full screen in a layout effect whenever any of its
+  dialogs opens. `inert` now follows the same `dialogOpen` flag.
+- **H-B1 (#323).** The catch-all route now has an `errorElement` that renders the shared
+  child-safe page and shows nothing from the error.
+- **Also fixed in #323.** The follow-up fixes (a) the stale held-move replay (REV-02 H-N1), (b)
+  the second Back during "finish first" (H-N2) and (c) the history-stack tests.
+
+Nothing else in either delta changes an earlier finding. Five nits are new; none is blocking.
+
+### M3: full screen ends before every exit dialog (#313 @ `8d14a062`)
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| One trigger covers every exit dialog | **Pass** | `dialogOpen = warning !== null \|\| confirming` (`ctx313:264`; `ctx:321`), and `useLayoutEffect(() => { if (dialogOpen) leaveFullscreenForDialog(); }, [dialogOpen])` (`ctx313:265-267`; `ctx:322-324`). The provider renders only two dialogs: `LeaveIslandConfirm` when `confirming` (`ctx:362-368`) and `UnsavedWorkConfirm` when `warning` (`ctx:369-396`). `git grep 'role="dialog"'` under `portal/` finds only these two. |
+| Unsaved-work warning, every way it opens | **Pass** | Every way in goes through `openWarning`, which sets `warning`: an exit (`ctx:194`), a move made in code (`ctx:273`), a link click (`ctx:290`) and, in #323, a held Back or Forward (`ctx:238`). |
+| Leave Island and #310's mid-encounter confirm | **Pass** | Both are `LeaveIslandConfirm`, opened by `setConfirming(true)` (`ctx313:196`; `ctx:198`). It is the shared provider's guard, not a page's (test `uwt:616`). |
+| "Before it is painted" | **Pass** | A layout effect runs after the DOM commit and before the browser paints, so `exitFullscreen()` is requested before the frame that holds the dialog. Leaving full screen is itself asynchronous, so the dialog appears once the browser has left full screen; it is never shown inside a frozen full-screen stage. |
+| `inert` released | **Pass** | `inert={dialogOpen ? true : undefined}` (`ctx313:299`; `ctx:359`). Every close path clears `warning` or `confirming`: `closeWarning` (`ctx:121-126`), unmount and child switch (`ctx:127-138`), `onStay` (`ctx:366`), `leaveNow` (`ctx:156`), and in #323 `onHistoryReleased` (`ctx:251-257`). Tests: `uwt:668-688` (Keep, Escape, Leave, failed "finish first"), `uwt:596` (Keep after full screen). |
+| Safe without full screen | **Pass** | `fs:6` returns when `!doc.fullscreenElement` or `exitFullscreen` is not a function. `fs:7` swallows a rejection, so the dialog still opens. The helper matches how the stage enters full screen: `ws:14-16,90-98` uses only the unprefixed API, gated on `document.fullscreenEnabled`, so no prefixed (`webkit`) full-screen state can be missed. Tests: `uwt:637` (refused), `uwt:652` (not in full screen, and nothing ends full screen while no dialog is open). As far as I know jsdom has no Fullscreen API, so the rest of the suite runs the "missing" path. |
+| Focus moves into the dialog | **Pass** | `UnsavedWorkConfirm` focuses Keep on mount (`dlg:26-30` @ `6fa64c24`), and `LeaveIslandConfirm` focuses Stay (`LeaveIslandConfirm.tsx:27-33`). Neither component changed. In full screen, `uwt:596` asserts that Keep has focus and that the dialog is not inside `[inert]`. |
+| Tests fail without the fix | **Pass (by reading)** | The new describe block (`uwt:562-689`) has 8 tests. `uwt:596`, `uwt:616` and `uwt:637` assert that `exitFullscreen` was called, so they fail without the layout effect. `uwt:652` and the four `uwt:668` cases also pass on `3885ba18`, because `inert` existed there (`ctx:286-290` @ `3885ba18`). That gives the author's "3 of 8 fail without the fix". |
+| Portal alternative rejected | **Agree** | A portal into `document.fullscreenElement` would put the dialog inside the island's `inert` wrapper (the stage is a descendant of it, `ws:48`), so the dialog would be unusable. Ending full screen is the simpler and correct choice. |
+
+**M3: fixed.** New non-blocking notes:
+
+- **P3-1 (nit).** If a browser rejects `exitFullscreen()` while an element is full screen, the
+  dialog stays hidden behind it and the stage is inert. That is the old M3 symptom. `uwt:637` only
+  checks that the dialog is in the DOM. The spec rejects only when nothing is full screen or the
+  document is not active, and `fs:6` checks the first, so I see no real path to this. Record it;
+  no change needed.
+- **P3-2 (product note).** After Keep, the child is no longer in full screen and has to press
+  "Full screen" again. This is the expected cost of the fix. Tell the owner, but it is not a
+  defect.
+- **P3-3 (nit).** The full-screen test for the mid-encounter confirm (`uwt:616`) does not assert
+  focus on Stay, or that `inert` is cleared on Stay. The `uwt:668` cases exercise
+  `UnsavedWorkConfirm` only. The code path is shared (`dialogOpen` includes `confirming`), so the
+  risk is low.
+- **P3-4 (nit).** No data-router test holds a Back while in full screen. That path is covered by
+  construction, since `onHistoryHeld` calls `openWarning`, which sets `warning` (`ctx:238`).
+
+### H-B1: route errors show the child-safe page (#323 @ `6fa64c24`)
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| A render error in any route shows the child-safe page | **Pass** | The only route is `{ path: '*', element: root, errorElement: <RouteErrorPage /> }` (`app:43-45`). `createAppRouter` uses it (`app:33-35`). Every page is rendered under this one route by `AppRoutes`, so the route's error boundary covers every page. |
+| No message, stack or error data in the DOM | **Pass** | `RouteErrorPage` reads `useRouteError()` only to `console.error` it in an effect (`app:47-54`), and renders `<AppErrorPage />` with no props. `AppErrorPage` (`eb:16-24`) is static: a heading, the existing sentence, and `<a href="/">Go to the start</a>`. A plain anchor triggers a full page load, so the child leaves the broken router state; it is not the browser Back. Test `rt:22` asserts the absence of the message, "Unexpected Application Error", stack-like text and any `<pre>`. |
+| A lazy-chunk load failure is covered | **Pass (by construction; not tested directly)** | The 3D pages are `React.lazy` (`AppRoutes.tsx:52-110` @ `6fa64c24`) inside `<Suspense>` (`AppRoutes.tsx:207-303`). `git grep` finds no other error boundary in `react/src` (only `eb` and `app`). A rejected `lazy` import is thrown during render inside the route element, so the route's error boundary renders `errorElement`. `rt:22` uses a synchronous throw with a chunk-like message, not a real rejected `lazy()`. That is nit **P3-5**: a `lazy(() => Promise.reject(...))` route case would close it. |
+| The outer ErrorBoundary still covers errors outside the router | **Pass** | `App` still wraps `AuthProvider`, `DjangoAccountProvider` and `RouterProvider` in `<ErrorBoundary>` (`app:56-68`). `componentDidCatch` still logs to the console only (`eb:33-35`), and `render` now returns the same `AppErrorPage` (`eb:37-43`), so the two fallbacks cannot drift apart. The outer page's new `<a href="/">` works without a router. |
+| Tests fail without the fix | **Pass (by reading)** | Without the `errorElement`, `rt:22` and `rt:39` would get React Router's default screen (no "Something went wrong" heading and no "Go to the start" link, and the message would be shown), and `rt:48` asserts that `router.routes[0].errorElement` is set on the real `createAppRouter()`. All three fail. |
+
+**H-B1: fixed.**
+
+### Follow-up fixes (a) to (c) (#323 @ `6fa64c24`)
+
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| **(a)** stale held-move replay (REV-02 H-N1) | **Fixed** | `heldRef` records the held move the open warning answers (`ctx:213,232`), and `take()` clears it before acting (`ctx:233-237`), so it acts once. When the router lets go of a reported move (`blocked` to `unblocked` without us), `HistoryBlocker` calls `onReleased` (`ctx:439`), which closes the warning without running `go` or `stay` and bumps the epoch, so a running "finish first" result is ignored (`ctx:251-257`). The second line of defence: `proceed` and `reset` act only while `latest.current.state === 'blocked'` (`ctx:446-451`). Our own Keep or Leave does not misfire `onReleased`: `take()` has already cleared `heldRef`, so it returns at `ctx:252`, and a proceed passes through `proceeding`, not `unblocked`. Test `hg:284`: the warning stays mounted on the same provider (the Draft only unmounts), so on `f9658e7b` the dialog would stay open and the `waitFor` would fail. |
+| **(b)** second Back during "finish first" (REV-02 H-N2) | **Fixed** | A held move that arrives while a held-move warning is open only replaces `heldRef` (`ctx:221-226`). It does not call `openWarning`, so the epoch is not bumped and the running save still completes into `go`, which acts on the latest held move. A held move that arrives while a link, exit or code warning is open is reset at once (`ctx:227-229`), so it is never queued. That reset passes the `onReleased` check harmlessly (`heldRef` is null). `latest` is updated in an effect declared before the reporting effect (`ctx:430-433`), so the synchronous `reset()` at `ctx:228` sees the new blocker. Test `hg:297`: on `f9658e7b` the second `openWarning` bumped the epoch, so the save result was ignored and the dialog stayed busy. The test now fails there and passes here, landing exactly on `castle(A)`. |
+| **(c)** history tests that can fail | **Fixed** | `hg:224-244` replaces the vacuous `window.history.length` check with a full walk of the stack after the work is cleared: Back to the castle, Back to `/home`, Forward, Forward, and Forward at the end. A duplicated or padded entry would land one of those steps on the wrong page. `hg:152-161` now asserts exactly `castle(A)` after a repeated Back, not just "not the room". |
+
+Notes on (a) and (b):
+
+- **P3-6 (note).** With (b), the answer applies to the latest held move. A Back followed by a
+  Forward while the dialog is open makes Leave go Forward. This is consistent and documented in
+  `standard-exits.md` rule 7 at `6fa64c24`. Acceptable.
+- **H-N5 (single reset owner) is in effect resolved.** Both unmount resets are now guarded by
+  `state === 'blocked'` (`ctx:446-451,456`). The second call can still see a stale blocker object,
+  as before, but it is harmless.
+
+### Nothing else in the deltas affects REV-02
+
+- **The merge `8333bcee` added nothing of its own.** It had a text conflict in
+  `IslandExitContext.tsx`. Its delta over `f9658e7b` is the same 5 files and +170/-5, and the
+  `+`/`-` lines of `git diff f9658e7b 8333bcee` and `git diff 3885ba18 8d14a062` are
+  byte-identical (same checksum). The resolution added nothing.
+- **Files the earlier passes relied on are untouched.** Neither delta changes `unsavedWork.ts`
+  (`shouldBlockHistoryPop`, `guardedLinkPath`, the bypass flag), `safePath.ts`, `AuthContext.tsx`,
+  `AppRoutes.tsx`, `UnsavedWorkConfirm.tsx`, `LeaveIslandConfirm.tsx`, `standardExits.ts`,
+  `harborTarget.ts`, `destinations.ts` or `StandardExitControls.tsx`. So the earlier verdicts
+  still stand: B1 to B5, M1, M2, the POP-only rule, auth paths, sign-out and expiry, #310 exits,
+  GE-077 and `harborHref`.
+- **The other provider changes are behaviour-neutral.** In #313 the only change apart from M3 is
+  that the `inert` expression became `dialogOpen`, which is the same condition. In #323, LAI 08's
+  cosmetic note moved the `latest` ref update into an effect (`ctx:430-433`).
+- **Privacy.** No storage or network code was added in either delta. The `uwt` and `hg` privacy
+  `afterEach` assertions are unchanged. The route error goes to the console only.
+- **Copy and docs.** There are no em dashes in either delta (count 0). The new copy, "Something
+  went wrong" and "Go to the start", is plain. `standard-exits.md` rule 7 is updated for M3,
+  (a), (b) and H-B1.
+
+### Remaining non-blocking items
+
+This review cannot read the Trello follow-up card (https://trello.com/c/2XaTwNaV); LAI-17 should
+confirm it lists the items below. The status files at both heads record the same open items:
+
+- 16g: NAV-08's own auth-path list, and the guards staying off if Cognito sign-out throws.
+- 16h: 10 of 11 in-world `navigate()` calls are unguarded, and 4 of the test cases 10 to 19 are
+  only partly covered.
+
+From the Navigation Engine side, none of these is blocking:
+
+- Carried from REV-02:
+  - B3 (a) and (b).
+  - B4: `safeRedirect.ts` should use `isAuthPath`.
+  - M1: focus when "finish first" disables Save, and an Escape-during-save test.
+  - N1: migrate the in-world `navigate()` calls before any of those views registers unsaved work,
+    and fix `StartAdventureButton` ordering.
+  - N2 and N5 test nits.
+  - H-N3: trailing slash and case in the same-page check.
+  - H-N4: document query-step moves.
+  - The `useGuardedNavigate` fallback safety check.
+  - Test cases 15, 18, a skip-link POP, `hg` IndexedDB and cookie spies, and 16b on the data
+    router.
+- New in this pass: P3-1 to P3-6 above.
+
+### Verdict (#313 @ 8d14a062)
+
+**Acceptable from the Navigation Engine side.** M3 is fixed on every exit-dialog path, `inert` is
+released on every close path, the exit is safe without full screen, and focus moves into the
+dialog. Three of the eight new tests fail without the fix (by reading). Every other REV-02 finding
+is unchanged. This is not a merge approval and not owner acceptance.
+
+### Verdict (#323 @ 6fa64c24)
+
+**Acceptable from the Navigation Engine side.** H-B1 is fixed: the route `errorElement` renders
+the shared child-safe page with no error data, a lazy-chunk failure is covered by construction,
+the outer `ErrorBoundary` is intact, and three tests fail without the fix. Fixes (a), (b) and (c)
+work as described, and their tests can fail. M3 arrives through the clean merge of `8d14a062`. This
+is not a merge approval and not owner acceptance.
