@@ -441,4 +441,8 @@ Findings:
 
 Proposed change: for each of the 8 records, location_slug old → new as tabled, as a new IMPORT revision through `load_content`. The existing ADR-047 safeguards apply unchanged: an Admin-edited record would be reported as a conflict and kept as a draft, never overwritten; `--dry-run` previews it.
 This is local evidence only. Before any deployed import, the owner reviews the deployed records in Admin, or authorizes an equivalent read-only check; the deployed database may differ.
+- REV-02 (LAI 12, 2026-12-08) requested changes on #313 3885ba18 (M3: the unsaved-work dialog is unusable in the full-screen 3D stage) and #323 f9658e7b (H-B1: no errorElement, so a route error shows the router's developer error screen). Both heads are superseded and labelled unreviewed in the interim candidate; LAI 04 is fixing them. Added to the final browser acceptance:
+  - full screen: a guarded exit inside the full-screen 3D stage shows a usable, focusable, readable unsaved-work dialog;
+  - route error: a forced route error shows the app's child-safe error page, with no stack trace or developer screen, on child and parent routes;
+  - after the fixed #313 and #323 are in, recheck the pages #289 and #311 touch (IslandLocationPage, Realm Explorer cards, Treasure Cove and Creek exits).
 
