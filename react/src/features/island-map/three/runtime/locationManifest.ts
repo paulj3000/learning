@@ -814,6 +814,15 @@ export interface ThreeLocationManifest {
    */
   entryRequirements?: readonly WorldRequirement[];
   /**
+   * LAI-NAV-04B (owner decision D1 option B): a bundled layout whose entry Django decides. The
+   * source repository never serves it; the per-child region repository serves it only after the
+   * play API's `GET regions/<regionId>/` answers 200 for that child, naming this manifest
+   * (`scene.bundledManifest`). A 404 is the calm "not open yet"; any other failure is "couldn't be
+   * loaded". No unlock, age band or cached answer is kept on the client. Absent means bundled and
+   * open to every child, as before.
+   */
+  serverArea?: true;
+  /**
    * Interactions kept out of "Things to do here" - the one case being a
    * secret. The castle's swaying tapestry is an id and a zone and nothing
    * else, because a secret that announces itself in a list is signage
@@ -836,6 +845,13 @@ export interface ThreeLocationManifest {
    * parity tests keep their exact behaviour.
    */
   interactionAssist?: boolean;
+  /**
+   * GitHub #221: guidance toward the child's next activity. With `nextActivity`, a companion
+   * that knows the next step (region play) marks its entity in the world, pulses the marker when
+   * a world change opens the way, and the HUD shows an edge arrow while it is off screen. Off by
+   * default, so no realm changes until its content opts in.
+   */
+  guidance?: { nextActivity?: boolean };
   /**
    * Which things in this region stand for which options of which adventure
    * steps (Phase 8, `adventureStepBindings.ts`). Empty for a region whose

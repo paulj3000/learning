@@ -9,6 +9,7 @@ import { DRAGONS_SANCTUARY_MANIFEST } from './dragonsSanctuary';
 import { STORYKEEPER_CASTLE_MANIFEST } from './storykeeperCastle';
 import { CASTLE_WRITING_ROOM_MANIFEST } from './castleWritingRoom';
 import { FOSSIL_RIDGE_CAMP_MANIFEST } from './fossilRidgeCamp';
+import { BOLTS_WORKSHOP_MANIFEST } from './boltsWorkshop';
 
 /**
  * Every source-controlled location manifest. Adding an ordinary location
@@ -29,6 +30,7 @@ export const SOURCE_LOCATION_MANIFESTS: readonly ThreeLocationManifest[] = [
   STORYKEEPER_CASTLE_MANIFEST,
   CASTLE_WRITING_ROOM_MANIFEST,
   FOSSIL_RIDGE_CAMP_MANIFEST,
+  BOLTS_WORKSHOP_MANIFEST,
 ];
 
 /** The repository the app uses today. */
@@ -36,3 +38,10 @@ export const sourceLocationManifestRepository = createSourceManifestRepository(
   SOURCE_LOCATION_MANIFESTS,
   SOURCE_MANIFEST_REGISTRIES,
 );
+
+/**
+ * LAI-NAV-04B: bundled layouts whose entry Django decides (`serverArea`). Only the per-child
+ * region repository serves them, after the server's 200.
+ */
+export const SERVER_AREA_MANIFESTS: readonly ThreeLocationManifest[] =
+  SOURCE_LOCATION_MANIFESTS.filter((manifest) => manifest.serverArea === true);

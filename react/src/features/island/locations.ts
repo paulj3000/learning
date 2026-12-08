@@ -58,7 +58,7 @@ export const ISLAND_LOCATIONS: IslandLocation[] = [
     description:
       'A busy shipyard where crews count, measure, and build to keep the bay running. Great for counting, measurement, ordering, and following instructions.',
     skills: ['Counting', 'Measurement', 'Ordering', 'Instructions'],
-    decoration: 'The bridge into the bay is still broken. A repair quest is coming soon.',
+    decoration: 'The bridge into the bay is still broken. Pip needs a helper to fix it.',
   },
   {
     slug: 'wonderwild-forest',

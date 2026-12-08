@@ -390,7 +390,10 @@ test.describe('controls, full screen and exit', () => {
     for (const name of ['Hint', 'Backpack', 'Exit full screen']) {
       await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
     }
-    await expect(page.getByRole('link', { name: 'Go back to the harbor' }).first()).toBeVisible();
+    // D-NAV-16: the standard exits stay inside the stage in full screen.
+    await expect(
+      page.getByRole('button', { name: 'Back to Welcome Harbor' }).first(),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Backpack' }).click();
     await expect(page.getByRole('heading', { name: 'My backpack' })).toBeVisible();
     await closePanel(page);
@@ -411,8 +414,9 @@ test.describe('controls, full screen and exit', () => {
     });
     await signInAs(page, parent);
     await enterCove(page, childId);
-    await page.getByRole('link', { name: 'Go back to the harbor' }).first().click();
-    await expect(page).toHaveURL(new RegExp(`/island/${childId}$`));
+    // D-NAV-16b: from the 3D cove, the harbor exit lands in the 3D harbor.
+    await page.getByRole('button', { name: 'Back to Welcome Harbor' }).first().click();
+    await expect(page).toHaveURL(new RegExp(`/island/${childId}/explore/welcome-harbor$`));
     await expect(page.getByText(/How many coins/)).toHaveCount(0);
     await page.goto(covePath(childId));
     await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
