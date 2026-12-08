@@ -402,7 +402,12 @@ describe('D2: no child place page links to a Phaser world', () => {
     'bolts-workshop',
     'dragons-sanctuary',
   ] as const;
-  const UNLOCKED = [{ changeKey: 'DINOSAUR_EXPEDITION_COMPLETE' }];
+  // Every secret Place open, so each page body really renders (a locked page shows no links).
+  const UNLOCKED = [
+    { changeKey: 'DINOSAUR_EXPEDITION_COMPLETE' },
+    { changeKey: 'DRAGON_OF_EMBER_MOUNTAIN_COMPLETE' },
+    { changeKey: 'ROBOT_RESCUE_COMPLETE' },
+  ];
 
   it.each(
     PLACES.flatMap((slug) =>
@@ -411,6 +416,8 @@ describe('D2: no child place page links to a Phaser world', () => {
   )('%s (%s): no /world/ link but the bay view from above', async (slug, band) => {
     renderLocation(slug, band, UNLOCKED);
     await screen.findByRole('link', { name: 'Back to the map' });
+    // A locked page can never pass silently: the place itself is shown.
+    expect(screen.queryByText(/not been discovered yet/)).toBeNull();
     const world = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href') ?? '')
