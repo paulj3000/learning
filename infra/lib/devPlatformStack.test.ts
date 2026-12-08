@@ -143,9 +143,9 @@ describe('DevPlatformStack', { timeout: 120_000 }, () => {
       StartupMinute: '35',
       StartupWarmupMinutes: 25,
       ScheduleTimezone: 'America/Los_Angeles',
-      SiteDomainName: 'lai.pauldimitriu.com',
-      ApiDomainName: 'api.pauldimitriu.com',
-      AdminDomainName: 'ladm.pauldimitriu.com',
+      SiteDomainName: 'dev-lai.pauldimitriu.com',
+      ApiDomainName: 'dev-api.pauldimitriu.com',
+      AdminDomainName: 'dev-ladm.pauldimitriu.com',
       HostedZoneId: '',
       HostedZoneName: '',
       CertificateEmail: '',
@@ -178,6 +178,17 @@ describe('DevPlatformStack', { timeout: 120_000 }, () => {
   it('refuses the HTTP-01 setup without port 80 and Lambda without code', () => {
     expect(JSON.stringify(json.Rules.HttpChallengeNeedsPort80)).toContain('OpenHttpPort');
     expect(JSON.stringify(json.Rules.LambdaNeedsWorkerCode)).toContain('WorkerCodeKey');
+  });
+
+  it('refuses the bare production host names (DEV-ENV-01)', () => {
+    const rule = JSON.stringify(json.Rules.HostNamesMatchEnvironment);
+    for (const name of ['SiteDomainName', 'ApiDomainName', 'AdminDomainName']) {
+      expect(rule).toContain(name);
+    }
+    for (const host of ['lai.pauldimitriu.com', 'api.pauldimitriu.com', 'ladm.pauldimitriu.com']) {
+      expect(rule).toContain(`"${host}"`);
+    }
+    expect(rule).not.toContain('dev-');
   });
 
   it('accepts only Graviton instance types', () => {

@@ -18,6 +18,7 @@ import type { Construct } from 'constructs';
 import type { AssetEnvironment } from './assetStorageStack';
 import { HOST_NAME_PATTERN } from './djangoEc2Stack';
 import { githubOidcProviderArn, githubPrincipal, isGithubRepository } from './githubOidc';
+import { refuseOtherEnvironmentHosts } from './hostNames';
 
 /**
  * The React site on S3 and CloudFront (LAI-INFRA-003, LAI-1005; docs/infrastructure/domains-and-hosting.md).
@@ -92,6 +93,11 @@ export class FrontendStack extends Stack {
         'The Django API host (LaiDjangoEc2 ApiDomainName); CloudFront sends /api/* there',
       allowedPattern: HOST_NAME_PATTERN,
     }).valueAsString;
+    // D-INF-1/D-INF-2: dev refuses the bare production hosts, prod refuses the dev- hosts.
+    refuseOtherEnvironmentHosts(this, env, {
+      SiteDomainName: siteDomain,
+      ApiDomainName: apiDomain,
+    });
 
     this.bucket = new s3.Bucket(this, 'WebBucket', {
       bucketName: webBucketName(env, this.account, this.region),

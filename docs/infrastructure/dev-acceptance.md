@@ -123,6 +123,6 @@ Full outputs, newest first:
 |---|---|
 | Provisioning (O2 to O6) and every read in section 4 | Owner approval; live AWS and spending |
 | A read-only native verifier (`verify-dev.sh` for `LaiDevPlatform-dev`: stacks, EC2 and IMDSv2, SSM agent, RDS, SSM names, bucket separation, Cognito JWKS, signed-in progress) | Needs `scripts/aws/` and its test, outside LAI-15's allowed paths; separate authorization |
-| Dev and prod both target `lai.`, `api.` and `ladm.pauldimitriu.com` | Owner decision before any certificate is requested (`docs/status/2026-12-04-lai05-infrastructure-readiness.md`, section 2) |
+| ~~Dev and prod both target `lai.`, `api.` and `ladm.pauldimitriu.com`~~ Decided 2026-12-07 (D-INF-1/D-INF-2): dev uses `dev-lai.`, `dev-api.` and `dev-ladm.pauldimitriu.com`; the scripts and templates refuse the bare names for dev (DEV-ENV-01, `dev-native-environment.md` section 2.1) | Resolved in code; the JustHost DNS records remain an owner action |
 | If dev was ever released before 2026-11-29, inspect its `/opt/lai` release directories (prune fix, PR #160) | Owner-approved live read |
 | PostgreSQL 16 on dev vs project standard 18 | `rds-postgresql-18-upgrade-plan.md`, owner decision |
