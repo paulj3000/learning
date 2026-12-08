@@ -57,6 +57,21 @@ Paths are under `react/src/` unless they start with `lai/`.
 | D-NAV-16g (2026-12-08) | RESOLVED, option B: the Writing Room leave warning, through a shared Navigation Engine unsaved-work interface. LAI 04 owns the interface (a small PR stacked on #310); LAI 02 adopts it in the Writing Room. Constraints: no draft sent to the server, no persistent browser storage. Card https://trello.com/c/3FExoZBM. Persistent drafts: P2 backlog https://trello.com/c/jwpOA6nF, post-release, LAI 08 privacy review required, not authorized now. | LAI 04, LAI 02 |
 | Integration steps (owner, 2026-12-08, update) | After the current run: (1) include #312 eb776631 castle shared exits; (2) the Writing Room warning (16g) when available; (3) LAI-NAV-02b when ready; (4) verify the dependency and merge order; (5) the final applicable automated regression suite on the COMPLETE candidate; (6) desktop and tablet browser acceptance; (7) authentication and session expiry; (8) every realm entry and exit; (9) saved progression and unsaved-work warnings; (10) final owner QA instructions. Every suite names the exact SHA it ran on; tests on an earlier candidate are not evidence for the final one. No merges authorized; each merge proposal gives PR and title, head SHA, CI, mergeability, dependencies, order, regression evidence with SHA, risks and rollback. #285 first. | LAI 05 |
 | D-NAV-16h (2026-12-08) | RESOLVED, option B: LAI 04 adds browser Back/Forward protection to the shared unsaved-work guard as a follow-up on #313. The top-level router becomes createBrowserRouter + useBlocker; no new dependency. In the FINAL candidate before the final full regression. Because the router root changes, the final run verifies the whole app (section 6, "Router-root checks"). Dependencies: #310 → #313 → 16h → LAI 02 Writing Room adoption. Reviews: LAI 08 (privacy, auth), LAI 12 (architecture, routed by LAI-17). No merge or deploy authorization. | LAI 04 |
+| D1 Bolt's Workshop (2026-12-08) | RESOLVED, option B: a server-side destination record and a Django-enforced unlock before the 3D workshop is completed; no client-only lock; direct URL and refresh must not bypass it; smallest change on the existing Realm/Place/Area/adventure contracts. LAI 04, LAI 06, LAI 08, LAI 12 coordinate. | LAI 04/06/08/12 |
+| D2 | RESOLVED, options A and B: remove the "Explore ... from above" Phaser links and the "Peek at an early 3D preview" tiles from child navigation; nothing deleted, URLs keep working, the PBB non-3D alternative stays. | |
+| D3 | RESOLVED, option A: the simpler 3D Creature Care Cove is OK for P0 if playable, activities work, entry/exit safe, no critical visual, collision or accessibility defects; improvements on a separate card. | |
+| D4 | RESOLVED, option A: coordinator and agents may create follow-up cards and issues, open draft PRs, update cards, record evidence, do routine handoffs. No duplicates, priorities kept, nothing speculative, no merge, deploy, costs or owner acceptance. | all |
+| D5 | RESOLVED, option C: LAI 05 does a read-only local DB inspection of the 8 dragon, dino and robot chapter records; before any deployed import the owner reviews them in Admin (or authorizes an equivalent read-only check); admin edits preserved, never silently overwritten, conflicts reported. #289 continues through development and review; its merge and import respect the content gates. Findings: section 5, "D5 chapter-record check". | LAI 05, LAI 03 |
+| D6 | RESOLVED, option A: content format v4 accepted. Document it, keep v3 compatibility where required, safe import/migration, clear rejection of invalid versions, tested export/import/round-trip; the display-only field affects no scoring, progression or auth. Does not authorize #288's merge. | |
+| D7 | RESOLVED, option A: #286's shared runner fix accepted subject to integration. Verify bridge repair, door unlock, gate activation, environment changes, progression, repeated requests, refresh and resume, existing saves, no duplicate rewards. | LAI 01 |
+| D8 | RESOLVED, option A: Treasure Cove counts toward the home milestone; server-authoritative, awarded once, earned rewards and saves preserved. | LAI 06 |
+| D10 | RESOLVED, option A (clarified): "Treasure Cove" is the playable location; "Treasure Rush" stays the adventure-series name where it applies; stable internal ids kept. | LAI 01 |
+| D11 | RESOLVED, option A: LAI 17 coordinates LAI 09-16 and the four engines; tasking for LAI 01-08 comes through the manager. LAI 17 may send technical findings and routine handoffs directly; priority or queue changes for LAI 01-08 go through the manager. | |
+| D13 | RESOLVED, option B: Beat the Tide never sets BRIDGE_REPAIRED. LAI 06 proceeds with LAI-NAV-09. | LAI 06 |
+| D14 | RESOLVED, option A in principle: prepare and test an idempotent one-time back-fill with a read-only dry-run report, rollback and audit procedures. Running it on a deployed DB needs separate owner authorization at a chosen window; no live DB change authorized. | |
+| D15 | RESOLVED, option A: the spiral shell stays unawarded; LAI 06 creates a P2 card. | LAI 06 |
+| Castle library clue | RESOLVED: the clue may stay on the east shelves (#314). Reconcile #302 and #314 so the repaired spots are no longer validator exceptions. | LAI 02 |
+| Final candidate (owner, 2026-12-08) | #310, #312, #313, #314, the 16h follow-up, the Writing Room adoption, all prior P0 slots, and the LAI 08 and LAI 12 reviews. Full regression on the final SHA; desktop and tablet acceptance verifying Realm entry/exit, Welcome Harbor, Bolt's Workshop authorization (if its server change is in; else pending), child auth, session expiry, profile isolation, adventure completion, bridge repair and world states, saved progression, reward integrity, castle accessibility, Writing Room unsaved-work protection, admin-content protection. No owner acceptance from automated tests. Per PR: number, head SHA, CI, dependency order, mergeability, integration evidence, risks, owner QA. | LAI 05 |
 | D-NAV-3 | Superseded by D-NAV-16. North Pole keeps "Back to North Pole" and gains "Back to Welcome Harbor". | LAI 04 / LAI 03 |
 | D-NAV-2 | APPROVED: LAI 04 rebases #234 onto main after #296 and prepares it for review, coordinating with LAI 15 for NAV-ENGINE-03. This authorizes development and integration prep, not a merge. LAI 04 does D-NAV-16 first, then #234. | LAI 04 |
 
@@ -368,4 +383,33 @@ The router root changes to createBrowserRouter + useBlocker, so the final browse
 - every Realm and adventure entry, Welcome Harbor (page and 3D), the parent dashboard;
 - child auth, session expiry, profile switching, protected routes, every existing redirect (including `?next=` safety);
 - no history loops, no duplicated entries, no trapping (Back always eventually leaves).
+
+### D5 chapter-record check (LAI 05, 2026-12-08, read-only)
+
+Source: the owner's local development database (container `learning-db-1`, PostgreSQL 18,
+database `lai`, last content release ad97832c0724, schema 3, imported 2026-11-28). The
+container was stopped; LAI 05 started it, took a read-only `pg_dump`, and stopped it again. No
+statement wrote to it. The dump was restored into a disposable copy on LAI 05's own PostgreSQL,
+migrated to the candidate's code, checked with `load_content --dry-run` (which rolls back), and
+then the copy and the dump were deleted.
+
+| Adventure | Local Place slug | #289 Place slug | Authority | Revisions | Published | Admin-modified |
+|---|---|---|---|---|---|---|
+| dragon-chapter-1-broken-path | ember-mountain | dragons-sanctuary | EXPORT | IMPORT #1 | IMPORT #1 | no |
+| dragon-chapter-2-whispering-forest | ember-mountain | dragons-sanctuary | EXPORT | IMPORT #1 | IMPORT #1 | no |
+| dragon-chapter-3-dragon-tracks | ember-mountain | dragons-sanctuary | EXPORT | IMPORT #1 | IMPORT #1 | no |
+| dragon-chapter-5-save-the-dragon | ember-mountain | dragons-sanctuary | EXPORT | IMPORT #1 | IMPORT #1 | no |
+| dino-chapter-1-fossil-dig | fossil-ridge | fossil-ridge-camp | EXPORT | IMPORT #1 | IMPORT #1 | no |
+| dino-chapter-2-footprint-trail | fossil-ridge | fossil-ridge-camp | EXPORT | IMPORT #1 | IMPORT #1 | no |
+| robot-chapter-1-gather-parts | robot-repair-reef | bolts-workshop | EXPORT | IMPORT #1 | IMPORT #1 | no |
+| robot-chapter-2-build-it-back | robot-repair-reef | bolts-workshop | EXPORT | IMPORT #1 | IMPORT #1 | no |
+
+Findings:
+- None of the 8 records is Admin-modified: authority EXPORT, one IMPORT revision each, published = that revision. The database holds no ADMIN-origin revision of any kind.
+- The three target Places (dragons-sanctuary, fossil-ridge-camp, bolts-workshop) already exist (EXPORT).
+- No saved WorldChange row references any of the six old or new Place slugs, so no child progress is affected locally.
+- Dry run of the candidate export (release 676780578bfa, schema 4) on the copy: conflicts 0 in every kind. Adventures: 9 updated, 20 unchanged. A slug-by-slug comparison shows the only Place changes are exactly these 8 (old slug → #289 slug). The ninth updated adventure is a body change from another P0 slot, with the same Place.
+
+Proposed change: for each of the 8 records, location_slug old → new as tabled, as a new IMPORT revision through `load_content`. The existing ADR-047 safeguards apply unchanged: an Admin-edited record would be reported as a conflict and kept as a draft, never overwritten; `--dry-run` previews it.
+This is local evidence only. Before any deployed import, the owner reviews the deployed records in Admin, or authorizes an equivalent read-only check; the deployed database may differ.
 
