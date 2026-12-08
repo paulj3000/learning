@@ -1,6 +1,6 @@
 # Asset navigation metadata contract
 
-- **Status:** Proposal (ASSET-NAV-01, LAI-14). Validator implemented, not merged; not owner-accepted. No ADR number taken.
+- **Status:** Proposal (ASSET-NAV-01, LAI-14). The Part 4 decisions were approved by the owner on 2026-12-07 (D-ASSET-1); see Part 4. Validator implemented, not merged; the contract is not owner-accepted. No ADR number taken.
 - **Last reviewed:** 2026-12-07
 - **Source:** `lai/apps/assets/navigation_metadata.py`, tests in `lai/apps/assets/tests/test_navigation_metadata.py`
 - **Related:** [`docs/ASSET_COLLISION_PROFILES.md`](../../ASSET_COLLISION_PROFILES.md), [raised-solid-clearance.md](../game-engine/raised-solid-clearance.md), `lai/apps/assets/collision.py`, `lai/apps/regions/models.py`
@@ -168,7 +168,20 @@ Findings use `validation.Finding` (`code`, `severity`, `message`, `path`), the s
 The validator is not wired into upload, validation or publication. Wiring it in is a later,
 separate decision (Part 4).
 
-## 4. Decisions needed (proposal, no ADR number)
+## 4. Decisions (owner-approved 2026-12-07, D-ASSET-1; no ADR number)
+
+The owner approved all five, keeping the work additive and compatible with published assets:
+
+| # | Decision | Approved |
+|---|---|---|
+| 1 | Authoring | **An import step** (option A below): validation reads the GLB's named nodes or `extras` on import and writes `metadata["navigation"]`. Versioned with the bytes; immutable after publish |
+| 2 | Gating | **Report-only** for the initial implementation. Findings are informational; publication is unchanged |
+| 3 | Client delivery | **Not exposed to the client yet.** The resolver does not send `navigation` until a later ticket needs it |
+| 4 | Facing | `facing` **aligns with `SpawnPoint.yaw`** |
+| 5 | Region binding | **Named DOOR launch anchors** come with the traversal work (NAV-ENGINE-04), not before |
+
+The original proposal and its options follow for the record.
+
 
 If the owner wants these recorded, a decision record would be numbered through the
 [ADR number procedure](../multi-agent-workflow.md#adr-number-reservation).
