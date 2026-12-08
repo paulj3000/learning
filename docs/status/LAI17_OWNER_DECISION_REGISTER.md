@@ -71,11 +71,33 @@ Decided on 2026-12-07, third round (owner decisions and the next development wav
     `0fdf8d88`. LAI 05 owns the slot order.
   - LAI 04's handoff notes were relayed into NAV-ENGINE-02, 03 and 04.
 
+Owner decisions of 2026-12-08, as relayed to LAI-17 by the Manager (LAI 01 to 08) and LAI 06. LAI-17
+did not receive these first-hand; the owner may correct any wording.
+- **D13** (option B): Beat the Tide must not set `BRIDGE_REPAIRED`. This decides **D-NAV-5**.
+- **D14** (option A): prepare the back-fill as a management command, with **no execution on any
+  deployed database**. This settles **D-NAV-6** for now; running it is a later, separate approval.
+- **D15** (A) and **D8** (A): decided as relayed by LAI 06; the option texts were not relayed to
+  LAI-17. Whether D15 is the spiral-shell question (**D-NAV-7**) is unconfirmed.
+- **D1** (option B), Bolt's Workshop: a server-side destination record and a Django-enforced unlock;
+  no client-only lock. LAI 06 and LAI 04 implement it, LAI 08 reviews auth, and LAI 12 reviews the
+  contract once the SHAs exist.
+- **D2:** Phaser "from above" links and preview tiles come off child navigation (LAI 04). Nothing is
+  deleted, and the retirement gates are unchanged.
+- **D4:** coordinators and agents may create follow-up cards and issues, open draft PRs and record
+  evidence without owner approval. No duplicates, merges, deploys, costs or owner acceptance.
+- **D11** (option A): LAI-17 coordinates LAI 09 to 16 and the four-engine initiative. Tasking and
+  sequencing for LAI 01 to 08 go through the Manager. Technical findings and handoffs may go to
+  them directly.
+- **16h:** LAI 12 does the Navigation Engine architecture and contract review (card
+  NAV-ENGINE-REV-01, pass 1 on #313); LAI 08 reviews privacy; LAI 05 handles integration.
+- **Merges authorized and done:** #296 (`aabbdaa0`) and #290 (`62d2ac00`, 2026-12-08). No other
+  merge is authorized.
+
 New owner items from the third round (the top of the open list):
 
 | ID | Decision | Recommendation | Reason | Blocks prod | Blocked |
 |---|---|---|---|---|---|
-| D-MRG-290 | Authorize merging #290 (LAI-NAV-06) | Authorize | CI green on `eff75173` (includes `aabbdaa0`), CLEAN, 101 targeted tests passed | Yes (P0) | the rest of the P0 sequence |
+| D-MRG-285 | Authorize merging #285 (LAI-NAV-08) | Authorize | CI green on `18808473` after the main merge; LAI 08's session-expiry race fix reviewed; 358 auth and API tests pass on main | Yes (P0) | the rest of the P0 sequence |
 | D-NAV-5 | Beat the Tide (the 3D bay) writes `BRIDGE_REPAIRED` from the browser with no session, so protecting the key would break its win | **(B)** for P0: Beat the Tide stops writing the key, and only the band's server adventure mends the bridge. Then **(A)** later: a server-checked Beat the Tide completion (LAI 04) | Real protection without new engine work before release | (C) allow-list the browser source: not real protection | Beat the Tide no longer mends the bridge for P0 | Yes | LAI-NAV-09 |
 | D-NAV-6 | Run LAI 06's back-fill migration on deployed data: `BRIDGE_REPAIRED` for every child holding `TIDE_GATE_SET`, source `backfill:tide-gate` | Approve (after code review and dev verification) | Older Explorer saves would otherwise show a broken bridge. The migration is idempotent and grants nothing; its reverse removes only its own rows | Skip it, and older saves keep a broken bridge | Changes production data | Yes | LAI-NAV-09 release |
 | D-NAV-7 | The dormant `reward-bridge-world-change` (spiral shell), which protection would switch on | **(i)** Keep it dormant for P0; activation is a later item | No economy change. Matches the card's "no new economy rules" | (ii) Turn it on and grant it once to existing holders; (iii) new completions only (inconsistent) | none | No | LAI-NAV-09 |
