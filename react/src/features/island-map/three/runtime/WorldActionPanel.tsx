@@ -86,10 +86,7 @@ function WorldActionBody({
     case 'NAVIGATE':
       return (
         // GE-077: a Phaser target with a 3D location lands in 3D, so a child stays in Three.js.
-        <Link
-          className={styles.goLink}
-          to={navigateHref(childId, ageBand, action.to, regionId)}
-        >
+        <Link className={styles.goLink} to={navigateHref(childId, ageBand, action.to, regionId)}>
           Go there
         </Link>
       );

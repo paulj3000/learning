@@ -249,8 +249,9 @@ describe('Clockwork Harbor on the generic view', () => {
 
   it('offers the non-graphical way back to the island map', async () => {
     await renderAndWait();
-    expect(
-      screen.getByRole('link', { name: 'Back to Welcome Harbor' }),
-    ).toHaveAttribute('href', '/island/child-1');
+    expect(screen.getByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
+      'href',
+      '/island/child-1',
+    );
   });
 });
