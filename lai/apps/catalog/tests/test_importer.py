@@ -178,7 +178,7 @@ def test_the_release_records_digest_schema_and_report(tmp_path):
     release = ContentRelease.objects.get()
     manifest = json.loads((export / "manifest.json").read_text())
     assert release.content_digest == manifest["contentDigest"] == report.content_digest
-    assert release.schema_version == 3
+    assert release.schema_version == 4
     assert release.report["counts"]["worlds"]["created"] == 1
 
 
@@ -235,6 +235,33 @@ def test_the_shipped_export_imports_cleanly():
     assert (
         LocationAsset.objects.values("location").distinct().count() == counts["locationAssets"] - 1
     )
+
+
+def test_every_shipped_quest_belongs_to_an_island():
+    """M-TC-2 (LAI-NAV-01): Treasure Cove's quests were imported with no Island.
+
+    Owner D8: the legacy `treasure-rush-cove` quest, offered nowhere and kept active only for
+    started rows, stays in no Island, so it never blocks the home Realm milestone."""
+    import_content()
+    assert list(Quest.objects.filter(world__isnull=True).values_list("slug", flat=True)) == [
+        "treasure-rush-cove"
+    ]
+    home = World.objects.get(slug="learning-adventure-island")
+    for slug in ("pips-missing-treasure", "pirates-leap"):
+        assert Quest.objects.get(slug=slug).world == home, slug
+
+
+def test_a_reload_clears_the_island_m_tc_2_gave_the_legacy_quest():
+    """A database loaded with the first M-TC-2 export has the legacy quest on the home Island.
+    The next load_content takes it out again (the import still owns the row), so that database
+    reaches the home Realm milestone without a fresh load (owner D8)."""
+    import_content()
+    home = World.objects.get(slug="learning-adventure-island")
+    Quest.objects.filter(slug="treasure-rush-cove").update(world=home)
+    # That database's export differed from this one; `force` stands in for the new release.
+    import_content(force=True)
+    assert Quest.objects.get(slug="treasure-rush-cove").world is None
+    assert Quest.objects.get(slug="pips-missing-treasure").world == home
 
 
 def test_the_command_reports_counts_and_fails_cleanly_on_an_invalid_export(tmp_path):
