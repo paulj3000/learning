@@ -234,8 +234,9 @@ export function IslandLocationPage() {
         {storyChapters.length > 0 ? (
           <ul className={styles.chapterList} aria-label="Story chapters">
             {storyChapters.map((chapterTemplate) => {
-              const change = chapterTemplate.steps.find((step) => step.type === 'WORLD_CHANGE')
-                ?.presentation;
+              const change = chapterTemplate.steps.find(
+                (step) => step.type === 'WORLD_CHANGE',
+              )?.presentation;
               const played =
                 change?.kind === 'world-change' &&
                 allWorldChanges.some(

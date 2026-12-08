@@ -156,9 +156,10 @@ describe('RealmExplorerPage (AP-03)', () => {
     const north = await screen.findByRole('article', { name: 'North Pole' });
     // LAI-NAV-03 R1: North Pole's only destination opens straight from the card; the preview
     // stays as a secondary link.
-    expect(
-      within(north).getByRole('link', { name: 'Start exploring North Pole' }),
-    ).toHaveAttribute('href', '/island/child-1/explore/north-pole-village');
+    expect(within(north).getByRole('link', { name: 'Start exploring North Pole' })).toHaveAttribute(
+      'href',
+      '/island/child-1/explore/north-pole-village',
+    );
     expect(within(north).getByRole('link', { name: 'More about North Pole' })).toHaveAttribute(
       'href',
       '/island/child-1/realms/north-pole',
