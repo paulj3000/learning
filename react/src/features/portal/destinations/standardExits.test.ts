@@ -251,11 +251,23 @@ describe('standardExits safety (LAI 08)', () => {
   it('the exit modules never build an /island/ path by hand', () => {
     for (const file of [
       './standardExits.ts',
+      './harborTarget.ts',
       '../exit/StandardExitControls.tsx',
       '../exit/IslandExitContext.tsx',
+      '../../island-map/three/runtime/navigationTarget.ts',
     ]) {
       const source = readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8');
-      expect(source).not.toMatch(/`\/island\/\$\{/);
+      expect(source, file).not.toMatch(/`\/island\/\$\{/);
     }
+    // The 3D view's exit code (sceneExit and the not-found and locked links).
+    const view = readFileSync(
+      fileURLToPath(
+        new URL('../../island-map/three/runtime/ThreeLocationWorldView.tsx', import.meta.url),
+      ),
+      'utf8',
+    );
+    const exitSection = view.slice(view.indexOf('export function sceneExit'));
+    expect(exitSection.slice(0, exitSection.indexOf('\n}\n'))).not.toMatch(/`\/island\/\$\{/);
+    expect(view).not.toMatch(/to=\{`\/island\/\$\{childId\}`\}/);
   });
 });

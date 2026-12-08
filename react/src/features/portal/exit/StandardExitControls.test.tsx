@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   IslandExitProvider,
   useExitParticipant,
+  useIslandExit,
   useRegisterPreviousExit,
 } from './IslandExitContext';
 import { StandardExitControls } from './StandardExitControls';
@@ -119,6 +120,26 @@ describe('StandardExitControls (D-NAV-16)', () => {
     expect(screen.getByRole('button', { name: 'Back to Welcome Harbor' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(where()).toBe(`/island/${CHILD}/explore/welcome-harbor`));
+  });
+
+  it("the exit context only follows this child's own pages (LAI 08)", async () => {
+    function Trigger({ href }: { href: string }) {
+      const exit = useIslandExit();
+      return (
+        <button type="button" onClick={() => exit?.requestLeave({ href })}>
+          go
+        </button>
+      );
+    }
+    for (const href of ['//evil.example', '/island/other-child/realms', 'https://evil.example/']) {
+      const { unmount } = renderAt(
+        `/island/${CHILD}/explore/firepeak-volcano`,
+        <Trigger href={href} />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'go' }));
+      await waitFor(() => expect(where()).toBe(`/island/${CHILD}/realms`));
+      unmount();
+    }
   });
 
   it('renders nothing outside child mode', () => {

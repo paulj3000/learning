@@ -10,7 +10,8 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createExitCoordinator, type ExitParticipant } from './exitCoordinator';
-import { realmExplorerPath, type LeftIslandState } from './adventureRoutes';
+import { portalPath, realmExplorerPath, type LeftIslandState } from './adventureRoutes';
+import { isSafeInAppPath } from '../destinations/safePath';
 import { LeaveIslandConfirm } from './LeaveIslandConfirm';
 
 /**
@@ -96,9 +97,13 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
       return;
     }
     if (typeof destination === 'object') {
+      // LAI 08: the context guards itself: only this child's own in-app pages, else the Explorer.
+      const root = portalPath(childId, { kind: 'island-explorer' });
+      const href = destination.href;
+      const ownPage = isSafeInAppPath(href) && (href === root || href.startsWith(`${root}/`));
       leavingRef.current = false;
       setIsLeaving(false);
-      navigate(destination.href);
+      navigate(ownPage ? href : realmExplorerPath(childId));
       return;
     }
     const state: LeftIslandState = { leftIsland: true };
