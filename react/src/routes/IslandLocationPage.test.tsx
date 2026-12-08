@@ -260,7 +260,7 @@ describe('the Writing Room offers each band its own story (#99, same cause)', ()
 describe('Fossil Ridge Camp route, by age band (LAI-2206)', () => {
   const UNLOCKED = [{ changeKey: 'DINOSAUR_EXPEDITION_COMPLETE' }];
 
-  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+  it.each(['PATHFINDER', 'EXPLORER'] as const)(
     'offers a %s the 3D camp as its plain way in, with no Phaser camp (D2)',
     async (band) => {
       renderLocation('fossil-ridge-camp', band, UNLOCKED);
@@ -272,6 +272,14 @@ describe('Fossil Ridge Camp route, by age band (LAI-2206)', () => {
       expect(screen.queryByText(/preview/i)).toBeNull();
     },
   );
+
+  it('keeps a Sprout on its current Phaser camp until the owner confirms a 3D-first camp (ADR-008)', async () => {
+    renderLocation('fossil-ridge-camp', 'SPROUT', UNLOCKED);
+    expect(
+      await screen.findByRole('link', { name: 'Try exploring the camp (new!)' }),
+    ).toHaveAttribute('href', '/island/child-1/world/fossil-ridge-camp');
+    expect(screen.queryByRole('link', { name: 'Walk into the camp' })).toBeNull();
+  });
 
   it('offers no way into either camp before the dinosaur mystery is finished', async () => {
     renderLocation('fossil-ridge-camp', 'PATHFINDER');
@@ -390,7 +398,8 @@ describe('Creature Care Cove Places need the voyage first (LAI-NAV-01)', () => {
 
 /**
  * Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation. Only
- * the bay keeps its view from above: the Sprouts' non-3D route into the bay (ADR-008, R6).
+ * the bay keeps its view from above: the Sprouts' non-3D route into the bay (ADR-008, R6). Sprouts
+ * keep their current camp and workshop routes until the owner rules (2026-12-08).
  */
 describe('D2: no child place page links to a Phaser world', () => {
   const PLACES = [
@@ -422,9 +431,14 @@ describe('D2: no child place page links to a Phaser world', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => /\/world\//.test(href));
-    expect(world).toEqual(
-      slug === 'pirate-builder-bay' ? ['/island/child-1/world/pirate-builder-bay'] : [],
-    );
+    // The bay's view from above (R6), and a Sprout's current camp and workshop routes (owner,
+    // 2026-12-08), are the only Phaser links left.
+    const allowed =
+      slug === 'pirate-builder-bay' ||
+      (band === 'SPROUT' && (slug === 'fossil-ridge-camp' || slug === 'bolts-workshop'))
+        ? [`/island/child-1/world/${slug}`]
+        : [];
+    expect(world).toEqual(allowed);
   });
 
   it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(

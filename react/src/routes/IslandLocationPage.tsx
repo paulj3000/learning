@@ -344,7 +344,8 @@ export function IslandLocationPage() {
         {/*
           Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation.
           Their /world/* URLs still resolve and no Phaser code is retired here (ADR-020 gates).
-          The bay's view from above stays: it is the Sprouts' non-3D route (ADR-008).
+          The bay's view from above stays: it is the Sprouts' non-3D route (ADR-008, R6). Sprouts
+          also keep their current Phaser camp and workshop until the owner rules (see below).
         */}
         {location.slug === 'storykeeper-castle' && childProfile.ageBand === 'SPROUT' ? (
           <Link
@@ -363,16 +364,21 @@ export function IslandLocationPage() {
           </Link>
         ) : null}
         {/*
-          LAI-2206: the 3D camp, for every band, as the destination registry sends a Sprout's camp
-          card there too (D2, 2026-12-08: the Phaser camp is off child navigation). The 3D view
-          itself applies the same unlock guard as this page.
+          LAI-2206: the 3D camp. Sprouts are not offered it until the owner confirms a 3D-first
+          camp for them (ADR-008), so until then they keep their current route, the Phaser camp
+          (D2 review, 2026-12-08). The 3D view applies the same unlock guard as this page.
         */}
-        {location.slug === 'fossil-ridge-camp' ? (
+        {location.slug === 'fossil-ridge-camp' && childProfile.ageBand !== 'SPROUT' ? (
           <Link
             className={styles.walkLink}
             to={locationWorldPath(childId, FOSSIL_RIDGE_CAMP_REGION_ID)}
           >
             Walk into the camp
+          </Link>
+        ) : null}
+        {location.slug === 'fossil-ridge-camp' && childProfile.ageBand === 'SPROUT' ? (
+          <Link className={styles.walkLink} to={`/island/${childId}/world/fossil-ridge-camp`}>
+            Try exploring the camp (new!)
           </Link>
         ) : null}
         {location.slug === 'castle-writing-room' ? (
@@ -381,6 +387,15 @@ export function IslandLocationPage() {
             to={locationWorldPath(childId, CASTLE_WRITING_ROOM_REGION_ID)}
           >
             Walk into the Writing Room
+          </Link>
+        ) : null}
+        {/*
+          Owner, 2026-12-08: Sprouts keep their current route to Bolt's Workshop, the Phaser
+          workshop (it has no 3D scene yet). Other bands' Phaser link is off (D2).
+        */}
+        {location.slug === 'bolts-workshop' && childProfile.ageBand === 'SPROUT' ? (
+          <Link className={styles.walkLink} to={`/island/${childId}/world/bolts-workshop`}>
+            Try exploring the workshop (new!)
           </Link>
         ) : null}
         <Link className={styles.backLink} to={backTo}>

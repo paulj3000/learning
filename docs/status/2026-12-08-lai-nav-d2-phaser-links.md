@@ -16,16 +16,19 @@
   - "Peek at the 3D camp (preview)" becomes "Walk into the camp";
   - "Try the 3D room (preview)" becomes "Walk into the Writing Room".
 - `WelcomeHarbor.tsx` removes the "Peek at an early 3D preview (new!)" tile (`/world/three-sandbox`).
-- Sprouts now get "Walk into the forest" (D-NAV-02-E) and "Walk into the camp". The destination registry already sends their cards there. Without this, D2 would leave them no walk-in route. **The manager should confirm the camp change.**
+- Sprouts now get "Walk into the forest" (owner D-NAV-02-E).
+- **LAI 04's review (2026-12-08):** Sprouts keep their current route until the owner rules. They keep the Phaser camp ("Try exploring the camp (new!)") and the Phaser workshop ("Try exploring the workshop (new!)"). The owner said today that Sprouts keep their current workshop route, and a 3D-first camp for Sprouts would be a new ADR-008 exception. Only Pathfinders and Explorers lose those two links.
 - Kept:
   - the bay's "See the bay from above", the Sprouts' non-3D route into the bay (read as R6);
   - every `/world/*` route in `AppRoutes`;
   - all Phaser code;
   - the ADR-020 retirement gates.
 
-## Open
+## Open (owner)
 
-- Bolt's Workshop has no 3D entry, so after D2 its page offers no walk-in route.
+- Should Sprouts go 3D-first into the camp? The registry already sends their card there.
+- Is Sprouts' "current route" to Bolt's Workshop the Phaser link (kept here) or the card?
+- Bolt's Workshop has no 3D entry, so Pathfinders and Explorers have no walk-in route there after D2.
 - LAI 03 adds its own no-`/world/` page test after this lands.
 
 ## Evidence
@@ -34,3 +37,5 @@
 - Gated Vitest run: `IslandLocationPage`, `WelcomeHarbor`, `AppRoutes.phaserWorlds` (new) and `AppRoutes.locationWorld`. 4 files, 82 passed.
   - The first run failed one test: my updated castle test used `getAllByRole` where nothing now matches. I fixed it to `queryAllByRole`, then the rerun passed.
 - Deferred to merge readiness: the e2e specs, full suites, lint and build.
+- After LAI 04's review (Sprouts' camp and workshop routes kept): typecheck 0. `IslandLocationPage`, `WelcomeHarbor` and `AppRoutes.phaserWorlds`: 3 files, 79 passed.
+  - The first run of this change failed to load `IslandLocationPage.test.tsx`: my edit script left stray lines. I removed them, then the rerun passed.
