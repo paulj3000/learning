@@ -21,8 +21,11 @@ export interface UnsavedWorkPrompt {
   /** Goes to the place the child chose, for example "Leave without saving". */
   leaveLabel: string;
   /**
-   * Optional: finish the work, then go (for example "Put it on the shelf"). The activity's own
-   * action; if it fails, the child stays with the work and the activity shows its own message.
+   * Optional: finish the work, then go (for example "Put it on the shelf"). It must call only the
+   * activity's existing explicit finish or submit, the same action the child could take on the
+   * page. Never wire it to send or store a draft: unfinished work is never sent to the server
+   * (owner decision 16g, LAI 08). If it fails, the child stays with the work and the activity shows
+   * its own message.
    */
   save?: { label: string; run(): void | Promise<void> };
 }

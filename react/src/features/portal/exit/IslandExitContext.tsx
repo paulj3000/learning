@@ -300,8 +300,10 @@ export function useRegisterUnsavedWork(work: { dirty: boolean } & Partial<Unsave
     latest.current = work;
   });
   const registerUnsavedWork = exit?.registerUnsavedWork;
+  // Re-registers after a child switch, which clears the registry (LAI 08).
+  const childId = exit?.childId;
   useEffect(() => {
     if (!registerUnsavedWork) return undefined;
     return registerUnsavedWork(() => ({ ...UNSAVED_WORK_DEFAULTS, ...latest.current }));
-  }, [registerUnsavedWork]);
+  }, [registerUnsavedWork, childId]);
 }

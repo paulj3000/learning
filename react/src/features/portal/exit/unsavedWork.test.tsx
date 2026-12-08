@@ -82,12 +82,15 @@ async function typeStory() {
 let fetchSpy: ReturnType<typeof vi.spyOn>;
 let setItemSpy: ReturnType<typeof vi.spyOn>;
 let idbSpy: ReturnType<typeof vi.fn>;
+let cookieSpy: ReturnType<typeof vi.fn<(value: string) => void>>;
 
 beforeEach(() => {
   fetchSpy = vi.spyOn(globalThis, 'fetch');
   setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
   idbSpy = vi.fn();
   vi.stubGlobal('indexedDB', { open: idbSpy });
+  cookieSpy = vi.fn<(value: string) => void>();
+  Object.defineProperty(document, 'cookie', { configurable: true, get: () => '', set: cookieSpy });
 });
 
 afterEach(() => {
@@ -95,6 +98,9 @@ afterEach(() => {
   expect(fetchSpy).not.toHaveBeenCalled();
   expect(setItemSpy).not.toHaveBeenCalled();
   expect(idbSpy).not.toHaveBeenCalled();
+  expect(cookieSpy).not.toHaveBeenCalled();
+  // Back to the document's own cookie property.
+  Reflect.deleteProperty(document, 'cookie');
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -285,5 +291,23 @@ describe('unsaved work warning (LAI-NAV-16g)', () => {
     expect(unload.defaultPrevented).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('an activity still open across a child switch warns again for the new child', async () => {
+    function Island({ childId }: { childId: string }) {
+      return (
+        <MemoryRouter initialEntries={[`/island/${childId}/explore/castle-writing-room`]}>
+          <IslandExitProvider childId={childId}>
+            <StandardExitControls />
+            <Draft />
+          </IslandExitProvider>
+        </MemoryRouter>
+      );
+    }
+    const { rerender } = render(<Island childId={CHILD} />);
+    rerender(<Island childId="child-2" />);
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    expect(screen.getByRole('dialog', { name: 'Leave your story?' })).toBeInTheDocument();
   });
 });
