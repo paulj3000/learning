@@ -48,8 +48,10 @@ ownership. Not merged, not deployed. LAI 05 holds merge slot 4.
     - It is now its own card and its own registry destination (`treasure-cove`).
     - It has a landing spawn, `cove-landing`.
     - It returns to the harbor or the origin.
-    - **M-PBB-3, open for an owner decision:** the card is titled "Treasure Rush" in Realm
-      Explorer but "Treasure Cove" in Realm detail and in the 3D scene.
+    - **M-PBB-3, decided (owner D10, option A, 2026-12-08):** the playable location is "Treasure
+      Cove" everywhere, so the Realm Explorer card now says "Treasure Cove", as Realm detail and
+      the 3D scene already did. "Treasure Rush" stays the name of the adventure experience: the
+      cove's quest keeps its title. Internal ids (`treasure-rush-cove`) are unchanged.
   - Crocodile Creek: it enters at its own spawn, and its exit says "Go back to Treasure Cove",
     leading to `explore/treasure-rush-cove`. That is correct by design. **M-CC-1** (it is listed as
     a standalone home-Island Place while being a cove sub-area) is unchanged and left to PBB 2.0.
