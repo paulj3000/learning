@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import styles from './IslandLocationPage.module.css';
 import { IslandLayout } from '../features/island/IslandLayout';
 import { getIslandLocation, isLocationUnlocked } from '../features/island/locations';
-import { getHomeWorld } from '../features/worlds/worlds';
+import { getHomeWorld, getWorld } from '../features/worlds/worlds';
+import { isWorldUnlocked } from '../features/worlds/travel';
 import {
   getAdventureTemplatesForLocation,
   resolveAdventureForAgeBand,
@@ -143,6 +144,28 @@ export function IslandLocationPage() {
           <p className={styles.decoration}>
             This part of the island has not been discovered yet. Maybe a new story will lead you
             here.
+          </p>
+          <Link className={styles.backLink} to={backTo}>
+            Back to the map
+          </Link>
+        </div>
+      </IslandLayout>
+    );
+  }
+
+  /*
+    LAI-NAV-01 (Creature Care Cove audit): a Place in another Realm is reached by travelling there,
+    which the Realm page guards. A direct link here skipped that, so it opened the cove before the
+    voyage was earned. The same calm words as the Realm's own locked card; Django decides (R5).
+  */
+  const placeWorld = getWorld(location.worldSlug);
+  if (placeWorld && !isWorldUnlocked(placeWorld, worldChangeKeys)) {
+    return (
+      <IslandLayout childId={childId}>
+        <div className={styles.content}>
+          <p className={styles.decoration}>
+            {placeWorld.travelRequirement?.lockedHint ??
+              'That Realm is not ready for visitors yet.'}
           </p>
           <Link className={styles.backLink} to={backTo}>
             Back to the map

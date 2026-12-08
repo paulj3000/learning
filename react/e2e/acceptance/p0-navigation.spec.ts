@@ -103,7 +103,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
         await expect(
           page.getByRole('heading', { level: 1, name: 'Explore the Realms' }),
         ).toBeVisible();
-        await expect(page.getByRole('article', { name: 'Treasure Rush' })).toBeVisible();
+        await expect(page.getByRole('article', { name: 'Treasure Cove' })).toBeVisible();
         await noHorizontalOverflow(page);
         await page.screenshot({ path: `${SHOTS}/realms-${viewport.name}.png`, fullPage: true });
       });
@@ -112,8 +112,8 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
         // The explorer shows each published home Place as its own card with a real link in.
         await expect(
           page
-            .getByRole('article', { name: 'Treasure Rush' })
-            .getByRole('link', { name: 'Explore Treasure Rush in 3D' }),
+            .getByRole('article', { name: 'Treasure Cove' })
+            .getByRole('link', { name: 'Explore Treasure Cove in 3D' }),
         ).toHaveAttribute('href', `/island/${childId}/explore/treasure-rush-cove`);
         await expect(
           page
@@ -181,7 +181,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
         await expect(page).toHaveURL(new RegExp(`/island/${childId}$`));
         await childNav(page).getByRole('link', { name: 'Realms' }).click();
         await expect(page).toHaveURL(new RegExp(`/island/${childId}/realms$`));
-        await expect(page.getByRole('article', { name: 'Treasure Rush' })).toBeVisible();
+        await expect(page.getByRole('article', { name: 'Treasure Cove' })).toBeVisible();
       });
     });
   }
@@ -233,7 +233,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
     void problems;
     await signInAs(page, parent);
     await page.goto(`/island/${childId}/realms`);
-    await expect(page.getByRole('article', { name: 'Treasure Rush' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Treasure Cove' })).toBeVisible();
     await page.goto(`/island/${childId}/realms/learning-adventure-island`);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Learning Adventure Island' }),
@@ -262,7 +262,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
     expect(await alert.innerText()).not.toMatch(/amplify|sandbox/i);
     await page.unroute(`**/api/v1/children/${childId}/islands/`);
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('article', { name: 'Treasure Rush' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Treasure Cove' })).toBeVisible();
   });
 });
 

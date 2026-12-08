@@ -104,7 +104,7 @@ describe('RealmExplorerPage (AP-03)', () => {
         'Choose your next adventure. Discover hidden treasures, solve mysteries and explore magical worlds.',
       ),
     ).toBeInTheDocument();
-    expect(await screen.findByRole('article', { name: 'Treasure Rush' })).toBeVisible();
+    expect(await screen.findByRole('article', { name: 'Treasure Cove' })).toBeVisible();
     expect(card("Storykeeper's Castle")).toBeInTheDocument();
     expect(card('Firepeak Volcano')).toBeInTheDocument();
     expect(card('Creature Care Cove')).toBeInTheDocument();
@@ -122,16 +122,16 @@ describe('RealmExplorerPage (AP-03)', () => {
 
   it('marks Realms as current in the navigation and offers no "Leave island" here', async () => {
     renderAt('/island/child-1/realms');
-    await screen.findByRole('article', { name: 'Treasure Rush' });
+    await screen.findByRole('article', { name: 'Treasure Cove' });
     expect(screen.getByRole('link', { name: 'Realms' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('button', { name: 'Leave island' })).not.toBeInTheDocument();
   });
 
   it('gives each home destination its own existing route and educational subjects', async () => {
     renderAt('/island/child-1/realms');
-    const treasure = await screen.findByRole('article', { name: 'Treasure Rush' });
+    const treasure = await screen.findByRole('article', { name: 'Treasure Cove' });
     expect(
-      within(treasure).getByRole('link', { name: 'Explore Treasure Rush in 3D' }),
+      within(treasure).getByRole('link', { name: 'Explore Treasure Cove in 3D' }),
     ).toHaveAttribute('href', '/island/child-1/explore/treasure-rush-cove');
     // LAI-NAV-01: the cove card opens only the cove; the bay is its own card.
     expect(
@@ -184,7 +184,7 @@ describe('RealmExplorerPage (AP-03)', () => {
         .getAllByRole('article')
         .map((article) => within(article).getByRole('heading').textContent),
     ).toEqual([
-      'Treasure Rush',
+      'Treasure Cove',
       'Pirate Builder Bay',
       "Storykeeper's Castle",
       'Firepeak Volcano',
@@ -205,7 +205,7 @@ describe('RealmExplorerPage (AP-03)', () => {
     const home = await screen.findByRole('article', { name: 'Adventure Island' });
     expect(within(home).getByText('Locked')).toBeInTheDocument();
     expect(within(home).queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.queryByRole('article', { name: 'Treasure Rush' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Treasure Cove' })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: 'See all places on Adventure Island' }),
     ).not.toBeInTheDocument();
@@ -213,7 +213,7 @@ describe('RealmExplorerPage (AP-03)', () => {
 
   it('shows a locked Realm with a lock and its hint, and nothing to press', async () => {
     renderAt('/island/child-1/realms');
-    await screen.findByRole('article', { name: 'Treasure Rush' });
+    await screen.findByRole('article', { name: 'Treasure Cove' });
     const cove = card('Creature Care Cove');
     expect(within(cove).getByText('Locked')).toBeInTheDocument();
     expect(within(cove).getByText(/Help Pip at Pirate Builder Bay first\./)).toBeInTheDocument();
@@ -224,8 +224,8 @@ describe('RealmExplorerPage (AP-03)', () => {
   it('offers Continue straight into the 3D Area with an open session', async () => {
     mocks.getIslandsFor.mockResolvedValue(testCatalog({ resume: true }));
     renderAt('/island/child-1/realms');
-    const home = await screen.findByRole('article', { name: 'Treasure Rush' });
-    expect(within(home).getByRole('link', { name: 'Continue in Treasure Rush' })).toHaveAttribute(
+    const home = await screen.findByRole('article', { name: 'Treasure Cove' });
+    expect(within(home).getByRole('link', { name: 'Continue in Treasure Cove' })).toHaveAttribute(
       'href',
       '/island/child-1/explore/treasure-rush-cove',
     );
@@ -233,7 +233,7 @@ describe('RealmExplorerPage (AP-03)', () => {
 
   it('filters without leaving the page, and the URL keeps the choice', async () => {
     renderAt('/island/child-1/realms');
-    await screen.findByRole('article', { name: 'Treasure Rush' });
+    await screen.findByRole('article', { name: 'Treasure Cove' });
     const subjects = screen.getByRole('group', { name: 'Subject' });
     expect(
       within(subjects)
@@ -249,7 +249,7 @@ describe('RealmExplorerPage (AP-03)', () => {
     expect(screen.queryByRole('article', { name: 'Creature Care Cove' })).not.toBeInTheDocument();
     expect(screen.getByRole('status', { name: '' })).toBeDefined();
     expect(card("Storykeeper's Castle")).toBeInTheDocument();
-    expect(screen.queryByRole('article', { name: 'Treasure Rush' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Treasure Cove' })).not.toBeInTheDocument();
     expect(screen.getByText('Showing 1 of 5 destinations')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Ages 3 to 4' }));
@@ -291,7 +291,7 @@ describe('RealmExplorerPage (AP-03)', () => {
       'We could not load the Realms right now.',
     );
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('article', { name: 'Treasure Rush' })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Treasure Cove' })).toBeInTheDocument();
     expect(mocks.getIslandsFor).toHaveBeenCalledTimes(2);
   });
 
@@ -312,7 +312,7 @@ describe('RealmExplorerPage (AP-03)', () => {
 
   it('draws every card without a picture download when no picture is published', async () => {
     renderAt('/island/child-1/realms');
-    await screen.findByRole('article', { name: 'Treasure Rush' });
+    await screen.findByRole('article', { name: 'Treasure Cove' });
     expect(document.querySelector('img[src="/x.png"]')).toBeNull();
     expect(mocks.resolve).not.toHaveBeenCalled();
   });
@@ -325,7 +325,7 @@ describe('RealmExplorerPage (AP-03)', () => {
     expect(alert).toHaveTextContent('The island is taking too long to answer.');
     expect(screen.queryByText('Finding your Realms...')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('article', { name: 'Treasure Rush' })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Treasure Cove' })).toBeInTheDocument();
   });
 
   it('asks for a grown-up to sign in again when the session has expired', async () => {
@@ -481,7 +481,7 @@ describe('RealmDetailPage (AP-03)', () => {
 
   it('reuses the Explorer’s fresh catalog instead of reading it again', async () => {
     const first = renderAt('/island/child-1/realms');
-    await screen.findByRole('article', { name: 'Treasure Rush' });
+    await screen.findByRole('article', { name: 'Treasure Cove' });
     first.unmount();
     renderAt('/island/child-1/realms/learning-adventure-island');
     await screen.findByRole('heading', { level: 1, name: 'Learning Adventure Island' });

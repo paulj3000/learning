@@ -3,15 +3,19 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cognitoAuth } from '../../lib/cognito';
 import styles from './AuthForm.module.css';
 import { describeAuthError } from './errors';
+import { afterSignInPath } from './safeRedirect';
 import { validateEmail, validatePassword } from './validators';
 
 const UNSUPPORTED_STEP =
   'This account needs a step this app cannot finish yet. Please reset your password and try again.';
 
 interface LocationState {
-  from?: { pathname?: string };
+  /** The page a guard sent the visitor away from; validated by afterSignInPath. */
+  from?: unknown;
   /** Set by the confirmation page when it could not sign in by itself. */
   confirmed?: boolean;
+  /** Set by RequireParent when Django ended the session mid-use (LAI-NAV-08). */
+  sessionExpired?: boolean;
 }
 
 export function SignInForm() {
@@ -47,7 +51,7 @@ export function SignInForm() {
         setFormError(UNSUPPORTED_STEP);
         return;
       }
-      navigate(state?.from?.pathname ?? '/home', { replace: true });
+      navigate(afterSignInPath(state), { replace: true });
     } catch (error) {
       setFormError(describeAuthError(error));
     } finally {
@@ -60,6 +64,11 @@ export function SignInForm() {
       <form className={styles.card} onSubmit={handleSubmit} noValidate>
         <h1 className={styles.heading}>Sign in</h1>
         <p className={styles.lead}>Welcome back. Sign in to reach your parent dashboard.</p>
+        {state?.sessionExpired && !formError ? (
+          <p className={styles.notice}>
+            You were signed out. Sign in again to go back to where you were.
+          </p>
+        ) : null}
         {state?.confirmed && !formError ? (
           <p className={styles.notice}>Your email is confirmed. Sign in to continue.</p>
         ) : null}

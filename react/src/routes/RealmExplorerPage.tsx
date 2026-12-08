@@ -182,7 +182,7 @@ function placeCopy(place: RealmPlace): { displayTitle?: string; displayTagline?:
     case 'pirate-builder-bay':
       return place.area?.href.endsWith('/treasure-rush-cove')
         ? {
-            displayTitle: 'Treasure Rush',
+            displayTitle: 'Treasure Cove',
             displayTagline: 'Discover hidden pirate treasures.',
           }
         : {};
@@ -222,7 +222,7 @@ function explorerDestinations(
   const destinations = realms.flatMap<Destination>((realm) => {
     if (realm.isHome && realm.state === 'AVAILABLE') {
       // LAI-NAV-01: one card per destination. Pirate Builder Bay's linked Area (Treasure Cove)
-      // gets its own "Treasure Rush" card; the bay's card opens the bay directly.
+      // gets its own "Treasure Cove" card (owner D10); the bay's card opens the bay directly.
       return realm.places.flatMap((whole) =>
         splitLinkedArea(whole).map(({ place, part }): Destination => {
           const copy = part === 'place' ? {} : placeCopy(place);
