@@ -345,7 +345,7 @@ export function IslandLocationPage() {
           Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation.
           Their /world/* URLs still resolve and no Phaser code is retired here (ADR-020 gates).
           The bay's view from above stays: it is the Sprouts' non-3D route (ADR-008, R6). Sprouts
-          also keep their current Phaser camp and workshop until the owner rules (see below).
+          also keep their current Phaser workshop (owner, 2026-12-08; see below).
         */}
         {location.slug === 'storykeeper-castle' && childProfile.ageBand === 'SPROUT' ? (
           <Link
@@ -364,21 +364,16 @@ export function IslandLocationPage() {
           </Link>
         ) : null}
         {/*
-          LAI-2206: the 3D camp. Sprouts are not offered it until the owner confirms a 3D-first
-          camp for them (ADR-008), so until then they keep their current route, the Phaser camp
-          (D2 review, 2026-12-08). The 3D view applies the same unlock guard as this page.
+          LAI-2206: the 3D camp, for every band. Owner 2026-12-06: Sprouts enter the 3D camp
+          directly (an ADR-008 waiver for this entry), as the destination registry sends their
+          camp card. The 3D view applies the same unlock guard as this page.
         */}
-        {location.slug === 'fossil-ridge-camp' && childProfile.ageBand !== 'SPROUT' ? (
+        {location.slug === 'fossil-ridge-camp' ? (
           <Link
             className={styles.walkLink}
             to={locationWorldPath(childId, FOSSIL_RIDGE_CAMP_REGION_ID)}
           >
             Walk into the camp
-          </Link>
-        ) : null}
-        {location.slug === 'fossil-ridge-camp' && childProfile.ageBand === 'SPROUT' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/fossil-ridge-camp`}>
-            Try exploring the camp (new!)
           </Link>
         ) : null}
         {location.slug === 'castle-writing-room' ? (

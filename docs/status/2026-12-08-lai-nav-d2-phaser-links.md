@@ -17,7 +17,8 @@
   - "Try the 3D room (preview)" becomes "Walk into the Writing Room".
 - `WelcomeHarbor.tsx` removes the "Peek at an early 3D preview (new!)" tile (`/world/three-sandbox`).
 - Sprouts now get "Walk into the forest" (owner D-NAV-02-E).
-- **LAI 04's review (2026-12-08):** Sprouts keep their current route until the owner rules. They keep the Phaser camp ("Try exploring the camp (new!)") and the Phaser workshop ("Try exploring the workshop (new!)"). The owner said today that Sprouts keep their current workshop route, and a 3D-first camp for Sprouts would be a new ADR-008 exception. Only Pathfinders and Explorers lose those two links.
+- Sprouts get "Walk into the camp" too. The owner decided on 2026-12-06 (sicxnDVb, part 2) that Fossil Ridge Camp Sprouts enter the 3D camp directly (ADR-008 waiver for this entry; RULE-NO-PHASER). LAI 05 found this decision after LAI 04's review asked for confirmation.
+- Sprouts keep their current Phaser workshop link, "Try exploring the workshop (new!)" (owner decision D1 option a, 2026-12-08). Only Pathfinders and Explorers lose it.
 - Kept:
   - the bay's "See the bay from above", the Sprouts' non-3D route into the bay (read as R6);
   - every `/world/*` route in `AppRoutes`;
@@ -26,10 +27,7 @@
 
 ## Open (owner)
 
-- Should Sprouts go 3D-first into the camp? The registry already sends their card there.
-- Is Sprouts' "current route" to Bolt's Workshop the Phaser link (kept here) or the card?
-- Bolt's Workshop has no 3D entry, so Pathfinders and Explorers have no walk-in route there after D2.
-- LAI 03 adds its own no-`/world/` page test after this lands.
+- Bolt's Workshop has no 3D scene yet (D-NAV-04-B is building it), so Pathfinders and Explorers have no walk-in route there after D2.
 
 ## Evidence
 
@@ -39,3 +37,4 @@
 - Deferred to merge readiness: the e2e specs, full suites, lint and build.
 - After LAI 04's review (Sprouts' camp and workshop routes kept): typecheck 0. `IslandLocationPage`, `WelcomeHarbor` and `AppRoutes.phaserWorlds`: 3 files, 79 passed.
   - The first run of this change failed to load `IslandLocationPage.test.tsx`: my edit script left stray lines. I removed them, then the rerun passed.
+- Camp restored to 3D for Sprouts (owner 2026-12-06): typecheck 0; 3 files, 79 passed on the first run.
