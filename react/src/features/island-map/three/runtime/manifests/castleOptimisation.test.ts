@@ -37,6 +37,14 @@ const isChamberAddition = (id: string) =>
   id.startsWith('castle-marker:chamber:') ||
   id.startsWith('view:chamber:');
 
+/**
+ * LAI-NAV-02 (owner decision D-NAV-02-B): the Writing Room's plain library door, added after the
+ * baseline. Its interaction, walk-up zone and door model are the only navigation additions.
+ */
+const NAV_ADDITIONS = new Set(['castle-writing-room-door', 'writing-room-door']);
+const isNavAddition = (id: string) => NAV_ADDITIONS.has(id);
+const idOf = (entry: unknown) => (Array.isArray(entry) ? (entry[0] as string) : (entry as string));
+
 describe('colliders, zones, interactions and ids are unchanged by the optimisation', () => {
   const now = gameplaySnapshot(MANIFEST) as Record<string, unknown[]>;
   const before = baseline as unknown as Record<string, unknown[]>;
@@ -48,13 +56,29 @@ describe('colliders, zones, interactions and ids are unchanged by the optimisati
   it.each(['interactions', 'checkpoints', 'props', 'npcs', 'collectibles', 'sceneryIds'])(
     'keeps %s identical, in order',
     (key) => {
-      expect(now[key]).toEqual(before[key]);
+      const entries = now[key];
+      const kept = Array.isArray(entries)
+        ? entries.filter((entry) => !isNavAddition(idOf(entry)))
+        : entries;
+      expect(kept).toEqual(before[key]);
     },
   );
 
+  it('adds only the Writing Room door for LAI-NAV-02', () => {
+    expect(now.interactions.filter((id) => isNavAddition(idOf(id)))).toEqual([
+      'castle-writing-room-door',
+    ]);
+    expect(now.sceneryIds.filter((id) => isNavAddition(idOf(id)))).toEqual(['writing-room-door']);
+    expect(now.zones.filter((zone) => isNavAddition(idOf(zone))).map(idOf)).toEqual([
+      'castle-writing-room-door',
+    ]);
+  });
+
   it('keeps every zone, adding only the optional ledge view zone', () => {
     const zoneId = (zone: unknown) => (zone as [string])[0];
-    expect(now.zones.filter((zone) => !isChamberAddition(zoneId(zone)))).toEqual(before.zones);
+    expect(
+      now.zones.filter((zone) => !isChamberAddition(zoneId(zone)) && !isNavAddition(zoneId(zone))),
+    ).toEqual(before.zones);
     expect(now.zones.filter((zone) => isChamberAddition(zoneId(zone))).map(zoneId)).toEqual([
       CHAMBER_VIEW_ZONE_ID,
     ]);
