@@ -5,6 +5,7 @@ import copy
 
 import pytest
 
+from apps.catalog import authoring
 from apps.core.content_status import ContentStatus
 from apps.education.models import SkillEvidence, SkillProgress
 from apps.game_sessions.models import PuzzleAttempt
@@ -509,3 +510,38 @@ class TestPlay:
         body = solve(client, child, session, "stones", RIGHT_STONES).json()
         assert body["solvedNow"] is True
         assert evidence(child, "comparing-lengths") == [("CORRECT", 0)]
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+class TestEntityMapsAreThePuzzlesOwnObjects:
+    """EML-02: SORT_ITEMS and SHARE_ITEMS entity maps are checked like the older kinds' maps."""
+
+    @pytest.mark.parametrize(
+        ("puzzle_id", "key", "ids"),
+        [
+            ("sort-items", "binEntities", ["bucket", "crate"]),
+            ("sort-items", "itemEntities", ["conch", "scallop", "pebble"]),
+            ("share-items", "containerEntities", ["pip", "polly"]),
+        ],
+    )
+    def test_a_map_to_an_object_outside_the_puzzle_is_refused(
+        self, interactive, puzzle_id, key, ids
+    ):
+        puzzle = AreaPuzzle.objects.get(puzzle_id=puzzle_id)
+        body = authoring.current_body(puzzle)
+        body["ageBands"]["PATHFINDER"][key] = {
+            ref: f"somewhere-else-{n}" for n, ref in enumerate(ids)
+        }
+        if puzzle_id == "share-items":
+            # A map must name every container of every variant (`_check_entities`).
+            body["ageBands"]["PATHFINDER"]["variants"] = body["ageBands"]["PATHFINDER"]["variants"][
+                :1
+            ]
+        problems = authoring.validate(puzzle, body)
+        assert any("somewhere-else-0" in p and "this puzzle's objects" in p for p in problems)
+
+    def test_the_seeded_bodies_still_validate(self, interactive):
+        for puzzle_id in ("sort-items", "share-items", "navigate-route"):
+            puzzle = AreaPuzzle.objects.get(puzzle_id=puzzle_id)
+            assert authoring.validate(puzzle, authoring.current_body(puzzle)) == []
