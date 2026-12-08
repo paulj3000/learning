@@ -15,7 +15,7 @@ import { portalPath, realmExplorerPath, type LeftIslandState } from './adventure
 import { isAuthPath, isSafeInAppPath } from '../destinations/safePath';
 import { LeaveIslandConfirm } from './LeaveIslandConfirm';
 import { UnsavedWorkConfirm } from './UnsavedWorkConfirm';
-import { leaveFullscreenForDialog } from './dialogFullscreen';
+import { leaveFullscreenForDialog, returnToFullscreen } from './dialogFullscreen';
 import {
   UNSAVED_WORK_DEFAULTS,
   createUnsavedWorkRegistry,
@@ -220,9 +220,12 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
       }
       if (warningRef.current) {
         if (heldRef.current) {
-          // REV-02 b: another Back while the same warning is open (even while "finish first"
-          // runs). One dialog, kept as it is: its answer applies to the latest held move.
-          heldRef.current = held;
+          // REV-02 b and P3-6: another Back or Forward while the same warning is open (even while
+          // "finish first" runs). One dialog, kept as it is, and its answer still applies to the
+          // move the child was first asked about: Leave replays that move's own target, so a
+          // Back then a Forward never turns Leave into the Forward. The router holds the newer
+          // move meanwhile; Keep releases whatever it holds.
+          return;
         } else {
           // The child is answering another warning: this move is not held behind it.
           held.reset();
@@ -319,9 +322,32 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
    * unsaved-work warning alike). `inert` follows `dialogOpen`, so every close path clears it.
    */
   const dialogOpen = warning !== null || confirming;
+  /**
+   * Owner decision P3-2, option A: the element this provider took out of full screen for the open
+   * dialog, if it did. Only Keep uses it; every other close (Leave, a save, navigation, a failed
+   * save, a bypass, a child switch, unmount) drops it, so nothing else re-enters full screen.
+   */
+  const fullscreenToRestore = useRef<Element | null>(null);
   useLayoutEffect(() => {
-    if (dialogOpen) leaveFullscreenForDialog();
+    if (!dialogOpen) {
+      fullscreenToRestore.current = null;
+      return;
+    }
+    const left = leaveFullscreenForDialog();
+    if (left) fullscreenToRestore.current = left;
   }, [dialogOpen]);
+  useEffect(
+    () => () => {
+      fullscreenToRestore.current = null;
+    },
+    [childId],
+  );
+  /** Keep's half of P3-2: runs inside the Keep tap, before the dialog closes. */
+  const keepFullscreen = useCallback(() => {
+    const element = fullscreenToRestore.current;
+    fullscreenToRestore.current = null;
+    if (element && !unsavedWorkBypassed()) returnToFullscreen(element);
+  }, []);
 
   const value = useMemo<IslandExit>(
     () => ({
@@ -363,13 +389,19 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
         <LeaveIslandConfirm
           leavingIsland={typeof destinationRef.current !== 'object'}
           onLeave={() => void leaveNow()}
-          onStay={() => setConfirming(false)}
+          onStay={() => {
+            keepFullscreen();
+            setConfirming(false);
+          }}
         />
       ) : null}
       {warning ? (
         <UnsavedWorkConfirm
           prompt={warning.work}
-          onKeep={() => closeWarning('stay')}
+          onKeep={() => {
+            keepFullscreen();
+            closeWarning('stay');
+          }}
           onLeave={() => closeWarning('go')}
           onSave={
             warning.work.save
@@ -442,9 +474,13 @@ function HistoryBlocker({
     }
     if (reported.current === blocker) return;
     reported.current = blocker;
+    // `proceed` is this move's own (React Router keeps its target and distance with it), so a
+    // later held move cannot redirect it (P3-6); it acts only while the router still holds a move.
+    // `reset` releases whatever the router holds now.
+    const own = blocker;
     onHeld({
       proceed: () => {
-        if (latest.current.state === 'blocked') latest.current.proceed();
+        if (latest.current.state === 'blocked') own.proceed();
       },
       reset: () => {
         if (latest.current.state === 'blocked') latest.current.reset();

@@ -313,4 +313,48 @@ describe('browser Back and Forward with unsaved work (LAI-NAV-16h)', () => {
     // Exactly one entry back, never two.
     expect(where()).toBe(castle(A));
   });
+
+  it('Back then Forward with the warning open: Leave follows the first move, the Back (P3-6)', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // The room, with the castle behind it and the parent home ahead of it.
+    const router = createMemoryRouter(
+      [
+        { path: '/island/:childId/*', element: <Island /> },
+        { path: '/sign-in', element: <p>Sign in page</p> },
+        { path: '/home', element: <p>Parent home</p> },
+      ],
+      { initialEntries: [castle(A), room(A), '/home'], initialIndex: 1 },
+    );
+    render(<RouterProvider router={router} />);
+    await typeStory();
+    await back(router);
+    expect(screen.getByRole('dialog', { name: 'Leave your story?' })).toBeInTheDocument();
+    await forward(router);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(where()).toBe(room(A));
+    await userEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+    await waitFor(() => expect(where()).toBe(castle(A)));
+    expect(screen.queryByText('Parent home')).toBeNull();
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/blocker|invariant/i);
+  });
+
+  it('Back then Forward, then Keep: the child stays, and the next Back still works (P3-6)', async () => {
+    const router = createMemoryRouter(
+      [
+        { path: '/island/:childId/*', element: <Island /> },
+        { path: '/home', element: <p>Parent home</p> },
+      ],
+      { initialEntries: [castle(A), room(A), '/home'], initialIndex: 1 },
+    );
+    render(<RouterProvider router={router} />);
+    await typeStory();
+    await back(router);
+    await forward(router);
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(where()).toBe(room(A));
+    await userEvent.clear(screen.getByLabelText('Story'));
+    await back(router);
+    expect(where()).toBe(castle(A));
+  });
 });
