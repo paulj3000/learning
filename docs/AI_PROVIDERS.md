@@ -49,9 +49,10 @@ ticket did not touch.
 
 ## 3. Model routing
 
-Optional settings, read with defaults; **not yet defined in `config/settings`** (outside this
-ticket's allowed paths). Wiring them to environment variables is an integration step that needs
-owner approval for any value other than the defaults.
+Optional settings, declared in `config/settings/base.py` from the environment and empty by
+default (LAI-AI-20; table in `docs/AI_SERVICE.md` section 5). In the environment
+`LAI_AI_MODEL_ROUTES` is JSON and the two lists are comma-separated. Any value other than the
+defaults needs owner approval.
 
 ```python
 LAI_AI_MODEL_ROUTES = {
@@ -116,8 +117,8 @@ all targets failing gives authored content; unsafe routing gives a `CONFIGURATIO
 
 ## 8. Remaining work
 
-- Define the three routing settings in `config/settings/base.py` (integration; defaults keep
-  today's behaviour).
+- ~~Define the three routing settings in `config/settings/base.py`.~~ Done in LAI-AI-20
+  (2026-12-07); defaults keep today's behaviour.
 - Owner decision on any non-default model route or a second provider (section 6).
 - Browser QA: not applicable to this change (no client or UI change; the turn contract and
   authored fallbacks are unchanged).

@@ -116,8 +116,11 @@ Bedrock latency metric. Audit rows gain `provider=cache` and failure categories
 
 ## 7. Settings
 
-Read through `lai/apps/ai/cost_settings.py`, which supplies the defaults below and fails closed
-(`CONFIGURATION`, no model call) when a value is out of range.
+Declared in `lai/config/settings/base.py` from environment variables of the same name
+(LAI-AI-20), with the defaults and ranges below; an out-of-range or non-integer value stops the
+settings from loading. They are read through `lai/apps/ai/cost_settings.py`, which holds the same
+defaults and ranges and checks them again on every turn, failing closed (`CONFIGURATION`, no
+model call). The full AI engine settings table is in `docs/AI_SERVICE.md` section 5.
 
 | Setting | Default | Range |
 |---|---|---|
@@ -145,8 +148,8 @@ child); concurrency (12 parallel charges lose nothing; cache and breaker under 8
 
 ## 9. Dependencies and remaining work (outside this ticket's paths)
 
-- **`lai/config/settings/base.py`**: declare the settings in section 7 from environment
-  variables, with the same range checks. Until then the defaults above apply.
+- ~~**`lai/config/settings/base.py`**: declare the settings in section 7 from environment
+  variables, with the same range checks.~~ Done in LAI-AI-20 (2026-12-07).
 - **AI-FU-2**: operators write AI settings to SSM (`/lai/<env>/django/LAI_AI_*`); the new
   settings follow the same path. Turning the cache on in an environment is an owner decision.
 - **AI-FU-1**: no definition was found in this repository; LAI 05 to confirm what it refers to

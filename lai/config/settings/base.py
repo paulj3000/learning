@@ -1,5 +1,6 @@
 """Settings common to every environment. No secrets and no environment-specific behaviour."""
 
+import json
 import os
 import re
 import sys
@@ -337,6 +338,53 @@ def env_list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
 
 
+def env_int(name: str, default: int) -> int:
+    """An integer from the environment; unset or blank gives the default, anything else that is
+    not a whole number fails closed."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be an integer.") from None
+
+
+def env_model_routes(name: str) -> dict[str, list]:
+    """`LAI_AI_MODEL_ROUTES` as JSON: `{"route": ["provider:model-id", ...]}` (an entry may also
+    be `{"provider": ..., "model_id": ...}`). Unset or blank is `{}`; a value of any other shape
+    fails closed. Which providers and models a route may name is checked per turn
+    (`apps/ai/providers/routing.py`), exactly as for a value set in Python."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return {}
+    try:
+        routes = json.loads(raw)
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be a JSON object.") from None
+
+    def entry_ok(entry) -> bool:
+        if isinstance(entry, str):
+            return bool(entry.strip())
+        return (
+            isinstance(entry, dict)
+            and set(entry) <= {"provider", "model_id"}
+            and all(isinstance(value, str) for value in entry.values())
+        )
+
+    if not isinstance(routes, dict) or not all(
+        isinstance(route, str)
+        and route.strip()
+        and isinstance(entries, list)
+        and all(entry_ok(entry) for entry in entries)
+        for route, entries in routes.items()
+    ):
+        raise ImproperlyConfigured(
+            f'{name} must map route names to lists of "provider:model-id" entries.'
+        )
+    return routes
+
+
 # --- AI companion and tutor (Phase 7, LAI-0701 to 0704; docs/AI_SERVICE.md) ------------------
 # `fake` answers locally with no network; `bedrock` calls Amazon Bedrock Converse with the
 # Guardrail; `disabled` serves authored fallback content only. Credentials are never settings:
@@ -384,6 +432,30 @@ LAI_AI_PRICE_TABLE_VERSION = os.environ.get("LAI_AI_PRICE_TABLE_VERSION", "").st
 # (co-op, formerly on Amplify sessions) and story scenes (no Django story catalog yet) still
 # need it. Turning it off is an owner decision, not part of the Amplify removal (AMP-05).
 LAI_AI_ALLOW_CLIENT_AUTHORED = env_bool("LAI_AI_ALLOW_CLIENT_AUTHORED", True)
+# Per-route model routing and provider fallback (LAI-AI-16, docs/AI_PROVIDERS.md). All empty by
+# default: every route then uses LAI_AI_PROVIDER with LAI_AI_MODEL_ID, the providers a route may
+# name are [LAI_AI_PROVIDER] and the approved models are [LAI_AI_MODEL_ID]. Any other value is an
+# owner decision.
+LAI_AI_MODEL_ROUTES = env_model_routes("LAI_AI_MODEL_ROUTES")
+LAI_AI_ENABLED_PROVIDERS = env_list("LAI_AI_ENABLED_PROVIDERS")
+LAI_AI_APPROVED_MODEL_IDS = env_list("LAI_AI_APPROVED_MODEL_IDS")
+# AI Adventure Engine (LAI-AI-02, apps/ai/adventure/flags.py): off, no realm allowlisted, and no
+# model choice by default. Each realm is turned on deliberately (comma-separated realm ids).
+LAI_AI_ADVENTURE_ENGINE_ENABLED = env_bool("LAI_AI_ADVENTURE_ENGINE_ENABLED", False)
+LAI_AI_ADVENTURE_ENGINE_REALMS = env_list("LAI_AI_ADVENTURE_ENGINE_REALMS")
+LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE = env_bool("LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE", False)
+# Cost controls (LAI-AI-17, docs/AI_COST_CONTROLS.md, apps/ai/cost_settings.py, which holds the
+# same defaults and bounds and checks them again on every turn). Daily model-token budgets per
+# session and per child; the response cache stays OFF unless the owner turns it on; the circuit
+# breaker opens after LAI_AI_BREAKER_FAILURES provider failures (0 turns it off).
+LAI_AI_SESSION_TOKENS_PER_DAY = env_int("LAI_AI_SESSION_TOKENS_PER_DAY", 120_000)
+LAI_AI_CHILD_TOKENS_PER_DAY = env_int("LAI_AI_CHILD_TOKENS_PER_DAY", 400_000)
+LAI_AI_RESPONSE_CACHE_ENABLED = env_bool("LAI_AI_RESPONSE_CACHE_ENABLED", False)
+LAI_AI_RESPONSE_CACHE_TTL_SECONDS = env_int("LAI_AI_RESPONSE_CACHE_TTL_SECONDS", 3600)
+LAI_AI_RESPONSE_CACHE_MAX_ENTRIES = env_int("LAI_AI_RESPONSE_CACHE_MAX_ENTRIES", 2000)
+LAI_AI_BREAKER_FAILURES = env_int("LAI_AI_BREAKER_FAILURES", 5)
+LAI_AI_BREAKER_WINDOW_SECONDS = env_int("LAI_AI_BREAKER_WINDOW_SECONDS", 30)
+LAI_AI_BREAKER_OPEN_SECONDS = env_int("LAI_AI_BREAKER_OPEN_SECONDS", 30)
 
 # Content authoring (ADR-047-Q1, LAI-0818). Off: one administrator with the publish permission
 # may publish what they drafted. On: a version must be submitted and approved by a different
@@ -423,6 +495,14 @@ for _name, _low, _high in (
     ("LAI_AI_GLOBAL_TURNS_PER_DAY", 1, 1000000),
     ("LAI_AI_MAX_ATTEMPTS", 1, 3),
     ("LAI_AI_MAX_REQUEST_BYTES", 1024, 65536),
+    # Same bounds as apps/ai/cost_settings.BOUNDS (a test keeps the two in step).
+    ("LAI_AI_SESSION_TOKENS_PER_DAY", 1_000, 5_000_000),
+    ("LAI_AI_CHILD_TOKENS_PER_DAY", 1_000, 20_000_000),
+    ("LAI_AI_RESPONSE_CACHE_TTL_SECONDS", 1, 86_400),
+    ("LAI_AI_RESPONSE_CACHE_MAX_ENTRIES", 1, 100_000),
+    ("LAI_AI_BREAKER_FAILURES", 0, 1_000),
+    ("LAI_AI_BREAKER_WINDOW_SECONDS", 1, 3_600),
+    ("LAI_AI_BREAKER_OPEN_SECONDS", 1, 3_600),
 ):
     if not _low <= globals()[_name] <= _high:
         raise ImproperlyConfigured(f"{_name} must be between {_low} and {_high}.")
