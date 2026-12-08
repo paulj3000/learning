@@ -40,3 +40,18 @@ predicate `shouldBlockHistoryPop`) is defined and tested here; 16h wires it. Tes
 `unsavedWork.test.tsx` 29, `AuthContext.test.tsx` +2. Gate: 15 files, 304 passed, then the
 unsaved-work file 29/29; typecheck clean. Expiry is tested through `AuthContext`; re-test with
 #285 is now merged: its real expiry path (`reportSessionExpired` to `signOut`) is tested and sets the bypass first.
+
+## REV-02 (LAI 12, pass 2): M3 fixed
+
+- **M3 (blocking):** the exit's dialogs render beside the island, outside any full-screen element,
+  and the island is inert behind them, so a full-screen 3D stage showed a frozen game and no
+  dialog (#310's mid-encounter confirm included). The shared provider now ends full screen
+  (`dialogFullscreen.ts`) before either dialog is painted. `inert` follows "a dialog is open", so
+  every close path clears it. The dialog stays inside the child-keyed provider, and the sign-out
+  and expiry bypass is unchanged.
+- **Tests:** a new "full-screen 3D stage" describe in `unsavedWork.test.tsx` (8 tests): both
+  dialogs end full screen and are reachable, focused and not inert; a refusing browser still gets
+  the warning; nothing leaves full screen without a dialog; inert is cleared on Keep, Escape, Leave
+  and a failed save. Three of them fail with the fix removed.
+- **Recorded, not fixed (non-blocking):** NAV-08's own sign-in path list (LAI 08's follow-up after
+  merge); warnings stay off if Cognito sign-out throws. Both are on the follow-up card.
