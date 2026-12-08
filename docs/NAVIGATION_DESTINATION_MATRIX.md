@@ -40,6 +40,9 @@ Paths are under `react/src/` unless they start with `lai/`.
 | M-FH-1 | In P0: a server prerequisite so Heart of Firepeak requires Firepeak finished | LAI 06 |
 | M-SEC-1 | In P0 (reduced): dragon, dino and robot chapters get real Place slugs via the content export and `load_content` (LAI 03, LAI 06 reviews). Butterfly and castle secret-door chapters stay story-only (LAI 03 D-A; D-NAV-02-D) | LAI 03 |
 | M-TC-2 | In P0: Treasure Rush quests added to an Island pack | LAI 01 (LAI 06 reviews) |
+| D-NAV-16 (2026-12-08) | APPROVED as P0 Navigation Engine work. Four standard exits, each with a distinct purpose, and no two leading to the same destination: **Back to [Realm Name]** (realm page or realm hub); **Back to Welcome Harbor** (the canonical Welcome Harbor experience); **Leave Island** (`/island/C/realms`); **Back to [Previous Location]** (where appropriate, within the current adventure). They come from shared contracts and controls, with no per-realm hardcoding, so future realms inherit them. They must be accessible on desktop and tablet, preserve progress, never require finishing an activity before leaving, and respect auth with no unrelated redirects. Welcome Harbor is the central hub; Realms stays a separate destination. Test every realm and adventure. Section 3f. | LAI 04 lead, with LAI 03, LAI 12 and LAI 05 |
+| D-NAV-3 | Superseded by D-NAV-16. North Pole keeps "Back to North Pole" and gains "Back to Welcome Harbor". | LAI 04 / LAI 03 |
+| D-NAV-2 | APPROVED: LAI 04 rebases #234 onto main after #296 and prepares it for review, coordinating with LAI 15 for NAV-ENGINE-03. This authorizes development and integration prep, not a merge. LAI 04 does D-NAV-16 first, then #234. | LAI 04 |
 
 Server gaps being closed in P0 by LAI 06: **G1** region bootstrap and session endpoints ignore
 `place_unlocked`/`island_unlock`, seasonal hiding and World active (`lai/apps/game_sessions/play_state.py:37-45`);
@@ -120,6 +123,41 @@ stays → `/island/C/realms` (unchanged).
 Acceptance: for each row, enter from each listed origin and from a cold deep link; the exit label
 names the expected place and lands on the origin (or the default). A tampered `from` (another
 child, external URL, unknown shape) falls back to the default.
+
+### 3f. Exit set per destination (D-NAV-16, owner 2026-12-08)
+
+Target: every playable destination shows the D-NAV-16 exits that apply, from the shared contract,
+each landing as below, with no two exits sharing a target. Today (candidate 7b432b33): each 3D
+destination has one named exit from the registry `returnTo` (or a carried `?returnTo`), plus
+"Leave island" → `/island/C/realms` (IslandExitContext.tsx:74). An exit whose target is
+`/realms` is suppressed. No destination has a separate "Back to Welcome Harbor" control besides
+its named exit.
+
+| destination.id | Realm | Back to [Realm] | Back to Welcome Harbor | Leave Island | Back to [Previous] | Today |
+|---|---|---|---|---|---|---|
+| welcome-harbor | home | n/a (it is the hub) | n/a (it is the harbor) | `/realms` | n/a | Leave island only |
+| welcome-harbor-walk | home | home hub (Q-16a) | harbor (Q-16b) | `/realms` | n/a | "Back to Welcome Harbor" + Leave |
+| pirate-builder-bay | home | home hub (Q-16a) | harbor | `/realms` | origin via `?returnTo` | named exit (harbor or origin) + Leave |
+| treasure-cove | home | home hub (Q-16a) | harbor | `/realms` | n/a | named exit + Leave |
+| crocodile-creek | home | home hub (Q-16a) | harbor | `/realms` | Treasure Cove | "Back to Treasure Cove" + Leave |
+| storykeeper-castle | home | home hub (Q-16a) | harbor | `/realms` | origin via `?returnTo` | named exit + Leave |
+| castle-writing-room | home | home hub (Q-16a) | harbor | `/realms` | Storykeeper Castle | "Back to Storykeeper Castle" + Leave |
+| firepeak-volcano | home | home hub (Q-16a) | harbor | `/realms` | origin via `?returnTo` | named exit + Leave |
+| firepeak-heart | home | home hub (Q-16a) | harbor | `/realms` | Firepeak Volcano (Q-16c) | named exit (harbor) + Leave |
+| clockwork-harbor | home | home hub (Q-16a) | harbor | `/realms` | origin | named exit + Leave |
+| wonderwild-forest | home | home hub (Q-16a) | harbor | `/realms` | origin | named exit + Leave |
+| dragons-sanctuary | home | home hub (Q-16a) | harbor | `/realms` | origin | named exit + Leave |
+| fossil-ridge-camp | home | home hub (Q-16a) | harbor | `/realms` | origin | named exit + Leave |
+| north-pole-village | north-pole | `/island/C/realms/north-pole` "Back to North Pole" | harbor (NEW, D-NAV-3 superseded) | `/realms` | n/a | "Back to North Pole" + Leave; no harbor control |
+| Creature Care Cove Places (2D) | creature-care-cove | `/realms/creature-care-cove` | harbor | `/realms` | n/a | Place page links only |
+| adventure runner (any) | owning realm | realm | harbor | `/realms` | the Area or Place it was launched from (`?returnTo`) | "Back to <origin>" only |
+
+Open questions to LAI 04 and the manager (they decide how the matrix is filled in):
+- **Q-16a:** For home-Realm destinations, the home Realm's hub is Welcome Harbor (D1), so "Back to [Realm]" and "Back to Welcome Harbor" have the same target. Under "no duplicates", is the home Realm exit simply the harbor exit, so home destinations show three exits?
+- **Q-16b:** "Canonical Welcome Harbor experience": does Back to Welcome Harbor land on `/island/C` (the D1 Welcome Harbor page) or on `explore/welcome-harbor` (3D)? Inside welcome-harbor-walk, the harbor exit cannot point at itself.
+- **Q-16c:** Is "Back to [Previous Location]" the D1-R origin (`?returnTo`, the page the child chose from), or only a within-adventure step back (Writing Room → Castle, Creek → Cove, Heart → Volcano)? When the origin is the harbor or `/realms`, it collapses into another exit and is not shown.
+
+Acceptance checks (added to section 6): for every destination and adventure, in every band, on desktop and touch, each applicable exit is visible, labelled as above, readable aloud, and lands on its target; no two exits share a target; leaving mid-activity loses nothing (resume brings back the same sessionId and step, with no new WorldChange or ledger rows); no exit requires finishing first; a signed-out or wrong-family exit never redirects anywhere unrelated.
 
 ### 3e. Contract b6771ccb vs D1-R (open, with LAI 04)
 
@@ -264,6 +302,7 @@ Required negative and continuity cases:
 - quest reload (LAI 06): on a database that already has QuestProgress for treasure-rush-cove, pips-missing-treasure and pirates-leap, run `load_content` from the candidate export; QuestProgress row count and statuses are unchanged, and no new AwardLedgerEntry appears after reconcile;
 - Creature Care Cove direct Place links (LAI 01 9fcfb62e): `/island/C/locations/cove-care-beach` and `/lantern-tide-pools` without BRIDGE_REPAIRED or TIDE_GATE_SET show the calm locked note, no Start link, and "Back to the map"; with either key the beach opens; the bay is never locked;
 - Admin authoring (regression guard for dea49196): open an adventure step without a picture (for example a Firepeak number-input) in Django Admin, save it unchanged, and confirm no new revision is published and no `scene` appears in the child's step;
+- D-NAV-16 exit set (section 3f), per destination, adventure, band, desktop and touch: every applicable exit visible, correctly labelled, read aloud and landing on its target; no two exits with the same target; leaving mid-activity keeps progress (same session and step on return, no new WorldChange or ledger rows); never forced to finish first; auth respected with no unrelated redirect;
 - adventure runner (LAI 01 6de9bdf0): every adventure ending in a WORLD_CHANGE step (Three Planks, Moonlight Bridge, Tide Gate and others) reaches its completion card automatically, once, with the world change recorded once and no duplicate rewards on refresh or replay;
 - Explorer Tide Gate (M-WH-4): BRIDGE_REPAIRED and TIDE_GATE_SET are both recorded; the harbor bridge shows repaired;
 - OPEN: every realm card must open via `resolveDestination` with origin. `CARD_ENTRY_PLACES` (LAI 01's mechanism, #286 7ccc2a23) holds only pirate-builder-bay so far. Ownership (LAI 05 ruling): LAI 02 adds storykeeper-castle, castle-writing-room and wonderwild-forest in #288; LAI 03 adds dragons-sanctuary, fossil-ridge-camp, firepeak-volcano, firepeak-heart and north-pole-village. Each comes with a per-band spec. Until then those cards open the Place-page fallback and fail D-NAV-02-A and D-NAV-02-E;
