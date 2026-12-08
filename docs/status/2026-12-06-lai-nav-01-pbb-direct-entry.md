@@ -33,6 +33,23 @@ ownership. Not merged, not deployed. LAI 05 holds merge slot 4.
   then sets the gate (TIDE_GATE_SET). Version 1. LAI 06 approved.
 - **M-TC-2** (`b9f3ae68`): the three Treasure Rush quests join the home Island pack. Django-owned
   quests are left alone (ADR-047). LAI 06 approved.
+- **Owner decisions, 2026-12-08** (relayed by the manager; new commits on this PR):
+  - **D10** (`f63c18da`): the playable cove is "Treasure Cove" on its Realm Explorer card, as it
+    already was elsewhere. "Treasure Rush" stays the experience's name (the cove's quest keeps its
+    title). Internal ids are unchanged.
+  - **D8** (`8e2a7e29`, `e1f74219`): Treasure Cove counts toward the home Realm milestone.
+    - Writing the test found a defect in M-TC-2: the legacy `treasure-rush-cove` quest, offered
+      nowhere but still active, was in the home pack, so no new child could reach the milestone.
+    - It now stays in no Island. A database that loaded the earlier export clears it on its next
+      `load_content`.
+    - Tests: the milestone needs Pip's Missing Treasure and Pirate's Leap and pays once, and a
+      child who already held it keeps it with no second award. LAI 06 reviewed the approach.
+  - **D7** (`88d9f138`): the shared runner fix is covered across world-change kinds: bridge
+    repair, door unlock, gate set and environment change. Each is recorded once and shown in the
+    world state. A repeated request and a refresh record nothing again, resume continues the same
+    session, an existing save advances without a second row, and no reward is paid twice.
+  - **Decision 13** (Beat the Tide no longer sets BRIDGE_REPAIRED) is LAI 06's. Nothing on this
+    branch assumes otherwise.
 - **Place card locked state** (`7ccc2a23`): `placeCardEntry` takes world changes and returns open
   or locked. PlaceCard shows a locked state as a calm note with no links. LAI 04 agreed.
 - **Blocking fix** (`9bca8afb`, found by LAI 05): the Admin step editor materialised an absent
@@ -65,8 +82,6 @@ ownership. Not merged, not deployed. LAI 05 holds merge slot 4.
   - Only Pathfinders get `reward-bridge-repaired`.
   - Quest `fix-the-bridge`'s SOLVE objective names the Pathfinder adventure. LAI 06 suggested a
     WORLD_CHANGE_PRESENT objective.
-  - M-TC-2 makes the home REALM_MILESTONE also need the three Treasure Rush quests. This is a
-    scoring-policy question for the owner.
   - The Admin editor cannot remove an existing `scene`.
   - The cove page guard reads the static `worlds.ts` travel rule. LAI 06 prefers the server's
     `unlocked`; they agree today.
