@@ -39,4 +39,4 @@ async continuation; M2 moves within the page pass; N1 `useGuardedNavigate` (adop
 predicate `shouldBlockHistoryPop`) is defined and tested here; 16h wires it. Tests:
 `unsavedWork.test.tsx` 29, `AuthContext.test.tsx` +2. Gate: 15 files, 304 passed, then the
 unsaved-work file 29/29; typecheck clean. Expiry is tested through `AuthContext`; re-test with
-#285's real expiry path after it merges.
+#285 is now merged: its real expiry path (`reportSessionExpired` to `signOut`) is tested and sets the bypass first.

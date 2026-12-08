@@ -142,7 +142,9 @@
           "restore-the-great-storybook-explorers",
           "restore-the-great-storybook-pathfinders-more",
           "the-volcano-awakens",
-          "the-heart-of-firepeak"
+          "the-heart-of-firepeak",
+          "pips-missing-treasure",
+          "pirates-leap"
         ],
         "storySlugs": [
           "dragon-of-ember-mountain",
@@ -315,5 +317,5 @@
       "title": "North Pole"
     }
   ],
-  "schemaVersion": 3
+  "schemaVersion": 4
 }
