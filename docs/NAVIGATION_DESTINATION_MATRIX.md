@@ -76,6 +76,7 @@ Paths are under `react/src/` unless they start with `lai/`.
 | #313 review (2026-12-08) | LAI 12's findings ACCEPTED; all blockers fixed before 16h. LAI 12 and LAI 08 re-review the corrected #313 and then 16h; earlier approvals do not cover modified code. Only the reviewed implementation enters the final candidate. | LAI 04 |
 | #318 review (2026-12-08) | LAI 12's architecture review continues; LAI 08's approval does not replace architecture or integration verification. | LAI 06 |
 | Schedule (2026-12-08) | ACCEPTED: correctness, child safety, privacy and reliable navigation come before an early final regression. The final full regression and browser acceptance run on the final REVIEWED candidate, exact SHAs and results recorded. No merge, deploy or owner acceptance. | LAI 05 |
+| Bolt's Workshop bands (2026-12-08) | OPTION (a): Sprouts keep their current route; only Pathfinders and Explorers get the 3D workshop, behind the server unlock. Browser pass: a Sprout never reaches the 3D workshop, direct URL included. #318 is back in rework (REV-03 blocker B1 and LAI 08's route inventory); LAI 08's approval is withdrawn until the new head is reviewed. | LAI 04, LAI 06 |
 | D-NAV-3 | Superseded by D-NAV-16. North Pole keeps "Back to North Pole" and gains "Back to Welcome Harbor". | LAI 04 / LAI 03 |
 | D-NAV-2 | APPROVED: LAI 04 rebases #234 onto main after #296 and prepares it for review, coordinating with LAI 15 for NAV-ENGINE-03. This authorizes development and integration prep, not a merge. LAI 04 does D-NAV-16 first, then #234. | LAI 04 |
 
