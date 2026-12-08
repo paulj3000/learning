@@ -298,6 +298,7 @@ export function nextStepHint(
   objective: QuestObjective | null,
   chests: readonly ChestState[],
   areaStep: AreaStep | null = null,
+  regionId: string | null = null,
 ): string {
   // Firepeak P0 (#100): in a 3D Area whose quest runs on puzzles (not chests), point at the next
   // puzzle and the thing to walk to, never "walk back" to a giver who has nothing new to say.
@@ -324,10 +325,22 @@ export function nextStepHint(
       if (spyglass && spyglass.lockReason === null && spyglass.challengeAvailable) {
         return PLAY_COPY.lookoutHint;
       }
-      return 'You did it! Explore the cove as long as you like.';
+      return (regionId ? AREA_DONE_HINTS[regionId] : undefined) ?? COVE_DONE_HINT;
     }
   }
 }
+
+const COVE_DONE_HINT = 'You did it! Explore the cove as long as you like.';
+
+/**
+ * The "all done" hint for an Area that is not a cove (LAI-NAV-03), keyed by region id. An Area
+ * not listed keeps the Treasure Cove line.
+ */
+const AREA_DONE_HINTS: Readonly<Record<string, string>> = {
+  'firepeak-volcano': 'You did it! Explore the volcano as long as you like.',
+  'firepeak-heart': 'You did it! The mountain glows again. Explore as long as you like.',
+  'north-pole-village': 'You did it! Explore the North Pole as long as you like.',
+};
 
 /** The next 3D Area puzzle to do and what to walk up to for it (Firepeak P0 #100). */
 export interface AreaStep {

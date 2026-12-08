@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -330,6 +330,64 @@ describe("Dragon's Sanctuary walk link, by unlock (LAI-2205)", () => {
       await screen.findByRole('link', { name: 'Try exploring the sanctuary' }),
     ).toHaveAttribute('href', '/island/child-1/explore/dragons-sanctuary');
     expect(screen.queryByText(/\(new!\)/)).not.toBeInTheDocument();
+  });
+});
+
+describe('secret Place story chapters (LAI-NAV-03 M-SEC-1, owner decision D-B)', () => {
+  const SANCTUARY_OPEN = [{ changeKey: 'DRAGON_OF_EMBER_MOUNTAIN_COMPLETE' }];
+  const chapterHref = (slug: string) =>
+    `/island/child-1/locations/dragons-sanctuary/adventures/${slug}`;
+
+  it("lists every Dragon's Sanctuary chapter for a Pathfinder, so the page offers what its card counts", async () => {
+    renderLocation('dragons-sanctuary', 'PATHFINDER', SANCTUARY_OPEN);
+    const list = await screen.findByRole('list', { name: 'Story chapters' });
+    const links = within(list).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Start: The Broken Path',
+      'Start: The Whispering Forest',
+      'Start: Dragon Tracks',
+      'Start: Save the Dragon',
+    ]);
+    expect(links[0]).toHaveAttribute('href', chapterHref('dragon-chapter-1-broken-path'));
+    // The 3D sanctuary stays offered beside the chapters.
+    expect(screen.getByRole('link', { name: 'Try exploring the sanctuary' })).toBeInTheDocument();
+  });
+
+  it('marks a chapter already played by its world change, kept at the story slug', async () => {
+    renderLocation('dragons-sanctuary', 'PATHFINDER', [
+      ...SANCTUARY_OPEN,
+      { changeKey: 'MOUNTAIN_PATH_REPAIRED', locationSlug: 'ember-mountain' },
+    ] as { changeKey: string }[]);
+    expect(
+      await screen.findByRole('link', { name: 'Play "The Broken Path" again' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Start: The Whispering Forest' })).toBeInTheDocument();
+  });
+
+  it('leaves a Place with no story chapters exactly as before: one Start link, no list', async () => {
+    renderLocation('wonderwild-forest', 'PATHFINDER');
+    expect(
+      await screen.findByRole('link', { name: 'Start: Buzz and the Waggle Dance' }),
+    ).toHaveAttribute(
+      'href',
+      '/island/child-1/locations/wonderwild-forest/adventures/buzz-and-the-waggle-dance',
+    );
+    expect(screen.queryByRole('list', { name: 'Story chapters' })).not.toBeInTheDocument();
+  });
+
+  it('keeps chapter links free of a returnTo, so finishing returns to this Place page', async () => {
+    renderLocation('dragons-sanctuary', 'PATHFINDER', SANCTUARY_OPEN);
+    const list = await screen.findByRole('list', { name: 'Story chapters' });
+    for (const link of within(list).getAllByRole('link')) {
+      expect(link.getAttribute('href')).not.toContain('?');
+    }
+  });
+
+  it('lists both Fossil Ridge Camp chapters for an Explorer', async () => {
+    const open = [{ changeKey: 'DINOSAUR_EXPEDITION_COMPLETE' }];
+    renderLocation('fossil-ridge-camp', 'EXPLORER', open);
+    const list = await screen.findByRole('list', { name: 'Story chapters' });
+    expect(within(list).getAllByRole('link')).toHaveLength(2);
   });
 });
 
