@@ -108,11 +108,7 @@ export function CastleSecretDoorStory({
     return <CastleSessionLoading message="Opening the door..." />;
   }
   if (loadState === 'error' || !progress) {
-    return (
-      <CastleSessionUnavailable
-        message="Something went wrong opening this story."
-      />
-    );
+    return <CastleSessionUnavailable message="Something went wrong opening this story." />;
   }
   if (!chapter) {
     return (
@@ -269,9 +265,7 @@ function CastleStoryAdventure({
   }
   if (loadState === 'error' || !currentStep) {
     return (
-      <CastleSessionUnavailable
-        message="Something went wrong opening this part of the story."
-      />
+      <CastleSessionUnavailable message="Something went wrong opening this part of the story." />
     );
   }
 

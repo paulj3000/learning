@@ -105,11 +105,7 @@ export function CastlePaintedWordsSession({
     return <CastleSessionLoading message="Opening the painted words..." />;
   }
   if (loadState === 'error' || !currentStep) {
-    return (
-      <CastleSessionUnavailable
-        message="Something went wrong opening the painted words."
-      />
-    );
+    return <CastleSessionUnavailable message="Something went wrong opening the painted words." />;
   }
 
   const padGuide = paintedWordsPadGuide(currentStep);

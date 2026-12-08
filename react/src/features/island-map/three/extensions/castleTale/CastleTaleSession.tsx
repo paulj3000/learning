@@ -328,11 +328,7 @@ export function CastleTaleSession({
     return <CastleSessionLoading message="Opening your story..." />;
   }
   if (loadState === 'error' || !currentStep) {
-    return (
-      <CastleSessionUnavailable
-        message="Something went wrong opening your story."
-      />
-    );
+    return <CastleSessionUnavailable message="Something went wrong opening your story." />;
   }
 
   return (
