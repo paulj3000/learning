@@ -6,11 +6,26 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
    no model call, no audit row (the Amplify behaviour).
 2. Input screen on client-supplied text: a hit is BLOCKED_INPUT, a SafetyEvent (INPUT), and a
    generic authored line that does not echo the text.
-3. Shared limits and the runtime kill switch (`services/usage.py`): RATE_LIMITED (or
-   KILL_SWITCH / RATE_LIMIT_UNAVAILABLE), authored content, no model call.
-4. Provider: built from settings; a misconfiguration fails closed (CONFIGURATION).
-5. Model call: a timeout, throttle or AWS error is ERROR with a closed failure category; an
-   unparseable reply is INVALID_SCHEMA.
+3. Cost controls and limits (LAI-AI-17, docs/AI_COST_CONTROLS.md), in this order:
+   a. the runtime kill switch, global or for this route: RATE_LIMITED / KILL_SWITCH;
+   b. the provider, built from settings; a misconfiguration (or an out-of-range cost setting)
+      fails closed (ERROR / CONFIGURATION);
+   c. the response cache, for opted-in routes whose request holds no child data: a hit is
+      re-validated through steps 7 to 10 and served with provider `cache`, no model call;
+   d. the circuit breaker: open after repeated provider failures, ERROR / CIRCUIT_OPEN;
+   e. shared limits and token budgets (`services/usage.py`): RATE_LIMITED (or
+      BUDGET_EXHAUSTED / RATE_LIMIT_UNAVAILABLE), authored content, no model call.
+4. Provider: see 3b: the route's client from settings (`providers.get_routed_client`: model
+   routing, approved providers only; LAI-AI-16). It is built before the cache lookup so the
+   cache key names the model and the Guardrail version.
+5. Model call: the outbound privacy review runs first for external providers (a refusal is
+   REQUEST_REJECTED, no call, nothing charged); a timeout, throttle or AWS error is ERROR with a
+   closed failure category, after at most one fallback to the route's second target on a
+   retryable failure; an unparseable reply is INVALID_SCHEMA. The audit row names the provider
+   that answered. Its tokens are charged to the budgets (an estimate when the provider reported
+   none), its outcome is recorded by the breaker of the provider client that answered, and a
+   reply that ends as a validated ALLOW turn from the route's primary target is stored in the
+   cache when the turn is cacheable.
 6. Guardrail intervention: BLOCKED_GUARDRAIL, the redirect line, a SafetyEvent (SYSTEM). The
    blocked text never leaves the provider.
 7. Contract validation (the golden-vector ports): INVALID_CONTENT, authored content.
@@ -18,8 +33,8 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
 9. Model disposition REDIRECT or STOP: the redirect line, a SafetyEvent (OUTPUT).
 10. Otherwise the validated turn.
 
-Steps 2 to 10 always write one audit row and one `ai.turn` metric line, whatever happened.
-Nothing in this module writes progress, rewards, mastery or session state.
+Steps 2 to 10 always write one audit row, one `ai.turn` metric line and one `ai.cost` line,
+whatever happened. Nothing in this module writes progress, rewards, mastery or session state.
 """
 
 import json
@@ -28,13 +43,16 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+from django.db import DatabaseError
 
+from .. import cost_settings
 from ..content_safety import boundary_violations
 from ..contracts import Invalid, Valid
-from ..models import FailureCategory, GuardrailAction, SafetyAction, SafetyEventSource
+from ..models import FailureCategory, GuardrailAction, Provider, SafetyAction, SafetyEventSource
 from ..models import ValidationStatus as Status
 from ..prompts import Persona
-from ..providers import get_model_client
+from ..providers import get_routed_client
 from ..providers.base import (
     ContentPart,
     InvalidModelResponse,
@@ -42,7 +60,8 @@ from ..providers.base import (
     ProviderConfigurationError,
     ProviderError,
 )
-from . import auditing, usage
+from ..providers.privacy import PrivacyReviewError
+from . import auditing, circuit, response_cache, usage
 from .costs import estimate_microusd
 from .safety import screen_untrusted_text
 
@@ -70,6 +89,9 @@ class TurnSpec:
     fake_hints: dict = field(default_factory=dict)
     session_id: str = ""
     step_id: str = ""
+    # LAI-AI-17: the route's replies may be reused across children. Set only by routes whose
+    # request is catalog content plus the age band; `response_cache.eligible` re-checks it.
+    cacheable: bool = False
 
 
 @dataclass(frozen=True)
@@ -132,7 +154,8 @@ def run_turn(child, spec: TurnSpec) -> TurnResult:
         step_id=spec.step_id,
     )
     safety = None
-    turn, source = _decide(child, spec, blocked, audit)
+    cost = auditing.CostFields()
+    turn, source = _decide(child, spec, blocked, audit, cost)
     if source == "SAFETY":
         turn, safety = turn
         source = "FALLBACK"
@@ -140,6 +163,7 @@ def run_turn(child, spec: TurnSpec) -> TurnResult:
     audit.latency_ms = int((time.monotonic() - started) * 1000)
     audited = auditing.record(child, audit, safety)
     auditing.emit_metric(audit, source=source, audited=audited)
+    auditing.emit_cost_metric(audit, cost)
     if safety is not None:
         auditing.emit_safety_metric(audit, safety, audited=audited)
     return TurnResult(turn, source)
@@ -149,7 +173,13 @@ def _safety(category: str, severity: str, source: str, action: str) -> auditing.
     return auditing.SafetyFields(category, severity, source, action)
 
 
-def _decide(child, spec: TurnSpec, blocked: list[str], audit: auditing.AuditFields):
+def _decide(
+    child,
+    spec: TurnSpec,
+    blocked: list[str],
+    audit: auditing.AuditFields,
+    cost: auditing.CostFields,
+):
     """Returns (turn, "AI"|"FALLBACK") or ((turn, SafetyFields), "SAFETY"); fills `audit`."""
     if blocked:
         audit.validation_status = Status.BLOCKED_INPUT
@@ -162,32 +192,73 @@ def _decide(child, spec: TurnSpec, blocked: list[str], audit: auditing.AuditFiel
         )
         return (spec.fallback(False), event), "SAFETY"
 
-    admission = usage.admit(child, session_id=spec.session_id)
+    try:
+        cost_settings.check_all()
+        denial = usage.switch_denial(spec.route_name)
+    except ImproperlyConfigured:
+        auditing.logger.exception("ai.cost settings out of range")
+        audit.failure_category = FailureCategory.CONFIGURATION
+        return spec.fallback(True), "FALLBACK"
+    except DatabaseError:
+        auditing.logger.exception("ai.usage store unavailable")
+        denial = FailureCategory.RATE_LIMIT_UNAVAILABLE
+    if denial:
+        audit.validation_status = Status.RATE_LIMITED
+        audit.failure_category = denial
+        return spec.fallback(True), "FALLBACK"
+
+    try:
+        client = get_routed_client(spec.route)
+        if client is None:
+            raise ProviderConfigurationError
+    except ProviderConfigurationError:
+        audit.failure_category = FailureCategory.CONFIGURATION
+        return spec.fallback(True), "FALLBACK"
+    request = _request(spec)
+
+    key = _cache_key(child, spec, request, client)
+    if key is not None:
+        cached = response_cache.get(key)
+        if cached is not None:
+            _describe(audit, client)
+            audit.provider = Provider.CACHE
+            outcome = _checked(spec, audit, cached)
+            if outcome[1] == "AI":
+                cost.cache = "HIT"
+                return outcome
+            # Policy or contract changed since it was stored: never serve it again.
+            response_cache.evict(key)
+            audit.validation_status, audit.safety_disposition = Status.ERROR, "ALLOW"
+        cost.cache = "MISS"
+
+    if circuit.is_open(_breaker_client(client)):
+        cost.breaker = "OPEN"
+        audit.failure_category = FailureCategory.CIRCUIT_OPEN
+        return spec.fallback(True), "FALLBACK"
+    cost.breaker = "CLOSED"
+
+    admission = usage.admit(child, session_id=spec.session_id, route_name=spec.route_name)
     if not admission.allowed:
         audit.validation_status = Status.RATE_LIMITED
         if admission.denial != "RATE_LIMITED":
             audit.failure_category = admission.denial
         return spec.fallback(True), "FALLBACK"
     try:
-        return _call_model(spec, audit)
+        outcome, output, sent = _call_model(spec, audit, client, request)
     finally:
         usage.release(child, admission)
+    if sent:
+        cost.charged_tokens = _tokens_used(audit, request)
+        usage.charge(child, session_id=spec.session_id, tokens=cost.charged_tokens)
+    # The key names the primary target; a reply from the fallback target is never stored.
+    if key is not None and outcome[1] == "AI" and not getattr(client, "fell_back", False):
+        response_cache.put(key, output)
+        cost.cache = "STORED"
+    return outcome
 
 
-def _call_model(spec: TurnSpec, audit: auditing.AuditFields):
-    try:
-        client = get_model_client()
-        if client is None:
-            raise ProviderConfigurationError
-    except ProviderConfigurationError:
-        audit.failure_category = FailureCategory.CONFIGURATION
-        return spec.fallback(True), "FALLBACK"
-
-    audit.provider = client.provider
-    audit.model_id = client.model_id
-    audit.guardrail_id = client.guardrail_id
-    audit.guardrail_version = client.guardrail_version
-    request = ModelRequest(
+def _request(spec: TurnSpec) -> ModelRequest:
+    return ModelRequest(
         route=spec.route,
         system_prompt=spec.persona.system_prompt,
         content=_content(spec),
@@ -197,26 +268,95 @@ def _call_model(spec: TurnSpec, audit: auditing.AuditFields):
         temperature=settings.LAI_AI_TEMPERATURE,
         fake_hints=spec.fake_hints,
     )
+
+
+def _cache_key(child, spec: TurnSpec, request: ModelRequest, client) -> str | None:
+    if not cost_settings.get("LAI_AI_RESPONSE_CACHE_ENABLED"):
+        return None
+    if not response_cache.eligible(spec, child):
+        return None
+    try:
+        control = usage.control()
+    except DatabaseError:
+        return None
+    if not control.response_cache_enabled:
+        return None
+    return response_cache.key_for(spec, request, client, control.generation, child)
+
+
+def _tokens_used(audit: auditing.AuditFields, request: ModelRequest) -> int:
+    """What the call cost in tokens; a conservative estimate when the provider said nothing
+    (a timeout may still be billed): about four characters a token, plus the output ceiling."""
+    if audit.input_tokens is not None and audit.output_tokens is not None:
+        return audit.input_tokens + audit.output_tokens
+    characters = len(request.system_prompt) + sum(len(part.text) for part in request.content)
+    return characters // 4 + request.max_output_tokens
+
+
+def _describe(audit: auditing.AuditFields, client) -> None:
+    audit.provider = client.provider
+    audit.model_id = client.model_id
+    audit.guardrail_id = client.guardrail_id
+    audit.guardrail_version = client.guardrail_version
+
+
+def _breaker_client(client):
+    """The client whose circuit breaker applies. A routed client (LAI-AI-16) is built per turn,
+    so its breaker state would be forgotten at once: use the provider client it is serving
+    from (the primary target before the call, the one that answered after it), which the
+    provider factory keeps per configuration."""
+    served_by = getattr(client, "served_by", None)
+    return served_by.client if served_by is not None else client
+
+
+def _call_model(spec: TurnSpec, audit: auditing.AuditFields, client, request: ModelRequest):
+    """Returns (outcome, raw output or None, whether the request reached the provider).
+
+    A routed client may fall back to its second target (LAI-AI-16), so the audit row and the
+    breaker are updated from the target that answered or raised, after the call."""
+    _describe(audit, client)
     try:
         response = client.invoke(request)
+    except ProviderConfigurationError:
+        _describe(audit, client)
+        audit.failure_category = FailureCategory.CONFIGURATION
+        return (spec.fallback(True), "FALLBACK"), None, False
+    except PrivacyReviewError as error:
+        # Refused before any call: nothing reached the provider, so nothing is charged.
+        _describe(audit, client)
+        audit.failure_category = error.category
+        return (spec.fallback(True), "FALLBACK"), None, False
     except InvalidModelResponse:
+        _describe(audit, client)
+        circuit.record(_breaker_client(client), None)  # the provider answered
         audit.validation_status = Status.INVALID_SCHEMA
         audit.failure_category = FailureCategory.INVALID_RESPONSE
-        return spec.fallback(True), "FALLBACK"
+        return (spec.fallback(True), "FALLBACK"), None, True
     except ProviderError as error:
+        _describe(audit, client)
+        circuit.record(_breaker_client(client), error.category)
         audit.failure_category = error.category
-        return spec.fallback(True), "FALLBACK"
+        return (spec.fallback(True), "FALLBACK"), None, True
     except Exception:  # noqa: BLE001 - a provider bug must still give the child a safe line
         auditing.logger.exception("ai.provider unexpected failure")
+        _describe(audit, client)
+        circuit.record(_breaker_client(client), FailureCategory.UNKNOWN)
         audit.failure_category = FailureCategory.UNKNOWN
-        return spec.fallback(True), "FALLBACK"
+        return (spec.fallback(True), "FALLBACK"), None, True
+    _describe(audit, client)
 
+    circuit.record(_breaker_client(client), None)
     audit.input_tokens = response.input_tokens
     audit.output_tokens = response.output_tokens
     audit.estimated_cost_microusd = estimate_microusd(response.input_tokens, response.output_tokens)
     if response.guardrail_applied:
         audit.guardrail_action = GuardrailAction.NONE
-    if response.guardrail_intervened:
+    return _checked(spec, audit, response.output, response=response), response.output, True
+
+
+def _checked(spec: TurnSpec, audit: auditing.AuditFields, output, *, response=None):
+    """Steps 6 to 10 on one reply, fresh from the model or from the cache."""
+    if response is not None and response.guardrail_intervened:
         audit.guardrail_action = GuardrailAction.INTERVENED
         audit.validation_status = Status.BLOCKED_GUARDRAIL
         audit.safety_disposition = "REDIRECT"
@@ -228,7 +368,7 @@ def _call_model(spec: TurnSpec, audit: auditing.AuditFields):
         )
         return (spec.redirect("REDIRECT"), event), "SAFETY"
 
-    result = spec.validate(response.output)
+    result = spec.validate(output)
     if not result.valid:
         audit.validation_status = Status.INVALID_CONTENT
         return spec.fallback(True), "FALLBACK"

@@ -12,7 +12,8 @@ coarse, because a prompt is a disclosure:
   for weeks reads one step lower, as it does for the parent dashboard.
 
 `build_learner_context` never raises: any read failure returns None and the tutor turn goes on
-with the context it had before this summary existed (and its authored fallback).
+with the context it had before this summary existed (and its authored fallback). It also returns
+None when the parent has turned adaptive play off (`LearningPreferences`, LAI-AI-03).
 """
 
 import logging
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from django.db import DatabaseError
 from django.utils import timezone
 
-from apps.education import mastery
+from apps.education import learning_profile, mastery
 from apps.education.models import SkillEvidence, SkillProgress, SkillStatus
 
 from ..tutor_content import KNOWN_STATUSES, SKILLS, get_skill, list_prerequisites
@@ -103,6 +104,9 @@ def build_learner_context(child, skill_id: str, *, now: str | None = None) -> di
     """The `learnerProfile` block for a tutor prompt, or None when it cannot be built."""
     skill = get_skill(skill_id)
     if skill is None:
+        return None
+    if not learning_profile.adaptive_enabled(child):
+        # The parent turned adaptive play off (LAI-AI-03): the turn uses its age band only.
         return None
     try:
         by_skill = snapshots(child, now=now)

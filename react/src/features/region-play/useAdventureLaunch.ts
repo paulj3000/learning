@@ -69,15 +69,8 @@ export function adventurePath(childId: string, launch: LaunchStart): string {
   );
 }
 
-const RETURN_PATH = /^\/island\/([^/?#]+)\/explore\/([a-z0-9][a-z0-9-]*)$/;
-
 /**
- * The `returnTo` of an Adventure page, if it is this child's own 3D Area path; otherwise null.
- * Never an external URL, another child, or anything with a query or fragment.
+ * The `returnTo` of an Adventure page (contract R4). One validator for every destination: this
+ * child's own allowlisted pages only, never an external URL, another child, a query or fragment.
  */
-export function safeReturnPath(childId: string, value: string | null): string | null {
-  if (!value) return null;
-  const match = RETURN_PATH.exec(value);
-  if (!match || decodeURIComponent(match[1]) !== childId) return null;
-  return value;
-}
+export { safeReturnPath } from '../portal/destinations/safePath';

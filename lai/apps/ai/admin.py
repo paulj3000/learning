@@ -166,7 +166,13 @@ class SafetyEventAdmin(_AuditedAIAdmin):
 class AIServiceControlAdmin(admin.ModelAdmin):
     """The runtime kill switch (LAI-0708). Superusers only; every change is logged."""
 
-    fields = ("model_calls_enabled", "reason", "updated_at")
+    fields = (
+        "model_calls_enabled",
+        "disabled_routes",
+        "response_cache_enabled",
+        "reason",
+        "updated_at",
+    )
     readonly_fields = ("updated_at",)
     actions = None
 

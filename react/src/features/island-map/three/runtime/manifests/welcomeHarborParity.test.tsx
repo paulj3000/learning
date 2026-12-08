@@ -117,7 +117,8 @@ describe('Welcome Harbor on the generic view: parity with WelcomeHarborWorldView
 
   it('offers a link back to the non-3D harbor', async () => {
     renderHarbor();
-    expect(await screen.findByRole('link', { name: /prefer not to walk in 3d/i })).toHaveAttribute(
+    // LAI-NAV-04 (D1-R): the link names the Welcome Harbor page it goes to.
+    expect(await screen.findByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
       'href',
       '/island/child-1',
     );
