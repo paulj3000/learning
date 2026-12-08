@@ -206,17 +206,55 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
   // LAI-NAV-16h: browser Back and Forward, held only under the app's data router (below).
   const dataRouter = useContext(UNSAFE_DataRouterContext) !== null;
   const isDirty = useCallback(() => unsaved.dirty() !== null, [unsaved]);
+  /**
+   * The held Back or Forward the open warning answers, or null when the warning came from a link,
+   * an exit or code (REV-02 a, b). Cleared before it is acted on, so it acts once.
+   */
+  const heldRef = useRef<HeldMove | null>(null);
   const onHistoryHeld = useCallback(
-    (held: { proceed(): void; reset(): void }) => {
+    (held: HeldMove) => {
       const work = unsaved.dirty();
       if (!work) {
         held.proceed();
         return;
       }
-      openWarning(work, held.proceed, held.reset);
+      if (warningRef.current) {
+        if (heldRef.current) {
+          // REV-02 b: another Back while the same warning is open (even while "finish first"
+          // runs). One dialog, kept as it is: its answer applies to the latest held move.
+          heldRef.current = held;
+        } else {
+          // The child is answering another warning: this move is not held behind it.
+          held.reset();
+        }
+        return;
+      }
+      heldRef.current = held;
+      const take = () => {
+        const move = heldRef.current;
+        heldRef.current = null;
+        return move;
+      };
+      openWarning(
+        work,
+        () => take()?.proceed(),
+        () => take()?.reset(),
+      );
     },
     [openWarning, unsaved],
   );
+  /**
+   * REV-02 a: the router let go of the held move without us (another navigation, a redirect). The
+   * warning that answered it closes with neither choice run, so a later Leave can never replay a
+   * stale move.
+   */
+  const onHistoryReleased = useCallback(() => {
+    if (!heldRef.current) return;
+    heldRef.current = null;
+    epoch.current += 1;
+    warningRef.current = null;
+    setWarning(null);
+  }, []);
 
   /**
    * LAI 12 N1: a move an activity or the 3D view makes in code (an adventure start, a walk-in
@@ -315,7 +353,9 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
         (a draft included) can show to another child (LAI 08; LAI 12 N3). Inert behind a dialog
         (LAI 12 M1); `display: contents` keeps the layout as it was.
       */}
-      {dataRouter ? <HistoryBlocker isDirty={isDirty} onHeld={onHistoryHeld} /> : null}
+      {dataRouter ? (
+        <HistoryBlocker isDirty={isDirty} onHeld={onHistoryHeld} onReleased={onHistoryReleased} />
+      ) : null}
       <div key={childId} style={{ display: 'contents' }} inert={dialogOpen ? true : undefined}>
         {children}
       </div>
@@ -366,12 +406,20 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
  * the held move and `proceed` replays it, so there are no loops or duplicates. A move held when
  * the island unmounts (sign-out, expiry, child switch) is reset, so history is never stuck.
  */
+interface HeldMove {
+  proceed(): void;
+  reset(): void;
+}
+
 function HistoryBlocker({
   isDirty,
   onHeld,
+  onReleased,
 }: {
   isDirty(): boolean;
-  onHeld(held: { proceed(): void; reset(): void }): void;
+  onHeld(held: HeldMove): void;
+  /** The router let go of a reported move without `proceed` or `reset` from us. */
+  onReleased(): void;
 }) {
   const blocker = useBlocker(({ historyAction, currentLocation, nextLocation }) =>
     shouldBlockHistoryPop(
@@ -379,19 +427,30 @@ function HistoryBlocker({
       { bypassed: unsavedWorkBypassed(), dirty: isDirty() },
     ),
   );
-  // Report each held move once; another Back while one is held updates the same warning.
+  const latest = useRef(blocker);
+  useEffect(() => {
+    latest.current = blocker;
+  });
+  // Report each held move once; another Back while one is held updates the same warning. Acting
+  // on a move checks the router still holds one, so nothing stale is replayed (REV-02 a).
   const reported = useRef<typeof blocker | null>(null);
   useEffect(() => {
     if (blocker.state !== 'blocked') {
+      if (reported.current !== null && blocker.state === 'unblocked') onReleased();
       reported.current = null;
       return;
     }
     if (reported.current === blocker) return;
     reported.current = blocker;
-    onHeld({ proceed: () => blocker.proceed(), reset: () => blocker.reset() });
-  }, [blocker, onHeld]);
-  const latest = useRef(blocker);
-  latest.current = blocker;
+    onHeld({
+      proceed: () => {
+        if (latest.current.state === 'blocked') latest.current.proceed();
+      },
+      reset: () => {
+        if (latest.current.state === 'blocked') latest.current.reset();
+      },
+    });
+  }, [blocker, onHeld, onReleased]);
   useEffect(
     () => () => {
       if (latest.current.state === 'blocked') latest.current.reset();

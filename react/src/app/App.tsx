@@ -1,7 +1,12 @@
-import { useState } from 'react';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  createBrowserRouter,
+  RouterProvider,
+  useRouteError,
+  type RouteObject,
+} from 'react-router-dom';
 import { AppRoutes } from './AppRoutes';
-import { ErrorBoundary } from './ErrorBoundary';
+import { AppErrorPage, ErrorBoundary } from './ErrorBoundary';
 import { AuthProvider } from '../features/auth/AuthContext';
 import { ChildAudioPreferencesSync } from '../audio/preferences';
 import { DjangoAccountProvider } from '../features/auth/DjangoAccountContext';
@@ -26,7 +31,26 @@ function AppRoot() {
  * redirect and guard is unchanged. Nothing here knows about any activity.
  */
 export function createAppRouter() {
-  return createBrowserRouter([{ path: '*', element: <AppRoot /> }]);
+  return createBrowserRouter(appRouteObjects());
+}
+
+/**
+ * REV-02 H-B1: a data router catches a route's render error itself (the app's `ErrorBoundary` sits
+ * outside it), and without an error element it shows its developer screen with the message and
+ * stack. The catch-all route therefore renders the app's own child-safe page instead. Exported
+ * with a stand-in root for tests.
+ */
+export function appRouteObjects(root: ReactNode = <AppRoot />): RouteObject[] {
+  return [{ path: '*', element: root, errorElement: <RouteErrorPage /> }];
+}
+
+function RouteErrorPage() {
+  const error = useRouteError();
+  useEffect(() => {
+    // Same as `ErrorBoundary`: to the console for developers, never to the page.
+    console.error('Unhandled route error', error);
+  }, [error]);
+  return <AppErrorPage />;
 }
 
 export function App() {

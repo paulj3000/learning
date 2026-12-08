@@ -34,3 +34,26 @@
 ## Deferred
 
 - Browser and tablet runs, e2e and full suites: LAI 05 on the final candidate.
+
+## REV-02 (LAI 12, pass 2): H-B1 and the held-move bugs fixed
+
+- **H-B1 (blocking):** the catch-all route now has an error element (`App.tsx`,
+  `appRouteObjects`) that renders the app's own child-safe page (`AppErrorPage`, shared with
+  `ErrorBoundary`). Nothing from the error reaches the page (no message, stack, status or route
+  error data); the error goes to the console only, as `ErrorBoundary` does. The way out is a plain
+  link to `/`, never the browser's Back. `routeError.test.tsx` throws inside a route and checks the
+  page, the absent developer screen and message, and the real router's error element; all three
+  fail without the fix.
+- **(a) stale held move:** the provider tracks the held move its warning answers and clears it
+  before acting. If the router lets go of the move first (another navigation, a redirect), the
+  warning closes with neither choice run, so Leave can never replay it. `proceed` and `reset` act
+  only while the router still holds a move.
+- **(b) second Back during "finish first":** a further held Back while the same warning is open
+  keeps that one dialog and its running save; its answer applies to the latest held move. A Back
+  while another warning is open is released, not queued.
+- **(c) tests:** the history-length check (which could not fail under a memory router) is replaced
+  by a full walk of the stack with the work cleared, and the repeated-Back test now checks exactly
+  one entry back.
+- LAI 08's cosmetic note is applied: the blocker ref is updated in an effect, not during render.
+- **Recorded, not fixed (non-blocking):** 10 of 11 in-world `navigate()` calls are unguarded (their
+  owners' files); 4 of test cases 10 to 19 are only partly covered. Both are on the follow-up card.

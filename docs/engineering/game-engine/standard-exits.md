@@ -83,6 +83,9 @@ child is on, is not shown.
      island's one `useBlocker` holds a Back or Forward only when `shouldBlockHistoryPop` says so (a
      POP, while dirty, not bypassed, not to an account page, not within the page). The same warning
      opens; Keep, Escape and a failed save reset the move; Leave and a successful save proceed.
+     Another Back while that warning is open keeps the one dialog (and a running save); a move the
+     router lets go of first closes the warning without replaying it (REV-02). A route error shows
+     the app's own error page (`AppErrorPage`), never the router's developer screen.
      Pushes and replaces are never held, so sign-out, expiry and every redirect pass. No history
      entries of our own: no loops, no duplicates; a move held when the island unmounts is reset.
      Under a non-data router (`MemoryRouter` in tests) the blocker is simply not mounted.

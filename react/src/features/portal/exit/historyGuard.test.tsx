@@ -149,14 +149,15 @@ describe('browser Back and Forward with unsaved work (LAI-NAV-16h)', () => {
     await waitFor(() => expect(where()).toBe(castle(A)));
   });
 
-  it('a second Back while asking shows one warning only', async () => {
+  it('a second Back while asking shows one warning only, and Leave goes one entry back', async () => {
     const router = setup(['/home', castle(A), room(A)]);
     await typeStory();
     await back(router);
     await back(router);
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
-    await waitFor(() => expect(router.state.location.pathname).not.toBe(room(A)));
+    // REV-02 c: exactly one entry back (the castle), never two (the parent home).
+    await waitFor(() => expect(where()).toBe(castle(A)));
   });
 
   it('"Put it on the shelf" runs then goes; a failed save keeps the story and cancels', async () => {
@@ -222,13 +223,24 @@ describe('browser Back and Forward with unsaved work (LAI-NAV-16h)', () => {
 
   it('a held Back changes neither the address nor the history (no entries added)', async () => {
     const router = setup(['/home', castle(A), room(A)]);
-    const length = window.history.length;
     await typeStory();
     await back(router);
     expect(router.state.location.pathname).toBe(room(A));
     await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
     expect(router.state.location.pathname).toBe(room(A));
-    expect(window.history.length).toBe(length);
+    // REV-02 c: walk the whole stack with the work cleared. An extra entry anywhere (a re-pushed
+    // room, a padded castle) would make one of these steps land in the wrong place.
+    await userEvent.clear(screen.getByLabelText('Story'));
+    await back(router);
+    expect(where()).toBe(castle(A));
+    await back(router);
+    expect(screen.getByText('Parent home')).toBeInTheDocument();
+    await forward(router);
+    expect(where()).toBe(castle(A));
+    await forward(router);
+    expect(where()).toBe(room(A));
+    await forward(router);
+    expect(where()).toBe(room(A));
   });
 
   it('with the guards bypassed (sign-out, expiry), Back goes at once', async () => {
@@ -267,5 +279,38 @@ describe('browser Back and Forward with unsaved work (LAI-NAV-16h)', () => {
     expect(screen.getByRole('dialog', { name: 'Leave your story?' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(castle(A)));
+  });
+
+  it('a held Back released by another move is dropped: Leave can never replay it (REV-02 a)', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const router = setup(['/home', castle(A), room(A)]);
+    await typeStory();
+    await back(router);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    // A push elsewhere (a redirect, a code-driven move) happens while the Back is held.
+    await act(() => router.navigate(castle(A)));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(where()).toBe(castle(A));
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/blocker|invariant/i);
+  });
+
+  it('a second Back while "finish first" runs keeps one working dialog (REV-02 b)', async () => {
+    let finish: () => void = () => undefined;
+    const shelve = vi.fn<() => Promise<void>>(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const router = setup(['/home', castle(A), room(A)], shelve);
+    await typeStory();
+    await back(router);
+    await userEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
+    await back(router);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    await act(async () => finish());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // Exactly one entry back, never two.
+    expect(where()).toBe(castle(A));
   });
 });
