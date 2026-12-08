@@ -452,4 +452,10 @@ This is local evidence only. Before any deployed import, the owner reviews the d
   - sign-out and session expiry are never blocked by the warning;
   - inside the full-screen 3D stage the dialog is usable (after the M3 fix in #313);
   - no draft text in browser storage (localStorage, sessionStorage, IndexedDB) after any path.
+- INTERIM candidate progression (all local, all labelled; evidence per SHA only):
+  - 90d48046 = 10894aa7's base + #313 3885ba18 and #323 f9658e7b (UNREVIEWED, since superseded by REV-02) + #318 815dfe33 (UNREVIEWED). typecheck, content:check and golden:check 0; Vitest targeted 400 files, 4723 passed.
+  - 4d177485 = 90d48046 + #324 50e6daa7 (status only) + #318 9f8b986d (REV-04 B2 fix). pytest on PG18 (regions, npcs, navigation unlock gates, Heart of Firepeak security, world-change audit): 1559 passed.
+  - b07fddef = 4d177485 + #322 debdc3b8 (D2; the Bolt's walk-in kept for every band, owner (b)). typecheck 0; Vitest (routes, app, portal/destinations) 17 files, 283 passed.
+  - 2d628477 = b07fddef + #318 10853474 (seed door spawn). test_bolts_workshop_gate on PG18: 22 passed.
+  All gated, first run. Next: #313 and #323 fixed heads (REV-02), then #325 final, LAI 04's Bolt's adapter, LAI-NAV-D1-F1, and the LAI 12 reviews; then the final full regression and browser run.
 
