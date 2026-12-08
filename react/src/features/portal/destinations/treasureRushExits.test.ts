@@ -82,6 +82,11 @@ describe('LAI 01 destinations show the standard exits (D-NAV-16)', () => {
 
   it('Creature Care Cove: its Places and Adventures add "Back to Creature Care Cove", its hub', () => {
     const hub = `/island/${C}/worlds/creature-care-cove`;
+    // The hub itself has no exit to itself (owner rule, 2026-12-08: derived from the Realm's hub).
+    expect(exitsAt(hub)).toEqual([
+      ['Back to Welcome Harbor', HARBOR_PAGE],
+      ['Leave island', LEAVE],
+    ]);
     for (const place of ['cove-care-beach', 'lantern-tide-pools']) {
       expect(exitsAt(`/island/${C}/locations/${place}`), place).toEqual([
         ['Back to Creature Care Cove', hub],
