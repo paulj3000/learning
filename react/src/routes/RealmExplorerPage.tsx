@@ -21,6 +21,12 @@ import {
 } from '../features/realms/realmFilters';
 import { RealmLoadError } from '../features/realms/RealmNotices';
 import { useRealmCatalog } from '../features/realms/useRealmCatalog';
+import type { AgeBand } from '../api/play/types';
+import {
+  placeCardEntry,
+  splitLinkedArea,
+  type PlaceCardEntry,
+} from '../features/portal/destinations/placeEntry';
 
 /**
  * The Realm Explorer (AP-03) at `/island/:childId/realms`: every Realm this child can see, from
@@ -44,7 +50,11 @@ function RealmExplorer({ childId }: { childId: string | undefined }) {
   }
 
   const realms = state.status === 'ready' ? buildRealms(childId, state.view) : [];
-  const destinations = explorerDestinations(realms);
+  const destinations = explorerDestinations(
+    realms,
+    childId,
+    state.status === 'ready' ? state.child.ageBand : null,
+  );
   const shown = filterRealms(destinations, filter);
   const home = realms.find((realm) => realm.isHome && realm.state === 'AVAILABLE');
   const search = params.toString() ? `?${params.toString()}` : '';
@@ -109,6 +119,7 @@ function RealmExplorer({ childId }: { childId: string | undefined }) {
                             realmTitle={destination.realm.title}
                             displayTitle={destination.displayTitle}
                             displayTagline={destination.displayTagline}
+                            entry={destination.entry}
                             eager={index < 2}
                           />
                         ) : (
@@ -157,6 +168,8 @@ type Destination = Pick<Realm, 'subjectAreas' | 'ageBands'> &
         place: RealmPlace;
         displayTitle?: string;
         displayTagline?: string;
+        /** The Place's own direct entry (LAI-NAV-01), when it has one for this child's band. */
+        entry?: PlaceCardEntry;
       }
   );
 
@@ -171,7 +184,8 @@ function placeCopy(place: RealmPlace): { displayTitle?: string; displayTagline?:
         : {};
     case 'storykeeper-castle':
       return {
-        displayTitle: "Storykeeper's Castle",
+        // LAI-NAV-02 (M-SC-2): the same name the castle and its scene use, everywhere.
+        displayTitle: 'Storykeeper Castle',
         displayTagline: 'Explore stories and solve mysteries.',
       };
     // Keeps Django's title: "Heart of Firepeak" is the firepeak-heart Place's own name.
@@ -196,18 +210,35 @@ function destinationRank(destination: Destination): number {
   return index < 0 ? FEATURED_DESTINATIONS.length : index;
 }
 
-function explorerDestinations(realms: readonly Realm[]): Destination[] {
+function explorerDestinations(
+  realms: readonly Realm[],
+  childId: string,
+  ageBand: AgeBand | null,
+): Destination[] {
   const destinations = realms.flatMap<Destination>((realm) => {
     if (realm.isHome && realm.state === 'AVAILABLE') {
-      return realm.places.map((place) => ({
-        key: `place:${realm.slug}:${place.slug}`,
-        kind: 'place',
-        realm,
-        place,
-        subjectAreas: place.subjectAreas,
-        ageBands: realm.ageBands,
-        ...placeCopy(place),
-      }));
+      // LAI-NAV-01: one card per destination. Pirate Builder Bay's linked Area (Treasure Cove)
+      // gets its own "Treasure Rush" card; the bay's card opens the bay directly.
+      return realm.places.flatMap((whole) =>
+        splitLinkedArea(whole).map(({ place, part }): Destination => {
+          const copy = part === 'place' ? {} : placeCopy(place);
+          // The page this card is on is where the destination's exit returns (R4, D1-R).
+          const entry =
+            part === 'area'
+              ? null
+              : placeCardEntry(childId, place.slug, ageBand, `/island/${childId}/realms`);
+          return {
+            key: `place:${realm.slug}:${place.slug}${part === 'whole' ? '' : `:${part}`}`,
+            kind: 'place',
+            realm,
+            place,
+            subjectAreas: place.subjectAreas,
+            ageBands: realm.ageBands,
+            ...copy,
+            ...(entry ? { entry } : {}),
+          };
+        }),
+      );
     }
     return [
       {

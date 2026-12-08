@@ -178,7 +178,7 @@ def test_the_release_records_digest_schema_and_report(tmp_path):
     release = ContentRelease.objects.get()
     manifest = json.loads((export / "manifest.json").read_text())
     assert release.content_digest == manifest["contentDigest"] == report.content_digest
-    assert release.schema_version == 3
+    assert release.schema_version == 4
     assert release.report["counts"]["worlds"]["created"] == 1
 
 
@@ -235,6 +235,15 @@ def test_the_shipped_export_imports_cleanly():
     assert (
         LocationAsset.objects.values("location").distinct().count() == counts["locationAssets"] - 1
     )
+
+
+def test_every_shipped_quest_belongs_to_an_island():
+    """M-TC-2 (LAI-NAV-01): Treasure Cove's quests were imported with no Island."""
+    import_content()
+    assert list(Quest.objects.filter(world__isnull=True).values_list("slug", flat=True)) == []
+    home = World.objects.get(slug="learning-adventure-island")
+    for slug in ("treasure-rush-cove", "pips-missing-treasure", "pirates-leap"):
+        assert Quest.objects.get(slug=slug).world == home, slug
 
 
 def test_the_command_reports_counts_and_fails_cleanly_on_an_invalid_export(tmp_path):

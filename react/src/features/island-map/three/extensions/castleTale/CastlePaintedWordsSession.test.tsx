@@ -57,6 +57,7 @@ function renderSession(onComplete = vi.fn()) {
       definition={THE_PAINTED_WORDS}
       onComplete={onComplete}
       backToMapHref="/island/child-1"
+      onBackToCastle={vi.fn()}
     />,
   );
   return { bus, onComplete };
@@ -131,6 +132,7 @@ describe('sound and narration (SC-R06)', () => {
         definition={THE_PAINTED_WORDS}
         onComplete={vi.fn()}
         backToMapHref="/island/child-1"
+        onBackToCastle={vi.fn()}
         speakWord={speakWord}
       />,
     );
@@ -194,7 +196,8 @@ describe('who the castle hands the painted wall to', () => {
       castleTaleViewExtension.claimsInteraction?.(wall(id), { ageBand, config: binding.config });
     expect(claims('castle-painted-words', 'PATHFINDER')).toBe(true);
     expect(claims('castle-painted-words-again', 'PATHFINDER')).toBe(true);
-    expect(claims('castle-painted-words', 'SPROUT')).toBe(false);
-    expect(claims('castle-painted-words', 'EXPLORER')).toBe(false);
+    // LAI-NAV-02: other bands' walk-up is claimed as scenery (no wrong adventure, no refusal).
+    expect(claims('castle-painted-words', 'SPROUT')).toBe(true);
+    expect(claims('castle-painted-words', 'EXPLORER')).toBe(true);
   });
 });

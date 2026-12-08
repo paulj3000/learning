@@ -133,17 +133,23 @@ describe('Pirate Builder Bay entry, by age band', () => {
     expect(screen.queryByText(/preview|\(new!\)/i)).not.toBeInTheDocument();
   });
 
-  it('keeps a published 3D Area first, ahead of the bay itself', async () => {
-    placeArea.mockReturnValue({
-      regionId: 'treasure-rush-cove',
-      title: 'Treasure Cove',
-      available: true,
-    });
-    renderLocation('pirate-builder-bay', 'PATHFINDER');
-    const explore = await screen.findByRole('link', { name: 'Explore Treasure Cove' });
-    const walkIn = screen.getByRole('link', { name: 'Walk into the bay' });
-    expect(explore.compareDocumentPosition(walkIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    "never offers the bay's linked Treasure Cove Area on the bay's page to a %s (LAI-NAV-01, R2)",
+    async (band) => {
+      placeArea.mockReturnValue({
+        regionId: 'treasure-rush-cove',
+        title: 'Treasure Cove',
+        available: true,
+      });
+      renderLocation('pirate-builder-bay', band);
+      const walkIn = await screen.findByRole('link', { name: 'Walk into the bay' });
+      expect(walkIn).toHaveAttribute('href', BAY_3D);
+      expect(screen.queryByRole('link', { name: /Treasure Cove/ })).not.toBeInTheDocument();
+      for (const link of screen.getAllByRole('link')) {
+        expect(link.getAttribute('href')).not.toContain('treasure-rush-cove');
+      }
+    },
+  );
 });
 
 /**
@@ -233,17 +239,19 @@ describe('Storykeeper Castle entry, by age band (#99)', () => {
 });
 
 describe('a Place with a published 3D Area (ADR-041)', () => {
+  // Pirate Builder Bay's linked Area is a different destination (LAI-NAV-01), so the generic
+  // Place/Area behaviour is shown on another Place.
   it('offers exploring its 3D Area first, and keeps its adventures', async () => {
     placeArea.mockReturnValue({
-      regionId: 'treasure-rush-cove',
-      title: 'Treasure Cove',
+      regionId: 'castle-gardens',
+      title: 'Castle Gardens',
       available: true,
     });
-    renderLocation('pirate-builder-bay', 'PATHFINDER');
-    const explore = await screen.findByRole('link', { name: 'Explore Treasure Cove' });
-    expect(explore).toHaveAttribute('href', '/island/child-1/explore/treasure-rush-cove');
+    renderLocation('storykeeper-castle', 'PATHFINDER');
+    const explore = await screen.findByRole('link', { name: 'Explore Castle Gardens' });
+    expect(explore).toHaveAttribute('href', '/island/child-1/explore/castle-gardens');
     expect(screen.getByRole('link', { name: /^Start: / })).toBeInTheDocument();
-    expect(placeArea).toHaveBeenCalledWith('child-1', 'pirate-builder-bay');
+    expect(placeArea).toHaveBeenCalledWith('child-1', 'storykeeper-castle');
   });
 
   it('has no Explore link for a Place without one, which still works', async () => {
