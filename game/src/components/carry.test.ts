@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CarryService,
-  carryRouteIssues,
-  validateCarryConfig,
-  type CarryConfig,
-} from './carry';
+import { CarryService, carryRouteIssues, validateCarryConfig, type CarryConfig } from './carry';
 import { PuzzlesService } from './puzzles';
-import {
-  registerGameplayComponents,
-  validateGameplayLayout,
-} from './registerGameplayComponents';
+import { registerGameplayComponents, validateGameplayLayout } from './registerGameplayComponents';
 import { createHarness } from './testHarness';
 import { TriggersService, worldObjects } from './triggers';
 
@@ -24,7 +16,10 @@ const carryConfig = {
   zones: [{ id: 'zone.build', position: { x: 10, y: 0, z: 0 }, halfX: 1.5, halfZ: 1.5 }],
 };
 
-async function started(config: unknown = carryConfig, extra: { id: string; config?: unknown }[] = []) {
+async function started(
+  config: unknown = carryConfig,
+  extra: { id: string; config?: unknown }[] = [],
+) {
   const h = harness();
   await h.start([{ id: 'gameplay.carry', config }, ...extra]);
   return { h, api: h.runtime.services.require(CarryService) };
