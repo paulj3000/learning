@@ -93,9 +93,10 @@ describe("Treasure Cove and Pirate's Leap exits carry no arithmetic gate (GE-STA
     for (const [who, keys] of Object.entries(STATES)) {
       const built = await buildCove(keys);
       expect(built.manifest.entryRequirements, who).toBeUndefined();
-      expect(built.checkpoints.map((checkpoint) => checkpoint.id), who).toEqual([
-        `${REGION}:cove-landing`,
-      ]);
+      expect(
+        built.checkpoints.map((checkpoint) => checkpoint.id),
+        who,
+      ).toEqual([`${REGION}:cove-landing`]);
     }
   });
 
@@ -143,9 +144,10 @@ describe("Treasure Cove and Pirate's Leap exits carry no arithmetic gate (GE-STA
       'leap-ledge',
     ]);
     for (const challenge of required) {
-      expect(challenge.routes.map((route) => route.kind), challenge.challengeId).toContain(
-        'ACCESSIBLE',
-      );
+      expect(
+        challenge.routes.map((route) => route.kind),
+        challenge.challengeId,
+      ).toContain('ACCESSIBLE');
     }
   });
 
