@@ -1,3 +1,5 @@
+import { isAuthPath } from '../destinations/safePath';
+
 /**
  * LAI-NAV-16g (owner decision 16g, 2026-12-08): the leave warning for unsaved work.
  *
@@ -28,6 +30,8 @@ export interface UnsavedWorkPrompt {
    * its own message.
    */
   save?: { label: string; run(): void | Promise<void> };
+  /** Read out while `save` runs, for example "Putting it on the shelf...". */
+  savingLabel?: string;
 }
 
 export interface UnsavedWork extends UnsavedWorkPrompt {
@@ -45,27 +49,40 @@ export const UNSAVED_WORK_DEFAULTS: UnsavedWorkPrompt = {
 
 export interface UnsavedWorkRegistry {
   register(read: () => UnsavedWork): () => void;
-  /** The most recently registered work that is dirty now, or null. */
+  /**
+   * The work to warn about, or null. With several activities registered, any dirty one warns,
+   * and the most recently registered dirty one supplies the words and the `save` action.
+   */
   dirty(): UnsavedWork | null;
   clear(): void;
 }
 
-const liveRegistries = new Set<UnsavedWorkRegistry>();
+let bypassed = false;
 
 /**
- * For a forced sign-out or session-expiry redirect (LAI 08, ADR-053): drop every registration at
- * once, so no warning (in the page or the browser's own reload prompt) can block or delay it.
- * The in-app sign-out and expiry already pass: they unmount the island, which clears its registry,
- * and a router redirect is never intercepted. This is for any hard redirect.
+ * Turns every unsaved-work guard off (LAI 08, ADR-053; LAI 12 B3): set by sign-out and session
+ * expiry before their redirect, so no warning, held Back or browser prompt can block or delay
+ * it. It wipes nothing: activities stay registered, and `rearmUnsavedWorkWarnings` (on sign-in)
+ * turns the guards back on.
  */
-export function bypassUnsavedWorkWarnings(): void {
-  for (const registry of liveRegistries) registry.clear();
+export function bypassUnsavedWorkWarnings(): () => void {
+  bypassed = true;
+  // The caller can re-arm when its redirect is abandoned (scoped, never permanent).
+  return rearmUnsavedWorkWarnings;
+}
+
+export function rearmUnsavedWorkWarnings(): void {
+  bypassed = false;
+}
+
+export function unsavedWorkBypassed(): boolean {
+  return bypassed;
 }
 
 export function createUnsavedWorkRegistry(): UnsavedWorkRegistry {
   let entries: { id: number; read: () => UnsavedWork }[] = [];
   let nextId = 0;
-  const registry: UnsavedWorkRegistry = {
+  return {
     register(read) {
       nextId += 1;
       const id = nextId;
@@ -75,6 +92,7 @@ export function createUnsavedWorkRegistry(): UnsavedWorkRegistry {
       };
     },
     dirty() {
+      if (bypassed) return null;
       for (let i = entries.length - 1; i >= 0; i -= 1) {
         const work = entries[i].read();
         if (work.dirty) return work;
@@ -85,22 +103,13 @@ export function createUnsavedWorkRegistry(): UnsavedWorkRegistry {
       entries = [];
     },
   };
-  return registry;
-}
-
-/** Tracks a registry while its island is mounted, for `bypassUnsavedWorkWarnings`. */
-export function trackRegistry(registry: UnsavedWorkRegistry): () => void {
-  liveRegistries.add(registry);
-  return () => {
-    registry.clear();
-    liveRegistries.delete(registry);
-  };
 }
 
 /**
  * The in-app path an ordinary link click would open, or null when the guard should let the click
  * through: another site, a new tab or window, a download, a modified or non-primary click, a
- * click something else already handled, or a link to the page the child is on.
+ * click something else already handled, an account page (B4), or a move within the page (the
+ * skip link and other `#` links, M2).
  */
 export function guardedLinkPath(event: MouseEvent, currentPath: string): string | null {
   if (event.defaultPrevented || event.button !== 0) return null;
@@ -114,6 +123,34 @@ export function guardedLinkPath(event: MouseEvent, currentPath: string): string 
   if (opens && opens !== '_self') return null;
   const url = new URL(anchor.href, window.location.href);
   if (url.origin !== window.location.origin) return null;
-  const path = `${url.pathname}${url.search}${url.hash}`;
-  return path === currentPath ? null : path;
+  if (isAuthPath(url.pathname)) return null;
+  const here = new URL(currentPath, window.location.origin);
+  if (url.pathname === here.pathname && url.search === here.search) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+/** What the history guard sees of a move (react-router's `useBlocker` arguments, trimmed). */
+export interface HistoryMove {
+  historyAction: 'POP' | 'PUSH' | 'REPLACE';
+  currentLocation: { pathname: string; search: string };
+  nextLocation: { pathname: string; search: string };
+}
+
+/**
+ * LAI 12 B1: whether browser Back or Forward should wait for the unsaved-work warning. Pure, so it
+ * is tested on its own. In order: bypassed, clean, not a POP (links and exits have their own
+ * guard; redirects such as sign-out and expiry are PUSH or REPLACE and always pass), an account
+ * page, a move within the page.
+ */
+export function shouldBlockHistoryPop(
+  move: HistoryMove,
+  state: { bypassed: boolean; dirty: boolean },
+): boolean {
+  if (state.bypassed || !state.dirty) return false;
+  if (move.historyAction !== 'POP') return false;
+  if (isAuthPath(move.nextLocation.pathname)) return false;
+  const samePage =
+    move.nextLocation.pathname === move.currentLocation.pathname &&
+    move.nextLocation.search === move.currentLocation.search;
+  return !samePage;
 }

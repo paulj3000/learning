@@ -65,3 +65,22 @@ export function safeReturnPath(childId: string, value: string | null | undefined
   const rest = match[2] ?? '';
   return RETURN_SHAPES.some((shape) => shape.test(rest)) ? value : null;
 }
+
+/**
+ * The account pages (LAI-NAV-16g, LAI 12 B4; shared with LAI 08's #285): a sign-out, session
+ * expiry or sign-in leads to one of these, so no unsaved-work guard ever holds a move to them.
+ * The pathname only (any query or fragment is stripped), case-insensitive, trailing slashes
+ * ignored; false for anything that is not a string.
+ */
+export const AUTH_PATHS: readonly string[] = [
+  '/sign-in',
+  '/sign-up',
+  '/confirm',
+  '/forgot-password',
+];
+
+export function isAuthPath(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const pathname = value.split(/[?#]/, 1)[0].toLowerCase().replace(/\/+$/, '');
+  return AUTH_PATHS.includes(pathname);
+}

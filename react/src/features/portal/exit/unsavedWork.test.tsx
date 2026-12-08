@@ -1,15 +1,33 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Link, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  Link,
+  MemoryRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   IslandExitProvider,
   useExitParticipant,
+  useGuardedNavigate,
   useRegisterUnsavedWork,
 } from './IslandExitContext';
 import { StandardExitControls } from './StandardExitControls';
-import { UNSAVED_WORK_DEFAULTS, bypassUnsavedWorkWarnings, type UnsavedWork } from './unsavedWork';
+import { isAuthPath } from '../destinations/safePath';
+import {
+  UNSAVED_WORK_DEFAULTS,
+  bypassUnsavedWorkWarnings,
+  rearmUnsavedWorkWarnings,
+  shouldBlockHistoryPop,
+  type HistoryMove,
+  type UnsavedWork,
+} from './unsavedWork';
 
 const CHILD = 'child-1';
 const ROOM = `/island/${CHILD}/explore/castle-writing-room`;
@@ -101,6 +119,7 @@ afterEach(() => {
   expect(cookieSpy).not.toHaveBeenCalled();
   // Back to the document's own cookie property.
   Reflect.deleteProperty(document, 'cookie');
+  rearmUnsavedWorkWarnings();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -309,5 +328,274 @@ describe('unsaved work warning (LAI-NAV-16g)', () => {
     await typeStory();
     await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
     expect(screen.getByRole('dialog', { name: 'Leave your story?' })).toBeInTheDocument();
+  });
+
+  it('the skip link and other links within the page never warn (LAI 12 M2)', async () => {
+    renderIsland(
+      <>
+        <a href="#main-content">Skip to main content</a>
+        <Draft />
+      </>,
+    );
+    await typeStory();
+    await userEvent.click(screen.getByRole('link', { name: 'Skip to main content' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a link to an account page is never held (LAI 12 B4)', async () => {
+    renderIsland(
+      <>
+        <Link to="/sign-in">Sign in</Link>
+        <Draft />
+      </>,
+    );
+    await typeStory();
+    await userEvent.click(screen.getByRole('link', { name: 'Sign in' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(where()).toBe('/sign-in');
+  });
+
+  it('Keep or Escape while "finish first" runs: no navigation when it ends (LAI 12 M1)', async () => {
+    let finish: () => void = () => undefined;
+    const shelve = () => new Promise<void>((resolve) => (finish = resolve));
+    renderIsland(<Draft shelve={shelve} />);
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Saving...');
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-busy', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    await act(async () => finish());
+    expect(where()).toBe(ROOM);
+  });
+
+  it('the page behind the warning is inert', async () => {
+    renderIsland(<Draft />);
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    expect(screen.getByLabelText('Story').closest('[inert]')).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    expect(screen.getByLabelText('Story').closest('[inert]')).toBeNull();
+  });
+
+  it('a save that ends after the island is gone (expiry) never navigates (LAI 12 B5)', async () => {
+    let finish: () => void = () => undefined;
+    function Saving() {
+      useExitParticipant({ save: () => new Promise<void>((resolve) => (finish = resolve)) });
+      return null;
+    }
+    let close: () => void = () => undefined;
+    function Session() {
+      const [open, setOpen] = useState(true);
+      close = () => setOpen(false);
+      return open ? (
+        <IslandExitProvider childId={CHILD}>
+          <StandardExitControls />
+          <Saving />
+        </IslandExitProvider>
+      ) : (
+        <Navigate to="/sign-in" replace />
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={[ROOM]}>
+        <Session />
+        <Routes>
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    act(() => close());
+    await waitFor(() => expect(where()).toBe('/sign-in'));
+    await act(async () => finish());
+    expect(where()).toBe('/sign-in');
+  });
+
+  it('"finish first" ending after sign-out or a child change never navigates', async () => {
+    for (const ending of ['sign-out', 'child change'] as const) {
+      let finish: () => void = () => undefined;
+      const shelve = () => new Promise<void>((resolve) => (finish = resolve));
+      let change: () => void = () => undefined;
+      function Session() {
+        const [state, setState] = useState<'a' | 'b' | 'out'>('a');
+        change = () => setState(ending === 'sign-out' ? 'out' : 'b');
+        if (state === 'out') return <Navigate to="/sign-in" replace />;
+        const childId = state === 'a' ? CHILD : 'child-2';
+        return (
+          <IslandExitProvider childId={childId}>
+            <StandardExitControls />
+            <Draft shelve={shelve} />
+          </IslandExitProvider>
+        );
+      }
+      const { unmount } = render(
+        <MemoryRouter initialEntries={[ROOM]}>
+          <Session />
+          <Routes>
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await typeStory();
+      await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
+      act(() => change());
+      const landed = ending === 'sign-out' ? '/sign-in' : ROOM;
+      await waitFor(() => expect(where()).toBe(landed));
+      await act(async () => finish());
+      expect(where(), ending).toBe(landed);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('after a bypass and re-arm, the same work is guarded again (LAI 12 B3)', async () => {
+    renderIsland(<Draft />);
+    await typeStory();
+    bypassUnsavedWorkWarnings();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    await waitFor(() => expect(where()).toBe(`/island/${CHILD}/realms`));
+    rearmUnsavedWorkWarnings();
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+  });
+
+  it('two activities: any dirty one warns; the latest dirty one gives the words', async () => {
+    function Second() {
+      useRegisterUnsavedWork({ dirty: false, title: 'Leave your drawing?' });
+      return null;
+    }
+    renderIsland(
+      <>
+        <Draft />
+        <Second />
+      </>,
+    );
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    expect(screen.getByRole('dialog', { name: 'Leave your story?' })).toBeInTheDocument();
+  });
+
+  it('a move made in code (an adventure start, a walk-in door) is guarded too (LAI 12 N1)', async () => {
+    function Door() {
+      const go = useGuardedNavigate();
+      return (
+        <button type="button" onClick={() => go(CASTLE)}>
+          Walk through
+        </button>
+      );
+    }
+    renderIsland(
+      <>
+        <Draft />
+        <Door />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Walk through' }));
+    await waitFor(() => expect(where()).toBe(CASTLE));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a move made in code waits for the warning while work is unsaved', async () => {
+    function Door() {
+      const go = useGuardedNavigate();
+      return (
+        <button type="button" onClick={() => go(CASTLE)}>
+          Walk through
+        </button>
+      );
+    }
+    renderIsland(
+      <>
+        <Draft />
+        <Door />
+      </>,
+    );
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Walk through' }));
+    expect(where()).toBe(ROOM);
+    await userEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+    await waitFor(() => expect(where()).toBe(CASTLE));
+  });
+
+  it('a child switch by route parameter starts the activity fresh: no draft crosses', async () => {
+    function Island() {
+      const { childId = '' } = useParams();
+      return (
+        <IslandExitProvider childId={childId}>
+          <StandardExitControls />
+          <Draft />
+          <Where />
+        </IslandExitProvider>
+      );
+    }
+    function Switch() {
+      const navigate = useNavigate();
+      return (
+        <button
+          type="button"
+          onClick={() => navigate('/island/child-2/explore/castle-writing-room')}
+        >
+          Switch child
+        </button>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={[ROOM]}>
+        <Switch />
+        <Routes>
+          <Route path="/island/:childId/*" element={<Island />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await typeStory();
+    // The parent menu switches child: a push outside the island's own guard.
+    act(() => screen.getByRole('button', { name: 'Switch child' }).click());
+    expect(await screen.findByLabelText('Story')).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('the shared rules (LAI 12 B1, B4)', () => {
+  const move = (historyAction: HistoryMove['historyAction'], next: string): HistoryMove => ({
+    historyAction,
+    currentLocation: { pathname: ROOM, search: '' },
+    nextLocation: { pathname: next, search: '' },
+  });
+  const dirty = { bypassed: false, dirty: true };
+
+  it('holds only a Back or Forward, while dirty, to another page that is not an account page', () => {
+    expect(shouldBlockHistoryPop(move('POP', CASTLE), dirty)).toBe(true);
+    expect(shouldBlockHistoryPop(move('POP', CASTLE), { bypassed: true, dirty: true })).toBe(false);
+    expect(shouldBlockHistoryPop(move('POP', CASTLE), { bypassed: false, dirty: false })).toBe(
+      false,
+    );
+    expect(shouldBlockHistoryPop(move('PUSH', CASTLE), dirty)).toBe(false);
+    expect(shouldBlockHistoryPop(move('REPLACE', '/sign-in'), dirty)).toBe(false);
+    expect(shouldBlockHistoryPop(move('POP', '/sign-in'), dirty)).toBe(false);
+    expect(shouldBlockHistoryPop(move('POP', ROOM), dirty)).toBe(false);
+  });
+
+  it('knows the account pages', () => {
+    for (const path of [
+      '/sign-in',
+      '/sign-up',
+      '/confirm',
+      '/forgot-password',
+      '/sign-in/',
+      '/Sign-In',
+      '/sign-in?from=x',
+      '/confirm#code',
+    ]) {
+      expect(isAuthPath(path), path).toBe(true);
+    }
+    expect(isAuthPath('/home')).toBe(false);
+    expect(isAuthPath('/sign-in-help')).toBe(false);
+    expect(isAuthPath(undefined)).toBe(false);
+    expect(isAuthPath(42)).toBe(false);
+    expect(isAuthPath(ROOM)).toBe(false);
   });
 });

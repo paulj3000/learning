@@ -3,6 +3,7 @@ import { cognitoAuth, isCognitoConfigured } from '../../lib/cognito';
 import { TimeoutError, withTimeout } from '../../lib/withTimeout';
 import { AUTH_CHECK_TIMEOUT_MS } from './authNoticeCopy';
 import { isReauthenticating, onReauthenticationEnd } from './recentSignIn/recentSignIn';
+import { bypassUnsavedWorkWarnings, rearmUnsavedWorkWarnings } from '../portal/exit/unsavedWork';
 
 /**
  * - `unconfigured`: this build has no Cognito pool and client (`VITE_COGNITO_*`).
@@ -83,6 +84,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const access = adminAccessFromGroups(groups);
       setIsAdmin(access.isAdmin);
       setIsSuperuser(access.isSuperuser);
+      // LAI-NAV-16g: signed in, so the unsaved-work guards are on again (LAI 12 B3).
+      rearmUnsavedWorkWarnings();
       setStatus('authenticated');
     } catch (error) {
       if (current !== generation.current) return;
@@ -90,6 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus('unavailable');
         return;
       }
+      // LAI-NAV-16g: signed out or expired: no unsaved-work warning may hold the redirect.
+      bypassUnsavedWorkWarnings();
       setUserId(null);
       setIsAdmin(false);
       setIsSuperuser(false);
@@ -116,6 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function signOut(): Promise<void> {
+    // Before anything else, so no unsaved-work warning can hold or delay leaving (LAI 08, B3).
+    bypassUnsavedWorkWarnings();
     if (isCognitoConfigured) await cognitoAuth().signOut();
     await refresh();
   }
