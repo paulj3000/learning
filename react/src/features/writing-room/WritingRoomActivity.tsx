@@ -144,6 +144,7 @@ export function WritingRoomActivity({
   useRegisterUnsavedWork({
     dirty: draftDirty,
     ...WRITING_ROOM_LEAVE_WARNING,
+    savingLabel: 'Putting your story on the shelf...',
     save: shelfRequest
       ? {
           label: WRITING_ROOM_SHELVE_LABEL,

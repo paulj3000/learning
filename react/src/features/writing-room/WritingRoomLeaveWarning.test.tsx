@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -251,6 +251,30 @@ describe('Writing Room leave warning (LAI-NAV-16g)', () => {
     expect(screen.getByRole('textbox')).toHaveValue(PARAGRAPH);
     expect(screen.getByRole('alert')).toHaveTextContent('Please try again');
     expect(deps.saveStory).toHaveBeenCalledTimes(1);
+  });
+
+  it('Keep Writing while it is going on the shelf: no move when the shelve finishes (LAI 12 B5)', async () => {
+    let finish: (value: StoryArtifact) => void = () => undefined;
+    const deps = renderRoom(
+      'EXPLORER',
+      () =>
+        new Promise<StoryArtifact>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await explorerDraft();
+    await backToRoom();
+    const shelf = Array.from(warning()!.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Put it on the shelf',
+    );
+    await userEvent.click(shelf!);
+    await waitFor(() => expect(deps.saveStory).toHaveBeenCalledTimes(1));
+    expect(screen.getAllByText('Putting your story on the shelf...').length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Keep Writing' }));
+    await act(async () => finish(artifact()));
+    // The story is on the shelf (the child's own request finished), and the child stayed here.
+    expect(await screen.findByText(/What a story!/)).toBeInTheDocument();
+    expect(screen.queryByTestId('where')).toBeNull();
   });
 
   it('after the story is on the shelf, leaving asks nothing', async () => {
