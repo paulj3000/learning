@@ -10,20 +10,42 @@ Decided on 2026-12-07 and removed from the open list:
 - opening the NAV-04 PR (#296) and the NAV-05 PR (#297);
 - the #288 force-push, which LAI 02 performs from its own worktree with a lease (the backup ref is pushed).
 
+Decided on 2026-12-07, second round (the four-engine completion directive), and how each was actioned:
+- **D-NAV-1, the P0 merge order.** Approved. #296 was brought up to date with `main` (`223636a9`).
+  The CI failures were fixed: #286 at `c1d5c1c0` (Prettier and a stale export-gap test) and #289
+  at `1576c3fa` (Prettier). LAI 02 was asked to do the #288 lease push. Each merge still needs
+  separate authorization once CI is green.
+- **D-INF-1, the dev deploy.** Approved. It is blocked on owner-run steps: dev was never
+  provisioned, the stack creation needs owner administrator credentials, and DNS is at JustHost.
+  See `LAI17_DEV_DEPLOY_RUNBOOK.md`.
+- **D-INF-2, domains.** Approved: dev takes the `dev-` names and prod the bare names. None of the
+  six names exists today, so nothing is disrupted. T82 stays with LAI 16.
+- **D-GE-2, ER-10 and ER-11.** Approved; cards GE-ER-10 and GE-ER-11 were created for LAI 11,
+  queued behind GE-STAB-01.
+- **D-GE-4, GE-076.** Deferred, on the condition that nothing depends on it. LAI-17 confirmed that
+  no production consumer of `createStandardEngine` exists and that `engine-1.0-acceptance.md`
+  already places GE-076 after 1.0.
+- **D-LIC-1 and D-LIC-2.** Approved; card ASSET-LIC-01 was created for LAI 14.
+- **D-AST-1.** Research comes first; assets up to $5 each are acceptable. Card ASSET-SRC-01 was
+  created for LAI 14. It is research only; the owner makes any purchase.
+
+New owner items from this round (the top of the open list):
+
+| ID | Decision | Recommendation | Reason | Blocks prod | Blocked |
+|---|---|---|---|---|---|
+| D-OWN-1 | Run the dev deploy steps 1 to 6 (administrator credentials, JustHost DNS records), or provide a scoped deploy credential or merge #294 with a reviewed provisioning policy ARN | Run the runbook steps directly; it is the fastest path | LAI-17 cannot create IAM-capable stacks, and DNS is outside AWS | **Yes** | Asset and AI maintenance mode, T68, AM-16, LAMBDA-011, T82 |
+| D-OWN-2 | Provenance of the `npc-pip-pirate` mesh (source, author, licence) | Supply it if known; otherwise confirm it stays quarantined and `npc-pip` ships | Only the owner knows where the mesh came from | No (if quarantined) | ASSET-LIC-01 closure |
+
 ### A. Unblocks development now
 
 | ID | Decision | Recommendation | Reason | Alternatives | Risks | Blocks prod | Blocked |
 |---|---|---|---|---|---|---|---|
-| D-NAV-1 | Merge order for the P0 navigation PRs | Approve the LAI-NAV-05 order: #296, #290, #285, #286, #288, #289 (with 03b and the union), #291, #292, #234. Authorize each merge separately once its CI is green | Five PRs share hotspot files; a fixed order avoids hand-resolving the generated files | Merge one integration candidate in a single step | Out-of-order merges cause conflicts in the generated content | **Yes** | NAV-ENGINE-02/03/04; owner QA 01 retest |
 | D-NAV-2 | FP-P0-D: world-space guidance (#234) | Approve the direction, but merge #234 last, after a rebase onto `main` and #296 | It fixes #220 (hint points back to the quest giver) and is the base for NAV-ENGINE-03 | Defer guidance past release | #234 conflicts with `main` today | No (P1) | NAV-ENGINE-03 (LAI-15) |
 | D-NAV-3 | North Pole exit target (D1-R) | Return to the Realm page | Matches the named-exit rule; Firepeak does the same | Return to the harbor | Small copy change | Yes (part of NAV-03) | #289 |
 | D-NAV-4 | A card to protect BRIDGE_REPAIRED and TIDE_GATE_SET | Approve the card for LAI 06 | The bridge state is the hub's main world change; NAV audit M-WH-4 found the wrong key written | Fold it into LAI-2201 | Children may lose a visible repair | Yes | LAI-2201 |
 | D-GE-1 | LAI-0805: staff layout authoring | Defer past release; keep layouts seed-authored | It is a large ADR and authoring surface; no release adventure needs it | Write the ADR now (2 to 3 weeks of work) | Staff cannot build platforming courses in Admin until then | No | LAI-JMP-14 (Blocked) |
-| D-GE-2 | ER-10 carry and deposit, ER-11 mechanisms | Approve both as Game Engine P1 for LAI-11 after GE-STAB-01 | They are the most reused missing capabilities: TR2-03 to 05, PBB J2/J3, Castle 2.0 CR-1, Firepeak 2.0 | Build them per adventure (duplication) | Scope creep into 2.0 work | No (2.0 phases) | LAI-11 next work; TR2-03+, PBB redesign, Castle 2.0 |
 | D-GE-3 | LAI-JMP-04 sinking barrel | Waive it for release | A STAND-vanish platform already stands in; the barrel is optional in Pirate's Leap | Build a sinking kind (small) | none significant | No | JMP-04 (Rework) |
-| D-GE-4 | Owner for GE-076 runtime swap (`createStandardEngine` in production) | Defer it past release and record that formally | Two runtimes work today; the swap is risky before mid-January | Assign LAI-11 now | Two runtimes stay longer, which costs maintenance | No | Game Engine maintenance-mode sign-off |
 | D-ASSET-1 | ASSET-NAV-01 decisions 1 to 5 (#300) | Author the block through an import step; findings report-only; do not send to the client yet; `facing` follows `SpawnPoint.yaw`; DOOR launch points name an anchor later | Keeps it additive and avoids a publish-path change before release | Admin field; refuse publication on errors | Low | No | NAV-ENGINE-04 |
-| D-AI-1 | AI settings in `base.py` | No decision needed; LAI-AI-20 is running | | | | No | |
 | D-AI-2 | Two variant selectors (React `features/adaptive`, server `education.director`) | Keep both for release; plan to merge them under AI-06 | Merging now touches live adventures | Merge them now | Inconsistent picks between client and server | No | AI-06 design |
 | D-AI-3 | A follow-up card for the AI-04 chest hint UI | Approve it (React parser and chest screen; LAI-13), after #298 merges | The server sends `hints`, but no UI shows them | Leave hints unused | none | No | browser QA of AI-04 |
 
@@ -31,16 +53,12 @@ Decided on 2026-12-07 and removed from the open list:
 
 | ID | Decision | Recommendation | Reason | Alternatives | Risks | Blocks prod | Blocked |
 |---|---|---|---|---|---|---|---|
-| D-INF-1 | Dev deploy and live checks (LAI-1002/1004, then LAMBDA-011, AM-16) | Authorize the dev deploy using #294's preparation | Nothing deployed has been verified; this is the critical path for production | Wait | Live AWS cost (dev scale) | **Yes** | T68 Guardrail, LAMBDA-011/012, AM-16, T82 (LAI-16), live Bedrock |
-| D-INF-2 | Host names: dev and prod both claim `lai.`/`api.`/`ladm.` (T82 D1) | Prod takes those names; dev moves to `dev-` names | Certificates cannot be requested until this is settled | Separate domain | DNS work | **Yes** | T82 |
 | D-INF-3 | Launch with AI off if live Bedrock is not accepted by early January | Yes | The game is playable without AI, and the Guardrail stack is not yet provisioned | Delay launch | A less engaging launch | No | none |
 
 ### C. Licensing and assets
 
 | ID | Decision | Recommendation | Reason | Alternatives | Risks | Blocks prod | Blocked |
 |---|---|---|---|---|---|---|---|
-| D-LIC-1 | `feather` (CC-BY-4.0, no attribution surface) | Replace it with a CC0 asset | Simpler than building an attribution surface | Add an attribution page | Licence breach if shipped as is | **Yes** | Asset maintenance mode |
-| D-LIC-2 | `npc-pip-pirate` provenance unknown | Confirm the source, or replace it before release | It is committed and shipped | Keep it | Licence exposure | **Yes** | Asset maintenance mode |
 | D-LIC-3 | Licence gate for models and audio (R14) | Approve a report-only gate first | Images already have a gate | Gate that refuses publication | Unlicensed intake | No | Asset maintenance mode |
 | D-LIC-4 | Legacy image back-fill (#268, #277) | Review and merge as docs and audit tooling | Read-only tools | | | No | ENV-02 |
 | D-AST-1 | Commissions: Snappy, music, Ember, the 6 player avatars | Decide on avatars and Snappy first | Avatars affect every realm; Snappy affects the TR2 slice | CC0 stand-ins | Missing production assets at launch | **Yes** (avatars) | TR2-07, all realms |
