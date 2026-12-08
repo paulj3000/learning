@@ -12,6 +12,9 @@ The owner's conditions:
   2. publishing a material whose map names a texture whose default version is not licensed.
 - No global publishing restriction. Legacy remediation and enforcement are a separate task.
 
+One named exception (owner decision D-LIC-2, 2026-12-07): an asset on `QUARANTINED` publishes no
+version at all, whatever its kind, until its provenance is established.
+
 A licence is *verified* when the version's `metadata.provenance.licenceStatus` is `confirmed`
 (an Admin upload with "Licence confirmed by", a pack import whose licence the owner confirmed, or
 a promotion that copied either). It is *permitted* when its id is on `PERMITTED`. CC-BY and other
@@ -26,6 +29,24 @@ from __future__ import annotations
 PERMITTED = frozenset({"CC0-1.0", "original", "proprietary"})
 #: Licences that need a credit children or parents can see; barred by ADR-028 for now.
 ATTRIBUTION_PREFIXES = ("CC-BY",)
+
+#: Assets that are not shippable until the owner supplies their provenance (owner decision
+#: D-LIC-2, 2026-12-07; ASSET-LIC-01). No version of one may be published by any path (Admin,
+#: command or import), and an NPC release leaves out any variant that uses one, so the character
+#: falls back to its default model. Nothing is deleted: the entry comes off this list only in a
+#: reviewed change that records the confirmed source and licence in `docs/ASSET_LICENCES.md`.
+QUARANTINED: dict[str, str] = {
+    "npc-pip-pirate": (
+        "its mesh's source and licence are not recorded (the file carries a Tripo AI node name "
+        "and Mixamo rig and motion); the owner must supply its provenance "
+        "(docs/ASSET_LICENCES.md, D-LIC-2)"
+    ),
+}
+
+
+def quarantine_reason(asset_id: str) -> str | None:
+    """Why `asset_id` is not shippable, or None when it is not quarantined."""
+    return QUARANTINED.get(asset_id)
 
 
 def _provenance(version) -> dict:
@@ -54,8 +75,18 @@ def is_environmental(asset) -> bool:
 
 
 def publish_refusal(version, asset):
-    """`services.publish_refusal` hook: refuse an environmental image without a verified,
-    permitted licence. Every other version is unaffected."""
+    """`services.publish_refusal` hook: refuse any version of a quarantined asset, and an
+    environmental image without a verified, permitted licence. Every other version is
+    unaffected."""
+    quarantined = quarantine_reason(asset.asset_id)
+    if quarantined is not None:
+        from .services import AssetActionRefused
+
+        return AssetActionRefused(
+            "provenance_required",
+            f"{asset.asset_id} is not shippable until the owner supplies its provenance: "
+            f"{quarantined}.",
+        )
     if version.family != "image" or not is_environmental(asset):
         return None
     problem = licence_problem(version)
