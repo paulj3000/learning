@@ -80,6 +80,10 @@ def test_the_area_is_filed_under_the_place_with_the_robot_rescue_unlock(treasure
     assert region.location.source["unlockRequirement"] == {"changeKey": UNLOCK_KEY}
     # Owner decision 2026-12-08 (option a): Sprouts keep today's route, not the 3D workshop.
     assert region.age_bands == ["PATHFINDER", "EXPLORER"]
+    # The spawn matches LAI 04's bundled manifest checkpoint `bolts-workshop:door`.
+    [spawn] = region.spawn_points.all()
+    assert str(spawn) == "bolts-workshop:door" and spawn.is_default
+    assert (spawn.label, spawn.x, spawn.z, spawn.yaw) == ("the workshop door", -8.5, 0.0, 1.5708)
 
 
 def test_the_seed_is_create_only_and_keeps_an_administrators_edits(treasure):

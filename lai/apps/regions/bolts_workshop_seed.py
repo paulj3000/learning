@@ -21,7 +21,7 @@ published, which `publish_bolts_workshop` does on a local development database o
 seed it is create-only (ADR-047): once the Area exists, a re-run changes and creates nothing, so an
 administrator's later edits (its spawn points included) are never overwritten.
 
-Its spawn point (`bw-door`, at the origin) is a placeholder that LAI 04's 3D manifest confirms.
+Its spawn point is the bundled manifest's checkpoint `bolts-workshop:door` (LAI 04, 2026-12-08).
 """
 
 from __future__ import annotations
@@ -37,9 +37,13 @@ REGION_ID = "bolts-workshop"
 PLACE_SLUG = "bolts-workshop"
 UNLOCK_KEY = "ROBOT_RESCUE_COMPLETE"
 TITLE = "Bolt's Workshop"
-SPAWN_ID = "bw-door"
-#: Pathfinders and Explorers only, until the owner decides whether Sprouts enter the 3D workshop
-#: (ADR-008 is not retired globally; the Place page and its adventures are unchanged for Sprouts).
+#: The bundled manifest's one checkpoint, `bolts-workshop:door` (LAI 04, 2026-12-08): open floor
+#: inside the door, facing into the room toward Bolt. The server stores it without the region
+#: prefix, as every SpawnPoint does (`str(spawn)` is `bolts-workshop:door`).
+SPAWN_ID = "door"
+SPAWN = {"label": "the workshop door", "x": -8.5, "z": 0.0, "yaw": 1.5708}
+#: Pathfinders and Explorers only (owner, 2026-12-08, option a: ADR-008 is not waived here; the
+#: Place page, its adventures and the Phaser walk-in are unchanged for every band).
 AGE_BANDS = ("PATHFINDER", "EXPLORER")
 
 
@@ -82,11 +86,8 @@ def seed_bolts_workshop() -> list[str]:
     SpawnPoint.objects.create(
         region=region,
         checkpoint_id=SPAWN_ID,
-        label="Workshop door",
-        x=0.0,
-        z=0.0,
-        yaw=0.0,
         is_default=True,
+        **SPAWN,
     )
     created.append(f"SpawnPoint {SPAWN_ID}")
     return created

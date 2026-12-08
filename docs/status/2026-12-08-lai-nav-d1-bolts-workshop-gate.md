@@ -64,3 +64,13 @@ option B (2026-12-08). LAI 04 owns the scene and navigation; LAI 08 reviews auth
   navigation gates and the adventure launch: 158 passed.
 - **Out of scope (NAV-ENGINE-02):** Island travel locks on the region list, and the hard-coded
   `REGION_PREREQUISITES`.
+
+### Spawn from LAI 04's manifest (held locally until LAI 12's REV-05 pass)
+
+- **Spawn:** the default spawn is now LAI 04's checkpoint `bolts-workshop:door`, stored as
+  `door`, at x -8.5, z 0, yaw π/2, labelled "the workshop door". The client doesn't read it for a
+  bundled Area, but the two now match. The bounds stay in LAI 04's manifest, because the scene is
+  non-spatial.
+- **Client writes, reviewed:** all on existing child routes (world-state lastCheckpointId, which
+  passes the server's checkpoint pattern; Bolt's dialogue memory; the quest sync). The client
+  posts no world change, discovery, collectible, session or NPC route.
