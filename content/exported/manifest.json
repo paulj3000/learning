@@ -1,5 +1,5 @@
 {
-  "contentDigest": "fd6a827e896ce0975000c1659e7311f0d63914948c609038dae071118f5fb50d",
+  "contentDigest": "3a6ee1221e10bb4b258425c7fa12b7b95792fbfb80ff3611b35e9d8db3a9fda0",
   "exportTool": {
     "name": "lai-content-export",
     "version": "1.0.0"
@@ -60,11 +60,11 @@
     },
     {
       "counts": {
-        "checkpoints": 32,
+        "checkpoints": 33,
         "discoveries": 8
       },
       "path": "discoveries.json",
-      "sha256": "f5076914c1cbca9de2001447fb092aab7da9baf636a47a45372dad01132aeac1"
+      "sha256": "a03d261efff2f8167df29d43e143a0277ca1c5d8f1510d6fab6b435fc58f962d"
     },
     {
       "counts": {
@@ -86,10 +86,10 @@
     {
       "counts": {
         "assets": 114,
-        "locationAssets": 8
+        "locationAssets": 9
       },
       "path": "assets.json",
-      "sha256": "0bf05d19675323cce85d0dedde17a9ceba65cf25fc400c53122ebc08cd09d915"
+      "sha256": "ecf2238e93640d84c375fbbe953e810b66ca821e21f1db0b1409d2429e0188a2"
     }
   ],
   "knownAmbiguities": [

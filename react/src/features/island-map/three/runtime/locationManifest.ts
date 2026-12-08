@@ -814,6 +814,15 @@ export interface ThreeLocationManifest {
    */
   entryRequirements?: readonly WorldRequirement[];
   /**
+   * LAI-NAV-04B (owner decision D1 option B): a bundled layout whose entry Django decides. The
+   * source repository never serves it; the per-child region repository serves it only after the
+   * play API's `GET regions/<regionId>/` answers 200 for that child, naming this manifest
+   * (`scene.bundledManifest`). A 404 is the calm "not open yet"; any other failure is "couldn't be
+   * loaded". No unlock, age band or cached answer is kept on the client. Absent means bundled and
+   * open to every child, as before.
+   */
+  serverArea?: true;
+  /**
    * Interactions kept out of "Things to do here" - the one case being a
    * secret. The castle's swaying tapestry is an id and a zone and nothing
    * else, because a secret that announces itself in a list is signage

@@ -421,6 +421,24 @@ export const FOSSIL_RIDGE_CAMP_CHECKPOINTS: readonly RegionCheckpoint[] = [
   },
 ];
 
+export const BOLTS_WORKSHOP_REGION_ID = 'bolts-workshop';
+
+/**
+ * Bolt's Workshop's one checkpoint (LAI-NAV-04B, owner decision D1 option B): inside the door
+ * from the harbor path, facing Bolt (+X). Appended after every shipped region's, so no saved
+ * checkpoint id changes meaning. Django's seed names the same spot as the Area's default spawn.
+ */
+export const BOLTS_WORKSHOP_CHECKPOINTS: readonly RegionCheckpoint[] = [
+  {
+    id: 'bolts-workshop:door',
+    regionId: BOLTS_WORKSHOP_REGION_ID,
+    label: 'the workshop door',
+    x: -8.5,
+    z: 0,
+    yaw: Math.PI / 2,
+  },
+];
+
 const SOURCE_CHECKPOINTS: readonly RegionCheckpoint[] = [
   ...WELCOME_HARBOR_CHECKPOINTS,
   ...PIRATE_BUILDER_BAY_CHECKPOINTS,
@@ -431,6 +449,7 @@ const SOURCE_CHECKPOINTS: readonly RegionCheckpoint[] = [
   ...DRAGONS_SANCTUARY_CHECKPOINTS,
   ...CASTLE_WRITING_ROOM_CHECKPOINTS,
   ...FOSSIL_RIDGE_CAMP_CHECKPOINTS,
+  ...BOLTS_WORKSHOP_CHECKPOINTS,
 ];
 
 /**

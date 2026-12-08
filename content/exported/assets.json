@@ -723,6 +723,14 @@
   "locationAssets": [
     {
       "assetIds": [
+        "signpost",
+        "crate",
+        "toolbox"
+      ],
+      "regionSlug": "bolts-workshop"
+    },
+    {
+      "assetIds": [
         "bookshelf",
         "secret-door-ajar",
         "round-window",

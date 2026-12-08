@@ -22,7 +22,12 @@ const PHASER_HUB = 'world';
 const PHASER_WORLD_PREFIX = 'world/';
 
 const THREE_REGION_IDS: ReadonlySet<string> = new Set(
-  SOURCE_LOCATION_MANIFESTS.map((manifest) => manifest.regionId),
+  // LAI-NAV-04B: a server Area (Bolt's Workshop) is never a redirect target. Django decides who
+  // may enter it, so a Phaser walk-in stays a Phaser walk-in: a Sprout or a locked child is never
+  // sent to a 3D page that answers "not open yet" (owner decisions D1 option B and (b)).
+  SOURCE_LOCATION_MANIFESTS.filter((manifest) => !manifest.serverArea).map(
+    (manifest) => manifest.regionId,
+  ),
 );
 
 /** The 3D region a Phaser `to` stands for, or null when it is not a Phaser world with one. */

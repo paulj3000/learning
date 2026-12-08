@@ -155,8 +155,11 @@ const LEGACY_WORLDS: readonly LegacyWorld[] = [
     world: "Bolt's Workshop",
     phaserView: 'BoltsWorkshopWorldView.tsx',
     phaserRoute: '/bolts-workshop',
+    // Owner decision (b), 2026-12-08: the Phaser walk-in stays for every band until the 3D
+    // workshop (a server Area, LAI-NAV-04B) passes its tests. Never deleted before ADR-020's
+    // parity, visual validation and the Sprouts gate.
     route: 'mounts-phaser',
-    replacementRegionId: null,
+    replacementRegionId: 'bolts-workshop',
   },
 ];
 
