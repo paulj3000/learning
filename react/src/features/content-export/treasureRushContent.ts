@@ -303,8 +303,18 @@ export const TREASURE_RUSH_QUESTS: readonly QuestDefinition[] = [
  * so `load_content` imported them with no Island. Export-only, like the quests themselves.
  * ADR-047: the import sets the Island only on a quest it still owns; a quest an administrator
  * has taken over in Django keeps its own record.
+ *
+ * Owner D8 (2026-12-08): Treasure Cove counts toward the home Realm milestone, which needs every
+ * active home quest for the band. The legacy `treasure-rush-cove` quest is not offered anywhere
+ * (Pip's Missing Treasure replaced it), but it stays active so a started row keeps its progress
+ * (docs/TREASURE_RUSH_LEGACY_QUEST_RETIREMENT.md). In the pack it would make the milestone
+ * unreachable, so it stays in no Island, as before M-TC-2.
  */
+export const LEGACY_TREASURE_RUSH_QUEST_ID = 'treasure-rush-cove';
+
 export const TREASURE_RUSH_PACK_ADDITIONS = {
   worldSlug: HOME_WORLD_SLUG,
-  questIds: TREASURE_RUSH_QUESTS.map((quest) => quest.id),
+  questIds: TREASURE_RUSH_QUESTS.map((quest) => quest.id).filter(
+    (id) => id !== LEGACY_TREASURE_RUSH_QUEST_ID,
+  ),
 } as const;
