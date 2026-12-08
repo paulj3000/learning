@@ -61,13 +61,38 @@ def _visible_regions():
     return regions.exclude(location_id__in=hidden) if hidden else regions
 
 
-def visible_region(child, region_id: str) -> WorldRegion:
-    """The region if this child may see and launch it; otherwise `RegionNotVisible`."""
+def _sees(child, region: WorldRegion, change_keys: set[str]) -> bool:
+    """Band, and the Place's `unlockRequirement`: a secret Place's Area stays out of every list
+    and lookup until the child unlocks it, as `islands/` leaves the Place out (D1 review B1)."""
+    return (
+        child.age_band in region.location.world.supported_age_bands
+        and region.supports_band(child.age_band)
+        and place_unlocked(region.location, change_keys)
+    )
+
+
+def _has_open_session(child, region: WorldRegion) -> bool:
+    return AdventureSession.objects.filter(
+        child=child, kind=SessionKind.REGION, region_id=region.region_id, status__in=OPEN_STATUSES
+    ).exists()
+
+
+def visible_region(child, region_id: str, *, resuming: bool = False) -> WorldRegion:
+    """The region if this child may enter it now; otherwise `RegionNotVisible`.
+
+    The single choke point every route that resolves one 3D Area for a child goes through (its
+    adventures, launch tickets and their redemption, its NPCs and audio): deny by default unless
+    the band fits and `region_entry_open` holds (Island, Place, prerequisites, seasons), or the
+    child already has an open session there (resume is always allowed, owner G1/G2).
+    `resuming=True` is for a caller that has itself found the child's open session to resume (a
+    launch point's open Adventure): the band still applies, the unlock does not.
+    """
     region = _visible_regions().filter(region_id=region_id).first()
     if (
         region is None
         or child.age_band not in region.location.world.supported_age_bands
         or not region.supports_band(child.age_band)
+        or not (resuming or region_entry_open(child, region) or _has_open_session(child, region))
     ):
         raise RegionNotVisible
     return region
@@ -77,12 +102,15 @@ def visible_regions(child) -> list[WorldRegion]:
     regions = _visible_regions().order_by(
         "location__world__sort_order", "location__sort_order", "region_id"
     )[:MAX_REGIONS]
-    return [
-        r
-        for r in regions
-        if child.age_band in r.location.world.supported_age_bands
-        and r.supports_band(child.age_band)
-    ]
+    change_keys = world_change_keys(child)
+    open_ids = set(
+        AdventureSession.objects.filter(
+            child=child, kind=SessionKind.REGION, status__in=OPEN_STATUSES
+        ).values_list("region_id", flat=True)
+    )
+    # A locked secret Place's Area is left out; an Area with an unmet prerequisite (the Heart) is
+    # listed and reported locked (`missing_prerequisites`); an open session is always listed.
+    return [r for r in regions if _sees(child, r, change_keys) or r.region_id in open_ids]
 
 
 @dataclass(frozen=True)
@@ -365,10 +393,12 @@ def is_bundled_area(region) -> bool:
     """A 3D Area whose world is a bundled client manifest (D1: Bolt's Workshop).
 
     Its activities live in the manifest, not in Django chests or puzzles, so it is playable for
-    every band it serves without one; Django still decides who may enter it (`entry_open`).
+    every band it serves without one; Django still decides who may enter it (`entry_open`). The
+    marker must name the Area itself (`scene.bundledManifest == region_id`).
     """
     scene = region.scene if isinstance(region.scene, dict) else {}
-    return bool(scene.get("bundledManifest"))
+    # Only a manifest named after the Area itself counts: any other value is ignored.
+    return scene.get("bundledManifest") == region.region_id
 
 
 def region_entry_open(child, region) -> bool:

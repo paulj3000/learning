@@ -76,7 +76,8 @@ def test_the_area_is_filed_under_the_place_with_the_robot_rescue_unlock(treasure
     assert region.location.slug == PLACE_SLUG
     assert region.status == ContentStatus.DRAFT
     assert region.location.source["unlockRequirement"] == {"changeKey": UNLOCK_KEY}
-    assert region.age_bands == []  # every band the Island supports
+    # Owner decision 2026-12-08 (option a): Sprouts keep today's route, not the 3D workshop.
+    assert region.age_bands == ["PATHFINDER", "EXPLORER"]
 
 
 def test_the_seed_is_create_only_and_keeps_an_administrators_edits(treasure):
@@ -84,8 +85,14 @@ def test_the_seed_is_create_only_and_keeps_an_administrators_edits(treasure):
     region = WorldRegion.objects.get(region_id=REGION_ID)
     region.title = "Bolt's Busy Workshop"
     region.save(update_fields=["title"])
-    assert seed_bolts_workshop() == []
-    assert WorldRegion.objects.get(region_id=REGION_ID).title == "Bolt's Busy Workshop"
+    spawn = region.spawn_points.get()
+    spawn.checkpoint_id = "bw-front-door"  # an administrator renames and moves the spawn
+    spawn.x = 3.0
+    spawn.save()
+    assert seed_bolts_workshop() == []  # no crash, nothing re-created
+    region.refresh_from_db()
+    assert region.title == "Bolt's Busy Workshop"
+    assert list(region.spawn_points.values_list("checkpoint_id", "x")) == [("bw-front-door", 3.0)]
 
 
 def test_the_seed_command_needs_the_place(treasure, monkeypatch):
@@ -99,9 +106,18 @@ def test_the_seed_command_needs_the_place(treasure, monkeypatch):
     assert not WorldRegion.objects.filter(region_id=REGION_ID).exists()
 
 
-def test_publishing_is_refused_outside_local_development(treasure):
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"DEBUG": False, "LAI_DEV_BOOTSTRAP_PUBLISH": False},
+        # The deployed AWS dev bootstrap flag does not open it: an administrator publishes there.
+        {"DEBUG": False, "LAI_DEV_BOOTSTRAP_PUBLISH": True},
+        {"DEBUG": True, "LOOPBACK_HOSTS": set(), "LAI_DEV_BOOTSTRAP_PUBLISH": True},
+    ],
+)
+def test_publishing_is_refused_outside_a_local_database(treasure, overrides):
     seed_bolts_workshop()
-    with override_settings(DEBUG=False, LAI_DEV_BOOTSTRAP_PUBLISH=False):
+    with override_settings(**overrides):
         with pytest.raises(PublishRefused):
             publish_bolts_workshop()
     assert WorldRegion.objects.get(region_id=REGION_ID).status == ContentStatus.DRAFT
@@ -109,7 +125,7 @@ def test_publishing_is_refused_outside_local_development(treasure):
 
 def test_publish_passes_the_admin_area_checks(treasure):
     seed_bolts_workshop()
-    with override_settings(DEBUG=True, LAI_DEV_BOOTSTRAP_PUBLISH=True):
+    with override_settings(DEBUG=True, LAI_DEV_BOOTSTRAP_PUBLISH=False):
         assert publish_bolts_workshop() == [REGION_ID]
         assert publish_bolts_workshop() == []
     assert WorldRegion.objects.get(region_id=REGION_ID).status == ContentStatus.PUBLISHED
@@ -220,3 +236,92 @@ def test_islands_lists_the_secret_place_and_its_area_only_once_unlocked(workshop
     assert opened is not None
     assert opened["area"]["regionId"] == REGION_ID
     assert opened["area"]["available"] is True
+
+
+def test_only_a_manifest_named_after_the_area_makes_it_playable(workshop):
+    client, child = workshop
+    finish_robot_rescue(child)
+    region = WorldRegion.objects.get(region_id=REGION_ID)
+    region.scene = {**region.scene, "bundledManifest": "something-else"}
+    region.save(update_fields=["scene"])
+    area = workshop_area(client, child)["area"]
+    assert area["available"] is False
+    assert area["lockedReason"] == "NO_CHALLENGE_FOR_AGE_BAND"
+
+
+# --- every region route, as a locked child, an unlocked child and an unlocked Sprout (D1 B1) ----
+
+
+def region_routes(client, child) -> dict[str, int]:
+    """Status of every children/<id>/... route that resolves the workshop for `child`."""
+    b = base(child)
+    listed = client.get(f"{b}regions/")
+    assert listed.status_code == 200
+    ids = [entry["regionId"] for entry in listed.json()["regions"]]
+    return {
+        "listed": REGION_ID in ids,
+        "bootstrap": client.get(f"{b}regions/{REGION_ID}/").status_code,
+        "adventures": client.get(f"{b}regions/{REGION_ID}/adventures/").status_code,
+        "launch-point": post(client, f"{b}regions/{REGION_ID}/launch-points/x/start/").status_code,
+        "session": post(client, f"{b}regions/{REGION_ID}/session/").status_code,
+        "ticket": post(client, f"{b}game-launches/", {"regionId": REGION_ID}).status_code,
+        "npcs": client.get(f"{b}regions/{REGION_ID}/npcs/").status_code,
+        "audio": client.get(f"{b}audio/manifests/regions/{REGION_ID}/").status_code,
+    }
+
+
+DENIED = {
+    "listed": False,
+    "bootstrap": 404,
+    "adventures": 404,
+    "launch-point": 404,
+    "session": 409,
+    "ticket": 404,
+    "npcs": 404,
+    "audio": 404,
+}
+
+
+def test_a_locked_child_is_refused_on_every_region_route(workshop):
+    client, child = workshop
+    assert region_routes(client, child) == DENIED
+    assert not sessions(child).exists()
+
+
+def test_an_unlocked_child_is_allowed_on_every_region_route(workshop):
+    client, child = workshop
+    finish_robot_rescue(child)
+    routes = region_routes(client, child)
+    assert routes["listed"] is True
+    assert routes["launch-point"] == 404  # the workshop has no launch points
+    assert {k: v for k, v in routes.items() if k not in ("listed", "launch-point")} == {
+        "bootstrap": 200,
+        "adventures": 200,
+        "session": 201,
+        "ticket": 201,
+        "npcs": 200,
+        "audio": 200,
+    }
+
+
+def test_an_unlocked_sprout_never_gets_the_3d_workshop(workshop, treasure):
+    client, child = workshop
+    child.age_band = "SPROUT"
+    child.save(update_fields=["age_band"])
+    finish_robot_rescue(child)
+    assert region_routes(client, child) == DENIED
+    assert not sessions(child).exists()
+    # Today's route is kept: the Place is listed for the Sprout, without a 3D Area.
+    place = workshop_area(client, child)
+    assert place is not None and place["area"] is None
+
+
+def test_a_ticket_cannot_be_redeemed_once_the_area_is_out_of_reach(workshop):
+    client, child = workshop
+    finish_robot_rescue(child)
+    issued = post(client, f"{base(child)}game-launches/", {"regionId": REGION_ID})
+    assert issued.status_code == 201
+    WorldChange.objects.filter(child=child, change_key=UNLOCK_KEY).delete()
+    redeemed = post(client, "/api/v1/game-launches/redeem/", {"ticket": issued.json()["ticket"]})
+    assert redeemed.status_code == 409
+    assert redeemed.json()["error"]["code"] == "launch_ticket_invalid"

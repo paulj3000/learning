@@ -5,9 +5,11 @@ option B (2026-12-08). LAI 04 owns the scene and navigation; LAI 08 reviews auth
 
 - **Record.** `regions/bolts_workshop_seed.py` plus `manage.py seed_bolts_workshop` create the 3D
   Area `bolts-workshop` under the existing Place `bolts-workshop` (export `unlockRequirement`
-  `ROBOT_RESCUE_COMPLETE`), DRAFT, with a default spawn point. They are create-only (ADR-047), so
-  an administrator's edits are kept. `scene.bundledManifest` marks the layout as the client
-  manifest's. `manage.py publish_bolts_workshop` is for local development only. On a deployed
+  `ROBOT_RESCUE_COMPLETE`), DRAFT, for Pathfinders and Explorers only, with a default spawn
+  point. They are create-only (ADR-047), so
+  an administrator's edits are kept. Once the Area exists, a re-run creates nothing. `scene.bundledManifest` marks the layout as the client
+  manifest's. `manage.py publish_bolts_workshop` runs only with DEBUG on and a loopback database,
+  even where the AWS dev bootstrap flag is set. On a deployed
   database, an administrator publishes the Area once the 3D workshop is verified.
 - **Gate.** No new route. The LAI-NAV-06 G1 gate applies:
   - `GET regions/bolts-workshop/` answers 404 and a new session start 409 `content_unavailable`
@@ -15,7 +17,8 @@ option B (2026-12-08). LAI 04 owns the scene and navigation; LAI 08 reviews auth
   - a DRAFT Area answers 404 to everyone;
   - an open session always resumes.
 
-  The key is protected and story-produced, so the generic POST refuses it.
+  The key is protected and story-produced: the generic POST accepts it only with the child's own
+  completed robot-rescue story as proof, and a copy at any other place does not count.
 - **Bundled Areas are playable.** A bundled Area has no Django chest or puzzle, so
   `discovery.is_bundled_area` makes it `available` (instead of `NO_CHALLENGE_FOR_AGE_BAND`) once
   its Place is open.
@@ -23,3 +26,26 @@ option B (2026-12-08). LAI 04 owns the scene and navigation; LAI 08 reviews auth
   client unlock logic.
 - Tests: `regions/tests/test_bolts_workshop_gate.py` (15). Related suites on PostgreSQL 18: 116
   passed.
+
+### Review rework (LAI 12 REV-03, LAI 08; owner Sprout decision option (a), 2026-12-08)
+
+- **B1, one choke point.** `discovery.visible_region` now denies by default. It allows an Area
+  only if the band fits and `region_entry_open` holds (Island, Place unlock, prerequisites,
+  seasons), or if the child already has an open session there.
+- **Every route goes through it.** The Area's adventures, launch-point starts, launch tickets and
+  their redemption, its NPCs (`npcs/api.py`) and its audio manifest (`audio/views.py`) all use the
+  choke point. A launch point still resumes the child's open Adventure after its Place locks
+  (`visible_region(..., resuming=True)`, owner G1/G2).
+- **Listings.** `visible_regions` leaves out a locked secret Place's Area. The Heart, locked by a
+  prerequisite, is still listed and reported locked.
+- **Sprouts (owner option a).** The Area's `age_bands` are Pathfinder and Explorer, so Sprouts keep
+  today's route: the Place page and its adventures, with no 3D Area. ADR-008 is not waived here.
+- **`bundledManifest`** counts only when it names the Area itself.
+- **Seed and publish.** The seed is create-only once the Area exists, so it neither crashes nor
+  re-creates a renamed spawn. The publish ignores the AWS dev bootstrap flag.
+- **Tests.** A route-walk test walks every region route (list, bootstrap, adventures, launch-point
+  start, session, launch ticket, NPCs, audio) for three children: a locked Pathfinder, an
+  unlocked Pathfinder and an unlocked Sprout. It also checks that a ticket issued before the lock
+  can't be redeemed. On PostgreSQL 18, regions, game_sessions, npcs, audio, tenant isolation and
+  the world-change audit gave 2,393 passed and 1 failed (a launch-point resume after a lock). That
+  case is now fixed, and the gate, launch and workshop files give 75 passed.

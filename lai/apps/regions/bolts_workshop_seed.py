@@ -6,8 +6,10 @@ the existing Place `bolts-workshop`, so the server decides who may enter it with
 every other 3D Area (`game_sessions.discovery.region_entry_open`, LAI-NAV-06 G1):
 
 - the Place's `unlockRequirement` (`ROBOT_RESCUE_COMPLETE`, recorded only when the child finishes
-  the robot-rescue story: a protected, story-produced key);
-- the Island's travel rule, age band and seasonal visibility;
+  the robot-rescue story: a protected, story-produced key, accepted from the client only with the
+  child's own completed robot-rescue story as proof);
+- the Island's travel rule, age band (Pathfinders and Explorers: `AGE_BANDS`) and seasonal
+  visibility;
 - the 3D Area's publication status.
 
 `GET regions/bolts-workshop/` answers 404 and `POST regions/bolts-workshop/session/` 409
@@ -15,8 +17,11 @@ every other 3D Area (`game_sessions.discovery.region_entry_open`, LAI-NAV-06 G1)
 open session always resumes (owner, G1/G2).
 
 The row is created DRAFT, with no placements: nothing changes for any child until it is
-published, which `publish_bolts_workshop` does for local development only. Like every seed it is
-create-only (ADR-047): an administrator's later edits are never overwritten.
+published, which `publish_bolts_workshop` does on a local development database only. Like every
+seed it is create-only (ADR-047): once the Area exists, a re-run changes and creates nothing, so an
+administrator's later edits (its spawn points included) are never overwritten.
+
+Its spawn point (`bw-door`, at the origin) is a placeholder that LAI 04's 3D manifest confirms.
 """
 
 from __future__ import annotations
@@ -33,6 +38,9 @@ PLACE_SLUG = "bolts-workshop"
 UNLOCK_KEY = "ROBOT_RESCUE_COMPLETE"
 TITLE = "Bolt's Workshop"
 SPAWN_ID = "bw-door"
+#: Pathfinders and Explorers only, until the owner decides whether Sprouts enter the 3D workshop
+#: (ADR-008 is not retired globally; the Place page and its adventures are unchanged for Sprouts).
+AGE_BANDS = ("PATHFINDER", "EXPLORER")
 
 
 class SeedPrerequisiteMissing(LookupError):
@@ -58,18 +66,27 @@ def seed_bolts_workshop() -> list[str]:
         raise SeedPrerequisiteMissing(
             f"Place {PLACE_SLUG} is missing: run load_content first"
         ) from None
-    region, was_created = WorldRegion.objects.get_or_create(
+    if WorldRegion.objects.filter(region_id=REGION_ID).exists():
+        # Create-only: once the Area exists, an administrator owns it and its spawn points
+        # (renamed, moved or replaced); a re-run changes nothing and creates nothing.
+        return created
+    region = WorldRegion.objects.create(
         region_id=REGION_ID,
-        defaults={"location": place, "title": TITLE, "scene": scene()},
+        location=place,
+        title=TITLE,
+        scene=scene(),
+        age_bands=list(AGE_BANDS),
     )
-    if was_created:
-        created.append(f"WorldRegion {region}")
-        record_seed_revision(region)
-    _, spawn_created = SpawnPoint.objects.get_or_create(
+    record_seed_revision(region)
+    created.append(f"WorldRegion {region}")
+    SpawnPoint.objects.create(
         region=region,
         checkpoint_id=SPAWN_ID,
-        defaults={"label": "Workshop door", "x": 0.0, "z": 0.0, "yaw": 0.0, "is_default": True},
+        label="Workshop door",
+        x=0.0,
+        z=0.0,
+        yaw=0.0,
+        is_default=True,
     )
-    if spawn_created:
-        created.append(f"SpawnPoint {SPAWN_ID}")
+    created.append(f"SpawnPoint {SPAWN_ID}")
     return created
