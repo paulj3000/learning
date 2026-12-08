@@ -94,7 +94,7 @@ describe('RealmExplorerPage (AP-03)', () => {
       ),
     ).toBeInTheDocument();
     expect(await screen.findByRole('article', { name: 'Treasure Cove' })).toBeVisible();
-    expect(card("Storykeeper's Castle")).toBeInTheDocument();
+    expect(card('Storykeeper Castle')).toBeInTheDocument();
     expect(card('Firepeak Volcano')).toBeInTheDocument();
     expect(card('Creature Care Cove')).toBeInTheDocument();
     expect(
@@ -129,11 +129,15 @@ describe('RealmExplorerPage (AP-03)', () => {
     expect(within(treasure).getAllByRole('link')).toHaveLength(1);
     expect(within(treasure).getByText('Explored')).toBeInTheDocument();
     expect(within(treasure).getByRole('list', { name: 'Learn: Math' })).toBeInTheDocument();
+    // LAI-NAV-02 (D-NAV-02-A): the castle card opens the castle itself, not its Place page.
     expect(
-      within(card("Storykeeper's Castle")).getByRole('link', {
-        name: "Visit Storykeeper's Castle",
+      within(card('Storykeeper Castle')).getByRole('link', {
+        name: 'Visit Storykeeper Castle',
       }),
-    ).toHaveAttribute('href', '/island/child-1/locations/storykeeper-castle');
+    ).toHaveAttribute(
+      'href',
+      `/island/child-1/explore/storykeeper-castle?returnTo=${encodeURIComponent('/island/child-1/realms')}`,
+    );
     expect(
       within(card('Firepeak Volcano')).getByRole('link', {
         name: 'Explore Firepeak Volcano in 3D',
@@ -170,7 +174,7 @@ describe('RealmExplorerPage (AP-03)', () => {
     ).toEqual([
       'Treasure Cove',
       'Pirate Builder Bay',
-      "Storykeeper's Castle",
+      'Storykeeper Castle',
       'Firepeak Volcano',
       'North Pole',
       'Creature Care Cove',
@@ -232,12 +236,12 @@ describe('RealmExplorerPage (AP-03)', () => {
     );
     expect(screen.queryByRole('article', { name: 'Creature Care Cove' })).not.toBeInTheDocument();
     expect(screen.getByRole('status', { name: '' })).toBeDefined();
-    expect(card("Storykeeper's Castle")).toBeInTheDocument();
+    expect(card('Storykeeper Castle')).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Treasure Cove' })).not.toBeInTheDocument();
     expect(screen.getByText('Showing 1 of 5 destinations')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Ages 3 to 4' }));
-    expect(card("Storykeeper's Castle")).toBeInTheDocument();
+    expect(card('Storykeeper Castle')).toBeInTheDocument();
 
     await userEvent.click(within(subjects).getByRole('button', { name: 'All Realms' }));
     await userEvent.click(screen.getByRole('button', { name: 'All ages' }));
@@ -552,5 +556,40 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
       within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
     );
     expect(screen.getByTestId('where')).toHaveTextContent('/island/child-1/explore/firepeak-heart');
+  });
+});
+
+describe('RealmExplorerPage: Storykeeper Castle direct entry (LAI-NAV-02)', () => {
+  const castleCard = () => screen.findByRole('article', { name: 'Storykeeper Castle' });
+  const childWith = (ageBand: string) =>
+    mocks.getChildProfile.mockResolvedValue({
+      id: 'child-1',
+      nickname: 'Robin',
+      ageBand,
+      avatarKey: 'fox',
+      avatarPhotoKey: null,
+    });
+
+  it.each(['PATHFINDER', 'EXPLORER'])('opens the 3D castle directly for a %s', async (ageBand) => {
+    childWith(ageBand);
+    renderAt('/island/child-1/realms');
+    const castle = await castleCard();
+    expect(within(castle).getByRole('link', { name: 'Visit Storykeeper Castle' })).toHaveAttribute(
+      'href',
+      `/island/child-1/explore/storykeeper-castle?returnTo=${encodeURIComponent('/island/child-1/realms')}`,
+    );
+  });
+
+  it("starts Quill's Picture Story directly for a Sprout (D-NAV-02-A)", async () => {
+    childWith('SPROUT');
+    renderAt('/island/child-1/realms');
+    const castle = await castleCard();
+    const href = within(castle)
+      .getByRole('link', { name: 'Visit Storykeeper Castle' })
+      .getAttribute('href');
+    expect(href).toMatch(
+      /^\/island\/child-1\/locations\/storykeeper-castle\/adventures\/quills-picture-story\?returnTo=/,
+    );
+    expect(href).not.toMatch(/\/locations\/storykeeper-castle(\?|$)/);
   });
 });

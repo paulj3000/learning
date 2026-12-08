@@ -77,6 +77,9 @@ export function AdventureRunner({
     return <p>Loading your adventure...</p>;
   }
   if (loadState === 'error' || !currentStep) {
+    // LAI-NAV-02: a start the server refuses (a deep link for another band, a resting adventure)
+    // gets its calm line. D-NAV-16: the way back is the island's standard exits (the top bar's
+    // "Back to <place>", or a castle panel's registered step back); it is not repeated here.
     return <p role="alert">{error ?? 'Something went wrong loading this adventure.'}</p>;
   }
 
