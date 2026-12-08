@@ -30,6 +30,21 @@
 - **Sign-out and expiry:** never blocked. #313's `AuthContext` sets the shared bypass before redirecting, and the activity unmounts with the island.
 - **No draft text anywhere it could leak:** there is no logging, analytics or storage call in the Writing Room. The error lines are authored and never repeat the child's text.
 
-## Not covered here
+## Browser Back and Forward (16h)
 
-- Browser Back and Forward (16h) are LAI 04's follow-up on #313. When it lands, LAI 02 adds the Writing Room Back/Forward tests.
+- #323 (`6fa64c24`, LAI 04's central history guard, LAI 08 re-approved) is merged in. The order is #313, then #323, then this PR.
+- `WritingRoomHistory.test.tsx` runs the real activity on a data router:
+  - a clean story goes back at once;
+  - with an unsaved story, Back shows the warning;
+  - Keep and Escape stay, with no history change;
+  - Leave goes back exactly one entry and sends nothing;
+  - a failed shelve stays with the draft;
+  - a successful shelve goes back one entry;
+  - sign-out while unsaved is never held;
+  - with the bypass set (sign-out, expiry), Back is never held.
+- The Writing Room adds no routing of its own.
+
+## Evidence
+
+- Head after #323 and the Back/Forward tests: `npm run typecheck` 0.
+- Gated Vitest (`writing-room`, `portal`, `WritingRoomWritePage`, `castleTale`, `AuthContext`, `routeError`): 38 files, 528 passed on the first run.
