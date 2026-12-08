@@ -432,3 +432,186 @@ rule. P2-6 and P2-8 are pre-existing and can be follow-up cards.
   reported as re-run after the launch-point fix.
 - The child asset resolver (`children/{c}/assets/`) is not region-scoped. Whether Bolt's 3D assets
   can be fetched before R5 = 200 is a client-adapter question.
+
+## Pass 3: B2 and spawn delta (#318 @ 10853474)
+
+- **Ticket:** NAV-ENGINE-REV-05 (P0), the delta pass after NAV-ENGINE-REV-04 (pass 2, #319 @
+  `9b3bee5c`). LAI 04's client adapter is still a separate, later pass.
+- **Under review:** #318, `fix/LAI-NAV-D1-bolts-workshop-gate` @ `10853474`. Delta `815dfe33..10853474`,
+  two commits: `9f8b986d` (B2 fix and route-walk tests) and `10853474` (seed spawn). Read with
+  `git show`, `git diff`, `git log` and `git grep` against the commits only. No checkout, no edit and
+  no test run against the branch. I did not re-verify the clean merge with main `942dcf2f`, LAI-17's
+  "493 passed" at `9f8b986d`, or the author's "158 passed".
+- All `file:line` references are at `10853474`. `test:` means
+  `lai/apps/regions/tests/test_bolts_workshop_gate.py`.
+
+### Verdict
+
+**Approve (server side, Navigation Engine contract): no blocking items remain.** Not merged, not
+owner-accepted.
+
+- **B2 (P2-1) is fixed on every Place-scope NPC route.** The list, interaction start,
+  choose/advance/end and hint routes all decide reachability in `published_character`, and that
+  now keeps only Place-level placements on a Place route.
+- **No second lookup lets an Area-only NPC through.** Two secondary lookups still read the
+  unfiltered Place list (P3-1, P3-2), but both run *after* `published_character` has returned 404
+  for an Area-only NPC. So neither is a bypass. They matter only for an NPC placed both at Place
+  level and inside the Area. Nits.
+- **The route walk now covers the REV-04 gaps** for a real launch point, the Area NPC interaction,
+  the Place NPC list and interaction, and Sprouts refused even when unlocked. The `place-npc-talk`
+  row would fail in all three walk tests without the fix.
+- **Spawn: create-only is kept, but the match is unverified.** The manifest checkpoint
+  `bolts-workshop:door` is **not in the repository** at `10853474`, main `942dcf2f` or any ref
+  (P3-4). The seed values are consistent with the author's description, and nothing else.
+- **Nothing else changed.** The delta touches 4 files. P2-2 to P2-10 are unchanged.
+
+### 1. B2: every Place-scope NPC route
+
+The Place routes are registered at `npcs/urls.py:17,54,56` through `_interaction_routes`
+(`:22-48`): `places/{p}/npcs/`, `…/{npc}/interactions/`, `…/{conv}/{choose,advance,end}/` and
+`…/{conv}/hint/`. The Place branch of `NpcScopedView.initial` sets `Scope(place, area=None)` after an
+`active` Place and Island check only (`npcs/api.py:62-68`).
+
+**The fix** (`npcs/api.py:85-93`). `release.placements(place=…, area=None)` returns every placement
+in the Place, Area placements included, because `area=None` means "no area filter"
+(`npcs/published.py:47-54`). On a Place scope, the fix now keeps only `p.get("area") is None`
+(`api.py:87-91`). This is the predicate `runtime.scene` uses (`npcs/runtime.py:114-115`). The snapshot
+key is `area`, the key `published.py:52-53` and `runtime.py:115` already read, so the filter is not a
+no-op. On an Area scope it is unchanged (`api.py:86`, `area=scope.area`).
+
+| # | Place route | Lookup that decides reachability | Evidence | B2 |
+|---|---|---|---|---|
+| R15 | `GET places/{p}/npcs/` | `runtime.scene`, Place branch, `area is None` | `views_runtime.py:43-50`; `runtime.py:114-115` | Already filtered (unchanged) |
+| R14a | `POST …/{npc}/interactions/` | `_character_and_release` → `published_character` | `views_dialogue.py:95-103,106-123` (`:98`, `:116`) | **Fixed** |
+| R14b | `POST …/{conv}/{choose,advance,end}/` | same | `views_dialogue.py:126-135` (`:135` → `:98`) | **Fixed** |
+| R14c | `GET`/`POST …/{conv}/hint/` | `_character` → `published_character` | `views_ai.py:48-54,66-82` (`:49`) | **Fixed** (and so is the Bedrock call behind it) |
+
+A conversation id started on the Area route does not help on the Place route: the action and hint
+views call `published_character` before they look at the conversation (`views_dialogue.py:135`,
+`views_ai.py:67,77`). So a Place-scope request for an Area-only NPC is 404 `npc_not_found` before
+any conversation state is read.
+
+**Every other consumer of `release.placements(` and `published.current()`**
+(`git grep` at `10853474`, non-test):
+
+| Consumer | Scope | Bypass? |
+|---|---|---|
+| `npcs/api.py:72,86` | The fixed check | No: this is the choke point |
+| `npcs/runtime.py:115,117` | Place and Area scenes | No: already filtered |
+| `npcs/views_runtime.py:18` | Release for the catalog and scenes | No: scenes as above. Catalog: P3-3 |
+| `npcs/views_dialogue.py:119` | `placementKey` check on interaction start | **Not a bypass** (P3-1): runs after `:98`, only narrows |
+| `npcs/ai.py:153-158` | `place_context` (`ABOUT_HERE` titles) | **Not a bypass** (P3-2): reached only after `views_ai.py:49` |
+| `npcs/castle_flavour.py:41` | Quill castle lines, fixed NPC, no Place or Area scope | N/A |
+| `npcs/speech.py:94` (via `speech/services.py:156-175`) | Spoken authored node by reference | Not a Place route, no placement check at all (P3-3, pre-existing) |
+| `ai/management/commands/ai_live_check.py:449` | Operator command | N/A (not a child route) |
+
+**B2 result: fixed.** Each Place-scope interaction, action and hint route reaches an NPC only
+through `published_character`, and that now applies the same Place-level rule as the Place scene. An
+NPC placed only inside the Bolt's Area answers only on `regions/bolts-workshop/npcs/…`, which goes
+through `discovery.visible_region` (`api.py:53-61`) and applies the Place unlock and the Area band.
+
+### 2. Route-walk tests
+
+`9f8b986d` adds the `furnished` fixture (`test:265-291`) and extends `region_routes`
+(`test:294-321`), `DENIED` (`test:324-336`) and the three walk tests (`test:339-373`).
+
+| REV-04 gap | Now | Evidence | Would it fail without the fix? |
+|---|---|---|---|
+| R7 probed a launch id `x` that does not exist (P2-7) | A real published `AdventureLaunchPoint` `bw-bench` in the Area, on an active Adventure moved to the Place for the test. The Adventure admits Pathfinders and Sprouts (`age_bands__contains`), so the Sprout 404 comes from the Area band, not from the Adventure | `test:273-286,309-311`; locked 404, unlocked 201, Sprout 404 (`:328,352,369`) | N/A (B1 row). It is no longer vacuous: unlocked gives **201** |
+| R11's interaction route (not only the list) | `area-npc-talk` with a real NPC `bw-helper` placed in the Area (`make_placement(…, region=region)`) and published | `test:287-290,315`; 404 / 200 / 404 (`:332,356,369`) | N/A (B1 row). The unlocked 200 proves the NPC and dialogue work, so the Place 404 is not caused by a broken fixture |
+| R14 (B2) | `place-npc-talk` for that NPC on `places/bolts-workshop/npcs/bw-helper/interactions/` | `test:302,319`; **404 for all three** (`:334,359,369`) | **Yes, all three.** Without `api.py:87-91`: the Place check passes (`bolts-workshop` is an active Place, `api.py:62-68`). The character has `age_bands = []` (`npcs/tests/helpers.py:89-107`), so it is eligible for every band (`published.py:93-95`). Its placement's `place` is the Area's Place (`helpers.py:120-132`), so it is in `placements(place=…)`. Start then answers 200, as `area-npc-talk` does for the unlocked Pathfinder. This matches the author's "200 for all three" |
+| R15 | `place-npc-listed` (the NPC id is in the Place scene's `characters`) | `test:304,317-318`; `False` for all three | **No.** `runtime.py:115` already filtered it before the fix. It is a regression guard, not a test of B2 |
+| Sprouts refused when unlocked | `test_an_unlocked_sprout_never_gets_the_3d_workshop` now uses `furnished`, finishes robot-rescue as a Sprout and asserts `DENIED` on every row, including `launch-point`, `area-npc-talk` and `place-npc-talk`. The Place is still listed with `area: null` | `test:364-373` | Yes, through `place-npc-talk` (200 without the fix) |
+
+The unlocked-Pathfinder test now asserts the whole dict (`test:348-361`), not a filtered subset, so
+a new row cannot be skipped silently. The locked test keeps `not sessions(child).exists()`
+(`test:342`). So does the Sprout test (`test:370`).
+
+**Still not covered (non-blocking, P3-5):** the Place **action** (`choose/advance/end`) and **hint**
+routes for the Area NPC are not walked. They need a conversation id, which a Place start never
+returns for that NPC. They go through the same `published_character` call (§1), so the code covers
+them, but no assertion does. The other pass-2 test gaps are unchanged: P2-4's "locked with own ACTIVE
+Adventure session → 200", resume after a lock, R13, the seasonal Place (P2-2), R2, the real unlock
+path, the bootstrap body, seed case (c) and a RETIRED Area.
+
+### 3. Spawn (`10853474`)
+
+- **Change.** `SPAWN_ID` changes from `bw-door` to `door`, and
+  `SPAWN = {"label": "the workshop door", "x": -8.5, "z": 0.0, "yaw": 1.5708}`
+  (`bolts_workshop_seed.py:40-44`). The seed creates the spawn with `**SPAWN` (`:86-92`). The test
+  asserts one default spawn, `str(spawn) == "bolts-workshop:door"`, and those four values
+  (`test:83-86`). `yaw` 1.5708 is π/2 rounded (error 3.7 × 10⁻⁶ rad). `git grep bw-door` at
+  `10853474` finds no remaining reference.
+- **Manifest match: not verifiable in the repository.** `git grep "bolts-workshop:door"` at
+  `10853474`, main `942dcf2f` and this branch's `HEAD` finds only the seed, its test and the status
+  note. `git log --all -S "bolts-workshop:door"` returns only `10853474` itself. The only client
+  `door` is a kit-piece asset id (`react/src/features/island-map/three/assets/manifest.ts:44`), not a
+  checkpoint. LAI 04's bundled manifest for `bolts-workshop` is on no ref in this repository. The
+  values (x -8.5, z 0, yaw π/2) match the author's description of it, and nothing more can be
+  checked. The author's claim that the client ignores the server spawn for a bundled Area also needs
+  the adapter, which is not here.
+- **Create-only: kept.** The early return when the Area exists (`bolts_workshop_seed.py:73-76`) comes
+  before any write, and the spawn is created only on the create path (`:77-92`).
+  `test_the_seed_is_create_only_and_keeps_an_administrators_edits` is unchanged (`test:89-101`) and
+  still asserts that an administrator's renamed and moved spawn survives a re-run. **Consequence
+  (expected):** a database seeded at `815dfe33` or earlier keeps `bw-door` at (0, 0, yaw 0). A re-run
+  does not move it. Only a fresh seed, or an administrator edit, gets `door`.
+- **N5 / NAV-ENGINE-04 item 1.** The server spawn now *names* the claimed manifest checkpoint, which
+  is the "server spawn must name a manifest checkpoint" option. Agreement is still to be confirmed
+  in LAI 04's adapter pass, ideally by the graph-validator rule from §5 (the server's default
+  `checkpoint_id` exists in the manifest).
+
+### 4. Nothing else changed
+
+`git diff --stat 815dfe33..10853474`: 4 files, +112/-24.
+
+- `9f8b986d`: `lai/apps/npcs/api.py` (+5, the fix and comment only), the test file (+85/-16) and the
+  status note (+15).
+- `10853474`: `lai/apps/regions/bolts_workshop_seed.py` (+9/-8), the test file (+4) and the status
+  note (+10).
+
+There are no changes to `discovery.py`, `play*.py`, `launch.py`, `adventure_launch.py`,
+`audio/views.py`, `npcs/views_dialogue.py`, `npcs/ai.py`, `npcs/runtime.py`, `npcs/published.py`,
+migrations, the client or the docs under `docs/` other than the status note.
+
+**Pass-2 items at `10853474`:**
+
+| Item | Status |
+|---|---|
+| P2-1 (B2) | **Fixed** in `published_character`. The suggested `placementKey` filter was not applied: see P3-1 (not needed for B2) |
+| P2-2, P2-3, P2-4, P2-5, P2-6, P2-8, P2-9 | Unchanged (no code in the delta touches them) |
+| P2-7 | **Partly fixed:** R7, R11 interaction and R14 start are covered (§2). The rest is listed in P3-5 |
+| P2-10 | Partly addressed. The status note now describes B2 (`docs/status/…-gate.md:53-65`). `docs/PLAY_API.md:106` is unchanged and still says every route applies `visible_region`. R5 and R6 still use the parallel gate. R14 no longer reaches the Area at all |
+| §5 "Bolt-specific items" | `SPAWN_ID` is now `door` (no longer a placeholder by the author's account; unverified, §3) |
+
+The status note's other claims are not verified here: the client writes reviewed and "158 passed"
+(`docs/status/…-gate.md:63-76`). The client part belongs to LAI 04's adapter pass.
+
+### Findings (pass 3)
+
+| # | Finding | Severity | Evidence | Fix |
+|---|---|---|---|---|
+| P3-1 | The `placementKey` check on interaction start still reads the unfiltered Place list. It runs after `published_character` and only narrows, and `placement_key` is not used after the check (`state.start` does not take it). So it is not a bypass. For an NPC placed both at Place level and in the Area, a Place route accepts the Area placement's key, which confirms that key exists | Nit | `npcs/views_dialogue.py:117-121` (after `:98`; `:122`) | Use the same Place-level filter. Better: one helper (`scope_placements(release, scope)`) used by `runtime.scene`, `published_character`, this check and P3-2, so the rule exists once |
+| P3-2 | `ai.place_context` reads the unfiltered Place list. On a Place route, for an NPC placed both at Place level and in the Area, `ABOUT_HERE` can take the Area placement and add `areaTitle`. Same exposure as pass-2 R17 (negligible: the Bolt's Area title is the Place title) | Nit | `npcs/ai.py:153-158,169-174`; reached via `views_ai.py:49,79-80` | Same helper as P3-1 |
+| P3-3 | Two NPC lookups have no scope at all and so ignore the Area gate: the child NPC catalog lists every band-eligible published character, whatever its placement, and a spoken `npcDialogueNode` reference voices any published node with a band check only. A locked child can learn that an Area NPC exists and hear an authored line if it names the node. Neither starts an interaction. Pre-existing, outside the Place routes and B2 | Pre-existing, non-blocking | `npcs/runtime.py:77-87`; `speech/services.py:156-175` → `npcs/speech.py:89-102` | Follow-up card: limit the catalog to characters placed in scopes the child can see, and require a node from the child's own conversation (or a visible scope) for `npcDialogueNode` |
+| P3-4 | The manifest checkpoint `bolts-workshop:door` is not in the repository, so the spawn match cannot be verified. Create-only is kept | Non-blocking (the author says the client does not read the server spawn for a bundled Area) | §3; `bolts_workshop_seed.py:40-44,73-92`; `test:83-86,89-101` | Confirm in LAI 04's adapter pass. Add the graph-validator spawn rule (NAV-ENGINE-04 item 1) |
+| P3-5 | Test gaps: the Place action and hint routes for an Area NPC are not walked. `place-npc-listed` passes with or without the fix. The other pass-2 gaps remain (§2) | Non-blocking | `test:294-373` | Optional: start a conversation on the Area route, then call the Place `advance/` and `hint/` with that id, and expect 404 |
+
+### Blocking
+
+None. B2 is fixed.
+
+### Non-blocking
+
+P3-1 to P3-5, plus P2-2 to P2-6 and P2-8 to P2-10 from pass 2 (unchanged). P2-3 and P2-8 should
+still be done before NAV-ENGINE-02 builds its resolver on the server rule.
+
+### Out of scope / not verified (pass 3)
+
+- LAI 04's bundled manifest and client adapter: not in the repository (P3-4).
+- Test runs: LAI-17's 493 passed at `9f8b986d` and the author's 158 passed were not reproduced.
+  This review is read-only by ticket rule. No test result covers `10853474` itself (one added
+  assertion block, `test:83-86`).
+- The clean merge with main `942dcf2f`: not re-verified (only `git show`, `git diff` and `git log`
+  were allowed).
+- Merge, owner acceptance and posting on #318: LAI-17 and the owner.
