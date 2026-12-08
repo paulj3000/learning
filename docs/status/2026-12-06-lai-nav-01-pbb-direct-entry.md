@@ -10,8 +10,9 @@ not by LAI 01:
 - PR #286 merged to `main` as `942dcf2f` (head `c77a20b2`).
 - PR #321, the owner's D6 follow-up for export schema 4, merged to `main` as `689edc43` (head
   `61118ad5`).
-- PR #311 (LAI 01's D-NAV-16 standard-exit tests) is authorized but held: its base is #310's
-  branch, so it waits for #310.
+- PR #311 (LAI 01's D-NAV-16 standard-exit tests) merged to `main` as `cad6b88e` (head
+  `7b528f97`), after LAI 04's #310 (`d648ab73`). See
+  `docs/status/2026-12-08-lai-nav-16-lai01-exits.md`.
 Merged is not Complete: owner QA and acceptance are separate and still open.
 
 - **Owner findings 4 and 5: Pirate Builder Bay opens directly** (`a1b34e90`).

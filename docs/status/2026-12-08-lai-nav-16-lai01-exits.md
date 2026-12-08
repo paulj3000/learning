@@ -1,9 +1,14 @@
-## LAI-NAV-16, LAI 01 destinations: standard exits (2026-12-08, `fix/LAI-NAV-16-lai01-exits`, stacked on LAI 04's `fix/LAI-NAV-16-standard-exits` `8c15dd48`); Development Complete, NOT owner accepted
+## LAI-NAV-16, LAI 01 destinations: standard exits (2026-12-08, `fix/LAI-NAV-16-lai01-exits`, stacked on LAI 04's `fix/LAI-NAV-16-standard-exits` `8c15dd48`); merged to main, NOT owner accepted, NOT Complete
 
 Owner decisions D-NAV-16, D-NAV-16a, D-NAV-16b option A and BAY-FALLBACK (2026-12-08, relayed by
 the manager). LAI 04's contract (draft PR #310) resolves every exit centrally. This branch adds no
 runtime code: LAI 04's contract already removed the scene links it replaces, so this work pins my
-destinations' exits with tests. Not merged, not deployed.
+destinations' exits with tests. Not deployed.
+
+**Merge state (2026-12-08).** On the owner's authorization, the manager merged LAI 04's PR #310
+(`d648ab73`). They then retargeted PR #311 to `main` and merged it at head `7b528f97`, as
+`cad6b88e`. LAI 01 merged neither. Merged is not Complete: owner QA and acceptance are separate
+and still open.
 
 - **Exits per destination** (`react/src/features/portal/destinations/treasureRushExits.test.ts`):
   - 3D Pirate Builder Bay and Treasure Cove (with Pirate's Leap, a course inside the cove's
