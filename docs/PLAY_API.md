@@ -629,6 +629,35 @@ Read-only. Up to three adventures, best first, with adult-facing reasons:
 island the child can reach (or a story-only place), are candidates. Rules:
 `lai/apps/education/director.py`. A child surface shows the order, never a reason.
 
+### `GET learning-journey/`: the Learning Journey (AP-05)
+
+Read-only. The child's skill pathway: the curriculum skills for the child's age band in export
+order (every prerequisite before the skills that need it), each with the Director's status
+(server `SkillProgress`, prerequisites, read-time review decay) and its links:
+
+`{"ageBand", "skills": [{"skillId", "title", "description", "domain", "prerequisiteSkillIds",
+"status", "practiced", "needsReview", "lastPracticedAt", "adventures": [{"adventureSlug",
+"title", "completed"}], "quests": [{"questSlug", "title", "status"}], "questionStudio":
+{"publishedQuestionCount", "poolRegionIds"}}], "summary": {"skillCount", "practicedCount",
+"masteredCount"}, "resume": {"adventure": {"adventureSlug", "title", "sessionId",
+"lastActivityAt"} | null, "quest": {"questSlug", "title", "currentStageId", "lastUpdatedAt"} |
+null, "skillId"}}`.
+
+- `practiced` is true only when graded evidence exists. A completed adventure or quest is listed
+  beside a skill, never counted towards it (quest state is client-projected). The summary gives
+  counts, not a completion percentage.
+- `adventures` are the ones the Director could suggest (band, reachable island or story-only
+  place). `quests` are active catalog quests for the band that span them, with the child's own
+  state (`NOT_STARTED`, `ACTIVE`, `COMPLETED`).
+- `questionStudio` counts ACTIVE published revisions for the skill at a grade that serves the
+  band, and lists regions whose enabled pool names the skill. A pool with no skill code is not
+  claimed for any skill.
+- `resume` is the latest ACTIVE adventure session, the latest ACTIVE quest and the most recently
+  practised skill that is not mastered.
+
+The journey gates nothing: travel, leaving an island and starting an adventure never consult it.
+Rules: `lai/apps/education/journey.py`; reader: `react/src/features/mastery/journey.ts`.
+
 ## Household co-op (ADR-006)
 
 The child in the path is the one acting. A session another family hosts, or one this child is
@@ -664,6 +693,7 @@ Every model is a canonical one (ADR-033): no new table except two columns on `Ch
 | `GET stories/`, `POST stories/{slug}/start/`, `.../flags/`, `.../chapters/{id}/complete/`, `.../reflections/` | progression | Story progress from the export's story definitions: entry chapter, authored flag values only, the current chapter only and only after its embedded adventures are completed, the completion world change, reflection evidence once per story and objective |
 | `GET`, `DELETE npc-memory/`, `POST npc-memory/{npcId}/dialogue/` | progression | NPC relationships; a shown dialogue node's authored flags and first-time points, the level derived from points |
 | `GET skill-progress/` | education | Mastery rows, derived on the server from graded evidence. There is no write |
+| `GET learning-journey/` | education | The AP-05 skill pathway with statuses, linked adventures, quests and Question Studio questions, and the resume point (see above). There is no write |
 | `GET`, `POST story-artifacts/`, `DELETE story-artifacts/{id}/` | education | Saved stories: one per session, steps of that session's adventure only, text at most 600 characters that passes the AI output boundary checks, title from the catalog |
 | `GET`, `DELETE rewards/` | inventory | `{"ownedItemIds", "grantedRuleIds"}`. There is no grant route: rewards are granted by the server code that decided they were earned |
 | `GET`, `DELETE quests/`, `PUT quests/{slug}/` | quests | Quest states; a validated save of the client-projected state (`save_quest_state`). On completion the server applies the quest's own stage and completion world changes, NPC memory flags and `QUEST_COMPLETED` rewards, once |
