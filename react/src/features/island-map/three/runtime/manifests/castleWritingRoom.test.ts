@@ -146,7 +146,8 @@ describe('Writing Room manifest (SC-R10-01)', () => {
     expect(bookshelf?.requirements).toEqual([
       { type: 'WORLD_CHANGE_PRESENT', changeKey: WRITING_ROOM_UNLOCK_CHANGE_KEY },
     ]);
-    expect(bookshelf?.to).toBe('locations/castle-writing-room');
+    // LAI-NAV-02: into the 3D Writing Room itself, not its Place page.
+    expect(bookshelf?.to).toBe('world/castle-writing-room');
   });
 
   it('appends exactly one checkpoint, after every existing one, with a clear spawn', () => {

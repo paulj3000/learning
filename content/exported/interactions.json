@@ -753,7 +753,7 @@
         {
           "action": {
             "kind": "NAVIGATE",
-            "to": "locations/castle-writing-room"
+            "to": "world/castle-writing-room"
           },
           "id": "castle-last-bookshelf",
           "requirements": [

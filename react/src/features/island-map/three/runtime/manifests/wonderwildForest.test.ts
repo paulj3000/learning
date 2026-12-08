@@ -151,3 +151,18 @@ describe('Wonderwild Forest manifest', () => {
     }
   });
 });
+
+describe('a Sprout can open the 3D forest (LAI-NAV-02, owner decision D-NAV-02-E)', () => {
+  it('is a bundled source manifest with no entry gate, so no server Area or band check applies', async () => {
+    const { SOURCE_LOCATION_MANIFESTS } = await import('./index');
+    expect(SOURCE_LOCATION_MANIFESTS).toContain(MANIFEST);
+    // Nothing in the manifest gates entry, for any band: Sprouts walk in like everyone else.
+    expect(MANIFEST.entryRequirements).toBeUndefined();
+    expect(MANIFEST.copy.locked).toBeUndefined();
+  });
+
+  it('greets every band with a short objective, not only movement controls', () => {
+    expect(MANIFEST.copy.instructions).toMatch(/Explore the forest/);
+    expect(MANIFEST.copy.instructions).not.toMatch(/—/);
+  });
+});

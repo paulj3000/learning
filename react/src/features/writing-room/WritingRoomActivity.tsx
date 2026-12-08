@@ -206,6 +206,24 @@ export function WritingRoomActivity({
   }
 
   const busy = phase === 'saving';
+  /*
+    LAI-NAV-02: every writing screen has its own way back to the room, as the Explorer screen
+    already did, so a Sprout or Pathfinder is never left with only the shell's "Leave island".
+  */
+  const notNow = (
+    <Link className={styles.secondary} to={roomHref}>
+      Not now
+    </Link>
+  );
+  // A story with no steps for this band shows a calm way back, never a blank page.
+  const noStep = (
+    <div className={styles.page}>
+      <p role="status">This book has no pages for you yet. Let us write another time.</p>
+      <Link className={styles.secondary} to={roomHref}>
+        Back to the Writing Room
+      </Link>
+    </div>
+  );
   const notice = message ? (
     <p className={styles.notice} role="alert">
       {message}
@@ -215,7 +233,7 @@ export function WritingRoomActivity({
   // ---- Sprouts: one tap at a time -------------------------------------------------------
   if (ageBand === 'SPROUT') {
     const step = steps[stepIndex];
-    if (!step) return null;
+    if (!step) return noStep;
     const choose = (optionId: string) => {
       const next = { ...picks, [step.id]: [optionId] };
       setPicks(next);
@@ -249,6 +267,7 @@ export function WritingRoomActivity({
           ))}
         </div>
         <HintLadder key={step.id} step={step} />
+        <div className={styles.actions}>{notNow}</div>
         {busy ? <p role="status">Putting your story on the shelf...</p> : null}
         {notice}
         {caption}
@@ -259,7 +278,7 @@ export function WritingRoomActivity({
   // ---- Pathfinders: word tiles into sentences -------------------------------------------
   if (ageBand === 'PATHFINDER') {
     const step = steps[stepIndex];
-    if (!step) return null;
+    if (!step) return noStep;
     const chosen = picks[step.id] ?? [];
     const labelOf = (id: string) => step.options.find((option) => option.id === id)?.label ?? '';
     const builtCount = steps.filter((candidate) =>
@@ -342,6 +361,7 @@ export function WritingRoomActivity({
           ) : null}
         </div>
         <HintLadder key={step.id} step={step} />
+        <div className={styles.actions}>{notNow}</div>
         {busy ? <p role="status">Putting your story on the shelf...</p> : null}
         {notice}
         {caption}

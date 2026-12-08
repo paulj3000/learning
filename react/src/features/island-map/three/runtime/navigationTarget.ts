@@ -1,5 +1,7 @@
 import { locationWorldPath } from './locationWorldPath';
 import { HUB_REGION_ID, SOURCE_LOCATION_MANIFESTS } from './manifests';
+import { harborHref } from '../../../portal/destinations/harborTarget';
+import { portalPath } from '../../../portal/exit/adventureRoutes';
 
 /**
  * GE-077: where a `WorldAction` NAVIGATE lands when a child takes it inside a Three.js world.
@@ -47,6 +49,11 @@ export function threeNavigationHref(
   to: string,
   regionIds: ReadonlySet<string> = THREE_REGION_IDS,
 ): string {
+  // D-NAV-16b: an in-world path to the harbor (a door, the harbor path) resolves through the
+  // same central resolver as the "Back to Welcome Harbor" button, so the two never disagree.
+  if (to === PHASER_HUB && regionIds.has(HUB_REGION_ID)) return harborHref(childId, true);
   const regionId = threeRegionForNavigation(to, regionIds);
-  return regionId ? locationWorldPath(childId, regionId) : `/island/${childId}/${to}`;
+  if (regionId) return locationWorldPath(childId, regionId);
+  // `to` is static manifest data; the child id is encoded like every other exit (LAI 08).
+  return `${portalPath(childId, { kind: 'island-explorer' })}/${to}`;
 }

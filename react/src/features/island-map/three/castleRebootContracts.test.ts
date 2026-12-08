@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { getAdventureTemplate } from '../../adventures/content';
+import {
+  getAdventureTemplate,
+  getAdventureTemplatesForLocation,
+  resolveAdventureForAgeBand,
+} from '../../adventures/content';
 import type { AdventureDefinition } from '../../adventures/engine/types';
 import type { AgeBandValue } from '../../child-profile/constants';
 import { findIslandDiscovery } from '../../discovery/content';
@@ -8,12 +12,16 @@ import { THE_CASTLES_SECRET_DOOR } from '../../story/content/theCastlesSecretDoo
 import { STORYKEEPER_CASTLE_INTERACTIONS } from '../worldObjects';
 import { CASTLE_CHOICE_BINDINGS } from './castleChoiceBindings';
 import {
+  castleSceneryFor,
   castleTaleClaims,
+  EXPLORER_ADVENTURE_POINTER,
+  SECRET_DOOR_SCENERY_LINE,
   isSecretDoorStoryForBand,
   taleAdventureForBand,
 } from './extensions/castleTale/castleTaleClaims';
 import { castleTaleViewExtension } from './extensions/castleTale/castleTaleViewExtension';
 import { CASTLE_CHAMBER_INTERACTIONS } from './castleChamber';
+import { CASTLE_3D_EXIT_INTERACTIONS } from './castleLayout';
 import { CASTLE_OBSERVATORY_INTERACTIONS } from './castleObservatory';
 import { CASTLE_TROPHY_INTERACTIONS } from './castleTrophies';
 import { STORYKEEPER_CASTLE_MANIFEST } from './runtime/manifests/storykeeperCastle';
@@ -130,6 +138,8 @@ describe('Storykeeper Castle reboot contracts', () => {
       STORYKEEPER_CASTLE_INTERACTIONS,
     );
     expect(carried.slice(STORYKEEPER_CASTLE_INTERACTIONS.length)).toEqual([
+      // LAI-NAV-02 (D-NAV-02-B): the Writing Room's plain door, 3D only.
+      ...CASTLE_3D_EXIT_INTERACTIONS,
       ...CASTLE_TROPHY_INTERACTIONS,
       ...CASTLE_OBSERVATORY_INTERACTIONS,
       ...CASTLE_CHAMBER_INTERACTIONS,
@@ -164,9 +174,48 @@ describe('Storykeeper Castle reboot contracts', () => {
     const claims = (interaction: typeof storyHall, ageBand: AgeBandValue) =>
       castleTaleViewExtension.claimsInteraction?.(interaction, { ageBand, config: binding.config });
     expect(claims(storyHall, 'PATHFINDER')).toBe(true);
-    expect(claims(storyHall, 'EXPLORER')).toBe(false);
     expect(claims(secretDoor, 'EXPLORER')).toBe(true);
-    expect(claims(secretDoor, 'SPROUT')).toBe(false);
+    // LAI-NAV-02: a spot this band has no mission at is claimed as scenery and let go at once
+    // (one calm line at most), instead of the generic panel's refusal or a wrong adventure. The
+    // claim always closes, so AUD-1's "a claim that opens nothing and never closes" cannot recur.
+    expect(claims(storyHall, 'EXPLORER')).toBe(true);
+    expect(claims(secretDoor, 'SPROUT')).toBe(true);
+    expect(claims(secretDoor, 'PATHFINDER')).toBe(true);
+  });
+
+  it("LAI-NAV-02: band-mismatched mission spots are scenery, with a pointer to the band's own adventure", () => {
+    const config = {
+      taleInteractionId: 'castle-story-hall',
+      storyInteractionId: 'castle-secret-door',
+    };
+    const spot = (id: string) => STORYKEEPER_CASTLE_INTERACTIONS.find((i) => i.id === id)!;
+    // The bands each spot is a mission for are untouched.
+    expect(castleSceneryFor(spot('castle-story-hall'), config, 'SPROUT')).toBeUndefined();
+    expect(castleSceneryFor(spot('castle-story-hall'), config, 'PATHFINDER')).toBeUndefined();
+    expect(castleSceneryFor(spot('castle-secret-door'), config, 'EXPLORER')).toBeUndefined();
+    expect(castleSceneryFor(spot('castle-painted-words'), config, 'PATHFINDER')).toBeUndefined();
+    // An Explorer is pointed at the secret door; never told "not available".
+    expect(castleSceneryFor(spot('castle-story-hall'), config, 'EXPLORER')).toEqual({
+      line: EXPLORER_ADVENTURE_POINTER,
+    });
+    expect(castleSceneryFor(spot('castle-painted-words'), config, 'EXPLORER')).toEqual({
+      line: EXPLORER_ADVENTURE_POINTER,
+    });
+    // A Sprout at the painted wall sees a wall, not Quill's Picture Story through the fallback.
+    expect(castleSceneryFor(spot('castle-painted-words'), config, 'SPROUT')).toEqual({
+      line: null,
+    });
+    // Younger children at the secret door are not sent to a story page that refuses them.
+    for (const band of ['SPROUT', 'PATHFINDER'] as const) {
+      expect(castleSceneryFor(spot('castle-secret-door'), config, band)).toEqual({
+        line: SECRET_DOOR_SCENERY_LINE,
+      });
+    }
+    // Nothing else in the castle is touched.
+    expect(castleSceneryFor(spot('talk-to-keeper-quill'), config, 'EXPLORER')).toBeUndefined();
+    for (const line of [EXPLORER_ADVENTURE_POINTER, SECRET_DOOR_SCENERY_LINE]) {
+      expect(line).not.toMatch(/—|not available/);
+    }
   });
 
   it('C-3: every band has exactly one castle mission, authored for that band', () => {
@@ -229,5 +278,32 @@ describe('Storykeeper Castle reboot contracts', () => {
     expect(objectives).toContainEqual(
       expect.objectContaining({ kind: 'SOLVE', adventureSlug: 'the-storykeepers-tale' }),
     );
+  });
+});
+
+describe('M-SEC-1: the secret-door chapters stay story-only (LAI-NAV-02)', () => {
+  it('never resolve at the castle Place, so no castle spot or card launches one standalone', () => {
+    const castleTemplates = getAdventureTemplatesForLocation('storykeeper-castle').map(
+      (t) => t.slug,
+    );
+    expect(castleTemplates.some((slug) => slug.startsWith('secret-door-chapter'))).toBe(false);
+    // An Explorer at the story hall or the painted wall resolves to nothing (scenery), not chapter 1.
+    expect(
+      resolveAdventureForAgeBand('storykeeper-castle', 'the-storykeepers-tale', 'EXPLORER'),
+    ).toBeUndefined();
+    expect(
+      resolveAdventureForAgeBand('storykeeper-castle', 'the-painted-words', 'EXPLORER'),
+    ).toBeUndefined();
+  });
+
+  it('keep their pseudo-location, which their world changes and the Great Storybook are keyed on', () => {
+    for (const slug of [
+      'secret-door-chapter-1-three-clues',
+      'secret-door-chapter-2-pattern-lock',
+    ]) {
+      const template = getAdventureTemplate(slug);
+      expect(template?.locationSlug, slug).toBe('castle-secret-passage');
+      expect(template?.ageBands, slug).toEqual(['EXPLORER']);
+    }
   });
 });

@@ -243,10 +243,8 @@ describe('ThreeLocationWorldView', () => {
     renderView();
     expect(await screen.findByText(/Walk up to Pip and press E/)).toBeInTheDocument();
     await waitFor(() => expect(engine.options?.startCheckpointId).toBe('welcome-harbor:shed'));
-    expect(screen.getByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
-      'href',
-      '/island/child-1',
-    );
+    // D-NAV-16: the scene repeats no standard exit; the top bar's "Back to Welcome Harbor" is it.
+    expect(screen.queryByRole('link', { name: /Welcome Harbor|harbor|island map/i })).toBeNull();
     // LAI-NAV-04 (R3): the scene names itself, and the tab does too.
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome Harbor' })).toBeInTheDocument();
     expect(document.title).toBe('Welcome Harbor | Learning Adventure Island');
@@ -407,10 +405,8 @@ describe('ThreeLocationWorldView', () => {
     const user = userEvent.setup();
     renderView('test-cove');
     expect(await screen.findByText('Explore the cove.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to the island map' })).toHaveAttribute(
-      'href',
-      '/island/child-1/world',
-    );
+    // D-NAV-16: an authored exit to the Phaser harbor is never offered; the standard exits cover it.
+    expect(screen.queryByRole('link', { name: 'Back to the island map' })).toBeNull();
     await openThingsToDo();
     expect(screen.queryByRole('button', { name: 'Sail on' })).not.toBeInTheDocument();
 
