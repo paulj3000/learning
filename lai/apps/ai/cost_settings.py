@@ -1,8 +1,9 @@
 """Cost-control settings for AI turns (LAI-AI-17; docs/AI_COST_CONTROLS.md).
 
-Read through `get()` so every control has a safe default even before `config/settings/base.py`
-declares it (wiring the environment variables there is integration work outside this app). A
-deployment overrides any of them with a Django setting of the same name.
+`config/settings/base.py` declares each of these from the environment with the same defaults and
+bounds (LAI-AI-20; a test keeps the two in step). They are still read through `get()`, which
+re-checks the bounds on every turn and falls back to `DEFAULTS` when a setting is absent (a
+settings module that does not import `base.py`, or a test that removes it).
 
 * Token budgets are on by default and generous: they only stop a runaway session or child.
 * The response cache is **off** by default: turning it on is an owner decision, because it makes a

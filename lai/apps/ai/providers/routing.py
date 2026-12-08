@@ -1,11 +1,12 @@
 """Per-route model routing and provider fallback (LAI-AI-16).
 
 With no routing settings, every route uses `LAI_AI_PROVIDER` with `LAI_AI_MODEL_ID`, exactly as
-before. Three optional settings change that; none exists in `config/settings` yet, so wiring them
-to environment variables is an integration and owner decision:
+before. Three settings change that; `config/settings/base.py` declares them from the environment,
+empty by default (LAI-AI-20). Any non-empty value is an owner decision:
 
-* `LAI_AI_MODEL_ROUTES`: `{route: ["provider:model-id", ...]}`; key `"*"` is the default for
-  routes not listed. The first entry serves the turn; the second (at most one) is the fallback.
+* `LAI_AI_MODEL_ROUTES`: `{route: ["provider:model-id", ...]}` (JSON in the environment; the two
+  lists below are comma-separated); key `"*"` is the default for routes not listed. The first
+  entry serves the turn; the second (at most one) is the fallback.
 * `LAI_AI_ENABLED_PROVIDERS`: providers a route may name. Defaults to `[LAI_AI_PROVIDER]`, so
   routes can pick another model but never another provider unless the deploy enables it.
 * `LAI_AI_APPROVED_MODEL_IDS`: model ids an external provider may be routed to. Defaults to
