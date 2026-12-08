@@ -305,9 +305,12 @@ def test_a_misplaced_protected_row_does_not_satisfy_a_quest_objective(content):
 
 def test_unprotected_keys_are_unaffected_by_location_matching(content):
     record_world_change(
-        content.a1, location_slug="anywhere", change_type="X", change_key="BRIDGE_REPAIRED"
+        content.a1,
+        location_slug="anywhere",
+        change_type="X",
+        change_key="CLOCKWORK_LIGHTHOUSE_FIXED",
     )
-    assert "BRIDGE_REPAIRED" in world_change_keys(content.a1)
+    assert "CLOCKWORK_LIGHTHOUSE_FIXED" in world_change_keys(content.a1)
 
 
 # --- service level ----------------------------------------------------------------------------

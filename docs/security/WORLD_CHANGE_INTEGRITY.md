@@ -35,6 +35,12 @@ Derived in `protected_changes.registry()` from trusted data, never hand-listed:
   includes `GREAT_STORYBOOK_RESTORED*` (and any `GREAT_STORYBOOK_RESTORED...` name by prefix);
 - the castle rooms (`castle-room:<id>`, `castle_rooms.json`).
 
+- by name, `PROTECTED_ADVENTURE_KEYS`: the harbour bridge's `BRIDGE_REPAIRED` and `TIDE_GATE_SET`
+  (LAI-NAV-09, owner D13, 2026-12-08), written only by their bridge-repair adventures
+  (three-planks-for-the-bridge, repair-the-moonlight-bridge, the-tide-gate-calculation). The 3D
+  Beat the Tide trial's browser write is retired (LAI 04). Existing rows are kept and keep counting.
+  `UNREWARDED_KEYS` (owner D15) keeps their WORLD_CHANGE reward rule (the spiral shell) unpaid.
+
 Region play keys are refused separately (finding 9), because they are Django content, not export
 content: `client_changes.is_region_play_key` reads the region rows. Only `game_sessions.play`
 records them, when it grades the play; nothing may write one through the generic POST.
@@ -102,6 +108,30 @@ rule, or who already owns every item it gives (from any path), is skipped; stric
 (`for_child` queries); never deletes or edits any record. Tests:
 `inventory/tests/test_castle_keepsake_backfill.py`, `progression/tests/test_world_change_audit.py`,
 `progression/tests/test_castle_keepsake_backfill_concurrency.py`.
+
+## Bridge repair back-fill (LAI-NAV-09, owner D14, NOT run on any deployed database)
+
+`python manage.py backfill_bridge_repairs` (dry run, the default), `--apply`, and `--rollback`
+(code: `lai/apps/progression/bridge_backfill.py`). It records `BRIDGE_REPAIRED` at
+`pirate-builder-bay` for a child who has no such row. Output is counts only; no names or ids.
+
+Evidence, read only from rows Django writes, never from a world change alone or from Beat the
+Tide:
+- **`adventure` (recommended)**: a COMPLETED session of a registered producer whose action trail
+  reached the producing step.
+- **`tide-gate-before-two-stage`**: a COMPLETED Tide Gate session from before #286 `aedba2a5`,
+  which never reached `bridge-mended` and recorded `TIDE_GATE_SET` only. It is reported, and is
+  recorded only with `--include-legacy-tide-gate`. The owner decides at `--apply` time.
+
+Guarantees:
+- **Safe to repeat**: it works per child under the child lock, and the row is unique on (child,
+  place, key).
+- **No side effects**: it grants no reward, ledger entry, quest or seasonal row, and it never edits
+  or deletes an existing row.
+- **Exact rollback**: it marks each row it writes with `payload.backfill = "LAI-NAV-09"` and the
+  evidence session. `--rollback --apply` removes exactly those rows.
+
+Running `--apply` on a deployed database needs a separate owner authorization at a chosen window.
 
 ## Endpoint audit: child-scoped writes (`api/v1/children/<id>/...`, WS-E)
 
