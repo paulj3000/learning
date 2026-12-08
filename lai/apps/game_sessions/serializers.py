@@ -480,13 +480,25 @@ def region_entry(entry) -> dict:
         # The bands this 3D Area serves: its own `age_bands` (empty means all) within the
         # World's, not the World's alone (Firepeak is Pathfinder and Explorer only).
         "ageBands": [band for band in world.supported_age_bands if region.supports_band(band)],
-        "available": entry.playable,
-        "lockedReason": None if entry.playable else "NO_CHALLENGE_FOR_AGE_BAND",
+        # LAI-NAV-06: an Area whose prerequisite is unmet (the Heart of Firepeak before Firepeak
+        # is finished) is shown, locked, with the world changes it needs; Django refuses a new
+        # session until then. An open session is never reported locked.
+        "available": entry.playable and not entry.missing_prerequisites,
+        "lockedReason": (
+            "PREREQUISITES_NOT_MET"
+            if entry.missing_prerequisites
+            else None
+            if entry.playable
+            else "NO_CHALLENGE_FOR_AGE_BAND"
+        ),
         "status": entry.status,
         "chestsTotal": entry.chests_total,
         "chestsOpened": entry.chests_opened,
         "thumbnailAssetId": None,
-        "prerequisites": [],
+        "prerequisites": [
+            {"type": "WORLD_CHANGE_PRESENT", "changeKey": key}
+            for key in entry.missing_prerequisites
+        ],
         "resume": resume_info(entry.open_session),
         "lastPlayedAt": _iso(entry.last_session.last_activity_at) if entry.last_session else None,
     }

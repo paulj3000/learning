@@ -150,6 +150,11 @@ SQL write).
 - **Credentials**: the default boto3 chain (the EC2 instance role). None in settings.
 - **Errors**: mapped to a closed `FailureCategory`; AWS messages are dropped, never logged.
 
+Bedrock is the approved default behind a provider-neutral contract (LAI-AI-16): provider
+registry and approval gates, per-route model routing, the outbound privacy review, structured
+output modes and provider fallback are described in [AI_PROVIDERS.md](AI_PROVIDERS.md). No other
+external provider is enabled.
+
 ## 5. Configuration
 
 | Setting | Default | Notes |
@@ -182,6 +187,11 @@ proven by a 12-thread race test). Denied attempts count too. If the counter stor
 fail closed (no model call). **Kill switch**: `AIServiceControl` in Django Admin (superusers),
 effective on every process within 15 s, no deploy; `LAI_AI_PROVIDER=disabled` remains the
 deploy-time switch.
+
+**Cost controls (LAI-AI-17).** Daily token budgets per session and per child, a per-route kill
+switch, a cache switch, an opt-in response cache for catalog-only routes (no child data, off by
+default), a circuit breaker over provider failures and an `ai.cost v1` telemetry line:
+`docs/AI_COST_CONTROLS.md`.
 
 Fail closed: `bedrock` without region, model or Guardrail raises `ImproperlyConfigured` in
 production and `ProviderConfigurationError` (fallback, audited) anywhere else. There is no

@@ -1,3 +1,4 @@
+import type { SignSpec } from './signCopy';
 import type { WorldInteraction, WorldRequirement } from '../../worldObjects';
 import type { AgeBandValue } from '../../../child-profile/constants';
 import type { AdventureStepBinding } from './adventureStepBindings';
@@ -220,6 +221,8 @@ interface SceneryBase {
   id: string;
   /** Present only while these hold, evaluated when the scene is built. Absent means always. */
   requirements?: readonly WorldRequirement[];
+  /** D24: readable words on a `MODEL` signpost, by key into `signCopy.ts`. */
+  sign?: SignSpec;
 }
 
 /** Decorative scene content with no domain meaning. Never raycast-interactive. */
@@ -433,6 +436,8 @@ export interface PropSpec {
    * lit one), the same shape scenery already uses.
    */
   requirements?: readonly WorldRequirement[];
+  /** D24: readable words on the prop, by key into `signCopy.ts`. */
+  sign?: SignSpec;
 }
 
 /**

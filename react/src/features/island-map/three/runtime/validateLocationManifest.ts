@@ -16,6 +16,7 @@ import {
   type AdventureBindingIssueKind,
   type BindableStep,
 } from './adventureStepBindings';
+import { isSignTextKey } from './signCopy';
 import { validateMovementSpec } from '@lai/game-engine/movement';
 import { validatePlatforming } from '../platforms/platformSpec';
 import { validatePlatformingBySetting } from './manifestForSetting';
@@ -384,6 +385,10 @@ export function validateLocationManifest(
     const path = `scenery[${index}]`;
     claimSceneId(item.id, `${path}.id`);
     checkRequirements(item.requirements, `${path}.requirements`);
+    checkSign(item.sign, `${path}.sign`, report);
+    if (item.sign !== undefined && item.kind !== 'MODEL') {
+      report('INVALID_VALUE', `${path}.sign`, 'only a MODEL scenery item can carry a sign');
+    }
     switch (item.kind) {
       case 'TILED_GROUND':
         checkAsset(item.assetId, `${path}.assetId`);
@@ -476,6 +481,7 @@ export function validateLocationManifest(
     checkPropInteraction(prop.interactionId, `${path}.interactionId`);
     requireText(prop.label, `${path}.label`, report);
     checkRequirements(prop.requirements, `${path}.requirements`);
+    checkSign(prop.sign, `${path}.sign`, report);
     checkElevation(prop.elevation, `${path}.elevation`);
   });
 
@@ -917,6 +923,14 @@ function checkJumpableCollider(collider: ColliderSpec, path: string, report: Rep
     report('INVALID_VALUE', path, 'minY and maxY must be numbers of meters');
   } else if (!(collider.minY < collider.maxY)) {
     report('INVALID_VALUE', path, 'minY must be below maxY');
+  }
+}
+
+/** D24: a sign names its words by a known key only, never free text. */
+function checkSign(sign: { textKey?: unknown } | undefined, path: string, report: Report): void {
+  if (sign === undefined) return;
+  if (!isSignTextKey(sign.textKey)) {
+    report('INVALID_VALUE', `${path}.textKey`, 'a sign needs a textKey from signCopy.ts');
   }
 }
 

@@ -37,6 +37,7 @@ def test_the_zip_is_deterministic_and_named_by_its_hash(tmp_path):
         assert {info.date_time for info in archive.infolist()} == {(1980, 1, 1, 0, 0, 0)}
         assert "jobs_worker/handler.py" in names
         assert "jobs_worker/vendor/ai_providers/bedrock.py" in names
+        assert "jobs_worker/vendor/ai_providers/structured.py" in names
         assert "jobs_worker/vendor/jobs_core/tasks.py" in names
         assert not [n for n in names if "__pycache__" in n or n.endswith(".pyc")]
         vendored = archive.read("jobs_worker/vendor/ai_providers/bedrock.py")

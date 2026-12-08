@@ -3,6 +3,8 @@ import {
   type PlatformEvent,
   type PlatformState,
 } from '../platforms/platformSystem';
+import { createSignFace, type SignFace } from './signFace';
+import { signText, type SignSpec } from './signCopy';
 import { createPlatformPresentation } from '../platforms/platformPresentation';
 import type { CollisionProfiles } from './collisionProfile';
 import { locationAssetIds } from './locationAssetUsage';
@@ -555,6 +557,16 @@ export function createLocationEngine<R extends RendererLike>(
   }
   const frameCallbacks = new Set<(deltaSeconds: number) => void>();
   const extensionMounts = new Map<string, WorldExtensionMount>();
+
+  /** D24: a sign's words, drawn in code; disposed with the scene. Null without a 2D canvas. */
+  const signFaces: SignFace[] = [];
+  function addSignFace(parent: Group, sign: SignSpec): Group | null {
+    const face = createSignFace(signText(sign));
+    if (!face) return null;
+    signFaces.push(face);
+    parent.add(face.root);
+    return face.root;
+  }
 
   function ownMesh(geometry: BufferGeometry, material: Material): Mesh {
     ownedGeometries.push(geometry);
@@ -1124,6 +1136,7 @@ export function createLocationEngine<R extends RendererLike>(
     root.rotation.y = prop.rotationY ?? 0;
     scene.add(root);
     entityRoots.set(prop.entityId, root);
+    if (prop.sign) addSignFace(root, prop.sign);
     let interactAction: AnimationAction | null = null;
     let interacted = false;
     focusTargets.push({
@@ -1253,6 +1266,15 @@ export function createLocationEngine<R extends RendererLike>(
     root.name = item.id;
     scene.add(root);
     sceneryRoots.set(item.id, root);
+    if (item.kind === 'MODEL' && item.sign) {
+      const face = addSignFace(root, item.sign);
+      if (face) {
+        face.position.x = item.position.x;
+        face.position.z = item.position.z;
+        face.position.y += item.position.y;
+        face.rotation.y = item.rotation?.y ?? 0;
+      }
+    }
     switch (item.kind) {
       case 'TILED_GROUND': {
         const tiles = tiledGroundPlacements(item.area, item.tileSize, item.coverage).map(
@@ -2300,6 +2322,7 @@ export function createLocationEngine<R extends RendererLike>(
       geometry.dispose();
       diagnostics?.count('geometriesDisposed');
     }
+    for (const face of signFaces) face.dispose();
     for (const material of ownedMaterials) {
       material.dispose();
       diagnostics?.count('materialsDisposed');

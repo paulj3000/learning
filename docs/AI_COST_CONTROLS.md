@@ -1,0 +1,157 @@
+# AI cost management and caching (LAI-AI-17)
+
+Status: implemented and tested with the fake model only (level 4 in `docs/AI_SERVICE.md`
+section 10). No live provider call, deploy or spend has been made. Branch
+`feature/lai-09-ai-engine-core`, not committed, not merged.
+
+This builds on what LAI-0708 already shipped and does not replace any of it: the PostgreSQL usage
+counters and turn limits, the `AIServiceControl` kill switch, the `ai.turn v1` metric line and
+its CloudWatch filters, and the per-turn cost estimate (`docs/AI_SERVICE.md` sections 5 to 7).
+Everything new runs inside the one shared pipeline (`lai/apps/ai/services/pipeline.py`), so
+every AI route (companion, tutor, NPC hint, Castle Director, Adventure Director) gets it.
+
+## 1. What was added
+
+| Control | Where | Default | Effect when it triggers |
+|---|---|---|---|
+| Per-session token budget | `services/usage.py` (`SESSION_TOKENS`) | 120,000 tokens per session per day | `RATE_LIMITED` / `BUDGET_EXHAUSTED`, authored content, no model call |
+| Per-child token budget | `services/usage.py` (`CHILD_TOKENS`) | 400,000 tokens per child per day | same |
+| Per-route kill switch | `AIServiceControl.disabled_routes` (Django Admin) | none | `RATE_LIMITED` / `KILL_SWITCH` for that route only |
+| Cache kill switch | `AIServiceControl.response_cache_enabled` | on (but see the deploy setting) | no cached reply is served |
+| Response cache | `services/response_cache.py` | **off** (`LAI_AI_RESPONSE_CACHE_ENABLED`) | a validated reply is reused, provider `cache`, no model call |
+| Circuit breaker | `services/circuit.py` | 5 transient failures in 30 s open it for 30 s | `ERROR` / `CIRCUIT_OPEN`, no model call, no wait |
+| Cost telemetry | `ai.cost v1` log line (`services/auditing.py`) | always | one line per audited turn |
+
+Unchanged: the global kill switch, `LAI_AI_PROVIDER=disabled`, every turn limit, the provider
+timeouts (`LAI_AI_TIMEOUT_SECONDS`, `LAI_AI_MAX_ATTEMPTS`, `LAI_AI_FIRST_CALL_TIMEOUT_SECONDS`),
+the input screen, Guardrail, contract validation and output policy.
+
+## 2. Pipeline order
+
+Step 3 of the pipeline is now, in order (the docstring of `pipeline.py` is the source of truth):
+
+1. Kill switch, global or for this route.
+2. Provider built from settings; a missing provider or an out-of-range cost setting fails closed
+   (`ERROR` / `CONFIGURATION`).
+3. Response cache lookup, only for eligible turns (section 4). A hit is re-validated by the same
+   contract, output-policy and disposition checks as a fresh reply and served with
+   `provider=cache`; a hit that no longer passes is evicted and the turn continues.
+4. Circuit breaker.
+5. Turn limits (unchanged), then the token budgets, then the in-flight slot.
+6. Model call. Afterwards: tokens charged to the session and child budgets (the provider's
+   reported usage, or a conservative estimate when none was reported, for example on a timeout
+   that may still be billed); the breaker records the outcome; a reply that ended as a validated
+   `ALLOW` turn is stored in the cache when the turn is eligible.
+
+A turn that stops at 1 to 4 bumps no counter and is not charged. Every audited turn still writes
+exactly one audit row and one `ai.turn v1` line (unchanged format), plus one `ai.cost v1` line.
+
+## 3. Budgets
+
+Tokens (input plus output) per UTC day, in the existing `AIUsageCounter` table with two new
+scopes, updated with the same atomic upsert as the turn counters, so they hold across workers
+and instances. Admission refuses a turn once the tokens already spent reach the budget. Usage is
+only known after a call, so one turn can overshoot by at most its own size; the next one is
+refused. Charging is best effort: a failed write is logged and never changes the child's turn.
+The child budget spans every session; siblings and other families are unaffected. Counters are
+pruned after two days and deleted with the child, as before.
+
+## 4. Cache safety: no cross-child leakage
+
+A reply is reused only when **all** of these hold, checked in code on every turn:
+
+1. the route opted in (`TurnSpec.cacheable`): only the Castle Director and the Adventure
+   Director, whose prompts contain the age band plus published catalog ids and mood tags;
+2. `context_source` is `DJANGO_CATALOG`;
+3. there is no client-supplied text (`untrusted_context` is empty);
+4. the serialized request contains neither the child's id nor the session id (otherwise no key);
+5. `LAI_AI_RESPONSE_CACHE_ENABLED` is on and `AIServiceControl.response_cache_enabled` is on,
+   and the global and route kill switches are off.
+
+The key is a SHA-256 over the whole request (route, prompt version, system prompt, message parts,
+schema, token and temperature limits, provider, model id, Guardrail id and version) plus the
+kill-switch row's `updated_at`. Two children share a reply only when their requests are
+byte-identical, so a reply can never contain anything about another child: there is nothing about
+any child in the request. Different age bands, candidate sets, models or Guardrail versions never
+share. Companion, tutor and NPC turns are never cached: they carry client text or child state
+(relationship level, active quest, mastery).
+
+Entries live in process memory only (bounded LRU, TTL): no model text goes to a shared store or
+to disk, so the "no text in audit tables" rule is unchanged. Saving the `AIServiceControl` row in
+Admin invalidates every entry on every process within 15 s. Only validated `ALLOW` replies are
+stored; a director reply is an id, and what the child sees is the authored line for that id.
+
+The cache is **off by default** because it makes a reused reply deterministic for identical
+requests; turning it on is an owner decision.
+
+## 5. Circuit breaker and timeouts
+
+The provider's timeouts bound one call. During an outage every turn would still wait up to
+`timeout x attempts` and pay for retries. The breaker counts transient failures (`TIMEOUT`,
+`THROTTLED`, `UNAVAILABLE`, the provider's own `RETRYABLE_CATEGORIES`) per model client, so per
+process and configuration. After `LAI_AI_BREAKER_FAILURES` within
+`LAI_AI_BREAKER_WINDOW_SECONDS` it opens for `LAI_AI_BREAKER_OPEN_SECONDS`: turns get the
+authored fallback at once (`ERROR` / `CIRCUIT_OPEN`, so the existing `ProviderErrors` alarm still
+fires). The next call after the pause is a probe: a success closes it, a failure reopens it.
+Access-denied and rejected requests do not trip it. `LAI_AI_BREAKER_FAILURES=0` turns it off.
+
+With provider routing (LAI-AI-16, `providers/routing.py`) the routed client is built per turn,
+so the breaker is keyed on the provider client it serves from, which the provider factory keeps
+per configuration: before the call, the route's primary target; after it, the target that
+answered or raised. Known limits, to revisit if a second provider is ever enabled: a primary
+failure followed by a successful fallback is recorded only as the fallback's success, and an
+open primary breaker gives the authored fallback without trying the second target. An outbound
+privacy refusal (`REQUEST_REJECTED`) reaches no provider, so it is neither charged nor counted.
+A reply from a fallback target is served but never cached, because the cache key names the
+primary target.
+
+## 6. Telemetry
+
+`ai.cost v1 <route> <HIT|STORED|MISS|SKIP> <CLOSED|OPEN|-> <failure|-> <charged_tokens>` on
+logger `lai.ai`, closed vocabulary and numbers only (no ids, no text; tested). It is a separate
+line so the `ai.turn v1` metric filters keep working unchanged. A cache hit's `ai.turn` line
+has `source=AI`, `provider=cache` and zero tokens, so it counts in `Generations` but not in the
+Bedrock latency metric. Audit rows gain `provider=cache` and failure categories
+`BUDGET_EXHAUSTED` and `CIRCUIT_OPEN` (closed vocabulary; migration `0008_cost_controls`).
+
+## 7. Settings
+
+Read through `lai/apps/ai/cost_settings.py`, which supplies the defaults below and fails closed
+(`CONFIGURATION`, no model call) when a value is out of range.
+
+| Setting | Default | Range |
+|---|---|---|
+| `LAI_AI_SESSION_TOKENS_PER_DAY` | 120000 | 1000 to 5,000,000 |
+| `LAI_AI_CHILD_TOKENS_PER_DAY` | 400000 | 1000 to 20,000,000 |
+| `LAI_AI_RESPONSE_CACHE_ENABLED` | false | bool |
+| `LAI_AI_RESPONSE_CACHE_TTL_SECONDS` | 3600 | 1 to 86400 |
+| `LAI_AI_RESPONSE_CACHE_MAX_ENTRIES` | 2000 | 1 to 100000 |
+| `LAI_AI_BREAKER_FAILURES` | 5 | 0 (off) to 1000 |
+| `LAI_AI_BREAKER_WINDOW_SECONDS` | 30 | 1 to 3600 |
+| `LAI_AI_BREAKER_OPEN_SECONDS` | 30 | 1 to 3600 |
+
+## 8. Tests (fake model, no AWS)
+
+`lai/apps/ai/tests/test_cost_controls.py`: budgets (session, child, day rollover, charging
+reported and estimated tokens, no charge without a call, audit, fail closed on bad settings and
+on a failing charge); kill switches (per route, Admin validation, unreadable control row); cache
+(off by default, cross-child reuse with no second call, age bands never shared, client-text and
+child-state routes never cached, eligibility and child-id guards, runtime switch and
+invalidation, kill switch over cache, eviction of a stale reply, only `ALLOW` stored, TTL and LRU
+bounds, copy isolation); breaker (open, probe, window, non-transient, off, independent clients,
+an outage through the endpoint); telemetry line; load (a 50-turn session against a budget gives
+exactly 34 calls; 80 castle turns across four children reach the model only for the first
+child); concurrency (12 parallel charges lose nothing; cache and breaker under 8 threads).
+
+## 9. Dependencies and remaining work (outside this ticket's paths)
+
+- **`lai/config/settings/base.py`**: declare the settings in section 7 from environment
+  variables, with the same range checks. Until then the defaults above apply.
+- **AI-FU-2**: operators write AI settings to SSM (`/lai/<env>/django/LAI_AI_*`); the new
+  settings follow the same path. Turning the cache on in an environment is an owner decision.
+- **AI-FU-1**: no definition was found in this repository; LAI 05 to confirm what it refers to
+  and whether anything here depends on it.
+- **`infra/lib/aiGuardrailStack.ts`**: metric filters and alarms on `ai.cost v1` (cache hit rate,
+  breaker opens, `BUDGET_EXHAUSTED` count, charged tokens). Not deployed; an approval step.
+- **Live check**: breaker thresholds and budget sizes should be confirmed against real latency and
+  token usage during Gate A (`docs/AI_SERVICE.md` section 9). No live call was made here.

@@ -43,6 +43,9 @@ from .base import (
     ProviderTimeout,
 )
 
+# Moved to the provider-neutral module (LAI-AI-16); re-exported for existing callers.
+from .structured import parse_json_text
+
 _CLIENT_ERROR_CATEGORIES = {
     "ThrottlingException": "THROTTLED",
     "ServiceQuotaExceededException": "THROTTLED",
@@ -58,19 +61,6 @@ _CLIENT_ERROR_CATEGORIES = {
     "InternalServerException": "UNAVAILABLE",
     "ModelTimeoutException": "TIMEOUT",
 }
-
-
-def parse_json_text(text: str) -> object:
-    """The model's JSON object. Tolerates a Markdown code fence (prompt-instructed mode)."""
-    body = text.strip()
-    if body.startswith("```"):
-        body = body.strip("`")
-        if body[:4].lower() == "json":
-            body = body[4:]
-    try:
-        return json.loads(body)
-    except ValueError:
-        raise InvalidModelResponse from None
 
 
 class BedrockModelClient:
