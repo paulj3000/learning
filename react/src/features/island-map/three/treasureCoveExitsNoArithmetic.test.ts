@@ -126,8 +126,10 @@ describe("Treasure Cove and Pirate's Leap exits carry no arithmetic gate (GE-STA
     for (const collider of manifest.colliders) {
       expect(collider.requirements, collider.rect.id).toBeUndefined();
     }
+    // ZoneSpec has no `requirements` field, so the type already rules out a gated zone; this
+    // guards against one arriving through untyped scene data.
     for (const zone of manifest.zones) {
-      expect(zone.requirements, zone.rect.id).toBeUndefined();
+      expect(Object.keys(zone), zone.rect.id).not.toContain('requirements');
     }
   });
 
