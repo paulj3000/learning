@@ -43,6 +43,19 @@ class AuditFields:
     step_id: str = ""
 
 
+@dataclass
+class CostFields:
+    """LAI-AI-17 cost telemetry for one turn; never written to the audit row."""
+
+    # HIT (served from cache), STORED (miss, reply cached), MISS (miss, nothing cacheable came
+    # back) or SKIP (route not cacheable, cache off, or the turn ended before the lookup).
+    cache: str = "SKIP"
+    # CLOSED or OPEN when the breaker was consulted, "-" when the turn ended before it.
+    breaker: str = "-"
+    # Tokens charged to the session and child budgets (an estimate when none were reported).
+    charged_tokens: int = 0
+
+
 @dataclass(frozen=True)
 class SafetyFields:
     category: str
@@ -110,6 +123,26 @@ def emit_metric(audit: AuditFields, *, source: str, audited: bool) -> None:
         audit.output_tokens or 0,
         audit.estimated_cost_microusd or 0,
         "ok" if audited else "failed",
+    )
+
+
+def emit_cost_metric(audit: AuditFields, cost: CostFields) -> None:
+    """One line per audited turn (LAI-AI-17): how the cost controls handled it. Closed
+    vocabulary and numbers only, no ids, no text. Schema v1, after the logger prefix:
+
+        ai.cost v1 <route> <HIT|STORED|MISS|SKIP> <CLOSED|OPEN|-> <failure|-> <charged_tokens>
+
+    Kept apart from `ai.turn v1` so its metric filters stay unchanged. Filters over this line
+    (cache hit rate, breaker opens, budget denials, charged tokens) are integration work in
+    `infra/lib/aiGuardrailStack.ts` (docs/AI_COST_CONTROLS.md). Change both together.
+    """
+    logger.info(
+        "ai.cost v1 %s %s %s %s %d",
+        audit.route_name,
+        cost.cache,
+        cost.breaker,
+        audit.failure_category or "-",
+        cost.charged_tokens,
     )
 
 

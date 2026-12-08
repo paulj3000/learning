@@ -10,6 +10,7 @@ LAI-0601's answers and hints come first: Treasure Rush's lifecycle route
 from django.urls import path
 
 from . import (
+    adventure_ai_views,
     adventure_views,
     castle_views,
     content_views,
@@ -60,6 +61,12 @@ urlpatterns = [
         f"{CHILD}castle/director/",
         castle_views.CastleDirectorView.as_view(),
         name="castle-director",
+    ),
+    # LAI-AI-02: the shared AI Adventure Engine (presentation decisions only).
+    path(
+        f"{CHILD}adventure/director/",
+        adventure_ai_views.AdventureDirectorView.as_view(),
+        name="adventure-director",
     ),
     path(f"{CHILD}discoveries/", discovery_views.DiscoveriesView.as_view(), name="discoveries"),
     path(f"{CHILD}game-launches/", launch_views.GameLaunchView.as_view(), name="game-launches"),
