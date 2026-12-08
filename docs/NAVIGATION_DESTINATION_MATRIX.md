@@ -42,6 +42,13 @@ Paths are under `react/src/` unless they start with `lai/`.
 | M-TC-2 | In P0: Treasure Rush quests added to an Island pack | LAI 01 (LAI 06 reviews) |
 | D-NAV-16 (2026-12-08) | APPROVED as P0 Navigation Engine work. Four standard exits, each with a distinct purpose, and no two leading to the same destination: **Back to [Realm Name]** (realm page or realm hub); **Back to Welcome Harbor** (the canonical Welcome Harbor experience); **Leave Island** (`/island/C/realms`); **Back to [Previous Location]** (where appropriate, within the current adventure). They come from shared contracts and controls, with no per-realm hardcoding, so future realms inherit them. They must be accessible on desktop and tablet, preserve progress, never require finishing an activity before leaving, and respect auth with no unrelated redirects. Welcome Harbor is the central hub; Realms stays a separate destination. Test every realm and adventure. Section 3f. | LAI 04 lead, with LAI 03, LAI 12 and LAI 05 |
 | D-NAV-16b (2026-12-08) | OPTION A APPROVED, a permanent shared Navigation Engine contract. "Back to Welcome Harbor" from inside a 3D scene goes straight to the 3D harbor `explore/welcome-harbor` at a safe spawn; from an ordinary app page it goes to `/island/C`. GE-077 (#130) is preserved, with no intermediate 2D page between 3D environments. The label, icon and placement are the same everywhere; resolution is centralized and context-driven. No scene has duplicate harbor controls. Progression is preserved. It applies to all current and future realms, and regression tests cover both contexts. | LAI 04 (LAI 12) |
+| D-NAV-16a (2026-12-08) | Q-16a: NO. Standardize on "Back to Welcome Harbor"; "Back to [Realm]" is removed unless it leads to a genuinely distinct playable destination. Home-Realm destinations therefore show no Realm exit (the home Realm page is not one); North Pole keeps "Back to North Pole" per the D-NAV-3 supersession. | LAI 04 |
+| D-NAV-16-door | YES: the in-world castle door to the harbor stays. Physical portals are not duplicate UI buttons, but they must use the same central resolver. | LAI 02 / LAI 04 |
+| D-NAV-16-icons | YES: code-drawn inline SVG exit icons for P0. | LAI 04 / LAI 07 |
+| D-NAV-16-castle-reach | YES: separate high-priority ticket https://trello.com/c/Oi23uXF2 [LAI-NAV-02b] for LAI 02. Owner rule: required educational activities are reachable without jumping; jumping is only for optional challenges, rewards and shortcuts. | LAI 02 |
+| D-NAV-16-bay-fallback | KEEP the 3D bay's "use the location page instead" link (not Phaser; 3D stays primary). | LAI 01 |
+| Decision 9 | APPROVED: LAI 02 force-pushes #288 with lease (the card opt-in on LAI 01 7ccc2a23). | LAI 02 |
+| OWNER INTEGRATION PLAN (2026-12-08) | Authorized, local only (no merge to main, no deploy, no live AWS). Once #288 and LAI 04's exit controls are ready: (1) assemble the complete P0 candidate; (2) run the complete authorized automated suite; (3) run desktop and tablet browser acceptance; (4) verify every standardized navigation destination; (5) verify Welcome Harbor entry and return; (6) verify safe arrival points; (7) verify educational activities are reachable; (8) verify saved progression; (9) update Trello and GitHub; (10) prepare the candidate for owner QA and merge authorization. Consolidated report to the manager. | LAI 05 |
 | D-NAV-3 | Superseded by D-NAV-16. North Pole keeps "Back to North Pole" and gains "Back to Welcome Harbor". | LAI 04 / LAI 03 |
 | D-NAV-2 | APPROVED: LAI 04 rebases #234 onto main after #296 and prepares it for review, coordinating with LAI 15 for NAV-ENGINE-03. This authorizes development and integration prep, not a merge. LAI 04 does D-NAV-16 first, then #234. | LAI 04 |
 
@@ -137,34 +144,28 @@ its named exit.
 | destination.id | Realm | Back to [Realm] | Back to Welcome Harbor | Leave Island | Back to [Previous] | Today |
 |---|---|---|---|---|---|---|
 | welcome-harbor | home | n/a (it is the hub) | n/a (it is the harbor) | `/realms` | n/a | Leave island only |
-| welcome-harbor-walk | home | `/realms/learning-adventure-island` (P-a) | n/a (current scene) | `/realms` | n/a | "Back to Welcome Harbor" + Leave |
-| pirate-builder-bay | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | n/a (origin → D1-R) | named exit (harbor or origin) + Leave |
-| treasure-cove | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | n/a | named exit + Leave |
-| crocodile-creek | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | Treasure Cove | "Back to Treasure Cove" + Leave |
-| storykeeper-castle | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
-| castle-writing-room | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | Storykeeper Castle | "Back to Storykeeper Castle" + Leave |
-| firepeak-volcano | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
-| firepeak-heart | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | Firepeak Volcano | named exit (harbor) + Leave |
-| clockwork-harbor | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
-| wonderwild-forest | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
-| dragons-sanctuary | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
-| fossil-ridge-camp | home | `/realms/learning-adventure-island` (P-a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
+| welcome-harbor-walk | home | none (D-NAV-16a) | n/a (current scene) | `/realms` | n/a | "Back to Welcome Harbor" + Leave |
+| pirate-builder-bay | home | none (D-NAV-16a) | harbor | `/realms` | n/a (origin → D1-R) | named exit (harbor or origin) + Leave |
+| treasure-cove | home | none (D-NAV-16a) | harbor | `/realms` | n/a | named exit + Leave |
+| crocodile-creek | home | none (D-NAV-16a) | harbor | `/realms` | Treasure Cove | "Back to Treasure Cove" + Leave |
+| storykeeper-castle | home | none (D-NAV-16a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
+| castle-writing-room | home | none (D-NAV-16a) | harbor | `/realms` | Storykeeper Castle | "Back to Storykeeper Castle" + Leave |
+| firepeak-volcano | home | none (D-NAV-16a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
+| firepeak-heart | home | none (D-NAV-16a) | harbor | `/realms` | Firepeak Volcano | named exit (harbor) + Leave |
+| clockwork-harbor | home | none (D-NAV-16a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
+| wonderwild-forest | home | none (D-NAV-16a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
+| dragons-sanctuary | home | none (D-NAV-16a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
+| fossil-ridge-camp | home | none (D-NAV-16a) | harbor | `/realms` | n/a (origin → D1-R) | named exit + Leave |
 | north-pole-village | north-pole | `/island/C/realms/north-pole` "Back to North Pole" | harbor (NEW, D-NAV-3 superseded) | `/realms` | n/a | "Back to North Pole" + Leave; no harbor control |
 | Creature Care Cove Places (2D) | creature-care-cove | `/realms/creature-care-cove` | harbor | `/realms` | n/a | Place page links only |
 | adventure runner (any) | owning realm | realm | harbor | `/realms` | previous step back within the adventure, where one exists; launch origin → D1-R | "Back to <origin>" only |
 
 Readings (manager, 2026-12-08):
-- **P-a, PROVISIONAL (Q-16a, still with the owner):** the home Realm page `/island/C/realms/learning-adventure-island` is distinct from the harbor, so home destinations show both "Back to [Realm]" and "Back to Welcome Harbor".
+- **Q-16a, DECIDED (D-NAV-16a): NO.** Home destinations show no "Back to [Realm]"; they show Back to Welcome Harbor, Leave Island and, where one exists, Back to [Previous]. A Realm exit appears only where the Realm page is a genuinely distinct destination (North Pole).
 - **Q-16b, DECIDED (D-NAV-16b, option A):** inside a 3D scene, "Back to Welcome Harbor" goes to the 3D harbor `explore/welcome-harbor` at a safe spawn. On an ordinary app page it goes to `/island/C`. Inside welcome-harbor-walk there is no harbor exit (it would point at the current scene). GE-077's in-scene 3D-to-3D harbor route is the same control, not a second one.
 - **Q-16c, SETTLED by the owner's wording ("previous location within the current adventure"):** "Back to [Previous]" is only an in-adventure step back (Creek → Treasure Cove, Writing Room → Castle, Heart → Volcano). An outside origin stays with D1-R `?returnTo`, and it always coincides with one of the other three exits: chosen from the harbor → Back to Welcome Harbor; from a Realm page → Back to [Realm]; from Realm Explorer → Leave Island. So no fifth exit appears; the matching standard exit is the one used.
 
-Open owner questions (manager's ids, 2026-12-08; distinct from Q-16a-c above, and Q-16c stays settled):
-- **Q-16a:** PROVISIONAL, pending (P-a).
-- **D-NAV-16-door:** does the walkable in-world castle door to the harbor stay as scenery, not counted as a duplicate exit control? Recommended yes; LAI 02 asked.
-- **D-NAV-16-icons:** are code-drawn inline SVG exit icons (ExitIcons, styled like NpcIcons) acceptable for P0, with a designed or licensed set possibly later? Recommended yes; not blocking; LAI 07.
-- **D-NAV-16-castle-reach:** should LAI 02 take two non-jump reachability defects found by LAI-17's validator on PR #302 as a separate castle ticket? They are the Illustration Studio painted words for older bands on 0.3 m pads, and the Great Library order-the-clues note 3.3 m from walkable ground. Recommended yes; no work until the owner answers.
-- **D-NAV-16-bay-fallback:** does the 3D bay's "Prefer not to walk in 3D? Use the location page instead" link (the React and Django bay page, not Phaser) stay as the R6 accessible fallback? The manager ruled keep, pending any owner objection; LAI 01.
-Browser-pass handling until answered: in-world doors (castle → harbor) are recorded as scenery and not counted as exit controls; the bay fallback link is expected to be present.
+Owner answers 2026-12-08: door YES (it uses the central resolver), icons YES, castle-reach YES (ticket Oi23uXF2), bay-fallback KEEP. All D-NAV-16 questions are resolved.
 
 Implementation (LAI 04): branch `fix/LAI-NAV-16-standard-exits` from main aabbdaa0, worktree `/Coding/learning-worktrees/nav16`, SHA to follow. LAI 04's readings agree with the manager's: Back to [Realm] is always the Realm page; the harbor is always `/island/C`, including inside the 3D harbor walk; exits de-duplicate only on equal resolved paths and the current page. Previous is a safe carried `?returnTo`, else the registry parent when that parent is neither the harbor nor a Realm (Writing Room → Castle, Creek → Cove); the adventure page → its Place page. Overlays can register a close callback. Placement: the shell top bar on every island page, and the same component in the 3D stage when full screen; scene-specific duplicate exits are removed. Shared files touched: portal/exit (IslandExitContext, new StandardExitControls, ExitIcons), portal/destinations (new standardExits), IslandLayout, WorldStage, ThreeLocationWorldView, AdventurePage. Candidate overlap: beyond main, the candidate does not change IslandExitContext, IslandLayout or WorldStage; ThreeLocationWorldView and AdventurePage differ only by LAI 01 c1d5c1c0's Prettier pass, so a small formatting conflict is possible. Merge slot: 1b (after slot 1, before the rest), trial-merged as soon as the SHA arrives.
 
@@ -314,6 +315,9 @@ Required negative and continuity cases:
 - Creature Care Cove direct Place links (LAI 01 9fcfb62e): `/island/C/locations/cove-care-beach` and `/lantern-tide-pools` without BRIDGE_REPAIRED or TIDE_GATE_SET show the calm locked note, no Start link, and "Back to the map"; with either key the beach opens; the bay is never locked;
 - Admin authoring (regression guard for dea49196): open an adventure step without a picture (for example a Firepeak number-input) in Django Admin, save it unchanged, and confirm no new revision is published and no `scene` appears in the child's step;
 - D-NAV-16 exit set (section 3f), per destination, adventure, band, desktop and touch: every applicable exit visible, correctly labelled, read aloud and landing on its target; no two exits with the same target; leaving mid-activity keeps progress (same session and step on return, no new WorldChange or ledger rows); never forced to finish first; auth respected with no unrelated redirect;
+- D-NAV-16a: no home-Realm destination shows "Back to [Realm]"; North Pole shows "Back to North Pole" and "Back to Welcome Harbor";
+- D-NAV-16-door: the castle's in-world harbor door resolves through the central resolver to the same target as the standard harbor exit (3D harbor, safe spawn);
+- castle-reach (owner rule): every required educational activity in every 3D scene can be reached without jumping (non-jump route), per band; jumping only gates optional challenges, rewards and shortcuts. Known open: Illustration Studio and the Great Library clue note (ticket Oi23uXF2);
 - D-NAV-16b harbor exit: from every 3D scene (except the harbor walk), "Back to Welcome Harbor" lands in the 3D harbor at its safe spawn (not in water, a wall or the bridge gap, facing the hub), with no 2D page in between; from every app page (Realm, Place, adventure, Realm Explorer) it lands on `/island/C`. The label, icon and position are the same in both contexts. Each scene has exactly one harbor control (GE-077's in-scene route and the standard exit are one control). Progress is kept on both paths (E2-E4). This holds in every band, on desktop and touch;
 - D-NAV-16 progression checks (LAI 06): run each with every exit, from a 3D Area and from a step adventure, as Sprout and as Explorer.
   E1: exits are never gated. Mid-step, every exit is visible, enabled and leaves at once.
