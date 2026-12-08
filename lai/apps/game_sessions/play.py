@@ -678,6 +678,12 @@ class InvalidSubmission(PlayError):
     code = "invalid_submission"
 
 
+class AttemptConflict(PlayError):
+    """A `clientAttemptId` reused for a different puzzle or submission (EML-04)."""
+
+    code = "request_conflict"
+
+
 def puzzle_body(session: AdventureSession | None, puzzle: AreaPuzzle) -> dict:
     """The puzzle as this visit started with it (LAI-0813), or as published."""
     return authoring.body_for(session, puzzle)
@@ -715,6 +721,8 @@ class PuzzleOutcome:
     failed_attempts: int = 0
     reward: RewardGrant | None = None
     quest_updates: tuple[QuestUpdate, ...] = ()
+    replayed: bool = False
+    """EML-04: a repeated `clientAttemptId`; the recorded outcome, nothing recorded or granted."""
 
 
 #: FPV-D6: kinds a solved puzzle can still be graded for practice (feedback only). Every quiz
@@ -730,6 +738,7 @@ def solve_puzzle(
     *,
     hints_used: int | None = None,
     commit_method: str = "",
+    client_attempt_id=None,
 ) -> PuzzleOutcome:
     """Grade one submission and apply everything solving it earns, in one transaction.
 
@@ -745,9 +754,22 @@ def solve_puzzle(
     `commit_method` (TR2-06, ADR-076) is how a gameplay commit chose the answer, stored on the
     attempt for analytics only. Nothing here reads it: the same submission grades, records
     evidence and earns exactly the same whatever it says.
+
+    `client_attempt_id` (EML-04, ADR-084; None for older clients) makes a retry safe for evidence
+    as well as rewards: a repeat returns the recorded attempt's outcome and records no second
+    attempt, skill evidence or mastery change. Reused for another puzzle or submission, it is a
+    conflict. The session lock serialises a repeat with its original.
     """
     with transaction.atomic():
         session = get_child_session(child, session_id, lock=True)
+        if client_attempt_id is not None:
+            original = PuzzleAttempt.objects.filter(
+                session=session, client_attempt_id=client_attempt_id
+            ).first()
+            if original is not None:
+                if original.puzzle_key != puzzle_id or original.submission != submission:
+                    raise AttemptConflict
+                return _replayed(original)
         if not session.is_open or session.kind != SessionKind.REGION:
             raise SessionNotOpen
         region = (
@@ -783,35 +805,49 @@ def solve_puzzle(
         except puzzles.InvalidSubmission:
             raise InvalidSubmission from None
 
+        # D11: the variant the server graded, from the pinned body, with the skill it practised.
+        variant_id, skill = puzzles.variant_and_skill(puzzle.kind, params, submission)
         previous = PuzzleAttempt.objects.filter(session=session, puzzle_key=puzzle_id)
         attempts_before = previous.count()
         failed_before = previous.filter(correct=False).count()
         at = now()
-        attempt = PuzzleAttempt.objects.create(
-            child=child,
-            session=session,
-            region_id=region.region_id,
-            puzzle_key=puzzle_id,
-            area_puzzle=puzzle,
-            revision=_pinned_revision(session, puzzle),
-            age_band=child.age_band,
-            submission=submission,
-            correct=correct,
-            attempt_number=attempts_before + 1,
-            hints_used=(
-                None
-                if hints_used is None
-                else min(max(hints_used, 0), len(params.get("hints") or []))
-            ),
-            commit_method=commit_method,
-            submitted_at=at,
-        )
+        try:
+            with transaction.atomic():
+                attempt = PuzzleAttempt.objects.create(
+                    child=child,
+                    session=session,
+                    region_id=region.region_id,
+                    puzzle_key=puzzle_id,
+                    area_puzzle=puzzle,
+                    revision=_pinned_revision(session, puzzle),
+                    age_band=child.age_band,
+                    submission=submission,
+                    correct=correct,
+                    attempt_number=attempts_before + 1,
+                    hints_used=(
+                        None
+                        if hints_used is None
+                        else min(max(hints_used, 0), len(params.get("hints") or []))
+                    ),
+                    commit_method=commit_method,
+                    variant_id=variant_id,
+                    client_attempt_id=client_attempt_id,
+                    submitted_at=at,
+                )
+        except IntegrityError:
+            # Backstop only: the session lock already serialises a repeat with its original.
+            if client_attempt_id is None:
+                raise
+            original = PuzzleAttempt.objects.filter(
+                session=session, client_attempt_id=client_attempt_id
+            ).first()
+            if original is None:
+                raise
+            if original.puzzle_key != puzzle_id or original.submission != submission:
+                raise AttemptConflict from None
+            return _replayed(original)
         # FPV-D10: the learning evidence for this attempt, right or wrong (parent by-skill view).
-        record_puzzle_evidence(
-            attempt,
-            puzzles.skill_for(puzzle.kind, params, submission),
-            failed_before=failed_before,
-        )
+        record_puzzle_evidence(attempt, skill, failed_before=failed_before)
         session.last_activity_at = at
         session.save(update_fields=["last_activity_at"])
         if not correct:
@@ -840,6 +876,23 @@ def solve_puzzle(
             reward=reward,
             quest_updates=quest_updates,
         )
+
+
+def _replayed(attempt: PuzzleAttempt) -> PuzzleOutcome:
+    """The recorded outcome of `attempt`, for a repeated `clientAttemptId`. One-time results
+    (the world change, rewards, quest updates) were reported to the original request and are not
+    announced again."""
+    earlier = PuzzleAttempt.objects.filter(
+        session_id=attempt.session_id,
+        puzzle_key=attempt.puzzle_key,
+        attempt_number__lte=attempt.attempt_number,
+    )
+    return PuzzleOutcome(
+        attempt=attempt,
+        correct=attempt.correct,
+        failed_attempts=0 if attempt.correct else earlier.filter(correct=False).count(),
+        replayed=True,
+    )
 
 
 def _pinned_revision(session: AdventureSession, puzzle: AreaPuzzle):

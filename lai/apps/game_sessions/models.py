@@ -572,11 +572,37 @@ class PuzzleAttempt(ChildOwnedModel):
             "and XP never read it."
         ),
     )
+    variant_id = models.SlugField(
+        max_length=80,
+        blank=True,
+        default="",
+        help_text=(
+            "The variant the server graded this attempt against, in the session's pinned body "
+            "(EML-04, owner D11). Blank for kinds without variants and every row before it. "
+            "Analytics only: grading and evidence never read it."
+        ),
+    )
+    client_attempt_id = models.UUIDField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Client-generated id of the submission (EML-04, ADR-084, owner D4); a repeat returns "
+            "this attempt's outcome and records nothing new. Null for clients that do not send "
+            "one, and every row before it."
+        ),
+    )
     submitted_at = models.DateTimeField()
 
     class Meta:
         indexes = [
             models.Index(fields=["child", "region_id", "puzzle_key"], name="puzzle_attempt_lookup")
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "client_attempt_id"],
+                condition=Q(client_attempt_id__isnull=False),
+                name="puzzle_attempt_once",
+            ),
         ]
 
 

@@ -5194,9 +5194,13 @@ client, by design today (`puzzles.py`: no kind needs a secret answer).
    request that repeats one returns the recorded outcome and records nothing new. Requests without
    it behave exactly as today. The migration runs locally and in CI only; deployed databases need a
    separately approved window (owner D4).
-2. The server records the variant it served and the hint count it showed for each puzzle visit, so
-   evidence no longer depends on client-reported values alone. The client keeps choosing the
-   variant for now; server and adaptive choice come with Phase 5 (owner D11).
+2. The server records the variant it graded each attempt against (`PuzzleAttempt.variant_id`, from
+   the pinned body), so evidence no longer depends on client-reported values alone. The client keeps
+   choosing the variant for now; server and adaptive choice come with Phase 5 (owner D11). A
+   server-counted hint count is deferred (owner, 2026-12-08, on LAI 06's review): a counter the
+   client calls adds no trust while hint texts ship in the body. It comes when the server delivers
+   Area hints itself (EML-05 or Phase 5), and evidence switches to it then. Until then
+   `hints_used` stays client-reported, capped, and only marks evidence as supported.
 3. Each kind declares `secretFields`, the band config paths the bootstrap must withhold. The list is
    empty for every kind today, so authored puzzles keep instant client feedback. Secret mode must be
    enforced before any AI-generated puzzle reaches a child (LAI-AI-07; owner D5).

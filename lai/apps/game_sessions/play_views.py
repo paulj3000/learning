@@ -279,6 +279,7 @@ class PuzzleSolveView(GameRuntimeAccessMixin, ChildScopedAPIView):
                 body.validated_data["submission"],
                 hints_used=body.validated_data.get("hints_used"),
                 commit_method=body.validated_data.get("commit_method", ""),
+                client_attempt_id=body.validated_data.get("client_attempt_id"),
             )
         except services.InvalidSubmission:
             raise exceptions.ValidationError(
