@@ -109,7 +109,17 @@ export interface CastlePlatformGroup {
  * Painted Words step's choices (the words come from `paintedWordsBank.ts` through
  * `castlePlatformAnswers.ts`, never from here). The wall zone (`castle-painted-wall`, x 8.7 to
  * 9.5) and the easel are kept clear.
+ *
+ * LAI-NAV-02b (owner rule 2026-12-08: a required activity is reachable without jumping): the red
+ * and blue pads stand between the easel and the south wall, the only walk from the archway to the
+ * painted wall. At the preset 0.3 m they were taller than the shared controller's 0.25 m step and
+ * sealed that walk. At `STUDIO_PAD_HEIGHT` a child walks over them, and standing on one still
+ * gives its answer, so they stay an optional second way to answer. There is no room in the studio
+ * to move them off the walk (the archway, the walls, the easel and the paint table). The yellow
+ * pad, behind the easel and off the walk, keeps the preset height.
  */
+export const STUDIO_PAD_HEIGHT = 0.2;
+
 export const STUDIO_PAD_GROUP: CastlePlatformGroup = {
   id: 'studio',
   roomId: 'illustration-studio',
@@ -117,8 +127,23 @@ export const STUDIO_PAD_GROUP: CastlePlatformGroup = {
   purpose: 'Painted Words: a pad for each choice; standing on one gives that answer.',
   answers: true,
   pads: [
-    { key: 'red', x: 7.1, z: -0.1, color: 0xd64545, label: 'the red pad' },
-    { key: 'blue', x: 8.1, z: -0.1, color: 0x3f7fd0, label: 'the blue pad' },
+    {
+      key: 'red',
+      x: 7.1,
+      z: -0.1,
+      height: STUDIO_PAD_HEIGHT,
+      color: 0xd64545,
+      label: 'the red pad',
+    },
+    {
+      key: 'blue',
+      x: 8.1,
+      z: -0.1,
+      height: STUDIO_PAD_HEIGHT,
+      color: 0x3f7fd0,
+      label: 'the blue pad',
+    },
+    // Behind the easel and off the walk: it keeps the preset height, a small optional hop.
     { key: 'yellow', x: 7.5, z: 2.15, color: 0xf2c94c, label: 'the yellow pad' },
   ],
 };
@@ -209,14 +234,16 @@ export const STORYBOOK_PATHWAY_GROUP: CastlePlatformGroup = {
   kind: 'PAGE_PATHWAY',
   purpose: 'A stepping stone appears for each page that flies back into the Great Storybook.',
   answers: false,
-  // Serpentine, nearest the start first; the last two lie beside the dais.
+  // Serpentine, nearest the start first; the last two lie beside the dais. LAI-NAV-02b: 0.6 m
+  // further south than before, so the strip along the north shelves stays a walk to the clue
+  // note (beat 9, `library-clue-note` at x 12, z -2.4) once the stones have appeared.
   pads: [
-    { key: 'p1', x: 9.4, z: -4.9, label: 'a page stone' },
-    { key: 'p2', x: 9.4, z: -3.7, label: 'a page stone' },
-    { key: 'p3', x: 10.3, z: -4.9, label: 'a page stone' },
-    { key: 'p4', x: 10.3, z: -3.7, label: 'a page stone' },
-    { key: 'p5', x: 11.2, z: -4.9, label: 'a page stone' },
-    { key: 'p6', x: 11.2, z: -3.7, label: 'a page stone' },
+    { key: 'p1', x: 9.4, z: -5.5, label: 'a page stone' },
+    { key: 'p2', x: 9.4, z: -4.3, label: 'a page stone' },
+    { key: 'p3', x: 10.3, z: -5.5, label: 'a page stone' },
+    { key: 'p4', x: 10.3, z: -4.3, label: 'a page stone' },
+    { key: 'p5', x: 11.2, z: -5.5, label: 'a page stone' },
+    { key: 'p6', x: 11.2, z: -4.3, label: 'a page stone' },
   ],
 };
 
