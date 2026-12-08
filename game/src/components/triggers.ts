@@ -27,6 +27,11 @@ import { configRoot, Issues } from './validate';
 export interface WorldObjectState {
   id: string;
   position: Vec3Like;
+  /**
+   * ER-10: true while the object rides on the avatar (`gameplay.carry`). A held object presses
+   * no plate and fills no socket; it counts again once set down or deposited.
+   */
+  held?: boolean;
 }
 export const WorldObjectComponent = defineComponent<WorldObjectState>('gameplay.worldObject');
 
@@ -52,6 +57,11 @@ export function worldObjects(runtime: GameplayRuntime): WorldObjectState[] {
   return runtime.world
     .query(WorldObjectComponent)
     .map((e) => runtime.world.get(e, WorldObjectComponent)!);
+}
+
+/** The world objects resting in the world (not held on the avatar): what plates and sockets sense. */
+export function restingWorldObjects(runtime: GameplayRuntime): WorldObjectState[] {
+  return worldObjects(runtime).filter((o) => !o.held);
 }
 
 // --- pressure plates ---------------------------------------------------------------------
@@ -216,7 +226,7 @@ export const triggersCapability: CapabilityDefinition<TriggersConfig, GameplayRu
       phase: 'simulation',
       update() {
         const player = playerPosition(runtime);
-        const objects = worldObjects(runtime);
+        const objects = restingWorldObjects(runtime);
         for (const entity of world.query(PressurePlateComponent)) {
           const state = world.get(entity, PressurePlateComponent)!;
           const { spec } = state;
