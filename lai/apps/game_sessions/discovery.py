@@ -98,6 +98,9 @@ class RegionEntry:
     last_session: AdventureSession | None
     # AP-03: the learning objectives its chests teach this child (published specs, its band).
     objective_codes: tuple[str, ...] = ()
+    # LAI-NAV-06: the world changes this Area still needs before a NEW session may start
+    # (`REGION_PREREQUISITES`); empty when met or when an open session can be resumed.
+    missing_prerequisites: tuple[str, ...] = ()
 
 
 def has_puzzle_for_band(region: WorldRegion, age_band: str) -> bool:
@@ -124,6 +127,7 @@ def region_entries(child, regions) -> list[RegionEntry]:
         if session.status in OPEN_STATUSES:
             open_by_region.setdefault(session.region_id, session)
     changes = set(WorldChange.objects.for_child(child).values_list("location_slug", "change_key"))
+    change_keys = world_change_keys(child)
     entries = []
     for region in regions:
         # A puzzle (TR-14) is a challenge on a pedestal, and a replay activity (TR-20) never
@@ -146,7 +150,19 @@ def region_entries(child, regions) -> list[RegionEntry]:
         status = "IN_PROGRESS" if open_session else ("VISITED" if last else "NOT_STARTED")
         codes = tuple(dict.fromkeys(spec.skill_id for spec in specs))
         entries.append(
-            RegionEntry(region, status, playable, len(chests), opened, open_session, last, codes)
+            RegionEntry(
+                region,
+                status,
+                playable,
+                len(chests),
+                opened,
+                open_session,
+                last,
+                codes,
+                missing_prerequisites=()
+                if open_session
+                else missing_region_prerequisites(region, change_keys),
+            )
         )
     return entries
 
@@ -327,6 +343,80 @@ def island_unlock(island, change_keys: set[str]) -> tuple[bool, str | None]:
         return True, None
     hint = requirement.get("lockedHint")
     return False, hint if isinstance(hint, str) and hint else None
+
+
+#: A 3D Area a child may only START once another is finished (owner decision 2026-12-06): the
+#: Heart of Firepeak opens when Firepeak Volcano's quest is complete. `FIREPEAK_VOLCANO_AWAKENED`
+#: is that quest's completion change, written only by Django when it accepts the quest (a
+#: server-only protected key), so no client can claim it.
+REGION_PREREQUISITES: dict[str, tuple[str, ...]] = {
+    "firepeak-heart": ("FIREPEAK_VOLCANO_AWAKENED",),
+}
+
+
+def missing_region_prerequisites(region, change_keys: set[str]) -> tuple[str, ...]:
+    """The keys of `REGION_PREREQUISITES` this child does not have yet, in authored order."""
+    return tuple(k for k in REGION_PREREQUISITES.get(region.region_id, ()) if k not in change_keys)
+
+
+def region_entry_open(child, region) -> bool:
+    """`entry_open` for a 3D Area's Place, plus the Area's own prerequisite (LAI-NAV-06)."""
+    if missing_region_prerequisites(region, world_change_keys(child)):
+        return False
+    return entry_open(child, region.location)
+
+
+def keys_its_story_unlocks(adventure_slug: str) -> set[str]:
+    """The completion keys of the stories this Adventure is a chapter of (LAI-NAV-06).
+
+    A story chapter filed under the Place its own story unlocks (the dragon, dino and robot
+    chapters, M-SEC-1) must still start: the story is the way in, so that Place's lock does
+    not apply to it. Any other lock (the Island, another key) still does."""
+    from apps.progression.stories import definitions
+
+    keys = set()
+    for story in definitions().values():
+        key = (story.get("completionWorldChange") or {}).get("changeKey")
+        if not key:
+            continue
+        for chapter in story.get("chapters", []):
+            if any(
+                scene.get("kind") == "ADVENTURE" and scene.get("templateSlug") == adventure_slug
+                for scene in chapter.get("scenes", [])
+            ):
+                keys.add(key)
+    return keys
+
+
+def entry_open(child, location, *, island=None, unlocked_by=frozenset()) -> bool:
+    """Whether `child` may START something new at this Place (LAI-NAV-06).
+
+    The rules `islands/` applies before it shows the child a Place: the Island is active, for the
+    child's age band, not hidden by a seasonal window, and its travel requirement is met
+    (`island_unlock`); the Place is active, not hidden by a seasonal window, and its own
+    `unlockRequirement` is met (`place_unlocked`). A route or a deep link that skips the map must
+    not skip them. Resuming an open session never calls this: a save
+    is never taken away. `island` covers an Adventure filed under an Island with no Place.
+    """
+    keys = world_change_keys(child)
+    seasons = SeasonalIndex()
+    islands = {w for w in (island, location.world if location is not None else None) if w}
+    for world in islands:
+        if (
+            not world.active
+            or child.age_band not in (world.supported_age_bands or [])
+            or not seasons.world_visible(world)
+            or not island_unlock(world, keys)[0]
+        ):
+            return False
+    if location is None:
+        return True
+    # A Place locked by a key in `unlocked_by` counts as open (`keys_its_story_unlocks`).
+    return (
+        location.active
+        and seasons.place_visible(location)
+        and place_unlocked(location, keys | set(unlocked_by))
+    )
 
 
 def ordered_subject_areas(areas) -> tuple[str, ...]:
