@@ -27,8 +27,15 @@
 - Gate: tide trial, every manifest, `clientWorldChangeKeys`, `TideTrialPanel`, `tideTrial`, the
   bay region and the engine boundary: 41 files, 697 passed. Typecheck clean.
 
-## Note for the owner
+## Explorer crossing after a reload (confirmed by LAI 06, 2026-12-08)
 
-After this, an Explorer's bridge stays mended after Beat the Tide only for the current visit; on a
-reload the cove crossing depends on the server's rule for the Explorer adventure (The Tide Gate
-Calculation records `TIDE_GATE_SET`). That rule is LAI 06's (#320 and the NAV-09 back-fill).
+A Beat the Tide win alone no longer mends the bridge, as D13 decided. No Explorer is stranded:
+
+1. Since #286, an Explorer playing The Tide Gate Calculation records `BRIDGE_REPAIRED` itself
+   (step `bridge-mended`, before `TIDE_GATE_SET`).
+2. Existing `BRIDGE_REPAIRED` rows, including ones Beat the Tide wrote before D13, are kept.
+3. Explorers who finished the old one-stage Tide Gate (`TIDE_GATE_SET` only) can replay it (it
+   starts at the broken bridge and pays nothing twice), or the D14 back-fill's legacy class can
+   cover them if the owner includes it.
+
+LAI 06 checked `a294c4b8` against #320 (`e58549c0`): nothing in the trial hits the new 400.
