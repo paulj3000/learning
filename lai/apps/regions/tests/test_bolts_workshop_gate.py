@@ -13,9 +13,11 @@ import pytest
 from django.core.management import call_command
 from django.test import override_settings
 
-from apps.catalog.models import Location
+from apps.catalog.models import Adventure, Location
 from apps.core.content_status import ContentStatus
 from apps.game_sessions.models import AdventureSession, SessionKind
+from apps.npcs.publishing import publish
+from apps.npcs.tests.helpers import make_character, make_dialogue, make_placement, make_staff
 from apps.progression import protected_changes
 from apps.progression.models import WorldChange
 from apps.progression.services import record_world_change
@@ -26,7 +28,7 @@ from apps.regions.bolts_workshop_seed import (
     UNLOCK_KEY,
     seed_bolts_workshop,
 )
-from apps.regions.models import WorldRegion
+from apps.regions.models import AdventureLaunchPoint, LaunchObjectKind, WorldRegion
 from apps.regions.treasure_rush_publish import PublishRefused
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
@@ -252,20 +254,65 @@ def test_only_a_manifest_named_after_the_area_makes_it_playable(workshop):
 # --- every region route, as a locked child, an unlocked child and an unlocked Sprout (D1 B1) ----
 
 
-def region_routes(client, child) -> dict[str, int]:
-    """Status of every children/<id>/... route that resolves the workshop for `child`."""
+LAUNCH_ID = "bw-bench"
+NPC_ID = "bw-helper"
+
+
+@pytest.fixture
+def furnished(workshop):
+    """The workshop with a real launch point and an NPC placed inside the 3D Area.
+
+    No shipped Adventure belongs to the workshop's Place yet, so a Pathfinder Adventure is
+    moved there for the test; no NPC is placed in the Area yet either (review B2 is latent).
+    """
+    region = WorldRegion.objects.get(region_id=REGION_ID)
+    adventure = Adventure.objects.filter(
+        active=True, age_bands__contains=["PATHFINDER", "SPROUT"]
+    ).first()
+    adventure.location = region.location
+    adventure.save(update_fields=["location"])
+    AdventureLaunchPoint.objects.create(
+        region=region,
+        launch_id=LAUNCH_ID,
+        entity_id="bw-bench-entity",
+        object_kind=LaunchObjectKind.OTHER,
+        adventure=adventure,
+        label="Help Bolt",
+        status=ContentStatus.PUBLISHED,
+    )
+    helper = make_character(NPC_ID)
+    make_dialogue(helper)
+    make_placement(helper, "bw-helper-spot", region=region)
+    publish(make_staff())
+    return workshop
+
+
+def region_routes(client, child) -> dict[str, object]:
+    """Status of every children/<id>/... route that resolves the workshop, or an NPC inside it,
+    for `child`."""
     b = base(child)
     listed = client.get(f"{b}regions/")
     assert listed.status_code == 200
     ids = [entry["regionId"] for entry in listed.json()["regions"]]
+    area_npcs = f"{b}regions/{REGION_ID}/npcs/"
+    place_npcs = f"{b}places/{PLACE_SLUG}/npcs/"
+    talk = {"trigger": "on_interact"}
+    place_list = client.get(place_npcs)
     return {
         "listed": REGION_ID in ids,
         "bootstrap": client.get(f"{b}regions/{REGION_ID}/").status_code,
         "adventures": client.get(f"{b}regions/{REGION_ID}/adventures/").status_code,
-        "launch-point": post(client, f"{b}regions/{REGION_ID}/launch-points/x/start/").status_code,
+        "launch-point": post(
+            client, f"{b}regions/{REGION_ID}/launch-points/{LAUNCH_ID}/start/"
+        ).status_code,
         "session": post(client, f"{b}regions/{REGION_ID}/session/").status_code,
         "ticket": post(client, f"{b}game-launches/", {"regionId": REGION_ID}).status_code,
-        "npcs": client.get(f"{b}regions/{REGION_ID}/npcs/").status_code,
+        "npcs": client.get(area_npcs).status_code,
+        "area-npc-talk": post(client, f"{area_npcs}{NPC_ID}/interactions/", talk).status_code,
+        # The Area's NPC is never reachable through the Place routes (review B2).
+        "place-npc-listed": place_list.status_code == 200
+        and NPC_ID in place_list.json().get("characters", {}),
+        "place-npc-talk": post(client, f"{place_npcs}{NPC_ID}/interactions/", talk).status_code,
         "audio": client.get(f"{b}audio/manifests/regions/{REGION_ID}/").status_code,
     }
 
@@ -278,34 +325,40 @@ DENIED = {
     "session": 409,
     "ticket": 404,
     "npcs": 404,
+    "area-npc-talk": 404,
+    "place-npc-listed": False,
+    "place-npc-talk": 404,
     "audio": 404,
 }
 
 
-def test_a_locked_child_is_refused_on_every_region_route(workshop):
-    client, child = workshop
+def test_a_locked_child_is_refused_on_every_region_route(furnished):
+    client, child = furnished
     assert region_routes(client, child) == DENIED
     assert not sessions(child).exists()
 
 
-def test_an_unlocked_child_is_allowed_on_every_region_route(workshop):
-    client, child = workshop
+def test_an_unlocked_child_is_allowed_on_every_region_route(furnished):
+    client, child = furnished
     finish_robot_rescue(child)
-    routes = region_routes(client, child)
-    assert routes["listed"] is True
-    assert routes["launch-point"] == 404  # the workshop has no launch points
-    assert {k: v for k, v in routes.items() if k not in ("listed", "launch-point")} == {
+    assert region_routes(client, child) == {
+        "listed": True,
         "bootstrap": 200,
         "adventures": 200,
+        "launch-point": 201,
         "session": 201,
         "ticket": 201,
         "npcs": 200,
+        "area-npc-talk": 200,
+        # Still not through the Place: the Area's NPC answers only on the Area route (B2).
+        "place-npc-listed": False,
+        "place-npc-talk": 404,
         "audio": 200,
     }
 
 
-def test_an_unlocked_sprout_never_gets_the_3d_workshop(workshop, treasure):
-    client, child = workshop
+def test_an_unlocked_sprout_never_gets_the_3d_workshop(furnished):
+    client, child = furnished
     child.age_band = "SPROUT"
     child.save(update_fields=["age_band"])
     finish_robot_rescue(child)

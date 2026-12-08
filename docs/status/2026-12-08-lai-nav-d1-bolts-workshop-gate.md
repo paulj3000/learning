@@ -49,3 +49,18 @@ option B (2026-12-08). LAI 04 owns the scene and navigation; LAI 08 reviews auth
   can't be redeemed. On PostgreSQL 18, regions, game_sessions, npcs, audio, tenant isolation and
   the world-change audit gave 2,393 passed and 1 failed (a launch-point resume after a lock). That
   case is now fixed, and the gate, launch and workshop files give 75 passed.
+
+### Review pass 2 (LAI 12 REV-04 B2)
+
+- **B2:** the Place-level NPC routes (`places/<slug>/npcs/<npc>/…`) accepted an NPC placed inside a
+  3D Area, because `published_character` asked for the Place's placements with no area filter.
+  - It now keeps only Place-level placements on a Place route, as `runtime.scene` already does.
+  - An Area's NPC answers only on its Area route, behind the Area's unlock and band.
+- **Route-walk:** it now uses a real launch point inside the Area and a real NPC placed there.
+  It also covers the Area NPC interaction and the Place NPC list and interaction, for a locked
+  Pathfinder, an unlocked Pathfinder and an unlocked Sprout.
+  - Without the fix, the Place NPC interaction answered 200 for all three; with it, 404.
+- **Tests (PG18):** the workshop gate, the NPC runtime, dialogue, hint and acceptance tests, the
+  navigation gates and the adventure launch: 158 passed.
+- **Out of scope (NAV-ENGINE-02):** Island travel locks on the region list, and the hard-coded
+  `REGION_PREREQUISITES`.

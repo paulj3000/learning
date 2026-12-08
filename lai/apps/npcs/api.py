@@ -84,6 +84,11 @@ class NpcScopedView(GameRuntimeAccessMixin, ChildScopedAPIView):
             raise npc_error("npc_not_found", 404)
         if self.scope is not None:
             here = release.placements(place=self.scope.place, area=self.scope.area)
+            if self.scope.area is None:
+                # A Place route reaches only Place-level placements, as `runtime.scene` lists
+                # them: an NPC placed inside a 3D Area answers only on that Area's route, which
+                # applies the Area's unlock and band (D1 review B2).
+                here = [p for p in here if p.get("area") is None]
             if not any(p["npcId"] == npc_id for p in here):
                 raise npc_error("npc_not_found", 404)
         return character
