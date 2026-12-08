@@ -313,9 +313,10 @@ describe("The Dragon's Sanctuary on the generic view: parity with DragonsSanctua
 
   it('always offers the way back to the island map', async () => {
     await renderAndWait();
-    expect(
-      screen.getByRole('link', { name: 'Back to Welcome Harbor' }),
-    ).toHaveAttribute('href', '/island/child-1');
+    expect(screen.getByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
+      'href',
+      '/island/child-1',
+    );
   });
 
   it('tells the child where the runes and scales are, so exploring is never guesswork', async () => {

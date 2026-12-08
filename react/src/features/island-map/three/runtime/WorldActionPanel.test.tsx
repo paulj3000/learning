@@ -116,9 +116,11 @@ describe('a path to a Place inside a 3D scene (LAI-NAV-04, M-WH-3)', () => {
   it('starts the bridge adventure directly for a Sprout (D-NAV-01-A), never the Place page', () => {
     navigate('locations/pirate-builder-bay', 'SPROUT', 'welcome-harbor');
     const href = screen.getByRole('link', { name: 'Go there' }).getAttribute('href') ?? '';
-    expect(href.startsWith(
-      '/island/child-1/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge?returnTo=',
-    )).toBe(true);
+    expect(
+      href.startsWith(
+        '/island/child-1/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge?returnTo=',
+      ),
+    ).toBe(true);
   });
 
   it('keeps a Place that is not a registered destination as it was (GE-077)', () => {

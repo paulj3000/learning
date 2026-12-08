@@ -54,3 +54,18 @@ content export and golden regenerated at schema 4). Reviewed and agreed by LAI 0
   lock); "Continue in" only when the entry is that Area.
 - Tests: PlaceCard, destinations and Realm Explorer 112 passed; `npm run typecheck` passed. Not
   run: lint, format, full suite, build, browser (merge readiness, LAI 05).
+
+### D-NAV-3: North Pole exit (2026-12-07)
+
+The owner approved D-NAV-3: leaving North Pole Village returns the child to the North Pole Realm page,
+under its own named exit, following Firepeak's named-exit principle. Main `aabbdaa0` (#296, LAI 04's
+destination registry) is merged in. Its `north-pole-village` row already returns to
+`/island/:id/realms/north-pole` labelled "Back to North Pole", and the scene's authored "Go back to the
+harbor" label is never shown on a link that does not go to the harbor. No behaviour change was needed.
+The new `sceneExit.test.ts` pins it: North Pole goes to its Realm page with the named label, never
+called a harbor exit; Firepeak Volcano, Heart of Firepeak and the two secret Places return to Welcome
+Harbor, labelled "Back to Welcome Harbor". The scene's "Back to Welcome Harbor" link on its not-found
+and locked screens is unchanged. "Leave island" (the Realm Explorer, saving first) stays its own
+control.
+Tests: `sceneExit.test.ts`, destinations, realms and Realm Explorer 118 passed; `npm run typecheck`,
+`content:check` and `golden:check` passed.
