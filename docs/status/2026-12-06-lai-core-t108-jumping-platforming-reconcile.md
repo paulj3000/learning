@@ -94,3 +94,15 @@ by owner decisions, or by paths this assignment does not cover. Not merged, not 
    here.
 
 No commit, PR, merge, deployment or Trello change was made.
+
+### Integration review (LAI-17, 2026-12-07, on `main` `5c53ef9a`)
+
+Corrections to the worker's record above, which was written against an older base:
+
+- **LAI-JMP-05 and LAI-JMP-06 are owner-accepted and in Complete** (owner, 2026-12-07). The
+  "Backlog" entries above for both are stale.
+- **LAI-CORE-T287 (TR2-01) is still not Complete,** so the card's dependency gate for new T108 work
+  remains unmet. The conclusion stands: no new T108 work until T287 closes.
+- The remaining items (owner walkthroughs, ADR-056/059/063 ratification, the LAI-JMP-04 barrel
+  decision, adventure scope, LAI-0805) are owner decisions. LAI-JMP-14 (the Django Admin course
+  builder) was also returned BLOCKED on LAI-0805 on 2026-12-07.
