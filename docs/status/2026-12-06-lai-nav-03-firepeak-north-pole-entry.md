@@ -39,6 +39,22 @@ initiative (Trello sicxnDVb, card PTZvPIti). Merges with LAI 06's `fix/LAI-NAV-0
 - **Follow-ups:** PipDialog's Treasure Cove fallback lines (shown only if an NPC has no authored
   dialogue) and the coin wording of North Pole chests (matches the coin picture; needs art).
 
+### Follow-up: card direct entry (`fix/LAI-NAV-03b-card-entry`, `d56f04c2`, `24248a0d`)
+
+Stacked on LAI 01's #286 (`7ccc2a23`) and the branch above (`9729a732`, merged as `ec2816ab`;
+content export and golden regenerated at schema 4). Reviewed and agreed by LAI 01 and LAI 04.
+
+- Firepeak Volcano, Heart of Firepeak, North Pole Village, The Dragon's Sanctuary and Fossil Ridge
+  Camp are in `CARD_ENTRY_PLACES`: their cards open the registry destination, with the card's page
+  as the exit's return (D1-R).
+- Both Realm pages load the child's world changes (`useWorldChangeKeys`). Unknown (loading or
+  failed) keeps the card's own link for a Place with a prerequisite; a missing key shows the calm
+  locked note with no links.
+- `PlaceCard` hides the Area link when a registry entry exists (no double launch, no way round a
+  lock); "Continue in" only when the entry is that Area.
+- Tests: PlaceCard, destinations and Realm Explorer 112 passed; `npm run typecheck` passed. Not
+  run: lint, format, full suite, build, browser (merge readiness, LAI 05).
+
 ### D-NAV-3: North Pole exit (2026-12-07)
 
 The owner approved D-NAV-3: leaving North Pole Village returns the child to the North Pole Realm page,

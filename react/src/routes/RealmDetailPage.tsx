@@ -11,6 +11,7 @@ import { buildRealms, type Realm } from '../features/realms/realmCatalog';
 import { themeFor } from '../features/realms/realmThemes';
 import { RealmLoadError } from '../features/realms/RealmNotices';
 import { useRealmCatalog } from '../features/realms/useRealmCatalog';
+import { useWorldChangeKeys } from '../features/realms/useWorldChangeKeys';
 import type { AgeBand } from '../api/play/types';
 import { placeCardEntry, splitLinkedArea } from '../features/portal/destinations/placeEntry';
 
@@ -40,6 +41,8 @@ function backHref(childId: string, state: unknown): string {
 function RealmDetail({ childId, realmId }: { childId?: string; realmId?: string }) {
   const location = useLocation();
   const { state, retry } = useRealmCatalog(childId);
+  // LAI-NAV-03: for the registry prerequisites of Place cards (unknown until loaded).
+  const worldChangeKeys = useWorldChangeKeys(childId);
   const resolveImage = useMemo(() => (childId ? imageResolverFor(childId) : null), [childId]);
 
   if (!childId || state.status === 'not-found') {
@@ -90,6 +93,7 @@ function RealmDetail({ childId, realmId }: { childId?: string; realmId?: string 
               realm={realm}
               childId={childId}
               ageBand={state.status === 'ready' ? state.child.ageBand : null}
+              worldChangeKeys={worldChangeKeys}
             />
           ) : null}
         </div>
@@ -102,10 +106,13 @@ function RealmPreview({
   realm,
   childId,
   ageBand,
+  worldChangeKeys,
 }: {
   realm: Realm;
   childId: string;
   ageBand: AgeBand | null;
+  /** LAI-NAV-03: the child's world-change keys for Place prerequisites; unknown until loaded. */
+  worldChangeKeys: ReadonlySet<string> | undefined;
 }) {
   const theme = themeFor(realm.slug);
   const locked = realm.state === 'LOCKED';
@@ -207,6 +214,7 @@ function RealmPreview({
                         place.slug,
                         ageBand,
                         `/island/${childId}/realms/${realm.slug}`,
+                        worldChangeKeys,
                       );
                 return (
                   <li key={`${place.slug}:${part}`} className="flex min-w-0">

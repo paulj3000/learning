@@ -13,7 +13,7 @@
  * Pure: no React, no router, no API client.
  */
 import type { AgeBand } from '../../../api/play/types';
-import { resolveDestination } from './destinations';
+import { getDestination, resolveDestination } from './destinations';
 
 /**
  * Places whose card opens their registered destination directly (R1). The bay first (LAI 01);
@@ -25,7 +25,18 @@ const CARD_ENTRY_PLACES: ReadonlySet<string> = new Set([
   'storykeeper-castle',
   'castle-writing-room',
   'wonderwild-forest',
+  // LAI 03 (LAI-NAV-03): Firepeak, North Pole Village and the secret Places.
+  'firepeak-volcano',
+  'firepeak-heart',
+  'north-pole-village',
+  'dragons-sanctuary',
+  'fossil-ridge-camp',
 ]);
+
+/** The Places whose card follows the registry (for the invariant tests). */
+export function cardEntryPlaces(): readonly string[] {
+  return [...CARD_ENTRY_PLACES];
+}
 
 /** What a Place card shows for its destination: its way in, or the calm locked note (R5). */
 export type PlaceCardEntry =
@@ -46,6 +57,10 @@ export function placeCardEntry(
   worldChanges?: ReadonlySet<string>,
 ): PlaceCardEntry | null {
   if (!CARD_ENTRY_PLACES.has(placeSlug)) return null;
+  // LAI 03: world changes not loaded yet (or failed to load) are unknown, not locked. A Place with
+  // a prerequisite then keeps the card's own link, so a child who has unlocked it never sees a
+  // lock with no way in; the page it opens still guards it and Django decides (R5).
+  if (worldChanges === undefined && getDestination(placeSlug)?.prerequisite) return null;
   const resolved = resolveDestination({
     childId,
     destinationId: placeSlug,

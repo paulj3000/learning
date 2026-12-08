@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   getIslandsFor: vi.fn(),
   getChildProfile: vi.fn(),
   resolve: vi.fn(),
+  listAllWorldChanges: vi.fn(),
 }));
 
 vi.mock('../api/config', () => ({
@@ -32,6 +33,10 @@ vi.mock('../features/child-profile/api', () => ({
   getChildProfile: mocks.getChildProfile,
   getChildPhotoUrl: vi.fn().mockResolvedValue(null),
 }));
+vi.mock('../features/adventures/api', async (original) => ({
+  ...(await original<typeof import('../features/adventures/api')>()),
+  listAllWorldChanges: mocks.listAllWorldChanges,
+}));
 vi.mock('../api/assets/djangoAssetResolver', () => ({
   djangoAssetResolverFor: () => ({ resolve: mocks.resolve }),
 }));
@@ -39,6 +44,11 @@ vi.mock('../api/assets/djangoAssetResolver', () => ({
 import { RealmExplorerPage } from './RealmExplorerPage';
 import { RealmDetailPage } from './RealmDetailPage';
 import { clearRealmCatalogCache } from '../features/realms/useRealmCatalog';
+
+/** A link's path without its query (the registry may add `?returnTo=`). */
+function pathOf(link: HTMLElement): string {
+  return (link.getAttribute('href') ?? '').split('?')[0]!;
+}
 
 function Where() {
   const location = useLocation();
@@ -71,6 +81,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearRealmCatalogCache();
   mocks.config = { baseUrl: '' };
+  mocks.listAllWorldChanges.mockResolvedValue([]);
   mocks.getChildProfile.mockResolvedValue({
     id: 'child-1',
     nickname: 'Robin',
@@ -138,11 +149,10 @@ describe('RealmExplorerPage (AP-03)', () => {
       'href',
       `/island/child-1/explore/storykeeper-castle?returnTo=${encodeURIComponent('/island/child-1/realms')}`,
     );
-    expect(
-      within(card('Firepeak Volcano')).getByRole('link', {
-        name: 'Explore Firepeak Volcano in 3D',
-      }),
-    ).toHaveAttribute('href', '/island/child-1/explore/firepeak-volcano');
+    // LAI-NAV-03: Firepeak Volcano's card opens its registered destination, and only that.
+    const volcanoLinks = within(card('Firepeak Volcano')).getAllByRole('link');
+    expect(volcanoLinks.map((link) => link.textContent)).toEqual(['🧭Visit Firepeak Volcano']);
+    expect(pathOf(volcanoLinks[0]!)).toBe('/island/child-1/explore/firepeak-volcano');
     expect(screen.queryByRole('article', { name: 'django-only-meadow' })).not.toBeInTheDocument();
   });
 
@@ -546,16 +556,17 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
   });
 
   it('gives each Firepeak Place its own card, title and 3D entry on the Realm Explorer', async () => {
+    mocks.listAllWorldChanges.mockResolvedValue([{ changeKey: 'FIREPEAK_VOLCANO_AWAKENED' }]);
     mocks.getIslandsFor.mockResolvedValue(catalogWith());
     renderAt('/island/child-1/realms');
     const volcano = await screen.findByRole('article', { name: 'Firepeak Volcano' });
     const heart = card('Heart of Firepeak');
+    expect(pathOf(within(volcano).getByRole('link', { name: 'Visit Firepeak Volcano' }))).toBe(
+      '/island/child-1/explore/firepeak-volcano',
+    );
     expect(
-      within(volcano).getByRole('link', { name: 'Explore Firepeak Volcano in 3D' }),
-    ).toHaveAttribute('href', '/island/child-1/explore/firepeak-volcano');
-    expect(
-      within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
-    ).toHaveAttribute('href', '/island/child-1/explore/firepeak-heart');
+      pathOf(await within(heart).findByRole('link', { name: 'Visit Heart of Firepeak' })),
+    ).toBe('/island/child-1/explore/firepeak-heart');
     const titles = screen
       .getAllByRole('article')
       .map((article) => within(article).getByRole('heading').textContent);
@@ -563,6 +574,7 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
   });
 
   it('enters the Heart of Firepeak from the home Realm preview', async () => {
+    mocks.listAllWorldChanges.mockResolvedValue([{ changeKey: 'FIREPEAK_VOLCANO_AWAKENED' }]);
     mocks.getIslandsFor.mockResolvedValue(catalogWith());
     renderAt('/island/child-1/realms/learning-adventure-island');
     const places = await screen.findByRole('region', {
@@ -570,9 +582,46 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
     });
     const heart = within(places).getByRole('article', { name: 'Heart of Firepeak' });
     await userEvent.click(
-      within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
+      await within(heart).findByRole('link', { name: 'Visit Heart of Firepeak' }),
     );
     expect(screen.getByTestId('where')).toHaveTextContent('/island/child-1/explore/firepeak-heart');
+  });
+
+  describe("the Heart's prerequisite on its card (LAI-NAV-03, LAI 06 gate)", () => {
+    const heartCard = async () => {
+      mocks.getIslandsFor.mockResolvedValue(catalogWith());
+      renderAt('/island/child-1/realms');
+      return screen.findByRole('article', { name: 'Heart of Firepeak' });
+    };
+
+    it('shows the calm locked note, and no way in, until the volcano is finished', async () => {
+      const heart = await heartCard();
+      expect(
+        await within(heart).findByText(
+          'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
+        ),
+      ).toBeInTheDocument();
+      expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it("keeps the card's own 3D link while world changes are still loading (unknown, not locked)", async () => {
+      mocks.listAllWorldChanges.mockReturnValue(new Promise(() => undefined));
+      const heart = await heartCard();
+      expect(
+        within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
+      ).toHaveAttribute('href', '/island/child-1/explore/firepeak-heart');
+      expect(within(heart).queryByText(/way into the mountain/)).not.toBeInTheDocument();
+    });
+
+    it("keeps the card's own 3D link when world changes fail to load", async () => {
+      mocks.listAllWorldChanges.mockRejectedValue(new Error('offline'));
+      const heart = await heartCard();
+      await waitFor(() => expect(mocks.listAllWorldChanges).toHaveBeenCalled());
+      expect(
+        within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
+      ).toHaveAttribute('href', '/island/child-1/explore/firepeak-heart');
+      expect(within(heart).queryByText(/way into the mountain/)).not.toBeInTheDocument();
+    });
   });
 });
 
