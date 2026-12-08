@@ -243,7 +243,7 @@ describe('Wonderwild Forest on the generic view: parity with WonderwildForestWor
     await renderAndWait('SPROUT');
     await openThingsToDo();
     await user.click(screen.getByRole('button', { name: 'The buzzing bee hive' }));
-    expect(await screen.findByText(/not available for your age yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/This one is for another age group/)).toBeInTheDocument();
     expect(resumeOrStartSession).not.toHaveBeenCalled();
   });
 
