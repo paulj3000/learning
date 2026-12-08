@@ -55,8 +55,10 @@ ownership. Not merged, not deployed. LAI 05 holds merge slot 4.
     a standalone home-Island Place while being a cove sub-area) is unchanged and left to PBB 2.0.
   - Pirate's Leap: it is a quest inside the cove, offered by Pip, not a separate destination. It is
     unchanged. Its quest is now in the home pack (M-TC-2).
-  - The 3D bay exit goes to the Phaser `/world` until GE-077. This is a finding for LAI 04 and
-    LAI 05, not fixed on this branch.
+  - The 3D bay exit (`bay-harbor-exit`, NAVIGATE `world`) already goes to the 3D Welcome Harbor.
+    GE-077 (`e0047d0a`, on `main`) maps it in `navigationTarget.ts`. An earlier version of this
+    entry said it landed in Phaser; that was out of date (corrected 2026-12-08). The standard exit
+    set (owner decision D-NAV-16, led by LAI 04) replaces this realm-local exit in later work.
 - **Follow-ups (not changed here):**
   - Only Pathfinders get `reward-bridge-repaired`.
   - Quest `fix-the-bridge`'s SOLVE objective names the Pathfinder adventure. LAI 06 suggested a
