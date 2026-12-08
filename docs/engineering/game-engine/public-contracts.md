@@ -101,8 +101,10 @@ island-map counterpart, so outside the parity test): `PlayerLandedOn`, `PlayerBo
 `PlayerBumpedHead` from the opt-in `gameplay.targets` capability, see
 [target-commits.md](target-commits.md). ER-11 adds `MechanismRotated { id, step, yawDegrees,
 seconds }` and `MechanismMoved { id, step, offset, seconds }` from the opt-in
-`gameplay.mechanisms` capability, see [mechanisms.md](mechanisms.md); the island-map
-`WorldEngineEventMap` must gain the same two entries for the parity test.
+`gameplay.mechanisms` capability, see [mechanisms.md](mechanisms.md). Like the roller and hazard
+events, they are declared on `GameplayPresentationEventMap` in `components/mechanisms.ts`, not in
+`EnginePresentationEventMap`, so they are engine-only and outside the parity test until a realm
+needs them on the island-map bus.
 
 ## 4. Player, physics and environment
 

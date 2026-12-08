@@ -69,7 +69,8 @@ part's collider moves to the new state. `boxesAt(id, step)` returns the boxes of
 
 ## Events
 
-Presentation only, never a claim. Both are in `contracts/engineEvents.ts`:
+Presentation only, never a claim. Both are declared on `GameplayPresentationEventMap` in
+`components/mechanisms.ts` (like the roller events), outside the island-map parity test:
 
 | Event | Payload | When |
 |---|---|---|

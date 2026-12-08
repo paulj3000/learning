@@ -63,19 +63,6 @@ export type EnginePresentationEventMap = {
   PlatformStopped: { platformId: string; cue?: string };
   /** GE-066: the child stepped on a surface; `footstepCue` is the surface's own sound cue, if any. */
   SurfaceFootstep: { surfaceId: string; footstepCue: string | null };
-  /**
-   * ER-11: a discrete mechanism (`gameplay.mechanisms`) started a quarter turn to `step`.
-   * `yawDegrees` is its continuous turn about +Y once there (turntable sense) and `seconds` how
-   * long the turn takes; its colliders follow when the turn ends. Presentation only.
-   */
-  MechanismRotated: { id: string; step: number; yawDegrees: number; seconds: number };
-  /** ER-11: a discrete mechanism started a slide to stop `step` (`offset` from its pivot). */
-  MechanismMoved: {
-    id: string;
-    step: number;
-    offset: { x: number; y: number; z: number };
-    seconds: number;
-  };
 };
 
 export type EnginePresentationEventName = keyof EnginePresentationEventMap;

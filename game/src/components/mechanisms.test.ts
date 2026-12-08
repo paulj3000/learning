@@ -276,9 +276,7 @@ describe('mechanisms in the runtime', () => {
   it('uses the authored safe point; a child standing on top is not in the swept space', async () => {
     const h = harness();
     const safePoint = { x: -5, y: 0, z: 0 };
-    await h.start([
-      { id: 'gameplay.mechanisms', config: { mechanisms: [{ ...arm, safePoint }] } },
-    ]);
+    await h.start([{ id: 'gameplay.mechanisms', config: { mechanisms: [{ ...arm, safePoint }] } }]);
     const api = h.runtime.services.require(MechanismsService);
     h.setPlayer({ x: 2.5, y: 0, z: -2.5 });
     api.advance('temple.arm');

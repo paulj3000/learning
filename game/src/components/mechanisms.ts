@@ -18,7 +18,7 @@
  * - Driven by the signal board (`triggers.ts` switches and plates) and rotating in the same
  *   +Y sense as the turntables in `platforms.ts` (`yawOf`), so a host turns the mesh the same way.
  *
- * Presentation only: `MechanismRotated` and `MechanismMoved` (`contracts/engineEvents.ts`). The
+ * Presentation only: `MechanismRotated` and `MechanismMoved` (declared below, beside the other capability events). The
  * engine never grades a mechanism's state; a puzzle reads its signal or `stepOf`.
  */
 
@@ -47,6 +47,19 @@ declare module './common' {
      * recovery, never a claim.
      */
     MechanismSafeMoveRequested: { mechanismId: string; position: Readonly<Vec3Like> };
+    /**
+     * ER-11: a discrete mechanism (`gameplay.mechanisms`) started a quarter turn to `step`.
+     * `yawDegrees` is its continuous turn about +Y once there (turntable sense) and `seconds` how
+     * long the turn takes; its colliders follow when the turn ends. Presentation only.
+     */
+    MechanismRotated: { id: string; step: number; yawDegrees: number; seconds: number };
+    /** ER-11: a discrete mechanism started a slide to stop `step` (`offset` from its pivot). */
+    MechanismMoved: {
+      id: string;
+      step: number;
+      offset: { x: number; y: number; z: number };
+      seconds: number;
+    };
   }
 }
 
