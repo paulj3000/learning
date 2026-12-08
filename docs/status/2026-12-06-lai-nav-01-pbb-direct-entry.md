@@ -1,9 +1,19 @@
-## LAI-NAV-01 Pirate Builder Bay direct entry, bridge activity and Treasure Rush audit (2026-12-06, `fix/LAI-NAV-01-pbb-direct-entry`, from `125d95dc`, stacked on LAI-NAV-04 `a643a446`); Development Complete, NOT owner accepted
+## LAI-NAV-01 Pirate Builder Bay direct entry, bridge activity and Treasure Rush audit (2026-12-06, `fix/LAI-NAV-01-pbb-direct-entry`, from `125d95dc`, stacked on LAI-NAV-04 `a643a446`); merged to main, NOT owner accepted, NOT Complete
 
 P0 Navigation and Adventure Entry initiative, LAI 01 package (Trello A8XgTg9R LAI-NAV-01, qJve9jj9
 #270 LAI-2202). PR #286 (draft, base `fix/LAI-NAV-04-destination-routing`). Owner decisions applied
 as relayed by the manager on 2026-12-06: D-NAV-01-A = (c), D1, M-WH-4, M-TC-2, Creature Care Cove
-ownership. Not merged, not deployed. LAI 05 holds merge slot 4.
+ownership. Not deployed.
+
+**Merge state (2026-12-08).** On the owner's authorization, each merged by the integration lead,
+not by LAI 01:
+- PR #286 merged to `main` as `942dcf2f` (head `c77a20b2`).
+- PR #321, the owner's D6 follow-up for export schema 4, merged to `main` as `689edc43` (head
+  `61118ad5`).
+- PR #311 (LAI 01's D-NAV-16 standard-exit tests) merged to `main` as `cad6b88e` (head
+  `7b528f97`), after LAI 04's #310 (`d648ab73`). See
+  `docs/status/2026-12-08-lai-nav-16-lai01-exits.md`.
+Merged is not Complete: owner QA and acceptance are separate and still open.
 
 - **Owner findings 4 and 5: Pirate Builder Bay opens directly** (`a1b34e90`).
   - Root cause: Django's Treasure Cove Area (`treasure-rush-cove`) belongs to the Place
@@ -48,6 +58,16 @@ ownership. Not merged, not deployed. LAI 05 holds merge slot 4.
     repair, door unlock, gate set and environment change. Each is recorded once and shown in the
     world state. A repeated request and a refresh record nothing again, resume continues the same
     session, an existing save advances without a second row, and no reward is paid twice.
+  - **D6** (export schema 4 accepted, option A; follow-up PR #321, `22c4844a` and `61118ad5`):
+    - `docs/DATA_MODEL.md` has a schema version 4 section.
+    - `lai/apps/catalog/tests/test_schema_v4.py`: a version 3 export still imports; an
+      unsupported or invalid version is refused with the exact message `schema version N is not
+      one of (2, 3, 4)`; a scene is stored as authored and served to the client without the
+      answer; it changes no grading, hint or transition; and a source scan pins that no scoring,
+      progression or authorization code reads it.
+    - Admin versioning and the authoring-form round trip were already covered (`9bca8afb`).
+    - Checks: on PostgreSQL 18, `test_schema_v4` with `test_importer` gives 31 passed (32 after
+      merging with main, LAI-17); Ruff and Prettier pass.
   - **Decision 13** (Beat the Tide no longer sets BRIDGE_REPAIRED) is LAI 06's. Nothing on this
     branch assumes otherwise.
 - **Place card locked state** (`7ccc2a23`): `placeCardEntry` takes world changes and returns open

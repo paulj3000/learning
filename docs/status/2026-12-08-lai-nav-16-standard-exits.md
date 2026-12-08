@@ -1,4 +1,9 @@
-## LAI-NAV-16 standard exits (2026-12-08, `fix/LAI-NAV-16-standard-exits`, from `aabbdaa0`); in development, NOT owner accepted
+## LAI-NAV-16 standard exits (2026-12-08, `fix/LAI-NAV-16-standard-exits`, from `aabbdaa0`); MERGED to main, NOT owner accepted
+
+**Merged (2026-12-08), with owner authorization:** PR #310 at `b564c075`, merge commit `d648ab73`;
+main then took #311 (`cad6b88e`). This is Integration only: not Owner Accepted and not Complete.
+The stacked follow-ups now target main: #313 (16g, `8d14a062`) and LAI 03's #289 (`60299f40`), each
+with an unchanged diff that merges cleanly into `cad6b88e`; #323 and #328 stay stacked on #313.
 
 P0 Navigation Engine work. Owner decisions D-NAV-16, D-NAV-16a, D-NAV-16b (option A), the door
 rule and code-drawn icons, relayed by the manager on 2026-12-08. Design and rules:

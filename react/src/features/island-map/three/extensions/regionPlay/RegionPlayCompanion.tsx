@@ -130,6 +130,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
     showToast,
     bus,
     refreshWorld,
+    guide,
   } = props;
   // Sound (SM-P3): registered first so every moment below finds its player. Silent without audio.
   const audio = useTreasureRushAudio({
@@ -219,6 +220,17 @@ function RegionPlayGame(props: LocationCompanionProps) {
     const labels = new Map(bootstrap.objects.map((object) => [object.entityId, object.label]));
     return nextAreaStep(bootstrap.puzzles, (id) => labels.get(id) ?? null);
   }, [bootstrap]);
+  // GitHub #221: mark the next activity's entity (opt-in, `guidance.nextActivity`). When the next
+  // step changes (a puzzle solved, a world change opened the way), the new one pulses.
+  const guideEntity = areaStep?.entityId ?? null;
+  const guidedBefore = useRef<string | null>(null);
+  useEffect(() => {
+    if (!guide) return;
+    guide.setTarget(guideEntity);
+    if (guideEntity && guidedBefore.current && guidedBefore.current !== guideEntity) guide.pulse();
+    guidedBefore.current = guideEntity;
+  }, [guide, guideEntity]);
+  useEffect(() => () => guide?.setTarget(null), [guide]);
   useEffect(() => {
     setQuestCue?.(cue);
   }, [cue, setQuestCue]);

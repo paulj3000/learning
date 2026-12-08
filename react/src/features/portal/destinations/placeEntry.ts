@@ -21,6 +21,10 @@ import { getDestination, resolveDestination } from './destinations';
  */
 const CARD_ENTRY_PLACES: ReadonlySet<string> = new Set([
   'pirate-builder-bay',
+  // LAI 02 (owner decisions D-NAV-02-A and D-NAV-02-E): the castle, its Writing Room, the forest.
+  'storykeeper-castle',
+  'castle-writing-room',
+  'wonderwild-forest',
   // LAI 03 (LAI-NAV-03): Firepeak, North Pole Village and the secret Places.
   'firepeak-volcano',
   'firepeak-heart',

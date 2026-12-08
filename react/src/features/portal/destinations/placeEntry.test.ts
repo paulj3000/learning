@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardEntryPlaces, hidesLinkedArea, placeCardEntry, splitLinkedArea } from './placeEntry';
 import { getDestination, resolveDestination } from './destinations';
+import placeEntrySource from './placeEntry.ts?raw';
 
 /** The open entry's href, or null. */
 const hrefOf = (...args: Parameters<typeof placeCardEntry>) => {
@@ -82,8 +83,58 @@ describe('placeCardEntry (LAI-NAV-01, contract R1, R4, R7)', () => {
   });
 
   it("keeps other Places' cards on their own page until their agents opt in", () => {
-    expect(placeCardEntry('c1', 'storykeeper-castle', 'PATHFINDER', ORIGIN)).toBeNull();
     expect(placeCardEntry('c1', 'cove-care-beach', 'PATHFINDER', ORIGIN)).toBeNull();
+  });
+});
+
+describe('castle, Writing Room and forest cards open their destination (LAI-NAV-02)', () => {
+  const ORIGIN = '/island/c1/realms';
+  const BANDS = ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const;
+
+  it.each(['storykeeper-castle', 'castle-writing-room', 'wonderwild-forest'])(
+    "is exactly the registry's entry for %s, for every band, from the card's page (R7)",
+    (slug) => {
+      for (const band of BANDS) {
+        const resolved = resolveDestination({
+          childId: 'c1',
+          destinationId: slug,
+          ageBand: band,
+          available: true,
+          origin: ORIGIN,
+        });
+        expect(resolved.status, `${slug} ${band}`).toBe('open');
+        const href = hrefOf('c1', slug, band, ORIGIN);
+        expect(href, `${slug} ${band}`).toBe(resolved.status === 'open' ? resolved.href : null);
+        // Never the intermediate Place page: that is the fallback only (R1, R6).
+        expect(href, `${slug} ${band}`).not.toMatch(/\/locations\/[^/?]+(\?|$)/);
+      }
+    },
+  );
+
+  it("D-NAV-02-A: a Sprout starts Quill's Picture Story; Pathfinders and Explorers enter the 3D castle", () => {
+    expect(hrefOf('c1', 'storykeeper-castle', 'SPROUT', ORIGIN)).toMatch(
+      /^\/island\/c1\/locations\/storykeeper-castle\/adventures\/quills-picture-story\?/,
+    );
+    for (const band of ['PATHFINDER', 'EXPLORER'] as const) {
+      expect(hrefOf('c1', 'storykeeper-castle', band, ORIGIN)).toMatch(
+        /^\/island\/c1\/explore\/storykeeper-castle(\?|$)/,
+      );
+    }
+    expect(placeCardEntry('c1', 'storykeeper-castle', 'PATHFINDER', ORIGIN)).toMatchObject({
+      status: 'open',
+      label: 'Visit Storykeeper Castle',
+    });
+  });
+
+  it('D-NAV-02-E: every band, Sprouts included, enters the 3D forest; the Writing Room opens in 3D', () => {
+    for (const band of BANDS) {
+      expect(hrefOf('c1', 'wonderwild-forest', band, ORIGIN)).toMatch(
+        /^\/island\/c1\/explore\/wonderwild-forest(\?|$)/,
+      );
+      expect(hrefOf('c1', 'castle-writing-room', band, ORIGIN)).toMatch(
+        /^\/island\/c1\/explore\/castle-writing-room(\?|$)/,
+      );
+    }
   });
 });
 
@@ -153,6 +204,33 @@ describe('card-entry Places own the Area they hide (LAI 01 guard, LAI-NAV-03)', 
     for (const slug of cardEntryPlaces()) {
       if (hidesLinkedArea(slug)) continue;
       expect(getDestination(slug)?.scene?.regionId, slug).toBe(slug);
+    }
+  });
+});
+
+describe('CARD_ENTRY_PLACES union (LAI 01, LAI 02 #288, LAI 03; manager rule 2026-12-08)', () => {
+  const NINE = [
+    // LAI 01
+    'pirate-builder-bay',
+    // LAI 02 (#288): the castle, its Writing Room, the forest
+    'storykeeper-castle',
+    'castle-writing-room',
+    'wonderwild-forest',
+    // LAI 03: Firepeak, North Pole Village, the secret Places
+    'firepeak-volcano',
+    'firepeak-heart',
+    'north-pole-village',
+    'dragons-sanctuary',
+    'fossil-ridge-camp',
+  ];
+
+  it('holds exactly the nine Places from all three agents', () => {
+    expect([...cardEntryPlaces()].sort()).toEqual([...NINE].sort());
+  });
+
+  it('writes each Place once in the source (a Set would hide a duplicated merge line)', () => {
+    for (const slug of NINE) {
+      expect(placeEntrySource.split(`'${slug}',`).length - 1, slug).toBe(1);
     }
   });
 });

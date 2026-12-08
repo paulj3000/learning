@@ -8,7 +8,12 @@ import {
   emitCastleClaim,
 } from './castleGameplayClaims';
 import { useCastleAnswerCues } from './useCastleAnswerCues';
-import { CastleSessionLoading, CastleSessionUnavailable } from './CastleSessionStatus';
+import {
+  BACK_TO_CASTLE_LABEL,
+  CastlePanelNotNow,
+  CastleSessionLoading,
+  CastleSessionUnavailable,
+} from './CastleSessionStatus';
 import type { AdventureDefinition } from '../../../../adventures/engine/types';
 import type { StepAnswer } from '../../../../adventures/engine/validators';
 import type { AgeBandValue } from '../../../../child-profile/constants';
@@ -106,6 +111,8 @@ export interface CastleTaleSessionProps {
   onChoice: (stepId: string, optionId: string) => void;
   onComplete: () => void;
   backToMapHref: string;
+  /** LAI-NAV-02: closes this panel in place; the child stays in the castle. */
+  onBackToCastle: () => void;
 }
 
 export function CastleTaleSession({
@@ -119,6 +126,7 @@ export function CastleTaleSession({
   onChoice,
   onComplete,
   backToMapHref,
+  onBackToCastle,
 }: CastleTaleSessionProps) {
   const {
     loadState,
@@ -321,13 +329,14 @@ export function CastleTaleSession({
     return (
       <CastleSessionUnavailable
         message="Something went wrong opening your story."
-        backToMapHref={backToMapHref}
+        onBackToCastle={onBackToCastle}
       />
     );
   }
 
   return (
     <div className={styles.panel}>
+      <CastlePanelNotNow step={currentStep} onBackToCastle={onBackToCastle} />
       <AdventureStepCard
         currentStep={currentStep}
         submitting={submitting}
@@ -340,6 +349,8 @@ export function CastleTaleSession({
         representationAid={representationAid}
         storyScenes={storyScenes}
         backToMapHref={backToMapHref}
+        backToMapLabel={BACK_TO_CASTLE_LABEL}
+        onBackToMap={onBackToCastle}
       />
     </div>
   );
