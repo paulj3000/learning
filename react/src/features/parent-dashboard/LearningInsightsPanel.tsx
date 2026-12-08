@@ -19,9 +19,7 @@ export interface LearningInsightsPanelProps {
 }
 
 type State =
-  | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'ready'; insights: LearningInsights };
+  { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; insights: LearningInsights };
 
 /**
  * AP-09: activity, time, questions, skill mastery and progress for one child, read from
