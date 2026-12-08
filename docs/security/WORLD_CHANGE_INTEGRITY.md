@@ -62,6 +62,16 @@ the Area by writing it:
 
 Tests: `game_sessions/tests/test_navigation_unlock_gates.py`, `regions/tests/test_bolts_workshop_gate.py`.
 
+The same secret Place's Place-scoped routes are gated as well (LAI-NAV-D1-F1): its NPC list,
+NPC interactions (start, choose, advance, end, hint) and Place audio manifest answer `404` until
+the child's own world changes meet the Place's `unlockRequirement` (`discovery.place_open_to`).
+A sibling's unlock does not count. This rule has no band check: the Place is open to every band
+that `islands/` shows it to.
+
+The same holds for the child-wide NPC routes (REV-05 P3-3). The NPC catalog and the
+`npcDialogueNode` speech lookup leave out a character whose every placement is in a Place or 3D
+Area the child may not enter yet (`npcs/reach.py`).
+
 ## Accepting a protected key from the client
 
 | Producer | Required proof |
