@@ -82,8 +82,58 @@ describe('placeCardEntry (LAI-NAV-01, contract R1, R4, R7)', () => {
   });
 
   it("keeps other Places' cards on their own page until their agents opt in", () => {
-    expect(placeCardEntry('c1', 'storykeeper-castle', 'PATHFINDER', ORIGIN)).toBeNull();
     expect(placeCardEntry('c1', 'cove-care-beach', 'PATHFINDER', ORIGIN)).toBeNull();
+  });
+});
+
+describe('castle, Writing Room and forest cards open their destination (LAI-NAV-02)', () => {
+  const ORIGIN = '/island/c1/realms';
+  const BANDS = ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const;
+
+  it.each(['storykeeper-castle', 'castle-writing-room', 'wonderwild-forest'])(
+    "is exactly the registry's entry for %s, for every band, from the card's page (R7)",
+    (slug) => {
+      for (const band of BANDS) {
+        const resolved = resolveDestination({
+          childId: 'c1',
+          destinationId: slug,
+          ageBand: band,
+          available: true,
+          origin: ORIGIN,
+        });
+        expect(resolved.status, `${slug} ${band}`).toBe('open');
+        const href = hrefOf('c1', slug, band, ORIGIN);
+        expect(href, `${slug} ${band}`).toBe(resolved.status === 'open' ? resolved.href : null);
+        // Never the intermediate Place page: that is the fallback only (R1, R6).
+        expect(href, `${slug} ${band}`).not.toMatch(/\/locations\/[^/?]+(\?|$)/);
+      }
+    },
+  );
+
+  it("D-NAV-02-A: a Sprout starts Quill's Picture Story; Pathfinders and Explorers enter the 3D castle", () => {
+    expect(hrefOf('c1', 'storykeeper-castle', 'SPROUT', ORIGIN)).toMatch(
+      /^\/island\/c1\/locations\/storykeeper-castle\/adventures\/quills-picture-story\?/,
+    );
+    for (const band of ['PATHFINDER', 'EXPLORER'] as const) {
+      expect(hrefOf('c1', 'storykeeper-castle', band, ORIGIN)).toMatch(
+        /^\/island\/c1\/explore\/storykeeper-castle(\?|$)/,
+      );
+    }
+    expect(placeCardEntry('c1', 'storykeeper-castle', 'PATHFINDER', ORIGIN)).toMatchObject({
+      status: 'open',
+      label: 'Visit Storykeeper Castle',
+    });
+  });
+
+  it('D-NAV-02-E: every band, Sprouts included, enters the 3D forest; the Writing Room opens in 3D', () => {
+    for (const band of BANDS) {
+      expect(hrefOf('c1', 'wonderwild-forest', band, ORIGIN)).toMatch(
+        /^\/island\/c1\/explore\/wonderwild-forest(\?|$)/,
+      );
+      expect(hrefOf('c1', 'castle-writing-room', band, ORIGIN)).toMatch(
+        /^\/island\/c1\/explore\/castle-writing-room(\?|$)/,
+      );
+    }
   });
 });
 

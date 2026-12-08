@@ -46,7 +46,17 @@ describe('the next Area step', () => {
       puzzleId: 'fh-lava-numbers',
       title: 'Build the lava bridge',
       where: 'Lava stone',
+      entityId: 'fh-lava-stone-a',
     });
+  });
+
+  it("GitHub #221: marks the labelled entity, else the puzzle's first, else none", () => {
+    const unlabelled = [puzzle('p', 'P', ['first-thing', 'fh-lava-stone-a'])];
+    expect(nextAreaStep(unlabelled, labelOf)?.entityId).toBe('fh-lava-stone-a');
+    expect(nextAreaStep([puzzle('q', 'Q', ['plain-a', 'plain-b'])], labelOf)?.entityId).toBe(
+      'plain-a',
+    );
+    expect(nextAreaStep([puzzle('r', 'R', [])], labelOf)?.entityId).toBeNull();
   });
 
   it('is null once everything is solved', () => {

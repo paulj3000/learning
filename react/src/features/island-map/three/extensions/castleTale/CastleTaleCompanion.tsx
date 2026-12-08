@@ -23,6 +23,7 @@ import { CastleGuide } from './CastleGuide';
 import { CastleSecretDoorStory } from './CastleSecretDoorStory';
 import { isCastleTaleScene, type CastleTaleSceneApi } from './castleTaleScene';
 import {
+  castleSceneryFor,
   isSecretDoorStoryForBand,
   paintedWordsAdventureFor,
   taleAdventureForBand,
@@ -32,6 +33,8 @@ import { tryParseCastleTaleConfig } from './castleTaleConfig';
 import { useCastleNpcs, type CastleNpcHandover } from './useCastleNpcs';
 import { castleClaimContext } from './castleGameplayClaims';
 import { setLocationClaimsBinding } from '../../runtime/gameplayClaimSink';
+import { locationWorldPath } from '../../runtime/locationWorldPath';
+import { STORYKEEPER_CASTLE_REGION_ID } from '../../../../discovery/checkpoints';
 
 /**
  * Storykeeper Castle's React half: the companion the generic view mounts for
@@ -204,6 +207,8 @@ export function CastleTaleCompanion({
   // Set below once the NPC host exists; read by the resume effect, which runs first.
   const taleStartedRef = useRef<((resumed: boolean) => void) | null>(null);
   const taleActiveRef = useRef(false);
+  /** Whether the tale has been opened (or resumed) at all this visit. */
+  const taleBegunRef = useRef(false);
 
   /*
     A session left open from an earlier visit resumes in the room the child
@@ -216,7 +221,9 @@ export function CastleTaleCompanion({
     async function resume() {
       if (!taleForBand) return;
       try {
-        const openSession = await getActiveSession(childId, THE_STORYKEEPERS_TALE.slug);
+        // LAI-NAV-02: this band's tale (a Sprout's is Quill's Picture Story), not always the
+        // Pathfinder one, or a Sprout's unfinished story was never picked up again.
+        const openSession = await getActiveSession(childId, taleForBand.slug);
         if (cancelled || !openSession) return;
         const actions = await listActionsForSessions(childId, [openSession.id]);
         if (cancelled) return;
@@ -252,6 +259,7 @@ export function CastleTaleCompanion({
           easelPainted,
         });
         taleActiveRef.current = true;
+        taleBegunRef.current = true;
         setTaleActive(true);
         taleStartedRef.current?.(true);
       } catch {
@@ -297,9 +305,11 @@ export function CastleTaleCompanion({
     if (!parsed || !claimedInteraction) return;
     if (claimedInteraction.id === parsed.taleInteractionId && taleForBand) {
       if (!taleActiveRef.current) {
-        taleStartedRef.current?.(false);
-        playCastleCue('questStart');
+        // Put down with "Not now" earlier this visit: picking it up again is a resume.
+        taleStartedRef.current?.(taleBegunRef.current);
+        if (!taleBegunRef.current) playCastleCue('questStart');
       }
+      taleBegunRef.current = true;
       taleActiveRef.current = true;
       setTaleActive(true);
       onCloseInteraction();
@@ -309,6 +319,13 @@ export function CastleTaleCompanion({
       storyActiveRef.current = true;
       setStoryActive(true);
       onCloseInteraction();
+    }
+    // LAI-NAV-02: a mission spot that is not this band's: one calm line at most, then let go.
+    const scenery = castleSceneryFor(claimedInteraction, parsed, ageBand);
+    if (scenery) {
+      if (scenery.line) showToast(scenery.line);
+      onCloseInteraction();
+      return;
     }
     const painted = paintedWordsAdventureFor(claimedInteraction, ageBand);
     if (painted) {
@@ -323,7 +340,15 @@ export function CastleTaleCompanion({
       });
       onCloseInteraction();
     }
-  }, [parsed, claimedInteraction, taleForBand, storyForBand, ageBand, onCloseInteraction]);
+  }, [
+    parsed,
+    claimedInteraction,
+    taleForBand,
+    storyForBand,
+    ageBand,
+    onCloseInteraction,
+    showToast,
+  ]);
 
   // A new Painted Words run is a quest starting (SC-R06-01); a re-render of the same run is not.
   const paintedWordsRun = paintedWords?.run ?? 0;
@@ -429,6 +454,27 @@ export function CastleTaleCompanion({
     void refreshWorld();
   }, [refreshWorld]);
 
+  /*
+    LAI-NAV-02: every castle story panel closes in place ("Not now" while it runs, "Back to the
+    castle" once finished, and the error state's way out), so the child stays in the castle. They
+    used to link to the Place page, labelled "Back to the map". Closing records nothing: an open
+    session stays open on the server and resumes when the child walks back to the same spot.
+  */
+  const closeTale = useCallback(() => {
+    taleActiveRef.current = false;
+    setTaleActive(false);
+  }, []);
+  const closeStory = useCallback(() => {
+    storyActiveRef.current = false;
+    setStoryActive(false);
+  }, []);
+  const closePaintedWords = useCallback(() => {
+    paintedWordsDoneRef.current = false;
+    setPaintedWordsDone(false);
+    setPaintedWords(null);
+  }, []);
+  const castleHref = locationWorldPath(childId, STORYKEEPER_CASTLE_REGION_ID);
+
   if (!parsed) return null;
 
   const npcStage = npcs.host.panel ?? npcs.host.prompt;
@@ -471,7 +517,8 @@ export function CastleTaleCompanion({
           restoredChoices={restoredChoices}
           onChoice={reflectChoice}
           onComplete={handleTaleComplete}
-          backToMapHref={`/island/${childId}/locations/storykeeper-castle`}
+          backToMapHref={castleHref}
+          onBackToCastle={closeTale}
         />
       ) : null}
       {paintedWords ? (
@@ -484,7 +531,8 @@ export function CastleTaleCompanion({
           definition={paintedWords.definition}
           onComplete={handlePaintedWordsComplete}
           speakWord={speakWord}
-          backToMapHref={`/island/${childId}/locations/storykeeper-castle`}
+          backToMapHref={castleHref}
+          onBackToCastle={closePaintedWords}
         />
       ) : null}
       {storyActive && storyForBand ? (
@@ -495,7 +543,8 @@ export function CastleTaleCompanion({
           bus={bus}
           scene={sceneRef}
           onComplete={handleStoryComplete}
-          backToMapHref={`/island/${childId}/locations/storykeeper-castle`}
+          backToMapHref={castleHref}
+          onBackToCastle={closeStory}
         />
       ) : null}
     </>
