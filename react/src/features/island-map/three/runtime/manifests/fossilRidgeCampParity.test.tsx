@@ -134,7 +134,7 @@ describe('Fossil Ridge Camp on the generic view: parity with FossilRidgeCampWorl
   it('lets a not-yet-unlocked child go back to the map', async () => {
     const user = userEvent.setup();
     renderCamp();
-    await user.click(await screen.findByRole('link', { name: /back to the map/i }));
+    await user.click(await screen.findByRole('link', { name: 'Back to Welcome Harbor' }));
     expect(await screen.findByText('Map route')).toBeInTheDocument();
   });
 

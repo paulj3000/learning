@@ -120,6 +120,8 @@ write an arbitrary protected key, award a rule, or complete a session.
 | Adventure runner | `adventures/<slug>/session/`, `content/adventures/<slug>/start/`, `sessions/<id>/answers/`, `hints/` POST | Server-graded; completion, WORLD_CHANGE steps and rewards run only in the answer transaction. |
 | Region play | `regions/<id>/session/`, `sessions/<id>/<action>/`, `chests/.../challenge/`, `attempts/<id>/answer/`, `puzzles/.../solve/`, `pickups/...`, `npcs/.../talk/`, launch points, `game-launches/` | Region sessions only (the `complete` action refuses an adventure session). Chests, puzzles and pickups are server-graded, locked and idempotent. |
 | Castle | `castle/rooms/` POST, `castle/director/` POST | A room needs its recorded discovery; the Director writes only a display counter. |
+| AI Adventure Engine (LAI-AI-02) | `adventure/director/` POST | Presentation only. The body is a closed `lai.adventure-signal` v1 (semantic ids, no text); a `sessionRef` must be one of the child's own sessions (else 404). Eligibility is computed on the server from authored components; the response is authored lines, an NPC id and a closed cue. Writes no gameplay row: only the AI pipeline's audit row, safety event and usage counters when a model is asked (`game_sessions/tests/test_adventure_director_api.py::test_a_decision_writes_no_gameplay_state`). |
+| Learning preferences (LAI-AI-03) | `learning-profile/preferences/` PATCH DELETE | Parent-only (`ChildScopedAPIView`; no game-runtime cookie, so neither the game nor a child writes here): no token is 401, another family's child is 404. Closed fields and values (adaptive switch, preferred modality, pace); anything else is 400 and nothing is saved. Writes only the child's `LearningPreferences` row: no world change, evidence, mastery, score or reward. DELETE resets to the defaults. |
 | Discoveries | `discoveries/` POST | Requirements recomputed from the child's own rows (misplaced keys excluded). |
 | Stories | `stories/<slug>/start`, `flags`, `chapters/<id>/complete`, `reflections` | Choices must be offered; a chapter needs its embedded adventures completed; story completion records the key and pays its rule on the server. |
 | Quests | `quests/<slug>/accept`, `quests/<slug>/` PUT | PUT proves every claimed stage (`claim_is_proven`); otherwise 409. |
@@ -133,6 +135,7 @@ Frozen write-route list (method and path after `children/<id>`):
 
 - `DELETE /`
 - `DELETE /ai/history/`
+- `DELETE /learning-profile/preferences/` (LAI-AI-03; audited by LAI-17 on 2026-12-05)
 - `DELETE /npc-memory/`
 - `DELETE /photo/`
 - `DELETE /quests/`
@@ -143,7 +146,9 @@ Frozen write-route list (method and path after `children/<id>`):
 - `PATCH /`
 - `PATCH /audio/settings/`
 - `PATCH /gameplay-settings/`
+- `PATCH /learning-profile/preferences/` (LAI-AI-03; audited by LAI-17 on 2026-12-05)
 - `PATCH /world-state/`
+- `POST /adventure/director/` (LAI-AI-02; audited by LAI-17 on 2026-12-05)
 - `POST /adventures/<slug:adventure_slug>/session/`
 - `POST /ai/companion-turns/`
 - `POST /ai/tutor-turns/`

@@ -379,7 +379,7 @@ describe('Test Explorer Cove: played through the generic view (engine Phase 17)'
     renderCove();
     expect(await screen.findByText(/Explore the cove/)).toBeInTheDocument();
     expect(screen.getByText('Something shiny is hiding near the rocks.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go back to the harbor' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
       'href',
       '/island/child-1',
     );
