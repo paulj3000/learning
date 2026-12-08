@@ -121,7 +121,7 @@ const pearls = (inventory: unknown[]) =>
 // ---------------------------------------------------------------------------------------------
 
 test.describe('entry, scene and exit', () => {
-  test('Realm Explorer launches Treasure Rush (3D) from the Realms page', async ({
+  test('Realm Explorer launches Treasure Cove (3D) from the Realms page', async ({
     page,
     request,
     problems,
@@ -138,11 +138,11 @@ test.describe('entry, scene and exit', () => {
     );
     await page.goto(`/island/${childId}/realms`);
     expect((await catalog).status()).toBe(200);
-    await expect(page.getByRole('article', { name: 'Treasure Rush' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Treasure Cove' })).toBeVisible();
     const bootstrap = page.waitForResponse(
       (r) => /\/regions\/treasure-rush-cove\/$/.test(r.url()) && r.request().method() === 'GET',
     );
-    await page.getByRole('link', { name: 'Explore Treasure Rush in 3D' }).click();
+    await page.getByRole('link', { name: 'Explore Treasure Cove in 3D' }).click();
     expect((await bootstrap).status()).toBe(200);
     await waitForScene(page);
   });
