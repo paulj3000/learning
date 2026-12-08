@@ -16,6 +16,7 @@ from django.test import override_settings
 from apps.catalog.models import Adventure, Location
 from apps.core.content_status import ContentStatus
 from apps.game_sessions.models import AdventureSession, SessionKind
+from apps.npcs import published
 from apps.npcs.publishing import publish
 from apps.npcs.tests.helpers import make_character, make_dialogue, make_placement, make_staff
 from apps.progression import protected_changes
@@ -30,6 +31,7 @@ from apps.regions.bolts_workshop_seed import (
 )
 from apps.regions.models import AdventureLaunchPoint, LaunchObjectKind, WorldRegion
 from apps.regions.treasure_rush_publish import PublishRefused
+from apps.speech.tests.helpers import profile
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
@@ -285,10 +287,30 @@ def furnished(workshop):
         status=ContentStatus.PUBLISHED,
     )
     helper = make_character(NPC_ID)
+    helper.voice_profile = profile("bw-helper", "Justin")
+    helper.save()
     make_dialogue(helper)
     make_placement(helper, "bw-helper-spot", region=region)
     publish(make_staff())
     return workshop
+
+
+def in_catalog(client, child, npc_id) -> bool:
+    response = client.get(f"{base(child)}npcs/")
+    assert response.status_code == 200
+    return npc_id in {c["npcId"] for c in response.json()["characters"]}
+
+
+def speak(client, child, npc_id) -> int:
+    """`POST audio/speech/` for the NPC's first line (REV-05 P3-3)."""
+    reference = {
+        "kind": "npcDialogueNode",
+        "npcId": npc_id,
+        "release": published.current().number,
+        "dialogueKey": "hello",
+        "nodeKey": "greet",
+    }
+    return post(client, f"{base(child)}audio/speech/", {"reference": reference}).status_code
 
 
 def region_routes(client, child) -> dict[str, object]:
@@ -318,6 +340,9 @@ def region_routes(client, child) -> dict[str, object]:
         and NPC_ID in place_list.json().get("characters", {}),
         "place-npc-talk": post(client, f"{place_npcs}{NPC_ID}/interactions/", talk).status_code,
         "audio": client.get(f"{b}audio/manifests/regions/{REGION_ID}/").status_code,
+        # The Area's NPC through the child-wide routes (REV-05 P3-3).
+        "catalog-listed": in_catalog(client, child, NPC_ID),
+        "area-npc-speech": speak(client, child, NPC_ID),
     }
 
 
@@ -333,6 +358,8 @@ DENIED = {
     "place-npc-listed": False,
     "place-npc-talk": 404,
     "audio": 404,
+    "catalog-listed": False,
+    "area-npc-speech": 404,
 }
 
 
@@ -358,6 +385,8 @@ def test_an_unlocked_child_is_allowed_on_every_region_route(furnished):
         "place-npc-listed": False,
         "place-npc-talk": 404,
         "audio": 200,
+        "catalog-listed": True,
+        "area-npc-speech": 200,
     }
 
 
@@ -396,6 +425,8 @@ def place_furnished(workshop):
 
     place = Location.objects.select_related("world").get(slug=PLACE_SLUG)
     helper = make_character(PLACE_NPC)
+    helper.voice_profile = profile("bw-place-helper", "Justin")
+    helper.save()
     make_dialogue(helper)
     NpcPlacement.objects.create(
         character=helper, placement_key="bw-place-spot", world=place.world, location=place
@@ -416,6 +447,8 @@ def place_routes(client, child) -> dict[str, object]:
             client, f"{npcs}{PLACE_NPC}/interactions/", {"trigger": "on_interact"}
         ).status_code,
         "place-audio": client.get(f"{b}audio/manifests/places/{PLACE_SLUG}/").status_code,
+        "catalog-listed": in_catalog(client, child, PLACE_NPC),
+        "place-npc-speech": speak(client, child, PLACE_NPC),
     }
 
 
@@ -424,12 +457,16 @@ PLACE_DENIED = {
     "place-npc-listed": False,
     "place-npc-talk": 404,
     "place-audio": 404,
+    "catalog-listed": False,
+    "place-npc-speech": 404,
 }
 PLACE_OPEN = {
     "place-npcs": 200,
     "place-npc-listed": True,
     "place-npc-talk": 200,
     "place-audio": 200,
+    "catalog-listed": True,
+    "place-npc-speech": 200,
 }
 
 
@@ -457,3 +494,49 @@ def test_a_sibling_unlock_does_not_open_the_place_routes(place_furnished, treasu
     client, child = place_furnished
     finish_robot_rescue(treasure.families.a2)
     assert place_routes(client, child) == PLACE_DENIED
+
+
+def conversation_actions(client, child, conversation) -> dict[str, int]:
+    """Every Place NPC route that acts on an open conversation (REV-05 P3-5)."""
+    at = f"{base(child)}places/{PLACE_SLUG}/npcs/{PLACE_NPC}/interactions/{conversation}/"
+    return {
+        "hint": post(client, f"{at}hint/").status_code,
+        "choose": post(client, f"{at}choose/", {"choiceKey": "wave-back"}).status_code,
+        "advance": post(client, f"{at}advance/").status_code,
+        "end": post(client, f"{at}end/").status_code,
+    }
+
+
+def start_place_conversation(client, child) -> str:
+    started = post(
+        client,
+        f"{base(child)}places/{PLACE_SLUG}/npcs/{PLACE_NPC}/interactions/",
+        {"trigger": "on_interact"},
+    )
+    assert started.status_code == 200, started.json()
+    return started.json()["conversationId"]
+
+
+#: Past the gate every action answers; the hint is a 409 only because this scripted NPC has no AI
+#: hints (`dialogue_unavailable`), not a 404.
+OPEN_ACTIONS = {"hint": 409, "choose": 200, "advance": 200, "end": 200}
+
+
+def test_the_place_conversation_routes_answer_once_unlocked(place_furnished):
+    client, child = place_furnished
+    finish_robot_rescue(child)
+    conversation = start_place_conversation(client, child)
+    assert conversation_actions(client, child, conversation) == OPEN_ACTIONS
+
+
+def test_the_place_conversation_routes_refuse_once_the_place_is_out_of_reach(place_furnished):
+    client, child = place_furnished
+    finish_robot_rescue(child)
+    conversation = start_place_conversation(client, child)
+    WorldChange.objects.filter(child=child, change_key=UNLOCK_KEY).delete()
+    assert conversation_actions(client, child, conversation) == {
+        "hint": 404,
+        "choose": 404,
+        "advance": 404,
+        "end": 404,
+    }

@@ -75,14 +75,19 @@ def resolve_variant(character: dict, wanted: str | None, checks: ChildConditions
 
 
 def catalog(release: published.PublishedRelease, child) -> dict:
-    """`GET children/<child>/npcs/`: the release's characters eligible for the child's band."""
+    """`GET children/<child>/npcs/`: the release's characters eligible for the child's band
+    and placed somewhere the child can reach (`reach`, REV-05 P3-3)."""
+    from .reach import Reach
+
+    reach = Reach(child)
     return {
         "contractVersion": 1,
         "release": release.number,
         "characters": [
             client_character(character)
-            for _, character in sorted(release.characters.items())
+            for character_id, character in sorted(release.characters.items())
             if published.eligible_for(character, child.age_band)
+            and reach.character_open(release, character_id)
         ],
     }
 

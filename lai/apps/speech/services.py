@@ -154,7 +154,7 @@ def resolve(child, reference: dict) -> Resolved:
 
 
 def _resolve_npc_dialogue_node(child, reference: dict, missing: SpeechError) -> Resolved:
-    from apps.npcs.speech import published_node
+    from apps.npcs.speech import npc_reachable, published_node
 
     try:
         release = int(reference.get("release"))
@@ -166,8 +166,9 @@ def _resolve_npc_dialogue_node(child, reference: dict, missing: SpeechError) -> 
         str(reference.get("dialogueKey", "")),
         str(reference.get("nodeKey", "")),
     )
-    # A node this child's age band does not see is the same 404 as one that does not exist.
-    if node is None or not node.admits(child.age_band):
+    # A node this child's age band does not see is the same 404 as one that does not exist, and
+    # so is a line of a character placed only where the child may not go yet (REV-05 P3-3).
+    if node is None or not node.admits(child.age_band) or not npc_reachable(child, node.npc_id):
         raise missing
     profile = _profile(node.voice_profile)
     if profile is None:

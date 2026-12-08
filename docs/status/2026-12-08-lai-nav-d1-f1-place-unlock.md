@@ -45,3 +45,37 @@ Without the fix, the locked-child and sibling cases failed.
 
 PG18 targeted run: `test_bolts_workshop_gate`, all of `apps/npcs/tests` and `apps/audio/tests`,
 and `test_navigation_unlock_gates` gave 774 passed.
+
+## REV-05 leftovers (manager, 2026-12-08)
+
+**P3-3: the child NPC catalog and the spoken-line lookup ignored the gates. Both leaked.**
+- `GET children/<id>/npcs/` listed every published character in the child's band, including one
+  placed only inside a locked 3D Area or a locked secret Place. The listing includes its name,
+  personality and model.
+- `POST children/<id>/audio/speech/` with an `npcDialogueNode` reference spoke any line of any
+  voiced character in the active release, checking only the band.
+
+The fix is one rule, `npcs/reach.py`, deny by default for a placed character. A character counts
+only if one of its placements is somewhere the child may go:
+- a Place-level placement at an active Place that `discovery.place_open_to` allows;
+- an Area placement in an Area of `discovery.visible_regions(child)`.
+
+A character with no placement is tied to no Place, so the band rule alone applies to it, as
+before. The catalog and the speech lookup (`npcs.speech.npc_reachable`) both use the rule.
+
+**P3-5: the Place conversation action and hint routes were untested.** The walk now starts a
+conversation while the child is unlocked:
+- unlocked, it answers on hint, choose, advance and end (the hint is 409 `dialogue_unavailable`
+  only because the NPC is scripted);
+- after the unlock is removed, all four answer 404.
+
+**Rows added to the route-walks**:
+- Area NPC: catalog listing and speech, for a locked child, an unlocked child and an unlocked
+  Sprout.
+- Place NPC: catalog listing and speech.
+
+Without the rule, the locked-child and Sprout walks fail on the catalog and speech rows.
+
+PG18 targeted run after the REV-05 leftovers (`test_bolts_workshop_gate`, `apps/npcs/tests`,
+`apps/speech/tests`, `apps/audio/tests` and `test_navigation_unlock_gates`): 961 passed and
+1 skipped.
