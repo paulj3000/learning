@@ -17,7 +17,7 @@ Every child-mode page shows the same row of exits, in the same place (the top ba
 | Kind | Words | Picture | Where it goes |
 |---|---|---|---|
 | Step back | "Back to <place>" | curved arrow | The previous location **within the current adventure** |
-| Realm | "Back to <Realm>" | left arrow | The Realm's own walkable hub, only where one exists |
+| Realm | "Back to <Realm>" | left arrow | The Realm's main destination (its hub), from a separate place inside the Realm |
 | Harbor | "Back to Welcome Harbor" | anchor | The 3D harbor from a 3D scene; the Welcome Harbor page from any other page |
 | Leave | "Leave island" | boat | The Realms selection page (`/island/:id/realms`) |
 
@@ -35,10 +35,13 @@ child is on, is not shown.
    Writing Room's writing page) back to its 3D room. An overlay (a castle story panel) may register
    its own step back (`useRegisterPreviousExit`), which closes the panel and never navigates. The
    page the child came from (`?returnTo`, D1-R) is never an exit of its own.
-3. **Realm** (D-NAV-16a): only where it reaches a genuinely distinct playable destination: a Realm
-   with its own walkable hub (`/worlds/:slug`, today Creature Care Cove). Not for the home Realm,
-   whose hub is Welcome Harbor, and not for a Realm preview page (`/realms/:slug`), such as North
-   Pole's, which offers only the village the child is leaving. `EXIT_POLICY.realmExit` switches it.
+3. **Realm** (D-NAV-16a and the owner's hub rule, 2026-12-08): derived from each destination's
+   relationship to its Realm, for every Realm present and future. A Realm's main destination is
+   the registry row marked `realmHub` (North Pole Village), else the Realm's own walkable hub page
+   (`/worlds/:slug`, Creature Care Cove). In the hub itself there is no "Back to <Realm>"; in a
+   separate adventure, building, zone or place inside the Realm, "Back to <Realm>" leads to the
+   hub. The home Realm's hub is Welcome Harbor, so the harbor exit covers it. A Realm preview page
+   (`/realms/:slug`) is a browsing page and never a Realm exit. No Realm is configured by hand.
 4. **Harbor** (D-NAV-16b, option A): from a 3D scene, the 3D harbor (`explore/welcome-harbor`),
    with no 2D page between two 3D places (GE-077); from any other page, the Welcome Harbor page
    (`/island/:id`, D1). The child lands at their saved harbor checkpoint, else the dock; every
@@ -65,7 +68,9 @@ child is on, is not shown.
 | Crocodile Creek | Back to Treasure Cove, Back to Welcome Harbor, Leave island |
 | The Writing Room | Back to Storykeeper Castle, Back to Welcome Harbor, Leave island |
 | Heart of Firepeak | Back to Firepeak Volcano, Back to Welcome Harbor, Leave island |
-| North Pole Village | Back to Welcome Harbor, Leave island (the North Pole Realm page only previews this village) |
+| North Pole Village (the North Pole hub) | Back to Welcome Harbor, Leave island |
+| A place inside North Pole (for example an adventure there) | One way back to North Pole Village, Back to Welcome Harbor, Leave island |
+| Creature Care Cove hub (`/worlds/creature-care-cove`) | Back to Welcome Harbor, Leave island |
 | Creature Care Cove Places | Back to Creature Care Cove (its hub), Back to Welcome Harbor, Leave island |
 | An adventure | Back to <Place or launch scene>, Back to Welcome Harbor, Leave island |
 | Realms pages | Back to Welcome Harbor |
@@ -79,4 +84,6 @@ child is on, is not shown.
 4. Each scene has exactly one harbor control; an in-world harbor path resolves to the same target.
 5. Progress is kept on every exit (LAI 06 E1 to E7).
 6. Every band, desktop and touch; regression tests for both contexts.
-7. Home-realm destinations show no realm exit; no page shows two exits to one target.
+7. Home-realm destinations show no realm exit; a Realm's hub shows none; a place inside a Realm
+   leads back to its hub; no page shows two exits to one target.
+8. A future Realm gets all of this from its registry rows alone (tested with a synthetic Realm).
