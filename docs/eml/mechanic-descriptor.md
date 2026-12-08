@@ -68,3 +68,32 @@ which were format-checked only (EML-01, section 2.2).
 
 A change of a kind's band shape will bump its `configSchemaVersion` and add a pure upgrade, so a
 pinned older revision still grades. Today no kind has a second version and no upgrade exists.
+
+## Config schema (EML-03, descriptor 1.1.0)
+
+`describe(kind)["configSchema"]` (also `config_schema(kind)`) is ADR-082 decision 4, in the shape
+agreed by LAI 01 and LAI 02 (EML-01 section 9.2, EML-07 section 7):
+
+```json
+{"kind": "SORT_ITEMS", "version": 1, "bands": {"SPROUT": {}, "PATHFINDER": {}, "EXPLORER": {}}}
+```
+
+- Each band's value is the schema of that band's `parameters` in the `apps.core.content_schema`
+  subset. Every band reads the same shape today.
+- It is a schema document, not a stored body: bodies keep `ageBands`, and no data moves.
+- **What it states:** types, enums (presentation, subject, symbol), whole-number ranges, text
+  lengths (prompt 200, explanation 240, label 60), required settings, and closed band and variant
+  objects.
+- **What stays in `band_problems`:**
+  - list lengths and slug patterns, which the subset cannot express;
+  - cross-field rules: solvability, an answer that must be an option, sums, and entity maps that
+    must match entries.
+- **A body must pass both.** `body_problems` runs the kind's `band_problems` first, so existing
+  messages are unchanged. Only when a band passes them does it check the band against the schema,
+  reporting at `$.ageBands.BAND...`.
+- **Never stricter than the rules:** a schema must not refuse anything `band_problems` accepts.
+  `test_mechanic_config_schemas.py` checks this against every band of every puzzle the five realm
+  seeds create, and every #112 draft band.
+- **Admin form:** `area-puzzle` still has `schema_definition=None`, so the form infers its schema
+  from the body. Choosing `config_schema(kind)` in `kind_schema` (EML-07 G1) is a LAI 02 editor
+  change and is not part of this PR.
