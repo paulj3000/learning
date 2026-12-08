@@ -7,9 +7,7 @@ import { listAllWorldChanges } from '../adventures/api';
  * keeps the card's own link). The server enforces every lock regardless.
  */
 export function useWorldChangeKeys(childId: string | undefined): ReadonlySet<string> | undefined {
-  const [loaded, setLoaded] = useState<{ childId: string; keys: ReadonlySet<string> } | null>(
-    null,
-  );
+  const [loaded, setLoaded] = useState<{ childId: string; keys: ReadonlySet<string> } | null>(null);
   useEffect(() => {
     if (!childId) return;
     let cancelled = false;

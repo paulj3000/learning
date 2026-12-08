@@ -557,9 +557,9 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
     renderAt('/island/child-1/realms');
     const volcano = await screen.findByRole('article', { name: 'Firepeak Volcano' });
     const heart = card('Heart of Firepeak');
-    expect(
-      pathOf(within(volcano).getByRole('link', { name: 'Visit Firepeak Volcano' })),
-    ).toBe('/island/child-1/explore/firepeak-volcano');
+    expect(pathOf(within(volcano).getByRole('link', { name: 'Visit Firepeak Volcano' }))).toBe(
+      '/island/child-1/explore/firepeak-volcano',
+    );
     expect(
       pathOf(await within(heart).findByRole('link', { name: 'Visit Heart of Firepeak' })),
     ).toBe('/island/child-1/explore/firepeak-heart');
@@ -600,7 +600,7 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
       expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
     });
 
-    it('keeps the card\'s own 3D link while world changes are still loading (unknown, not locked)', async () => {
+    it("keeps the card's own 3D link while world changes are still loading (unknown, not locked)", async () => {
       mocks.listAllWorldChanges.mockReturnValue(new Promise(() => undefined));
       const heart = await heartCard();
       expect(
@@ -609,7 +609,7 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
       expect(within(heart).queryByText(/way into the mountain/)).not.toBeInTheDocument();
     });
 
-    it('keeps the card\'s own 3D link when world changes fail to load', async () => {
+    it("keeps the card's own 3D link when world changes fail to load", async () => {
       mocks.listAllWorldChanges.mockRejectedValue(new Error('offline'));
       const heart = await heartCard();
       await waitFor(() => expect(mocks.listAllWorldChanges).toHaveBeenCalled());
