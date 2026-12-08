@@ -303,6 +303,14 @@ Required negative and continuity cases:
 - Creature Care Cove direct Place links (LAI 01 9fcfb62e): `/island/C/locations/cove-care-beach` and `/lantern-tide-pools` without BRIDGE_REPAIRED or TIDE_GATE_SET show the calm locked note, no Start link, and "Back to the map"; with either key the beach opens; the bay is never locked;
 - Admin authoring (regression guard for dea49196): open an adventure step without a picture (for example a Firepeak number-input) in Django Admin, save it unchanged, and confirm no new revision is published and no `scene` appears in the child's step;
 - D-NAV-16 exit set (section 3f), per destination, adventure, band, desktop and touch: every applicable exit visible, correctly labelled, read aloud and landing on its target; no two exits with the same target; leaving mid-activity keeps progress (same session and step on return, no new WorldChange or ledger rows); never forced to finish first; auth respected with no unrelated redirect;
+- D-NAV-16 progression checks (LAI 06): run each with every exit, from a 3D Area and from a step adventure, as Sprout and as Explorer.
+  E1: exits are never gated. Mid-step, every exit is visible, enabled and leaves at once.
+  E2: step-adventure resume. Leaving mid step 2 and re-entering lands on step 2 of the same session (same id), with step 1 not re-asked and the totals unchanged.
+  E3: no double award. Three leave and return round trips leave coins, XP, learning points and inventory unchanged.
+  E4: 3D Area resume. A pickup collected about 1 s before leaving stays collected, with no extra inventory; the same region session resumes; no exit sends `complete` or `abandon`.
+  E5: completed work kept. The world change still shows, "Play again" is correct, and the adventure log has no duplicate.
+  E6: Leave Island, then sign back in or re-pick the child. Sessions are resumable and unlocked Places stay unlocked.
+  E7: locks still hold. No exit is a route around a locked Place or the Heart;
 - adventure runner (LAI 01 6de9bdf0): every adventure ending in a WORLD_CHANGE step (Three Planks, Moonlight Bridge, Tide Gate and others) reaches its completion card automatically, once, with the world change recorded once and no duplicate rewards on refresh or replay;
 - Explorer Tide Gate (M-WH-4): BRIDGE_REPAIRED and TIDE_GATE_SET are both recorded; the harbor bridge shows repaired;
 - OPEN: every realm card must open via `resolveDestination` with origin. `CARD_ENTRY_PLACES` (LAI 01's mechanism, #286 7ccc2a23) holds only pirate-builder-bay so far. Ownership (LAI 05 ruling): LAI 02 adds storykeeper-castle, castle-writing-room and wonderwild-forest in #288; LAI 03 adds dragons-sanctuary, fossil-ridge-camp, firepeak-volcano, firepeak-heart and north-pole-village. Each comes with a per-band spec. Until then those cards open the Place-page fallback and fail D-NAV-02-A and D-NAV-02-E;
