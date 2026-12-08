@@ -382,3 +382,78 @@ def test_a_ticket_cannot_be_redeemed_once_the_area_is_out_of_reach(workshop):
     redeemed = post(client, "/api/v1/game-launches/redeem/", {"ticket": issued.json()["ticket"]})
     assert redeemed.status_code == 409
     assert redeemed.json()["error"]["code"] == "launch_ticket_invalid"
+
+
+# --- the Place routes of the secret Place itself (LAI-NAV-D1-F1) -------------------------------
+
+PLACE_NPC = "bw-place-helper"
+
+
+@pytest.fixture
+def place_furnished(workshop):
+    """A Place-level NPC at the workshop's secret Place (none ships yet; content homes one)."""
+    from apps.npcs.models import NpcPlacement
+
+    place = Location.objects.select_related("world").get(slug=PLACE_SLUG)
+    helper = make_character(PLACE_NPC)
+    make_dialogue(helper)
+    NpcPlacement.objects.create(
+        character=helper, placement_key="bw-place-spot", world=place.world, location=place
+    )
+    publish(make_staff())
+    return workshop
+
+
+def place_routes(client, child) -> dict[str, object]:
+    b = base(child)
+    npcs = f"{b}places/{PLACE_SLUG}/npcs/"
+    listed = client.get(npcs)
+    return {
+        "place-npcs": listed.status_code,
+        "place-npc-listed": listed.status_code == 200
+        and PLACE_NPC in listed.json().get("characters", {}),
+        "place-npc-talk": post(
+            client, f"{npcs}{PLACE_NPC}/interactions/", {"trigger": "on_interact"}
+        ).status_code,
+        "place-audio": client.get(f"{b}audio/manifests/places/{PLACE_SLUG}/").status_code,
+    }
+
+
+PLACE_DENIED = {
+    "place-npcs": 404,
+    "place-npc-listed": False,
+    "place-npc-talk": 404,
+    "place-audio": 404,
+}
+PLACE_OPEN = {
+    "place-npcs": 200,
+    "place-npc-listed": True,
+    "place-npc-talk": 200,
+    "place-audio": 200,
+}
+
+
+def test_a_locked_child_gets_nothing_from_the_secret_place_routes(place_furnished):
+    client, child = place_furnished
+    assert place_routes(client, child) == PLACE_DENIED
+
+
+def test_an_unlocked_child_gets_the_secret_place_routes(place_furnished):
+    client, child = place_furnished
+    finish_robot_rescue(child)
+    assert place_routes(client, child) == PLACE_OPEN
+
+
+def test_an_unlocked_sprout_keeps_the_place_routes_but_not_the_3d_area(place_furnished):
+    client, child = place_furnished
+    child.age_band = "SPROUT"
+    child.save(update_fields=["age_band"])
+    finish_robot_rescue(child)
+    assert place_routes(client, child) == PLACE_OPEN  # the Place is the Sprout's route
+    assert client.get(f"{base(child)}regions/{REGION_ID}/").status_code == 404
+
+
+def test_a_sibling_unlock_does_not_open_the_place_routes(place_furnished, treasure):
+    client, child = place_furnished
+    finish_robot_rescue(treasure.families.a2)
+    assert place_routes(client, child) == PLACE_DENIED
