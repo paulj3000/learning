@@ -18,7 +18,10 @@ describe("Treasure Cove's quests are in the home Island pack (M-TC-2, LAI-NAV-01
         quest.id,
       ).toEqual([TREASURE_RUSH_PACK_ADDITIONS.worldSlug]);
     }
-    expect(TREASURE_RUSH_PACK_ADDITIONS.questIds).toEqual(['pips-missing-treasure', 'pirates-leap']);
+    expect(TREASURE_RUSH_PACK_ADDITIONS.questIds).toEqual([
+      'pips-missing-treasure',
+      'pirates-leap',
+    ]);
   });
 
   it('owner D8: the legacy quest, offered nowhere, is in no pack, so the home milestone stays reachable', async () => {
