@@ -54,7 +54,20 @@ child is on, is not shown.
    (`IslandExitProvider`): pending saves are flushed with a bounded wait that never traps the child,
    a plain two-button confirm appears only mid-encounter, and nothing is completed, abandoned or
    paused. No exit waits for an activity to be finished.
-7. **Safe paths** (LAI 08). Every href is built by `portalPath` (encoded) or checked by
+7. **Unsaved work** (LAI-NAV-16g, owner decision 16g option B, 2026-12-08). An activity that
+   holds work leaving would lose calls `useRegisterUnsavedWork({ dirty, title, body, keepLabel,
+   leaveLabel, save? })`. While `dirty`, the engine shows one warning in the activity's words on
+   every standard exit, every ordinary in-app link (including in-world portals, which are links),
+   and the browser's own prompt on a reload or tab close. "Keep" (focused first, and Escape) stays;
+   "Leave" goes to the place first chosen (so 16b still holds); an optional "finish first" action
+   runs and then goes, or keeps the child here if it fails. It replaces the mid-encounter confirm,
+   so there is never a second dialog. Privacy (LAI 08): memory only, nothing sent, no browser
+   storage, no draft in logs; cleared on a child switch and when the island unmounts. A sign-out or
+   session-expiry redirect is never blocked (it is a router redirect, not a click), and
+   `bypassUnsavedWorkWarnings()` drops every warning for a hard redirect. Known limit: the browser
+   Back button is not intercepted, because the app uses `BrowserRouter` (blocking it needs a data
+   router, a separate change). Persistent drafts are a P2 card and not built.
+8. **Safe paths** (LAI 08). Every href is built by `portalPath` (encoded) or checked by
    `safeReturnPath`; never the referrer, `history.back()` or router state. A tampered `?returnTo`
    falls back to the registered default.
 
@@ -87,3 +100,6 @@ child is on, is not shown.
 7. Home-realm destinations show no realm exit; a Realm's hub shows none; a place inside a Realm
    leads back to its hub; no page shows two exits to one target.
 8. A future Realm gets all of this from its registry rows alone (tested with a synthetic Realm).
+9. Unsaved work (16g): the warning shows only when dirty, on standard exits, links, portals and
+   reload; leave reaches the chosen place; no network call and no storage write (tested with spies);
+   forced expiry is never blocked; a child switch clears it.
