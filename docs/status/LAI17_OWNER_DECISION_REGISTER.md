@@ -1,6 +1,6 @@
 ## LAI-17 owner decision register (four-engine initiative, 2026-12-07)
 
-Base `main` `5c53ef9a`. These are the open decisions. None is assumed approved. The first group
+Base `main` `aabbdaa0` (after #296; updated after the third round of owner decisions). These are the open decisions. None is assumed approved. The first group
 unblocks development; later groups cover release and quality. "Blocks prod" means it must be
 settled before the mid-January production release.
 
@@ -29,50 +29,77 @@ Decided on 2026-12-07, second round (the four-engine completion directive), and 
 - **D-AST-1.** Research comes first; assets up to $5 each are acceptable. Card ASSET-SRC-01 was
   created for LAI 14. It is research only; the owner makes any purchase.
 
-New owner items from this round (the top of the open list):
+Decided on 2026-12-07, third round (owner decisions and the next development wave), and how each was actioned:
+- **D-NAV-1, the merge of #296 only.** Merged as `aabbdaa0` after every condition was verified: CI
+  green, CLEAN, the head SHA pinned, and the base unchanged since CI ran. Post-merge checks on
+  `main` passed (typecheck, content, golden, and 180 targeted Vitest). The card is in Owner QA.
+  #290 is now prepared (`eff75173`, CI green) and **awaits its own authorization**. No other PR
+  is authorized.
+- **D-NAV-2, guidance (#234).** Approved. LAI 04 was asked to reconcile #234 with the Navigation
+  Engine and rebase it after #296; it still conflicts (`DIRTY`). NAV-ENGINE-03 records its
+  remaining dependencies.
+- **D-NAV-3, the North Pole exit.** Done by LAI 03 on #289 (`df65cc1d`): it returns to the North
+  Pole Realm page, labelled "Back to North Pole", and the label is pinned by a test. CI is green.
+- **D-NAV-4, bridge protection.** Card LAI-NAV-09 (LAI 06). LAI 06 found the card's facts inverted,
+  which raises D-NAV-5, D-NAV-6 and D-NAV-7 below.
+- **D-ASSET-1.** All five decisions are recorded on the card and in #300's contract doc (`359ce6bf`).
+- **D-GE-1** (LAI-0805 deferred), **D-GE-3** (the sinking barrel waived) and **GE-076** (deferral
+  rechecked on `aabbdaa0`: still no production consumer) are recorded on their cards. Nothing is
+  marked complete.
+- **D-OWN-2.** `npc-pip-pirate` stays quarantined; `npc-pip` ships. Implemented in #307.
+- **D-LIC-3.** Card ASSET-LIC-02 (LAI 14), report-only, in Backlog until #268 merges.
+  **D-LIC-4:** #268 and #277 are ready for review, read-only, with CI green.
+- **D-AST-1 to 4.** The research is widened and prioritized. Workers have no web access, so LAI-17
+  runs the source-page research itself, with no purchase.
+- **D-AI-2.** Selectors documented (#309). **D-AI-3:** card LAI-AI-22 (LAI 13) in Backlog until
+  #298 merges. **T78 mount:** card LAI-CORE-T78b (LAI 10) in Backlog until #305 merges.
+- **D-INF-3.** AI-disabled launch if AI safety acceptance is not done by early January. The
+  acceptance criteria are not relaxed.
+- **Dev infrastructure.** DEV-ENV-01 (#308): the dev defaults use the `dev-` names, and both
+  environments refuse each other's names.
+- **ADRs.** ENG-QA-02 (LAI 16): the consolidated desktop and tablet walkthrough plus the ADR-076
+  ratification package. Nothing is ratified automatically; ADR-049 waits for live speech.
+
+New owner items from the third round (the top of the open list):
+
+| ID | Decision | Recommendation | Reason | Blocks prod | Blocked |
+|---|---|---|---|---|---|
+| D-MRG-290 | Authorize merging #290 (LAI-NAV-06) | Authorize | CI green on `eff75173` (includes `aabbdaa0`), CLEAN, 101 targeted tests passed | Yes (P0) | the rest of the P0 sequence |
+| D-NAV-5 | Beat the Tide (the 3D bay) writes `BRIDGE_REPAIRED` from the browser with no session, so protecting the key would break its win | **(B)** for P0: Beat the Tide stops writing the key, and only the band's server adventure mends the bridge. Then **(A)** later: a server-checked Beat the Tide completion (LAI 04) | Real protection without new engine work before release | (C) allow-list the browser source: not real protection | Beat the Tide no longer mends the bridge for P0 | Yes | LAI-NAV-09 |
+| D-NAV-6 | Run LAI 06's back-fill migration on deployed data: `BRIDGE_REPAIRED` for every child holding `TIDE_GATE_SET`, source `backfill:tide-gate` | Approve (after code review and dev verification) | Older Explorer saves would otherwise show a broken bridge. The migration is idempotent and grants nothing; its reverse removes only its own rows | Skip it, and older saves keep a broken bridge | Changes production data | Yes | LAI-NAV-09 release |
+| D-NAV-7 | The dormant `reward-bridge-world-change` (spiral shell), which protection would switch on | **(i)** Keep it dormant for P0; activation is a later item | No economy change. Matches the card's "no new economy rules" | (ii) Turn it on and grant it once to existing holders; (iii) new completions only (inconsistent) | none | No | LAI-NAV-09 |
+
+Owner items from the second round:
 
 | ID | Decision | Recommendation | Reason | Blocks prod | Blocked |
 |---|---|---|---|---|---|
 | D-OWN-1 | Run the dev deploy steps 1 to 6 (administrator credentials, JustHost DNS records), or provide a scoped deploy credential or merge #294 with a reviewed provisioning policy ARN | Run the runbook steps directly; it is the fastest path | LAI-17 cannot create IAM-capable stacks, and DNS is outside AWS | **Yes** | Asset and AI maintenance mode, T68, AM-16, LAMBDA-011, T82 |
-| D-OWN-2 | Provenance of the `npc-pip-pirate` mesh (source, author, licence) | Supply it if known; otherwise confirm it stays quarantined and `npc-pip` ships | Only the owner knows where the mesh came from | No (if quarantined) | ASSET-LIC-01 closure |
+| D-OWN-2 | Provenance of the `npc-pip-pirate` mesh. Quarantine was decided on 2026-12-07 (#307). New lead: the node name `tripo_node_<uuid>` suggests it was generated with Tripo AI and rigged in Mixamo | Supply the provenance only if it can be verified; otherwise it stays quarantined | Only the owner knows the source | No (quarantined) | none |
 
 ### A. Unblocks development now
 
-| ID | Decision | Recommendation | Reason | Alternatives | Risks | Blocks prod | Blocked |
-|---|---|---|---|---|---|---|---|
-| D-NAV-2 | FP-P0-D: world-space guidance (#234) | Approve the direction, but merge #234 last, after a rebase onto `main` and #296 | It fixes #220 (hint points back to the quest giver) and is the base for NAV-ENGINE-03 | Defer guidance past release | #234 conflicts with `main` today | No (P1) | NAV-ENGINE-03 (LAI-15) |
-| D-NAV-3 | North Pole exit target (D1-R) | Return to the Realm page | Matches the named-exit rule; Firepeak does the same | Return to the harbor | Small copy change | Yes (part of NAV-03) | #289 |
-| D-NAV-4 | A card to protect BRIDGE_REPAIRED and TIDE_GATE_SET | Approve the card for LAI 06 | The bridge state is the hub's main world change; NAV audit M-WH-4 found the wrong key written | Fold it into LAI-2201 | Children may lose a visible repair | Yes | LAI-2201 |
-| D-GE-1 | LAI-0805: staff layout authoring | Defer past release; keep layouts seed-authored | It is a large ADR and authoring surface; no release adventure needs it | Write the ADR now (2 to 3 weeks of work) | Staff cannot build platforming courses in Admin until then | No | LAI-JMP-14 (Blocked) |
-| D-GE-3 | LAI-JMP-04 sinking barrel | Waive it for release | A STAND-vanish platform already stands in; the barrel is optional in Pirate's Leap | Build a sinking kind (small) | none significant | No | JMP-04 (Rework) |
-| D-ASSET-1 | ASSET-NAV-01 decisions 1 to 5 (#300) | Author the block through an import step; findings report-only; do not send to the client yet; `facing` follows `SpawnPoint.yaw`; DOOR launch points name an anchor later | Keeps it additive and avoids a publish-path change before release | Admin field; refuse publication on errors | Low | No | NAV-ENGINE-04 |
-| D-AI-2 | Two variant selectors (React `features/adaptive`, server `education.director`) | Keep both for release; plan to merge them under AI-06 | Merging now touches live adventures | Merge them now | Inconsistent picks between client and server | No | AI-06 design |
-| D-AI-3 | A follow-up card for the AI-04 chest hint UI | Approve it (React parser and chest screen; LAI-13), after #298 merges | The server sends `hints`, but no UI shows them | Leave hints unused | none | No | browser QA of AI-04 |
+All decided in the third round (see above).
+
 
 ### B. Release and infrastructure
 
-| ID | Decision | Recommendation | Reason | Alternatives | Risks | Blocks prod | Blocked |
-|---|---|---|---|---|---|---|---|
-| D-INF-3 | Launch with AI off if live Bedrock is not accepted by early January | Yes | The game is playable without AI, and the Guardrail stack is not yet provisioned | Delay launch | A less engaging launch | No | none |
+D-INF-3 decided (third round).
 
 ### C. Licensing and assets
 
+D-LIC-3, D-LIC-4 and D-AST-1 to 4 decided (third round). New:
+
 | ID | Decision | Recommendation | Reason | Alternatives | Risks | Blocks prod | Blocked |
 |---|---|---|---|---|---|---|---|
-| D-LIC-3 | Licence gate for models and audio (R14) | Approve a report-only gate first | Images already have a gate | Gate that refuses publication | Unlicensed intake | No | Asset maintenance mode |
-| D-LIC-4 | Legacy image back-fill (#268, #277) | Review and merge as docs and audit tooling | Read-only tools | | | No | ENV-02 |
-| D-AST-1 | Commissions: Snappy, music, Ember, the 6 player avatars | Decide on avatars and Snappy first | Avatars affect every realm; Snappy affects the TR2 slice | CC0 stand-ins | Missing production assets at launch | **Yes** (avatars) | TR2-07, all realms |
-| D-AST-2 | Texture art direction | Stylized | Matches the existing kits | Posterized photo; flat colour | | No | ENV-07 to 09, #211 |
-| D-AST-3 | New tools: gltfpack, toktx, basisu | Defer past release; keep the flags off | Not needed for release | Approve now | Larger assets | No | LAMBDA-010 |
-| D-AST-4 | Asset budgets (#226) | Approve as guidance | | | | No | |
+| D-AST-5 | Avatar and Snappy sourcing, from the shortlist in `asset-sourcing-avatars-snappy.md` | Take the free CC0 items now (feather from the OpenGameArt Robin Hood Hat; Quaternius robot). Do not buy the Omabuarts models ($5 sale, $6 list) until the vendor confirms in writing that a web game may serve the GLB to the browser. Use the CC0 Quaternius fox and dragon as stand-ins. Commission the mermaid, owl and otter, or a friendly Snappy, only if no CC0 option appears | The Omabuarts and Sketchfab/Fab Standard licences forbid making the assets obtainable by end users, and a web game sends GLB files to the browser | Buy now and accept the risk; drop owl, otter and mermaid for V1 | Licence breach; missing avatars at launch | **Yes** (avatars) | the feather swap (ASSET-LIC-01), avatars, TR2-07 |
 
 ### D. Ratifications and acceptance (owner QA)
 
 | ID | Decision | Recommendation | Blocks prod | Blocked |
 |---|---|---|---|---|
-| D-ADR-1 | ADR-059, 060 and 063 (platforms, footprint, jumping) | Ratify after the desktop and touch walkthrough of JMP-01 to 03 | No | T108 gate, Engine 1.0 freeze |
+| D-ADR-1 | ADR-059, 060 and 063 (platforms, footprint, jumping) | Ratify after the ENG-QA-02 desktop and tablet walkthrough | No | T108 gate, Engine 1.0 freeze |
 | D-ADR-2 | ADR-077 and ADR-078 (platforming setting, rolling movers) | Ratify with T287's feel QA (ER-05/08) | No | T287 Complete, then T108 and PBB J4 |
-| D-ADR-3 | ADR-076 (gameplay submissions) | Ratify, since JMP-05 is already accepted | No | LAI-JMP-14 later |
+| D-ADR-3 | ADR-076 (gameplay submissions) | Ratify from the ENG-QA-02 package (being prepared) | No | LAI-JMP-14 later |
 | D-ADR-4 | ADR-049 (Polly) | Ratify when speech is used on a live host | No | spoken NPC answers |
 | D-ACC-1 | Accept AI-16 (#281), AI-17 (#287), AI-05/05b (#293) | Accept after #293 browser QA. Keep the cache off | No | AI-06 (needs AI-04 and AI-05 Complete), AI-18, AI-08 chain |
 | D-ACC-2 | Review and merge AI-04 (#298) and T74 (#299) | Review and authorize | No | AI-06 (LAI-10), T78 consumer |

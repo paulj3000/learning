@@ -1,12 +1,12 @@
-## LAI-17 maintenance-mode acceptance reports (four engines, 2026-12-07)
+## LAI-17 maintenance-mode acceptance reports (four engines, updated 2026-12-07, third round)
 
-Baseline `main` `5c53ef9a`. This page holds one report per engine; each is a separate section.
-"Maintenance mode" means realm teams can build without a major engine feature missing. It does not
-mean development stops. Each report lists the owner's criteria, where each one stands with
-evidence, the verdict, and the shortest path to ready. No engine is declared accepted here; that
-is the owner's call.
+Baseline `main` `aabbdaa0` (after #296). There is one report per engine. "Maintenance mode" means
+realm teams can build without a major engine feature missing; it does not mean development stops.
+Each report gives the owner's criteria with evidence, then **missing engine capabilities** and
+**missing assets** in separate lists, then the **exact live checks** still needed. No engine is
+declared accepted here; that is the owner's call. Unit tests are not owner acceptance.
 
-Key: **Met**, **Partly**, **Not met**, **Pending** (work running or awaiting a decision).
+Key: **Met**, **Partly**, **Not met**, **Pending** (work is running or awaiting a decision).
 
 ---
 
@@ -14,21 +14,35 @@ Key: **Met**, **Partly**, **Not met**, **Pending** (work running or awaiting a d
 
 | Criterion | Status | Evidence and gap |
 |---|---|---|
-| Navigation P0 dependencies integrated | **Not met** | The 9 P0 PRs are open. Order approved (D-NAV-1). #296, #286 and #289 brought up to date or fixed today; CI running |
-| Shared movement, jumping, camera and collision contracts verified | **Partly** | `@lai/game-engine` 0.2.0. GE-090 owner-accepted 2026-11-22. JMP-01 to 03 merged. ADR-059, 060, 063, 077 and 078 not ratified (D-ADR-1, D-ADR-2) |
-| Desktop and tablet browser acceptance passed | **Not met** | No fresh run on `main` since the navigation work (card VD4zv7WN). Needs the integration candidate after the P0 merges |
-| No P0 or P1 engine defects blocking adventures | **Partly** | No P0 inside `game/`. P1 gaps: ER-10 and ER-11, now cards GE-ER-10 and GE-ER-11 for LAI 11 (D-GE-2 approved); LAI-2104S terrain `groundHeightAt` (blocks the Sprouts playtest, then Phaser retirement) |
-| Remaining non-essential work explicitly deferred | **Partly** | **GE-076 deferral confirmed safe:** `createStandardEngine` has no production consumer, and `engine-1.0-acceptance.md` already places GE-076 after 1.0. Proposed deferrals: LAI-0805 (D-GE-1), JMP-04 sinking barrel (D-GE-3), ER-12 to ER-16, perf harness |
+| Navigation P0 dependencies integrated | **Partly** | #296 merged (`aabbdaa0`). #290 is green and awaits authorization. #286, #288, #289, #291, #292 and #285 are still open, and #234 needs a rebase |
+| Shared movement, jumping, camera and collision contracts verified | **Partly** | `@lai/game-engine` 0.2.0; GE-090 owner-accepted on 2026-11-22. ADR-059, 060, 063, 077 and 078 are unratified; the ENG-QA-02 walkthrough is being prepared |
+| Desktop and tablet browser acceptance passed | **Not met** | Needs the integration candidate after the P0 merges, run with the ENG-QA-02 script |
+| No P0 or P1 engine defects blocking adventures | **Partly** | No P0 defect inside `game/`. ER-10 carry and deposit is done (#306); ER-11 is running (LAI 11). LAI-2104S terrain is still open |
+| Remaining non-essential work explicitly deferred | **Met (recorded)** | Recorded on the cards: GE-076 (no production consumer, rechecked on `aabbdaa0`), LAI-0805 and JMP-14 (D-GE-1), and the JMP-04 sinking barrel (D-GE-3). ER-12 to 16 and the performance harness are post-release |
 
-**Verdict: not ready.** Path:
-1. Merge the 9 P0 PRs in order.
-2. GE-STAB-01 (docs and the Cove exit test).
-3. Desktop and tablet run on the integration candidate.
-4. Ratify D-ADR-1 and D-ADR-2.
-5. Record the deferrals.
+**Missing engine capabilities:**
+- ER-11, discrete-state mechanisms (running);
+- island-map wiring of the ER-10 carry events, when a realm adopts carry;
+- LAI-2104S `groundHeightAt`.
 
-ER-10 and ER-11 run in parallel and do not block maintenance mode for V1 realms; they unblock the
-2.0 phases.
+**Missing assets:** none block the engine.
+
+**Exact live checks:**
+1. The ENG-QA-02 desktop (keyboard and mouse) and tablet (touch) walkthrough on the integration
+   candidate: movement, jump and jump cut, platforms, footprints, the "How tricky?" setting,
+   rolling movers, checkpoint recovery, and gameplay submissions.
+2. The owner QA 01 navigation retest.
+
+**Known test-environment note:** `game/src/camera/cameraPreference.test.ts` "works with the
+browser's own storage" fails locally on `main` `aabbdaa0` (WSL Node). CI does not report it. It
+does not block, but it is tracked here.
+
+**Verdict: not ready, but closest.** The remaining steps:
+1. The P0 merges.
+2. The walkthrough.
+3. D-ADR-1 and D-ADR-2.
+4. The Engine 1.0 freeze (D-ACC-4).
+5. Merge ER-10 and ER-11.
 
 ---
 
@@ -36,54 +50,85 @@ ER-10 and ER-11 run in parallel and do not block maintenance mode for V1 realms;
 
 | Criterion | Status | Evidence and gap |
 |---|---|---|
-| Development deployment verified | **Not met** | Dev never provisioned. D-INF-1 approved; owner-run steps in `LAI17_DEV_DEPLOY_RUNBOOK.md` |
-| Asset delivery verified | **Not met** | AM-16 and LAMBDA-011 need the dev deploy. Local library QA accepted 2026-11-05 |
-| Licence blockers resolved | **Pending** | D-LIC-1 and D-LIC-2 approved; card ASSET-LIC-01 (LAI 14) is queued. The `npc-pip-pirate` mesh provenance can only come from the owner; until then it stays quarantined with `npc-pip` as the fallback |
-| Asset navigation contract verified | **Partly** | ASSET-NAV-01 delivered (#300; 1371 tests passed). Waiting on D-ASSET-1 (items 1 to 5) and merge |
-| No asset-system defects blocking adventures | **Partly** | Gaps: R3 manifest fields (`materialAssetId`, `skyAssetId`); 5 regions still use the bundled manifest; R14 licence gate for models and audio (D-LIC-3). Missing art: 6 player avatars and Snappy (ASSET-SRC-01 research queued; at most $5 each without separate approval) |
+| Development deployment verified | **Not met** | Dev was never provisioned. It needs the owner-run runbook. DEV-ENV-01 (#308) makes the `dev-` names the defaults and should merge first |
+| Asset delivery verified | **Not met** | AM-16 and LAMBDA-011 need dev |
+| Licence blockers resolved | **Partly** | `npc-pip-pirate` is quarantined with tests (#307); `npc-pip` ships. The feather replacement has CC0 candidates (`asset-sourcing-avatars-snappy.md`, F1 and F2), not yet converted or uploaded. The report-only gate for models and audio is card ASSET-LIC-02, which waits for #268 |
+| Asset navigation contract verified | **Partly** | #300 records the D-ASSET-1 decisions (`359ce6bf`). It is unmerged |
+| No asset-system defects blocking adventures | **Partly** | R3 manifest fields; 5 regions still use the bundled manifest |
 
-**Verdict: not ready.** Path:
-1. Dev deploy and verification items 8 and 12.
-2. ASSET-LIC-01 merged; owner answer on the pip mesh.
-3. Merge #300 with D-ASSET-1 decided.
-4. Choose models from ASSET-SRC-01.
+**Missing engine capabilities (the asset system):**
+- R14, the licence gate for models and audio (ASSET-LIC-02);
+- R3 manifest fields;
+- the client delivery of navigation metadata, which is deferred by decision.
+
+**Missing assets (content, not engine):**
+- the feather replacement (CC0 found, conversion needed);
+- the six player avatars: only the robot has a CC0 candidate, the fox and dragon have CC0
+  stand-ins, and the owl, otter and mermaid have none;
+- Snappy: the paid candidate has a licence question (D-AST-5);
+- music and Ember: not yet researched.
+
+**Exact live checks** (from the runbook):
+- item 8: upload, process, then a resolver URL that loads in the 3D scene, and an anonymous bucket
+  GET that returns 403;
+- item 12: CloudWatch.
+
+**Verdict: not ready.** The remaining steps:
+1. Merge #308, then the owner's dev deploy.
+2. Items 8 and 12.
+3. Merge #300, #307, #268 and #277.
+4. D-AST-5.
 
 ---
 
-### 3. Navigation Engine (owners LAI 12 for routing, validation, portals and traversal; LAI 15 for objectives and guidance)
+### 3. Navigation Engine (LAI 12 for routing, validation, portals and traversal; LAI 15 for objectives and guidance)
 
 | Criterion | Status | Evidence and gap |
 |---|---|---|
-| Navigation graph validation operational | **Pending** | NAV-ENGINE-01 (LAI 12) is running now |
-| Realm entry and exit contracts verified | **Not met** | The NAV-04 contract (#296) and the per-realm fixes (#286, #288, #289) are open; D-NAV-3 (North Pole exit) is open |
-| Portal and traversal system verified | **Not met** | Portals are strings today. NAV-ENGINE-04 (LAI 12) waits on NAV-ENGINE-01, NAV-ENGINE-02 and ASSET-NAV-01 |
-| Progression-aware navigation verified | **Partly** | #290 closes server gaps G1 and G2 (region bootstrap and session ignoring locks); green, awaiting merge. D-NAV-4 (BRIDGE_REPAIRED protection) is open |
-| Cross-realm and direct-entry regression tests passed | **Not met** | Needs the LAI-NAV-05 browser matrix (#297) on the integration candidate and the owner QA 01 retest |
+| Navigation graph validation operational | **Partly** | #302 is green and awaits merge. It found 2 castle defects, now card LAI-NAV-10 (LAI 02) |
+| Realm entry and exit contracts verified | **Partly** | The NAV-04 destination registry is on `main` (#296). D-NAV-3 is done on #289. LAI 03 reports an owner decision **D-NAV-16** (a standard exit set: previous, realm, harbor and leave), led by LAI 04 on `fix/LAI-NAV-16-standard-exits`. LAI-17 has not seen that decision directly and no branch is pushed yet |
+| Portal and traversal system verified | **Not met** | NAV-ENGINE-04 waits on #300 and #302 merged and NAV-ENGINE-02 |
+| Progression-aware navigation verified | **Partly** | #290 is green and awaits authorization. LAI-NAV-09 needs D-NAV-5, 6 and 7 |
+| Cross-realm and direct-entry regression tests passed | **Not met** | The NAV-05 matrix (#297) and the owner retest |
 
-**Verdict: not ready.** This is the critical path for the January release. Path:
-1. P0 merges.
-2. NAV-ENGINE-01, then NAV-ENGINE-02 and 04.
-3. NAV-05 matrix on the candidate.
-4. Owner retest.
+**Missing engine capabilities:**
+- NAV-ENGINE-02 (objective ids);
+- NAV-ENGINE-03 (guidance; #234 to rebase);
+- NAV-ENGINE-04 (portals);
+- the server-checked Beat the Tide completion (D-NAV-5 option A, post-P0).
+
+**Missing assets:** none.
+
+**Exact live checks:**
+- the NAV-05 browser matrix on the integration candidate (desktop and tablet);
+- the owner QA 01 retest;
+- the bridge state after a restore (LAI-NAV-09), on dev with a copy of an older Explorer save.
+
+**Verdict: not ready.** This is the critical path for January.
 
 ---
 
-### 4. AI Engine (owners LAI 09 for core and providers; LAI 10 for adaptive learning; LAI 13 for NPC intelligence and adventure integration)
+### 4. AI Engine (LAI 09 for core and providers; LAI 10 for adaptive learning; LAI 13 for NPC intelligence and adventure integration)
 
 | Criterion | Status | Evidence and gap |
 |---|---|---|
-| Core AI endpoints and safety pipeline verified | **Partly** | Provider isolation, the fake provider and AI unable to override state are all on `main`. AI-20 (settings declared in `base.py`) is running on LAI 09. AI-18 (safety) is queued |
-| Bedrock and Guardrail verified in development | **Not met** | Needs the dev deploy, `LaiAiGuardrail-dev` and `--enable-ai` (runbook items 10 and 11; T68) |
-| Adaptive challenge and NPC integration verified | **Partly** | AI-04 (#298) reviewed and green, awaiting merge; hint UI is follow-up D-AI-3. AI-05 and 05b context NPCs merged (#293); browser QA pending (D-ACC-1) |
-| Parental settings and cost controls verified | **Partly** | Parent AI controls exist. Model prices are unset, so the cost ceiling is unverified. The breaker and cache are per process |
-| Deterministic fallback behaviour verified | **Met (local)** | Every adventure is playable with AI off. Code-authored fallbacks are tested. Live fallback under a Guardrail block is pending (runbook item 11) |
+| Core AI endpoints and safety pipeline verified | **Partly** | AI-20 settings (#304) are green. The rate-limit drill test is flaky across a minute boundary; LAI-AI-23 is running (LAI 09). AI-18 is queued |
+| Bedrock and Guardrail verified in development | **Not met** | Needs dev, `LaiAiGuardrail-dev` and `--enable-ai` |
+| Adaptive challenge and NPC integration verified | **Partly** | #298 is green. The hint UI is card LAI-AI-22, after #298. The selectors are documented (#309) and both are kept for release (D-AI-2) |
+| Parental settings and cost controls verified | **Partly** | T78 insights are in #305 (the mount is card T78b). Model prices are unset |
+| Deterministic fallback behaviour verified | **Met (local)** | A live Guardrail-block fallback is pending (runbook item 11) |
 
-**Verdict: not ready.** Path:
-1. AI-20.
-2. Merge #298.
-3. AI-06, then AI-07, AI-18 and AI-08.
-4. Dev deploy, then Bedrock and Guardrail verification.
-5. Set prices and cost alarms.
+**Missing engine capabilities:**
+- AI-06 consolidation (post-release);
+- the hint UI (LAI-AI-22);
+- prices and cost alarms.
 
-AI never gates basic gameplay (D-INF-3: launch with AI off if live Bedrock isn't accepted by early
-January).
+**Missing assets:** none.
+
+**Exact live checks:** runbook items 10 and 11 (`smoke-ai-speech.sh`, and a blocked prompt
+returning the safe fallback), then the ADR-049 live speech check.
+
+**Release rule (D-INF-3):** if this is not accepted by early January, release with AI disabled.
+The acceptance criteria are not relaxed.
+
+**Verdict: not ready** for an AI-on release. An AI-off release does not wait on the AI Engine, since every adventure has a tested code fallback, but it still needs the other engines' gates.
