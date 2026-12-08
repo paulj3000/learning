@@ -104,7 +104,9 @@ export function RealmCard({ realm, search = '', eager = false }: RealmCardProps)
               <Link
                 to={realm.detailHref}
                 state={{ realmSearch: search }}
-                aria-label={realm.directHref ? `More about ${realm.title}` : `Explore ${realm.title}`}
+                aria-label={
+                  realm.directHref ? `More about ${realm.title}` : `Explore ${realm.title}`
+                }
               >
                 <span aria-hidden="true">{realm.directHref ? 'ℹ️' : '🧭'}</span>
                 {realm.directHref ? 'More about it' : 'Explore'}

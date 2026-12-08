@@ -4,7 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import type { JsonObject } from '../../../../../api/parse';
 import type { AnswerOutcome, PickupOutcome, TalkOutcome } from '../../../../../api/play/types';
 import { prefersReducedMotion } from '../../../../../lib/motionPreference';
-import { asRevealOutcome, currentPuzzle, returnActionLabel } from '../../../../region-play/areaPuzzleUi';
+import {
+  asRevealOutcome,
+  currentPuzzle,
+  returnActionLabel,
+} from '../../../../region-play/areaPuzzleUi';
 import { parsePuzzleParams } from '../../../../region-play/areaPuzzles';
 import { useAuth } from '../../../../auth/AuthContext';
 import type { PlayOutcome } from '../../../../npc-manager/dialogue/triggers';
