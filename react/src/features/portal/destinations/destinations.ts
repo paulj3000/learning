@@ -210,7 +210,8 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     realmSlug: HOME_REALM,
     entries: { default: area('firepeak-heart') },
     scene: { regionId: 'firepeak-heart', spawnId: 'fh-cp-landing' },
-    returnTo: HARBOR,
+    // D-NAV-16: the Heart's step back within the Firepeak adventure is the volcano.
+    returnTo: { to: { kind: 'area', regionId: 'firepeak-volcano' }, title: 'Firepeak Volcano' },
     gate: 'server',
     prerequisite: { worldChange: 'FIREPEAK_VOLCANO_AWAKENED' },
     lockedHint:

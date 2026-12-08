@@ -379,10 +379,8 @@ describe('Test Explorer Cove: played through the generic view (engine Phase 17)'
     renderCove();
     expect(await screen.findByText(/Explore the cove/)).toBeInTheDocument();
     expect(screen.getByText('Something shiny is hiding near the rocks.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
-      'href',
-      '/island/child-1',
-    );
+    // D-NAV-16: the scene repeats no standard exit; the top bar's "Back to Welcome Harbor" is it.
+    expect(screen.queryByRole('link', { name: /Welcome Harbor|harbor|island map/i })).toBeNull();
     await waitFor(() =>
       expect(engine.options?.startCheckpointId).toBe('test-explorer-cove:rock-pools'),
     );
