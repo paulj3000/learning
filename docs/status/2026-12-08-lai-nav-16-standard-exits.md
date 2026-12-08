@@ -28,3 +28,8 @@ rule and code-drawn icons, relayed by the manager on 2026-12-08. Design and rule
 - **Unchanged:** no Django, schema, seed, progression or asset change; no Phaser change.
 - **Deferred to merge readiness:** full suites, lint and format gates, build, browser and tablet
   acceptance (LAI 05).
+- **2026-12-08, owner hub rule:** "Back to <Realm>" is derived from the registry: the `realmHub`
+  row (North Pole Village) or a Realm's own `/worlds/` hub (Creature Care Cove). None in the hub
+  itself or on the Realms browsing pages; the home Realm is covered by the harbor. `EXIT_POLICY` no
+  longer has a realm switch. Tests: hub vs child for North Pole, Creature Care Cove and home, one
+  hub per Realm, and a synthetic future Realm. LAI 08 hardening also in (0fdf8d88).
