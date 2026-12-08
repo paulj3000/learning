@@ -19,7 +19,13 @@ import { resolveDestination } from './destinations';
  * Places whose card opens their registered destination directly (R1). The bay first (LAI 01);
  * another realm's agent adds its Place here when its card should follow its registry row.
  */
-const CARD_ENTRY_PLACES: ReadonlySet<string> = new Set(['pirate-builder-bay']);
+const CARD_ENTRY_PLACES: ReadonlySet<string> = new Set([
+  'pirate-builder-bay',
+  // LAI 02 (owner decisions D-NAV-02-A and D-NAV-02-E): the castle, its Writing Room, the forest.
+  'storykeeper-castle',
+  'castle-writing-room',
+  'wonderwild-forest',
+]);
 
 /** What a Place card shows for its destination: its way in, or the calm locked note (R5). */
 export type PlaceCardEntry =

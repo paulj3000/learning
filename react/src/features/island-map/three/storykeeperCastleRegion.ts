@@ -792,6 +792,22 @@ export const LOCK_ROD_SPOTS: readonly EntitySpot[] = [
   { entityId: 'lock-rod-brass', x: 10.55, z: -9.4 },
 ];
 
+/**
+ * LAI-NAV-02 (owner decision D-NAV-02-B, 2026-12-06): an ordinary, always-open door from the
+ * Great Library to the Writing Room, for every age band. The secret bookshelf stays the Explorer
+ * story's own reveal; this is the plain way in, so a Sprout or Pathfinder can reach a room that
+ * was always open to them without leaving the castle. It stands in the one clear bay on the north
+ * wall, between `library-shelf-north-b` (to x 9.35) and `library-shelf-north-c` (from x 10.5):
+ * the `door` model is 0.9m wide, so it clears both.
+ */
+export const WRITING_ROOM_DOOR_SPOT: WallMountedSpot = {
+  entityId: 'writing-room-door',
+  x: 9.925,
+  // The door's middle, as `CASTLE_DOORS_SPOT` names its own; the model itself stands on the floor.
+  y: 0.95,
+  z: -2 - WALL_THICKNESS / 2 - WALL_MOUNT_CLEARANCE,
+};
+
 // --- The entry hall --------------------------------------------------------
 
 export const CASTLE_DOORS_SPOT: WallMountedSpot = {
@@ -904,6 +920,8 @@ export const ZONES: readonly RectZone[] = [
   { id: 'castle-painted-wall', minX: 8.7, maxX: 9.5, minZ: -0.9, maxZ: 0.9 },
   { id: 'castle-great-library', minX: 5.5, maxX: 8, minZ: -7, maxZ: -5 },
   { id: 'castle-last-bookshelf', minX: 11.8, maxX: 13.4, minZ: -9.2, maxZ: -7.8 },
+  // LAI-NAV-02: the walk-up spot before the Writing Room door, inside the north wall's clear bay.
+  { id: 'castle-writing-room-door', minX: 9.45, maxX: 10.4, minZ: -3.1, maxZ: -2.35 },
 
   /*
     The Trophy Room: one walk-up zone in front of each pedestal, so looking at
@@ -982,6 +1000,7 @@ export const WALL_MOUNTED_SPOTS: readonly WallMountedSpot[] = [
   ...COUNTING_STAR_SPOTS,
   ...LOCK_CARVING_SPOTS,
   CASTLE_DOORS_SPOT,
+  WRITING_ROOM_DOOR_SPOT,
   ...CHAMBER_FIND_SPOTS,
 ];
 

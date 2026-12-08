@@ -96,6 +96,15 @@ export interface LocationCompanionProps {
   speechSlot?: HTMLElement | null;
   /** Re-reads world changes, inventory and discoveries. */
   refreshWorld(): Promise<void>;
+  /**
+   * GitHub #221: present only where the manifest opts in (`guidance.nextActivity`) and the
+   * engine is up. The companion names the entity of the child's next activity (or `null`), and
+   * pulses it when a world change opens the way. The engine only draws; it never decides.
+   */
+  guide?: {
+    setTarget(entityId: string | null): void;
+    pulse(seconds?: number): void;
+  } | null;
 }
 
 export interface LocationViewExtension {
