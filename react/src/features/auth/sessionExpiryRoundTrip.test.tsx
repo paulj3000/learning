@@ -8,6 +8,9 @@ import { RequireGuest } from './RequireGuest';
 import { RequireParent } from './RequireParent';
 import { SignInForm } from './SignInForm';
 
+/** CI runs the whole suite on a loaded runner: wait longer than Testing Library's 1 s default. */
+const WAIT = { timeout: 10_000 };
+
 /**
  * LAI-NAV-08 (owner decision D-NAV-08-A): Django refuses the session mid-adventure, the parent
  * signs in again and lands back on the same adventure URL, query included. Uses the real
@@ -95,33 +98,37 @@ beforeEach(() => {
 });
 
 describe('session expiry round trip (LAI-NAV-08)', () => {
-  it('returns the parent to the same adventure URL after signing in again', async () => {
-    renderApp(ADVENTURE);
-    expect(await screen.findByText(`Adventure ${ADVENTURE}`)).toBeInTheDocument();
+  it(
+    'returns the parent to the same adventure URL after signing in again',
+    { timeout: 30_000 },
+    async () => {
+      renderApp(ADVENTURE);
+      expect(await screen.findByText(`Adventure ${ADVENTURE}`, {}, WAIT)).toBeInTheDocument();
 
-    // Several requests from the page are refused at once: one sign-out, no loop.
-    act(() => {
-      reportSessionExpired();
-      reportSessionExpired();
-      reportSessionExpired();
-    });
-    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
-    expect(screen.getByText(/you were signed out/i)).toBeInTheDocument();
-    expect(fake.signOut).toHaveBeenCalledTimes(1);
+      // Several requests from the page are refused at once: one sign-out, no loop.
+      act(() => {
+        reportSessionExpired();
+        reportSessionExpired();
+        reportSessionExpired();
+      });
+      expect(await screen.findByRole('heading', { name: /sign in/i }, WAIT)).toBeInTheDocument();
+      expect(screen.getByText(/you were signed out/i)).toBeInTheDocument();
+      expect(fake.signOut).toHaveBeenCalledTimes(1);
 
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/email address/i), 'ada@example.com');
-    await user.type(screen.getByLabelText(/^password$/i), 'supersecret');
-    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+      const user = userEvent.setup();
+      await user.type(screen.getByLabelText(/email address/i), 'ada@example.com');
+      await user.type(screen.getByLabelText(/^password$/i), 'supersecret');
+      await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
-    expect(await screen.findByText(`Adventure ${ADVENTURE}`)).toBeInTheDocument();
-    expect(fake.signOut).toHaveBeenCalledTimes(1);
-  });
+      expect(await screen.findByText(`Adventure ${ADVENTURE}`, {}, WAIT)).toBeInTheDocument();
+      expect(fake.signOut).toHaveBeenCalledTimes(1);
+    },
+  );
 
-  it('shows no session notice on an ordinary sign-in redirect', async () => {
+  it('shows no session notice on an ordinary sign-in redirect', { timeout: 30_000 }, async () => {
     fake.signedIn = false;
     renderApp(ADVENTURE);
-    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in/i }, WAIT)).toBeInTheDocument();
     expect(screen.queryByText(/you were signed out/i)).not.toBeInTheDocument();
   });
 });

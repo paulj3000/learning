@@ -55,7 +55,7 @@ export function adminAccessFromGroups(groups: unknown): { isAdmin: boolean; isSu
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthStatus>(
+  const [status, setStatusState] = useState<AuthStatus>(
     isCognitoConfigured ? 'loading' : 'unconfigured',
   );
   // Only the newest session read may set state, so a late answer cannot overwrite a newer one.
@@ -64,11 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperuser, setIsSuperuser] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
-  // The listener below is registered once, so it reads the status through a ref.
+  // The session-expiry listener below is registered once, so it reads the status through a ref.
+  // The ref changes together with the state (not in an effect after the render), so a report that
+  // arrives right after sign-in is never judged against a stale status (LAI-NAV-08).
   const statusRef = useRef<AuthStatus>(status);
-  useEffect(() => {
-    statusRef.current = status;
-  }, [status]);
+  function setStatus(next: AuthStatus) {
+    statusRef.current = next;
+    setStatusState(next);
+  }
 
   async function refresh(options: { quiet?: boolean } = {}): Promise<void> {
     if (!isCognitoConfigured) {
@@ -127,10 +130,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // look valid locally (Django refused a freshly refreshed token), so it is ended here; the
     // page's guard then sends the parent to sign in with the page remembered, and signing in
     // brings them back to it. Fires at most once per session (`sessionExpiry`), so nothing loops.
+    // Returns whether it acted: a report it ignores (no session yet, or a verification running)
+    // does not use up the once-per-session signal, so a later real expiry is still handled.
     const stopExpiry = onSessionExpired(() => {
-      if (isReauthenticating() || statusRef.current !== 'authenticated') return;
+      if (isReauthenticating() || statusRef.current !== 'authenticated') return false;
       setSessionExpired(true);
       void signOut();
+      return true;
     });
     return () => {
       stopListening();

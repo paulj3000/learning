@@ -179,6 +179,36 @@ describe('AuthContext ends a session Django refused (LAI-NAV-08, D-NAV-08-A)', (
     expect(fake.signOut).toHaveBeenCalledTimes(2);
   });
 
+  it('handles an expiry right after sign-in, before React has re-rendered (CI race)', async () => {
+    let finishSessionRead: () => void = () => undefined;
+    getCurrentUser.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishSessionRead = () => resolve({ userId: 'u1', username: 'u1' });
+        }),
+    );
+    render(
+      <AuthProvider>
+        <Expired />
+      </AuthProvider>,
+    );
+    expect(screen.getByText('status:loading expired:false')).toBeInTheDocument();
+    // A report while the session is still being read is ignored and does not use up the signal.
+    act(() => reportSessionExpired());
+    expect(fake.signOut).not.toHaveBeenCalled();
+
+    // The session read finishes and the report arrives in the same tick, before any re-render.
+    // Inside one act() React does not re-render until the callback ends, so the report below sees
+    // the status the session read just set, before any render or effect has run.
+    await act(async () => {
+      finishSessionRead();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      reportSessionExpired();
+    });
+    expect(await screen.findByText('status:unauthenticated expired:true')).toBeInTheDocument();
+    expect(fake.signOut).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores a report while nobody is signed in', async () => {
     getCurrentUser.mockRejectedValue(new Error('signed out'));
     render(

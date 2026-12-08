@@ -41,4 +41,20 @@ describe('sessionExpiry (LAI-NAV-08)', () => {
     expect(() => reportSessionExpired()).not.toThrow();
     expect(second).toHaveBeenCalledTimes(1);
   });
+
+  it('is not used up by a report that no listener acted on (CI race, LAI-NAV-08)', () => {
+    let ready = false;
+    const acted = vi.fn();
+    onSessionExpired(() => {
+      if (!ready) return false;
+      acted();
+      return true;
+    });
+    reportSessionExpired();
+    expect(acted).not.toHaveBeenCalled();
+    ready = true;
+    reportSessionExpired();
+    reportSessionExpired();
+    expect(acted).toHaveBeenCalledTimes(1);
+  });
 });
