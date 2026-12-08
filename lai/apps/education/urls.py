@@ -22,4 +22,9 @@ urlpatterns = [
         views.NextLearningActivityView.as_view(),
         name="next-learning-activity",
     ),
+    path(
+        f"{CHILD}learning-journey/",
+        views.LearningJourneyView.as_view(),
+        name="learning-journey",
+    ),
 ]

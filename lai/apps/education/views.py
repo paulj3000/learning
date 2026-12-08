@@ -6,6 +6,7 @@ POST   children/{id}/story-artifacts/             save the story made in one ses
 DELETE children/{id}/story-artifacts/{artifact}/  a parent deletes one saved story
 POST   children/{id}/story-artifacts/written/     save a story the child made in the Writing Room
 GET    children/{id}/next-learning-activity/      the Director's suggestions (see below)
+GET    children/{id}/learning-journey/            the skill pathway, its links and resume (AP-05)
 
 `SkillProgress` is never written here: it is derived on the server from evidence the server
 graded (`mastery.apply_evidence`, LAI-0603). The client has no way to write mastery numbers.
@@ -32,6 +33,7 @@ from apps.users.scoping import ChildScopedAPIView
 
 from . import written_story
 from .director import next_learning_activity
+from .journey import learning_journey
 from .models import SkillProgress, StoryArtifact
 
 MAX_SCENES = 20
@@ -270,3 +272,14 @@ class NextLearningActivityView(ChildScopedAPIView):
 
     def get(self, request, child_id):
         return Response(next_learning_activity(self.child))
+
+
+class LearningJourneyView(ChildScopedAPIView):
+    """The Learning Journey (AP-05): the child's skill pathway, linked quests and resume point.
+
+    Read-only and derived (`journey.learning_journey`); another family's child is a 404. It gates
+    nothing: no route consults it before travel, island exit or starting an adventure.
+    """
+
+    def get(self, request, child_id):
+        return Response(learning_journey(self.child))
