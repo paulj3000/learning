@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -235,6 +235,46 @@ describe('Writing Room leave warning (LAI-NAV-16g)', () => {
       { stepId: 'sentence-2', optionIds: ['sentence-2-tile-1', 'sentence-2-tile-2'] },
     ]);
   });
+
+  it.each(['PATHFINDER', 'EXPLORER'] as const)(
+    "%s: the warning's shelve sends exactly what the page's own button sends (LAI 08)",
+    async (band) => {
+      const draft = async () => {
+        await userEvent.click(screen.getByRole('button', { name: 'Let us write' }));
+        if (band === 'EXPLORER') {
+          await userEvent.click(screen.getByRole('radio', { name: /lamp in the tower/i }));
+          await userEvent.type(screen.getByRole('textbox'), PARAGRAPH);
+          return;
+        }
+        await userEvent.click(screen.getByRole('button', { name: 'the little fox' }));
+        await userEvent.click(screen.getByRole('button', { name: 'lived' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Next sentence' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Then' }));
+        await userEvent.click(screen.getByRole('button', { name: 'they' }));
+      };
+      // The page's own button, in one render.
+      const page = renderRoom(band);
+      await draft();
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: band === 'EXPLORER' ? 'Put it on the shelf' : 'I am finished',
+        }),
+      );
+      await waitFor(() => expect(page.saveStory).toHaveBeenCalledTimes(1));
+      cleanup();
+      // The warning's choice, in a twin render with the same draft.
+      const dialog = renderRoom(band);
+      await draft();
+      await backToRoom();
+      const shelf = Array.from(warning()!.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Put it on the shelf',
+      );
+      await userEvent.click(shelf!);
+      await waitFor(() => expect(dialog.saveStory).toHaveBeenCalledTimes(1));
+      expect(dialog.startSession.mock.calls).toEqual(page.startSession.mock.calls);
+      expect(dialog.saveStory.mock.calls).toEqual(page.saveStory.mock.calls);
+    },
+  );
 
   it('a failed shelve keeps the child here with the whole draft and the usual line', async () => {
     const deps = renderRoom('EXPLORER', async () => {
