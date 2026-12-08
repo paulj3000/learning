@@ -3,6 +3,7 @@ import { cognitoAuth, isCognitoConfigured } from '../../lib/cognito';
 import { TimeoutError, withTimeout } from '../../lib/withTimeout';
 import { AUTH_CHECK_TIMEOUT_MS } from './authNoticeCopy';
 import { isReauthenticating, onReauthenticationEnd } from './recentSignIn/recentSignIn';
+import { bypassUnsavedWorkWarnings, rearmUnsavedWorkWarnings } from '../portal/exit/unsavedWork';
 import { onSessionExpired, rearmSessionExpiry } from '../../api/sessionExpiry';
 
 /**
@@ -98,6 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const access = adminAccessFromGroups(groups);
       setIsAdmin(access.isAdmin);
       setIsSuperuser(access.isSuperuser);
+      // LAI-NAV-16g: signed in, so the unsaved-work guards are on again (LAI 12 B3).
+      rearmUnsavedWorkWarnings();
       setSessionExpired(false);
       rearmSessionExpiry();
       setStatus('authenticated');
@@ -107,6 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus('unavailable');
         return;
       }
+      // LAI-NAV-16g: signed out or expired: no unsaved-work warning may hold the redirect.
+      bypassUnsavedWorkWarnings();
       setUserId(null);
       setIsAdmin(false);
       setIsSuperuser(false);
@@ -134,6 +139,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // does not use up the once-per-session signal, so a later real expiry is still handled.
     const stopExpiry = onSessionExpired(() => {
       if (isReauthenticating() || statusRef.current !== 'authenticated') return false;
+      // LAI-NAV-16g: first, so no unsaved-work warning or held Back can delay the expiry redirect.
+      bypassUnsavedWorkWarnings();
       setSessionExpired(true);
       void signOut();
       return true;
@@ -146,6 +153,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function signOut(): Promise<void> {
+    // Before anything else, so no unsaved-work warning can hold or delay leaving (LAI 08, B3).
+    bypassUnsavedWorkWarnings();
     if (isCognitoConfigured) await cognitoAuth().signOut();
     await refresh();
   }

@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { PortalButton } from '../ui';
 import type { UnsavedWorkPrompt } from './unsavedWork';
 
+const SAVING_DEFAULT = 'Saving...';
+
 interface UnsavedWorkConfirmProps {
   prompt: UnsavedWorkPrompt;
   onKeep(): void;
@@ -59,6 +61,7 @@ export function UnsavedWorkConfirm({ prompt, onKeep, onLeave, onSave }: UnsavedW
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
+        aria-busy={busy}
         data-unsaved-work-warning
         onKeyDown={onKeyDown}
         className="flex w-full max-w-md flex-col gap-4 rounded-3xl bg-paper p-6 text-ink shadow-xl"
@@ -68,6 +71,10 @@ export function UnsavedWorkConfirm({ prompt, onKeep, onLeave, onSave }: UnsavedW
         </h2>
         <p id={bodyId} className="m-0 text-lg">
           {prompt.body}
+        </p>
+        {/* Read out while "finish first" runs (LAI 12 M1). Keep stays available throughout. */}
+        <p role="status" className="m-0 min-h-6 text-base">
+          {busy ? (prompt.savingLabel ?? SAVING_DEFAULT) : ''}
         </p>
         <div className="flex flex-col gap-3">
           <PortalButton ref={keepRef} tone="tropical" size="lg" block onClick={onKeep}>

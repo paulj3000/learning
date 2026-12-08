@@ -28,3 +28,15 @@ passed; typecheck clean.
 
 - The browser Back button is not intercepted (`BrowserRouter`; needs a data router).
 - Browser, tablet and full suites run at merge readiness (LAI 05).
+
+## Corrections for LAI 12's review (owner accepted, 2026-12-08)
+
+B2 `stay()` beside `go()`; B3 the bypass is a flag set by sign-out and expiry and re-armed on
+sign-in (no wipe); B4 one `isAuthPath` in `destinations/safePath.ts`; B5 and M1 an epoch on every
+async continuation; M2 moves within the page pass; N1 `useGuardedNavigate` (adopted in
+`WorldActionPanel`); N2 several registrations documented; N3 children keyed by child; N4
+`role="status"` while saving, `aria-busy`, inert background; N5 cookie spy. B1 (the history
+predicate `shouldBlockHistoryPop`) is defined and tested here; 16h wires it. Tests:
+`unsavedWork.test.tsx` 29, `AuthContext.test.tsx` +2. Gate: 15 files, 304 passed, then the
+unsaved-work file 29/29; typecheck clean. Expiry is tested through `AuthContext`; re-test with
+#285 is now merged: its real expiry path (`reportSessionExpired` to `signOut`) is tested and sets the bypass first.

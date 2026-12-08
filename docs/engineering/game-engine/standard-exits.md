@@ -54,19 +54,27 @@ child is on, is not shown.
    (`IslandExitProvider`): pending saves are flushed with a bounded wait that never traps the child,
    a plain two-button confirm appears only mid-encounter, and nothing is completed, abandoned or
    paused. No exit waits for an activity to be finished.
-7. **Unsaved work** (LAI-NAV-16g, owner decision 16g option B, 2026-12-08). An activity that
-   holds work leaving would lose calls `useRegisterUnsavedWork({ dirty, title, body, keepLabel,
-   leaveLabel, save? })`. While `dirty`, the engine shows one warning in the activity's words on
-   every standard exit, every ordinary in-app link (including in-world portals, which are links),
-   and the browser's own prompt on a reload or tab close. "Keep" (focused first, and Escape) stays;
-   "Leave" goes to the place first chosen (so 16b still holds); an optional "finish first" action
-   runs and then goes, or keeps the child here if it fails. It replaces the mid-encounter confirm,
-   so there is never a second dialog. Privacy (LAI 08): memory only, nothing sent, no browser
-   storage, no draft in logs; cleared on a child switch and when the island unmounts. A sign-out or
-   session-expiry redirect is never blocked (it is a router redirect, not a click), and
-   `bypassUnsavedWorkWarnings()` drops every warning for a hard redirect. Known limit: the browser
-   Back button is not intercepted, because the app uses `BrowserRouter` (blocking it needs a data
-   router, a separate change). Persistent drafts are a P2 card and not built.
+7. **Unsaved work** (LAI-NAV-16g, owner decision 16g option B; corrected for LAI 12's review,
+   2026-12-08). An activity that holds work leaving would lose calls `useRegisterUnsavedWork({
+   dirty, title, body, keepLabel, leaveLabel, save?, savingLabel? })`. While `dirty`, the engine
+   shows one warning in the activity's words before: every standard exit; every ordinary in-app
+   link (anchors, including anchor portals); every move made in code through
+   `useGuardedNavigate` (adventure starts and walk-in doors; plain `navigate()` is not guarded, so
+   in-world code uses the hook); and the browser's own prompt on a reload or tab close.
+   - The warning holds `{ go, stay }`; exactly one runs, once. Keep, Escape, a failed "finish
+     first", a child switch and unmount all run `stay`. "Leave" runs `go` to the place first
+     chosen (16b kept).
+   - Every async continuation (the exit's save flush, "finish first") checks an epoch that moves
+     on whenever the warning closes, the child changes or the island unmounts, so a late save
+     never navigates: not after Keep, not away from sign-in, not into another child's island.
+   - Never guarded: account pages (`isAuthPath` in `destinations/safePath.ts`, shared with the
+     link guard and 16h), moves within the page (the skip link), new tabs, other sites.
+   - Sign-out and an expired session turn the guards off (`bypassUnsavedWorkWarnings`, called by
+     `AuthContext`); signing in turns them on again. Nothing is wiped and it is never permanent.
+   - Children are keyed by child, so no activity state (a draft included) crosses profiles. The
+     page behind the warning is inert, and "finish first" is announced (`role="status"`).
+   - Privacy (LAI 08): memory only, nothing sent, no browser storage, no draft in logs.
+   - Browser Back and Forward: LAI-NAV-16h (follow-up). Persistent drafts are a P2 card.
 8. **Safe paths** (LAI 08). Every href is built by `portalPath` (encoded) or checked by
    `safeReturnPath`; never the referrer, `history.back()` or router state. A tampered `?returnTo`
    falls back to the registered default.
