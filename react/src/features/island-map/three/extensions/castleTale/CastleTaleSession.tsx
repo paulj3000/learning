@@ -10,9 +10,9 @@ import {
 import { useCastleAnswerCues } from './useCastleAnswerCues';
 import {
   BACK_TO_CASTLE_LABEL,
-  CastlePanelNotNow,
   CastleSessionLoading,
   CastleSessionUnavailable,
+  useCastlePanelExit,
 } from './CastleSessionStatus';
 import type { AdventureDefinition } from '../../../../adventures/engine/types';
 import type { StepAnswer } from '../../../../adventures/engine/validators';
@@ -128,6 +128,8 @@ export function CastleTaleSession({
   backToMapHref,
   onBackToCastle,
 }: CastleTaleSessionProps) {
+  // D-NAV-16: the island's standard step back closes this panel while it is open.
+  useCastlePanelExit(onBackToCastle);
   const {
     loadState,
     session,
@@ -329,14 +331,12 @@ export function CastleTaleSession({
     return (
       <CastleSessionUnavailable
         message="Something went wrong opening your story."
-        onBackToCastle={onBackToCastle}
       />
     );
   }
 
   return (
     <div className={styles.panel}>
-      <CastlePanelNotNow step={currentStep} onBackToCastle={onBackToCastle} />
       <AdventureStepCard
         currentStep={currentStep}
         submitting={submitting}

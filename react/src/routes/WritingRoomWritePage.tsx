@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { IslandLayout } from '../features/island/IslandLayout';
 import { getChildProfile } from '../features/child-profile/api';
 import type { ChildProfile } from '../features/child-profile/api';
@@ -47,8 +47,7 @@ export function WritingRoomWritePage() {
       {loadState === 'error' || (loadState === 'ready' && !childProfile) ? (
         <>
           <p role="alert">Something went wrong opening the book. Please try again.</p>
-          {/* LAI-NAV-02: back into the room the child came from, not "the map". */}
-          <Link to={roomHref}>Back to the Writing Room</Link>
+          {/* D-NAV-16: the top bar's "Back to the Writing Room" is the way back; not repeated. */}
         </>
       ) : null}
       {loadState === 'ready' && childProfile ? (
