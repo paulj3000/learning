@@ -445,4 +445,11 @@ This is local evidence only. Before any deployed import, the owner reviews the d
   - full screen: a guarded exit inside the full-screen 3D stage shows a usable, focusable, readable unsaved-work dialog;
   - route error: a forced route error shows the app's child-safe error page, with no stack trace or developer screen, on child and parent routes;
   - after the fixed #313 and #323 are in, recheck the pages #289 and #311 touch (IslandLocationPage, Realm Explorer cards, Treasure Cove and Creek exits).
+- Writing Room unsaved-work acceptance (LAI 02 #325, draft, interim 6136ef97 on #313 3885ba18 + #312 0b598557; planned after #313; unreviewed), final browser run, desktop and tablet:
+  - the warning appears only when the draft is dirty (an untouched or saved page leaves silently);
+  - the three choices work: Keep Writing (stays, text intact), Leave Without Saving (leaves, nothing sent to the server), Put It on the Shelf (saves, then leaves; a failed save keeps the child on the page with the text intact);
+  - the warning fires for every standard exit, in-world door or portal, and browser Back and Forward (16h), with no history loop or duplicate entry;
+  - sign-out and session expiry are never blocked by the warning;
+  - inside the full-screen 3D stage the dialog is usable (after the M3 fix in #313);
+  - no draft text in browser storage (localStorage, sessionStorage, IndexedDB) after any path.
 
