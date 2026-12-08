@@ -56,6 +56,7 @@ Paths are under `react/src/` unless they start with `lai/`.
 | COORDINATION RULE (owner) | Cross-agent dependencies are recorded in Trello with PRs and issues, shared interface changes, required actions, acceptance criteria, and receipt and implementation status. Escalate only unresolved architecture conflicts or owner decisions. Register: the "Cross-agent dependencies" checklist on sicxnDVb. | all |
 | D-NAV-16g (2026-12-08) | RESOLVED, option B: the Writing Room leave warning, through a shared Navigation Engine unsaved-work interface. LAI 04 owns the interface (a small PR stacked on #310); LAI 02 adopts it in the Writing Room. Constraints: no draft sent to the server, no persistent browser storage. Card https://trello.com/c/3FExoZBM. Persistent drafts: P2 backlog https://trello.com/c/jwpOA6nF, post-release, LAI 08 privacy review required, not authorized now. | LAI 04, LAI 02 |
 | Integration steps (owner, 2026-12-08, update) | After the current run: (1) include #312 eb776631 castle shared exits; (2) the Writing Room warning (16g) when available; (3) LAI-NAV-02b when ready; (4) verify the dependency and merge order; (5) the final applicable automated regression suite on the COMPLETE candidate; (6) desktop and tablet browser acceptance; (7) authentication and session expiry; (8) every realm entry and exit; (9) saved progression and unsaved-work warnings; (10) final owner QA instructions. Every suite names the exact SHA it ran on; tests on an earlier candidate are not evidence for the final one. No merges authorized; each merge proposal gives PR and title, head SHA, CI, mergeability, dependencies, order, regression evidence with SHA, risks and rollback. #285 first. | LAI 05 |
+| D-NAV-16h (2026-12-08) | RESOLVED, option B: LAI 04 adds browser Back/Forward protection to the shared unsaved-work guard as a follow-up on #313. The top-level router becomes createBrowserRouter + useBlocker; no new dependency. In the FINAL candidate before the final full regression. Because the router root changes, the final run verifies the whole app (section 6, "Router-root checks"). Dependencies: #310 → #313 → 16h → LAI 02 Writing Room adoption. Reviews: LAI 08 (privacy, auth), LAI 12 (architecture, routed by LAI-17). No merge or deploy authorization. | LAI 04 |
 | D-NAV-3 | Superseded by D-NAV-16. North Pole keeps "Back to North Pole" and gains "Back to Welcome Harbor". | LAI 04 / LAI 03 |
 | D-NAV-2 | APPROVED: LAI 04 rebases #234 onto main after #296 and prepares it for review, coordinating with LAI 15 for NAV-ENGINE-03. This authorizes development and integration prep, not a merge. LAI 04 does D-NAV-16 first, then #234. | LAI 04 |
 
@@ -356,3 +357,15 @@ Required negative and continuity cases:
 - castle: Explorer at the story hall gets a calm pointer to the secret door;
 - forest: Sprout → 3D forest (D-NAV-02-E);
 - castle: visual check of the new door's placement (desktop and touch).
+
+### Router-root checks (D-NAV-16h, final candidate only)
+
+The router root changes to createBrowserRouter + useBlocker, so the final browser run, desktop and tablet, adds:
+- browser Back and Forward, everywhere below, including through the unsaved-work guard (shelving succeeds; shelving fails and the child stays with the work intact);
+- app links, the shared exit controls, in-world doors and portals;
+- reload and tab close (beforeunload) with and without unsaved work;
+- direct URLs on a fresh tab for every route family;
+- every Realm and adventure entry, Welcome Harbor (page and 3D), the parent dashboard;
+- child auth, session expiry, profile switching, protected routes, every existing redirect (including `?next=` safety);
+- no history loops, no duplicated entries, no trapping (Back always eventually leaves).
+
