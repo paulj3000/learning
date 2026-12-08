@@ -396,7 +396,9 @@ def test_a_misconfigured_bedrock_provider_fails_closed(families, api, settings):
     assert (row.validation_status, row.failure_category) == ("ERROR", "CONFIGURATION")
 
 
-def test_the_per_child_rate_limit_stops_model_calls(families, api, fake_model, settings):
+def test_the_per_child_rate_limit_stops_model_calls(
+    families, api, fake_model, settings, frozen_limiter_clock
+):
     settings.LAI_AI_CHILD_TURNS_PER_MINUTE = 2
     fake = fake_model()
     for _ in range(3):
