@@ -38,3 +38,18 @@ initiative (Trello sicxnDVb, card PTZvPIti). Merges with LAI 06's `fix/LAI-NAV-0
   database; a Django-owned row is not moved by `load_content` and would need an Admin revision.
 - **Follow-ups:** PipDialog's Treasure Cove fallback lines (shown only if an NPC has no authored
   dialogue) and the coin wording of North Pole chests (matches the coin picture; needs art).
+
+### D-NAV-3: North Pole exit (2026-12-07)
+
+The owner approved D-NAV-3: leaving North Pole Village returns the child to the North Pole Realm page,
+under its own named exit, following Firepeak's named-exit principle. Main `aabbdaa0` (#296, LAI 04's
+destination registry) is merged in. Its `north-pole-village` row already returns to
+`/island/:id/realms/north-pole` labelled "Back to North Pole", and the scene's authored "Go back to the
+harbor" label is never shown on a link that does not go to the harbor. No behaviour change was needed.
+The new `sceneExit.test.ts` pins it: North Pole goes to its Realm page with the named label, never
+called a harbor exit; Firepeak Volcano, Heart of Firepeak and the two secret Places return to Welcome
+Harbor, labelled "Back to Welcome Harbor". The scene's "Back to Welcome Harbor" link on its not-found
+and locked screens is unchanged. "Leave island" (the Realm Explorer, saving first) stays its own
+control.
+Tests: `sceneExit.test.ts`, destinations, realms and Realm Explorer 118 passed; `npm run typecheck`,
+`content:check` and `golden:check` passed.
