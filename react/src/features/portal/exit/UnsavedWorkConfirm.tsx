@@ -33,6 +33,22 @@ export function UnsavedWorkConfirm({ prompt, onKeep, onLeave, onSave }: UnsavedW
     if (event.key === 'Escape') {
       event.stopPropagation();
       onKeep();
+      return;
+    }
+    // Focus stays inside the warning: Tab and Shift+Tab cycle through its buttons.
+    if (event.key !== 'Tab') return;
+    const buttons = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not([disabled])'),
+    );
+    if (buttons.length === 0) return;
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   }
 

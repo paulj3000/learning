@@ -17,11 +17,11 @@
 
 ## Tests
 
-`unsavedWork.test.tsx` (14): no warning when clean; activity words and focus; keep; leave to the
+`unsavedWork.test.tsx` (15): no warning when clean; activity words and focus; focus trap; keep; leave to the
 chosen place (16b); Escape and keyboard; finish-first success and failure; link and portal; new tab
 let through; reload prompt only when dirty; one dialog with the mid-encounter confirm; default
 words; forced expiry never blocked; hard-redirect bypass; child switch clears. Every test asserts no
-`fetch`, no `Storage.setItem` and no IndexedDB use. Gate: `src/features/portal/exit` 5 files, 57
+`fetch`, no `Storage.setItem` and no IndexedDB use. Gate: `src/features/portal`, IslandLayout and the engine boundary: 13 files, 278
 passed; typecheck clean.
 
 ## Deferred and risks

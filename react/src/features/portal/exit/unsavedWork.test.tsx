@@ -141,6 +141,20 @@ describe('unsaved work warning (LAI-NAV-16g)', () => {
     await waitFor(() => expect(where()).toBe(`/island/${CHILD}/realms`));
   });
 
+  it('focus is trapped in the warning (tablet and keyboard)', async () => {
+    renderIsland(<Draft />);
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    const keep = screen.getByRole('button', { name: 'Keep writing' });
+    const leave = screen.getByRole('button', { name: 'Leave without saving' });
+    await userEvent.tab();
+    expect(leave).toHaveFocus();
+    await userEvent.tab();
+    expect(keep).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(leave).toHaveFocus();
+  });
+
   it('the optional "finish first" action runs, then goes; a failure keeps the child here', async () => {
     const shelve = vi.fn(() => Promise.resolve());
     renderIsland(<Draft shelve={shelve} />);
