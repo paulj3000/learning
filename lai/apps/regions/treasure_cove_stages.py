@@ -304,15 +304,15 @@ def _map_reading() -> dict:
     sprout = [
         choose(
             "s1",
-            "Pip's map has a star by the X. Walk to the sign with the star.",
+            "The map has a star. Walk to the sign with the star.",
             PLACES,
             "grove",
-            "The star on the map matches the star on the sign to Palm Tree Grove.",
+            "The stars match. That is the way to the grove!",
             "observation",
         ),
         choose(
             "s2",
-            "The map shows palm trees by the X. Walk to the sign that goes to the palm trees.",
+            "The X is by the palm trees. Walk to that sign.",
             PLACES,
             "grove",
             "Palm Tree Grove is where the palm trees are. Its sign has a star.",
@@ -320,10 +320,18 @@ def _map_reading() -> dict:
         ),
         choose(
             "s3",
-            "The map shows flowers and trees by the X. Which sign goes to the trees?",
+            "The X is by flowers and trees. Which sign goes there?",
             PLACES,
             "grove",
             "The flowers and trees are in Palm Tree Grove. Well spotted!",
+            "observation",
+        ),
+        choose(
+            "s4",
+            "The parrot is in the palm trees. Walk to that sign.",
+            PLACES,
+            "grove",
+            "The parrot lives in Palm Tree Grove. Well spotted!",
             "observation",
         ),
     ]
@@ -347,11 +355,19 @@ def _map_reading() -> dict:
         ),
         choose(
             "p3",
-            "The map says: not by the sand, and not by the old stones. Which way is left?",
+            "The map says: not by the sand, and not by the old stones. Which sign do you follow?",
             PLACES,
             "grove",
             "The beach is sand and the ruins are old stones, so the grove is the one left.",
             "following-instructions",
+        ),
+        choose(
+            "p4",
+            "The map says: walk away from the sea and into the trees. Which sign shows the way?",
+            PLACES,
+            "grove",
+            "Away from the sea and into the trees is the way to Palm Tree Grove.",
+            "position-and-direction",
         ),
     ]
     explorer = [
@@ -390,6 +406,16 @@ def _map_reading() -> dict:
             "grove",
             "North-west is between north and west, so the west sign is the closest way.",
             "position-and-direction",
+        ),
+        choose(
+            "e5",
+            "The map says: not where the waves are, and not where the stones are broken. Which "
+            "sign leads to the X?",
+            PLACES,
+            "grove",
+            "The waves are at the beach and the broken stones are in the ruins, so the X is in "
+            "the grove.",
+            "following-instructions",
         ),
     ]
     hints = {
@@ -434,7 +460,7 @@ def _creek() -> dict:
     sprout = [
         _creek_variant(
             "s1",
-            "Snappy says: step on the stones in order. One dot, then two dots, then three dots.",
+            "Step on one dot, then two dots, then three dots.",
             ["One dot", "Two dots", "Three dots"],
             "One, two, three! You counted your way across the creek.",
             "counting-sets",
@@ -454,6 +480,22 @@ def _creek() -> dict:
             ["1 frog", "2 frogs", "3 frogs"],
             "1 frog, then 2, then 3. Each stone has one more frog.",
             "counting-sets",
+            2,
+        ),
+        _creek_variant(
+            "s4",
+            "Step on the stones from the fewest shells to the most shells.",
+            ["1 shell", "2 shells", "3 shells"],
+            "1 shell, then 2, then 3. Each stone has one more shell.",
+            "counting-sets",
+            1,
+        ),
+        _creek_variant(
+            "s5",
+            "Step on the stones from the shortest log to the longest log.",
+            ["Short log", "Middle log", "Long log"],
+            "Short, then middle, then long. You put them in order of length.",
+            "comparing-lengths",
             2,
         ),
     ]
@@ -490,6 +532,14 @@ def _creek() -> dict:
             "counting-sets",
             3,
         ),
+        _creek_variant(
+            "p5",
+            "Count by fives to cross. Start at 5.",
+            ["5", "10", "15", "20"],
+            "5, 10, 15, 20: each stone is five more than the one before.",
+            "patterns",
+            1,
+        ),
     ]
     explorer = [
         _creek_variant(
@@ -523,6 +573,14 @@ def _creek() -> dict:
             "1, 2, 4, 8, 16: each number is the last one added to itself.",
             "patterns",
             3,
+        ),
+        _creek_variant(
+            "e5",
+            "Add 4 each time. Start at 3 and cross.",
+            ["3", "7", "11", "15", "19"],
+            "3, 7, 11, 15, 19: add 4 each time.",
+            "patterns",
+            4,
         ),
     ]
     bands = {}
@@ -592,6 +650,22 @@ def _dock() -> dict:
             "Apples are food. Rope and hammers are tools.",
             "classification",
         ),
+        choose(
+            "s4",
+            "Walk to the crate with 2 apples.",
+            _crates(["4 apples", "1 apple", "2 apples"]),
+            "c",
+            "That crate has 2 apples. Count them: 1, 2.",
+            "number-recognition",
+        ),
+        choose(
+            "s5",
+            "Which crate has the fewest shells? Walk to it.",
+            _crates(["3 shells", "1 shell", "5 shells"]),
+            "b",
+            "1 shell is fewer than 3 shells and fewer than 5 shells.",
+            "counting-sets",
+        ),
     ]
     pathfinder = [
         choose(
@@ -627,6 +701,14 @@ def _dock() -> dict:
             "Apples and bananas are both fruit.",
             "classification",
         ),
+        choose(
+            "p5",
+            "Pip has 10 ropes. He uses 4. Which crate shows how many are left?",
+            _crates(["6", "5", "7"]),
+            "a",
+            "10 take away 4 is 6. Count back from 10: 9, 8, 7, 6.",
+            "subtraction-within-ten",
+        ),
     ]
     explorer = [
         choose(
@@ -661,6 +743,14 @@ def _dock() -> dict:
             "c",
             "A hammer and nails are tools for fixing things. The others are food.",
             "classification",
+        ),
+        choose(
+            "e5",
+            "4 sailors share 20 biscuits equally. Which crate shows each sailor's share?",
+            _crates(["4", "6", "5"]),
+            "c",
+            "5 and 5 and 5 and 5 make 20, so each sailor gets 5 biscuits.",
+            "equal-sharing",
         ),
     ]
     hints = {
@@ -718,18 +808,26 @@ def _cave() -> dict:
     sprout = [
         order(
             "s1",
-            "Press the rune stones in order of their dots: 1 dot, then 2 dots, then 3 dots.",
+            "Press 1 dot, then 2 dots, then 3 dots.",
             RUNES,
             ["star", "moon", "triangle"],
-            f"{REMEMBER} You remembered them all!",
+            "Star, moon, triangle. You remembered them all!",
             "observation",
         ),
         order(
             "s2",
-            "Press the stone with the most dots first, then the next, then the fewest.",
+            "Press the stones from the most dots to the fewest.",
             RUNES,
             ["triangle", "moon", "star"],
-            f"{REMEMBER} Most to fewest: triangle, moon, star.",
+            "Triangle, moon, star. Most dots to fewest!",
+            "observation",
+        ),
+        order(
+            "s3",
+            "Press 2 dots first, then 1 dot, then 3 dots.",
+            RUNES,
+            ["moon", "star", "triangle"],
+            "Moon, star, triangle. You remembered!",
             "observation",
         ),
     ]
@@ -748,7 +846,15 @@ def _cave() -> dict:
             "The moon goes first. Then press the other two from fewest dots to most.",
             RUNES,
             ["moon", "star", "triangle"],
-            f"Moon first. Then the star has fewer dots than the triangle. {REMEMBER}",
+            "Moon first. Then the star, then the triangle: fewest dots to most.",
+            "reading-comprehension",
+        ),
+        order(
+            "p4",
+            "The triangle goes first. Then press the other two from fewest dots to most.",
+            RUNES,
+            ["triangle", "star", "moon"],
+            f"The triangle first. Then the star has fewer dots than the moon. {REMEMBER}",
             "reading-comprehension",
         ),
     ]
@@ -779,8 +885,18 @@ def _cave() -> dict:
             "If the star is last and the moon is not first, the triangle must be first.",
             "reading-comprehension",
         ),
+        order(
+            "e4",
+            "The moon is last, and the star comes before the triangle.",
+            RUNES,
+            ["star", "triangle", "moon"],
+            f"The moon is last, so the star and then the triangle go first. {REMEMBER}",
+            "reading-comprehension",
+        ),
     ]
-    hints = [REMEMBER, "Say the order out loud before you press the first stone."]
+    say = "Say the order out loud before you press the first stone."
+    hints = {SPROUT: ["Star 1. Moon 2. Triangle 3.", say], PATHFINDER: [REMEMBER, say]}
+    hints[EXPLORER] = hints[PATHFINDER]
     return _body(
         "cove-forgotten-cave",
         "ORDER_SEQUENCE",
@@ -789,7 +905,7 @@ def _cave() -> dict:
         PUZZLE_SOLVED_KEY,
         None,
         {
-            band: _band("SWITCHES", "LOGIC", "observation", RUNE_ENTITIES, variants, hints)
+            band: _band("SWITCHES", "LOGIC", "observation", RUNE_ENTITIES, variants, hints[band])
             for band, variants in ((SPROUT, sprout), (PATHFINDER, pathfinder), (EXPLORER, explorer))
         },
     )
@@ -818,10 +934,10 @@ def _finale() -> dict:
     sprout = [
         order(
             "s1",
-            "Light the torches in the order of your adventure. What did you do first?",
+            "Light the torches in the order you went.",
             items(three),
             three,
-            "First the map, then the creek, then the crates at the dock. What an adventure!",
+            "Map, creek, dock. What an adventure!",
             "sequencing",
         ),
         order(
@@ -830,6 +946,14 @@ def _finale() -> dict:
             items(three),
             list(reversed(three)),
             "Backwards: the dock, then the creek, then the map.",
+            "sequencing",
+        ),
+        order(
+            "s3",
+            "Light the creek torch first. Then the map, then the dock.",
+            items(three),
+            ["creek", "map", "dock"],
+            "The creek first, then the map, then the dock. You followed the clue!",
             "sequencing",
         ),
     ]
@@ -858,6 +982,14 @@ def _finale() -> dict:
             "The cave first, then the map, the creek and the dock, in the order you went.",
             "sequencing",
         ),
+        order(
+            "p4",
+            "Light the map torch last. Light the others in the order you went.",
+            items(four),
+            ["creek", "dock", "cave", "map"],
+            "The creek, the dock and the cave in the order you went, and the map last.",
+            "sequencing",
+        ),
     ]
     explorer = [
         pathfinder[0],
@@ -868,6 +1000,15 @@ def _finale() -> dict:
             items(four),
             ["creek", "dock", "map", "cave"],
             "The creek and the dock have water. Then the map and the cave, in the order you went.",
+            "reading-comprehension",
+        ),
+        order(
+            "e4",
+            "Light the dock torch first. Then light the others backwards, from the last place "
+            "you went.",
+            items(four),
+            ["dock", "cave", "creek", "map"],
+            "The dock first. Then backwards: the cave, the creek, then the map.",
             "reading-comprehension",
         ),
     ]

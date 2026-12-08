@@ -29,3 +29,17 @@ export function recoveredText(
     ? `${lead} Back on solid ground. Have another go!`
     : 'Whoops! Back on solid ground. Have another go!';
 }
+
+/**
+ * ADR-077 decision 5 (GitHub #187): the child's per-visit "how tricky" control. Every choice is a
+ * fine way to play, so none of these names sounds like giving up or like a reward.
+ */
+export const PLATFORMING_CHOICE_GROUP_LABEL = 'How tricky?';
+
+export const PLATFORMING_CHOICE_LABELS: Readonly<
+  Record<'RELAXED' | 'STANDARD' | 'CHALLENGE', string>
+> = {
+  RELAXED: 'Gentle',
+  STANDARD: 'Usual',
+  CHALLENGE: 'Tricky',
+};

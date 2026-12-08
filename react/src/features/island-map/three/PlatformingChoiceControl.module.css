@@ -1,0 +1,52 @@
+/* ADR-077 decision 5: the child's per-visit "how tricky" control, in the stage's control column. */
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+
+.caption {
+  padding: 0 var(--space-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.choice {
+  min-height: 3rem;
+  min-width: 3rem;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.choice[aria-pressed='true'] {
+  border-color: #f4d35e;
+  background: rgba(244, 211, 94, 0.35);
+}
+
+.choice:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+/* Narrow phones in portrait: no caption (the group keeps its spoken name). */
+@media (max-width: 420px) {
+  .caption {
+    display: none;
+  }
+}

@@ -17,6 +17,14 @@ A denied turn makes no model call and is audited as RATE_LIMITED (or KILL_SWITCH
 counted as a generation. If the counter store itself fails, the turn fails closed: no model call
 (`RATE_LIMIT_UNAVAILABLE`). Counts include denied attempts, so hammering a limit does not reopen
 it.
+
+LAI-AI-17 adds (docs/AI_COST_CONTROLS.md):
+
+* a per-route kill switch (`AIServiceControl.disabled_routes`), checked with the global one;
+* daily **token** budgets per session and per child (`SESSION_TOKENS`, `CHILD_TOKENS`). A turn is
+  admitted only while the tokens already spent are under budget (`BUDGET_EXHAUSTED` otherwise);
+  `charge()` adds what the call used once it returns. Tokens are only known afterwards, so one
+  turn may overshoot a budget by at most its own size; the next one is refused.
 """
 
 import logging
@@ -25,34 +33,69 @@ from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import ImproperlyConfigured
 from django.db import DatabaseError, connection, transaction
 
+from .. import cost_settings
 from ..models import AIServiceControl, UsageScope
 
 logger = logging.getLogger("lai.ai")
 
 CONTROL_CACHE_SECONDS = 15
-_CONTROL_CACHE_KEY = "lai-ai-service-control"
+_CONTROL_CACHE_KEY = "lai-ai-service-control-v2"
 PRUNE_AFTER = timedelta(days=2)
 
 
 @dataclass(frozen=True)
 class Admission:
     allowed: bool
-    # "", "KILL_SWITCH", "RATE_LIMITED" or "RATE_LIMIT_UNAVAILABLE"
+    # "", "KILL_SWITCH", "RATE_LIMITED", "BUDGET_EXHAUSTED" or "RATE_LIMIT_UNAVAILABLE"
     denial: str = ""
     inflight_subject: str = ""
     inflight_window: datetime | None = None
 
 
-def model_calls_enabled() -> bool:
+@dataclass(frozen=True)
+class Control:
+    """The runtime switches, as every process sees them (cached `CONTROL_CACHE_SECONDS`)."""
+
+    model_calls_enabled: bool = True
+    response_cache_enabled: bool = True
+    disabled_routes: frozenset[str] = frozenset()
+    # Changes whenever the row is saved; part of every response-cache key, so any Admin change
+    # to the switches also invalidates every cached reply on every process.
+    generation: str = "default"
+
+
+def control() -> Control:
     cached = cache.get(_CONTROL_CACHE_KEY)
-    if cached is not None:
-        return bool(cached)
+    if isinstance(cached, Control):
+        return cached
     row = AIServiceControl.objects.filter(pk=1).first()
-    enabled = row.model_calls_enabled if row else True
-    cache.set(_CONTROL_CACHE_KEY, enabled, CONTROL_CACHE_SECONDS)
-    return enabled
+    snapshot = (
+        Control(
+            model_calls_enabled=row.model_calls_enabled,
+            response_cache_enabled=row.response_cache_enabled,
+            disabled_routes=row.disabled_route_set(),
+            generation=row.updated_at.isoformat(),
+        )
+        if row
+        else Control()
+    )
+    cache.set(_CONTROL_CACHE_KEY, snapshot, CONTROL_CACHE_SECONDS)
+    return snapshot
+
+
+def model_calls_enabled() -> bool:
+    return control().model_calls_enabled
+
+
+def switch_denial(route_name: str = "") -> str:
+    """The denial `KILL_SWITCH` when model calls are off everywhere or for this route, else ""."""
+    current = control()
+    if not current.model_calls_enabled or route_name in current.disabled_routes:
+        return "KILL_SWITCH"
+    return ""
 
 
 def clear_control_cache() -> None:
@@ -96,17 +139,40 @@ def _prune(at: datetime) -> None:
         cursor.execute("DELETE FROM ai_aiusagecounter WHERE window_start < %s", [at - PRUNE_AFTER])
 
 
-def admit(child, *, session_id: str = "", at: datetime | None = None) -> Admission:
+_READ = """
+SELECT count FROM ai_aiusagecounter WHERE scope = %s AND subject = %s AND window_start = %s
+"""
+
+
+def _read(scope: str, subject: str, window: datetime) -> int:
+    with connection.cursor() as cursor:
+        cursor.execute(_READ, [scope, subject, window])
+        row = cursor.fetchone()
+    return row[0] if row else 0
+
+
+def _session_subject(child, session_id: str) -> str:
+    return f"session:{child.pk}:{session_id}"[:160]
+
+
+def admit(
+    child, *, session_id: str = "", route_name: str = "", at: datetime | None = None
+) -> Admission:
     """Counts this turn against every limit and says whether a model call may happen."""
     at = at or datetime.now(UTC)
     try:
-        if not model_calls_enabled():
-            return Admission(False, "KILL_SWITCH")
+        denial = switch_denial(route_name)
+        if denial:
+            return Admission(False, denial)
         with transaction.atomic():
             return _count(child, session_id, at)
     except DatabaseError:
         logger.exception("ai.usage store unavailable")
         return Admission(False, "RATE_LIMIT_UNAVAILABLE")
+    except ImproperlyConfigured:
+        # A budget setting out of range: fail closed, never call the model unbounded.
+        logger.exception("ai.usage budget misconfigured")
+        return Admission(False, "CONFIGURATION")
 
 
 def _count(child, session_id: str, at: datetime) -> Admission:
@@ -140,7 +206,7 @@ def _count(child, session_id: str, at: datetime) -> Admission:
         checks.append(
             (
                 UsageScope.SESSION_DAY,
-                f"session:{child.pk}:{session_id}"[:160],
+                _session_subject(child, session_id),
                 day,
                 settings.LAI_AI_SESSION_TURNS_PER_DAY,
                 {"child": child},
@@ -149,6 +215,18 @@ def _count(child, session_id: str, at: datetime) -> Admission:
     for scope, subject, window, limit, owners in checks:
         if _bump(scope, subject, window, 1, **owners) > limit:
             return Admission(False, "RATE_LIMITED")
+    budgets = [(UsageScope.CHILD_TOKENS, child_key, "LAI_AI_CHILD_TOKENS_PER_DAY")]
+    if session_id:
+        budgets.append(
+            (
+                UsageScope.SESSION_TOKENS,
+                _session_subject(child, session_id),
+                "LAI_AI_SESSION_TOKENS_PER_DAY",
+            )
+        )
+    for scope, subject, setting in budgets:
+        if _read(scope, subject, day) >= cost_settings.get(setting):
+            return Admission(False, "BUDGET_EXHAUSTED")
     inflight = _bump(UsageScope.CHILD_INFLIGHT, child_key, minute, 1, child=child)
     if inflight > settings.LAI_AI_CHILD_CONCURRENT_TURNS:
         _bump(UsageScope.CHILD_INFLIGHT, child_key, minute, -1, child=child)
@@ -172,3 +250,27 @@ def release(child, admission: Admission) -> None:
             )
     except DatabaseError:
         logger.exception("ai.usage release failed")
+
+
+def charge(child, *, session_id: str = "", tokens: int, at: datetime | None = None) -> None:
+    """Adds the tokens one model call used to the child's and the session's daily budgets.
+
+    Best effort, like `release`: a failed write is logged, never raised. The next admission
+    reads the store again, so a lost charge only ever makes a budget looser by one turn.
+    """
+    if tokens <= 0:
+        return
+    day = _window(at or datetime.now(UTC), "day")
+    try:
+        with transaction.atomic():
+            _bump(UsageScope.CHILD_TOKENS, f"child:{child.pk}", day, tokens, child=child)
+            if session_id:
+                _bump(
+                    UsageScope.SESSION_TOKENS,
+                    _session_subject(child, session_id),
+                    day,
+                    tokens,
+                    child=child,
+                )
+    except DatabaseError:
+        logger.exception("ai.usage charge failed")

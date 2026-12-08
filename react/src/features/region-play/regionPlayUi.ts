@@ -58,12 +58,12 @@ export const PLAY_COPY = {
   // Objective and hints (TR-12)
   // Pip's Missing Treasure (TR-14)
   chestNeedsKey: 'This chest is locked. You need a key to open it!',
-  chestNotYet: "Not yet! Follow Pip's clues to find the treasures in order.",
+  chestNotYet: 'Not yet! This chest opens later. Open the other chests first.',
   // #102: a chest that the stage before it opens; it never asks a question of its own.
   chestOpensByPuzzle: 'This chest opens by itself when you finish the challenge nearby.',
   puzzleTouch: 'Touch the rune stone with the right number. You can also choose it here.',
   puzzleSolved: 'The pedestal glows! The golden chest is unlocked.',
-  puzzleWrong: 'Not that stone. The numbers changed. Try again!',
+  puzzleWrong: 'Not quite. The numbers changed. Try again!',
   puzzleFirst: 'Read the glowing pedestal first. Then touch a stone.',
   pipClue: 'My clue:',
   youPickedUp: 'You found something!',
@@ -72,11 +72,10 @@ export const PLAY_COPY = {
   // Lookout Point (TR-17) and the spyglass replay (TR-20)
   bridgeOpened: 'The gate is open and the bridge is mended! Walk across to Lookout Point.',
   replayGreat: 'Great counting!',
-  replayNote:
-    'That was a new puzzle and you got it right. There is no new treasure this time, but you are getting even better. Play again whenever you like!',
+  replayNote: 'You got it! No new treasure this time. Play again any time!',
   replayAgain: 'Play again',
   lookoutHint:
-    'The bridge to Lookout Point is open. Cross it and look through the spyglass. You can play as often as you like!',
+    'Cross the bridge to Lookout Point and look through the spyglass. Play as often as you like!',
   hint: 'Hint',
   hintClose: 'Got it',
   defaultGiver: 'your friend',
@@ -89,7 +88,7 @@ export const PLAY_COPY = {
   errorAccountSetup: 'We are still getting your island ready. Please try again in a moment.',
   errorNotAllowed: 'This is not open for you right now. Please ask a grown-up.',
   errorNotHere: 'This is not here right now.',
-  errorTryAgain: 'Something went wrong. Let us try that again.',
+  errorTryAgain: 'That did not work. Let us try that again.',
   errorSessionEnded: 'This visit has ended. Come back to play again!',
   retry: 'Try that again',
 } as const;

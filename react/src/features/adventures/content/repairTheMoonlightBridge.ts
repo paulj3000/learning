@@ -23,10 +23,10 @@ export const REPAIR_THE_MOONLIGHT_BRIDGE: AdventureDefinition = {
       presentation: {
         kind: 'narrative',
         speaker: 'Pirate Pip',
-        text: 'Ahoy! The bridge into the bay has planks missing, and the moon rises soon. Will you help me repair it?',
+        text: 'Ahoy! The bridge into the bay has planks missing. Will you help me repair it?',
       },
       transitions: [{ when: 'always', nextStepId: 'count-planks' }],
-      fallback: { text: 'The bridge needs repairing before the moon rises.' },
+      fallback: { text: 'The bridge into the bay needs repairing.' },
     },
     {
       id: 'count-planks',
@@ -60,9 +60,9 @@ export const REPAIR_THE_MOONLIGHT_BRIDGE: AdventureDefinition = {
         kind: 'choice',
         prompt: 'Which bundle of planks adds up to what Pirate Pip needs?',
         options: [
-          { id: 'bundle-2-2', label: '2 planks + 2 planks', groups: [2, 2] },
-          { id: 'bundle-1-2', label: '1 plank + 2 planks', groups: [1, 2] },
-          { id: 'bundle-3-3', label: '3 planks + 3 planks', groups: [3, 3] },
+          { id: 'bundle-2-2', label: '2 planks and 2 planks', groups: [2, 2] },
+          { id: 'bundle-1-2', label: '1 plank and 2 planks', groups: [1, 2] },
+          { id: 'bundle-3-3', label: '3 planks and 3 planks', groups: [3, 3] },
         ],
         correctOptionId: 'bundle-2-2',
       },
@@ -72,7 +72,7 @@ export const REPAIR_THE_MOONLIGHT_BRIDGE: AdventureDefinition = {
       ],
       hintPolicy: {
         ladder: [
-          "You've got this! Which bundle adds up to what Pirate Pip needs?",
+          "You've got this! Which bundle makes the planks we need?",
           'Pirate Pip needs 4 planks in total.',
           'Add the two numbers in each bundle together.',
           '2 planks plus 2 planks makes 4 planks.',
@@ -168,7 +168,7 @@ export const REPAIR_THE_MOONLIGHT_BRIDGE: AdventureDefinition = {
         ladder: [
           'Almost there! One more plank to place.',
           'Look for the last empty gap in the bridge.',
-          'Pirate Pip pointed at the middle of the bridge earlier.',
+          'Look at the middle of the bridge. Is that gap still empty?',
           'The gap right in the middle is still empty.',
           'Place the final plank in the middle gap.',
         ],
