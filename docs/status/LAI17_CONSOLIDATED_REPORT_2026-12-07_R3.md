@@ -54,17 +54,19 @@ deployed, purchased or owner-accepted. Companion pages:
 | 2 | #285 | Merges cleanly | Re-run CI after #290 |
 | 3 | #286 LAI-NAV-01 | `ae4519e2` (LAI 01 added a status entry); CI running | Recheck after #290 |
 | 4 | #288 LAI-NAV-02 | Still `6abc0e59`; LAI 02's lease push not done | Follow up with LAI 02 |
-| 5 | #289 LAI-NAV-03 (with 6b `7f4156c2`) | `df65cc1d`, CI green | After #288 |
+| 5 | #310 LAI-NAV-16, then #289 LAI-NAV-03 and #311 | #289 is now `15806a0a` and contains #310 | #310 first (see the update below) |
 | 6 | #291, #292 | Merge cleanly | In order |
 | 7 | #297 NAV-05 matrix | Draft | Run on the integration candidate |
 | 8 | #234 guidance | Conflicts | LAI 04 rebase; merges last |
 
 Each merge needs its own authorization. LAI-17 re-checks the merge and CI after each one.
 
-**Reported but not yet verified:** LAI 03 relays an owner decision **D-NAV-16**, a standard exit
-set (previous, realm, harbor and leave), led by LAI 04 on `fix/LAI-NAV-16-standard-exits`. No
-branch has been pushed yet. It follows #289 and does not change the order above. Please confirm
-D-NAV-16 so LAI-17 can record it.
+**Update, 2026-12-08:**
+- **D-NAV-16** (standard exits) is confirmed as an owner decision through the Manager. It is
+  implemented in #310, which LAI 04 is updating with parent-derived "Back to [Realm]" exits.
+- **#310 must merge before #289 (now `15806a0a`) and #311.** Both already contain #310's commit
+  `0fdf8d88`, as LAI-17 verified by ancestry.
+- **LAI 05 owns the final slot order** in its integration report, and LAI-17 follows it.
 
 ### 4. Agent assignments (orchestrator, at most 3 at once)
 
@@ -96,7 +98,6 @@ unblock LAI 13, 12, 10 and 15 at once. Those PRs are independent of the navigati
 - **D-NAV-7:** the spiral-shell reward. Recommend keeping it dormant.
 - **D-AST-5:** the Omabuarts licence forbids making the assets obtainable by end users, which a web
   game does. Recommend the CC0 items now; buy nothing until the vendor confirms in writing.
-- Confirm **D-NAV-16**.
 
 **Open from before:**
 - D-OWN-1: the dev deploy steps;

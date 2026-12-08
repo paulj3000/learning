@@ -60,6 +60,17 @@ Decided on 2026-12-07, third round (owner decisions and the next development wav
 - **ADRs.** ENG-QA-02 (LAI 16): the consolidated desktop and tablet walkthrough plus the ADR-076
   ratification package. Nothing is ratified automatically; ADR-049 waits for live speech.
 
+- **D-NAV-16, standard exits.** Owner decision of 2026-12-08, confirmed to LAI-17 through the
+  Manager (LAI 01 to 08), who received it directly from the owner. LAI-17 did not see it first-hand.
+  - It sets four standard exits: Back to Welcome Harbor, Leave Island, Back to [Previous Location],
+    and a parent-derived "Back to [Realm]". It also covers option A for 16b, 16a (no redundant
+    realm exit), the door rule and the icons.
+  - The North Pole rule is generalized to parent-derived realm exits in every realm.
+  - LAI 04 is implementing it in #310.
+  - **Merge order:** #310 must merge before #289 and #311, because both contain its commit
+    `0fdf8d88`. LAI 05 owns the slot order.
+  - LAI 04's handoff notes were relayed into NAV-ENGINE-02, 03 and 04.
+
 New owner items from the third round (the top of the open list):
 
 | ID | Decision | Recommendation | Reason | Blocks prod | Blocked |
