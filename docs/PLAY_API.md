@@ -103,7 +103,7 @@ to this child by the rules `GET islands/` applies (LAI-NAV-06): the Island is ac
 child's age band, not hidden by a seasonal window and its `travelRequirement` is met; the Place
 is active, not seasonally hidden and its `unlockRequirement` is met; and the region's own
 prerequisite holds (`firepeak-heart` needs `FIREPEAK_VOLCANO_AWAKENED`, the Firepeak Volcano
-quest's completion). `GET regions/{regionId}/` answers `404` in the same cases. An open
+quest's completion). Bolt's Workshop (`bolts-workshop`, owner D1) is a bundled 3D scene with a Django Area row, so the same rules gate it: its Place needs `ROBOT_RESCUE_COMPLETE`. `GET regions/{regionId}/` answers `404` in the same cases. An open
 (ACTIVE or PAUSED) session is always resumed, so a deep link can never take a save away.
 
 ```json
@@ -394,6 +394,8 @@ above again, then starts or resumes the child's one ACTIVE session for that Adve
   unmet has `available: false`, `lockedReason: "PREREQUISITES_NOT_MET"` and `prerequisites`
   listing `{"type": "WORLD_CHANGE_PRESENT", "changeKey": ...}` (LAI-NAV-06; today only the
   Heart of Firepeak). An Area with an open session is never reported locked.
+  A bundled Area (`scene.bundledManifest`, Bolt's Workshop) is `available` without Django chests
+  or puzzles: its activities are in the client manifest.
 - `autoSelectIslandId` is set when exactly one Island is available.
 - **AP-03 discovery details** on each Island:
   - `ageBands`: the Island's supported age bands.

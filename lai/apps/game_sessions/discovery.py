@@ -143,7 +143,9 @@ def region_entries(child, regions) -> list[RegionEntry]:
             if (spec := chest.challenge_for(child.age_band)) is not None
             and spec.status == ContentStatus.PUBLISHED
         ]
-        playable = bool(specs) or has_puzzle_for_band(region, child.age_band)
+        playable = (
+            bool(specs) or has_puzzle_for_band(region, child.age_band) or is_bundled_area(region)
+        )
         opened = sum((region.location.slug, chest.world_change_key) in changes for chest in chests)
         open_session = open_by_region.get(region.region_id)
         last = latest.get(region.region_id)
@@ -357,6 +359,16 @@ REGION_PREREQUISITES: dict[str, tuple[str, ...]] = {
 def missing_region_prerequisites(region, change_keys: set[str]) -> tuple[str, ...]:
     """The keys of `REGION_PREREQUISITES` this child does not have yet, in authored order."""
     return tuple(k for k in REGION_PREREQUISITES.get(region.region_id, ()) if k not in change_keys)
+
+
+def is_bundled_area(region) -> bool:
+    """A 3D Area whose world is a bundled client manifest (D1: Bolt's Workshop).
+
+    Its activities live in the manifest, not in Django chests or puzzles, so it is playable for
+    every band it serves without one; Django still decides who may enter it (`entry_open`).
+    """
+    scene = region.scene if isinstance(region.scene, dict) else {}
+    return bool(scene.get("bundledManifest"))
 
 
 def region_entry_open(child, region) -> bool:
