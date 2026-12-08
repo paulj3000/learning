@@ -99,7 +99,10 @@ together.
 `PlayerRecovered.hazardId`, which lands in both maps together. Engine-only additions (no
 island-map counterpart, so outside the parity test): `PlayerLandedOn`, `PlayerBouncedFrom` and
 `PlayerBumpedHead` from the opt-in `gameplay.targets` capability, see
-[target-commits.md](target-commits.md).
+[target-commits.md](target-commits.md). ER-11 adds `MechanismRotated { id, step, yawDegrees,
+seconds }` and `MechanismMoved { id, step, offset, seconds }` from the opt-in
+`gameplay.mechanisms` capability, see [mechanisms.md](mechanisms.md); the island-map
+`WorldEngineEventMap` must gain the same two entries for the parity test.
 
 ## 4. Player, physics and environment
 

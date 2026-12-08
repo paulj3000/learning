@@ -15,6 +15,7 @@ import type { CollectiblesConfig } from './collectibles';
 import type { GameplayRuntime } from './common';
 import type { DoorsConfig } from './doors';
 import type { HazardsConfig } from './hazards';
+import type { MechanismsConfig } from './mechanisms';
 import type { PlatformsConfig } from './platforms';
 import type { RollersConfig } from './rollers';
 
@@ -26,6 +27,7 @@ export interface GameplayLayout {
   collectibles?: CollectiblesConfig;
   doors?: DoorsConfig;
   hazards?: HazardsConfig;
+  mechanisms?: MechanismsConfig;
   platforms?: PlatformsConfig;
   rollers?: RollersConfig;
   volumes?: EnvironmentVolumesConfig;
