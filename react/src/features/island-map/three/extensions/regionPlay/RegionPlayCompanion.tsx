@@ -4,7 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import type { JsonObject } from '../../../../../api/parse';
 import type { AnswerOutcome, PickupOutcome, TalkOutcome } from '../../../../../api/play/types';
 import { prefersReducedMotion } from '../../../../../lib/motionPreference';
-import { AREA_COPY, asRevealOutcome, currentPuzzle } from '../../../../region-play/areaPuzzleUi';
+import {
+  asRevealOutcome,
+  currentPuzzle,
+  returnActionLabel,
+} from '../../../../region-play/areaPuzzleUi';
 import { parsePuzzleParams } from '../../../../region-play/areaPuzzles';
 import { useAuth } from '../../../../auth/AuthContext';
 import type { PlayOutcome } from '../../../../npc-manager/dialogue/triggers';
@@ -812,7 +816,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
         returnAction={
           returnPuzzle && !returnPuzzle.locked && !returnPuzzle.solved
             ? {
-                label: AREA_COPY.showProfessor,
+                label: returnActionLabel(returnPuzzle, event.label),
                 busy: state.busy === 'solvePuzzle',
                 onReturn: () => void returnToNpc(returnPuzzle.puzzleId, returnPuzzle.title),
               }
@@ -919,7 +923,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
       {doubloons && !onStage ? counter : null}
       {hintOpen ? (
         <div className={onStage ? styles.stageHintBubble : styles.hintBubble} role="status">
-          <p>{nextStepHint(objective, bootstrap?.chests ?? [], areaStep)}</p>
+          <p>{nextStepHint(objective, bootstrap?.chests ?? [], areaStep, regionId)}</p>
           <button type="button" className={styles.hintClose} onClick={() => setHintOpen(false)}>
             {PLAY_COPY.hintClose}
           </button>
