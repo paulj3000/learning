@@ -10,7 +10,9 @@ describe('parseTideTrialConfig', () => {
     const parsed = parseTideTrialConfig(BAY_CONFIG);
     expect(parsed.interactionId).toBe('bay-broken-bridge');
     expect(parsed.ageBands).toEqual(['EXPLORER']);
-    expect(parsed.worldChange.changeKey).toBe('BRIDGE_REPAIRED');
+    // D13 (owner, 2026-12-08): the trial records no world change.
+    expect(parsed).not.toHaveProperty('worldChange');
+    expect(BAY_CONFIG).not.toHaveProperty('worldChange');
   });
 
   it('names the first bad field', () => {

@@ -173,7 +173,7 @@ describe('Pirate Builder Bay on the generic view: parity with PirateBuilderBayWo
     expect(resumeOrStartSession).not.toHaveBeenCalled();
   });
 
-  it("repairs the bridge for real when an Explorer's deck survives the tide", async () => {
+  it("an Explorer's win keeps its in-scene result and posts no world change (D13)", async () => {
     const user = userEvent.setup();
     renderBay('EXPLORER');
     await openThingsToDo();
@@ -187,13 +187,9 @@ describe('Pirate Builder Bay on the generic view: parity with PirateBuilderBayWo
       await screen.findByRole('button', { name: 'Walk across the bridge' }),
     ).toBeInTheDocument();
     expect(fakeTideTrial.complete).toHaveBeenCalledTimes(1);
-    expect(recordWorldChangeOnce).toHaveBeenCalledWith(
-      'child-1',
-      'pirate-builder-bay',
-      'REPAIR',
-      'BRIDGE_REPAIRED',
-      'exploration:beat-the-tide',
-    );
+    // D13 (owner, 2026-12-08): the win posts no world change (BRIDGE_REPAIRED comes only from
+    // the bridge-repair adventures), and keeps its in-scene result and celebration.
+    expect(recordWorldChangeOnce).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Walk across the bridge' }));
     expect(screen.queryByRole('region', { name: 'Beat the Tide' })).not.toBeInTheDocument();
