@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { hidesLinkedArea, placeCardEntry, splitLinkedArea } from './placeEntry';
-import { resolveDestination } from './destinations';
+import { cardEntryPlaces, hidesLinkedArea, placeCardEntry, splitLinkedArea } from './placeEntry';
+import { getDestination, resolveDestination } from './destinations';
+import placeEntrySource from './placeEntry.ts?raw';
 
 /** The open entry's href, or null. */
 const hrefOf = (...args: Parameters<typeof placeCardEntry>) => {
@@ -162,5 +163,74 @@ describe('splitLinkedArea (LAI-NAV-01, contract R2)', () => {
   it('hides the linked Area only for the bay', () => {
     expect(hidesLinkedArea('pirate-builder-bay')).toBe(true);
     expect(hidesLinkedArea('firepeak-volcano')).toBe(false);
+  });
+});
+
+describe('LAI 03 Places on their cards (LAI-NAV-03)', () => {
+  const ORIGIN = '/island/child-1/realms';
+  const entryOf = (slug: string, worldChanges?: ReadonlySet<string>) =>
+    placeCardEntry('child-1', slug, 'PATHFINDER', ORIGIN, worldChanges);
+  const pathOf = (entry: ReturnType<typeof placeCardEntry>) =>
+    entry?.status === 'open' ? entry.href.split('?')[0] : null;
+
+  it('opens Firepeak Volcano and North Pole Village directly (no prerequisite)', () => {
+    expect(pathOf(entryOf('firepeak-volcano'))).toBe('/island/child-1/explore/firepeak-volcano');
+    expect(pathOf(entryOf('north-pole-village'))).toBe(
+      '/island/child-1/explore/north-pole-village',
+    );
+  });
+
+  it.each([
+    ['firepeak-heart', 'FIREPEAK_VOLCANO_AWAKENED'],
+    ['dragons-sanctuary', 'DRAGON_OF_EMBER_MOUNTAIN_COMPLETE'],
+    ['fossil-ridge-camp', 'DINOSAUR_EXPEDITION_COMPLETE'],
+  ])('%s: unknown keeps the card link, missing is locked, present opens', (slug, key) => {
+    // Not loaded (or failed): unknown, so the card keeps its own link; never a lock.
+    expect(entryOf(slug)).toBeNull();
+    expect(entryOf(slug, new Set())).toMatchObject({ status: 'locked' });
+    expect(pathOf(entryOf(slug, new Set([key])))).toBe(`/island/child-1/explore/${slug}`);
+  });
+
+  it("gives the Heart LAI 03's calm locked copy", () => {
+    expect(entryOf('firepeak-heart', new Set())).toEqual({
+      status: 'locked',
+      hint: 'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
+    });
+  });
+});
+
+describe('card-entry Places own the Area they hide (LAI 01 guard, LAI-NAV-03)', () => {
+  it("opens each non-split card Place's own scene, so hiding its Area link loses nothing", () => {
+    for (const slug of cardEntryPlaces()) {
+      if (hidesLinkedArea(slug)) continue;
+      expect(getDestination(slug)?.scene?.regionId, slug).toBe(slug);
+    }
+  });
+});
+
+describe('CARD_ENTRY_PLACES union (LAI 01, LAI 02 #288, LAI 03; manager rule 2026-12-08)', () => {
+  const NINE = [
+    // LAI 01
+    'pirate-builder-bay',
+    // LAI 02 (#288): the castle, its Writing Room, the forest
+    'storykeeper-castle',
+    'castle-writing-room',
+    'wonderwild-forest',
+    // LAI 03: Firepeak, North Pole Village, the secret Places
+    'firepeak-volcano',
+    'firepeak-heart',
+    'north-pole-village',
+    'dragons-sanctuary',
+    'fossil-ridge-camp',
+  ];
+
+  it('holds exactly the nine Places from all three agents', () => {
+    expect([...cardEntryPlaces()].sort()).toEqual([...NINE].sort());
+  });
+
+  it('writes each Place once in the source (a Set would hide a duplicated merge line)', () => {
+    for (const slug of NINE) {
+      expect(placeEntrySource.split(`'${slug}',`).length - 1, slug).toBe(1);
+    }
   });
 });
