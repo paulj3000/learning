@@ -55,13 +55,6 @@ export const EXIT_POLICY = {
    * other page, the Welcome Harbor page (D1).
    */
   harbor: HARBOR_TARGETS,
-  /**
-   * D-NAV-16a (owner, 2026-12-08): "Back to <Realm>" only where it reaches a genuinely distinct
-   * playable destination: a Realm with its own walkable hub (`/worlds/:slug`, such as Creature
-   * Care Cove). The home Realm's hub is Welcome Harbor, and a Realm page (`/realms/:slug`) is a
-   * browsing preview, so neither gets one.
-   */
-  realmExit: 'own-hub-only' as 'own-hub-only' | 'realm-page',
   /** The Realms selection page every "Leave island" returns to (AP-03). */
   leave: { kind: 'realm-explorer' } as PortalDestination,
 } as const;
@@ -199,7 +192,8 @@ export function exitPlaceForPath(
   const [section, slug, sub, template] = rest as string[];
 
   if (section === undefined) return { ...none, realmSlug: HOME_REALM_SLUG };
-  if (section === 'realms') return { ...none, realmSlug: slug ?? null };
+  // The Realms pages are browsing pages: no Realm to go back to.
+  if (section === 'realms') return none;
   if (section === 'worlds' && slug) return { ...none, realmSlug: slug };
 
   if (section === 'explore' && slug) {
@@ -221,6 +215,18 @@ export function exitPlaceForPath(
       if (carried?.startsWith(`${root}/explore/`)) {
         const label = registeredReturnLabel(childId, carried);
         if (label) return { ...none, realmSlug, previous: { href: carried, label } };
+      }
+      // A Place with no page of its own (a Realm Django alone serves) steps back to its scene.
+      const destination = destinationForPlace(slug);
+      if (!SOURCE_PLACES.has(slug) && destination?.scene) {
+        return {
+          ...none,
+          realmSlug,
+          previous: {
+            href: portalPath(childId, destination.entries.default.to),
+            label: backTo(destination.title),
+          },
+        };
       }
       const title = placeTitle(slug);
       const href = portalPath(childId, { kind: 'place', locationSlug: slug });
@@ -244,25 +250,38 @@ export function exitPlaceForPath(
   return none;
 }
 
-/** The Realm's own exit, if it has a genuinely distinct playable destination (D-NAV-16a). */
-export function realmExitFor(childId: string, realmSlug: string): StandardExit | null {
+/**
+ * A Realm's main destination (its hub), derived from the registry (D-NAV-16, 2026-12-08): the
+ * destination marked `realmHub`, else the Realm's own walkable hub page (`/worlds/:slug`, a Realm
+ * the client registers, such as Creature Care Cove). Null for the home Realm, whose hub is
+ * Welcome Harbor (the harbor exit covers it), and for a Realm with neither.
+ */
+export function realmHubHref(
+  childId: string,
+  realmSlug: string,
+  destinations: readonly PlayableDestination[] = allDestinations(),
+): string | null {
   if (realmSlug === HOME_REALM_SLUG) return null;
-  const title = realmTitle(realmSlug);
-  if (!title) return null;
-  if (EXIT_POLICY.realmExit === 'realm-page') {
-    return {
-      kind: 'realm',
-      label: backTo(title),
-      href: portalPath(childId, { kind: 'realm', realmSlug }),
-    };
-  }
-  // A Realm whose own hub the client registers (WorldHubPage) is walkable and playable.
-  if (!getWorld(realmSlug)) return null;
-  return {
-    kind: 'realm',
-    label: backTo(title),
-    href: portalPath(childId, { kind: 'island', worldSlug: realmSlug }),
-  };
+  const hub = destinations.find((d) => d.realmSlug === realmSlug && d.realmHub === true);
+  if (hub) return portalPath(childId, hub.entries.default.to);
+  return getWorld(realmSlug) ? portalPath(childId, { kind: 'island', worldSlug: realmSlug }) : null;
+}
+
+/**
+ * "Back to <Realm>" (D-NAV-16): shown inside a Realm's separate places (an adventure, a building,
+ * a zone), leading to the Realm's hub. Not shown in the hub itself: the exit would lead to the
+ * page the child is on, so `standardExits` drops it. Derived for every Realm, present and future.
+ */
+export function realmExitFor(
+  childId: string,
+  realmSlug: string,
+  destinations: readonly PlayableDestination[] = allDestinations(),
+): StandardExit | null {
+  const href = realmHubHref(childId, realmSlug, destinations);
+  // The Realm's name; for a Realm the client cannot name, its hub's own title.
+  const hubTitle = destinations.find((d) => d.realmSlug === realmSlug && d.realmHub)?.title;
+  const title = href ? (realmTitle(realmSlug) ?? hubTitle ?? null) : null;
+  return href && title ? { kind: 'realm', label: backTo(title), href } : null;
 }
 
 /**

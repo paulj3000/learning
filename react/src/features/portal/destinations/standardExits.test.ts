@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DESTINATIONS } from './destinations';
+import type { PlayableDestination } from './destinations';
 import {
   EXIT_POLICY,
+  realmExitFor,
   STANDARD_EXIT_ORDER,
   exitPlaceForPath,
   standardExits,
@@ -44,14 +46,30 @@ describe('standardExits (D-NAV-16)', () => {
     }
   });
 
-  it('North Pole: its Realm page is a preview of this one village, so no realm exit', () => {
+  it('North Pole hub: in its main destination there is no "Back to North Pole"', () => {
     expect(summary(`/island/${C}/explore/north-pole-village`)).toEqual([
       ['harbor', 'Back to Welcome Harbor', HARBOR_3D],
       ['leave', 'Leave island', REALMS],
     ]);
   });
 
-  it('a Realm with its own walkable hub keeps "Back to <Realm>" to that hub', () => {
+  it('North Pole child: any place inside the Realm gets "Back to North Pole" to the village', () => {
+    expect(realmExitFor(C, 'north-pole')).toEqual({
+      kind: 'realm',
+      label: 'Back to North Pole',
+      href: `/island/${C}/explore/north-pole-village`,
+    });
+  });
+
+  it('North Pole child: an adventure inside the Realm has one way back to its hub', () => {
+    const village = `/island/${C}/explore/north-pole-village`;
+    const exits = exitsAt(`/island/${C}/locations/north-pole-village/adventures/sleigh-count`);
+    // The step back and "Back to North Pole" lead to the same hub, so they are one control.
+    expect(exits.filter((exit) => exit.href === village)).toHaveLength(1);
+    expect(exits.map((exit) => exit.kind)).toEqual(['previous', 'harbor', 'leave']);
+  });
+
+  it('Creature Care Cove: its Places lead back to its hub; the hub shows none', () => {
     expect(exitsAt(`/island/${C}/locations/cove-care-beach`)[0]).toEqual({
       kind: 'realm',
       label: 'Back to Creature Care Cove',
@@ -193,12 +211,50 @@ describe('standardExits (D-NAV-16)', () => {
     expect(exitsAt(HARBOR_3D).map((e) => e.kind)).not.toContain('harbor');
   });
 
-  it('the owner policy is data: each harbor target and the realm-exit rule are one setting', () => {
+  it('every Realm has at most one hub, and only a non-home Realm with a hub gets a realm exit', () => {
+    const realms = new Set(Object.values(DESTINATIONS).map((d) => d.realmSlug));
+    for (const realm of realms) {
+      const hubs = Object.values(DESTINATIONS).filter((d) => d.realmSlug === realm && d.realmHub);
+      expect(hubs.length, realm).toBeLessThanOrEqual(1);
+    }
+    expect(realmExitFor(C, 'learning-adventure-island')).toBeNull();
+  });
+
+  it('a future Realm inherits hub and child exits from its registry rows alone', () => {
+    const base = {
+      realmSlug: 'moon-base',
+      gate: 'server' as const,
+      returnTo: { to: { kind: 'island-explorer' as const }, title: 'Welcome Harbor' },
+    };
+    const future = [
+      {
+        ...base,
+        id: 'moon-base-dome',
+        title: 'Moon Base',
+        realmHub: true as const,
+        entries: { default: { to: { kind: 'area' as const, regionId: 'moon-base-dome' } } },
+        scene: { regionId: 'moon-base-dome', spawnId: null },
+      },
+      {
+        ...base,
+        id: 'moon-crater',
+        title: 'The Crater',
+        entries: { default: { to: { kind: 'area' as const, regionId: 'moon-crater' } } },
+        scene: { regionId: 'moon-crater', spawnId: null },
+      },
+    ] as unknown as PlayableDestination[];
+    expect(realmExitFor(C, 'moon-base', future)).toEqual({
+      kind: 'realm',
+      label: 'Back to Moon Base',
+      href: `/island/${C}/explore/moon-base-dome`,
+    });
+  });
+
+  it('the owner policy is data: each harbor target is one setting', () => {
     expect(EXIT_POLICY.harbor).toEqual({
       fromScene: { kind: 'area', regionId: 'welcome-harbor' },
       fromPage: { kind: 'island-explorer' },
     });
-    expect(EXIT_POLICY.realmExit).toBe('own-hub-only');
   });
 });
 
