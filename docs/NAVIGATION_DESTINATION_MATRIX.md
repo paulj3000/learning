@@ -276,6 +276,9 @@ instead of a sign-in round trip; child sign-in redirect waits on #119.
 
 ## 6. Browser acceptance plan (real local Django + React)
 
+Harness (2026-12-08): the repo's own acceptance setup, `react/playwright.acceptance.config.ts`. It runs a disposable real Django (`tests/e2e/django_server.py`: drops and recreates `lai_e2e*`, then migrate, `load_content`, Treasure Rush, Crocodile Creek, Firepeak and Heart, plus NPCs; local RSA key in place of Cognito; fake AI and speech providers; nothing reaches AWS), with `vite --mode e2e` in front. Projects are `desktop` and `tablet` (iPad landscape, touch). Local run: PG18 `lai05-nav-pg18` on 127.0.0.1:5465 (POSTGRES_USER/PASSWORD postgres), LAI_E2E_PYTHON = fp-np-play/.venv, Django port 8795, Vite port 5195, all through test_gate. North Pole is not seeded by the server (`seed_north_pole`/`publish_north_pole` are missing), which is open for the North Pole checks. Existing coverage: `p0-navigation.spec.ts` and `realm-explorer.spec.ts`. LAI 05 adds a matrix spec for the remaining checks below.
+
+
 Run on the integration candidate against local PostgreSQL, with Treasure Rush, Firepeak, Firepeak
 Heart, Crocodile Creek and North Pole seeded and published by their dev-only publish commands.
 There are three children, one per band, under one parent, plus a second family for isolation.
