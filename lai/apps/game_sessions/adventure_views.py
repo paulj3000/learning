@@ -20,7 +20,7 @@ from rest_framework.response import Response
 from apps.catalog.models import Adventure, Location
 from apps.users.scoping import ChildScopedAPIView
 
-from . import services
+from . import discovery, services
 from .models import AdventureAction, AdventureSession, SessionKind
 from .native_views import AdventureUnavailable
 from .serializers import EmptyRequest
@@ -75,6 +75,27 @@ def _in_play(adventure: Adventure) -> bool:
     return services.is_playable(adventure) and all(w.active for w in worlds if w is not None)
 
 
+def _has_active_session(child, adventure: Adventure) -> bool:
+    return (
+        AdventureSession.objects.for_child(child)
+        .filter(adventure=adventure, status="ACTIVE")
+        .exists()
+    )
+
+
+def _may_start(child, adventure: Adventure) -> bool:
+    """A NEW session only for the child's age band, where the map would let them go (LAI-NAV-06).
+
+    A direct link must not skip the Island travel requirement or a Place's unlock. Resuming the
+    child's ACTIVE session is never refused here, so a save is never taken away."""
+    return child.age_band in (adventure.age_bands or []) and discovery.entry_open(
+        child,
+        adventure.location,
+        island=adventure.world,
+        unlocked_by=discovery.keys_its_story_unlocks(adventure.slug),
+    )
+
+
 class SessionListView(ChildScopedAPIView):
     def get(self, request, child_id):
         sessions = (
@@ -99,6 +120,8 @@ class AdventureSessionView(ChildScopedAPIView):
         EmptyRequest(data=request.data or {}).is_valid(raise_exception=True)
         adventure = _adventure(adventure_slug)
         if not _in_play(adventure):
+            raise AdventureUnavailable
+        if not _has_active_session(self.child, adventure) and not _may_start(self.child, adventure):
             raise AdventureUnavailable
         try:
             session, created = services.start_or_resume_session(self.child, adventure)

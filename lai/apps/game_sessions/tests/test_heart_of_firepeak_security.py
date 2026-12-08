@@ -15,6 +15,7 @@ from apps.catalog.importer import import_content
 from apps.catalog.models import Location
 from apps.core.content_status import ContentStatus
 from apps.game_sessions.models import AdventureSession
+from apps.progression.services import record_world_change
 from apps.regions.models import (
     AreaPuzzle,
     PlacementKind,
@@ -81,6 +82,14 @@ def heart(families):
         },
     )
     AreaPuzzle.objects.update(status=ContentStatus.PUBLISHED)
+    # The Heart opens once Firepeak Volcano's quest is complete (LAI-NAV-06).
+    for child in (families.a1, families.a2, families.b1, families.b2):
+        record_world_change(
+            child,
+            location_slug="firepeak-volcano",
+            change_type="UNLOCK",
+            change_key="FIREPEAK_VOLCANO_AWAKENED",
+        )
     return families
 
 

@@ -55,6 +55,16 @@ def heart_content(module_content):
 def heart(heart_content, families):
     if not heart_content.has("heart"):
         _seed_heart()
+    # The Heart opens once Firepeak Volcano's quest is complete (LAI-NAV-06).
+    from apps.progression.services import record_world_change
+
+    for child in (families.a1, families.a2, families.b1, families.b2):
+        record_world_change(
+            child,
+            location_slug="firepeak-volcano",
+            change_type="UNLOCK",
+            change_key="FIREPEAK_VOLCANO_AWAKENED",
+        )
     return families
 
 
@@ -261,7 +271,7 @@ def test_an_unexpected_failure_is_not_swallowed_and_rolls_the_attempt_back(heart
     assert response.status_code >= 500
     assert not PuzzleAttempt.objects.filter(child=child).exists()
     assert not SkillEvidence.objects.filter(child=child).exists()
-    assert not WorldChange.objects.filter(child=child).exists()
+    assert not WorldChange.objects.filter(child=child, location_slug="firepeak-heart").exists()
 
 
 # --- Integrity ------------------------------------------------------------------------------------
