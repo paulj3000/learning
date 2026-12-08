@@ -64,6 +64,13 @@ initiative, Trello sicxnDVb). Not owner-accepted, and no owner QA has been perfo
     - A sound preference changed within 500 ms of the expiry may not be saved. It is a
       preference, not progress.
     - The step answer being submitted when the session expired is answered again.
+- **CI race fix (2026-12-08, `e1bf2f42`):** CI failed the round-trip test on `b8b8956c`. It was
+  a real race, not only load: AuthContext's status ref lagged one render, so an expiry reported
+  right after sign-in was ignored and the once-per-session signal was used up anyway. Fixes:
+  - the ref changes together with the state;
+  - a report that no listener acted on no longer uses up the signal.
+  The regression test fails on the old code and passes now. Targeted Vitest: 15 files, 205
+  passed. `npm run typecheck`: exit 0.
 - **Tests (development checks, 2026-12-06):**
   - Vitest, through `scripts/dev/test_gate.py`:
     - First commit: `safeRedirect`, `RequireGuest`, `SignInForm` and `RequireAdmin`. 4 files,
