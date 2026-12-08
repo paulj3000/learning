@@ -196,8 +196,8 @@ test.describe('entry, scene and exit', () => {
     });
     await signInAs(page, parent);
     await enterCreek(page, childId);
-    // The creek's own link leads to the cove's 3D Area, not the harbor (#194, fixed by #195).
-    await page.getByRole('link', { name: 'Go back to Treasure Cove' }).first().click();
+    // D-NAV-16: the standard step back leads to the cove's 3D Area, not the harbor (#194).
+    await page.getByRole('button', { name: 'Back to Treasure Cove' }).first().click();
     await expect(page).toHaveURL(new RegExp(`/island/${childId}/explore/treasure-rush-cove$`));
     await expect(page.getByText(/How many coins/)).toHaveCount(0);
     await page.goto(creekPath(childId));
@@ -308,9 +308,8 @@ test.describe('movement, camera and full screen', () => {
     for (const name of ['Hint', 'Backpack', 'Exit full screen']) {
       await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
     }
-    await expect(
-      page.getByRole('link', { name: 'Go back to Treasure Cove' }).first(),
-    ).toBeVisible();
+    // D-NAV-16: the standard exits stay inside the stage in full screen.
+    await expect(page.getByRole('button', { name: 'Back to Treasure Cove' }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Exit full screen' }).click();
     await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
   });
