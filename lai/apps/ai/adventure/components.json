@@ -1,0 +1,162 @@
+{
+  "description": "Authored AI Adventure Engine components (LAI-AI-02). Seed only: every entry is validated by apps.ai.adventure.components.component_problems before it can be served. Words are authored here; a model may only choose among eligible ids.",
+  "revision": 1,
+  "components": [
+    {
+      "id": "tr-creek-arrival-splash",
+      "kind": "NARRATION",
+      "realmId": "treasure-rush",
+      "adventureId": null,
+      "areaId": "creek-landing",
+      "triggers": ["area.entered"],
+      "bands": ["SPROUT", "PATHFINDER", "EXPLORER"],
+      "weight": 3,
+      "npcId": null,
+      "cue": "gentle-chime",
+      "tag": "curious",
+      "lines": {
+        "SPROUT": ["Splash! The creek is bubbling."],
+        "PATHFINDER": [
+          "Splash! The creek bubbles over the stones.",
+          "What can you spot along the water?"
+        ],
+        "EXPLORER": [
+          "The creek splashes and bubbles over smooth stones.",
+          "Take a look around. What do you notice along the water?"
+        ]
+      }
+    },
+    {
+      "id": "tr-creek-arrival-pip",
+      "kind": "NARRATION",
+      "realmId": "treasure-rush",
+      "adventureId": null,
+      "areaId": "creek-landing",
+      "triggers": ["area.entered"],
+      "bands": ["SPROUT", "PATHFINDER", "EXPLORER"],
+      "weight": 2,
+      "npcId": "pirate-pip",
+      "cue": "wave",
+      "tag": "playful",
+      "lines": {
+        "SPROUT": ["Ahoy! Pip waves hello."],
+        "PATHFINDER": ["Ahoy, explorer! Pip is glad to see you by the creek."],
+        "EXPLORER": [
+          "Ahoy, explorer! Pip waves from the creek bank.",
+          "There is plenty to explore here, whenever you are ready."
+        ]
+      }
+    },
+    {
+      "id": "tr-ambient-glow",
+      "kind": "AMBIENT_CUE",
+      "realmId": "treasure-rush",
+      "adventureId": null,
+      "areaId": null,
+      "triggers": ["area.entered"],
+      "bands": ["SPROUT", "PATHFINDER", "EXPLORER"],
+      "weight": 1,
+      "npcId": null,
+      "cue": "soft-glow",
+      "tag": "calm",
+      "lines": {
+        "SPROUT": ["The sun sparkles on the water."],
+        "PATHFINDER": ["The sun sparkles on the water."],
+        "EXPLORER": ["Sunlight sparkles on the water and the breeze is warm."]
+      }
+    },
+    {
+      "id": "tr-help-pip-look-closer",
+      "kind": "HINT_OFFER",
+      "realmId": "treasure-rush",
+      "adventureId": null,
+      "areaId": null,
+      "triggers": ["help.requested", "challenge.retried"],
+      "bands": ["SPROUT", "PATHFINDER", "EXPLORER"],
+      "weight": 2,
+      "npcId": "pirate-pip",
+      "cue": "point",
+      "tag": "warm",
+      "lines": {
+        "SPROUT": ["Let's look again together."],
+        "PATHFINDER": ["Arr, let's look again together.", "Try going slowly, one at a time."],
+        "EXPLORER": [
+          "Arr, let's take another look together.",
+          "Going slowly, one piece at a time, can help."
+        ]
+      }
+    },
+    {
+      "id": "tr-help-companion-breathe",
+      "kind": "HINT_OFFER",
+      "realmId": "treasure-rush",
+      "adventureId": null,
+      "areaId": null,
+      "triggers": ["help.requested"],
+      "bands": ["SPROUT", "PATHFINDER", "EXPLORER"],
+      "weight": 1,
+      "npcId": null,
+      "cue": "nod",
+      "tag": "calm",
+      "lines": {
+        "SPROUT": ["Take a big breath. We can try together."],
+        "PATHFINDER": ["Take a big breath. We can work it out together."],
+        "EXPLORER": ["Take a deep breath. There is no rush, and we can work it out together."]
+      }
+    },
+    {
+      "id": "tr-retry-encourage",
+      "kind": "ENCOURAGEMENT",
+      "realmId": "treasure-rush",
+      "adventureId": null,
+      "areaId": null,
+      "triggers": ["challenge.retried"],
+      "bands": ["SPROUT", "PATHFINDER", "EXPLORER"],
+      "weight": 1,
+      "npcId": null,
+      "cue": "sparkle",
+      "tag": "brave",
+      "lines": {
+        "SPROUT": ["Trying again is brave!"],
+        "PATHFINDER": ["Trying again is a brave thing to do."],
+        "EXPLORER": ["Trying again is what explorers do. Every try teaches us something new."]
+      }
+    },
+    {
+      "id": "tr-step-done-cheer",
+      "kind": "ENCOURAGEMENT",
+      "realmId": "treasure-rush",
+      "adventureId": null,
+      "areaId": null,
+      "triggers": ["quest.step.completed"],
+      "bands": ["SPROUT", "PATHFINDER", "EXPLORER"],
+      "weight": 1,
+      "npcId": "pirate-pip",
+      "cue": "sparkle",
+      "tag": "playful",
+      "lines": {
+        "SPROUT": ["Yo ho! On we go."],
+        "PATHFINDER": ["Yo ho! On to the next part of the journey."],
+        "EXPLORER": ["Yo ho! That part of the journey is behind us. On we go."]
+      }
+    },
+    {
+      "id": "fp-step-start-warm",
+      "kind": "NARRATION",
+      "realmId": "firepeak",
+      "adventureId": null,
+      "areaId": null,
+      "triggers": ["quest.step.started"],
+      "bands": ["SPROUT", "PATHFINDER", "EXPLORER"],
+      "weight": 1,
+      "npcId": null,
+      "cue": "soft-glow",
+      "tag": "warm",
+      "lines": {
+        "SPROUT": ["The mountain glows warm and orange."],
+        "PATHFINDER": ["The mountain glows warm and orange around you."],
+        "EXPLORER": ["Warm orange light glows from deep inside the mountain."]
+      }
+    }
+  ]
+}
