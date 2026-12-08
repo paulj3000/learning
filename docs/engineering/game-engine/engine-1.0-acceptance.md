@@ -1,8 +1,8 @@
 # Game Engine Core 1.0: acceptance
 
-- **Status:** Proposed (prepared for GE-090; not executed. Browser, Playwright and owner QA run only when the owner authorizes them)
+- **Status:** Accepted (GE-090 executed; the owner accepted Game Engine 1.0 on 2026-11-22 on candidate `60ab15a4`, merged to `main`; see section 0)
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-19
+- **Last reviewed:** 2026-12-07 (GE-STAB-01 reconciliation against `main` `5c53ef9a`)
 - **Related ADRs:** ADR-020, ADR-053, ADR-063 (Reserved on `main`), engine core decision ADR-NNN (draft, [decisions.md](decisions.md))
 - **Related tickets:** GE-090, GE-001 to GE-076, GE-100 to GE-110
 - **Canonical sources:** [acceptance-requirements.md](acceptance-requirements.md), [definition of done](../definition-of-done.md), [TESTING_STRATEGY](../../TESTING_STRATEGY.md), [integration-baseline.md](integration-baseline.md)
@@ -10,6 +10,30 @@
 Engine 1.0 means the public contracts are stable enough to freeze (package version `1.0.0`,
 claims `lai.gameplay-event` v1), every shipped 3D location and realm runs on or through the
 engine, and the owner has accepted it. The owner alone records acceptance.
+
+## 0. Outcome (recorded 2026-11-22)
+
+The plan below was prepared on 2026-11-19 and is kept as written for the record. What happened,
+from the GE-090 section of [IMPLEMENTATION_STATUS](../../IMPLEMENTATION_STATUS.md):
+
+- **Acceptance:** the owner accepted Game Engine 1.0 on 2026-11-22 on candidate
+  `60ab15a46f117cb88abecb08617d54c7c8b19918`. EC2 full-unit run 45022991853 passed (django 4445,
+  python-repo 850, engine 670, react 6343, PostgreSQL 18.6); GitHub CI 45022996622 was green.
+- **Merges to `main`** (merge commits, none squashed): the engine core through PR #44
+  (`09bf988e`, 2026-11-20), which carried `core/gameengine`; then, on 2026-11-22, #50
+  `daac25fc` (with #53, #54, #57), #49 `ff64cf3e`, #46 `7d0d5960`, #47 `92e55903`, #52
+  `556a4308`, #48 `4448cd9d`, #55 `e31e2274` and #58 `ed6b0afc`.
+- **Open at acceptance, merged since:** GE-090-D7 browser acceptance defects (#63, `1b0a50a3`) and
+  GE-090-D8 (#67, `2319af54`). No browser acceptance rerun since #67 is recorded.
+- **Not done:** the section 4 freeze. `ENGINE_API_VERSION` and `game/package.json` are `0.2.0` on
+  `main` ([public-contracts.md](public-contracts.md) section 1).
+- **Scope of the acceptance:** Engine 1.0 (GE-090 and its D1, D2, D4, D6). It is not owner
+  acceptance of the individual realm migrations or of later engine work; their manual acceptance
+  is listed in [implementation-status.md](implementation-status.md) section 3.
+- No deployment was made as part of GE-090.
+
+The checkboxes in section 1 are the 2026-11-19 plan and were not ticked in this document; the
+outcome above is the record.
 
 ## 1. Entry criteria (all required before the owner starts QA)
 
