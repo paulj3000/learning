@@ -1,5 +1,5 @@
 {
-  "contentDigest": "6f278f98b3c8071eda2143ae2b1eab16121e6ce50139df79eeae65f731253d50",
+  "contentDigest": "135da74dbc526a13d117c4cd3c111b90a5182b32e0cb5c002042f162877f1ca5",
   "exportTool": {
     "name": "lai-content-export",
     "version": "1.0.0"
@@ -26,7 +26,7 @@
         "wonderWallQuestions": 4
       },
       "path": "adventures.json",
-      "sha256": "497f848140f80111714451bbdb5abf776ed0866e081ae7911af07cbdd6f49c32"
+      "sha256": "87c23e758cffc98c3a26266d7a3129e0808797dba8e246a018bc8a10c8d1e419"
     },
     {
       "counts": {
@@ -97,10 +97,7 @@
       "detail": "These adventure locationSlug values have no IslandLocation. The source comments call them story-only pseudo-locations for story-arc challenges. They are exported as written; no location record was invented.",
       "ids": [
         "butterfly-garden",
-        "castle-secret-passage",
-        "ember-mountain",
-        "fossil-ridge",
-        "robot-repair-reef"
+        "castle-secret-passage"
       ],
       "kind": "adventure-location-without-record"
     },
