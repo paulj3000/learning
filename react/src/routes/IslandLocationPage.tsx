@@ -345,7 +345,7 @@ export function IslandLocationPage() {
           Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation.
           Their /world/* URLs still resolve and no Phaser code is retired here (ADR-020 gates).
           The bay's view from above stays: it is the Sprouts' non-3D route (ADR-008, R6). Sprouts
-          also keep their current Phaser workshop (owner, 2026-12-08; see below).
+          Bolt's Workshop keeps its Phaser walk-in for now: a temporary exception (see below).
         */}
         {location.slug === 'storykeeper-castle' && childProfile.ageBand === 'SPROUT' ? (
           <Link
@@ -385,10 +385,13 @@ export function IslandLocationPage() {
           </Link>
         ) : null}
         {/*
-          Owner, 2026-12-08: Sprouts keep their current route to Bolt's Workshop, the Phaser
-          workshop (it has no 3D scene yet). Other bands' Phaser link is off (D2).
+          TEMPORARY EXCEPTION to D2, Bolt's Workshop only (owner decision (b), 2026-12-08): the
+          Phaser workshop walk-in stays for every band until the 3D Bolt's Workshop passes its
+          tests (LAI-2208, https://trello.com/c/9vCASHja). Then it comes off for Pathfinders and
+          Explorers as a separate change; Sprouts keep their current route regardless. This does
+          not reopen Phaser for any other place.
         */}
-        {location.slug === 'bolts-workshop' && childProfile.ageBand === 'SPROUT' ? (
+        {location.slug === 'bolts-workshop' ? (
           <Link className={styles.walkLink} to={`/island/${childId}/world/bolts-workshop`}>
             Try exploring the workshop (new!)
           </Link>

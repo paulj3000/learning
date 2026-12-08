@@ -391,7 +391,8 @@ describe('Creature Care Cove Places need the voyage first (LAI-NAV-01)', () => {
 /**
  * Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation. Only
  * the bay keeps its view from above: the Sprouts' non-3D route into the bay (ADR-008, R6). Sprouts
- * keep their current workshop route (owner, 2026-12-08).
+ * Bolt's Workshop keeps its Phaser walk-in for every band until LAI-2208's 3D workshop passes
+ * its tests (owner decision (b), 2026-12-08), a temporary exception for that place only.
  */
 describe('D2: no child place page links to a Phaser world', () => {
   const PLACES = [
@@ -423,10 +424,11 @@ describe('D2: no child place page links to a Phaser world', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => /\/world\//.test(href));
-    // The bay's view from above (R6) and a Sprout's current workshop route (owner, 2026-12-08)
-    // are the only Phaser links left.
+    // The bay's view from above (R6) and the Bolt's Workshop walk-in (a temporary exception
+    // until the 3D workshop passes its tests, owner decision (b) 2026-12-08) are the only
+    // Phaser links left.
     const allowed =
-      slug === 'pirate-builder-bay' || (band === 'SPROUT' && slug === 'bolts-workshop')
+      slug === 'pirate-builder-bay' || slug === 'bolts-workshop'
         ? [`/island/child-1/world/${slug}`]
         : [];
     expect(world).toEqual(allowed);
@@ -440,6 +442,20 @@ describe('D2: no child place page links to a Phaser world', () => {
         'href',
         '/island/child-1/world/pirate-builder-bay',
       );
+    },
+  );
+});
+
+describe("Bolt's Workshop keeps its Phaser walk-in for every band (temporary, owner (b) 2026-12-08)", () => {
+  const UNLOCKED = [{ changeKey: 'ROBOT_RESCUE_COMPLETE' }];
+
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    'offers a %s "Try exploring the workshop (new!)" until the 3D workshop passes (LAI-2208)',
+    async (band) => {
+      renderLocation('bolts-workshop', band, UNLOCKED);
+      expect(
+        await screen.findByRole('link', { name: 'Try exploring the workshop (new!)' }),
+      ).toHaveAttribute('href', '/island/child-1/world/bolts-workshop');
     },
   );
 });
