@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STORYKEEPER_CASTLE_INTERACTIONS, type WorldInteractionContext } from '../worldObjects';
-import { CASTLE_DOORS, CASTLE_EXITS, openExits } from './castleLayout';
+import { CASTLE_3D_EXIT_INTERACTIONS, CASTLE_DOORS, CASTLE_EXITS, openExits } from './castleLayout';
 import { CASTLE_WRITING_ROOM_MANIFEST } from './runtime/manifests/castleWritingRoom';
 import { ADVENTURE_TEMPLATES, getAdventureTemplatesForLocation } from '../../adventures/content';
 import { getIslandLocation } from '../../island/locations';
@@ -44,7 +44,9 @@ describe('castle exits and routes carry no arithmetic gate (SC-R11)', () => {
 
   it('makes every exit a NAVIGATE interaction, so none can carry an adventure step', () => {
     for (const exit of CASTLE_EXITS) {
-      const interaction = STORYKEEPER_CASTLE_INTERACTIONS.find((i) => i.id === exit.interactionId)!;
+      const interaction = [...STORYKEEPER_CASTLE_INTERACTIONS, ...CASTLE_3D_EXIT_INTERACTIONS].find(
+        (i) => i.id === exit.interactionId,
+      )!;
       expect(interaction.action.kind, exit.id).toBe('NAVIGATE');
       expect(JSON.stringify(interaction)).not.toContain('number-input');
     }
@@ -57,7 +59,7 @@ describe('castle exits and routes carry no arithmetic gate (SC-R11)', () => {
     expect(bookshelf.requirements.map((requirement) => requirement.type)).toEqual([
       'WORLD_CHANGE_PRESENT',
     ]);
-    expect(openExits(EMPTY).map((exit) => exit.id)).toEqual(['harbor']);
+    expect(openExits(EMPTY).map((exit) => exit.id)).toEqual(['harbor', 'writing-room-door']);
     // The room has no gate of its own (SC-final-B): location data and the manifest agree.
     expect(getIslandLocation('castle-writing-room')?.unlockRequirement).toBeUndefined();
     expect(CASTLE_WRITING_ROOM_MANIFEST.entryRequirements).toBeUndefined();

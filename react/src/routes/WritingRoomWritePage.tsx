@@ -47,7 +47,8 @@ export function WritingRoomWritePage() {
       {loadState === 'error' || (loadState === 'ready' && !childProfile) ? (
         <>
           <p role="alert">Something went wrong opening the book. Please try again.</p>
-          <Link to={`/island/${childId}`}>Back to the map</Link>
+          {/* LAI-NAV-02: back into the room the child came from, not "the map". */}
+          <Link to={roomHref}>Back to the Writing Room</Link>
         </>
       ) : null}
       {loadState === 'ready' && childProfile ? (

@@ -204,8 +204,10 @@ def test_a_manifest_whose_digest_does_not_match_its_files_is_rejected(tmp_path):
 
 
 def test_an_unsupported_schema_version_is_rejected(tmp_path):
-    with pytest.raises(ContentImportError, match="1 problem"):
+    with pytest.raises(ContentImportError, match="1 problem") as refused:
         import_content(write_export(tmp_path / "v9", schema_version=9))
+    # D6: the refusal names the version and the supported ones (test_schema_v4 covers more).
+    assert refused.value.problems == ["manifest.json: schema version 9 is not one of (2, 3, 4)"]
 
 
 def test_a_schema_2_export_imports_without_asset_associations(tmp_path):
