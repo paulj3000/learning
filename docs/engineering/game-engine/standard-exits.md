@@ -73,6 +73,10 @@ child is on, is not shown.
      `AuthContext`); signing in turns them on again. Nothing is wiped and it is never permanent.
    - Children are keyed by child, so no activity state (a draft included) crosses profiles. The
      page behind the warning is inert, and "finish first" is announced (`role="status"`).
+   - Full screen (LAI 12 M3): the exit's dialogs (this warning and the mid-encounter confirm)
+     render beside the island, so the provider ends full screen before either is painted; a
+     full-screen 3D stage never shows a frozen game with no dialog. `inert` follows "a dialog is
+     open", so every close path (Keep, Leave, Escape, a failed save, unmount) clears it.
    - Privacy (LAI 08): memory only, nothing sent, no browser storage, no draft in logs.
    - Browser Back and Forward (LAI-NAV-16h, owner decision 16h option B): the app runs on a data
      router (`createBrowserRouter`, one catch-all route rendering `AppRoutes` unchanged), and the

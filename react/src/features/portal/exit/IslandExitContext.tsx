@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import { portalPath, realmExplorerPath, type LeftIslandState } from './adventure
 import { isAuthPath, isSafeInAppPath } from '../destinations/safePath';
 import { LeaveIslandConfirm } from './LeaveIslandConfirm';
 import { UnsavedWorkConfirm } from './UnsavedWorkConfirm';
+import { leaveFullscreenForDialog } from './dialogFullscreen';
 import {
   UNSAVED_WORK_DEFAULTS,
   createUnsavedWorkRegistry,
@@ -272,6 +274,17 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
   }, []);
   const overlayPrevious = previousStack.at(-1)?.exit ?? null;
 
+  /**
+   * LAI 12 M3: a dialog renders beside the island, outside any full-screen element, and the island
+   * is inert behind it. A full-screen 3D stage would otherwise show a frozen game and no dialog, so
+   * full screen ends before any of this provider's dialogs is painted (the leave confirm and the
+   * unsaved-work warning alike). `inert` follows `dialogOpen`, so every close path clears it.
+   */
+  const dialogOpen = warning !== null || confirming;
+  useLayoutEffect(() => {
+    if (dialogOpen) leaveFullscreenForDialog();
+  }, [dialogOpen]);
+
   const value = useMemo<IslandExit>(
     () => ({
       requestLeave,
@@ -303,11 +316,7 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
         (LAI 12 M1); `display: contents` keeps the layout as it was.
       */}
       {dataRouter ? <HistoryBlocker isDirty={isDirty} onHeld={onHistoryHeld} /> : null}
-      <div
-        key={childId}
-        style={{ display: 'contents' }}
-        inert={warning !== null || confirming ? true : undefined}
-      >
+      <div key={childId} style={{ display: 'contents' }} inert={dialogOpen ? true : undefined}>
         {children}
       </div>
       {confirming ? (

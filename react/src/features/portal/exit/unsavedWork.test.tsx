@@ -579,6 +579,135 @@ describe('unsaved work warning (LAI-NAV-16g)', () => {
   });
 });
 
+describe('a full-screen 3D stage (LAI 12 M3)', () => {
+  /** Stands in for the browser's Fullscreen API: `exit` ends full screen unless refused. */
+  function stubFullscreen(refuse = false) {
+    let current: Element | null = null;
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => current,
+    });
+    const exit = vi.fn(() => {
+      if (refuse) return Promise.reject(new Error('refused'));
+      current = null;
+      return Promise.resolve();
+    });
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit });
+    return {
+      exit,
+      enter: (element: Element) => {
+        current = element;
+      },
+    };
+  }
+
+  /** The 3D stage stand-in: the island's full-screen element, inside the inert wrapper. */
+  function Stage() {
+    return <div data-testid="stage">3D stage</div>;
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'fullscreenElement');
+    Reflect.deleteProperty(document, 'exitFullscreen');
+  });
+
+  const storyIsInert = () => screen.getByLabelText('Story').closest('[inert]') !== null;
+
+  it('the unsaved-work warning ends full screen first, so it is seen, reachable and focused', async () => {
+    const fullscreen = stubFullscreen();
+    renderIsland(
+      <>
+        <Stage />
+        <Draft />
+      </>,
+    );
+    await typeStory();
+    fullscreen.enter(screen.getByTestId('stage'));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Welcome Harbor' }));
+    expect(fullscreen.exit).toHaveBeenCalledTimes(1);
+    expect(document.fullscreenElement).toBeNull();
+    const dialog = screen.getByRole('dialog', { name: 'Leave your story?' });
+    expect(dialog.closest('[inert]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Keep writing' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    expect(storyIsInert()).toBe(false);
+  });
+
+  it("the mid-encounter confirm (#310) ends full screen too: the shared guard, not a page's", async () => {
+    const fullscreen = stubFullscreen();
+    function Encounter() {
+      useExitParticipant({ save: () => Promise.resolve(), needsConfirm: () => true });
+      return null;
+    }
+    renderIsland(
+      <>
+        <Stage />
+        <Encounter />
+        <Draft />
+      </>,
+    );
+    fullscreen.enter(screen.getByTestId('stage'));
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    expect(fullscreen.exit).toHaveBeenCalledTimes(1);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.closest('[inert]')).toBeNull();
+    expect(storyIsInert()).toBe(true);
+  });
+
+  it('a browser that refuses to leave full screen still gets the warning, with no error', async () => {
+    const fullscreen = stubFullscreen(true);
+    renderIsland(
+      <>
+        <Stage />
+        <Draft />
+      </>,
+    );
+    await typeStory();
+    fullscreen.enter(screen.getByTestId('stage'));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Welcome Harbor' }));
+    expect(fullscreen.exit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog', { name: 'Leave your story?' })).toBeInTheDocument();
+  });
+
+  it('nothing leaves full screen while no dialog is open, or when not in full screen', async () => {
+    const fullscreen = stubFullscreen();
+    renderIsland(
+      <>
+        <Stage />
+        <Draft />
+      </>,
+    );
+    fullscreen.enter(screen.getByTestId('stage'));
+    await typeStory();
+    expect(fullscreen.exit).not.toHaveBeenCalled();
+    fullscreen.enter(null as unknown as Element);
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Welcome Harbor' }));
+    expect(fullscreen.exit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Keep', async () => userEvent.click(screen.getByRole('button', { name: 'Keep writing' }))],
+    ['Escape', async () => userEvent.keyboard('{Escape}')],
+    [
+      'Leave',
+      async () => userEvent.click(screen.getByRole('button', { name: 'Leave without saving' })),
+    ],
+    [
+      'a failed "finish first"',
+      async () => userEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' })),
+    ],
+  ])('inert is cleared on close by %s', async (_name, close) => {
+    stubFullscreen();
+    renderIsland(<Draft shelve={() => Promise.reject(new Error('offline'))} />);
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    expect(storyIsInert()).toBe(true);
+    await close();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(storyIsInert()).toBe(false);
+  });
+});
+
 describe('the shared rules (LAI 12 B1, B4)', () => {
   const move = (historyAction: HistoryMove['historyAction'], next: string): HistoryMove => ({
     historyAction,
