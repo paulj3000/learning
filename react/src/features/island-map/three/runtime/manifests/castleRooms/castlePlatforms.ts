@@ -234,16 +234,14 @@ export const STORYBOOK_PATHWAY_GROUP: CastlePlatformGroup = {
   kind: 'PAGE_PATHWAY',
   purpose: 'A stepping stone appears for each page that flies back into the Great Storybook.',
   answers: false,
-  // Serpentine, nearest the start first; the last two lie beside the dais. LAI-NAV-02b: 0.6 m
-  // further south than before, so the strip along the north shelves stays a walk to the clue
-  // note (beat 9, `library-clue-note` at x 12, z -2.4) once the stones have appeared.
+  // Serpentine, nearest the start first; the last two lie beside the dais.
   pads: [
-    { key: 'p1', x: 9.4, z: -5.5, label: 'a page stone' },
-    { key: 'p2', x: 9.4, z: -4.3, label: 'a page stone' },
-    { key: 'p3', x: 10.3, z: -5.5, label: 'a page stone' },
-    { key: 'p4', x: 10.3, z: -4.3, label: 'a page stone' },
-    { key: 'p5', x: 11.2, z: -5.5, label: 'a page stone' },
-    { key: 'p6', x: 11.2, z: -4.3, label: 'a page stone' },
+    { key: 'p1', x: 9.4, z: -4.9, label: 'a page stone' },
+    { key: 'p2', x: 9.4, z: -3.7, label: 'a page stone' },
+    { key: 'p3', x: 10.3, z: -4.9, label: 'a page stone' },
+    { key: 'p4', x: 10.3, z: -3.7, label: 'a page stone' },
+    { key: 'p5', x: 11.2, z: -4.9, label: 'a page stone' },
+    { key: 'p6', x: 11.2, z: -3.7, label: 'a page stone' },
   ],
 };
 
