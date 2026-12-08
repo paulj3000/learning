@@ -87,8 +87,8 @@ Column shorthand:
 | 21 | All realms with play | Every course | Player avatars: ROBOT, DRAGON, FOX, OTTER, OWL, MERMAID | Models, rigged | The child's avatar | Idle, Walk, Jump (Run optional) | 1.2–1.5 m, ground pivot, +Z | CC0 with proof, or commission | Procedural explorer | Sheet section 4.5 (ROBOT https://poly.pizza/m/QCm7qe9uNJ) | $0 (commission for the weak fits) | **D8**, D20; LAI 04 for the quadruped FOX; LAI-JMP-01c (Trello #132) |
 | 22 | Treasure Rush | Crocodile Creek | `tr2-snappy` | Model, rigged | Snappy the crocodile | Idle (sleep), ReactHappy, Activate (roll into a bridge), Celebrate | About 3 m long | Commission (every CC0 crocodile found is CC-BY) | ANIMAL stand-in | None under CC0 | Commission | **D7** |
 | 23 | Treasure Rush | Pirate's Leap | `sfx-player-footstep`, `sfx-platform-activate`, `-move`, `-stop`, `-plate`, `sfx-platform-goal` | Audio (optional) | Movement and platform polish | – | Under 1 s | CC0 | Silence (safe) | Sheet section 2.3 | $0 (alt. $1.35–3.49) | **D2** (import held) |
-| 24 | Treasure Rush | Pirate's Leap feather reward | `feather` replacement | Model | Feather reward | – | Small prop | CC0 | `feather` (CC-BY, held) | To source after D11 | $0 | **D11** |
-| 25 | Treasure Rush | Pip's pirate variant | `npc-pip-pirate` | Model (committed binary) | Pip variant | Idle, Walk, Wave, Point (no Talk) | 0.94 m, scale 1.25 | **Unknown**: owner to confirm | `npc-pip` | – | – | **D12** |
+| 24 | Treasure Rush | Pirate's Leap feather reward | `feather` replacement | Model | Feather reward | – | Small prop | CC0 | `feather` (CC-BY, held); the procedural feather in play | No candidate recorded yet: the 2026-12-07 session had no web access. The Pixor lead is unconfirmed (`ASSET_LICENCES.md`, "Feather replacement") | $0 | **D11** A approved (D-LIC-1, 2026-12-07); two page-checked CC0 candidates still needed |
+| 25 | Treasure Rush | Pip's pirate variant | `npc-pip-pirate` | Model (committed binary) | Pip variant | Idle, Walk, Wave, Point (no Talk) | 0.94 m, scale 1.25 | **Unknown**: owner to confirm. **Not shippable**: quarantined 2026-12-07, and nothing publishes it | `npc-pip` (the enforced fallback) | – (the mesh looks like Tripo AI output; `ASSET_LICENCES.md`, "npc-pip-pirate provenance") | – | **D12** / D-LIC-2: owner provenance |
 | 26 | Treasure Rush | Celebrations | `npc-pip` clips Cheer and Point | Animation | Pip celebrates and points | Celebrate, Point | – | Same producer as `npc-pip` (generated) | Wave | – | $0 | Trello #124 (expansion); D21 covers the retarget method |
 | 27 | Clockwork Harbor | Lighthouse | `npc-professor-ticktock` (bespoke) | Model, rigged | Professor Ticktock | Idle, Walk, Wave, Talk | About 1.86 m | CC0 or commission | Quaternius Suit (shipping stand-in, CC0) | – | – | No in-app link to the realm (Q2); owner look |
 | 28 | Treasure Rush | Creek | `tr2-gate-curtain`, `tr2-number-post`, pattern pad drum | Models | Gate curtains, number posts, bounce drum | – | Layout boxes (drum 1.1 × 0.45 × 1.1 m) | CC0 | Box stand-ins (LAI 01 accepted these for the slice) | None found for the drum | $0 | Art pass after the slice |
@@ -121,7 +121,8 @@ Column shorthand:
     `crate` and `nature-wood-log` exist. That is runtime naming work for LAI 01 and LAI 04, with
     no new asset needed.
 - **NPCs.** `npc-pip` is generated, with Idle, Talk and Wave; Cheer and Point are missing (Trello
-  #124). The `npc-pip-pirate` variant has an unknown licence (D12).
+  #124). The `npc-pip-pirate` variant has an unknown licence (D12). It is quarantined and not
+  shippable until the owner supplies its provenance (2026-12-07), and Pip falls back to `npc-pip`.
 - **Audio.** 33 cues are sourced and the 3 music tracks are missing (D1). Nothing is shared (D10).
   See the audio readiness report, sections 2 and 3.
 - **Images.** The environment pilot images are in PR #211, not this wave (D9). The stepping stone
