@@ -1,5 +1,5 @@
 {
-  "contentDigest": "fd6a827e896ce0975000c1659e7311f0d63914948c609038dae071118f5fb50d",
+  "contentDigest": "82098bf59f263e24d360ccfb9fbe6d4acaac09aa277b9d2967c62d2cc7a658c0",
   "exportTool": {
     "name": "lai-content-export",
     "version": "1.0.0"
@@ -10,14 +10,14 @@
         "islands": 3
       },
       "path": "islands.json",
-      "sha256": "42dcff44e624e6626fb18b84a249b0f55cdfaa4a455c3dd92b8d87913a788afe"
+      "sha256": "fcc00ec424fc850651140a0b3b8e7b9de8f3b21e78d86b1a4b25cbf40a4ee784"
     },
     {
       "counts": {
         "locations": 14
       },
       "path": "locations.json",
-      "sha256": "f6bec09724edc03815ecda3a934ed78550939aa26edb00b966588a12262aca55"
+      "sha256": "5f7fef6a9daddb753928febeb7620b42744ba5cc65f1c372dcc52db03b578ff3"
     },
     {
       "counts": {
@@ -26,21 +26,21 @@
         "wonderWallQuestions": 4
       },
       "path": "adventures.json",
-      "sha256": "2441213c99f84a1b9e32263c59afd612785d8064f9669b109a65cba3e67f292e"
+      "sha256": "497f848140f80111714451bbdb5abf776ed0866e081ae7911af07cbdd6f49c32"
     },
     {
       "counts": {
         "stories": 5
       },
       "path": "stories.json",
-      "sha256": "4ca96536b7461deaf54dba0f1adc31c9189fab3016b856fabc5c4ffc56709a8d"
+      "sha256": "54b21e48358ceeb727d825645ceccdaa0d12fcecc397b85494e1918ed871175d"
     },
     {
       "counts": {
         "quests": 24
       },
       "path": "quests.json",
-      "sha256": "63ba545b81bbd0dfe5a91b134953768ffbfb5728f064b1bf689c2f85bcf19e7b"
+      "sha256": "c950ed8087b3828bd72a8daaac90b319da0d0602972b9f90e9843d65f923e623"
     },
     {
       "counts": {
@@ -49,14 +49,14 @@
         "rewardRules": 93
       },
       "path": "rewards.json",
-      "sha256": "df72393f748887ebae00a800a095f8ce202089745360af9f557f5940337dfeae"
+      "sha256": "dcf4786d4dd8885a9313b856068cf8e3809ba8b8a192a6765c1e973f104bf434"
     },
     {
       "counts": {
         "npcs": 23
       },
       "path": "npcs.json",
-      "sha256": "c725d91c6b2b4602e82c2ed2cda6ef4c06d667bce0b166e87661085ac364b559"
+      "sha256": "25a7d3277f96cfe6ed5702396f477eada2ce81bb85d482fd034cea8fa7fc2fd1"
     },
     {
       "counts": {
@@ -64,14 +64,14 @@
         "discoveries": 8
       },
       "path": "discoveries.json",
-      "sha256": "f5076914c1cbca9de2001447fb092aab7da9baf636a47a45372dad01132aeac1"
+      "sha256": "92bd7ab33c2777525efa142f34e449581ce74676bb6a0b433cc86bbc227737e8"
     },
     {
       "counts": {
         "interactions": 8
       },
       "path": "interactions.json",
-      "sha256": "edfee7d89c17ca5d3a20956904a70e744cbf9bf2b0be7d659c6bd2b953a8a6ba"
+      "sha256": "6a6543aab03b8e84e3542addf8d82d9a4abe47d6cabb266471c4ef9d1c64e439"
     },
     {
       "counts": {
@@ -81,7 +81,7 @@
         "subjects": 2
       },
       "path": "curriculum.json",
-      "sha256": "2be5fe01881d0bd5cfe9c0e61a1b51489174c132d2b73d48a7ffebd6fd076e93"
+      "sha256": "bf574dfe95d49c6d4c3b8177fc6eb3887c55fd960d01eee6ce30f706837c2384"
     },
     {
       "counts": {
@@ -89,7 +89,7 @@
         "locationAssets": 8
       },
       "path": "assets.json",
-      "sha256": "0bf05d19675323cce85d0dedde17a9ceba65cf25fc400c53122ebc08cd09d915"
+      "sha256": "e1c5fa3c9ad00ef4afb64ed135e4061dba2b1e169b247252ecbde9dcacec989c"
     }
   ],
   "knownAmbiguities": [
@@ -154,5 +154,5 @@
       "kind": "story-location-without-record"
     }
   ],
-  "schemaVersion": 3
+  "schemaVersion": 4
 }

@@ -60,6 +60,9 @@ def start_from_launch_point(child, region_id: str, launch_id: str):
         raise LaunchPointNotFound
     if not adventure_allowed(child, region, point):
         raise AdventureNotAvailable
+    resuming = point.adventure.sessions.filter(child=child, status="ACTIVE").exists()
+    if not resuming and not discovery.region_entry_open(child, region):
+        raise AdventureNotAvailable  # a locked Place or Island (LAI-NAV-06)
     try:
         session, created = services.start_or_resume_session(child, point.adventure)
     except (services.InvalidTransition, services.ProgressNotFound):
