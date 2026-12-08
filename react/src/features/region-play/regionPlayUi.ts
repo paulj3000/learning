@@ -335,6 +335,11 @@ export interface AreaStep {
   title: string;
   /** The label of the first thing the puzzle uses ("Explorer's map", "Lava stone A"), if any. */
   where: string | null;
+  /**
+   * GitHub #221: the entity to mark in the world: the one `where` names, else the puzzle's
+   * first entity. `null` for a puzzle with no entity.
+   */
+  entityId: string | null;
 }
 
 /**
@@ -347,8 +352,16 @@ export function nextAreaStep(
 ): AreaStep | null {
   const next = puzzles.find((puzzle) => !puzzle.solved && !puzzle.locked);
   if (!next) return null;
-  const where = next.entityIds.map(labelOf).find((label) => Boolean(label && label.trim()));
-  return { puzzleId: next.puzzleId, title: next.title, where: where ?? null };
+  const labelled = next.entityIds.find((id) => {
+    const label = labelOf(id);
+    return Boolean(label && label.trim());
+  });
+  return {
+    puzzleId: next.puzzleId,
+    title: next.title,
+    where: labelled ? labelOf(labelled) : null,
+    entityId: labelled ?? next.entityIds[0] ?? null,
+  };
 }
 
 /** One or two short sentences, readable aloud, no em dashes. */

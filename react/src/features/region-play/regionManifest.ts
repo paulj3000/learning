@@ -439,6 +439,10 @@ export function buildRegionManifest(model: RegionSceneModel, options: BuildOptio
     interactions,
     adventureBindings: [],
     interactionAssist: true,
+    // GitHub #221: guidance toward the next activity, when the Area's content opts in.
+    ...(isObject(model.scene.guidance) && model.scene.guidance.nextActivity === true
+      ? { guidance: { nextActivity: true } }
+      : {}),
     // LAI-JMP-01: jumping is on with the defaults; Django may tune or disable it per region
     // through `scene.movement` (validated with the rest of the manifest).
     ...(isObject(model.scene.movement)
