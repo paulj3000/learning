@@ -1,0 +1,607 @@
+# Navigation Engine review: LAI-NAV-16g shared unsaved-work guard and 16h central blocker
+
+- **Reviewer:** LAI 12 (Navigation Engine architecture and contract review, owner decision 16h,
+  2026-12-08). Coordination and reporting: LAI-17. Privacy review: LAI 08. Integration: LAI 05.
+- **Cards:** NAV-ENGINE-REV-01 (pass 1), NAV-ENGINE-REV-02 (pass 2 of #313 and the 16h review of
+  #323, both below), LAI-NAV-16g and LAI-NAV-16h (work under review).
+- **Method:** read-only. Only `git show`, `git diff` and `git log`/`git grep` against the shared
+  commits; the reviewed branches were not checked out or edited. No tests were run against them.
+- **Status:** review findings only. Not a merge approval and not owner acceptance.
+
+---
+
+## Pass 1 (#313 @ d21cc0bf)
+
+**Under review:** #313, `feature/LAI-NAV-16g-unsaved-work` @ `d21cc0bf`, stacked on #310
+(`fix/LAI-NAV-16-standard-exits` @ `9deb6040`). Diff `9deb6040..d21cc0bf`, two commits
+(`d93257cf` shared leave warning, `d21cc0bf` focus trap), 7 files, +662/-3.
+
+File references below are paths at `d21cc0bf` unless marked otherwise. Abbreviations:
+`ctx` = `react/src/features/portal/exit/IslandExitContext.tsx`, `uw` =
+`react/src/features/portal/exit/unsavedWork.ts`, `dlg` =
+`react/src/features/portal/exit/UnsavedWorkConfirm.tsx`, `test` =
+`react/src/features/portal/exit/unsavedWork.test.tsx`.
+
+### Summary
+
+The design is right for 16h: activities declare only `dirty` plus words, and the engine owns when
+to warn and where the child goes. The registry is a synchronous, in-memory pull (`dirty()`), which
+is exactly what a `useBlocker` predicate needs. Privacy (no storage, no transmission) and the #310
+exits hold. **The interface needs five changes before 16h builds on it** (B1 to B5 below). The main
+ones: the warning has no "stay" callback, so it cannot reset a blocked POP; `bypassUnsavedWorkWarnings`
+destroys registrations instead of acting as a scoped flag; and there is no shared auth-route rule.
+Two defects in #313 itself should be fixed before it merges (M1, M2).
+
+### 1. Fit for 16h (priority question): **CONCERN, fits with required interface changes**
+
+The 16h target: one central `useBlocker` that blocks only `historyAction === 'POP'` while dirty,
+always allows auth routes, and never blocks sign-out, forced expiry (`reportSessionExpired`,
+LAI-NAV-08) or security redirects. React Router is `^7.18.2` (`react/package.json:42`), so
+`useBlocker` is available once `App.tsx:1,13` moves to `createBrowserRouter`. A router supports
+only one active blocker at a time.
+
+| Aspect | Verdict | Evidence | What 16h needs |
+| --- | --- | --- | --- |
+| Reading the dirty state | **Pass** | `uw:44-48,74-80`: `dirty()` is synchronous, side-effect free and reads the latest values (`ctx:296-306`, `latest` ref). | A `useBlocker` predicate can call `unsaved.dirty()` directly. Keep it synchronous; never `await` in the predicate. |
+| Where the blocker lives | **Concern** | The registry is private to `IslandExitProvider` (`ctx:97`); the only global view is the module-private `liveRegistries` (`uw:50`). The provider is mounted once per island page by `IslandLayout` (`react/src/features/island/IslandLayout.tsx:46`). | **B1.** Put the single `useBlocker` inside `IslandExitProvider` (it already owns the registry and the dialog, and there is one provider per page, so there is one blocker). Do not put a second blocker at the router root. Export the decision as a pure function (see B1) so it is unit-testable without a router. |
+| Dialog outcome wiring | **Fail (for 16h)** | Warning state is `{ work, go() }` (`ctx:98`). Keep, Escape and save failure all just `setWarning(null)` (`ctx:216,234`); unmount and child switch also just clear it (`ctx:103`). | **B2.** Change to `{ work, go(): void, stay(): void }`. `stay` must run on Keep, Escape, save failure, unmount and child switch (for a blocked POP it is `blocker.reset()`; for links and exits it is a no-op). `go` for a POP is `blocker.proceed()`. Without this a blocked POP stays in the `blocked` state after "Keep". |
+| Labels and `save?` | **Pass** | `uw:14-28`; defaults `uw:36-41`. The same prompt works for POP. | None. The POP warning reuses `UnsavedWorkConfirm` unchanged. |
+| `bypassUnsavedWorkWarnings` scope and reset | **Fail (for 16h)** | `uw:58-60` calls `registry.clear()`, which deletes every registration. Activities never re-register, because `useRegisterUnsavedWork` re-registers only when `registerUnsavedWork` changes, and it is stable (`ctx:198,306`). There is no reset. It is a module-level side effect with no caller today (only `uw:58` and `index.ts:20`). | **B3.** Make bypass a **flag**, not a deletion: for example `beginForcedExit(): () => void` (or `bypass` plus `rearm`, mirroring `rearmSessionExpiry`, LAI-NAV-08 `react/src/api/sessionExpiry.ts:51` @ `18808473`). Every guard (the click guard `ctx:156`, `beforeunload` `ctx:173`, the blocker predicate and the exit path `ctx:139`) checks it first. Registrations stay intact, so an aborted hard redirect does not silently leave dirty work unprotected. Engage it automatically from `onSessionExpired` and `signOut` once NAV-08 merges, so callers cannot forget. |
+| Auth routes always allowed | **Fail (missing)** | No shared auth-route rule exists. Auth paths are only literal routes: `/sign-up`, `/sign-in`, `/confirm`, `/forgot-password` (`react/src/app/AppRoutes.tsx:122,130,137,138`). The click guard does not exempt them either (`ctx:162`). | **B4.** Add one exported `isAuthPath(pathname)` next to the route table (or in `features/auth`, shared with the NAV-08 post-sign-in redirect), and use it in the blocker predicate **and** the click guard. A POP back to `/sign-in` while dirty must pass. |
+| Sign-out, expiry and security redirects | **Pass today, concern for 16h** | These are router redirects: `RequireParent.tsx:24` `<Navigate to="/sign-in" replace>`; sign-out is a button, not a link (`react/src/components/UserMenu.tsx:96-102`), so the click guard never sees it. They are PUSH/REPLACE, so a POP-only predicate never blocks them. | The predicate must test `historyAction === 'POP'` first, so REPLACE redirects can never be blocked even if the island is still mounted. See also B5 for the async race. |
+| Async continuations after the island is gone | **Fail** | Save then go: `ctx:222-234` calls `go()` after `await work.save.run()` with no mounted or generation check. `leaveNow` navigates after `await coordinator.saveAll` (`ctx:108-130`; that part is pre-existing from #310). `useNavigate` still navigates after unmount. | **B5.** Add a generation token (bumped on unmount, child switch and bypass) and drop `go()`/`proceed()` when it is stale. Otherwise an expiry during a pending save leaves `/sign-in` for the child's chosen page, or calls `history.go` for a POP. It also overwrites the NAV-08 remembered page. |
+| Multiple registrations | **Concern** | `dirty()` returns only the most recently registered dirty entry (`uw:74-80`); the prompt offers that entry's `save` only. | Non-blocking for 16h (only the Writing Room adopts it). Document "one dirty owner per page", or aggregate: warn if any is dirty, offer `save` only when exactly one is dirty. The blocker predicate should use "any dirty", which `dirty() !== null` already gives. |
+
+**Recommended predicate shape for 16h (B1):**
+
+```ts
+// Pure and synchronous; unit-tested without a router.
+export function shouldBlockHistoryPop(args: {
+  historyAction: 'POP' | 'PUSH' | 'REPLACE';
+  currentPath: string;
+  nextPath: string;
+  dirty: boolean;
+  bypassed: boolean;
+}): boolean {
+  if (args.bypassed || !args.dirty) return false;
+  if (args.historyAction !== 'POP') return false;      // LAI 08: POP only
+  if (isAuthPath(args.nextPath)) return false;          // LAI 08: auth always allowed
+  return stripHash(args.nextPath) !== stripHash(args.currentPath); // no prompt for hash moves
+}
+```
+
+### 2. #310 standard exits preserved: **PASS**
+
+- The diff does not touch `standardExits.ts`, `harborTarget.ts`, `destinations.ts` or
+  `StandardExitControls.tsx` (`git diff --stat 9deb6040..d21cc0bf` lists none of them).
+- `realmHub` (`react/src/features/portal/destinations/destinations.ts:84,117,231`), `realmHubHref`
+  (`.../standardExits.ts:259`) and the shared `harborHref` (`.../harborTarget.ts:16`, re-exported at
+  `.../standardExits.ts:35`) are unchanged. GE-077 3D-to-3D is documented at
+  `.../harborTarget.ts:3` and `.../standardExits.ts:54`.
+- The warning keeps the chosen destination: `requestLeave` sets `destinationRef` before it checks
+  for dirty work (`ctx:136-141`), and "Leave" calls the same `leaveNow`. Test `test:123` asserts
+  that "Leave" from a scene reaches the 3D harbor (16b).
+
+### 3. No autosave, storage or transmission of drafts: **PASS** (one note)
+
+- The registry holds read closures only (`uw:62-86`); the policy is stated at `uw:7-10`. No
+  `fetch`, storage, IndexedDB, cookie or logging call appears in the diff.
+- Every test asserts no `fetch`, no `Storage.prototype.setItem` (local and session) and no
+  `indexedDB.open` (`test:85-99`).
+- Note: the optional `save.run` closure belongs to the activity and can capture the draft. It is
+  held in memory only and dropped on unmount (`uw:92`). This is acceptable, but it should stay the
+  activity's own save path, never an engine autosave. The spies do not cover `document.cookie` or
+  the Cache API; adding them is cheap.
+
+### 4. Sign-out, expiry and security redirects never blocked: **PASS today, CONCERN going forward**
+
+- Today no hard redirect exists in `react/src`: `git grep` at `d21cc0bf` finds no
+  `location.assign`, `location.replace`, `location.reload` or `location.href =`. So
+  `bypassUnsavedWorkWarnings` has no caller, and none is missing.
+- In-app sign-out (`UserMenu.tsx:101`) and the parent guard (`RequireParent.tsx:24`) are router
+  redirects. They unmount the island, which clears the registry (`ctx:99-105`, `uw:89-95`).
+  Test `test:230` covers this with a stand-in `<Navigate>`.
+- Concerns:
+  - LAI-NAV-08 (`reportSessionExpired`) is **not** in #313's base (`18808473` is not an ancestor
+    of `d21cc0bf`). The test simulates expiry with a hand-made `Navigate` (`test:230-259`), not
+    the real `AuthContext` `onSessionExpired` to `signOut` to `RequireParent` path. Re-test after
+    NAV-08 merges.
+  - Async `go()` after expiry (B5).
+  - The bypass is destructive and never reset (B3).
+
+### 5. No history loops or trapping: **CONCERN**
+
+- Pass: nothing dirty means no prompt (`ctx:158-159,174`; `test:103,194`). New tab, modified
+  click, download and external links pass (`uw:102-115`; `test:187`). The same page passes
+  (`uw:115`). Refresh and tab close use only the browser's own prompt (`ctx:171-180`). "Leave" is
+  always available, so the child is never trapped. The guard never calls `history.back()` or
+  pushes entries.
+- **M2 (defect):** hash-only links prompt. `guardedLinkPath` compares `pathname+search+hash`
+  (`uw:114-115`), so the global skip link `href="#main-content"` (`react/src/app/App.tsx:14`) opens
+  "Leave your story?" for a keyboard user while they write. "Leave" then `navigate`s to the same
+  page. Fix: return null when only the hash differs.
+- Concern: programmatic navigations bypass the guard. In-world actions call `navigate()` directly
+  (for example `react/src/features/island-map/three/runtime/WorldActionPanel.tsx:168`,
+  `.../CastleWritingRoomWorldView.tsx:308`, `.../regionPlay/RegionPlayCompanion.tsx:674`).
+  `standard-exits.md:60` says "in-world portals, which are links", which holds only for anchor
+  portals. Under LAI 08's POP-only rule, 16h will not cover these PUSHes either. Recommend an
+  engine-owned `useGuardedNavigate()` / `requestNavigate(path)` that routes through the same
+  warning. Do not widen the blocker to PUSH, because that would catch auth REPLACE redirects.
+- Concern: a child switch through a route-param change keeps the same `IslandExitProvider` and
+  activity mounted (`/island/:childId/...` routes reuse elements), but `trackRegistry`'s cleanup
+  clears the registrations (`ctx:99-105`) and the activity never re-registers (`ctx:306`). If an
+  activity survives a child switch, its dirty work is silently unguarded. `test:270` rerenders a
+  different tree, so it does not cover this. Fix: key the provider (or `IslandLayout` children) by
+  `childId`, or re-register on `childId`.
+
+### 6. One central, reusable guard: **PASS** (fit note)
+
+- One provider (`IslandLayout.tsx:46`), one document-level click guard (`ctx:153-168`), one
+  `beforeunload` (`ctx:171-180`) and one dialog. No activity-specific router code. Activities call
+  only `useRegisterUnsavedWork` (`ctx:296`). The warning replaces the mid-encounter confirm rather
+  than adding a second dialog (`ctx:139-146`; `test:205`).
+- Fit with `@lai/game-engine/navigation` (`game/src/navigation/`) and NAV-ENGINE-02: the registry
+  (`uw:62-86`) and the proposed `shouldBlockHistoryPop` are DOM-free and React-free, so they can
+  move into the engine package when NAV-ENGINE-02 lands its exit and destination resolvers.
+  `guardedLinkPath` (DOM) and the React hook/dialog stay in `portal/exit`. The resolvers should
+  return a path; the "may I leave?" gate stays one function the UI calls before acting on any
+  resolved exit, so resolvers never reimplement it. Not required for 16h.
+- Minor: `liveRegistries` is a module singleton (`uw:50`). It leaks across tests if a provider is
+  not unmounted. B3's flag design should live next to it with a test-reset helper.
+
+### 7. Accessibility and child-facing copy: **CONCERN**
+
+- Pass: `role="dialog"`, `aria-modal`, `aria-labelledby`/`aria-describedby` (`dlg:57-61`), so the
+  title and body are read aloud on open. Focus starts on Keep (`dlg:26`); Escape keeps
+  (`dlg:33-37`); Tab is trapped (`dlg:39-52`); focus is restored (`dlg:28`). The buttons are large
+  `size="lg" block` (`dlg:73,90`), so they are touch operable. The diff contains no em dashes
+  (`grep -c` gives 0). The default copy (`uw:36-41`) is plain and does not shame or pressure.
+- **M1 (defect):** Keep during an in-flight save navigates the child away anyway. While `busy`,
+  only Save and Leave are disabled (`dlg:81,90`). Keep and Escape still call `onKeep`, which closes
+  the dialog, then the pending save resolves and calls `go()` (`ctx:225-231`). This is the opposite
+  of what the child chose. Fix: disable Keep and ignore Escape while busy, or have `stay()` cancel
+  the pending `go` (B5's generation token does this).
+- Concern: while busy there is no spoken status (no `aria-live`/`aria-busy`). The Save button
+  disables itself while focused (`dlg:81-84`), so focus can fall to `body` and leave the trap. Add
+  `aria-busy` and keep focus on a live element.
+- Concern: the background is not made `inert`. `aria-modal` alone is not honoured by every screen
+  reader (for example iOS VoiceOver), so swipe navigation can reach the page behind.
+
+### 8. Test coverage gaps: **CONCERN**
+
+The 15 tests (`test:103-288`) cover the happy paths well. Missing in #313:
+
+1. A hash-only link and the skip link do not prompt (M2).
+2. Keep or Escape during an in-flight save stays on the page (M1).
+3. A save that resolves after unmount (expiry during save) does not navigate (B5).
+4. A real NAV-08 expiry path (`reportSessionExpired` to `signOut` to `RequireParent`) while dirty
+   and while the prompt is open, once NAV-08 is in the base.
+5. Bypass then continued use: after an aborted hard redirect, or after re-arm, the work is guarded
+   again (B3).
+6. A child switch by route-param change with the activity still mounted (section 5).
+7. Two registrations: which words and `save` are used, and that "any dirty" warns.
+8. An auth-route link click while dirty passes (B4).
+9. Programmatic `navigate()` from an in-world action: document today's gap with a test, or cover
+   it with `useGuardedNavigate`.
+
+Needed by 16h. These need `createMemoryRouter` + `RouterProvider`, because `useBlocker` does not
+work under `MemoryRouter`. The `renderIsland` helper (`test:63-75`) must be ported, and the
+existing 15 tests should run unchanged on the data router.
+
+10. POP (Back) while dirty: prompt shows; the URL and history length are unchanged; Keep (`reset`)
+    stays; Leave (`proceed`) lands on the previous entry; Save then proceed.
+11. Forward (POP with delta +1) while dirty behaves the same.
+12. POP while clean: no prompt, navigates.
+13. POP to an auth route (`/sign-in`) while dirty: no prompt.
+14. PUSH and REPLACE while dirty are never blocked by the blocker (sign-out `<Navigate replace>`).
+15. Expiry while a POP is blocked and the prompt is open: lands on `/sign-in`, the dialog is gone,
+    and no late `proceed`/`history.go` fires.
+16. Repeated Back presses while the prompt is open: one dialog, no history drift, no loop.
+17. Bypass flag set: POP while dirty passes.
+18. Only one blocker is registered (no "only one blocker" warning), including during overlay
+    transitions.
+19. `beforeunload` behaviour is unchanged on the data router.
+
+### Blocking versus non-blocking
+
+**Blocking before 16h builds on the interface** (land in #313 or as the first 16h commit):
+
+- **B1** Single `useBlocker` inside `IslandExitProvider`, deciding through a pure, exported
+  `shouldBlockHistoryPop` (POP only, dirty only, not bypassed, not an auth path, not hash-only).
+- **B2** Warning state `{ work, go, stay }`; `stay` runs on Keep, Escape, save failure, unmount and
+  child switch.
+- **B3** `bypassUnsavedWorkWarnings` becomes a scoped, resettable flag checked by every guard, not
+  a registry wipe; engage it from expiry and sign-out.
+- **B4** One shared `isAuthPath`, used by the blocker and the click guard.
+- **B5** A generation or mounted guard on every async `go()`/`proceed()` (save path `ctx:222-234`,
+  and `leaveNow` `ctx:108-130`).
+
+**Fix before #313 merges** (small, self-contained):
+
+- **M1** Keep and Escape during an in-flight save must not end in navigation.
+- **M2** Hash-only links (the skip link) must not prompt.
+
+**Non-blocking** (track for follow-up):
+
+- N1 `useGuardedNavigate` for programmatic in-world navigation, and correct the
+  `standard-exits.md:60` wording.
+- N2 Define multiple-registration semantics.
+- N3 Child switch by param change (key by `childId`).
+- N4 `aria-busy`/live status while saving, focus kept on a live element, and an `inert` background.
+- N5 Cookie and Cache API spies in the privacy assertions.
+- N6 Move the registry and predicate into `@lai/game-engine/navigation` with NAV-ENGINE-02.
+- N7 After 16h, update `standard-exits.md:67-69` ("Back is not intercepted") and the status file's
+  deferred list.
+
+### Guidance for 16h
+
+1. Swap `BrowserRouter` for `createBrowserRouter` at `App.tsx` with a single splat route that
+   renders `AppRoutes`. Keep `AuthProvider` outside the router as today. Do not add any Writing
+   Room-specific routes or code.
+2. Call `useBlocker(shouldBlock)` once, inside `IslandExitProvider`. `shouldBlock` reads
+   `unsaved.dirty()` and the bypass flag synchronously and delegates to `shouldBlockHistoryPop`.
+   No other component calls `useBlocker`.
+3. When `blocker.state === 'blocked'`, open the existing `UnsavedWorkConfirm` with
+   `go = blocker.proceed` and `stay = blocker.reset`. Never call `history.back()`/`go()` yourself.
+4. The predicate order is: bypassed, then clean, then not POP, then auth path, then hash-only. Each
+   check returns "allow". PUSH and REPLACE are never blocked, so sign-out, expiry and security
+   redirects pass by construction.
+5. Wire the bypass flag to NAV-08's `onSessionExpired` and to `signOut` before the redirect, and
+   re-arm it on sign-in.
+6. Guard every async continuation with the generation token, so nothing proceeds or navigates
+   after unmount, a child switch or a bypass.
+7. Port the tests to `createMemoryRouter`, keep all 15 existing cases, and add cases 10 to 19
+   above. Keep the no-`fetch`/no-storage `afterEach` assertions.
+8. Leave PUSH guarding to the click guard (and a later `useGuardedNavigate`). Do not widen the
+   blocker beyond POP; that is LAI 08's requirement.
+
+---
+
+## Pass 2: #313 @ 3885ba18
+
+**Under review:** #313, `feature/LAI-NAV-16g-unsaved-work` @ `3885ba18`, base #310
+(`fix/LAI-NAV-16-standard-exits` @ `b564c075`). Reviewed two ways:
+
+- the fixes, `d21cc0bf..3885ba18`: `097720ce` (child-switch re-registration, finish-first
+  contract, cookie spy), `f418b842` (corrections for B2 to B5, M1, M2, N1 to N5), and the merge
+  `3885ba18` (#310 with main `942dcf2f`, which brings #285 LAI-NAV-08 and #286);
+- the whole change against #310, `b564c075..3885ba18`: 11 files, +1238/-7.
+
+**Method:** read-only, as in pass 1 (`git show`, `git diff`, `git log`, `git grep`). No tests were
+run: the branches may not be checked out, and `react/node_modules` is empty in this worktree. The
+author's 535/535 and LAI 08's 323 are their own results, not re-run here.
+
+Abbreviations, all at `3885ba18`: `ctx` = `react/src/features/portal/exit/IslandExitContext.tsx`,
+`uw` = `.../portal/exit/unsavedWork.ts`, `dlg` = `.../portal/exit/UnsavedWorkConfirm.tsx`,
+`test` = `.../portal/exit/unsavedWork.test.tsx`, `sp` = `.../portal/destinations/safePath.ts`,
+`auth` = `react/src/features/auth/AuthContext.tsx`, `authT` = `.../auth/AuthContext.test.tsx`.
+
+### Summary
+
+Every pass-1 blocker (B1 to B5) and both merge fixes (M1, M2) are fixed and tested. B3 and B4 each
+leave a small non-blocking gap. The fixes add one new defect, which I should have caught in pass 1:
+the `inert` wrapper (my N4) freezes the 3D stage when a dialog opens in full screen, because the
+dialog renders outside the full-screen element (**M3**). That is a small fix, but it changes
+#310's existing mid-encounter confirm, so it should land before #313 merges.
+
+### Pass-1 findings: verification
+
+| Item | Verdict | Evidence at `3885ba18` | Notes |
+| --- | --- | --- | --- |
+| **B1** one blocker, pure predicate | **Fixed** | `shouldBlockHistoryPop` is pure and exported (`uw:132-156`). In order: bypassed, clean, not POP, auth page, same `pathname`+`search`. `git grep useBlocker 3885ba18 -- react/src` finds nothing, so #313 leaves no second guard. Unit test `test:562-580`. | The blocker itself is in #323 (see 16h). |
+| **B2** `stay()` beside `go()` | **Fixed** | Warning state is `{ work, go, stay }` (`ctx:106-108`), wrapped so exactly one runs, once (`ctx:135-147`). Keep and Escape call `closeWarning('stay')` (`ctx:303`; Escape via `dlg:35-38`). A failed save stays (`ctx:319-321`). Unmount and child switch call `stay()` (`ctx:123-134`). | `openWarning` replacing an open warning drops the old one without `stay` (`ctx:143-144`). Harmless for links; it matters for a held Back (16h H-N2). |
+| **B3** resettable bypass flag | **Fixed** (2 nits) | Module flag, nothing wiped (`uw:60-80`). `dirty()` returns null while bypassed (`uw:95`), so every guard honours it: exits `ctx:188`, `requestNavigate` `ctx:209`, click guard `ctx:224`, `beforeunload` `ctx:240` and the 16h predicate. Set **before** `signOut` on expiry (`auth:142-145`), first thing in `signOut` (`auth:156-157`), and on any unauthenticated read (`auth:113-114`). Re-armed on the next authenticated read, that is the next sign-in (`auth:102-103`). Tests: `authT` (+59 lines, three cases, including `reportSessionExpired` asserting the flag inside the `signOut` mock) and `test:453`. | (a) The bypass does not bump the epoch (pass 1 asked for that). A "finish first" that resolves between the bypass and the unmount can still `navigate` (a PUSH, so allowed). Low impact: the activity's own save meets the same expired session. (b) If `cognitoAuth().signOut()` throws, `refresh()` never runs (`auth:158-159`) and the re-arm returned by `uw:68-72` is unused. The guards stay off on a still-signed-in page until the next authenticated read. Fix: `try { ... } finally { await refresh(); }`. |
+| **B4** shared `isAuthPath` | **Fixed for the guards; not shared with NAV-08** | `AUTH_PATHS`/`isAuthPath` (`sp:69-86`): pathname only, case-insensitive, trailing slashes ignored. Used by the click guard (`uw:126`), the predicate (`uw:151`) and `requestNavigate` (`ctx:210`). Tests `test:345`, `test:582-600`. | NAV-08's `features/auth/safeRedirect.ts:24-29` (on main) still keeps its own `AUTH_PAGES`/`isAuthPage` with the same four paths. The comment at `sp:70` ("shared with LAI 08's #285") is not true yet. Non-blocking: make `safeRedirect` call `isAuthPath`, so there is one list. |
+| **B5** nothing navigates late | **Fixed** | `epoch` (`ctx:111-116`) is bumped on open (`ctx:143`), close (`ctx:119`), mount, child change and unmount (`ctx:124,127`). `leaveNow` checks it after `saveAll` (`ctx:154-162`), and "finish first" checks it after `run()` (`ctx:311-321`). Tests `test:381` (expiry during an exit's save flush) and `test:415` (sign-out and child change during "finish first"). | See B3 (a) for the bypass window. |
+| **M1** Keep during a save; spoken status; inert | **Fixed** (1 part open) | Keep or Escape during a save moves the epoch on, so the save's result is ignored (`ctx:309-321`; test `test:358`). `role="status"` is always present and reads `savingLabel` (`dlg:75-78`); `aria-busy` is set (`dlg:64`). Background `inert` (`ctx:286-290`; test `test:372`). | Still open: the focused Save button disables itself (`dlg:84-92`), so focus falls to `body`. Move focus to Keep when the save starts. Escape during a save is not tested (only Keep). **The inert wrapper causes M3 (below).** |
+| **M2** hash-only links | **Fixed** | `guardedLinkPath` lets a link through when `pathname` and `search` match (`uw:127-128`). Test `test:333` (skip link). | |
+
+**Pass-1 concerns and non-blocking items:**
+
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| N1 guarded navigation from code | **Partly done** | `useGuardedNavigate` (`ctx:398-411`) and `requestNavigate` (`ctx:202-217`) exist, but only `WorldActionPanel.tsx:151` uses them. Ten in-world `navigate()` calls remain unguarded at `f9658e7b`: `BoltsWorkshopWorldView.tsx:300`, `CastleWritingRoomWorldView.tsx:308`, `DragonsSanctuaryWorldView.tsx:306`, `FossilRidgeCampWorldView.tsx:300`, `IslandWorldView.tsx:287`, `PirateBuilderBayWorldView.tsx:294`, `StorykeeperCastleWorldView.tsx:299`, `WonderwildForestWorldView.tsx:291`, `AdaptiveAdventureEntranceOverlay.tsx:123` and `RegionPlayCompanion.tsx:674` (adventure starts). The new `standard-exits.md` rule 7 says in-world code uses the hook. Non-blocking while no activity adopts the registry (none does at `f9658e7b`). The Writing Room adoption must migrate the call sites in its own views. Also, `StartAdventureButton` starts the session before the guard (`WorldActionPanel.tsx:167-174`). On Keep, the session has already started and the button stays on "Starting..." (`setStarting(false)` runs only on error). |
+| N2 several registrations | **Done** | Documented (`uw:52-55`). `test:465` covers one dirty entry only; "the latest dirty entry supplies the words" with two dirty entries is untested (nit). |
+| N3 child switch by route parameter | **Done** | The children are keyed by `childId` (`ctx:287`), and the activity re-registers on `childId` (`ctx:390-395`). Tests `test:315`, `test:523`. |
+| N4 a11y while saving | **Mostly done** | As in M1. Focus on disable is open. |
+| N5 privacy spies | **Mostly done** | A cookie setter spy was added (`test:110-119`). No Cache API spy, although `uw:10` claims "no Cache API" (nit). |
+| N6 move to `@lai/game-engine` | Not done | As expected; tracked with NAV-ENGINE-02. |
+| N7 docs after 16h | Done in #323 | `standard-exits.md` rule 7 at `f9658e7b`. |
+
+### New finding in the corrected #313
+
+**M3 (fix before #313 merges): a dialog in full screen freezes the 3D stage.**
+
+- **The cause.** `ctx:286-290` makes the whole island `inert` while either dialog is open. Both
+  dialogs render as siblings of that wrapper (`ctx:293-327`). `WorldStage` puts
+  `stageRef.parentElement` into full screen (`react/src/features/island-map/three/WorldStage.tsx:48,90-98`),
+  and that element is inside the wrapper. In full screen the browser paints only the full-screen
+  element's subtree. The dialog is therefore invisible, and the stage the child can see is now
+  inert.
+- **How a child gets there.** Through the full-screen exits slot (`WorldStage.tsx:104-110`) while
+  an encounter is open (`coordinator.needsConfirm()`, `ctx:193-195`, #310's `LeaveIslandConfirm`).
+  Later also with unsaved work, and under 16h with a held Back in full screen (mouse back button or
+  Alt+Left).
+- **What the child sees.** A frozen game and no question. Only leaving full screen shows the
+  dialog: Esc on a desktop, and something different on each tablet.
+- **What changed.** The invisible confirm in full screen already existed in #310. `inert` turns
+  "nothing happens" into "the game is frozen".
+- **Fix.** Leave full screen when a dialog opens. `WorldStage` already calls
+  `document.exitFullscreen()` on unmount (`WorldStage.tsx:55-58`). Alternatively, portal the
+  dialogs into `document.fullscreenElement ?? document.body`. Add a test either way.
+
+### Other areas of #313's changed area
+
+- **#310 exits, GE-077 and `harborHref`: Pass.** `b564c075..3885ba18` does not touch
+  `standardExits.ts`, `harborTarget.ts`, `destinations.ts`, `StandardExitControls.tsx` or
+  `LeaveIslandConfirm.tsx`. `leaveNow`'s own-page check comes from #310 (`b564c075` `ctx:103-106`,
+  now `ctx:168-176`) and is unchanged apart from the B5 epoch check. "Leave" still reaches the place
+  first chosen, including the 3D harbor (16b; `test:148`).
+- **Expiry and sign-out with NAV-08 on main: Pass, with B3 nits.** `3885ba18` contains `c4b574a4`
+  (#285). The bypass is set before `signOut` on expiry and is re-armed on the next sign-in (B3
+  row). The NAV-08 remembered page (`RequireParent` `state.from`) is not overwritten, because
+  nothing navigates after unmount (B5). There is still no single test that runs the real
+  `AuthProvider`, `reportSessionExpired`, `RequireParent` and a dirty island together. The parts are
+  tested separately (`authT` and `test:255,381,415`). Non-blocking.
+- **No draft storage or transmission: Pass.** The registry holds read closures only
+  (`uw:82-106`). No `fetch`, storage, IndexedDB or cookie call appears in the change. Every test
+  asserts no `fetch`, `setItem`, `indexedDB.open` or cookie write (`test:105-125`). The policy is
+  stated at `uw:9-12` and `uw:25-31` ("finish first" may call only the activity's existing explicit
+  submit).
+- **Copy and accessibility: Pass, apart from M3 and focus on disable.** There are no em dashes in
+  `d21cc0bf..f9658e7b` across the portal, auth, app and docs paths (count 0). The defaults read
+  aloud plainly: "Leave without saving?", "What you made here is not saved yet.", "Keep going",
+  "Saving..." (`uw:43-48`, `dlg:5`). Focus starts on Keep, Tab is trapped, and Escape keeps the
+  work (`dlg:26-55`).
+
+### The 9 #313 test gaps from pass 1
+
+| # | Gap | Status |
+| --- | --- | --- |
+| 1 | Hash-only link and skip link | Covered, `test:333` |
+| 2 | Keep or Escape during a save | Keep covered (`test:358`); Escape not |
+| 3 | Save resolving after unmount | Covered, `test:381`, `test:415` |
+| 4 | Real NAV-08 expiry path | Partly: `authT` (flag order with `reportSessionExpired`) plus a stand-in `<Navigate>` on the island side; no integrated test |
+| 5 | Bypass, then guarded again | Covered, `test:453` (re-arm); an aborted sign-out (B3 b) is not tested |
+| 6 | Child switch by route parameter | Covered, `test:315`, `test:523` |
+| 7 | Two registrations | Partly, `test:465` (only one dirty entry) |
+| 8 | Auth-route link while dirty | Covered, `test:345` |
+| 9 | Programmatic navigation | Covered for the hook, `test:481`, `test:501` (see N1 for the call sites not using it) |
+
+### Blocking versus non-blocking (#313)
+
+**Blocking before #313 merges:**
+
+- **M3** A dialog opened in full screen must be visible and must not leave an inert, frozen
+  stage. Leave full screen, or portal the dialog into the full-screen element. Add a test.
+
+**Non-blocking (follow-up, or fold in if cheap):**
+
+- B3 (a) bump the epoch on bypass; (b) re-arm or `refresh()` in `finally` when Cognito sign-out
+  throws.
+- B4 have `safeRedirect.ts` use `isAuthPath`, and correct the `sp:70` comment.
+- M1 move focus to Keep when "finish first" starts; test Escape during a save.
+- N1 migrate the ten remaining in-world `navigate()` calls before any of those views registers
+  unsaved work. Run `StartAdventureButton`'s guard before `resumeOrStartSession`.
+- N2 two-dirty test; N5 Cache API spy; gap 4 integrated NAV-08 test.
+
+### Verdict (#313 @ 3885ba18)
+
+**Changes requested (one small item).** B1 to B5, M1 and M2 are fixed, with file and test evidence
+above. Once M3 is fixed and tested, #313 is acceptable from the Navigation Engine side. This is not
+a merge approval and not owner acceptance.
+
+---
+
+## 16h: #323 @ f9658e7b
+
+**Under review:** #323, `feature/LAI-NAV-16h-history-guard` @ `f9658e7b`, stacked on #313
+`3885ba18`. One commit, 6 files, +429/-10: `react/src/app/App.tsx`, `IslandExitContext.tsx`, the
+new `historyGuard.test.tsx`, +1 case in `unsavedWork.test.tsx`, `standard-exits.md` and a status
+file.
+
+Abbreviations, all at `f9658e7b`: `app` = `react/src/app/App.tsx`, `ctx` =
+`react/src/features/portal/exit/IslandExitContext.tsx`, `uw` = `.../portal/exit/unsavedWork.ts`
+(unchanged from `3885ba18`), `hg` = `.../portal/exit/historyGuard.test.tsx`.
+
+### Summary
+
+The blocker design is what pass 1 asked for: one `useBlocker`, a pure synchronous predicate, POP
+only, `proceed`/`reset` wired to `go`/`stay`, and reset on unmount. The route tree is preserved
+exactly. **One blocking defect is in the router migration:** the catch-all route has no
+`errorElement`, so a render error in any page now shows React Router's built-in developer error
+screen to the child, not the app's friendly fallback (**H-B1**). The predicate's edge cases and
+tests are mostly good. Five non-blocking hardening items follow.
+
+### Author's claims: verification
+
+| Claim | Verdict | Evidence |
+| --- | --- | --- |
+| `createBrowserRouter`, one catch-all route rendering `AppRoutes` unchanged | **True** | `app:28-30`. `git diff 3885ba18..f9658e7b -- react/src/app/AppRoutes.tsx` is empty. The skip link and `ChildAudioPreferencesSync` moved verbatim into `AppRoot` (`app:10-20`). |
+| One `useBlocker`, in the provider, using `shouldBlockHistoryPop` | **True** | It is the only `useBlocker` in `react/src` (`ctx:367`). It lives in `HistoryBlocker` (`ctx:360-393`), rendered by the provider only under a data router (`ctx:205,305`), and decides with `shouldBlockHistoryPop` plus synchronous `dirty`/`bypassed` reads (`ctx:367-372`). |
+| POP only, only while dirty, never when bypassed, on auth pages or within the page | **True** | `uw:149-155`. |
+| Keep, Escape and a failed save reset; Leave and a successful save proceed | **True** | `openWarning(work, held.proceed, held.reset)` (`ctx:214`), then B2's wiring (`ctx:303,316,320` at `3885ba18`). Tests `hg:113`, `hg:128`, `hg:162`. |
+| Pushes and replaces are never held | **True** | `uw:150`. Tests `hg:177` (REPLACE) and `hg:212` (PUSH while dirty). |
+| No history entries of its own | **True by design; one test is vacuous** | The router undoes the POP and `proceed` replays it; the guard never calls `history.*`. `hg:128` shows it (Forward after Leave reaches the room). `hg:223` asserts `window.history.length`, which `createMemoryRouter` never touches, so that assertion proves nothing. |
+| Held move reset on unmount | **True** | `ctx:386-391`, plus the provider's cleanup `stay()` (`3885ba18` `ctx:128`). Test `hg:193`. |
+| `requestNavigate` requires `isSafeInAppPath` | **True** | `ctx:227`. Test: `unsavedWork.test.tsx` "a move made in code to an unsafe path is not followed". |
+| 16 `createMemoryRouter` tests | **True** | `hg:104-270`, 16 cases, using a data-router helper (`hg:68-79`). |
+| 3695/3695 across 331 files | **Not verified** | Not re-run (read-only review, no `node_modules` here). LAI 05 owns the full run. |
+
+### Router migration: every route preserved
+
+- **Route tree: Pass.** `AppRoutes` is unchanged, and the one route is `path: '*'`, so every
+  existing `<Route>`, `<Navigate>`, guard (`RequireParent`, `RequireGuest`, `RequireAdmin`) and lazy
+  route matches as before. The providers (`ErrorBoundary`, `AuthProvider`,
+  `DjangoAccountProvider`) stay outside the router, as before (`app:36-41`). The router is created
+  once per mounted app (`app:34`).
+- **Loaders and actions:** there were none before and there are none after. Pass.
+- **`basename`:** there was none before and there is none after (no `basename` in `react/src`;
+  Vite's default base). Pass.
+- **Scroll restoration:** there was no `ScrollRestoration` before and there is none after, so
+  behaviour is unchanged. Pass.
+- **Relative paths under the new `*` parent:** `git grep` finds no relative `to=` or `navigate('x')`
+  outside tests. `ChildAudioPreferencesSync` uses an absolute `useMatch('/island/:childId/*')`
+  (`react/src/audio/preferences/ChildAudioPreferencesSync.tsx:15`), which the splat parent does not
+  affect. Pass.
+- **`errorElement`: Fail (H-B1).** See below.
+
+**H-B1 (blocking): render errors no longer reach the app's friendly fallback.**
+
+- **The cause.** `app:28-30` defines the only route with no `errorElement` or `ErrorBoundary`. A
+  data router puts its own error boundary around the root route. With no `errorElement`, it shows
+  its built-in default screen ("Unexpected Application Error!", the error message and a stack
+  trace) for any error thrown while rendering a route.
+- **Before.** Under `BrowserRouter` (`3885ba18:react/src/app/App.tsx`), such errors reached
+  `ErrorBoundary` (`react/src/app/ErrorBoundary.tsx:22-29`: "Something went wrong. Please refresh
+  the page. If this keeps happening, tell a grown-up."). That boundary (`app:36`) now catches only
+  errors outside the router.
+- **Concrete case.** A lazily loaded 3D route chunk (`AppRoutes.tsx:52-60`) fails to load after a
+  deploy. The child sees a developer error with a module URL.
+- **Not tested.** `App.test.tsx` only renders the landing page and the skip link.
+- **Caveat.** This follows React Router's documented data-router behaviour. It was not run here,
+  because `react/node_modules` is empty.
+- **Fix.** Give the catch-all route an `errorElement` (or `ErrorBoundary`) that renders the same
+  friendly fallback and logs as `componentDidCatch` does (share the markup). Add a test: a route
+  element that throws shows "Something went wrong", not the router's default.
+
+### `useBlocker` behaviour and predicate edge cases
+
+The rule order is right (bypass, clean, not POP, auth, same page), and the predicate is synchronous
+with no `await` and no side effects. Edge cases:
+
+- **H-N1 (non-blocking): a warning can outlive its blocker and replay a stale move.**
+  - React Router sets every blocker back to idle when any navigation completes. The open warning
+    still holds the old `proceed`, and "Leave" would then replay `history.go(delta)` from wherever
+    the app now is.
+  - This needs a navigation that completes while the warning is open and the island stays
+    mounted. `inert` stops clicks, but not `window` key listeners. An unguarded in-world
+    `navigate()` (#313 N1 list) driven by the keyboard is the plausible path.
+  - Fix: when `blocker.state` leaves `blocked` while `reported.current` is set (`ctx:375-383`),
+    close the open warning with `stay`. Alternatively, make `go` a no-op unless the blocker is
+    still `blocked`.
+- **H-N2 (non-blocking): a second Back during "finish first" leaves the dialog stuck.**
+  - A second held Back calls `openWarning` again (`ctx:214`), which bumps the epoch (`ctx:143` at
+    `3885ba18`). The pending save's success is then ignored.
+  - `UnsavedWorkConfirm` is the same instance, so its `busy` stays true (`dlg:24`), with Save and
+    Leave disabled. Only Keep works, and the child's successful save does not take them anywhere.
+  - The comment at `ctx:373` ("updates the same warning") holds only when no save is running.
+    Replacing the warning also skips the old warning's `stay`, which breaks "exactly one runs".
+  - Fix: while a held-move warning is open, `reset()` any new held move straight away, or key
+    the dialog per warning.
+- **H-N3 (nit): a trailing slash or a case difference counts as another page** (`uw:152-154`).
+  `/island/a/x` to `/island/a/x/` prompts. Normalise both locations the way `isAuthPath` does.
+- **H-N4 (note for adopters): a POP to the same path with a different `search` is held.** An
+  activity that keeps its steps in the query would hear "Leave your story?" between its own steps.
+  Document this in `standard-exits.md` rule 7, or compare `pathname` only.
+- **H-N5 (nit): unmount resets twice.** The provider's cleanup `stay()` resets the blocker
+  (`3885ba18` `ctx:128`). `HistoryBlocker`'s cleanup then calls `reset()` again on a stale blocker
+  object (`ctx:386-391`). This is harmless, but one owner is enough.
+- **Untested:** Back after the skip link while dirty. The skip link adds a browser history entry
+  the router did not create. Same-page moves are not held anyway, but a test for "skip link, then
+  Back twice while dirty" would pin the behaviour.
+- **`UNSAFE_DataRouterContext` (`ctx:11,205`):** an unstable API, used only to skip the blocker
+  under `MemoryRouter`. Acceptable; note it for router upgrades.
+
+### `requestNavigate` and `isSafeInAppPath`
+
+**Pass, with one nit.**
+
+- **What holds.** `requestNavigate` rejects anything that is not a safe in-app path before doing
+  anything else (`ctx:227`), the same primitive the link guard (`3885ba18` `ctx:228`) and NAV-08
+  use. Unsafe input is ignored, so the child stays where they are. The new test covers `//evil`
+  and an absolute URL.
+- **Nit.** Outside an island, `useGuardedNavigate` still falls back to plain `navigate(path)`
+  without the check (`ctx:471`). The new `standard-exits.md` rule 7 line ("Moves made in code
+  (`useGuardedNavigate`) are checked with `isSafeInAppPath`") is therefore only true inside an
+  island. Add the check to the fallback, or reword the doc.
+- **Low risk.** Every caller passes app-built paths.
+- **Side effect.** A rejected path leaves `StartAdventureButton` on "Starting..." (see #313 N1).
+
+### #310 exits, GE-077 and `harborHref` under the data router
+
+**Pass.**
+
+- **Files untouched.** The 16h diff does not touch `standardExits.ts`, `harborTarget.ts`,
+  `destinations.ts`, `StandardExitControls.tsx` or `LeaveIslandConfirm.tsx`.
+- **Exits are pushes.** They go through `requestLeave` and then `leaveNow`, so the blocker never
+  holds them (`uw:150`). They still show the unsaved-work warning first (`hg:263`).
+- **`harborHref`.** It still flows through `requestLeave({ href })` into the unchanged own-page
+  check (`3885ba18` `ctx:168-176`), so the GE-077 3D-to-3D harbor target is kept.
+- **Nit.** The 16b harbor case (`unsavedWork.test.tsx:148`) runs on `MemoryRouter` only. One
+  data-router run of it would close the loop.
+
+### Privacy and accessibility
+
+- **Privacy: Pass.** No storage or network code was added. `hg:86-101` asserts no `fetch` and no
+  `setItem` on every case. Unlike `unsavedWork.test.tsx`, it has no IndexedDB or cookie spies
+  (nit).
+- **Accessibility: Pass, apart from M3.** A held Back reuses the same dialog: focus on Keep,
+  trapped Tab, Escape keeps, spoken status. #313's M3 also applies to a held Back in full screen.
+
+### Test coverage of 16h cases 10 to 19
+
+| # | Case | Status |
+| --- | --- | --- |
+| 10 | Back while dirty: prompt, URL unchanged, Keep stays, Leave one back, Save then go | Covered, `hg:113`, `hg:128`, `hg:162`. `hg:223`'s `window.history.length` check is vacuous under `createMemoryRouter`. |
+| 11 | Forward while dirty | Covered, `hg:142` |
+| 12 | Back while clean | Covered, `hg:104` |
+| 13 | Back to `/sign-in` while dirty | Covered, `hg:205` |
+| 14 | PUSH and REPLACE never held | Covered, `hg:177` (REPLACE), `hg:212` (PUSH). `hg:177`'s name ("links, exits, `<Navigate>` and direct entry") claims more than its single REPLACE. |
+| 15 | Expiry while a Back is held | Partly, `hg:193`: a stand-in `<Navigate>`, not `AuthProvider` with `reportSessionExpired`. It shows history is not stuck, but does not assert that no late `proceed` fires. |
+| 16 | Repeated Back: one dialog, no drift | Partly, `hg:152`: one dialog is asserted, but the landing is asserted only as "not the room" (`hg:159`), which also passes after a two-entry jump to `/home`. Assert `castle(A)`. |
+| 17 | Bypass lets Back through | Covered, `hg:234` |
+| 18 | Only one blocker | Partly, `hg:243`: a `console.warn` spy with a single provider. Moving between two island pages (one provider unmounts as the next mounts) is not covered. |
+| 19 | `beforeunload` on the data router | Covered, `hg:252` |
+
+Also missing: H-B1 (a throwing route shows the friendly fallback), M3 (full screen), H-N1 (the
+blocker reset by a completed navigation while the warning is open), H-N2 (a second Back during
+"finish first") and a hash-only or skip-link POP on the data router (only the unit case
+`unsavedWork.test.tsx:599` at `f9658e7b` covers "same page").
+
+### Interaction with the other P0 PRs (#289, #311)
+
+- **#289 @ `60299f40`.** It contains #310 at `9deb6040`, not `b564c075`. A tree diff of
+  `b564c075` against `60299f40` over `portal/exit`, `island/IslandLayout.tsx`, `app/`,
+  `features/auth`, `safePath.ts` and `WorldActionPanel.tsx` is empty. #289 adds no new
+  `navigate()` calls.
+- **#311.** The ticket gives no head. I checked both candidate branches containing #310:
+  - `origin/fix/LAI-NAV-03b-card-entry` @ `7c7f1217` has no changes in those areas beyond
+    `60299f40`.
+  - `origin/fix/LAI-NAV-16-lai01-exits` @ `7b528f97` changes only `treasureRushExits.test.ts` there.
+- **Text conflicts.** None expected: #313 and #323 change `IslandExitContext.tsx`, `App.tsx`,
+  `AuthContext.tsx`, `safePath.ts` and `WorldActionPanel.tsx`, and neither PR edits these.
+- **Behaviour changes for their exits.**
+  1. #313's keyed `display: contents` wrapper remounts everything under the island on a child
+     switch, which is intended.
+  2. Its `inert` applies to the existing mid-encounter confirm, so M3 affects #289's and #311's
+     3D pages in full screen.
+  3. Their exits are pushes and are never held by the 16h blocker.
+  4. H-B1 changes what any of their pages shows on a render error.
+
+### Blocking versus non-blocking (#323)
+
+**Blocking before #323 merges:**
+
+- **H-B1** An `errorElement`/`ErrorBoundary` on the catch-all route, rendering the app's friendly
+  fallback, with a test.
+- #313's **M3** (it lands through the stack; a held Back in full screen hits it too).
+
+**Non-blocking:**
+
+- H-N1 close the warning when its blocker stops being `blocked`.
+- H-N2 a second held Back during "finish first".
+- H-N3 normalise a trailing slash and case in the same-page check.
+- H-N4 document query-step behaviour for adopters.
+- H-N5 a single reset owner.
+- `useGuardedNavigate` fallback safety check, or doc wording.
+- Tests: assert the landing in `hg:152`; remove or replace the vacuous `hg:223` length check; run
+  case 15 with the real `AuthProvider` and `reportSessionExpired`; cover case 18 across two island
+  pages; add a skip-link POP case; add IndexedDB and cookie spies; run 16b on the data router.
+
+### Verdict (#323 @ f9658e7b)
+
+**Changes requested.** The history guard itself meets the owner's 16h decision and LAI 08's
+POP-only rule: one blocker, a pure predicate, no history entries of its own, and no hold on
+sign-out, expiry or redirects. Every route is preserved. Fix H-B1 (and M3 on #313); then #323 is
+acceptable from the Navigation Engine side. This is not a merge approval and not owner acceptance.
