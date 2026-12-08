@@ -36,6 +36,9 @@ destinations' exits with tests. Not merged, not deployed.
   - Prettier and oxlint pass on the changed files.
   - Deferred to merge readiness: browser checks, full lint and build. #303's Treasure Cove exit
     test (LAI-11) is extended only after it is on `main`.
+- **Follow-up (not changed here):** Crocodile Creek's Django seed still carries `copy.altNavLabel`
+  and `copy.altNavRegionId` (#194). They no longer render: the standard step back covers them.
+  Drop them with the creek's next scene version bump (manager, 2026-12-08: fine to leave).
 - **Owner QA**, in each band:
   - From the 3D bay, the cove and the creek, use each exit. Each should land where its words say,
     and the harbor exit should land in the 3D harbor.
