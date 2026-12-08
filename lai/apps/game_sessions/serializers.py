@@ -10,6 +10,7 @@ from rest_framework import serializers
 from apps.catalog.models import LearningObjective
 from apps.education.challenges import public_challenge
 from apps.education.models import SkillEvidence
+from apps.question_studio.selection import bank_hints
 from apps.regions.puzzles import MAX_HINTS as MAX_PUZZLE_HINTS
 from apps.users.serializers import ChildProfileSerializer
 
@@ -262,7 +263,10 @@ class QuestEntrySerializer(serializers.Serializer):
 
 
 class ChallengeResponseSerializer(serializers.Serializer):
-    """An issued challenge. Built from `public_challenge`, which has no answer field."""
+    """An issued challenge. Built from `public_challenge`, which has no answer field.
+
+    `hints` (LAI-AI-04) is the reviewed Question Studio hint ladder for a bank question, and
+    empty for a generated one, so a client keeps its authored hints; see `bank_hints`."""
 
     def to_representation(self, attempt):
         return {
@@ -272,6 +276,7 @@ class ChallengeResponseSerializer(serializers.Serializer):
             "targetEntityId": attempt.target_entity_id,
             "ageBand": attempt.age_band,
             "challenge": public_challenge(attempt.challenge()),
+            "hints": bank_hints(attempt),
             "issuedAt": serializers.DateTimeField().to_representation(attempt.issued_at),
         }
 
