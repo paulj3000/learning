@@ -1104,16 +1104,28 @@ def describe_all() -> list[dict[str, Any]]:
     return [describe(kind) for kind in RULES]
 
 
+def graded_variant(kind: str, params: dict, submission: object) -> dict:
+    """The pinned variant a graded submission was graded against; `{}` for a kind without
+    variants. Call it after `grade`, which has already refused an unknown variant."""
+    if not RULES[kind].variants or not isinstance(submission, dict):
+        return {}
+    return _variant(params, submission)
+
+
+def variant_and_skill(kind: str, params: dict, submission: object) -> tuple[str, str | None]:
+    """(the graded variant's id or "", the skill it practised): one lookup, so the variant an
+    attempt records and the skill its evidence names cannot drift apart (EML-04, LAI 06)."""
+    variant = graded_variant(kind, params, submission)
+    if kind not in EVIDENCE_KINDS:
+        return variant.get("id", ""), None
+    skill = variant.get("skill") or params.get("skill")
+    return variant.get("id", ""), skill if isinstance(skill, str) and skill else None
+
+
 def skill_for(kind: str, params: dict, submission: object) -> str | None:
     """The skill a graded submission practised: its variant's `skill`, else the band's.
 
     None for a kind that teaches no curriculum skill, or a movement kind that names none. Call it
     after `grade`, which has already refused a malformed submission or an unknown variant.
     """
-    if kind not in EVIDENCE_KINDS:
-        return None
-    variant = (
-        _variant(params, submission) if kind in SKILL_KINDS and isinstance(submission, dict) else {}
-    )
-    skill = variant.get("skill") or params.get("skill")
-    return skill if isinstance(skill, str) and skill else None
+    return variant_and_skill(kind, params, submission)[1]

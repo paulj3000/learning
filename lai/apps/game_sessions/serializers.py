@@ -73,6 +73,10 @@ class PuzzleSubmissionRequest(ClosedSerializer):
     commitMethod = serializers.ChoiceField(
         choices=CommitMethod.choices, required=False, source="commit_method"
     )
+    #: EML-04 (ADR-084): a client-generated id for this submission. A retry with the same id
+    #: returns the recorded outcome (`replayed: true`) and records nothing new. Optional, so an
+    #: older client that never sends it behaves exactly as before.
+    clientAttemptId = serializers.UUIDField(required=False, source="client_attempt_id")
 
 
 # --- Responses ------------------------------------------------------------------------------
@@ -667,6 +671,7 @@ class PuzzleOutcomeSerializer(serializers.Serializer):
             "alreadySolved": outcome.already_solved,
             "practice": outcome.practice,
             "failedAttempts": outcome.failed_attempts,
+            "replayed": outcome.replayed,
             # Issue #102: the skill this attempt was evidence for, for the puzzle panel's result
             # step ("You practised sorting"). None for an accomplishment with no skill, and for
             # practice replay, which records nothing. Support level stays a parent-only view.

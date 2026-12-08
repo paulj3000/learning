@@ -263,7 +263,8 @@ def test_an_unexpected_failure_is_not_swallowed_and_rolls_the_attempt_back(heart
         raise DatabaseError("simulated")
 
     # Make the first puzzle resolve to a catalog objective, then break the evidence write.
-    monkeypatch.setattr(puzzles, "skill_for", lambda *args: "patterns")
+    # `solve_puzzle` reads the variant and skill in one lookup (EML-04).
+    monkeypatch.setattr(puzzles, "variant_and_skill", lambda *args: ("", "patterns"))
     monkeypatch.setattr(services, "apply_evidence", broken)
     response = solve(
         client, child, session, pid, right_answer(kind, body["ageBands"]["PATHFINDER"])
