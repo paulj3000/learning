@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { UNSAFE_DataRouterContext, useBlocker, useNavigate } from 'react-router-dom';
 import { createExitCoordinator, type ExitParticipant } from './exitCoordinator';
 import { portalPath, realmExplorerPath, type LeftIslandState } from './adventureRoutes';
 import { isAuthPath, isSafeInAppPath } from '../destinations/safePath';
@@ -18,6 +18,8 @@ import {
   UNSAVED_WORK_DEFAULTS,
   createUnsavedWorkRegistry,
   guardedLinkPath,
+  shouldBlockHistoryPop,
+  unsavedWorkBypassed,
   type UnsavedWork,
 } from './unsavedWork';
 
@@ -199,6 +201,21 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
     [coordinator, leaveNow, openWarning, unsaved],
   );
 
+  // LAI-NAV-16h: browser Back and Forward, held only under the app's data router (below).
+  const dataRouter = useContext(UNSAFE_DataRouterContext) !== null;
+  const isDirty = useCallback(() => unsaved.dirty() !== null, [unsaved]);
+  const onHistoryHeld = useCallback(
+    (held: { proceed(): void; reset(): void }) => {
+      const work = unsaved.dirty();
+      if (!work) {
+        held.proceed();
+        return;
+      }
+      openWarning(work, held.proceed, held.reset);
+    },
+    [openWarning, unsaved],
+  );
+
   /**
    * LAI 12 N1: a move an activity or the 3D view makes in code (an adventure start, a walk-in
    * door), guarded like a link: the warning first while work is unsaved, else straight there.
@@ -206,6 +223,8 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
   const requestNavigate = useCallback(
     (path: string) => {
       if (leavingRef.current) return;
+      // LAI 08: the same check as a link click; anything else is not followed (stay put).
+      if (!isSafeInAppPath(path)) return;
       const work = unsaved.dirty();
       if (!work || isAuthPath(path)) {
         navigate(path);
@@ -283,6 +302,7 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
         (a draft included) can show to another child (LAI 08; LAI 12 N3). Inert behind a dialog
         (LAI 12 M1); `display: contents` keeps the layout as it was.
       */}
+      {dataRouter ? <HistoryBlocker isDirty={isDirty} onHeld={onHistoryHeld} /> : null}
       <div
         key={childId}
         style={{ display: 'contents' }}
@@ -327,6 +347,49 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
       ) : null}
     </IslandExitContext.Provider>
   );
+}
+
+/**
+ * LAI-NAV-16h (owner decision 16h; LAI 12 B1): the island's one `useBlocker`. It holds a browser
+ * Back or Forward only when `shouldBlockHistoryPop` says so (a POP, while dirty, not bypassed,
+ * not to an account page, not within the page). Pushes and replaces are never held, so sign-out,
+ * expiry and every other redirect pass. It adds no history entries of its own: the router undoes
+ * the held move and `proceed` replays it, so there are no loops or duplicates. A move held when
+ * the island unmounts (sign-out, expiry, child switch) is reset, so history is never stuck.
+ */
+function HistoryBlocker({
+  isDirty,
+  onHeld,
+}: {
+  isDirty(): boolean;
+  onHeld(held: { proceed(): void; reset(): void }): void;
+}) {
+  const blocker = useBlocker(({ historyAction, currentLocation, nextLocation }) =>
+    shouldBlockHistoryPop(
+      { historyAction, currentLocation, nextLocation },
+      { bypassed: unsavedWorkBypassed(), dirty: isDirty() },
+    ),
+  );
+  // Report each held move once; another Back while one is held updates the same warning.
+  const reported = useRef<typeof blocker | null>(null);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      reported.current = null;
+      return;
+    }
+    if (reported.current === blocker) return;
+    reported.current = blocker;
+    onHeld({ proceed: () => blocker.proceed(), reset: () => blocker.reset() });
+  }, [blocker, onHeld]);
+  const latest = useRef(blocker);
+  latest.current = blocker;
+  useEffect(
+    () => () => {
+      if (latest.current.state === 'blocked') latest.current.reset();
+    },
+    [],
+  );
+  return null;
 }
 
 /** The exit, or `null` outside child mode (an admin preview, a bare test render). */

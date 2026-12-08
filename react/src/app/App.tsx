@@ -1,22 +1,42 @@
-import { BrowserRouter } from 'react-router-dom';
+import { useState } from 'react';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { AppRoutes } from './AppRoutes';
 import { ErrorBoundary } from './ErrorBoundary';
 import { AuthProvider } from '../features/auth/AuthContext';
 import { ChildAudioPreferencesSync } from '../audio/preferences';
 import { DjangoAccountProvider } from '../features/auth/DjangoAccountContext';
 
+/** Everything under the router: unchanged from the `BrowserRouter` days. */
+function AppRoot() {
+  return (
+    <>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+      <ChildAudioPreferencesSync />
+      <AppRoutes />
+    </>
+  );
+}
+
+/**
+ * LAI-NAV-16h (owner decision 16h, 2026-12-08): a data router, so the Navigation Engine can use
+ * react-router's own `useBlocker` for browser Back and Forward while an activity has unsaved
+ * work. It is generic: one catch-all route renders the same `AppRoutes` as before, so every route,
+ * redirect and guard is unchanged. Nothing here knows about any activity.
+ */
+export function createAppRouter() {
+  return createBrowserRouter([{ path: '*', element: <AppRoot /> }]);
+}
+
 export function App() {
+  // One router per mounted app (not at import time), so tests and hot reload stay clean.
+  const [router] = useState(createAppRouter);
   return (
     <ErrorBoundary>
       <AuthProvider>
         <DjangoAccountProvider>
-          <BrowserRouter>
-            <a className="skip-link" href="#main-content">
-              Skip to main content
-            </a>
-            <ChildAudioPreferencesSync />
-            <AppRoutes />
-          </BrowserRouter>
+          <RouterProvider router={router} />
         </DjangoAccountProvider>
       </AuthProvider>
     </ErrorBoundary>

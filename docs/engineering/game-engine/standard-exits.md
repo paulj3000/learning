@@ -74,7 +74,16 @@ child is on, is not shown.
    - Children are keyed by child, so no activity state (a draft included) crosses profiles. The
      page behind the warning is inert, and "finish first" is announced (`role="status"`).
    - Privacy (LAI 08): memory only, nothing sent, no browser storage, no draft in logs.
-   - Browser Back and Forward: LAI-NAV-16h (follow-up). Persistent drafts are a P2 card.
+   - Browser Back and Forward (LAI-NAV-16h, owner decision 16h option B): the app runs on a data
+     router (`createBrowserRouter`, one catch-all route rendering `AppRoutes` unchanged), and the
+     island's one `useBlocker` holds a Back or Forward only when `shouldBlockHistoryPop` says so (a
+     POP, while dirty, not bypassed, not to an account page, not within the page). The same warning
+     opens; Keep, Escape and a failed save reset the move; Leave and a successful save proceed.
+     Pushes and replaces are never held, so sign-out, expiry and every redirect pass. No history
+     entries of our own: no loops, no duplicates; a move held when the island unmounts is reset.
+     Under a non-data router (`MemoryRouter` in tests) the blocker is simply not mounted.
+   - Moves made in code (`useGuardedNavigate`) are checked with `isSafeInAppPath` like links.
+   - Persistent drafts are a P2 card and are not built.
 8. **Safe paths** (LAI 08). Every href is built by `portalPath` (encoded) or checked by
    `safeReturnPath`; never the referrer, `history.back()` or router state. A tampered `?returnTo`
    falls back to the registered default.
