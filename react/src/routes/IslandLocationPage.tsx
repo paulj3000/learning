@@ -329,20 +329,11 @@ export function IslandLocationPage() {
           </Link>
         ) : null}
         {/*
-          Wonderwild Forest is the first region whose 3D route is the **front
-          door** rather than a preview (`docs/WONDERWILD_FOREST_3D_ROADMAP.md`
-          WF-2). Pathfinders and Explorers get it first and unlabelled; the
-          card-based route stays available underneath, for them and as the
-          default for Sprouts.
-
-          Sprouts are the exception ADR-008 requires: first-person navigation
-          is not their primary route until the accessibility playtest owed
-          from Phase 32 has run, and the shrink into the beehive makes that
-          gate matter more here than it did in the castle. Nothing is retired
-          for any band before WF-10 - this changes which route is offered
-          first, not which routes exist.
+          Wonderwild Forest's 3D route is its front door (docs/WONDERWILD_FOREST_3D_ROADMAP.md
+          WF-2), for every band since D-NAV-02-E (owner, 2026-12-06: Sprouts too, an ADR-008
+          waiver, as the destination registry already sends their forest card there).
         */}
-        {location.slug === 'wonderwild-forest' && childProfile.ageBand !== 'SPROUT' ? (
+        {location.slug === 'wonderwild-forest' ? (
           <Link
             className={styles.startLink}
             to={locationWorldPath(childId, WONDERWILD_FOREST_REGION_ID)}
@@ -350,29 +341,17 @@ export function IslandLocationPage() {
             Walk into the forest
           </Link>
         ) : null}
-        {location.slug === 'wonderwild-forest' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/wonderwild-forest`}>
-            {childProfile.ageBand === 'SPROUT'
-              ? 'Try exploring the forest (new!)'
-              : 'Explore the forest from above instead'}
-          </Link>
-        ) : null}
-        {location.slug === 'storykeeper-castle' && childProfile.ageBand === 'SPROUT' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/storykeeper-castle`}>
-            Try exploring the castle (new!)
-          </Link>
-        ) : null}
+        {/*
+          Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation.
+          Their /world/* URLs still resolve and no Phaser code is retired here (ADR-020 gates).
+          The bay's view from above stays: it is the Sprouts' non-3D route (ADR-008).
+        */}
         {location.slug === 'storykeeper-castle' && childProfile.ageBand === 'SPROUT' ? (
           <Link
             className={styles.walkLink}
             to={locationWorldPath(childId, STORYKEEPER_CASTLE_REGION_ID)}
           >
             Walk inside the castle
-          </Link>
-        ) : null}
-        {location.slug === 'storykeeper-castle' && childProfile.ageBand !== 'SPROUT' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/storykeeper-castle`}>
-            Explore the castle from above instead
           </Link>
         ) : null}
         {location.slug === 'dragons-sanctuary' ? (
@@ -383,27 +362,17 @@ export function IslandLocationPage() {
             Try exploring the sanctuary
           </Link>
         ) : null}
-        {location.slug === 'fossil-ridge-camp' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/fossil-ridge-camp`}>
-            Try exploring the camp (new!)
-          </Link>
-        ) : null}
         {/*
-          LAI-2206: the 3D camp, as a preview beside the Phaser camp. Sprouts are not offered
-          it until the guided tap-to-walk profile (LAI-2104S) lands; the 3D view itself
-          applies the same unlock guard as this page.
+          LAI-2206: the 3D camp, for every band, as the destination registry sends a Sprout's camp
+          card there too (D2, 2026-12-08: the Phaser camp is off child navigation). The 3D view
+          itself applies the same unlock guard as this page.
         */}
-        {location.slug === 'fossil-ridge-camp' && childProfile.ageBand !== 'SPROUT' ? (
+        {location.slug === 'fossil-ridge-camp' ? (
           <Link
             className={styles.walkLink}
             to={locationWorldPath(childId, FOSSIL_RIDGE_CAMP_REGION_ID)}
           >
-            Peek at the 3D camp (preview)
-          </Link>
-        ) : null}
-        {location.slug === 'castle-writing-room' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/castle-writing-room`}>
-            Try exploring the room (new!)
+            Walk into the camp
           </Link>
         ) : null}
         {location.slug === 'castle-writing-room' ? (
@@ -411,12 +380,7 @@ export function IslandLocationPage() {
             className={styles.walkLink}
             to={locationWorldPath(childId, CASTLE_WRITING_ROOM_REGION_ID)}
           >
-            Try the 3D room (preview)
-          </Link>
-        ) : null}
-        {location.slug === 'bolts-workshop' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/bolts-workshop`}>
-            Try exploring the workshop (new!)
+            Walk into the Writing Room
           </Link>
         ) : null}
         <Link className={styles.backLink} to={backTo}>

@@ -70,26 +70,14 @@ describe('Wonderwild Forest route, by age band', () => {
     expect(await screen.findByRole('link', { name: 'Walk into the forest' })).toBeInTheDocument();
   });
 
-  it('never offers the 3D forest first to a Sprout, per ADR-008', async () => {
+  it('offers a Sprout the 3D forest too (D-NAV-02-E), with no Phaser view (D2)', async () => {
     renderLocation('wonderwild-forest', 'SPROUT');
-    expect(await screen.findByRole('link', { name: /Try exploring the forest/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Walk into the forest' })).toHaveAttribute(
       'href',
-      '/island/child-1/world/wonderwild-forest',
+      '/island/child-1/explore/wonderwild-forest',
     );
-    expect(screen.queryByRole('link', { name: 'Walk into the forest' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Try exploring the forest/ })).toBeNull();
   });
-
-  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
-    'keeps the card-based route reachable for a %s',
-    async (band) => {
-      // Being the default is not retirement: nothing is retired before WF-10.
-      renderLocation('wonderwild-forest', band);
-      const cardRoute = await screen.findByRole('link', {
-        name: band === 'SPROUT' ? /Try exploring the forest/ : /Explore the forest from above/,
-      });
-      expect(cardRoute).toHaveAttribute('href', '/island/child-1/world/wonderwild-forest');
-    },
-  );
 });
 
 /**
@@ -109,7 +97,7 @@ describe('Pirate Builder Bay entry, by age band', () => {
       renderLocation('pirate-builder-bay', band);
       const walkIn = await screen.findByRole('link', { name: 'Walk into the bay' });
       expect(walkIn).toHaveAttribute('href', BAY_3D);
-      for (const later of screen.getAllByRole('link', { name: /^Start: |from above/ })) {
+      for (const later of screen.queryAllByRole('link', { name: /^Start: |from above/ })) {
         expect(
           walkIn.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
@@ -161,7 +149,6 @@ describe('Pirate Builder Bay entry, by age band', () => {
  */
 describe('Storykeeper Castle entry, by age band (#99)', () => {
   const CASTLE_3D = '/island/child-1/explore/storykeeper-castle';
-  const CASTLE_PHASER = '/island/child-1/world/storykeeper-castle';
 
   it.each(['PATHFINDER', 'EXPLORER'] as const)(
     'offers a %s the 3D castle as the first action, not as a preview',
@@ -171,16 +158,14 @@ describe('Storykeeper Castle entry, by age band (#99)', () => {
       const enter = await screen.findByRole('link', { name: 'Enter the castle' });
       expect(enter).toHaveAttribute('href', CASTLE_3D);
       // Above the card tale and the view from above, so it reads as the way in.
-      for (const later of screen.getAllByRole('link', { name: /^Start: |from above/ })) {
+      for (const later of screen.queryAllByRole('link', { name: /^Start: |from above/ })) {
         expect(
           enter.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
       }
       expect(screen.queryByText(/preview/i)).not.toBeInTheDocument();
-      // The Phaser view stays reachable until SC-R10-03 retires it; it is never the way in.
-      expect(
-        screen.getByRole('link', { name: 'Explore the castle from above instead' }),
-      ).toHaveAttribute('href', CASTLE_PHASER);
+      // D2 (2026-12-08): the Phaser view is off child navigation; its URL still resolves.
+      expect(screen.queryByRole('link', { name: /from above/ })).toBeNull();
     },
   );
 
@@ -190,14 +175,9 @@ describe('Storykeeper Castle entry, by age band (#99)', () => {
     const walk = await screen.findByRole('link', { name: 'Walk inside the castle' });
     expect(walk).toHaveAttribute('href', CASTLE_3D);
     expect(screen.queryByRole('link', { name: 'Enter the castle' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Try exploring the castle/ })).toHaveAttribute(
-      'href',
-      CASTLE_PHASER,
-    );
+    // D2: no Phaser castle for a Sprout either.
+    expect(screen.queryByRole('link', { name: /Try exploring the castle/ })).toBeNull();
     expect(screen.queryByText(/preview/i)).not.toBeInTheDocument();
-    // Second to the Sprouts' own route, never above it.
-    const phaser = screen.getByRole('link', { name: /Try exploring the castle/ });
-    expect(phaser.compareDocumentPosition(walk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it.each([
@@ -280,34 +260,23 @@ describe('the Writing Room offers each band its own story (#99, same cause)', ()
 describe('Fossil Ridge Camp route, by age band (LAI-2206)', () => {
   const UNLOCKED = [{ changeKey: 'DINOSAUR_EXPEDITION_COMPLETE' }];
 
-  it.each(['PATHFINDER', 'EXPLORER'] as const)(
-    'offers a %s the 3D camp as a preview, beside the Phaser camp',
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    'offers a %s the 3D camp as its plain way in, with no Phaser camp (D2)',
     async (band) => {
       renderLocation('fossil-ridge-camp', band, UNLOCKED);
-      expect(
-        await screen.findByRole('link', { name: 'Peek at the 3D camp (preview)' }),
-      ).toHaveAttribute('href', '/island/child-1/explore/fossil-ridge-camp');
-      expect(screen.getByRole('link', { name: 'Try exploring the camp (new!)' })).toHaveAttribute(
+      expect(await screen.findByRole('link', { name: 'Walk into the camp' })).toHaveAttribute(
         'href',
-        '/island/child-1/world/fossil-ridge-camp',
+        '/island/child-1/explore/fossil-ridge-camp',
       );
+      expect(screen.queryByRole('link', { name: /Try exploring the camp/ })).toBeNull();
+      expect(screen.queryByText(/preview/i)).toBeNull();
     },
   );
-
-  it('does not offer a Sprout the 3D camp before the guided profile, and keeps the Phaser camp', async () => {
-    renderLocation('fossil-ridge-camp', 'SPROUT', UNLOCKED);
-    expect(
-      await screen.findByRole('link', { name: 'Try exploring the camp (new!)' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('link', { name: 'Peek at the 3D camp (preview)' }),
-    ).not.toBeInTheDocument();
-  });
 
   it('offers no way into either camp before the dinosaur mystery is finished', async () => {
     renderLocation('fossil-ridge-camp', 'PATHFINDER');
     expect(await screen.findByText(/not been discovered yet/i)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /3D camp/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /camp/i })).not.toBeInTheDocument();
   });
 });
 
@@ -417,4 +386,48 @@ describe('Creature Care Cove Places need the voyage first (LAI-NAV-01)', () => {
     renderLocation('pirate-builder-bay', 'PATHFINDER');
     expect(await screen.findByRole('heading', { name: 'Pirate Builder Bay' })).toBeInTheDocument();
   });
+});
+
+/**
+ * Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation. Only
+ * the bay keeps its view from above: the Sprouts' non-3D route into the bay (ADR-008, R6).
+ */
+describe('D2: no child place page links to a Phaser world', () => {
+  const PLACES = [
+    'pirate-builder-bay',
+    'wonderwild-forest',
+    'storykeeper-castle',
+    'castle-writing-room',
+    'fossil-ridge-camp',
+    'bolts-workshop',
+    'dragons-sanctuary',
+  ] as const;
+  const UNLOCKED = [{ changeKey: 'DINOSAUR_EXPEDITION_COMPLETE' }];
+
+  it.each(
+    PLACES.flatMap((slug) =>
+      (['SPROUT', 'PATHFINDER', 'EXPLORER'] as const).map((band) => [slug, band] as const),
+    ),
+  )('%s (%s): no /world/ link but the bay view from above', async (slug, band) => {
+    renderLocation(slug, band, UNLOCKED);
+    await screen.findByRole('link', { name: 'Back to the map' });
+    const world = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href') ?? '')
+      .filter((href) => /\/world\//.test(href));
+    expect(world).toEqual(
+      slug === 'pirate-builder-bay' ? ['/island/child-1/world/pirate-builder-bay'] : [],
+    );
+  });
+
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    'keeps the bay view from above as the non-3D route for a %s (R6)',
+    async (band) => {
+      renderLocation('pirate-builder-bay', band);
+      expect(await screen.findByRole('link', { name: /^See the bay from above/ })).toHaveAttribute(
+        'href',
+        '/island/child-1/world/pirate-builder-bay',
+      );
+    },
+  );
 });
