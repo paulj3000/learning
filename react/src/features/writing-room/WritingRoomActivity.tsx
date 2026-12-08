@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './WritingRoomActivity.module.css';
+import { useRegisterUnsavedWork } from '../portal/exit';
 import {
   isWrittenStoryRefused,
   resumeOrStartSession,
@@ -74,6 +75,17 @@ export interface WritingRoomActivityProps {
 
 type Phase = 'intro' | 'writing' | 'saving' | 'saved';
 
+/** The child's own shelve button, and the leave warning's "finish first" choice. */
+export const WRITING_ROOM_SHELVE_LABEL = 'Put it on the shelf';
+
+/** Owner decision 16g (2026-12-08): the leave warning's words. Readable aloud, no em dashes. */
+export const WRITING_ROOM_LEAVE_WARNING = {
+  title: "Your story isn't on the shelf yet!",
+  body: 'If you leave now, your unfinished story will be lost.',
+  keepLabel: 'Keep Writing',
+  leaveLabel: 'Leave Without Saving',
+} as const;
+
 export function WritingRoomActivity({
   childId,
   ageBand,
@@ -93,6 +105,58 @@ export function WritingRoomActivity({
   const steps = useMemo(() => (story ? choiceSteps(story) : []), [story]);
   const typed = useMemo(() => (story ? textStep(story) : undefined), [story]);
 
+  // Pathfinders: only complete sentences are sent (an unfinished one is dropped).
+  const pathfinderSent = Object.fromEntries(
+    Object.entries(picks).filter(([, ids]) => sentenceIsComplete(ids)),
+  );
+  /*
+    LAI-NAV-16g (owner decision 16g, option B): the leave warning. The draft is unsaved once the
+    child has picked or typed anything, until it is on the shelf. It stays in this component's
+    state only: nothing is sent or stored for it (LAI 08). The warning's "Put it on the shelf" is
+    offered only when the child's own shelve button is, and runs exactly that request with the
+    same checks (Sprouts have none to press: their last picture shelves the story).
+  */
+  const draftDirty =
+    phase !== 'saved' &&
+    (Object.values(picks).some((ids) => ids.length > 0) || paragraph.trim() !== '');
+  const shelfRequest = ((): {
+    picks: Record<string, readonly string[]>;
+    paragraph: string;
+  } | null => {
+    if (!story || phase !== 'writing') return null;
+    if (ageBand === 'PATHFINDER') {
+      const step = steps[stepIndex];
+      if (!step) return null;
+      const complete = sentenceIsComplete(picks[step.id] ?? []);
+      const built = steps.filter((candidate) =>
+        sentenceIsComplete(picks[candidate.id] ?? []),
+      ).length;
+      const finishShown =
+        (complete && canFinishSentences(built)) || (complete && stepIndex + 1 >= steps.length);
+      return finishShown ? { picks: pathfinderSent, paragraph: '' } : null;
+    }
+    if (ageBand === 'EXPLORER') {
+      const starterId = steps[0] ? (picks[steps[0].id] ?? [])[0] : undefined;
+      return starterId && paragraphProblem(paragraph) === null ? { picks, paragraph } : null;
+    }
+    return null;
+  })();
+  useRegisterUnsavedWork({
+    dirty: draftDirty,
+    ...WRITING_ROOM_LEAVE_WARNING,
+    save: shelfRequest
+      ? {
+          label: WRITING_ROOM_SHELVE_LABEL,
+          run: async () => {
+            // A refusal or a failed save keeps the child here, with the draft and the usual line.
+            if (!(await save(shelfRequest.picks, shelfRequest.paragraph))) {
+              throw new Error('The story is not on the shelf.');
+            }
+          },
+        }
+      : undefined,
+  });
+
   const hear = useCallback(
     (stepId: string, text: string) => {
       if (!story) return;
@@ -104,9 +168,13 @@ export function WritingRoomActivity({
     [speech, story],
   );
 
+  /** The child's own "put it on the shelf": true once the story is on the shelf. */
   const save = useCallback(
-    async (finalPicks: Record<string, readonly string[]>, finalParagraph: string) => {
-      if (!story) return;
+    async (
+      finalPicks: Record<string, readonly string[]>,
+      finalParagraph: string,
+    ): Promise<boolean> => {
+      if (!story) return false;
       setPhase('saving');
       setMessage(null);
       try {
@@ -118,6 +186,7 @@ export function WritingRoomActivity({
         );
         setSaved(artifact);
         setPhase('saved');
+        return true;
       } catch (error) {
         setPhase('writing');
         // Kind and authored. It never repeats what the child wrote or says why.
@@ -126,6 +195,7 @@ export function WritingRoomActivity({
             ? WRITING_ROOM_REFUSAL
             : 'We could not put your story on the shelf just now. Please try again.',
         );
+        return false;
       }
     },
     [ageBand, childId, deps, story],
@@ -273,13 +343,8 @@ export function WritingRoomActivity({
     const complete = sentenceIsComplete(chosen);
     const setChosen = (ids: readonly string[]) => setPicks({ ...picks, [step.id]: ids });
     const isLast = stepIndex + 1 >= steps.length;
-    const finish = () => {
-      // Drop an unfinished sentence: only complete ones are sent.
-      const sent = Object.fromEntries(
-        Object.entries(picks).filter(([, ids]) => sentenceIsComplete(ids)),
-      );
-      void save(sent, '');
-    };
+    // Drop an unfinished sentence: only complete ones are sent.
+    const finish = () => void save(pathfinderSent, '');
     const afterThis = complete && canFinishSentences(builtCount);
     return (
       <div className={styles.page}>
@@ -420,7 +485,7 @@ export function WritingRoomActivity({
           disabled={busy || !starter || problem !== null}
           onClick={() => void save(picks, paragraph)}
         >
-          Put it on the shelf
+          {WRITING_ROOM_SHELVE_LABEL}
         </button>
       </div>
       {busy ? <p role="status">Putting your story on the shelf...</p> : null}
