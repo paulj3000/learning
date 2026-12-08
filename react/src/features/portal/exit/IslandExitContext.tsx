@@ -13,6 +13,14 @@ import { createExitCoordinator, type ExitParticipant } from './exitCoordinator';
 import { portalPath, realmExplorerPath, type LeftIslandState } from './adventureRoutes';
 import { isSafeInAppPath } from '../destinations/safePath';
 import { LeaveIslandConfirm } from './LeaveIslandConfirm';
+import { UnsavedWorkConfirm } from './UnsavedWorkConfirm';
+import {
+  UNSAVED_WORK_DEFAULTS,
+  createUnsavedWorkRegistry,
+  guardedLinkPath,
+  trackRegistry,
+  type UnsavedWork,
+} from './unsavedWork';
 
 /**
  * Where an exit goes: the child's Realm Explorer ("Leave island", AP-03), or the
@@ -50,6 +58,8 @@ export interface IslandExit {
   overlayPrevious: OverlayPreviousExit | null;
   /** For overlays: register with `useRegisterPreviousExit` instead of calling this. */
   registerPrevious(previous: OverlayPreviousExit): () => void;
+  /** For activities: register with `useRegisterUnsavedWork` instead of calling this. */
+  registerUnsavedWork(read: () => UnsavedWork): () => void;
 }
 
 const IslandExitContext = createContext<IslandExit | null>(null);
@@ -83,6 +93,16 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
     readonly { id: number; exit: OverlayPreviousExit }[]
   >([]);
   const previousId = useRef(0);
+  // LAI-NAV-16g: unsaved work, in memory only; cleared when the child changes or the island goes.
+  const unsaved = useMemo(() => createUnsavedWorkRegistry(), []);
+  const [warning, setWarning] = useState<{ work: UnsavedWork; go(): void } | null>(null);
+  useEffect(() => {
+    const untrack = trackRegistry(unsaved);
+    return () => {
+      untrack();
+      setWarning(null);
+    };
+  }, [unsaved, childId]);
 
   const leaveNow = useCallback(async () => {
     if (leavingRef.current) return;
@@ -114,14 +134,50 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
     (destination: IslandExitDestination = 'island-explorer') => {
       if (leavingRef.current) return;
       destinationRef.current = destination;
+      // LAI-NAV-16g: unsaved work first, in the activity's words; "leave" then goes to the place
+      // the child chose (one warning, never two).
+      const work = unsaved.dirty();
+      if (work) {
+        setWarning({ work, go: () => void leaveNow() });
+        return;
+      }
       if (coordinator.needsConfirm()) {
         setConfirming(true);
         return;
       }
       void leaveNow();
     },
-    [coordinator, leaveNow],
+    [coordinator, leaveNow, unsaved],
   );
+
+  // LAI-NAV-16g: ordinary in-app links (a Place card, an in-world portal, a menu link) while work
+  // is unsaved. A router redirect (sign-out, session expiry) is not a click and always passes.
+  useEffect(() => {
+    function onClick(event: MouseEvent) {
+      if (leavingRef.current) return;
+      const work = unsaved.dirty();
+      if (!work) return;
+      const { pathname, search, hash } = window.location;
+      const path = guardedLinkPath(event, `${pathname}${search}${hash}`);
+      if (!path || !isSafeInAppPath(path)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setWarning({ work, go: () => navigate(path) });
+    }
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [navigate, unsaved]);
+
+  // LAI-NAV-16g: a reload or tab close asks the browser's own question, only while work is unsaved.
+  useEffect(() => {
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (!unsaved.dirty()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [unsaved]);
 
   const registerPrevious = useCallback((exit: OverlayPreviousExit) => {
     previousId.current += 1;
@@ -139,8 +195,9 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
       childId,
       overlayPrevious,
       registerPrevious,
+      registerUnsavedWork: unsaved.register,
     }),
-    [childId, coordinator, isLeaving, overlayPrevious, registerPrevious, requestLeave],
+    [childId, coordinator, isLeaving, overlayPrevious, registerPrevious, requestLeave, unsaved],
   );
 
   return (
@@ -151,6 +208,34 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
           leavingIsland={typeof destinationRef.current !== 'object'}
           onLeave={() => void leaveNow()}
           onStay={() => setConfirming(false)}
+        />
+      ) : null}
+      {warning ? (
+        <UnsavedWorkConfirm
+          prompt={warning.work}
+          onKeep={() => setWarning(null)}
+          onLeave={() => {
+            const { go } = warning;
+            setWarning(null);
+            go();
+          }}
+          onSave={
+            warning.work.save
+              ? () => {
+                  const { work, go } = warning;
+                  void Promise.resolve()
+                    .then(() => work.save?.run())
+                    .then(
+                      () => {
+                        setWarning(null);
+                        go();
+                      },
+                      // The activity shows its own message; the child stays with the work.
+                      () => setWarning(null),
+                    );
+                }
+              : undefined
+          }
         />
       ) : null}
     </IslandExitContext.Provider>
@@ -200,4 +285,23 @@ export function useRegisterPreviousExit(previous: OverlayPreviousExit | null): v
     if (!registerPrevious || label === null) return undefined;
     return registerPrevious({ label, onSelect: () => latest.current?.onSelect() });
   }, [registerPrevious, label]);
+}
+
+/**
+ * LAI-NAV-16g: an activity with work that leaving would lose. Pass `dirty` and, optionally, the
+ * warning's words and a "finish first" action; the engine decides when to warn (every standard
+ * exit, ordinary in-app links and in-world portals, reloads and tab closes) and where the child
+ * goes after. Nothing is stored or sent: the latest values are read from memory when needed.
+ */
+export function useRegisterUnsavedWork(work: { dirty: boolean } & Partial<UnsavedWork>): void {
+  const exit = useIslandExit();
+  const latest = useRef(work);
+  useEffect(() => {
+    latest.current = work;
+  });
+  const registerUnsavedWork = exit?.registerUnsavedWork;
+  useEffect(() => {
+    if (!registerUnsavedWork) return undefined;
+    return registerUnsavedWork(() => ({ ...UNSAVED_WORK_DEFAULTS, ...latest.current }));
+  }, [registerUnsavedWork]);
 }
