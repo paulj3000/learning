@@ -871,6 +871,50 @@ describe('Keep goes back into full screen (owner decision P3-2, option A)', () =
     expect(api.request).not.toHaveBeenCalled();
   });
 
+  it('sign-out or expiry unmounting the island while the dialog is open never re-enters', async () => {
+    const api = fullscreenApi();
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let expire: () => void = () => undefined;
+    function Session() {
+      const [signedIn, setSignedIn] = useState(true);
+      expire = () => setSignedIn(false);
+      return signedIn ? (
+        <IslandExitProvider childId={CHILD}>
+          <StandardExitControls />
+          <Stage />
+          <Draft />
+        </IslandExitProvider>
+      ) : (
+        <Navigate to="/signin" replace />
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={[ROOM]}>
+        <Routes>
+          <Route path="/signin" element={<p>Sign in</p>} />
+          <Route path="*" element={<Session />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await typeStory();
+    api.enter(screen.getByTestId('stage'));
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    expect(api.exit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    bypassUnsavedWorkWarnings();
+    act(() => expire());
+    expect(await screen.findByText('Sign in')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // A stray Escape after the island is gone: nothing to keep, nothing re-enters.
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await userEvent.keyboard('{Escape}');
+    expect(api.request).not.toHaveBeenCalled();
+    expect(document.fullscreenElement).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it('a child switch while the dialog is open never re-enters, for either child', async () => {
     const api = fullscreenApi();
     const { rerender } = renderIsland(

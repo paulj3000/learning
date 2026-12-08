@@ -40,6 +40,10 @@ the answer; Keep releases whatever the router holds.
   refusal is swallowed; Escape with a refusing browser stays in the normal view; a dialog opened
   outside full screen never enters it; a bypass and a child switch never re-enter. Four fail with
   re-entry disabled.
+- Added for LAI 08: sign-out or expiry unmounting the island while the full-screen-left dialog is
+  open, then a stray Escape, never re-enters; a held Back from full screen then sign-out resets the
+  move and never re-enters; a held Back from full screen then Keep resets the move, keeps the child
+  and re-enters exactly once.
 - Counts are in the PR and the completion message.
 
 Deferred to merge readiness: full suites, root lint and format, build, Playwright and a real
