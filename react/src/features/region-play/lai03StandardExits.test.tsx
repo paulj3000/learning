@@ -2,7 +2,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { EXIT_POLICY, standardExits } from '../portal/destinations/standardExits';
+import { getDestination } from '../portal/destinations/destinations';
+import { standardExits } from '../portal/destinations/standardExits';
 import { IslandExitProvider, useExitParticipant } from '../portal/exit/IslandExitContext';
 import { StandardExitControls } from '../portal/exit/StandardExitControls';
 import { sceneExit } from '../island-map/three/runtime/ThreeLocationWorldView';
@@ -24,14 +25,12 @@ const LEAVE = { label: 'Leave island', href: `${island}/realms` };
 
 const exitsAt = (pathname: string) =>
   standardExits({ childId: CHILD, pathname }).map(({ label, href }) => ({ label, href }));
-/** The Realm exit is the owner's switch (EXIT_POLICY.realmExit); pinned separately below. */
-const notRealm = (exit: { href: string | null }) => !exit.href?.startsWith(`${island}/realms/`);
 
 describe('standard exits for the LAI 03 scenes (D-NAV-16)', () => {
   it.each(['firepeak-volcano', 'north-pole-village', 'dragons-sanctuary', 'fossil-ridge-camp'])(
-    '%s: the 3D harbor and Leave island (plus any Realm exit EXIT_POLICY allows)',
+    '%s: the 3D harbor and Leave island, nothing else',
     (regionId) => {
-      expect(exitsAt(`${island}/explore/${regionId}`).filter(notRealm)).toEqual([HARBOR_3D, LEAVE]);
+      expect(exitsAt(`${island}/explore/${regionId}`)).toEqual([HARBOR_3D, LEAVE]);
     },
   );
 
@@ -43,14 +42,11 @@ describe('standard exits for the LAI 03 scenes (D-NAV-16)', () => {
     ]);
   });
 
-  it("North Pole's Realm exit follows EXIT_POLICY.realmExit (16a, owner's check)", () => {
-    const hrefs = exitsAt(`${island}/explore/north-pole-village`).map((exit) => exit.href);
-    // 'own-hub-only': its Realm page only previews the village, so no Realm exit.
-    if (EXIT_POLICY.realmExit === 'realm-page') {
-      expect(hrefs).toContain(`${island}/realms/north-pole`);
-    } else {
-      expect(hrefs).not.toContain(`${island}/realms/north-pole`);
-    }
+  it('North Pole Village is its Realm hub, so it has no "Back to North Pole"', () => {
+    expect(getDestination('north-pole-village')?.realmHub).toBe(true);
+    expect(exitsAt(`${island}/explore/north-pole-village`).map((exit) => exit.label)).not.toContain(
+      'Back to North Pole',
+    );
   });
 
   it.each([
