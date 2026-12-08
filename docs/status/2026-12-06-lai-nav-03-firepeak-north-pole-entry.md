@@ -53,3 +53,16 @@ and locked screens is unchanged. "Leave island" (the Realm Explorer, saving firs
 control.
 Tests: `sceneExit.test.ts`, destinations, realms and Realm Explorer 118 passed; `npm run typecheck`,
 `content:check` and `golden:check` passed.
+
+### D-NAV-16: standard exits (2026-12-08)
+
+D-NAV-16 (owner) supersedes D-NAV-3's per-scene exit. LAI 04's #310 (`0fdf8d88`) is merged in.
+`sceneExit.test.ts` is replaced by `region-play/lai03StandardExits.test.tsx`, which asserts the
+standard set for LAI 03's destinations. Firepeak Volcano, North Pole Village, The Dragon's Sanctuary
+and Fossil Ridge Camp show the 3D harbor and "Leave island". Heart of Firepeak first steps back to
+Firepeak Volcano. The dragon and dino chapters step back to their Place page. North Pole's Realm exit
+follows `EXIT_POLICY.realmExit`, which is still open with the owner. Fossil Ridge Camp keeps its
+"prefer not to walk" Place page link (R6), the only exit any of these scenes adds itself. Leaving
+each scene mid-activity saves first, and a failed save never traps the child. No seed or migration
+change: the seeds' altNav labels are now unused. Tests: 311 targeted passed; `npm run typecheck`,
+`content:check` and `golden:check` passed.
