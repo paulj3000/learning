@@ -310,6 +310,40 @@ export const PIRATE_BUILDER_BAY_MANIFEST: ThreeLocationManifest = {
         z: (HARBOR_EXIT_ZONE.minZ + HARBOR_EXIT_ZONE.maxZ) / 2,
       },
     },
+    // LAI-NAV-07: destination identity at the spawn checkpoint (-8, 0), beside the path, not on it.
+    // Sign text (D24, drawn in code by LAI 04): key `bay.sign.welcome`, "Pirate Builder Bay".
+    {
+      kind: 'MODEL',
+      id: 'bay-welcome-signpost',
+      assetId: 'signpost',
+      position: { x: -7.2, y: 0, z: -1.6 },
+    },
+    // LAI-NAV-07: points the child at the broken bridge from the dock bank, outside the approach zone.
+    // Sign text key `bay.sign.bridge`, "Fix the bridge here".
+    {
+      kind: 'MODEL',
+      id: 'bay-bridge-signpost',
+      assetId: 'signpost',
+      requirements: WHILE_BROKEN,
+      position: { x: CHANNEL_MIN_X - 0.6, y: 0, z: BRIDGE_MIN_Z - 0.5 },
+    },
+    // LAI-NAV-07: missing-plank markers, one bright strip on the water at each deck plank slot the
+    // tide trial fills. Decoration only: the gap collider is unchanged and still blocks crossing.
+    ...[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((x) => ({
+      kind: 'BOX' as const,
+      id: `bay-missing-plank-${x < 0 ? 'w' : 'e'}${Math.abs(x * 10)}`,
+      color: 0xffd75e,
+      requirements: WHILE_BROKEN,
+      area: {
+        id: `bay-missing-plank-${x < 0 ? 'w' : 'e'}${Math.abs(x * 10)}:area`,
+        minX: x - 0.06,
+        maxX: x + 0.06,
+        minZ: BRIDGE_MIN_Z + 0.25,
+        maxZ: BRIDGE_MAX_Z - 0.25,
+      },
+      minY: WATER_SURFACE_Y,
+      maxY: WATER_SURFACE_Y + 0.05,
+    })),
   ],
 
   npcs: [
