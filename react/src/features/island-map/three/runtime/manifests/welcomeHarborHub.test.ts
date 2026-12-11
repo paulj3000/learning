@@ -82,8 +82,15 @@ describe('Welcome Harbor hub (LAI-2201)', () => {
     const mended = WELCOME_HARBOR_MANIFEST.scenery.filter((s) =>
       JSON.stringify(s.requirements ?? []).includes('WORLD_CHANGE_PRESENT'),
     );
-    expect(broken.map((s) => s.id)).toEqual(['harbor-bridge-stubs', 'harbor-bridge-fallen-plank']);
-    expect(mended.map((s) => s.id)).toEqual(['harbor-bridge-deck']);
+    expect(broken.map((s) => s.id)).toEqual([
+      'harbor-bridge-stubs',
+      'harbor-bridge-fallen-plank',
+      // LAI-NAV-07 visual guidance: the bridge sign and the missing-plank markers go once mended.
+      'harbor-bridge-signpost',
+      'harbor-missing-plank-105',
+      'harbor-missing-plank-115',
+    ]);
+    expect(mended.map((s) => s.id)).toEqual(['harbor-bridge-deck', 'harbor-bay-signpost']);
     const gap = WELCOME_HARBOR_MANIFEST.colliders.find((c) => c.rect.id === 'harbor-bridge-gap');
     expect(gap?.requirements).toEqual([
       { type: 'WORLD_CHANGE_ABSENT', changeKey: 'BRIDGE_REPAIRED' },
