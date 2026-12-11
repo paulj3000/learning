@@ -45,6 +45,7 @@ import {
   buildDomainMasterySummaries,
 } from '../features/parent-dashboard/masteryOverview';
 import { buildEducatorReport } from '../features/parent-dashboard/educatorReport';
+import { LearningInsightsPanel } from '../features/parent-dashboard/LearningInsightsPanel';
 import { getWorldState } from '../features/discovery/api';
 import { ISLAND_DISCOVERIES } from '../features/discovery/content';
 import { buildExplorationTelemetry, describeExploration } from '../features/discovery/telemetry';
@@ -550,6 +551,14 @@ export function ChildDashboard() {
                   ))}
                 </ul>
               </section>
+            ) : null}
+
+            {childProfile.id === childId ? (
+              <LearningInsightsPanel
+                key={childProfile.id}
+                childId={childProfile.id}
+                nickname={childProfile.nickname}
+              />
             ) : null}
 
             <section
