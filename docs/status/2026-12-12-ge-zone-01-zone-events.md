@@ -7,7 +7,7 @@ shared-engine change was recorded on the card before editing.
 - **Gap closed.** `PlayerEnteredZone` and `PlayerLeftZone` were declared in
   `game/src/contracts/engineEvents.ts` but never emitted by the engine; only the React runtime's
   `WorldTriggerTracker` tracked zones.
-- **New opt-in capability `gameplay.zones`** (`game/src/components/zones.ts`):
+- **New opt-in capability `gameplay.zones`** (`game/src/components/zoneEvents.ts`):
   - config `zones: [{ id, min, max, areaId? }]`, at most 128, validated (min < max on every axis,
     ids unique);
   - containment is the full box with edges included, the tracker's `boxContains` rule, so realm
@@ -21,7 +21,14 @@ shared-engine change was recorded on the card before editing.
   `layout.ts`, `registerGameplayComponents.ts`, `registration.test.ts`.
 - **Docs:** `public-contracts.md` capability table; one row in `capability-matrix.md`.
 - **Tests (by path, local, Node 26 with `NODE_OPTIONS=--no-webstorage` until #368 lands):**
-  `zones.test.ts` 10 tests and `registration.test.ts` (16 together); full engine suite 75 files,
+  `zoneEvents.test.ts` 10 tests and `registration.test.ts` (16 together); full engine suite 75 files,
   974 passed; engine `tsc` clean; Prettier and oxlint pass.
 - **Not in this ticket:** no React change; realms move from `WorldTriggerTracker` to this component
   under LAI-14.
+
+## Update: module renamed to `zoneEvents.ts`
+
+CI failed the Phaser retirement ratchet (`react/src/test/phaserRetirement.test.ts`), which treats
+any import of a module named `zones` as the Phaser-only zone data. The ratchet is kept as it is;
+the engine module is renamed `components/zoneEvents.ts` (test `zoneEvents.test.ts`). No behaviour
+change. The capability id stays `gameplay.zones`.

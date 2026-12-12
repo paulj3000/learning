@@ -27,7 +27,7 @@ import { rollersCapability } from './rollers';
 import { spawnCapability } from './spawn';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
-import { zonesCapability } from './zones';
+import { zonesCapability } from './zoneEvents';
 
 /**
  * Every capability this package provides. One entry per line, sorted by identifier (a test

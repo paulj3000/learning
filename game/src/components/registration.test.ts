@@ -24,7 +24,7 @@ import { rollersCapability } from './rollers';
 import { spawnCapability } from './spawn';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
-import { zonesCapability } from './zones';
+import { zonesCapability } from './zoneEvents';
 
 /**
  * The shared registration spots stay one entry per line, sorted and unique, so two components

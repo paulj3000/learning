@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { registerGameplayComponents } from './registerGameplayComponents';
 import { createHarness } from './testHarness';
-import { validateZonesConfig, zoneColliderId, zoneContains, ZonesService } from './zones';
+import { validateZonesConfig, zoneColliderId, zoneContains, ZonesService } from './zoneEvents';
 
 // GE-ZONE-01: the engine emits the declared PlayerEnteredZone / PlayerLeftZone events.
 
