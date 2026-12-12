@@ -4,4 +4,5 @@ export * from './reachability';
 export * from './guidedSteering';
 export * from './guidedCamera';
 export * from './guidedMode';
+export * from './worldGraph';
 export * from './graphValidation';

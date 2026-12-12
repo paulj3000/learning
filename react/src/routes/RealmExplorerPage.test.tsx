@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   getIslandsFor: vi.fn(),
   getChildProfile: vi.fn(),
   resolve: vi.fn(),
-  listAllWorldChanges: vi.fn(),
+  getDestinationAccess: vi.fn(),
 }));
 
 vi.mock('../api/config', () => ({
@@ -33,10 +33,44 @@ vi.mock('../features/child-profile/api', () => ({
   getChildProfile: mocks.getChildProfile,
   getChildPhotoUrl: vi.fn().mockResolvedValue(null),
 }));
-vi.mock('../features/adventures/api', async (original) => ({
-  ...(await original<typeof import('../features/adventures/api')>()),
-  listAllWorldChanges: mocks.listAllWorldChanges,
+vi.mock('../features/portal/destinations/accessApi', () => ({
+  getDestinationAccess: mocks.getDestinationAccess,
 }));
+
+/**
+ * Django's `GET destinations/` answer (NAV-ENGINE-02a): every card Place and server Area open,
+ * except the Heart of Firepeak's Area, locked on its prerequisite until `heartOpen`.
+ */
+function accessAnswer({ heartOpen = false } = {}) {
+  return {
+    version: 1,
+    places: [
+      'pirate-builder-bay',
+      'storykeeper-castle',
+      'castle-writing-room',
+      'wonderwild-forest',
+      'firepeak-volcano',
+      'firepeak-heart',
+      'north-pole-village',
+      'dragons-sanctuary',
+      'fossil-ridge-camp',
+    ].map((slug) => ({ slug, open: true })),
+    areas: [
+      { regionId: 'treasure-rush-cove', open: true },
+      { regionId: 'crocodile-creek', open: true },
+      { regionId: 'firepeak-volcano', open: true },
+      { regionId: 'north-pole-village', open: true },
+      heartOpen
+        ? { regionId: 'firepeak-heart', open: true }
+        : {
+            regionId: 'firepeak-heart',
+            open: false,
+            reason: 'PREREQUISITE',
+            missing: ['FIREPEAK_VOLCANO_AWAKENED'],
+          },
+    ],
+  };
+}
 vi.mock('../api/assets/djangoAssetResolver', () => ({
   djangoAssetResolverFor: () => ({ resolve: mocks.resolve }),
 }));
@@ -81,7 +115,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearRealmCatalogCache();
   mocks.config = { baseUrl: '' };
-  mocks.listAllWorldChanges.mockResolvedValue([]);
+  mocks.getDestinationAccess.mockResolvedValue(accessAnswer());
   mocks.getChildProfile.mockResolvedValue({
     id: 'child-1',
     nickname: 'Robin',
@@ -556,7 +590,7 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
   });
 
   it('gives each Firepeak Place its own card, title and 3D entry on the Realm Explorer', async () => {
-    mocks.listAllWorldChanges.mockResolvedValue([{ changeKey: 'FIREPEAK_VOLCANO_AWAKENED' }]);
+    mocks.getDestinationAccess.mockResolvedValue(accessAnswer({ heartOpen: true }));
     mocks.getIslandsFor.mockResolvedValue(catalogWith());
     renderAt('/island/child-1/realms');
     const volcano = await screen.findByRole('article', { name: 'Firepeak Volcano' });
@@ -574,7 +608,7 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
   });
 
   it('enters the Heart of Firepeak from the home Realm preview', async () => {
-    mocks.listAllWorldChanges.mockResolvedValue([{ changeKey: 'FIREPEAK_VOLCANO_AWAKENED' }]);
+    mocks.getDestinationAccess.mockResolvedValue(accessAnswer({ heartOpen: true }));
     mocks.getIslandsFor.mockResolvedValue(catalogWith());
     renderAt('/island/child-1/realms/learning-adventure-island');
     const places = await screen.findByRole('region', {
@@ -587,7 +621,7 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/island/child-1/explore/firepeak-heart');
   });
 
-  describe("the Heart's prerequisite on its card (LAI-NAV-03, LAI 06 gate)", () => {
+  describe("the Heart's prerequisite on its card (LAI-NAV-03, LAI 06 gate; Django's answer since NAV-ENGINE-02c)", () => {
     const heartCard = async () => {
       mocks.getIslandsFor.mockResolvedValue(catalogWith());
       renderAt('/island/child-1/realms');
@@ -604,8 +638,8 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
       expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
     });
 
-    it("keeps the card's own 3D link while world changes are still loading (unknown, not locked)", async () => {
-      mocks.listAllWorldChanges.mockReturnValue(new Promise(() => undefined));
+    it("keeps the card's own 3D link while Django's access is still loading (unknown, not locked)", async () => {
+      mocks.getDestinationAccess.mockReturnValue(new Promise(() => undefined));
       const heart = await heartCard();
       expect(
         within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
@@ -613,10 +647,10 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
       expect(within(heart).queryByText(/way into the mountain/)).not.toBeInTheDocument();
     });
 
-    it("keeps the card's own 3D link when world changes fail to load", async () => {
-      mocks.listAllWorldChanges.mockRejectedValue(new Error('offline'));
+    it("keeps the card's own 3D link when Django's access fails to load", async () => {
+      mocks.getDestinationAccess.mockRejectedValue(new Error('offline'));
       const heart = await heartCard();
-      await waitFor(() => expect(mocks.listAllWorldChanges).toHaveBeenCalled());
+      await waitFor(() => expect(mocks.getDestinationAccess).toHaveBeenCalledWith('child-1'));
       expect(
         within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
       ).toHaveAttribute('href', '/island/child-1/explore/firepeak-heart');
