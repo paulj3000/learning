@@ -30,5 +30,10 @@
   skip and the pipeline's audit, charge and breaker behaviour. The regression run across
   `apps/ai`, `question_studio`, `npcs`, `game_sessions` and `education` gave 2,202 passed and
   2 skipped, run with `POSTGRES_DB=lai_lai09` and `-n 4`.
+- **Lambda worker:** `lambda/build.py` vendors `base.py`, `bedrock.py` and `structured.py` into
+  the Studio jobs worker, which has no Django. The first commit's `bedrock.py` imported
+  `deadline.py`, which imports Django, and broke that package (`tests/lambda` failed on import).
+  Fixed: `TurnBudgetExceeded` and `remaining()` now live in `base.py`. A test now refuses any
+  relative import outside the vendored set, and `tests/lambda` passes (216).
 - **Deferred to merge readiness:** full suite, full lint, build, and live Bedrock latency evidence
   for choosing the budget (owner gate; no live calls were made).

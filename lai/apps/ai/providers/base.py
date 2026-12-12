@@ -10,6 +10,7 @@ whether it may reach a child. When the provider's Guardrail intervened, `output`
 the blocked text is never handed upward, so it cannot be shown or logged by accident.
 """
 
+import time
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -90,6 +91,20 @@ class ProviderError(Exception):
 
 class ProviderTimeout(ProviderError):
     category = "TIMEOUT"
+
+
+class TurnBudgetExceeded(ProviderTimeout):
+    """The turn's time budget (`deadline.py`) is spent, so no call was made: nothing reached the
+    provider, nothing is charged and the provider's circuit breaker is not told (the provider did
+    not fail). The audit row says TIMEOUT. Defined here, not in `deadline.py`, because this module
+    and `bedrock.py` are vendored into the Lambda worker, which has no Django."""
+
+
+def remaining(deadline: float | None, now: float | None = None) -> float | None:
+    """Seconds left before a `time.monotonic()` deadline (never negative), or None without one."""
+    if deadline is None:
+        return None
+    return max(0.0, deadline - (time.monotonic() if now is None else now))
 
 
 class ProviderConfigurationError(ProviderError):
