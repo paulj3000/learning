@@ -10,9 +10,9 @@ import {
 import { useCastleAnswerCues } from './useCastleAnswerCues';
 import {
   BACK_TO_CASTLE_LABEL,
-  CastlePanelNotNow,
   CastleSessionLoading,
   CastleSessionUnavailable,
+  useCastlePanelExit,
 } from './CastleSessionStatus';
 import { StoryChapterRunner } from '../../../../story/StoryChapterRunner';
 import type { StoryAdventureRenderProps } from '../../../../story/StoryChapterRunner';
@@ -89,6 +89,8 @@ export function CastleSecretDoorStory({
   backToMapHref,
   onBackToCastle,
 }: CastleSecretDoorStoryProps) {
+  // D-NAV-16: the island's standard step back closes this panel while it is open.
+  useCastlePanelExit(onBackToCastle);
   const { loadState, progress, chapter, flags, setFlag, completeChapter } = useStoryProgress(
     childId,
     THE_CASTLES_SECRET_DOOR,
@@ -106,12 +108,7 @@ export function CastleSecretDoorStory({
     return <CastleSessionLoading message="Opening the door..." />;
   }
   if (loadState === 'error' || !progress) {
-    return (
-      <CastleSessionUnavailable
-        message="Something went wrong opening this story."
-        onBackToCastle={onBackToCastle}
-      />
-    );
+    return <CastleSessionUnavailable message="Something went wrong opening this story." />;
   }
   if (!chapter) {
     return (
@@ -268,16 +265,12 @@ function CastleStoryAdventure({
   }
   if (loadState === 'error' || !currentStep) {
     return (
-      <CastleSessionUnavailable
-        message="Something went wrong opening this part of the story."
-        onBackToCastle={onBackToCastle}
-      />
+      <CastleSessionUnavailable message="Something went wrong opening this part of the story." />
     );
   }
 
   return (
     <>
-      <CastlePanelNotNow step={currentStep} onBackToCastle={onBackToCastle} />
       <AdventureStepCard
         currentStep={currentStep}
         submitting={submitting}

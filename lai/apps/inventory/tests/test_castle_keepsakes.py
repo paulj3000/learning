@@ -167,8 +167,20 @@ def test_a_protected_key_at_another_place_pays_nothing(content):
 
 
 def test_an_unprotected_key_pays_nothing_here(content):
-    # `reward-bridge-world-change` stays as it was: the island runtime posts BRIDGE_REPAIRED.
-    assert not protected.is_protected("BRIDGE_REPAIRED")
+    assert not protected.is_protected("CLOCKWORK_LIGHTHOUSE_FIXED")
+    assert (
+        grant_world_change_rewards(
+            content.a1, location_slug="clockwork-harbor", change_key="CLOCKWORK_LIGHTHOUSE_FIXED"
+        )
+        == ()
+    )
+    assert not InventoryItem.objects.exists()
+
+
+def test_the_bridge_key_is_protected_but_its_spiral_shell_stays_unpaid(content):
+    # LAI-NAV-09: BRIDGE_REPAIRED is protected (D13), and `reward-bridge-world-change` stays
+    # unawarded (D15).
+    assert protected.is_protected("BRIDGE_REPAIRED")
     assert (
         grant_world_change_rewards(
             content.a1, location_slug="pirate-builder-bay", change_key="BRIDGE_REPAIRED"
