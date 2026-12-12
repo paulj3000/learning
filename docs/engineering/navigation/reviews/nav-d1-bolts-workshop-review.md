@@ -615,3 +615,395 @@ still be done before NAV-ENGINE-02 builds its resolver on the server rule.
 - The clean merge with main `942dcf2f`: not re-verified (only `git show`, `git diff` and `git log`
   were allowed).
 - Merge, owner acceptance and posting on #318: LAI-17 and the owner.
+
+---
+
+## Pass 4: client adapter (#327 @ e5ba48b6, code 6a850b51)
+
+- **Ticket:** NAV-ENGINE-REV-08b (P0), a re-run of NAV-ENGINE-REV-08, which produced no review. This
+  is the client adapter pass that passes 1 to 3 deferred to (P3-4, §5 "What the client adapter
+  pass must check").
+- **Under review:** draft #327 (LAI 04), `feature/LAI-NAV-04B-bolts-workshop-3d`. Head `e5ba48b6`.
+  Code `6a850b51`, one commit on #318 @ `10853474`. Its own delta `10853474..6a850b51` is 25 files,
+  client and generated content only, with no `lai/` change.
+- **Main:** I read it as merged with main. `e5ba48b6` already contains main `2db57c58` (#234, #289,
+  #310, #331). I also checked current main `8c888709`: `git merge --no-commit origin/main` on a
+  detached worktree at `e5ba48b6` was **clean**, and only `docs/PLAY_API.md` auto-merged. The extra
+  main commits (#305, #298, #341) touch none of the files below. I did not re-review the generated
+  `content/exported/manifest.json` or `tests/golden/director-content.json`.
+- **Method:** read-only review (`git show`, `git diff`, `git log`, `git grep`, `git merge-tree`), plus
+  targeted test runs on that temporary detached merge worktree, which has since been removed. Nothing
+  was committed or pushed, and nothing was posted.
+  - `cd react && npx vitest run` on 11 files: **10 files passed, 156 tests passed, 0 failed.** The
+    files were `manifests/boltsWorkshop.test.ts`, `region-play/serverArea.test.ts`,
+    `routes/IslandLocationPage.boltsWorkshop.test.tsx`, `runtime/locationManifestRepository.test.ts`,
+    `runtime/navigationTarget.test.ts`, `manifests/castleWritingRoom.test.ts`,
+    `multiplayer/devMultiplayerRepository.test.ts`, `test/phaserRetirement.test.ts`,
+    `content-export/contentExport.test.ts`, `runtime/standardExitsInScenes.test.ts` and
+    `region-play/lai03StandardExits.test.tsx`.
+  - `region-play/lai03StandardExits.test.tsx` **could not load in this setup.** Vite refused
+    `three/examples/jsm/libs/basis/basis_transcoder.js?url` ("Denied ID") because `node_modules` was
+    symlinked from outside the worktree. This is an environment problem, not a test result.
+    **Deferred to CI.**
+  - `cd react && npx tsc -p tsconfig.app.json --noEmit`: exit 0.
+  - I did not reproduce LAI 04's "349 files, 4085/4085" or the content, golden and full-suite gates.
+    Django tests were not run, because there is no `lai/` delta.
+- All `file:line` references are at `e5ba48b6` unless marked otherwise.
+
+### Verdict
+
+**Acceptable from the Navigation Engine side (client adapter): no blocking items.** Not merged, not
+owner-accepted.
+
+- **Server-gated render holds.** The bundled scene is served only through the per-child repository
+  after `GET regions/bolts-workshop/` answers 200 naming this Area and this manifest. Nothing that
+  belongs to the Area is mounted or fetched before that answer. No 200 is cached, and every failure
+  stays closed with fixed child-safe text.
+- **P3-4 is closed.** The checkpoint, the manifest and the #318 seed agree, and a test reads the seed
+  file and would fail on a mismatch.
+- **The navigation contract composes with main.** It uses #310's `harborHref` and the standard exits,
+  and GE-077 3D-to-3D harbor return is kept. #234 `guidance` passes through untouched. There is no
+  second destination table. There is no file overlap or merge conflict with #313, #323 or #322.
+- **Owner decisions (a) and (b) hold.** No other Place's route changes.
+- **The adapter is generic:** no Bolt-specific gating code. The remaining items are non-blocking
+  (P4-1 to P4-7), and three of them should become NAV-ENGINE-02 or NAV-ENGINE-04 inputs.
+
+### 1. Server-gated render
+
+| Check | Result | Evidence |
+|---|---|---|
+| The scene mounts only after the bootstrap's 200 | **Pass** | `manifests/boltsWorkshop.ts:144` (`serverArea: true`). `regionManifestRepository.ts:176-177`: a server Area is resolved before the source list is consulted. `:120-138` (`fromServerArea`): `bootstrapFor` → `api.getRegion` → `GET regions/<id>/` (`api/play/playApi.ts:106-107`). Then `:124-132` requires `bootstrap.region.regionId === regionId` **and** `scene.bundledManifest === regionId`, or it throws `InvalidLocationManifestError` |
+| The source path never serves it | **Pass** | `locationManifestRepository.ts:94` (`!manifest \|\| manifest.serverArea` → `LocationManifestNotFoundError`). This covers a build without Django and the dev multiplayer wrapper (`multiplayer/devMultiplayerRepository.ts:40-41`) |
+| Nothing renders or loads Area data before the 200 | **Pass** | `ThreeLocationWorldView.tsx:368-402`: the world snapshot is read only after `getPublished` resolves (`:395`), and `WorldStage` / `createLocationEngine` need both `manifest` and `snapshot` (`:627-633`, `:850`). Assets: `regionAssetsFor` (`LocationWorldPage.tsx:57-60`) only builds a lazy resolver (`region-play/regionAssets.ts:43-52`, bundled models). NPC: Bolt's `TALK_TO` uses bundled NPC content (`NpcConversation.tsx:6-8`) only when the child opens it, and makes no Django Place or Area NPC call. Audio: none in the manifest. Session: `extensions: []` (`boltsWorkshop.ts:198`), so `RegionPlayCompanion` never POSTs `regions/<id>/session/` (R6). The page itself reads only the child profile, the avatar and the score feed (`LocationWorldPage.tsx:49-76`), which is child data, not Area data |
+| No cached 200 | **Pass** | `fromServerArea` calls the API on every `getPublished`, and the only per-region state kept is `platformingRanges` (`regionManifestRepository.ts:133`). The view is keyed by `regionId` and reloads on mount (`ThreeLocationWorldView.tsx:368-402`). There is no `sessionStorage` or `localStorage` in `region-play/` or `api/play/` (`git grep`). Tested: `serverArea.test.ts:76-89` |
+| 404 and other errors show child-safe states with no error data | **Pass** | `ThreeLocationWorldView.tsx:378-383` maps a 404 to `not-found` and anything else to `error`. `:610-625` show fixed text only ("This part of the island isn't open yet." / "...couldn't be loaded. Please try again later."), with the standard exits in child mode or a harbor link otherwise. Tested: `serverArea.test.ts:91-118` (404; conflict, forbidden, unauthenticated, unavailable, network) and `:120-129` (200 for another Area) |
+| No client-only lock, and no band or unlock logic | **Pass** | `boltsWorkshop.test.ts:106-110` (`entryRequirements` undefined). The adapter reads no age band or world-change key. The 3D link on the Place page appears only when Django's `islands/` lists `area.available` (`IslandLocationPage.tsx:225-228`, `region-play/usePlaceArea.ts`). The Sprout exclusion is server data (`bolts_workshop_seed.py:47`, `AGE_BANDS = ("PATHFINDER", "EXPLORER")`). `IslandLocationPage.boltsWorkshop.test.tsx` (last case): the page follows the server alone |
+
+Note: in a build without the Django API, a typed `explore/bolts-workshop` address shows "couldn't be
+loaded", not "not open yet". `playApiFor` raises `disabled`, which is not `not_found`. It still fails
+closed (P4-6).
+
+### 2. Spawn (closes P3-4)
+
+- **They agree.** `discovery/checkpoints.ts:431-440` (`bolts-workshop:door`, x -8.5, z 0, yaw π/2,
+  label "the workshop door") is used by `boltsWorkshopRegion.ts:27` (`WORKSHOP_DOOR`) and
+  `manifests/boltsWorkshop.ts:158-161`. The seed at `10853474` matches:
+  `bolts_workshop_seed.py:43-44` (`SPAWN_ID = "door"`,
+  `{"label": "the workshop door", "x": -8.5, "z": 0.0, "yaw": 1.5708}`).
+- **A mismatch would fail.** `boltsWorkshop.test.ts:199-231` reads the seed file and asserts the
+  region id, `"bundledManifest": REGION_ID`, the prefixed spawn id, the label, x, z and yaw (to four
+  decimal places), and `resolveSpawnCheckpoint`. Caveat (P4-4): the values are read by regex at the
+  first `"x":`/`"z":`/`"yaw":`/`"label":` match in the file, so a dict added above `SPAWN` could
+  satisfy or break the test for the wrong reason.
+- **Safe arrival and reachability are tested** (`boltsWorkshop.test.ts:152-197`). The door is on open
+  floor by the 0.37 m body radius, outside the exit strip including the checkpoint trigger
+  (`-8.5 - 1.5 > -10.8`, `boltsWorkshopRegion.ts:30-36`), and faces Bolt. A walk-only flood fill
+  reaches Bolt, the spare parts and the exit. Every collider is solid to 2 m (no jump). Compared with
+  #302's graph validator: this is a per-scene copy of the same reachability idea, not the shared
+  validator (P4-5).
+- **Spawn authority:** the client ignores `bootstrap.spawn` for a server Area and uses the manifest
+  checkpoint (`regionManifestRepository.ts:120-138` never reads `spawn`). `serverArea.test.ts:39-45`
+  even serves `yaw: 0` and still passes. This is the "manifest wins" option of NAV-ENGINE-04 item 1,
+  but it is not written down, and a later Admin spawn edit would be silently ignored (P4-3).
+
+### 3. Navigation contract (as merged with main)
+
+| Item | Result | Evidence |
+|---|---|---|
+| #296 registry, no second destination table | **Pass, with a gap** | `SERVER_AREA_MANIFESTS` (`manifests/index.ts:46-47`) is a filter on the manifest list (layout only: no titles, entries, returns or locks), so it is not a second destination table. But Bolt's has **no `DESTINATIONS` row** (`portal/destinations/destinations.ts:22-36`). The way in is the ADR-041 Place/Area link (`IslandLocationPage.tsx:225-228`), and `exitPlaceForPath` finds no destination for `explore/bolts-workshop` (`standardExits.ts:199-201`). That matches the NAV-05 matrix's "not registered until the 3D workshop is verified" (pass 1, N6), but it means no `previous` "Back to Bolt's Workshop" and no registry-derived `realmSlug` (P4-2) |
+| #310 `harborHref` / `portalPath` | **Pass** | The in-world exit `bolts-workshop-harbor-exit` → `NAVIGATE 'world'` (`worldObjects.ts:1035-1041`) → `threeNavigationHref` → `harborHref(childId, true)` (`navigationTarget.ts:54`) → the 3D harbor (`harborTarget.ts:11-18`). The top-bar harbor exit resolves the same way (`standardExits.ts:306-310`, with `inScene` true from `:199-201`). Both lead to one href, so there is one harbor exit. Tested: `standardExitsInScenes.test.ts` iterates every source manifest, Bolt's included |
+| `realmHub` "Back to <Realm>" | **Pass (n/a today)** | Home Realm: `realmHubHref` returns null for `learning-adventure-island` (`standardExits.ts:264`). Also, with no registry row, `realmSlug` is null for this scene (`:201`), so even a non-home realm Area would get no Realm exit. That is a future-realm limit (P4-2) |
+| Leave Island | **Pass** | Always added outside the Realms pages (`standardExits.ts:312-316`) |
+| #234 `guidance` | **Pass** | `locationManifest.ts:849-854` sits alongside the new `serverArea` (`:816-824`). The merge adds the field cleanly. `fromServerArea` returns the bundled object unchanged (`regionManifestRepository.ts:137`), so `guidance` is never stripped. Bolt's does not opt in, so `guidanceOn` is false (`ThreeLocationWorldView.tsx:323`) |
+| GE-077 3D-to-3D harbor return | **Pass** | As above. The `serverArea` filter (`navigationTarget.ts:26-33`) removes only Bolt's from the redirect set, and `welcome-harbor` stays in it |
+| #313 / #323 exit guard and router | **Pass (no conflict)** | #313 @ `86fefabb` and #323 @ `6fa64c24` share no file with `10853474..6a850b51`, and `git merge-tree e5ba48b6 <ref>` is clean for both. The scene takes part through the shared view's `useExitParticipant` (`ThreeLocationWorldView.tsx:307-311`), so it inherits the guards with no code of its own |
+| No 2D hop between 3D destinations | **Not yet** | The 3D Harbor door `bolts-workshop-path` → `locations/bolts-workshop` (`worldObjects.ts:322-328`), then the 2D Place page, then "Explore Bolt's Workshop" into 3D. This is intentional under (b) and while the row is unregistered (P4-1) |
+
+### 4. Owner decisions
+
+- **(b) Phaser walk-in stays for every band: Pass.** `IslandLocationPage.tsx:417-421` (unchanged by
+  #327) keeps "Try exploring the workshop (new!)" → `/world/bolts-workshop`. `navigationTarget.ts:26-33`
+  never rewrites a Phaser walk-in into the 3D page. This matches #322 @ `4f1e79bc`, which keeps this
+  link as the one "TEMPORARY EXCEPTION to D2, Bolt's Workshop only" (its `IslandLocationPage.tsx`
+  diff). `git merge-tree e5ba48b6 4f1e79bc` is clean. Tested: `IslandLocationPage.boltsWorkshop.test.tsx`
+  (all bands), `navigationTarget.test.ts` (`world/bolts-workshop` stays Phaser).
+- **(a) Sprouts keep today's route: Pass.** The client never offers Sprouts the 3D Area unless
+  Django lists it. The server never does (seed bands). The page adds no band rule, and a typed URL
+  gets the bootstrap's 404.
+- **No other Place's route changes: Pass.** `6a850b51` does not touch `IslandLocationPage.tsx`,
+  `placeEntry.ts` (`hidesLinkedArea` is still bay-only, `:81-83`), `destinations.ts` or
+  `standardExits.ts`. #289 and #331's card entry is unaffected. The only effect on the redirect set is
+  Bolt's (`navigationTarget.test.ts`, `locationManifestRepository.test.ts` and `phaserRetirement.test.ts`
+  were adjusted only for it).
+
+### 5. Future-realm assessment (client side)
+
+**Can another realm reuse the adapter with no per-realm code?** Yes. The Bolt-specific parts are
+data only.
+
+| Element | Data or code | Reusable as is? |
+|---|---|---|
+| `serverArea: true` on a bundled manifest | Manifest data (`locationManifest.ts:816-824`) | Yes. `SERVER_AREA_MANIFESTS` (`manifests/index.ts:46-47`) and every guard key off the flag |
+| Gate: 200 plus `regionId` plus `bundledManifest` | `fromServerArea` (`regionManifestRepository.ts:120-138`) | Yes. No slug in it (`git grep -i bolt` finds none in `regionManifestRepository.ts`, `regionRepositoryForChild.ts`, `locationManifestRepository.ts` or `ThreeLocationWorldView.tsx`, and only comments in `navigationTarget.ts:16,27`) |
+| Locked and error states | `ThreeLocationWorldView.tsx:610-625` | Yes, generic |
+| Redirect exclusion | `navigationTarget.ts:26-33` | Yes, flag-based |
+| Spawn | Manifest checkpoint (`checkpoints.ts`) plus a per-scene seed-match test | Partly. The rule ("manifest wins, server must name it") is implicit, and the check is a per-scene regex test, not a validator (P4-3, P4-4) |
+| Entry link | ADR-041 `usePlaceArea` on the Place page | Yes, but it is a 2D page (P4-1) |
+| Registry row | None | **No.** A server Area must also get a `DESTINATIONS` row to get `previous` and `realm` exits (P4-2) |
+| Django-authored Area content (bootstrap `npcs`, `objects`, `chests`) | Ignored for a bundled Area | **No.** `fromServerArea` uses only the gate. An administrator placing an NPC in the Area sees nothing in the scene (P4-7) |
+
+**Bolt-specific code:** none in the adapter. Bolt-specific data: `manifests/boltsWorkshop.ts`,
+`boltsWorkshopRegion.ts`, `BOLTS_WORKSHOP_CHECKPOINTS` and the shared `BOLTS_WORKSHOP_INTERACTIONS`.
+The Phaser walk-in branch `IslandLocationPage.tsx:417-421` predates #327 and is #322's temporary
+exception.
+
+**NAV-ENGINE-02 (world graph and resolvers) needs:**
+1. A `gate: 'server'` registry row for every `serverArea` manifest, with `scene.regionId` = manifest
+   `regionId`. A graph check should fail if a `serverArea` manifest has no row (P4-2) once the
+   walk-in exception ends.
+2. Resolver edges into a server Area that are 3D to 3D (the Harbor door straight to
+   `explore/<regionId>` for a child the server lists), with the Place page kept as the per-band
+   fallback for Sprouts (P4-1). The client must never derive the lock itself.
+3. Pass 2's §5 items 1 to 4 still stand. `SERVER_AREA_MANIFESTS` is the "known bundled manifests"
+   list that pass 1's N4 server check can mirror.
+
+**NAV-ENGINE-04 (portals and spawn bindings) needs:**
+1. Spawn authority written as a rule: for a bundled server Area, the manifest checkpoint wins, and
+   the server's default `SpawnPoint` must name a manifest checkpoint. The rule belongs in the
+   shared graph validator, not only in per-scene regex tests (P4-3, P4-4).
+2. Portals into a server Area resolve through the registry row and never confer access. #327
+   already holds this: the bootstrap's 200 is the only way in.
+3. Return portals use `harborHref`. #327 already holds this.
+
+### 6. Assets
+
+- **+1 checkpoint is consistent.** `content/exported/discoveries.json` adds `bolts-workshop:door`
+  (x -8.5, z 0, yaw π/2), and the export counts go from 32 to 33 checkpoints (`manifest.json`). It is
+  appended after every shipped region's checkpoints (`checkpoints.ts:452`), so no saved id changes
+  meaning.
+- **+1 asset set is consistent.** `content/derived/scene-asset-index.json` and `assets.json`
+  `locationAssets` add `bolts-workshop: [signpost, crate, toolbox]` (8 to 9 sets). The asset count is
+  unchanged at 114. All three are existing bundled models (`three/assets/manifest.ts:129,131,137`).
+- **Licences are recorded.** All three are produced by `scripts/generate-world-assets.ts` (`toolbox`
+  `:381`, `signpost` `:415`, `crate` `:445`; registered `:1956-1959`). `docs/ASSET_LICENCES.md:18-21`
+  classifies those generated `.gltf` files as original to the project. No new binary or third-party
+  asset is in the delta (`git diff --name-only` shows no `.glb`, `.gltf`, image or audio file).
+  Bolt's real model (LAI 07) will need its own ledger entry when it lands.
+
+### Findings (pass 4)
+
+| # | Finding | Severity | Evidence | Fix |
+|---|---|---|---|---|
+| P4-1 | 3D Harbor to 3D Workshop passes through the 2D Place page | Non-blocking (intended under (b)) | `worldObjects.ts:322-328`; `IslandLocationPage.tsx:225-228`; `navigationTarget.ts:26-33` | When the walk-in exception ends for Pathfinders and Explorers: point the door at the registry row so a child Django lists goes straight to `explore/bolts-workshop`, and keep the Place page for Sprouts. Track it on the NAV-05 matrix row |
+| P4-2 | No `DESTINATIONS` row, so the scene has no `previous` ("Back to Bolt's Workshop") and no registry `realmSlug`. A non-home realm Area would also lose "Back to <Realm>" | Non-blocking | `destinations.ts:22-36`; `standardExits.ts:199-201,303` | Add a `gate: 'server'` row (`scene: { regionId: 'bolts-workshop', spawnId: 'bolts-workshop:door' }`, `returnTo` Welcome Harbor, `lockedHint`) in the change that registers the destination. Add a test that every `serverArea` manifest has a row |
+| P4-3 | The server spawn is silently ignored for a bundled Area. Correct today, but implicit | Non-blocking | `regionManifestRepository.ts:120-138`; `serverArea.test.ts:39-45` (yaw 0 passes) | Write "manifest checkpoint wins; the server spawn must name it" in the `serverArea` doc comment (`locationManifest.ts:816-824`). Make the test fixture's spawn match the seed (yaw π/2). NAV-ENGINE-04 rule |
+| P4-4 | The seed-match test parses Python by first-match regex | Nit | `boltsWorkshop.test.ts:205-223` | Anchor the regex to the `SPAWN = {...}` line, or export the seed values to a JSON fixture that both sides read |
+| P4-5 | Reachability is a per-scene flood fill, not #302's shared validator | Non-blocking | `boltsWorkshop.test.ts:56-86,178-182` | Register the scene with the shared graph validator when NAV-ENGINE-02 lands |
+| P4-6 | Stale comment, and a build without Django shows "couldn't be loaded" rather than "not open yet" | Nit | `navigationTarget.ts:15-16` ("a Phaser world with no 3D region yet such as ... Bolt's Workshop"); `regionManifestRepository.ts:103-112` | Update the comment. Optionally map `disabled` to `LocationManifestNotFoundError` |
+| P4-7 | Django-authored Area content (bootstrap `npcs`, `objects`, `chests`) is not used for a bundled server Area | Non-blocking (none is authored today) | `regionManifestRepository.ts:120-138` | Document it as a limit of `serverArea`, or have Area checks refuse placements in a `bundledManifest` Area until the client merges them |
+
+### Blocking
+
+None.
+
+### Non-blocking
+
+P4-1 to P4-7. P4-1 and P4-2 should be done together, before the Phaser walk-in exception is removed
+for Pathfinders and Explorers. P4-3 and P4-5 are NAV-ENGINE-04 and NAV-ENGINE-02 inputs. Pass 1 to 3
+server items are unchanged by #327 (no `lai/` delta).
+
+### Test gaps (pass 4)
+
+- **No view-level test for a server Area.** `serverArea.test.ts` covers the repository. The view's
+  mapping to the "not open yet" and "couldn't be loaded" states, and the fact that
+  `createLocationEngine` and the snapshot read are not called on a 404, are covered only by generic
+  view tests. Add one `ThreeLocationWorldView` test with `regionRepositoryForChild` and a 404 and a
+  500 `getRegion`.
+- **No wiring test for `regionRepositoryForChild`.** The tests build `createRegionManifestRepository`
+  themselves (`serverArea.test.ts:53-61`). If `serverAreas: SERVER_AREA_MANIFESTS` were dropped from
+  `regionRepositoryForChild.ts:23`, the scene would fail closed for everyone with no test failing.
+  That is safe, but silent.
+- **Standard exits for `explore/bolts-workshop`** (harbor 3D plus Leave, with no `previous` or
+  `realm`) are not asserted directly. `lai03StandardExits.test.tsx` did not load here (deferred to
+  CI).
+- **Seed match by regex** (P4-4). **Fixture spawn `yaw: 0`** differs from the seed (P4-3).
+- **No test that a 200 without `scene` at all** (as opposed to a different `bundledManifest`) stays
+  closed. The code handles it (`regionManifestRepository.ts:124-127`), but no test covers it.
+
+### Out of scope / not verified (pass 4)
+
+- LAI 04's 349 files / 4085 tests, typecheck, `content:check` and `golden:check` at `e5ba48b6`: not
+  reproduced. Only the 10 files and `tsc` above were run. `lai03StandardExits.test.tsx` is deferred
+  to CI.
+- Browser, WebGL, Playwright and visual checks of the scene: merge-readiness gates, not run.
+- #313, #323 and #322 were checked for file overlap and a clean `merge-tree` only, not reviewed.
+- Merge, owner acceptance and posting on #327 and #318: LAI-17 and the owner.
+
+---
+
+## D1-F1: #326 @ fdc85b85
+
+- **Ticket:** NAV-ENGINE-REV-07 (P1, Trello `bo4AsY0S`), the review of LAI-NAV-D1-F1 plus the
+  REV-05 leftovers P3-3 and P3-5.
+- **Under review:** #326, `fix/LAI-NAV-D1-F1-place-unlock` @ `fdc85b85`, stacked on #318 @ `10853474`
+  (unchanged). Delta `10853474..fdc85b85`, two commits, 11 files: `9c956690` (D1-F1) and `fdc85b85`
+  (P3-3, P3-5).
+- **Merge with main `8c888709`:** clean (`git merge --no-commit`, no conflicts, in a detached
+  scratch worktree that was then removed). Main touches none of the PR's code files.
+- All `file:line` references are at `fdc85b85`. `test:` means
+  `lai/apps/regions/tests/test_bolts_workshop_gate.py`.
+- Unlike passes 1 to 3, this pass ran targeted tests against PostgreSQL 18 (see "Tests run").
+
+### Verdict
+
+**Acceptable from the Navigation Engine side: no blocking items.** This is not merge approval or
+owner acceptance.
+
+- **D1-F1 is fixed.** The Place NPC list, the interactions (start, choose, advance, end, hint) and
+  the Place audio manifest all return 404 until the child's own world changes meet the Place's
+  `unlockRequirement`. They return the same 404 as an unknown Place.
+- **P3-3 is fixed for secret Places and their Areas.** The NPC catalog and the `npcDialogueNode`
+  speech lookup go through one new rule (`npcs/reach.py`). The Area half of that rule uses the list
+  rule (`visible_regions`), not the single-Area choke point (`visible_region`), so the two disagree for
+  an Area locked by a prerequisite (the Heart). See P4-1. Non-blocking.
+- **P3-5 is mostly fixed.** The walk now covers the Place action and hint rows, and the catalog and
+  speech rows. The REV-05 case "Area-started conversation id replayed on a Place route" is still not
+  walked.
+- **The tests fail without the fix.** Reverting any one of the four production edits fails 2 to 4
+  tests in `test:`. Reverting all four fails 5.
+- **Another pre-existing path of the same class (P4-2):** the legacy `npcNode` speech kind and the AI
+  companion's `DJANGO_CATALOG` context. They voice and prompt narration of `NpcDefinition` rows homed
+  at a secret Place (`bolt`, `ember-dragon`) with no Place gate. They are outside this PR's diff.
+
+### 1. Every child route that can reveal NPC, speech, audio or Place data for a secret Place or Area
+
+| # | Route | Gate at `fdc85b85` | Evidence | Result |
+|---|---|---|---|---|
+| F1 | `GET places/{p}/npcs/` | `NpcScopedView.initial` Place branch → `discovery.place_open_to` | `npcs/api.py:62-68`; `discovery.py:359-363` | **Fixed** (404 `place_not_found`) |
+| F2 | `POST places/{p}/npcs/{npc}/interactions/` | same `initial`, then `published_character` (Place-level placements only) | `api.py:62-68,76-93`; `views_dialogue.py:95-123` | **Fixed** |
+| F3 | `POST …/interactions/{conv}/{choose,advance,end}/` | same | `views_dialogue.py:126-135` | **Fixed** |
+| F4 | `GET`/`POST …/interactions/{conv}/hint/` (Bedrock behind it) | same; `_character` → `published_character` | `views_ai.py:45-54,67,77` | **Fixed** |
+| F5 | `GET audio/manifests/places/{p}/` | `PlaceManifestView.chain` → `place_open_to` | `audio/views.py:58-69` | **Fixed** (DRF `NotFound`, same as unknown) |
+| F6 | `GET npcs/` (catalog) | `runtime.catalog` → `Reach.character_open` | `npcs/runtime.py:77-92`; `npcs/reach.py:21-48` | **Fixed** for secret Places and their Areas; see P4-1 |
+| F7 | `POST audio/speech/` `npcDialogueNode` | `_resolve_npc_dialogue_node` → `npcs/speech.npc_reachable` → `Reach` | `speech/services.py:156-172`; `npcs/speech.py:105-113` | **Fixed** (same 404 `not_found`); see P4-1 |
+| F8 | `regions/{r}/npcs/…`, `audio/manifests/regions/{r}/`, the Area's adventures, launch and tickets | `discovery.visible_region` (the #318 choke point, `815dfe33`) | `api.py:53-61`; `audio/views.py:84`; `discovery.py:80-98` | Unchanged; reused, not duplicated |
+| F9 | `POST audio/speech/` `npcNode` (legacy `NpcDefinition` narration) | none: band-free, Place-free | `speech/services.py:135-149` → `ai/services/context.py:143-170` | **Open, pre-existing** (P4-2) |
+| F10 | AI companion turn, `contextSource=DJANGO_CATALOG` | none on the Place; eligibility only behind `LAI_AI_NPC_ENFORCE_ELIGIBILITY` | `ai/services/companion.py:30-31`; `context.py:177-181` | **Open, pre-existing** (P4-2). The prompt also gets the Place title |
+| F11 | `POST audio/speech/` `line` (staff `SpeechLine`) | global lines, no Place field | `speech/services.py:126-133`; `speech/models.py:90-107` | N/A |
+| F12 | `GET audio/manifests/islands/{i}/` | Island only; no Place scope | `audio/views.py:49-55` | N/A for secret Places |
+
+There is no other `places/<slug>` child route (`git grep "places/" -- '*urls.py'`: `npcs/urls.py:17`
+and `audio/urls.py:22` only). Place adventures use `discovery.entry_open` (`adventure_views.py:91`),
+which already applies `place_unlocked`.
+
+**One rule, reused.** F1, F5 and the Place half of F6/F7 call `place_open_to`. That is a one-line
+wrapper over the existing `place_unlocked` that `islands/` uses (`discovery.py:349-363,533`). F8 is
+untouched. `reach.py` is the single rule for the child-wide lookups (F6, F7). Nothing is
+Bolt-specific: no slug, key or region id appears in production code. The active-Place lookup plus
+`place_open_to` is written three times (`api.py:63-67`, `audio/views.py:60-68`, `reach.py:34-38`;
+P4-4).
+
+### 2. Deny by default
+
+- **Unknown or missing unlock fails closed.** `place_open_to` reads the child's own world changes
+  (`world_change_keys(child)`). A Place with no `unlockRequirement` is unaffected. A malformed
+  requirement (non-string or empty `changeKey`) fails *open* in `place_unlocked`
+  (`discovery.py:352-356`). This is pre-existing, and the content schema forbids it at import
+  (`content.schema.json:1354-1366`). Nit.
+- **Non-secret Places are unaffected.** `place_unlocked` is `True` without a requirement. The 259
+  NPC, dialogue, AI hint, speech, audio manifest and navigation-gate tests pass at the merge.
+  `GET npcs/` is not read by the client (`react/src/features/npc-manager/api/npcApi.ts:67` defines
+  `getCatalog`; nothing calls it).
+- **Catalog behaviour change beyond the gate:** a character whose only placements are at an inactive
+  Place, or in an Area outside `visible_regions` (another band included), now leaves the catalog and
+  its `npcDialogueNode` lines answer 404. This is the intended rule. Low risk, because the client
+  does not read the catalog.
+- **Family and sibling.** Another family's child is 404 in `ChildScopedAPIView` before any of this
+  runs (`npcs/api.py:1-5`; `audio/views.py:28`; `speech/views.py:80`). A sibling's unlock opens
+  nothing: `test:493-496`, a walk of all six Place rows. This module has no cross-family walk for the
+  Place rows (P4-6).
+- **No locked-versus-unknown oracle.** Each route raises the same error for "locked" as for
+  "unknown": `npc_error("place_not_found", 404)` (`api.py:67-68`), a bare `NotFound`
+  (`audio/views.py:65-68`), the shared `missing` (`speech/services.py:171-172`), and omission from the
+  catalog. Holds by construction; the tests assert status codes only.
+- **Sprouts never get Area data.** Secret-Place Area NPCs are refused on the Area route, in the
+  catalog and in speech for an unlocked Sprout (`test:393-402`, with `catalog-listed: False` and
+  `area-npc-speech: 404` in `DENIED`). The Place stays open to an unlocked Sprout (`test:484-490`), as
+  the owner decided on 2026-12-08. One edge: `visible_regions` keeps an Area for an open session
+  without checking the band (`discovery.py:113`), while `visible_region` checks the band first
+  (`:92-94`). So a child whose band changed to Sprout with an open session would get that Area's NPCs
+  in the catalog and speech (P4-1).
+
+### 3. REV-05 leftovers
+
+| Item | Status at `fdc85b85` | Evidence |
+|---|---|---|
+| P3-1 `placementKey` check reads the unfiltered Place list | **Remains** (unchanged). Still not a bypass: it runs after `published_character` | `views_dialogue.py:117-121` |
+| P3-2 `ai.place_context` reads the unfiltered Place list | **Remains** (unchanged). Same exposure as before | `npcs/ai.py:146-174` |
+| P3-3 catalog and `npcDialogueNode` ignore the gate | **Fixed** for secret Places and their Areas. **Partly** for prerequisite-locked Areas (P4-1) | `runtime.py:77-92`; `speech/services.py:171`; `reach.py` |
+| P3-5 Place action and hint rows | **Fixed** for a Place NPC (`test:499-541`). The REV-05 case (Area-started conversation id replayed on Place `advance/` and `hint/`) **is not walked** | `test:499-541` |
+
+### 4. Route-walk and mutation check
+
+The new rows are `test:418-541`: `place_routes`, `PLACE_DENIED`, `PLACE_OPEN`, four Place walks and
+two conversation-action walks. Catalog and speech rows were added to `region_routes` (`test:343-345`).
+Each production edit was reverted alone to its `10853474` version, and the module was rerun:
+
+| Reverted | Failing tests |
+|---|---|
+| `audio/views.py` | 2: locked Place walk, sibling Place walk |
+| `npcs/api.py` | 3: locked Place walk, sibling Place walk, conversation refused once out of reach |
+| `npcs/runtime.py` | 4: locked region walk, Sprout region walk, locked Place walk, sibling Place walk |
+| `speech/services.py` | 4: the same four |
+| all four | 5 |
+
+Not walked: the cross-family case on the Place rows, catalog and speech; a prerequisite-locked Area
+(the Heart) in the catalog and speech, which would fail today (P4-1); the P3-5 replay case; and
+locked-versus-unknown body equality.
+
+### 5. Future realms and NAV-ENGINE-02
+
+`reach.py` is generic and owned by LAI 06. It should decide "Area open" with the same predicate as
+`visible_region`, so NAV-ENGINE-02's resolver, the region routes and the NPC lookups cannot drift
+apart (P4-1).
+
+### Findings (D1-F1)
+
+| # | Finding | Severity | Evidence | Fix |
+|---|---|---|---|---|
+| P4-1 | `Reach` decides Areas with `visible_regions` (the list rule), not the `visible_region` choke point. `visible_regions` skips the Area prerequisite and the Island travel lock and seasonal window. It also keeps an open-session Area without the band check. Result: the Heart's NPCs (flint, kindle, professor-basalt, cinder, ignis, `firepeak_content.py:26,110-269`) stay in the catalog, and their `npcDialogueNode` lines are spoken, for a child without `FIREPEAK_VOLCANO_AWAKENED`. `regions/firepeak-heart/npcs/` returns 404 for the same child | Non-blocking (recommended in this PR, before NAV-ENGINE-02) | `reach.py:29-32`; `discovery.py:101-113` vs `:80-98` | Extract `discovery.region_open_to(child, region, change_keys, open_ids)` (band + `region_entry_open` or open session) and use it in `visible_region` and `Reach._area_open`. Add a Heart row to the walk |
+| P4-2 | Legacy `npcNode` speech and the AI companion's `DJANGO_CATALOG` context read `NpcDefinition` narration with no Place gate. `bolt` (1 narration node, `bolts-workshop`) and `ember-dragon` (4, `dragons-sanctuary`) can be voiced for a locked child, and the companion prompt gets the secret Place's title | Pre-existing, non-blocking | `speech/services.py:135-149`; `ai/services/context.py:143-181`; `ai/services/companion.py:31`; `content/exported/npcs.json` (`homeLocationSlug`) | Follow-up card: in `load_npc_narration`, raise `ContextNotFound` when `home_location` is not `place_open_to(child, …)`. Pass `child` from the speech route |
+| P4-3 | `place_open_to` checks `unlockRequirement` only. `islands/` also hides seasonal Places and Islands, Islands outside the band and Islands not yet travelled to. `PLAY_API.md:106` says "like `islands/`", and `WORLD_CHANGE_INTEGRITY.md:68-69` says "open to every band that `islands/` shows it to". Before this PR every active Place answered, so this is not a regression | Non-blocking (doc accuracy) | `discovery.py:359-363` vs `:440-468,506-534` | Reword both docs to "the secret-Place unlock (`place_unlocked`)", or gate on the `entry_open` Place rules |
+| P4-4 | The active-Place lookup plus `place_open_to` is copied three times. `place_open_to` reloads `world_change_keys` on every call: one query per distinct Place in `catalog()` | Nit | `api.py:63-67`; `audio/views.py:60-68`; `reach.py:34-38`; `discovery.py:363` | `discovery.open_place(child, slug, change_keys=None) -> Location | None`; `Reach` loads the keys once |
+| P4-5 | P3-1 and P3-2 are unchanged | Nit (as in pass 3) | `views_dialogue.py:117-121`; `npcs/ai.py:146-174` | As in pass 3: one `scope_placements(release, scope)` helper |
+| P4-6 | Test gaps: no cross-family row on the Place routes, catalog or speech in `test:`; no P3-5 replay case; no prerequisite-locked Area row (P4-1); no locked-versus-unknown body comparison | Non-blocking | `test:418-541` | Add the rows. Compare `error.code` for a locked and an unknown Place |
+
+### Blocking
+
+None.
+
+### Non-blocking
+
+P4-1 to P4-6. P4-1 should be done in #326 or before NAV-ENGINE-02 builds on the rule. P4-2 needs its
+own card (legacy NPC catalog, LAI 06 or AI owner).
+
+### Tests run (D1-F1)
+
+At the merge of `fdc85b85` with `8c888709`, PostgreSQL 18 (docker `postgres:18-alpine`). An
+isolated test database (`POSTGRES_DB=lai_rev326`) was used because another session held `test_lai`.
+
+- `POSTGRES_DB=lai_rev326 LAI_REQUIRE_POSTGRES=1 .venv/bin/python -m pytest -q lai/apps/regions/tests/test_bolts_workshop_gate.py`:
+  **28 passed**.
+- The same with `lai/apps/npcs/tests/{test_runtime_api,test_dialogue_api,test_ai_hint_api,test_acceptance_flow,test_castle_flavour,test_treasure_pip_seed,test_firepeak_npcs_seed,test_north_pole_npcs_seed}.py`,
+  `lai/apps/speech/tests/{test_npc_dialogue_node,test_speech_api,test_castle_speech_lines}.py`,
+  `lai/apps/audio/tests/test_manifest_api.py` and
+  `lai/apps/game_sessions/tests/test_navigation_unlock_gates.py`: **259 passed**.
+- Mutation runs (§4): all four reverted, 5 failed and 23 passed; one at a time, 2, 3, 4 and 4 failed.
+  The files were restored, and no unstaged change remained.
+- Not reproduced: the author's "961 passed, 1 skipped". No full suite, lint, build or browser
+  check was run.
+
+### Out of scope / not verified (D1-F1)
+
+- Merge, owner acceptance and posting on #326: LAI-17 and the owner.
+- LAI 04's client adapter and the `bolts-workshop:door` checkpoint (P3-4) are unchanged by this PR.

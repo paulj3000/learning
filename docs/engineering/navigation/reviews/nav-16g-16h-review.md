@@ -767,3 +767,380 @@ the shared child-safe page with no error data, a lazy-chunk failure is covered b
 the outer `ErrorBoundary` is intact, and three tests fail without the fix. Fixes (a), (b) and (c)
 work as described, and their tests can fail. M3 arrives through the clean merge of `8d14a062`. This
 is not a merge approval and not owner acceptance.
+
+---
+
+## Writing Room adoption: #325 @ d0d206f8
+
+**Card:** NAV-ENGINE-REV-09 (https://trello.com/c/aKlp0waO). **Under review:** draft #325 (LAI 02),
+`feature/LAI-NAV-16g-writing-room` @ `d0d206f8`. Stack: #313 (`8d14a062`), then #323 (`6fa64c24`),
+then #325. The PR is also stacked on #312 (`0b598557`, the castle Writing Room).
+
+**Method:**
+- **Reading:** `git show`, `git diff`, `git log`, `git merge-tree` and `git show --remerge-diff`
+  against the shared commits.
+- **Worktree:** I also made a throwaway detached worktree at `d0d206f8`, with `node_modules`
+  symlinked from the main checkout. I removed it afterwards. Nothing was pushed or posted.
+- **Tests:** I ran only targeted Vitest files by path in `react/`, at the head and on the head
+  merged with `origin/main` `8c888709` (the merge was clean).
+- **Mutations:** to check whether the tests depend on the adoption, I changed single lines in the
+  throwaway copy, ran the tests, and reverted each change (listed under section 7).
+- **Not run:** full suites, lint, build, Playwright and browser/WebGL. Those are LAI 05's
+  merge-readiness gates.
+- **Card base:** the card names main `942dcf2f` as the clean-merge base. I checked against the
+  newer `8c888709`.
+
+**#313 has moved on.** #313 is now at `86fefabb` (LAI 12's follow-ups: one shared `isAuthPath`,
+sign-out re-reads in `finally`, no late move after a bypass, focus to Keep while saving).
+- #325 does not contain `86fefabb`, and `git merge-tree d0d206f8 86fefabb` reports a **content
+  conflict in `IslandExitContext.tsx`**, the #323 history-guard hunks.
+- Before integration, `86fefabb` must reach #323 and then #325 (resolved in #323 first). The
+  Writing Room tests must be re-run on the result.
+- This review is of `d0d206f8`. Two `86fefabb` fixes matter directly to the Writing Room: focus
+  while "finish first" runs, and no late move after a sign-out during a shelve (see 3 and 4).
+
+Abbreviations: `wra` = `react/src/features/writing-room/WritingRoomActivity.tsx`, `wwp` =
+`react/src/routes/WritingRoomWritePage.tsx`, `wlw` = `.../writing-room/WritingRoomLeaveWarning.test.tsx`,
+`wrh` = `.../writing-room/WritingRoomHistory.test.tsx`, `wwpt` = `react/src/routes/WritingRoomWritePage.test.tsx`,
+`ctx` = `react/src/features/portal/exit/IslandExitContext.tsx`, `uw` = `.../portal/exit/unsavedWork.ts`,
+`dlg` = `.../portal/exit/UnsavedWorkConfirm.tsx`. All at `d0d206f8`.
+
+### Summary
+
+The adoption is small and uses only the shared interface: one `useRegisterUnsavedWork` call
+(`wra:144-161`) and a child-keyed mount (`wwp:53-57`). The Writing Room has no router, history or
+`beforeunload` code of its own. Dirty state, the shelve path, failure handling and privacy are
+correct. The adoption tests fail when the registration is removed: 17 of the 25 tests in
+`wlw`/`wrh`. **No blocking findings.**
+
+There are six non-blocking items:
+- the Pathfinder shelve gate is untested (W-N1);
+- the copy is inaccurate while the page's own save is in flight (W-N2);
+- the shelve gate is copied from the render code (W-N3);
+- `wrh` has thinner privacy spies (W-N4);
+- no test holds a Forward while the story is unsaved (W-N5);
+- the status file is stale (W-N6).
+
+### 0. Separating #312 from the adoption
+
+The 9 non-merge commits in `6fa64c24..d0d206f8` split in two:
+
+| Part | Commits | Files | Notes |
+| --- | --- | --- | --- |
+| **#312's own (LAI-NAV-02)** | `916fe479`, `d7bae7b4`, `70e4ecbf`, `6bd27b2a`, `eb776631` (all ancestors of `0b598557`) | castle layout/manifests/castleTale, `AdventureRunner`, `AdventureStepCard`, `placeEntry`, `RealmExplorerPage`, content export and golden digest, e2e specs, and in the Writing Room: the removed "Not now" / "Back to the Writing Room" / "Back to the map" links, the `noStep` line, and the `wra` `WritingRoomActivity.test` "standard exits" cases | Not reviewed here beyond its effect on the Writing Room. It replaces each screen's own way back with the standard "Back to the Writing Room" exit (D-NAV-16). |
+| **16g/16h adoption (LAI 02)** | `2aba9859`, `6136ef97`, `7902f55a`, `d0d206f8` | `wra` (+86/-1: the registration, `save` returning `boolean`, the shared `pathfinderSent`, and the label and copy constants), `wwp` (+4/-1: key and profile-id guard), `wlw`, `wrh`, `wwpt`, the 16g status file | Reviewed below. |
+| Merges | `0c1039ae` (#323), `ee2efd13` and `f92243d0` (#313), `62028401` and `0b598557` (#312), and inherited merges | None of their own | `git show --remerge-diff` is empty for every merge except `5d9b3e9c` (inside #312: `manifest.json`, `RealmExplorerPage.test.tsx`, `director-content.json` conflict resolutions). No merge adds Writing Room or `portal/exit` content. |
+
+**#312 note (non-blocking, not the adoption):** the finished-story screen keeps its own "Back to
+the Writing Room" link (`wra:239`), next to the top bar's standard exit to the same place. The
+comment says this is intentional: it is the activity's "done" step. It is outside the
+`castleStandardExits.test.ts` "no two exits to one target" check, which looks only at the standard
+set. Acceptable as a completion step; flag it to the D-NAV-16 owner if one standard exit is meant
+strictly.
+
+### 1. Only the shared interface: **PASS**
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| Registers through `useRegisterUnsavedWork` | **Pass** | `wra:4` imports it from `../portal/exit`, and `wra:144-161` passes `dirty`, the owner's `title`, `body`, `keepLabel` and `leaveLabel` (`wra:82-87`), `savingLabel`, and an optional `save { label, run }`. The hook is the shared one (`ctx:514-527`). It re-registers on child switch and reads the latest values through a ref. |
+| No `useBlocker`, `beforeunload` or history code | **Pass** | `grep -E "useBlocker\|beforeunload\|history\.\|useNavigate\|navigate\("` over `features/writing-room/*.tsx` (not tests) and `wwp` finds nothing. Back/Forward reaches the Writing Room only through #323's central blocker in `IslandExitProvider`. |
+| No second exit implementation | **Pass** | The adoption adds no link or button that leaves the page. The exits are the standard set from `IslandLayout` (`StandardExitControls`). The warning's choices are #313's single `UnsavedWorkConfirm`, opened by the provider for exits, links, code moves and held POPs alike. The Writing Room renders no dialog of its own. |
+
+### 2. Dirty state: **PASS**
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| Set only for unsaved story content | **Pass** | `draftDirty = phase !== 'saved' && (any pick non-empty \|\| paragraph.trim() !== '')` (`wra:119-121`). The intro screen, an untouched book and whitespace-only text are clean. A Pathfinder who clears a sentence ("Start this sentence again") with nothing else picked is clean again. A Sprout's tapped picture or an Explorer's chosen starter counts as content, which is the owner's 16g rule ("picked or typed anything"). |
+| Cleared after a successful save or shelve | **Pass** | `save` sets `phase` to `'saved'` on success (`wra:188-190`), so `draftDirty` is false. This holds whether the page button or the warning's shelve sent it, because both call the same `save`. Test `wlw` "after the story is on the shelf, leaving asks nothing" fails if the `phase !== 'saved'` term is removed (mutation, 1 failure). |
+| Cleared on unmount | **Pass** | The hook's effect cleanup unregisters (`ctx:523-526`, `uw:90-92`). The provider also clears the registry on child switch (`ctx:127-138`) and keys its content by `childId` (`ctx:359`). The write page keys the activity by child and renders it only once the profile matches the URL (`wwp:53-57`). |
+| No false prompt on a clean Back | **Pass** | `wrh:122` "a clean story: Back goes at once". `wrh:149` also checks that after a clean Back and Forward a new draft is still guarded, so no registration is lost across a clean POP. |
+| Stays dirty while a save is in flight | **Pass (with W-N2)** | During `'saving'` the draft is still dirty, which is the safe direction: if the save fails, the work is still there. The copy at that moment can be untrue (W-N2). |
+
+### 3. Save and failure handling: **PASS**
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| `save.run` uses the existing server save and validation | **Pass** | `run` calls the same `save(picks, paragraph)` as the page buttons (`wra:152-157`), which is `deps.startSession`, then `deps.saveStory` with `partsFor(...)` (`wra:173-200`). `save` is only refactored to return `boolean`. There is no new endpoint, payload or client-side transform. Pathfinders send only complete sentences, from the shared `pathfinderSent` (`wra:108-111`, used by both "I am finished" at `wra:348` and the warning). Server refusals still go through `isWrittenStoryRefused` (`wra:194-197`). |
+| Offered only when the child's own button is | **Pass (code), gap in tests** | `shelfRequest` is null unless `phase === 'writing'` and the band's own button would be shown and enabled: Pathfinder at `wra:127-136` (mirrors `wra:349,409`), Explorer at `wra:138-141` (mirrors `wra:486`). Sprouts get none, because their last picture shelves the story. Explorer gating is tested (`wlw:187`; it fails if the gate is removed). **The Pathfinder gate is not (W-N1).** |
+| A failed save keeps the child with the work | **Pass** | `run` throws on `false` (`wra:154-156`). The provider closes the dialog with `stay` (`ctx:385-389`) and never shows the thrown text. The page shows its own authored line (`wra:194-198`, `role="alert"`). Tests `wlw` "a failed shelve keeps the child here..." and `wrh:172` check that the draft text is intact, the line appears and there is no move. |
+| Late result after Keep, Escape or leaving is ignored (M1 epoch) | **Pass** | The provider records `epoch` before `run` and acts only if it is unchanged (`ctx:380-389`). Keep, Escape, unmount and child switch bump it. `wlw` "Keep Writing while it is going on the shelf: no move when the shelve finishes" holds the save, presses Keep, then resolves it: no move, and the story is shelved, so the page shows the finished story. An Escape during the shelve is not tested separately (carried M1 note). |
+| Late move after a sign-out during the shelve | **Concern, fixed in `86fefabb`** | At `d0d206f8` a sign-out normally unmounts the island and bumps the epoch, but `86fefabb`'s B3 (a) also refuses `go` if the bypass began during the save. That fix is not in #325 yet (see the header). |
+| Focus while "finish first" runs | **Concern, fixed in `86fefabb`** | At `d0d206f8` the focused shelve button disables itself (`dlg:84-92`), so focus falls to `body`. `86fefabb` moves focus to Keep. #325 picks this up on the merge. |
+
+### 4. Privacy: **PASS**
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| No storage or network for draft text, except the explicit save | **Pass** | The draft lives only in component state (`wra:97-102`). `grep` finds no `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `fetch` or logging in the Writing Room source or `wwp`. The only network is the injected `deps` save, which the child triggers (button or the warning's shelve). Every `wlw` test asserts no `fetch`, `Storage.setItem`, `indexedDB.open` or cookie write (`wlw:83-112`). `wrh` asserts `fetch` and `setItem` only (W-N4). |
+| Dropped on child switch | **Pass** | The activity is keyed by child and gated on `childProfile.id === childId` (`wwp:53-57`), and the provider clears and re-keys (`ctx:127-138,359`). `wwpt` types a draft, switches child, and checks that the next child sees a fresh book with no text. It fails if both the key and the id guard are removed (mutation). With only the key removed it still passes, because the id guard alone unmounts the activity while the new profile loads. So the two are redundant, and that is fine. |
+| Dropped on sign-out and expiry | **Pass** | `RequireParent` wraps the route (`AppRoutes.tsx:376-382`). A redirect is a REPLACE, never held by the POP-only blocker, and it unmounts the island and the draft. `wrh:197` (sign-out lands on sign-in at once, no warning) and `wrh:205` (with the bypass that AuthContext sets, Back is never held). Both use a stand-in `<Navigate>`, not the real `AuthContext`, which #313's `AuthContext.test.tsx` covers. |
+
+### 5. Behaviour under #313 and #323: **PASS**
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| Back and Forward while dirty are held | **Pass (Back tested; Forward by construction)** | `wrh:130` checks that Back shows the warning, and that Keep and Escape leave the URL and stack unchanged. `wrh:159` checks that Leave goes back exactly one entry, `wrh:186` that a successful shelve goes back one entry, and `wrh:172` that a failed shelve stays. A held Forward is the same POP path in #323 (`historyGuard.test.tsx`), but no Writing Room test holds one (W-N5). |
+| M3 (full screen ended before the dialog) | **N/A for the write page, pass by construction** | The write page is a 2D React page with no `WorldStage` (`grep WorldStage` in `wwp` and `wra` finds nothing). The 3D Writing Room (`CastleWritingRoomWorldView`) registers no unsaved work, so no warning can open over a full-screen stage. If that ever changes, #313's `dialogOpen` layout effect already covers it. |
+| H-B1 (route error page) | **Pass by construction** | The route is under the single catch-all with `errorElement: <RouteErrorPage />` (`react/src/app/App.tsx:44`). `WritingRoomWritePage` is imported eagerly (`AppRoutes.tsx:28`), so no lazy chunk is involved. There is no Writing Room-specific test, and none is needed. |
+| #310 exits | **Pass** | Write page exits: "Back to the Writing Room" goes to `explore/castle-writing-room` (previous), then harbor and leave (`castleStandardExits.test.ts:39-47`, from #312). A dirty draft routes each exit through `requestLeave` into the one warning, and Leave goes to the place first chosen (`wlw` "Leave Without Saving goes to the place first chosen"). In-app links are covered by the click guard (`wlw` "an in-app link warns too"). |
+| GE-077 | **Pass** | The write page is not a 3D scene, so its harbor is the Welcome Harbor page (`harborTarget.ts:11-17`; `castleStandardExits.test.ts:46` expects `/island/<child>`). The 3D Writing Room keeps the 3D harbor. `harborHref`, `realmHub` and `standardExits.ts` are untouched by the adoption commits. |
+
+### 6. Accessibility and child-facing copy: **PASS**
+
+- The words are the owner's 16g text (`wra:82-87`): "Your story isn't on the shelf yet!", "If you
+  leave now, your unfinished story will be lost.", "Keep Writing", "Leave Without Saving", and
+  "Putting your story on the shelf...".
+  - They are plain and readable aloud, with no shame or pressure.
+  - "Keep Writing" comes first and has focus (`dlg:26-30`, unchanged).
+- No em dashes: `wlw` "uses plain words with no em dashes" checks every warning string. The only
+  `+` lines in the delta that contain an em dash are three `not.toMatch(/—/)` assertions.
+- The dialog semantics are #313's: `role="dialog"`, `aria-modal`, labelled and described
+  (`dlg:60-64`), Escape keeps the work (`dlg:35-37`), focus returns on close, and the background
+  is `inert`. `savingLabel` is read out through `role="status"` (`dlg:76-77`). Escape is tested
+  for the Writing Room (`wlw` "Escape keeps the whole draft", `wrh:130`).
+- The failure and refusal lines stay authored and never repeat the child's text (`wra:193-198`).
+- Note (product, non-blocking): for Sprouts (voice-first), the warning is not narrated. The
+  Writing Room has a `useSpeech` "Hear it" pattern, but the shared dialog has none. If the owner
+  wants it, this is a #313 follow-up, not a #325 defect.
+
+### 7. Test gaps and dependence on the adoption
+
+**Dependence on the adoption.** Removing the registration (`useRegisterUnsavedWork(` replaced by a
+no-op) makes:
+- `wlw` fail 12 of 17;
+- `wrh` fail 5 of 8.
+
+The 8 that still pass are the negative or neutral cases: clean Back, sign-out, bypass, shelved
+story, em dashes and similar. They pass either way, by design. `WritingRoomActivity.test.tsx`
+(14) is #312's and does not depend on the adoption.
+
+**The other mutations:**
+
+| Change | Result |
+| --- | --- |
+| `phase !== 'saved'` removed | 1 failure (`wlw`) |
+| Explorer shelve gate removed | 1 failure (`wlw:187`) |
+| Pathfinder shelve gate removed (`return finishShown ? … : null` changed to always return the request) | **0 failures (W-N1)** |
+| `wwp` key and id guard both removed | `wwpt` 1 of 1 fails |
+| `wwp` key only removed | `wwpt` passes (the guard is enough) |
+
+**Gaps:**
+
+- **W-N1 (non-blocking, test gap): the Pathfinder shelve gate is untested.**
+  - The defect it would let through: with the gate removed, the warning offers "Put it on the
+    shelf" for a Pathfinder with one tile or one sentence, and sends fewer sentences than "I am
+    finished" allows. The page's own rule is `canFinishSentences`, `PATHFINDER_MIN_SENTENCES`.
+  - Fix: add a `wlw` case. Draft a Pathfinder with an incomplete sentence (or fewer than the
+    minimum complete), press Back or an exit, and assert that the dialog has no shelve button.
+- **W-N2 (non-blocking): the copy while the page's own save is in flight.**
+  - While `phase === 'saving'` (`wra:126` returns null), the warning offers Keep/Leave and says the
+    story "will be lost". After Leave, the save already sent can still land on the shelf.
+  - Fix: while `'saving'`, use a body that fits, for example "Your story is going on the shelf.",
+    via a phase-dependent `body`. Keep it dirty, then add a test.
+- **W-N3 (non-blocking): the gate is copied from the render code.**
+  - `wra:127-136` repeats `afterThis || (complete && isLast)` (`wra:349,409`), and `wra:138-141`
+    repeats `wra:486`.
+  - Fix: compute one `shelfRequest` and let the Pathfinder and Explorer buttons render and act
+    from it. This also removes the need for W-N1's twin test.
+- **W-N4 (non-blocking): `wrh` privacy spies.**
+  - `wrh:105-117` checks only `fetch` and `setItem`.
+  - Fix: add the `wlw` IndexedDB and cookie spies (`wlw:85-111`), or move them into a shared test
+    helper. This is the Writing Room side of the pass-3 "hg IndexedDB and cookie spies" item.
+- **W-N5 (non-blocking): Forward while dirty is not held in a Writing Room test.**
+  - Fix: one `wrh` case. Use `initialEntries: [ROOM, WRITE, X]` with `initialIndex: 1`, draft, call
+    `router.navigate(1)`, and expect the warning. Then press Keep and check the URL is unchanged.
+- **W-N6 (non-blocking, docs): the status file is stale.**
+  - `docs/status/2026-12-08-lai-nav-16g-writing-room.md:8` says there is no re-review of
+    `f418b842` and that the PR waits for it. REV-02 and REV-06 (passes 2 and 3) have since
+    cleared #313 and #323.
+  - Fix: point to pass 3 and this section. Also record that `86fefabb` must be merged in first.
+- **Carried (informational):** `CastleWritingRoomWorldView.tsx:308` still calls `navigate()`
+  directly (N1). That view registers no unsaved work, so the draft is not exposed. Migrate it to
+  `useGuardedNavigate` before it ever registers work.
+
+**Author's claims:**
+
+| Claim | Result |
+| --- | --- |
+| Registers through the hook, with no router code | Verified (1). |
+| "Shelve" uses only the existing save and validation | Verified (3). |
+| No storage or network for an unfinished story, with spies in every test | Verified, but `wrh`'s spies are partial (W-N4). |
+| Switching child drops the draft | Verified (4). |
+| `wrh` covers the six Back/Forward items plus a clean Back | Verified for Back. Forward is not held in a test (W-N5). |
+| "Writing Room source unchanged since `ee2efd13`" | Verified: no `wra`/`wwp` change after `6136ef97`. |
+| 38 files, 528 passed | Not re-run. That is the author's wider gated set; my counts are below. |
+
+### Tests run (exact)
+
+All in `react/`, at `d0d206f8`:
+
+- `npx vitest run src/features/writing-room src/routes/WritingRoomWritePage.test.tsx src/features/portal/exit`
+  gave **12 files, 152 passed, 0 failed**.
+  - The same command on `d0d206f8` merged with `origin/main` `8c888709` (clean merge) also gave
+    **12 files, 152 passed**.
+- Per file at the head:
+
+  | File | Result |
+  | --- | --- |
+  | `WritingRoomLeaveWarning.test.tsx` | 17/17 |
+  | `WritingRoomHistory.test.tsx` | 8/8 |
+  | `WritingRoomWritePage.test.tsx` | 1/1 |
+  | `WritingRoomActivity.test.tsx` | 14/14 |
+
+  The whole `writing-room` folder plus `wwpt` gives 6 files, 53 passed.
+- `npx tsc --noEmit -p tsconfig.app.json` exited **0** at the head.
+- Mutation runs: as listed in section 7, each reverted with `git checkout` afterwards.
+- From my first pass, on the merged tree: #312's castle, destinations, adventures and
+  RealmExplorer tests gave 13 of 14 files and 250 passed.
+  - `castleOptimisation.test.ts` did not load, with
+    `Denied ID .../three/examples/jsm/libs/basis/basis_transcoder.js?url`. The same error stopped
+    the other `runtime/manifests` engine and parity suites in an earlier, wider run.
+  - This comes from Vite's `fs.allow` and the symlinked `node_modules` in the throwaway worktree,
+    not from the PR. Those suites are **not verified here**, and LAI 05 should cover them.
+
+### Verdict (#325 @ d0d206f8)
+
+**Acceptable from the Navigation Engine side.**
+- The Writing Room adopts 16g and 16h only through `useRegisterUnsavedWork`, with no guard,
+  blocker or exit of its own.
+- Dirty state is accurate.
+- The shelve uses the child's own save, and failure and late results are handled.
+- No draft is stored or sent.
+- The draft is dropped on child switch, sign-out and expiry.
+- Back while dirty prompts once through the central guard.
+- #310 exits and GE-077 are kept.
+- The copy is plain, with no em dashes.
+
+W-N1 to W-N6 are recommended follow-ups. Before integration, `86fefabb` must be merged through
+#323 into #325 (a conflict in `IslandExitContext.tsx`), and the Writing Room tests re-run. This is
+not merge approval and not owner acceptance.
+
+---
+
+## Pass 4: #328 @ 7ffb4557 (P3-2 option A, P3-6)
+
+**Card:** NAV-ENGINE-REV-10. **Under review:** draft **#328** (LAI 04),
+`feature/LAI-NAV-16-FU-keep-fullscreen` @ `7ffb4557`, stacked on #323 @ `6fa64c24` (which
+contains #313 @ `8d14a062`). Delta `6fa64c24..7ffb4557`, two commits (`1afdf4c8` the fix,
+`7ffb4557` the LAI 08 tests), 6 files, +481/-12: `IslandExitContext.tsx`, `dialogFullscreen.ts`,
+`historyGuard.test.tsx`, `unsavedWork.test.tsx`, `standard-exits.md` and the new status file.
+
+**Owner decision P3-2, option A (2026-12-08, relayed by the Manager):** after Keep, the shared guard
+goes back into full screen if it left full screen for that dialog. A refusal fails quietly. It
+never re-enters on Leave, a bypass or a child switch.
+
+**Method:** unlike passes 1 to 3, this pass ran tests. The code was read with `git show`,
+`git diff` and `git log`. `7ffb4557` with `origin/main` `8c888709` merged (clean) was then
+checked out in a throwaway detached worktree, and its targeted tests were run, along with two
+mutation runs (below). Nothing was committed or pushed, and the worktree was removed afterwards.
+
+Abbreviations: `ctx` = `react/src/features/portal/exit/IslandExitContext.tsx` @ `7ffb4557`; `fs` =
+`.../portal/exit/dialogFullscreen.ts` @ `7ffb4557`; `uwc` = `.../portal/exit/UnsavedWorkConfirm.tsx`;
+`lic` = `.../portal/exit/LeaveIslandConfirm.tsx`; `ws` =
+`react/src/features/island-map/three/WorldStage.tsx`; `rr` =
+`node_modules/react-router/dist/development/chunk-62JRHF6Z.mjs` (React Router 7.18.2).
+
+### Summary
+
+Option A is implemented exactly. `fs:6-11` now returns the element it took out of full screen. The
+provider keeps that element only while the dialog is open (`ctx:330-344`). Keep calls
+`returnToFullscreen` synchronously inside its click handler (`ctx:346-350`, `ctx:392-404`). Every
+other close path drops the element, and a refusal or a missing API is silent (`fs:19-27`). P3-6 is
+fixed: a later held move no longer replaces the one the warning answers (`ctx:222-229`), and Leave
+calls that move's own `proceed` (`ctx:480-484`). Nothing outside `portal/exit` changes, and M3,
+H-B1 and REV-06 (a) to (c) still hold. The new tests fail without each fix (mutation runs). No
+blocking items. #313 has since moved to `86fefabb`, and #328 needs that merge before integration
+(one trivial import conflict, checked below).
+
+### P3-2 option A: Keep returns to full screen
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| Re-entry only after Keep (Escape included, since it is the same handler) | **Pass** | `keepFullscreen` has two callers: `onStay` (`ctx:392-395`) and `onKeep` (`ctx:401-404`). Escape reaches them through `lic:36-38` and `uwc:35-37`. |
+| Only when this dialog left full screen | **Pass** | The ref is set only from the return value of `leaveFullscreenForDialog()` (`ctx:336-337`). `fs:8` returns null when nothing is full screen. Test "a dialog opened outside full screen never enters it". |
+| Never on Leave, save, navigation, bypass, child switch or unmount | **Pass** | The ref is cleared when `dialogOpen` goes false (`ctx:331-334`) and on the `[childId]` cleanup, which also runs on unmount (`ctx:339-344`). A failed save closes with `closeWarning('stay')` directly (`ctx:421`), not through Keep. The bypass is checked in `keepFullscreen` (`ctx:349`). Tests: Leave, a successful and a failed "finish first", bypass, child switch, and LAI 08's unmount and stray-Escape cases. |
+| Inside the user gesture | **Pass (jsdom); real browser deferred** | The call runs synchronously before any state update, with no `await` or effect in between (`ctx:392-404`, `fs:19-27`). |
+| A refusal or a missing API is silent | **Pass** | `fs:21` (no `requestFullscreen`), `fs:23` (rejection caught), `fs:22-26` (synchronous throw caught), `fs:8` (no `exitFullscreen`). |
+| The same element the stage used | **Pass** | `ws:91-97` puts `stageRef.current.parentElement` into full screen. The provider records `document.fullscreenElement` (`fs:7`), which is that element. A disconnected element is skipped (`fs:20`). The test asserts the request is made on the stage. |
+| No loop or trap; focus | **Pass** | On a double Keep, the ref is cleared before the call (`ctx:347-348`) and `take()` returns null on the second close. A second dialog while one is open does not re-run the effect, because `dialogOpen` stays true. Each new dialog leaves full screen again (M3). Escape and the browser's own control always leave full screen. Focus returns to the element focused before the warning (`uwc:28-30`), which is inside the stage. |
+
+### P3-6: Leave follows the first held move
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| The answer applies to the move recorded when the warning opened | **Pass** | While a held-move warning is open, a later held move returns early (`ctx:222-229`), so `heldRef` keeps the first move. `HistoryBlocker` captures each blocker as `own`, and `proceed` calls `own.proceed()` (`ctx:480-484`). |
+| The first move's `proceed` is still valid after a newer move is held | **Pass (by reading `rr`)** | Each blocked POP's `proceed` closes over its own `delta` (`rr:1614-1636`). The router restores the URL after each blocked POP, so the delta is relative to the same page. Setting the blocker to `proceeding` makes `shouldBlockNavigation` let the replay through (`rr:3191-3193`). `proceed` still acts only while the router reports `blocked`. |
+| Keep and stale replays | **Pass** | `reset` releases whatever the router holds now (`latest.current.reset()`). A move the router lets go of still closes the warning without replaying it (REV-06 (a), `onReleased`, `ctx:471`). |
+| REV-06 (b) not reopened | **Pass** | A second Back during "finish first" still does not bump the epoch. The save still completes into `go`, which now acts on the first move. Test `hg` "second Back during finish first" passes. |
+
+### Regressions and boundaries
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| M3 | **Holds** | The layout effect still leaves full screen whenever a dialog opens (`ctx:331-338`), and `inert` still follows `dialogOpen` (`ctx:385`). |
+| H-B1 | **Holds** | `App.tsx` and `ErrorBoundary.tsx` are not in the delta. `routeError.test.tsx` passes 3/3. |
+| REV-06 (c) | **Holds** | The history-walk tests pass (`historyGuard.test.tsx` 22/22). |
+| Nothing outside `portal/exit` | **Pass** | `git diff --stat 6fa64c24 7ffb4557`: the only code files are in `portal/exit`. The rest is `standard-exits.md` and the status file. `shouldBlockHistoryPop`, `unsavedWork.ts`, `safePath.ts` and `AuthContext.tsx` are unchanged, so auth transitions are never held. |
+
+### Tests (run in this pass)
+
+Run in the `7ffb4557` + `origin/main` `8c888709` tree:
+
+- `npx vitest run src/features/portal/exit/ src/app/routeError.test.tsx src/features/auth/AuthContext.test.tsx`:
+  **8 files, 130 passed** (`unsavedWork` 48, `historyGuard` 22, `IslandExitContext` 8,
+  `StandardExitControls` 10, `adventureRoutes` 15, `exitCoordinator` 10, `routeError` 3,
+  `AuthContext` 14). `npx tsc --noEmit -p tsconfig.app.json`: clean.
+- **Mutation, P3-6.** With the old `heldRef.current = held` and `latest.current.proceed()` restored,
+  `historyGuard.test.tsx` gives **1 failed / 21 passed**: "Back then Forward with the warning open:
+  Leave follows the first move".
+- **Mutation, P3-2.** With the `returnToFullscreen` call removed, `unsavedWork` and `historyGuard`
+  give **5 failed / 65 passed**: 4 in "Keep goes back into full screen", plus "Keep on the held
+  Back ... full screen returns once".
+- **With `86fefabb` merged in** (see below): `portal/exit`, `routeError`, `features/auth` and
+  `portal/destinations` give **23 files, 346 passed**, and typecheck is clean.
+
+### #313 at `86fefabb`: merge needed before integration
+
+#313 is now at `86fefabb` (LAI 12 follow-ups: one auth-path list, sign-out re-reads in `finally`,
+no late move after a bypass, focus on Keep while saving). It is not in #328. Merging it into
+`7ffb4557` gives one textual conflict, in the `./unsavedWork` import list of `ctx`: keep both
+`shouldBlockHistoryPop` and `unsavedWorkBypassed`. There is no semantic clash. `86fefabb`'s "bypass
+during save, close as stay" path calls `closeWarning('stay')`, not Keep, so it never re-enters full
+screen. #328 must take that merge (through #323) before integration, and the targeted tests must be
+re-run.
+
+### Non-blocking notes
+
+- **P4-1 (real browser, LAI 05).** jsdom stubs the Fullscreen API. Only a real browser can show:
+  - Keep's transient activation;
+  - that Escape is refused (the HTML spec does not count Escape as activation) with no visible error;
+  - that a hardware or Android Back while in full screen leaves full screen itself, so there is
+    nothing to restore.
+
+  Check these on Chrome desktop, Safari iPad and Chrome Android.
+- **P4-2 (nit).** Escape-Keep calls `requestFullscreen` with no activation. The rejection is
+  swallowed, but browsers may still log a console warning. Optionally, skip re-entry when Keep comes
+  from a key.
+- **P4-3 (nit).** `exitFullscreen()` is asynchronous. A Keep that lands before it settles sees
+  `fullscreenElement` still set (`fs:20`) and does nothing, so the child ends in the normal view.
+  The dialog is behind the stage until the exit settles, so only a keyboard Escape can hit this. It
+  fails safe.
+- **P4-4 (upstream).** If a second Back or Forward arrives before the router's own URL-restore POP,
+  the router takes it as that restore (`rr:1600-1604`). The P3-6 tests use `createMemoryRouter`,
+  whose `go` is synchronous, so they cannot show this. Add a fast double-Back and Back-Forward
+  check to LAI 05's browser pass. No code change asked.
+- **P4-5 (this document).** Pass 3's P3-6 note ("Acceptable", latest-move semantics) is superseded
+  by this pass: owner direction made Leave follow the first held move.
+
+### Verdict (#328 @ 7ffb4557)
+
+**Acceptable from the Navigation Engine side.** Owner option A is implemented exactly: re-entry
+only after Keep, only into the element this dialog left, inside the gesture, and silent on refusal.
+There is no loop and no trap. P3-6 is fixed without reopening REV-06 (a) or (b). There is no
+regression to M3, H-B1 or REV-06 (c), and nothing changes outside `portal/exit`. The tests fail
+without each fix. Conditions:
+
+- the `86fefabb` merge before integration;
+- LAI 05's real-browser checks (P4-1, P4-4).
+
+This is not a merge approval and not owner acceptance.
