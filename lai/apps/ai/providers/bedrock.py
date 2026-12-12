@@ -18,6 +18,14 @@ Design choices, each forced by how Bedrock behaves (docs/AI_SERVICE.md section 4
   (infra/lib/aiGuardrailStack.ts).
 * **Fail closed.** No region, model id, or Guardrail id and version: `ProviderConfigurationError`
   before any call. There is no unguarded mode.
+* **Outbound privacy review** (`privacy.py`): the Django factories pass `review=privacy.review`
+  (`providers.bedrock_client_for`, Question Studio's `studio_client`, the live check), so every
+  request to Bedrock from Django is reviewed. That includes the paths with no router in front:
+  `get_model_client()`, Question Studio, and a client installed with `override_model_client`. The
+  router reviews too; the check is a few regular-expression scans. A refused request raises
+  `PrivacyReviewError` (REQUEST_REJECTED) before any network call. The hook is an argument, not an
+  import, because this module is vendored into the Lambda worker, which has no Django
+  (`lambda/build.py`).
 * **First-call latency.** Bedrock compiles a structured-output grammar the first time it sees a
   schema, which can exceed the normal timeout once. `first_call_timeout_seconds` (off by
   default) gives only the first request per schema per client a longer read timeout and a single
@@ -38,6 +46,7 @@ Error messages from AWS are never propagated, logged or shown: they are mapped t
 import json
 import threading
 import time
+from collections.abc import Callable
 
 from .base import (
     InvalidModelResponse,
@@ -106,6 +115,7 @@ class BedrockModelClient:
         first_call_timeout_seconds: float | None = None,
         client=None,
         cold_client=None,
+        review: Callable[[ModelRequest], None] | None = None,
     ):
         missing = [
             name
@@ -126,6 +136,7 @@ class BedrockModelClient:
         self.timeout_seconds = timeout_seconds
         self.structured_output = structured_output
         self.max_attempts = max_attempts
+        self.review = review
         longer = first_call_timeout_seconds and first_call_timeout_seconds > timeout_seconds
         self.first_call_timeout_seconds = first_call_timeout_seconds if longer else None
         self._client = client
@@ -242,6 +253,8 @@ class BedrockModelClient:
             ReadTimeoutError,
         )
 
+        if self.review is not None:
+            self.review(request)  # before anything else: a refusal makes no call
         started = time.monotonic()
         cold = (
             self.structured_output

@@ -35,9 +35,15 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
 6. Guardrail intervention: BLOCKED_GUARDRAIL, the redirect line, a SafetyEvent (SYSTEM). The
    blocked text never leaves the provider.
 7. Contract validation (the golden-vector ports): INVALID_CONTENT, authored content.
-8. Django's output policy (`boundary_violations`): INVALID_CONTENT, a SafetyEvent (OUTPUT).
+8. Django's output policy (`output_violations`: boundary language and unsafe topics in
+   spokenText and in every choice label, LAI-AI-18): INVALID_CONTENT, a SafetyEvent (OUTPUT).
 9. Model disposition REDIRECT or STOP: the redirect line, a SafetyEvent (OUTPUT).
 10. Otherwise the validated turn.
+
+Malformed values (`providers/structured.py:check_values`, child-facing) are refused just before
+step 7, whatever provider produced the reply: a string with a lone surrogate, NUL, other control
+character or bidirectional override, a non-finite number or an absurdly deep value is
+INVALID_SCHEMA / INVALID_RESPONSE with authored content.
 
 Steps 2 to 10 always write one audit row, one `ai.turn` metric line and one `ai.cost` line,
 whatever happened. Nothing in this module writes progress, rewards, mastery or session state.
@@ -53,7 +59,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db import DatabaseError
 
 from .. import cost_settings
-from ..content_safety import boundary_violations
+from ..content_safety import output_violations
 from ..contracts import Invalid, Valid
 from ..models import FailureCategory, GuardrailAction, Provider, SafetyAction, SafetyEventSource
 from ..models import ValidationStatus as Status
@@ -69,6 +75,7 @@ from ..providers.base import (
 )
 from ..providers.privacy import PrivacyReviewError
 from ..providers.routing import CircuitOpen, RoutedModelClient
+from ..providers.structured import check_values
 from . import auditing, circuit, response_cache, usage
 from .costs import estimate_microusd
 from .safety import screen_untrusted_text
@@ -407,12 +414,19 @@ def _checked(spec: TurnSpec, audit: auditing.AuditFields, output, *, response=No
         )
         return (spec.redirect("REDIRECT"), event), "SAFETY"
 
+    try:
+        check_values(output, child_facing=True)
+    except InvalidModelResponse:
+        audit.validation_status = Status.INVALID_SCHEMA
+        audit.failure_category = FailureCategory.INVALID_RESPONSE
+        return spec.fallback(True), "FALLBACK"
+
     result = spec.validate(output)
     if not result.valid:
         audit.validation_status = Status.INVALID_CONTENT
         return spec.fallback(True), "FALLBACK"
 
-    violations = boundary_violations(result.turn["spokenText"])
+    violations = output_violations(result.turn)
     if violations:
         audit.validation_status = Status.INVALID_CONTENT
         event = _safety(

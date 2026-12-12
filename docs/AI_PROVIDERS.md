@@ -67,7 +67,13 @@ client as before (one per configuration, so warm-up and connection reuse are unc
 
 ## 4. Privacy review (`privacy.py`)
 
-Runs in `RoutedModelClient.invoke` before each external call. Refuses (category
+Runs in `RoutedModelClient.invoke` before each external call. Every Bedrock client Django builds
+also runs it on each request (`review=privacy.review`: `providers.bedrock_client_for`, Question
+Studio's `studio_client`, the live check). That covers the paths with no router in front:
+`get_model_client()`, Question Studio, and a client installed with `override_model_client` (LAI-09
+audit item; before, those requests went to Bedrock unreviewed). The Lambda Studio worker builds
+its own client from the vendored adapter, without Django, and does not run the review yet; that
+needs a coordinated worker release. Refuses (category
 `REQUEST_REJECTED`, no call, no fallback, nothing logged but the category) a request whose system
 prompt or content carries:
 
