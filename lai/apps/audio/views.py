@@ -14,6 +14,7 @@ from rest_framework.response import Response
 
 from apps.catalog.models import Location, World
 from apps.core.content_status import ContentStatus
+from apps.game_sessions import discovery
 from apps.game_sessions.runtime_auth import GameRuntimeAccessMixin
 from apps.regions.models import WorldRegion
 from apps.users.scoping import ChildScopedAPIView
@@ -77,6 +78,10 @@ class RegionManifestView(ManifestView):
         )
         if region is None or not region.location.world.active:
             raise NotFound
+        try:  # D1 review: an Area the child may not enter yet answers as an unknown one
+            discovery.visible_region(self.child, identifier)
+        except discovery.RegionNotVisible:
+            raise NotFound from None
         place = region.location
         return [
             GLOBAL,
