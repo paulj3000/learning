@@ -63,11 +63,21 @@ export type ObstructionProbe = (
   maxDistance: number,
 ) => number | null;
 
+/**
+ * GE-CAM-01: the last step of a third-person frame. Moves `position` back toward `anchor` (the
+ * follow point) until the camera is clear of every camera-blocking collider, mutating it. The
+ * boom ray already stops short of a wall; this catches corners, thin posts beside the boom and
+ * the ground clamp, which a single ray misses, so the near plane never clips through geometry.
+ */
+export type CameraClearance = (anchor: Readonly<Vector3>, position: Vector3) => void;
+
 export interface PlayerCameraOptions {
   eyeHeight: number;
   reducedMotion?: boolean;
   /** Third-person collision; absent means nothing obstructs. */
   obstruction?: ObstructionProbe;
+  /** GE-CAM-01: final safety pass in third-person; absent means none (the old behaviour). */
+  clearance?: CameraClearance;
 }
 
 /** Third-person look limits, radians: not straight down, and never far below the follow point. */
@@ -156,6 +166,7 @@ export class PlayerCameraController {
   private readonly eyeHeight: number;
   private readonly reducedMotion: boolean;
   private readonly obstruction?: ObstructionProbe;
+  private readonly clearance?: CameraClearance;
   private readonly heightFollower: CameraHeightFollower;
 
   private readonly pivot = new Vector3();
@@ -166,6 +177,7 @@ export class PlayerCameraController {
 
   private fovOffset = 0;
   private readonly position = new Vector3();
+  private readonly beforeClearance = new Vector3();
   private readonly aim = new Vector3();
   private readonly direction = new Vector3();
   private readonly back = new Vector3();
@@ -176,6 +188,7 @@ export class PlayerCameraController {
     this.eyeHeight = options.eyeHeight;
     this.reducedMotion = options.reducedMotion === true;
     this.obstruction = options.obstruction;
+    this.clearance = options.clearance;
     this.heightFollower = new CameraHeightFollower({ reducedMotion: this.reducedMotion });
     this.currentDistance = config.distance;
   }
@@ -360,6 +373,17 @@ export class PlayerCameraController {
       this.position.y = Math.min(this.position.y, config.maxHeight - CEILING_MARGIN);
     }
 
+    // GE-CAM-01: never end inside, or with the near plane through, a collider. Pulled in at once
+    // like a wall hit; the shorter distance is kept so the avatar hides truthfully and the camera
+    // eases back out from where it really is.
+    if (config.collisionEnabled && this.clearance) {
+      this.beforeClearance.copy(this.position);
+      this.clearance(this.pivot, this.position);
+      if (!this.position.equals(this.beforeClearance)) {
+        this.currentDistance = Math.min(this.currentDistance, this.position.distanceTo(this.pivot));
+      }
+    }
+
     // Aim from the player's real follow point (not the eased one), so reach is the child's.
     this.aim.set(targetX, targetY, targetZ);
     return {
@@ -399,5 +423,55 @@ export function colliderObstruction(
       if (distance <= maxDistance && (nearest === null || distance < nearest)) nearest = distance;
     }
     return nearest;
+  };
+}
+
+/**
+ * Half-size of the box kept clear around the camera by `colliderClearance`, metres: more than
+ * the near plane (0.1 m), so no wall corner shows through. The engine rig's own value.
+ */
+export const CAMERA_CLEARANCE_RADIUS = 0.12;
+/** Bisection steps when pulling the camera in: 2^-12 of the boom, well under a millimetre. */
+const CLEARANCE_STEPS = 12;
+
+const clearanceBox = new Box3();
+const clearanceEnd = new Vector3();
+const clearanceProbe = new Vector3();
+
+/**
+ * GE-CAM-01: a `CameraClearance` over the location's live colliders (the same `Box3` list
+ * `colliderObstruction` reads), with the rules of the engine rig's `keepCameraOutOfColliders`:
+ * a box the follow point is already inside (a jumpable crate the child stands in front of) and
+ * the `ignored` world-edge boundaries never count. If the camera's box overlaps a collider, the
+ * camera moves along the line to the follow point to the farthest clear spot. Allocates nothing
+ * per frame; a clear camera costs one pass over the colliders.
+ */
+export function colliderClearance(
+  colliders: readonly Box3[],
+  /** Boxes the camera passes through: the invisible walls at the world's edge. */
+  ignored: ReadonlySet<Box3> = new Set(),
+  radius = CAMERA_CLEARANCE_RADIUS,
+): CameraClearance {
+  const blocked = (anchor: Readonly<Vector3>, at: Readonly<Vector3>): boolean => {
+    clearanceBox.min.set(at.x - radius, at.y - radius, at.z - radius);
+    clearanceBox.max.set(at.x + radius, at.y + radius, at.z + radius);
+    for (const box of colliders) {
+      if (ignored.has(box) || box.containsPoint(anchor)) continue;
+      if (box.intersectsBox(clearanceBox)) return true;
+    }
+    return false;
+  };
+  return (anchor, position) => {
+    if (!blocked(anchor, position)) return;
+    clearanceEnd.copy(position);
+    let low = 0;
+    let high = 1;
+    for (let i = 0; i < CLEARANCE_STEPS; i += 1) {
+      const mid = (low + high) / 2;
+      clearanceProbe.lerpVectors(anchor, clearanceEnd, mid);
+      if (blocked(anchor, clearanceProbe)) high = mid;
+      else low = mid;
+    }
+    position.lerpVectors(anchor, clearanceEnd, low);
   };
 }

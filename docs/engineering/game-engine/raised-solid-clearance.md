@@ -20,7 +20,7 @@ first-DEV-deployment plan (section 4 says what it reports).
 | How vertical positions are interpreted | Profile boxes are model space (`y` is the bottom); `derivedColliders.placedBoxes` applies the placement transform (prop `elevation`, scenery `position.y`, scale). |
 | How walkable surfaces are detected | Only Jumpable boxes and the ground (`groundHeightAt`, flat 0 by default) support the feet. `WALKABLE` profiles produce no box and keep other derived boxes off them. |
 | How jumping and landing resolve | `stepVertical`: gravity, head bump on a Jumpable underside, landing on the highest support at or below the feet (plus a step). Horizontal blocking during the jump uses the same `blockedAt`. |
-| Third-person camera | `colliderObstruction` raycasts the same live `Box3` list at their real extents (boundary walls excepted). It never moves the player; the avatar copies the controller. |
+| Third-person camera | `colliderObstruction` raycasts the same live `Box3` list at their real extents (boundary walls excepted). Then `colliderClearance` (GE-CAM-01) pulls the camera toward the follow point until a 0.12 m box around it overlaps no collider, so corners and thin posts beside the boom never show through the near plane. It never moves the player; the avatar copies the controller. |
 | Multi-part profiles | `COMPOUND` (up to 32 boxes) arrives through the asset resolver; `applyCollisionProfiles` re-derives the boxes per placement. All parts share one behaviour. |
 
 ### Root cause
