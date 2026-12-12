@@ -33,3 +33,9 @@ contract hotspot). LAI-10, branch `feature/LAI-AI-26-director-contract-v2`, base
   - `tsc` for `game/` and `npm run typecheck` for `react/`: passed.
   - `ruff format` and `ruff check` on the new Python, and Prettier on the new TypeScript and
     JSON: clean.
+- **Owner decision OD-11 (2026-12-12):** the v2 contract change is approved, including
+  deterministic pacing and the term "support in place"
+  (`docs/engineering/owner-decisions-2026-12-12-four-engine.md`). This is the owner
+  acknowledgement a shared contract change needs before it merges. Merging still needs the
+  owner's separate authorization. Pacing ships behind `LAI_AI_ADVENTURE_PACING_ENABLED`, default
+  off (#365).
