@@ -41,6 +41,7 @@ import {
   readScript,
 } from './djangoEc2Stack';
 import { GITHUB_OIDC_HOST, githubOidcProviderArn, githubPrincipal } from './githubOidc';
+import { DEV_HOSTS, refuseOtherEnvironmentHosts } from './hostNames';
 import { processingArtifactsPolicyName } from './assetStorageStack';
 import {
   CREATE_ONLY_CONDITION,
@@ -397,19 +398,19 @@ export class DevPlatformStack extends Stack {
     });
     const siteDomain = param('SiteDomainName', {
       type: 'String',
-      default: 'lai.pauldimitriu.com',
+      default: DEV_HOSTS.site,
       allowedPattern: HOST_NAME_PATTERN,
       description: 'The React site host (LaiFrontend-dev)',
     }).valueAsString;
     const apiDomain = param('ApiDomainName', {
       type: 'String',
-      default: 'api.pauldimitriu.com',
+      default: DEV_HOSTS.api,
       allowedPattern: HOST_NAME_PATTERN,
       description: 'The Django API host (A record to the Elastic IP)',
     }).valueAsString;
     const adminDomain = param('AdminDomainName', {
       type: 'String',
-      default: 'ladm.pauldimitriu.com',
+      default: DEV_HOSTS.admin,
       allowedPattern: HOST_NAME_PATTERN,
       description: 'The Django Admin host (A record to the Elastic IP)',
     }).valueAsString;
@@ -545,6 +546,12 @@ export class DevPlatformStack extends Stack {
         'OptimizeWorkerCodeKey is required',
       );
     }
+    // D-INF-1/D-INF-2: dev never claims the bare production host names.
+    refuseOtherEnvironmentHosts(this, DEV, {
+      SiteDomainName: siteDomain,
+      ApiDomainName: apiDomain,
+      AdminDomainName: adminDomain,
+    });
     new CfnRule(this, 'HttpChallengeNeedsPort80', {
       ruleCondition: Fn.conditionEquals(hostedZoneId.valueAsString, ''),
       assertions: [

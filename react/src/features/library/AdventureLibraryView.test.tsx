@@ -103,11 +103,9 @@ describe('AdventureLibraryView', () => {
     expect(within(card).queryByText('You finished this one')).toBeNull();
   });
 
-  it('always offers the way back to the map', () => {
+  it('adds no way back of its own: the island top bar carries the standard exits (LAI-15)', () => {
     renderLibrary();
-    expect(screen.getByRole('link', { name: 'Back to the map' })).toHaveAttribute(
-      'href',
-      '/island/child-1',
-    );
+    expect(screen.queryByRole('link', { name: /Back to the map/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Back to Welcome Harbor/ })).not.toBeInTheDocument();
   });
 });
