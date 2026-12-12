@@ -24,7 +24,7 @@ Corrections to the ledger itself are in PR #248:
 | Audio | 33 Freesound files in `tr2-creek-sounds` and `tr2-cove-sounds` | CC0 1.0, each page checked 2026-11-29 to 2026-12-01, pinned | Rows | Local development only | None for the files; a listening pass is still due (gentleness, no franchise likeness) |
 | Fonts, favicon, reference images | See the ledger | As recorded | Rows | Fonts shipped; references not shipped | None |
 | **`feather`** | dudecon, "Light Princess Feather LowPoly" | **CC-BY-4.0** | Row; held | Never published, in no release | **Medium**: needs attribution under ADR-028 (**D11**: replace it with CC0) |
-| **`npc-pip-pirate`** | Owner-supplied Mixamo motion merged onto a mesh; binary committed in `content/models/` | **Not recorded** | Row says "Not recorded" | Published only by the manual `add_pip_pirate_variant`; in no web bundle, S3 bucket or release | **High** (a repository binary of unknown licence; **D12**) |
+| **`npc-pip-pirate`** | Owner-supplied Mixamo motion merged onto a mesh; binary committed in `content/models/` | **Not recorded** | Row says "Not recorded" | **Quarantined since 2026-12-07** (ASSET-LIC-01): no path publishes it, `add_pip_pirate_variant` refuses, and Pip falls back to `npc-pip`. In no web bundle, S3 bucket or release | **High until provenance is supplied** (a repository binary of unknown licence, possibly Tripo AI output; **D12**) |
 
 **Attribution.** Every asset in use is CC0 or original, so no attribution surface is needed today
 (ADR-028). `feather` is the only CC-BY item. It is held, and D11 recommends replacing it rather
@@ -34,10 +34,10 @@ than building an attribution surface.
 
 | # | Risk | Evidence | Needs | Decision |
 |---|---|---|---|---|
-| L1 | `npc-pip-pirate` has no recorded source or licence. Its animations come from Mixamo, whose terms allow use inside a game but limit redistributing the raw files. The binary sits in Git. | `ASSET_LICENCES.md` row; `docs/NPC_MANAGER_QA_REPORT.md`; PR #246 section 5.1 | The owner confirms the character's source, its licence and Mixamo's terms. If unknown, remove the file (rewriting history is a separate decision). | **D12** |
-| L2 | `feather` is CC-BY-4.0. | Ledger row (held) | Replace it with a CC0 feather (recommended), or accept CC-BY and build an attribution surface | **D11** |
+| L1 | `npc-pip-pirate` has no recorded source or licence. Its animations come from Mixamo, whose terms allow use inside a game but limit redistributing the raw files. The binary sits in Git. | `ASSET_LICENCES.md` row; `docs/NPC_MANAGER_QA_REPORT.md`; PR #246 section 5.1 | The owner confirms the character's source, its licence and Mixamo's terms. If unknown, remove the file (rewriting history is a separate decision). **2026-12-07 (D-LIC-2):** the provenance search found no licence, and the mesh carries a `tripo_node_` name, so it is probably Tripo AI output. It is quarantined (`licences.QUARANTINED`, with guard tests) and kept, not deleted. The owner still has to supply its provenance. | **D12** |
+| L2 | `feather` is CC-BY-4.0. | Ledger row (held) | Replace it with a CC0 feather (recommended), or accept CC-BY and build an attribution surface. **2026-12-07:** replacement approved (D-LIC-1). No CC0 candidate is recorded yet, because the session had no web access; see the ledger's "Feather replacement" section | **D11** |
 | L3 | Quaternius changed the licence on its own site to the Quaternius Asset License (QAL) v1.0 on 2026-08-28. QAL is not CC0, and it says it is not retroactive. Some bundle entries on third-party mirrors are CC-BY 3.0. | PR #246 section 5.2; sheet section 4.6 | Take a Quaternius file only with proof it was CC0 when taken: the CC0-labelled Poly Pizza or OpenGameArt page, an archived copy, or the in-file licence. Record that proof in the ledger before upload. Existing imports already meet this. | **D20** |
-| L4 | The licence gate (`publish_refusal`) checks only images that have an image profile. Models and audio are gated at pack level (pinned declarations), not at publication. | `lai/apps/assets/licences.py`; PR #226 R14 | Extend the gate to models and audio. That is requirement R14, handed to the Asset Engine initiative. | **D13** |
+| L4 | The licence gate (`publish_refusal`) checks only images that have an image profile. Models and audio are gated at pack level (pinned declarations), not at publication. | `lai/apps/assets/licences.py`; PR #226 R14 | Extend the gate to models and audio. That is requirement R14, handed to the Asset Engine initiative. **2026-12-12 (ASSET-LIC-02, owner decision D-LIC-3 of 2026-12-07):** a report-only gate is in review. It warns on model and audio versions and refuses nothing; see section 5. A blocking gate needs separate owner approval. | **D13** (report only approved as D-LIC-3) |
 | L5 | Paid options in the sourcing sheet: several are sale prices, some state no licence, and one needs credit. | Sheet section 5 | No purchase without owner approval. Recheck price and terms on the day; never buy a pack with no written terms. | None recommended |
 | L6 | North Pole seasonal music: a public-domain carol tune can still be a copyrighted recording or arrangement. | `NORTH_POLE_AUDIO_INVENTORY.md` | Original or CC0 instrumental only; no carol recording unless the recording itself is licensed; no vocals | **D23** |
 
@@ -61,4 +61,41 @@ LAI 07 acts only on what the owner approves:
 - D11 A: source a CC0 feather in its own PR, with a ledger row;
 - D12: record the confirmation in the ledger, or prepare the removal PR;
 - D20: apply the evidence rule to every new Quaternius pick;
-- D13: nothing in LAI 07's scope; it belongs to the Asset Engine initiative.
+- D13: nothing in LAI 07's scope; it belongs to the Asset Engine initiative (ASSET-LIC-02,
+  section 5).
+
+## 5. Model and audio licence inventory (ASSET-LIC-02, 2026-12-12)
+
+Owner decision D-LIC-3 (2026-12-07) approved a report-only licence gate for models and audio as
+the first step. It is implemented on `feature/ASSET-LIC-02-model-audio-licence-gate`, which is
+not merged:
+- **On upload:** a model or audio version gets a `licence_*` warning in its validation report
+  when its provenance is missing, unconfirmed, has no licence id, needs attribution (ADR-028) or
+  is not permitted, or when its asset is quarantined. The rules are the image gate's, in
+  `lai/apps/assets/licence_audit.py`.
+- **Report only:** no upload or publish is refused that was not refused before.
+- **Still excluded from release:** report only does not authorize publishing an unlicensed asset.
+  - `licences.publish_refusal` still refuses every version of a quarantined asset.
+  - CC-BY stays out of release under ADR-028.
+- **Read-only report:** `python manage.py asset_licence_audit` lists flagged versions in a
+  database, with where each is used. `--declared` reports the packs declared in code and reads no
+  database.
+
+**Inventory of flagged assets.** This table is the output of `asset_licence_audit --declared` on
+2026-12-12:
+- It covers 63 declared entries: every model in `model_packs.PACKS`, every sound in
+  `sound_packs.SOUND_PACKS`, and every quarantined asset.
+- 61 entries pass; 2 are flagged.
+- A test (`test_the_declared_inventory_matches_the_documented_findings`) holds this table and the
+  code together.
+
+| Asset | Family | Pack | Reason | Licence recorded | Used for | Release status |
+|---|---|---|---|---|---|---|
+| `feather` | Model | `dudecon-light-princess-feather` | `unconfirmed`. It is also CC-BY-4.0, which ADR-028 bars | CC-BY-4.0, not confirmed in code | Pirate's Leap Parrot Feather collectible (`cove-leap-feather`) | Held; never published. Replacement with CC0 approved (D-LIC-1, L2) |
+| `npc-pip-pirate` | Any (asset-level) | None (a committed binary) | `quarantined` | Not recorded | Pip's pirate variant only | Quarantined (ASSET-LIC-01, D-LIC-2, L1): no path publishes it |
+
+**Not covered by this inventory:**
+- Versions uploaded through Django Admin into an environment's database. Run
+  `asset_licence_audit` there; no shared environment has been checked.
+- Bundled files in `react/public/models/`, which are not asset versions; section 1 and the ledger
+  cover them.
