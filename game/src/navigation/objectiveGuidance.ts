@@ -38,15 +38,15 @@ export interface GuidanceProfile {
 }
 
 /**
- * The central guidance profiles (NAV-ENGINE-03 card, owner direction 2026-12-11): Sprout
- * frequent, Explorer moderate, Pathfinder optional. The card's band order is kept as written;
- * LAI-15 has asked for it to be confirmed, because "optional" for the middle band and "moderate"
- * for the oldest reads as if it might be swapped. A change is one line here.
+ * The central guidance profiles. Owner decision OD-12 (2026-12-12) swapped the card's order:
+ * Sprouts keep their existing support (frequent), Pathfinders get moderate guidance and Explorers
+ * optional guidance. Every band stays supportive, non-punitive and accessible: guidance only adds
+ * a marker, never removes a way forward, and `on` always shows it.
  */
 export const GUIDANCE_PROFILES: Readonly<Record<GraphAgeBand, GuidanceProfile>> = {
   SPROUT: { level: 'frequent', markerByDefault: true, pulseOnChange: true },
-  PATHFINDER: { level: 'optional', markerByDefault: false, pulseOnChange: false },
-  EXPLORER: { level: 'moderate', markerByDefault: true, pulseOnChange: false },
+  PATHFINDER: { level: 'moderate', markerByDefault: true, pulseOnChange: false },
+  EXPLORER: { level: 'optional', markerByDefault: false, pulseOnChange: false },
 };
 
 /** The child's or parent's choice. `off` always wins; `on` asks for the marker. */
@@ -64,7 +64,7 @@ export function guidanceFor(
 ): GuidanceSettings {
   if (preference === 'off') return { showMarker: false, pulseOnChange: false };
   // An unknown band gets the least intrusive profile until it is known.
-  const profile = band ? GUIDANCE_PROFILES[band] : GUIDANCE_PROFILES.PATHFINDER;
+  const profile = band ? GUIDANCE_PROFILES[band] : GUIDANCE_PROFILES.EXPLORER;
   if (preference === 'on') return { showMarker: true, pulseOnChange: profile.pulseOnChange };
   return { showMarker: profile.markerByDefault, pulseOnChange: profile.pulseOnChange };
 }

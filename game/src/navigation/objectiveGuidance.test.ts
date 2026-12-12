@@ -66,16 +66,16 @@ function ctx(overrides: Partial<ObjectiveGuidanceContext> = {}): ObjectiveGuidan
 }
 
 describe('guidance profiles (NAV-ENGINE-03)', () => {
-  it('are configured centrally per band: Sprout frequent, Explorer moderate, Pathfinder optional', () => {
+  it('are configured centrally per band (OD-12): Sprout frequent, Pathfinder moderate, Explorer optional', () => {
     expect(GUIDANCE_PROFILES.SPROUT.level).toBe('frequent');
-    expect(GUIDANCE_PROFILES.EXPLORER.level).toBe('moderate');
-    expect(GUIDANCE_PROFILES.PATHFINDER.level).toBe('optional');
+    expect(GUIDANCE_PROFILES.PATHFINDER.level).toBe('moderate');
+    expect(GUIDANCE_PROFILES.EXPLORER.level).toBe('optional');
   });
 
   it('show the marker by default only where the band profile says so', () => {
     expect(guidanceFor('SPROUT').showMarker).toBe(true);
-    expect(guidanceFor('EXPLORER').showMarker).toBe(true);
-    expect(guidanceFor('PATHFINDER').showMarker).toBe(false);
+    expect(guidanceFor('PATHFINDER').showMarker).toBe(true);
+    expect(guidanceFor('EXPLORER').showMarker).toBe(false);
   });
 
   it('"off" always wins, for every band; "on" always shows the marker', () => {
@@ -124,7 +124,7 @@ describe('navigateToObjective (NAV-ENGINE-03)', () => {
     const explorer = navigateToObjective(
       graph,
       { destinationId: 'bay', entityId: 'x' },
-      ctx({ band: 'EXPLORER' }),
+      ctx({ band: 'EXPLORER', preference: 'on' }),
     );
     expect(explorer).toMatchObject({
       kind: 'travel',
@@ -182,7 +182,7 @@ describe('navigateToObjective (NAV-ENGINE-03)', () => {
     ).toEqual({ kind: 'none', reason: 'nothing-to-mark' });
   });
 
-  it('shows nothing when guidance is off, or by default for a Pathfinder', () => {
+  it('shows nothing when guidance is off, or by default for an Explorer', () => {
     const target = { destinationId: 'bay', entityId: 'x' };
     expect(
       navigateToObjective(graph, target, ctx({ preference: 'off', hereDestinationId: 'bay' })),
@@ -191,7 +191,7 @@ describe('navigateToObjective (NAV-ENGINE-03)', () => {
       reason: 'guidance-off',
     });
     expect(
-      navigateToObjective(graph, target, ctx({ band: 'PATHFINDER', hereDestinationId: 'bay' })),
+      navigateToObjective(graph, target, ctx({ band: 'EXPLORER', hereDestinationId: 'bay' })),
     ).toEqual({
       kind: 'none',
       reason: 'guidance-off',
@@ -200,7 +200,7 @@ describe('navigateToObjective (NAV-ENGINE-03)', () => {
       navigateToObjective(
         graph,
         target,
-        ctx({ band: 'PATHFINDER', preference: 'on', hereDestinationId: 'bay' }),
+        ctx({ band: 'EXPLORER', preference: 'on', hereDestinationId: 'bay' }),
       ),
     ).toEqual({ kind: 'mark', entityId: 'x', pulseOnChange: false });
   });

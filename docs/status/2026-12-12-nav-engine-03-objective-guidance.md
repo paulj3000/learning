@@ -16,8 +16,9 @@ LAI-15, card Wh4e8S1a, master card ENG-V1-00. Design and the remaining slices:
   - there are no timers.
 - **Dependencies:** #289 and #234 are merged. "NAV-ENGINE-02 objective ids" (the join from
   quest objectives to `ObjectiveTarget`) is not in #359, so slices 2 and 3 wait on LAI 12.
-- **Open question for the owner:** the band order of the profiles, kept as the card wrote it
-  (Pathfinder optional, Explorer moderate).
+- **Band order (owner decision OD-12, 2026-12-12):** swapped from the card. Sprout frequent,
+  Pathfinder moderate, Explorer optional. No contract field changed (the profile table is
+  engine-internal), so nothing is needed from LAI-12 for this.
 - **Tests (targeted):**
   - `game` Vitest `src/navigation`: 3 files, 48 passed, 13 of them new. `src/boundary.test.ts`:
     2 passed.

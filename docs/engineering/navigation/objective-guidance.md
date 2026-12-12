@@ -18,12 +18,10 @@ Builds on the world graph ([world-graph.md](world-graph.md)) and #234's `guide` 
     unregistered, locked, hidden or unknown, or there is nothing to mark. A locked or hidden
     destination is never a target.
 - **`GUIDANCE_PROFILES`** and **`guidanceFor(band, preference)`**: one central table, never per
-  Realm. Sprout is frequent (marker and pulse), Explorer moderate (marker, no pulse), Pathfinder
-  optional (marker only when asked for). An unknown band gets the least intrusive profile. A
-  preference of `off` always wins; `on` always shows the marker. No timers or limits.
-  - **To confirm:** the card says "Sprout frequent, Explorer moderate, Pathfinder optional". The
-    table keeps that as written. If the middle and oldest bands are meant the other way round,
-    it is a one-line change.
+  Realm. Owner decision OD-12 (2026-12-12): Sprout is frequent (marker and pulse), Pathfinder
+  moderate (marker, no pulse), Explorer optional (marker only when asked for). Guidance stays
+  supportive, non-punitive and accessible in every band. An unknown band gets the least intrusive
+  profile. A preference of `off` always wins; `on` always shows the marker. No timers or limits.
 
 ## Not yet (needs a dependency)
 
