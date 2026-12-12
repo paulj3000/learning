@@ -20,6 +20,7 @@ import {
   UNSAVED_WORK_DEFAULTS,
   createUnsavedWorkRegistry,
   guardedLinkPath,
+  unsavedWorkBypassed,
   type UnsavedWork,
 } from './unsavedWork';
 
@@ -154,10 +155,13 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
     setConfirming(false);
     setIsLeaving(true);
     const started = epoch.current;
+    const bypassedAtStart = unsavedWorkBypassed();
     // Never rejects and never hangs (see exitCoordinator.ts).
     await coordinator.saveAll({ timeoutMs: saveTimeoutMs });
     // LAI 12 B5: the island went (sign-out, expiry) or the child changed while saving: stay put.
-    if (started !== epoch.current) {
+    // B3 (a): a sign-out or expiry that began during the save (the guards became bypassed) counts
+    // the same, even before the island unmounts, so its redirect is never followed by a late move.
+    if (started !== epoch.current || (!bypassedAtStart && unsavedWorkBypassed())) {
       leavingRef.current = false;
       setIsLeaving(false);
       return;
@@ -322,7 +326,13 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
                     .then(() => run?.())
                     .then(
                       () => {
-                        if (started === epoch.current) closeWarning('go');
+                        // B3 (a): not after a sign-out or expiry has begun either (the warning
+                        // only opens while the guards are on, so a bypass now began during the save).
+                        if (started === epoch.current && !unsavedWorkBypassed()) {
+                          closeWarning('go');
+                        } else if (started === epoch.current) {
+                          closeWarning('stay');
+                        }
                       },
                       // The activity shows its own message; the child stays with the work.
                       () => {
