@@ -25,7 +25,7 @@
   - chest hints;
   - adaptive selectors;
   - parent reports design.
-- Open PRs are listed as not delivered: #304, #354, #365, #379 and #387 (the #362 N1 fix).
+- Open PRs are listed as not delivered: #304, #354, #365, #387 (the #362 N1 fix), #393 and #394. #379 was open when this was first written and is now recorded as merged (`9cd87048`), with a re-run on `main` `48495717`: 145 passed.
 - Every test count is either recorded in a PR at the time or comes from LAI-10's targeted re-run on `main` `13c7e7f5`:
   - pytest by path with `POSTGRES_DB=lai_lai10`: 31 files, 1151 passed, 0 failed;
   - vitest by path: 37, 153 and 40 passed.

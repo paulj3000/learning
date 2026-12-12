@@ -43,11 +43,13 @@ Every AI path in these runs uses the fake or mock provider. No AWS call was made
 | #375 | LAI-09 turn time budget | Merged | `147e9423` | `3f71756b` |
 | #380 | LAI-09 malformed model output | Merged | `5d128eef` | `aada31b2` |
 | #382 | LAI-09 privacy review on unrouted Bedrock clients | Merged | `206844f0` | `1ddba534` |
+| #379 | LAI-09 retry policy and per-target breakers | Merged | `e32f9226` | `9cd87048` |
 | #304 | LAI-AI-20 declare AI engine settings in `base.py` | **Open** (draft) | `7351f141` | none |
 | #354 | LAI-AI-26 director contract v2 (no consumer) | **Open** (draft) | `f61992c9` | none |
 | #365 | LAI-AI-27 deterministic pacing rule (stacked on #354) | **Open** (draft) | `b83cfb2b` | none |
-| #379 | LAI-09 retry policy and per-target breakers | **Open** (draft) | `e32f9226` | none |
 | #387 | LAI-09 (P0) request-shaped contact-detail rule (the #362 N1 fix) | **Open** | `13c0414e`¹ | none |
+| #393 | LAI-09 more contact-detail request phrasings, screened on input (stacked on #387) | **Open** | `0e9cd026`¹ | none |
+| #394 | LAI-09 breaker single-probe gate and fallback privacy-refusal fix | **Open** | `50d8e5bd`¹ | none |
 
 ¹ Head at the time of writing. Read it again from the PR before relying on it.
 
@@ -76,7 +78,7 @@ Every AI path in these runs uses the fake or mock provider. No AWS call was made
   - Main re-run: `test_bedrock_reliability.py` **43 passed**, `test_runbook_drills.py` **5 passed**, `test_guardrail_content_layout.py` **5 passed**.
   - These are fake or stubbed SDK tests. No live call was made.
 - **Missing.** No live Bedrock or Guardrail run since #3. Every change since then is verified only against stubs.
-- **Owner checks.** An authorised live acceptance run (the `ai_live_check` command and [AI_BEDROCK_ACCEPTANCE](../AI_BEDROCK_ACCEPTANCE.md)) before release, after #304 and #379 are settled.
+- **Owner checks.** An authorised live acceptance run (the `ai_live_check` command and [AI_BEDROCK_ACCEPTANCE](../AI_BEDROCK_ACCEPTANCE.md)) before release, after #304 is settled.
 
 ### 2.3 Turn time budget
 
@@ -90,15 +92,15 @@ Every AI path in these runs uses the fake or mock provider. No AWS call was made
   - `LAI_AI_TURN_BUDGET_SECONDS` is declared in `base.py` only once #304 merges.
 - **Owner checks.** That the default (40 s) suits the youngest band's patience. The worst case of the default call is 36 s.
 
-### 2.4 Retry policy: open, not delivered
+### 2.4 Retry policy
 
-- **Open.** #379 (`e32f9226`): one policy in `providers/retry.py`. Live turns never re-send to the same target, try at most one fallback after THROTTLED, UNAVAILABLE or TIMEOUT within the budget, and never shop a Guardrail block, invalid reply or privacy refusal. Each target has its own breaker.
-- **Evidence (not on `main`).**
+- **Delivered.** #379 (`e32f9226`, merged `9cd87048`): one policy in `providers/retry.py`. Live turns never re-send to the same target, try at most one fallback after THROTTLED, UNAVAILABLE or TIMEOUT within the budget, and never shop a Guardrail block, invalid reply or privacy refusal. Each target has its own breaker.
+- **Evidence.**
   - Recorded at #379: `test_retry_policy.py` 20 passed; regression 2,368 passed, 2 skipped.
   - LAI-10's review merge `a45c2606` (#379 with #365 `b83cfb2b`): targeted 121 passed; `apps/ai`, `game_sessions`, `npcs`, `question_studio` 2400 passed, 0 failed (PR comment `issuecomment-7657864190`).
-- **On `main` today.** The router (#281, #375) falls back once on a retryable error. The breaker records only the target that served, so a throttled primary is tried first on every turn ([AI_COST_CONTROLS](../AI_COST_CONTROLS.md) documents this limit).
+  - Re-run on `main` `48495717` (after the merge), `POSTGRES_DB=lai_lai10b`: `test_retry_policy.py`, `test_cost_controls.py`, `test_provider_routing.py` and `test_turn_time_budget.py` together **145 passed** (20 of them retry policy).
 - **Missing.** Studio chunk attempts have no back-off (needs a coordinated Lambda worker release; #379 follow-up).
-- **Owner checks.** Merge decision on #379.
+- **Owner checks.** None beyond the live acceptance in 2.2. The follow-ups are in section 3.
 
 ### 2.5 Malformed output
 
@@ -139,8 +141,9 @@ Every AI path in these runs uses the fake or mock provider. No AWS call was made
 - **Evidence.**
   - Recorded at #287: `apps/ai` plus `education` 862 passed, 2 skipped; `test_cost_controls.py` plus `test_provider_routing.py` 92 passed.
   - Main re-run: `test_cost_controls.py` **37 passed** (breaker, cache and budgets together).
-- **Missing.** Per-target breakers arrive only with #379 (2.4). The four tracked follow-ups in section 3 concern it.
-- **Owner checks.** None before #379.
+- **Delivered with #379 (2.4).** Per-target breakers: the router skips a target whose breaker is open and records each target it calls with its own breaker.
+- **Missing.** The single-probe gate (#394, open; section 3).
+- **Owner checks.** Merge decision on #394.
 
 ### 2.9 Usage and cost limits
 
@@ -230,7 +233,7 @@ Every AI path in these runs uses the fake or mock provider. No AWS call was made
 
 ## 3. Tracked follow-ups for LAI-09 (from LAI-10's #379 review)
 
-None blocks #379. Each needs a ticket or a decision.
+#379 merged with these open. **#394** (`50d8e5bd`, open) addresses all four: it fixes 2 and 4 and documents 1 and 3. LAI-10 approved it (PR comment `issuecomment-7658831327`): on local merge `7b2a161d` (main `48495717` + #393 + #394 + #365) seven apps gave 3081 passed, 3 skipped, 0 failed. Non-blocking note: a probe lease taken before a privacy refusal or a spent budget is not released until it expires (30 s by default).
 
 1. **Audit label.** An open primary with too little time left for the fallback is audited as `CIRCUIT_OPEN`, not as a budget outcome. The audit cannot tell the two apart. At least add a sentence to `AI_COST_CONTROLS.md`.
 2. **No single-probe gate.** When `open_until` passes, concurrent turns may all probe the recovering target. This predates #379, but it matters more with a breaker per target.
@@ -240,11 +243,12 @@ None blocks #379. Each needs a ticket or a decision.
 Also open for LAI-09:
 - the #375 note that the budget is a timeout bound, not a hard cancel (2.3);
 - the #317 note on `test_ai_hint_api.py:347` (2.9);
-- the Studio back-off follow-up from #379 (2.4).
+- the Studio back-off follow-up from #379 (2.4);
+- **#393** (`0e9cd026`, open, stacked on #387): more contact-detail request phrasings. LAI-10 requested one change (PR comment `issuecomment-7658831004`). Its input-screen change applies the whole output-side `personal-information` category to untrusted input. It would refuse an Explorers child's typed story containing harmless dialogue such as "How old are you, asked the owl.", which `main` accepts. The suggested fix is to screen input with the contact-detail request rule only.
 
 ## 4. What the owner needs to decide or check, in one list
 
-1. Merge decisions: #387 (P0; it conflicts with #304 in `docs/AI_SERVICE.md`, so whichever merges second needs a one-line docs resolution), #379, #304, #354 (shared contract acknowledgement), then #365 (retarget to `main` first).
+1. Merge decisions: #387 (P0; it conflicts with #304 in `docs/AI_SERVICE.md`, so whichever merges second needs a one-line docs resolution), #393 (after its requested change), #394, #304, #354 (shared contract acknowledgement), then #365 (retarget to `main` first).
 2. AI-08's gate, which also gates AI-09 to AI-13 and the AI-15 code.
 3. The four parent report questions (#367, section 9).
 4. An authorised live Bedrock and Guardrail acceptance run after the merges, including the adversarial suite.
