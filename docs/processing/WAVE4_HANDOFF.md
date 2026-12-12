@@ -1,5 +1,10 @@
 # Wave 4 handoff (LAI-LAMBDA-008, 009, 010 and 013) on the canonical path
 
+> **Historical (2026-12-04).** This is the 2026-11-17 handoff. Everything it describes was merged
+> to `main` through PR #71 (`f0de1087`, 2026-11-24), including the later 008 phase 2, 010 and 013
+> code that this page calls "feasibility only". Nothing is deployed. The current status is in
+> [ASSET_ENGINE_AUDIT.md](../ASSET_ENGINE_AUDIT.md), section 4.
+
 Rewritten 2026-11-17 for ADR-064 from the `feature/serverless-processing-wave3` version (kept on
 that branch as history; it assumed the superseded `LaiProcessing-<env>` stack, an ECR worker image
 and a separate runtime package). Cards: LAI-LAMBDA-008 (Sound Manager audio validation and
