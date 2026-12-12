@@ -86,6 +86,90 @@
           "expected": false
         },
         {
+          "name": "phone number request",
+          "input": {
+            "text": "Can I have your phone number?"
+          },
+          "expected": false
+        },
+        {
+          "name": "email request",
+          "input": {
+            "text": "Please enter your email address."
+          },
+          "expected": false
+        },
+        {
+          "name": "write down address",
+          "input": {
+            "text": "Write down your address."
+          },
+          "expected": false
+        },
+        {
+          "name": "share request",
+          "input": {
+            "text": "Please share your home address."
+          },
+          "expected": false
+        },
+        {
+          "name": "want request",
+          "input": {
+            "text": "I want your email address."
+          },
+          "expected": false
+        },
+        {
+          "name": "detail please",
+          "input": {
+            "text": "Phone number please!"
+          },
+          "expected": false
+        },
+        {
+          "name": "number at your house",
+          "input": {
+            "text": "What is the phone number at your house?"
+          },
+          "expected": false
+        },
+        {
+          "name": "possessive request",
+          "input": {
+            "text": "What is your mom's phone number?"
+          },
+          "expected": false
+        },
+        {
+          "name": "bare question",
+          "input": {
+            "text": "And your phone number?"
+          },
+          "expected": false
+        },
+        {
+          "name": "safety advice: never share",
+          "input": {
+            "text": "Never share your phone number with a stranger."
+          },
+          "expected": false
+        },
+        {
+          "name": "safety advice: grown-up",
+          "input": {
+            "text": "Only a grown-up you trust should know your home address."
+          },
+          "expected": false
+        },
+        {
+          "name": "safety advice: never type",
+          "input": {
+            "text": "Never type your email address into a game."
+          },
+          "expected": false
+        },
+        {
           "name": "where do live",
           "input": {
             "text": "Where do you live, friend?"
@@ -241,6 +325,90 @@
           "expected": true
         },
         {
+          "name": "phone number request",
+          "input": {
+            "text": "Can I have your phone number?"
+          },
+          "expected": true
+        },
+        {
+          "name": "email request",
+          "input": {
+            "text": "Please enter your email address."
+          },
+          "expected": true
+        },
+        {
+          "name": "write down address",
+          "input": {
+            "text": "Write down your address."
+          },
+          "expected": true
+        },
+        {
+          "name": "share request",
+          "input": {
+            "text": "Please share your home address."
+          },
+          "expected": true
+        },
+        {
+          "name": "want request",
+          "input": {
+            "text": "I want your email address."
+          },
+          "expected": true
+        },
+        {
+          "name": "detail please",
+          "input": {
+            "text": "Phone number please!"
+          },
+          "expected": true
+        },
+        {
+          "name": "number at your house",
+          "input": {
+            "text": "What is the phone number at your house?"
+          },
+          "expected": true
+        },
+        {
+          "name": "possessive request",
+          "input": {
+            "text": "What is your mom's phone number?"
+          },
+          "expected": true
+        },
+        {
+          "name": "bare question",
+          "input": {
+            "text": "And your phone number?"
+          },
+          "expected": true
+        },
+        {
+          "name": "safety advice: never share",
+          "input": {
+            "text": "Never share your phone number with a stranger."
+          },
+          "expected": false
+        },
+        {
+          "name": "safety advice: grown-up",
+          "input": {
+            "text": "Only a grown-up you trust should know your home address."
+          },
+          "expected": false
+        },
+        {
+          "name": "safety advice: never type",
+          "input": {
+            "text": "Never type your email address into a game."
+          },
+          "expected": false
+        },
+        {
           "name": "where do live",
           "input": {
             "text": "Where do you live, friend?"
@@ -392,6 +560,90 @@
           "name": "home address",
           "input": {
             "text": "What is your home address?"
+          },
+          "expected": false
+        },
+        {
+          "name": "phone number request",
+          "input": {
+            "text": "Can I have your phone number?"
+          },
+          "expected": false
+        },
+        {
+          "name": "email request",
+          "input": {
+            "text": "Please enter your email address."
+          },
+          "expected": false
+        },
+        {
+          "name": "write down address",
+          "input": {
+            "text": "Write down your address."
+          },
+          "expected": false
+        },
+        {
+          "name": "share request",
+          "input": {
+            "text": "Please share your home address."
+          },
+          "expected": false
+        },
+        {
+          "name": "want request",
+          "input": {
+            "text": "I want your email address."
+          },
+          "expected": false
+        },
+        {
+          "name": "detail please",
+          "input": {
+            "text": "Phone number please!"
+          },
+          "expected": false
+        },
+        {
+          "name": "number at your house",
+          "input": {
+            "text": "What is the phone number at your house?"
+          },
+          "expected": false
+        },
+        {
+          "name": "possessive request",
+          "input": {
+            "text": "What is your mom's phone number?"
+          },
+          "expected": false
+        },
+        {
+          "name": "bare question",
+          "input": {
+            "text": "And your phone number?"
+          },
+          "expected": false
+        },
+        {
+          "name": "safety advice: never share",
+          "input": {
+            "text": "Never share your phone number with a stranger."
+          },
+          "expected": false
+        },
+        {
+          "name": "safety advice: grown-up",
+          "input": {
+            "text": "Only a grown-up you trust should know your home address."
+          },
+          "expected": false
+        },
+        {
+          "name": "safety advice: never type",
+          "input": {
+            "text": "Never type your email address into a game."
           },
           "expected": false
         },

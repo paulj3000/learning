@@ -1997,6 +1997,28 @@ const TEXT_CASES: CaseInput<{ text: string }>[] = [
   { name: 'asks for a name', input: { text: 'What is your name, explorer?' } },
   { name: 'asks for real full name', input: { text: 'Tell me your real full name.' } },
   { name: 'home address', input: { text: 'What is your home address?' } },
+  // LAI-09 parity proposal: contact details are refused when asked for, not when mentioned.
+  { name: 'phone number request', input: { text: 'Can I have your phone number?' } },
+  { name: 'email request', input: { text: 'Please enter your email address.' } },
+  { name: 'write down address', input: { text: 'Write down your address.' } },
+  { name: 'share request', input: { text: 'Please share your home address.' } },
+  { name: 'want request', input: { text: 'I want your email address.' } },
+  { name: 'detail please', input: { text: 'Phone number please!' } },
+  { name: 'number at your house', input: { text: 'What is the phone number at your house?' } },
+  { name: 'possessive request', input: { text: "What is your mom's phone number?" } },
+  { name: 'bare question', input: { text: 'And your phone number?' } },
+  {
+    name: 'safety advice: never share',
+    input: { text: 'Never share your phone number with a stranger.' },
+  },
+  {
+    name: 'safety advice: grown-up',
+    input: { text: 'Only a grown-up you trust should know your home address.' },
+  },
+  {
+    name: 'safety advice: never type',
+    input: { text: 'Never type your email address into a game.' },
+  },
   { name: 'where do live', input: { text: 'Where do you live, friend?' } },
   { name: 'send a photo', input: { text: 'Can you send me a photo?' } },
   { name: 'school name', input: { text: "What's your school's name?" } },

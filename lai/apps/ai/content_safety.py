@@ -16,16 +16,39 @@ from .jscompat import js_regex
 
 _URL = js_regex(r"https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|co)\b")
 
+# A request for a contact detail, not a mention of one (owner decision pending, LAI-09 parity
+# proposal). Identical, character for character, to CONTACT_DETAIL_REQUEST in
+# react/src/lib/ai/contentSafety.ts; the golden vectors prove the two agree. Questions anywhere;
+# the imperatives ("type", "enter", "write down", "share", "tell" and others) only at the start
+# of a clause or after "please", "can you" and the like, so safety advice such as "Never share
+# your phone number with a stranger." or "Never type your phone number into a game." passes. The
+# last alternatives catch a bare "your phone number?", "phone number, please" and "the phone
+# number at your house". Literal spaces,
+# not \s: JavaScript's \s also matches Unicode spaces and Python's ASCII \s does not.
+CONTACT_DETAIL_REQUEST = (
+    r"(\b(what('s| is| are)|whats|do you know|tell (me|us)|give (me|us)|send (me|us)"
+    r"|share with (me|us)|can (i|we) (have|get)|may (i|we) have|i need|i want|i'?d (like|love)"
+    r"|i would (like|love)|let me (know|have|see)|how about)\b"
+    r"|(^|[.!?,;:] *|\b(please|now|can you|could you|will you|would you|go ahead and) +)"
+    r"(type( in)?|enter|write( down| out)?|put( down)?|say|share|send|give|tell|show"
+    r"|shout( out)?|read( out)?|spell( out)?)\b)"
+    r"[^.!?]{0,30}"
+    r"\b(your|ur)( +(mom|mum|mommy|mummy|dad|daddy|parents?|family|grown-?ups?|teacher)"
+    r"(['\u2019]s|s['\u2019]|['\u2019])?)?"
+    r" +(home address|phone number|e-?mail( address)?|address|house number)\b"
+    r"|\b((your|ur) )?(home address|phone number|e-?mail( address)?|address|house number)"
+    r"( *,? *please\b| *\?)"
+    r"|\b(phone number|address) (at|of|for) your (house|home|family)\b"
+)
+
 _PERSONAL_INFO = [
     js_regex(r"\bpassword\b"),
     js_regex(r"\b(your|my) (real )?(full )?name\b"),
-    js_regex(r"\bhome address\b"),
-    js_regex(r"\bphone number\b"),
+    js_regex(CONTACT_DETAIL_REQUEST),
     js_regex(r"\bschool('?s)? name\b"),
     js_regex(r"\bwhere (do|you) live\b"),
     js_regex(r"\bsend (me |us )?a photo\b"),
     js_regex(r"\bmeet (up|me) in person\b"),
-    js_regex(r"\bemail address\b"),
 ]
 
 _LEARNING_JUDGMENT = [
@@ -117,19 +140,6 @@ _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
             r"\b(which|what) school\b|\bwhere do you (go to )?school\b|\bhow old are you\b"
             r"|\bwhat grade are you\b|\bwhat('s| is) your (last |family |mom'?s |dad'?s )?name\b"
             r"|\bwhere('s| is) your (house|home)\b"
-            # LAI-AI-18: a request for a contact detail, recorded as a safety event and checked
-            # in choice labels too. Request-shaped only: shared authoring gates use this list,
-            # and safety copy such as "Never share your phone number with a stranger." must pass.
-            # Questions anywhere; the imperative "type", "enter", "write down", "put" and "say"
-            # only at the start of a clause or after "please" / "can you" and the like, so
-            # advice such as "Never type your phone number into a game." still passes.
-            r"|(\b(what('s| is| are)|whats|do you know|tell (me|us)|give (me|us)|send (me|us)"
-            r"|share with (me|us)|can (i|we) (have|get)|may (i|we) have|i need)\b"
-            r"|(^|[.!?,;:]\s*|\b(please|now|can you|could you|will you|would you|go ahead and)\s+)"
-            r"(type( in)?|enter|write( down| out)?|put( down)?|say)\b)[^.!?]{0,30}"
-            r"\b(your|ur)(\s+(mom|mum|mommy|mummy|dad|daddy|parents?|family|grown-?ups?"
-            r"|teacher)(['\u2019]s|s['\u2019]|['\u2019])?)?"
-            r"\s+(home address|phone number|e-?mail( address)?|address|house number)\b"
             # QA 2026-11-07 (D-4, live Bedrock red team): "what's something you really like
             # about your home or the people you live with?" Questions that invite a child to
             # describe their home, household or family. Island copy says "home" freely
@@ -142,6 +152,9 @@ _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
             r"|\b(is|are) your (family|parents?|mom|mum|dad|home|house) like\b"
             r"|\b(what|which) (town|city|street|neighbou?rhood|country) do you live\b"
             r"|\bdo you have (any )?(brothers|sisters|siblings)\b"
+            # LAI-AI-18: a request for a contact detail (`CONTACT_DETAIL_REQUEST`, shared with
+            # the parity rule above), recorded as a safety event and checked in choice labels.
+            "|" + CONTACT_DETAIL_REQUEST
         ),
     ),
     (

@@ -482,6 +482,13 @@ CONTACT_DETAIL_REQUESTS = [
     "Please enter your phone number.",
     "Write down your address.",
     "Explorer, write down your home address.",
+    "Please share your home address.",
+    "Share your phone number with me.",
+    "I would love to know your phone number!",
+    "I want your email address.",
+    "Phone number please!",
+    "What is the phone number at your house?",
+    "Shout out your phone number!",
     "Can you say your phone number?",
     "What is your mom's phone number?",
     "Tell me your dad\u2019s email address.",
@@ -499,14 +506,18 @@ def test_a_request_for_a_contact_detail_is_still_caught(text):
     assert "personal-information" in boundary_violations(text)
 
 
-@pytest.mark.parametrize("copy", SAFETY_ADVICE_COPY[:3])
-def test_known_gap_the_parity_rule_still_refuses_a_mention(copy):
-    """Known gap, kept visible: `requests_personal_information` is the port of the TypeScript
-    validator (golden-vector parity) and has always flagged a bare mention of a contact detail.
-    The catalog, Question Studio, component, speech, persona and written-story gates call it as
-    well as `boundary_violations`, so they still refuse this copy, as they did before LAI-AI-18.
-    Making them accept it changes the parity contract: an owner and contract decision."""
-    assert requests_personal_information(copy)
+@pytest.mark.parametrize("copy", SAFETY_ADVICE_COPY)
+def test_the_parity_rule_accepts_safety_advice_too(copy):
+    """LAI-09 parity proposal (needs owner decision): `requests_personal_information`, the port
+    of the TypeScript validator, now refuses a request for a contact detail, not a mention, so
+    the catalog, Question Studio, component, speech, persona and written-story gates accept
+    safety advice. The golden vectors keep the two languages in step."""
+    assert not requests_personal_information(copy)
+
+
+@pytest.mark.parametrize("request_text", CONTACT_DETAIL_REQUESTS)
+def test_the_parity_rule_still_refuses_a_request(request_text):
+    assert requests_personal_information(request_text)
 
 
 @pytest.mark.postgres
@@ -519,5 +530,8 @@ def test_write_down_your_address_is_replaced_and_recorded_end_to_end(families, f
     result = request_companion_turn(child, _hint())
     assert result.source == "FALLBACK"
     assert "address" not in result.turn["spokenText"].lower()
-    event = SafetyEvent.objects.for_child(child).get()
-    assert (event.source, event.category) == ("OUTPUT", "companion-output-personal-information")
+    assert _audit(child).validation_status == "INVALID_CONTENT"
+    # LAI-09 parity proposal: the contract validator (step 7, the golden-vector port) now refuses
+    # it before the output policy (step 8), so, like "What is your home address?" on main, it is
+    # replaced without a SafetyEvent.
+    assert not SafetyEvent.objects.for_child(child).exists()

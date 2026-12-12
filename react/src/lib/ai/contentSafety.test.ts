@@ -16,6 +16,27 @@ describe('containsUrl', () => {
 });
 
 describe('requestsPersonalInformation', () => {
+  // LAI-09 parity proposal: a request for a contact detail is refused, a mention is not.
+  it.each([
+    'Can I have your phone number?',
+    'Please enter your email address.',
+    'Write down your address.',
+    'Please share your home address.',
+    "What is your mom's phone number?",
+    'And your phone number?',
+  ])('flags the request %j', (text) => {
+    expect(requestsPersonalInformation(text)).toBe(true);
+  });
+
+  it.each([
+    'Never share your phone number with a stranger.',
+    'Keep your home address private, explorer.',
+    'Only a grown-up you trust should know your email address.',
+    'Never type your phone number into a game.',
+  ])('accepts the safety advice %j', (text) => {
+    expect(requestsPersonalInformation(text)).toBe(false);
+  });
+
   it('flags requests for a password', () => {
     expect(requestsPersonalInformation('What is your password?')).toBe(true);
   });
