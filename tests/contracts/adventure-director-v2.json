@@ -1,0 +1,556 @@
+{
+  "description": "Golden vectors for the bounded director decision v2 (LAI-AI-26), beside v1. Shared by game/src/contracts/adventureDirectorV2.ts and lai/apps/ai/adventure/contracts_v2.py. Nothing produces or consumes v2 yet. Change only together.",
+  "version": 2,
+  "decisions": {
+    "valid": [
+      {
+        "name": "AI choice with pacing and a hint offer",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        }
+      },
+      {
+        "name": "FALLBACK default, gentler pacing, no hint offer",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "FALLBACK",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "GENTLER",
+          "hintOffer": null
+        }
+      },
+      {
+        "name": "pause pacing with no component",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "FALLBACK",
+          "component": null,
+          "pacing": "PAUSE",
+          "hintOffer": null
+        }
+      },
+      {
+        "name": "no suggestion at all",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "FALLBACK",
+          "component": null,
+          "pacing": null,
+          "hintOffer": null
+        }
+      },
+      {
+        "name": "DISABLED carries nothing",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "DISABLED",
+          "component": null,
+          "pacing": null,
+          "hintOffer": null
+        }
+      },
+      {
+        "name": "hint offer without a component",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "FALLBACK",
+          "component": null,
+          "pacing": null,
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "name": "version 1 is not v2",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 1,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "version"
+      },
+      {
+        "name": "a boolean is not version 2",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": true,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "version"
+      },
+      {
+        "name": "wrong schema",
+        "decision": {
+          "schema": "lai.adventure-signal",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "schema"
+      },
+      {
+        "name": "bad signal id",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "x",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "signalId"
+      },
+      {
+        "name": "unknown source",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "MODEL",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "source"
+      },
+      {
+        "name": "faster is not a pacing value",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "FASTER",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "pacing"
+      },
+      {
+        "name": "lowercase pacing",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "steady",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "pacing"
+      },
+      {
+        "name": "numeric pacing",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": 2,
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "pacing"
+      },
+      {
+        "name": "pacing while DISABLED",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "DISABLED",
+          "component": null,
+          "pacing": "STEADY",
+          "hintOffer": null
+        },
+        "issuePath": "pacing"
+      },
+      {
+        "name": "hint offer while DISABLED",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "DISABLED",
+          "component": null,
+          "pacing": null,
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "hintOffer"
+      },
+      {
+        "name": "component while DISABLED",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "DISABLED",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": null,
+          "hintOffer": null
+        },
+        "issuePath": "component"
+      },
+      {
+        "name": "hint offer as a string",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": "tr-creek-hint-stones"
+        },
+        "issuePath": "hintOffer"
+      },
+      {
+        "name": "hint offer carries words",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones",
+            "text": "Count the stones"
+          }
+        },
+        "issuePath": "hintOffer.text"
+      },
+      {
+        "name": "hint offer missing its id",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {}
+        },
+        "issuePath": "hintOffer.componentId"
+      },
+      {
+        "name": "hint offer id is free text",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "count the stones please"
+          }
+        },
+        "issuePath": "hintOffer.componentId"
+      },
+      {
+        "name": "a reward cannot ride along",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "reward": {
+            "itemId": "golden-doubloon"
+          }
+        },
+        "issuePath": "reward"
+      },
+      {
+        "name": "points cannot ride along",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "points": 10
+        },
+        "issuePath": "points"
+      },
+      {
+        "name": "missing pacing",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "pacing"
+      },
+      {
+        "name": "missing hintOffer",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY"
+        },
+        "issuePath": "hintOffer"
+      },
+      {
+        "name": "missing component",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "component"
+      },
+      {
+        "name": "component with an unknown kind (v1 rule)",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "REWARD",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "component.kind"
+      },
+      {
+        "name": "component carrying progress (v1 rule)",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."],
+            "progress": 1
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "component.progress"
+      },
+      {
+        "name": "component with no lines (v1 rule)",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": []
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "component.lines"
+      }
+    ]
+  }
+}
