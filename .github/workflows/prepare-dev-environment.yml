@@ -96,7 +96,7 @@ jobs:
       - name: Install pinned JavaScript dependencies
         run: npm ci --no-audit --no-fund
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6.3.0
         with:
           role-to-assume: ${{ vars.LAI_DEV_PROVISION_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
