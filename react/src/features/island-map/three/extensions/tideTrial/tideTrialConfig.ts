@@ -30,8 +30,6 @@ export interface TideTrialConfig {
   deckPlankXs: readonly number[];
   deckPostXs: readonly number[];
   tidePost: { x: number; z: number };
-  /** Recorded once when the trial is won, through `recordWorldChangeOnce`. */
-  worldChange: { locationSlug: string; changeType: string; changeKey: string; source: string };
 }
 
 type JsonObject = { readonly [key: string]: JsonValue };
@@ -79,7 +77,6 @@ const asAgeBand = (value: JsonValue): AgeBandValue | undefined =>
 export function parseTideTrialConfig(config: JsonObject): TideTrialConfig {
   const bridge = obj(config, 'bridge');
   const tidePost = obj(config, 'tidePost');
-  const worldChange = obj(config, 'worldChange');
   const parsed: TideTrialConfig = {
     interactionId: str(config, 'interactionId'),
     ageBands: list(config, 'ageBands', asAgeBand),
@@ -95,12 +92,6 @@ export function parseTideTrialConfig(config: JsonObject): TideTrialConfig {
     deckPlankXs: list(config, 'deckPlankXs', asNumber),
     deckPostXs: list(config, 'deckPostXs', asNumber),
     tidePost: { x: num(tidePost, 'x'), z: num(tidePost, 'z') },
-    worldChange: {
-      locationSlug: str(worldChange, 'locationSlug'),
-      changeType: str(worldChange, 'changeType'),
-      changeKey: str(worldChange, 'changeKey'),
-      source: str(worldChange, 'source'),
-    },
   };
   if (parsed.bankTopCm <= 0) throw new Error('bankTopCm must be positive');
   if (parsed.bridge.minZ >= parsed.bridge.maxZ) throw new Error('bridge.minZ must be below maxZ');

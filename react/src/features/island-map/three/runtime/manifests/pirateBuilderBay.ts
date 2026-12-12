@@ -383,12 +383,8 @@ export const PIRATE_BUILDER_BAY_MANIFEST: ThreeLocationManifest = {
         deckPlankXs: [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5],
         deckPostXs: [-1.5, 1.5],
         tidePost: { x: TIDE_POST_SPOT.x, z: TIDE_POST_SPOT.z },
-        worldChange: {
-          locationSlug: 'pirate-builder-bay',
-          changeType: 'REPAIR',
-          changeKey: BRIDGE_REPAIRED,
-          source: 'exploration:beat-the-tide',
-        },
+        // D13 (owner, 2026-12-08): no world change. BRIDGE_REPAIRED comes only from the
+        // bridge-repair adventures, enforced by the server (LAI-NAV-09).
       },
     },
   ],

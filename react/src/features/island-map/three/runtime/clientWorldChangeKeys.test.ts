@@ -8,8 +8,8 @@ import { pickUpWorldChange } from './manifestBindings';
 /**
  * The generic `POST world-changes/` refuses a protected key without proof of play
  * (`lai/apps/progression/protected_changes.py`, docs/security/WORLD_CHANGE_INTEGRITY.md). The
- * island runtime posts through that route only for a collectible pick-up and a won tide trial,
- * with no session behind it, so none of those keys may be protected, or the server would refuse
+ * island runtime posts through that route only for a collectible pick-up (a won tide trial posts
+ * nothing since D13), with no session behind it, so none of those keys may be protected, or the server would refuse
  * a change the child really made. This mirrors the Python registry's rule from the same files it
  * reads: page keys, keys only a quest, discovery or story records, and the reserved prefixes.
  */
@@ -77,14 +77,7 @@ function clientPostedKeys(): { where: string; key: string }[] {
           key: change.changeKey,
         });
     }
-    for (const extension of manifest.extensions) {
-      const trial = tryParseTideTrialConfig(extension.config);
-      if (trial)
-        posted.push({
-          where: `${manifest.locationSlug}:${extension.extensionId}`,
-          key: trial.worldChange.changeKey,
-        });
-    }
+    // D13 (owner, 2026-12-08): no view extension posts a world change (Beat the Tide included).
   }
   return posted;
 }
@@ -101,5 +94,15 @@ describe('world changes the island runtime posts', () => {
       ({ key }) => blocked.has(key) || RESERVED_PREFIXES.some((prefix) => key.startsWith(prefix)),
     );
     expect(refused).toEqual([]);
+  });
+});
+
+describe('Beat the Tide (owner decision D13, 2026-12-08)', () => {
+  it('no tide trial in any bundled scene is configured to post a world change', () => {
+    const trials = SOURCE_LOCATION_MANIFESTS.flatMap((manifest) =>
+      manifest.extensions.filter((extension) => tryParseTideTrialConfig(extension.config)),
+    );
+    expect(trials.length).toBeGreaterThan(0);
+    for (const trial of trials) expect(trial.config).not.toHaveProperty('worldChange');
   });
 });
