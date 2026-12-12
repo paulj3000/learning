@@ -212,21 +212,21 @@ export const WELCOME_HARBOR_MANIFEST: ThreeLocationManifest = {
       rotation: { x: 0.1, y: 1.15, z: 0.35 },
     },
     // LAI-NAV-07: points the child at the broken bridge from the west bank, on the dock side of the approach
-    // zone and clear of the dockside shed. Sign text (D24, LAI 04) key `harbor.sign.bridge`,
-    // "Fix the bridge here".
+    // zone and clear of the dockside shed. The words are drawn in code (D24, `signCopy.ts`).
     {
       kind: 'MODEL',
       id: 'harbor-bridge-signpost',
       assetId: 'signpost',
+      sign: { textKey: 'harbor.sign.bridge' },
       requirements: WHILE_BROKEN,
       position: { x: CANAL_MIN_X - 0.6, y: 0, z: BRIDGE_MAX_Z + 0.5 },
     },
     // LAI-NAV-07: once mended, the same spot names where the bridge goes.
-    // Sign text key `harbor.sign.toBay`, "To Pirate Builder Bay".
     {
       kind: 'MODEL',
       id: 'harbor-bay-signpost',
       assetId: 'signpost',
+      sign: { textKey: 'harbor.sign.toBay' },
       requirements: ONCE_REPAIRED,
       position: { x: CANAL_MIN_X - 0.6, y: 0, z: BRIDGE_MAX_Z + 0.5 },
     },
@@ -330,6 +330,7 @@ export const WELCOME_HARBOR_MANIFEST: ThreeLocationManifest = {
     {
       entityId: 'dock-sign',
       assetId: 'signpost',
+      sign: { textKey: 'harbor.sign.welcome' },
       position: { x: 1.1, z: 3.6 },
       label: 'A wooden sign',
       interactionId: 'dock-sign',
