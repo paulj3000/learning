@@ -1,0 +1,60 @@
+# Owner decisions, 2026-12-12: four-engine completion and first production release
+
+Status: **Owner approved, 2026-12-12.** Recorded by the agent manager for LAI-09 to LAI-16.
+Baseline `main` `59c022bd`. This is the decision register entry for the directive. Each decision
+names where it is carried out; ADR changes go through the normal ADR process (numbers reserved in
+the `main` registry first). Nothing here authorizes a merge, a deploy, enabling a production
+feature flag, AWS spending or a destructive asset or data change.
+
+The release objective is unchanged: complete the Game, AI, Navigation and Asset engines and prepare
+the first production release. Stability, child safety, centralized architecture and release
+readiness come before new features.
+
+## Decisions
+
+| # | Subject | Decision | Carried out by |
+|---|---|---|---|
+| OD-1 | Asset size budget, PR #381 | **Warnings only.** 2 MB per model, 10,000 triangles per prop and 15,000 per character are advisory thresholds; uploads are never refused for them. Asset standard §15 is unchanged. The quarantined `npc-pip-pirate` exception stays. Follow-up ticket: enforceable budgets from real tablet and mobile testing (post-release). | LAI-13 |
+| OD-2 | NAV-ENGINE-04 | **Dependency waiver approved.** Work on typed portals, entry and exit anchors and spawn bindings starts now. NAV-ENGINE-01, NAV-ENGINE-02 and ASSET-NAV-01 are **not** marked Complete until Owner QA. | LAI-12 |
+| OD-3 | Safety-advice wording, PR #402 | **Approved.** Child-safety advice is allowed; requests for personal information stay refused. Required: Python and TypeScript parity, updated golden fixtures, adversarial regression tests for disguised requests, and evidence that no existing protection is weakened. | LAI-09, reviewed by LAI-10 |
+| OD-4 | Realm migrations, D-GE-4 | **Deferral kept until after the first production release.** No broad migration of realm platform, checkpoint or hazard code. Duplicated engine-hosting code is documented and gets post-release tickets. A pre-release exception needs a demonstrated release-blocking defect and separate owner approval. | LAI-11, LAI-14 |
+| OD-5 | AI-08 | **Wait for blockers.** No scope reduction and no bypass. Blockers are identified, prioritized and resolved; required Owner QA is named. | LAI-10 |
+| OD-6 | Realm AI cards AI-09 to AI-13 | **Reassigned** from the Asset agent (LAI-13) to the AI-integration agent (LAI-10). No implementation until the applicable AI-08 dependencies are met. | Manager, LAI-10 |
+| OD-7 | D20, CC0 licence evidence | **Archived evidence is mandatory before release.** Per third-party asset: source URL, asset name and creator, archived licence evidence, date obtained, licence identifier. An asset without verifiable licensing does not ship to production. | LAI-13 |
+| OD-8 | D21, animation | **Shared humanoid skeleton and animation standard.** Define the skeleton requirements, clip naming, semantic role mapping, retargeting requirements, compatibility validation, and non-humanoid exceptions; it must support future characters, including Finn. Existing characters are not converted before the first release unless needed for function. | LAI-13 |
+| OD-9 | Licence runbook, PR #277 | **Authorized: run the read-only licence audit now.** Report verified assets, missing evidence, incorrect or conflicting records, quarantine candidates and recommended replacements. No destructive change or removal without separate owner authorization. | LAI-13 |
+| OD-10a | Parent reports, evidence | **Approved:** at least 5 relevant attempts before a learning statement; no rates or percentages. 5 is a minimum evidence threshold, not proof of mastery. | LAI-10 |
+| OD-10b | Parent reports, banned claims | **Approved:** no diagnostic, comparative, predictive, emotional, personality or pressure statements; reports describe observed activity and never judge the child. | LAI-10 |
+| OD-10c | Parent reports, AI layer | **Approved architecturally, disabled for v1.0.** AI may only order approved statements and pick authored intro text; it never generates claims, grades, statistics or conclusions. The deterministic report works without AI. | LAI-10 |
+| OD-10d | Parent reports, weekly summary | **Both are kept** until validation supports consolidation. Parent reporting does not block the first release. | LAI-10 |
+| OD-11 | AI Director contract v2, PRs #354 and #365 | **Contract change approved,** including deterministic pacing and the term "support in place". Pacing never ends a session, adds a time limit or countdown, pressures the child to stop, forces navigation, manipulates engagement or rewards, or makes gameplay depend on AI. Pacing ships in v1.0 **behind a feature flag that stays off** until validated and separately approved. The full Dynamic Adventure Director is not a release prerequisite. | LAI-10 |
+| OD-12 | Guidance band order | **Swapped:** Sprouts keep their existing support; Pathfinders get moderate guidance; Explorers get optional guidance. Guidance stays supportive, non-punitive and accessible in every band. | LAI-15 (with LAI-12 for the contract) |
+| OD-13 | Bouncing Coconut | **Conditionally approved as a scenery prop** in the asset engine, provided its gameplay is unchanged: the collection interaction works, the right ability or progression benefit is granted, it still looks right, and adventure progression is preserved. Asset classification stays independent of gameplay semantics. Regression tests are required. | LAI-16 |
+| OD-14 | Treasure Cove boulder 1 | **Move it minimally,** only as far as needed for walking clearance, preserving the scenery, adventure design and play. Verify with the navigation validator and gameplay tests. | LAI-14 |
+
+## Dependency waiver (recorded explicitly)
+
+- **NAV-ENGINE-04 (Trello j1KPzXEV)** may start before NAV-ENGINE-01, NAV-ENGINE-02 and ASSET-NAV-01
+  are Complete. Reason: all three are merged to `main` with green CI (#302, #359, #300) and
+  sufficient to build on. They stay open for Owner QA; none is marked Complete by this waiver.
+
+## Execution priority
+
+**P0, release critical:** NAV-ENGINE-04; the child-safety contract change (#402, #393); AI-08
+blockers; the licence audit; missing licence evidence; required-route accessibility defects;
+four-engine integration and regression testing.
+
+**P1, parallel:** realm AI card reassignment; the humanoid skeleton and animation contract;
+advisory asset warnings (#381); guidance band order; coconut behaviour; deterministic parent
+reports; the disabled AI Director pacing flag.
+
+**Post-release (v1.1):** broad realm migrations; removing duplicated engine hosting where not
+release-critical; enforceable asset budgets; AI-enhanced parent reports; advanced retargeting and
+existing character conversion; expanded Dynamic Adventure Director.
+
+## Standing limits
+
+No merge, deploy, production feature-flag change or additional AWS spending without separate owner
+authorization. No ticket is marked Complete without Owner QA. Changes to shared engine contracts
+are coordinated through the manager. Child safety, authorization and server-authoritative
+progression are preserved.
