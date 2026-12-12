@@ -61,3 +61,12 @@ uploaded. No AWS, no purchase.
 - An environment where someone already ran `add_pip_pirate_variant --publish` keeps serving its
   current ACTIVE release until the next NPC publish. The next publish drops the pirate
   automatically.
+
+### Refresh 2026-12-12 (LAI 13)
+
+- LAI 13 (Asset Engine Core Lead) took over PR #307 on `feature/ASSET-LIC-01-pip-quarantine` at
+  `781bff3b` on the manager's assignment. No worktree had the branch checked out.
+- Merged `origin/main` `8c888709` with no conflicts.
+- Checks run by path: `pytest -q apps/npcs/tests apps/assets/tests/test_environment_assets.py`
+  (568 passed) and `make docs-check` (passed).
+- The feather part (D-LIC-1) is still blocked as above; nothing new was sourced.
