@@ -72,6 +72,37 @@ never sees child data.
   progress or physics.
 - **Validator:** `validate_decision` (`contracts.py:166`).
 
+### 3.3 Decision version 2 (proposed, no consumer)
+
+Drafts LAI-AI-26 (#354) and LAI-AI-27 (#365) add a version 2 decision beside version 1. It is
+not on `main`, and nothing produces or consumes it.
+
+- **What it adds to v1:**
+  - `pacing`: `STEADY`, `GENTLER`, `SUPPORT_IN_PLACE` or null;
+  - `hintOffer`: `{componentId}` of an eligible authored `HINT_OFFER` component, or null.
+- **Validators and vectors:** `game/src/contracts/adventureDirectorV2.ts` and
+  `lai/apps/ai/adventure/contracts_v2.py`, checked against the shared vectors
+  `tests/contracts/adventure-director-v2.json`.
+- **What each pacing value means:**
+  - `STEADY`: the authored pace.
+  - `GENTLER`: slower presentation, with more space between optional lines.
+  - `SUPPORT_IN_PLACE`: slow the activity down and offer calm support where the child already
+    is, such as the hint offer.
+
+  There is no faster value.
+- **No pacing value may end, pause, time-limit or suggest leaving play** (ADR-053; CLAUDE.md
+  section 11, item 11). A host must never map any value to a "take a break" prompt, a stop, a
+  countdown, a session end or a navigation away. The child stays in the activity and decides
+  when to go.
+- **Tests that pin this:** both contract suites check that no value names stopping, a break,
+  time or leaving, and that the contract text states this rule. The vectors reject `PAUSE`,
+  `STOP`, `TAKE_A_BREAK` and `END_SESSION`.
+- **Name:** the value was called `PAUSE` until 2026-12-12. It was renamed so the name cannot
+  invite a break prompt.
+- **Where the value comes from:** a deterministic server rule (`adventure/pacing.py`, #365). It
+  reads server-graded evidence only, makes no model call, and returns nothing while the engine
+  flags are off.
+
 ## 4. How a decision is made
 
 `decide` (`lai/apps/ai/services/adventure_director.py:114`), in order:
