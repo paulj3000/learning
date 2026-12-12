@@ -12,7 +12,9 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
       fails closed (ERROR / CONFIGURATION);
    c. the response cache, for opted-in routes whose request holds no child data: a hit is
       re-validated through steps 7 to 10 and served with provider `cache`, no model call;
-   d. the circuit breaker: open after repeated provider failures, ERROR / CIRCUIT_OPEN;
+   d. the circuit breaker: open after repeated provider failures, ERROR / CIRCUIT_OPEN. A routed
+      turn is refused only when every target's breaker is open; the router skips an open
+      target and records each target it calls with that target's breaker (`providers/retry.py`);
    e. shared limits and token budgets (`services/usage.py`): RATE_LIMITED (or
       BUDGET_EXHAUSTED / RATE_LIMIT_UNAVAILABLE), authored content, no model call.
 4. Provider: see 3b: the route's client from settings (`providers.get_routed_client`: model
@@ -66,6 +68,7 @@ from ..providers.base import (
     ProviderError,
 )
 from ..providers.privacy import PrivacyReviewError
+from ..providers.routing import CircuitOpen, RoutedModelClient
 from . import auditing, circuit, response_cache, usage
 from .costs import estimate_microusd
 from .safety import screen_untrusted_text
@@ -222,6 +225,8 @@ def _decide(
     except ProviderConfigurationError:
         audit.failure_category = FailureCategory.CONFIGURATION
         return spec.fallback(True), "FALLBACK"
+    if isinstance(client, RoutedModelClient):
+        client.breaker = circuit  # the router asks and tells each target's breaker
     request = _request(spec, deadline)
 
     key = _cache_key(child, spec, request, client)
@@ -239,7 +244,7 @@ def _decide(
             audit.validation_status, audit.safety_disposition = Status.ERROR, "ALLOW"
         cost.cache = "MISS"
 
-    if circuit.is_open(_breaker_client(client)):
+    if _circuit_open(client):
         cost.breaker = "OPEN"
         audit.failure_category = FailureCategory.CIRCUIT_OPEN
         return spec.fallback(True), "FALLBACK"
@@ -309,6 +314,21 @@ def _describe(audit: auditing.AuditFields, client) -> None:
     audit.guardrail_version = client.guardrail_version
 
 
+def _circuit_open(client) -> bool:
+    """Whether the turn may not call any provider: for a routed client, every target's breaker
+    is open; for any other client, its own."""
+    if isinstance(client, RoutedModelClient) and client.breaker is not None:
+        return client.all_open()
+    return circuit.is_open(_breaker_client(client))
+
+
+def _record(client, failure_category: str | None) -> None:
+    """Tells the breaker one call's outcome, unless the router already told each target's."""
+    if isinstance(client, RoutedModelClient) and client.breaker is not None:
+        return
+    circuit.record(_breaker_client(client), failure_category)
+
+
 def _breaker_client(client):
     """The client whose circuit breaker applies. A routed client (LAI-AI-16) is built per turn,
     so its breaker state would be forgotten at once: use the provider client it is serving
@@ -330,6 +350,11 @@ def _call_model(spec: TurnSpec, audit: auditing.AuditFields, client, request: Mo
         _describe(audit, client)
         audit.failure_category = FailureCategory.CONFIGURATION
         return (spec.fallback(True), "FALLBACK"), None, False
+    except CircuitOpen:
+        # Every target's breaker opened after the turn's check: no call, nothing charged.
+        _describe(audit, client)
+        audit.failure_category = FailureCategory.CIRCUIT_OPEN
+        return (spec.fallback(True), "FALLBACK"), None, False
     except turn_deadline.TurnBudgetExceeded:
         # No time left for one attempt: no call, nothing charged, the breaker is not told.
         _describe(audit, client)
@@ -342,24 +367,24 @@ def _call_model(spec: TurnSpec, audit: auditing.AuditFields, client, request: Mo
         return (spec.fallback(True), "FALLBACK"), None, False
     except InvalidModelResponse:
         _describe(audit, client)
-        circuit.record(_breaker_client(client), None)  # the provider answered
+        _record(client, None)  # the provider answered
         audit.validation_status = Status.INVALID_SCHEMA
         audit.failure_category = FailureCategory.INVALID_RESPONSE
         return (spec.fallback(True), "FALLBACK"), None, True
     except ProviderError as error:
         _describe(audit, client)
-        circuit.record(_breaker_client(client), error.category)
+        _record(client, error.category)
         audit.failure_category = error.category
         return (spec.fallback(True), "FALLBACK"), None, True
     except Exception:  # noqa: BLE001 - a provider bug must still give the child a safe line
         auditing.logger.exception("ai.provider unexpected failure")
         _describe(audit, client)
-        circuit.record(_breaker_client(client), FailureCategory.UNKNOWN)
+        _record(client, FailureCategory.UNKNOWN)
         audit.failure_category = FailureCategory.UNKNOWN
         return (spec.fallback(True), "FALLBACK"), None, True
     _describe(audit, client)
 
-    circuit.record(_breaker_client(client), None)
+    _record(client, None)
     audit.input_tokens = response.input_tokens
     audit.output_tokens = response.output_tokens
     audit.estimated_cost_microusd = estimate_microusd(response.input_tokens, response.output_tokens)
