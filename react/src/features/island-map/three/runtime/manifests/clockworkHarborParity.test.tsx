@@ -247,10 +247,9 @@ describe('Clockwork Harbor on the generic view', () => {
     );
   });
 
-  it('offers the non-graphical way back to the island map', async () => {
+  it('repeats no standard exit: the top bar has the way back (D-NAV-16)', async () => {
     await renderAndWait();
-    expect(
-      screen.getByRole('link', { name: 'Prefer not to walk in 3D? Go back to the island map' }),
-    ).toHaveAttribute('href', '/island/child-1');
+    // D-NAV-16: the scene repeats no standard exit; the top bar's "Back to Welcome Harbor" is it.
+    expect(screen.queryByRole('link', { name: /Welcome Harbor|harbor|island map/i })).toBeNull();
   });
 });

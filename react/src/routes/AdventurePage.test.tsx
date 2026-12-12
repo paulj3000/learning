@@ -24,7 +24,7 @@ vi.mock('../features/adventures/AdventureRunner', () => ({
   ),
 }));
 
-import { AdventurePage, BACK_TO_AREA_LABEL } from './AdventurePage';
+import { AdventurePage } from './AdventurePage';
 
 /** ADR-041's return flow: an Adventure begun from a 3D Area ends back in it. */
 
@@ -53,7 +53,8 @@ describe('the finish link', () => {
   it('goes back to the 3D Area the Adventure was begun in', async () => {
     const back = `/island/${CHILD}/explore/treasure-rush-cove`;
     renderAt(`${ADVENTURE}?returnTo=${encodeURIComponent(back)}`);
-    const link = await screen.findByRole('link', { name: BACK_TO_AREA_LABEL });
+    // LAI-NAV-04 (D1-R): a registered 3D Area is named.
+    const link = await screen.findByRole('link', { name: 'Back to Treasure Cove' });
     expect(link).toHaveAttribute('href', back);
   });
 

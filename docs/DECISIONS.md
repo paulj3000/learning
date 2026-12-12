@@ -104,6 +104,9 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-078 | Scripted telegraphed movers (rolling logs, barrels) on the engine bridge without a physics library: amends ADR-059's exclusion for kinematic, deterministic movers only (swings and vines stay excluded) | Proposed | `feature/TR2-ER03-rolling-movers` (LAI 04, Treasure Rush 2.0 ER-03, GitHub #134, Trello #287) | Treasure Rush 2.0 Phase 1, owner decision O-6 (2026-11-28, recorded on PR #138) approved the direction. Reserved 2026-11-28 by LAI 04; this row replaces the `Reserved` row. ADR-076 and ADR-077 are LAI 06's. Spec: `docs/engineering/game-engine/rolling-movers.md`. Not merged here |
 | ADR-080 | North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3` with stale text corrected (amendment). Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
 | ADR-081 | Seasonal events are Django content in their own app; availability never removes progress | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3`; the amendment records the UTC date boundary (owner decision open) and server-side gating. Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
+| ADR-082 | The Educational Mechanics Library is the declared `PuzzleRules` registry: mechanic kinds are `PuzzleKind` values, descriptors sit beside the graders, and a config is an `AreaPuzzle` revision body | Proposed | `docs/EML-ADR-082-084` (LAI 01, EML epic #332; EML-02, EML-03, EML-05) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Sources: EML-01 section 10 (PR #340), EML-19 draft A (PR #339) |
+| ADR-083 | The mechanic runtime is an engine capability: a pure TypeScript adapter in `game/`, React as host only, and standard `mechanic.*` events added to `lai.gameplay-event` v1 that never carry correctness | Proposed | `docs/EML-ADR-082-084` (LAI 01 registers; LAI 04 owns the engine side, EML-20) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Sources: EML-19 drafts B and C (PR #339). Engine work deferred by the manager until Phase 1 lands |
+| ADR-084 | Puzzle submission idempotency and answer secrecy: a nullable client attempt id replays a retried submission, the server records the served variant and hint count, and each kind declares the answer fields it withholds | Proposed | `docs/EML-ADR-082-084` (LAI 01, EML-04; LAI 06 consulted) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Source: EML-19 draft D (PR #339), EML-01 Q3 to Q5. Includes a database migration (owner D4) |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5103,3 +5106,101 @@ unit-testable by time alone. Rollers do not collide with other bodies or the wor
 lanes clear of solids. Reduced motion does not slow rollers (that would break the time-keyed
 schedule); the steady warning and the platforming setting are the accommodations. A host that
 wants a moving collider (a log to stand on) must come back with a new ADR.
+
+## ADR-082: The Educational Mechanics Library is the declared `PuzzleRules` registry: mechanic kinds are `PuzzleKind` values, descriptors sit beside the graders, and a config is an `AreaPuzzle` revision body
+
+Status: Proposed (LAI 01, EML epic #332). Owner decisions D1, D2 and D3 (2026-12-08) approved the
+direction and the number. Builds on ADR-033 (one Django backbone), ADR-047 (versioned content,
+session pinning) and ADR-076 (gameplay submissions). Not accepted.
+
+**Context.** The Educational Mechanics Library (EML) needs a versioned, reusable registry of
+educational mechanics. `main` already has one for ten kinds: `PuzzleRules` in
+`lai/apps/regions/puzzles.py`, with a per-band validator and a deterministic grader for each
+`PuzzleKind`, ADR-047 revisions, `PuzzleAttempt`, `SkillEvidence` and scoring. It lacks declared
+descriptors, a per-kind schema version, a declarative config schema and a client registry
+(`docs/eml/EML-01-mechanic-inventory.md`).
+
+**Decision.**
+
+1. EML mechanic kinds are the existing `PuzzleKind` values. Kinds are never renamed. No second
+   enum, grader, model or progress store is added.
+2. Each kind's descriptor is declared beside its grader in `RULES` (configuration schema version,
+   submission keys, skill rule, variants, presentations, commit methods, engine capabilities,
+   entity slots, asset slots and secret fields) and exported read-only. The module-level kind sets
+   are derived from it.
+3. A mechanic config is an `AreaPuzzle` revision body. It gains an optional `configSchemaVersion`,
+   read as 1 when absent, so every stored body, pinned revision and content id stays valid. A
+   breaking change of shape is a new schema version with a pure upgrade, or a new kind.
+4. Each kind publishes a declarative schema `{kind, version, bands}` in the subset
+   `apps/core/content_schema.py` supports, for the Admin editor and for generated content. The
+   Python `band_problems` stays the authority for cross-field rules; a body must pass both.
+5. Objective ids belong to a configured puzzle (where it sits in the world graph, NAV-ENGINE-02),
+   not to the kind.
+6. The client has one registry keyed by kind, replacing the per-kind conditionals.
+7. Adventure steps (`apps/adventures/engine.py`) and chest challenges (`apps/education/challenges.py`,
+   Question Studio) stay adjacent systems for the MVP (owner D1). Converging them needs its own
+   decision.
+
+**Consequences.** Adding a mechanic is one descriptor, one grader, one schema, one client entry and
+their tests. Existing content, saves and rewards are unchanged. The descriptor is the contract for
+the Admin editor, the engine adapters (ADR-083) and AI quest generation (LAI-AI-07), which must
+validate generated configs with the same schema and validator as authored ones.
+
+## ADR-083: The mechanic runtime is an engine capability: a pure TypeScript adapter in `game/`, React as host only, and standard `mechanic.*` events added to `lai.gameplay-event` v1 that never carry correctness
+
+Status: Proposed (registered by LAI 01 for the EML epic #332; the engine side is LAI 04's, EML-20).
+Owner decisions D3 and D6 (2026-12-08) approved the direction and the number. Builds on ADR-020
+(the engine never grades) and ADR-076. Not accepted.
+
+**Context.** Area puzzles render today through a React layer (`AreaPuzzleLayer`) with 3D cues; only
+the choice kinds can be answered by landing, bouncing or bumping. New physical mechanics need an
+engine-side runtime that any client can implement from the exported descriptor.
+
+**Decision.**
+
+1. A mechanic runtime is a pure TypeScript adapter in `game/`, installed as an engine capability,
+   with no React, DOM, Django or AWS imports. Its lifecycle (mount, reset, dispose) is idempotent
+   and reuses the existing capability lifecycle. It refuses a config whose `configSchemaVersion`
+   it does not know.
+2. React hosts dialogs and the HUD only. The panel route stays available for every kind, with
+   equal credit (ADR-076).
+3. The engine never grades. It simulates locally for feedback, proposes a submission that matches
+   the descriptor's submission shape, and renders the server's outcome, which arrives as data.
+4. Standard events (`mechanic.started`, `mechanic.interacted`, `mechanic.submitted`,
+   `mechanic.hintRequested`, `mechanic.reset`, `mechanic.exited`) are additive members of
+   `lai.gameplay-event` v1, a minor version under the existing contract rules, with golden vectors
+   shared with Django. None carries correctness.
+5. New mechanics are engine capabilities. Existing React puzzles migrate one kind at a time, each
+   with parity tests.
+
+**Consequences.** Physical and accessible routes share one submission path. Unity or mobile clients
+can implement the same contract. The engine work is deferred until the Phase 1 registry work lands
+(manager, 2026-12-08).
+
+## ADR-084: Puzzle submission idempotency and answer secrecy: a nullable client attempt id replays a retried submission, the server records the served variant and hint count, and each kind declares the answer fields it withholds
+
+Status: Proposed (LAI 01, EML-04; LAI 06 consulted). Owner decisions D3, D4, D5 and D11
+(2026-12-08) approved the direction and the number. Not accepted.
+
+**Context.** `play.solve_puzzle` is safe once a puzzle is solved (world change and reward claimed
+once), but a retried wrong submission records a second `PuzzleAttempt` and a second `SkillEvidence`
+row, which skews mastery. The server does not know which variant was served or how many hints were
+shown; it trusts the client. And the bootstrap sends every band parameter, answers included, to the
+client, by design today (`puzzles.py`: no kind needs a secret answer).
+
+**Decision.**
+
+1. `PuzzleAttempt` gains a nullable `client_attempt_id`, unique per session when present. A solve
+   request that repeats one returns the recorded outcome and records nothing new. Requests without
+   it behave exactly as today. The migration runs locally and in CI only; deployed databases need a
+   separately approved window (owner D4).
+2. The server records the variant it served and the hint count it showed for each puzzle visit, so
+   evidence no longer depends on client-reported values alone. The client keeps choosing the
+   variant for now; server and adaptive choice come with Phase 5 (owner D11).
+3. Each kind declares `secretFields`, the band config paths the bootstrap must withhold. The list is
+   empty for every kind today, so authored puzzles keep instant client feedback. Secret mode must be
+   enforced before any AI-generated puzzle reaches a child (LAI-AI-07; owner D5).
+
+**Consequences.** Retries are safe for evidence as well as rewards. Grading, rewards and existing
+records are unchanged. Turning on secret fields for a kind later moves that kind's instant
+feedback to the server, which is a per-kind change with its own tests.

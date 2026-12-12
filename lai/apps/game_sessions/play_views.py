@@ -25,8 +25,8 @@ from apps.quests.services import (
 from apps.regions.models import PlacementKind, TreasureChest, WorldObjectPlacement
 from apps.users.scoping import ChildScopedAPIView
 
+from . import discovery, play_state
 from . import play as services
-from . import play_state
 from .runtime_auth import GameRuntimeAccessMixin
 from .serializers import (
     AnswerRequest,
@@ -84,6 +84,10 @@ class RegionView(GameRuntimeAccessMixin, ChildScopedAPIView):
             region = play_state.published_region(region_id)
             if not region.supports_band(self.child.age_band):
                 raise play_state.RegionNotFound  # not for this age band (FP-D2)
+            if not services.has_open_region_session(
+                self.child, region
+            ) and not discovery.region_entry_open(self.child, region):
+                raise play_state.RegionNotFound  # locked Place or Island (LAI-NAV-06)
         except play_state.RegionNotFound as error:
             raise api_error(error) from None
         state = play_state.region_bootstrap(self.child, region)

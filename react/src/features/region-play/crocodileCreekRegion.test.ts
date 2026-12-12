@@ -19,6 +19,8 @@ import { buildRegionManifest } from './regionManifest';
 import { withServerCatalog } from './regionManifestRepository';
 import { tryParseRegionPlayConfig } from './regionPlayConfig';
 import { toRegionSceneModel } from './sceneModel';
+import { sceneExit } from '../island-map/three/runtime/ThreeLocationWorldView';
+import { standardExits } from '../portal/destinations/standardExits';
 
 /**
  * Crocodile Creek (Treasure Rush 2.0 slice, #136, increment 1) on the client: the scene the Django
@@ -200,6 +202,17 @@ describe('the Crocodile Creek manifest', () => {
     expect(built().manifest.copy.altNav).toEqual({
       label: 'Go back to Treasure Cove',
       to: 'explore/treasure-rush-cove',
+    });
+  });
+
+  it('D-NAV-16: that way back is the standard step back, so the scene adds no link of its own', () => {
+    const child = 'child-1';
+    expect(sceneExit(child, built().manifest)).toBeNull();
+    const exits = standardExits({ childId: child, pathname: `/island/${child}/explore/${REGION}` });
+    expect(exits[0]).toEqual({
+      kind: 'previous',
+      label: 'Back to Treasure Cove',
+      href: `/island/${child}/explore/treasure-rush-cove`,
     });
   });
 
