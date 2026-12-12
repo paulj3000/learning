@@ -19,7 +19,9 @@ from ..services.safety import _CONTACT_DETAILS
 from .base import ModelRequest, ProviderError
 
 # JSON keys that identify a child, a family or an account. Compared case-insensitively with
-# separators removed, so `child_id`, `childId` and `Child-ID` all match.
+# separators removed, so `child_id`, `childId` and `Child-ID` all match, and as a suffix, so a
+# composite key (`child_nickname`, `parentEmail`, `guardianPhoneNumber`) matches too (LAI-AI-18).
+# The game's own keys never end in one of these (NPCs are `characterName`).
 FORBIDDEN_KEYS = frozenset(
     {
         "childid",
@@ -47,6 +49,8 @@ FORBIDDEN_KEYS = frozenset(
     }
 )
 
+_FORBIDDEN_SUFFIXES = tuple(sorted(FORBIDDEN_KEYS))
+
 _JSON_KEY = re.compile(r'"([A-Za-z0-9_\- ]{1,64})"\s*:')
 
 
@@ -62,7 +66,7 @@ def findings(request: ModelRequest) -> list[str]:
     """Category names of what the request would leak (empty when clean). Never the text."""
     found: list[str] = []
     for text in (request.system_prompt, *(part.text for part in request.content)):
-        if any(_normalise(key) in FORBIDDEN_KEYS for key in _JSON_KEY.findall(text)):
+        if any(_normalise(key).endswith(_FORBIDDEN_SUFFIXES) for key in _JSON_KEY.findall(text)):
             found.append("identifier-key")
         if _CONTACT_DETAILS.search(text):
             found.append("contact-details")

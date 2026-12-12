@@ -117,9 +117,12 @@ quest's authored title and stage heading. `recent_level` is not yet computed ser
    Unparseable reply: `INVALID_SCHEMA`.
 6. Guardrail intervened: `BLOCKED_GUARDRAIL`, the redirect line, a SafetyEvent (SYSTEM).
 7. Contract validation (exact ports of the TypeScript validators): `INVALID_CONTENT`.
-8. Django output policy (`content_safety.boundary_violations`): secrecy, dependency, claims of
+8. Django output policy (`content_safety.output_violations`): secrecy, dependency, claims of
    humanity or loneliness, impersonation, diagnosis or discipline, contact details, and learning
-   judgments (now on the companion too): `INVALID_CONTENT` plus a SafetyEvent (OUTPUT).
+   judgments (now on the companion too), plus unsafe topics (self-harm, sexual or romantic
+   content, alcohol and drugs, dangerous activities, graphic violence, purchase pressure), on
+   spokenText and on every choice label, after Unicode normalisation (LAI-AI-18):
+   `INVALID_CONTENT` plus a SafetyEvent (OUTPUT).
 9. Model disposition REDIRECT/STOP: the redirect line, a SafetyEvent (OUTPUT, HIGH for STOP),
    with categories such as `companion-turn-hint` and `tutor-turn-give_hint`.
 10. Otherwise the validated turn, `source: "AI"`.
