@@ -54,6 +54,7 @@ import {
   GameplayEventFactoryService,
   GameplaySettingsService,
   RequirementCheckService,
+  emitPresentation,
   onPresentation,
   type GameplaySettings,
   type HazardRecoveryRequest,
@@ -61,6 +62,7 @@ import {
 } from '../components/common';
 import { AbilitiesService } from '../components/abilities';
 import { PlatformsService } from '../components/platforms';
+import { SpawnService } from '../components/spawn';
 import { TargetCommitsService } from '../components/targetCommits';
 import {
   createGameplayEventFactory,
@@ -112,9 +114,14 @@ export interface StandardEngineOptions {
   input: StandardInput | MovementInputSource;
   /** An existing AABB provider (with authored colliders); otherwise a new, empty one. */
   physics?: AabbPhysicsProvider;
-  /** Where the child starts, feet position. */
+  /** Where the child starts, feet position. Wins over a spawn point. */
   startPosition?: Vec3Like;
   startYaw?: number;
+  /**
+   * GE-SPAWN-01: with `gameplay.spawn` installed and no `startPosition`, start at this spawn
+   * point (an unknown id falls back to the default point; omitted means the default).
+   */
+  startSpawnId?: string;
   /** Reduced motion at start; change it later through `handle.settings.reducedMotion`. */
   reducedMotion?: boolean;
   /** Bind gameplay claims to this realm, adventure, area and session. Omit for no claims. */
@@ -172,6 +179,12 @@ export interface StandardEngineHandle {
   readonly camera: CameraRig | null;
   /** The avatar, when the adventure requests `character.avatar` (and it is enabled). */
   readonly avatar: AvatarController | null;
+  /**
+   * GE-SPAWN-01: puts the child at a spawn point at once (the named one, else the default),
+   * stops them, resets the camera and emits `PlayerSpawned { reason: 'RESPAWN' }`. Not a
+   * recovery and never a cost. Returns false when `gameplay.spawn` has no points.
+   */
+  respawn(spawnId?: string): boolean;
   dispose(): void;
 }
 
@@ -256,7 +269,11 @@ export function wireStandardGameplay(
   let pendingRecovery: HazardRecoveryRequest | null = null;
   let reportedRecovery: HazardRecoveryRequest | null = null;
 
-  const start = options.startPosition ?? { x: 0, y: 0, z: 0 };
+  // GE-SPAWN-01: an explicit start position wins; otherwise the requested or default spawn.
+  const spawns = runtime.services.get(SpawnService);
+  const startSpawn =
+    options.startPosition === undefined ? (spawns?.resolve(options.startSpawnId) ?? null) : null;
+  const start = options.startPosition ?? startSpawn?.position ?? { x: 0, y: 0, z: 0 };
   const controller = new FirstPersonController({
     ...(locomotion ? { locomotion } : {}),
     // Jumping is a capability: off unless the adventure requests movement.jump.
@@ -286,6 +303,25 @@ export function wireStandardGameplay(
   });
   if (options.startYaw !== undefined) {
     controller.yaw = options.startYaw;
+  } else if (startSpawn) {
+    controller.yaw = startSpawn.yaw;
+  }
+  // Reported on the first step, not now: hosts subscribe after the handle exists (or in setup).
+  if (startSpawn) {
+    let reported = false;
+    runtime.resources.track(
+      runtime.systems.add({
+        id: 'engine.spawnStart',
+        phase: 'simulation',
+        // After the movement system (-100): the transform already shows the spawn.
+        order: -90,
+        update() {
+          if (reported) return;
+          reported = true;
+          emitPresentation(runtime, 'PlayerSpawned', { spawnId: startSpawn.id, reason: 'START' });
+        },
+      }),
+    );
   }
 
   const movement = installMovementSystem(runtime as never, {
@@ -458,6 +494,14 @@ export function wireStandardGameplay(
     settings,
     camera,
     avatar,
+    respawn(spawnId) {
+      const target = runtime.services.get(SpawnService)?.resolve(spawnId) ?? null;
+      if (!target) return false;
+      controller.teleport(target.position.x, target.position.z, target.yaw);
+      camera?.reset();
+      emitPresentation(runtime, 'PlayerSpawned', { spawnId: target.id, reason: 'RESPAWN' });
+      return true;
+    },
     dispose: () => runtime.dispose(),
   };
 }
