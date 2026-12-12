@@ -6,6 +6,8 @@ import {
   travelTo,
   type ServerAccess,
 } from '@lai/game-engine/navigation';
+import { read } from '../../../api/parse';
+import { destinationAccess } from './accessApi';
 import { worldGraph } from './worldGraph';
 
 /**
@@ -160,11 +162,29 @@ describe('locked carries why, and is never a way in (decision 2)', () => {
 
 /**
  * Malformed v1 bodies. CLAUDE.md section 13 requires external data to be validated at runtime,
- * and decision 7 requires a bad read to fail closed. The graph reads the body as typed, so these
- * pin what happens when the server (or anything between) sends something else. Each `it.fails`
- * is a defect reported to LAI 12 on #359: it passes, and so reports itself, once fixed.
+ * and decision 7 requires a bad read to fail closed.
+ *
+ * The network path is guarded: 02c's reader (`accessApi.ts`) refuses all of these before they
+ * reach the graph, which the first block below checks. The engine's own `canAccessDestination`
+ * still reads its argument as typed. Each `it.fails` there is defence in depth, reported to
+ * LAI 12 on #359. It passes, and so reports itself, if the engine is hardened.
  */
-describe('a malformed v1 body never opens anything (decision 7, CLAUDE.md section 13)', () => {
+describe("02c's reader refuses a malformed v1 body before the graph sees it", () => {
+  const row = (open: unknown) => ({ slug: 'pirate-builder-bay', open });
+  it.each([
+    ['open as the string "false"', { version: 1, places: [row('false')], areas: [] }],
+    ['open as 1', { version: 1, places: [row(1)], areas: [] }],
+    ['open missing', { version: 1, places: [{ slug: 'pirate-builder-bay' }], areas: [] }],
+    ['no lists', { version: 1 }],
+    ['null lists', { version: 1, places: null, areas: null }],
+    ['a list that is an object', { version: 1, places: {}, areas: [] }],
+    ['a row with no slug', { version: 1, places: [{ open: true }], areas: [] }],
+  ])('%s is refused', (_name, body) => {
+    expect(() => read(body, destinationAccess)).toThrow();
+  });
+});
+
+describe('the engine itself, given a malformed body, never opens anything (defence in depth)', () => {
   const node = bundled[0];
   function withRow(open: unknown): ServerAccess {
     return {
