@@ -1,14 +1,32 @@
 # Game Engine Core: implementation status
 
-- **Status:** Proposed (development only; nothing merged to `main`, nothing owner-accepted)
+- **Status:** Accepted for Engine 1.0 (GE-090 owner-accepted 2026-11-22 on candidate `60ab15a4`, merged to `main`); every other item's acceptance is as listed below
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-18
+- **Last reviewed:** 2026-12-07 (GE-STAB-01 reconciliation against `main` `5c53ef9a`)
 - **Related ADRs:** ADR-020, ADR-063
-- **Related tickets:** GE-001 to GE-090
-- **Canonical sources:** `git log origin/core/gameengine`, the GE cards on Trello, [acceptance-requirements.md](acceptance-requirements.md)
+- **Related tickets:** GE-001 to GE-090, GE-STAB-01
+- **Canonical sources:** `git log --first-parent main`, the GE cards on Trello, [acceptance-requirements.md](acceptance-requirements.md), the GE-090 section of [IMPLEMENTATION_STATUS](../../IMPLEMENTATION_STATUS.md)
 
-States: **Built** (code and unit tests on `core/gameengine`), **In progress** (in a workstream
-worktree, not yet merged), **Planned**. No item is Owner Accepted or Complete.
+States: **Built** (code and unit tests, first on the retired `core/gameengine` branch, now on
+`main`), **Development Complete**, **Complete**, **Planned**. Only GE-090 (Engine 1.0) and the
+cards marked Accepted in section 3.1 are owner-accepted; no other item is.
+
+### How the engine reached `main` (merge SHAs, first parent of `main`)
+
+| Step | Merge on `main` | Date |
+|---|---|---|
+| Engine core integration (`integration/20261119-game-engine-core`, which carried `core/gameengine` and every GE workstream) | PR #44, `09bf988e` | 2026-11-20 |
+| GE-090 D6 CI baseline (with #53, #54, #57) | PR #50, `daac25fc` | 2026-11-22 |
+| GE-090 remaining PRs, in order | #49 `ff64cf3e`, #46 `7d0d5960`, #47 `92e55903`, #52 `556a4308`, #48 `4448cd9d`, #55 `e31e2274`, #58 `ed6b0afc` | 2026-11-22 |
+| GE-L16 raised Solid clearance | PR #59, `4b949994` | 2026-11-23 |
+| GE-090-D7 browser acceptance defects | PR #63, `1b0a50a3` | 2026-11-23 |
+| GE-090-D8 adult exit | PR #67, `2319af54` | 2026-11-24 |
+| GE-247 engine follow-ups | PR #92, `1c1c34e1` | 2026-11-25 |
+| GE-D5 and GE-D8 engine defects | PR #95, `bdfefa3a` | 2026-11-25 |
+| GE-L17 archway passages | PR #94, `42c0239b` | 2026-11-25 |
+
+The `core/gameengine` branch is retired: its history is on `main` through `09bf988e`. The
+commits in the table in section 1 are reachable from `main`.
 
 ## 1. Work packages
 
@@ -45,7 +63,7 @@ worktree, not yet merged), **Planned**. No item is Owner Accepted or Complete.
 | Phase 5 (part 1) | Stabilization: disposal, fixed timestep | Built | `ce4974b5` | 22 passed, 1 expected fail (GE-L10) |
 | Phase 5 (part 2) | Stabilization: scene transitions, camera/avatar sync, checkpoint restoration, accessibility, event delivery, duplicate claims, import boundaries | Built (tests only) | merge of `4ead4dd2` | Engine 644 (+1 expected fail); game-engine React 98 (+1 expected fail, GE-S1) through the gate; typecheck clean. No new correctness defect; GE-S1, GE-L12, GE-L13, GE-T1 recorded |
 | GE-070 to GE-076 | Realm migrations, legacy retirement | GE-070, GE-071, GE-075: Development Complete. GE-072, GE-073, GE-074: Complete. All on `main`. GE-076: In Development (section 3) | | Trello |
-| GE-090 | Integration and merge readiness | Complete; owner-accepted 2026-11-22 (Engine 1.0 on `60ab15a4`) | | EC2 run 45022991853; CI 45022996622 |
+| GE-090 | Integration and merge readiness | Complete; owner-accepted 2026-11-22 (Engine 1.0 on `60ab15a4`) | merges `daac25fc` (#50) to `ed6b0afc` (#58) | EC2 run 45022991853; CI 45022996622 |
 
 ## 2. Checks run (development cadence)
 
@@ -82,8 +100,8 @@ completion** (code on `main`, unit and regression tests pass) from **manual game
 | Bridge and parity | GE-065 to GE-069, GE-073F, GE-L14 | Development Complete, on `main` | Pending |
 | Realm migrations | GE-070 Treasure Rush, GE-071 Pirate's Leap, GE-075 remaining locations | Development Complete, on `main` | Pending (owner playthroughs) |
 | Collision | GE-L16 raised Solid clearance (#59) | Development Complete, on `main` | Pending |
-| Asset Library engine side | GE-247 (#70, #75, #77, #78); follow-ups PR #92 (tests and docs, merge authorized) | Development Complete | Pending |
-| Archways | GE-L17 (PR #94) | Development Complete; owner: do not merge | Pending merge decision, then acceptance |
+| Asset Library engine side | GE-247 (#70, #75, #77, #78); follow-ups PR #92 (merged after this audit, `1c1c34e1`) | Development Complete, on `main` | Pending |
+| Archways | GE-L17 (PR #94) | Development Complete; merged after this audit (`42c0239b`, 2026-11-25) | Pending |
 | Browser defects | GE-090-D7 (#63), GE-090-D8 (#67) | Development Complete, on `main` | Pending: confirm the Treasure Rush camera button; no browser rerun since #67 |
 | Scoring | GE-100 to GE-110 (LAI 06) | Development Complete, on `main`; economy off | Pending (LAI 06's cards) |
 | Parent | GE-001 | In Development until GE-076 closes | n/a |
@@ -105,9 +123,10 @@ owner, is an enhancement, or is a flaky test caused by the environment.
 
 ### 3.3 Readiness for final acceptance
 
-- Ready for the owner's final acceptance at the development level, once PR #92 merges.
-- GE-L17 (PR #94) is a separate merge decision; until it merges, a whole-bounds Solid or Automatic
-  `archway` profile can seal the castle's doorways. No such profile exists today.
+- Ready for the owner's final acceptance at the development level. PR #92 has since merged
+  (`1c1c34e1`), as has PR #95 (`bdfefa3a`).
+- GE-L17 (PR #94) has since merged (`42c0239b`, 2026-11-25), so archway passages are on `main`.
+  Its owner acceptance is not recorded.
 - Manual gameplay acceptance is still required and is not something an agent can record:
   - owner playthroughs: Treasure Rush and Pirate's Leap, Storykeeper Castle (SC-R12 P-1 to P-16,
     Q-1 to Q-18), Heart of Firepeak (FPV-24), North Pole (SEA-04);

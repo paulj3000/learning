@@ -15,10 +15,13 @@ The registry is derived, never hand-listed, from data the server already trusts:
   client flow posts them), which includes `GREAT_STORYBOOK_RESTORED*`;
 - the castle's room discoveries (`castle-room:<id>`, `castle_rooms.json`).
 
-A key an *adventure* records that is not a page key (for example `BRIDGE_REPAIRED`) is **not**
-protected, because the island's own runtime legitimately posts those (a placed plank, a repaired
-lighthouse). Adventures stay the only producers of protected adventure keys: the producer is the
-adventure template slug and the step that writes the change.
+A key an *adventure* records that is not a page key is **not** protected by default, because the
+island's own runtime legitimately posts those (a placed plank, a repaired lighthouse). The
+exceptions are named in `PROTECTED_ADVENTURE_KEYS`: the harbour bridge's `BRIDGE_REPAIRED` and
+`TIDE_GATE_SET` (LAI-NAV-09, owner D13, 2026-12-08), which only their bridge-repair adventures
+may record, so the 3D Beat the Tide trial or a forged POST cannot. Adventures stay the only
+producers of protected adventure keys: the producer is the adventure template slug and the step
+that writes the change.
 
 This module imports no model, so the progression service can use it without an import cycle.
 """
@@ -40,6 +43,14 @@ SERVER_ONLY = "server"
 
 #: Keys that are protected by name even if the export did not list them.
 PROTECTED_PREFIXES = ("GREAT_STORYBOOK_RESTORED", "castle-room:")
+
+#: Adventure keys protected by name (LAI-NAV-09, D13): only their producing adventures write them.
+PROTECTED_ADVENTURE_KEYS = frozenset({"BRIDGE_REPAIRED", "TIDE_GATE_SET"})
+
+#: Protected keys whose WORLD_CHANGE reward rules stay unpaid (owner D15, 2026-12-08): protecting
+#: them must not switch on a reward no child has ever received (the spiral shell). The rule and
+#: its item stay defined; a later decision chooses what awards it.
+UNREWARDED_KEYS = frozenset({"BRIDGE_REPAIRED", "TIDE_GATE_SET"})
 
 
 @dataclass(frozen=True)
@@ -130,8 +141,10 @@ def registry() -> dict[str, ProtectedKey]:
         if key in protected:
             continue
         for location, change_type, producers in entries:
-            if not any(p.kind == ADVENTURE for p in producers) or key.startswith(
-                PROTECTED_PREFIXES
+            if (
+                not any(p.kind == ADVENTURE for p in producers)
+                or key.startswith(PROTECTED_PREFIXES)
+                or key in PROTECTED_ADVENTURE_KEYS
             ):
                 protect(key, location, change_type, producers)
     # Castle rooms.
