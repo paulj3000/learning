@@ -1,18 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import * as engine from '@lai/game-engine/components';
 import {
   advanceMotion,
   createPathMotion,
   initialMotionState,
   motionOffset,
 } from '@lai/game-engine/components';
-import {
-  movingPlatforms,
-  trajectory,
-  type MotionModule,
-} from '../../../../test/crossRealm/platformMotionTrajectory';
+import { movingPlatforms, trajectory } from '../../../../test/crossRealm/platformMotionTrajectory';
 
 /**
  * The island map's platforms move on the engine's `pathMotion` (LAI-14, task 3). The island
@@ -105,25 +100,39 @@ describe('island-map platform motion on the engine pathMotion', () => {
   });
 });
 
+const GOLDEN = resolve(process.cwd(), 'src/test/crossRealm/fixtures/platformMotion.golden.json');
+const readGolden = () => JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, number[][][]>;
+
 describe('parity with the deleted island-map platformMotion', () => {
-  const golden = JSON.parse(
-    readFileSync(
-      resolve(process.cwd(), 'src/test/crossRealm/fixtures/platformMotion.golden.json'),
-      'utf8',
-    ),
-  ) as Record<string, number[][][]>;
+  /**
+   * Maintenance (opt-in, `LAI_RECORD_PLATFORM_GOLDEN=1`): when a realm adds or removes a moving
+   * platform the coverage test below fails. Run this file with the variable set to record the new
+   * platforms from the engine and drop removed ones. An existing entry is never rewritten, so the
+   * entries recorded with the deleted module stay the parity reference; a change to one of those
+   * means a behaviour change, made deliberately by editing the golden in that PR.
+   */
+  it.runIf(process.env.LAI_RECORD_PLATFORM_GOLDEN === '1')(
+    'records golden entries for new moving platforms (opt-in)',
+    async () => {
+      const golden = readGolden();
+      const next: Record<string, number[][][]> = {};
+      for (const platform of await movingPlatforms()) {
+        next[platform.key] = golden[platform.key] ?? trajectory(platform.motion);
+      }
+      writeFileSync(GOLDEN, `${JSON.stringify(next)}\n`);
+    },
+  );
 
   it('covers every authored moving platform, and nothing stale', async () => {
     const keys = (await movingPlatforms()).map((platform) => platform.key);
     expect(keys.filter((key) => !key.startsWith('synthetic/')).length).toBeGreaterThan(0);
-    expect(keys.sort()).toEqual(Object.keys(golden).sort());
+    expect(keys.sort()).toEqual(Object.keys(readGolden()).sort());
   });
 
   it('replays every golden trajectory exactly (both speeds, return to start, restores)', async () => {
+    const golden = readGolden();
     for (const platform of await movingPlatforms()) {
-      expect(trajectory(engine as unknown as MotionModule, platform.motion), platform.key).toEqual(
-        golden[platform.key],
-      );
+      expect(trajectory(platform.motion), platform.key).toEqual(golden[platform.key]);
     }
   });
 });

@@ -36,7 +36,7 @@ All paths under `react/src/features/island-map/three/` unless noted.
 | Input | `pointerControls.ts` (keyboard, pointer, touch), `gamepadInput.ts` | 313, 166 | Live |
 | Camera | `playerCamera.ts`, `cameraHeightFollower.ts`, `cameraPreference.ts`, `playerPresentation.ts` | 403 and others | Live (third-person default, first-person option) |
 | Avatar and animation | `playerAvatar.ts`, `playerAnimation.ts`, `playerAvatarCatalog.ts`; root-motion pinning (`withoutRootMotionFor`) | 434, 361, 177 | Live; imports child-profile and NPC Manager feature code |
-| Platforms | `platforms/platformSpec.ts`, `platformSystem.ts`, `platformMotion.ts`, `platformPresentation.ts` (static, moving, plates, switches, signals, appearing, vanishing, bounce, turntables) | 466, 563, 165, 215 | Live; imports manifest and world-object types |
+| Platforms | `platforms/platformSpec.ts`, `platformSystem.ts`, `platformMotion.ts` (retired 2026-12-12, LAI-14: the engine's `components/pathMotion.ts` replaced it), `platformPresentation.ts` (static, moving, plates, switches, signals, appearing, vanishing, bounce, turntables) | 466, 563, 165, 215 | Live; imports manifest and world-object types |
 | Collision derivation | `runtime/derivedColliders.ts`, `runtime/collisionProfile.ts`, `runtime/collisionDebug.ts` | 337 and others | Live |
 | Triggers | `runtime/worldTriggerTracker.ts` | | Live |
 | Event bus | `worldEngineEvents.ts` (`WorldEngineEventBus`) | 136 | Live; the Phaser bus `worldEvents.ts` is separate (ADR-008) |

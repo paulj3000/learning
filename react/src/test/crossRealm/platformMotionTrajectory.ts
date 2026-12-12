@@ -1,3 +1,11 @@
+import {
+  advanceMotion,
+  copyMotionState,
+  createPathMotion,
+  initialMotionState,
+  motionOffset,
+  pathEnd,
+} from '@lai/game-engine/components';
 import { manifestForBand } from '../../features/island-map/three/runtime/manifestForBand';
 import {
   applyTuning,
@@ -10,39 +18,10 @@ import { SERVER_REALMS } from './serverRealms';
  * task 3). `platformMotion.golden.json` was recorded with the island map's own
  * `platforms/platformMotion.ts` before it was deleted in favour of the engine's `pathMotion`;
  * the parity test replays the same frames through the engine and expects the same numbers.
+ *
+ * The replay calls the engine's functions directly and fully typed. (The recording used the
+ * island-map module, whose signatures were the same; it no longer exists to be called.)
  */
-
-/** The motion API both modules expose (the engine's is a byte-for-byte port). */
-export interface MotionModule {
-  createPathMotion: (
-    path: PlatformMotionSpec['path'],
-    mode?: 'LOOP' | 'PING_PONG' | 'ONCE',
-    pause?: number,
-  ) => unknown;
-  initialMotionState: () => MotionState;
-  copyMotionState: (source: MotionState, into: MotionState) => MotionState;
-  advanceMotion: (
-    motion: never,
-    state: MotionState,
-    seconds: number,
-    speed: number,
-    toStart?: boolean,
-  ) => boolean;
-  motionOffset: (
-    motion: never,
-    state: MotionState,
-    out: { x: number; y: number; z: number },
-  ) => { x: number; y: number; z: number };
-  pathEnd: (motion: never) => { x: number; y: number; z: number };
-}
-
-interface MotionState {
-  from: number;
-  direction: 1 | -1;
-  along: number;
-  pauseLeft: number;
-  finished: boolean;
-}
 
 export interface MovingPlatform {
   /** `<realm id>/<platform id>`. */
@@ -138,34 +117,24 @@ export async function movingPlatforms(): Promise<MovingPlatform[]> {
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /** Samples `[x, y, z, from, direction, along, pauseLeft, finished, moved]` along a fixed schedule. */
-export function trajectory(module: MotionModule, motion: PlatformMotionSpec): number[][][] {
-  const path = module.createPathMotion(
-    motion.path,
-    motion.mode ?? 'PING_PONG',
-    motion.pauseSeconds ?? 0,
-  ) as never;
-  const end = module.pathEnd(path);
+export function trajectory(motion: PlatformMotionSpec): number[][][] {
+  const path = createPathMotion(motion.path, motion.mode ?? 'PING_PONG', motion.pauseSeconds ?? 0);
+  const end = pathEnd(path);
   return SPEED_FACTORS.map((factor) => {
     const speed = motion.speed * factor;
-    const state = module.initialMotionState();
-    const saved = module.initialMotionState();
+    const state = initialMotionState();
+    const saved = initialMotionState();
     const offset = { x: 0, y: 0, z: 0 };
     const samples: number[][] = [[round(end.x), round(end.y), round(end.z)]];
     const total = FORWARD + RETURN + AGAIN;
     for (let frame = 0; frame < total; frame += 1) {
       const toStart = frame >= FORWARD && frame < FORWARD + RETURN;
       // platformSystem saves the state, advances, and may restore it (blocked by the child).
-      module.copyMotionState(state, saved);
-      const moved = module.advanceMotion(
-        path,
-        state,
-        FRAMES[frame % FRAMES.length]!,
-        speed,
-        toStart,
-      );
-      if (frame % 97 === 13) module.copyMotionState(saved, state);
+      copyMotionState(state, saved);
+      const moved = advanceMotion(path, state, FRAMES[frame % FRAMES.length]!, speed, toStart);
+      if (frame % 97 === 13) copyMotionState(saved, state);
       if (frame % SAMPLE_EVERY !== 0) continue;
-      module.motionOffset(path, state, offset);
+      motionOffset(path, state, offset);
       samples.push([
         round(offset.x),
         round(offset.y),
