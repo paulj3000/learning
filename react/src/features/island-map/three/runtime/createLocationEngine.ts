@@ -70,6 +70,7 @@ import { createGuidedWalk, type GuidedWalk } from './guidedWalk';
 import { isFixedPlatform, walkHazardsOf } from './manifestWalkability';
 import {
   CameraAssist,
+  colliderClearance,
   colliderObstruction,
   lookDirection,
   PlayerCameraController,
@@ -786,6 +787,8 @@ export function createLocationEngine<R extends RendererLike>(
       eyeHeight: EYE_HEIGHT,
       reducedMotion: options.reducedMotion,
       obstruction: colliderObstruction(colliders, boundaryBoxes),
+      // GE-CAM-01: never end inside, or clip through, a collider at a corner or thin post.
+      clearance: colliderClearance(colliders, boundaryBoxes),
     },
   );
   if (playerCamera.mode === 'third-person') {
