@@ -14,9 +14,9 @@
 #   Django:           ready
 #   Nightly shutdown: enabled
 #   CloudFront:       https://d111111abcdef8.cloudfront.net
-#   Game:             https://lai.pauldimitriu.com/
-#   API:              https://api.pauldimitriu.com
-#   Admin:            https://ladm.pauldimitriu.com/admin/
+#   Game:             https://dev-lai.pauldimitriu.com/
+#   API:              https://dev-api.pauldimitriu.com
+#   Admin:            https://dev-ladm.pauldimitriu.com/admin/
 #   Shutdown:         00:00 America/Los_Angeles (next 2026-11-17 00:00 PST)
 #   Startup:          07:35 America/Los_Angeles, available by 08:00 (next 2026-11-17 07:35 PST)
 #

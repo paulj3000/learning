@@ -94,9 +94,3 @@
   box-shadow: var(--shadow-card);
   color: var(--color-text-muted);
 }
-
-.backLink {
-  align-self: flex-start;
-  font-weight: 600;
-  color: var(--color-primary);
-}

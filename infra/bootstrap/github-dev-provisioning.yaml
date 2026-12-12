@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: One-time owner-managed GitHub OIDC bootstrap for LAI DEV provisioning.
+Parameters:
+  CreateGithubOidcProvider:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+    Description: Set true only if the account has no GitHub Actions OIDC provider.
+  ProvisioningPolicyArn:
+    Type: String
+    AllowedPattern: 'arn:aws:iam::[0-9]{12}:policy/.+'
+    Description: ARN of an existing owner-reviewed customer-managed DEV provisioning policy in this account.
+Conditions:
+  CreateProvider: !Equals [!Ref CreateGithubOidcProvider, 'true']
+Resources:
+  GithubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateProvider
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+  ProvisioningRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: lai-github-dev-provisioning
+      Description: Owner-gated LAI DEV provisioning and initial installation from GitHub Actions.
+      MaxSessionDuration: 10800
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - CreateProvider
+                - !Ref GithubOidcProvider
+                - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:paulj3000/learning:environment:dev-provisioning
+      ManagedPolicyArns:
+        - !Ref ProvisioningPolicyArn
+      PermissionsBoundary: !Ref ProvisioningPolicyArn
+      Tags:
+        - Key: Project
+          Value: learning-adventure-island
+        - Key: Environment
+          Value: dev
+Outputs:
+  LAIDEVProvisionRoleArn:
+    Description: Set LAI_DEV_PROVISION_ROLE_ARN in GitHub environment dev-provisioning.
+    Value: !GetAtt ProvisioningRole.Arn
+  LAIDEVAccountId:
+    Description: Set LAI_DEV_ACCOUNT_ID in GitHub environment dev-provisioning.
+    Value: !Ref AWS::AccountId

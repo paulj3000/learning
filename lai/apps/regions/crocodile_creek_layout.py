@@ -846,20 +846,19 @@ def layout() -> dict:
 
 
 # asset id -> (runtime kind, category, display name). Django-created ContentAsset rows with no
-# version: the game draws a stand-in until LAI 07 publishes a model (#137).
+# version: the game draws a stand-in until LAI 07 publishes a model (#137). Only models no pack
+# delivers: the creek's pack models (`model_packs.TR2_CREEK_PACKS`) are defined by the registry,
+# and the seed creates their rows with the pack's own fields (`seed_asset_rows`).
 ASSET_DEFS = {
     "tr2-number-post": ("prop", "prop", "Creek number post"),
-    "tr2-pattern-pad": ("prop", "prop", "Pattern pad"),
-    "tr2-coconut-bell": ("prop", "prop", "Coconut bell"),
     "tr2-snappy": ("prop", "creature", "Snappy the crocodile"),
     "tr2-stone-mark": ("prop", "prop", "Number stone mark"),
-    "tr2-doubloon": ("prop", "prop", "Doubloon"),
-    "tr2-ravine-rock": ("prop", "prop", "Ravine rock face"),
     "tr2-gate-curtain": ("prop", "prop", "Creek gate (vines or falling water)"),
-    "tr2-bouncing-coconut": ("prop", "prop", "Bouncing Coconut"),
-    "tr2-nest-gem": ("prop", "prop", "High nest gem"),
 }
 
+# The shape the game draws for a placed model while it has no published file: the stand-ins
+# above (the gate curtain is drawn by its gate's look) and the pack models, for a database where
+# the pack is not imported yet.
 STAND_IN_FOR = {
     "tr2-number-post": ("MARKER", 0xC58B4F),
     "tr2-pattern-pad": ("SWITCH", 0xF2C94C),

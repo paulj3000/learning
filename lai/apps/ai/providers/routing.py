@@ -18,6 +18,10 @@ Fallback happens only on a retryable failure (THROTTLED, UNAVAILABLE, TIMEOUT) o
 target. It never happens after a Guardrail intervention, an invalid reply, a privacy refusal or a
 configuration error: shopping a blocked turn to another model would defeat the Guardrail, and the
 others would fail the same way. `LAI_AI_PROVIDER=disabled` always wins.
+
+Fallback also needs time: when the request carries a turn deadline (`deadline.py`) and the
+fallback target's shortest possible call no longer fits in what is left, the first target's
+error stands and the second target is not called.
 """
 
 import logging
@@ -25,6 +29,7 @@ from dataclasses import dataclass
 
 from django.conf import settings
 
+from . import deadline as turn_deadline
 from . import privacy
 from .base import (
     ModelClient,
@@ -117,14 +122,27 @@ class RoutedModelClient:
         return self.served_by is not self.targets[0]
 
     def invoke(self, request: ModelRequest) -> ModelResponse:
+        first_failure: tuple[RouteTarget, ProviderError] | None = None
         for index, target in enumerate(self.targets):
             self.served_by = target
             if target.spec.external:
                 privacy.review(request)  # same request for every target: never retried
             try:
                 response = target.client.invoke(request)
+            except turn_deadline.TurnBudgetExceeded:
+                if first_failure is None:
+                    raise
+                # The deadline passed between the check and the fallback call: the first
+                # target's failure (a real call, charged and seen by its breaker) stands.
+                self.served_by, error = first_failure
+                raise error from None
             except ProviderError as error:
-                if error.retryable and index + 1 < len(self.targets):
+                first_failure = (target, error)
+                if (
+                    error.retryable
+                    and index + 1 < len(self.targets)
+                    and _fits(self.targets[index + 1], request)
+                ):
                     logger.warning(
                         "ai.provider.fallback route=%s from=%s to=%s category=%s",
                         request.route,
@@ -141,3 +159,20 @@ class RoutedModelClient:
                 check_shape(response.output, request.output_schema)
             return response
         raise ProviderConfigurationError  # unreachable: the loop returns or raises
+
+
+def _fits(target: RouteTarget, request: ModelRequest) -> bool:
+    """Whether the turn still has time for one call to `target`. A client that does not say how
+    long its shortest call can take (`minimum_call_seconds`) needs only some time left."""
+    left = turn_deadline.remaining(request.deadline)
+    if left is None:
+        return True
+    needed = getattr(target.client, "minimum_call_seconds", 0.0)
+    if left > 0 and left >= needed:
+        return True
+    logger.warning(
+        "ai.provider.fallback_skipped route=%s to=%s reason=turn_budget",
+        request.route,
+        target.spec.name,
+    )
+    return False
