@@ -702,11 +702,18 @@ export const LIBRARY_READING_TABLE_SPOTS: readonly EntitySpot[] = [
   { entityId: 'library-reading-table-b', x: 11.5, z: -7 },
 ];
 
-/** Beat 9's three clues, in three separate spots so finding them is three finds and not one. */
+/**
+ * Beat 9's three clues, in three separate spots so finding them is three finds and not one.
+ *
+ * LAI-NAV-02b (owner rule 2026-12-08: a required activity is reachable without jumping): the
+ * note used to be tucked in the north shelves at (12, -2.4), behind the pattern stones, the
+ * storybook-pathway stones and the dais, which only a jump reached. It is tucked in the east
+ * shelves now, beside the open floor the archway leads to, and is still the third, separate find.
+ */
 export const LIBRARY_CLUE_SPOTS: readonly EntitySpot[] = [
   { entityId: 'library-clue-diary', x: 8, z: -4.7 },
   { entityId: 'library-clue-map', x: 5.6, z: -6.2 },
-  { entityId: 'library-clue-note', x: 12, z: -2.4 },
+  { entityId: 'library-clue-note', x: 14.1, z: -7 },
 ];
 
 /** Where the three clues get pinned in order, once all three are found. */
