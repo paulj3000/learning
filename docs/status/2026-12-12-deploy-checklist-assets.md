@@ -9,7 +9,8 @@
   - A3: #374's reverse case, the Bouncing Coconut `collectible`;
   - A4: #383's Heart-tagged volcano and pedestal, applying only once #383 merges;
   - A5: #307's quarantined pirate version;
-  - A6: #350's report-only gate.
+  - A6: #350's report-only gate;
+  - A7: #396's re-seed recreating a deleted North Pole default collision profile, applying only once #396 merges.
 
   The asset PRs with no data step are listed.
 - `docs/engineering/release-policy.md` "Asset and content publication" points to §6.1.
@@ -18,3 +19,4 @@
   - `--category tr2-creek` and `--dry-run` on `import_treasure_rush_environment`;
   - `--status` and `--in-use-only` on `asset_licence_audit`.
 - Checks: `make docs-check` and `prettier --check` on the changed docs.
+- A7's read-only query was checked in a throwaway pytest against PostgreSQL. It lists an asset with no default profile, and leaves out one that has a default. The test file was deleted afterwards.

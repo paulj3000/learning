@@ -356,6 +356,7 @@ These are data checks and fixes that the asset PRs merged on 2026-12-12 leave fo
 | A4 | #383 Firepeak registry (**still open**; applies only once it merges) | databases that ran `seed_firepeak_heart` before `seed_firepeak` | `firepeak-volcano-main` and `firepeak-crystal-pedestal` carry the Heart's `firepeak-heart` tag and description |
 | A5 | #307 ASSET-LIC-01, merge commit `f9dd26c8` | databases with a published `npc-pip-pirate` version | No new version of it can be published, and NPC releases leave out the pirate variant. Any version published earlier is still there |
 | A6 | #350 ASSET-LIC-02, merge commit `48495717` | every database | No data change. The licence gate is report-only: unlicensed models and audio now warn on upload |
+| A7 | #396 North Pole collision defaults (**still open**; applies only once it merges) | databases where `seed_north_pole` runs again after staff deleted a seeded default collision profile | The re-seed silently recreates the deleted default profile |
 
 **A1. Migration `catalog.0011` (additive).**
 - **What it is.** It adds three blank `CharField`s to `ContentAsset`: `licence`, `attribution` and `manifest_version`. It is expand-only, with no data change and nothing destructive. The deploy applies it like any other migration, and a prod release takes the pre-release snapshot (9.1).
@@ -398,6 +399,18 @@ These are data checks and fixes that the asset PRs merged on 2026-12-12 leave fo
 **A6. Licence gate (report-only).**
 - **Check (read-only).** `python manage.py asset_licence_audit --status PUBLISHED --in-use-only` lists published, in-use models and audio without a verified, permitted licence.
 - **Remediation.** None is required for the release. Back-filling licences is the separate, owner-authorised LAI-ENV-02b runbook (`docs/status/2026-12-05-lai-env-02b-licence-back-fill-runbook.md`).
+
+**A7. A deleted North Pole default collision profile comes back on re-seed (once #396 merges).**
+- **What happens.** `seed_north_pole` creates the default `CollisionProfile` (`version` empty) for each of the 30 bounds-sized blocking specs, but only where the asset has no default. A default that staff deleted on purpose, for example to fall back to the client's built-in collision, is recreated the next time the seed runs, with no warning. A default that staff edited is kept.
+- **Seeds never run in a deploy** (5.9). So this is a risk only when an operator re-runs the seed, and it belongs in the plan for any re-seed.
+- **Check (read-only, before and after any re-seed).** It lists the North Pole assets that have no default profile. Compare the list with the specs the seed creates (`north_pole_assets.collision_profile_defaults`):
+
+  ```bash
+  python manage.py shell -c "from django.db.models import Exists, OuterRef; from apps.assets.models import CollisionProfile as P; from apps.catalog.models import ContentAsset as A; print(sorted(A.objects.filter(tags__contains=['north-pole-village']).exclude(Exists(P.objects.filter(asset=OuterRef('pk'), version__isnull=True))).values_list('asset_id', flat=True)))"
+  ```
+
+  An id that appears before the re-seed and is gone after it had its deleted default recreated.
+- **Remediation.** Before an authorised re-seed, record which defaults staff deleted on purpose (the check above). Afterwards, delete the recreated ones again in Django Admin, at the same owner-authorised window. Don't re-seed a database whose staff-deleted defaults are not recorded.
 
 **No data steps.** The other asset PRs merged that day are code- or test-only:
 - #300: navigation metadata validator, read-only;
