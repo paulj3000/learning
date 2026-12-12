@@ -2,8 +2,8 @@
 
 Status: In Development (NAV-ENGINE-02, [card #386](https://trello.com/c/88sXI9x0), parent
 NAV-ENGINE [#380](https://trello.com/c/TQhTRsNP)). Owner: LAI 12, World Navigation and Routing.
-Slices 02a (server access) and 02b (world graph) are Development Complete; 02c is not started. Not
-owner-accepted.
+Slices 02a (server access), 02b (world graph) and 02c (React adoption) are Development Complete.
+Not owner-accepted.
 
 Every child-facing way into a Place or a 3D Area (the map, a card, a portal, a deep link, a
 "Back to" exit) must reach the same destination and get the same answer to "may this child open
@@ -48,7 +48,7 @@ agent manager first.
 |---|---|---|---|
 | 02a | One server access rule and `GET destinations/` | `lai/apps/game_sessions/destination_access.py`, `destination_views.py` | Development Complete |
 | 02b | A pure world graph (`DestinationId`; Realm, Place, Area and Adventure nodes; edges; per-band entries) and resolvers equivalent to `travelTo`, `enterAdventure`, `returnToHarbor`, `returnToPreviousLocation` and `getAvailableDestinations`, lifted from the #296 registry | `game/src/navigation/worldGraph.ts`; registry adapter `react/src/features/portal/destinations/worldGraph.ts` | Development Complete |
-| 02c | React adapters take entries from the graph and access from 02a; the registry's mirrored `prerequisite` fields are retired | `react/src/features/portal/destinations` | Not started |
+| 02c | React adapters take entries from the graph and access from 02a; the registry's mirrored `prerequisite` fields are retired | `react/src/features/portal/destinations` (`accessApi.ts`, `useDestinationAccess.ts`, `placeEntry.ts`) | Development Complete |
 
 ## Inputs folded in
 
@@ -74,6 +74,23 @@ agent manager first.
 - Tests keep the adapter honest: every `placeSlug` is a Place in the content export, the
   `serverArea` flags match the Django region seeds exactly, and `travelTo` returns the registry's
   own entry for every destination and band.
+
+## What 02c changed, and what it left
+
+- Place cards (Realm Explorer and Realm pages) decide through the graph and Django's answer
+  (`useDestinationAccess` reads `GET destinations/`, validated at runtime; another version is an
+  error).
+  - Open gives the direct entry.
+  - Locked shows the calm note, with the server's hint or the registry's child-facing words.
+  - Hidden, loading or failed: the card keeps its own Place page link, which guards itself.
+- The registry's mirrored `prerequisite` fields (the Heart, the two secret Places) and the
+  card-only world-change read (`useWorldChangeKeys`) are gone. The registry holds no access rule.
+- Left as it was, on purpose:
+  - Entry hrefs still come from `resolveDestination`. The graph's `travelTo` is tested to give
+    the same entry for every destination and band.
+  - Exits are still #310's standard exits, which the graph reuses.
+  - The Welcome Harbor Clockwork tile and in-scene Place portals pass `available: true`, because
+    the 3D route they open asks the server itself.
 
 ## Limits of 02a
 
