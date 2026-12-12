@@ -93,7 +93,7 @@ class TestAdmission:
 @pytest.mark.django_db
 class TestPipeline:
     def test_denied_turns_never_call_the_model_and_are_not_generations(
-        self, families, api, fake_model, settings
+        self, families, api, fake_model, settings, frozen_limiter_clock
     ):
         settings.LAI_AI_CHILD_TURNS_PER_MINUTE = 1
         fake = fake_model()

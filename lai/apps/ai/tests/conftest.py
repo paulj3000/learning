@@ -1,5 +1,7 @@
 """Fixtures for the AI tests. Nothing here reaches AWS: the model is always `FakeModelClient`."""
 
+from datetime import UTC, datetime
+
 import pytest
 
 from apps.ai.providers import override_model_client
@@ -19,6 +21,31 @@ def _fresh_rate_limit_counters():
     cache.clear()
     response_cache.clear()
     circuit.reset()
+
+
+FROZEN_LIMITER_TIME = datetime(2026, 11, 1, 10, 30, 15, tzinfo=UTC)
+
+
+@pytest.fixture
+def frozen_limiter_clock(monkeypatch):
+    """Pins the clock `usage.admit` and `usage.charge` read, so every turn in a test shares one
+    minute window and one day window.
+
+    The counters are fixed windows keyed on the wall clock. A test that expects the second turn
+    to be limited fails if the two turns straddle a minute (or UTC-midnight) boundary; that is
+    the limiter working as designed, not a defect. Only the limiter's clock is pinned: audit
+    timestamps and everything else keep the real time. The instant is mid-minute and not second
+    0, so `_prune` does not run.
+    """
+    from apps.ai.services import usage
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return FROZEN_LIMITER_TIME.astimezone(tz) if tz else FROZEN_LIMITER_TIME
+
+    monkeypatch.setattr(usage, "datetime", FrozenDatetime)
+    return FROZEN_LIMITER_TIME
 
 
 @pytest.fixture

@@ -103,7 +103,7 @@ class TestTokenBudgets:
         assert not AIUsageCounter.objects.filter(scope=UsageScope.CHILD_TOKENS).exists()
 
     def test_an_exhausted_budget_gives_authored_content_and_is_audited(
-        self, families, api, fake_model, settings
+        self, families, api, fake_model, settings, frozen_limiter_clock
     ):
         settings.LAI_AI_SESSION_TOKENS_PER_DAY = 1000
         fake = fake_model()
@@ -403,7 +403,9 @@ def test_the_cost_line_is_positional_and_carries_no_ids(families, api, fake_mode
 
 
 @pytest.mark.django_db
-def test_load_a_session_budget_bounds_a_long_session_exactly(families, api, fake_model, settings):
+def test_load_a_session_budget_bounds_a_long_session_exactly(
+    families, api, fake_model, settings, frozen_limiter_clock
+):
     """50 turns in one session against a 1000-token budget at 30 tokens a call: 34 calls are
     admitted (33 x 30 = 990 is still under budget), then every turn is authored content."""
     settings.LAI_AI_SESSION_TOKENS_PER_DAY = 1000

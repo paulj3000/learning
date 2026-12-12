@@ -253,7 +253,9 @@ def test_the_kill_switch_returns_the_default(families, api, fake_model):
     assert (row.validation_status, row.failure_category) == ("RATE_LIMITED", "KILL_SWITCH")
 
 
-def test_the_rate_limit_returns_the_default(families, api, fake_model, settings):
+def test_the_rate_limit_returns_the_default(
+    families, api, fake_model, settings, frozen_limiter_clock
+):
     settings.LAI_AI_CHILD_TURNS_PER_MINUTE = 1
     fake = fake_model(choice("quill-hums-in-hall"), choice("quill-hums-in-hall"))
     client = api(families.a)
