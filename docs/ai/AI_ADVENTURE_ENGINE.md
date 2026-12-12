@@ -139,7 +139,8 @@ pipeline's output policy also guards authored copy.
 | `LAI_AI_ADVENTURE_ENGINE_REALMS` | empty | Realm allowlist, as a list or a comma-separated string |
 | `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` | False | A model may choose; off means fully deterministic, with no model call and no cost |
 
-These are not yet declared in `config/settings/base.py`. LAI-AI-20 (#304) covers that.
+As of main 7da07f8f they are not declared in `config/settings/base.py`, so the defaults above apply.
+LAI-AI-20 (#304, open) declares them; update this line when it merges.
 
 Inside a model call, every global control applies unchanged, and each yields the default:
 
