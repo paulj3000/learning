@@ -23,7 +23,7 @@ vi.mock('./useAdventureSession', () => ({
 }));
 
 describe('AdventureRunner when the server refuses a start (LAI-NAV-02)', () => {
-  it('shows the calm line with a way back, never a dead end', () => {
+  it('shows the calm line and leaves the way back to the standard exits (D-NAV-16)', () => {
     render(
       <MemoryRouter>
         <AdventureRunner
@@ -37,9 +37,7 @@ describe('AdventureRunner when the server refuses a start (LAI-NAV-02)', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('alert')).toHaveTextContent('This adventure is resting right now.');
-    expect(screen.getByRole('link', { name: 'Back to Storykeeper Castle' })).toHaveAttribute(
-      'href',
-      '/island/child-1/explore/storykeeper-castle',
-    );
+    // The page's standard exits carry "Back to <place>"; the runner adds no second one.
+    expect(screen.queryByRole('link')).toBeNull();
   });
 });

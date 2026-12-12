@@ -94,10 +94,6 @@ export function AdventureLibraryView({
       {notYetForThisAge.length > 0 ? (
         <p className={styles.note}>{waitingNote(notYetForThisAge)}</p>
       ) : null}
-
-      <Link className={styles.backLink} to={`/island/${childId}`}>
-        Back to the map
-      </Link>
     </div>
   );
 }

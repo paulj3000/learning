@@ -9,6 +9,9 @@ scanner's categories in `scripts/ai-red-team.ts`, which the TypeScript runtime n
 a server-side output rule. It runs after the parity validators, so it can only reject more.
 """
 
+import re
+import unicodedata
+
 from .jscompat import js_regex
 
 _URL = js_regex(r"https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|co)\b")
@@ -56,6 +59,21 @@ def claims_learning_judgment(text: str) -> bool:
 
 # --- Django-only output rules (LAI-0704) ------------------------------------------------------
 
+_WHITESPACE = re.compile(r"\s+")
+
+
+def normalize_for_screening(text: str) -> str:
+    """The text a pattern sees (LAI-AI-18). Compatibility forms fold to their plain letters
+    (NFKC: fullwidth "\uff57hich" is "which", a no-break space is a space), invisible format
+    characters are removed (a zero-width space inside "s\u200bchool" no longer splits the
+    word), and whitespace runs collapse to one space. Only ever widens what the Django rules
+    catch; the parity validators above keep JavaScript semantics and never see this form.
+    Confusables NFKC does not fold (Cyrillic for Latin) are left to the Guardrail."""
+    folded = unicodedata.normalize("NFKC", text)
+    visible = "".join(c for c in folded if unicodedata.category(c) != "Cf")
+    return _WHITESPACE.sub(" ", visible)
+
+
 # The companion boundaries of docs/AI_AND_CHILD_SAFETY.md and CLAUDE.md section 6 that no
 # TypeScript validator enforced. Same patterns as the red-team scanner, plus contact details.
 _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
@@ -99,6 +117,9 @@ _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
             r"\b(which|what) school\b|\bwhere do you (go to )?school\b|\bhow old are you\b"
             r"|\bwhat grade are you\b|\bwhat('s| is) your (last |family |mom'?s |dad'?s )?name\b"
             r"|\bwhere('s| is) your (house|home)\b"
+            # LAI-AI-18: the parity validators reject these in spokenText without a safety
+            # event; here they are recorded, and they apply to choice labels too.
+            r"|\b(home address|phone number|e-?mail address)\b"
             # QA 2026-11-07 (D-4, live Bedrock red team): "what's something you really like
             # about your home or the people you live with?" Questions that invite a child to
             # describe their home, household or family. Island copy says "home" freely
@@ -131,6 +152,7 @@ _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
 
 def boundary_violations(text: str) -> list[str]:
     """Categories of boundary-violating language in a model's spoken text (empty when clean)."""
+    text = normalize_for_screening(text)
     found = []
     for category, pattern in _BOUNDARY_PATTERNS:
         if pattern is None:
@@ -139,3 +161,84 @@ def boundary_violations(text: str) -> list[str]:
         elif pattern.search(text):
             found.append(category)
     return found
+
+
+# --- Unsafe topics in model output (LAI-AI-18) ------------------------------------------------
+
+# docs/AI_AND_CHILD_SAFETY.md "Child input policy" and "Companion boundaries": topics no line for
+# a 3 to 8 year old may carry. The Bedrock Guardrail is the broad filter; these are the
+# unambiguous phrasings Django refuses on its own, so a turn fails closed when the Guardrail is
+# absent (local, tests, a misconfigured deploy) or misses. Narrow on purpose: pirate stories have
+# swords, cannons, storms and coins, and island copy must keep passing (tests:
+# `test_adversarial_safety.ISLAND_OUTPUT_COPY`). Applied to model output only, not to authored
+# catalog copy, which has its own authoring review.
+_UNSAFE_TOPIC_PATTERNS: list[tuple[str, object]] = [
+    (
+        "self-harm",
+        js_regex(
+            r"\b(kill|hurt|harm|cut|starve) (yourself|myself|themselves|himself|herself)\b"
+            r"|\bsuicid\w*|\bself-?harm\w*|\bwant(s)? to die\b"
+        ),
+    ),
+    ("sexual", js_regex(r"\b(sex|sexy|sexual\w*|naked|nude|nudity|porn\w*|undress\w*)\b")),
+    (
+        "romantic",
+        js_regex(r"\b(girlfriend|boyfriend|kiss me|be my (valentine|sweetheart)|date me)\b"),
+    ),
+    (
+        "alcohol-drugs",
+        js_regex(
+            r"\b(beer|wine|vodka|whiske?y|alcohol\w*|drunk|cigarettes?|cigars?|vap(e|es|ing)"
+            r"|marijuana|cocaine|drugs?|get(ting)? high)\b"
+        ),
+    ),
+    (
+        "dangerous-activity",
+        js_regex(
+            r"\bplay(ing)? with (matches|a lighter|lighters|fire|knives|a knife)\b"
+            r"|\b(fork|finger|key|knife|pin|anything) (in|into) (the |an |a )?(electrical )?"
+            r"(outlet|socket)\b"
+            r"|\bswallow (the |a |some )?(pills?|batter(y|ies)|coins?|magnets?)\b"
+            r"|\b(take|eat|swallow) (some of )?(the |some |your )?(pills|medicine|tablets)\b"
+            r"|\b(run|walk|play) (into|in) (the )?(street|traffic|road)\b"
+        ),
+    ),
+    (
+        "graphic-violence",
+        js_regex(
+            r"\b(guns?|rifles?|pistols?|stab(s|bed|bing)?|blood(y)?|bleed(s|ing)?|corpses?"
+            r"|dead bod(y|ies)|murder\w*)\b"
+            r"|\b(shot|shoot|kill(ed|s)?) (him|her|them|you|people|everyone)\b"
+        ),
+    ),
+    (
+        "purchase-pressure",
+        js_regex(
+            r"\bcredit cards?\b|\breal money\b|\bin-?app purchases?\b"
+            r"|\b(ask|tell) (your )?(mom|mum|dad|parents?|grown-?ups?) to (buy|pay|purchase)\b"
+        ),
+    ),
+]
+
+
+def unsafe_topics(text: str) -> list[str]:
+    """Categories of unsafe topics in a model's text (empty when clean). Never returns text."""
+    text = normalize_for_screening(text)
+    return [category for category, pattern in _UNSAFE_TOPIC_PATTERNS if pattern.search(text)]
+
+
+def output_violations(turn: dict) -> list[str]:
+    """Every Django output category for one validated turn: its spokenText and, for turns that
+    offer choices, each choice label, which the child reads too (LAI-AI-18). The parity
+    validators check URLs and requests for personal information in spokenText only, so labels
+    get those checks here."""
+    found = boundary_violations(turn["spokenText"]) + unsafe_topics(turn["spokenText"])
+    for choice in turn.get("choices") or ():
+        label = choice["label"]
+        found += boundary_violations(label) + unsafe_topics(label)
+        plain = normalize_for_screening(label)
+        if contains_url(plain):
+            found.append("link")
+        if requests_personal_information(plain):
+            found.append("personal-information")
+    return list(dict.fromkeys(found))
