@@ -49,3 +49,7 @@ All checks ran by path, with `POSTGRES_DB=lai_lai13`, on 2026-12-12.
 - `pytest apps/assets/tests/test_model_budgets.py`: 19 passed.
 - `pytest apps/assets apps/npcs apps/avatars apps/regions apps/catalog apps/audio` (tests): 3410 passed, 0 failed.
 - `ruff check` and `ruff format`: clean. `make docs-check`: passed.
+- 2026-12-12, after main was merged in (`7073b3f6`): CI failed on `npcs/tests/test_pip_pirate_quarantine.py::test_no_seed_export_release_or_default_path_names_the_pirate`, because the budget allowlist names the quarantined model.
+  - Fix (a), as the manager directed: `lai/apps/assets/budgets.py` is added to that guard's allowed files, with a comment that it tracks the breach and never ships the model.
+  - Re-run with `POSTGRES_DB=lai_lai13`: the quarantine and budget files, 25 passed; `apps/assets` and `apps/npcs`, 1889 passed.
+  - Section 15 and the blocking behaviour are unchanged.
