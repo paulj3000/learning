@@ -15,6 +15,7 @@ from . import (
     castle_views,
     content_views,
     coop_views,
+    destination_views,
     discovery_views,
     gameplay_settings,
     launch_views,
@@ -52,6 +53,12 @@ urlpatterns = [
     path(f"{CHILD}home/", native_views.ChildHomeView.as_view(), name="child-home"),
     path(f"{CHILD}regions/", native_views.RegionListView.as_view(), name="child-regions"),
     path(f"{CHILD}islands/", native_views.IslandListView.as_view(), name="child-islands"),
+    # NAV-ENGINE-02a: the one server answer to "may this child open it?" for navigation.
+    path(
+        f"{CHILD}destinations/",
+        destination_views.DestinationAccessView.as_view(),
+        name="child-destinations",
+    ),
     path(f"{CHILD}inventory/", native_views.InventoryView.as_view(), name="child-inventory"),
     path(f"{CHILD}castle/rooms/", castle_views.CastleRoomsView.as_view(), name="castle-rooms"),
     path(
