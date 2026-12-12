@@ -31,3 +31,4 @@
   - `make docs-check`.
 - Deferred to merge readiness: full lint and format, the full suites, build, and browser and WebGL checks.
 - 2026-12-12: #385 (LAI-16, instanced-mesh disposal) also gave the engine an asset scope. A textual merge of the two PRs was clean, but it did not compile (`TS2300` and `TS2451`). On the manager's order (#385 first), this branch merges #385's head `b2c7a043`, and the preload now uses #385's `assetScope`: one scope per scene, with a single dispose. Once #385 is on `main`, main is merged here.
+- 2026-12-12: #385 merged (`c21b82ce`). `main` was merged here as a normal merge (`6c72e4ec`), so the stacked #385 commits are gone and #391's flake fix is in. The diff from `main` is now this PR's own five files. `tsc -b`: 0 errors. vitest on `locationScenePreload.engine`, `createLocationEngine`, `instancedAssetRelease.engine`, `scenePreload`, `assetLoaderRelease` and `missingModelPlaceholders.engine`: 79 passed.
