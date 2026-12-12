@@ -335,6 +335,80 @@ to drop the approval as well, remove the environment's required reviewers.
   Ship the code that stops using the column first, then the migration, dispatched with
   `allow_destructive_migrations=true` after reading the plan in the failed run's output.
 
+### 6.1 Asset data steps for the next release (2026-12-12, DEPLOY-CHECKLIST-ASSETS)
+
+These are data checks and fixes that the asset PRs merged on 2026-12-12 leave for a database seeded before them. No release is authorised yet, and nothing here has been run against any database.
+
+**Running anything in this section:**
+- **Checks are read-only.** They are a Django Admin view, or `python manage.py shell -c "..."` with a query that only reads. Even so, running one on a deployed database needs the owner's authorisation, like any operator access.
+- **No bootstrap task.** The bootstrap document (5.9) has no task for these checks. Each one is a manual step, or a later ticket adds a read-only task.
+- **Remediations change data.** Each one is **owner authorisation required, at an owner-selected deploy window**, following the pattern of the D14 bridge back-fill ([NAVIGATION_DESTINATION_MATRIX](../NAVIGATION_DESTINATION_MATRIX.md) D14):
+  - a dry run or read-only report first;
+  - the change, recorded with date and scope on the Trello card;
+  - nothing run by a deploy.
+- **Only affected databases.** A database that never ran the seed or import a step names is not affected, so skip that step.
+
+| # | Source | Affects | Symptom |
+|---|---|---|---|
+| A1 | #372 ASSET-SOT-01, merge commit `6588e06d` | every database | Migration `catalog.0011_content_asset_provenance` is pending |
+| A2 | #374 Crocodile Creek registry, merge commit `4630a27e` | databases that ran `seed_crocodile_creek` before `4630a27e` | The `tr2-creek` pack import refuses `tr2-doubloon` with `asset_kind_conflict` |
+| A3 | #374, the reverse order | databases that imported the `tr2-creek` packs before `4630a27e` | `publish_crocodile_creek` refuses: `tr2-bouncing-coconut` is a `collectible`, placed as SCENERY |
+| A4 | #383 Firepeak registry (**still open**; applies only once it merges) | databases that ran `seed_firepeak_heart` before `seed_firepeak` | `firepeak-volcano-main` and `firepeak-crystal-pedestal` carry the Heart's `firepeak-heart` tag and description |
+| A5 | #307 ASSET-LIC-01, merge commit `f9dd26c8` | databases with a published `npc-pip-pirate` version | No new version of it can be published, and NPC releases leave out the pirate variant. Any version published earlier is still there |
+| A6 | #350 ASSET-LIC-02, merge commit `48495717` | every database | No data change. The licence gate is report-only: unlicensed models and audio now warn on upload |
+
+**A1. Migration `catalog.0011` (additive).**
+- **What it is.** It adds three blank `CharField`s to `ContentAsset`: `licence`, `attribution` and `manifest_version`. It is expand-only, with no data change and nothing destructive. The deploy applies it like any other migration, and a prod release takes the pre-release snapshot (9.1).
+- **Check.** The deploy output, or `scripts/aws/ssm-run.sh <env> bootstrap check`, lists it as pending before the release and applied after.
+- **Then.** The values arrive through the next `load-content` (5.9). The export is schema 5, which needs this release's backend: release the backend first (deployment design section 3), and an older backend refuses schema 5. `ContentAsset` rows are export-owned, so the import fills the seven declared provenance values.
+- **Remediation.** None beyond the normal release and `load-content`. Running `load-content` on a deployed database is a step the owner authorises. A rollback does not reverse the migration (section 8); the three columns are harmless to older code.
+
+**A2. Doubloon import refusal.**
+- **Check (read-only):**
+
+  ```bash
+  python manage.py shell -c "from apps.catalog.models import ContentAsset as A; print(list(A.objects.filter(asset_id__in=['tr2-doubloon','tr2-pattern-pad','tr2-coconut-bell','tr2-bouncing-coconut','tr2-nest-gem','tr2-ravine-rock']).values_list('asset_id','kind','default_version_id')))"
+  ```
+
+  The database is affected if `tr2-doubloon` has a kind other than `collectible`.
+- **Dry-run check.** `import_treasure_rush_environment --source <dir> --category tr2-creek --dry-run` writes nothing and lists `asset_kind_conflict` under unresolved.
+- **Remediation.** In Django Admin, set `tr2-doubloon`'s kind to `collectible`, then run the pack import. The import keeps an existing definition whose kind matches.
+
+  The other five pack models only keep a stale "Not delivered yet" description, because their kind (`prop`) already matches. Editing those descriptions is optional.
+- **Alternative.** A re-seed on a database where these rows can be recreated. This is never done on a database with published versions or placements.
+
+**A3. Bouncing Coconut kind (pack imported before `4630a27e`).**
+- **Check.** The same query as A2. The database is affected if `tr2-bouncing-coconut` has kind `collectible`.
+- **Remediation.** In Django Admin, set its kind to `prop`, then publish the creek again. The owner should also confirm that `prop` is the intended kind; this was raised in the #374 review.
+
+**A4. Heart-tagged Firepeak rows (once #383 merges).**
+- **Check (read-only):**
+
+  ```bash
+  python manage.py shell -c "from apps.catalog.models import ContentAsset as A; print(list(A.objects.filter(asset_id__in=['firepeak-volcano-main','firepeak-crystal-pedestal']).values_list('asset_id','tags','description')))"
+  ```
+
+  The database is affected if the tags include `firepeak-heart`, or the description begins "Heart of Firepeak model".
+- **Remediation.** In Django Admin, set the tags to `["firepeak"]` and the description to Firepeak's own text (`firepeak_seed.asset_rows()`). The kinds already match, so nothing else changes.
+
+**A5. Quarantined pirate model.**
+- **Check (read-only).** `python manage.py asset_licence_audit --status PUBLISHED`. A `quarantined` row for `npc-pip-pirate` means a published version exists.
+- **Remediation.** This is an owner decision under D-LIC-2: keep the version unused, or retire it in Django Admin. Nothing is deleted. The quarantine already stops new publishes and keeps the variant out of NPC releases.
+
+**A6. Licence gate (report-only).**
+- **Check (read-only).** `python manage.py asset_licence_audit --status PUBLISHED --in-use-only` lists published, in-use models and audio without a verified, permitted licence.
+- **Remediation.** None is required for the release. Back-filling licences is the separate, owner-authorised LAI-ENV-02b runbook (`docs/status/2026-12-05-lai-env-02b-licence-back-fill-runbook.md`).
+
+**No data steps.** The other asset PRs merged that day are code- or test-only:
+- #300: navigation metadata validator, read-only;
+- #351 and #355: loader release and the placeholder, client;
+- #356: tests;
+- #361: parity tests;
+- #364: upload warnings only;
+- #366: scene preload, client.
+
+Record each step that runs in the release notes, under Database Migrations, or Assets and Content Published ([templates/release-notes.md](../engineering/templates/release-notes.md)).
+
 ## 7. Status and logs
 
 ```bash

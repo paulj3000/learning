@@ -1,0 +1,20 @@
+## DEPLOY-CHECKLIST-ASSETS: asset data steps for the next Django release (2026-12-12, `docs/DEPLOY-CHECKLIST-ASSETS`)
+
+**Status: Development Complete (docs only). Not owner acceptance. Nothing was run against any database.**
+
+- Baseline `main` `48495717`.
+- `docs/platform/DJANGO_EC2_DEPLOYMENT.md` gains a new §6.1 in the existing release runbook (no parallel checklist). For each of steps A1 to A6 it gives the symptom, a read-only check and the remediation. Every remediation needs owner authorisation at a selected window, on the D14 back-fill pattern. The steps:
+  - A1: #372's additive `catalog.0011` migration, then `load-content`;
+  - A2: #374's doubloon `asset_kind_conflict`;
+  - A3: #374's reverse case, the Bouncing Coconut `collectible`;
+  - A4: #383's Heart-tagged volcano and pedestal, applying only once #383 merges;
+  - A5: #307's quarantined pirate version;
+  - A6: #350's report-only gate.
+
+  The asset PRs with no data step are listed.
+- `docs/engineering/release-policy.md` "Asset and content publication" points to §6.1.
+- The command flags and field names were checked against the code on `main`:
+  - `default_version` and `tags` on `ContentAsset`;
+  - `--category tr2-creek` and `--dry-run` on `import_treasure_rush_environment`;
+  - `--status` and `--in-use-only` on `asset_licence_audit`.
+- Checks: `make docs-check` and `prettier --check` on the changed docs.
