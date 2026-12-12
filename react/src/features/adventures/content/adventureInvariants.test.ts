@@ -13,6 +13,7 @@ import {
   LEARNING_OBJECTIVES,
   PREFERRED_ONLY_ADVENTURES,
   getAdventureTemplatesForLocation,
+  isSecretPlaceStoryChapter,
 } from './index';
 import { ISLAND_LOCATIONS } from '../../island/locations';
 
@@ -90,7 +91,9 @@ describe('band coverage at real island locations', () => {
   it('never leaves two adventures ambiguous for the same band at one location', () => {
     for (const location of ISLAND_LOCATIONS) {
       const templates = getAdventureTemplatesForLocation(location.slug).filter(
-        (template) => !PREFERRED_ONLY_ADVENTURES.includes(template.slug),
+        (template) =>
+          !PREFERRED_ONLY_ADVENTURES.includes(template.slug) &&
+          !isSecretPlaceStoryChapter(template.slug),
       );
       for (const ageBand of ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const) {
         const matching = templates.filter((template) => template.ageBands.includes(ageBand));

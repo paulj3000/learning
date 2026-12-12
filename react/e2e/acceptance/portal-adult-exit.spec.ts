@@ -153,9 +153,9 @@ test.describe.serial('Exits stay reachable while a game panel is open', () => {
     await page.screenshot({ path: `${SHOTS}/pip-open-fullscreen-375.png` });
     // The stage's own exits (bottom left) and the harbor link (top) are uncovered.
     expect(await hittable(page.getByRole('button', { name: 'Exit full screen' }))).toBe(true);
-    expect(await hittable(page.getByRole('link', { name: 'Go back to the harbor' }).first())).toBe(
-      true,
-    );
+    expect(
+      await hittable(page.getByRole('button', { name: 'Back to Welcome Harbor' }).first()),
+    ).toBe(true);
     const choice = dialog.getByRole('button', { name: 'Maybe later' });
     await choice.scrollIntoViewIfNeeded();
     expect(await hittable(choice)).toBe(true);
