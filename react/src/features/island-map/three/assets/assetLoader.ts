@@ -1,8 +1,19 @@
-import { InstancedMesh, LOD, Mesh, Object3D, type Material, type WebGLRenderer } from 'three';
+import {
+  InstancedMesh,
+  LOD,
+  Mesh,
+  Object3D,
+  type Material,
+  type Skeleton,
+  type SkinnedMesh,
+  type Texture,
+  type WebGLRenderer,
+} from 'three';
+import type { ResourceScope } from '@lai/game-engine/core';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { getAssetManifestEntry } from './manifest';
 import { BUNDLED_ASSET_RESOLVER, type AssetResolver } from './assetResolver';
-import { cloneAssetScene } from './cloneAsset';
+import { cloneAssetScene, containsSkinnedMesh } from './cloneAsset';
 import { configureGltfLoader, describeGltfLoadError, type Ktx2LoaderOptions } from './gltfDecoders';
 import { attachKtx2Renderer, beginParse, currentKtx2Loader } from './ktx2Support';
 
@@ -20,6 +31,12 @@ import { attachKtx2Renderer, beginParse, currentKtx2Loader } from './ktx2Support
  * below are one loader bound to the bundled resolver, which is what every
  * scene uses today; `createAssetLoader` builds another over a different
  * resolver without touching a single caller.
+ *
+ * Release (ASSET-CACHE-01): `acquireAsset`/`acquireInstancedMesh` hold an
+ * asset through the engine's `ResourceScope`, and a loader created with
+ * `evictUnused: 'whenUnreferenced'` evicts and disposes an asset once its last
+ * scope is disposed. The default (`never`) and the legacy calls, which pin,
+ * keep the cache-forever behaviour every scene relies on today.
  */
 
 /**
@@ -168,41 +185,141 @@ export interface InstancePlacement {
   scale?: { x?: number; y?: number; z?: number };
 }
 
+/**
+ * What happens to a cached asset when no scope holds it any more (item 9 of
+ * the LAI-13 asset engine audit).
+ *
+ * - `never` (the default): the asset stays cached for the loader's lifetime,
+ *   exactly as before. Disposing a scope releases its handles and nothing else.
+ * - `whenUnreferenced`: when the last scope that acquired an asset is disposed,
+ *   and no legacy call pinned it, the cache entry is evicted and its geometries,
+ *   materials and textures are disposed. A later request loads it again.
+ */
+export type EvictUnusedPolicy = 'never' | 'whenUnreferenced';
+
+export interface AssetLoaderOptions {
+  evictUnused?: EvictUnusedPolicy;
+}
+
+/** A snapshot of the loader's cache, for leak measurement and diagnostics. */
+export interface AssetLoaderStats {
+  /** Loaded entries still cached. */
+  cached: number;
+  /** Loads still in flight. */
+  inflight: number;
+  /** Live scope handles per asset id; ids with none are left out. */
+  refs: Record<string, number>;
+  /** Entries evicted because no scope held them (`whenUnreferenced` only). */
+  evicted: number;
+  /** Geometries, materials and textures this loader has disposed. */
+  disposedGpuObjects: number;
+}
+
 export interface AssetLoader {
   /**
    * Loads (and caches) the raw parsed `GLTF` result for an asset id.
    * Concurrent requests share one load; a failed load is evicted so the next
-   * request retries it.
+   * request retries it. The asset is pinned: it is never evicted.
    */
   loadAsset(id: string, options?: LoadAssetOptions): Promise<GLTF>;
-  /** A fresh, independently placeable clone of an asset's scene graph, skeleton-safe for rigged models. */
+  /** A fresh, independently placeable clone of an asset's scene graph, skeleton-safe for rigged models. Pins the asset. */
   instantiateAsset(id: string, options?: LoadAssetOptions): Promise<Object3D>;
+  /** Pins the asset; the caller owns the returned mesh and its cloned geometry. */
   createInstancedMeshFromAsset(
     id: string,
     placements: readonly InstancePlacement[],
   ): Promise<InstancedMesh>;
+  /** Pins the asset and its low-detail variant. */
   instantiateWithLod(id: string): Promise<Object3D>;
+  /**
+   * A clone of the asset's scene, held by `scope`. Disposing the scope
+   * releases the handle exactly once: the clone leaves its parent and a
+   * rigged clone's own skeleton is disposed, while the shared geometry,
+   * materials and textures stay with the cache. Under `whenUnreferenced` the
+   * last release of an unpinned asset evicts and disposes it.
+   *
+   * Rejects without holding anything when the load fails or the scope is
+   * already disposed (an `EngineError` with code `DISPOSED` from the scope).
+   */
+  acquireAsset(id: string, scope: ResourceScope, options?: LoadAssetOptions): Promise<Object3D>;
+  /**
+   * `createInstancedMeshFromAsset`, held by `scope`: disposing the scope
+   * disposes the mesh and its cloned geometry and releases the handle.
+   */
+  acquireInstancedMesh(
+    id: string,
+    placements: readonly InstancePlacement[],
+    scope: ResourceScope,
+  ): Promise<InstancedMesh>;
+  stats(): AssetLoaderStats;
+  /**
+   * Disposes every cached asset's geometries, materials and textures and
+   * empties the cache, pinned or not (loader or engine teardown). Handles
+   * released afterwards are harmless. Loads in flight are left to finish and
+   * are cached as usual.
+   */
+  disposeAll(): void;
+}
+
+/** Every geometry, material and texture under `root`, each once. */
+function gpuObjectsOf(root: Object3D): Set<{ dispose(): void }> {
+  const found = new Set<{ dispose(): void }>();
+  root.traverse((child) => {
+    const mesh = child as Mesh;
+    if (mesh.geometry) found.add(mesh.geometry);
+    if (!mesh.material) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      found.add(material);
+      for (const value of Object.values(material)) {
+        if (value && (value as Texture).isTexture) found.add(value as Texture);
+      }
+    }
+  });
+  return found;
+}
+
+/** Releases what belongs to one clone only: its place in the scene and a rigged clone's own skeletons. */
+function releaseClone(clone: Object3D): void {
+  clone.removeFromParent();
+  if (!containsSkinnedMesh(clone)) return; // a plain clone shares everything with the cache
+  const skeletons = new Set<Skeleton>();
+  clone.traverse((child) => {
+    const skinned = child as SkinnedMesh;
+    if (skinned.isSkinnedMesh && skinned.skeleton) skeletons.add(skinned.skeleton);
+  });
+  for (const skeleton of skeletons) skeleton.dispose();
 }
 
 export function createAssetLoader(
   resolver: AssetResolver,
   fetchGltf: GltfFetcher = createGltfFetcher(),
+  loaderOptions: AssetLoaderOptions = {},
 ): AssetLoader {
+  const evictUnused = loaderOptions.evictUnused ?? 'never';
   /**
-   * One load per id (LAI-2106). A successful load stays cached for the
-   * loader's lifetime. A failed one is removed before any caller sees the
-   * rejection, so a caller that retries from its `catch` starts a fresh load.
-   * Removal only happens while the map still holds *this* entry, so a stale
-   * failure can never evict a newer entry for the same id, and no failure
-   * touches another id's entry.
+   * One load per id (LAI-2106). A successful load stays cached until it is
+   * evicted (`whenUnreferenced`, unpinned, no live handle) or `disposeAll`.
+   * A failed one is removed before any caller sees the rejection, so a caller
+   * that retries from its `catch` starts a fresh load. Removal only happens
+   * while the map still holds *this* entry, so a stale failure or release can
+   * never evict a newer entry for the same id, and nothing touches another
+   * id's entry.
    */
   interface CacheEntry {
     promise: Promise<GLTF>;
     loaded: boolean;
+    gltf: GLTF | null;
     /** Observers of requests still waiting on this load; cleared when it settles. */
     observers: Set<AssetLoadObserver>;
+    /** Live scope handles. */
+    refs: number;
+    /** A legacy (scope-less) request used this entry: it is never evicted. */
+    pinned: boolean;
   }
   const entriesById = new Map<string, CacheEntry>();
+  let evicted = 0;
+  let disposedGpuObjects = 0;
 
   function startLoad(id: string): CacheEntry {
     const observers = new Set<AssetLoadObserver>();
@@ -217,6 +334,7 @@ export function createAssetLoader(
       .then(
         (gltf) => {
           entry.loaded = true;
+          entry.gltf = gltf;
           observers.clear();
           return gltf;
         },
@@ -226,20 +344,56 @@ export function createAssetLoader(
           throw toError(error);
         },
       );
-    const entry: CacheEntry = { promise, loaded: false, observers };
+    const entry: CacheEntry = {
+      promise,
+      loaded: false,
+      gltf: null,
+      observers,
+      refs: 0,
+      pinned: false,
+    };
     entriesById.set(id, entry);
     return entry;
   }
 
-  function loadAsset(id: string, options?: LoadAssetOptions): Promise<GLTF> {
+  function disposeGltf(gltf: GLTF): void {
+    for (const object of gpuObjectsOf(gltf.scene)) {
+      object.dispose();
+      disposedGpuObjects += 1;
+    }
+  }
+
+  function release(id: string, entry: CacheEntry): void {
+    entry.refs = Math.max(0, entry.refs - 1);
+    if (
+      evictUnused !== 'whenUnreferenced' ||
+      entry.refs > 0 ||
+      entry.pinned ||
+      !entry.gltf ||
+      entriesById.get(id) !== entry
+    ) {
+      return;
+    }
+    entriesById.delete(id);
+    evicted += 1;
+    disposeGltf(entry.gltf);
+  }
+
+  /** The shared request path. `pin` marks a legacy request, whose asset is never evicted. */
+  function request(
+    id: string,
+    options: LoadAssetOptions | undefined,
+    pin: boolean,
+  ): { entry: CacheEntry; promise: Promise<GLTF> } {
     const cached = entriesById.get(id);
     const entry = cached ?? startLoad(id);
+    if (pin) entry.pinned = true;
     const observer = options?.onEvent;
-    if (!observer) return entry.promise;
+    if (!observer) return { entry, promise: entry.promise };
 
     const fromCache = cached?.loaded === true;
     if (!entry.loaded) entry.observers.add(observer);
-    return entry.promise.then(
+    const promise = entry.promise.then(
       (gltf) => {
         notify(observer, { type: 'complete', assetId: id, fromCache });
         return gltf;
@@ -250,11 +404,60 @@ export function createAssetLoader(
         throw failure;
       },
     );
+    return { entry, promise };
+  }
+
+  function loadAsset(id: string, options?: LoadAssetOptions): Promise<GLTF> {
+    return request(id, options, true).promise;
   }
 
   async function instantiateAsset(id: string, options?: LoadAssetOptions): Promise<Object3D> {
     const gltf = await loadAsset(id, options);
     return cloneAssetScene(gltf.scene);
+  }
+
+  /**
+   * Takes a handle on `id` for `scope`, runs `build` on the loaded asset and
+   * has the scope track `teardown` plus the release, exactly once. Holds
+   * nothing if the scope is already disposed, the load fails or `build` throws.
+   */
+  async function acquire<T>(
+    id: string,
+    scope: ResourceScope,
+    options: LoadAssetOptions | undefined,
+    build: (gltf: GLTF) => T,
+    teardown: (built: T) => void,
+  ): Promise<T> {
+    if (scope.disposed) {
+      // Let the scope raise its own DISPOSED error, without touching the cache.
+      scope.track(() => undefined);
+    }
+    const { entry, promise } = request(id, options, false);
+    entry.refs += 1;
+    let built: T;
+    try {
+      built = build(await promise);
+    } catch (error) {
+      release(id, entry);
+      throw error;
+    }
+    let released = false;
+    // If the scope was disposed during the load, `track` runs this at once and throws.
+    scope.track(() => {
+      if (released) return;
+      released = true;
+      teardown(built);
+      release(id, entry);
+    });
+    return built;
+  }
+
+  function acquireAsset(
+    id: string,
+    scope: ResourceScope,
+    options?: LoadAssetOptions,
+  ): Promise<Object3D> {
+    return acquire(id, scope, options, (gltf) => cloneAssetScene(gltf.scene), releaseClone);
   }
 
   /**
@@ -269,11 +472,11 @@ export function createAssetLoader(
    * `InstancedMesh` consumes raw vertex data, so a non-identity transform on
    * the glTF node would otherwise be silently dropped.
    */
-  async function createInstancedMeshFromAsset(
+  function buildInstancedMesh(
     id: string,
+    gltf: GLTF,
     placements: readonly InstancePlacement[],
-  ): Promise<InstancedMesh> {
-    const gltf = await loadAsset(id);
+  ): InstancedMesh {
     const sourceMesh = findFirstMesh(gltf.scene);
     if (!sourceMesh) {
       throw new Error(`asset "${id}" has no mesh to instance`);
@@ -302,6 +505,32 @@ export function createAssetLoader(
     return instanced;
   }
 
+  async function createInstancedMeshFromAsset(
+    id: string,
+    placements: readonly InstancePlacement[],
+  ): Promise<InstancedMesh> {
+    const gltf = await loadAsset(id);
+    return buildInstancedMesh(id, gltf, placements);
+  }
+
+  function acquireInstancedMesh(
+    id: string,
+    placements: readonly InstancePlacement[],
+    scope: ResourceScope,
+  ): Promise<InstancedMesh> {
+    return acquire(
+      id,
+      scope,
+      undefined,
+      (gltf) => buildInstancedMesh(id, gltf, placements),
+      (instanced) => {
+        instanced.removeFromParent();
+        instanced.geometry.dispose(); // the clone made for this mesh; the material stays shared
+        instanced.dispose();
+      },
+    );
+  }
+
   /**
    * Builds a `THREE.LOD` from a manifest entry's `lod` declaration (roadmap:
    * "LOD variants"), falling back to a plain instantiated asset when the
@@ -324,7 +553,36 @@ export function createAssetLoader(
     return lod;
   }
 
-  return { loadAsset, instantiateAsset, createInstancedMeshFromAsset, instantiateWithLod };
+  function stats(): AssetLoaderStats {
+    let cached = 0;
+    let inflight = 0;
+    const refs: Record<string, number> = {};
+    for (const [id, entry] of entriesById) {
+      if (entry.loaded) cached += 1;
+      else inflight += 1;
+      if (entry.refs > 0) refs[id] = entry.refs;
+    }
+    return { cached, inflight, refs, evicted, disposedGpuObjects };
+  }
+
+  function disposeAll(): void {
+    for (const [id, entry] of [...entriesById]) {
+      if (!entry.gltf) continue; // in flight: left to finish
+      entriesById.delete(id);
+      disposeGltf(entry.gltf);
+    }
+  }
+
+  return {
+    loadAsset,
+    instantiateAsset,
+    createInstancedMeshFromAsset,
+    instantiateWithLod,
+    acquireAsset,
+    acquireInstancedMesh,
+    stats,
+    disposeAll,
+  };
 }
 
 /** The one `GLTFLoader` behind the bundled asset loader (shared cache below). */
@@ -352,3 +610,8 @@ export const loadAsset = bundledLoader.loadAsset;
 export const instantiateAsset = bundledLoader.instantiateAsset;
 export const createInstancedMeshFromAsset = bundledLoader.createInstancedMeshFromAsset;
 export const instantiateWithLod = bundledLoader.instantiateWithLod;
+/** Scope-held handles on the bundled loader (its policy is `never`, so nothing is evicted). */
+export const acquireAsset = bundledLoader.acquireAsset;
+export const acquireInstancedMesh = bundledLoader.acquireInstancedMesh;
+/** The bundled loader's cache snapshot, for leak measurement. */
+export const assetLoaderStats = bundledLoader.stats;
