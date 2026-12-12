@@ -94,16 +94,17 @@ def grant_world_change_rewards(
     for a **protected** key recorded at its own place (`progression.protected_changes`), so a
     rule cannot be satisfied by a key a client could write, and a protected key copied to another
     location pays nothing. Each rule fires once per child (`grant_reward_rule`), so a replayed
-    step or a second session grants nothing again. Unprotected keys (`BRIDGE_REPAIRED`) are not
-    paid here; their rules stay as they were.
+    step or a second session grants nothing again. Unprotected keys are not paid here, and nor are
+    `UNREWARDED_KEYS` (`BRIDGE_REPAIRED`, `TIDE_GATE_SET`: owner D15, the spiral shell stays
+    unawarded); their rules stay as they were.
     """
     # Imported here: `catalog` and `progression` import nothing from this module, but keeping the
     # dependency local keeps `inventory` importable on its own.
     from apps.catalog.models import RewardRule
-    from apps.progression.protected_changes import lookup
+    from apps.progression.protected_changes import UNREWARDED_KEYS, lookup
 
     entry = lookup(change_key)
-    if entry is None or entry.location_slug != location_slug:
+    if entry is None or entry.location_slug != location_slug or change_key in UNREWARDED_KEYS:
         return ()
     rules = RewardRule.objects.filter(
         trigger__type="WORLD_CHANGE", trigger__changeKey=change_key

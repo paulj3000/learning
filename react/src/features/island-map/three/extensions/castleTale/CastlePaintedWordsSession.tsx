@@ -15,9 +15,9 @@ import {
 import { useCastleAnswerCues } from './useCastleAnswerCues';
 import {
   BACK_TO_CASTLE_LABEL,
-  CastlePanelNotNow,
   CastleSessionLoading,
   CastleSessionUnavailable,
+  useCastlePanelExit,
 } from './CastleSessionStatus';
 
 /**
@@ -60,6 +60,8 @@ export function CastlePaintedWordsSession({
   onBackToCastle,
   speakWord,
 }: CastlePaintedWordsSessionProps) {
+  // D-NAV-16: the island's standard step back closes this panel while it is open.
+  useCastlePanelExit(onBackToCastle);
   const {
     loadState,
     session,
@@ -103,12 +105,7 @@ export function CastlePaintedWordsSession({
     return <CastleSessionLoading message="Opening the painted words..." />;
   }
   if (loadState === 'error' || !currentStep) {
-    return (
-      <CastleSessionUnavailable
-        message="Something went wrong opening the painted words."
-        onBackToCastle={onBackToCastle}
-      />
-    );
+    return <CastleSessionUnavailable message="Something went wrong opening the painted words." />;
   }
 
   const padGuide = paintedWordsPadGuide(currentStep);
@@ -118,7 +115,6 @@ export function CastlePaintedWordsSession({
     : [];
   return (
     <div className={styles.panel}>
-      <CastlePanelNotNow step={currentStep} onBackToCastle={onBackToCastle} />
       <AdventureStepCard
         currentStep={currentStep}
         submitting={submitting}
