@@ -13,7 +13,7 @@ from django.db import DatabaseError
 from django.utils import timezone
 
 from apps.ai.adventure import components, contracts_v2, pacing
-from apps.ai.adventure.pacing import GENTLER, PAUSE, STEADY, Attempt, PacingInputs
+from apps.ai.adventure.pacing import GENTLER, STEADY, SUPPORT_IN_PLACE, Attempt, PacingInputs
 from apps.ai.models import AIInteractionAudit
 from apps.education.models import LearningPreferences, SkillEvidence, SkillProgress
 
@@ -56,7 +56,7 @@ class TestDecidePacing:
         confident = decide(ok(5), status="MASTERED")
         leaning_on_hints = decide(ok(3, support=1))
         struggling = decide(miss(3), ok(2))
-        assert (confident, leaning_on_hints, struggling) == (STEADY, GENTLER, PAUSE)
+        assert (confident, leaning_on_hints, struggling) == (STEADY, GENTLER, SUPPORT_IN_PLACE)
 
     def test_the_same_inputs_always_give_the_same_output(self):
         inputs = PacingInputs(True, "DEVELOPING", "NONE", miss(2) + ok(3))
@@ -77,8 +77,8 @@ class TestDecidePacing:
             ((ok(2), miss(3)), "DEVELOPING", "NONE", STEADY),  # the misses are not the newest
             ((ok(5),), "DEVELOPING", "NEEDS_SUPPORT", GENTLER),
             ((ok(1),), "DEVELOPING", "STALLED", GENTLER),
-            ((miss(2),), "DEVELOPING", "STALLED", PAUSE),
-            ((miss(3),), "MASTERED", "NONE", PAUSE),
+            ((miss(2),), "DEVELOPING", "STALLED", SUPPORT_IN_PLACE),
+            ((miss(3),), "MASTERED", "NONE", SUPPORT_IN_PLACE),
             ((ok(2, support=1),), "DEVELOPING", "NONE", STEADY),
             ((ok(3, support=2),), "DEVELOPING", "NONE", GENTLER),
         ],
@@ -90,12 +90,12 @@ class TestDecidePacing:
         assert decide(ok(5), miss(10)) == STEADY
 
     def test_partial_counts_as_a_miss_and_not_applicable_is_ignored(self):
-        assert decide((Attempt("PARTIAL", 0),) * 3) == PAUSE
+        assert decide((Attempt("PARTIAL", 0),) * 3) == SUPPORT_IN_PLACE
         recent = (Attempt("NOT_APPLICABLE", 0),) * 3 + miss(2)
         assert decide(recent, status="PROFICIENT") == GENTLER
 
     def test_there_is_no_faster_value(self):
-        assert contracts_v2.PACING == (STEADY, GENTLER, PAUSE)
+        assert contracts_v2.PACING == (STEADY, GENTLER, SUPPORT_IN_PLACE)
         seen = {
             decide(r, status=s, pattern=p)
             for r in (ok(5), miss(5), ok(3, support=1), ())
@@ -103,6 +103,19 @@ class TestDecidePacing:
             for p in (None, "NONE", "INCONSISTENT", "NEEDS_SUPPORT", "STALLED")
         }
         assert seen <= set(contracts_v2.PACING)
+
+
+def test_struggling_never_produces_stopping_or_leaving():
+    """ADR-053: the strongest response to struggle is support where the child is, never a stop."""
+    worst = decide(miss(5), status="INTRODUCED", pattern="STALLED")
+    assert worst == SUPPORT_IN_PLACE
+    for word in ("STOP", "END", "BREAK", "PAUSE", "LEAVE", "EXIT", "QUIT", "REST", "TIME"):
+        assert word not in worst
+
+
+def test_support_in_place_comes_with_a_hint_offer_in_place():
+    offer = pacing.choose_hint_offer(SUPPORT_IN_PLACE, eligible_hints())
+    assert offer is not None and offer["componentId"].startswith("tr-help-")
 
 
 class TestChooseHintOffer:
@@ -117,8 +130,8 @@ class TestChooseHintOffer:
 
     def test_only_an_eligible_hint_offer_can_be_offered(self):
         narration = [c for c in components.catalog() if c["kind"] == "NARRATION"]
-        assert pacing.choose_hint_offer(PAUSE, narration) is None
-        assert pacing.choose_hint_offer(PAUSE, []) is None
+        assert pacing.choose_hint_offer(SUPPORT_IN_PLACE, narration) is None
+        assert pacing.choose_hint_offer(SUPPORT_IN_PLACE, []) is None
 
 
 # --- the server read ----------------------------------------------------------------------------
@@ -199,7 +212,7 @@ class TestPacingFields:
         record(families.a2, "CORRECT", "INCORRECT", "INCORRECT", "INCORRECT")
         hint = {"componentId": eligible_hints()[0]["id"]}
         assert fields(families.a1) == {"pacing": STEADY, "hintOffer": None}
-        assert fields(families.a2) == {"pacing": PAUSE, "hintOffer": hint}
+        assert fields(families.a2) == {"pacing": SUPPORT_IN_PLACE, "hintOffer": hint}
 
     def test_hints_used_on_successes_make_the_pace_gentler(self, families, engine_on):
         progress(families.a1, "DEVELOPING")

@@ -11,12 +11,15 @@
     attempts and hints used), plus the skill's decayed `SkillProgress` status and error pattern
     (`learner.snapshots`). Nothing posted by a client and nothing from a model is used.
   - **The rule** (`decide_pacing`, pure):
-    - `PAUSE` after 3 misses in a row, or 2 misses in a row while the skill is `STALLED`;
+    - `SUPPORT_IN_PLACE` after 3 misses in a row, or 2 misses in a row while the skill is
+      `STALLED`;
     - `GENTLER` after 2 misses in a row, an error pattern of `STALLED` or `NEEDS_SUPPORT`,
       3 successes that needed hints, or 1 miss on a skill that is new to the child;
     - otherwise `STEADY`.
 
-    There is no faster value. `PAUSE` is a calm offer, never a stop or a timer (ADR-053).
+    There is no faster value. `SUPPORT_IN_PLACE` means slow the activity down and offer calm
+    support where the child is. It never ends, pauses, time-limits or suggests leaving play, and
+    is never a "take a break" prompt (ADR-053). It was renamed from `PAUSE` on 2026-12-12 (#354).
   - **Hint offer** (`choose_hint_offer`, pure): the first eligible `HINT_OFFER` in the server's
     default order, and only when the pace is not `STEADY`.
 - **Gates:**
@@ -26,7 +29,7 @@
 - **Unchanged:** no model call, no writes, no route, view, model, migration, flag value or
   consumer change. Grading, mastery and quest state are untouched.
 - **Checks:**
-  - `pytest -q apps/ai/tests/test_director_pacing.py`: 36 passed.
+  - `pytest -q apps/ai/tests/test_director_pacing.py` with the neighbours below: 242 passed (after the rename).
   - Neighbours: `test_adventure_contracts_v2`, `test_adventure_contracts`,
     `test_adventure_components`, `test_learner_context` and
     `game_sessions/tests/test_adventure_director_api`: 198 passed.

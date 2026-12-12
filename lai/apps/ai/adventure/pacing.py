@@ -3,9 +3,10 @@
 This module turns what the server already knows about a child's practice of one skill into the
 two bounded v2 fields (`contracts_v2`):
 
-* `pacing`: `STEADY`, `GENTLER` or `PAUSE`. There is no faster value; a confident learner simply
-  stays `STEADY`. `PAUSE` is a calm offer to rest or try something else, never a stop, countdown
-  or time limit (ADR-053).
+* `pacing`: `STEADY`, `GENTLER` or `SUPPORT_IN_PLACE`. There is no faster value; a confident
+  learner simply stays `STEADY`. `SUPPORT_IN_PLACE` means slow the activity down and offer calm
+  support where the child already is. It never ends, pauses, time-limits or suggests leaving
+  play, and a host must never turn it into a "take a break" prompt (ADR-053; `contracts_v2`).
 * `hintOffer`: `{componentId}` of an authored `HINT_OFFER` component the server already found
   eligible, or None.
 
@@ -37,17 +38,18 @@ from django.db import DatabaseError
 from apps.education import learning_profile
 from apps.education.models import SkillEvidence
 
-from . import flags
+from . import contracts_v2, flags
 
 logger = logging.getLogger("lai.ai")
 
-STEADY, GENTLER, PAUSE = "STEADY", "GENTLER", "PAUSE"
+STEADY, GENTLER, SUPPORT_IN_PLACE = contracts_v2.PACING
 
 #: Newest rows of evidence the rule looks at, for one skill.
 RECENT_EVIDENCE = 5
-#: Unsuccessful attempts in a row (newest first) that make the pace gentler, or offer a pause.
+#: Unsuccessful attempts in a row (newest first) that make the pace gentler, or call for support
+#: in place.
 GENTLER_MISSES_IN_ROW = 2
-PAUSE_MISSES_IN_ROW = 3
+SUPPORT_MISSES_IN_ROW = 3
 #: Recent successes that needed a hint (support level above 0) that make the pace gentler.
 GENTLER_SUPPORTED = 3
 #: Server error patterns (`education.mastery.compute_error_pattern`) that ask for a gentler pace.
@@ -99,8 +101,8 @@ def decide_pacing(inputs: PacingInputs) -> str:
         return STEADY
     misses = misses_in_row(inputs.recent)
     stalled = inputs.error_pattern == "STALLED"
-    if misses >= PAUSE_MISSES_IN_ROW or (stalled and misses >= GENTLER_MISSES_IN_ROW):
-        return PAUSE
+    if misses >= SUPPORT_MISSES_IN_ROW or (stalled and misses >= GENTLER_MISSES_IN_ROW):
+        return SUPPORT_IN_PLACE
     supported = sum(
         1 for a in _counted(inputs.recent) if a.result == "CORRECT" and a.support_level > 0
     )
