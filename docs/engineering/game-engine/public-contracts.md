@@ -1,8 +1,8 @@
 # Game Engine Core: public contracts
 
-- **Status:** Proposed (v1 contracts published on `core/gameengine`; changes go through the GE-004 card)
+- **Status:** Current (v1 contracts on `main` since PR #44, `09bf988e`, 2026-11-20, part of the Engine 1.0 build the owner accepted under GE-090 on 2026-11-22; the retired `core/gameengine` branch is no longer the source; changes go through the GE-004 card)
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-18
+- **Last reviewed:** 2026-12-07 (GE-STAB-01 reconciliation against `main` `5c53ef9a`)
 - **Related ADRs:** ADR-020, ADR-053, ADR-060, ADR-063
 - **Related tickets:** GE-004, GE-005, GE-007, GE-100 to GE-110
 - **Canonical sources:** `game/src/contracts/*.ts` (the code is the contract; this page explains it), `tests/contracts/gameplay-events-v1.json`, [scoring standard](../../adventures/scoring-standard.md)
