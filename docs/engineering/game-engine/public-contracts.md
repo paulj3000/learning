@@ -99,7 +99,10 @@ together.
 `PlayerRecovered.hazardId`, which lands in both maps together. Engine-only additions (no
 island-map counterpart, so outside the parity test): `PlayerLandedOn`, `PlayerBouncedFrom` and
 `PlayerBumpedHead` from the opt-in `gameplay.targets` capability, see
-[target-commits.md](target-commits.md).
+[target-commits.md](target-commits.md). `PlayerSpawned { spawnId, reason: 'START' | 'RESPAWN' }`
+(GE-SPAWN-01) is a gameplay presentation event declared by `gameplay.spawn`: the engine host
+emits one `START` on the first step when it starts the child at a spawn point, and one `RESPAWN`
+per `handle.respawn(spawnId?)`.
 
 ## 4. Player, physics and environment
 
@@ -146,6 +149,7 @@ Each capability validates its config (never throws; unknown keys are issues) and
 | `gameplay.platforms` | | Moving, rotating, falling, bounce, appearing; `route` REQUIRED or OPTIONAL |
 | `gameplay.hazards` | `gameplay.checkpoints` | Static and telegraphed hazards, each linked to a checkpoint |
 | `gameplay.puzzles`, `gameplay.jumpChallenges` | | World-mechanics puzzles; jump and accessible routes |
+| `gameplay.spawn` | | GE-SPAWN-01: named spawn points (`id`, `position`, `yaw`, optional `label`, at most 32) and `defaultId`; `SpawnService.resolve(id?)` gives the named point, else the default. `createStandardEngine` starts there (option `startSpawnId`) unless `startPosition` is given; `handle.respawn(id?)`. Inert with no points. Not recovery: recovery stays the latest checkpoint, else the last safe ground |
 | `environment.volumes` | | Surfaces, forces, water, ladders; provides `EnvironmentQueryService` |
 | `environment.lighting`, `environment.weather`, `environment.particles` | | Presets and kinds as data; particle budget tiers |
 
