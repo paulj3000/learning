@@ -123,5 +123,5 @@ cd react && npx vitest run src/features/island-map/three/runtime/navigationGraph
 
 **In CI.** The shipped-scene test runs in the "Typecheck, lint, unit test, build" job through
 `npm run test` (the React workspace's Vitest). That script does not run the `game/` workspace's
-tests, so the job has its own step for the engine's navigation tests,
-`npm run test -w @lai/game-engine -- src/navigation`, which covers the validator's unit tests.
+tests, so the job has its own "Game engine unit tests" step, `npm run test -w @lai/game-engine`,
+which runs the whole engine suite, the validator's unit tests included.
