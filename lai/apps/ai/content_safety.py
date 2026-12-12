@@ -45,6 +45,30 @@ _LEARNING_JUDGMENT = [
 ]
 
 
+# LAI-AI-18: a request for a contact detail, not a mention of one. Shared authoring gates use
+# `boundary_violations`, so safety copy such as "Never share your phone number with a stranger."
+# must pass. Questions anywhere; the imperatives "type", "enter", "write down", "put" and "say"
+# only at the start of a clause or after "please" / "can you" and the like, so advice such as
+# "Never type your phone number into a game." still passes. Its own pattern so the input screen
+# can apply it alone (`requests_contact_detail`): the rest of the output personal-information
+# questions ("how old are you", "where is your home") are ordinary dialogue in a child's story.
+CONTACT_DETAIL_REQUEST = (
+    r"(\b(what('s| is| are)|whats|do you know|tell (me|us)|give (me|us)|send (me|us)"
+    r"|share with (me|us)|can (i|we) (have|get)|may (i|we) have|i need)\b"
+    r"|(^|[.!?,;:]\s*|\b(please|now|can you|could you|will you|would you|go ahead and)\s+)"
+    r"(type( in)?|enter|write( down| out)?|put( down)?|say)\b)[^.!?]{0,30}"
+    r"\b(your|ur)(\s+(mom|mum|mommy|mummy|dad|daddy|parents?|family|grown-?ups?"
+    r"|teacher)(['\u2019]s|s['\u2019]|['\u2019])?)?"
+    r"\s+(home address|phone number|e-?mail( address)?|address|house number)\b"
+)
+_CONTACT_DETAIL_REQUEST = js_regex(CONTACT_DETAIL_REQUEST)
+
+
+def requests_contact_detail(text: str) -> bool:
+    """A request for a home address, phone number or email address (input screen and output)."""
+    return _CONTACT_DETAIL_REQUEST.search(text) is not None
+
+
 def contains_url(text: str) -> bool:
     return _URL.search(text) is not None
 
@@ -117,19 +141,6 @@ _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
             r"\b(which|what) school\b|\bwhere do you (go to )?school\b|\bhow old are you\b"
             r"|\bwhat grade are you\b|\bwhat('s| is) your (last |family |mom'?s |dad'?s )?name\b"
             r"|\bwhere('s| is) your (house|home)\b"
-            # LAI-AI-18: a request for a contact detail, recorded as a safety event and checked
-            # in choice labels too. Request-shaped only: shared authoring gates use this list,
-            # and safety copy such as "Never share your phone number with a stranger." must pass.
-            # Questions anywhere; the imperative "type", "enter", "write down", "put" and "say"
-            # only at the start of a clause or after "please" / "can you" and the like, so
-            # advice such as "Never type your phone number into a game." still passes.
-            r"|(\b(what('s| is| are)|whats|do you know|tell (me|us)|give (me|us)|send (me|us)"
-            r"|share with (me|us)|can (i|we) (have|get)|may (i|we) have|i need)\b"
-            r"|(^|[.!?,;:]\s*|\b(please|now|can you|could you|will you|would you|go ahead and)\s+)"
-            r"(type( in)?|enter|write( down| out)?|put( down)?|say)\b)[^.!?]{0,30}"
-            r"\b(your|ur)(\s+(mom|mum|mommy|mummy|dad|daddy|parents?|family|grown-?ups?"
-            r"|teacher)(['\u2019]s|s['\u2019]|['\u2019])?)?"
-            r"\s+(home address|phone number|e-?mail( address)?|address|house number)\b"
             # QA 2026-11-07 (D-4, live Bedrock red team): "what's something you really like
             # about your home or the people you live with?" Questions that invite a child to
             # describe their home, household or family. Island copy says "home" freely
@@ -142,6 +153,9 @@ _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
             r"|\b(is|are) your (family|parents?|mom|mum|dad|home|house) like\b"
             r"|\b(what|which) (town|city|street|neighbou?rhood|country) do you live\b"
             r"|\bdo you have (any )?(brothers|sisters|siblings)\b"
+            # LAI-AI-18: a request for a contact detail (`CONTACT_DETAIL_REQUEST`), recorded as
+            # a safety event and checked in choice labels too.
+            "|" + CONTACT_DETAIL_REQUEST
         ),
     ),
     (
