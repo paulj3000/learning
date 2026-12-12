@@ -3,6 +3,8 @@ import { PortalButton } from '../ui';
 import { LEAVE_ISLAND_COPY } from './copy';
 
 interface LeaveIslandConfirmProps {
+  /** False for the other standard exits (D-NAV-16): the words then say "this place". */
+  leavingIsland?: boolean;
   onLeave(): void;
   onStay(): void;
 }
@@ -13,7 +15,11 @@ interface LeaveIslandConfirmProps {
  * arithmetic, no quiz, no typed input. Focus starts on "Keep playing" so an
  * accidental double tap does not leave; Escape also keeps playing.
  */
-export function LeaveIslandConfirm({ onLeave, onStay }: LeaveIslandConfirmProps) {
+export function LeaveIslandConfirm({
+  leavingIsland = true,
+  onLeave,
+  onStay,
+}: LeaveIslandConfirmProps) {
   const titleId = useId();
   const bodyId = useId();
   const stayRef = useRef<HTMLButtonElement>(null);
@@ -44,7 +50,7 @@ export function LeaveIslandConfirm({ onLeave, onStay }: LeaveIslandConfirmProps)
         className="flex w-full max-w-md flex-col gap-4 rounded-3xl bg-paper p-6 text-ink shadow-xl"
       >
         <h2 id={titleId} className="m-0 text-2xl">
-          {LEAVE_ISLAND_COPY.confirmTitle}
+          {leavingIsland ? LEAVE_ISLAND_COPY.confirmTitle : LEAVE_ISLAND_COPY.confirmPlaceTitle}
         </h2>
         <p id={bodyId} className="m-0 text-lg">
           {LEAVE_ISLAND_COPY.confirmBody}
@@ -54,7 +60,7 @@ export function LeaveIslandConfirm({ onLeave, onStay }: LeaveIslandConfirmProps)
             {LEAVE_ISLAND_COPY.stay}
           </PortalButton>
           <PortalButton tone="quiet" size="lg" block onClick={onLeave}>
-            {LEAVE_ISLAND_COPY.leave}
+            {leavingIsland ? LEAVE_ISLAND_COPY.leave : LEAVE_ISLAND_COPY.leavePlace}
           </PortalButton>
         </div>
       </div>

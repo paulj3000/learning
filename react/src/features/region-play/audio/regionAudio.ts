@@ -59,6 +59,8 @@ export interface RegionAudio {
 
 export const TREASURE_RUSH_REGION_ID = 'treasure-rush-cove';
 export const FIREPEAK_REGION_ID = 'firepeak-heart';
+/** Firepeak Volcano (*The Volcano Awakens*), the realm's other Place (`firepeak_seed.REGION_ID`). */
+export const FIREPEAK_VOLCANO_REGION_ID = 'firepeak-volcano';
 export const NORTH_POLE_REGION_ID = 'north-pole-village';
 export const CROCODILE_CREEK_REGION_ID = 'crocodile-creek';
 
@@ -256,6 +258,26 @@ const FIREPEAK_AUDIO: RegionAudio = {
   ),
 };
 
+/**
+ * Firepeak Volcano shares the Heart's cues (there is no Volcano cue registry): Firepeak music, its
+ * moments and the lava recovery. It has no audio zones, so the landing ambience plays throughout;
+ * the Heart's per-entity sounds and summit hazards are the Heart's only. Before this entry the
+ * Volcano fell back to the cove's tables (GitHub #246 audit, section 4.1).
+ */
+const FIREPEAK_VOLCANO_AUDIO: RegionAudio = {
+  zoneAmbience: {},
+  zonePriority: {},
+  entryAmbience: FP_SOUND.ambientLanding,
+  music: {
+    explore: FP_SOUND.musicRealm,
+    puzzle: FP_SOUND.musicRealm,
+    victory: FP_SOUND.musicFinale,
+  },
+  momentSounds: FIREPEAK_MOMENT_SOUNDS,
+  checkpointCue: FP_SOUND.checkpoint,
+  recoverCue: FP_SOUND.lavaRespawn,
+};
+
 const NORTH_POLE_AUDIO: RegionAudio = {
   zoneAmbience: NORTH_POLE_ZONE_AMBIENCE,
   zonePriority: NORTH_POLE_ZONE_PRIORITY,
@@ -368,17 +390,34 @@ const CROCODILE_CREEK_AUDIO: RegionAudio = {
 export const REGION_AUDIO: Readonly<Record<string, RegionAudio>> = {
   [TREASURE_RUSH_REGION_ID]: TREASURE_RUSH_AUDIO,
   [FIREPEAK_REGION_ID]: FIREPEAK_AUDIO,
+  [FIREPEAK_VOLCANO_REGION_ID]: FIREPEAK_VOLCANO_AUDIO,
   [NORTH_POLE_REGION_ID]: NORTH_POLE_AUDIO,
   [CROCODILE_CREEK_REGION_ID]: CROCODILE_CREEK_AUDIO,
 };
 
 /**
- * The tables for a region. A region with no entry keeps the behaviour every region had before
- * this registry (the Treasure Rush tables), so an unknown id never breaks or silences anything
- * that used to work; its zone ids simply match nothing.
+ * A region with no sound tables: no zones, ambience, music, moments, checkpoint or recovery cue.
+ * An empty cue id has no published audio, so playing it is silent like any unpublished cue.
+ */
+export const SILENT_REGION_AUDIO: RegionAudio = {
+  zoneAmbience: {},
+  zonePriority: {},
+  entryAmbience: null,
+  music: { explore: '', puzzle: '', victory: '' },
+  momentSounds: Object.fromEntries(
+    Object.keys(CUE_SOUNDS).map((cue) => [cue, NO_MOMENT]),
+  ) as Record<SoundCue, readonly string[]>,
+  checkpointCue: '',
+  recoverCue: '',
+};
+
+/**
+ * The tables for a region, or silence for a region with none. Every region that ever played audio
+ * is registered, so an unknown id is a new Place (a 2.0 slice): it must not borrow another realm's
+ * music and moments (it used to get the cove's, LAI 04 boundary decision for the #246 audit).
  */
 export function regionAudioFor(regionId: string): RegionAudio {
-  return REGION_AUDIO[regionId] ?? TREASURE_RUSH_AUDIO;
+  return REGION_AUDIO[regionId] ?? SILENT_REGION_AUDIO;
 }
 
 /** The ambience cue for a zone of a region, or null (the current ambience then continues). */

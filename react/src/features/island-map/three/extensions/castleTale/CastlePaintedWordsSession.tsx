@@ -13,7 +13,12 @@ import {
   emitCastleClaim,
 } from './castleGameplayClaims';
 import { useCastleAnswerCues } from './useCastleAnswerCues';
-import { CastleSessionLoading, CastleSessionUnavailable } from './CastleSessionStatus';
+import {
+  BACK_TO_CASTLE_LABEL,
+  CastlePanelNotNow,
+  CastleSessionLoading,
+  CastleSessionUnavailable,
+} from './CastleSessionStatus';
 
 /**
  * One in-world play-through of "The Painted Words" (SC-JMP), hosted in the Illustration Studio so
@@ -35,6 +40,8 @@ export interface CastlePaintedWordsSessionProps {
   definition: AdventureDefinition;
   onComplete: () => void;
   backToMapHref: string;
+  /** LAI-NAV-02: closes this panel in place; the child stays in the castle. */
+  onBackToCastle: () => void;
   /**
    * SC-R06-03: says a bank word aloud (the castle's speech). Without it there are no "hear it"
    * buttons; the words are on the card either way.
@@ -50,6 +57,7 @@ export function CastlePaintedWordsSession({
   definition,
   onComplete,
   backToMapHref,
+  onBackToCastle,
   speakWord,
 }: CastlePaintedWordsSessionProps) {
   const {
@@ -98,7 +106,7 @@ export function CastlePaintedWordsSession({
     return (
       <CastleSessionUnavailable
         message="Something went wrong opening the painted words."
-        backToMapHref={backToMapHref}
+        onBackToCastle={onBackToCastle}
       />
     );
   }
@@ -110,6 +118,7 @@ export function CastlePaintedWordsSession({
     : [];
   return (
     <div className={styles.panel}>
+      <CastlePanelNotNow step={currentStep} onBackToCastle={onBackToCastle} />
       <AdventureStepCard
         currentStep={currentStep}
         submitting={submitting}
@@ -122,6 +131,8 @@ export function CastlePaintedWordsSession({
         representationAid={representationAid}
         storyScenes={storyScenes}
         backToMapHref={backToMapHref}
+        backToMapLabel={BACK_TO_CASTLE_LABEL}
+        onBackToMap={onBackToCastle}
       />
       {padGuide ? (
         <p className={styles.status} data-testid="painted-words-pad-guide">

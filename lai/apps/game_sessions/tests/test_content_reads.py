@@ -54,6 +54,26 @@ class TestAnswersNeverLeave:
         )
         assert "acceptedOptionIds" not in shown
 
+    def test_a_step_picture_is_served_as_authored_without_the_answer(self):
+        # LAI-NAV-01: the bridge picture is what the child counts, so it is served; the key is not.
+        scene = {"kind": "bridge", "planks": 9, "missing": [0, 4, 7, 8]}
+        shown = public_presentation(
+            {"kind": "number-input", "prompt": "?", "correctValue": 4, "scene": scene}, "s"
+        )
+        assert shown == {"kind": "number-input", "prompt": "?", "scene": scene}
+        shown = public_presentation(
+            {
+                "kind": "choice",
+                "prompt": "?",
+                "options": [{"id": "a", "label": "A"}],
+                "correctOptionId": "a",
+                "scene": scene,
+            },
+            "s",
+        )
+        assert shown["scene"] == scene
+        assert "correctOptionId" not in shown
+
     def test_ordering_never_serves_the_correct_order(self):
         items = [{"id": f"i{n}", "label": f"Item {n}"} for n in range(6)]
         presentation = {

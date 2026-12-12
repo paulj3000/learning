@@ -166,10 +166,8 @@ describe('Treasure Cove in the generic view', () => {
     const backpacks = screen.getAllByRole('button', { name: /Backpack/ });
     expect(backpacks).toHaveLength(1);
     expect(stage).toContainElement(backpacks[0]!);
-    // LAI-NAV-04 (D1-R): one exit, in the stage's HUD, naming where it goes.
-    const exits = screen.getAllByRole('link', { name: 'Back to Welcome Harbor' });
-    expect(exits).toHaveLength(1);
-    expect(stage.contains(exits[0]!)).toBe(true);
+    // D-NAV-16: the scene repeats no standard exit (the top bar, and the stage in full screen).
+    expect(screen.queryByRole('link', { name: 'Back to Welcome Harbor' })).toBeNull();
   });
 
   it('says calmly when the region is not open (unpublished, retired, or not this family’s)', async () => {

@@ -150,7 +150,7 @@ def base_collections() -> dict[str, dict[str, list[dict[str, Any]]]]:
     }
 
 
-def write_export(directory: Path, collections=None, *, schema_version: int = 3) -> Path:
+def write_export(directory: Path, collections=None, *, schema_version: int = 4) -> Path:
     """Writes files, a manifest with per-file sha256, and the content digest."""
     collections = copy.deepcopy(collections if collections is not None else base_collections())
     directory.mkdir(parents=True, exist_ok=True)

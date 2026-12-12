@@ -10,7 +10,8 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createExitCoordinator, type ExitParticipant } from './exitCoordinator';
-import { realmExplorerPath, type LeftIslandState } from './adventureRoutes';
+import { portalPath, realmExplorerPath, type LeftIslandState } from './adventureRoutes';
+import { isSafeInAppPath } from '../destinations/safePath';
 import { LeaveIslandConfirm } from './LeaveIslandConfirm';
 
 /**
@@ -18,7 +19,20 @@ import { LeaveIslandConfirm } from './LeaveIslandConfirm';
  * parent space (the adult exit, which has no check since the owner's
  * 2026-11-10 decision).
  */
-export type IslandExitDestination = 'island-explorer' | 'parent-space';
+export type IslandExitDestination =
+  | 'island-explorer'
+  | 'parent-space'
+  /**
+   * D-NAV-16: one of the standard exits (`standardExits`): a Realm page, the harbor, or a step
+   * back. The href comes from `portalPath` or `safeReturnPath`, never from the referrer.
+   */
+  | { href: string };
+
+/** An overlay's own step back (D-NAV-16): closing it, never a navigation and never a save. */
+export interface OverlayPreviousExit {
+  label: string;
+  onSelect(): void;
+}
 
 export interface IslandExit {
   /**
@@ -30,6 +44,12 @@ export interface IslandExit {
   isLeaving: boolean;
   /** For participants: register with `useExitParticipant` instead of calling this. */
   register(participant: ExitParticipant): () => void;
+  /** The child whose island this is, for the standard exits' hrefs. */
+  childId: string;
+  /** The open overlay's step back, if one registered (`useRegisterPreviousExit`). */
+  overlayPrevious: OverlayPreviousExit | null;
+  /** For overlays: register with `useRegisterPreviousExit` instead of calling this. */
+  registerPrevious(previous: OverlayPreviousExit): () => void;
 }
 
 const IslandExitContext = createContext<IslandExit | null>(null);
@@ -58,6 +78,11 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
   const [isLeaving, setIsLeaving] = useState(false);
   const leavingRef = useRef(false);
   const destinationRef = useRef<IslandExitDestination>('island-explorer');
+  // A stack, so a panel that opens over another and closes again restores the one below it.
+  const [previousStack, setPreviousStack] = useState<
+    readonly { id: number; exit: OverlayPreviousExit }[]
+  >([]);
+  const previousId = useRef(0);
 
   const leaveNow = useCallback(async () => {
     if (leavingRef.current) return;
@@ -66,8 +91,19 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
     setIsLeaving(true);
     // Never rejects and never hangs (see exitCoordinator.ts).
     await coordinator.saveAll({ timeoutMs: saveTimeoutMs });
-    if (destinationRef.current === 'parent-space') {
+    const destination = destinationRef.current;
+    if (destination === 'parent-space') {
       navigate('/home');
+      return;
+    }
+    if (typeof destination === 'object') {
+      // LAI 08: the context guards itself: only this child's own in-app pages, else the Explorer.
+      const root = portalPath(childId, { kind: 'island-explorer' });
+      const href = destination.href;
+      const ownPage = isSafeInAppPath(href) && (href === root || href.startsWith(`${root}/`));
+      leavingRef.current = false;
+      setIsLeaving(false);
+      navigate(ownPage ? href : realmExplorerPath(childId));
       return;
     }
     const state: LeftIslandState = { leftIsland: true };
@@ -87,16 +123,35 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
     [coordinator, leaveNow],
   );
 
+  const registerPrevious = useCallback((exit: OverlayPreviousExit) => {
+    previousId.current += 1;
+    const id = previousId.current;
+    setPreviousStack((stack) => [...stack, { id, exit }]);
+    return () => setPreviousStack((stack) => stack.filter((entry) => entry.id !== id));
+  }, []);
+  const overlayPrevious = previousStack.at(-1)?.exit ?? null;
+
   const value = useMemo<IslandExit>(
-    () => ({ requestLeave, isLeaving, register: coordinator.register }),
-    [coordinator, isLeaving, requestLeave],
+    () => ({
+      requestLeave,
+      isLeaving,
+      register: coordinator.register,
+      childId,
+      overlayPrevious,
+      registerPrevious,
+    }),
+    [childId, coordinator, isLeaving, overlayPrevious, registerPrevious, requestLeave],
   );
 
   return (
     <IslandExitContext.Provider value={value}>
       {children}
       {confirming ? (
-        <LeaveIslandConfirm onLeave={() => void leaveNow()} onStay={() => setConfirming(false)} />
+        <LeaveIslandConfirm
+          leavingIsland={typeof destinationRef.current !== 'object'}
+          onLeave={() => void leaveNow()}
+          onStay={() => setConfirming(false)}
+        />
       ) : null}
     </IslandExitContext.Provider>
   );
@@ -126,4 +181,23 @@ export function useExitParticipant(participant: ExitParticipant): void {
       needsConfirm: () => latest.current.needsConfirm?.() ?? false,
     });
   }, [register]);
+}
+
+/**
+ * D-NAV-16: an overlay (a story panel inside a 3D scene) offers its own step back while it is
+ * open: "Back to <scene>" closes it, with no save and no navigation. Unregistered on unmount, and
+ * re-registered when the label or callback changes, so a closed panel leaves nothing behind.
+ */
+export function useRegisterPreviousExit(previous: OverlayPreviousExit | null): void {
+  const exit = useIslandExit();
+  const latest = useRef(previous);
+  useEffect(() => {
+    latest.current = previous;
+  });
+  const registerPrevious = exit?.registerPrevious;
+  const label = previous?.label ?? null;
+  useEffect(() => {
+    if (!registerPrevious || label === null) return undefined;
+    return registerPrevious({ label, onSelect: () => latest.current?.onSelect() });
+  }, [registerPrevious, label]);
 }

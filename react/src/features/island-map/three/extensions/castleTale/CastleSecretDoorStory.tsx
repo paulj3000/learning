@@ -8,7 +8,12 @@ import {
   emitCastleClaim,
 } from './castleGameplayClaims';
 import { useCastleAnswerCues } from './useCastleAnswerCues';
-import { CastleSessionLoading, CastleSessionUnavailable } from './CastleSessionStatus';
+import {
+  BACK_TO_CASTLE_LABEL,
+  CastlePanelNotNow,
+  CastleSessionLoading,
+  CastleSessionUnavailable,
+} from './CastleSessionStatus';
 import { StoryChapterRunner } from '../../../../story/StoryChapterRunner';
 import type { StoryAdventureRenderProps } from '../../../../story/StoryChapterRunner';
 import { useStoryProgress } from '../../../../story/useStoryProgress';
@@ -70,6 +75,8 @@ export interface CastleSecretDoorStoryProps {
   scene: React.RefObject<CastleTaleSceneApi | null>;
   onComplete: () => void;
   backToMapHref: string;
+  /** LAI-NAV-02: closes this panel in place; the child stays in the castle. */
+  onBackToCastle: () => void;
 }
 
 export function CastleSecretDoorStory({
@@ -80,6 +87,7 @@ export function CastleSecretDoorStory({
   scene,
   onComplete,
   backToMapHref,
+  onBackToCastle,
 }: CastleSecretDoorStoryProps) {
   const { loadState, progress, chapter, flags, setFlag, completeChapter } = useStoryProgress(
     childId,
@@ -101,7 +109,7 @@ export function CastleSecretDoorStory({
     return (
       <CastleSessionUnavailable
         message="Something went wrong opening this story."
-        backToMapHref={backToMapHref}
+        onBackToCastle={onBackToCastle}
       />
     );
   }
@@ -109,6 +117,9 @@ export function CastleSecretDoorStory({
     return (
       <div className={styles.panel}>
         <p>The door is open, and the room behind it is yours to visit.</p>
+        <button type="button" onClick={onBackToCastle}>
+          {BACK_TO_CASTLE_LABEL}
+        </button>
       </div>
     );
   }
@@ -131,6 +142,7 @@ export function CastleSecretDoorStory({
             {...adventure}
             bus={bus}
             scene={scene}
+            onBackToCastle={onBackToCastle}
           />
         )}
       />
@@ -141,6 +153,7 @@ export function CastleSecretDoorStory({
 interface CastleStoryAdventureProps extends StoryAdventureRenderProps {
   bus: WorldEngineEventBus;
   scene: React.RefObject<CastleTaleSceneApi | null>;
+  onBackToCastle: () => void;
 }
 
 /**
@@ -160,6 +173,7 @@ function CastleStoryAdventure({
   onComplete,
   bus,
   scene,
+  onBackToCastle,
 }: CastleStoryAdventureProps) {
   const {
     loadState,
@@ -256,24 +270,29 @@ function CastleStoryAdventure({
     return (
       <CastleSessionUnavailable
         message="Something went wrong opening this part of the story."
-        backToMapHref={backToMapHref}
+        onBackToCastle={onBackToCastle}
       />
     );
   }
 
   return (
-    <AdventureStepCard
-      currentStep={currentStep}
-      submitting={submitting}
-      error={error}
-      submitAnswer={cuedSubmit}
-      hintLevel={hintLevel}
-      hintText={hintText}
-      requestHint={requestHint}
-      companionTurn={companionTurn}
-      representationAid={representationAid}
-      storyScenes={storyScenes}
-      backToMapHref={backToMapHref}
-    />
+    <>
+      <CastlePanelNotNow step={currentStep} onBackToCastle={onBackToCastle} />
+      <AdventureStepCard
+        currentStep={currentStep}
+        submitting={submitting}
+        error={error}
+        submitAnswer={cuedSubmit}
+        hintLevel={hintLevel}
+        hintText={hintText}
+        requestHint={requestHint}
+        companionTurn={companionTurn}
+        representationAid={representationAid}
+        storyScenes={storyScenes}
+        backToMapHref={backToMapHref}
+        backToMapLabel={BACK_TO_CASTLE_LABEL}
+        onBackToMap={onBackToCastle}
+      />
+    </>
   );
 }

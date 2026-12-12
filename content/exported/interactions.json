@@ -753,7 +753,7 @@
         {
           "action": {
             "kind": "NAVIGATE",
-            "to": "locations/castle-writing-room"
+            "to": "world/castle-writing-room"
           },
           "id": "castle-last-bookshelf",
           "requirements": [
@@ -983,5 +983,5 @@
       "regionSlug": "bolts-workshop"
     }
   ],
-  "schemaVersion": 3
+  "schemaVersion": 4
 }

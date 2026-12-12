@@ -741,6 +741,29 @@ until the owner decides whether the hub becomes a Place. `apps/catalog/scene_usa
 sources so staff see every shipped scene that uses an asset
 (`docs/engineering/game-engine/bundled-asset-references.md`).
 
+**Schema version 4 (LAI-NAV-01; owner decision D6, 2026-12-08, option A).** Adds one optional,
+display-only field: `presentation.scene` on `narrative`, `number-input` and `choice` steps, the
+picture the step asks about. The only kind today is the bridge, `{ kind: "bridge", planks,
+missing, repaired?, assetId? }`: the number of deck slots, the 0-based slots with no plank (drawn as
+dashed outlines with a "?" marker, so a missing plank is never shown by colour alone), the slots
+just mended, and a future approved 2D asset (`assetId`, reserved; the drawn picture is used until
+then). The TypeScript type is `StepScene` (`adventures/engine/types.ts`), and the client draws it in
+`StepScenePicture`. Step ids, answers, transitions, objectives, hints and versions are unchanged
+by it.
+- **Versions.** The TypeScript export (`content-export/types.ts`), the Django exporter
+  (`apps/catalog/export.py`) and the importer (`SUPPORTED_SCHEMA_VERSIONS = (2, 3, 4)`) move
+  together. A version 3 reader rejects version 4 files; the importer accepts 2, 3 and 4. A version
+  3 export imports with no scenes. Any other version, or none, is refused by name: `manifest.json:
+  schema version 9 is not one of (2, 3, 4)`.
+- **Import and authoring.** The scene is stored with the step body as authored, like any other
+  presentation field, so Admin revisions version it (ADR-047). In the schema-driven Admin editor,
+  an optional union the body never had stays absent unless the author fills it in
+  (`authoring_forms`). Removing an existing scene in the editor is a known follow-up.
+- **No server effect.** The scene is display only. Grading, hints, transitions, scoring,
+  progression, rewards and authorization never read it. `apps/catalog/tests/test_schema_v4.py`
+  pins this. It also checks the version 3 import and the refusal message, and that the client is
+  served the scene but never the step's answer (`adventures.public.public_step`).
+
 **Not exportable as data, or not exported yet.**
 - *Logic needing a rule specification or a Python implementation (LAI-0303 golden vectors, Phase 6):* answer
   validation (`validateStepAnswer`), hint escalation, step transitions, reward resolution, quest and

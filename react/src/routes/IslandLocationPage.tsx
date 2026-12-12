@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import styles from './IslandLocationPage.module.css';
 import { IslandLayout } from '../features/island/IslandLayout';
 import { getIslandLocation, isLocationUnlocked } from '../features/island/locations';
-import { getHomeWorld } from '../features/worlds/worlds';
+import { getHomeWorld, getWorld } from '../features/worlds/worlds';
+import { isWorldUnlocked } from '../features/worlds/travel';
 import {
   getAdventureTemplatesForLocation,
   resolveAdventureForAgeBand,
+  storyChaptersForPlace,
 } from '../features/adventures/content';
 import { listAllWorldChanges } from '../features/adventures/api';
 import { isIslandAvailable } from '../features/catalog/availability';
@@ -18,6 +20,7 @@ import { locationWorldPath } from '../features/island-map/three/runtime/location
 import { WRITING_ROOM_WRITE_PATH } from '../features/island-map/worldObjects';
 import { WRITING_ROOM_LOCATION_SLUG } from '../features/adventures/content/writingRoomStories';
 import { usePlaceArea } from '../features/region-play/usePlaceArea';
+import { hidesLinkedArea } from '../features/portal/destinations/placeEntry';
 import {
   CASTLE_WRITING_ROOM_REGION_ID,
   DRAGONS_SANCTUARY_REGION_ID,
@@ -150,6 +153,28 @@ export function IslandLocationPage() {
     );
   }
 
+  /*
+    LAI-NAV-01 (Creature Care Cove audit): a Place in another Realm is reached by travelling there,
+    which the Realm page guards. A direct link here skipped that, so it opened the cove before the
+    voyage was earned. The same calm words as the Realm's own locked card; Django decides (R5).
+  */
+  const placeWorld = getWorld(location.worldSlug);
+  if (placeWorld && !isWorldUnlocked(placeWorld, worldChangeKeys)) {
+    return (
+      <IslandLayout childId={childId}>
+        <div className={styles.content}>
+          <p className={styles.decoration}>
+            {placeWorld.travelRequirement?.lockedHint ??
+              'That Realm is not ready for visitors yet.'}
+          </p>
+          <Link className={styles.backLink} to={backTo}>
+            Back to the map
+          </Link>
+        </div>
+      </IslandLayout>
+    );
+  }
+
   const worldChanges = allWorldChanges.filter((change) => change.locationSlug === location.slug);
   /*
     #99: the adventure this child's band is offered here. A Place can hold one template per band
@@ -164,7 +189,12 @@ export function IslandLocationPage() {
       firstTemplate)
     : undefined;
   const isAgeSupported = template ? template.ageBands.includes(childProfile.ageBand) : false;
-  const worldChangeStep = template?.steps.find((step) => step.type === 'WORLD_CHANGE');
+  // LAI-NAV-03 M-SEC-1 (D-B): a secret Place lists its story's chapters, so it offers what its
+  // card counts. A chapter is "again" once its world change exists (kept at the story's slug).
+  const storyChapters = storyChaptersForPlace(location.slug, childProfile.ageBand);
+  // The adventure's final consequence (M-WH-4: the Explorer bay adventure mends the bridge on the
+  // way to setting the tide gate, so it has two).
+  const worldChangeStep = template?.steps.findLast((step) => step.type === 'WORLD_CHANGE');
   const worldChangePresentation =
     worldChangeStep?.presentation.kind === 'world-change'
       ? worldChangeStep.presentation
@@ -191,7 +221,8 @@ export function IslandLocationPage() {
             ? worldChangePresentation.text
             : location.decoration}
         </p>
-        {area?.available ? (
+        {/* LAI-NAV-01 (R2): the bay's linked Area is Treasure Cove, its own destination. */}
+        {area?.available && !hidesLinkedArea(location.slug) ? (
           <Link className={styles.startLink} to={locationWorldPath(childId, area.regionId)}>
             Explore {area.title}
           </Link>
@@ -227,7 +258,35 @@ export function IslandLocationPage() {
             Walk into the bay
           </Link>
         ) : null}
-        {template && isAgeSupported ? (
+        {storyChapters.length > 0 ? (
+          <ul className={styles.chapterList} aria-label="Story chapters">
+            {storyChapters.map((chapterTemplate) => {
+              const change = chapterTemplate.steps.find(
+                (step) => step.type === 'WORLD_CHANGE',
+              )?.presentation;
+              const played =
+                change?.kind === 'world-change' &&
+                allWorldChanges.some(
+                  (saved) =>
+                    saved.changeKey === change.payload.changeKey &&
+                    saved.locationSlug === change.payload.locationSlug,
+                );
+              return (
+                <li key={chapterTemplate.slug}>
+                  <Link
+                    className={styles.startLink}
+                    to={`/island/${childId}/locations/${location.slug}/adventures/${chapterTemplate.slug}`}
+                  >
+                    {played
+                      ? `Play "${chapterTemplate.title}" again`
+                      : `Start: ${chapterTemplate.title}`}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        {template && isAgeSupported && storyChapters.length === 0 ? (
           <Link
             className={styles.startLink}
             to={

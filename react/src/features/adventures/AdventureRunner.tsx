@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useAdventureSession } from './useAdventureSession';
 import { AdventureStepCard } from './AdventureStepCard';
 import type { AdventureDefinition } from './engine/types';
@@ -77,7 +78,14 @@ export function AdventureRunner({
     return <p>Loading your adventure...</p>;
   }
   if (loadState === 'error' || !currentStep) {
-    return <p role="alert">{error ?? 'Something went wrong loading this adventure.'}</p>;
+    // LAI-NAV-02: a start the server refuses (a deep link for another band, a resting adventure)
+    // gets its calm line and the same way back as the finished card, never a dead end.
+    return (
+      <div>
+        <p role="alert">{error ?? 'Something went wrong loading this adventure.'}</p>
+        <Link to={backToMapHref}>{backToMapLabel ?? 'Back to the map'}</Link>
+      </div>
+    );
   }
 
   return (
