@@ -32,7 +32,17 @@ export interface ServerRealm {
   /** The realm's name in owner QA language. */
   realm: string;
   band?: AgeBandValue;
+  /** The region bootstrap the client reads from Django (no progress unless the fixture says). */
+  bootstrap: () => Promise<RegionBootstrap>;
+  /** The manifest and checkpoints the client builds from that bootstrap. */
   build: () => Promise<BuiltRegion>;
+}
+
+function realm(
+  fields: Omit<ServerRealm, 'build' | 'bootstrap'>,
+  bootstrap: () => Promise<RegionBootstrap>,
+): ServerRealm {
+  return { ...fields, bootstrap, build: async () => builtFrom(await bootstrap()) };
 }
 
 type Bootstrap = RegionBootstrap;
@@ -118,12 +128,12 @@ function readLenient(json: Record<string, unknown> & { puzzles: { kind: string }
   }
 }
 
-function snapshotRealm(
+function snapshotBootstrap(
   regionId: string,
   title: string,
   file: string,
   bundledAssets: readonly { assetId: string; kind: string; clips?: string[] }[],
-): BuiltRegion {
+): Bootstrap {
   const data = readSeedSnapshot<SeedSnapshot>(file);
   const npcs = data.placements
     .filter((p) => p.kind === 'NPC')
@@ -191,7 +201,7 @@ function snapshotRealm(
       ],
     },
   };
-  return builtFrom(readLenient(json));
+  return readLenient(json);
 }
 
 // ------------------------------------------------------------------------------ realms
@@ -199,62 +209,62 @@ function snapshotRealm(
 const NORTH_POLE_BANDS: readonly NorthPoleBand[] = ['SPROUT', 'PATHFINDER', 'EXPLORER'];
 
 export const SERVER_REALMS: readonly ServerRealm[] = [
-  {
-    id: 'treasure-rush-cove',
-    regionId: 'treasure-rush-cove',
-    realm: "Treasure Rush (Treasure Cove, Pip's Missing Treasure)",
-    build: async () => {
+  realm(
+    {
+      id: 'treasure-rush-cove',
+      regionId: 'treasure-rush-cove',
+      realm: "Treasure Rush (Treasure Cove, Pip's Missing Treasure)",
+    },
+    async () => {
       const base = pipsBootstrapJson();
-      return builtFrom(
-        read(
-          { ...base, region: { ...base.region, scene: await coveSceneJson() } },
-          parse.regionBootstrap,
-        ),
+      return read(
+        { ...base, region: { ...base.region, scene: await coveSceneJson() } },
+        parse.regionBootstrap,
       );
     },
-  },
-  {
-    id: 'treasure-rush-cove+pirates-leap',
-    regionId: 'treasure-rush-cove',
-    realm: "Pirate's Leap (Treasure Cove course)",
-    build: async () => {
-      const region = { ...bootstrapJson().region, scene: await piratesLeapSceneJson() };
-      return builtFrom(read(bootstrapJson({ region }), parse.regionBootstrap));
+  ),
+  realm(
+    {
+      id: 'treasure-rush-cove+pirates-leap',
+      regionId: 'treasure-rush-cove',
+      realm: "Pirate's Leap (Treasure Cove course)",
     },
-  },
-  {
-    id: 'firepeak-volcano',
-    regionId: 'firepeak-volcano',
-    realm: 'Firepeak Volcano',
-    build: async () => builtFrom(read(firepeakBootstrapJson(), parse.regionBootstrap)),
-  },
-  {
-    id: 'firepeak-heart',
-    regionId: 'firepeak-heart',
-    realm: 'Heart of Firepeak',
-    build: async () =>
-      snapshotRealm('firepeak-heart', 'Heart of Firepeak', 'firepeak_heart_scene.json', [
+    async () => {
+      const region = { ...bootstrapJson().region, scene: await piratesLeapSceneJson() };
+      return read(bootstrapJson({ region }), parse.regionBootstrap);
+    },
+  ),
+  realm(
+    { id: 'firepeak-volcano', regionId: 'firepeak-volcano', realm: 'Firepeak Volcano' },
+    async () => read(firepeakBootstrapJson(), parse.regionBootstrap),
+  ),
+  realm(
+    { id: 'firepeak-heart', regionId: 'firepeak-heart', realm: 'Heart of Firepeak' },
+    async () =>
+      snapshotBootstrap('firepeak-heart', 'Heart of Firepeak', 'firepeak_heart_scene.json', [
         { assetId: 'ground-tile-stone', kind: 'kit-piece' },
       ]),
-  },
-  ...NORTH_POLE_BANDS.map((band): ServerRealm => ({
-    id: `north-pole-village@${band}`,
-    regionId: 'north-pole-village',
-    realm: 'North Pole Village',
-    band,
-    build: async () => builtFrom(read(northPoleBootstrapJson({ band }), parse.regionBootstrap)),
-  })),
-  {
-    id: 'crocodile-creek',
-    regionId: 'crocodile-creek',
-    realm: 'Crocodile Creek',
-    build: async () =>
-      snapshotRealm('crocodile-creek', 'Crocodile Creek', 'crocodile_creek_scene.json', [
+  ),
+  ...NORTH_POLE_BANDS.map((band) =>
+    realm(
+      {
+        id: `north-pole-village@${band}`,
+        regionId: 'north-pole-village',
+        realm: 'North Pole Village',
+        band,
+      },
+      async () => read(northPoleBootstrapJson({ band }), parse.regionBootstrap),
+    ),
+  ),
+  realm(
+    { id: 'crocodile-creek', regionId: 'crocodile-creek', realm: 'Crocodile Creek' },
+    async () =>
+      snapshotBootstrap('crocodile-creek', 'Crocodile Creek', 'crocodile_creek_scene.json', [
         ...['foliage-tree', 'reed', 'fern', 'log-fallen', 'ground-tile-moss'].map((assetId) => ({
           assetId,
           kind: 'kit-piece',
         })),
         { assetId: 'treasure-chest', kind: 'prop', clips: ['Open'] },
       ]),
-  },
+  ),
 ];
