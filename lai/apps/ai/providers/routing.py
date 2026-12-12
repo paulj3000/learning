@@ -32,6 +32,7 @@ from django.conf import settings
 from . import deadline as turn_deadline
 from . import privacy
 from .base import (
+    InvalidModelResponse,
     ModelClient,
     ModelRequest,
     ModelResponse,
@@ -40,11 +41,12 @@ from .base import (
 )
 from .fake import FAKE_MODEL_ID
 from .registry import ProviderSpec, get_spec
+from .retry import LIVE_TURN
 from .structured import StructuredOutputMode, check_shape
 
 logger = logging.getLogger(__name__)
 
-MAX_TARGETS = 2
+MAX_TARGETS = LIVE_TURN.max_targets
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,15 +93,27 @@ def resolve_targets(route: str) -> tuple[RouteTarget, ...]:
     return tuple(targets)
 
 
-class RoutedModelClient:
-    """A `ModelClient` over one route's targets. Built per turn; `served_by` is the target whose
-    client produced the last response (or raised the last error), for the audit row."""
+class CircuitOpen(ProviderError):
+    """Every target's circuit breaker is open, so nothing was called (nothing is charged)."""
 
-    def __init__(self, targets: tuple[RouteTarget, ...]):
+    category = "CIRCUIT_OPEN"
+
+
+class RoutedModelClient:
+    """A `ModelClient` over one route's targets, following the live-turn retry policy
+    (`retry.py`). Built per turn; `served_by` is the target whose client produced the last
+    response (or raised the last error), for the audit row.
+
+    `breaker`, when set (the pipeline sets it to `services.circuit`), is asked whether each
+    target's breaker is open before that target is called, and told every called target's
+    outcome. Without it nothing is skipped or recorded here, as before."""
+
+    def __init__(self, targets: tuple[RouteTarget, ...], *, breaker=None):
         if not targets:
             raise ProviderConfigurationError
         self.targets = targets
         self.served_by = targets[0]
+        self.breaker = breaker
 
     @property
     def provider(self) -> str:
@@ -121,44 +135,76 @@ class RoutedModelClient:
     def fell_back(self) -> bool:
         return self.served_by is not self.targets[0]
 
+    def _open(self, target: RouteTarget) -> bool:
+        return self.breaker is not None and self.breaker.is_open(target.client)
+
+    def _record(self, target: RouteTarget, category: str | None) -> None:
+        if self.breaker is not None:
+            self.breaker.record(target.client, category)
+
+    def all_open(self) -> bool:
+        """Whether no target may be called now (always False without a breaker)."""
+        return all(self._open(target) for target in self.targets)
+
     def invoke(self, request: ModelRequest) -> ModelResponse:
         first_failure: tuple[RouteTarget, ProviderError] | None = None
         for index, target in enumerate(self.targets):
+            if index and (first_failure is None or not _fits(target, request)):
+                break  # the first target answered or failed for good, or no time is left
+            if self._open(target):
+                logger.warning(
+                    "ai.provider.target_skipped route=%s provider=%s reason=circuit_open",
+                    request.route,
+                    target.spec.name,
+                )
+                if first_failure is None:
+                    # Known to be failing: treated as a retryable failure without a call.
+                    first_failure = (target, CircuitOpen())
+                continue
             self.served_by = target
             if target.spec.external:
                 privacy.review(request)  # same request for every target: never retried
             try:
                 response = target.client.invoke(request)
             except turn_deadline.TurnBudgetExceeded:
-                if first_failure is None:
+                if index == 0:
                     raise
                 # The deadline passed between the check and the fallback call: the first
-                # target's failure (a real call, charged and seen by its breaker) stands.
+                # target's outcome stands (a real call, charged and seen by its breaker).
                 self.served_by, error = first_failure
                 raise error from None
-            except ProviderError as error:
-                first_failure = (target, error)
-                if (
-                    error.retryable
-                    and index + 1 < len(self.targets)
-                    and _fits(self.targets[index + 1], request)
-                ):
-                    logger.warning(
-                        "ai.provider.fallback route=%s from=%s to=%s category=%s",
-                        request.route,
-                        target.spec.name,
-                        self.targets[index + 1].spec.name,
-                        error.category,
-                    )
-                    continue
+            except InvalidModelResponse:
+                self._record(target, None)  # the provider answered
                 raise
+            except ProviderError as error:
+                self._record(target, error.category)
+                if not LIVE_TURN.moves_on(error.category) or index + 1 == len(self.targets):
+                    raise
+                if not _fits(self.targets[index + 1], request):
+                    raise
+                logger.warning(
+                    "ai.provider.fallback route=%s from=%s to=%s category=%s",
+                    request.route,
+                    target.spec.name,
+                    self.targets[index + 1].spec.name,
+                    error.category,
+                )
+                first_failure = (target, error)
+                continue
+            except Exception:
+                self._record(target, "UNKNOWN")
+                raise
+            self._record(target, None)
             if (
                 target.spec.structured_output is StructuredOutputMode.PROMPT
                 and response.output is not None
             ):
                 check_shape(response.output, request.output_schema)
             return response
-        raise ProviderConfigurationError  # unreachable: the loop returns or raises
+        if first_failure is None:
+            raise ProviderConfigurationError  # unreachable: a call returns or raises
+        self.served_by, error = first_failure
+        raise error
 
 
 def _fits(target: RouteTarget, request: ModelRequest) -> bool:

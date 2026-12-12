@@ -99,6 +99,12 @@ the payload carries neither the child's id nor nickname.
   Also never when the turn's time budget (`LAI_AI_TURN_BUDGET_SECONDS`, `providers/deadline.py`)
   no longer holds the fallback target's shortest call (`ai.provider.fallback_skipped
   reason=turn_budget`); the first target's error then stands.
+- **Retry policy.** The live-turn and Question Studio retry rules are stated once, in
+  `lai/apps/ai/providers/retry.py`. A live turn makes no application-level retry of the same
+  target. The SDK's attempts are bounded by the turn budget, and the one fallback is subject to
+  the rules above. The router skips a target whose circuit breaker is open and records each
+  target it calls with that target's breaker, logging `ai.provider.target_skipped
+  reason=circuit_open`.
 - **Deterministic fallback.** When every target fails, the existing authored fallback content is
   served, exactly as before. The audit row names the provider, model and Guardrail that actually
   answered (or failed last).
