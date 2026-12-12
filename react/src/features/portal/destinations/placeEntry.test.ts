@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ServerAccess } from '@lai/game-engine/navigation';
 import { cardEntryPlaces, hidesLinkedArea, placeCardEntry, splitLinkedArea } from './placeEntry';
 import { getDestination, resolveDestination } from './destinations';
 import placeEntrySource from './placeEntry.ts?raw';
@@ -8,6 +9,33 @@ const hrefOf = (...args: Parameters<typeof placeCardEntry>) => {
   const entry = placeCardEntry(...args);
   return entry?.status === 'open' ? entry.href : null;
 };
+
+/** Django's answer with every Place and server Area open (NAV-ENGINE-02a shape). */
+function access(overrides: Partial<Pick<ServerAccess, 'places' | 'areas'>> = {}): ServerAccess {
+  return {
+    version: 1,
+    places: [
+      'pirate-builder-bay',
+      'storykeeper-castle',
+      'castle-writing-room',
+      'wonderwild-forest',
+      'firepeak-volcano',
+      'firepeak-heart',
+      'north-pole-village',
+      'dragons-sanctuary',
+      'fossil-ridge-camp',
+    ].map((slug) => ({ slug, open: true })),
+    areas: [
+      'treasure-rush-cove',
+      'firepeak-volcano',
+      'firepeak-heart',
+      'north-pole-village',
+      'crocodile-creek',
+    ].map((regionId) => ({ regionId, open: true })),
+    ...overrides,
+  };
+}
+const OPEN = access();
 
 const PIRATE_BUILDER_BAY_SPROUT_ADVENTURE = 'three-planks-for-the-bridge';
 import { getAdventureTemplate } from '../../adventures/content';
@@ -44,7 +72,7 @@ describe('placeCardEntry (LAI-NAV-01, contract R1, R4, R7)', () => {
       origin: ORIGIN,
     });
     expect(resolved.status).toBe('open');
-    expect(placeCardEntry('c1', 'pirate-builder-bay', band, ORIGIN)).toEqual({
+    expect(placeCardEntry('c1', 'pirate-builder-bay', band, ORIGIN, OPEN)).toEqual({
       status: 'open',
       href: resolved.status === 'open' ? resolved.href : null,
       label: 'Visit Pirate Builder Bay',
@@ -53,14 +81,14 @@ describe('placeCardEntry (LAI-NAV-01, contract R1, R4, R7)', () => {
 
   it('opens the 3D bay for Pathfinders and Explorers, returning to the card page', () => {
     for (const band of ['PATHFINDER', 'EXPLORER'] as const) {
-      expect(hrefOf('c1', 'pirate-builder-bay', band, ORIGIN)).toBe(
+      expect(hrefOf('c1', 'pirate-builder-bay', band, ORIGIN, OPEN)).toBe(
         `/island/c1/explore/pirate-builder-bay?returnTo=${encodeURIComponent(ORIGIN)}`,
       );
     }
   });
 
   it("starts the Sprouts' bay adventure, whose finish leads back to the card page", () => {
-    expect(hrefOf('c1', 'pirate-builder-bay', 'SPROUT', ORIGIN)).toBe(
+    expect(hrefOf('c1', 'pirate-builder-bay', 'SPROUT', ORIGIN, OPEN)).toBe(
       `/island/c1/locations/pirate-builder-bay/adventures/${PIRATE_BUILDER_BAY_SPROUT_ADVENTURE}` +
         `?returnTo=${encodeURIComponent(ORIGIN)}`,
     );
@@ -71,19 +99,21 @@ describe('placeCardEntry (LAI-NAV-01, contract R1, R4, R7)', () => {
 
   it('never resolves the bay card to Treasure Cove, for any band or none', () => {
     for (const band of [...BANDS, null]) {
-      expect(hrefOf('c1', 'pirate-builder-bay', band, ORIGIN)).not.toContain('treasure-rush-cove');
+      expect(hrefOf('c1', 'pirate-builder-bay', band, ORIGIN, OPEN)).not.toContain(
+        'treasure-rush-cove',
+      );
     }
   });
 
-  it('passes world changes through, so a prerequisite locks calmly (LAI 03)', () => {
-    // The bay has no prerequisite: world changes, known or not, never lock it.
-    expect(placeCardEntry('c1', 'pirate-builder-bay', 'EXPLORER', ORIGIN, new Set())?.status).toBe(
+  it("opens the bay on its own Place's decision, never on Treasure Cove's Area (NAV-ENGINE-02c)", () => {
+    const coveClosed = access({ areas: [] });
+    expect(placeCardEntry('c1', 'pirate-builder-bay', 'EXPLORER', ORIGIN, coveClosed)?.status).toBe(
       'open',
     );
   });
 
   it("keeps other Places' cards on their own page until their agents opt in", () => {
-    expect(placeCardEntry('c1', 'cove-care-beach', 'PATHFINDER', ORIGIN)).toBeNull();
+    expect(placeCardEntry('c1', 'cove-care-beach', 'PATHFINDER', ORIGIN, OPEN)).toBeNull();
   });
 });
 
@@ -103,7 +133,7 @@ describe('castle, Writing Room and forest cards open their destination (LAI-NAV-
           origin: ORIGIN,
         });
         expect(resolved.status, `${slug} ${band}`).toBe('open');
-        const href = hrefOf('c1', slug, band, ORIGIN);
+        const href = hrefOf('c1', slug, band, ORIGIN, OPEN);
         expect(href, `${slug} ${band}`).toBe(resolved.status === 'open' ? resolved.href : null);
         // Never the intermediate Place page: that is the fallback only (R1, R6).
         expect(href, `${slug} ${band}`).not.toMatch(/\/locations\/[^/?]+(\?|$)/);
@@ -112,15 +142,15 @@ describe('castle, Writing Room and forest cards open their destination (LAI-NAV-
   );
 
   it("D-NAV-02-A: a Sprout starts Quill's Picture Story; Pathfinders and Explorers enter the 3D castle", () => {
-    expect(hrefOf('c1', 'storykeeper-castle', 'SPROUT', ORIGIN)).toMatch(
+    expect(hrefOf('c1', 'storykeeper-castle', 'SPROUT', ORIGIN, OPEN)).toMatch(
       /^\/island\/c1\/locations\/storykeeper-castle\/adventures\/quills-picture-story\?/,
     );
     for (const band of ['PATHFINDER', 'EXPLORER'] as const) {
-      expect(hrefOf('c1', 'storykeeper-castle', band, ORIGIN)).toMatch(
+      expect(hrefOf('c1', 'storykeeper-castle', band, ORIGIN, OPEN)).toMatch(
         /^\/island\/c1\/explore\/storykeeper-castle(\?|$)/,
       );
     }
-    expect(placeCardEntry('c1', 'storykeeper-castle', 'PATHFINDER', ORIGIN)).toMatchObject({
+    expect(placeCardEntry('c1', 'storykeeper-castle', 'PATHFINDER', ORIGIN, OPEN)).toMatchObject({
       status: 'open',
       label: 'Visit Storykeeper Castle',
     });
@@ -128,10 +158,10 @@ describe('castle, Writing Room and forest cards open their destination (LAI-NAV-
 
   it('D-NAV-02-E: every band, Sprouts included, enters the 3D forest; the Writing Room opens in 3D', () => {
     for (const band of BANDS) {
-      expect(hrefOf('c1', 'wonderwild-forest', band, ORIGIN)).toMatch(
+      expect(hrefOf('c1', 'wonderwild-forest', band, ORIGIN, OPEN)).toMatch(
         /^\/island\/c1\/explore\/wonderwild-forest(\?|$)/,
       );
-      expect(hrefOf('c1', 'castle-writing-room', band, ORIGIN)).toMatch(
+      expect(hrefOf('c1', 'castle-writing-room', band, ORIGIN, OPEN)).toMatch(
         /^\/island\/c1\/explore\/castle-writing-room(\?|$)/,
       );
     }
@@ -166,35 +196,88 @@ describe('splitLinkedArea (LAI-NAV-01, contract R2)', () => {
   });
 });
 
-describe('LAI 03 Places on their cards (LAI-NAV-03)', () => {
+describe('LAI 03 Places on their cards (LAI-NAV-03, decided by Django since NAV-ENGINE-02c)', () => {
   const ORIGIN = '/island/child-1/realms';
-  const entryOf = (slug: string, worldChanges?: ReadonlySet<string>) =>
-    placeCardEntry('child-1', slug, 'PATHFINDER', ORIGIN, worldChanges);
+  const entryOf = (slug: string, answer: ServerAccess | null | undefined) =>
+    placeCardEntry('child-1', slug, 'PATHFINDER', ORIGIN, answer);
   const pathOf = (entry: ReturnType<typeof placeCardEntry>) =>
     entry?.status === 'open' ? entry.href.split('?')[0] : null;
+  const HEART_HINT =
+    'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.';
 
-  it('opens Firepeak Volcano and North Pole Village directly (no prerequisite)', () => {
-    expect(pathOf(entryOf('firepeak-volcano'))).toBe('/island/child-1/explore/firepeak-volcano');
-    expect(pathOf(entryOf('north-pole-village'))).toBe(
+  it('opens Firepeak Volcano and North Pole Village directly when Django says open', () => {
+    expect(pathOf(entryOf('firepeak-volcano', OPEN))).toBe(
+      '/island/child-1/explore/firepeak-volcano',
+    );
+    expect(pathOf(entryOf('north-pole-village', OPEN))).toBe(
       '/island/child-1/explore/north-pole-village',
     );
   });
 
   it.each([
-    ['firepeak-heart', 'FIREPEAK_VOLCANO_AWAKENED'],
-    ['dragons-sanctuary', 'DRAGON_OF_EMBER_MOUNTAIN_COMPLETE'],
-    ['fossil-ridge-camp', 'DINOSAUR_EXPEDITION_COMPLETE'],
-  ])('%s: unknown keeps the card link, missing is locked, present opens', (slug, key) => {
-    // Not loaded (or failed): unknown, so the card keeps its own link; never a lock.
-    expect(entryOf(slug)).toBeNull();
-    expect(entryOf(slug, new Set())).toMatchObject({ status: 'locked' });
-    expect(pathOf(entryOf(slug, new Set([key])))).toBe(`/island/child-1/explore/${slug}`);
+    'firepeak-volcano',
+    'firepeak-heart',
+    'north-pole-village',
+    'dragons-sanctuary',
+    'fossil-ridge-camp',
+  ])(
+    '%s: no answer yet, a failed read or another version keeps the card link (fail closed)',
+    (slug) => {
+      expect(entryOf(slug, undefined)).toBeNull();
+      expect(entryOf(slug, null)).toBeNull();
+      expect(entryOf(slug, { ...OPEN, version: 2 })).toBeNull();
+    },
+  );
+
+  it('the Heart is locked with its calm words while Django reports the prerequisite missing', () => {
+    const locked = access({
+      areas: [
+        ...OPEN.areas.filter((a) => a.regionId !== 'firepeak-heart'),
+        {
+          regionId: 'firepeak-heart',
+          open: false,
+          reason: 'PREREQUISITE',
+          missing: ['FIREPEAK_VOLCANO_AWAKENED'],
+        },
+      ],
+    });
+    expect(entryOf('firepeak-heart', locked)).toEqual({ status: 'locked', hint: HEART_HINT });
+    expect(pathOf(entryOf('firepeak-heart', OPEN))).toBe('/island/child-1/explore/firepeak-heart');
   });
 
-  it("gives the Heart LAI 03's calm locked copy", () => {
-    expect(entryOf('firepeak-heart', new Set())).toEqual({
+  it("a server Area missing from Django's answer is never opened, even if its Place is", () => {
+    expect(entryOf('firepeak-heart', access({ areas: [] }))).toBeNull();
+  });
+
+  it.each(['dragons-sanctuary', 'fossil-ridge-camp'])(
+    '%s: a secret Place not yet earned is absent from the answer, so the card opens nothing',
+    (slug) => {
+      const hidden = access({ places: OPEN.places.filter((p) => p.slug !== slug) });
+      expect(entryOf(slug, hidden)).toBeNull();
+      expect(pathOf(entryOf(slug, OPEN))).toBe(`/island/child-1/explore/${slug}`);
+    },
+  );
+
+  it("an Island travel lock shows Django's own hint", () => {
+    const islandLocked = access({
+      places: OPEN.places.map((p) =>
+        p.slug === 'north-pole-village'
+          ? { ...p, open: false, reason: 'ISLAND_LOCKED', hint: 'Sail north when the ice melts.' }
+          : p,
+      ),
+      areas: OPEN.areas.filter((a) => a.regionId !== 'north-pole-village'),
+    });
+    expect(entryOf('north-pole-village', islandLocked)).toBeNull();
+    const areaLocked = access({
+      areas: OPEN.areas.map((a) =>
+        a.regionId === 'north-pole-village'
+          ? { ...a, open: false, reason: 'ISLAND_LOCKED', hint: 'Sail north when the ice melts.' }
+          : a,
+      ),
+    });
+    expect(entryOf('north-pole-village', areaLocked)).toEqual({
       status: 'locked',
-      hint: 'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
+      hint: 'Sail north when the ice melts.',
     });
   });
 });

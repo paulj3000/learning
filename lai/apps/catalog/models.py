@@ -531,9 +531,10 @@ class ContentAsset(ImportedContent):
     """The asset definition: one stable identity per shared asset (ADR-030, ADR-035).
 
     Content fields (`kind`, `bundled_path`, `clips`, `low_detail`, `lod_distance_meters`,
-    `source`) come from the export for `EXPORT` rows and are set once by an administrator for
-    `DJANGO` rows. The remaining fields are Django-owned and never touched by an import. Binary
-    versions live in `apps.assets.AssetVersion`; `default_version` is the published version an
+    `licence`, `attribution`, `manifest_version`, `source`) come from the export for `EXPORT`
+    rows and are set once by an administrator for `DJANGO` rows. The remaining fields are
+    Django-owned and never touched by an import. Binary versions live in
+    `apps.assets.AssetVersion`; `default_version` is the published version an
     unpinned reference resolves to.
     """
 
@@ -551,6 +552,13 @@ class ContentAsset(ImportedContent):
         "self", on_delete=models.PROTECT, related_name="+", null=True, blank=True
     )
     lod_distance_meters = models.FloatField(null=True, blank=True)
+    # Provenance from the manifest (ASSET-SOT-01, export schema 5). Blank on an export row means
+    # the entry declared none: original to this project (docs/ASSET_LICENCES.md).
+    licence = models.CharField(max_length=32, blank=True)
+    attribution = models.CharField(max_length=200, blank=True)
+    manifest_version = models.CharField(
+        max_length=32, blank=True, help_text="The manifest entry's `version`, when it declares one."
+    )
     # Overrides of `ImportedContent`: a definition made in Django has no export record.
     source = models.JSONField(
         default=dict, blank=True, help_text="The record exactly as the export carried it."

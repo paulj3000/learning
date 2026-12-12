@@ -46,7 +46,7 @@ from .models import (
 )
 
 # Matches the TypeScript export (content-export/types.ts); 4 adds the optional step `scene`.
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 EXPORT_TOOL = {"name": "lai-django-export", "version": "1.0.0"}
 
 # (file, collection key, model, kind name): the order here is the order of the manifest.
