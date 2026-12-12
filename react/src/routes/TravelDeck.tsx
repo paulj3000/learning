@@ -77,9 +77,6 @@ export function TravelDeck() {
     return (
       <IslandLayout childId={childId}>
         <p role="alert">Something went wrong down at the dock.</p>
-        <Link className={styles.backLink} to={`/island/${childId}`}>
-          Back to the map
-        </Link>
       </IslandLayout>
     );
   }
@@ -129,10 +126,6 @@ export function TravelDeck() {
       </div>
 
       {packNote ? <p className={styles.packNote}>{packNote}</p> : null}
-
-      <Link className={styles.backLink} to={`/island/${childId}`}>
-        Back to the map
-      </Link>
     </IslandLayout>
   );
 }

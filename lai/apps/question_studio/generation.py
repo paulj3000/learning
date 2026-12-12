@@ -130,11 +130,12 @@ def studio_model_id() -> str:
 
 def studio_client() -> ModelClient | None:
     """The ADR-044 client. In Bedrock mode only the timeout differs (authoring calls are longer);
-    the adapter, region, Guardrail and retry policy are the shared ones."""
+    the adapter, region, Guardrail, retry policy and outbound privacy review are the shared ones."""
     from apps.ai.providers import _override  # the test override wins, as everywhere
 
     if _override is not None or settings.LAI_AI_PROVIDER != "bedrock":
         return get_model_client()
+    from apps.ai.providers import privacy
     from apps.ai.providers.bedrock import BedrockModelClient
 
     return BedrockModelClient(
@@ -145,6 +146,7 @@ def studio_client() -> ModelClient | None:
         timeout_seconds=settings.LAI_STUDIO_TIMEOUT_SECONDS,
         structured_output=settings.LAI_AI_STRUCTURED_OUTPUT,
         max_attempts=settings.LAI_AI_MAX_ATTEMPTS,
+        review=privacy.review,
     )
 
 

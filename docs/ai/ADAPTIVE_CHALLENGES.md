@@ -1,8 +1,7 @@
 # Adaptive educational challenges (LAI-AI-04)
 
-Status: implemented for review on `feature/lai-09-ai-engine-core`, not merged. Server only. The
-React client's challenge parser is unchanged and does not render `hints` yet (see Remaining
-work).
+Status: server side merged to `main` in #298. The React chest presents the hints since
+LAI-AI-22 (see "Chest presentation"), on a branch awaiting review.
 
 ## What it does
 
@@ -69,10 +68,30 @@ change the choice was `secrets.choice` over the eligible, unused questions.
   Treasure Rush chest play.
 * LAI-AI-03 could not be found in this repository, so nothing here relies on it.
 
+## Chest presentation (LAI-AI-22)
+
+* **Parser.** `parse.issuedChallenge` reads `hints` leniently through `bankHints`
+  (`react/src/api/play/parse.ts`). Hints are optional help, so a missing or malformed field
+  never fails the challenge: anything other than a list of strings becomes `[]`, and entries
+  that are not strings, are empty, are over 300 characters or repeat are dropped. At most three
+  are kept. Whitespace is collapsed and an em dash becomes a comma so the line reads aloud
+  cleanly.
+* **Ladder.** `hintLadder` and `openedHints` (`react/src/features/region-play/regionPlayUi.ts`)
+  use the bank hints in place of the authored strategy hints (`HINTS`) when there are any.
+  Otherwise the ladder is exactly `HINTS` for the operation, so a generated challenge or an
+  older server behaves as before.
+* **Chest screen** (`ChestChallengePanel.tsx`). Nothing shows until the child taps **Help me**.
+  Each tap opens one more hint, and the button goes away when the ladder is used up. Hints sit
+  in a polite live region, so they are read aloud as they appear. No timer, no penalty, and
+  every choice stays enabled. `hintLevel` (hints opened) is sent with the answer as support,
+  and the server still grades.
+* **Tests:** `react/src/api/play/playApi.test.ts`,
+  `react/src/features/region-play/regionPlayUi.test.ts` and
+  `react/src/features/island-map/three/extensions/regionPlay/RegionPlayCompanion.test.tsx`.
+
 ## Remaining work
 
-* React: parse and render `hints` in `react/src/api/play/parse.ts` and the chest challenge UI.
-  Those paths are outside this ticket's allowed paths. Then do browser QA.
+* Browser QA of the chest with a bank pool that has reviewed hints, at merge readiness.
 * Gameplay *variants* beyond question difficulty already have two selectors that this ticket
   leaves unchanged: client-side `resolveAdventureForSkillLevel` and server-side
   `education.director`. Unifying them is an architecture decision for the owner.

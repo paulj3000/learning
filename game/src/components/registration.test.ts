@@ -22,6 +22,7 @@ import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
 import { GAMEPLAY_CAPABILITIES, GAMEPLAY_CAPABILITY_IDS } from './registerGameplayComponents';
 import { rollersCapability } from './rollers';
+import { spawnCapability } from './spawn';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
 
@@ -102,6 +103,7 @@ describe('capability install order does not depend on the array order', () => {
     abilitiesCapability,
     environmentVolumesCapability,
     ...atmosphereCapabilities,
+    spawnCapability,
     carryCapability,
   ] as unknown as readonly CapabilityDefinition<never, GameplayRuntime>[];
 

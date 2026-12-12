@@ -353,6 +353,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def _client(timeout_seconds):
+        from apps.ai.providers import privacy
         from apps.ai.providers.bedrock import BedrockModelClient
 
         return BedrockModelClient(
@@ -363,6 +364,7 @@ class Command(BaseCommand):
             timeout_seconds=timeout_seconds,
             structured_output=settings.LAI_AI_STRUCTURED_OUTPUT,
             max_attempts=1,
+            review=privacy.review,  # installed as an override, so no router reviews for it
         )
 
     @staticmethod

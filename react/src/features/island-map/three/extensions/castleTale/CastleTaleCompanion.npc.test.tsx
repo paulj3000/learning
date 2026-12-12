@@ -53,8 +53,9 @@ vi.mock('./CastleTaleSession', () => ({
       <button type="button" onClick={props.onComplete}>
         Finish the tale
       </button>
+      {/* Stands in for the standard step back the panel registers (D-NAV-16). */}
       <button type="button" onClick={props.onBackToCastle}>
-        Not now
+        Back to Storykeeper Castle
       </button>
     </div>
   ),
@@ -482,13 +483,13 @@ describe('the castle progression is unchanged and its signals reach Quill', () =
 });
 
 describe('a castle story can be put down without leaving the castle (LAI-NAV-02)', () => {
-  it('"Not now" closes the tale in place, and walking back to the hall picks it up again', async () => {
+  it('"Back to Storykeeper Castle" closes the tale in place, and walking back to the hall picks it up again', async () => {
     const { scene } = fakeScene();
     render(<Visit sceneApi={scene} />);
     await settle();
     act(() => view.open?.(TALE));
     await settle();
-    await userEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
     await settle();
     expect(screen.queryByRole('region', { name: 'The tale' })).toBeNull();
     act(() => view.open?.(null));
