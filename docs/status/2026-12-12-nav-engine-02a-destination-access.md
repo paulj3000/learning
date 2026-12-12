@@ -28,5 +28,17 @@
   Mutation checks: dropping the prerequisite rule fails 5 tests, and dropping the Island lock
   fails 7. Neighbours `test_navigation_unlock_gates.py` and `test_native_api.py`, together with
   the new file, gave 62 passed. `ruff check` and `ruff format --check` are clean.
-- **Next:** 02b, the pure world graph and resolvers in `game/src/navigation`; then 02c, the
-  React adapters.
+- **02b (same branch):** `game/src/navigation/worldGraph.ts` is the pure world graph, with the
+  resolvers `canAccessDestination`, `travelTo`, `enterAdventure`, `returnToHarbor`,
+  `returnToPreviousLocation`, `realmExit` and `getAvailableDestinations`. Access comes only from
+  the 02a answer, and a missing answer fails closed. The harbor targets are #310's.
+  `react/src/features/portal/destinations/worldGraph.ts` builds the graph from the #296 registry.
+  Tests:
+  - `npm run test -w @lai/game-engine -- src/navigation`: 36 passed, 8 of them new.
+  - `cd react && npx vitest run src/features/portal/destinations`: 5 files, 120 passed, 7 of
+    them new. These check registry parity for every destination and band, that every Place slug
+    is in the export, that the `serverArea` flags match the Django seeds, and fail-closed
+    behaviour.
+  - `tsc` is clean for `game` and `react`. Prettier and oxlint are clean on the new files.
+- **Next:** 02c moves the React callers (cards, `resolveDestination`, exits) onto the graph and
+  02a, and retires the registry's mirrored `prerequisite` fields.

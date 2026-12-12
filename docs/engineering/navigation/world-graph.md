@@ -2,7 +2,7 @@
 
 Status: In Development (NAV-ENGINE-02, [card #386](https://trello.com/c/88sXI9x0), parent
 NAV-ENGINE [#380](https://trello.com/c/TQhTRsNP)). Owner: LAI 12, World Navigation and Routing.
-Slice 02a (server access) is Development Complete; 02b and 02c are not started. Not
+Slices 02a (server access) and 02b (world graph) are Development Complete; 02c is not started. Not
 owner-accepted.
 
 Every child-facing way into a Place or a 3D Area (the map, a card, a portal, a deep link, a
@@ -47,7 +47,7 @@ agent manager first.
 | Slice | What | Where | State |
 |---|---|---|---|
 | 02a | One server access rule and `GET destinations/` | `lai/apps/game_sessions/destination_access.py`, `destination_views.py` | Development Complete |
-| 02b | A pure world graph (`DestinationId`; Realm, Place, Area and Adventure nodes; edges; per-band entries) and resolvers equivalent to `travelTo`, `enterAdventure`, `returnToHarbor`, `returnToPreviousLocation` and `getAvailableDestinations`, lifted from the #296 registry | `game/src/navigation` | Not started |
+| 02b | A pure world graph (`DestinationId`; Realm, Place, Area and Adventure nodes; edges; per-band entries) and resolvers equivalent to `travelTo`, `enterAdventure`, `returnToHarbor`, `returnToPreviousLocation` and `getAvailableDestinations`, lifted from the #296 registry | `game/src/navigation/worldGraph.ts`; registry adapter `react/src/features/portal/destinations/worldGraph.ts` | Development Complete |
 | 02c | React adapters take entries from the graph and access from 02a; the registry's mirrored `prerequisite` fields are retired | `react/src/features/portal/destinations` | Not started |
 
 ## Inputs folded in
@@ -61,6 +61,19 @@ agent manager first.
   this one decision. Making it authored data is a later step.
 - **LAI-NAV-D1-F3** ([card](https://trello.com/c/RzGZ8fKp)): legacy NPC speech and the AI
   companion's catalog context should use the same rule.
+
+## How the graph joins the server answer (02b)
+
+- A node with `serverArea` (a Django `WorldRegion` row: Treasure Cove, Crocodile Creek, Firepeak
+  Volcano, the Heart of Firepeak, North Pole Village) takes its Area's decision. An Area missing
+  from the answer is hidden even when its Place is open, so another age band or an unpublished
+  Area is never shown as open.
+- A bundled scene takes its Place's decision (`placeSlug`, the destination id unless the adapter
+  says otherwise). The Welcome Harbor hub has no Place and is always open.
+- No answer, a failed read or another contract version is `unknown`: nothing is offered as open.
+- Tests keep the adapter honest: every `placeSlug` is a Place in the content export, the
+  `serverArea` flags match the Django region seeds exactly, and `travelTo` returns the registry's
+  own entry for every destination and band.
 
 ## Limits of 02a
 
