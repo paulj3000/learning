@@ -22,3 +22,8 @@ not changed.**
 - **Tests:** `npx vitest run` on the new file gave 5 passed. Typecheck results are in the PR.
 - Deferred to merge readiness: full lint, the full suites, build, and a re-run with real assets
   and WebGL memory readings.
+- **Update after `main` `59c022bd`** (#385 and #390 merged), merged in with a normal merge to bring in #391's flake fix.
+  - The conflicts were in `engineHarness.ts` (main's scope-held `instanced` default is kept, plus this branch's `withLod` override) and in `ASSET_LIBRARY.md` (main's section 32 addition is kept and §33 follows it).
+  - The measurement now uses main's real wiring: the engine preloads its own scene and holds instanced meshes on its scope, and the previous engine is disposed before the next one mounts. A `handover` wiring was added.
+  - New results: under `whenUnreferenced`, shipped evicts 46 assets, the peak falls from 79 to 68, and fetches rise from 79 to 88, including re-fetches between consecutive scenes. With the hand-over it is 94 fetches and a peak of 57.
+  - The recommendation still keeps `never`. The proposal is now a hand-over first, then resident hub assets, then eviction.

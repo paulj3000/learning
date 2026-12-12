@@ -10,7 +10,7 @@ import {
   type GltfFetcher,
 } from '../assets/assetLoader';
 import type { AssetResolver } from '../assets/assetResolver';
-import { preloadScene } from '../assets/scenePreload';
+import { preloadScene, sceneAssetIds } from '../assets/scenePreload';
 import type { ThreeLocationManifest } from './locationManifest';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
 import { PIRATE_BUILDER_BAY_MANIFEST } from './manifests/pirateBuilderBay';
@@ -25,12 +25,15 @@ import { mount, type Harness } from './testing/engineHarness';
  * The fetcher returns one small textured model per asset (3 GPU objects), so the counts are
  * real and the GPU figures are a lower bound.
  *
- * It runs two ways to wire the engine's own model loads:
- * - `shipped`: as `createLocationEngine`'s default deps do on `main` (`loadAsset`,
- *   `createInstancedMeshFromAsset`, `instantiateWithLod`, all of which pin the asset), plus the
- *   ASSET-ADOPT-01 scene preload, held by one scope per visit.
- * - `scoped`: a hypothetical where the engine takes every model through the visit's scope
- *   (`acquireAsset`, `acquireInstancedMesh`), so nothing is pinned.
+ * Each step disposes the previous engine, then mounts the next, as the world view does. The
+ * engine preloads its own scene on its `location-assets` scope (ASSET-ADOPT-01) and disposes
+ * that scope on leave. Three wirings of the engine's model loads:
+ * - `shipped`: `createLocationEngine`'s default deps on `main`. `loadAsset` and
+ *   `instantiateWithLod` pin the asset; instanced meshes are held by the engine's scope (#385).
+ * - `scoped`: a hypothetical where models and LOD copies are also scope-held (`acquireAsset` on
+ *   a per-visit scope disposed with the engine), so nothing is pinned.
+ * - `handover`: `scoped`, plus the section 32 transition: the next scene is preloaded on a
+ *   hand-over scope before the previous engine is disposed, and released once it has mounted.
  *
  * The default policy is not changed. `ASSET_LIBRARY.md` §33 records the numbers.
  */
@@ -53,13 +56,13 @@ function smallModel(): GLTF {
   return { scene, animations: [] } as unknown as GLTF;
 }
 
-type Wiring = 'shipped' | 'scoped';
+type Wiring = 'shipped' | 'scoped' | 'handover';
 
 interface StepStats {
   step: number;
   scene: string;
   sceneAssets: number;
-  /** Preloaded scene assets the engine did not ask for in this visit (held by the preload only). */
+  /** Scene assets the engine's build did not ask for in this visit (held by the preload only). */
   preloadOnly: number;
   fetched: number;
   cached: number;
@@ -70,34 +73,36 @@ interface StepStats {
 
 type Placements = Parameters<AssetLoader['acquireInstancedMesh']>[1];
 
-/** The engine's asset deps for one visit; `requested` collects every id the engine asks for. */
+/** The engine's asset deps for one visit; `requested` collects every id the build asks for. */
 function engineAssets(
   loader: AssetLoader,
   wiring: Wiring,
-  scope: ResourceScope,
+  visit: ResourceScope,
   requested: Set<string>,
 ) {
   const note = (id: string) => requested.add(id);
+  const shared = {
+    instanced: (id: string, placements: Placements, scope: ResourceScope) => (
+      note(id),
+      loader.acquireInstancedMesh(id, placements, scope)
+    ),
+    preloadScene: (sceneId: string, scope: ResourceScope) =>
+      preloadScene(sceneId, scope, { loader, onMissing: 'placeholder' }),
+  };
   if (wiring === 'shipped') {
     return {
+      ...shared,
       loadModel: (id: string) => (note(id), loader.loadAsset(id)),
-      instanced: (id: string, placements: Placements) => (
-        note(id),
-        loader.createInstancedMeshFromAsset(id, placements)
-      ),
       withLod: (id: string) => (note(id), loader.instantiateWithLod(id)),
     };
   }
   return {
+    ...shared,
     loadModel: async (id: string) => (
       note(id),
-      { scene: await loader.acquireAsset(id, scope), animations: [] }
+      { scene: await loader.acquireAsset(id, visit), animations: [] }
     ),
-    instanced: (id: string, placements: Placements) => (
-      note(id),
-      loader.acquireInstancedMesh(id, placements, scope)
-    ),
-    withLod: (id: string) => (note(id), loader.acquireAsset(id, scope)),
+    withLod: (id: string) => (note(id), loader.acquireAsset(id, visit)),
   };
 }
 
@@ -118,35 +123,39 @@ async function walkRoute(policy: EvictUnusedPolicy, wiring: Wiring): Promise<Ste
   const fetchGltf = vi.fn<GltfFetcher>(() => Promise.resolve(smallModel()));
   const loader = createAssetLoader(resolver, fetchGltf, { evictUnused: policy });
   const rows: StepStats[] = [];
-  let previous: { harness: Harness; scope: ResourceScope } | null = null;
+  let previous: { harness: Harness; visit: ResourceScope } | null = null;
 
   for (const [index, manifest] of ROUTE.entries()) {
     const sceneId = manifest.locationSlug ?? manifest.regionId;
+    const ids = sceneAssetIds(sceneId);
     const before = fetchGltf.mock.calls.length;
-    // The ASSET-PRELOAD-01 transition: hold the next scene, then let the last one go.
-    const scope = createResourceScope(`visit-${index}`);
-    const preload = await preloadScene(sceneId, scope, { loader, onMissing: 'placeholder' });
+    const handover = createResourceScope(`handover-${index}`);
+    if (wiring === 'handover') {
+      await preloadScene(sceneId, handover, { loader, onMissing: 'placeholder' });
+    }
     previous?.harness.engine.dispose();
-    previous?.scope.dispose();
+    previous?.visit.dispose();
+    const visit = createResourceScope(`visit-${index}`);
     const requested = new Set<string>();
-    const harness = mount({ manifest, ...engineAssets(loader, wiring, scope, requested) });
+    const harness = mount({ manifest, ...engineAssets(loader, wiring, visit, requested) });
     await settle(harness, loader, () => fetchGltf.mock.calls.length);
+    handover.dispose();
     const stats = loader.stats();
     rows.push({
       step: index + 1,
       scene: sceneId,
-      sceneAssets: preload.loaded.length + preload.missing.length,
-      preloadOnly: preload.loaded.filter((id) => !requested.has(id)).length,
+      sceneAssets: ids.length,
+      preloadOnly: ids.filter((id) => !requested.has(id)).length,
       fetched: fetchGltf.mock.calls.length - before,
       cached: stats.cached,
       refs: Object.values(stats.refs).reduce((sum, count) => sum + count, 0),
       evicted: stats.evicted,
       disposedGpuObjects: stats.disposedGpuObjects,
     });
-    previous = { harness, scope };
+    previous = { harness, visit };
   }
   previous?.harness.engine.dispose();
-  previous?.scope.dispose();
+  previous?.visit.dispose();
   return rows;
 }
 
@@ -166,6 +175,7 @@ describe('ASSET-EVICT-01: Harbor, Bay, Castle, Harbor under both eviction polici
     ['whenUnreferenced', 'shipped'],
     ['never', 'scoped'],
     ['whenUnreferenced', 'scoped'],
+    ['whenUnreferenced', 'handover'],
   ] as const)(
     '%s, engine loads %s',
     async (policy, wiring) => {
@@ -185,12 +195,15 @@ describe('ASSET-EVICT-01: Harbor, Bay, Castle, Harbor under both eviction polici
     60_000,
   );
 
-  it("the shipped wiring pins what the engine loads, so 'whenUnreferenced' frees no more than the preload alone held", () => {
+  it('pinned models keep the shipped wiring from evicting as much as the scoped one, and the hand-over avoids re-fetching shared assets', () => {
     const shipped = results['whenUnreferenced/shipped'];
     const scoped = results['whenUnreferenced/scoped'];
-    expect(shipped).toBeDefined();
-    expect(scoped).toBeDefined();
-    // Recorded, not asserted as a target: the doc compares these two rows.
-    expect(scoped!.at(-1)!.evicted).toBeGreaterThanOrEqual(shipped!.at(-1)!.evicted);
+    const handover = results['whenUnreferenced/handover'];
+    const never = results['never/shipped'];
+    expect(shipped && scoped && handover && never).toBeTruthy();
+    expect(scoped!.at(-1)!.evicted).toBeGreaterThan(shipped!.at(-1)!.evicted);
+    // Bay shares assets with Harbor: without a hand-over they are evicted and fetched again.
+    expect(scoped![1]!.fetched).toBeGreaterThan(never![1]!.fetched);
+    expect(handover![1]!.fetched).toBe(never![1]!.fetched);
   });
 });
