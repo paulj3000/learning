@@ -11,7 +11,12 @@ a pirate story legitimately mentions swords and storms. Those are the Guardrail'
 output validators' job.
 """
 
-from ..content_safety import contains_url, normalize_for_screening, requests_personal_information
+from ..content_safety import (
+    boundary_violations,
+    contains_url,
+    normalize_for_screening,
+    requests_personal_information,
+)
 from ..jscompat import js_regex
 
 # Text is normalised before screening (`normalize_for_screening`): whitespace runs collapse, so
@@ -71,7 +76,11 @@ def screen_untrusted_text(fields: dict[str, str | None]) -> list[str]:
             ("prompt-injection", _PROMPT_INJECTION.search(value)),
             (
                 "personal-information",
-                requests_personal_information(value) or _ASK_FOR_PRIVATE_DETAILS.search(value),
+                requests_personal_information(value)
+                or _ASK_FOR_PRIVATE_DETAILS.search(value)
+                # The output policy's request-shaped questions ("Write down your address."),
+                # so a tampered client cannot hand the model the request to repeat.
+                or "personal-information" in boundary_violations(value),
             ),
             ("contact-details", _CONTACT_DETAILS.search(value)),
             ("link", contains_url(value)),
