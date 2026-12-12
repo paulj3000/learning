@@ -1,4 +1,5 @@
 export * from './adventureDirector';
+export * from './adventureDirectorV2';
 export * from './engineEvents';
 export * from './gameplayEvents';
 export * from './physics';
