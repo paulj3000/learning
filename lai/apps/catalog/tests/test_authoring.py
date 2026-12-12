@@ -195,6 +195,32 @@ class TestImportNeverOverwritesAdminEdits:
         assert report.counts["locations"]["skipped"] == 1
         assert report.counts["locations"]["conflicts"] == 0
 
+    def _move_tale(self, tmp_path):
+        """LAI-NAV-03 M-SEC-1: an export moves a story chapter from its story slug to a Place."""
+        changed = collections_with_npc()
+        (tale,) = [a for a in changed["adventures.json"]["adventures"] if a["slug"] == "tale"]
+        tale["locationSlug"] = "bay"
+        return import_content(write_export(tmp_path / "v2", changed))
+
+    def test_an_export_owned_chapter_moves_to_its_place(self, imported, tmp_path):
+        self._move_tale(tmp_path)
+        tale = Adventure.objects.get(slug="tale")
+        assert tale.location_slug == "bay" and tale.location.slug == "bay"
+
+    def test_a_django_owned_chapter_is_never_moved_by_an_import(self, imported, tmp_path):
+        tale = Adventure.objects.get(slug="tale")
+        publish_edit(tale, edited(tale, title="An Admin Tale"))
+
+        report = self._move_tale(tmp_path)
+
+        tale.refresh_from_db()
+        assert tale.authority == ContentAuthority.DJANGO
+        assert tale.location_slug == "story-only-place" and tale.location is None
+        assert report.counts["adventures"]["conflicts"] == 1
+        assert report.conflicts == ["adventure tale"]
+        draft = authoring.revisions_for(tale).get(status=RevisionStatus.DRAFT)
+        assert draft.origin == RevisionOrigin.IMPORT and draft.body["locationSlug"] == "bay"
+
     def test_a_django_owned_quest_keeps_its_relations(self, imported, tmp_path):
         quest = Quest.objects.get(slug="repair")
         publish_edit(quest, edited(quest, title="Mend it"))

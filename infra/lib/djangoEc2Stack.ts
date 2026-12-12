@@ -30,6 +30,7 @@ import { readFileSync } from 'node:fs';
 import type { Construct } from 'constructs';
 import { DJANGO_REPOSITORY_NAME } from './djangoReleaseStack';
 import { githubOidcProviderArn, githubPrincipal, isGithubRepository } from './githubOidc';
+import { refuseOtherEnvironmentHosts } from './hostNames';
 import { ProductionProcessing, type ProductionProcessingOptions } from './productionProcessing';
 
 /**
@@ -172,6 +173,14 @@ export class DjangoEc2Stack extends Stack {
         'The Django Admin host name, for example ladm.example.com (DNS need not exist yet)',
       allowedPattern: HOST_NAME_PATTERN,
     }).valueAsString;
+    // D-INF-1/D-INF-2: production refuses the dev- hosts. The legacy dev stack is left as it is
+    // (the native dev platform, LaiDevPlatform-dev, carries the dev-side rule).
+    if (prod) {
+      refuseOtherEnvironmentHosts(this, env, {
+        ApiDomainName: apiDomain,
+        AdminDomainName: adminDomain,
+      });
+    }
     const amiId = new CfnParameter(this, 'AmiId', {
       type: 'AWS::EC2::Image::Id',
       description:

@@ -149,10 +149,15 @@ def rollback(release: NpcRelease, user) -> NpcRelease:
 
 
 def _rollback_asset_problems(release: NpcRelease) -> list[str]:
-    """An earlier release may name an asset or version retired since; it must not come back."""
+    """An earlier release may name an asset or version retired, or an asset quarantined, since;
+    it must not come back."""
+    from apps.assets.licences import quarantine_reason
+
     found = []
     for link in release.asset_links.select_related("asset", "version"):
-        if link.asset.status != "ACTIVE":
+        if quarantine_reason(link.asset.asset_id) is not None:
+            found.append(f"{link.usage}: asset {link.asset.asset_id} is not shippable")
+        elif link.asset.status != "ACTIVE":
             found.append(f"{link.usage}: asset {link.asset.asset_id} is retired")
         elif link.version is not None and not link.version.is_published:
             found.append(

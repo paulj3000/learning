@@ -187,7 +187,9 @@ def test_real_play_still_records_every_key_and_completes_the_quest(cove, api):
 
 def test_an_ordinary_runtime_key_is_still_accepted(cove, api):
     child = cove.families.a1
-    response = forge(api(cove.families.a), child, "BRIDGE_REPAIRED", at="pirate-builder-bay")
+    response = forge(
+        api(cove.families.a), child, "CLOCKWORK_LIGHTHOUSE_FIXED", at="clockwork-harbor"
+    )
     assert response.status_code == 201, response.json()
 
 

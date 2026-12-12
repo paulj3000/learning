@@ -4,6 +4,12 @@
 > instance's Elastic IP and TLS is Let's Encrypt on nginx, not an ALB with ACM; the site stack is
 > unchanged.
 > Current dev runbook: root `README.md`, "AWS Development Infrastructure".
+>
+> **Updated 2026-12-07 (DEV-ENV-01, owner decisions D-INF-1 and D-INF-2).** Production keeps
+> `lai.`, `api.` and `ladm.pauldimitriu.com`; dev uses `dev-lai.`, `dev-api.` and
+> `dev-ladm.pauldimitriu.com`. DNS is at JustHost, not Route 53. The scripts and templates refuse
+> the other environment's names. Details: `dev-native-environment.md`, section 2.1; runbook
+> `docs/status/LAI17_DEV_DEPLOY_RUNBOOK.md` on `feature/lai-17-integration-manager`.
 
 Date: 2026-11-09. Trello: [LAI-INFRA-003](https://trello.com/c/gdwR5KXG). Base: `main` at
 `a268ac5` (LAI-INFRA-002 merged). Inputs: `docs/infrastructure/inventory.md`,
@@ -40,14 +46,27 @@ that: `/game/` comes from S3, and `/api/*` with its cookies goes to Django.
 | `ladm.pauldimitriu.com` | Django Admin | `/` redirects to `/admin/`. The admin and `/static/` are served; `/api/` returns 404 (nginx) | Same certificate, name 2 of 2 | Same ALB and instance |
 | Any other `Host` on the ALB | nothing | The ALB answers 404 itself; nginx's default server answers only health probes | n/a | n/a |
 
-The domain names are the card's. The stacks take them as parameters (`ApiDomainName`,
-`AdminDomainName`, `SiteDomainName`), so dev and prod can use other names (for example
-`dev-api.`). The card does not say which environment gets the bare names; that is an owner
-choice for 7.1.
+The table shows the production names. The stacks take them as parameters (`ApiDomainName`,
+`AdminDomainName`, `SiteDomainName`). Owner decision D-INF-1 (2026-12-07) settles 7.1:
+
+| Host | `dev` | `prod` |
+|---|---|---|
+| React site | `dev-lai.pauldimitriu.com` | `lai.pauldimitriu.com` |
+| Django API | `dev-api.pauldimitriu.com` | `api.pauldimitriu.com` |
+| Django Admin | `dev-ladm.pauldimitriu.com` | `ladm.pauldimitriu.com` |
+
+Guards (D-INF-2): `deploy-debug.sh` and `provision.sh dev` refuse the bare production names, and
+`provision.sh prod` refuses any `dev-` name, all with exit 4 before any stack is touched. The
+templates' `HostNamesMatchEnvironment` rule does the same in CloudFormation (dev stacks reject the
+bare names; `LaiDjangoEc2-prod` and `LaiFrontend-prod` reject the `dev-` names).
 
 ## 3. DNS records and certificate validation
 
-Whether `pauldimitriu.com` is a Route 53 zone in this account is unknown (inventory U10).
+`pauldimitriu.com` is hosted at **JustHost, not Route 53** (DEV-ENV-01, 2026-12-07; this answers
+inventory U10). Every record is therefore created by hand in JustHost's DNS editor, as in "Without
+Route 53" below. For the native dev environment the API and admin hosts are A records to the
+Elastic IP and `OpenHttpPort=true` is required (Let's Encrypt HTTP-01);
+`dev-native-environment.md`, section 2.1, lists its records.
 
 **With Route 53** (`LAI_HOSTED_ZONE_ID`, `LAI_HOSTED_ZONE_NAME`), the stacks validate both
 certificates and create:
@@ -120,9 +139,9 @@ without downtime, once the new certificate validates.
 
 ## 7. Rollout (each step needs owner approval)
 
-1. Choose the names per environment (bare names for prod or for dev). Confirm whether
-   `pauldimitriu.com` is in Route 53 (U10). Run the INFRA-002 checks: OIDC provider (D4), and no
-   conflicting stack from `lai-dev-complete.yaml` (D1).
+1. Names per environment: decided (D-INF-1, section 2: bare names for prod, `dev-` names for
+   dev). DNS is at JustHost, not Route 53 (section 3). Run the INFRA-002 checks: OIDC provider
+   (D4), and no conflicting stack from `lai-dev-complete.yaml` (D1).
 2. `scripts/aws/provision.sh dev` with `LAI_API_DOMAIN`, `LAI_ADMIN_DOMAIN` and, when ready,
    `LAI_SITE_DOMAIN`. This creates change sets only; review them, then run with `--execute`.
    Add the validation CNAMEs from section 3 while the stacks wait.

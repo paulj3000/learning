@@ -6,10 +6,11 @@ import type { AdventureDefinition } from '../engine/types';
  * `docs/LEARNING_ADVENTURE_ISLAND_EXPLORABLE_WORLD_ROADMAP.md` section 34).
  * Ordinary `AdventureDefinition`s run by the unchanged Adventure Engine:
  * the Story Engine decides only *when* to embed one, never whether an
- * answer is right (CLAUDE.md section 7). `locationSlug: 'fossil-ridge'` is a
- * story-only pseudo-location that deliberately matches no entry in
- * `src/features/island/locations.ts`, so these never surface on an
- * `IslandLocationPage` — same precedent as `emberMountainChapterAdventures.ts`.
+ * answer is right (CLAUDE.md section 7). They belong to Fossil Ridge Camp
+ * (`locationSlug: 'fossil-ridge-camp'`, LAI-NAV-03 M-SEC-1), the secret Place
+ * the story unlocks; their WORLD_CHANGE payloads keep the story-only
+ * `'fossil-ridge'` slug so saved progress is untouched (see
+ * `emberMountainChapterAdventures.ts`).
  *
  * Scoped to Pathfinders and Explorers: the reading volume and the
  * addition-within-ten step are above the Sprout band, and the arc's own
@@ -37,7 +38,7 @@ export const DINO_CHAPTER_1_FOSSIL_DIG: AdventureDefinition = {
   slug: 'dino-chapter-1-fossil-dig',
   version: 1,
   title: 'The Fossil Dig',
-  locationSlug: 'fossil-ridge',
+  locationSlug: 'fossil-ridge-camp',
   ageBands: ['PATHFINDER', 'EXPLORER'],
   entryStepId: 'arrive-at-the-ridge',
   steps: [
@@ -181,7 +182,7 @@ export const DINO_CHAPTER_2_FOOTPRINT_TRAIL: AdventureDefinition = {
   slug: 'dino-chapter-2-footprint-trail',
   version: 1,
   title: 'The Footprint Trail',
-  locationSlug: 'fossil-ridge',
+  locationSlug: 'fossil-ridge-camp',
   ageBands: ['PATHFINDER', 'EXPLORER'],
   entryStepId: 'find-the-trail',
   steps: [

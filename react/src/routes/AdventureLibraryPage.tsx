@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { IslandLayout } from '../features/island/IslandLayout';
 import { AdventureLibraryView } from '../features/library';
 import { listStoryProgress } from '../features/story/api';
@@ -81,7 +81,6 @@ export function AdventureLibraryPage() {
     return (
       <IslandLayout childId={childId}>
         <p role="alert">Something went wrong opening the adventure library.</p>
-        <Link to={`/island/${childId}`}>Back to the map</Link>
       </IslandLayout>
     );
   }
