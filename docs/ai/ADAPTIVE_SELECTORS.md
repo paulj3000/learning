@@ -14,6 +14,14 @@
   line numbers may change before merge.
 - Method: static read only. No code changed and no tests were run (docs-only ticket).
 
+> **D-AI-2 record (refreshed 2026-12-12 against `main` @ `8c888709`, LAI-10).** Both adaptive
+> selectors stay for the initial production release, unchanged:
+> `react/src/features/adaptive/selection.ts` (variant choice) and `lai/apps/education/director.py`
+> (adult suggestions). AI-04's chest pick (`lai/apps/question_studio/adaptive.py`) has since
+> merged in #298. It is a separate consumer, not a third selector under D-AI-2, and also stays as
+> it is. Consolidation remains AI-06 work (section 6). The line references below were traced at
+> `aabbdaa0`; section 3.2's file is now on `main`.
+
 ## 0. Summary
 
 The two selectors that D-AI-2 names answer **different questions**:
