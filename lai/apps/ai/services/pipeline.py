@@ -29,7 +29,8 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
 6. Guardrail intervention: BLOCKED_GUARDRAIL, the redirect line, a SafetyEvent (SYSTEM). The
    blocked text never leaves the provider.
 7. Contract validation (the golden-vector ports): INVALID_CONTENT, authored content.
-8. Django's output policy (`boundary_violations`): INVALID_CONTENT, a SafetyEvent (OUTPUT).
+8. Django's output policy (`output_violations`: boundary language and unsafe topics in
+   spokenText and in every choice label, LAI-AI-18): INVALID_CONTENT, a SafetyEvent (OUTPUT).
 9. Model disposition REDIRECT or STOP: the redirect line, a SafetyEvent (OUTPUT).
 10. Otherwise the validated turn.
 
@@ -47,7 +48,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db import DatabaseError
 
 from .. import cost_settings
-from ..content_safety import boundary_violations
+from ..content_safety import output_violations
 from ..contracts import Invalid, Valid
 from ..models import FailureCategory, GuardrailAction, Provider, SafetyAction, SafetyEventSource
 from ..models import ValidationStatus as Status
@@ -373,7 +374,7 @@ def _checked(spec: TurnSpec, audit: auditing.AuditFields, output, *, response=No
         audit.validation_status = Status.INVALID_CONTENT
         return spec.fallback(True), "FALLBACK"
 
-    violations = boundary_violations(result.turn["spokenText"])
+    violations = output_violations(result.turn)
     if violations:
         audit.validation_status = Status.INVALID_CONTENT
         event = _safety(
