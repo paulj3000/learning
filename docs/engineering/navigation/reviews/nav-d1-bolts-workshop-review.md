@@ -447,7 +447,7 @@ rule. P2-6 and P2-8 are pre-existing and can be follow-up cards.
 
 ### Verdict
 
-**Approve (server side, Navigation Engine contract): no blocking items remain.** Not merged, not
+**Acceptable from the Navigation Engine side (server side): no blocking items remain.** Not merged, not
 owner-accepted.
 
 - **B2 (P2-1) is fixed on every Place-scope NPC route.** The list, interaction start,
