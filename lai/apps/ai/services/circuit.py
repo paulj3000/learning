@@ -35,6 +35,9 @@ class _State:
     failures: deque = field(default_factory=deque)
     open_until: float = 0.0
     probing: bool = False
+    # While a probe is in flight, other turns do not probe too (`acquire`). A lease, not a
+    # flag, so a probe whose outcome is never recorded cannot hold the breaker shut for good.
+    probe_until: float = 0.0
 
 
 _states: "weakref.WeakKeyDictionary[object, _State]" = weakref.WeakKeyDictionary()
@@ -57,6 +60,27 @@ def is_open(client, now: float | None = None) -> bool:
         return state is not None and now < state.open_until
 
 
+def acquire(client, now: float | None = None) -> bool:
+    """Whether this turn may call `client` now. Like `not is_open`, except that after a pause
+    only one turn at a time gets to probe the recovering provider: the others are refused until
+    its outcome is recorded or `LAI_AI_BREAKER_OPEN_SECONDS` pass. The router calls this once,
+    right before the call; checks that only look (the pipeline's) use `is_open`."""
+    if cost_settings.get("LAI_AI_BREAKER_FAILURES") == 0:
+        return True
+    now = time.monotonic() if now is None else now
+    with _lock:
+        state = _state(client)
+        if state is None:
+            return True
+        if now < state.open_until:
+            return False
+        if state.probing:
+            if now < state.probe_until:
+                return False
+            state.probe_until = now + cost_settings.get("LAI_AI_BREAKER_OPEN_SECONDS")
+        return True
+
+
 def record(client, failure_category: str | None, now: float | None = None) -> None:
     """Records one call's outcome: None for an answer (any answer), else its failure category."""
     threshold = cost_settings.get("LAI_AI_BREAKER_FAILURES")
@@ -69,6 +93,7 @@ def record(client, failure_category: str | None, now: float | None = None) -> No
         state = _state(client)
         if state is None:
             return
+        state.probe_until = 0.0  # any recorded outcome ends a probe
         if failure_category not in TRANSIENT:
             if failure_category is None:
                 state.failures.clear()

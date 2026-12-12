@@ -101,7 +101,15 @@ configuration. The pipeline hands the breaker to the router, which skips a targe
 is open and records every target it calls with that target's own breaker (LAI-09 retry policy,
 `providers/retry.py`). A primary failure followed by a successful fallback therefore counts
 against the primary, and while the primary's breaker is open turns go straight to the second
-target. A turn is `CIRCUIT_OPEN` only when every target's breaker is open. (Before this change a
+target. A turn is `CIRCUIT_OPEN` only when every target's breaker is open. After a pause, only one turn at a
+time probes a recovering target (`circuit.acquire`): concurrent turns skip it as if it were still
+open, until the probe's outcome is recorded or `LAI_AI_BREAKER_OPEN_SECONDS` pass. Two audit
+limits: when the primary's breaker is open and too little of the turn budget is left for the
+fallback, the turn is audited `CIRCUIT_OPEN`, not as a budget outcome, and the audit cannot tell
+the two apart; and the local `fake` provider is built per turn, so it keeps no breaker state. That
+matters little, because an unscripted fake never fails; tests inject a breaker and scripted
+clients. When a fallback target refuses a request in the privacy review after the primary
+failed, the audit shows the primary's failure, which was a real, charged call. (Before this change a
 primary failure followed by a fallback success was recorded only as the success, and an open
 primary breaker refused the turn without trying the second target.) An outbound
 privacy refusal (`REQUEST_REJECTED`) reaches no provider, so it is neither charged nor counted.
