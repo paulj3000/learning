@@ -509,3 +509,46 @@ class TestPublish:
         call_command("seed_north_pole")
         call_command("publish_north_pole")
         assert [r for r in puzzle_skill_report() if r["region"] == REGION_ID] == []
+
+
+class TestSeededCollision:
+    """LAI-16: the seed creates each bounds-sized default collision spec as the asset's default
+    `CollisionProfile`, create-only, and none of the others."""
+
+    def test_each_sized_spec_is_the_asset_s_default_profile(self, north_pole):
+        from apps.assets.models import CollisionProfile
+        from apps.regions.north_pole_assets import collision_profile_defaults
+
+        for asset in ASSETS:
+            fields = collision_profile_defaults(asset)
+            defaults = CollisionProfile.objects.filter(
+                asset__asset_id=asset.asset_id, version__isnull=True
+            )
+            if fields is None:
+                assert not defaults.exists(), asset.asset_id
+                continue
+            (profile,) = defaults
+            assert (profile.shape, profile.behavior, profile.radius) == (
+                fields["shape"],
+                fields["behavior"],
+                fields["radius"],
+            )
+
+    def test_a_staff_edited_default_is_kept(self, north_pole):
+        from apps.assets.models import CollisionProfile
+
+        defaults = CollisionProfile.objects.filter(
+            asset__asset_id="north-pole-snowman", version__isnull=True
+        )
+        defaults.update(shape="BOX", notes="Edited by staff.")
+        assert seed_north_pole() == []
+        assert list(defaults.values_list("shape", "notes")) == [("BOX", "Edited by staff.")]
+
+    def test_a_removed_default_is_put_back_once(self, north_pole):
+        from apps.assets.models import CollisionProfile
+
+        CollisionProfile.objects.filter(
+            asset__asset_id="north-pole-snowman", version__isnull=True
+        ).delete()
+        assert seed_north_pole() == ["CollisionProfile north-pole-snowman"]
+        assert seed_north_pole() == []
