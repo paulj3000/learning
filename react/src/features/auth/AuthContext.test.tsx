@@ -167,6 +167,29 @@ describe('AuthContext and the unsaved-work guards (LAI-NAV-16g, LAI 12 B3)', () 
     expect(fake.signOut).toHaveBeenCalledOnce();
   });
 
+  it('a Cognito sign-out that fails still re-reads the session and re-arms the guards (LAI 12 B3 b)', async () => {
+    let signOutNow: () => Promise<void> = async () => undefined;
+    function SignOutProbe() {
+      const { status, signOut } = useAuth();
+      signOutNow = signOut;
+      return <p>status:{status}</p>;
+    }
+    fake.signOut.mockRejectedValue(new Error('network'));
+    render(
+      <AuthProvider>
+        <SignOutProbe />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    await act(async () => {
+      await expect(signOutNow()).rejects.toThrow('network');
+    });
+    // Still signed in, so the unsaved-work guards are on again.
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    expect(getCurrentUser).toHaveBeenCalledTimes(2);
+    expect(unsavedWorkBypassed()).toBe(false);
+  });
+
   it('an expired session (the read fails) turns the guards off too', async () => {
     rearmUnsavedWorkWarnings();
     getCurrentUser.mockRejectedValue(new Error('expired'));

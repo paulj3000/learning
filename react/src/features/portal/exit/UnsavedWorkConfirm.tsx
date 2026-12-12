@@ -88,6 +88,8 @@ export function UnsavedWorkConfirm({ prompt, onKeep, onLeave, onSave }: UnsavedW
               disabled={busy}
               onClick={() => {
                 setBusy(true);
+                // LAI 12 M1: this button disables itself, so focus moves to Keep, never to the page.
+                keepRef.current?.focus();
                 onSave();
               }}
             >
