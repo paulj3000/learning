@@ -114,12 +114,21 @@ quest's authored title and stage heading. `recent_level` is not yet computed ser
    with failure category `KILL_SWITCH` or `RATE_LIMIT_UNAVAILABLE` when that was the cause.
 4. Provider from settings; a misconfiguration fails closed (`ERROR`/`CONFIGURATION`).
 5. Model call. Timeout, throttle, access denied, unavailable: `ERROR` with that category.
-   Unparseable reply: `INVALID_SCHEMA`.
+   Unparseable or malformed reply: `INVALID_SCHEMA` / `INVALID_RESPONSE` with authored content.
+   This is defined once in `providers/structured.py`. The JSON parser refuses NaN or Infinity, a
+   key repeated in one object, and nesting deep enough to raise RecursionError. Before step 7,
+   for every provider and the cache, `check_values` refuses a string with a lone surrogate, a
+   NUL, another control character (tab, newline and carriage return excepted) or a
+   bidirectional override (U+202A to U+202E), a non-finite number, and nesting deeper than 16
+   levels. Before this check, a lone surrogate in a turn made the response fail with HTTP 500.
 6. Guardrail intervened: `BLOCKED_GUARDRAIL`, the redirect line, a SafetyEvent (SYSTEM).
 7. Contract validation (exact ports of the TypeScript validators): `INVALID_CONTENT`.
-8. Django output policy (`content_safety.boundary_violations`): secrecy, dependency, claims of
+8. Django output policy (`content_safety.output_violations`): secrecy, dependency, claims of
    humanity or loneliness, impersonation, diagnosis or discipline, contact details, and learning
-   judgments (now on the companion too): `INVALID_CONTENT` plus a SafetyEvent (OUTPUT).
+   judgments (now on the companion too), plus unsafe topics (self-harm, sexual or romantic
+   content, alcohol and drugs, dangerous activities, graphic violence, purchase pressure), on
+   spokenText and on every choice label, after Unicode normalisation (LAI-AI-18):
+   `INVALID_CONTENT` plus a SafetyEvent (OUTPUT).
 9. Model disposition REDIRECT/STOP: the redirect line, a SafetyEvent (OUTPUT, HIGH for STOP),
    with categories such as `companion-turn-hint` and `tutor-turn-give_hint`.
 10. Otherwise the validated turn, `source: "AI"`.
@@ -168,6 +177,7 @@ external provider is enabled.
 | `LAI_AI_TEMPERATURE` | 0.4 | 0 to 1 |
 | `LAI_AI_TIMEOUT_SECONDS` | 10 | 1 to 60; read timeout |
 | `LAI_AI_MAX_ATTEMPTS` | 2 | 1 to 3; botocore standard retries, never more |
+| `LAI_AI_TURN_BUDGET_SECONDS` | 40 | 5 to 120; total wall-clock budget for one turn, counted from its start (`providers/deadline.py`). The Bedrock client lowers its SDK attempts until the worst case (connect plus read timeout per attempt, plus the SDK's largest back-off) fits in what is left, and makes no call when one attempt does not fit (TIMEOUT, nothing charged, the breaker not told). The router skips the fallback target when its shortest call no longer fits. The default keeps the default call (10 s, 2 attempts: 36 s worst case) whole. Read with a default in `deadline.py`; not yet declared in `config/settings` |
 | `LAI_AI_FIRST_CALL_TIMEOUT_SECONDS` | unset | optional longer read timeout for only the first request per schema per process (grammar compilation); between the normal timeout and 60; set only from live evidence (section 12) |
 | `LAI_AI_NPC_ENFORCE_ELIGIBILITY` | `false` | limit NPC narration to dialogue nodes the child's Django records make eligible; leave off until LAI-0605 puts NPC state in Django (section 12) |
 | `LAI_AI_MAX_REQUEST_BYTES` | 8192 | larger bodies are 400 before parsing |
