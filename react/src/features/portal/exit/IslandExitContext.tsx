@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -11,8 +12,17 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { createExitCoordinator, type ExitParticipant } from './exitCoordinator';
 import { portalPath, realmExplorerPath, type LeftIslandState } from './adventureRoutes';
-import { isSafeInAppPath } from '../destinations/safePath';
+import { isAuthPath, isSafeInAppPath } from '../destinations/safePath';
 import { LeaveIslandConfirm } from './LeaveIslandConfirm';
+import { UnsavedWorkConfirm } from './UnsavedWorkConfirm';
+import { leaveFullscreenForDialog } from './dialogFullscreen';
+import {
+  UNSAVED_WORK_DEFAULTS,
+  createUnsavedWorkRegistry,
+  guardedLinkPath,
+  unsavedWorkBypassed,
+  type UnsavedWork,
+} from './unsavedWork';
 
 /**
  * Where an exit goes: the child's Realm Explorer ("Leave island", AP-03), or the
@@ -50,6 +60,13 @@ export interface IslandExit {
   overlayPrevious: OverlayPreviousExit | null;
   /** For overlays: register with `useRegisterPreviousExit` instead of calling this. */
   registerPrevious(previous: OverlayPreviousExit): () => void;
+  /** For activities: register with `useRegisterUnsavedWork` instead of calling this. */
+  registerUnsavedWork(read: () => UnsavedWork): () => void;
+  /**
+   * Navigate from code (an adventure start, a walk-in door) through the unsaved-work warning.
+   * Prefer `useGuardedNavigate`, which also works outside child mode.
+   */
+  requestNavigate(path: string): void;
 }
 
 const IslandExitContext = createContext<IslandExit | null>(null);
@@ -83,14 +100,72 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
     readonly { id: number; exit: OverlayPreviousExit }[]
   >([]);
   const previousId = useRef(0);
+  // LAI-NAV-16g: unsaved work, in memory only; cleared when the child changes or the island goes.
+  const unsaved = useMemo(() => createUnsavedWorkRegistry(), []);
+  /**
+   * The open warning. `go` continues to the place the child chose; `stay` cancels it (16h: it
+   * also releases a held Back or Forward). Exactly one of them runs, once (LAI 12 B2).
+   */
+  const [warning, setWarning] = useState<{ work: UnsavedWork; go(): void; stay(): void } | null>(
+    null,
+  );
+  const warningRef = useRef(warning);
+  warningRef.current = warning;
+  /**
+   * Bumped whenever a pending move must not happen any more: the warning closes, the child
+   * changes, or the island unmounts (sign-out, expiry). Every async continuation checks it
+   * (LAI 12 B5, M1), so nothing navigates late.
+   */
+  const epoch = useRef(0);
+  const closeWarning = useCallback((then: 'go' | 'stay') => {
+    const open = warningRef.current;
+    epoch.current += 1;
+    setWarning(null);
+    if (open) open[then]();
+  }, []);
+  useEffect(() => {
+    epoch.current += 1;
+    return () => {
+      // A child switch or unmount: release anything held, forget every registration.
+      epoch.current += 1;
+      warningRef.current?.stay();
+      warningRef.current = null;
+      setWarning(null);
+      unsaved.clear();
+      leavingRef.current = false;
+    };
+  }, [unsaved, childId]);
+  const openWarning = useCallback(
+    (work: UnsavedWork, go: () => void, stay: () => void = () => {}) => {
+      let settled = false;
+      const once = (action: () => void) => () => {
+        if (settled) return;
+        settled = true;
+        action();
+      };
+      epoch.current += 1;
+      setWarning({ work, go: once(go), stay: once(stay) });
+    },
+    [],
+  );
 
   const leaveNow = useCallback(async () => {
     if (leavingRef.current) return;
     leavingRef.current = true;
     setConfirming(false);
     setIsLeaving(true);
+    const started = epoch.current;
+    const bypassedAtStart = unsavedWorkBypassed();
     // Never rejects and never hangs (see exitCoordinator.ts).
     await coordinator.saveAll({ timeoutMs: saveTimeoutMs });
+    // LAI 12 B5: the island went (sign-out, expiry) or the child changed while saving: stay put.
+    // B3 (a): a sign-out or expiry that began during the save (the guards became bypassed) counts
+    // the same, even before the island unmounts, so its redirect is never followed by a late move.
+    if (started !== epoch.current || (!bypassedAtStart && unsavedWorkBypassed())) {
+      leavingRef.current = false;
+      setIsLeaving(false);
+      return;
+    }
     const destination = destinationRef.current;
     if (destination === 'parent-space') {
       navigate('/home');
@@ -114,14 +189,67 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
     (destination: IslandExitDestination = 'island-explorer') => {
       if (leavingRef.current) return;
       destinationRef.current = destination;
+      // LAI-NAV-16g: unsaved work first, in the activity's words; "leave" then goes to the place
+      // the child chose (one warning, never two).
+      const work = unsaved.dirty();
+      if (work) {
+        openWarning(work, () => void leaveNow());
+        return;
+      }
       if (coordinator.needsConfirm()) {
         setConfirming(true);
         return;
       }
       void leaveNow();
     },
-    [coordinator, leaveNow],
+    [coordinator, leaveNow, openWarning, unsaved],
   );
+
+  /**
+   * LAI 12 N1: a move an activity or the 3D view makes in code (an adventure start, a walk-in
+   * door), guarded like a link: the warning first while work is unsaved, else straight there.
+   */
+  const requestNavigate = useCallback(
+    (path: string) => {
+      if (leavingRef.current) return;
+      const work = unsaved.dirty();
+      if (!work || isAuthPath(path)) {
+        navigate(path);
+        return;
+      }
+      openWarning(work, () => navigate(path));
+    },
+    [navigate, openWarning, unsaved],
+  );
+
+  // LAI-NAV-16g: ordinary in-app links (a Place card, an anchor portal, a menu link) while work
+  // is unsaved. A router redirect (sign-out, session expiry) is not a click and always passes.
+  useEffect(() => {
+    function onClick(event: MouseEvent) {
+      if (leavingRef.current) return;
+      const work = unsaved.dirty();
+      if (!work) return;
+      const { pathname, search, hash } = window.location;
+      const path = guardedLinkPath(event, `${pathname}${search}${hash}`);
+      if (!path || !isSafeInAppPath(path)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openWarning(work, () => navigate(path));
+    }
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [navigate, openWarning, unsaved]);
+
+  // LAI-NAV-16g: a reload or tab close asks the browser's own question, only while work is unsaved.
+  useEffect(() => {
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (!unsaved.dirty()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [unsaved]);
 
   const registerPrevious = useCallback((exit: OverlayPreviousExit) => {
     previousId.current += 1;
@@ -131,6 +259,17 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
   }, []);
   const overlayPrevious = previousStack.at(-1)?.exit ?? null;
 
+  /**
+   * LAI 12 M3: a dialog renders beside the island, outside any full-screen element, and the island
+   * is inert behind it. A full-screen 3D stage would otherwise show a frozen game and no dialog, so
+   * full screen ends before any of this provider's dialogs is painted (the leave confirm and the
+   * unsaved-work warning alike). `inert` follows `dialogOpen`, so every close path clears it.
+   */
+  const dialogOpen = warning !== null || confirming;
+  useLayoutEffect(() => {
+    if (dialogOpen) leaveFullscreenForDialog();
+  }, [dialogOpen]);
+
   const value = useMemo<IslandExit>(
     () => ({
       requestLeave,
@@ -139,18 +278,70 @@ export function IslandExitProvider({ childId, children, saveTimeoutMs }: IslandE
       childId,
       overlayPrevious,
       registerPrevious,
+      registerUnsavedWork: unsaved.register,
+      requestNavigate,
     }),
-    [childId, coordinator, isLeaving, overlayPrevious, registerPrevious, requestLeave],
+    [
+      childId,
+      coordinator,
+      isLeaving,
+      overlayPrevious,
+      registerPrevious,
+      requestLeave,
+      requestNavigate,
+      unsaved,
+    ],
   );
 
   return (
     <IslandExitContext.Provider value={value}>
-      {children}
+      {/*
+        Keyed to the child: on a child switch everything below starts fresh, so no activity's state
+        (a draft included) can show to another child (LAI 08; LAI 12 N3). Inert behind a dialog
+        (LAI 12 M1); `display: contents` keeps the layout as it was.
+      */}
+      <div key={childId} style={{ display: 'contents' }} inert={dialogOpen ? true : undefined}>
+        {children}
+      </div>
       {confirming ? (
         <LeaveIslandConfirm
           leavingIsland={typeof destinationRef.current !== 'object'}
           onLeave={() => void leaveNow()}
           onStay={() => setConfirming(false)}
+        />
+      ) : null}
+      {warning ? (
+        <UnsavedWorkConfirm
+          prompt={warning.work}
+          onKeep={() => closeWarning('stay')}
+          onLeave={() => closeWarning('go')}
+          onSave={
+            warning.work.save
+              ? () => {
+                  const run = warning.work.save?.run;
+                  // M1: if the child keeps the work (Keep, Escape) or the island goes while this
+                  // runs, the epoch moves on and the result is ignored: no late navigation.
+                  const started = epoch.current;
+                  void Promise.resolve()
+                    .then(() => run?.())
+                    .then(
+                      () => {
+                        // B3 (a): not after a sign-out or expiry has begun either (the warning
+                        // only opens while the guards are on, so a bypass now began during the save).
+                        if (started === epoch.current && !unsavedWorkBypassed()) {
+                          closeWarning('go');
+                        } else if (started === epoch.current) {
+                          closeWarning('stay');
+                        }
+                      },
+                      // The activity shows its own message; the child stays with the work.
+                      () => {
+                        if (started === epoch.current) closeWarning('stay');
+                      },
+                    );
+                }
+              : undefined
+          }
         />
       ) : null}
     </IslandExitContext.Provider>
@@ -200,4 +391,40 @@ export function useRegisterPreviousExit(previous: OverlayPreviousExit | null): v
     if (!registerPrevious || label === null) return undefined;
     return registerPrevious({ label, onSelect: () => latest.current?.onSelect() });
   }, [registerPrevious, label]);
+}
+
+/**
+ * LAI-NAV-16g: an activity with work that leaving would lose. Pass `dirty` and, optionally, the
+ * warning's words and a "finish first" action; the engine decides when to warn (every standard
+ * exit, ordinary in-app links and in-world portals, reloads and tab closes) and where the child
+ * goes after. Nothing is stored or sent: the latest values are read from memory when needed.
+ */
+export function useRegisterUnsavedWork(work: { dirty: boolean } & Partial<UnsavedWork>): void {
+  const exit = useIslandExit();
+  const latest = useRef(work);
+  useEffect(() => {
+    latest.current = work;
+  });
+  const registerUnsavedWork = exit?.registerUnsavedWork;
+  // Re-registers after a child switch, which clears the registry (LAI 08).
+  const childId = exit?.childId;
+  useEffect(() => {
+    if (!registerUnsavedWork) return undefined;
+    return registerUnsavedWork(() => ({ ...UNSAVED_WORK_DEFAULTS, ...latest.current }));
+  }, [registerUnsavedWork, childId]);
+}
+
+/**
+ * LAI 12 N1: `navigate` for in-world and activity code. Inside an island it asks the unsaved-work
+ * warning first (and goes straight there when nothing is unsaved); elsewhere it is plain
+ * `navigate`. Pushes only: redirects (sign-out, expiry) keep using `<Navigate>`.
+ */
+export function useGuardedNavigate(): (path: string) => void {
+  const exit = useIslandExit();
+  const navigate = useNavigate();
+  const requestNavigate = exit?.requestNavigate;
+  return useCallback(
+    (path: string) => (requestNavigate ? requestNavigate(path) : navigate(path)),
+    [navigate, requestNavigate],
+  );
 }
