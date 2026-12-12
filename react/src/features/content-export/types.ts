@@ -22,8 +22,9 @@ import type { WorldContentPack, WorldDefinition } from '../worlds/types';
  * 3: assets gain `locationAssets` (LAI-0304).
  * 4: narrative, number-input and choice presentations gain an optional `scene`, the picture the
  *    step asks about (LAI-NAV-01: the bridge and its missing planks).
+ * 5: assets gain optional `licence`, `attribution` and `version` (ASSET-SOT-01).
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 export const EXPORT_TOOL = { name: 'lai-content-export', version: '1.0.0' } as const;
 
 export interface IslandEntry extends WorldDefinition {

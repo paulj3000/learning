@@ -405,7 +405,13 @@ const defs: Record<string, Schema> = {
       kind: enumOf('kit-piece', 'character', 'prop', 'collectible'),
       clips: texts,
     },
-    { lod: obj({ lowDetailId: text, distanceMeters: num }) },
+    {
+      lod: obj({ lowDetailId: text, distanceMeters: num }),
+      // ASSET-SOT-01 (schema 5): optional provenance.
+      licence: enumOf('CC0-1.0', 'original', 'proprietary'),
+      attribution: text,
+      version: text,
+    },
   ),
   location: obj(
     {
