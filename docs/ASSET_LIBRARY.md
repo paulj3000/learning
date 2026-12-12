@@ -1685,3 +1685,35 @@ changed in the library.
 - **Migration** `assets.0006_image_profiles_and_materials`: two new tables, no change to an
   existing table, nothing destructive.
 - **Tests:** `apps/assets/tests/test_environment_assets.py`.
+
+## 30. Client loader release and GPU disposal (ASSET-CACHE-01, LAI 13, 2026-12-12)
+
+Status: on `feature/ASSET-CACHE-01-loader-release`, not merged. Item 9 of the LAI 13 asset engine
+audit. The API was approved by the agent manager on 2026-12-12. It touches no callers.
+
+`react/src/features/island-map/three/assets/assetLoader.ts` can now release what it cached. It
+builds on the engine's `ResourceScope` (`game/src/core/resources.ts`); there is no second
+mechanism.
+
+- **`acquireAsset(id, scope)`** returns a clone held by the scope, which counts one reference to
+  the asset. Disposing the scope releases the handle exactly once:
+  - the clone leaves its parent;
+  - a rigged clone's own `Skeleton` is disposed;
+  - the shared geometry, materials and textures stay with the cache.
+- **`acquireInstancedMesh(id, placements, scope)`**: disposing the scope disposes the mesh and its
+  cloned geometry. The shared material is not disposed.
+- **`createAssetLoader(resolver, fetcher, { evictUnused })`** chooses what happens when an asset's
+  last handle is released:
+  - **`never`** (the default): nothing is evicted. A realm unmount releases its handles, and the
+    cache stays intact. This is today's behaviour.
+  - **`whenUnreferenced`**: the entry is evicted, and its geometries, materials and textures are
+    disposed, each once. The next request loads the asset again. A realm opts in only through its
+    own reviewed change.
+- **Legacy calls pin.** `loadAsset`, `instantiateAsset`, `createInstancedMeshFromAsset` and
+  `instantiateWithLod` mark the asset as never evicted, so existing scenes keep their assets.
+- **`stats()`** returns `cached`, `inflight`, `refs` per id, `evicted` and `disposedGpuObjects`,
+  for leak measurement (LAI 16).
+- **`disposeAll()`** disposes every cached asset, for loader or engine teardown.
+- **Bundled loader:** it keeps `never`. It also exports `acquireAsset`, `acquireInstancedMesh`
+  and `assetLoaderStats`.
+- **Tests:** `assetLoaderRelease.test.ts`.
