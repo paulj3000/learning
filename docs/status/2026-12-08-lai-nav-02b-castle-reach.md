@@ -29,3 +29,31 @@
 
 Playwright and desktop and tablet browser checks (LAI 05). Removing the three allowlist entries
 falls to whichever of #302 and #314 lands second.
+
+## LAI-NAV-02c follow-up (LAI-12, 2026-12-12, card 9CByscz4)
+
+The original author is archived. The manager routed the fix here, and it was pushed as normal
+commits, not force-pushed.
+
+- `e3e21b21` merges `main` (`8c888709`) into this branch. The merge was clean.
+- `74ebf55d`: the Writing Room door (`castle-writing-room-door`) was not reachable on foot for
+  Pathfinders and Explorers. The six page stones (`storybook-pathway` p1 to p6), 0.3 m tall,
+  stood in the only walk to the door's bay. The `PAGE_PATHWAY` preset is now 0.2 m, under the
+  0.25 m step:
+  - no stone moved;
+  - each stone is still there to step on;
+  - the learning steps are unchanged, because the page stones answer nothing.
+
+  The pattern stones did not need to change.
+- Tests: `castleWalkReachability.test.ts` passes 13 of 13. Three of them fail at 0.3 m. Castle and
+  manifest neighbours pass 879 of 879 in 55 files. These were run with a local, uncommitted Vite
+  `server.fs.allow` override, needed only because of this workstation's symlinked
+  `node_modules`.
+- NAV-ENGINE-01 (#302): tested in a local scratch tree that merges this branch with #302's head
+  `e17ce289`. The validator finds nothing in the castle, and its four castle `KNOWN_FINDINGS`
+  entries go stale: the Writing Room door, the two painted-words entries and the library clue
+  note. With those entries removed, the validator passes 7 of 7.
+
+  The stale-entry check means the entries can be removed only once this branch and #302 are in
+  the same tree. The PR that merges second removes all four, together with the two card
+  constants they use.
