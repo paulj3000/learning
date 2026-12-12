@@ -86,25 +86,25 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     expect(result).not.toHaveProperty('href');
   });
 
-  it('keeps the Heart of Firepeak locked until the volcano has awakened, failing closed', () => {
-    const base = {
-      childId: CHILD,
-      destinationId: 'firepeak-heart',
-      ageBand: 'EXPLORER' as const,
-      available: true,
-    };
-    expect(resolveDestination(base)).toMatchObject({
-      status: 'locked',
-      hint: 'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
-    });
-    expect(resolveDestination({ ...base, worldChanges: new Set(['BRIDGE_REPAIRED']) }).status).toBe(
-      'locked',
+  it("holds no access rule of its own: locks are Django's answer (NAV-ENGINE-02c)", () => {
+    // The mirrored world-change prerequisites are retired: `GET destinations/` decides, and
+    // `placeCardEntry` shows the lock. The registry keeps only the child-facing words.
+    for (const destination of Object.values(DESTINATIONS)) {
+      expect(destination, destination.id).not.toHaveProperty('prerequisite');
+    }
+    expect(DESTINATIONS['firepeak-heart'].lockedHint).toBe(
+      'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
     );
     expect(
-      resolveDestination({ ...base, worldChanges: new Set(['FIREPEAK_VOLCANO_AWAKENED']) }),
+      resolveDestination({
+        childId: CHILD,
+        destinationId: 'firepeak-heart',
+        ageBand: 'EXPLORER',
+        available: false,
+      }),
     ).toMatchObject({
-      status: 'open',
-      href: `/island/${CHILD}/explore/firepeak-heart`,
+      status: 'locked',
+      hint: 'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
     });
   });
 
@@ -256,30 +256,14 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     expect(getDestination('bolts-workshop')).toBeNull();
   });
 
-  it('opens the 3D fossil camp for every band and gates both LAI 03 secret places', () => {
-    const camp = {
-      childId: CHILD,
-      destinationId: 'fossil-ridge-camp',
-      available: true,
-      worldChanges: new Set(['DINOSAUR_EXPEDITION_COMPLETE']),
-    };
+  it('opens the 3D fossil camp for every band', () => {
+    const camp = { childId: CHILD, destinationId: 'fossil-ridge-camp', available: true };
     expect(resolveDestination({ ...camp, ageBand: 'SPROUT' })).toMatchObject({
       href: `/island/${CHILD}/explore/fossil-ridge-camp`,
     });
     expect(resolveDestination({ ...camp, ageBand: 'EXPLORER' })).toMatchObject({
       href: `/island/${CHILD}/explore/fossil-ridge-camp`,
     });
-    expect(
-      resolveDestination({ ...camp, ageBand: 'EXPLORER', worldChanges: new Set() }).status,
-    ).toBe('locked');
-    expect(
-      resolveDestination({
-        childId: CHILD,
-        destinationId: 'dragons-sanctuary',
-        ageBand: 'EXPLORER',
-        available: true,
-      }).status,
-    ).toBe('locked');
     expect(destinationExit(CHILD, DESTINATIONS['dragons-sanctuary']).label).toBe(
       'Back to Welcome Harbor',
     );
@@ -308,9 +292,6 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
           destinationId: destination.id,
           ageBand,
           available: true,
-          worldChanges: new Set(
-            destination.prerequisite ? [destination.prerequisite.worldChange] : [],
-          ),
         });
         if (result.status === 'open') expect(result.href).not.toMatch(/\/world(\/|$|\?)/);
       }
