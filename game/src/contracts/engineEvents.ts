@@ -66,3 +66,40 @@ export type EnginePresentationEventMap = {
 };
 
 export type EnginePresentationEventName = keyof EnginePresentationEventMap;
+
+/** ER-10: why a carried or deposited object went back to its spawn. */
+export type ObjectReturnReason =
+  /** The child was recovered (hazard, fall, respawn) while holding it. */
+  | 'RECOVERY'
+  /** The host asked (`CarryApi.returnToSpawn`), e.g. Django ruled a plank does not fit. */
+  | 'HOST'
+  /** The child let go outside a zone that could take it. */
+  | 'DROPPED';
+
+/**
+ * ER-10 carry and deposit (opt-in `gameplay.carry`, `components/carry.ts`). Presentation events:
+ * world facts for sound, animation, HUD and the host's own forwarding. The engine never grades,
+ * awards or emits a claim for them; whether a deposit was right is the host's and Django's call.
+ *
+ * Kept apart from `EnginePresentationEventMap`, whose every event must also exist on the
+ * island-map bus (`engineEventParity.test.ts`): no island-map runtime carries objects. The carry
+ * component adds these to `GameplayPresentationEventMap`, so a host forwards them like any other
+ * component event; `contracts/carryEvents.test.ts` keeps the two declarations identical.
+ */
+export type EngineCarryEventMap = {
+  /** The child picked the object up; it now rides on the avatar. Once per pick-up. */
+  ObjectPickedUp: { objectId: string };
+  /** The held object went into a zone. Exactly once per deposit; never re-sent while it stays. */
+  ObjectDeposited: { objectId: string; zoneId: string };
+  /** The object is back at its spawn and may be picked up again. Once per return. */
+  ObjectReturned: { objectId: string; reason: ObjectReturnReason };
+};
+
+export type EngineCarryEventName = keyof EngineCarryEventMap;
+
+/** Every carry event name, for hosts that forward them and for the parity test. */
+export const ENGINE_CARRY_EVENT_NAMES = [
+  'ObjectPickedUp',
+  'ObjectDeposited',
+  'ObjectReturned',
+] as const satisfies readonly EngineCarryEventName[];

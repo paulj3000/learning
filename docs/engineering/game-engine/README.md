@@ -51,6 +51,7 @@ One row per feature or component document, sorted alphabetically by file name (c
 | [abilities.md](abilities.md) | TR2 ER-04: the opt-in `gameplay.abilities` component, zone-scoped jump height override, no timer, `AbilityGained` and `AbilityEnded` |
 | [breakables.md](breakables.md) | TR2 ER-02: the opt-in `gameplay.breakables` component, stomp rule, action route, collider removal and reveals |
 | [camera-assist.md](camera-assist.md) | TR2 ER-08: opt-in gentle camera recentre behind the direction of travel (idle delay, bounded rate, off under reduced motion), owner QA required |
+| [carry-deposit.md](carry-deposit.md) | ER-10 first slice: the opt-in `gameplay.carry` component: pick up, hold on the avatar, deposit into a zone once, return to spawn on recovery or host request; `ObjectPickedUp`, `ObjectDeposited`, `ObjectReturned` |
 | [debug-mode.md](debug-mode.md) | `?debug` (development only): coordinates, collision boundaries, trigger zones, the gameplay event log and diagnostics in one switch |
 | [engine-initiative-requirements.md](engine-initiative-requirements.md) | Handoff to the Game Engine initiative: ER-10 to ER-16, CR-1 to CR-8, FP-N and NP-N needs, #112 puzzle scenes, host `groundHeightAt`, terrain blend-map role and the GE-076 runtime swap, each with acceptance tests and the contract it extends |
 | [environment-materials.md](environment-materials.md) | LAI-ENV-04 (ADR-074): Asset Library materials and surface textures on planes, boxes and built surfaces (`materialAssetId`), colour space, metre tiling, caching, disposal and fallbacks |

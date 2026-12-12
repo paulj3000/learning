@@ -12,6 +12,7 @@ import { environmentVolumesCapability } from '../environment/environmentVolumes'
 import { forceHazardIssues } from '../environment/volumes';
 import { abilitiesCapability } from './abilities';
 import { breakablesCapability } from './breakables';
+import { carryCapability } from './carry';
 import { checkpointsCapability } from './checkpoints';
 import { chestsCapability } from './chests';
 import type { GameplayRuntime } from './common';
@@ -36,6 +37,7 @@ export const GAMEPLAY_CAPABILITIES: readonly GameplayCapabilityDefinition<never>
   abilitiesCapability,
   ...atmosphereCapabilities,
   breakablesCapability,
+  carryCapability,
   checkpointsCapability,
   chestsCapability,
   collectiblesCapability,

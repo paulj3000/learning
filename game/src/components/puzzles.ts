@@ -23,7 +23,7 @@ import {
   signalBoard,
   type GameplayRuntime,
 } from './common';
-import { worldObjects } from './triggers';
+import { restingWorldObjects } from './triggers';
 import { configRoot, Issues, type Json } from './validate';
 
 export type PuzzleKind = 'SEQUENCE' | 'ALL_HELD' | 'SOCKETS';
@@ -263,7 +263,8 @@ export const puzzlesCapability: CapabilityDefinition<PuzzlesConfig, GameplayRunt
       id: 'gameplay.puzzles',
       phase: 'simulation',
       update(context) {
-        const objects = worldObjects(runtime);
+        // A held object (ER-10 carry) fills no socket until it is set down or deposited.
+        const objects = restingWorldObjects(runtime);
         for (const state of states()) {
           if (state.completed) {
             continue;

@@ -10,6 +10,7 @@ import type { ValidationIssue } from '../core/errors';
 import type { EnvironmentVolumesConfig } from '../environment/volumes';
 import type { AbilitiesConfig } from './abilities';
 import type { BreakablesConfig } from './breakables';
+import type { CarryConfig } from './carry';
 import type { CheckpointsConfig } from './checkpoints';
 import type { CollectiblesConfig } from './collectibles';
 import type { GameplayRuntime } from './common';
@@ -22,6 +23,7 @@ import type { RollersConfig } from './rollers';
 export interface GameplayLayout {
   abilities?: AbilitiesConfig;
   breakables?: BreakablesConfig;
+  carry?: CarryConfig;
   checkpoints?: CheckpointsConfig;
   collectibles?: CollectiblesConfig;
   doors?: DoorsConfig;
