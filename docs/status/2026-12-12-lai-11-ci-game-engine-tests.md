@@ -18,3 +18,10 @@ workspace, so the shared engine's own Vitest suite (`game/vitest.config.ts`, eve
 - **Follow-up (not in this PR):** make the camera-preference test independent of the Node version,
   so it also passes on Node 25 and later.
 - No runtime code, dependency or engine interface changed. No AWS.
+
+## Update: one engine step after #302
+
+Main gained #302 (NAV-ENGINE-01), which added a navigation-only step
+(`npm run test -w @lai/game-engine -- src/navigation`). After merging main, this branch replaces
+that step with the full-suite step, so CI has one engine step and the navigation tests still run.
+`docs/engineering/navigation/graph-validation.md` ("In CI") is updated to match.
