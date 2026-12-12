@@ -1,22 +1,20 @@
-import { recordWorldChangeOnce } from '../../../../adventures/api';
 import { TideTrialPanel } from '../../TideTrialPanel';
 import type { LocationViewExtensionOverlayProps } from '../../runtime/viewExtensionRegistry';
 import { tryParseTideTrialConfig } from './tideTrialConfig';
 import { isTideTrialScene } from './tideTrialScene';
 
 /**
- * The React half of "Beat the Tide" (engine Phase 7, ADR-032). Explorers
- * mend the bridge in the scene instead of through the card adventure: the
- * card route resolves an Explorer to "The Tide Gate Calculation", which
- * records `TIDE_GATE_SET`, not `BRIDGE_REPAIRED`, so an Explorer could
- * never cross to the cove (moved here from `PirateBuilderBayWorldView.tsx`).
+ * The React half of "Beat the Tide" (engine Phase 7, ADR-032): an Explorer's
+ * in-scene bridge challenge (moved here from `PirateBuilderBayWorldView.tsx`).
  *
- * Winning records the configured world change through the Adventure
- * Engine's existing `recordWorldChangeOnce`, with an `exploration:` source
- * because no adventure session is involved.
+ * Owner decision D13 (option B, 2026-12-08): winning no longer records any
+ * world change. `BRIDGE_REPAIRED` comes only from the bridge-repair adventures,
+ * which the server enforces (LAI-NAV-09, #320); a bridge already mended stays
+ * mended. The win keeps its in-scene result: the deck holds, the child can walk
+ * across, and Bolt celebrates. The world is re-read quietly: a failure there
+ * never shows the child an error.
  */
 export function TideTrialOverlay({
-  childId,
   config,
   sceneApi,
   onClose,
@@ -24,19 +22,15 @@ export function TideTrialOverlay({
 }: LocationViewExtensionOverlayProps) {
   const parsed = tryParseTideTrialConfig(config);
   if (!parsed) return null;
-  const { worldChange } = parsed;
   return (
     <TideTrialPanel
       scene={isTideTrialScene(sceneApi) ? sceneApi : null}
       onWon={async () => {
-        await recordWorldChangeOnce(
-          childId,
-          worldChange.locationSlug,
-          worldChange.changeType,
-          worldChange.changeKey,
-          worldChange.source,
-        );
-        await refreshWorld();
+        try {
+          await refreshWorld();
+        } catch {
+          // Quietly keep the scene as it is; nothing was written, so nothing is lost.
+        }
       }}
       onClose={onClose}
     />

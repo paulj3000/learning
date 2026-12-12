@@ -51,10 +51,14 @@
 #   LAI_ENABLE_SCHEDULE, LAI_SHUTDOWN_TIME, LAI_AVAILABLE_BY, LAI_STARTUP_WARMUP_MINUTES,
 #   LAI_SCHEDULE_TIMEZONE, LAI_ENABLE_LAMBDA, LAI_LAMBDA_MEMORY, LAI_LAMBDA_CONCURRENCY,
 #   LAI_GITHUB_REPOSITORY, LAI_RELEASE_RETENTION_DAYS, LAI_CREATE_OIDC_PROVIDER
+# Host names default to dev-lai, dev-api and dev-ladm.pauldimitriu.com (D-INF-1). The bare
+# production names (lai., api., ladm.pauldimitriu.com) are refused with exit 4, including when a
+# deployed stack still carries them: set LAI_SITE_DOMAIN, LAI_API_DOMAIN and LAI_ADMIN_DOMAIN.
 #
 # Exit codes: 0 done (plan made, or stacks applied); 1 a stack operation or synth failed;
 # 2 usage or invalid setting; 3 AWS failure; 4 refused by the dev guard (environment, prod name,
-# account); 5 conflict (legacy stack, a stack busy or in ROLLBACK_COMPLETE, DB replacement);
+# production host name, account); 5 conflict (legacy stack, a stack busy or in
+# ROLLBACK_COMPLETE, DB replacement);
 # 6 timed out waiting for a stack; 7 --execute while the environment is stopped; 8 a required
 # setting or prerequisite is missing.
 set -Eeuo pipefail
@@ -123,13 +127,21 @@ if [ "$mode" = outputs ]; then
 fi
 
 # A stopped environment cannot be updated: CloudFormation fails on a stopped RDS instance.
-if [ "$mode" = execute ] && selected "$DEV_PLATFORM_STACK" && dev_stack_exists "$DEV_PLATFORM_STACK"; then
-    db=$(dev_out DatabaseIdentifier)
-    rds_state=$(dev_rds_state "${db:-lai-dev}")
-    ec2_state=$(dev_ec2_state "$(dev_out InstanceId)")
-    if [ "$rds_state" != available ] || [ "$ec2_state" != running ]; then
-        die "$EX_NOT_RUNNING" "the environment is not running (EC2 $ec2_state, RDS $rds_state); run scripts/aws/manage-dev.sh start before updating $DEV_PLATFORM_STACK"
-    fi
+if [ "$mode" = execute ] && selected "$DEV_PLATFORM_STACK"; then
+    platform_status=$(dev_stack_status "$DEV_PLATFORM_STACK")
+    # A CREATE change set from --plan leaves a REVIEW_IN_PROGRESS stack with no resources.
+    # It is not a deployed platform and must not be subjected to the running-host check.
+    case "$platform_status" in
+        "" | REVIEW_IN_PROGRESS | DELETE_COMPLETE) ;;
+        *)
+            db=$(dev_out DatabaseIdentifier)
+            rds_state=$(dev_rds_state "${db:-lai-dev}")
+            ec2_state=$(dev_ec2_state "$(dev_out InstanceId)")
+            if [ "$rds_state" != available ] || [ "$ec2_state" != running ]; then
+                die "$EX_NOT_RUNNING" "the environment is not running (EC2 $ec2_state, RDS $rds_state); run scripts/aws/manage-dev.sh start before updating $DEV_PLATFORM_STACK"
+            fi
+            ;;
+    esac
 fi
 
 # --- step 4: conflicting stacks -----------------------------------------------------------------
@@ -157,9 +169,9 @@ setting() {
     printf '%s' "$default"
 }
 P=$DEV_PLATFORM_STACK
-site_domain=$(setting LAI_SITE_DOMAIN "$P" SiteDomainName lai.pauldimitriu.com)
-api_domain=$(setting LAI_API_DOMAIN "$P" ApiDomainName api.pauldimitriu.com)
-admin_domain=$(setting LAI_ADMIN_DOMAIN "$P" AdminDomainName ladm.pauldimitriu.com)
+site_domain=$(setting LAI_SITE_DOMAIN "$P" SiteDomainName "$DEV_DEFAULT_SITE_DOMAIN")
+api_domain=$(setting LAI_API_DOMAIN "$P" ApiDomainName "$DEV_DEFAULT_API_DOMAIN")
+admin_domain=$(setting LAI_ADMIN_DOMAIN "$P" AdminDomainName "$DEV_DEFAULT_ADMIN_DOMAIN")
 zone_id=$(setting LAI_HOSTED_ZONE_ID "$P" HostedZoneId "")
 zone_name=$(setting LAI_HOSTED_ZONE_NAME "$P" HostedZoneName "")
 pool=$(setting LAI_COGNITO_USER_POOL_ID "$P" CognitoUserPoolId "")
@@ -209,8 +221,10 @@ fi
 
 host_re='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
 for pair in "LAI_SITE_DOMAIN:$site_domain" "LAI_API_DOMAIN:$api_domain" "LAI_ADMIN_DOMAIN:$admin_domain"; do
-    [[ ${pair#*:} =~ $host_re ]] || die "$EX_USAGE" "${pair%%:*} '${pair#*:}' is not a host name"
+    # A bare production name (lai., api., ladm.; any case, trailing dot) is refused first, exit 4.
+    dev_guard_host "${pair#*:}"
     dev_guard_name "${pair#*:}"
+    [[ ${pair#*:} =~ $host_re ]] || die "$EX_USAGE" "${pair%%:*} '${pair#*:}' is not a host name"
 done
 for pair in "LAI_SHUTDOWN_TIME:$shutdown_time" "StartupTime:$startup_time"; do
     dev_hhmm_to_minutes "${pair#*:}" >/dev/null || die "$EX_USAGE" "${pair%%:*} must be HH:MM, got '${pair#*:}'"

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -152,6 +152,15 @@ describe('QuestJournal', () => {
     renderJournal();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/went wrong loading your quests/i);
+  });
+
+  it('leaves the ways out to the standard exits, with no duplicate "Back to the map" (LAI-15)', async () => {
+    renderJournal();
+    const row = await screen.findByRole('list', { name: 'Ways back' });
+    expect(within(row).getByRole('button', { name: 'Back to Welcome Harbor' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Leave island' })).toBeInTheDocument();
+    await waitFor(() => expect(listQuestStates).toHaveBeenCalled());
+    expect(screen.queryByRole('link', { name: /Back to the map/ })).not.toBeInTheDocument();
   });
 });
 

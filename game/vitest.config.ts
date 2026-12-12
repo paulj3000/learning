@@ -7,5 +7,7 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     include: ['src/**/*.test.ts'],
+    // Restores jsdom's Web Storage on Node 25+ (see the file).
+    setupFiles: ['src/test/setup.ts'],
   },
 });

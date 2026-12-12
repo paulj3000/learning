@@ -307,15 +307,133 @@ scene names a material.
     resolving; nothing is unpublished.
   - Images without a profile (every existing image) publish and resolve exactly as before, and
     only warn.
-- **Legacy remediation** is a separate task (Trello #283, LAI-ENV-02a):
-  - a read-only report of image versions without verified provenance;
-  - back-filling provenance as new versions (published metadata is immutable);
-  - then an owner decision on enforcing the licence globally.
+- **Legacy remediation** is a separate task (Trello #283, LAI-ENV-02a and LAI-ENV-02b):
+  - a read-only report of image versions without verified provenance (`image_licence_audit`);
+  - back-filling provenance as new versions (published metadata is immutable), by hand, as in
+    section 6.1;
+  - then an owner decision on enforcing the licence globally (section 9, D-5, open).
 - **ADR-028 still applies:** CC-BY and other attribution licences are barred until an in-product
   attribution surface exists. CC0, original work and commercially licensed files with no
   attribution duty are fine.
 - Production images are never committed to Git. Test fixtures are tiny, generated in code and
   original.
+
+### 6.1 Legacy licence back-fill runbook
+
+This is how staff give an existing image a verified, permitted licence (LAI-ENV-02b). It is a
+manual procedure. Nothing imports, re-uploads or rewrites an existing asset automatically, and
+no command changes a licence. A published version's metadata is immutable, so the licence is
+never edited in place. The fix is always a **new version** that carries confirmed provenance.
+
+**1. Run the report (read only).**
+
+```bash
+python manage.py image_licence_audit --in-use-only        # what the back-fill must cover
+python manage.py image_licence_audit --in-use-only --json # the same, as one JSON document
+python manage.py image_licence_audit --status PUBLISHED   # everything players can receive
+python manage.py image_licence_audit                      # every image version, any status
+```
+
+- The report uses the same rules as the D-3 publish gate (`apps/assets/licences.py`). It lists
+  every image version (PNG, JPEG, WebP) that is not both verified (`licenceStatus` is
+  `confirmed`) and permitted (`CC0-1.0`, `original` or `proprietary`).
+- It writes no row and no object. It always exits 0, because a report is not a failure. If it
+  cannot run at all, it prints one line, `image licence audit failed (<ErrorType>).`
+- The summary line gives counts for `images`, `verified`, `unverified`, `in use`,
+  `environmental` and `check failed`. The reason counts follow, in this order:
+
+  | Reason | Meaning | What the owner must supply |
+  |---|---|---|
+  | `no_provenance` | No `metadata.provenance` record at all | Everything: source, creator, licence and a confirmation |
+  | `unconfirmed` | A record exists, but `licenceStatus` is not `confirmed` | Check the recorded source and licence, and confirm them |
+  | `no_licence_id` | Confirmed, but no licence id is recorded | The licence id |
+  | `attribution` | CC-BY or another attribution licence | A replacement under a permitted licence. ADR-028 bars attribution licences, so this version cannot be back-filled as it is |
+  | `not_permitted` | A licence id that is not on the permitted list | A replacement under a permitted licence, or evidence that the licence is really one of `CC0-1.0`, `original` or `proprietary` |
+
+- Each row reads `<asset id> v<number> <status> <format> <reason> licence=<id> status=<licence
+  status>`. It is marked `[default]` when it is the asset's default version, and
+  `[environmental]` when the asset has an image profile (so D-3 already gates its publishes).
+- Under each row are its usages from the dependency registry: `[version]` for usages pinned to
+  this version, `[asset]` for unpinned usages that resolve through the default, and
+  `[historical]` for usages that do not count. `[check failed] <source>: assume in use` means a
+  dependency provider could not answer. The row then counts as in use (fail closed, like the
+  retirement guard). Labels are content ids and slugs only, never child data.
+- `--in-use-only` drops versions with no current usage. The summary still counts every version.
+  Work through the in-use rows first, default versions and environmental assets before the rest.
+- Keep the JSON output with the back-fill record (for example on the Trello card). It contains
+  no secrets and no child data. Do not commit it to Git.
+
+**2. The owner supplies the evidence.** For each row, the owner (or someone the owner names)
+provides:
+
+- the source: a URL, the purchase or download record, or "made for this project";
+- the creator or publisher;
+- the licence id: `CC0-1.0`, `original` or `proprietary` (a commercial licence with no in-product
+  attribution duty, checked against the purchase terms);
+- the source version, if the source has versions, and any modifications made;
+- who checked the licence against the source, and when.
+
+If there is no evidence, or the only licence is an attribution licence (ADR-028), do **not**
+back-fill. Leave the row in the report. Then either source a permitted replacement, or retire the
+version or asset through the normal path (section 11, step 9), which refuses while published
+content depends on it. Never guess a licence, and never type "confirmed" without the check.
+
+**3. Add a new version with confirmed provenance.**
+
+1. Get a file whose bytes differ from every existing, non-rejected version of the asset. Upload
+   refuses the exact same bytes with `duplicate_version` ("This exact file is already version N
+   of this asset"), so the original cannot be uploaded again with new metadata. Use either:
+   - a fresh download or export from the confirmed source, or
+   - a re-export or sanitized copy of the same picture: re-saved, with metadata removed. Record
+     what was done in "Modifications made".
+
+   A rejected version does not count as a duplicate.
+2. In Django Admin, go to Asset versions > Add (the upload form) and choose the same asset. Fill in
+   the provenance fields from step 2: Source URL, Creator or publisher, Licence, Source version,
+   Modifications made, and **Licence confirmed by** (who and when). The form stores the record
+   in `metadata.provenance` with `licenceStatus: confirmed` and `confirmationSource: admin
+   upload`. If "Licence confirmed by" is empty, the record is `unconfirmed` and the upload warns
+   `licence_unknown`. Do not continue with that version.
+3. Read the validation findings. The new version is `VALIDATED`.
+
+Do not use the Convert, Resize or Thumbnail actions to produce the back-fill version. A promoted
+derivative takes its metadata from the source version and the promotion. Promotion has nowhere
+to record new evidence or a confirmation. Prepare the file outside the library and upload it as
+above.
+
+**4. Publish it and make it the default.**
+
+1. Select the new version and use "Publish selected versions" (publisher permission). For an
+   asset with an image profile, the D-3 gate now passes. If it still answers `licence_required`,
+   the provenance is incomplete: the version is left `VALIDATED`, not rejected. Upload a
+   corrected file (step 3).
+2. Select the new version and use "Make the selected version the default". Every unpinned
+   (`[asset]`) usage now resolves to the licensed version. Publishing alone moves the default
+   only when the asset had no default before.
+3. `[version]` usages are pinned to the old version number and do not follow the default. Repoint
+   each one to the new version in its own content (a scene, area or material draft, then publish
+   that content) through its normal editing path. No command does this.
+
+**5. Keep the original for rollback.**
+
+- Leave the original version `PUBLISHED`. Do not retire or delete it as part of the back-fill.
+  "Roll back: make the selected earlier version the live one" can then restore it at once if the
+  new file looks wrong in the game.
+- Rolling back puts the unlicensed bytes back on the default. The rollback path does not run the
+  D-3 licence gate (it is not a new publish). Treat a rollback as temporary, and redo steps 3
+  and 4 with a corrected file.
+- Retiring the original later is a separate, deliberate step (section 11, step 9). It is not part
+  of this runbook.
+
+**6. Check the result.** Run `python manage.py image_licence_audit --in-use-only` again. The
+original is still listed in the full report, because its own metadata is unchanged and is kept
+for the record. It should no longer be in use: not the default, and no pinned usage. The new
+version does not appear. A row that is still in use has a pinned usage left, or a `[check
+failed]` source to investigate.
+
+Out of scope here: any bulk or automatic import, rewriting stored metadata, editing published
+versions, live AWS work, and buying assets. Enforcing the licence for every image is the owner's
+decision D-5 (section 9).
 
 ## 7. Image processing and KTX2
 
@@ -398,6 +516,28 @@ check. It is not started; it waits for #116 to merge and for the owner to schedu
 | D-2 | Local image conversion: the `inline` jobs backend cannot run `asset.convert_image` without Pillow in Django | **Approved.** Pillow stays out of Django; `local-demo.sh` is the local route; limitations in section 7 |
 | D-3 | Unknown licences | **Approved with conditions.** Existing images stay compatible and warn. New environmental assets need a verified, permitted licence before published realm content uses them. No global restriction. A separate task handles legacy remediation. Implemented as in section 6 |
 | D-4 | Environment images above 4096 px a side or 16 Mpx (a large sky) | **Approved.** The limits stay; raising them needs benchmarks and approval |
+| D-5 | Global licence enforcement: should `licence_required` apply to every image publish, not only images with an image profile, and from when? | **OPEN, for the owner (prepared by LAI-ENV-02b on 2026-12-05; not decided).** See below |
+
+**D-5 options (prepared, not decided).** The current rule is D-3: only images with an image
+profile are gated, and nothing already published is touched. ADR-028 keeps CC-BY and other
+attribution licences barred under every option.
+
+| Option | What changes | Cost or risk |
+|---|---|---|
+| A. Keep D-3 as it is | Nothing. Legacy images keep publishing and only warn `licence_unknown` | Unlicensed legacy images can still get new versions published, and the report never reaches zero by itself |
+| B. Gate every new image publish after a date the owner sets | `licence_required` applies to every image version published after that date. Published versions, rollback and republication are untouched | New uploads of legacy assets need evidence first. Pack imports need confirmed provenance |
+| C. As B, plus gate rollback and republication to unlicensed versions | The originals kept by the runbook (section 6.1, step 5) stop being instant rollback targets | Loses the quick rollback that the back-fill relies on |
+| D. Gate only after the in-use report is empty | As B, switched on when `image_licence_audit --in-use-only` lists no versions | Depends on the back-fill finishing. The owner still sets a deadline |
+
+The owner needs to answer:
+
+1. Which option, and its date or condition.
+2. Whether images in other kinds (pictures, UI, avatars) are included, or only realm content.
+3. What happens to a legacy image with no evidence by then: replace it, retire it, or keep it
+   only on versions that are already published.
+
+Any option other than A is a code change (`apps/assets/licences.py`, `publish_refusal`) with its
+own ticket and tests. This document does not make it.
 
 ## 10. Mobile (Unity) compatibility
 
