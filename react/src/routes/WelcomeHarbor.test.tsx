@@ -226,11 +226,12 @@ describe('Welcome Harbor identity and entry (LAI-NAV-04, owner decision D1)', ()
       '/island/child-1/explore/welcome-harbor',
     );
     expect(screen.queryByRole('link', { name: 'Explore the harbor in 3D (new!)' })).toBeNull();
-    // Owner rule 2026-12-06: no Phaser view in the primary flow.
+    // Owner rule 2026-12-06: no Phaser view in the primary flow. D2 (2026-12-08): nor the early
+    // 3D preview tile; every /world/ URL is off the harbor (they still resolve).
     for (const link of screen.getAllByRole('link')) {
-      // `/world/three-sandbox` is the Three.js preview, not a Phaser world.
-      expect(link.getAttribute('href') ?? '').not.toMatch(/\/world($|\/(?!three-sandbox$))/);
+      expect(link.getAttribute('href') ?? '').not.toMatch(/\/world($|\/)/);
     }
+    expect(screen.queryByText(/early 3D preview/)).toBeNull();
   });
 
   it('offers Clockwork Harbor as its own tile (owner decision 2026-12-06)', async () => {
