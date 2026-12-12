@@ -30,17 +30,23 @@ All of it passed, with 0 failures.
 | #361 | ASSET-PARITY-01 TS manifest, export and `ContentAsset` parity | Merged | `a4f9c1c7` | `36d071ab` |
 | #364 | ASSET-VALID-01 report-only scale, orientation and pivot warnings | Merged | `ec696487` | `068ca0d3` |
 | #366 | ASSET-PRELOAD-01 scene preload and unload held by a `ResourceScope` | Merged | `1a9265ef` | `52408236` |
-| #300 | ASSET-NAV-01 navigation metadata contract and read-only validator | **Open** (draft) | `2974ba1f` | none |
-| #350 | ASSET-LIC-02 report-only licence gate for models and audio | **Open** (draft) | `aeacc689` | none |
-| #372 | ASSET-SOT-01 provenance on `ASSET_MANIFEST`, export schema 5 | **Open** (draft) | `5627996f` | none |
-| #381 | ASSET-BUDGET-01 model budgets in validation | **Open** (draft) | `7073b3f6` | none |
+| #300 | ASSET-NAV-01 navigation metadata contract and read-only validator | Merged | `2974ba1f` | `daa40cd3` |
+| #350 | ASSET-LIC-02 report-only licence gate for models and audio | Merged | `aeacc689` | `48495717` |
+| #372 | ASSET-SOT-01 provenance on `ASSET_MANIFEST`, export schema 5 | Merged | `5627996f` | `6588e06d` |
+| #381 | ASSET-BUDGET-01 model budgets in validation | **Open** (draft) | `5acc0302` | none |
+| #390 | ASSET-ADOPT-01 location scene entry preloads its assets | **Open** (draft) | `faa543e2` | none |
 
 **The LAI-16 PRs that adopt or guard the engine** (all merged):
 - #347: the adoption report, docs only;
 - #356: asset validation tests, head `474ae7a0`, merge commit `9a4f6e2a`;
 - #374: Crocodile Creek rows from the model-pack registry, merge commit `4630a27e`.
 
-**CI on the open heads.** #300, #350, #372 and #381 each had main merged in on 2026-12-12. Their CI was still pending when this was written. The earlier heads all passed CI: #300 `e54d3062`, #350 `d199abf5`, #372 `b4b6419d` and #381 `131c9266`. A pending run is not a pass.
+**CI.** Main was merged into #300, #350, #372 and #381 on 2026-12-12.
+- #300 `2974ba1f`, #350 `aeacc689` and #372 `5627996f` then passed CI on every job. #350's TypeScript job passed on a re-run, after a `crossRealmNavigation.test.ts` hook timeout that also hit #300 (LAI-14's fix is #391). The owner then authorised their merges.
+- #381 failed at `7073b3f6`: #307's pirate quarantine guard refused the budget allowlist's mention of `npc-pip-pirate`. The fix is `5acc0302`, which adds `budgets.py` to the guard's allowed files. CI on `5acc0302` had not finished when this was updated.
+- #390 `faa543e2` passed CI on every job.
+
+The capability re-runs in section 2 were made on `main` `7da07f8f`, before #300, #350 and #372 merged. Counts for those three come from their own heads.
 
 ## 2. Capability matrix
 
@@ -99,9 +105,10 @@ All of it passed, with 0 failures.
 - **Evidence.**
   - Main re-run, pytest on `test_image_licence_audit.py`, `npcs/tests/test_pip_pirate_quarantine.py` and `test_pip_pirate_variant.py`: **36 passed**.
   - At #307's head, the PR recorded `apps/npcs` plus `apps/assets`: **1791 passed**.
-- **Open, not delivered.**
-  - **#350**: the report-only licence gate for models and audio. At `d199abf5` it recorded **59 passed** on the gate and audit files and **1831 passed** on `npcs`, `avatars`, `regions` and `catalog`. At the merged head `aeacc689`, LAI-13 re-ran the gate file (**37 passed**) and `test_preview`, `test_lifecycle` and `test_geometry_conventions` (**76 passed**).
-  - **#372**: the provenance fields (see 2.10).
+- **Delivered later: #350 (merge commit `48495717`).** It adds the report-only licence gate for models and audio.
+  - At `d199abf5` it recorded **59 passed** on the gate and audit files and **1831 passed** on `npcs`, `avatars`, `regions` and `catalog`.
+  - At its merged head `aeacc689`, LAI-13 re-ran the gate file (**37 passed**) and `test_preview`, `test_lifecycle` and `test_geometry_conventions` (**76 passed**).
+- **Also delivered later:** #372, the provenance fields (merge commit `6588e06d`; see 2.10).
 - **Missing.**
   - The gate is report-only.
   - The legacy image back-fill has not been run.
@@ -141,18 +148,20 @@ All of it passed, with 0 failures.
   - Main re-run, vitest `scenePreload.test.ts`: **14 passed**.
   - At #366's head, the PR recorded **227 passed** in 21 files.
   - Main re-run of the whole assets folder: **224 passed** in 21 files.
-- **Missing.** No realm calls `preloadScene` yet. Region scenes from Django are not covered, because the resolver reads only the bundled location assets.
+- **Missing.** No realm calls `preloadScene` on `main` yet; draft #390 (`faa543e2`) wires it into location scene entry. Region scenes from Django are not covered, because the resolver reads only the bundled location assets.
 - **Owner checks.** Approve realm adoption, which belongs to LAI-16.
 
 ### 2.9 Budgets
 
 - **Delivered:** nothing on `main`.
-- **Open, not delivered: #381 at `7073b3f6`.** It sets these limits:
+- **Open, not delivered: #381 at `5acc0302`.** It sets these limits:
   - at most 2 MiB per file;
   - at most 10,000 triangles per prop and 15,000 per character;
   - one allowlist entry, `npc-pip-pirate` (tracked on Trello `ASSET-BUDGET-EX-01`).
 
-  At `131c9266` it recorded `test_model_budgets.py` **19 passed**, and **3410 passed** across six apps. After main was merged in (`7073b3f6`), LAI-13 re-ran the budget, convention, validation, preview and lifecycle files: **160 passed**.
+  At `131c9266` it recorded `test_model_budgets.py` **19 passed**, and **3410 passed** across six apps. After main was merged in (`7073b3f6`), LAI-13 re-ran the budget, convention, validation, preview and lifecycle files: **160 passed**. At `5acc0302` (the quarantine guard fix), LAI-13 re-ran:
+  - the quarantine and budget files: **25 passed**;
+  - `apps/assets` and `apps/npcs`: **1889 passed**.
 - **Missing.** The owner has not made a decision. [asset-standard](../adventures/asset-standard.md) section 15 says no project-wide numeric performance budget is approved, so #381 conflicts with the standards as written.
 - **Owner checks.** Either approve the numbers and update section 15, or ship #381 as report-only.
 
@@ -162,7 +171,7 @@ All of it passed, with 0 failures.
 - **Evidence.**
   - At #361's head, the PR recorded **26 passed** on the parity and importer files.
   - The main re-run is included in the registry row (2.1).
-- **Open, not delivered: #372 at `5627996f`.** It adds optional `licence`, `attribution` and `version` fields, carried through export schema 5 to `ContentAsset` with catalog migration `0011`.
+- **Delivered later: #372 (head `5627996f`, merge commit `6588e06d`).** It adds optional `licence`, `attribution` and `version` fields, carried through export schema 5 to `ContentAsset` with catalog migration `0011`.
   - At `b4b6419d` it recorded **341 passed** in vitest and **3421 passed** in pytest.
   - After main was merged in (`5627996f`), with the export, goldens and admin bundle regenerated, LAI-13 recorded pytest `apps/catalog` **287 passed** and vitest on the manifest files **9 passed**. `content:check` and `admin-preview:check` both pass.
 - **Missing.** Provenance is optional. Only 7 entries declare it.
@@ -172,7 +181,7 @@ All of it passed, with 0 failures.
 
 ### 2.11 Navigation metadata (outside the matrix)
 
-**#300 at `2974ba1f` is open, not delivered.** It adds a navigation metadata contract and a read-only validator.
+**#300 is delivered (head `2974ba1f`, merge commit `daa40cd3`).** It adds a navigation metadata contract and a read-only validator.
 - At `e54d3062` it recorded `apps/assets/tests` **1371 passed**.
 - After main was merged in, LAI-13 re-ran `test_navigation_metadata.py`: **57 passed**.
 
@@ -180,5 +189,5 @@ All of it passed, with 0 failures.
 
 - That anything has reached Owner Accepted or Complete.
 - That browser, WebGL, Playwright, the full suites or the builds have run.
-- That CI passes on the four open heads that had main merged in on 2026-12-12. It was pending when this was written.
-- That any realm has adopted acquire, preload, eviction or the placeholder. On `main` it has not.
+- That CI passes on #381 at `5acc0302`. It was pending when this was updated.
+- That any realm has adopted acquire, preload, eviction or the placeholder. On `main` it has not. Draft #390 adds the scene-entry preload, and is waiting for owner authorisation.

@@ -10,7 +10,7 @@
   - what the owner needs to check.
 
   The capabilities are the registry, GLB loading, animation maps, validation, licensing, fallback, cache and dispose, preload, budgets, and TS and Django parity.
-- Open PRs (#300, #350, #372, #381) are listed as not delivered.
+- Open PRs are listed as not delivered. Updated after #300 (`daa40cd3`), #350 (`48495717`) and #372 (`6588e06d`) merged; #381 and #390 stay open.
 - Every test count is either recorded in the PR at the time or comes from LAI-13's targeted re-run on `main` `7da07f8f`:
   - vitest by path: 15, 47, 3, 18, 32 and 14 passed, plus 224 for the whole assets folder and 5 for `game/src/assetUrls.test.ts`;
   - pytest with `POSTGRES_DB=lai_lai13`: 29, 293, 16, 39 and 36 passed;
