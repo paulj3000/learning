@@ -39,8 +39,8 @@ repository root; `three/` means `react/src/features/island-map/three/`.
 8. **Disposal:** the engine frees what it builds and kills the GL context on unmount. Nothing
    frees parsed glTF data: the bundled loader cache is global and never released, the per-visit
    Django loader has no `dispose`, and the 32 MB audio buffer cache lives for the page. There is
-   also one real leak: an instanced mesh that resolves after dispose (section 7). The fix waits
-   for LAI-13's release API.
+   also one real leak: an instanced mesh that resolves after dispose (section 7). LAI-13's planned
+   `acquireInstancedMesh` fixes it; realms then opt in one PR at a time (section 7.1).
 
 ## 1. Hard-coded asset paths that bypass the registry
 
@@ -227,6 +227,29 @@ Existing disposal tests: `three/runtime/createLocationEngine.test.ts:511,519,543
 bounded bundled cache across realm hops, the late instanced-mesh geometry, and audio buffers on
 leaving a region.
 
+### 7.1 Planned loader API (LAI-13) and measurement shape
+
+LAI-13 is adding an approved release API to `three/assets/assetLoader.ts` as its own draft PR,
+built on `ResourceScope` from `@lai/game-engine/core` (as relayed by the manager on 2026-12-12;
+not yet on `main`):
+
+- `acquireAsset(id, scope)` returns a reference-counted clone, released when the scope is
+  disposed;
+- `acquireInstancedMesh(id, placements, scope)` fixes the late instanced-mesh geometry leak above;
+- `createAssetLoader({ evictUnused })` takes `'never'` (the default) or `'whenUnreferenced'`. The
+  second disposes geometry, materials and textures when the count reaches zero;
+- `loadAsset` and `instantiate*` stay permanently pinned;
+- `stats()` returns `{ cached, inflight, refs, evicted, disposedGpuObjects }`;
+- `disposeAll()`.
+
+LAI-16 records every realm-transition measurement in the `stats()` shape. The test is mount realm
+A, unmount, mount realm B, unmount, and it passes when `refs` returns to 0 after each unmount.
+With `whenUnreferenced`, `cached` must also fall back to its value before the visit, and
+`disposedGpuObjects` must grow by what the visit loaded. Today the loader has no `stats()`, so
+the figures above are upper bounds from file sizes. LAI-16 changes no caller until the API lands.
+Then each realm opts in through its own PR, using `acquire*` with the engine's scope and
+`whenUnreferenced` for per-visit loaders, in the same order as section 8 item 3.
+
 Reuse, not a parallel API (LAI-13 owns the release and dispose API): `game/src/core/resources.ts:23-50`
 (`createResourceScope`), `npcModelCache.ts:98-120` (`disposeObjectResources`, reference counting
 with `ownsSources`), and the reference-count pattern in `ktx2Support.ts`.
@@ -238,8 +261,9 @@ with `ownsSources`), and the reference-count pattern in `ktx2Support.ts`.
    explicit placeholder (an empty id with placeholder sizes). Every declared clip exists in its
    file, every bundled NPC's `idleClip` and every Django `animationMap` value names a declared clip. Extend the hard-coded URL guard to `game/src`. An unknown bundled id must fail a test,
    because `getAssetManifestEntry` throws.
-2. **Disposal (item 3):** fix the late instanced-mesh geometry leak now (local to the engine). Wire
-   cache release to LAI-13's API when it lands, and add mount, unmount and remount tests.
+2. **Disposal (item 3):** wait for LAI-13's loader API (section 7.1); its `acquireInstancedMesh`
+   fixes the late geometry leak, so LAI-16 does not patch it separately. Then each realm opts in
+   through its own PR, with mount, unmount and remount tests in the `stats()` shape.
 3. **Registry adoption (item 4), lowest risk first:**
    1. Crocodile Creek: drop the six pack ids from the stand-in table.
    2. Firepeak: deduplicate the two shared ids.

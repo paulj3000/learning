@@ -21,5 +21,5 @@
   that is queue item 3.
 - **Not done:** no code change, no AWS or S3, and no asset fetched or imported. Checks:
   `make docs-check` only.
-- Next: validation tests (item 2), the disposal fix waiting on LAI-13's release API (item 3), and
+- Next: validation tests (item 2); disposal (item 3) is per-realm opt-in to LAI-13's loader API, measured in its `stats()` shape; and
   registry adoption one realm at a time (item 4).
