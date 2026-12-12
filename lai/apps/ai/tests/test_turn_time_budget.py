@@ -244,3 +244,25 @@ def test_a_bedrock_turn_within_the_budget_is_served_and_charged(families, api, m
     assert response.json()["source"] == "AI"
     assert len(runtime.calls) == 1
     assert charged == [160]
+
+
+# --- the Lambda worker vendors base.py, bedrock.py and structured.py only ----------------------
+
+
+def test_the_vendored_provider_modules_import_nothing_outside_the_vendored_set():
+    """`lambda/build.py` copies these three files into the Studio worker, which has no Django:
+    a relative import of any other module (deadline.py imports Django) breaks the package."""
+    import ast
+    from pathlib import Path
+
+    providers = Path(deadline.__file__).parent
+    vendored = {"base", "bedrock", "structured"}
+    for name in vendored:
+        tree = ast.parse((providers / f"{name}.py").read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.level:
+                assert node.module in vendored, f"{name}.py imports .{node.module}"
+            if isinstance(node, ast.ImportFrom | ast.Import) and not getattr(node, "level", 0):
+                modules = [node.module] if isinstance(node, ast.ImportFrom) else []
+                modules += [alias.name for alias in getattr(node, "names", [])]
+                assert not any(str(m).startswith(("django", "apps")) for m in modules if m)

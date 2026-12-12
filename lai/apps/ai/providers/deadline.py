@@ -21,22 +21,17 @@ environment variable is wired (integration work, like the cost settings were at 
 without a deadline (Question Studio, the live check, tests) is not limited by this module.
 """
 
-import time
-
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-from .base import ProviderTimeout
+# Defined in `base.py` (pure Python, vendored into the Lambda worker); re-exported here.
+from .base import TurnBudgetExceeded, remaining
+
+__all__ = ["TurnBudgetExceeded", "budget_seconds", "deadline_from", "remaining"]
 
 SETTING = "LAI_AI_TURN_BUDGET_SECONDS"
 DEFAULT_SECONDS = 40
 BOUNDS = (5, 120)
-
-
-class TurnBudgetExceeded(ProviderTimeout):
-    """The turn's time budget is spent, so no call was made: nothing reached the provider,
-    nothing is charged and the provider's circuit breaker is not told (the provider did not
-    fail). The audit row says TIMEOUT."""
 
 
 def budget_seconds() -> float:
@@ -51,10 +46,3 @@ def budget_seconds() -> float:
 def deadline_from(started: float) -> float:
     """The monotonic time by which the turn's model work must be done."""
     return started + budget_seconds()
-
-
-def remaining(deadline: float | None, now: float | None = None) -> float | None:
-    """Seconds left before `deadline` (never negative), or None when there is no deadline."""
-    if deadline is None:
-        return None
-    return max(0.0, deadline - (time.monotonic() if now is None else now))

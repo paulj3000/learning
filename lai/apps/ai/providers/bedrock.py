@@ -46,8 +46,9 @@ from .base import (
     ProviderConfigurationError,
     ProviderError,
     ProviderTimeout,
+    TurnBudgetExceeded,
+    remaining,
 )
-from .deadline import TurnBudgetExceeded, remaining
 
 # Moved to the provider-neutral module (LAI-AI-16); re-exported for existing callers.
 from .structured import parse_json_text
