@@ -1776,3 +1776,23 @@ does not depend on them.
   - With `onMissing: 'reject'`, `preloadScene` rejects on the first failure. Whatever had already
     loaded stays with the scope until it is disposed.
 - **Tests:** `assets/scenePreload.test.ts` (14 tests).
+- **Location scene entry (ASSET-ADOPT-01, 2026-12-12).** `createLocationEngine` now preloads every
+  scene it builds:
+  - **The scope.** On entry the engine creates one `ResourceScope`, named `location:<regionId>`, and
+    calls the optional dependency `assets.preloadScene(sceneId, scope)`. The scene id is the
+    manifest's `locationSlug`, or its `regionId` when it has none, which are the keys
+    `getLocationAssets` matches.
+  - **The default.** `DEFAULT_LOCATION_ENGINE_DEPS` wires `preloadScene(sceneId, scope, { onMissing:
+    'placeholder' })`. A missing asset is listed, and the scene's own build shows its placeholder
+    exactly as before, so it never throws.
+  - **Unknown scenes.** A scene with no bundled manifest, such as a Django region, preloads nothing
+    and warns once.
+  - **Rejections.** A preload that rejects anyway is only logged, and the scene still builds.
+  - **Leaving.** `dispose()` disposes the scope. That cancels a preload still running and releases
+    its handles. The shared loader keeps `evictUnused: 'never'`, so the assets stay cached and the
+    next visit is warm.
+  - **Eviction stays off.** `whenUnreferenced` remains opt-in and off, and changing that needs
+    `stats()` measurements first.
+  - **Out of scope.** The scene build itself still calls `loadAsset` and the instanced-mesh path
+    unchanged; LAI-16 owns the instanced-mesh disposal opt-in.
+  - **Tests:** `runtime/locationScenePreload.engine.test.ts` (9 tests).

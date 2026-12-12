@@ -1,0 +1,32 @@
+## ASSET-ADOPT-01: location scene entry preloads its assets (2026-12-12, `feature/ASSET-ADOPT-01-location-preload`)
+
+**Status: Development Complete. Not owner acceptance.**
+
+- Baseline `main` `7da07f8f`. Closes the adoption gap named in the asset engine completion evidence (#389), section 2.8.
+- `createLocationEngine` creates one `ResourceScope` per scene. On entry it calls the optional dependency `assets.preloadScene(sceneId, scope)`, with the scene id taken from `locationSlug`, or `regionId` when there is none. `dispose()` disposes the scope.
+- `DEFAULT_LOCATION_ENGINE_DEPS` wires `preloadScene(..., { onMissing: 'placeholder' })`, which behaves as follows:
+  - a missing asset never throws;
+  - an unknown scene, such as a Django region, preloads nothing and warns once;
+  - a rejection is only logged;
+  - leaving mid-preload cancels it and releases late loads.
+- Not changed:
+  - the scene build's `loadAsset` and instanced-mesh paths, including `createLocationEngine.ts` `placeInstanced` (LAI-16 owns the instanced-mesh disposal opt-in);
+  - `evictUnused`, which stays `'never'`;
+  - `ThreeLocationWorldView.tsx`.
+- Tests: `runtime/locationScenePreload.engine.test.ts`, 9 tests, covering:
+  - the scene id;
+  - the scope's lifetime;
+  - the unknown scene;
+  - a missing asset with its placeholder;
+  - leaving mid-preload;
+  - a rejected preload;
+  - no dependency;
+  - the default's `'placeholder'`.
+
+  The test harness gained a `preloadScene` option.
+- Checks run:
+  - vitest `--maxWorkers=2` on `island-map/three/runtime`, `island-map/three/assets` and `region-play`: 175 files, 2007 passed, 0 failed;
+  - `npm run typecheck`: passed;
+  - `prettier --check` and `oxlint` on the changed files: clean;
+  - `make docs-check`.
+- Deferred to merge readiness: full lint and format, the full suites, build, and browser and WebGL checks.

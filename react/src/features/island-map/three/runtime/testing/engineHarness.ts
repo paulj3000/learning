@@ -108,6 +108,8 @@ export function mount(
     collisionProfiles?: LocationEngineDeps<FakeRenderer>['assets']['collisionProfiles'];
     /** LAI-ENV-04: Asset Library materials for `materialAssetId` surfaces. */
     envMaterials?: LocationEngineDeps<FakeRenderer>['assets']['envMaterials'];
+    /** ASSET-ADOPT-01: the scene-entry preload. Absent: no preload, as before. */
+    preloadScene?: LocationEngineDeps<FakeRenderer>['assets']['preloadScene'];
     /** Development collision view (`collisionDebug.ts`). */
     collisionDebug?: boolean;
     /** The whole `?debug` mode (`collisionDebug.ts`, `debugModeEnabled`). */
@@ -153,6 +155,7 @@ export function mount(
       ...(options.collisionProfiles ? { collisionProfiles: options.collisionProfiles } : {}),
       ...(options.attachRenderer ? { attachRenderer: options.attachRenderer } : {}),
       ...(options.envMaterials ? { envMaterials: options.envMaterials } : {}),
+      ...(options.preloadScene ? { preloadScene: options.preloadScene } : {}),
     },
     attachControls: (_renderer, attachedController, attachOptions) => {
       controller = attachedController;
