@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -62,5 +62,31 @@ describe('choosing an Island', () => {
     loadTravelDeck.mockResolvedValue({ destinations: [destination(cove, false)] });
     renderDeck();
     expect(await screen.findByText('Finish the bridge first.')).toBeInTheDocument();
+  });
+});
+
+/** LAI-15 (D-NAV-16): the dock's ways out are the standard exits; its own "Back to the map" went. */
+describe('ways out of the dock', () => {
+  async function expectStandardExitsOnly() {
+    const row = await screen.findByRole('list', { name: 'Ways back' });
+    expect(within(row).getByRole('button', { name: 'Back to Welcome Harbor' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Leave island' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Back to the map/ })).not.toBeInTheDocument();
+  }
+
+  it('on the dock itself', async () => {
+    loadTravelDeck.mockResolvedValue({ destinations: [destination(home), destination(cove)] });
+    renderDeck();
+    await screen.findByRole('heading', { name: 'The Sailing Dock' });
+    await expectStandardExitsOnly();
+  });
+
+  it('when the dock cannot load', async () => {
+    loadTravelDeck.mockRejectedValue(new Error('offline'));
+    renderDeck();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong down at the dock.',
+    );
+    await expectStandardExitsOnly();
   });
 });

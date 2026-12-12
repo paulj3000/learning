@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import runnerStyles from '../features/adventures/AdventureRunner.module.css';
 import { IslandLayout } from '../features/island/IslandLayout';
+import { STANDARD_EXIT_COPY, harborHref } from '../features/portal/destinations/standardExits';
 import { StoryChapterRunner } from '../features/story/StoryChapterRunner';
 import { useStoryProgress } from '../features/story/useStoryProgress';
 import { isStoryForAgeBand } from '../features/story/engine/eligibility';
@@ -44,13 +45,10 @@ export function StoryPage() {
     return null;
   }
 
-  const backToMapHref = `/island/${childId}`;
-
   if (!story) {
     return (
       <IslandLayout childId={childId}>
         <p role="alert">We could not find that story.</p>
-        <Link to={backToMapHref}>Back to the map</Link>
       </IslandLayout>
     );
   }
@@ -67,7 +65,6 @@ export function StoryPage() {
     return (
       <IslandLayout childId={childId}>
         <p role="alert">Something went wrong loading this story.</p>
-        <Link to={backToMapHref}>Back to the map</Link>
       </IslandLayout>
     );
   }
@@ -77,7 +74,6 @@ export function StoryPage() {
       <IslandLayout childId={childId}>
         <h1>{story.title}</h1>
         <p>This story is not available for your age yet.</p>
-        <Link to={backToMapHref}>Back to the map</Link>
       </IslandLayout>
     );
   }
@@ -90,7 +86,6 @@ export function StoryPage() {
         ageBand={childProfile.ageBand}
         aiEnabled={childProfile.aiEnabled ?? true}
         story={story}
-        backToMapHref={backToMapHref}
       />
     </IslandLayout>
   );
@@ -102,7 +97,6 @@ interface StoryPageContentProps {
   ageBand: ChildProfile['ageBand'];
   aiEnabled: boolean;
   story: NonNullable<ReturnType<typeof getStoryDefinition>>;
-  backToMapHref: string;
 }
 
 function StoryPageContent({
@@ -111,7 +105,6 @@ function StoryPageContent({
   ageBand,
   aiEnabled,
   story,
-  backToMapHref,
 }: StoryPageContentProps) {
   const { loadState, progress, chapter, flags, setFlag, completeChapter } = useStoryProgress(
     childProfileId,
@@ -136,7 +129,7 @@ function StoryPageContent({
             {line}
           </p>
         ))}
-        <Link to={backToMapHref}>Back to the map</Link>
+        <Link to={harborHref(childId, false)}>{STANDARD_EXIT_COPY.harbor}</Link>
       </div>
     );
   }

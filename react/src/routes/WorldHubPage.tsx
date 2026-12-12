@@ -9,7 +9,6 @@ import { loadCatalogSnapshot } from '../features/catalog/availabilityApi';
 import { isLocationUnlocked, listLocationsInWorld } from '../features/island/locations';
 import { getWorld } from '../features/worlds/worlds';
 import { recordArrival } from '../features/worlds/api';
-import { realmExplorerPath } from '../features/portal/exit/adventureRoutes';
 import type { ChildProfile } from '../features/child-profile/api';
 import type { IslandLocation } from '../features/island/locations';
 
@@ -96,9 +95,6 @@ export function WorldHubPage() {
     return (
       <IslandLayout childId={childId}>
         <p role="alert">We could not find that Realm.</p>
-        <Link className={styles.backLink} to={realmExplorerPath(childId)}>
-          Back to Realms
-        </Link>
       </IslandLayout>
     );
   }
@@ -117,9 +113,6 @@ export function WorldHubPage() {
         <p className={styles.arrival}>
           {world.travelRequirement?.lockedHint ?? 'That Realm is not ready for visitors yet.'}
         </p>
-        <Link className={styles.backLink} to={realmExplorerPath(childId)}>
-          Back to Realms
-        </Link>
       </IslandLayout>
     );
   }
@@ -128,9 +121,6 @@ export function WorldHubPage() {
     return (
       <IslandLayout childId={childId}>
         <p role="alert">Something went wrong on the way there.</p>
-        <Link className={styles.backLink} to={realmExplorerPath(childId)}>
-          Back to Realms
-        </Link>
       </IslandLayout>
     );
   }
@@ -156,10 +146,6 @@ export function WorldHubPage() {
           </Link>
         ))}
       </div>
-
-      <Link className={styles.backLink} to={realmExplorerPath(childId)}>
-        Back to Realms
-      </Link>
     </IslandLayout>
   );
 }
