@@ -8,6 +8,7 @@ fake provider. Nothing here reaches AWS; this is rehearsal evidence, not the liv
 """
 
 import json
+from datetime import UTC, datetime
 
 import pytest
 
@@ -47,7 +48,10 @@ def audit_rows():
     )
 
 
-def test_rate_limit_drill_second_turn_makes_no_bedrock_call(families, api, runtime, settings):
+def test_rate_limit_drill_second_turn_makes_no_bedrock_call(
+    families, api, runtime, settings, frozen_limiter_clock
+):
+    # Both turns must share one per-minute window; on the wall clock they can straddle a minute.
     settings.LAI_AI_CHILD_TURNS_PER_MINUTE = 1
     first = turn(api, families.a, families.a1)
     second = turn(api, families.a, families.a1)
@@ -57,6 +61,27 @@ def test_rate_limit_drill_second_turn_makes_no_bedrock_call(families, api, runti
     statuses = sorted(status for status, _ in audit_rows())
     assert statuses == ["RATE_LIMITED", "VALID"]
     assert "RATE_LIMITED" not in json.dumps(second)
+
+
+def test_turns_straddling_a_minute_boundary_land_in_separate_windows(
+    families, api, runtime, settings, monkeypatch
+):
+    """Reproduces CI run 47966254433: the windows are fixed, so with the wall clock the drill's
+    second turn is admitted when it lands in the next minute. Hence `frozen_limiter_clock`."""
+    clock = [datetime(2026, 11, 1, 10, 30, 59, 900000, tzinfo=UTC)]
+
+    class SteppingDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock[0]
+
+    monkeypatch.setattr(usage, "datetime", SteppingDatetime)
+    settings.LAI_AI_CHILD_TURNS_PER_MINUTE = 1
+    first = turn(api, families.a, families.a1)
+    clock[0] = datetime(2026, 11, 1, 10, 31, 0, 100000, tzinfo=UTC)  # 0.2 s later
+    second = turn(api, families.a, families.a1)
+    assert (first["source"], second["source"]) == ("AI", "AI")
+    assert len(runtime.calls) == 2
 
 
 def test_kill_switch_drill_serves_authored_text_without_a_bedrock_call(families, api, runtime):

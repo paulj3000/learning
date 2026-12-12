@@ -68,7 +68,13 @@ client as before (one per configuration, so warm-up and connection reuse are unc
 
 ## 4. Privacy review (`privacy.py`)
 
-Runs in `RoutedModelClient.invoke` before each external call. Refuses (category
+Runs in `RoutedModelClient.invoke` before each external call. Every Bedrock client Django builds
+also runs it on each request (`review=privacy.review`: `providers.bedrock_client_for`, Question
+Studio's `studio_client`, the live check). That covers the paths with no router in front:
+`get_model_client()`, Question Studio, and a client installed with `override_model_client` (LAI-09
+audit item; before, those requests went to Bedrock unreviewed). The Lambda Studio worker builds
+its own client from the vendored adapter, without Django, and does not run the review yet; that
+needs a coordinated worker release. Refuses (category
 `REQUEST_REJECTED`, no call, no fallback, nothing logged but the category) a request whose system
 prompt or content carries:
 
@@ -91,6 +97,9 @@ the payload carries neither the child's id nor nickname.
 - **Provider fallback.** Only after a retryable failure (THROTTLED, UNAVAILABLE, TIMEOUT) of the
   first target, once. Never after a Guardrail intervention (a blocked turn is not shopped to a
   more permissive model), an invalid reply, a privacy refusal or a configuration error.
+  Also never when the turn's time budget (`LAI_AI_TURN_BUDGET_SECONDS`, `providers/deadline.py`)
+  no longer holds the fallback target's shortest call (`ai.provider.fallback_skipped
+  reason=turn_budget`); the first target's error then stands.
 - **Deterministic fallback.** When every target fails, the existing authored fallback content is
   served, exactly as before. The audit row names the provider, model and Guardrail that actually
   answered (or failed last).

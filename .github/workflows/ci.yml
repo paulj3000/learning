@@ -46,6 +46,11 @@ jobs:
       - name: Unit tests
         run: npm run test
 
+      # NAV-ENGINE-01: `npm run test` runs only the React workspace; the engine's navigation
+      # tests (graph validator, reachability, walk grid, path search) run here.
+      - name: Game engine navigation unit tests
+        run: npm run test -w @lai/game-engine -- src/navigation
+
       - name: Build
         run: npm run build
 

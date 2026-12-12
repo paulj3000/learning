@@ -299,6 +299,23 @@ file content (clip and extension names), so the processor's messages differ in w
 Run warnings (`ProcessingWarning`, about the report rather than the file):
 `metadata_text_truncated`, `metadata_list_truncated`, `metadata_truncated`.
 
+**Authoring-convention warnings (Django only, ASSET-VALID-01, 2026-12-12).** Django's
+`validate_model` also checks the default scene's world-space bounds against
+[asset-standard.md](../adventures/asset-standard.md) section 5: 1 unit = 1 metre, +Y up, and a
+ground pivot at the base centre. Every one is a warning; none refuses an upload or a publish.
+Parity with this processor compares error codes only, so these do not affect it, and an
+asynchronous validation appends its findings to the upload report, which keeps them.
+
+| Code | Severity | Raised when |
+|---|---|---|
+| `scale_suspect` | warning | The largest side is over `SCALE_MAX_METRES` (100 m, probably exported in centimetres) or under `SCALE_MIN_METRES` (0.02 m) |
+| `origin_not_at_base` | warning | The lowest point is further from y = 0 than the tolerance. The message says when the model is vertically centred, which suits only a `CENTRE`-anchored placement |
+| `origin_off_centre` | warning | The footprint centre is off the origin along x or z by more than the tolerance |
+| `orientation_suspect` | warning | A `character` is more than `LYING_DOWN_RATIO` (1.5) times deeper than it is tall: probably exported Z-up |
+
+The tolerance is `PIVOT_TOLERANCE_METRES` (0.05 m) or `PIVOT_TOLERANCE_FRACTION` (10 %) of the
+model's size on that axis, whichever is larger. Tests: `lai/apps/assets/tests/test_geometry_conventions.py`.
+
 Django-only codes not produced here: `wrong_file_family`, `too_large` (the engine's
 `max_input_bytes` refuses the job instead), `asset_id`, `asset_retired`, `missing_clip` and
 `no_clips` (they need the asset definition, which stays a Django concern).

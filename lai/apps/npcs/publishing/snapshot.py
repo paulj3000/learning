@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from apps.assets.licences import quarantine_reason
 from apps.catalog.models import AssetStatus, ContentAsset
 
 from ..behaviors import runtime_parameters
@@ -68,6 +69,13 @@ def asset_ref(
         return {"assetId": asset.asset_id, "version": None}
     built.problems.append(f"{where} has no published version")
     return {"assetId": asset.asset_id, "version": None}
+
+
+def shippable(variant: NpcModelVariant) -> bool:
+    """False when the variant's model is quarantined (`apps.assets.licences.QUARANTINED`): the
+    release leaves it out, so the character falls back to its default variant."""
+    asset = variant.model_asset
+    return asset is None or quarantine_reason(asset.asset_id) is None
 
 
 def _variant(variant: NpcModelVariant, npc_id: str, built: Built) -> dict:
@@ -174,7 +182,7 @@ def build_snapshot() -> Built:
     characters: dict[str, dict] = {}
     for character in characters_qs:
         npc_id = character.slug
-        variants = list(character.variants.all())
+        variants = [v for v in character.variants.all() if shippable(v)]
         default = next((v for v in variants if v.is_default), None)
         if not variants:
             built.problems.append(f"{npc_id} has no model variant")
@@ -206,7 +214,8 @@ def build_snapshot() -> Built:
     behavior_keys: set[str] = set()
     placement_qs = (
         NpcPlacement.objects.filter(active=True, character__definition__npc_id__in=characters)
-        .select_related("character__definition", "world", "location", "region", "variant")
+        .select_related("character__definition", "world", "location", "region")
+        .select_related("variant__model_asset")
         .select_related("behavior")
         .order_by("location__slug", "sort_order", "placement_key")
     )
@@ -223,7 +232,12 @@ def build_snapshot() -> Built:
                 "island": placement.world.slug,
                 "place": placement.location.slug,
                 "area": placement.region.region_id if placement.region_id else None,
-                "variant": placement.variant.variant_key if placement.variant_id else None,
+                # A quarantined variant is not in the release: the placement takes the default.
+                "variant": (
+                    placement.variant.variant_key
+                    if placement.variant_id and shippable(placement.variant)
+                    else None
+                ),
                 "behavior": placement.behavior.key if placement.behavior_id else None,
                 "position": {"x": placement.x, "y": placement.y, "z": placement.z},
                 "rotationY": placement.rotation_y,

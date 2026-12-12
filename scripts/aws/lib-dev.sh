@@ -170,6 +170,23 @@ dev_guard_name() {
     [[ $name != *prod* ]] || die "$EX_GUARD" "refusing '$1': names containing 'prod' are never touched by the dev scripts"
 }
 
+# Host names (owner decisions D-INF-1 and D-INF-2): production keeps the bare names, dev uses the
+# dev- names. Mirrored in infra/lib/hostNames.ts and scripts/aws/provision.sh.
+readonly DEV_DEFAULT_SITE_DOMAIN=dev-lai.pauldimitriu.com
+readonly DEV_DEFAULT_API_DOMAIN=dev-api.pauldimitriu.com
+readonly DEV_DEFAULT_ADMIN_DOMAIN=dev-ladm.pauldimitriu.com
+readonly DEV_PROD_HOSTS=(lai.pauldimitriu.com api.pauldimitriu.com ladm.pauldimitriu.com)
+
+# dev_guard_host <host>: refuse a bare production host name (case and a trailing dot ignored).
+dev_guard_host() {
+    local host=${1,,} prod
+    host=${host%.}
+    for prod in "${DEV_PROD_HOSTS[@]}"; do
+        [ "$host" != "$prod" ] ||
+            die "$EX_GUARD" "refusing host '$1': it is a production host name; dev uses the dev- names ($DEV_DEFAULT_SITE_DOMAIN, $DEV_DEFAULT_API_DOMAIN, $DEV_DEFAULT_ADMIN_DOMAIN)"
+    done
+}
+
 # dev_guard_account [required]: checks the caller's account. Sets DEV_ACCOUNT and DEV_CALLER.
 dev_guard_account() {
     local required=${1:-}
