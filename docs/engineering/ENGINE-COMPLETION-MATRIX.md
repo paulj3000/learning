@@ -9,14 +9,18 @@
   card lists, and the code layout on `main`. Rows marked *verify* are being confirmed by the owning
   agent in its Phase 1 audit. Nothing here is owner accepted.
 
-## Engine status
+## Engine status (updated 2026-12-12, `main` `59c022bd`)
+
+Owner decisions OD-1 to OD-14 are recorded in
+[owner-decisions-2026-12-12-four-engine.md](owner-decisions-2026-12-12-four-engine.md). CI states
+below are the three required jobs on each PR head; nothing here is owner accepted.
 
 | Engine | Lead / integration | Current status | Blockers | Next action |
 |---|---|---|---|---|
-| Navigation | LAI-12 / LAI-15 | A large P0 stack is open and green in a local candidate (#312, #322, #313→#323→#328/#325, #314, #291/#292, #324→#320, #318→#326→#327); #289 and #331 merged. Graph validator #302 open. World graph NAV-ENGINE-02 and portals NAV-ENGINE-04 in Backlog | Five LAI 12 reviews owed (REV-07, 08b, 09, 10, 11); owner merge authorization | LAI-12 clears the reviews and fixes findings; then NAV-ENGINE-02 |
-| AI | LAI-09 / LAI-10 | Django AI app on `main` with providers (Bedrock, fake, mock, routing, registry), circuit breaker, costs, usage, limits, safety, fallbacks, response cache; #298 adaptive challenges merged | Live Bedrock and Guardrail acceptance is an infrastructure gate (`de7xXiw5`, Blocked); AI-06 director waits on AI-03/04/05 | LAI-09 lands #317 and #304, then AI-18 safety and adversarial tests; LAI-10 lands AI-22 chest hints and the AI-08 pilot |
-| Game | LAI-11 / LAI-14 | `@lai/game-engine` in `game/src` (movement, physics, camera, character, animation, components, navigation helpers, SDK, stabilization); many GE cards in Owner QA | #315 conflicts (docs only); GE-090-D7 19 browser failures on main (P1); GE-076 legacy retirement Blocked | LAI-11 finishes #315 and #306, camera obstruction, D7; LAI-14 audits realm adoption and builds cross-realm fixtures |
-| Asset | LAI-13 / LAI-16 | Django `assets` app (registry, licences, collision profiles, formats, glTF prep, delivery, dependencies) and `react/src/features/assets`; #300 nav metadata, #307 licence quarantine open | AM-16 deployed delivery acceptance Blocked (infrastructure); ASSET-LIC-01 Blocked on a replacement asset | LAI-13 lands #300, ASSET-LIC-02 report-only licence gate, loading and disposal audit; LAI-16 audits realm asset use and leaks |
+| Navigation | LAI-12 / LAI-15 | Validator #302, world graph #359 and asset nav metadata #300 merged (Owner QA open). Open and green: #313, #314, #318, #323, #325, #326, #327, #328, #397, #398. #376 fails only on the pre-#391 flake; #378 green | Owner merge authorization for the stack | LAI-12 starts NAV-ENGINE-04 under the OD-2 waiver and finishes #398; LAI-15 swaps guidance bands in #378 (OD-12) |
+| AI | LAI-09 / LAI-10 | Green: #304, #354, #365, #392, #393, #394, #402. #402 approved by OD-3 with conditions | AI-08 waits for AI-07, AI-17, AI-18, T295 and Crocodile Creek acceptance (OD-5); live Bedrock is an infrastructure gate | LAI-09 meets the OD-3 conditions and fixes #393 input-only; LAI-10 writes the AI-08 blocker map and puts pacing behind an off flag (OD-11) |
+| Game | LAI-11 / LAI-14 | #352 merged. Green: #306, #315, #369, #386, #388. #399 has conflicts. #384 and #400 fail only on the pre-#391 flake | D-GE-4 deferred to after release (OD-4) | LAI-11 documents duplicated hosting code and opens post-release tickets, then lands #399; LAI-14 moves boulder 1 (OD-14) |
+| Asset | LAI-13 / LAI-16 | #385 and #390 merged. Green: #381, #383, #389, #395, #396. #401 and #403 fail only on the pre-#391 flake | D20 licence evidence is mandatory before release (OD-7) | LAI-13 runs the #277 read-only audit, makes #381 warnings only and writes the D21 standard; LAI-16 adds coconut regression tests (OD-13) |
 
 ## Matrix
 
@@ -45,13 +49,31 @@
 | Asset: loading, cache, disposal | `react/src/features/assets/assetService.ts` | Cache and GPU disposal on realm transition *verify* | — | — | LAI-13 / LAI-16 | — | Load and dispose tests | Verified |
 | Asset: realm adoption | — | Hardcoded paths, missing and oversized assets, animation maps *verify* | 16 Treasure Rush audio files missing (`dXwiNvVq`) | — | LAI-16 | Audit | Missing-asset report, path tests | Report and fixes merged |
 
-## Critical path to OWNER QA READY
+## Critical path to OWNER QA READY (OD priority order)
 
-1. LAI-12 reviews REV-07, 08b, 09, 10, 11, then owner merge of the navigation stack.
-2. LAI-09 AI safety and adversarial suite, and the provider gaps.
-3. LAI-11 GE-090-D7 browser failures and the #315/#306 mechanisms.
-4. LAI-13 #300 and the licence gate.
-5. A final integration candidate, with browser and gameplay smoke tests.
+P0:
+1. NAV-ENGINE-04 typed portals and checkpoint recovery (LAI-12, under the OD-2 waiver).
+2. Child-safety contract changes: #402 under the OD-3 conditions, and the #393 input-only fix (LAI-09, reviewed by LAI-10).
+3. AI-08 blockers resolved, without bypass (LAI-10).
+4. The #277 licence audit and the missing D20 evidence (LAI-13). Assets that cannot be verified do not ship.
+5. Required-route accessibility: boulder 1 (LAI-14) and #399 stairs and reach (LAI-11).
+6. Four-engine integration and regression run on a combined candidate (LAI-15 with LAI-14).
+
+P1:
+- Realm AI card handover (done on Trello).
+- D21 skeleton standard.
+- #381 warnings only.
+- Guidance band swap.
+- Coconut validation.
+- Deterministic parent reports.
+- Pacing behind a disabled flag.
+
+Post-release:
+- D-GE-4 migrations and duplicate-hosting removal.
+- Enforceable asset budgets.
+- AI parent reporting.
+- Advanced retargeting.
+- Expanded Director.
 
 Infrastructure gates (live Bedrock and Guardrail, AWS dev delivery) are outside agent authority and
-stay with the owner.
+stay with the owner. Merges, deploys and production flags need separate owner authorization.
