@@ -1,0 +1,251 @@
+# AI engine completion evidence (LAI-10, 2026-12-12)
+
+Status: Evidence record for owner review. Nothing here is owner acceptance: Owner QA and Complete belong to the owner.
+
+This document lists, capability by capability, what the AI engine work has delivered and the evidence for it. It also lists what is still missing and what the owner needs to check. It follows the shape of the asset engine record (#389).
+
+**The rules this record follows:**
+- A merged PR is cited with its final head and its merge commit.
+- An open PR is cited with its current head, and is **not** treated as delivered.
+- Test counts come from two sources only:
+  - runs recorded in the PR body at the time ("recorded");
+  - the targeted re-run on `main` `13c7e7f5` that LAI-10 made on 2026-12-12 for this record ("main re-run").
+- No count is estimated. Live Bedrock, Guardrail, Polly, browser, end-to-end, full-suite and build gates have not run for any of this work. They are deferred to merge or release readiness under [TESTING_STRATEGY](../TESTING_STRATEGY.md). The only live Bedrock evidence is the 2026-11-07 acceptance (#3, [AI_BEDROCK_ACCEPTANCE](../AI_BEDROCK_ACCEPTANCE.md)), which predates every PR below.
+
+**How the main re-run was done.** It ran on branch `docs/AI-EVIDENCE-01-ai-engine-evidence`, which was created from `main` `13c7e7f5` before this document was added:
+- pytest by path on PostgreSQL 18 with `POSTGRES_DB=lai_lai10`: 31 files, **1151 passed, 0 failed, 0 skipped** (per-file counts below come from that run's JUnit report);
+- vitest by path: `game/src/contracts/adventureDirector.test.ts` **37 passed**; the chest hint files (`playApi.test.ts`, `regionPlayUi.test.ts`, `RegionPlayCompanion.test.tsx`) **153 passed**; the learning profile and parent insights files **40 passed** (4 files).
+
+Every AI path in these runs uses the fake or mock provider. No AWS call was made.
+
+## 1. PR index
+
+| PR | Ticket | State | Head | Merge commit |
+|---|---|---|---|---|
+| #3 | Live Bedrock and Guardrail acceptance, child-safety fixes D-1 to D-4 | Merged | `1e3515df` | `db1ebb47` |
+| #265 | LAI-CORE-T67 AI-FU-1 Bedrock runbook items and drills | Merged | `bafcb5e2` | `f46697dd` |
+| #275 | LAI-AI-01R AI runtime audit | Merged | `53fefb6d` | `125d95dc` |
+| #280 | LAI-AI-03 child learning profile | Merged | `6a68d6ac` | `6825810a` |
+| #281 | LAI-AI-16 provider registry, routing and privacy check | Merged | `bf8134d3` | `bd4645f4` |
+| #284 | LAI-AI-02 + AI-03 shared AI Adventure Engine to main | Merged | `6825810a` | `fa745b10` |
+| #287 | LAI-AI-17 cost controls, response cache, circuit breaker | Merged | `e669c8dd` | `e15fce8d` |
+| #293 | LAI-AI-05 + 05b context-aware NPCs | Merged | `7c0a21e3` | `5c53ef9a` |
+| #298 | LAI-AI-04 adaptive educational challenges | Merged | `6138c522` | `179a6898` |
+| #305 | LAI-CORE-T78 AP-09 parent learning insights | Merged | `5e2e58f9` | `8c888709` |
+| #309 | LAI-AI-21 the two adaptive selectors and the AI-06 plan (docs) | Merged | `a9b717df` | `3e261625` |
+| #317 | LAI-AI-23 deterministic limiter clock in tests | Merged | `f4cf4405` | `2ca8dabc` |
+| #346 | LAI-AI-22 chest hint presentation | Merged | `903c4c6d` | `9738d694` |
+| #348 | LAI-ORCH-Q02 AI Director gap map (docs) | Merged | `d413d2c9` | `ccfa947d` |
+| #349 | LAI-AI-24 Bedrock-unavailable integration suite (tests) | Merged | `7b5af4cb` | `70415055` |
+| #353 | LAI-AI-25 `docs/ai/AI_ADVENTURE_ENGINE.md` (docs) | Merged | `87d943f8` | `63a2fd44` |
+| #362 | LAI-AI-18 adversarial safety suite and fixes | Merged | `18649f81` | `a8c4f0dd` |
+| #367 | LAI-AI-15 parent report design (docs) | Merged | `97c9f183` | `9b14a600` |
+| #375 | LAI-09 turn time budget | Merged | `147e9423` | `3f71756b` |
+| #380 | LAI-09 malformed model output | Merged | `5d128eef` | `aada31b2` |
+| #382 | LAI-09 privacy review on unrouted Bedrock clients | Merged | `206844f0` | `1ddba534` |
+| #304 | LAI-AI-20 declare AI engine settings in `base.py` | **Open** (draft) | `7351f141` | none |
+| #354 | LAI-AI-26 director contract v2 (no consumer) | **Open** (draft) | `f61992c9` | none |
+| #365 | LAI-AI-27 deterministic pacing rule (stacked on #354) | **Open** (draft) | `b83cfb2b` | none |
+| #379 | LAI-09 retry policy and per-target breakers | **Open** (draft) | `e32f9226` | none |
+| #387 | LAI-09 (P0) request-shaped contact-detail rule (the #362 N1 fix) | **Open** | `13c0414e`¹ | none |
+
+¹ Head at the time of writing. Read it again from the PR before relying on it.
+
+**CI.** This record does not claim a CI result for any head. Read each PR's checks.
+
+## 2. Capability matrix
+
+### 2.1 Provider interface and registry
+
+- **Delivered.**
+  - `providers/base.py` (`ModelClient`, `ModelRequest`, `ModelResponse`, the `ProviderError` categories) predates the LAI-AI tickets.
+  - #281 added `providers/registry.py` (`ProviderSpec`: external, approved, guarded, structured-output mode, privacy review) and `providers/routing.py` (per-route targets, at most two, enabled providers and approved model ids, fail closed on configuration errors). It is documented in [AI_PROVIDERS](../AI_PROVIDERS.md).
+- **Evidence.**
+  - Recorded at #281: 894 passed (`apps/ai/tests`, the NPC hint API, the golden safety tests); `test_provider_routing.py` 55 passed.
+  - Main re-run: `test_providers.py` **28 passed**, `test_provider_routing.py` **55 passed**.
+- **Missing.** Only Bedrock and the fake provider are registered. No second external provider is planned (ADR-033).
+- **Owner checks.** That `LAI_AI_MODEL_ROUTES`, `LAI_AI_ENABLED_PROVIDERS` and `LAI_AI_APPROVED_MODEL_IDS` hold the intended values in each deployed environment.
+
+### 2.2 Bedrock and fake providers
+
+- **Delivered.**
+  - `providers/bedrock.py`, `providers/fake.py` and `providers/mock.py` predate the LAI-AI tickets. The live path was accepted on 2026-11-07 (#3).
+  - #265 reconciled the Bedrock runbook items and rehearsed the drills.
+  - #380 and #382 changed how the Bedrock client handles malformed replies and outbound privacy (see 2.5 and 2.7).
+- **Evidence.**
+  - Main re-run: `test_bedrock_reliability.py` **43 passed**, `test_runbook_drills.py` **5 passed**, `test_guardrail_content_layout.py` **5 passed**.
+  - These are fake or stubbed SDK tests. No live call was made.
+- **Missing.** No live Bedrock or Guardrail run since #3. Every change since then is verified only against stubs.
+- **Owner checks.** An authorised live acceptance run (the `ai_live_check` command and [AI_BEDROCK_ACCEPTANCE](../AI_BEDROCK_ACCEPTANCE.md)) before release, after #304 and #379 are settled.
+
+### 2.3 Turn time budget
+
+- **Delivered.** #375: a total time budget per AI turn (`providers/deadline.py`). The SDK's attempts and timeouts are lowered to fit. A turn with no time left gets the authored fallback with no call, no charge and no breaker record. The router skips a fallback target that will not fit.
+- **Evidence.**
+  - Recorded at #375: `test_turn_time_budget.py` 32 passed; regression across `apps/ai`, `question_studio`, `npcs`, `game_sessions` and `education` 2,202 passed, 2 skipped.
+  - LAI-10's review merge `3a9bb46d` (#375 with #362, #349 and #365): 1722 passed (PR comment).
+  - Main re-run: `test_turn_time_budget.py` **33 passed**.
+- **Missing.**
+  - The bound comes from SDK connect and read timeouts, not a hard wall-clock cancel. The docs should say so (LAI-10 review note).
+  - `LAI_AI_TURN_BUDGET_SECONDS` is declared in `base.py` only once #304 merges.
+- **Owner checks.** That the default (40 s) suits the youngest band's patience. The worst case of the default call is 36 s.
+
+### 2.4 Retry policy: open, not delivered
+
+- **Open.** #379 (`e32f9226`): one policy in `providers/retry.py`. Live turns never re-send to the same target, try at most one fallback after THROTTLED, UNAVAILABLE or TIMEOUT within the budget, and never shop a Guardrail block, invalid reply or privacy refusal. Each target has its own breaker.
+- **Evidence (not on `main`).**
+  - Recorded at #379: `test_retry_policy.py` 20 passed; regression 2,368 passed, 2 skipped.
+  - LAI-10's review merge `a45c2606` (#379 with #365 `b83cfb2b`): targeted 121 passed; `apps/ai`, `game_sessions`, `npcs`, `question_studio` 2400 passed, 0 failed (PR comment `issuecomment-7657864190`).
+- **On `main` today.** The router (#281, #375) falls back once on a retryable error. The breaker records only the target that served, so a throttled primary is tried first on every turn ([AI_COST_CONTROLS](../AI_COST_CONTROLS.md) documents this limit).
+- **Missing.** Studio chunk attempts have no back-off (needs a coordinated Lambda worker release; #379 follow-up).
+- **Owner checks.** Merge decision on #379.
+
+### 2.5 Malformed output
+
+- **Delivered.** #380: one place for malformed model output (invalid JSON, wrong shape, truncation, bad values). Each gives `INVALID_RESPONSE` or `TRUNCATED` and the authored fallback. A reply counts as an answer for the breaker.
+- **Evidence.**
+  - Recorded at #380: `test_malformed_output.py` 41 passed; regression across seven apps 2,542 passed, 3 skipped.
+  - Main re-run: `test_malformed_output.py` **41 passed**.
+- **Missing.** Nothing known.
+- **Owner checks.** None beyond the live acceptance in 2.2.
+
+### 2.6 Input and output safety
+
+- **Delivered.**
+  - The layered policy (`services/safety.py`, `content_safety.py`, the Guardrail, the output policy) predates the LAI-AI tickets. Child-safety fixes D-1 to D-4 came with #3.
+  - #362: a 125-case adversarial, jailbreak and PII-elicitation suite, and fixes for the 36 cases that failed on `main`. It widened `content_safety.boundary_violations` and the privacy key match.
+- **Evidence.**
+  - Recorded at #362: the new suite 125 passed (36 failed before); six apps 2167 passed, 3 skipped.
+  - LAI-10's review merge `de5c7360`: 2321 passed, 3 skipped; vitest game 139, react 627 passed. Scan of authored content: 0 of 4,465 JSON strings changed verdict.
+  - Main re-run: `test_adversarial_safety.py` **125 passed**, `test_safety_policy.py` **34**, `test_qa_output_policy_regressions.py` **68**, `test_red_team_narration_mastery.py` **20**, `tests/golden/test_ai_safety_python.py` **191** passed.
+- **Open, not delivered: the N1 regression fix.** #362 merged without it. On `main`, `\b(home address|phone number|e-?mail address)\b` refuses a mention such as "Never share your phone number with a stranger." in the authoring gates (catalog, Question Studio, adventure components, speech, education, NPC personas). #387 (P0) makes the rule request-shaped. Recorded at #387: the adversarial suite 140 passed (15 new cases); regression 2,928 passed, 3 skipped. LAI-10's review of #387 is pending.
+- **Missing.** The #387 fix. No live Guardrail run of the adversarial suite.
+- **Owner checks.** Merge #387. Whether any online-safety lesson content is waiting on it.
+
+### 2.7 Privacy review
+
+- **Delivered.**
+  - #281: an outbound privacy review on every request to an external target (`providers/privacy.py`), and a review of every shipped system prompt (extended to NPC prompt v2 in #293).
+  - #382: the same review on Bedrock clients that do not go through the router (Question Studio and speech). The hook is passed in, so the Lambda worker stays free of Django.
+- **Evidence.**
+  - Recorded at #382: `test_unrouted_privacy.py` 15 passed; `tests/lambda` 216 passed; regression 2,516 passed, 3 skipped.
+  - Main re-run: `test_unrouted_privacy.py` **15 passed**; the routing privacy tests are in `test_provider_routing.py` (2.1).
+- **Missing.** Nothing known.
+- **Owner checks.** None beyond the live acceptance.
+
+### 2.8 Circuit breaker
+
+- **Delivered.** #287: `services/circuit.py`. It opens after `LAI_AI_BREAKER_FAILURES` transient failures in a window. While open, turns get the fallback with no call and no charge. It is per process and per provider client.
+- **Evidence.**
+  - Recorded at #287: `apps/ai` plus `education` 862 passed, 2 skipped; `test_cost_controls.py` plus `test_provider_routing.py` 92 passed.
+  - Main re-run: `test_cost_controls.py` **37 passed** (breaker, cache and budgets together).
+- **Missing.** Per-target breakers arrive only with #379 (2.4). The four tracked follow-ups in section 3 concern it.
+- **Owner checks.** None before #379.
+
+### 2.9 Usage and cost limits
+
+- **Delivered.** #287: per-child and per-session turn limits and daily token budgets (`services/usage.py`, `cost_settings.py`), cost estimates on the audit row, and `RATE_LIMITED` / `BUDGET_EXHAUSTED` fallbacks with authored content. #317 made the window tests deterministic (the limiter itself is unchanged). None of these is a play-time limit (ADR-053): a spent budget gives authored content and play continues.
+- **Evidence.**
+  - Recorded at #317: `apps/ai` 715 passed; the drill and usage files 21 passed in each of 8 consecutive runs.
+  - Main re-run: `test_usage_limits.py` **16 passed**, `test_cost_controls.py` **37 passed** (2.8).
+- **Missing.** `lai/apps/npcs/tests/test_ai_hint_api.py:347` has the same minute-boundary pattern and is outside #317's fixture (LAI-10's #317 review note N1).
+- **Owner checks.** The production values of the token budgets against the expected cost.
+
+### 2.10 Cache
+
+- **Delivered.** #287: `services/response_cache.py`, opt-in per route and only for requests that carry no child data. A hit is re-validated through the safety and output steps and audited with provider `cache`. It is off by default (`LAI_AI_RESPONSE_CACHE_ENABLED` False).
+- **Evidence.** Main re-run: `test_cost_controls.py` **37 passed** (2.8).
+- **Missing.** No route has opted in on `main`.
+- **Owner checks.** Whether to enable it for any route.
+
+### 2.11 Fallbacks and outage behaviour
+
+- **Delivered.**
+  - Every `run_turn` route has an authored fallback in code (`services/pipeline.py`).
+  - #349: a Bedrock-unavailable integration suite over the child routes: companion, tutor, castle, adventure director, NPC hint, chest question and bank serving.
+- **Evidence.**
+  - Recorded at #349: the three new files plus `test_adventure_director_api.py` and `test_castle_director.py` 128 passed.
+  - LAI-10 on `main` `7da07f8f` (2026-12-12): the three outage files 15 passed; `apps/ai`, `game_sessions`, `npcs`, `question_studio`, `progression` 2411 passed, 0 failed.
+  - Main re-run (`13c7e7f5`): `test_ai_outage_integration.py` **10**, `test_ai_outage_npc.py` **2**, `test_ai_outage_bank_serving.py` **3** passed.
+- **Missing.** A real outage drill against Bedrock (an authorised live test).
+- **Owner checks.** During Owner QA, play with AI off for a child (`ai_enabled` False) and confirm that every route still plays.
+
+### 2.12 AI settings: open, not delivered
+
+- **Open.** #304 (`7351f141`) declares the AI engine settings in `base.py`: the adventure engine flags, the cost and breaker settings and the turn budget. Recorded at #304: `apps/ai` 747 passed.
+- **On `main` today.** `cost_settings.py` and `adventure/flags.py` read the settings with code defaults. `LAI_AI_ADVENTURE_ENGINE_ENABLED`, `_REALMS` and `_MODEL_CHOICE` are not in `base.py`. Main re-run: `test_ai_settings.py` **15 passed**.
+- **Missing.** #304. After it merges, one line in `docs/ai/AI_ADVENTURE_ENGINE.md` section 5 needs updating; #354 carries that line's current wording.
+- **Owner checks.** Merge decision on #304.
+
+### 2.13 Director contracts v1 and v2, and pacing
+
+- **Delivered (v1).**
+  - #284: the shared AI Adventure Engine. It added the bounded `lai.adventure-decision` v1 contract (TS `game/src/contracts/adventureDirector.ts`, Python `adventure/contracts.py`, the golden vectors `tests/contracts/adventure-director-v1.json`), the component catalogue, the flags (all off) and the director route. Choose, don't author (ADR-065).
+  - #353 restored [AI_ADVENTURE_ENGINE](../ai/AI_ADVENTURE_ENGINE.md). #348 mapped what the AI Director still needs.
+- **Evidence (v1).**
+  - Recorded at #284: 779 passed, 2 skipped; `test_adventure_director_api.py` 37 passed.
+  - Main re-run: `test_adventure_contracts.py` **50**, `test_adventure_components.py` **58**, `test_learner_context.py` **11**, `test_castle_director.py` **76**, `test_adventure_director_api.py` **37** passed. Vitest `adventureDirector.test.ts` **37 passed**.
+- **Open, not delivered (v2 and pacing).**
+  - #354 (`f61992c9`): contract v2 beside v1, adding `pacing` (STEADY, GENTLER, SUPPORT_IN_PLACE or null) and `hintOffer`. No pacing value may end, pause, time-limit or suggest leaving play (ADR-053), and tests enforce it. It has no consumer. At `f61992c9`: vitest contracts 139 passed, tsc clean, the v1 and v2 contract tests 98 passed, `apps/ai` 977 passed.
+  - #365 (`b83cfb2b`): the deterministic server-side pacing rule, with no model call, behind the existing flags (off). At `b83cfb2b`: `apps/ai`, `game_sessions`, `npcs` 2135 passed, 0 failed.
+- **Missing.**
+  - #354 and #365.
+  - Any consumer of v2. Realm adoption is AI-09 to AI-13, gated on AI-08 and allocated to LAI-13.
+  - Model choice under the director has never run live.
+- **Owner checks.** Acknowledge the v2 shared contract (needed before #354 merges). Decide AI-08's gate.
+
+### 2.14 Chest hints
+
+- **Delivered.**
+  - #298 (AI-04): mastery-based question choice and safe bank hints for chests (`question_studio/adaptive.py`).
+  - #346 (AI-22): the chest challenge panel shows the AI-04 bank hint (`ChestChallengePanel.tsx`, `react/src/api/play/parse.ts`). It is documented in [ADAPTIVE_CHALLENGES](../ai/ADAPTIVE_CHALLENGES.md).
+- **Evidence.**
+  - Recorded at #298: `question_studio`, `game_sessions`, `education` 950 passed, 2 skipped. Recorded at #346: 7 vitest files, 199 passed.
+  - Main re-run: `test_chest_play.py` **33**, `test_adaptive.py` **33** passed. Vitest `playApi.test.ts`, `regionPlayUi.test.ts` and `RegionPlayCompanion.test.tsx` **153 passed**.
+- **Missing.** No browser check of the panel (deferred to Owner QA).
+- **Owner checks.** Open a chest in a realm that uses bank questions, ask for a hint, and confirm that the hint never gives the answer.
+
+### 2.15 Adaptive selectors
+
+- **Delivered.**
+  - #280 (AI-03): the child learning profile and parent learning preferences. `learning_profile.adaptive_enabled(child)` fails closed.
+  - #309 (AI-21): documents the two selectors that D-AI-2 keeps (React `adaptive` and server `education.director`) and the AI-06 consolidation plan ([ADAPTIVE_SELECTORS](../ai/ADAPTIVE_SELECTORS.md)).
+  - #298 added AI-04's `question_studio/adaptive.py`, a separate consumer rather than a third selector.
+- **Evidence.**
+  - Recorded at #280: `education` plus `apps/ai` 769 passed, 2 skipped; vitest learning-profile 19 passed.
+  - Main re-run: `education/tests/test_director.py` **16**, `test_learning_profile.py` **23** passed. Vitest `react/src/features/learning-profile` plus the parent insights files **40 passed** (4 files).
+- **Missing.**
+  - AI-06 (consolidation) is not started.
+  - The table header in `ADAPTIVE_SELECTORS.md` still says AI-04's `adaptive.py` is "not on `main`". It has been on `main` since #298, so the doc is stale.
+- **Owner checks.** That both selectors stay for the first release (D-AI-2).
+
+### 2.16 Parent reports design
+
+- **Delivered (design only).** #367: [PARENT_LEARNING_REPORTS](../ai/PARENT_LEARNING_REPORTS.md). It covers observed facts and suggestions, grounding rules (minimum evidence 5, banned claims), the authorization and isolation test matrix, an optional AI ordering layer with its fallback matrix, age bands, slices R1 to R4 and four owner questions. It reuses AP-09 insights (#305).
+- **Evidence.**
+  - Recorded at #367: `make docs-check` passed (docs only, no tests).
+  - Main re-run, for the AP-09 base it reuses: `scoring/tests/test_learning_insights.py` **13 passed**; vitest parent insights files are in the 40 of 2.15.
+- **Missing.** All code. It waits on AI-08 clearing and on the owner's answers.
+- **Owner checks.** Answer the four questions in section 9 of the design.
+
+## 3. Tracked follow-ups for LAI-09 (from LAI-10's #379 review)
+
+None blocks #379. Each needs a ticket or a decision.
+
+1. **Audit label.** An open primary with too little time left for the fallback is audited as `CIRCUIT_OPEN`, not as a budget outcome. The audit cannot tell the two apart. At least add a sentence to `AI_COST_CONTROLS.md`.
+2. **No single-probe gate.** When `open_until` passes, concurrent turns may all probe the recovering target. This predates #379, but it matters more with a breaker per target.
+3. **Fake targets keep no breaker state.** `_fake_factory` builds a new client per turn, so local development never shows the skip behaviour. This predates #379. Tests inject a breaker and are unaffected.
+4. **Privacy refusal masks the first failure.** On a route with a non-external primary and an external fallback, a `PrivacyReviewError` on the fallback replaces the primary's failure in the audit. Production routes are Bedrock only, so it is theoretical today.
+
+Also open for LAI-09:
+- the #375 note that the budget is a timeout bound, not a hard cancel (2.3);
+- the #317 note on `test_ai_hint_api.py:347` (2.9);
+- the Studio back-off follow-up from #379 (2.4).
+
+## 4. What the owner needs to decide or check, in one list
+
+1. Merge decisions: #387 (P0), #379, #304, #354 (shared contract acknowledgement), then #365 (retarget to `main` first).
+2. AI-08's gate, which also gates AI-09 to AI-13 and the AI-15 code.
+3. The four parent report questions (#367, section 9).
+4. An authorised live Bedrock and Guardrail acceptance run after the merges, including the adversarial suite.
+5. Owner QA with AI on and with AI off for a test child, across the chest, NPC hint, companion, tutor and castle routes.

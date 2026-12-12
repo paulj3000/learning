@@ -1,0 +1,34 @@
+## AI-EVIDENCE-01: AI engine completion evidence (2026-12-12, `docs/AI-EVIDENCE-01-ai-engine-evidence`)
+
+**Status: Development Complete (docs only). Not owner acceptance.**
+
+- Baseline `main` `13c7e7f5`.
+- Adds `docs/engineering/ai-engine-completion-evidence.md`. It follows the shape of the asset engine record (#389). For each AI capability it gives:
+  - the delivering PR, its head and its merge commit;
+  - the tests and their counts;
+  - what is still missing;
+  - what the owner needs to check.
+- The capabilities are:
+  - provider interface and registry;
+  - Bedrock and fake providers;
+  - turn time budget;
+  - retry policy;
+  - malformed output;
+  - input and output safety;
+  - privacy review;
+  - circuit breaker;
+  - usage and cost limits;
+  - cache;
+  - fallbacks and outage behaviour;
+  - AI settings;
+  - director contracts v1 and v2 and pacing;
+  - chest hints;
+  - adaptive selectors;
+  - parent reports design.
+- Open PRs are listed as not delivered: #304, #354, #365, #379 and #387 (the #362 N1 fix).
+- Every test count is either recorded in a PR at the time or comes from LAI-10's targeted re-run on `main` `13c7e7f5`:
+  - pytest by path with `POSTGRES_DB=lai_lai10`: 31 files, 1151 passed, 0 failed;
+  - vitest by path: 37, 153 and 40 passed.
+- The four notes from LAI-10's #379 review are tracked as LAI-09 follow-ups.
+- Checks: `make docs-check`.
+- Deferred: nothing applies (docs only).
