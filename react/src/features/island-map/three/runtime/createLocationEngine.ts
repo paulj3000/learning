@@ -69,6 +69,7 @@ import {
   type PointerControlsOptions,
 } from '@lai/game-engine/input';
 import { isGuidedBand, type WalkCollider, type WalkPlatform } from '@lai/game-engine/navigation';
+import { createAabbPhysicsProvider } from '@lai/game-engine/physics';
 import type { AgeBandValue } from '../../../child-profile/constants';
 import { manifestForSetting, type PlatformingSettingValue } from './manifestForSetting';
 import { createGuidedWalk, type GuidedWalk } from './guidedWalk';
@@ -108,6 +109,7 @@ import type { WorldEngineEventBus } from '../worldEngineEvents';
 import { SOURCE_WORLD_EXTENSIONS } from '../extensions';
 import type {
   ChildPlacement,
+  HostPhysicsView,
   LoadedModel,
   WorldExtensionMount,
   WorldExtensionRegistry,
@@ -697,22 +699,75 @@ export function createLocationEngine<R extends RendererLike>(
 
   // Movement: colliders (gated ones only while their requirements hold),
   // controller, spawn at an authored checkpoint.
-  const solids = solidColliders(manifest, worldState).map((solid) => ({
-    id: solid.id,
-    box: toBox3(solid.box),
-    jumpable: solid.jumpable === true,
-    boundary: solid.boundary === true,
-  }));
-  const colliders = solids.map((solid) => solid.box);
+  //
+  // GE-PHYS-01: one collider truth. Every box the child can bump into (authored, derived,
+  // boundary, extension and platform boxes) is adopted by reference into one engine
+  // `PhysicsProvider`; the controller walks the provider's live `boxes`/`jumpableBoxes`, and the
+  // engine bridge queries the same provider (`physics` on the extension context), so engine
+  // components see the whole world. Boxes keep their order, so collision is unchanged.
+  const physics = createAabbPhysicsProvider();
+  /** Provider ids are unique; authored ids may be missing (walls) or repeated, so each gets a key. */
+  let physicsKeyCount = 0;
+  const physicsKey = (id: string | undefined): string => {
+    const base = id ?? 'host';
+    if (id !== undefined && !physics.hasCollider(id)) return id;
+    let key: string;
+    do {
+      key = `${base}~${(physicsKeyCount += 1)}`;
+    } while (physics.hasCollider(key));
+    return key;
+  };
+  interface Solid {
+    id?: string;
+    box: Box3;
+    jumpable: boolean;
+    boundary: boolean;
+    /** The solid's id in `physics`. */
+    key: string;
+  }
+  const attachSolid = (solid: Omit<Solid, 'key'>): Solid => {
+    // The same box added twice (an extension re-adding it under a new id) shares one entry.
+    const existing = physics.idOfBox(solid.box);
+    if (existing !== null) return { ...solid, key: existing };
+    const key = physicsKey(solid.id);
+    physics.adoptBox(
+      {
+        id: key,
+        kind: solid.jumpable ? 'JUMPABLE' : 'SOLID',
+        ...(solid.boundary ? { cameraIgnores: true } : {}),
+      },
+      solid.box,
+    );
+    return { ...solid, key };
+  };
+  const detachSolid = (solid: Solid): void => {
+    const shared = solids.filter((other) => other.key === solid.key).length > 1;
+    if (!shared) physics.removeCollider(solid.key);
+  };
+  const solids: Solid[] = solidColliders(manifest, worldState).map((solid) =>
+    attachSolid({
+      ...(solid.id === undefined ? {} : { id: solid.id }),
+      box: toBox3(solid.box),
+      jumpable: solid.jumpable === true,
+      boundary: solid.boundary === true,
+    }),
+  );
+  const colliders = physics.boxes;
   // The world's edge stops the child, not the camera (owner QA 2026-11-15: no zoom up at the edge).
   const boundaryBoxes: ReadonlySet<Box3> = new Set(
     solids.filter((solid) => solid.boundary).map((solid) => solid.box),
   );
   // LAI-JMP-01: only authored low obstacles are jumpable; walls, gates, the
   // world's edge and anything an extension adds stay solid at every height.
-  const jumpableColliders = new Set(
-    solids.filter((solid) => solid.jumpable).map((solid) => solid.box),
-  );
+  const jumpableColliders = physics.jumpableBoxes;
+  /** What extensions may ask (never change) about the collision world. */
+  const physicsView: HostPhysicsView = Object.freeze({
+    hasCollider: (id: string) => physics.hasCollider(id),
+    getCollider: (id: string) => physics.getCollider(id),
+    colliders: () => physics.colliders(),
+    raycast: (...args: Parameters<HostPhysicsView['raycast']>) => physics.raycast(...args),
+    overlaps: (...args: Parameters<HostPhysicsView['overlaps']>) => physics.overlaps(...args),
+  });
   const playableMargin = manifest.bounds.wallThickness + 1;
   // LAI-JMP-02 / LAI-JMP-04: platforms are jumpable boxes in the same live collider list,
   // moved in place each frame; the controller stays authoritative for the child.
@@ -720,6 +775,13 @@ export function createLocationEngine<R extends RendererLike>(
     ? new PlatformSystem(manifest.platforming, {
         colliders,
         jumpable: jumpableColliders,
+        register: (box, platformId) => {
+          physics.adoptBox({ id: physicsKey(`platform:${platformId}`), kind: 'JUMPABLE' }, box);
+        },
+        unregister: (box) => {
+          const key = physics.idOfBox(box);
+          if (key !== null) physics.removeCollider(key);
+        },
         worldState,
         zones: new Map(manifest.zones.map((zone) => [zone.rect.id, zone.rect] as const)),
         reducedMotion: options.reducedMotion === true,
@@ -878,9 +940,7 @@ export function createLocationEngine<R extends RendererLike>(
       for (let index = solids.length - 1; index >= 0; index -= 1) {
         const solid = solids[index]!;
         if (!isSuppressed(solid.id)) continue;
-        const at = colliders.indexOf(solid.box);
-        if (at >= 0) colliders.splice(at, 1);
-        jumpableColliders.delete(solid.box);
+        detachSolid(solid);
         solids.splice(index, 1);
         removed = true;
       }
@@ -891,9 +951,7 @@ export function createLocationEngine<R extends RendererLike>(
     const index = solids.findIndex((candidate) => candidate.id === id);
     if (index < 0) return false;
     const solid = solids[index]!;
-    const at = colliders.indexOf(solid.box);
-    if (at >= 0) colliders.splice(at, 1);
-    jumpableColliders.delete(solid.box);
+    detachSolid(solid);
     solids.splice(index, 1);
     return true;
   }
@@ -918,9 +976,7 @@ export function createLocationEngine<R extends RendererLike>(
         : `extension:${extensionId}:${(extensionColliderCount += 1)}`;
     if (id === requested) removeCollider(id);
     const jumpable = colliderOptions?.jumpable === true && colliderOptions.gate !== true;
-    solids.push({ id, box, jumpable, boundary: false });
-    colliders.push(box);
-    if (jumpable) jumpableColliders.add(box);
+    solids.push(attachSolid({ id, box, jumpable, boundary: false }));
     return id;
   }
 
@@ -1012,9 +1068,7 @@ export function createLocationEngine<R extends RendererLike>(
     for (let index = solids.length - 1; index >= 0; index -= 1) {
       const solid = solids[index]!;
       if (!isDerived(solid)) continue;
-      const at = colliders.indexOf(solid.box);
-      if (at >= 0) colliders.splice(at, 1);
-      jumpableColliders.delete(solid.box);
+      detachSolid(solid);
       solids.splice(index, 1);
     }
     const here = controller.position;
@@ -1030,9 +1084,14 @@ export function createLocationEngine<R extends RendererLike>(
         continue;
       }
       const jumpable = solid.jumpable === true;
-      solids.push({ id: solid.id, box, jumpable, boundary: false });
-      colliders.push(box);
-      if (jumpable) jumpableColliders.add(box);
+      solids.push(
+        attachSolid({
+          ...(solid.id === undefined ? {} : { id: solid.id }),
+          box,
+          jumpable,
+          boundary: false,
+        }),
+      );
     }
   }
   const platformPresentation =
@@ -1996,6 +2055,7 @@ export function createLocationEngine<R extends RendererLike>(
         addCollider: (box, colliderOptions) =>
           addExtensionCollider(binding.extensionId, box, colliderOptions),
         removeCollider,
+        physics: physicsView,
         playerState,
         setEnvironment: (query) => controller.setEnvironment(query),
         carryPlayer: (dx, dy, dz) => controller.carry(dx, dy, dz),
