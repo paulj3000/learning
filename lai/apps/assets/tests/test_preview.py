@@ -104,7 +104,8 @@ def test_the_page_shows_the_version_facts():
     assert facts["Version"] == f"1 ({version.version_id})"
     assert facts["Format"] == "glTF binary (.glb)"
     assert facts["File size"] == f"{version.size_bytes:,} bytes"
-    assert facts["Validation"] == "Passed"
+    # Passed, with any report-only warnings (the fixture is centred, not ground-pivoted).
+    assert facts["Validation"].startswith("Passed")
     assert facts["Lifecycle"] == "Published"
     assert facts["Default version"].startswith("Yes")
     assert facts["Animation clips"] == "Idle, Talk"

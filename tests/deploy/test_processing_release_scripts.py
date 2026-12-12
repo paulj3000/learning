@@ -284,3 +284,58 @@ def test_provision_takes_an_explicit_template_bucket(fake, templates):
     )
     assert result.returncode == 0, result.stderr
     assert "--s3-bucket lai-owner-templates" in fake.calls()
+
+
+# --- provision.sh: host names per environment (D-INF-1/D-INF-2, DEV-ENV-01) -----------------------
+@pytest.mark.parametrize(
+    "variable,host",
+    [
+        ("LAI_API_DOMAIN", "dev-api.pauldimitriu.com"),
+        ("LAI_ADMIN_DOMAIN", "dev-ladm.pauldimitriu.com"),
+        ("LAI_SITE_DOMAIN", "dev-lai.pauldimitriu.com"),
+        ("LAI_SITE_DOMAIN", "DEV-LAI.example.test."),
+    ],
+)
+def test_provision_prod_refuses_dev_hosts(fake, templates, variable, host):
+    env = {**PROVISION_ENV, variable: host}
+    result = fake.run(PROVISION, "prod", LAI_PROVISION_TEMPLATES=str(templates), **env)
+    assert result.returncode == 4, result.stderr
+    assert "dev- names belong to the dev environment" in result.stderr
+    assert "cloudformation deploy" not in fake.calls()  # refused before any stack
+
+
+def test_provision_prod_accepts_the_bare_production_hosts(fake, templates):
+    (fake.state_dir / "bucket_lai-prod-artifacts-123456789012-us-west-1").write_text("")
+    env = {
+        **PROVISION_ENV,
+        "LAI_API_DOMAIN": "api.pauldimitriu.com",
+        "LAI_ADMIN_DOMAIN": "ladm.pauldimitriu.com",
+    }
+    result = fake.run(PROVISION, "prod", LAI_PROVISION_TEMPLATES=str(templates), **env)
+    assert result.returncode == 0, result.stderr
+    assert "--stack-name LaiDjangoEc2-prod" in fake.calls()
+
+
+@pytest.mark.parametrize(
+    "variable,host",
+    [
+        ("LAI_API_DOMAIN", "api.pauldimitriu.com"),
+        ("LAI_ADMIN_DOMAIN", "ladm.pauldimitriu.com"),
+        ("LAI_SITE_DOMAIN", "LAI.pauldimitriu.com."),
+    ],
+)
+def test_provision_dev_refuses_the_bare_production_hosts(fake, tmp_path, variable, host):
+    out = tmp_path / "dev-templates"
+    out.mkdir()
+    for stack in ("LaiAssetStorage-dev", "LaiChildPhotos-dev", "LaiDjangoRelease"):
+        (out / f"{stack}.template.json").write_text(json.dumps({"Resources": {}}))
+    env = {
+        **PROVISION_ENV,
+        "LAI_API_DOMAIN": "dev-api.pauldimitriu.com",
+        "LAI_ADMIN_DOMAIN": "dev-ladm.pauldimitriu.com",
+        variable: host,
+    }
+    result = fake.run(PROVISION, "dev", LAI_PROVISION_TEMPLATES=str(out), **env)
+    assert result.returncode == 4, result.stderr
+    assert "production host name" in result.stderr
+    assert "cloudformation deploy" not in fake.calls()

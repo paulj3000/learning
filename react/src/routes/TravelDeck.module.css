@@ -79,8 +79,3 @@
   text-align: center;
   color: var(--color-text-muted);
 }
-
-.backLink {
-  font-weight: 600;
-  color: var(--color-primary);
-}
