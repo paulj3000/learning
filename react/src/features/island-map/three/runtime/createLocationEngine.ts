@@ -47,6 +47,11 @@ import {
   type InstancePlacement,
 } from '../assets/assetLoader';
 import { cloneAssetScene } from '../assets/cloneAsset';
+import {
+  createMissingModelPlaceholder,
+  MISSING_MODEL_COLOR,
+  MISSING_MODEL_SIZE,
+} from '../assets/missingAsset';
 import { ALL_CHECKPOINTS, resolveSpawnCheckpoint } from '../../../discovery/checkpoints';
 import { areRequirementsMet, type WorldInteractionContext } from '../../worldObjects';
 import {
@@ -463,14 +468,12 @@ const DEFAULT_LIGHTING: Required<
 
 /** Placeholder stand-in size for an NPC whose model has not loaded (as every region used). */
 const NPC_PLACEHOLDER_SIZE: PlaceholderSize = { width: 0.4, height: 0.6, depth: 0.2 };
-/** Stand-in size for a prop, collectible or scenery model that fails to load and names none (TR-7a). */
-export const MISSING_MODEL_SIZE: PlaceholderSize = { width: 0.6, height: 0.6, depth: 0.6 };
 /**
- * Colour of the stand-in for a model that failed to load (TR-7a): loud on
- * purpose, so a missing or unpublished asset is noticed and fixed rather
- * than mistaken for content. The failure itself is logged by `track`.
+ * TR-7a's stand-in size and colour, now owned by `assets/missingAsset.ts`
+ * (ASSET-FALLBACK-01) and re-exported here under the same names. The failure
+ * itself is logged by `track`.
  */
-export const MISSING_MODEL_COLOR = 0xff2bd6;
+export { MISSING_MODEL_COLOR, MISSING_MODEL_SIZE };
 /** A floor whose tiles failed to load becomes one plain plane, so the child never walks on sky. */
 export const MISSING_GROUND_COLOR = 0x8fbf6a;
 /** The camera's field of view, degrees, before any sprint widening. */
@@ -585,11 +588,16 @@ export function createLocationEngine<R extends RendererLike>(
   }
 
   function ownMesh(geometry: BufferGeometry, material: Material): Mesh {
-    ownedGeometries.push(geometry);
-    ownedMaterials.push(material);
+    return adoptMesh(new Mesh(geometry, material));
+  }
+
+  /** Takes ownership of a mesh built elsewhere: its geometry and material are disposed with the scene. */
+  function adoptMesh<T extends Mesh<BufferGeometry, Material>>(mesh: T): T {
+    ownedGeometries.push(mesh.geometry);
+    ownedMaterials.push(mesh.material);
     diagnostics?.count('geometriesCreated');
     diagnostics?.count('materialsCreated');
-    return new Mesh(geometry, material);
+    return mesh;
   }
 
   /*
@@ -1058,13 +1066,8 @@ export function createLocationEngine<R extends RendererLike>(
     color: number = MISSING_MODEL_COLOR,
   ): void {
     if (disposed) return;
-    const box = ownMesh(
-      new BoxGeometry(size.width, size.height, size.depth),
-      new MeshStandardMaterial({ color }),
-    );
-    box.name = `missing-model:${assetId}`;
-    box.position.y = anchor === 'CENTRE' ? 0 : size.height / 2;
-    into.add(box);
+    // The shared stand-in (`assets/missingAsset.ts`, ASSET-FALLBACK-01), owned by this scene.
+    into.add(adoptMesh(createMissingModelPlaceholder(assetId, { size, anchor, color })));
   }
 
   /** Runs `onFailure` when `work` fails, then fails anyway, so `track` still logs the cause. */

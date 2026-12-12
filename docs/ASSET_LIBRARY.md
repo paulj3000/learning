@@ -1717,3 +1717,26 @@ mechanism.
 - **Bundled loader:** it keeps `never`. It also exports `acquireAsset`, `acquireInstancedMesh`
   and `assetLoaderStats`.
 - **Tests:** `assetLoaderRelease.test.ts`.
+
+## 31. Missing-asset placeholder in the loader (ASSET-FALLBACK-01, LAI 13, 2026-12-12)
+
+Status: on `feature/ASSET-FALLBACK-01-missing-placeholder`, stacked on section 30's branch, not
+merged. Item 7 of the LAI 13 asset engine audit. The API was approved by the agent manager on
+2026-12-12.
+
+- **One stand-in.** TR-7a's box moved to `react/src/features/island-map/three/assets/missingAsset.ts`:
+  - `createMissingModelPlaceholder(assetId, { size, anchor, color })`;
+  - `MISSING_MODEL_SIZE` and `MISSING_MODEL_COLOR`;
+  - `missingAssetIdOf` and `disposeMissingModelPlaceholder`.
+- **The location engine uses it.** `createLocationEngine.ts` now builds its stand-in with the
+  shared builder and re-exports the two constants under their old names. The name, size, colour
+  and position are unchanged; the box now also carries `userData.missingAsset = { assetId }`.
+- **`acquireAsset(id, scope, { onMissing: 'placeholder' })`**: a failed resolve or load resolves
+  to the stand-in instead of rejecting.
+  - The scope owns the stand-in and frees its geometry and material.
+  - No asset reference is held, so the next acquire retries the real model.
+  - The observer's `error` event carries `placeholder: true`.
+  - One `console.warn` names the asset id only.
+  - The default, `onMissing: 'reject'`, and the legacy calls still reject.
+- **`stats().placeholders`** counts the live stand-ins, for LAI 16's missing-asset report.
+- **Tests:** `missingAsset.test.ts`, and the existing `missingModelPlaceholders.engine.test.ts`.

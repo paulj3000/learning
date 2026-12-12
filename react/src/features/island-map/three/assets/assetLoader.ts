@@ -14,6 +14,11 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { getAssetManifestEntry } from './manifest';
 import { BUNDLED_ASSET_RESOLVER, type AssetResolver } from './assetResolver';
 import { cloneAssetScene, containsSkinnedMesh } from './cloneAsset';
+import {
+  createMissingModelPlaceholder,
+  disposeMissingModelPlaceholder,
+  type MissingModelOptions,
+} from './missingAsset';
 import { configureGltfLoader, describeGltfLoadError, type Ktx2LoaderOptions } from './gltfDecoders';
 import { attachKtx2Renderer, beginParse, currentKtx2Loader } from './ktx2Support';
 
@@ -74,13 +79,32 @@ export type AssetLoadEvent =
       fraction: number | null;
     }
   | { type: 'complete'; assetId: string; fromCache: boolean }
-  | { type: 'error'; assetId: string; error: Error };
+  | {
+      type: 'error';
+      assetId: string;
+      error: Error;
+      /** True when `acquireAsset` answered the failure with a stand-in (`onMissing: 'placeholder'`). */
+      placeholder?: boolean;
+    };
 
 export type AssetLoadObserver = (event: AssetLoadEvent) => void;
 
 export interface LoadAssetOptions {
   /** Observes this request's progress, completion and failure. Optional. */
   onEvent?: AssetLoadObserver;
+}
+
+/** `acquireAsset`'s options (ASSET-FALLBACK-01). */
+export interface AcquireAssetOptions extends LoadAssetOptions {
+  /**
+   * What a failed resolve or load gives. `reject` (default): the promise
+   * rejects, as before. `placeholder`: it resolves to the TR-7a stand-in
+   * (`missingAsset.ts`), owned by the scope; no asset reference is held, so a
+   * later acquire retries the real model.
+   */
+  onMissing?: 'reject' | 'placeholder';
+  /** The stand-in's size, anchor and colour; defaults to TR-7a's. */
+  placeholder?: MissingModelOptions;
 }
 
 /** Resolves a url to an absolute URL when a `window.location` is available (browser and jsdom tests alike), so `GLTFLoader.load()` never depends on an implicit relative-URL base. */
@@ -213,6 +237,8 @@ export interface AssetLoaderStats {
   evicted: number;
   /** Geometries, materials and textures this loader has disposed. */
   disposedGpuObjects: number;
+  /** Live missing-asset stand-ins handed out by `acquireAsset` (`onMissing: 'placeholder'`). */
+  placeholders: number;
 }
 
 export interface AssetLoader {
@@ -240,8 +266,10 @@ export interface AssetLoader {
    *
    * Rejects without holding anything when the load fails or the scope is
    * already disposed (an `EngineError` with code `DISPOSED` from the scope).
+   * With `onMissing: 'placeholder'` a failed load resolves to the TR-7a
+   * stand-in instead, which the scope disposes; a disposed scope still rejects.
    */
-  acquireAsset(id: string, scope: ResourceScope, options?: LoadAssetOptions): Promise<Object3D>;
+  acquireAsset(id: string, scope: ResourceScope, options?: AcquireAssetOptions): Promise<Object3D>;
   /**
    * `createInstancedMeshFromAsset`, held by `scope`: disposing the scope
    * disposes the mesh and its cloned geometry and releases the handle.
@@ -320,6 +348,7 @@ export function createAssetLoader(
   const entriesById = new Map<string, CacheEntry>();
   let evicted = 0;
   let disposedGpuObjects = 0;
+  let placeholders = 0;
 
   function startLoad(id: string): CacheEntry {
     const observers = new Set<AssetLoadObserver>();
@@ -452,12 +481,39 @@ export function createAssetLoader(
     return built;
   }
 
-  function acquireAsset(
+  async function acquireAsset(
     id: string,
     scope: ResourceScope,
-    options?: LoadAssetOptions,
+    options?: AcquireAssetOptions,
   ): Promise<Object3D> {
-    return acquire(id, scope, options, (gltf) => cloneAssetScene(gltf.scene), releaseClone);
+    const clone = (gltf: GLTF) => cloneAssetScene(gltf.scene);
+    if (options?.onMissing !== 'placeholder') {
+      return acquire(id, scope, options, clone, releaseClone);
+    }
+    const observer = options.onEvent;
+    const flagged: LoadAssetOptions | undefined = observer
+      ? {
+          onEvent: (event) =>
+            observer(event.type === 'error' ? { ...event, placeholder: true } : event),
+        }
+      : undefined;
+    try {
+      return await acquire(id, scope, flagged, clone, releaseClone);
+    } catch (error) {
+      if (scope.disposed) throw error; // nothing to show in a scene that is gone
+      // The asset id only: never a URL, token or child data.
+      console.warn(`asset "${id}" could not be loaded; showing its placeholder`);
+      const box = createMissingModelPlaceholder(id, options.placeholder);
+      placeholders += 1;
+      let released = false;
+      scope.track(() => {
+        if (released) return;
+        released = true;
+        placeholders -= 1;
+        disposeMissingModelPlaceholder(box);
+      });
+      return box;
+    }
   }
 
   /**
@@ -562,7 +618,7 @@ export function createAssetLoader(
       else inflight += 1;
       if (entry.refs > 0) refs[id] = entry.refs;
     }
-    return { cached, inflight, refs, evicted, disposedGpuObjects };
+    return { cached, inflight, refs, evicted, disposedGpuObjects, placeholders };
   }
 
   function disposeAll(): void {

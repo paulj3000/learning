@@ -86,6 +86,7 @@ describe('defaults: nothing about existing behaviour changes', () => {
       refs: {},
       evicted: 0,
       disposedGpuObjects: 0,
+      placeholders: 0,
     });
     expectDisposedTimes(loads[0].spies, 0);
     // The same parsed asset is served again without a second fetch.
@@ -142,6 +143,7 @@ describe('whenUnreferenced: eviction and GPU release', () => {
       refs: {},
       evicted: 1,
       disposedGpuObjects: 3, // one geometry, one material, one texture
+      placeholders: 0,
     });
     expectDisposedTimes(loads[0].spies, 1);
 
