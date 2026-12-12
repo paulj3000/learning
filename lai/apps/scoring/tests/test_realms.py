@@ -181,6 +181,71 @@ def test_a_realm_milestone_needs_every_listed_adventure_and_pays_once(
     assert len(awards(child, SourceKind.REALM_MILESTONE)) == 1
 
 
+HOME = "learning-adventure-island"
+COVE_QUESTS = ("pips-missing-treasure", LEAP_QUEST_ID)
+
+
+def _home_quests(child):
+    return Quest.objects.filter(
+        active=True, world__slug=HOME, age_bands__contains=[child.age_band]
+    ).order_by("slug")
+
+
+def test_owner_d8_treasure_cove_counts_toward_the_home_milestone_once(
+    treasure, scoring, monkeypatch
+):
+    """Owner D8 (2026-12-08): Treasure Cove's quests count toward the home Realm milestone,
+    server-authoritative and paid once. The world-based path is driven here; the
+    REALM_ADVENTURES path shares the ledger key, so both together still pay once."""
+    monkeypatch.setattr(realms, "REALM_ADVENTURES", ())
+    child = treasure.families.a1
+    home = list(_home_quests(child))
+    assert set(COVE_QUESTS) <= {q.slug for q in home}
+    # The legacy quest, offered nowhere, is not a home quest, so it can never block the milestone.
+    assert "treasure-rush-cove" not in {q.slug for q in home}
+
+    for quest in home:
+        if quest.slug not in COVE_QUESTS:
+            complete_quest(child, quest)
+    reconcile.reconcile_child(child)
+    assert facts(child, SourceKind.REALM_MILESTONE) == []
+    assert awards(child, SourceKind.REALM_MILESTONE) == []
+
+    for quest in home:
+        if quest.slug in COVE_QUESTS:
+            complete_quest(child, quest)
+    [milestone] = facts(child, SourceKind.REALM_MILESTONE)
+    assert milestone.source_ref == HOME
+    reconcile.reconcile_child(child)
+    reconcile.reconcile_child(child)
+    assert len(awards(child, SourceKind.REALM_MILESTONE)) == 1
+
+
+def test_owner_d8_a_child_who_already_holds_the_home_milestone_keeps_it_once(
+    treasure, scoring, monkeypatch
+):
+    monkeypatch.setattr(realms, "REALM_ADVENTURES", ())
+    child = treasure.families.a1
+    home = list(_home_quests(child))
+    # Before M-TC-2 the cove's quests were in no Island, and the child earned the milestone.
+    Quest.objects.filter(slug__in=COVE_QUESTS).update(world=None)
+    for quest in home:
+        if quest.slug not in COVE_QUESTS:
+            complete_quest(child, quest)
+    reconcile.reconcile_child(child)
+    [earned] = awards(child, SourceKind.REALM_MILESTONE)
+
+    # Now the cove's quests join the home Island, and the child has not played them.
+    Quest.objects.filter(slug__in=COVE_QUESTS).update(world=home[0].world)
+    reconcile.reconcile_child(child)
+    assert awards(child, SourceKind.REALM_MILESTONE) == [earned]  # kept, never taken back
+    for quest in home:
+        if quest.slug in COVE_QUESTS:
+            complete_quest(child, quest)
+    reconcile.reconcile_child(child)
+    assert awards(child, SourceKind.REALM_MILESTONE) == [earned]  # and never paid twice
+
+
 def test_proven_keys_come_only_from_server_records(treasure, scoring):
     child = treasure.families.a1
     record_world_change(child, location_slug="x", change_type="UNLOCK", change_key=LEAP_CHEST_KEY)
