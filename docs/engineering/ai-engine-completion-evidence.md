@@ -118,7 +118,7 @@ Every AI path in these runs uses the fake or mock provider. No AWS call was made
   - Recorded at #362: the new suite 125 passed (36 failed before); six apps 2167 passed, 3 skipped.
   - LAI-10's review merge `de5c7360`: 2321 passed, 3 skipped; vitest game 139, react 627 passed. Scan of authored content: 0 of 4,465 JSON strings changed verdict.
   - Main re-run: `test_adversarial_safety.py` **125 passed**, `test_safety_policy.py` **34**, `test_qa_output_policy_regressions.py` **68**, `test_red_team_narration_mastery.py` **20**, `tests/golden/test_ai_safety_python.py` **191** passed.
-- **Open, not delivered: the N1 regression fix.** #362 merged without it. On `main`, `\b(home address|phone number|e-?mail address)\b` refuses a mention such as "Never share your phone number with a stranger." in the authoring gates (catalog, Question Studio, adventure components, speech, education, NPC personas). #387 (P0) makes the rule request-shaped. Recorded at #387: the adversarial suite 140 passed (15 new cases); regression 2,928 passed, 3 skipped. LAI-10's review of #387 is pending.
+- **Open, not delivered: the N1 regression fix.** #362 merged without it. On `main`, `\b(home address|phone number|e-?mail address)\b` refuses a mention such as "Never share your phone number with a stranger." in the authoring gates (catalog, Question Studio, adventure components, speech, education, NPC personas). #387 (P0) makes the rule request-shaped. Recorded at #387: the adversarial suite 140 passed (15 new cases); regression 2,928 passed, 3 skipped. LAI-10's review of #387 (approve, PR comment `issuecomment-7658127780`): on local merge `02e97a42` (main `13c7e7f5` + #387 + #365) seven apps gave 3031 passed, 3 skipped, 0 failed. The authored-content scan found 10 strings that change result, all from flagged to clean. "Write down your address." passes both checks; that predates #362 and is a suggested adversarial case.
 - **Missing.** The #387 fix. No live Guardrail run of the adversarial suite.
 - **Owner checks.** Merge #387. Whether any online-safety lesson content is waiting on it.
 
@@ -244,7 +244,7 @@ Also open for LAI-09:
 
 ## 4. What the owner needs to decide or check, in one list
 
-1. Merge decisions: #387 (P0), #379, #304, #354 (shared contract acknowledgement), then #365 (retarget to `main` first).
+1. Merge decisions: #387 (P0; it conflicts with #304 in `docs/AI_SERVICE.md`, so whichever merges second needs a one-line docs resolution), #379, #304, #354 (shared contract acknowledgement), then #365 (retarget to `main` first).
 2. AI-08's gate, which also gates AI-09 to AI-13 and the AI-15 code.
 3. The four parent report questions (#367, section 9).
 4. An authorised live Bedrock and Guardrail acceptance run after the merges, including the adversarial suite.
