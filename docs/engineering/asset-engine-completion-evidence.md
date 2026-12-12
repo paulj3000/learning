@@ -1,0 +1,184 @@
+# Asset engine completion evidence (LAI-13, 2026-12-12)
+
+Status: Evidence record for owner review. Nothing here is owner acceptance: Owner QA and Complete belong to the owner.
+
+This document lists, capability by capability, what the asset engine work has delivered and the evidence for it. It also lists what is still missing and what the owner needs to check.
+
+**The rules this record follows:**
+- A merged PR is cited with its final head and its merge commit.
+- An open PR is cited with its current head, and is **not** treated as delivered.
+- Test counts come from two sources only:
+  - runs recorded in the PR or its status file at the time;
+  - the targeted re-run on `main` `7da07f8f` that LAI-13 made on 2026-12-12 for this record (the "main re-run" column).
+- No count is estimated. Browser, WebGL, end-to-end, full-suite and build gates have not run for any of this work. They are deferred to merge or release readiness under [TESTING_STRATEGY](../TESTING_STRATEGY.md).
+
+**How the main re-run was done.** It ran in a fresh worktree of `main` `7da07f8f` after `npm ci`:
+- vitest by path with `--maxWorkers=2`;
+- pytest by path on PostgreSQL with `POSTGRES_DB=lai_lai13`.
+
+All of it passed, with 0 failures.
+
+## 1. PR index
+
+| PR | Ticket | State | Head | Merge commit |
+|---|---|---|---|---|
+| #268 | LAI-ENV-02a legacy image licence audit (partial, read-only) | Merged | `750eca55` | `eb72127e` |
+| #277 | LAI-ENV-02b licence back-fill runbook | Merged | `df70f213` | `f756d97e` |
+| #307 | ASSET-LIC-01 quarantine `npc-pip-pirate`; feather replacement plan | Merged | `8c3132b4` | `f9dd26c8` |
+| #351 | ASSET-CACHE-01 scope-held handles, opt-in eviction, GPU disposal | Merged | `1a1c3006` | `677ac59b` |
+| #355 | ASSET-FALLBACK-01 shared missing-asset placeholder | Merged | `c3b23a48` | `6110eee8` |
+| #361 | ASSET-PARITY-01 TS manifest, export and `ContentAsset` parity | Merged | `a4f9c1c7` | `36d071ab` |
+| #364 | ASSET-VALID-01 report-only scale, orientation and pivot warnings | Merged | `ec696487` | `068ca0d3` |
+| #366 | ASSET-PRELOAD-01 scene preload and unload held by a `ResourceScope` | Merged | `1a9265ef` | `52408236` |
+| #300 | ASSET-NAV-01 navigation metadata contract and read-only validator | **Open** (draft) | `2974ba1f` | none |
+| #350 | ASSET-LIC-02 report-only licence gate for models and audio | **Open** (draft) | `aeacc689` | none |
+| #372 | ASSET-SOT-01 provenance on `ASSET_MANIFEST`, export schema 5 | **Open** (draft) | `5627996f` | none |
+| #381 | ASSET-BUDGET-01 model budgets in validation | **Open** (draft) | `7073b3f6` | none |
+
+**The LAI-16 PRs that adopt or guard the engine** (all merged):
+- #347: the adoption report, docs only;
+- #356: asset validation tests, head `474ae7a0`, merge commit `9a4f6e2a`;
+- #374: Crocodile Creek rows from the model-pack registry, merge commit `4630a27e`.
+
+**CI on the open heads.** #300, #350, #372 and #381 each had main merged in on 2026-12-12. Their CI was still pending when this was written. The earlier heads all passed CI: #300 `e54d3062`, #350 `d199abf5`, #372 `b4b6419d` and #381 `131c9266`. A pending run is not a pass.
+
+## 2. Capability matrix
+
+### 2.1 Registry
+
+- **Delivered.** The bundled catalogue predates LAI-13: `react/src/features/island-map/three/assets/manifest.ts` (`ASSET_MANIFEST`, `getAssetManifestEntry`), exported to `content/exported/assets.json`.
+- **Evidence.**
+  - Main re-run, vitest on `manifest.test.ts`, `assetResolver.test.ts` and `noHardCodedAssetUrls.test.ts`: **15 passed** (3 files).
+  - Main re-run, `game/src/assetUrls.test.ts` (#356): **5 passed**.
+  - Main re-run, pytest on `catalog/tests/test_bundled_asset_parity.py` and `regions/tests/test_scene_asset_registry.py` (#356): **29 passed**.
+- **Missing.**
+  - Asset ids are still declared in five places. LAI-16 is consolidating them, and LAI-13 does not touch them.
+  - The per-realm stand-in tables for Firepeak and the North Pole remain. Only the creek's was cleaned (#374).
+- **Owner checks.** Whether the five-site consolidation is in scope before release.
+
+### 2.2 GLB loading
+
+- **Delivered.** `assetLoader.ts` (`createAssetLoader`), the glTF decoders (Meshopt, KTX2) and cloning all predate LAI-13. LAI-13 added `acquireAsset` and the scope-held handles (#351; see 2.7).
+- **Evidence.** Main re-run, vitest on `assetLoader.test.ts`, `gltfDecoders.test.ts`, `ktx2Support.test.ts` and `cloneAsset.test.ts`: **47 passed** (4 files). These are Node tests with mocked or fixture bytes.
+- **Missing.** There is no browser or WebGL load test, and none is allowed during development.
+- **Owner checks.** A real-device load of each realm, as part of Owner QA.
+
+### 2.3 Animation maps
+
+- **Delivered.**
+  - The NPC `animationMap`s are seeded by `apps/npcs/*_content.py`.
+  - #356 guards them: every state is a runtime state, and every clip is declared by the model and present in the file.
+  - `manifestClipFiles.test.ts` (#356) checks that each bundled clip exists in its file.
+- **Evidence.**
+  - Main re-run, pytest `npcs/tests/test_animation_maps_name_clips.py`: **39 passed**.
+  - Main re-run, vitest `manifestClipFiles.test.ts`: **3 passed**.
+- **Missing.**
+  - **The clip-to-role map has not been built.** It waits on owner decision **D21** (retarget NPC animations) in [ASSET_OWNER_DECISIONS](../ASSET_OWNER_DECISIONS.md). D21 itself depends on D20, the Quaternius licence evidence.
+  - Orion and the Pip pirate variant have no Talk clip.
+  - The Firepeak and North Pole NPC models have not been delivered, so their maps are checked against declared clip lists only.
+- **Owner checks.** Decide D20 and D21.
+
+### 2.4 Validation
+
+- **Delivered.**
+  - Django `apps/assets/validation.py` (`validate_model`) predates LAI-13.
+  - #364 added four report-only warnings: `scale_suspect`, `origin_not_at_base`, `origin_off_centre` and `orientation_suspect`. They are documented in [GLB_VALIDATION](../processing/GLB_VALIDATION.md).
+- **Evidence.**
+  - Main re-run, pytest on `test_validation.py`, `test_model_validation_canonical.py`, `test_model_validation_results.py`, `test_model_validation_retry.py`, `test_glb_processing_parity.py` and `test_admin_validation.py`: **293 passed**.
+  - Main re-run, `test_geometry_conventions.py` (#364): **16 passed**.
+  - At #364's head, the PR recorded **3407 passed** across `apps/assets`, `npcs`, `avatars`, `regions`, `catalog` and `audio`.
+- **Missing.** The convention checks only warn. Whether any of them should become an error is not decided.
+- **Owner checks.** Look at the warnings on a few real uploads in Django Admin, and decide whether any should refuse an upload.
+
+### 2.5 Licensing
+
+- **Delivered.**
+  - #268: a read-only audit of legacy image licences. It is **partial**, and the PR recorded "not run locally; CI is the first execution".
+  - #277: the back-fill runbook. The runbook has **not been executed**, because doing so needs owner-authorised data and S3 work.
+  - #307: `npc-pip-pirate` is quarantined, with a feather replacement plan.
+- **Evidence.**
+  - Main re-run, pytest on `test_image_licence_audit.py`, `npcs/tests/test_pip_pirate_quarantine.py` and `test_pip_pirate_variant.py`: **36 passed**.
+  - At #307's head, the PR recorded `apps/npcs` plus `apps/assets`: **1791 passed**.
+- **Open, not delivered.**
+  - **#350**: the report-only licence gate for models and audio. At `d199abf5` it recorded **59 passed** on the gate and audit files and **1831 passed** on `npcs`, `avatars`, `regions` and `catalog`. At the merged head `aeacc689`, LAI-13 re-ran the gate file (**37 passed**) and `test_preview`, `test_lifecycle` and `test_geometry_conventions` (**76 passed**).
+  - **#372**: the provenance fields (see 2.10).
+- **Missing.**
+  - The gate is report-only.
+  - The legacy image back-fill has not been run.
+  - The pirate model's replacement has not been delivered.
+- **Owner checks.**
+  - Authorise or decline running the #277 runbook.
+  - Decide whether the #350 gate should ever block.
+  - D20: #372 records Quaternius models (`npc-harbor-master`, `npc-professor-ticktock`) as `CC0-1.0`. That depends on the D20 evidence.
+
+### 2.6 Fallback
+
+- **Delivered.** #355 added the shared missing-asset placeholder (`missingAssetIdOf`) and `acquireAsset(..., { onMissing: 'placeholder' })`. The default stays `'reject'`. The behaviour is documented in [ASSET_LIBRARY](../ASSET_LIBRARY.md).
+- **Evidence.**
+  - Main re-run, vitest on `missingAsset.test.ts` and `runtime/missingModelPlaceholders.engine.test.ts`: **18 passed** (2 files).
+  - At #355's head, the PR recorded **240 passed** in 20 files. Its `runtime` folder run had **7 failures**, all in `ThreeLocationWorldView.test.tsx`. They were shown to fail identically on unmodified `main` `8c888709`, and they belong to LAI-14.
+- **Missing.** No realm code calls `acquireAsset` with `onMissing: 'placeholder'` yet. On `main` its only callers are `assetLoader.ts` and `scenePreload.ts`. Realm adoption belongs to LAI-16.
+- **Owner checks.** Once a realm adopts it, look at the placeholder in Owner QA.
+
+### 2.7 Cache and dispose
+
+- **Delivered.** #351 added scope-held handles (`acquire` and `release` through `ResourceScope`) and opt-in eviction with `evictUnused: 'never' | 'whenUnreferenced'`, where the default is `'never'`. It also added GPU disposal on eviction.
+- **Evidence.**
+  - Main re-run, vitest on `assetLoaderCache.test.ts` and `assetLoaderRelease.test.ts`: **32 passed** (2 files).
+  - At #351's head, the PR recorded **207 passed** in 19 files. One of them is the required test showing that a realm unmount under `'never'` leaves the cache intact.
+- **Missing.**
+  - No realm opts into `'whenUnreferenced'` yet.
+  - The instanced-mesh disposal opt-in (LAI-16, stacked on #351) has no PR yet.
+  - There has been no memory profiling in a browser.
+- **Owner checks.** Approve a realm opting in, and run a memory check on a device at release readiness.
+
+### 2.8 Preload
+
+- **Delivered.**
+  - #366 added `preloadAssets(ids, scope, options)`. Its default is `onMissing: 'placeholder'`, and its concurrency defaults to 4.
+  - It also added `preloadScene(sceneId, scope)` in `scenePreload.ts`. The scene id is the slug that `getLocationAssets` keys by, treated as opaque. An unknown scene gives no ids and warns once.
+- **Evidence.**
+  - Main re-run, vitest `scenePreload.test.ts`: **14 passed**.
+  - At #366's head, the PR recorded **227 passed** in 21 files.
+  - Main re-run of the whole assets folder: **224 passed** in 21 files.
+- **Missing.** No realm calls `preloadScene` yet. Region scenes from Django are not covered, because the resolver reads only the bundled location assets.
+- **Owner checks.** Approve realm adoption, which belongs to LAI-16.
+
+### 2.9 Budgets
+
+- **Delivered:** nothing on `main`.
+- **Open, not delivered: #381 at `7073b3f6`.** It sets these limits:
+  - at most 2 MiB per file;
+  - at most 10,000 triangles per prop and 15,000 per character;
+  - one allowlist entry, `npc-pip-pirate` (tracked on Trello `ASSET-BUDGET-EX-01`).
+
+  At `131c9266` it recorded `test_model_budgets.py` **19 passed**, and **3410 passed** across six apps. After main was merged in (`7073b3f6`), LAI-13 re-ran the budget, convention, validation, preview and lifecycle files: **160 passed**.
+- **Missing.** The owner has not made a decision. [asset-standard](../adventures/asset-standard.md) section 15 says no project-wide numeric performance budget is approved, so #381 conflicts with the standards as written.
+- **Owner checks.** Either approve the numbers and update section 15, or ship #381 as report-only.
+
+### 2.10 TS and Django parity
+
+- **Delivered.** #361 added parity tests between the TypeScript manifest, the export and Django's `ContentAsset`: the id sets, URLs, file existence and importer facts.
+- **Evidence.**
+  - At #361's head, the PR recorded **26 passed** on the parity and importer files.
+  - The main re-run is included in the registry row (2.1).
+- **Open, not delivered: #372 at `5627996f`.** It adds optional `licence`, `attribution` and `version` fields, carried through export schema 5 to `ContentAsset` with catalog migration `0011`.
+  - At `b4b6419d` it recorded **341 passed** in vitest and **3421 passed** in pytest.
+  - After main was merged in (`5627996f`), with the export, goldens and admin bundle regenerated, LAI-13 recorded pytest `apps/catalog` **287 passed** and vitest on the manifest files **9 passed**. `content:check` and `admin-preview:check` both pass.
+- **Missing.** Provenance is optional. Only 7 entries declare it.
+- **Owner checks.**
+  - The credits on those 7 entries.
+  - Whether provenance should be required for new entries.
+
+### 2.11 Navigation metadata (outside the matrix)
+
+**#300 at `2974ba1f` is open, not delivered.** It adds a navigation metadata contract and a read-only validator.
+- At `e54d3062` it recorded `apps/assets/tests` **1371 passed**.
+- After main was merged in, LAI-13 re-ran `test_navigation_metadata.py`: **57 passed**.
+
+## 3. What this record does not claim
+
+- That anything has reached Owner Accepted or Complete.
+- That browser, WebGL, Playwright, the full suites or the builds have run.
+- That CI passes on the four open heads that had main merged in on 2026-12-12. It was pending when this was written.
+- That any realm has adopted acquire, preload, eviction or the placeholder. On `main` it has not.
