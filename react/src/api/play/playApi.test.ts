@@ -312,6 +312,56 @@ describe('play API response checking', () => {
     await expect(api.getSession(SESSION_ID)).rejects.toMatchObject({ kind: 'invalid_response' });
   });
 
+  it('reads the bank hints of a chest challenge (LAI-AI-22)', async () => {
+    const { api } = setup(
+      jsonResponse(201, challengeJson({ hints: ['Count the first pile, then keep going.'] })),
+    );
+    const { value } = await api.requestChestChallenge(SESSION_ID, 'cove-chest');
+    expect(value.hints).toEqual(['Count the first pile, then keep going.']);
+  });
+
+  it('treats a challenge without hints as having none', async () => {
+    const { api } = setup(jsonResponse(201, challengeJson()));
+    const { value } = await api.requestChestChallenge(SESSION_ID, 'cove-chest');
+    expect(value.hints).toEqual([]);
+  });
+
+  it.each([
+    ['null', null],
+    ['a string', 'Count the coins.'],
+    ['an object', { text: 'Count the coins.' }],
+    ['a number', 3],
+  ])('ignores hints that are %s instead of failing the challenge', async (_label, hints) => {
+    const { api } = setup(jsonResponse(201, challengeJson({ hints })));
+    const { value } = await api.requestChestChallenge(SESSION_ID, 'cove-chest');
+    expect(value.hints).toEqual([]);
+    expect(value.challenge.operation).toBe('ADD');
+  });
+
+  it('drops unusable hint entries and keeps the good ones', async () => {
+    const hints = [
+      42,
+      '',
+      '   ',
+      null,
+      'x'.repeat(301),
+      '  Count   the coins\n slowly. ',
+      'Count the coins slowly.',
+      { text: 'no' },
+      'Look at each pile \u2014 then count.',
+      'Third.',
+      'Fourth is past the cap.',
+    ];
+    const { api } = setup(jsonResponse(201, challengeJson({ hints })));
+    const { value } = await api.requestChestChallenge(SESSION_ID, 'cove-chest');
+    expect(value.hints).toEqual([
+      'Count the coins slowly.',
+      'Look at each pile, then count.',
+      'Third.',
+    ]);
+    for (const hint of value.hints ?? []) expect(hint).not.toContain('\u2014');
+  });
+
   it('rejects a float where the contract has an integer', async () => {
     const { api } = setup(jsonResponse(201, challengeJson({ attemptNumber: 1.5 })));
     await expect(api.requestChestChallenge(SESSION_ID, 'cove-chest')).rejects.toMatchObject({

@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   getIslandsFor: vi.fn(),
   getChildProfile: vi.fn(),
   resolve: vi.fn(),
+  listAllWorldChanges: vi.fn(),
 }));
 
 vi.mock('../api/config', () => ({
@@ -32,6 +33,10 @@ vi.mock('../features/child-profile/api', () => ({
   getChildProfile: mocks.getChildProfile,
   getChildPhotoUrl: vi.fn().mockResolvedValue(null),
 }));
+vi.mock('../features/adventures/api', async (original) => ({
+  ...(await original<typeof import('../features/adventures/api')>()),
+  listAllWorldChanges: mocks.listAllWorldChanges,
+}));
 vi.mock('../api/assets/djangoAssetResolver', () => ({
   djangoAssetResolverFor: () => ({ resolve: mocks.resolve }),
 }));
@@ -39,6 +44,11 @@ vi.mock('../api/assets/djangoAssetResolver', () => ({
 import { RealmExplorerPage } from './RealmExplorerPage';
 import { RealmDetailPage } from './RealmDetailPage';
 import { clearRealmCatalogCache } from '../features/realms/useRealmCatalog';
+
+/** A link's path without its query (the registry may add `?returnTo=`). */
+function pathOf(link: HTMLElement): string {
+  return (link.getAttribute('href') ?? '').split('?')[0]!;
+}
 
 function Where() {
   const location = useLocation();
@@ -71,6 +81,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearRealmCatalogCache();
   mocks.config = { baseUrl: '' };
+  mocks.listAllWorldChanges.mockResolvedValue([]);
   mocks.getChildProfile.mockResolvedValue({
     id: 'child-1',
     nickname: 'Robin',
@@ -94,7 +105,7 @@ describe('RealmExplorerPage (AP-03)', () => {
       ),
     ).toBeInTheDocument();
     expect(await screen.findByRole('article', { name: 'Treasure Cove' })).toBeVisible();
-    expect(card("Storykeeper's Castle")).toBeInTheDocument();
+    expect(card('Storykeeper Castle')).toBeInTheDocument();
     expect(card('Firepeak Volcano')).toBeInTheDocument();
     expect(card('Creature Care Cove')).toBeInTheDocument();
     expect(
@@ -129,16 +140,19 @@ describe('RealmExplorerPage (AP-03)', () => {
     expect(within(treasure).getAllByRole('link')).toHaveLength(1);
     expect(within(treasure).getByText('Explored')).toBeInTheDocument();
     expect(within(treasure).getByRole('list', { name: 'Learn: Math' })).toBeInTheDocument();
+    // LAI-NAV-02 (D-NAV-02-A): the castle card opens the castle itself, not its Place page.
     expect(
-      within(card("Storykeeper's Castle")).getByRole('link', {
-        name: "Visit Storykeeper's Castle",
+      within(card('Storykeeper Castle')).getByRole('link', {
+        name: 'Visit Storykeeper Castle',
       }),
-    ).toHaveAttribute('href', '/island/child-1/locations/storykeeper-castle');
-    expect(
-      within(card('Firepeak Volcano')).getByRole('link', {
-        name: 'Explore Firepeak Volcano in 3D',
-      }),
-    ).toHaveAttribute('href', '/island/child-1/explore/firepeak-volcano');
+    ).toHaveAttribute(
+      'href',
+      `/island/child-1/explore/storykeeper-castle?returnTo=${encodeURIComponent('/island/child-1/realms')}`,
+    );
+    // LAI-NAV-03: Firepeak Volcano's card opens its registered destination, and only that.
+    const volcanoLinks = within(card('Firepeak Volcano')).getAllByRole('link');
+    expect(volcanoLinks.map((link) => link.textContent)).toEqual(['🧭Visit Firepeak Volcano']);
+    expect(pathOf(volcanoLinks[0]!)).toBe('/island/child-1/explore/firepeak-volcano');
     expect(screen.queryByRole('article', { name: 'django-only-meadow' })).not.toBeInTheDocument();
   });
 
@@ -156,7 +170,13 @@ describe('RealmExplorerPage (AP-03)', () => {
     mocks.getIslandsFor.mockResolvedValue(catalog);
     renderAt('/island/child-1/realms');
     const north = await screen.findByRole('article', { name: 'North Pole' });
-    expect(within(north).getByRole('link', { name: 'Explore North Pole' })).toHaveAttribute(
+    // LAI-NAV-03 R1: North Pole's only destination opens straight from the card; the preview
+    // stays as a secondary link.
+    expect(within(north).getByRole('link', { name: 'Start exploring North Pole' })).toHaveAttribute(
+      'href',
+      '/island/child-1/explore/north-pole-village',
+    );
+    expect(within(north).getByRole('link', { name: 'More about North Pole' })).toHaveAttribute(
       'href',
       '/island/child-1/realms/north-pole',
     );
@@ -170,7 +190,7 @@ describe('RealmExplorerPage (AP-03)', () => {
     ).toEqual([
       'Treasure Cove',
       'Pirate Builder Bay',
-      "Storykeeper's Castle",
+      'Storykeeper Castle',
       'Firepeak Volcano',
       'North Pole',
       'Creature Care Cove',
@@ -232,12 +252,12 @@ describe('RealmExplorerPage (AP-03)', () => {
     );
     expect(screen.queryByRole('article', { name: 'Creature Care Cove' })).not.toBeInTheDocument();
     expect(screen.getByRole('status', { name: '' })).toBeDefined();
-    expect(card("Storykeeper's Castle")).toBeInTheDocument();
+    expect(card('Storykeeper Castle')).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Treasure Cove' })).not.toBeInTheDocument();
     expect(screen.getByText('Showing 1 of 5 destinations')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Ages 3 to 4' }));
-    expect(card("Storykeeper's Castle")).toBeInTheDocument();
+    expect(card('Storykeeper Castle')).toBeInTheDocument();
 
     await userEvent.click(within(subjects).getByRole('button', { name: 'All Realms' }));
     await userEvent.click(screen.getByRole('button', { name: 'All ages' }));
@@ -495,11 +515,22 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
     expect(screen.queryByText(/could not find/i)).not.toBeInTheDocument();
   });
 
-  it('reaches North Pole from the Realm Explorer card, then its preview', async () => {
+  it('enters North Pole Village straight from the Realm Explorer card (LAI-NAV-03 R1)', async () => {
     mocks.getIslandsFor.mockResolvedValue(catalogWith());
     renderAt('/island/child-1/realms');
     const northPole = await screen.findByRole('article', { name: 'North Pole' });
+    // The primary (first) link is the destination itself, not the preview.
     await userEvent.click(within(northPole).getAllByRole('link')[0]);
+    expect(screen.getByTestId('where')).toHaveTextContent(
+      '/island/child-1/explore/north-pole-village',
+    );
+  });
+
+  it('still reaches North Pole through its preview from the secondary card link', async () => {
+    mocks.getIslandsFor.mockResolvedValue(catalogWith());
+    renderAt('/island/child-1/realms');
+    const northPole = await screen.findByRole('article', { name: 'North Pole' });
+    await userEvent.click(within(northPole).getByRole('link', { name: 'More about North Pole' }));
     await userEvent.click(await screen.findByRole('link', { name: 'Start Exploring' }));
     expect(screen.getByTestId('where')).toHaveTextContent(
       '/island/child-1/explore/north-pole-village',
@@ -525,16 +556,17 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
   });
 
   it('gives each Firepeak Place its own card, title and 3D entry on the Realm Explorer', async () => {
+    mocks.listAllWorldChanges.mockResolvedValue([{ changeKey: 'FIREPEAK_VOLCANO_AWAKENED' }]);
     mocks.getIslandsFor.mockResolvedValue(catalogWith());
     renderAt('/island/child-1/realms');
     const volcano = await screen.findByRole('article', { name: 'Firepeak Volcano' });
     const heart = card('Heart of Firepeak');
+    expect(pathOf(within(volcano).getByRole('link', { name: 'Visit Firepeak Volcano' }))).toBe(
+      '/island/child-1/explore/firepeak-volcano',
+    );
     expect(
-      within(volcano).getByRole('link', { name: 'Explore Firepeak Volcano in 3D' }),
-    ).toHaveAttribute('href', '/island/child-1/explore/firepeak-volcano');
-    expect(
-      within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
-    ).toHaveAttribute('href', '/island/child-1/explore/firepeak-heart');
+      pathOf(await within(heart).findByRole('link', { name: 'Visit Heart of Firepeak' })),
+    ).toBe('/island/child-1/explore/firepeak-heart');
     const titles = screen
       .getAllByRole('article')
       .map((article) => within(article).getByRole('heading').textContent);
@@ -542,6 +574,7 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
   });
 
   it('enters the Heart of Firepeak from the home Realm preview', async () => {
+    mocks.listAllWorldChanges.mockResolvedValue([{ changeKey: 'FIREPEAK_VOLCANO_AWAKENED' }]);
     mocks.getIslandsFor.mockResolvedValue(catalogWith());
     renderAt('/island/child-1/realms/learning-adventure-island');
     const places = await screen.findByRole('region', {
@@ -549,8 +582,80 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
     });
     const heart = within(places).getByRole('article', { name: 'Heart of Firepeak' });
     await userEvent.click(
-      within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
+      await within(heart).findByRole('link', { name: 'Visit Heart of Firepeak' }),
     );
     expect(screen.getByTestId('where')).toHaveTextContent('/island/child-1/explore/firepeak-heart');
+  });
+
+  describe("the Heart's prerequisite on its card (LAI-NAV-03, LAI 06 gate)", () => {
+    const heartCard = async () => {
+      mocks.getIslandsFor.mockResolvedValue(catalogWith());
+      renderAt('/island/child-1/realms');
+      return screen.findByRole('article', { name: 'Heart of Firepeak' });
+    };
+
+    it('shows the calm locked note, and no way in, until the volcano is finished', async () => {
+      const heart = await heartCard();
+      expect(
+        await within(heart).findByText(
+          'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
+        ),
+      ).toBeInTheDocument();
+      expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it("keeps the card's own 3D link while world changes are still loading (unknown, not locked)", async () => {
+      mocks.listAllWorldChanges.mockReturnValue(new Promise(() => undefined));
+      const heart = await heartCard();
+      expect(
+        within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
+      ).toHaveAttribute('href', '/island/child-1/explore/firepeak-heart');
+      expect(within(heart).queryByText(/way into the mountain/)).not.toBeInTheDocument();
+    });
+
+    it("keeps the card's own 3D link when world changes fail to load", async () => {
+      mocks.listAllWorldChanges.mockRejectedValue(new Error('offline'));
+      const heart = await heartCard();
+      await waitFor(() => expect(mocks.listAllWorldChanges).toHaveBeenCalled());
+      expect(
+        within(heart).getByRole('link', { name: 'Explore Heart of Firepeak in 3D' }),
+      ).toHaveAttribute('href', '/island/child-1/explore/firepeak-heart');
+      expect(within(heart).queryByText(/way into the mountain/)).not.toBeInTheDocument();
+    });
+  });
+});
+
+describe('RealmExplorerPage: Storykeeper Castle direct entry (LAI-NAV-02)', () => {
+  const castleCard = () => screen.findByRole('article', { name: 'Storykeeper Castle' });
+  const childWith = (ageBand: string) =>
+    mocks.getChildProfile.mockResolvedValue({
+      id: 'child-1',
+      nickname: 'Robin',
+      ageBand,
+      avatarKey: 'fox',
+      avatarPhotoKey: null,
+    });
+
+  it.each(['PATHFINDER', 'EXPLORER'])('opens the 3D castle directly for a %s', async (ageBand) => {
+    childWith(ageBand);
+    renderAt('/island/child-1/realms');
+    const castle = await castleCard();
+    expect(within(castle).getByRole('link', { name: 'Visit Storykeeper Castle' })).toHaveAttribute(
+      'href',
+      `/island/child-1/explore/storykeeper-castle?returnTo=${encodeURIComponent('/island/child-1/realms')}`,
+    );
+  });
+
+  it("starts Quill's Picture Story directly for a Sprout (D-NAV-02-A)", async () => {
+    childWith('SPROUT');
+    renderAt('/island/child-1/realms');
+    const castle = await castleCard();
+    const href = within(castle)
+      .getByRole('link', { name: 'Visit Storykeeper Castle' })
+      .getAttribute('href');
+    expect(href).toMatch(
+      /^\/island\/child-1\/locations\/storykeeper-castle\/adventures\/quills-picture-story\?returnTo=/,
+    );
+    expect(href).not.toMatch(/\/locations\/storykeeper-castle(\?|$)/);
   });
 });

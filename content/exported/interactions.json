@@ -89,7 +89,7 @@
         {
           "action": {
             "kind": "SHOW_MESSAGE",
-            "message": "WELCOME HARBOR — Bridge: east. Forest: west. Castle: north."
+            "message": "Welcome Harbor. The bridge is east. The forest is west. The castle is north."
           },
           "id": "dock-sign",
           "requirements": [
@@ -753,7 +753,7 @@
         {
           "action": {
             "kind": "NAVIGATE",
-            "to": "locations/castle-writing-room"
+            "to": "world/castle-writing-room"
           },
           "id": "castle-last-bookshelf",
           "requirements": [

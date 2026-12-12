@@ -7,11 +7,12 @@ import type { AdventureDefinition } from '../engine/types';
  * unchanged Adventure Engine exactly like any other adventure (CLAUDE.md
  * section 7: AI/story layers never decide correctness) — the Story Engine
  * (`src/features/story/`) only decides *when* to embed one, not how it
- * grades a child's answer. `locationSlug: 'ember-mountain'` is a
- * story-only pseudo-location: it deliberately does not match any entry in
- * `src/features/island/locations.ts`, so these adventures never surface on
- * an `IslandLocationPage` — they are only ever reachable through the Story
- * Engine's own chapter runner. There is no chapter-4 adventure here: "The
+ * grades a child's answer. The adventures belong to The Dragon's Sanctuary
+ * (`locationSlug: 'dragons-sanctuary'`, LAI-NAV-03 M-SEC-1), the secret Place
+ * the story unlocks, so that Place counts and offers them. Their
+ * WORLD_CHANGE payloads keep the story-only `'ember-mountain'` slug on
+ * purpose: saved world changes, unlock keys and protected changes are keyed
+ * on it, and moving it would orphan or duplicate a child's progress. There is no chapter-4 adventure here: "The
  * Dragon's Cave" is narration and a reflection moment with no graded
  * challenge (see `src/features/story/content/dragonOfEmberMountain.ts`),
  * matching the roadmap's own chapter-4 description.
@@ -25,7 +26,7 @@ export const DRAGON_CHAPTER_1_BROKEN_PATH: AdventureDefinition = {
   slug: 'dragon-chapter-1-broken-path',
   version: 1,
   title: 'The Broken Path',
-  locationSlug: 'ember-mountain',
+  locationSlug: 'dragons-sanctuary',
   ageBands: ['PATHFINDER'],
   entryStepId: 'inspect-path',
   steps: [
@@ -140,7 +141,7 @@ export const DRAGON_CHAPTER_2_WHISPERING_FOREST: AdventureDefinition = {
   slug: 'dragon-chapter-2-whispering-forest',
   version: 1,
   title: 'The Whispering Forest',
-  locationSlug: 'ember-mountain',
+  locationSlug: 'dragons-sanctuary',
   ageBands: ['PATHFINDER'],
   entryStepId: 'enter-forest',
   steps: [
@@ -250,7 +251,7 @@ export const DRAGON_CHAPTER_3_DRAGON_TRACKS: AdventureDefinition = {
   slug: 'dragon-chapter-3-dragon-tracks',
   version: 1,
   title: 'Dragon Tracks',
-  locationSlug: 'ember-mountain',
+  locationSlug: 'dragons-sanctuary',
   ageBands: ['PATHFINDER'],
   entryStepId: 'find-tracks',
   steps: [
@@ -353,7 +354,7 @@ export const DRAGON_CHAPTER_5_SAVE_THE_DRAGON: AdventureDefinition = {
   slug: 'dragon-chapter-5-save-the-dragon',
   version: 1,
   title: 'Save the Dragon',
-  locationSlug: 'ember-mountain',
+  locationSlug: 'dragons-sanctuary',
   ageBands: ['PATHFINDER'],
   entryStepId: 'what-the-dragon-needs',
   steps: [

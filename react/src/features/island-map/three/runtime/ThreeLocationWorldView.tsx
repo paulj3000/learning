@@ -16,6 +16,7 @@ import { WorldStage } from '../WorldStage';
 import { GameplayMenus, type GameplayMenu } from '../GameplayMenus';
 import { WorldHud, type WorldHudBackpackItem } from '../WorldHud';
 import { PlatformingChoiceControl } from '../PlatformingChoiceControl';
+import { GuideArrow } from '../GuideArrow';
 import { WorldEngineEventBus } from '../worldEngineEvents';
 import {
   areRequirementsMet,
@@ -318,6 +319,23 @@ export function ThreeLocationWorldView({
     visit and quietly do nothing.
   */
   const [engine, setEngine] = useState<LocationEngine | null>(null);
+  // GitHub #221: guidance toward the next activity, only where the manifest opts in.
+  const guidanceOn = readyManifest?.guidance?.nextActivity === true;
+  const [guideTarget, setGuideTarget] = useState<string | null>(null);
+  const guide = useMemo(
+    () =>
+      guidanceOn && engine
+        ? {
+            setTarget: (entityId: string | null) => {
+              const shown = engine.guide?.setTarget(entityId) ?? false;
+              setGuideTarget(shown ? entityId : null);
+            },
+            pulse: (seconds?: number) => engine.guide?.pulse(seconds),
+          }
+        : null,
+    [guidanceOn, engine],
+  );
+  const guideBearing = useCallback(() => engineRef.current?.guide?.bearing() ?? null, []);
   /*
     LAI-JMP-01a: the perspective. The child's saved choice goes into the
     engine; the engine reports every change (V, the HUD button, the gamepad,
@@ -858,6 +876,9 @@ export function ThreeLocationWorldView({
             setCameraModeState(ready.cameraMode?.() ?? null);
           }}
         />
+        {guide && guideTarget && !openInteraction && !claimed && !openExtension ? (
+          <GuideArrow bearing={guideBearing} />
+        ) : null}
         <WorldHud
           questCue={companionQuestCue ?? snapshot.questCue}
           companionName={snapshot.companionName}
@@ -924,6 +945,7 @@ export function ThreeLocationWorldView({
           hudSlot={hudSlot}
           speechSlot={speechSlot}
           refreshWorld={refreshWorld}
+          guide={guide}
         />
       ))}
       {openInteraction ? (

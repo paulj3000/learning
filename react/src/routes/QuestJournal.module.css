@@ -121,12 +121,6 @@
   border: 0;
 }
 
-.backLink {
-  align-self: flex-start;
-  font-weight: 600;
-  color: var(--color-primary);
-}
-
 .startButton {
   align-self: flex-start;
   padding: var(--space-3) var(--space-5);
