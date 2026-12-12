@@ -70,7 +70,7 @@ agent manager.
 | `ObjectiveSubjectId` | Its string form, `<kind>:<id>` with the id exactly as authored: `npc:pip`, `item:brass-key`, `place:pirate-builder-bay`. |
 | `OBJECTIVE_SUBJECT_KIND` | The subject kind each quest primitive names. `LEARN` has none (a skill has no place). |
 | `ObjectiveLocation` | The join's answer: a `DestinationNode.id`, and the scene entity id `guide.setTarget` takes, or null when the subject is the destination itself. NAV-ENGINE-03's `ObjectiveTarget` is this shape; #378 can make it an alias. |
-| `ObjectivePlacement` | One row of the join: a subject, its location, and the age bands whose scene variant holds it. |
+| `ObjectivePlacement` | One row of the join: a subject, its location, and the age bands whose scene variant holds it. These bands select a scene variant only; how much guidance a band gets is NAV-ENGINE-03's `GUIDANCE_PROFILES` (owner OD-12). |
 | `ObjectivePlacementIndex` | Every placement, keyed by subject id. A subject may stand in more than one destination. |
 
 | Primitive | Subject | Field |
