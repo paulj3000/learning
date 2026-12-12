@@ -116,7 +116,14 @@ quest's authored title and stage heading. `recent_level` is not yet computed ser
 5. Model call. Timeout, throttle, access denied, unavailable: `ERROR` with that category.
    Unparseable reply: `INVALID_SCHEMA`.
 6. Guardrail intervened: `BLOCKED_GUARDRAIL`, the redirect line, a SafetyEvent (SYSTEM).
-7. Contract validation (exact ports of the TypeScript validators): `INVALID_CONTENT`.
+7. Malformed values, for every provider and the cache (`providers/structured.py:check_values`):
+   a string with a lone surrogate, a NUL, another control character (tab, newline and carriage
+   return excepted) or a bidirectional override (U+202A to U+202E), a non-finite number, or
+   nesting deeper than 16 levels is `INVALID_SCHEMA` / `INVALID_RESPONSE` with authored content.
+   Before this check, a lone surrogate in a turn made the response fail with HTTP 500. The JSON
+   parser also refuses NaN or Infinity, a key repeated in one object, and nesting deep enough to
+   raise RecursionError. Then contract validation (exact ports of the TypeScript validators,
+   unchanged): `INVALID_CONTENT`.
 8. Django output policy (`content_safety.boundary_violations`): secrecy, dependency, claims of
    humanity or loneliness, impersonation, diagnosis or discipline, contact details, and learning
    judgments (now on the companion too): `INVALID_CONTENT` plus a SafetyEvent (OUTPUT).

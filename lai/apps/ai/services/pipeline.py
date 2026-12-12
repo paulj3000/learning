@@ -28,7 +28,11 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
    cache when the turn is cacheable.
 6. Guardrail intervention: BLOCKED_GUARDRAIL, the redirect line, a SafetyEvent (SYSTEM). The
    blocked text never leaves the provider.
-7. Contract validation (the golden-vector ports): INVALID_CONTENT, authored content.
+7. Malformed values (`providers/structured.py:check_values`, child-facing): a string with a
+   lone surrogate, NUL, other control character or bidirectional override, a non-finite number
+   or an absurdly deep value is INVALID_SCHEMA / INVALID_RESPONSE, authored content, whatever
+   provider produced it. Then contract validation (the golden-vector ports): INVALID_CONTENT,
+   authored content.
 8. Django's output policy (`boundary_violations`): INVALID_CONTENT, a SafetyEvent (OUTPUT).
 9. Model disposition REDIRECT or STOP: the redirect line, a SafetyEvent (OUTPUT).
 10. Otherwise the validated turn.
@@ -61,6 +65,7 @@ from ..providers.base import (
     ProviderError,
 )
 from ..providers.privacy import PrivacyReviewError
+from ..providers.structured import check_values
 from . import auditing, circuit, response_cache, usage
 from .costs import estimate_microusd
 from .safety import screen_untrusted_text
@@ -367,6 +372,13 @@ def _checked(spec: TurnSpec, audit: auditing.AuditFields, output, *, response=No
             SafetyAction.REPLACED_WITH_FALLBACK,
         )
         return (spec.redirect("REDIRECT"), event), "SAFETY"
+
+    try:
+        check_values(output, child_facing=True)
+    except InvalidModelResponse:
+        audit.validation_status = Status.INVALID_SCHEMA
+        audit.failure_category = FailureCategory.INVALID_RESPONSE
+        return spec.fallback(True), "FALLBACK"
 
     result = spec.validate(output)
     if not result.valid:
