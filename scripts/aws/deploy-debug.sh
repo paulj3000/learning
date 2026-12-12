@@ -123,13 +123,21 @@ if [ "$mode" = outputs ]; then
 fi
 
 # A stopped environment cannot be updated: CloudFormation fails on a stopped RDS instance.
-if [ "$mode" = execute ] && selected "$DEV_PLATFORM_STACK" && dev_stack_exists "$DEV_PLATFORM_STACK"; then
-    db=$(dev_out DatabaseIdentifier)
-    rds_state=$(dev_rds_state "${db:-lai-dev}")
-    ec2_state=$(dev_ec2_state "$(dev_out InstanceId)")
-    if [ "$rds_state" != available ] || [ "$ec2_state" != running ]; then
-        die "$EX_NOT_RUNNING" "the environment is not running (EC2 $ec2_state, RDS $rds_state); run scripts/aws/manage-dev.sh start before updating $DEV_PLATFORM_STACK"
-    fi
+if [ "$mode" = execute ] && selected "$DEV_PLATFORM_STACK"; then
+    platform_status=$(dev_stack_status "$DEV_PLATFORM_STACK")
+    # A CREATE change set from --plan leaves a REVIEW_IN_PROGRESS stack with no resources.
+    # It is not a deployed platform and must not be subjected to the running-host check.
+    case "$platform_status" in
+        "" | REVIEW_IN_PROGRESS | DELETE_COMPLETE) ;;
+        *)
+            db=$(dev_out DatabaseIdentifier)
+            rds_state=$(dev_rds_state "${db:-lai-dev}")
+            ec2_state=$(dev_ec2_state "$(dev_out InstanceId)")
+            if [ "$rds_state" != available ] || [ "$ec2_state" != running ]; then
+                die "$EX_NOT_RUNNING" "the environment is not running (EC2 $ec2_state, RDS $rds_state); run scripts/aws/manage-dev.sh start before updating $DEV_PLATFORM_STACK"
+            fi
+            ;;
+    esac
 fi
 
 # --- step 4: conflicting stacks -----------------------------------------------------------------
