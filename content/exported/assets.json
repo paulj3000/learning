@@ -7,9 +7,11 @@
       "url": "/models/ground-tile.gltf"
     },
     {
+      "attribution": "Kenney, Fantasy Town Kit 2.0",
       "clips": [],
       "id": "rock",
       "kind": "kit-piece",
+      "licence": "CC0-1.0",
       "url": "/models/kenney-rock-small.glb"
     },
     {
@@ -55,9 +57,11 @@
       "url": "/models/bridge-plank-repaired.gltf"
     },
     {
+      "attribution": "Kenney, Castle Kit 2.0",
       "clips": [],
       "id": "foliage-tree",
       "kind": "kit-piece",
+      "licence": "CC0-1.0",
       "lod": {
         "distanceMeters": 14,
         "lowDetailId": "foliage-tree-lod1"
@@ -65,9 +69,11 @@
       "url": "/models/kenney-tree-large.glb"
     },
     {
+      "attribution": "Kenney, Castle Kit 2.0",
       "clips": [],
       "id": "foliage-tree-lod1",
       "kind": "kit-piece",
+      "licence": "CC0-1.0",
       "url": "/models/kenney-tree-small.glb"
     },
     {
@@ -95,6 +101,7 @@
       "url": "/models/companion-chatty.gltf"
     },
     {
+      "attribution": "Quaternius, Ultimate Modular Men (Feb 2022)",
       "clips": [
         "Idle",
         "Walk",
@@ -102,9 +109,11 @@
       ],
       "id": "npc-harbor-master",
       "kind": "character",
+      "licence": "CC0-1.0",
       "url": "/models/npc-harbor-master.gltf"
     },
     {
+      "attribution": "Quaternius, Ultimate Modular Men (Feb 2022)",
       "clips": [
         "Idle",
         "Walk",
@@ -112,6 +121,7 @@
       ],
       "id": "npc-professor-ticktock",
       "kind": "character",
+      "licence": "CC0-1.0",
       "url": "/models/npc-professor-ticktock.gltf"
     },
     {
@@ -173,15 +183,19 @@
       "url": "/models/collectible-gem.gltf"
     },
     {
+      "attribution": "Kay Lousberg, KayKit Dungeon Remastered 1.0",
       "clips": [],
       "id": "ground-tile-stone",
       "kind": "kit-piece",
+      "licence": "CC0-1.0",
       "url": "/models/kaykit-floor-tile-large.glb"
     },
     {
+      "attribution": "Kay Lousberg, KayKit Dungeon Remastered 1.0",
       "clips": [],
       "id": "ceiling-tile",
       "kind": "kit-piece",
+      "licence": "CC0-1.0",
       "url": "/models/kaykit-floor-wood-large-dark.glb"
     },
     {
@@ -903,5 +917,5 @@
       "regionSlug": "wonderwild-forest"
     }
   ],
-  "schemaVersion": 4
+  "schemaVersion": 5
 }

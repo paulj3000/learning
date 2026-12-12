@@ -96,7 +96,10 @@ def upload_version(
 
     `extra_metadata` (TR-PALM-03: provenance, licence, how a pack model was prepared) is merged
     into the version's metadata beside what validation detected; validation's own keys win. Like
-    the rest of the metadata it becomes immutable once the version is published.
+    the rest of the metadata it becomes immutable once the version is published. For a model or
+    audio file, a provenance record that is missing, unconfirmed, not permitted or names a
+    quarantined asset adds a `licence_*` warning to the validation report (ASSET-LIC-02, report
+    only: it refuses nothing).
 
     A file that fails validation is never stored and makes no row: the admin sees the findings
     and nothing needs cleaning up. A storage or database failure, or a refused job submission,
@@ -117,6 +120,14 @@ def upload_version(
         raise AssetActionRefused(
             "invalid_file", "The file did not pass validation.", result.findings
         )
+    # ASSET-LIC-02 (owner D-LIC-3): a model or audio version without a verified, permitted
+    # licence, or of a quarantined asset, gets a warning in its validation report. Report only:
+    # nothing here refuses, and publishing is unchanged (`licences.publish_refusal` still refuses
+    # every quarantined asset).
+    from .licence_audit import licence_gate_findings
+
+    for code, message in licence_gate_findings(asset.asset_id, result.format, extra_metadata):
+        result.warn(code, message)
     sha256, size = sha256_of(upload)
     if dry_run:
         if asset.pk is not None:
