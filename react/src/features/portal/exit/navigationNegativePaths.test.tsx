@@ -127,23 +127,20 @@ describe('island exit negative paths (LAI-15)', () => {
    * sign-in page. Fixed in #313 (LAI-NAV-16g): `IslandExitContext.leaveNow` does not navigate once
    * its provider has unmounted or the sign-out bypass is on.
    */
-  it(
-    'the session ending mid-exit leaves the parent on sign-in, remembering their page',
-    async () => {
-      let finish: () => void = () => undefined;
-      renderIsland(() => new Promise<void>((resolve) => (finish = resolve)));
-      await screen.findByText('Forest');
+  it('the session ending mid-exit leaves the parent on sign-in, remembering their page', async () => {
+    let finish: () => void = () => undefined;
+    renderIsland(() => new Promise<void>((resolve) => (finish = resolve)));
+    await screen.findByText('Forest');
 
-      act(() => exitHandle!.requestLeave());
-      act(() => reportSessionExpired());
-      expect(await screen.findByTestId('where')).toHaveTextContent(`/signin from ${START}`);
+    act(() => exitHandle!.requestLeave());
+    act(() => reportSessionExpired());
+    expect(await screen.findByTestId('where')).toHaveTextContent(`/signin from ${START}`);
 
-      await act(async () => finish());
-      await waitFor(() =>
-        expect(screen.getByTestId('where')).toHaveTextContent(`/signin from ${START}`),
-      );
-    },
-  );
+    await act(async () => finish());
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent(`/signin from ${START}`),
+    );
+  });
 
   it('signing out mid-exit sends the parent to sign in, and the island is gone', async () => {
     let finish: () => void = () => undefined;
