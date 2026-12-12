@@ -831,10 +831,10 @@ def effects(stand_in_entities: list[tuple[str, str]]) -> dict:
 # --- placements --------------------------------------------------------------------------------
 
 # asset id -> (runtime kind, category, display name). Declared as Django-created `ContentAsset`
-# rows with no version: the game draws a stand-in until a GLB is published for the id.
+# rows with no version: the game draws a stand-in until a GLB is published for the id. Only the
+# Heart's own models: the Firepeak models it reuses (the volcano and the crystal pedestal) are
+# defined once, by `firepeak_seed.FIREPEAK_ASSETS`, and the seed takes their rows from there.
 ASSET_DEFS = {
-    "firepeak-volcano-main": ("kit-piece", "scenery", "Firepeak volcano"),
-    "firepeak-crystal-pedestal": ("prop", "prop", "Ancient pedestal"),
     "firepeak-flint": ("character", "npc", "Flint"),
     "firepeak-kindle": ("character", "npc", "Kindle"),
     "firepeak-professor-basalt": ("character", "npc", "Professor Basalt"),
