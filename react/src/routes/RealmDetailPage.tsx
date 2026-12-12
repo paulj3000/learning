@@ -11,6 +11,9 @@ import { buildRealms, type Realm } from '../features/realms/realmCatalog';
 import { themeFor } from '../features/realms/realmThemes';
 import { RealmLoadError } from '../features/realms/RealmNotices';
 import { useRealmCatalog } from '../features/realms/useRealmCatalog';
+import { useWorldChangeKeys } from '../features/realms/useWorldChangeKeys';
+import type { AgeBand } from '../api/play/types';
+import { placeCardEntry, splitLinkedArea } from '../features/portal/destinations/placeEntry';
 
 /**
  * A Realm's preview (AP-03) at `/island/:childId/realms/:realmId`: its picture, words, subjects
@@ -38,6 +41,8 @@ function backHref(childId: string, state: unknown): string {
 function RealmDetail({ childId, realmId }: { childId?: string; realmId?: string }) {
   const location = useLocation();
   const { state, retry } = useRealmCatalog(childId);
+  // LAI-NAV-03: for the registry prerequisites of Place cards (unknown until loaded).
+  const worldChangeKeys = useWorldChangeKeys(childId);
   const resolveImage = useMemo(() => (childId ? imageResolverFor(childId) : null), [childId]);
 
   if (!childId || state.status === 'not-found') {
@@ -83,14 +88,32 @@ function RealmDetail({ childId, realmId }: { childId?: string; realmId?: string 
             </p>
           ) : null}
 
-          {realm ? <RealmPreview realm={realm} /> : null}
+          {realm ? (
+            <RealmPreview
+              realm={realm}
+              childId={childId}
+              ageBand={state.status === 'ready' ? state.child.ageBand : null}
+              worldChangeKeys={worldChangeKeys}
+            />
+          ) : null}
         </div>
       </ImageResolverProvider>
     </IslandLayout>
   );
 }
 
-function RealmPreview({ realm }: { realm: Realm }) {
+function RealmPreview({
+  realm,
+  childId,
+  ageBand,
+  worldChangeKeys,
+}: {
+  realm: Realm;
+  childId: string;
+  ageBand: AgeBand | null;
+  /** LAI-NAV-03: the child's world-change keys for Place prerequisites; unknown until loaded. */
+  worldChangeKeys: ReadonlySet<string> | undefined;
+}) {
   const theme = themeFor(realm.slug);
   const locked = realm.state === 'LOCKED';
   const placesHeading = `realm-places-${realm.slug}`;
@@ -179,11 +202,32 @@ function RealmPreview({ realm }: { realm: Realm }) {
             Places in {realm.title}
           </h2>
           <ul className="m-0 grid list-none gap-6 p-0 min-[48rem]:grid-cols-2 min-[80rem]:grid-cols-3">
-            {realm.places.map((place) => (
-              <li key={place.slug} className="flex min-w-0">
-                <PlaceCard place={place} realmTitle={realm.title} />
-              </li>
-            ))}
+            {/* LAI-NAV-01: one card per destination; a Place with its own entry opens it. */}
+            {realm.places.flatMap((whole) =>
+              splitLinkedArea(whole).map(({ place, part }) => {
+                // The page this card is on is where the destination's exit returns (R4, D1-R).
+                const entry =
+                  part === 'area'
+                    ? null
+                    : placeCardEntry(
+                        childId,
+                        place.slug,
+                        ageBand,
+                        `/island/${childId}/realms/${realm.slug}`,
+                        worldChangeKeys,
+                      );
+                return (
+                  <li key={`${place.slug}:${part}`} className="flex min-w-0">
+                    <PlaceCard
+                      place={place}
+                      realmTitle={realm.title}
+                      displayTitle={part === 'area' && whole.area ? whole.area.title : place.title}
+                      entry={entry ?? undefined}
+                    />
+                  </li>
+                );
+              }),
+            )}
           </ul>
         </section>
       ) : null}

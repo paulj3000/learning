@@ -568,7 +568,14 @@ def _read(ctx, schema, post, base, parts, problems, required):  # noqa: PLR0911,
         disc = _discriminator(variants)
         if disc is None:
             return _read_json(post, parts, problems, required)
-        return _read_union(ctx, variants, disc, post, base, parts, problems)
+        value = _read_union(ctx, variants, disc, post, base, parts, problems)
+        # The same rule as an optional object below: the form always posts the kind select, so an
+        # optional union the body never had stays absent unless the author typed something into it.
+        # (LAI-NAV-01: an optional step `scene` was being saved onto every step.)
+        untouched = not required and base is MISSING
+        if untouched and _blank({k: v for k, v in value.items() if k != disc}):
+            return MISSING
+        return value
     kind = schema.get("type")
     name = _name(parts)
     if kind == "object":

@@ -76,6 +76,12 @@ export interface PlayableDestination {
   scene?: { regionId: string; spawnId: string | null };
   /** Where the destination's own exit goes and what it says (R4, D1-R). */
   returnTo: ReturnTarget;
+  /**
+   * D-NAV-16 (owner, 2026-12-08): this is its Realm's main destination (the Realm hub). Every
+   * other destination in the Realm offers "Back to <Realm>" to it; the hub itself does not. The
+   * home Realm's hub is Welcome Harbor, whose own exit covers it.
+   */
+  realmHub?: true;
   /** Unlocks, ownership and age band are always Django's answer (R5). */
   gate: 'server';
   /**
@@ -108,6 +114,7 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     id: 'welcome-harbor',
     title: WELCOME_HARBOR_TITLE,
     realmSlug: HOME_REALM,
+    realmHub: true,
     entries: { default: { to: { kind: 'island-explorer' } } },
     returnTo: { to: { kind: 'realm-explorer' }, title: 'Realms' },
     gate: 'server',
@@ -210,7 +217,8 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     realmSlug: HOME_REALM,
     entries: { default: area('firepeak-heart') },
     scene: { regionId: 'firepeak-heart', spawnId: 'fh-cp-landing' },
-    returnTo: HARBOR,
+    // D-NAV-16: the Heart's step back within the Firepeak adventure is the volcano.
+    returnTo: { to: { kind: 'area', regionId: 'firepeak-volcano' }, title: 'Firepeak Volcano' },
     gate: 'server',
     prerequisite: { worldChange: 'FIREPEAK_VOLCANO_AWAKENED' },
     lockedHint:
@@ -220,6 +228,7 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     id: 'north-pole-village',
     title: 'North Pole Village',
     realmSlug: 'north-pole',
+    realmHub: true,
     entries: { default: area('north-pole-village') },
     scene: { regionId: 'north-pole-village', spawnId: 'np-cp-landing' },
     returnTo: { to: { kind: 'realm', realmSlug: 'north-pole' }, title: 'North Pole' },

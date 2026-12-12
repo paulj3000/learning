@@ -44,6 +44,26 @@ export interface WorldChangePayload {
   locationSlug: string;
 }
 
+/**
+ * A picture of what a step asks about, drawn beside its prompt (LAI-NAV-01, owner QA finding 6:
+ * "look at the bridge" showed no bridge). Display only: it never decides correctness, and the
+ * prompt text still carries the question, so a step reads the same without it. Counting what the
+ * picture shows is the point, so it is served to the child as authored (it holds no answer key).
+ */
+export interface BridgeStepScene {
+  kind: 'bridge';
+  /** Deck slots, left to right. */
+  planks: number;
+  /** Slots with no plank yet (0-based), drawn as dashed outlines with a marker. */
+  missing: number[];
+  /** Slots whose plank was just put back (0-based), drawn in the repaired wood. */
+  repaired?: number[];
+  /** A future approved 2D asset for this picture (LAI 07); the drawn bridge is used until then. */
+  assetId?: string;
+}
+
+export type StepScene = BridgeStepScene;
+
 /** Content each step needs to render; kept concrete rather than a generic blob. */
 export type PresentationSpec =
   | {
@@ -58,9 +78,16 @@ export type PresentationSpec =
        * remains the deterministic, authored source of truth.
        */
       aiNarrated?: boolean;
+      scene?: StepScene;
     }
-  | { kind: 'number-input'; prompt: string; correctValue: number }
-  | { kind: 'choice'; prompt: string; options: ChoiceOption[]; correctOptionId: string }
+  | { kind: 'number-input'; prompt: string; correctValue: number; scene?: StepScene }
+  | {
+      kind: 'choice';
+      prompt: string;
+      options: ChoiceOption[];
+      correctOptionId: string;
+      scene?: StepScene;
+    }
   | { kind: 'ordering'; prompt: string; items: ChoiceOption[]; correctOrder: string[] }
   | { kind: 'matching'; prompt: string; pairs: Array<{ leftId: string; rightId: string }> }
   | { kind: 'short-response'; prompt: string; options: ChoiceOption[]; acceptedOptionIds: string[] }

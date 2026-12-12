@@ -1,5 +1,12 @@
 import type { AdventureDefinition } from '../engine/types';
 
+/*
+  LAI-NAV-01 (owner QA finding 6, 2026-12-06): every step now shows the bridge it talks about
+  (`scene`), the opening says what the child is about to do, and the count prompt says what to
+  look for. Step ids, answers, transitions and BRIDGE_REPAIRED are unchanged (LAI 06 confirmed;
+  version stays 1 so in-flight sessions keep grading).
+*/
+
 /**
  * Pirate Builder Bay's Sprout adventure (ages 3-4).
  *
@@ -38,7 +45,8 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
       presentation: {
         kind: 'narrative',
         speaker: 'Chatty the Parrot',
-        text: "Pip's bridge has holes. Let us help fix it!",
+        text: "Pip's bridge has holes, so nobody can cross. Let us count the holes and fill them with planks!",
+        scene: { kind: 'bridge', planks: 7, missing: [1, 3, 5] },
       },
       transitions: [{ when: 'always', nextStepId: 'count-the-gaps' }],
       fallback: { text: 'Pip needs help fixing the bridge.' },
@@ -49,7 +57,9 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
       objectiveIds: ['counting-sets'],
       presentation: {
         kind: 'choice',
-        prompt: 'Look at the bridge. How many holes need a new plank?',
+        prompt:
+          'Look at the bridge. Each hole has a yellow circle. How many holes need a new plank?',
+        scene: { kind: 'bridge', planks: 7, missing: [1, 3, 5] },
         options: [
           { id: 'two', label: 'Two holes' },
           { id: 'three', label: 'Three holes' },
@@ -64,7 +74,7 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
       hintPolicy: {
         ladder: [
           'Let us count the holes together.',
-          'Point at each hole in the bridge.',
+          'Point at each yellow circle on the bridge.',
           'Count them out loud: one, two...',
           'There is one more hole after two.',
           'There are three holes. Tap "Three holes".',
@@ -78,7 +88,8 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
       objectiveIds: ['classification'],
       presentation: {
         kind: 'choice',
-        prompt: 'Which one is flat to walk on?',
+        prompt: 'Which one is flat, so it can fill a hole in the bridge?',
+        scene: { kind: 'bridge', planks: 7, missing: [1, 3, 5] },
         options: [
           { id: 'plank', label: 'A flat wooden plank' },
           { id: 'rope', label: 'A coil of rope' },
@@ -108,6 +119,7 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
       presentation: {
         kind: 'choice',
         prompt: 'We laid the three planks down. What happens now?',
+        scene: { kind: 'bridge', planks: 7, missing: [], repaired: [1, 3, 5] },
         options: [
           { id: 'cross', label: 'We can walk across' },
           { id: 'swim', label: 'We have to swim' },
@@ -138,6 +150,7 @@ export const THREE_PLANKS_FOR_THE_BRIDGE: AdventureDefinition = {
         kind: 'narrative',
         speaker: 'Chatty the Parrot',
         text: 'Three planks, one mended bridge. You did it!',
+        scene: { kind: 'bridge', planks: 7, missing: [], repaired: [1, 3, 5] },
       },
       transitions: [{ when: 'always', nextStepId: 'bridge-mended' }],
       fallback: { text: 'Pip waves his hat to say thank you.' },

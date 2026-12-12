@@ -18,7 +18,13 @@ import {
 import type { WorldEngineEventBus } from '../../island-map/three/worldEngineEvents';
 import { setSoundSink, type SoundCue, type SoundPlace } from '../soundCues';
 import { createTreasureRushMusic } from './treasureRushMusic';
-import { momentSoundsIn, regionAudioFor, type RegionAudio } from './regionAudio';
+import {
+  momentSoundsIn,
+  REGION_AUDIO,
+  regionAudioFor,
+  TREASURE_RUSH_REGION_ID,
+  type RegionAudio,
+} from './regionAudio';
 import { listenFootsteps } from './surfaceFootsteps';
 import { listenHazardWarnings } from './hazardWarnings';
 import { listenPresentationCues } from './presentationCues';
@@ -85,7 +91,7 @@ export function builtInZonesFor(audio: RegionAudio): readonly ZoneSpec[] {
 
 export function mergeZones(
   fromManifest: readonly ZoneSpec[],
-  builtIn: readonly ZoneSpec[] = builtInZonesFor(regionAudioFor('')),
+  builtIn: readonly ZoneSpec[] = builtInZonesFor(REGION_AUDIO[TREASURE_RUSH_REGION_ID]),
 ): ZoneSpec[] {
   const merged = new Map(builtIn.map((zone) => [zone.id, zone]));
   for (const zone of fromManifest) merged.set(zone.id, { ...merged.get(zone.id), ...zone });

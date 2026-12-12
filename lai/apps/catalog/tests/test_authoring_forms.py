@@ -241,6 +241,27 @@ class TestUnionsAndFreeForm:
             authoring_forms.read_body(kind, post, body)
         assert "not valid JSON" in error.value.problems[0]
 
+    def test_an_optional_union_the_body_never_had_stays_absent(self, imported):
+        """LAI-NAV-01: the form posts the `scene` kind select even for a step with no picture."""
+        from apps.catalog.models import AdventureStep
+
+        kind = kind_of("adventure-step")
+        step = AdventureStep.objects.get(adventure__slug="fix-bridge", step_id="count")
+        body = copy.deepcopy(authoring.current_body(step))
+        assert "scene" not in body["presentation"]
+        rows, _ = authoring_forms.rows_for(kind, body)
+        assert any(r.path == "$.presentation.scene.kind" for r in rows)  # offered, not imposed
+        assert authoring_forms.read_body(kind, post_of(rows), body) == body
+
+        # An author who fills it in adds it; a body that has one keeps it.
+        added = authoring_forms.read_body(
+            kind, post_of(rows, f__presentation__scene__planks="7"), body
+        )
+        assert added["presentation"]["scene"]["kind"] == "bridge"
+        assert added["presentation"]["scene"]["planks"] == 7
+        rows, _ = authoring_forms.rows_for(kind, added)
+        assert authoring_forms.read_body(kind, post_of(rows), added) == added
+
 
 class TestNumbersAndBooleans:
     def test_a_number_box_reads_ints_and_floats_and_rejects_text(self):

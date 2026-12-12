@@ -2,10 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import styles from './AuthForm.module.css';
-
-interface LocationState {
-  from?: { pathname?: string };
-}
+import { afterSignInPath } from './safeRedirect';
 
 /**
  * Mirror of RequireParent, guarding the other direction: keeps an
@@ -17,7 +14,6 @@ interface LocationState {
 export function RequireGuest({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const location = useLocation();
-  const state = location.state as LocationState | null;
 
   if (status === 'loading') {
     return (
@@ -28,7 +24,7 @@ export function RequireGuest({ children }: { children: ReactNode }) {
   }
 
   if (status === 'authenticated') {
-    return <Navigate to={state?.from?.pathname ?? '/home'} replace />;
+    return <Navigate to={afterSignInPath(location.state)} replace />;
   }
 
   return <>{children}</>;

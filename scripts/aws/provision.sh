@@ -33,6 +33,10 @@
 # (us-east-1; its /api/* origin is the EC2 stack's API host, LAI-INFRA-003). Both storage stacks
 # must exist before the EC2 stack, which attaches their policies by name. Without a Route 53 zone the EC2 stack
 # waits while ACM validates the certificate: add the CNAME ACM shows (console, Certificate Manager).
+#
+# Host names (D-INF-1/D-INF-2): prod refuses any dev- host; dev refuses the bare production hosts
+# lai., api. and ladm.pauldimitriu.com. Both exit 4 before any stack is touched. The native dev
+# environment is deployed by scripts/aws/deploy-debug.sh, not this script.
 set -Eeuo pipefail
 
 env_name=${1:-}
@@ -99,13 +103,34 @@ deploy_stack() { # deploy_stack <stack> [Key=Value ...]; STACK_REGION overrides 
     aws cloudformation deploy "${flags[@]}"
 }
 
+# Host names (owner decisions D-INF-1 and D-INF-2), checked before any stack is touched: prod
+# keeps lai., api. and ladm.pauldimitriu.com and refuses any dev- name; dev refuses those bare
+# production names (it uses dev-lai, dev-api and dev-ladm). Exit 4, as the dev guard.
+ec2_stack="LaiDjangoEc2-$env_name"
+site_stack="LaiFrontend-$env_name"
+api_domain=${LAI_API_DOMAIN:-$(existing "$ec2_stack" ApiDomainName)}
+admin_domain=${LAI_ADMIN_DOMAIN:-$(existing "$ec2_stack" AdminDomainName)}
+site_domain=${LAI_SITE_DOMAIN:-$(existing "$site_stack" SiteDomainName us-east-1)}
+for host in "$api_domain" "$admin_domain" "$site_domain"; do
+    host=${host,,}
+    host=${host%.}
+    [ -n "$host" ] || continue
+    if [ "$env_name" = prod ] && [[ $host == dev-* ]]; then
+        echo "refusing host '$host' for prod: dev- names belong to the dev environment" >&2
+        exit 4
+    fi
+    if [ "$env_name" = dev ]; then
+        case "$host" in lai.pauldimitriu.com | api.pauldimitriu.com | ladm.pauldimitriu.com)
+            echo "refusing host '$host' for dev: it is a production host name (dev uses dev-lai, dev-api, dev-ladm)" >&2
+            exit 4 ;;
+        esac
+    fi
+done
+
 deploy_stack "LaiAssetStorage-$env_name"
 deploy_stack "LaiChildPhotos-$env_name"
 deploy_stack LaiDjangoRelease
 
-ec2_stack="LaiDjangoEc2-$env_name"
-api_domain=${LAI_API_DOMAIN:-$(existing "$ec2_stack" ApiDomainName)}
-admin_domain=${LAI_ADMIN_DOMAIN:-$(existing "$ec2_stack" AdminDomainName)}
 pool=${LAI_COGNITO_USER_POOL_ID:-$(existing "$ec2_stack" CognitoUserPoolId)}
 clients=${LAI_COGNITO_CLIENT_IDS:-$(existing "$ec2_stack" CognitoAllowedClientIds)}
 ami=$(existing "$ec2_stack" AmiId)
@@ -128,8 +153,6 @@ deploy_stack "$ec2_stack" \
 
 # The React site. Optional until the owner deploys the S3/CloudFront site (INFRA-002 D2; Amplify
 # Hosting is retired, AMP-06).
-site_stack="LaiFrontend-$env_name"
-site_domain=${LAI_SITE_DOMAIN:-$(existing "$site_stack" SiteDomainName us-east-1)}
 if [ -n "$site_domain" ]; then
     STACK_REGION=us-east-1 deploy_stack "$site_stack" \
         "SiteDomainName=$site_domain" "ApiDomainName=$api_domain"

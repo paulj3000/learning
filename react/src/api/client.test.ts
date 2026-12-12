@@ -362,3 +362,65 @@ describe('createApiClient credentials', () => {
     }
   });
 });
+
+describe('session expiry is reported (LAI-NAV-08, D-NAV-08-A)', () => {
+  function withExpiry(responses: Response[], token: string | null = 'token-1') {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    for (const response of responses) fetch.mockResolvedValueOnce(response);
+    const onSessionExpired = vi.fn();
+    const getAccessToken = vi.fn(async () => token);
+    const client = createApiClient({
+      baseUrl: 'https://lai.example',
+      getAccessToken,
+      fetch,
+      onSessionExpired,
+    });
+    return { client, onSessionExpired };
+  }
+
+  it('reports once when the refreshed token is refused too', async () => {
+    const { client, onSessionExpired } = withExpiry([
+      jsonResponse(401, errorJson('authentication_failed')),
+      jsonResponse(401, errorJson('authentication_failed')),
+    ]);
+    expect((await failure(client.request('GET', 'p/'))).kind).toBe('unauthenticated');
+    expect(onSessionExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a 401 that the token refresh fixed', async () => {
+    const { client, onSessionExpired } = withExpiry([
+      jsonResponse(401, errorJson('not_authenticated')),
+      jsonResponse(200, { ok: true }),
+    ]);
+    await client.request('GET', 'p/');
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it('reports a token that disappeared mid-session', async () => {
+    const { client, onSessionExpired } = withExpiry([], null);
+    await failure(client.request('GET', 'p/'));
+    expect(onSessionExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [403, 'forbidden'],
+    [404, 'not_found'],
+    [503, 'authentication_unavailable'],
+  ])('never reports a %i (%s) as the end of the session', async (status, code) => {
+    const { client, onSessionExpired } = withExpiry([jsonResponse(status, errorJson(code))]);
+    await failure(client.request('GET', 'p/'));
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it('does not report a token that could not be read in time (a slow network)', async () => {
+    const onSessionExpired = vi.fn();
+    const client = createApiClient({
+      baseUrl: 'https://lai.example',
+      getAccessToken: () => Promise.reject(new Error('timed out')),
+      fetch: vi.fn<typeof globalThis.fetch>(),
+      onSessionExpired,
+    });
+    expect((await failure(client.request('GET', 'p/'))).code).toBe('token_unavailable');
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+});

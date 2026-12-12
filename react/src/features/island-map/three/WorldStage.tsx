@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './WorldStage.module.css';
-import { LeaveIslandButton } from '../../portal/exit';
+import { StandardExitControls } from '../../portal/exit';
 
 /**
  * The custom property, set on the full-screen element, that says how far the
@@ -102,13 +102,13 @@ export function WorldStage({
     <div ref={stageRef} className={styles.stage} data-world-stage="">
       {children}
       {/*
-        AP-04: full screen covers the island's top bar, so the child's own
-        exit comes with it. Only in full screen, so the page never shows two
-        "Leave island" buttons. Outside child mode it renders nothing.
+        AP-04, D-NAV-16: full screen covers the island's top bar, so the child's
+        standard exits come with it. Only in full screen, so the page never shows
+        them twice. Outside child mode it renders nothing.
       */}
       {isFullscreen ? (
         <div className={styles.leaveSlot}>
-          <LeaveIslandButton />
+          <StandardExitControls />
         </div>
       ) : null}
       {/*

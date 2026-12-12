@@ -17,10 +17,13 @@ import { DARK_LIGHTHOUSE_ADVENTURES } from './darkLighthouseAdventures';
 import { WRITING_ROOM_STORIES } from './writingRoomStories';
 
 /**
- * Every arc challenge below the first four entries carries a story-only
+ * The butterfly and secret-door arc challenges carry a story-only
  * pseudo-location slug, so `getAdventureTemplatesForLocation` keeps
  * returning exactly the card-based adventure each real island location
- * already had (Phase 15).
+ * already had (Phase 15). The dragon, dinosaur and robot chapters belong to
+ * the secret Place their story unlocks (LAI-NAV-03 M-SEC-1): The Dragon's
+ * Sanctuary, Fossil Ridge Camp and Bolt's Workshop, which had no adventure
+ * of their own.
  */
 export const ADVENTURE_TEMPLATES: AdventureDefinition[] = [
   REPAIR_THE_MOONLIGHT_BRIDGE,
@@ -116,6 +119,41 @@ export function resolveAdventureForAgeBand(
   return getAdventureTemplatesForLocation(locationSlug)
     .filter((template) => isAdventureForAgeBand(template, ageBand))
     .sort((a, b) => (a.skillLevel ?? 0) - (b.skillLevel ?? 0))[0];
+}
+
+/**
+ * The story chapters that belong to a secret Place (LAI-NAV-03 M-SEC-1): an ordered sequence, not
+ * rival adventures. The Place's card route offers the first chapter a band can play, which
+ * authoring order makes chapter 1 (`resolveAdventureForAgeBand` sorts unlevelled templates
+ * stably), so the one-adventure-per-band invariants skip these and check that order instead.
+ */
+export const SECRET_PLACE_STORY_CHAPTERS: Readonly<Record<string, readonly string[]>> = {
+  'dragons-sanctuary': EMBER_MOUNTAIN_CHAPTER_ADVENTURES.map((template) => template.slug),
+  'fossil-ridge-camp': DINOSAUR_EXPEDITION_ADVENTURES.map((template) => template.slug),
+  'bolts-workshop': ROBOT_RESCUE_ADVENTURES.map((template) => template.slug),
+};
+
+const STORY_CHAPTER_SLUGS = new Set(Object.values(SECRET_PLACE_STORY_CHAPTERS).flat());
+
+/**
+ * A secret Place's story chapters this band can play, in story order; empty for any other Place.
+ * The Place page lists these instead of one "Start" link, so it offers what its card counts
+ * (LAI-NAV-03 M-SEC-1, owner decision D-B). Titles, not numbers: a story may have a chapter with
+ * no adventure (the dragon's chapter 4 is narration only).
+ */
+export function storyChaptersForPlace(
+  placeSlug: string,
+  ageBand: AgeBandValue,
+): AdventureDefinition[] {
+  return (SECRET_PLACE_STORY_CHAPTERS[placeSlug] ?? []).flatMap((slug) => {
+    const template = getAdventureTemplate(slug);
+    return template && isAdventureForAgeBand(template, ageBand) ? [template] : [];
+  });
+}
+
+/** Whether a template is one of a secret Place's ordered story chapters. */
+export function isSecretPlaceStoryChapter(slug: string): boolean {
+  return STORY_CHAPTER_SLUGS.has(slug);
 }
 
 export function getAdventureTemplatesForLocation(locationSlug: string): AdventureDefinition[] {

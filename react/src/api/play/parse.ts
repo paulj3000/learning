@@ -366,7 +366,34 @@ export function issuedChallenge(r: Reader): IssuedChallenge {
       responseMode: challenge.field('responseMode').oneOf(['CHOICE', 'NUMBER_INPUT'] as const),
       choices: challenge.field('choices').array((v) => v.integer()),
     },
+    hints: bankHints(r.field('hints').value),
   };
+}
+
+/** The most bank hints a chest shows, and the longest one (the server's own cap, LAI-AI-04). */
+export const MAX_BANK_HINTS = 3;
+export const MAX_BANK_HINT_LENGTH = 300;
+
+/**
+ * LAI-AI-22: the challenge's `hints`, read leniently. Hints are optional help, so a missing,
+ * malformed or unusable value never fails the challenge: anything that is not a list of short,
+ * non-empty strings is dropped, and the chest falls back to its authored hints. Whitespace is
+ * collapsed and an em dash becomes a comma, so the line reads aloud cleanly (CLAUDE.md section 13).
+ */
+export function bankHints(value: unknown): readonly string[] {
+  if (!Array.isArray(value)) return [];
+  const hints: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== 'string') continue;
+    const text = entry
+      .replace(/\s*\u2014\s*/g, ', ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (text === '' || text.length > MAX_BANK_HINT_LENGTH || hints.includes(text)) continue;
+    hints.push(text);
+    if (hints.length === MAX_BANK_HINTS) break;
+  }
+  return hints;
 }
 
 export function answerOutcome(r: Reader): AnswerOutcome {

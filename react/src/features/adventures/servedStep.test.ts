@@ -70,4 +70,33 @@ describe('servedStepToAdventureStep (LAI-0816)', () => {
       servedStepToAdventureStep(served({ kind: 'complete', text: 'x' }, { type: 'WAT' })).type,
     ).toBe('NARRATIVE');
   });
+
+  it('keeps a valid bridge picture and drops a malformed one (LAI-NAV-01)', () => {
+    const scene = { kind: 'bridge', planks: 7, missing: [1, 3, 5], repaired: [0] };
+    expect(
+      servedStepToAdventureStep(served({ kind: 'choice', prompt: '?', options: [], scene }))
+        .presentation,
+    ).toMatchObject({ scene });
+    for (const bad of [
+      { kind: 'bridge', planks: 0, missing: [] },
+      { kind: 'bridge', planks: 'seven', missing: [] },
+      { kind: 'boat', planks: 3, missing: [] },
+      'bridge',
+    ]) {
+      expect(
+        servedStepToAdventureStep(served({ kind: 'number-input', prompt: '?', scene: bad }))
+          .presentation,
+      ).not.toHaveProperty('scene');
+    }
+    expect(
+      servedStepToAdventureStep(
+        served({
+          kind: 'narrative',
+          speaker: 'Pip',
+          text: 'Hi',
+          scene: { ...scene, missing: [1, 99, -1] },
+        }),
+      ).presentation,
+    ).toMatchObject({ scene: { missing: [1] } });
+  });
 });

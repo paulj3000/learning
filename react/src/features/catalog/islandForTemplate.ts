@@ -4,7 +4,7 @@ import { getIslandLocation } from '../island/locations';
 /**
  * Which island a story-arc adventure belongs to in the admin catalog.
  *
- * Arc challenges carry story-only pseudo-location slugs on purpose (see
+ * Some arc challenges carry story-only pseudo-location slugs on purpose (see
  * `src/features/adventures/content/index.ts`) so they never surface on an
  * `IslandLocationPage`. The catalog still needs every adventure under one
  * island (docs/ISLAND_ADVENTURE_MANAGEMENT.md section 8), so each
@@ -13,6 +13,9 @@ import { getIslandLocation } from '../island/locations';
  * the story is played.
  */
 export const STORY_ARC_ISLANDS: Readonly<Record<string, string>> = {
+  // The dragon, dinosaur and robot chapters now name their real Place (LAI-NAV-03 M-SEC-1),
+  // so `getIslandLocation` files them; these entries stay for any older template still
+  // carrying the pseudo-location.
   // The Dragon of Ember Mountain unlocks The Dragon's Sanctuary.
   'ember-mountain': 'dragons-sanctuary',
   // The Dinosaur Expedition unlocks Fossil Ridge Camp.

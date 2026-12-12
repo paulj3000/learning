@@ -6,7 +6,7 @@
 #   install-debug.sh [--dry-run] [--start] [--skip-github] [--allow-unpushed]
 #                    [--create-admin USER] [--dev-bootstrap-publish] [--enable-ai] [--enable-speech]
 #                    [--skip-release] [--skip-bootstrap] [--skip-lambda] [--skip-frontend]
-#                    [--profile P] [--region R]
+#                    [--remote-acceptance] [--profile P] [--region R]
 #
 # Steps (each prints what it does; --dry-run prints this plan and touches nothing):
 #   1  discover the stack outputs; every stack must be complete
@@ -36,7 +36,9 @@
 #
 # Acceptance checks: CloudFront URL 200; an SPA route returns index.html; /api/v1/health/ready/
 # through the site 200; the API host directly (only meaningful from AdminAllowedCidr); the admin
-# host /admin/login/ (200 from AdminAllowedCidr, otherwise unreachable or 403); anonymous GET on
+# host /admin/login/ (200 from AdminAllowedCidr, otherwise unreachable or 403). --remote-acceptance
+# defers both direct-host checks to the owner when a hosted runner is outside the allowed CIDR;
+# CloudFront, API through the site, bucket and database checks still run. Anonymous GET on
 # the web, asset and child photo buckets is 403; RDS PubliclyAccessible is false.
 #
 # Exit codes: 0 installed and every acceptance check passed; 1 a step or acceptance check failed;
@@ -52,7 +54,7 @@ usage() {
 }
 dry_run=false start=false skip_github=false allow_unpushed=false admin_user="" publish_seed=false
 enable_ai=false enable_speech=false
-skip_release=false skip_bootstrap=false skip_lambda=false skip_frontend=false
+skip_release=false skip_bootstrap=false skip_lambda=false skip_frontend=false remote_acceptance=false
 while [ "$#" -gt 0 ]; do
     consumed=0
     dev_common_flag "$@" || consumed=$?
@@ -70,6 +72,7 @@ while [ "$#" -gt 0 ]; do
         --skip-bootstrap) skip_bootstrap=true; shift ;;
         --skip-lambda) skip_lambda=true; shift ;;
         --skip-frontend) skip_frontend=true; shift ;;
+        --remote-acceptance) remote_acceptance=true; shift ;;
         -h | --help) usage ;;
         *) err "unknown argument $1"; usage ;;
     esac
@@ -80,7 +83,7 @@ done
 if [ "$dry_run" = true ]; then
     sed -n '11,33p' "$0" | sed 's/^# \{0,1\}//'
     echo "Options: start=$start skip_github=$skip_github allow_unpushed=$allow_unpushed create_admin=${admin_user:-no}" \
-        "publish_seed=$publish_seed skip_release=$skip_release skip_bootstrap=$skip_bootstrap skip_lambda=$skip_lambda skip_frontend=$skip_frontend"
+        "publish_seed=$publish_seed skip_release=$skip_release skip_bootstrap=$skip_bootstrap skip_lambda=$skip_lambda skip_frontend=$skip_frontend remote_acceptance=$remote_acceptance"
     echo "--dry-run: nothing was changed."
     exit 0
 fi
@@ -422,17 +425,22 @@ spa=$([ "$code" = 200 ] && grep -q 'id="root"' "$DEV_TMP/body" && echo true || e
 check "SPA route" "$spa" "GET $site_url/home -> $code"
 code=$(dev_http_code "$site_url/api/v1/health/ready/" 20)
 check "API through the site" "$([ "$code" = 200 ] && echo true || echo false)" "GET $site_url/api/v1/health/ready/ -> $code"
-code=$(dev_http_code "$api_url/api/v1/health/ready/" 8)
-if [ -n "$admin_cidr" ]; then
-    check "API host direct" "$([ "$code" = 200 ] && echo true || echo false)" "GET $api_url/api/v1/health/ready/ -> $code (from $admin_cidr)"
+if [ "$remote_acceptance" = true ] && [ -n "$admin_cidr" ]; then
+    warn "Direct API and admin checks deferred: run them from AdminAllowedCidr ($admin_cidr)."
+    gh_summary "- Direct API/admin access: **not verified** (owner must check from AdminAllowedCidr)."
 else
-    info "API host direct: $code (no AdminAllowedCidr: only CloudFront reaches it; 000 is expected)"
-fi
-code=$(dev_http_code "${admin_url%/}/login/" 8)
-if [ -n "$admin_cidr" ]; then
-    check "admin sign-in" "$([[ $code =~ ^(200|403)$ ]] && echo true || echo false)" "GET ${admin_url%/}/login/ -> $code (200 from $admin_cidr, 403 elsewhere)"
-else
-    check "admin closed" "$([[ $code =~ ^(000|403)$ ]] && echo true || echo false)" "GET ${admin_url%/}/login/ -> $code (no AdminAllowedCidr)"
+    code=$(dev_http_code "$api_url/api/v1/health/ready/" 8)
+    if [ -n "$admin_cidr" ]; then
+        check "API host direct" "$([ "$code" = 200 ] && echo true || echo false)" "GET $api_url/api/v1/health/ready/ -> $code (from $admin_cidr)"
+    else
+        info "API host direct: $code (no AdminAllowedCidr: only CloudFront reaches it; 000 is expected)"
+    fi
+    code=$(dev_http_code "${admin_url%/}/login/" 8)
+    if [ -n "$admin_cidr" ]; then
+        check "admin sign-in" "$([[ $code =~ ^(200|403)$ ]] && echo true || echo false)" "GET ${admin_url%/}/login/ -> $code (200 from $admin_cidr, 403 elsewhere)"
+    else
+        check "admin closed" "$([[ $code =~ ^(000|403)$ ]] && echo true || echo false)" "GET ${admin_url%/}/login/ -> $code (no AdminAllowedCidr)"
+    fi
 fi
 for bucket in "$web_bucket" "$(stack_output LaiAssetStorage-dev AssetBucketName)" "$(stack_output LaiChildPhotos-dev ChildPhotoBucketName)"; do
     [ -n "$bucket" ] || continue
