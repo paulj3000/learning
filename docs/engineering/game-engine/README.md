@@ -38,6 +38,7 @@ Core documents, in reading order. Feature and component documents are in the tab
 | [legacy-retirement-plan.md](legacy-retirement-plan.md) | GE-076: shims, duplicated live code, leaked content, and the gates for removing each |
 | [phaser-retirement-audit.md](phaser-retirement-audit.md) | Phaser retirement: completion measure, runtime dependencies, eight-world parity matrix, engine gaps, Phase 2 tasks and sequence |
 | [engine-1.0-acceptance.md](engine-1.0-acceptance.md) | GE-090: entry criteria, merge-readiness gates and the owner QA checklist for Engine 1.0 |
+| [standard-exits.md](standard-exits.md) | LAI-NAV-16: the standard exit set (step back, Realm, Welcome Harbor, Leave island), its resolver, rules and per-realm table |
 | [acceptance-requirements.md](acceptance-requirements.md) | Acceptance criteria per work package and the merge gates |
 
 ### Feature documents
@@ -58,6 +59,7 @@ One row per feature or component document, sorted alphabetically by file name (c
 | [environment-sprites-decals.md](environment-sprites-decals.md) | LAI-ENV-05 (ADR-074): Asset Library `SPRITES` (ground, upright and billboard cards) and ground `DECALS`, one draw call per item, sheets, reduced motion, never gameplay |
 | [guided-movement.md](guided-movement.md) | LAI-2104S B1: Sprouts tap-to-walk: walk grid, path search, reachability helper for realm tests, guided steering, assisted camera, live wiring and limits |
 | [instanced-pickups.md](instanced-pickups.md) | TR2 ER-07: opt-in instanced rendering for many identical pickups, and the trail helper for seeds |
+| [next-activity-guide.md](next-activity-guide.md) | GitHub #221: opt-in guidance to the next activity: an engine marker the host targets (`engine.guide`), an edge arrow, a pulse when the way opens, reduced motion; region play wiring |
 | [platforming-settings.md](platforming-settings.md) | TR2 ER-06: `platformingBySetting` (Relaxed, Standard, Challenge), the `platformingSetting` engine option, resolution order and what a setting may override |
 | [rolling-movers.md](rolling-movers.md) | TR2 ER-03 (ADR-078): the opt-in `gameplay.rollers` component: scripted, deterministic rolling logs and barrels, telegraph before every roll, contact as hazard recovery |
 | [target-commits.md](target-commits.md) | TR2 ER-01: the opt-in `gameplay.targets` capability and its `PlayerLandedOn`, `PlayerBouncedFrom`, `PlayerBumpedHead` events, with the own-versus-carried rule |

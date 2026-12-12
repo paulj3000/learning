@@ -298,6 +298,7 @@ export function nextStepHint(
   objective: QuestObjective | null,
   chests: readonly ChestState[],
   areaStep: AreaStep | null = null,
+  regionId: string | null = null,
 ): string {
   // Firepeak P0 (#100): in a 3D Area whose quest runs on puzzles (not chests), point at the next
   // puzzle and the thing to walk to, never "walk back" to a giver who has nothing new to say.
@@ -324,10 +325,22 @@ export function nextStepHint(
       if (spyglass && spyglass.lockReason === null && spyglass.challengeAvailable) {
         return PLAY_COPY.lookoutHint;
       }
-      return 'You did it! Explore the cove as long as you like.';
+      return (regionId ? AREA_DONE_HINTS[regionId] : undefined) ?? COVE_DONE_HINT;
     }
   }
 }
+
+const COVE_DONE_HINT = 'You did it! Explore the cove as long as you like.';
+
+/**
+ * The "all done" hint for an Area that is not a cove (LAI-NAV-03), keyed by region id. An Area
+ * not listed keeps the Treasure Cove line.
+ */
+const AREA_DONE_HINTS: Readonly<Record<string, string>> = {
+  'firepeak-volcano': 'You did it! Explore the volcano as long as you like.',
+  'firepeak-heart': 'You did it! The mountain glows again. Explore as long as you like.',
+  'north-pole-village': 'You did it! Explore the North Pole as long as you like.',
+};
 
 /** The next 3D Area puzzle to do and what to walk up to for it (Firepeak P0 #100). */
 export interface AreaStep {
@@ -335,6 +348,11 @@ export interface AreaStep {
   title: string;
   /** The label of the first thing the puzzle uses ("Explorer's map", "Lava stone A"), if any. */
   where: string | null;
+  /**
+   * GitHub #221: the entity to mark in the world: the one `where` names, else the puzzle's
+   * first entity. `null` for a puzzle with no entity.
+   */
+  entityId: string | null;
 }
 
 /**
@@ -347,8 +365,16 @@ export function nextAreaStep(
 ): AreaStep | null {
   const next = puzzles.find((puzzle) => !puzzle.solved && !puzzle.locked);
   if (!next) return null;
-  const where = next.entityIds.map(labelOf).find((label) => Boolean(label && label.trim()));
-  return { puzzleId: next.puzzleId, title: next.title, where: where ?? null };
+  const labelled = next.entityIds.find((id) => {
+    const label = labelOf(id);
+    return Boolean(label && label.trim());
+  });
+  return {
+    puzzleId: next.puzzleId,
+    title: next.title,
+    where: labelled ? labelOf(labelled) : null,
+    entityId: labelled ?? next.entityIds[0] ?? null,
+  };
 }
 
 /** One or two short sentences, readable aloud, no em dashes. */

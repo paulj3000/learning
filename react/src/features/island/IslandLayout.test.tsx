@@ -65,21 +65,36 @@ describe('IslandLayout exits', () => {
     expect(await screen.findByText('Realm Explorer page')).toBeInTheDocument();
   });
 
-  it.each([
-    `/island/${CHILD_ID}`,
-    `/island/${CHILD_ID}/realms`,
-    `/island/${CHILD_ID}/realms/creature-care-cove`,
-  ])('does not offer Leave island on %s (Home and the Realm pages)', (path) => {
+  it.each([`/island/${CHILD_ID}/realms`, `/island/${CHILD_ID}/realms/creature-care-cove`])(
+    'does not offer Leave island on %s (the Realms pages it leads to)',
+    (path) => {
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <IslandLayout childId={CHILD_ID}>
+            <p>Hub page</p>
+          </IslandLayout>
+        </MemoryRouter>,
+      );
+
+      expect(screen.queryByRole('button', { name: LEAVE_ISLAND_LABEL })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Back to Welcome Harbor' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /exit to parent space/i })).toBeInTheDocument();
+    },
+  );
+
+  it('D-NAV-16: Welcome Harbor offers Leave island, and no exit to itself', () => {
     render(
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[`/island/${CHILD_ID}`]}>
         <IslandLayout childId={CHILD_ID}>
           <p>Hub page</p>
         </IslandLayout>
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('button', { name: LEAVE_ISLAND_LABEL })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /exit to parent space/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: LEAVE_ISLAND_LABEL })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Back to Welcome Harbor' }),
+    ).not.toBeInTheDocument();
   });
 
   it.each(CHILD_SCREENS)(

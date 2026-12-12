@@ -115,13 +115,11 @@ describe('Welcome Harbor on the generic view: parity with WelcomeHarborWorldView
     expect(await screen.findByText('Chatty')).toBeInTheDocument();
   });
 
-  it('offers a link back to the non-3D harbor', async () => {
+  it('repeats no standard exit: the top bar has the way back (D-NAV-16)', async () => {
     renderHarbor();
-    // LAI-NAV-04 (D1-R): the link names the Welcome Harbor page it goes to.
-    expect(await screen.findByRole('link', { name: 'Back to Welcome Harbor' })).toHaveAttribute(
-      'href',
-      '/island/child-1',
-    );
+    expect(await screen.findByText(/move: wasd or the arrow keys/i)).toBeInTheDocument();
+    // D-NAV-16: the scene repeats no standard exit; the top bar's "Back to Welcome Harbor" is it.
+    expect(screen.queryByRole('link', { name: /Welcome Harbor|harbor|island map/i })).toBeNull();
   });
 
   it('spawns at the saved checkpoint, as the old view passed to its scene', async () => {
