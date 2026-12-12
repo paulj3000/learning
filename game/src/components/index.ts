@@ -17,4 +17,5 @@ export * from './registerGameplayComponents';
 export * from './rollers';
 export * from './targetCommits';
 export * from './triggers';
+export * from './zones';
 export { Issues } from './validate';

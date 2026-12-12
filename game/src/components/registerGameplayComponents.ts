@@ -26,6 +26,7 @@ import { puzzlesCapability } from './puzzles';
 import { rollersCapability } from './rollers';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
+import { zonesCapability } from './zones';
 
 /**
  * Every capability this package provides. One entry per line, sorted by identifier (a test
@@ -49,6 +50,7 @@ export const GAMEPLAY_CAPABILITIES: readonly GameplayCapabilityDefinition<never>
   rollersCapability,
   targetCommitsCapability,
   triggersCapability,
+  zonesCapability,
 ] as unknown as readonly GameplayCapabilityDefinition<never>[];
 
 export const GAMEPLAY_CAPABILITY_IDS: readonly string[] = GAMEPLAY_CAPABILITIES.map((c) => c.id);

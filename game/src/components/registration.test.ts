@@ -23,6 +23,7 @@ import { GAMEPLAY_CAPABILITIES, GAMEPLAY_CAPABILITY_IDS } from './registerGamepl
 import { rollersCapability } from './rollers';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
+import { zonesCapability } from './zones';
 
 /**
  * The shared registration spots stay one entry per line, sorted and unique, so two components
@@ -101,6 +102,7 @@ describe('capability install order does not depend on the array order', () => {
     abilitiesCapability,
     environmentVolumesCapability,
     ...atmosphereCapabilities,
+    zonesCapability,
   ] as unknown as readonly CapabilityDefinition<never, GameplayRuntime>[];
 
   function registryOf(definitions: readonly CapabilityDefinition<never, GameplayRuntime>[]) {

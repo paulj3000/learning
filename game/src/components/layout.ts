@@ -17,6 +17,7 @@ import type { DoorsConfig } from './doors';
 import type { HazardsConfig } from './hazards';
 import type { PlatformsConfig } from './platforms';
 import type { RollersConfig } from './rollers';
+import type { ZonesConfig } from './zones';
 
 /** Validated configs of one area, for the cross-checks. Keep the fields sorted, one per line. */
 export interface GameplayLayout {
@@ -29,6 +30,7 @@ export interface GameplayLayout {
   platforms?: PlatformsConfig;
   rollers?: RollersConfig;
   volumes?: EnvironmentVolumesConfig;
+  zones?: ZonesConfig;
 }
 
 /**

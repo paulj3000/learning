@@ -146,6 +146,7 @@ Each capability validates its config (never throws; unknown keys are issues) and
 | `gameplay.platforms` | | Moving, rotating, falling, bounce, appearing; `route` REQUIRED or OPTIONAL |
 | `gameplay.hazards` | `gameplay.checkpoints` | Static and telegraphed hazards, each linked to a checkpoint |
 | `gameplay.puzzles`, `gameplay.jumpChallenges` | | World-mechanics puzzles; jump and accessible routes |
+| `gameplay.zones` | | GE-ZONE-01: named boxes (`id`, `min`, `max`, optional `areaId`, at most 128). Edge-triggered `PlayerEnteredZone` / `PlayerLeftZone` (full box, edges included, as the React `WorldTriggerTracker`); `areaId` claims `exploration.area.entered` once per visit; each zone is a `TRIGGER` collider `zone.<id>`; `ZonesService` |
 | `environment.volumes` | | Surfaces, forces, water, ladders; provides `EnvironmentQueryService` |
 | `environment.lighting`, `environment.weather`, `environment.particles` | | Presets and kinds as data; particle budget tiers |
 
