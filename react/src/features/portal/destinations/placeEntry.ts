@@ -12,8 +12,10 @@
  *
  * Pure: no React, no router, no API client.
  */
+import { canAccessDestination, type ServerAccess } from '@lai/game-engine/navigation';
 import type { AgeBand } from '../../../api/play/types';
 import { getDestination, resolveDestination } from './destinations';
+import { worldGraph } from './worldGraph';
 
 /**
  * Places whose card opens their registered destination directly (R1). The bay first (LAI 01);
@@ -45,31 +47,34 @@ export type PlaceCardEntry =
 /**
  * A Place card's direct entry: the registry's href for this child's band, carrying the page the
  * card is on as the destination's return (R4, D1-R). Null keeps the card's Place page link.
- * The card is shown only for a Place the catalog says is open, so `available` is true here; a
- * registry `prerequisite` is checked against `worldChanges` (unknown fails closed, LAI 03), and
- * the page it opens still runs its own guard while Django decides (R5).
+ *
+ * NAV-ENGINE-02c: whether it opens is Django's answer (`GET destinations/`, through the world
+ * graph), never a client rule. Open: the direct entry. Locked: the calm note, with the server's
+ * hint or the registry's child-facing words. Hidden, or no answer yet (loading, failed, another
+ * contract version): null, so the card keeps its own Place page link, which guards itself (R5).
  */
 export function placeCardEntry(
   childId: string,
   placeSlug: string,
   ageBand: AgeBand | null,
   origin: string,
-  worldChanges?: ReadonlySet<string>,
+  access: ServerAccess | null | undefined,
 ): PlaceCardEntry | null {
   if (!CARD_ENTRY_PLACES.has(placeSlug)) return null;
-  // LAI 03: world changes not loaded yet (or failed to load) are unknown, not locked. A Place with
-  // a prerequisite then keeps the card's own link, so a child who has unlocked it never sees a
-  // lock with no way in; the page it opens still guards it and Django decides (R5).
-  if (worldChanges === undefined && getDestination(placeSlug)?.prerequisite) return null;
+  const destination = getDestination(placeSlug);
+  if (!destination) return null;
+  const decision = canAccessDestination(worldGraph(), destination.id, access);
+  if (decision.state === 'locked') {
+    return { status: 'locked', hint: decision.hint ?? destination.lockedHint ?? null };
+  }
+  if (decision.state !== 'open') return null;
   const resolved = resolveDestination({
     childId,
     destinationId: placeSlug,
     ageBand,
     available: true,
     origin,
-    worldChanges,
   });
-  if (resolved.status === 'locked') return { status: 'locked', hint: resolved.hint };
   if (resolved.status !== 'open') return null;
   return { status: 'open', href: resolved.href, label: `Visit ${resolved.destination.title}` };
 }

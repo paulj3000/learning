@@ -32,9 +32,12 @@ import { SERVER_REALMS, type ServerRealm } from './serverRealms';
 
 const built = new Map<string, BuiltRegion>();
 
+// Building is cheap (no validation here), but it reads seed files: an explicit budget so a
+// loaded CI runner never trips the 10 s default hook timeout (as the navigation test did).
 beforeAll(async () => {
-  for (const realm of SERVER_REALMS) built.set(realm.id, await realm.build());
-});
+  const regions = await Promise.all(SERVER_REALMS.map((realm) => realm.build()));
+  SERVER_REALMS.forEach((realm, index) => built.set(realm.id, regions[index]!));
+}, 60_000);
 
 afterAll(() => {
   for (const regionId of new Set(SERVER_REALMS.map((realm) => realm.regionId))) {
