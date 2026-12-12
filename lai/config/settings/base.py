@@ -456,6 +456,10 @@ LAI_AI_RESPONSE_CACHE_MAX_ENTRIES = env_int("LAI_AI_RESPONSE_CACHE_MAX_ENTRIES",
 LAI_AI_BREAKER_FAILURES = env_int("LAI_AI_BREAKER_FAILURES", 5)
 LAI_AI_BREAKER_WINDOW_SECONDS = env_int("LAI_AI_BREAKER_WINDOW_SECONDS", 30)
 LAI_AI_BREAKER_OPEN_SECONDS = env_int("LAI_AI_BREAKER_OPEN_SECONDS", 30)
+# Total time budget per AI turn, in whole seconds (LAI-09, apps/ai/providers/deadline.py, which
+# holds the same default and bounds and checks them again on every turn). It bounds the SDK
+# timeouts times attempts and the fallback; it is not a hard wall-clock cancel.
+LAI_AI_TURN_BUDGET_SECONDS = env_int("LAI_AI_TURN_BUDGET_SECONDS", 40)
 
 # Content authoring (ADR-047-Q1, LAI-0818). Off: one administrator with the publish permission
 # may publish what they drafted. On: a version must be submitted and approved by a different
@@ -503,6 +507,8 @@ for _name, _low, _high in (
     ("LAI_AI_BREAKER_FAILURES", 0, 1_000),
     ("LAI_AI_BREAKER_WINDOW_SECONDS", 1, 3_600),
     ("LAI_AI_BREAKER_OPEN_SECONDS", 1, 3_600),
+    # Same bounds as apps/ai/providers/deadline.BOUNDS (a test keeps the two in step).
+    ("LAI_AI_TURN_BUDGET_SECONDS", 5, 120),
 ):
     if not _low <= globals()[_name] <= _high:
         raise ImproperlyConfigured(f"{_name} must be between {_low} and {_high}.")

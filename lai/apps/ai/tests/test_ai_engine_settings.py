@@ -13,7 +13,7 @@ from django.test import override_settings
 
 from apps.ai import cost_settings
 from apps.ai.adventure import flags
-from apps.ai.providers import routing
+from apps.ai.providers import deadline, routing
 from apps.core.tests.test_settings import _load
 
 ROUTING = ("LAI_AI_MODEL_ROUTES", "LAI_AI_ENABLED_PROVIDERS", "LAI_AI_APPROVED_MODEL_IDS")
@@ -22,7 +22,7 @@ ENGINE = (
     "LAI_AI_ADVENTURE_ENGINE_REALMS",
     "LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE",
 )
-ALL = ROUTING + ENGINE + tuple(cost_settings.DEFAULTS)
+ALL = ROUTING + ENGINE + tuple(cost_settings.DEFAULTS) + (deadline.SETTING,)
 HAIKU = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
 
@@ -180,3 +180,18 @@ def test_unsafe_routes_from_the_environment_still_fail_closed_per_turn(clean_env
     with override_settings(LAI_AI_MODEL_ROUTES={"*": ["openai:gpt"]}):
         with pytest.raises(routing.ProviderConfigurationError):
             routing.resolve_targets("castle")
+
+
+# --- the turn time budget (LAI-09, providers/deadline.py) --------------------------------------
+
+
+def test_the_turn_budget_default_and_bounds_match_deadline(clean_env):
+    assert _base().LAI_AI_TURN_BUDGET_SECONDS == deadline.DEFAULT_SECONDS == 40
+    low, high = deadline.BOUNDS
+    for value in (low, high):
+        clean_env.setenv(deadline.SETTING, str(value))
+        assert _base().LAI_AI_TURN_BUDGET_SECONDS == value
+    for value in (low - 1, high + 1, "soon"):
+        clean_env.setenv(deadline.SETTING, str(value))
+        with pytest.raises(ImproperlyConfigured, match=deadline.SETTING):
+            _base()

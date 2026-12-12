@@ -16,9 +16,11 @@ attempt count, first-call timeout or fallback route is set to. The default keeps
 call (10 s read timeout, 2 attempts: 36 s in the worst case) whole, and stops a second target from
 doubling it.
 
-The budget is read here, not in `config/settings/base.py`, so it has a safe default before the
-environment variable is wired (integration work, like the cost settings were at first). A request
-without a deadline (Question Studio, the live check, tests) is not limited by this module.
+`config/settings/base.py` declares the budget from the environment with the same default and
+bounds (LAI-AI-20; a test keeps the two in step). It is still read through `budget_seconds()`,
+which re-checks the bounds on every turn and falls back to the default when the setting is absent.
+A request without a deadline (Question Studio, the live check, tests) is not limited by this
+module.
 """
 
 from django.conf import settings
