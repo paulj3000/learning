@@ -48,10 +48,14 @@ vi.mock('../../../../adventures/api', async (importOriginal) => ({
 }));
 // The tale's own session is the Adventure Engine's; a stub stands in, with a way to finish it.
 vi.mock('./CastleTaleSession', () => ({
-  CastleTaleSession: (props: { onComplete: () => void }) => (
+  CastleTaleSession: (props: { onComplete: () => void; onBackToCastle: () => void }) => (
     <div role="region" aria-label="The tale">
       <button type="button" onClick={props.onComplete}>
         Finish the tale
+      </button>
+      {/* Stands in for the standard step back the panel registers (D-NAV-16). */}
+      <button type="button" onClick={props.onBackToCastle}>
+        Back to Storykeeper Castle
       </button>
     </div>
   ),
@@ -251,7 +255,8 @@ function fakeScene() {
 
 /** The view's part: claims go through `castle-tale`'s own `claimsInteraction`, like the view. */
 const view: { open: ((interaction: WorldInteraction | null) => void) | null } = { open: null };
-function Visit(props: { sceneApi: CastleTaleSceneApi }) {
+function Visit(props: { sceneApi: CastleTaleSceneApi; ageBand?: 'SPROUT' | 'PATHFINDER' }) {
+  const ageBand = props.ageBand ?? 'PATHFINDER';
   const [claimed, setClaimed] = useState<WorldInteraction | null>(null);
   const [open, setOpen] = useState<WorldInteraction | null>(null);
   view.open = (interaction) => {
@@ -260,7 +265,7 @@ function Visit(props: { sceneApi: CastleTaleSceneApi }) {
       setOpen(null);
     } else if (
       castleTaleViewExtension.claimsInteraction(interaction, {
-        ageBand: 'PATHFINDER',
+        ageBand,
         config: CONFIG,
       })
     ) {
@@ -272,7 +277,7 @@ function Visit(props: { sceneApi: CastleTaleSceneApi }) {
   const companionProps: LocationCompanionProps = {
     childId: CHILD,
     regionId: 'storykeeper-castle',
-    ageBand: 'PATHFINDER',
+    ageBand,
     aiEnabled: false,
     config: CONFIG,
     bus: new WorldEngineEventBus(),
@@ -474,5 +479,35 @@ describe('the castle progression is unchanged and its signals reach Quill', () =
     await settle();
     expect(triggers()).not.toContain('on_interact');
     expect(screen.queryByTestId('legacy-panel')).toBeNull();
+  });
+});
+
+describe('a castle story can be put down without leaving the castle (LAI-NAV-02)', () => {
+  it('"Back to Storykeeper Castle" closes the tale in place, and walking back to the hall picks it up again', async () => {
+    const { scene } = fakeScene();
+    render(<Visit sceneApi={scene} />);
+    await settle();
+    act(() => view.open?.(TALE));
+    await settle();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    await settle();
+    expect(screen.queryByRole('region', { name: 'The tale' })).toBeNull();
+    act(() => view.open?.(null));
+    act(() => view.open?.(TALE));
+    await settle();
+    expect(screen.getByRole('region', { name: 'The tale' })).toBeInTheDocument();
+    // Picking it up again is a resume, not a second start.
+    expect(triggers().filter((t) => t === 'on_adventure_start').length).toBeLessThanOrEqual(1);
+  });
+
+  it("resumes a Sprout's own unfinished story (Quill's Picture Story), not the Pathfinder tale", async () => {
+    const api = await import('../../../../adventures/api');
+    vi.mocked(api.getActiveSession).mockClear();
+    activeSession = { id: 'session-sprout' };
+    const { scene } = fakeScene();
+    render(<Visit sceneApi={scene} ageBand="SPROUT" />);
+    await settle();
+    expect(vi.mocked(api.getActiveSession)).toHaveBeenCalledWith(CHILD, 'quills-picture-story');
+    expect(screen.getByRole('region', { name: 'The tale' })).toBeInTheDocument();
   });
 });
