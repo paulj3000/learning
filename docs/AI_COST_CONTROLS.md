@@ -96,11 +96,14 @@ fires). The next call after the pause is a probe: a success closes it, a failure
 Access-denied and rejected requests do not trip it. `LAI_AI_BREAKER_FAILURES=0` turns it off.
 
 With provider routing (LAI-AI-16, `providers/routing.py`) the routed client is built per turn,
-so the breaker is keyed on the provider client it serves from, which the provider factory keeps
-per configuration: before the call, the route's primary target; after it, the target that
-answered or raised. Known limits, to revisit if a second provider is ever enabled: a primary
-failure followed by a successful fallback is recorded only as the fallback's success, and an
-open primary breaker gives the authored fallback without trying the second target. An outbound
+so each breaker is keyed on a target's provider client, which the provider factory keeps per
+configuration. The pipeline hands the breaker to the router, which skips a target whose breaker
+is open and records every target it calls with that target's own breaker (LAI-09 retry policy,
+`providers/retry.py`). A primary failure followed by a successful fallback therefore counts
+against the primary, and while the primary's breaker is open turns go straight to the second
+target. A turn is `CIRCUIT_OPEN` only when every target's breaker is open. (Before this change a
+primary failure followed by a fallback success was recorded only as the success, and an open
+primary breaker refused the turn without trying the second target.) An outbound
 privacy refusal (`REQUEST_REJECTED`) reaches no provider, so it is neither charged nor counted.
 A reply from a fallback target is served but never cached, because the cache key names the
 primary target.

@@ -11,10 +11,13 @@ what is left:
   attempt, connect and read timeouts and the SDK's retry back-off included, fits in what is left,
   and makes no call at all when not even one attempt fits (`TurnBudgetExceeded`).
 
-So the model part of a turn never waits longer than the budget, whatever the per-call timeout,
-attempt count, first-call timeout or fallback route is set to. The default keeps today's default
-call (10 s read timeout, 2 attempts: 36 s in the worst case) whole, and stops a second target from
-doubling it.
+The bound is computed from the SDK's timeouts (connect plus read timeout, times attempts, plus
+retry back-off) and enforced by choosing how many attempts to make. It is not a hard wall-clock
+cancel: nothing interrupts a call already in flight. Within those timeouts, the model part of a
+turn does not wait longer than the budget, whatever the per-call timeout, attempt count,
+first-call timeout or fallback route is set to. The default keeps today's default call (10 s
+read timeout, 2 attempts: 36 s in the worst case) whole, and stops a second target from doubling
+it.
 
 `config/settings/base.py` declares the budget from the environment with the same default and
 bounds (LAI-AI-20; a test keeps the two in step). It is still read through `budget_seconds()`,
