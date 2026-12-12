@@ -76,3 +76,11 @@ no force-push, after LAI 04's session was archived (agent manager LAI 09–16, E
   src/features/portal/destinations`: 20 files, 290 passed. `tsc -p tsconfig.app.json`: clean.
 - **Still open (non-blocking):** N1 (in-world `navigate()` calls), N2 and N5 test nits, and the
   integrated NAV-08 expiry test (gap 4).
+
+## 2026-12-12: main 7da07f8f merged; LAI-15's pinned defect test flipped (LAI 12)
+
+- Merged `main` `7da07f8f` as a normal merge (`25cf772f`), no conflicts. It brings LAI-15's #363.
+- #363 pinned "the session ending mid-exit leaves the parent on sign-in, remembering their page"
+  (`navigationNegativePaths.test.tsx`) as `it.fails`. This branch's epoch and sign-out-bypass
+  guard in `IslandExitContext.leaveNow` fixes it, so it is now `it`.
+- Tests (by path, local): `src/features/portal/exit/` 6 files, 88 passed. `tsc --noEmit` clean.

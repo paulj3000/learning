@@ -84,7 +84,7 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
       await expect(brandHolder.getByText(/Learning Adventure Island/)).toBeVisible();
       // The first two cards in reading order, whatever else the catalog holds. The featured
       // destinations lead: Treasure Rush (Pirate Builder Bay's Place), then the bay itself
-      // (LAI-NAV-01: one card per destination), then Storykeeper's Castle.
+      // (LAI-NAV-01: one card per destination), then Storykeeper Castle.
       const cards = page.locator(CARDS);
       expect(await cards.count()).toBeGreaterThanOrEqual(3);
       await expect(cards.nth(0)).toHaveAttribute('data-place', 'pirate-builder-bay');

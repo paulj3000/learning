@@ -135,9 +135,6 @@ export function WritingRoomActivity({
     return (
       <div className={styles.page}>
         <p role="status">The empty books are resting right now. Let us write another time.</p>
-        <Link className={styles.secondary} to={roomHref}>
-          Back to the Writing Room
-        </Link>
       </div>
     );
   }
@@ -196,9 +193,6 @@ export function WritingRoomActivity({
           <button type="button" className={styles.primary} onClick={() => setPhase('writing')}>
             Let us write
           </button>
-          <Link className={styles.secondary} to={roomHref}>
-            Not now
-          </Link>
         </div>
         {caption}
       </div>
@@ -206,6 +200,17 @@ export function WritingRoomActivity({
   }
 
   const busy = phase === 'saving';
+  /*
+    D-NAV-16 (LAI-NAV-02): the way back to the room from every writing screen is the island's
+    standard "Back to the Writing Room" exit, so the screens do not repeat it. The finished
+    story keeps its own "Back to the Writing Room", which ends the activity.
+  */
+  // A story with no steps for this band shows a calm line, never a blank page.
+  const noStep = (
+    <div className={styles.page}>
+      <p role="status">This book has no pages for you yet. Let us write another time.</p>
+    </div>
+  );
   const notice = message ? (
     <p className={styles.notice} role="alert">
       {message}
@@ -215,7 +220,7 @@ export function WritingRoomActivity({
   // ---- Sprouts: one tap at a time -------------------------------------------------------
   if (ageBand === 'SPROUT') {
     const step = steps[stepIndex];
-    if (!step) return null;
+    if (!step) return noStep;
     const choose = (optionId: string) => {
       const next = { ...picks, [step.id]: [optionId] };
       setPicks(next);
@@ -259,7 +264,7 @@ export function WritingRoomActivity({
   // ---- Pathfinders: word tiles into sentences -------------------------------------------
   if (ageBand === 'PATHFINDER') {
     const step = steps[stepIndex];
-    if (!step) return null;
+    if (!step) return noStep;
     const chosen = picks[step.id] ?? [];
     const labelOf = (id: string) => step.options.find((option) => option.id === id)?.label ?? '';
     const builtCount = steps.filter((candidate) =>
@@ -417,9 +422,6 @@ export function WritingRoomActivity({
         >
           Put it on the shelf
         </button>
-        <Link className={styles.secondary} to={roomHref}>
-          Not now
-        </Link>
       </div>
       {busy ? <p role="status">Putting your story on the shelf...</p> : null}
       {notice}

@@ -4,6 +4,8 @@ GET    children/{id}/scoring/          summary (enabled: false when scoring is o
 GET    children/{id}/scoring/awards/   ledger feed after ?after=<entry id>, for confirming
                                        pending notifications
 DELETE children/{id}/scoring/          a parent's privacy erasure of the scoring record
+GET    children/{id}/learning-insights/?days=7|30|90
+                                       AP-09 parent insights: counts and minutes only
 
 There is no write route. Awards are derived by Django from its own records (`reconcile.py`);
 a client can never send an amount, a currency, a total or an award.
@@ -11,12 +13,12 @@ a client can never send an amount, a currency, a total or an award.
 
 import uuid
 
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 
 from apps.users.scoping import ChildScopedAPIView
 
-from . import ledger, policies, projections
+from . import insights, ledger, policies, projections
 from .models import AwardLedgerEntry
 
 
@@ -33,6 +35,17 @@ class ScoringSummaryView(ChildScopedAPIView):
     def delete(self, request, child_id):
         ledger.erase_child_scoring(self.child)
         return Response(status=204)
+
+
+class LearningInsightsView(ChildScopedAPIView):
+    """AP-09: the parent's aggregate view of one child's learning (`insights.py`). GET only."""
+
+    def get(self, request, child_id):
+        try:
+            days = insights.parse_window(request.query_params.get("days"))
+        except insights.InvalidWindow:
+            raise ValidationError({"days": ["Must be 7, 30 or 90."]}) from None
+        return Response(insights.learning_insights(self.child, days))
 
 
 class AwardFeedView(ChildScopedAPIView):

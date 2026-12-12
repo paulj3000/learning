@@ -134,7 +134,7 @@ Supplied by the owner on 2026-11-15 and declared in `apps/assets/model_packs.py`
 | Asset id | Source | Licence | Attribution owed | Publication |
 | --- | --- | --- | --- | --- |
 | `campfire` | Kenney, Survival Kit 2.0, `campfire-pit.glb` + `colormap.png`, https://kenney.nl/assets/survival-kit | CC0 1.0 (`License.txt` in the ZIP) | None (Kenney credited in provenance) | Allowed |
-| `feather` | dudecon, "Light Princess Feather LowPoly", https://sketchfab.com/3d-models/light-princess-feather-lowpoly-d423b5a3e60c43faa21953c9b14e105b | **CC-BY-4.0** (`license.txt` and glTF `asset.extras`), https://creativecommons.org/licenses/by/4.0/ | **Yes**: the credit recorded in provenance and in the file's `asset.copyright` | Held until the owner accepts CC-BY-4.0 (`--licence-confirmed`) |
+| `feather` | dudecon, "Light Princess Feather LowPoly", https://sketchfab.com/3d-models/light-princess-feather-lowpoly-d423b5a3e60c43faa21953c9b14e105b | **CC-BY-4.0** (`license.txt` and glTF `asset.extras`), https://creativecommons.org/licenses/by/4.0/ | **Yes**: the credit recorded in provenance and in the file's `asset.copyright` | **Held; to be replaced** with a CC0 feather (owner decision D-LIC-1 / D11 A, 2026-12-07). The replacement is not chosen yet: see "Feather replacement (ASSET-LIC-01)" below |
 
 Source SHA-256 pinned in `model_packs.py`: `campfire` `42950786baaa0e4b0b70ccf79143c58303f07d8f1d09af12911677443666e213`;
 `feather` `e9daf3bea8bccea5f129516300e2162220ae6650df7378fd58a8d3539cc5c0ea`. The nature pack
@@ -144,6 +144,39 @@ identify the supplied archives.
 The feather is not the Pixor CC0 feather the request named. Modifications: each model extracted
 to its own file, grounded, centred and uniformly scaled (campfire to 1.1 m across with its logs
 child baked in and its texture embedded; feather to 0.55 m tall).
+
+### Feather replacement (ASSET-LIC-01, 2026-12-07): candidates not yet recorded
+
+The owner chose to replace `feather` with a CC0 model (D-LIC-1). **No CC0 candidate is recorded
+yet.** The development session that took this ticket had no web access, so it could not open or
+check any source page. Rather than list models from memory with unverified URLs, authors or
+licences, it leaves this step open. Each candidate needs the same evidence as every other row in
+this ledger: a source page checked on the day.
+
+What the repository already holds:
+- The owner's original brief (2026-11-15) named "Pixor's CC0 feather". No URL or file for it was
+  ever received, and the licence page sent then (`ip.tryop.com`) could not be reached
+  (`docs/MOVEMENT_CAMPFIRE_FEATHER_QA.md`, section 2). It is the first lead to confirm.
+- No other CC0 feather has been recorded anywhere in `docs/`.
+
+Next step, for a session with web access:
+1. Search Poly Pizza (https://poly.pizza/search/feather; keep only "CC0 1.0" pages, not the
+   CC-BY "Poly by Google" items), the Kenney asset list (https://kenney.nl/assets) and
+   OpenGameArt filtered to CC0. Follow the Quaternius evidence rule (D20): only a Quaternius file
+   proven CC0 when it was taken.
+2. Record at least two candidates in the table below, with each one's source page, author and
+   licence as the page states it, and attribution (none for CC0).
+3. Recommend one. Then add its pack to `model_packs.py` with the SHA-256 of the downloaded file,
+   and give it a row in this ledger and in row 24 of `ASSET_REALM_MANIFESTS.md`. The file is
+   uploaded through Django after the dev environment is deployed; it is never committed. No
+   purchase.
+
+| Candidate | Source page | Author | Licence (page checked on) | Attribution | Status |
+| --- | --- | --- | --- | --- | --- |
+| Pixor feather (named in the 2026-11-15 brief) | Not received | Pixor (per the brief) | Said to be CC0; **not checked** | None if CC0 | Lead only: URL and licence to confirm |
+
+Until a replacement is published, Pirate's Leap draws its procedural feather (never a key), and the
+CC-BY file stays held.
 
 ## Treasure Rush 2.0 slice models — served from the asset library, never in this repository (TR2-07, 2026-11-29)
 
@@ -380,7 +413,7 @@ document's listening checklist.
 | `react/public/models/kenney-tree-small.glb` | Kenney Castle Kit 2.0, `Models/GLB format/tree-small.glb` | CC0 1.0 Universal | None |
 | `react/public/models/npc-harbor-master.gltf` | Quaternius Ultimate Modular Men (Feb 2022), `Individual Characters/glTF/Worker.gltf` | CC0 1.0 Universal | None |
 | `react/public/models/npc-professor-ticktock.gltf` | Quaternius Ultimate Modular Men (Feb 2022), `Individual Characters/glTF/Suit.gltf` | CC0 1.0 Universal | None |
-| `content/models/npc-pip-pirate.glb` (published as Django asset `npc-pip-pirate`, not bundled) | Supplied by the owner as Mixamo motion files, merged onto one skinned mesh (`docs/NPC_MANAGER_QA_REPORT.md`) | **Not recorded.** The owner must confirm the character's source and licence, and Mixamo's terms for the animations, before production use | Unknown until confirmed |
+| `content/models/npc-pip-pirate.glb` (Django asset `npc-pip-pirate`; not bundled; **not shippable until the owner supplies provenance**) | Supplied by the owner as Mixamo motion files, merged onto one skinned mesh (`docs/NPC_MANAGER_QA_REPORT.md`). The mesh appears to be Tripo AI output (see "npc-pip-pirate provenance" below) | **Not recorded.** The owner must confirm the character's source and licence, and Mixamo's terms for the animations. Quarantined since 2026-12-07 (D-LIC-2): no version can be published, and Pip uses `npc-pip` | Unknown until confirmed |
 
 **Source:** Kay Lousberg, KayKit Dungeon Remastered.
 https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0
@@ -407,6 +440,52 @@ February 2022 release. Each is a normalised copy produced by
 file as downloaded.
 
 **Retrieved:** 2026-09-09.
+
+### npc-pip-pirate provenance (ASSET-LIC-01, 2026-12-07)
+
+**Status: not shippable until the owner supplies its provenance** (owner decision D-LIC-2). The
+search below found no recorded licence, so the asset is quarantined. Nothing was deleted, and
+history was not rewritten.
+
+What the search found:
+- **Git history.** One commit added the file: `25c18173` (2026-11-07, "add the owner's pirate as
+  Pirate Pip's 'pirate' variant"). It says only "the owner's rigged Mixamo pirate, re-exported as
+  one GLB". No commit, PR text or document records a source page, author or licence for the mesh.
+- **QA record.** `docs/NPC_MANAGER_QA_REPORT.md` section 4: the owner first uploaded takes named
+  `Armature|mixamo.com|Layer0`, then sent one file per Mixamo motion. Four motions were merged
+  onto one skinned mesh as Idle, Walk, Wave and Point.
+- **The file itself** (3,307,456 bytes, SHA-256
+  `8227c49cac989a533b523751eca53e6a491b3ca441d6d665170daf6680624af1`):
+  - `asset.generator` is `glTF-Transform v4.1.1`, from the re-export;
+  - there is no `asset.copyright` and no licence in `extras`;
+  - the skeleton is Mixamo's (`mixamorig:*` bones);
+  - the mesh node is named `tripo_node_<uuid>`, and its texture `pirate+character+GC+11_basecolor`.
+
+  The `tripo_node_` prefix suggests that the character was generated with Tripo AI (an
+  AI 3D generator), then rigged and animated in Mixamo. This is an inference from the node name,
+  not a confirmed source.
+
+What the owner needs to supply before it can ship:
+1. Where the mesh came from. If it is Tripo AI output, give the account and the plan it was
+   generated under, and the commercial-use terms for that plan on that date. Tripo's terms are
+   reported to differ between free and paid plans; this session could not check them. If the mesh
+   came from somewhere else, give that source and its licence.
+2. Confirmation that the Mixamo rig and motions were made under the owner's Adobe account. Mixamo
+   allows use inside a game but limits redistributing the raw files (licensing report, L1).
+
+How it is enforced (`lai/apps/assets/licences.py` `QUARANTINED`):
+- No Asset Library version of `npc-pip-pirate` can be published by any path: Admin, command or
+  import (`provenance_required`).
+- `add_pip_pirate_variant` refuses before it uploads anything.
+- An NPC release leaves out any variant whose model is quarantined, and a placement on that
+  variant takes the character's default. For Pip that is `classic`, the bundled, generated
+  `npc-pip`.
+- A rollback to an earlier release that used the pirate is refused.
+- No seed, export, release script or bundled path names it. Guard tests:
+  `lai/apps/npcs/tests/test_pip_pirate_quarantine.py`.
+
+To lift the quarantine: record the confirmed source and licence in this section and in the table
+row above, then remove the entry from `QUARANTINED` in a reviewed change.
 
 ### Source archives — not shipped, not in git
 

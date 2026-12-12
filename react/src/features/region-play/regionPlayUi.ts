@@ -2,6 +2,7 @@ import type { ApiError } from '../../api/errors';
 import type {
   AnswerOutcome,
   ChestState,
+  IssuedChallenge,
   PublicChallenge,
   PuzzleState,
   QuestEntry,
@@ -186,6 +187,21 @@ export function hintsFor(challenge: PublicChallenge, level: number): readonly st
 }
 
 export const MAX_HINT_LEVEL = 2;
+
+/**
+ * LAI-AI-22: the hint ladder for one issued challenge. A bank question's reviewed hints (from
+ * the server, already checked never to say the answer) replace the authored strategy hints;
+ * without them the ladder is exactly `HINTS` for the operation, as before.
+ */
+export function hintLadder(issued: IssuedChallenge): readonly string[] {
+  const bank = issued.hints ?? [];
+  return bank.length > 0 ? bank : HINTS[issued.challenge.operation];
+}
+
+/** The hints opened so far: one more each time the child asks, never more than the ladder. */
+export function openedHints(issued: IssuedChallenge, level: number): readonly string[] {
+  return hintLadder(issued).slice(0, Math.max(0, level));
+}
 export const MAX_TYPED_ANSWER = 100;
 
 /** A typed answer as the API accepts it: a whole number 0 to 100, or null. Not a judgement. */
@@ -298,6 +314,7 @@ export function nextStepHint(
   objective: QuestObjective | null,
   chests: readonly ChestState[],
   areaStep: AreaStep | null = null,
+  regionId: string | null = null,
 ): string {
   // Firepeak P0 (#100): in a 3D Area whose quest runs on puzzles (not chests), point at the next
   // puzzle and the thing to walk to, never "walk back" to a giver who has nothing new to say.
@@ -324,10 +341,22 @@ export function nextStepHint(
       if (spyglass && spyglass.lockReason === null && spyglass.challengeAvailable) {
         return PLAY_COPY.lookoutHint;
       }
-      return 'You did it! Explore the cove as long as you like.';
+      return (regionId ? AREA_DONE_HINTS[regionId] : undefined) ?? COVE_DONE_HINT;
     }
   }
 }
+
+const COVE_DONE_HINT = 'You did it! Explore the cove as long as you like.';
+
+/**
+ * The "all done" hint for an Area that is not a cove (LAI-NAV-03), keyed by region id. An Area
+ * not listed keeps the Treasure Cove line.
+ */
+const AREA_DONE_HINTS: Readonly<Record<string, string>> = {
+  'firepeak-volcano': 'You did it! Explore the volcano as long as you like.',
+  'firepeak-heart': 'You did it! The mountain glows again. Explore as long as you like.',
+  'north-pole-village': 'You did it! Explore the North Pole as long as you like.',
+};
 
 /** The next 3D Area puzzle to do and what to walk up to for it (Firepeak P0 #100). */
 export interface AreaStep {
@@ -335,6 +364,11 @@ export interface AreaStep {
   title: string;
   /** The label of the first thing the puzzle uses ("Explorer's map", "Lava stone A"), if any. */
   where: string | null;
+  /**
+   * GitHub #221: the entity to mark in the world: the one `where` names, else the puzzle's
+   * first entity. `null` for a puzzle with no entity.
+   */
+  entityId: string | null;
 }
 
 /**
@@ -347,8 +381,16 @@ export function nextAreaStep(
 ): AreaStep | null {
   const next = puzzles.find((puzzle) => !puzzle.solved && !puzzle.locked);
   if (!next) return null;
-  const where = next.entityIds.map(labelOf).find((label) => Boolean(label && label.trim()));
-  return { puzzleId: next.puzzleId, title: next.title, where: where ?? null };
+  const labelled = next.entityIds.find((id) => {
+    const label = labelOf(id);
+    return Boolean(label && label.trim());
+  });
+  return {
+    puzzleId: next.puzzleId,
+    title: next.title,
+    where: labelled ? labelOf(labelled) : null,
+    entityId: labelled ?? next.entityIds[0] ?? null,
+  };
 }
 
 /** One or two short sentences, readable aloud, no em dashes. */

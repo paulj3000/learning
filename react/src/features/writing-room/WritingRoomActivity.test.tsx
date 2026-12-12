@@ -1,9 +1,10 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 import type { StoryArtifact } from '../adventures/api';
+import { IslandExitProvider, StandardExitControls } from '../portal/exit';
 import { WritingRoomActivity, type WritingRoomDeps } from './WritingRoomActivity';
 
 vi.mock('../../audio/speech/useSpeech', () => ({
@@ -210,4 +211,80 @@ describe('Explorers: a starter and a typed paragraph', () => {
     await user.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Please try again');
   });
+});
+
+describe('every writing screen leaves through the standard exits (D-NAV-16, LAI-NAV-02)', () => {
+  const WRITE = '/island/child-1/locations/castle-writing-room/write';
+  const ROOM = '/island/child-1/explore/castle-writing-room';
+
+  function Where() {
+    return <p data-testid="where">{useLocation().pathname}</p>;
+  }
+
+  function setupOnIsland(ageBand: 'SPROUT' | 'PATHFINDER' | 'EXPLORER') {
+    const saveStory = vi.fn(async () => artifactFor([{ stepId: 'a', text: 'Saved.' }]));
+    const startSession = vi.fn(async () => ({ id: 'session-1' }));
+    render(
+      <MemoryRouter initialEntries={[WRITE]}>
+        <IslandExitProvider childId="child-1">
+          <StandardExitControls />
+          <Routes>
+            <Route
+              path="/island/:childId/locations/castle-writing-room/write"
+              element={
+                <WritingRoomActivity
+                  childId="child-1"
+                  ageBand={ageBand}
+                  roomHref={ROOM}
+                  logHref="/island/child-1/log"
+                  deps={{ startSession, saveStory }}
+                />
+              }
+            />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </IslandExitProvider>
+      </MemoryRouter>,
+    );
+    return { saveStory, startSession };
+  }
+
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    'shows no way back of its own while writing, for %s',
+    async (band) => {
+      const user = userEvent.setup();
+      setup(band);
+      await user.click(screen.getByRole('button', { name: 'Let us write' }));
+      expect(screen.queryByRole('link', { name: 'Not now' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Back to the Writing Room' })).toBeNull();
+    },
+  );
+
+  it('offers "Back to the Writing Room" first, with the harbor and Leave island', () => {
+    setupOnIsland('PATHFINDER');
+    const names = Array.from(
+      screen.getByRole('list', { name: 'Ways back' }).querySelectorAll('button'),
+      (button) => button.textContent,
+    );
+    // Not an exact list: the contract may add exits; these must be there, once each.
+    expect(names[0]).toBe('Back to the Writing Room');
+    expect(names).toContain('Back to Welcome Harbor');
+    expect(names).toContain('Leave island');
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    'leaving mid-way returns to the 3D room and starts, saves or ends nothing, for %s',
+    async (band) => {
+      const user = userEvent.setup();
+      const { saveStory, startSession } = setupOnIsland(band);
+      await user.click(screen.getByRole('button', { name: 'Let us write' }));
+      await user.click(screen.getByRole('button', { name: 'Back to the Writing Room' }));
+      await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(ROOM));
+      // The session starts only when a story is put on the shelf, so leaving loses no saved
+      // progress and closes nothing on the server.
+      expect(startSession).not.toHaveBeenCalled();
+      expect(saveStory).not.toHaveBeenCalled();
+    },
+  );
 });

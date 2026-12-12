@@ -7,6 +7,7 @@ import {
   CROCODILE_CREEK_REGION_ID,
   CROCODILE_CREEK_ZONE_AMBIENCE,
   FIREPEAK_REGION_ID,
+  FIREPEAK_VOLCANO_REGION_ID,
   FIREPEAK_ZONE_AMBIENCE,
   FP_SOUND,
   NORTH_POLE_MOMENT_SOUNDS,
@@ -15,6 +16,7 @@ import {
   NORTH_POLE_ZONE_PRIORITY,
   NP_SOUND,
   REGION_AUDIO,
+  SILENT_REGION_AUDIO,
   TREASURE_RUSH_REGION_ID,
   momentSoundsFor,
   regionAudioFor,
@@ -168,6 +170,7 @@ describe('region audio registry', () => {
     expect(Object.keys(REGION_AUDIO)).toEqual([
       TREASURE_RUSH_REGION_ID,
       FIREPEAK_REGION_ID,
+      FIREPEAK_VOLCANO_REGION_ID,
       NORTH_POLE_REGION_ID,
       CROCODILE_CREEK_REGION_ID,
     ]);
@@ -208,9 +211,34 @@ describe('region audio registry', () => {
     ).toContain('questComplete');
   });
 
+  it('gives Firepeak Volcano the Heart cues, never the cove (#246 audit)', () => {
+    const volcano = regionAudioFor(FIREPEAK_VOLCANO_REGION_ID);
+    const heart = regionAudioFor(FIREPEAK_REGION_ID);
+    expect(volcano).toBe(REGION_AUDIO[FIREPEAK_VOLCANO_REGION_ID]);
+    expect(volcano.music).toEqual(heart.music);
+    expect(volcano.momentSounds).toBe(heart.momentSounds);
+    expect(volcano.entryAmbience).toBe(FP_SOUND.ambientLanding);
+    expect(volcano.checkpointCue).toBe(FP_SOUND.checkpoint);
+    expect(volcano.recoverCue).toBe(FP_SOUND.lavaRespawn);
+    // The Heart's own entity sounds and summit hazards stay in the Heart.
+    expect(volcano.entityMomentSounds).toBeUndefined();
+    expect(volcano.hazardWarnings).toBeUndefined();
+    expect(momentSoundsFor(FIREPEAK_VOLCANO_REGION_ID, 'keyPickup')).toEqual([]);
+    expect(momentSoundsFor(FIREPEAK_VOLCANO_REGION_ID, 'chestOpen')).toEqual([]);
+  });
+
   it('falls back silently for an unknown region', () => {
     expect(() => regionAudioFor('nowhere')).not.toThrow();
-    expect(regionAudioFor('nowhere')).toBe(regionAudioFor(TREASURE_RUSH_REGION_ID));
+    // An unregistered region (a new Place) is silent, never another realm's sounds (#246 audit).
+    const none = regionAudioFor('nowhere');
+    expect(none).toBe(SILENT_REGION_AUDIO);
+    expect(none.entryAmbience).toBeNull();
+    expect(Object.values(none.music).filter(Boolean)).toEqual([]);
+    expect(Object.values(none.momentSounds).flat()).toEqual([]);
+    expect(Object.keys(none.momentSounds).sort()).toEqual(Object.keys(CUE_SOUNDS).sort());
+    expect(momentSoundsFor('nowhere', 'keyPickup')).toEqual([]);
+    expect(none.checkpointCue).toBe('');
+    expect(none.recoverCue).toBe('');
     expect(zoneAmbienceFor('nowhere', 'lava-crossing')).toBeNull();
     expect(zoneAmbienceFor('', '')).toBeNull();
     expect(momentSoundsFor('nowhere', 'puzzleComplete')).toEqual([]);
