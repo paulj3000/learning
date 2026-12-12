@@ -491,6 +491,78 @@ describe('the chest', () => {
     );
   });
 
+  it('without bank hints, opens the authored hints one at a time, then stops offering more', async () => {
+    const api = fakeApi();
+    await atTheChest(api);
+    expect(screen.queryByText('Count the first pile of coins.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Help me' }));
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Count the first pile of coins.',
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Help me' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Help me' })).not.toBeInTheDocument();
+  });
+
+  it("shows a bank question's reviewed hint only when asked, and still lets the server grade (LAI-AI-22)", async () => {
+    const bankHint = 'Count the first pile, then keep counting the second pile.';
+    const api = fakeApi({
+      requestChestChallenge: vi.fn(async () => challenge({ hints: [bankHint] })),
+    });
+    await atTheChest(api);
+    // Nothing is shown until the child asks: no timer, no automatic hint.
+    expect(screen.queryByText(bankHint)).not.toBeInTheDocument();
+    const help = screen.getByRole('button', { name: 'Help me' });
+    expect(help).toBeEnabled();
+    await userEvent.click(help);
+    const hint = screen.getByText(bankHint);
+    // Read aloud by assistive technology as it appears.
+    expect(hint.closest('ol')).toHaveAttribute('aria-live', 'polite');
+    // The bank hint replaces the authored strategy hints; the ladder has one rung.
+    expect(screen.queryByText('Count the first pile of coins.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Help me' })).not.toBeInTheDocument();
+    // Every choice is still offered; using a hint never removes or marks one.
+    for (const choice of ['3', '4', '5', '6']) {
+      expect(screen.getByRole('button', { name: choice })).toBeEnabled();
+    }
+    await userEvent.click(screen.getByRole('button', { name: '5' }));
+    await waitFor(() =>
+      expect(api.submitAnswer).toHaveBeenCalledWith(
+        expect.any(String),
+        { answer: 5, hintLevel: 1 },
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it('opens several bank hints one per request, in order', async () => {
+    const api = fakeApi({
+      requestChestChallenge: vi.fn(async () =>
+        challenge({ hints: ['First look at each pile.', 'Then count every coin once.'] }),
+      ),
+    });
+    await atTheChest(api);
+    await userEvent.click(screen.getByRole('button', { name: 'Help me' }));
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'First look at each pile.',
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Help me' }));
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'First look at each pile.',
+      'Then count every coin once.',
+    ]);
+    expect(screen.queryByRole('button', { name: 'Help me' })).not.toBeInTheDocument();
+  });
+
+  it('falls back to the authored hints when the hints field is malformed', async () => {
+    const api = fakeApi({
+      requestChestChallenge: vi.fn(async () => challenge({ hints: [7, null, ''] })),
+    });
+    await atTheChest(api);
+    await userEvent.click(screen.getByRole('button', { name: 'Help me' }));
+    expect(screen.getByText('Count the first pile of coins.')).toBeInTheDocument();
+  });
+
   it('cheers a wrong answer on and offers another challenge from the server', async () => {
     const api = fakeApi({ submitAnswer: vi.fn(async () => outcome(false)) });
     await atTheChest(api);

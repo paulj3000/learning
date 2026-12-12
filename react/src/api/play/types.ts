@@ -329,6 +329,13 @@ export interface IssuedChallenge {
   ageBand: AgeBand;
   issuedAt: string;
   challenge: PublicChallenge;
+  /**
+   * LAI-AI-04 / LAI-AI-22: the reviewed Question Studio hint ladder for a bank question, already
+   * checked by the server never to contain the answer. Empty for a generated challenge, and for a
+   * response that carries no usable hints; the chest then keeps its authored strategy hints.
+   * The parser always sets it; optional so other producers of this type need not.
+   */
+  hints?: readonly string[];
 }
 
 export interface AnswerSubmission {

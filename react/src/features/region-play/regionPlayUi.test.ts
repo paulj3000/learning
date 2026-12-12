@@ -1,7 +1,7 @@
 import { ApiError } from '../../api/errors';
 import { read } from '../../api/parse';
 import * as parse from '../../api/play/parse';
-import type { PublicChallenge } from '../../api/play/types';
+import type { IssuedChallenge, PublicChallenge } from '../../api/play/types';
 import { outcomeJson, questJson } from '../../test/playFixtures';
 import {
   CONTROL_KEYS,
@@ -10,7 +10,9 @@ import {
   completedQuests,
   describeChallenge,
   doubloonCount,
+  hintLadder,
   hintsFor,
+  openedHints,
   nextStepHint,
   objectiveCue,
   parseTypedAnswer,
@@ -83,6 +85,31 @@ describe('hints', () => {
     expect(hintsFor(add, 0)).toEqual([]);
     expect(hintsFor(add, 1)).toEqual([HINTS.ADD[0]]);
     expect(hintsFor(add, 5)).toEqual(HINTS.ADD);
+  });
+
+  const issued = (hints: readonly string[]): IssuedChallenge => ({
+    attemptId: 'a',
+    attemptNumber: 1,
+    sessionId: 's',
+    targetEntityId: 'chest',
+    ageBand: 'PATHFINDER',
+    issuedAt: '2026-12-12T00:00:00Z',
+    challenge: challenge('ADD', [2, 3]),
+    hints,
+  });
+
+  it('keeps the authored ladder when the server sent no bank hints (LAI-AI-22)', () => {
+    expect(hintLadder(issued([]))).toEqual(HINTS.ADD);
+    expect(openedHints(issued([]), 1)).toEqual([HINTS.ADD[0]]);
+    expect(openedHints(issued([]), 9)).toEqual(HINTS.ADD);
+  });
+
+  it("uses a bank question's reviewed hints in place of the authored ones", () => {
+    const bank = issued(['Count the first pile, then keep going.']);
+    expect(hintLadder(bank)).toEqual(['Count the first pile, then keep going.']);
+    expect(openedHints(bank, 0)).toEqual([]);
+    expect(openedHints(bank, 1)).toEqual(['Count the first pile, then keep going.']);
+    expect(openedHints(bank, 4)).toEqual(['Count the first pile, then keep going.']);
   });
 
   it('never contains a number, so a hint can never give an answer away', () => {
