@@ -34,17 +34,21 @@ All of it passed, with 0 failures.
 | #350 | ASSET-LIC-02 report-only licence gate for models and audio | Merged | `aeacc689` | `48495717` |
 | #372 | ASSET-SOT-01 provenance on `ASSET_MANIFEST`, export schema 5 | Merged | `5627996f` | `6588e06d` |
 | #381 | ASSET-BUDGET-01 model budgets in validation | **Open** (draft) | `5acc0302` | none |
-| #390 | ASSET-ADOPT-01 location scene entry preloads its assets | **Open** (draft) | `faa543e2` | none |
+| #390 | ASSET-ADOPT-01 location scene entry preloads its assets | Merged | `ab45cda7` | `59c022bd` |
+| #395 | DEPLOY-CHECKLIST-ASSETS asset data steps in the deploy runbook (docs only) | **Open** (draft) | `c43495d8` | none |
+| #401 | ASSET-COLLISION-01 shared `ensure_default_collision` helper | **Open** (draft) | `31d9e4b4` | none |
+| #403 | ASSET-EVICT-01 eviction policy measurement (default unchanged) | **Open** (draft) | `4a240c4c` | none |
 
 **The LAI-16 PRs that adopt or guard the engine** (all merged):
 - #347: the adoption report, docs only;
 - #356: asset validation tests, head `474ae7a0`, merge commit `9a4f6e2a`;
-- #374: Crocodile Creek rows from the model-pack registry, merge commit `4630a27e`.
+- #374: Crocodile Creek rows from the model-pack registry, merge commit `4630a27e`;
+- #385: instanced-mesh disposal through the location engine's asset scope, merge commit `c21b82ce`. #390 builds on its scope.
 
 **CI.** Main was merged into #300, #350, #372 and #381 on 2026-12-12.
 - #300 `2974ba1f`, #350 `aeacc689` and #372 `5627996f` then passed CI on every job. #350's TypeScript job passed on a re-run, after a `crossRealmNavigation.test.ts` hook timeout that also hit #300 (LAI-14's fix is #391). The owner then authorised their merges.
-- #381 failed at `7073b3f6`: #307's pirate quarantine guard refused the budget allowlist's mention of `npc-pip-pirate`. The fix is `5acc0302`, which adds `budgets.py` to the guard's allowed files. CI on `5acc0302` had not finished when this was updated.
-- #390 `faa543e2` passed CI on every job.
+- #381 failed at `7073b3f6`: #307's pirate quarantine guard refused the budget allowlist's mention of `npc-pip-pirate`. The fix is `5acc0302`, which adds `budgets.py` to the guard's allowed files. CI on `5acc0302` then passed on every job.
+- #390 `faa543e2` passed CI on every job. After #385 merged, main was merged into #390 (`6c72e4ec`), so it was no longer stacked. At `ab45cda7` LAI-13 re-ran `tsc -b` (0 errors) and the preload, #385 and loader tests (**79 passed**). All 3 CI jobs passed, and the owner authorised the merge: `59c022bd`.
 
 The capability re-runs in section 2 were made on `main` `7da07f8f`, before #300, #350 and #372 merged. Counts for those three come from their own heads.
 
@@ -148,7 +152,8 @@ The capability re-runs in section 2 were made on `main` `7da07f8f`, before #300,
   - Main re-run, vitest `scenePreload.test.ts`: **14 passed**.
   - At #366's head, the PR recorded **227 passed** in 21 files.
   - Main re-run of the whole assets folder: **224 passed** in 21 files.
-- **Missing.** No realm calls `preloadScene` on `main` yet; draft #390 (`faa543e2`) wires it into location scene entry. Region scenes from Django are not covered, because the resolver reads only the bundled location assets.
+- **Adopted.** #390 (`59c022bd`) has location scene entry call `preloadScene`, with placeholders on, on the engine's asset scope. Leaving the scene disposes that scope, which cancels a preload still in progress.
+- **Missing.** Region scenes from Django are not covered, because the resolver reads only the bundled location assets.
 - **Owner checks.** Approve realm adoption, which belongs to LAI-16.
 
 ### 2.9 Budgets
@@ -189,5 +194,4 @@ The capability re-runs in section 2 were made on `main` `7da07f8f`, before #300,
 
 - That anything has reached Owner Accepted or Complete.
 - That browser, WebGL, Playwright, the full suites or the builds have run.
-- That CI passes on #381 at `5acc0302`. It was pending when this was updated.
-- That any realm has adopted acquire, preload, eviction or the placeholder. On `main` it has not. Draft #390 adds the scene-entry preload, and is waiting for owner authorisation.
+- That any realm has adopted acquire, eviction or the placeholder beyond what is listed here. On `main`, location scene entry preloads (#390) and instanced meshes are scope-held (#385). The engine's other model loads still pin, so `whenUnreferenced` stays off; #403 measures why.
