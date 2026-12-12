@@ -7,7 +7,14 @@ export {
   type NpcSoundMoment,
   type UseNpcSceneHostOptions,
 } from './useNpcSceneHost';
-export { createNpcHintApi, npcHintApiFor, type NpcHintApi } from './npcHintApi';
+export {
+  createNpcHintApi,
+  npcHintApiFor,
+  type NpcAsk,
+  type NpcAskAnswer,
+  type NpcAskOption,
+  type NpcHintApi,
+} from './npcHintApi';
 export {
   bestPlayTrigger,
   createTriggerQueue,

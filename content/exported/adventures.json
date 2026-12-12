@@ -10,14 +10,24 @@
       "steps": [
         {
           "fallback": {
-            "text": "The bridge needs repairing before the moon rises."
+            "text": "The bridge into the bay needs repairing."
           },
           "id": "inspect-bridge",
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                0,
+                4,
+                7,
+                8
+              ],
+              "planks": 9
+            },
             "speaker": "Pirate Pip",
-            "text": "Ahoy! The bridge into the bay has planks missing, and the moon rises soon. Will you help me repair it?"
+            "text": "Ahoy! The Moonlight Bridge into the bay has planks missing, so nobody can cross. Will you help me count the gaps, pick the planks and fix it?"
           },
           "transitions": [
             {
@@ -47,7 +57,17 @@
           "presentation": {
             "correctValue": 4,
             "kind": "number-input",
-            "prompt": "How many planks are missing from the bridge?"
+            "prompt": "Look at the bridge. Each gap has a yellow circle. How many planks are missing?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                0,
+                4,
+                7,
+                8
+              ],
+              "planks": 9
+            }
           },
           "transitions": [
             {
@@ -67,7 +87,7 @@
           },
           "hintPolicy": {
             "ladder": [
-              "You've got this! Which bundle adds up to what Pirate Pip needs?",
+              "You've got this! Which bundle makes the planks we need?",
               "Pirate Pip needs 4 planks in total.",
               "Add the two numbers in each bundle together.",
               "2 planks plus 2 planks makes 4 planks.",
@@ -88,7 +108,7 @@
                   2
                 ],
                 "id": "bundle-2-2",
-                "label": "2 planks + 2 planks"
+                "label": "2 planks and 2 planks"
               },
               {
                 "groups": [
@@ -96,7 +116,7 @@
                   2
                 ],
                 "id": "bundle-1-2",
-                "label": "1 plank + 2 planks"
+                "label": "1 plank and 2 planks"
               },
               {
                 "groups": [
@@ -104,10 +124,20 @@
                   3
                 ],
                 "id": "bundle-3-3",
-                "label": "3 planks + 3 planks"
+                "label": "3 planks and 3 planks"
               }
             ],
-            "prompt": "Which bundle of planks adds up to what Pirate Pip needs?"
+            "prompt": "Which bundle of planks adds up to the number of gaps in the bridge?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                0,
+                4,
+                7,
+                8
+              ],
+              "planks": 9
+            }
           },
           "transitions": [
             {
@@ -219,8 +249,20 @@
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                4
+              ],
+              "planks": 9,
+              "repaired": [
+                0,
+                7,
+                8
+              ]
+            },
             "speaker": "Pirate Pip",
-            "text": "Last, hammer the nail in firmly. Now, where does the final plank go?"
+            "text": "Last, hammer the nail in firmly. Three gaps are fixed. Now, where does the final plank go?"
           },
           "transitions": [
             {
@@ -238,7 +280,7 @@
             "ladder": [
               "Almost there! One more plank to place.",
               "Look for the last empty gap in the bridge.",
-              "Pirate Pip pointed at the middle of the bridge earlier.",
+              "Look at the middle of the bridge. Is that gap still empty?",
               "The gap right in the middle is still empty.",
               "Place the final plank in the middle gap."
             ]
@@ -264,7 +306,19 @@
                 "label": "The right gap"
               }
             ],
-            "prompt": "Where does the final plank go?"
+            "prompt": "Look at the bridge. Where does the final plank go?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                4
+              ],
+              "planks": 9,
+              "repaired": [
+                0,
+                7,
+                8
+              ]
+            }
           },
           "transitions": [
             {
@@ -334,8 +388,17 @@
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                3,
+                5
+              ],
+              "planks": 7
+            },
             "speaker": "Chatty the Parrot",
-            "text": "Pip is fixing the bridge. Some planks are missing. Let us help him find them!"
+            "text": "Pip's bridge has holes, so nobody can cross. Let us count the holes and fill them with planks!"
           },
           "transitions": [
             {
@@ -352,7 +415,7 @@
           "hintPolicy": {
             "ladder": [
               "Let us count the holes together.",
-              "Point at each hole in the bridge.",
+              "Point at each yellow circle on the bridge.",
               "Count them out loud: one, two...",
               "There is one more hole after two.",
               "There are three holes. Tap \"Three holes\"."
@@ -379,7 +442,16 @@
                 "label": "Five holes"
               }
             ],
-            "prompt": "Look at the bridge. How many holes need a new plank?"
+            "prompt": "Look at the bridge. Each hole has a yellow circle. How many holes need a new plank?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                3,
+                5
+              ],
+              "planks": 7
+            }
           },
           "transitions": [
             {
@@ -427,7 +499,16 @@
                 "label": "A round barrel"
               }
             ],
-            "prompt": "Pip needs something flat to walk on. Which one should we give him?"
+            "prompt": "Which one is flat, so it can fill a hole in the bridge?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                3,
+                5
+              ],
+              "planks": 7
+            }
           },
           "transitions": [
             {
@@ -475,7 +556,17 @@
                 "label": "We wait for rain"
               }
             ],
-            "prompt": "We laid the three planks down. What happens now?"
+            "prompt": "We laid the three planks down. What happens now?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [],
+              "planks": 7,
+              "repaired": [
+                1,
+                3,
+                5
+              ]
+            }
           },
           "transitions": [
             {
@@ -497,8 +588,18 @@
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [],
+              "planks": 7,
+              "repaired": [
+                1,
+                3,
+                5
+              ]
+            },
             "speaker": "Chatty the Parrot",
-            "text": "Pip waves his hat at you. Three planks, three holes, one mended bridge. You did that!"
+            "text": "Three planks, one mended bridge. You did it!"
           },
           "transitions": [
             {
@@ -521,7 +622,7 @@
               "changeType": "REPAIR",
               "locationSlug": "pirate-builder-bay"
             },
-            "text": "The bridge is whole again, and the lanterns along it glow in the moonlight."
+            "text": "The bridge is whole. The lanterns glow!"
           },
           "transitions": [
             {
@@ -539,20 +640,163 @@
       "ageBands": [
         "EXPLORER"
       ],
-      "entryStepId": "pip-has-a-problem",
+      "entryStepId": "explorer-bridge-arrives",
       "locationSlug": "pirate-builder-bay",
       "slug": "the-tide-gate-calculation",
       "steps": [
         {
           "fallback": {
-            "text": "Pip needs help setting the tide gate before tonight."
+            "text": "Pip needs help mending the Moonlight Bridge."
+          },
+          "id": "explorer-bridge-arrives",
+          "objectiveIds": [],
+          "presentation": {
+            "kind": "narrative",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                4,
+                8,
+                9,
+                13
+              ],
+              "planks": 16
+            },
+            "speaker": "Pirate Pip",
+            "text": "Ahoy, explorer! The Moonlight Bridge has planks missing, so nobody can cross. Help me work out what we need to mend it. Then we will make sure the tide cannot wash it away."
+          },
+          "transitions": [
+            {
+              "nextStepId": "planks-still-in-place",
+              "when": "always"
+            }
+          ],
+          "type": "NARRATIVE"
+        },
+        {
+          "fallback": {
+            "text": "There are 11 planks still in place."
+          },
+          "hintPolicy": {
+            "ladder": [
+              "Take your time. You can count the planks, or count the gaps and work it out.",
+              "Count the yellow circles first. Each one is a missing plank.",
+              "There are 5 gaps. A whole deck has 16 planks.",
+              "16 take away 5: 16 take away 6 is 10, so 16 take away 5 is one more.",
+              "There are 11 planks still in place. Type 11 to keep going."
+            ]
+          },
+          "id": "planks-still-in-place",
+          "objectiveIds": [
+            "counting-sets"
+          ],
+          "presentation": {
+            "correctValue": 11,
+            "kind": "number-input",
+            "prompt": "The bridge deck holds 16 planks when it is whole. Look at the bridge: each gap has a yellow circle. How many planks are still in place?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                4,
+                8,
+                9,
+                13
+              ],
+              "planks": 16
+            }
+          },
+          "transitions": [
+            {
+              "nextStepId": "nails-for-the-new-planks",
+              "when": "correct"
+            },
+            {
+              "nextStepId": "planks-still-in-place",
+              "when": "incorrect"
+            }
+          ],
+          "type": "NUMBER_INPUT"
+        },
+        {
+          "fallback": {
+            "text": "Five planks with 4 nails each need 20 nails."
+          },
+          "hintPolicy": {
+            "ladder": [
+              "Good. Now think about the nails, not the planks.",
+              "Every new plank needs the same number of nails: 4.",
+              "There are 5 new planks, so you need 5 groups of 4 nails.",
+              "Count in fours: 4, 8, 12, 16, and one more group.",
+              "Pip needs 20 nails. Type 20 to keep going."
+            ]
+          },
+          "id": "nails-for-the-new-planks",
+          "objectiveIds": [
+            "multiplication-facts"
+          ],
+          "presentation": {
+            "correctValue": 20,
+            "kind": "number-input",
+            "prompt": "Each new plank needs 4 nails to hold it down. How many nails does Pip need for all 5 new planks?",
+            "scene": {
+              "kind": "bridge",
+              "missing": [
+                1,
+                4,
+                8,
+                9,
+                13
+              ],
+              "planks": 16
+            }
+          },
+          "transitions": [
+            {
+              "nextStepId": "bridge-mended",
+              "when": "correct"
+            },
+            {
+              "nextStepId": "nails-for-the-new-planks",
+              "when": "incorrect"
+            }
+          ],
+          "type": "NUMBER_INPUT"
+        },
+        {
+          "fallback": {
+            "text": "The Moonlight Bridge is mended."
+          },
+          "id": "bridge-mended",
+          "objectiveIds": [],
+          "presentation": {
+            "kind": "world-change",
+            "payload": {
+              "changeKey": "BRIDGE_REPAIRED",
+              "changeType": "REPAIR",
+              "locationSlug": "pirate-builder-bay"
+            },
+            "text": "Hammer, nails, and five new planks. The Moonlight Bridge is whole again!"
+          },
+          "transitions": [
+            {
+              "nextStepId": "pip-has-a-problem",
+              "when": "always"
+            }
+          ],
+          "type": "WORLD_CHANGE"
+        },
+        {
+          "fallback": {
+            "text": "Pip needs help setting the tide gate."
           },
           "id": "pip-has-a-problem",
           "objectiveIds": [],
           "presentation": {
             "kind": "narrative",
             "speaker": "Pirate Pip",
-            "text": "The bridge stands, but the spring tide comes tonight. If the water rises above the deck, my new planks float away. Help me work out how high to set the tide gate."
+            "text": "The bridge stands, but when the spring tide comes, the water may rise above the deck and float my new planks away. Help me work out how high to set the tide gate."
           },
           "transitions": [
             {
@@ -570,8 +814,8 @@
             "ladder": [
               "Take your time. Two measurements are given, and you need their total.",
               "Start from low water and add the rise on top of it.",
-              "Set it out as 40 + 85, then add the tens and the ones separately.",
-              "40 + 80 is 120, and there are 5 more centimetres to add.",
+              "Set it out as 40 plus 85, then add the tens and the ones separately.",
+              "40 plus 80 is 120, and there are 5 more centimetres to add.",
               "The water reaches 125 centimetres. Type 125 to keep going."
             ]
           },
@@ -604,7 +848,7 @@
             "ladder": [
               "Good. Now compare the deck height with the water height you found.",
               "Clearance is the gap between them, so this is a subtraction.",
-              "Set it out as 140 - 125.",
+              "Set it out as 140 take away 125.",
               "125 plus 5 is 130, and 10 more makes 140.",
               "The clearance is 15 centimetres. Type 15 to keep going."
             ]
@@ -686,8 +930,8 @@
             "ladder": [
               "Read the rule again: at least 5 centimetres above the highest water.",
               "The highest water he expects is 145 centimetres.",
-              "So the gate needs to be at 145 + 5 or higher.",
-              "145 + 5 is 150, so 150 centimetres is the lowest setting that follows the rule.",
+              "So the gate needs to be at 145 plus 5 or higher.",
+              "145 plus 5 is 150, so 150 centimetres is the lowest setting that follows the rule.",
               "The answer is 150 centimetres. Choose that setting."
             ]
           },
@@ -735,7 +979,7 @@
           "presentation": {
             "kind": "narrative",
             "speaker": "Pirate Pip",
-            "text": "You worked that out properly, with numbers instead of guessing. I will set the gate tonight and sleep easy."
+            "text": "You worked that out with numbers. Now I can set the gate and sleep easy."
           },
           "transitions": [
             {
@@ -2335,7 +2579,7 @@
         "PATHFINDER"
       ],
       "entryStepId": "inspect-path",
-      "locationSlug": "ember-mountain",
+      "locationSlug": "dragons-sanctuary",
       "slug": "dragon-chapter-1-broken-path",
       "steps": [
         {
@@ -2507,7 +2751,7 @@
         "PATHFINDER"
       ],
       "entryStepId": "enter-forest",
-      "locationSlug": "ember-mountain",
+      "locationSlug": "dragons-sanctuary",
       "slug": "dragon-chapter-2-whispering-forest",
       "steps": [
         {
@@ -2672,7 +2916,7 @@
         "PATHFINDER"
       ],
       "entryStepId": "find-tracks",
-      "locationSlug": "ember-mountain",
+      "locationSlug": "dragons-sanctuary",
       "slug": "dragon-chapter-3-dragon-tracks",
       "steps": [
         {
@@ -2822,7 +3066,7 @@
         "PATHFINDER"
       ],
       "entryStepId": "what-the-dragon-needs",
-      "locationSlug": "ember-mountain",
+      "locationSlug": "dragons-sanctuary",
       "slug": "dragon-chapter-5-save-the-dragon",
       "steps": [
         {
@@ -3019,7 +3263,7 @@
         "EXPLORER"
       ],
       "entryStepId": "arrive-at-the-ridge",
-      "locationSlug": "fossil-ridge",
+      "locationSlug": "fossil-ridge-camp",
       "slug": "dino-chapter-1-fossil-dig",
       "steps": [
         {
@@ -3240,7 +3484,7 @@
         "EXPLORER"
       ],
       "entryStepId": "find-the-trail",
-      "locationSlug": "fossil-ridge",
+      "locationSlug": "fossil-ridge-camp",
       "slug": "dino-chapter-2-footprint-trail",
       "steps": [
         {
@@ -3461,7 +3705,7 @@
         "EXPLORER"
       ],
       "entryStepId": "find-bolt",
-      "locationSlug": "robot-repair-reef",
+      "locationSlug": "bolts-workshop",
       "slug": "robot-chapter-1-gather-parts",
       "steps": [
         {
@@ -3682,7 +3926,7 @@
         "EXPLORER"
       ],
       "entryStepId": "open-the-manual",
-      "locationSlug": "robot-repair-reef",
+      "locationSlug": "bolts-workshop",
       "slug": "robot-chapter-2-build-it-back",
       "steps": [
         {
@@ -6448,7 +6692,7 @@
       "title": "The Sun, Moon and stars"
     }
   ],
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "wonderWallQuestions": [
     {
       "category": "Animals",

@@ -58,12 +58,12 @@ export const PLAY_COPY = {
   // Objective and hints (TR-12)
   // Pip's Missing Treasure (TR-14)
   chestNeedsKey: 'This chest is locked. You need a key to open it!',
-  chestNotYet: "Not yet! Follow Pip's clues to find the treasures in order.",
+  chestNotYet: 'Not yet! This chest opens later. Open the other chests first.',
   // #102: a chest that the stage before it opens; it never asks a question of its own.
   chestOpensByPuzzle: 'This chest opens by itself when you finish the challenge nearby.',
   puzzleTouch: 'Touch the rune stone with the right number. You can also choose it here.',
   puzzleSolved: 'The pedestal glows! The golden chest is unlocked.',
-  puzzleWrong: 'Not that stone. The numbers changed. Try again!',
+  puzzleWrong: 'Not quite. The numbers changed. Try again!',
   puzzleFirst: 'Read the glowing pedestal first. Then touch a stone.',
   pipClue: 'My clue:',
   youPickedUp: 'You found something!',
@@ -72,11 +72,10 @@ export const PLAY_COPY = {
   // Lookout Point (TR-17) and the spyglass replay (TR-20)
   bridgeOpened: 'The gate is open and the bridge is mended! Walk across to Lookout Point.',
   replayGreat: 'Great counting!',
-  replayNote:
-    'That was a new puzzle and you got it right. There is no new treasure this time, but you are getting even better. Play again whenever you like!',
+  replayNote: 'You got it! No new treasure this time. Play again any time!',
   replayAgain: 'Play again',
   lookoutHint:
-    'The bridge to Lookout Point is open. Cross it and look through the spyglass. You can play as often as you like!',
+    'Cross the bridge to Lookout Point and look through the spyglass. Play as often as you like!',
   hint: 'Hint',
   hintClose: 'Got it',
   defaultGiver: 'your friend',
@@ -89,7 +88,7 @@ export const PLAY_COPY = {
   errorAccountSetup: 'We are still getting your island ready. Please try again in a moment.',
   errorNotAllowed: 'This is not open for you right now. Please ask a grown-up.',
   errorNotHere: 'This is not here right now.',
-  errorTryAgain: 'Something went wrong. Let us try that again.',
+  errorTryAgain: 'That did not work. Let us try that again.',
   errorSessionEnded: 'This visit has ended. Come back to play again!',
   retry: 'Try that again',
 } as const;
@@ -299,6 +298,7 @@ export function nextStepHint(
   objective: QuestObjective | null,
   chests: readonly ChestState[],
   areaStep: AreaStep | null = null,
+  regionId: string | null = null,
 ): string {
   // Firepeak P0 (#100): in a 3D Area whose quest runs on puzzles (not chests), point at the next
   // puzzle and the thing to walk to, never "walk back" to a giver who has nothing new to say.
@@ -325,10 +325,22 @@ export function nextStepHint(
       if (spyglass && spyglass.lockReason === null && spyglass.challengeAvailable) {
         return PLAY_COPY.lookoutHint;
       }
-      return 'You did it! Explore the cove as long as you like.';
+      return (regionId ? AREA_DONE_HINTS[regionId] : undefined) ?? COVE_DONE_HINT;
     }
   }
 }
+
+const COVE_DONE_HINT = 'You did it! Explore the cove as long as you like.';
+
+/**
+ * The "all done" hint for an Area that is not a cove (LAI-NAV-03), keyed by region id. An Area
+ * not listed keeps the Treasure Cove line.
+ */
+const AREA_DONE_HINTS: Readonly<Record<string, string>> = {
+  'firepeak-volcano': 'You did it! Explore the volcano as long as you like.',
+  'firepeak-heart': 'You did it! The mountain glows again. Explore as long as you like.',
+  'north-pole-village': 'You did it! Explore the North Pole as long as you like.',
+};
 
 /** The next 3D Area puzzle to do and what to walk up to for it (Firepeak P0 #100). */
 export interface AreaStep {
@@ -336,6 +348,11 @@ export interface AreaStep {
   title: string;
   /** The label of the first thing the puzzle uses ("Explorer's map", "Lava stone A"), if any. */
   where: string | null;
+  /**
+   * GitHub #221: the entity to mark in the world: the one `where` names, else the puzzle's
+   * first entity. `null` for a puzzle with no entity.
+   */
+  entityId: string | null;
 }
 
 /**
@@ -348,8 +365,16 @@ export function nextAreaStep(
 ): AreaStep | null {
   const next = puzzles.find((puzzle) => !puzzle.solved && !puzzle.locked);
   if (!next) return null;
-  const where = next.entityIds.map(labelOf).find((label) => Boolean(label && label.trim()));
-  return { puzzleId: next.puzzleId, title: next.title, where: where ?? null };
+  const labelled = next.entityIds.find((id) => {
+    const label = labelOf(id);
+    return Boolean(label && label.trim());
+  });
+  return {
+    puzzleId: next.puzzleId,
+    title: next.title,
+    where: labelled ? labelOf(labelled) : null,
+    entityId: labelled ?? next.entityIds[0] ?? null,
+  };
 }
 
 /** One or two short sentences, readable aloud, no em dashes. */

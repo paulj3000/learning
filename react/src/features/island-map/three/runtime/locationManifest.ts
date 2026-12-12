@@ -1,3 +1,4 @@
+import type { SignSpec } from './signCopy';
 import type { WorldInteraction, WorldRequirement } from '../../worldObjects';
 import type { AgeBandValue } from '../../../child-profile/constants';
 import type { AdventureStepBinding } from './adventureStepBindings';
@@ -220,6 +221,8 @@ interface SceneryBase {
   id: string;
   /** Present only while these hold, evaluated when the scene is built. Absent means always. */
   requirements?: readonly WorldRequirement[];
+  /** D24: readable words on a `MODEL` signpost, by key into `signCopy.ts`. */
+  sign?: SignSpec;
 }
 
 /** Decorative scene content with no domain meaning. Never raycast-interactive. */
@@ -433,6 +436,8 @@ export interface PropSpec {
    * lit one), the same shape scenery already uses.
    */
   requirements?: readonly WorldRequirement[];
+  /** D24: readable words on the prop, by key into `signCopy.ts`. */
+  sign?: SignSpec;
 }
 
 /**
@@ -831,6 +836,13 @@ export interface ThreeLocationManifest {
    * parity tests keep their exact behaviour.
    */
   interactionAssist?: boolean;
+  /**
+   * GitHub #221: guidance toward the child's next activity. With `nextActivity`, a companion
+   * that knows the next step (region play) marks its entity in the world, pulses the marker when
+   * a world change opens the way, and the HUD shows an edge arrow while it is off screen. Off by
+   * default, so no realm changes until its content opts in.
+   */
+  guidance?: { nextActivity?: boolean };
   /**
    * Which things in this region stand for which options of which adventure
    * steps (Phase 8, `adventureStepBindings.ts`). Empty for a region whose

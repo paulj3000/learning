@@ -26,7 +26,7 @@ export interface DjangoAdventureSessionState {
   completion: CompletionView | null;
 }
 
-const CALM_ERROR = 'Something went wrong. Let us try that again.';
+const CALM_ERROR = 'That did not work. Let us try that again.';
 
 const LOWER: Record<string, Correctness> = {
   CORRECT: 'correct',
@@ -121,6 +121,22 @@ export function useDjangoAdventureSession(
     },
     [api, view, completed],
   );
+
+  /*
+    LAI-NAV-01: a WORLD_CHANGE step has nothing to answer, and the card draws it as text only, so
+    a child reaching one waited forever (every published bridge adventure ends on one). Continuing
+    past it is the ungraded answer that makes the server record its change, exactly as the
+    classic runner does (`useAdventureSession`). Once per step id, so a re-render or StrictMode
+    cannot send it twice; the server's (child, place, key) uniqueness covers a retry anyway.
+  */
+  const continuedStep = useRef<string | null>(null);
+  useEffect(() => {
+    const step = view?.step;
+    if (!step || completed || step.type !== 'WORLD_CHANGE') return;
+    if (continuedStep.current === step.id) return;
+    continuedStep.current = step.id;
+    void submitAnswer({ kind: 'world-change' });
+  }, [view, completed, submitAnswer]);
 
   const requestHint = useCallback(() => {
     if (!view?.step || completed) return;

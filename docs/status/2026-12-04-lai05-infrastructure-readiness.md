@@ -244,6 +244,9 @@ Every step marked **[OWNER]** needs explicit owner approval naming prod and the 
 | AMP-05 #93 (https://trello.com/c/NdqpprPr) | Approve deployed runtime/monitoring acceptance of the Django AI replacements (live Bedrock/Polly) |
 | AMP-06 #94 (https://trello.com/c/brjoi5vI) | Owner sets Route 53 and approves the S3+CloudFront deployment with TLS/routing/rollback smoke (recommend merge into #82) |
 | AMP-08 #96 (https://trello.com/c/utgOtKEZ) | Resource-by-resource retain/delete decision and separate authorization for any Amplify AWS deletion, after AMP-01..07 |
+| #3 [Subproject] AWS Deployment / Infrastructure (https://trello.com/c/xnUTVrwj) | Tracking card, Blocked; closes only when #26, #82 and the AMP live items are accepted. No separate ask |
+| #29 child-data privacy gate (G9) | Owner and legal approval of the consent text and ParentConsent before any real family data, in any environment |
+| #30 LAI-0904/0905/1103 child photo deployment (https://trello.com/c/AoQ809pz) | After G9 and #26: approve live dev photo bucket and Cognito acceptance (upload, view, delete, cross-parent denial); any legacy photo inventory or copy into a separate private bucket is a separate approval; no Amplify bucket deletion |
 | AMP-01 #89, AMP-07 #95 | In Complete; no ask |
 | Infra | Prod host names; Route 53; PG16 vs 18 for prod; Multi-AZ; `LaiAiGuardrail-prod`; prod cost budget amount; Cognito pool deletion protection; G1, G5, G9, G10 (`DECISIONS.md:1101-1110`); ECS Fargate vs EC2 for prod still called "candidate" (`DJANGO_EC2_DEPLOYMENT.md:500-501`) |
 | Live read | SSM read of dev `/opt/lai` release dirs after #160 (section 4) |

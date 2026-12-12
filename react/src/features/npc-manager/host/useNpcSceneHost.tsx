@@ -39,10 +39,15 @@ import {
 import { NpcAmbientLine } from '../ui/NpcAmbientLine';
 import { NpcDialoguePanel } from '../ui/NpcDialoguePanel';
 import { NpcInteractionPrompt } from '../ui/NpcInteractionPrompt';
-import { NPC_PROMPT_COPY, type NpcDialogueCopy, type NpcPromptCopy } from '../ui/npcUiCopy';
+import {
+  NPC_DIALOGUE_COPY,
+  NPC_PROMPT_COPY,
+  type NpcDialogueCopy,
+  type NpcPromptCopy,
+} from '../ui/npcUiCopy';
 import { isNpcSpeechRef } from '../voice/npcVoiceCoordinator';
 import { useNpcVoice } from '../voice/useNpcVoice';
-import { npcHintApiFor, type NpcHintApi } from './npcHintApi';
+import { npcHintApiFor, type NpcAsk, type NpcAskOption, type NpcHintApi } from './npcHintApi';
 import { bestPlayTrigger, createTriggerQueue } from './triggerQueue';
 import type { NpcHostScene } from './types';
 
@@ -68,7 +73,10 @@ export type { NpcHostScene } from './types';
  * or hides the world's HUD (QA finding F-B). Only a conversation the child starts (Talk, or
  * "Talk to Pip" on a bubble whose line has choices) opens the modal `panel`. It never decides an outcome: rewards, quests and progress stay with the world's
  * play services. An `OFFER_QUEST` choice hands the quest id to `onQuestOffer` (the world's own
- * accept flow); a `REQUEST_HINT` choice asks the hint route and shows its words.
+ * accept flow); a `REQUEST_HINT` choice asks the hint route and shows its words. Where the route
+ * offers more than one ask (HINT, NEXT_STEP, ABOUT_HERE; LAI-AI-05b) they show as buttons with
+ * their server-authored labels, and the chosen ask's line replaces the authored one. The child
+ * never types: only a closed ask is sent. A server without asks gets the v1 hint (`{}`).
  *
  * No release (`200` with `release: 0`), Django off, or any load failure leaves the scope with no
  * managed NPCs (`status` `empty` or `failed`), never an error screen: the world keeps whatever it
@@ -174,6 +182,27 @@ interface Talking {
   placementKey: string;
 }
 
+/**
+ * The hint route's words for the line on screen (LAI-AI-05b). After a `REQUEST_HINT` choice the
+ * host asks the route which asks it offers here: two or more show as buttons (`asks`) under the
+ * authored line; one is answered at once; an older server with no asks list gets the v1 hint.
+ */
+interface HintState {
+  npcId: string;
+  conversationId: string;
+  nodeKey: string;
+  /** Asks still on offer at this line, in the server's order. Each is offered once. */
+  asks: readonly NpcAskOption[];
+  /** The last answer, shown instead of the authored line; null while only the asks show. */
+  text: string | null;
+  /** Which ask `text` answers (`HINT` for a v1 hint), so each answer is a new line. */
+  answered: NpcAsk | null;
+}
+
+/** Panel choice keys for the asks; never sent to the dialogue route. */
+const ASK_CHOICE_PREFIX = 'npc-ask:';
+const ASK_CONTINUE_KEY = 'npc-ask-continue';
+
 interface Foreground extends Talking {
   /** True until `onInteract` has finished and the conversation was asked for. */
   pending: boolean;
@@ -256,7 +285,10 @@ export function useNpcSceneHost(options: UseNpcSceneHostOptions): NpcSceneHost {
   const [talking, setTalking] = useState<Talking | null>(null);
   const talkingRef = useRef<Talking | null>(null);
   const [errorDismissed, setErrorDismissed] = useState(false);
-  const [hint, setHint] = useState<{ nodeKey: string; text: string } | null>(null);
+  const [hint, setHint] = useState<HintState | null>(null);
+  const hintRef = useRef<HintState | null>(null);
+  hintRef.current = hint;
+  const [asking, setAsking] = useState(false);
   const [queued, setQueued] = useState(0);
   const offeredQuests = useRef(new Set<string>());
 
@@ -584,14 +616,60 @@ export function useNpcSceneHost(options: UseNpcSceneHostOptions): NpcSceneHost {
       if (after.status !== 'showing' || !after.npcId || !after.conversationId || !after.node) {
         return;
       }
+      const { npcId, conversationId } = after;
       const nodeKey = after.node.nodeKey;
+      const stillHere = () => {
+        const now = current.getView();
+        return now.conversationId === conversationId && now.node?.nodeKey === nodeKey;
+      };
+      let asks: NpcAskOption[] | null = null;
       try {
-        const response = await hintApi.hint(after.npcId, after.conversationId);
-        if (current.getView().node?.nodeKey === nodeKey) {
-          setHint({ nodeKey, text: response.hint.text });
-        }
+        asks = await hintApi.options(npcId, conversationId);
+      } catch {
+        // No asks list (an older server, or the request failed): the v1 hint below.
+      }
+      if (!stillHere()) return;
+      const base = { npcId, conversationId, nodeKey };
+      if (asks && asks.length > 1) {
+        setHint({ ...base, asks, text: null, answered: null });
+        return;
+      }
+      if (asks && asks.length === 0) return; // nothing to ask here: the authored line stays
+      try {
+        const answer = asks
+          ? await hintApi.ask(npcId, conversationId, asks[0].ask)
+          : { ask: 'HINT' as const, text: (await hintApi.hint(npcId, conversationId)).hint.text };
+        if (stillHere()) setHint({ ...base, asks: [], text: answer.text, answered: answer.ask });
       } catch {
         // No hint (AI off, refused, unavailable): the authored line stays. Never an error.
+      }
+    },
+    [hintApi],
+  );
+
+  /** The child tapped one of the asks on screen: post it and show the answer. */
+  const askFor = useCallback(
+    async (ask: NpcAsk) => {
+      const shown = hintRef.current;
+      if (!shown || !shown.asks.some((option) => option.ask === ask)) return;
+      const { npcId, conversationId, nodeKey } = shown;
+      const sameLine = (state: HintState | null): state is HintState =>
+        state !== null && state.conversationId === conversationId && state.nodeKey === nodeKey;
+      // Each ask is offered once per line, answered or not, so a refused one is never retapped.
+      const rest = (state: HintState) => state.asks.filter((option) => option.ask !== ask);
+      setAsking(true);
+      try {
+        const answer = await hintApi.ask(npcId, conversationId, ask);
+        setHint((state) =>
+          sameLine(state)
+            ? { ...state, asks: rest(state), text: answer.text, answered: answer.ask }
+            : state,
+        );
+      } catch {
+        // Refused or unavailable: the line on screen stays. Never an error.
+        setHint((state) => (sameLine(state) ? { ...state, asks: rest(state) } : state));
+      } finally {
+        setAsking(false);
       }
     },
     [hintApi],
@@ -623,15 +701,40 @@ export function useNpcSceneHost(options: UseNpcSceneHostOptions): NpcSceneHost {
   if (panelVisible) {
     const npcId = view.npcId ?? foreground?.npcId ?? null;
     const node = view.status === 'showing' ? view.node : null;
+    const lineHint =
+      node && hint && hint.nodeKey === node.nodeKey && hint.conversationId === view.conversationId
+        ? hint
+        : null;
     const text = isError
       ? DIALOGUE_COPY.fallback
       : node
-        ? hint && hint.nodeKey === node.nodeKey
-          ? hint.text
-          : ((voice.state.nodeKey === node.nodeKey ? voice.state.caption : null) ?? node.text)
+        ? (lineHint?.text ??
+          (voice.state.nodeKey === node.nodeKey ? voice.state.caption : null) ??
+          node.text)
         : null;
     // "Hear it again": only for a voiced line the child can hear, and not over a hint's words.
-    const showingHint = Boolean(node && hint && hint.nodeKey === node.nodeKey);
+    const showingHint = Boolean(lineHint?.text);
+    const nodeChoices = node ? view.choices.map((c) => ({ key: c.choiceKey, label: c.label })) : [];
+    // The asks on offer come first as large buttons, then the line's own choices; a line with no
+    // choices of its own keeps a way on (Continue), since buttons replace the Continue button.
+    const askChoices = (lineHint?.asks ?? []).map((option) => ({
+      key: `${ASK_CHOICE_PREFIX}${option.ask}`,
+      label: option.label,
+    }));
+    const choices =
+      askChoices.length === 0
+        ? nodeChoices
+        : [
+            ...askChoices,
+            ...(nodeChoices.length > 0
+              ? nodeChoices
+              : [
+                  {
+                    key: ASK_CONTINUE_KEY,
+                    label: copy?.dialogue?.continue ?? NPC_DIALOGUE_COPY.continue,
+                  },
+                ]),
+          ];
     // Not once this line's audio was refused (speech disabled, Polly down): replaying would only
     // fail again, and the caption is already there (QA-D4, checklist B7.1 and B13.10).
     const refused = Boolean(node && voice.state.nodeKey === node.nodeKey && voice.state.refused);
@@ -650,10 +753,22 @@ export function useNpcSceneHost(options: UseNpcSceneHostOptions): NpcSceneHost {
       <NpcDialoguePanel
         speakerName={nameOf(npcId)}
         text={text}
-        nodeKey={hint && node ? `${node.nodeKey}:hint` : (node?.nodeKey ?? null)}
-        choices={node ? view.choices.map((c) => ({ key: c.choiceKey, label: c.label })) : []}
-        busy={Boolean(foreground?.pending) || view.busy || view.status === 'loading'}
-        onChoose={(choiceKey) => void choose(choiceKey)}
+        nodeKey={
+          node && lineHint
+            ? `${node.nodeKey}:hint:${lineHint.answered ?? 'asks'}:${lineHint.asks.length}`
+            : (node?.nodeKey ?? null)
+        }
+        choices={choices}
+        busy={Boolean(foreground?.pending) || view.busy || view.status === 'loading' || asking}
+        onChoose={(choiceKey) => {
+          const ask = lineHint?.asks.find(
+            (option) => `${ASK_CHOICE_PREFIX}${option.ask}` === choiceKey,
+          );
+          if (ask) void askFor(ask.ask);
+          else if (lineHint && choiceKey === ASK_CONTINUE_KEY) {
+            void controllerRef.current.advance();
+          } else void choose(choiceKey);
+        }}
         onContinue={() => {
           if (view.status === 'showing') void controllerRef.current.advance();
           else close();

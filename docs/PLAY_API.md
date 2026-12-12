@@ -98,6 +98,14 @@ Everything needed to build the region for this child, and the child's state in i
 Empty body. `201` with a new session, `200` with the open one (a paused session is resumed).
 Never starts a quest.
 
+A **new** session is refused with `409 content_unavailable` unless the region's Place is open
+to this child by the rules `GET islands/` applies (LAI-NAV-06): the Island is active, for the
+child's age band, not hidden by a seasonal window and its `travelRequirement` is met; the Place
+is active, not seasonally hidden and its `unlockRequirement` is met; and the region's own
+prerequisite holds (`firepeak-heart` needs `FIREPEAK_VOLCANO_AWAKENED`, the Firepeak Volcano
+quest's completion). `GET regions/{regionId}/` answers `404` in the same cases. An open
+(ACTIVE or PAUSED) session is always resumed, so a deep link can never take a save away.
+
 ```json
 {"sessionId": "6f1c…", "kind": "REGION", "regionId": "treasure-rush-cove", "templateSlug": "",
  "locationSlug": "pirate-builder-bay", "status": "ACTIVE",
@@ -134,8 +142,15 @@ chest's spec for the child's age band.
 {"attemptId": "b0e9…", "attemptNumber": 1, "sessionId": "6f1c…", "targetEntityId": "cove-chest",
  "ageBand": "PATHFINDER", "issuedAt": "2026-10-24T18:02:30.004Z",
  "challenge": {"skillId": "addition-within-ten", "operation": "ADD", "operands": [2, 3],
-               "responseMode": "CHOICE", "choices": [3, 4, 5, 6]}}
+               "responseMode": "CHOICE", "choices": [3, 4, 5, 6]},
+ "hints": []}
 ```
+
+`hints` (LAI-AI-04, additive) is the reviewed Question Studio hint for a published bank question,
+as a list of at most one string, and `[]` for a generated challenge, a retired revision, or a
+hint the server withholds because it gives the answer away; the client then keeps its own hint
+copy. When a chest draws from a Question Studio pool, the question is chosen by the child's
+mastery of its skill (see `docs/ai/ADAPTIVE_CHALLENGES.md`).
 
 `operation` is `COUNT` (operands: `[n]`, "how many?"), `ADD`, or `SUBTRACT`. `responseMode` is
 `CHOICE` (show `choices` as large buttons) or `NUMBER_INPUT` (`choices` is empty; accept 0 to
@@ -382,7 +397,10 @@ above again, then starts or resumes the child's one ACTIVE session for that Adve
 **`GET /children/{id}/islands/`.** Island > Place > 3D Area for this child.
 - Islands appear when active and for the child's age band; their Places appear when active.
 - `area` is the Place's published 3D Area (a region entry, as in `GET regions/`), or `null`.
-  With `null` the Place is still usable through its Adventures.
+  With `null` the Place is still usable through its Adventures. An Area whose prerequisite is
+  unmet has `available: false`, `lockedReason: "PREREQUISITES_NOT_MET"` and `prerequisites`
+  listing `{"type": "WORLD_CHANGE_PRESENT", "changeKey": ...}` (LAI-NAV-06; today only the
+  Heart of Firepeak). An Area with an open session is never reported locked.
 - `autoSelectIslandId` is set when exactly one Island is available.
 - **AP-03 discovery details** on each Island:
   - `ageBands`: the Island's supported age bands.
@@ -645,7 +663,7 @@ Every model is a canonical one (ADR-033): no new table except two columns on `Ch
 | Route | App | What it does |
 | --- | --- | --- |
 | `GET sessions/` | game_sessions | The child's step-adventure sessions, newest activity first |
-| `GET`, `POST adventures/{slug}/session/` | game_sessions | The ACTIVE session or `null`; start (201) or resume (200). `409 content_unavailable` when the adventure, its Place or its Island is out of play |
+| `GET`, `POST adventures/{slug}/session/` | game_sessions | The ACTIVE session or `null`; start (201) or resume (200). `409 content_unavailable` when the adventure, its Place or its Island is out of play; a **new** session also needs the child's age band and the Place and Island unlocks (LAI-NAV-06; a story chapter is exempt from the lock its own story opens). Resuming is never refused |
 | `GET adventure-actions/` | game_sessions | The child's recorded attempts (the parent dashboard's independent-vs-hinted report) |
 | `GET availability/` | game_sessions | Release flags only: `{"places": [{slug, active}], "adventures": [{slug, placeSlug, active}]}` (ADR-031); inactive rows are listed, not hidden |
 | `GET`, `POST world-changes/` | progression | Every world change; record one, once (201 new, 200 already there). Keys are format-checked; a `sourceSessionId` is the child's own session or a `quest:`/`discovery:`/`story:`/`world:` label; at most 1000 per child |

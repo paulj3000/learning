@@ -128,6 +128,28 @@ function fakeDialogueApi(onInteract: InteractionResponse = reply(node('ahoy', 'A
   return api;
 }
 
+/**
+ * A hint API fake. By default the route predates the asks (the GET is refused, as an older server
+ * answers 405), so the host takes the v1 path.
+ */
+function fakeHintApi(overrides: Partial<NpcHintApi> = {}) {
+  return {
+    hint: vi.fn<NpcHintApi['hint']>(async () => ({
+      contractVersion: 1,
+      hint: { text: 'Touch each coin as you count.', source: 'FALLBACK' as const, speech: null },
+    })),
+    options: vi.fn<NpcHintApi['options']>(async () =>
+      Promise.reject(new ApiError('invalid_request', { code: 'method_not_allowed' })),
+    ),
+    ask: vi.fn<NpcHintApi['ask']>(async (_npc, _conversation, ask) => ({
+      ask,
+      text: `Answer to ${ask}.`,
+      source: 'FALLBACK' as const,
+    })),
+    ...overrides,
+  };
+}
+
 /** A behaviour factory that records what the runtime asks of each controller. */
 function spyBehavior() {
   const calls: string[] = [];
@@ -211,7 +233,7 @@ function setup(options: Setup = {}) {
     getPlaceNpcs: vi.fn(),
   };
   const dialogueApi = options.dialogueApi ?? fakeDialogueApi();
-  const hintApi: NpcHintApi = options.hintApi ?? { hint: vi.fn() };
+  const hintApi: NpcHintApi = options.hintApi ?? fakeHintApi();
   const deps = {
     api,
     dialogueApi,
@@ -470,20 +492,18 @@ describe('NPC scene host: prompt and conversation', () => {
     dialogueApi.choose.mockResolvedValue(
       reply(node('hint', 'Count slowly.', { allowAiHint: true })),
     );
-    const hintApi: NpcHintApi = {
-      hint: vi.fn(async () => ({
-        contractVersion: 1,
-        hint: { text: 'Touch each coin as you count.', source: 'FALLBACK' as const, speech: null },
-      })),
-    };
+    const hintApi = fakeHintApi();
     const { host } = setup({ dialogueApi, hintApi });
     await flush();
     act(() => void host.current?.interact('pirate-pip'));
     await flush();
     await userEvent.click(screen.getByRole('button', { name: 'Help me' }));
     await flush();
+    // v1: no asks list from this server, so the empty-body hint, exactly as before.
     expect(hintApi.hint).toHaveBeenCalledWith('pirate-pip', CONVERSATION);
+    expect(hintApi.ask).not.toHaveBeenCalled();
     expect(screen.getByText('Touch each coin as you count.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   });
 
   it('keeps the authored line when the hint route refuses', async () => {
@@ -491,9 +511,9 @@ describe('NPC scene host: prompt and conversation', () => {
       reply(ASK, [{ choiceKey: 'help', label: 'Help me', action: 'REQUEST_HINT' }]),
     );
     dialogueApi.choose.mockResolvedValue(reply(node('hint', 'Count slowly.')));
-    const hintApi: NpcHintApi = {
+    const hintApi = fakeHintApi({
       hint: vi.fn(async () => Promise.reject(new ApiError('conflict', { code: 'x' }))),
-    };
+    });
     const { host } = setup({ dialogueApi, hintApi });
     await flush();
     act(() => void host.current?.interact('pirate-pip'));
@@ -516,6 +536,151 @@ describe('NPC scene host: prompt and conversation', () => {
     world.moveTo({ x: 3, z: 30 });
     const moments = onSound.mock.calls.map(([moment]) => moment);
     expect(moments).toEqual(['on_approach', 'on_interact', 'on_dialogue_start', 'on_exit']);
+  });
+});
+
+describe('NPC scene host: context-aware asks (LAI-AI-05b)', () => {
+  const HELP = { choiceKey: 'help', label: 'Help me', action: 'REQUEST_HINT' as const };
+  const THREE_ASKS = [
+    { ask: 'HINT' as const, label: 'Can I have a hint?' },
+    { ask: 'NEXT_STEP' as const, label: 'What do I do next?' },
+    { ask: 'ABOUT_HERE' as const, label: 'Where am I?' },
+  ];
+
+  async function openHelp(
+    hintApi: NpcHintApi,
+    after: InteractionResponse = reply(node('hint', 'What would you like to know?')),
+  ) {
+    const dialogueApi = fakeDialogueApi(reply(ASK, [HELP]));
+    dialogueApi.choose.mockResolvedValue(after);
+    const ctx = setup({ dialogueApi, hintApi });
+    await flush();
+    act(() => void ctx.host.current?.interact('pirate-pip'));
+    await flush();
+    await userEvent.click(screen.getByRole('button', { name: 'Help me' }));
+    await flush();
+    return { ...ctx, dialogueApi };
+  }
+
+  it('shows the asks the route lists as buttons under the authored line', async () => {
+    const hintApi = fakeHintApi({ options: vi.fn(async () => THREE_ASKS) });
+    await openHelp(hintApi);
+    expect(hintApi.options).toHaveBeenCalledWith('pirate-pip', CONVERSATION);
+    expect(screen.getByText('What would you like to know?')).toBeTruthy();
+    for (const option of THREE_ASKS) {
+      expect(screen.getByRole('button', { name: option.label })).toBeTruthy();
+    }
+    // The line had no choices of its own: a way on stays, and nothing was posted yet.
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+    expect(hintApi.ask).not.toHaveBeenCalled();
+    expect(hintApi.hint).not.toHaveBeenCalled();
+    // The child never types to a character.
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('posts the chosen ask, shows its line, and offers each ask once', async () => {
+    const hintApi = fakeHintApi({ options: vi.fn(async () => THREE_ASKS) });
+    const { dialogueApi } = await openHelp(hintApi);
+    await userEvent.click(screen.getByRole('button', { name: 'What do I do next?' }));
+    await flush();
+    expect(hintApi.ask).toHaveBeenCalledWith('pirate-pip', CONVERSATION, 'NEXT_STEP');
+    expect(screen.getByText('Answer to NEXT_STEP.')).toBeTruthy();
+    expect(screen.queryByText('What would you like to know?')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'What do I do next?' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Where am I?' })).toBeTruthy();
+    // An ask is never a dialogue choice.
+    expect(dialogueApi.choose).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Where am I?' }));
+    await flush();
+    expect(screen.getByText('Answer to ABOUT_HERE.')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Can I have a hint?' }));
+    await flush();
+    expect(screen.getByText('Answer to HINT.')).toBeTruthy();
+    // All asked: the panel's own Continue is back and moves the conversation on.
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await flush();
+    expect(dialogueApi.advance).toHaveBeenCalled();
+  });
+
+  it('lists the line own choices after the asks, in place of Continue', async () => {
+    const hintApi = fakeHintApi({ options: vi.fn(async () => THREE_ASKS.slice(0, 2)) });
+    const { dialogueApi } = await openHelp(
+      hintApi,
+      reply(node('hint', 'What would you like to know?'), [
+        { choiceKey: 'bye', label: 'Bye for now', action: 'END' },
+      ]),
+    );
+    const labels = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(labels.indexOf('Can I have a hint?')).toBeLessThan(labels.indexOf('Bye for now'));
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Bye for now' }));
+    await flush();
+    expect(dialogueApi.choose).toHaveBeenLastCalledWith(
+      'pirate-pip',
+      CONVERSATION,
+      'bye',
+      expect.any(AbortSignal),
+    );
+  });
+
+  it('Continue under the asks advances the conversation without asking', async () => {
+    const hintApi = fakeHintApi({ options: vi.fn(async () => THREE_ASKS) });
+    const { dialogueApi } = await openHelp(hintApi);
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await flush();
+    expect(dialogueApi.advance).toHaveBeenCalled();
+    expect(hintApi.ask).not.toHaveBeenCalled();
+  });
+
+  it('answers a single ask at once, as the v1 hint did', async () => {
+    const hintApi = fakeHintApi({ options: vi.fn(async () => [THREE_ASKS[1]]) });
+    await openHelp(hintApi);
+    expect(hintApi.ask).toHaveBeenCalledWith('pirate-pip', CONVERSATION, 'NEXT_STEP');
+    expect(hintApi.hint).not.toHaveBeenCalled();
+    expect(screen.getByText('Answer to NEXT_STEP.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'What do I do next?' })).toBeNull();
+  });
+
+  it('keeps the authored line when the route lists no asks here', async () => {
+    const hintApi = fakeHintApi({ options: vi.fn(async () => []) });
+    await openHelp(hintApi);
+    expect(hintApi.ask).not.toHaveBeenCalled();
+    expect(hintApi.hint).not.toHaveBeenCalled();
+    expect(screen.getByText('What would you like to know?')).toBeTruthy();
+  });
+
+  it('a refused ask keeps the line on screen, drops that button, and never shows an error', async () => {
+    const hintApi = fakeHintApi({
+      options: vi.fn(async () => THREE_ASKS),
+      ask: vi.fn(async () => Promise.reject(new ApiError('conflict', { code: 'x' }))),
+    });
+    await openHelp(hintApi);
+    await userEvent.click(screen.getByRole('button', { name: 'Where am I?' }));
+    await flush();
+    expect(screen.getByText('What would you like to know?')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Where am I?' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Can I have a hint?' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('drops the asks when the conversation moves to a new line', async () => {
+    const hintApi = fakeHintApi({ options: vi.fn(async () => THREE_ASKS) });
+    const { dialogueApi } = await openHelp(
+      hintApi,
+      reply(node('hint', 'What would you like to know?'), [
+        { choiceKey: 'more', label: 'Tell me more', action: 'NONE' },
+      ]),
+    );
+    dialogueApi.choose.mockResolvedValue(
+      reply(node('more', 'The treasure is near.'), [
+        { choiceKey: 'ok', label: 'Okay', action: 'NONE' },
+      ]),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Tell me more' }));
+    await flush();
+    expect(screen.getByText('The treasure is near.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Can I have a hint?' })).toBeNull();
   });
 });
 
@@ -837,7 +1002,7 @@ describe('NPC scene host: accessibility (LAI-NPC-038)', () => {
     const depsWith = (behaviorFactory: BehaviorControllerFactory) => ({
       api: { getCatalog: vi.fn(), getAreaNpcs: vi.fn(async () => SCENE), getPlaceNpcs: vi.fn() },
       dialogueApi: fakeDialogueApi(),
-      hintApi: { hint: vi.fn() },
+      hintApi: { hint: vi.fn(), options: vi.fn(), ask: vi.fn() },
       loadModel: async () => ({ scene: new Group(), animations: [] }),
       behaviorFactory,
       speechSource: null,

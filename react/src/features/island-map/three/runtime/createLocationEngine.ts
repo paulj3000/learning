@@ -3,6 +3,8 @@ import {
   type PlatformEvent,
   type PlatformState,
 } from '../platforms/platformSystem';
+import { createSignFace, type SignFace } from './signFace';
+import { signText, type SignSpec } from './signCopy';
 import { createPlatformPresentation } from '../platforms/platformPresentation';
 import type { CollisionProfiles } from './collisionProfile';
 import { locationAssetIds } from './locationAssetUsage';
@@ -148,6 +150,7 @@ import {
   type EnvPlacement,
   type EnvSpriteBatch,
 } from './visual/envSprites';
+import { createGuideMarker, type GuideBearing, type GuideMarker } from './visual/guideMarker';
 import {
   applyFog,
   createPrecipitation,
@@ -367,8 +370,23 @@ export interface LocationEngine extends ThreeEngineHandle {
    * `false`, and nothing started, where the mode is off or the child is walled in.
    */
   walkTo(x: number, z: number): boolean;
+  /**
+   * GitHub #221: a soft marker over the child's next activity, and its screen bearing for the
+   * HUD's edge arrow. The host chooses the entity (the engine never decides progression); an
+   * unknown id hides the marker. Decorative: never raycast, no collider.
+   */
+  readonly guide: LocationGuide;
   /** Settles once every asynchronously loaded piece has been placed or has failed. Never rejects. */
   readonly ready: Promise<void>;
+}
+
+export interface LocationGuide {
+  /** Marks this entity (or a scenery item by id); `null` hides the marker. False if unknown. */
+  setTarget(entityId: string | null): boolean;
+  /** Pulses the marker for a few seconds (a newly opened route); brightens only under reduced motion. */
+  pulse(seconds?: number): void;
+  /** Where the marked entity is on screen, or `null` with none. */
+  bearing(): GuideBearing | null;
 }
 
 export interface LocationEngineOptions {
@@ -555,6 +573,16 @@ export function createLocationEngine<R extends RendererLike>(
   }
   const frameCallbacks = new Set<(deltaSeconds: number) => void>();
   const extensionMounts = new Map<string, WorldExtensionMount>();
+
+  /** D24: a sign's words, drawn in code; disposed with the scene. Null without a 2D canvas. */
+  const signFaces: SignFace[] = [];
+  function addSignFace(parent: Group, sign: SignSpec): Group | null {
+    const face = createSignFace(signText(sign));
+    if (!face) return null;
+    signFaces.push(face);
+    parent.add(face.root);
+    return face.root;
+  }
 
   function ownMesh(geometry: BufferGeometry, material: Material): Mesh {
     ownedGeometries.push(geometry);
@@ -941,6 +969,8 @@ export function createLocationEngine<R extends RendererLike>(
   /** LAI-2104S: the guided mode needs the forgiving aim, so a walk that ends near a thing offers it. */
   const interactionAssist = manifest.interactionAssist === true || guided;
   const focusTargets: FocusTarget[] = [];
+  /** GitHub #221: made on the first `guide.setTarget`, so a host that never guides adds nothing. */
+  let guideMarker: GuideMarker | null = null;
   const npcAnimators = new Map<string, NpcAnimator>();
   const sceneryRoots = new Map<string, Object3D>();
   /** Extensions that take over what interacting with one of their entities does. */
@@ -1124,6 +1154,7 @@ export function createLocationEngine<R extends RendererLike>(
     root.rotation.y = prop.rotationY ?? 0;
     scene.add(root);
     entityRoots.set(prop.entityId, root);
+    if (prop.sign) addSignFace(root, prop.sign);
     let interactAction: AnimationAction | null = null;
     let interacted = false;
     focusTargets.push({
@@ -1253,6 +1284,15 @@ export function createLocationEngine<R extends RendererLike>(
     root.name = item.id;
     scene.add(root);
     sceneryRoots.set(item.id, root);
+    if (item.kind === 'MODEL' && item.sign) {
+      const face = addSignFace(root, item.sign);
+      if (face) {
+        face.position.x = item.position.x;
+        face.position.z = item.position.z;
+        face.position.y += item.position.y;
+        face.rotation.y = item.rotation?.y ?? 0;
+      }
+    }
     switch (item.kind) {
       case 'TILED_GROUND': {
         const tiles = tiledGroundPlacements(item.area, item.tileSize, item.coverage).map(
@@ -2300,6 +2340,7 @@ export function createLocationEngine<R extends RendererLike>(
       geometry.dispose();
       diagnostics?.count('geometriesDisposed');
     }
+    for (const face of signFaces) face.dispose();
     for (const material of ownedMaterials) {
       material.dispose();
       diagnostics?.count('materialsDisposed');
@@ -2310,6 +2351,8 @@ export function createLocationEngine<R extends RendererLike>(
     envSky?.dispose();
     envSky = null;
     envLibrary?.dispose();
+    guideMarker?.dispose();
+    guideMarker = null;
     for (const field of moteFields) field.dispose();
     precipitation?.dispose();
     for (const ribbon of skyRibbons) ribbon.dispose();
@@ -2381,6 +2424,35 @@ export function createLocationEngine<R extends RendererLike>(
     walkTo: (x, z) => {
       if (disposed || !guidedWalk) return false;
       return guidedWalk.walkTo({ x, z }) !== null;
+    },
+    guide: {
+      setTarget(entityId) {
+        if (disposed) return false;
+        if (entityId === null) {
+          guideMarker?.setTarget(null);
+          return true;
+        }
+        const root =
+          focusTargets.find((target) => target.entityId === entityId)?.root ??
+          sceneryRoots.get(entityId) ??
+          null;
+        if (!root) {
+          guideMarker?.setTarget(null);
+          return false;
+        }
+        if (!guideMarker) {
+          const marker = createGuideMarker({ reducedMotion: options.reducedMotion === true });
+          guideMarker = marker;
+          scene.add(marker.group);
+          frameCallbacks.add((deltaSeconds) => marker.update(deltaSeconds));
+        }
+        guideMarker.setTarget(root);
+        return true;
+      },
+      pulse(seconds) {
+        if (!disposed) guideMarker?.pulse(seconds);
+      },
+      bearing: () => (disposed ? null : (guideMarker?.bearing(camera) ?? null)),
     },
     ready,
   };
