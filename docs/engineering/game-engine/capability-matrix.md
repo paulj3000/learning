@@ -174,7 +174,7 @@ T = `react/src/features/island-map/three`). Status is the code on main; PRs are 
 | Temporary abilities | Implemented, zone-scoped (ER-04) | abilities.ts (`jumpHeight`). **Timed power-ups are not built, by design**: ER-04 has no timer, and the product rules forbid time pressure. A timed ability would need an owner decision |
 | Conveyors | Implemented; test added in #235 | G/environment/volumes.ts (shares WIND's force path) |
 | Moving lifts | Implemented (signal-started, optional route) | platforms.ts `activeSignalId`, `ONCE` |
-| Interactive mechanisms | Partial | Switches, plates, doors, turntables built; valves in the puzzle layer. ER-11 discrete rotate and slide missing (section 3) |
+| Interactive mechanisms | Partial | Switches, plates, doors, turntables built; valves in the puzzle layer. ER-11 discrete rotate and slide (`gameplay.mechanisms`, [mechanisms.md](mechanisms.md)) implemented on `feature/lai-11-game-engine-mechanics` (2026-12-07), awaiting integration review |
 | Friendly checkpoints and recovery | Implemented | checkpoints.ts, bridgeCheckpoints.ts |
 | Reduced motion | Implemented | Platforms at 60 %, rollers, breakables, camera assist, particles; the 2026-12-04 PRs keep it (sheets hold, motes still, guide marker still) |
 | Relaxed, Standard, Challenge | Implemented (ER-06) | manifestForSetting.ts; the per-visit choice and control in #201 and #208 |
