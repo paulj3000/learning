@@ -18,6 +18,9 @@ always give the same output.
 
 Parent switches and flags win:
 
+* pacing off (`flags.pacing_enabled`, `LAI_AI_ADVENTURE_PACING_ENABLED`, default False; owner
+  decision OD-11): `pacing_fields` returns None and reads nothing, so the off state changes
+  nothing anywhere;
 * engine off, or the realm not allowlisted (`flags.engine_enabled_for`): `pacing_fields` returns
   None, which a v2 decision carries as `source: "DISABLED"` with both fields null;
 * `adaptive_enabled` off: the band default (`STEADY`, no hint offer), and no evidence is read;
@@ -157,11 +160,12 @@ def pacing_fields(
     eligible_components: Sequence[dict] = (),
     now: str | None = None,
 ) -> dict | None:
-    """The v2 `{pacing, hintOffer}` for this child and skill, or None when the engine is off here.
+    """The v2 `{pacing, hintOffer}` for this child and skill, or None when pacing or the engine is
+    off here.
 
     Never raises for a read failure and never writes. The caller owns the rest of the decision.
     """
-    if not flags.engine_enabled_for(realm_id):
+    if not flags.pacing_enabled() or not flags.engine_enabled_for(realm_id):
         return None
     if not learning_profile.adaptive_enabled(child):  # fails closed to False
         return band_default()

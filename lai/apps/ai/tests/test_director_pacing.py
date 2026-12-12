@@ -6,13 +6,15 @@ no model is called, nothing is written, and the output composes into a valid v2 
 """
 
 import itertools
+import json
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from django.db import DatabaseError
 from django.utils import timezone
 
-from apps.ai.adventure import components, contracts_v2, pacing
+from apps.ai.adventure import components, contracts_v2, flags, pacing
 from apps.ai.adventure.pacing import GENTLER, STEADY, SUPPORT_IN_PLACE, Attempt, PacingInputs
 from apps.ai.models import AIInteractionAudit
 from apps.education.models import LearningPreferences, SkillEvidence, SkillProgress
@@ -186,6 +188,7 @@ def engine_on(settings):
     settings.LAI_AI_ADVENTURE_ENGINE_ENABLED = True
     settings.LAI_AI_ADVENTURE_ENGINE_REALMS = [REALM]
     settings.LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE = False
+    settings.LAI_AI_ADVENTURE_PACING_ENABLED = True  # OD-11: off unless a test turns it on
 
 
 def fields(child, **kwargs):
@@ -283,3 +286,61 @@ class TestPacingFields:
             "hintOffer": None,
         }
         assert contracts_v2.validate_decision_v2(decision) == []
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+class TestPacingFlagOD11:
+    """Owner decision OD-11 (2026-12-12): pacing ships behind a flag that stays off until it is
+    validated and separately approved, and the off state changes nothing."""
+
+    def test_the_flag_is_off_by_default(self, settings):
+        if hasattr(settings, "LAI_AI_ADVENTURE_PACING_ENABLED"):
+            del settings.LAI_AI_ADVENTURE_PACING_ENABLED
+        assert flags.pacing_enabled() is False
+
+    def test_off_gives_nothing_and_reads_nothing_even_with_the_engine_on(
+        self, families, engine_on, settings, django_assert_num_queries
+    ):
+        record(families.a1, "INCORRECT", "INCORRECT", "INCORRECT")
+        settings.LAI_AI_ADVENTURE_PACING_ENABLED = False
+        eligible = eligible_hints()
+        with django_assert_num_queries(0):
+            assert (
+                pacing.pacing_fields(
+                    families.a1, realm_id=REALM, skill_id=SKILL, eligible_components=eligible
+                )
+                is None
+            )
+
+    def test_on_with_the_same_records_does_give_fields(self, families, engine_on):
+        record(families.a1, "INCORRECT", "INCORRECT", "INCORRECT")
+        hint = {"componentId": eligible_hints()[0]["id"]}
+        assert fields(families.a1) == {"pacing": SUPPORT_IN_PLACE, "hintOffer": hint}
+
+    def test_the_director_response_is_the_same_with_pacing_off_or_on(
+        self, families, api, engine_on, settings
+    ):
+        record(families.a1, "INCORRECT", "INCORRECT", "INCORRECT")
+        client = api(families.a)
+        responses = []
+        for enabled in (False, True):
+            settings.LAI_AI_ADVENTURE_PACING_ENABLED = enabled
+            response = client.post(
+                f"/api/v1/children/{families.a1.pk}/adventure/director/",
+                json.dumps(HELP_SIGNAL),
+                content_type="application/json",
+            )
+            assert response.status_code == 200
+            responses.append(response.json())
+        assert responses[0] == responses[1]
+        assert "pacing" not in responses[0] and "hintOffer" not in responses[0]
+
+    def test_nothing_outside_the_pacing_module_calls_it(self):
+        root = Path(__file__).resolve().parents[2]  # lai/apps
+        callers = [
+            path.relative_to(root).as_posix()
+            for path in root.rglob("*.py")
+            if "pacing_fields(" in path.read_text(encoding="utf-8") and "tests" not in path.parts
+        ]
+        assert callers == ["ai/adventure/pacing.py"]

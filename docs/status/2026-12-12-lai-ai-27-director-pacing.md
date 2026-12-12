@@ -23,6 +23,8 @@
   - **Hint offer** (`choose_hint_offer`, pure): the first eligible `HINT_OFFER` in the server's
     default order, and only when the pace is not `STEADY`.
 - **Gates:**
+  - Pacing flag `LAI_AI_ADVENTURE_PACING_ENABLED` off (the default; owner decision OD-11): `None`,
+    with no database query. The director response is unchanged whether it is on or off.
   - Engine off, or the realm not allowlisted: `None`, which a decision carries as `DISABLED`.
   - `adaptive_enabled` off: the band default (`STEADY`, no hint), and no evidence is read.
   - A read failure: the band default.
@@ -34,5 +36,15 @@
     `test_adventure_components`, `test_learner_context` and
     `game_sessions/tests/test_adventure_director_api`: 198 passed.
   - `ruff format` and `ruff check`: clean.
-- **Owner question still open:** #348 section 6, question 2, asks whether pacing is in scope for
-  the initial release. This slice is development only, and the flags stay off.
+- **Owner decision OD-11 (2026-12-12):** the v2 contract and deterministic pacing are approved,
+  including "support in place". Pacing ships in v1.0 behind `LAI_AI_ADVENTURE_PACING_ENABLED`,
+  which stays off until it is validated and separately approved. Pacing never ends a session, adds
+  a time limit or countdown, pressures the child to stop, forces navigation, manipulates
+  engagement or rewards, or makes gameplay depend on AI. The full Director is not a release
+  prerequisite. This answers #348 section 6, question 2.
+- **OD-11 flag tests** (`TestPacingFlagOD11`, 5 tests):
+  - the flag is off by default;
+  - off gives None with zero queries, even with the engine on;
+  - on, the same records give fields;
+  - the director API response is identical with pacing off or on;
+  - nothing outside `pacing.py` calls `pacing_fields`.
