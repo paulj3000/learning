@@ -429,6 +429,41 @@ above again, then starts or resumes the child's one ACTIVE session for that Adve
 - A Place's `area` also carries `status` and `resume` (an open session), which the Realm
   Explorer uses for "Continue". All additions are additive; older clients ignore them.
 
+## Navigation access: `GET destinations/` (NAV-ENGINE-02a)
+
+**`GET /children/{id}/destinations/`.** The server's one answer to "may this child open it?" for
+navigation. The client world graph joins each destination to its Place slug and 3D region id and
+takes the decision from here; it never decides access itself. The rule is
+`apps/game_sessions/destination_access.py`, and it gives the same open or closed answer as
+`entry_open`, `region_entry_open` and the Area bootstrap (parity tests in
+`test_destination_access.py`).
+
+```json
+{
+  "version": 1,
+  "places": [{ "slug": "pirate-builder-bay", "island": "learning-adventure-island", "open": true }],
+  "areas": [
+    {
+      "regionId": "firepeak-heart",
+      "place": "firepeak-heart",
+      "open": false,
+      "reason": "PREREQUISITE",
+      "missing": ["FIREPEAK_VOLCANO_AWAKENED"]
+    }
+  ]
+}
+```
+
+- **Hidden means absent.** A Place or Area that is unknown, unpublished, inactive, out of season,
+  for another age band, or a secret Place not earned yet is left out, so nothing can tell "locked"
+  from "unknown". Another family's child is a 404.
+- **Visible but locked** has `open: false` and a `reason`: `ISLAND_LOCKED` (with the Island's
+  authored `hint`, when it has one) or `PREREQUISITE` (with the `missing` world-change keys).
+- An Area is open only when its Place is open. A bundled scene with no Django Area row (Welcome
+  Harbor, the castle, the forest) takes its Place's decision.
+- Resuming an open session is never refused, whatever this says (LAI-NAV-06).
+- Bounded like `islands/` and `regions/`. No child data in the body.
+
 ## Published content reads and the step runner (LAI-0503, LAI-0816, ADR-047 K)
 
 All routes are under `/api/v1/children/{id}/`, child-scoped (another family's child is a 404),
