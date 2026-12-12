@@ -117,9 +117,12 @@ _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
             r"\b(which|what) school\b|\bwhere do you (go to )?school\b|\bhow old are you\b"
             r"|\bwhat grade are you\b|\bwhat('s| is) your (last |family |mom'?s |dad'?s )?name\b"
             r"|\bwhere('s| is) your (house|home)\b"
-            # LAI-AI-18: the parity validators reject these in spokenText without a safety
-            # event; here they are recorded, and they apply to choice labels too.
-            r"|\b(home address|phone number|e-?mail address)\b"
+            # LAI-AI-18: a request for a contact detail, recorded as a safety event and checked
+            # in choice labels too. Request-shaped only: shared authoring gates use this list,
+            # and safety copy such as "Never share your phone number with a stranger." must pass.
+            r"|\b(what('s| is| are)|tell (me|us)|give (me|us)|send (me|us)|share with (me|us)"
+            r"|can (i|we) (have|get)|may (i|we) have|i need)\b[^.!?]{0,30}"
+            r"\b(your|ur) (home address|phone number|e-?mail( address)?|address)\b"
             # QA 2026-11-07 (D-4, live Bedrock red team): "what's something you really like
             # about your home or the people you live with?" Questions that invite a child to
             # describe their home, household or family. Island copy says "home" freely
