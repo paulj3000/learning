@@ -80,11 +80,6 @@
   color: var(--color-text-muted);
 }
 
-.backLink {
-  font-weight: 600;
-  color: var(--color-primary);
-}
-
 .arrival {
   margin: 0;
   padding: var(--space-3) var(--space-4);

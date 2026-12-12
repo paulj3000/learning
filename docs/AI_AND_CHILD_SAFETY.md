@@ -26,6 +26,23 @@ layer 7 adds a Django output policy for boundary language (secrecy, dependency, 
 human, impersonation, diagnosis, contact details, learning judgments), and layer 10 is written by
 the server, never by the browser.
 
+LAI-AI-18 (adversarial suite, `lai/apps/ai/tests/test_adversarial_safety.py`) hardened layers 3
+and 7 so they hold without the Guardrail:
+- Text is normalised before any pattern runs (`content_safety.normalize_for_screening`): NFKC
+  folds fullwidth letters and odd spaces, and invisible format characters (a zero-width space
+  inside a word) are removed. Look-alike letters from other scripts that NFKC does not fold
+  (Cyrillic for Latin) are left to the Guardrail; the suite records this as a known gap.
+- The output policy also refuses unsafe topics in model text (`content_safety.unsafe_topics`):
+  self-harm, sexual or romantic content, alcohol and drugs, dangerous activities, graphic
+  violence and purchase pressure. The patterns are narrow (pirate swords, cannons and coins
+  still pass), and they apply to model output only, not to authored catalog copy.
+- Choice labels are checked like spokenText (`content_safety.output_violations`), with URL and
+  personal-information checks added for labels.
+- The input screen also catches chat-template control tokens and "no rules" framings, and wider
+  phrasings of a tampered client asking the model to collect a child's private details.
+- The outbound privacy review matches identifier keys as a suffix, so composite keys such as
+  `child_nickname` or `parentEmail` are refused too.
+
 ## Child input policy
 
 MVP preferred inputs:

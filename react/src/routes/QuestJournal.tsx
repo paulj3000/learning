@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import styles from './QuestJournal.module.css';
 import { IslandLayout } from '../features/island/IslandLayout';
 import { buildQuestJournal } from '../features/quests/journal';
@@ -198,10 +198,6 @@ export function QuestJournal() {
             })}
           </ul>
         ) : null}
-
-        <Link className={styles.backLink} to={`/island/${childId}`}>
-          Back to the map
-        </Link>
       </div>
     </IslandLayout>
   );

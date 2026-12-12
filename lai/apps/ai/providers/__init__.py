@@ -11,6 +11,10 @@ provider fallback in `routing.py`; the outbound privacy gate in `privacy.py`. Th
 calls `get_routed_client(route)`; other callers (Question Studio, the live check) call
 `get_model_client()` for the default provider and model.
 
+Every Bedrock client built in Django runs the outbound privacy review (`privacy.py`) on each
+request, so the paths without a router (`get_model_client()`, Question Studio's own client and an
+override) are reviewed as well as routed turns.
+
 Tests replace the client with `override_model_client` (or the `fake_model` fixture); it wins over
 both functions.
 """
@@ -32,6 +36,7 @@ _bedrock_lock = threading.Lock()
 
 def bedrock_client_for(model_id: str) -> ModelClient:
     """The shared Bedrock client for one model id, built from settings."""
+    from . import privacy
     from .bedrock import BedrockModelClient
 
     arguments = {
@@ -50,7 +55,7 @@ def bedrock_client_for(model_id: str) -> ModelClient:
     with _bedrock_lock:
         client = _bedrock_clients.get(key)
         if client is None:
-            client = _bedrock_clients[key] = BedrockModelClient(**arguments)
+            client = _bedrock_clients[key] = BedrockModelClient(**arguments, review=privacy.review)
     return client
 
 
