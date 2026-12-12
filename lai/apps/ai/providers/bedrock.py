@@ -18,11 +18,24 @@ Design choices, each forced by how Bedrock behaves (docs/AI_SERVICE.md section 4
   (infra/lib/aiGuardrailStack.ts).
 * **Fail closed.** No region, model id, or Guardrail id and version: `ProviderConfigurationError`
   before any call. There is no unguarded mode.
+* **Outbound privacy review** (`privacy.py`): the Django factories pass `review=privacy.review`
+  (`providers.bedrock_client_for`, Question Studio's `studio_client`, the live check), so every
+  request to Bedrock from Django is reviewed. That includes the paths with no router in front:
+  `get_model_client()`, Question Studio, and a client installed with `override_model_client`. The
+  router reviews too; the check is a few regular-expression scans. A refused request raises
+  `PrivacyReviewError` (REQUEST_REJECTED) before any network call. The hook is an argument, not an
+  import, because this module is vendored into the Lambda worker, which has no Django
+  (`lambda/build.py`).
 * **First-call latency.** Bedrock compiles a structured-output grammar the first time it sees a
   schema, which can exceed the normal timeout once. `first_call_timeout_seconds` (off by
   default) gives only the first request per schema per client a longer read timeout and a single
   attempt, so the wait is bounded and happens once; the normal timeout never grows. The factory
   keeps one client per configuration, so "first" really is once per process, not once per turn.
+* **Turn time budget.** When the request carries a turn deadline (`deadline.py`), the SDK
+  attempts are lowered until the worst case of every attempt (connect plus read timeout, plus the
+  SDK's largest retry back-off) fits in what is left, and no call is made when one attempt does not
+  fit (`TurnBudgetExceeded`). A first call whose longer timeout does not fit is made as a normal
+  call instead. One SDK client per attempt count is kept, so this builds at most two more.
 * **Credentials** come from the default boto3 chain (the EC2 instance role in AWS). None are
   read from settings.
 
@@ -33,6 +46,7 @@ Error messages from AWS are never propagated, logged or shown: they are mapped t
 import json
 import threading
 import time
+from collections.abc import Callable
 
 from .base import (
     InvalidModelResponse,
@@ -41,10 +55,32 @@ from .base import (
     ProviderConfigurationError,
     ProviderError,
     ProviderTimeout,
+    TurnBudgetExceeded,
+    remaining,
 )
 
 # Moved to the provider-neutral module (LAI-AI-16); re-exported for existing callers.
 from .structured import parse_json_text
+
+# botocore's `standard` retry mode, as configured in `_build_runtime`: the connect timeout is the
+# read timeout capped at 5 s, and the back-off before retry n (1-based) is at most
+# min(2 ** (n - 1), 20) seconds, plus up to 5 s more when the service sends `x-amz-retry-after`
+# (botocore.retries.standard.ExponentialBackoff, botocore 1.43).
+_CONNECT_TIMEOUT_CAP = 5
+_MAX_BACKOFF = 20
+_RETRY_AFTER_EXTRA = 5
+
+
+def connect_timeout(read_timeout: float) -> float:
+    return min(read_timeout, _CONNECT_TIMEOUT_CAP)
+
+
+def worst_case_seconds(read_timeout: float, attempts: int) -> float:
+    """The longest one Converse call can take with these SDK settings."""
+    per_attempt = connect_timeout(read_timeout) + read_timeout
+    backoff = sum(min(2 ** (n - 1), _MAX_BACKOFF) + _RETRY_AFTER_EXTRA for n in range(1, attempts))
+    return attempts * per_attempt + backoff
+
 
 _CLIENT_ERROR_CATEGORIES = {
     "ThrottlingException": "THROTTLED",
@@ -79,6 +115,7 @@ class BedrockModelClient:
         first_call_timeout_seconds: float | None = None,
         client=None,
         cold_client=None,
+        review: Callable[[ModelRequest], None] | None = None,
     ):
         missing = [
             name
@@ -99,10 +136,15 @@ class BedrockModelClient:
         self.timeout_seconds = timeout_seconds
         self.structured_output = structured_output
         self.max_attempts = max_attempts
+        self.review = review
         longer = first_call_timeout_seconds and first_call_timeout_seconds > timeout_seconds
         self.first_call_timeout_seconds = first_call_timeout_seconds if longer else None
         self._client = client
         self._cold_client = cold_client
+        # A client passed in (tests) serves every attempt count; otherwise fewer attempts than
+        # configured get their own SDK client, built on first use.
+        self._injected = client is not None
+        self._fewer_attempts: dict[int, object] = {}
         self._warmed: set[str] = set()
         self._lock = threading.Lock()
 
@@ -114,7 +156,7 @@ class BedrockModelClient:
             "bedrock-runtime",
             region_name=self.region,
             config=Config(
-                connect_timeout=min(read_timeout, 5),
+                connect_timeout=connect_timeout(read_timeout),
                 read_timeout=read_timeout,
                 # Bounded retries (LAI_AI_MAX_ATTEMPTS, at most 3): a child is waiting, and
                 # a retry storm against a throttled model would only cost more.
@@ -122,8 +164,17 @@ class BedrockModelClient:
             ),
         )
 
-    def _runtime(self, cold: bool = False):
+    def _runtime(self, cold: bool = False, attempts: int | None = None):
         with self._lock:
+            if not cold and attempts is not None and attempts < self.max_attempts:
+                if self._injected:
+                    return self._client
+                runtime = self._fewer_attempts.get(attempts)
+                if runtime is None:
+                    runtime = self._fewer_attempts[attempts] = self._build_runtime(
+                        self.timeout_seconds, attempts
+                    )
+                return runtime
             if cold:
                 if self._cold_client is None and self._client is None:
                     # One attempt: the long wait is for compilation, not for retrying.
@@ -132,6 +183,26 @@ class BedrockModelClient:
             if self._client is None:
                 self._client = self._build_runtime(self.timeout_seconds, self.max_attempts)
             return self._client
+
+    @property
+    def minimum_call_seconds(self) -> float:
+        """The worst case of a single normal attempt: the least time a call needs to be tried."""
+        return worst_case_seconds(self.timeout_seconds, 1)
+
+    def plan(self, request: ModelRequest, cold: bool) -> tuple[bool, int]:
+        """(cold, attempts) for this request within its turn deadline. Raises
+        TurnBudgetExceeded, before any call, when not even one attempt fits."""
+        left = remaining(request.deadline)
+        if left is None:
+            return cold, (1 if cold else self.max_attempts)
+        if cold and worst_case_seconds(self.first_call_timeout_seconds, 1) <= left:
+            return True, 1
+        attempts = self.max_attempts
+        while attempts and worst_case_seconds(self.timeout_seconds, attempts) > left:
+            attempts -= 1
+        if not attempts:
+            raise TurnBudgetExceeded
+        return False, attempts
 
     def is_warm(self, schema_name: str) -> bool:
         return schema_name in self._warmed
@@ -182,14 +253,17 @@ class BedrockModelClient:
             ReadTimeoutError,
         )
 
+        if self.review is not None:
+            self.review(request)  # before anything else: a refusal makes no call
         started = time.monotonic()
         cold = (
             self.structured_output
             and self.first_call_timeout_seconds is not None
             and request.schema_name not in self._warmed
         )
+        cold, attempts = self.plan(request, cold)
         try:
-            response = self._runtime(cold).converse(**self.converse_arguments(request))
+            response = self._runtime(cold, attempts).converse(**self.converse_arguments(request))
         except (ReadTimeoutError, ConnectTimeoutError):
             raise ProviderTimeout from None
         except NoCredentialsError:

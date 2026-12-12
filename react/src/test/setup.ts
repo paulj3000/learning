@@ -4,6 +4,27 @@ import { resolve } from 'node:path';
 if (typeof document !== 'undefined') await import('@testing-library/jest-dom/vitest');
 
 /**
+ * Node 25+ has its own global Web Storage. Without `--localstorage-file`, its `localStorage`
+ * getter returns `undefined`. Vitest's jsdom environment does not overwrite globals Node already
+ * defines, so on a Node 25+ workstation `window.localStorage` is `undefined` and every DOM test
+ * that touches storage fails ("Cannot read properties of undefined (reading 'clear')").
+ * This puts jsdom's storage back. CI runs Node 22 (no Node storage), where it does nothing.
+ */
+function restoreJsdomStorage(): void {
+  const dom = (globalThis as { jsdom?: { window: Window } }).jsdom;
+  if (!dom) return;
+  for (const key of ['localStorage', 'sessionStorage'] as const) {
+    if (globalThis[key] !== undefined) continue;
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      enumerable: true,
+      get: () => dom.window[key],
+    });
+  }
+}
+if (typeof document !== 'undefined') restoreJsdomStorage();
+
+/**
  * A narrow `fetch` override for `docs/ROADMAP.md` Phase 34's asset loader
  * tests: intercepts `/models/*.gltf` and `/models/*.glb` requests (the only
  * real, external, checked-in assets this codebase loads) and serves them

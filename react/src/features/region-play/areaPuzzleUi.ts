@@ -390,3 +390,21 @@ export function observeLayout(featureIds: readonly string[]): ObserveLayout {
 export function observeFinishLabel(guideName: string | null): string {
   return guideName ? AREA_COPY.tellGuide(guideName) : AREA_COPY.foundThemAll;
 }
+
+/** The one RETURN_TO_NPC puzzle whose button keeps its accepted Ember copy (Firepeak Volcano). */
+const VOLCANO_RETURN_PUZZLE_ID = 'firepeak-return';
+
+/**
+ * The button that finishes a RETURN_TO_NPC puzzle (LAI-NAV-03). Firepeak Volcano keeps "Show
+ * Professor Ember the crystal"; every other Area uses its own authored puzzle title, such as
+ * "Tell Ignis the good news" (Heart of Firepeak) or "Bring Snowball home" (North Pole), so a
+ * child is never told to show Professor Ember anything outside the volcano.
+ */
+export function returnActionLabel(
+  puzzle: Pick<PuzzleState, 'puzzleId' | 'title'>,
+  npcName: string,
+): string {
+  if (puzzle.puzzleId === VOLCANO_RETURN_PUZZLE_ID) return AREA_COPY.showProfessor;
+  const title = puzzle.title.trim();
+  return title || `Talk to ${npcName}`;
+}

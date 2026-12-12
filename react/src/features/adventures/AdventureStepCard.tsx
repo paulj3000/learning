@@ -38,6 +38,12 @@ export interface AdventureStepCardProps {
   backToMapHref: string;
   /** The finish link's words; "Back to the map" unless the child came from a 3D Area. */
   backToMapLabel?: string;
+  /**
+   * LAI-NAV-02: when the card is hosted inside a 3D place (the castle's story panels), finishing
+   * closes the panel instead of navigating, so the child stays where they are. Omitted, the
+   * finish link navigates to `backToMapHref` as before.
+   */
+  onBackToMap?: () => void;
   /** Rendered only for a Phase 17 coop session; `null` outside one. */
   coopPresenceLine?: string | null;
 }
@@ -72,6 +78,7 @@ export function AdventureStepCard({
   storyScenes,
   backToMapHref,
   backToMapLabel = 'Back to the map',
+  onBackToMap,
   coopPresenceLine = null,
 }: AdventureStepCardProps) {
   const { presentation } = currentStep;
@@ -203,7 +210,13 @@ export function AdventureStepCard({
               ))}
             </div>
           ) : null}
-          <Link to={backToMapHref}>{backToMapLabel}</Link>
+          {onBackToMap ? (
+            <button type="button" onClick={onBackToMap}>
+              {backToMapLabel}
+            </button>
+          ) : (
+            <Link to={backToMapHref}>{backToMapLabel}</Link>
+          )}
         </div>
       ) : null}
 

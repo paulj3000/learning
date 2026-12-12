@@ -62,3 +62,43 @@ export function paintedWordsAdventureFor(
   const template = getAdventureTemplate(templateSlug);
   return template && template.ageBands.includes(ageBand) ? template : undefined;
 }
+
+/** What an Explorer hears at a castle mission that is not theirs: where theirs is (LAI-NAV-02). */
+export const EXPLORER_ADVENTURE_POINTER =
+  'Your castle adventure is in the Great Library. Look for the door with no handle.';
+
+/** What a younger child hears at the secret door, which is the Explorers' story (LAI-NAV-02). */
+export const SECRET_DOOR_SCENERY_LINE =
+  'A door with no handle. It stays shut for now. The Writing Room has its own door on this wall.';
+
+/**
+ * LAI-NAV-02 (castle-local, agreed with LAI 04 as option (a)): a castle mission spot that this
+ * band has no mission at. Walking up to one used to open the generic panel with "This adventure
+ * is not available for your age yet" (an Explorer at the story hall or the painted wall), launch
+ * the wrong adventure through the band fallback (a Sprout at the painted wall got Quill's Picture
+ * Story), or offer a story page that then refused the child (a Sprout or Pathfinder at the secret
+ * door). `castle-tale` now claims these and treats them as scenery, with at most one calm line
+ * saying where this child's own adventure is. `undefined` when the spot is this band's mission
+ * (or not a mission spot at all), so it is handled exactly as before.
+ */
+export function castleSceneryFor(
+  interaction: Pick<WorldInteraction, 'id' | 'action'>,
+  config: Pick<CastleTaleConfig, 'taleInteractionId' | 'storyInteractionId'>,
+  ageBand: AgeBandValue,
+): { line: string | null } | undefined {
+  if (interaction.id === config.taleInteractionId && !taleAdventureForBand(ageBand)) {
+    return { line: isSecretDoorStoryForBand(ageBand) ? EXPLORER_ADVENTURE_POINTER : null };
+  }
+  if (interaction.id === config.storyInteractionId && !isSecretDoorStoryForBand(ageBand)) {
+    return { line: SECRET_DOOR_SCENERY_LINE };
+  }
+  if (
+    interaction.action.kind === 'START_ADVENTURE' &&
+    (interaction.action.templateSlug === PAINTED_WORDS_SLUG ||
+      interaction.action.templateSlug === PAINTED_WORDS_AGAIN_SLUG) &&
+    !paintedWordsAdventureFor(interaction, ageBand)
+  ) {
+    return { line: isSecretDoorStoryForBand(ageBand) ? EXPLORER_ADVENTURE_POINTER : null };
+  }
+  return undefined;
+}

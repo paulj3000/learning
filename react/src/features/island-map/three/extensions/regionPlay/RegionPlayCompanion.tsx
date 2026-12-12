@@ -4,7 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import type { JsonObject } from '../../../../../api/parse';
 import type { AnswerOutcome, PickupOutcome, TalkOutcome } from '../../../../../api/play/types';
 import { prefersReducedMotion } from '../../../../../lib/motionPreference';
-import { AREA_COPY, asRevealOutcome, currentPuzzle } from '../../../../region-play/areaPuzzleUi';
+import {
+  asRevealOutcome,
+  currentPuzzle,
+  returnActionLabel,
+} from '../../../../region-play/areaPuzzleUi';
 import { parsePuzzleParams } from '../../../../region-play/areaPuzzles';
 import { useAuth } from '../../../../auth/AuthContext';
 import type { PlayOutcome } from '../../../../npc-manager/dialogue/triggers';
@@ -126,6 +130,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
     showToast,
     bus,
     refreshWorld,
+    guide,
   } = props;
   // Sound (SM-P3): registered first so every moment below finds its player. Silent without audio.
   const audio = useTreasureRushAudio({
@@ -215,6 +220,17 @@ function RegionPlayGame(props: LocationCompanionProps) {
     const labels = new Map(bootstrap.objects.map((object) => [object.entityId, object.label]));
     return nextAreaStep(bootstrap.puzzles, (id) => labels.get(id) ?? null);
   }, [bootstrap]);
+  // GitHub #221: mark the next activity's entity (opt-in, `guidance.nextActivity`). When the next
+  // step changes (a puzzle solved, a world change opened the way), the new one pulses.
+  const guideEntity = areaStep?.entityId ?? null;
+  const guidedBefore = useRef<string | null>(null);
+  useEffect(() => {
+    if (!guide) return;
+    guide.setTarget(guideEntity);
+    if (guideEntity && guidedBefore.current && guidedBefore.current !== guideEntity) guide.pulse();
+    guidedBefore.current = guideEntity;
+  }, [guide, guideEntity]);
+  useEffect(() => () => guide?.setTarget(null), [guide]);
   useEffect(() => {
     setQuestCue?.(cue);
   }, [cue, setQuestCue]);
@@ -800,7 +816,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
         returnAction={
           returnPuzzle && !returnPuzzle.locked && !returnPuzzle.solved
             ? {
-                label: AREA_COPY.showProfessor,
+                label: returnActionLabel(returnPuzzle, event.label),
                 busy: state.busy === 'solvePuzzle',
                 onReturn: () => void returnToNpc(returnPuzzle.puzzleId, returnPuzzle.title),
               }
@@ -907,7 +923,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
       {doubloons && !onStage ? counter : null}
       {hintOpen ? (
         <div className={onStage ? styles.stageHintBubble : styles.hintBubble} role="status">
-          <p>{nextStepHint(objective, bootstrap?.chests ?? [], areaStep)}</p>
+          <p>{nextStepHint(objective, bootstrap?.chests ?? [], areaStep, regionId)}</p>
           <button type="button" className={styles.hintClose} onClick={() => setHintOpen(false)}>
             {PLAY_COPY.hintClose}
           </button>

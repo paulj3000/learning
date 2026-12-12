@@ -109,7 +109,8 @@ describe('validateWorldContentPack', () => {
 
   it('accepts an adventure at a story-only pseudo-location, which is on no map', () => {
     const issues = validateWorldContentPack(
-      { ...base, adventureSlugs: ['dragon-chapter-1-broken-path'] },
+      // The butterfly chapters stay story-only (the dragon ones now belong to their Place, M-SEC-1).
+      { ...base, adventureSlugs: ['butterfly-chapter-1-quiet-garden'] },
       registries,
     );
 

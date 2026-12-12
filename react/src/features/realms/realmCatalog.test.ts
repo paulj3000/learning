@@ -132,6 +132,19 @@ describe('buildRealms (AP-03)', () => {
         ['north-pole-village', null, '/island/child-1/explore/north-pole-village'],
       ]);
       expect(realm.continueHref).toBeNull();
+      // LAI-NAV-03 R1: its only destination opens straight from the card.
+      expect(realm.directHref).toBe('/island/child-1/explore/north-pole-village');
+    });
+
+    it('gives no card-level direct entry to the home Realm, a hub Realm or a Realm that is not open', () => {
+      const home = bySlug(buildRealms(CHILD, testCatalog()), 'learning-adventure-island');
+      expect(home.directHref).toBeNull();
+      for (const island of [
+        northPoleTestIsland({ available: false }),
+        { ...northPoleTestIsland(), unlocked: false },
+      ]) {
+        expect(bySlug(buildRealms(CHILD, view(island)), 'north-pole').directHref).toBeNull();
+      }
     });
 
     it('continues North Pole Village when its session is still open (re-entry)', () => {

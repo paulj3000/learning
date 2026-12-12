@@ -14,13 +14,13 @@ live deployment and acceptance run have succeeded.
 ```text
                        Browser (parent or child)
                                  |
-                  https://lai.pauldimitriu.com  (ACM, us-east-1)
+                https://dev-lai.pauldimitriu.com  (ACM, us-east-1)
                                  |
                         CloudFront  LaiFrontend-dev
                /  default: private S3 web bucket (OAC), SPA rewrite
               /   /api/*:  no cache, all viewer headers, cookies, query strings
              /                   |
-  S3 lai-web-dev-...             |  HTTPS to api.pauldimitriu.com (Let's Encrypt on nginx)
+  S3 lai-web-dev-...             |  HTTPS to dev-api.pauldimitriu.com (Let's Encrypt on nginx)
                                  v
   us-west-1  ------------------------------------------------------------------------------
   VPC 10.42.0.0/16 (no NAT gateway, no VPC endpoints)
@@ -42,7 +42,7 @@ live deployment and acceptance run have succeeded.
                                  <- RDS-EVENT-0154 (RDS restarted itself after 7 days)
 ```
 
-The Django Admin host (`ladm.pauldimitriu.com`) resolves straight to the Elastic IP. It is never
+The Django Admin host (`dev-ladm.pauldimitriu.com`) resolves straight to the Elastic IP. It is never
 routed through the public site's CloudFront distribution, and nginx refuses `/api/` on it.
 
 ## 2. Development versus production
@@ -63,6 +63,60 @@ with a free certificate; the admin login rate limit moves from WAF into nginx; a
 artifact is a plain tarball with prebuilt ARM64 wheels, so no image registry is involved. Dev
 therefore does not exercise the production container path; production releases are still
 verified by their own pipeline.
+
+### 2.1 Host names, DNS, cost controls and rollback (DEV-ENV-01)
+
+Owner decisions D-INF-1 and D-INF-2 (2026-12-07): dev uses the `dev-` names, production keeps the
+bare names, existing resources are not overwritten, and credentials are never committed.
+
+| Host | `dev` | `prod` |
+| --- | --- | --- |
+| React site (CloudFront) | `dev-lai.pauldimitriu.com` | `lai.pauldimitriu.com` |
+| Django API | `dev-api.pauldimitriu.com` | `api.pauldimitriu.com` |
+| Django Admin | `dev-ladm.pauldimitriu.com` | `ladm.pauldimitriu.com` |
+
+The `dev-` names are the defaults of `deploy-debug.sh`, `scripts/aws/dev.env.example` and the
+`LaiDevPlatform-dev` parameters. Guards, so a dev run that forgets an override never claims a
+production name:
+
+- `deploy-debug.sh` refuses `lai.`, `api.` and `ladm.pauldimitriu.com` (any case, trailing dot)
+  with exit 4, the dev guard's code, before synthesis and before any change set. This includes a
+  value reused from a deployed stack: set `LAI_SITE_DOMAIN`, `LAI_API_DOMAIN` and
+  `LAI_ADMIN_DOMAIN` to the `dev-` names to move off it.
+- `provision.sh prod` refuses any `dev-` host and `provision.sh dev` the bare production hosts,
+  both with exit 4 before any stack is touched.
+- The templates carry a `HostNamesMatchEnvironment` rule: `LaiDevPlatform-dev` and
+  `LaiFrontend-dev` reject the bare production names; `LaiDjangoEc2-prod` and `LaiFrontend-prod`
+  reject the three `dev-` names. The legacy `LaiDjangoEc2-dev` gets no rule and is never touched.
+  The names live in `infra/lib/hostNames.ts` and `scripts/aws/lib-dev.sh`.
+
+**DNS is at JustHost, not Route 53.** Leave `LAI_HOSTED_ZONE_ID` and `LAI_HOSTED_ZONE_NAME` empty:
+`deploy-debug.sh` then sets `OpenHttpPort=true` (Let's Encrypt HTTP-01 on port 80; the template
+rule `HttpChallengeNeedsPort80` requires it) and prints the records to create by hand in the
+JustHost DNS editor:
+
+| Record | Type | Value | When |
+| --- | --- | --- | --- |
+| `dev-api.pauldimitriu.com` | A | `ElasticIPAddress` output of `LaiDevPlatform-dev` | Before the instance requests its certificate |
+| `dev-ladm.pauldimitriu.com` | A | Same Elastic IP | Same time |
+| ACM validation for `dev-lai.pauldimitriu.com` | CNAME | Printed by `deploy-debug.sh` (ACM, us-east-1) while `LaiFrontend-dev` waits | During the frontend stack's creation; keep it, ACM renews through it |
+| `dev-lai.pauldimitriu.com` | CNAME | `DistributionDomainName` output of `LaiFrontend-dev` | After `LaiFrontend-dev` completes |
+
+Never edit the bare `lai`, `api` or `ladm` records for dev: they belong to production.
+
+**Cost controls already in the template**: the nightly stop and morning start
+(`EnableScheduledShutdown` [true], 00:00 to 07:35 Pacific, section 10), the monthly budget
+(`MonthlyBudgetUsd` [40], created when `AlarmEmail` is set), the Bedrock budget in
+`LaiAiGuardrail-dev`, `LambdaConcurrencyLimit` [2], `LogRetentionDays` [14], a Graviton-only
+`InstanceType` and a single-AZ `db.t4g.micro`. Estimates are in section 12.
+
+**Rollback**: on dev, `dev-release.sh rollback [--to SHA]` (section 8); on production's Docker
+instance, `scripts/aws/rollback-django.sh [--to SHA]` (the SSM document
+`lai-django-rollback-<env>`). Neither reverses a migration. A failed stack update rolls back in
+CloudFormation (section 13).
+
+Runbook: `docs/status/LAI17_DEV_DEPLOY_RUNBOOK.md` on `feature/lai-17-integration-manager`. Running
+`deploy-debug.sh` or `install-debug.sh` and creating DNS records are owner actions.
 
 ## 3. Stacks, regions and order
 
@@ -93,16 +147,17 @@ brackets): `Environment` [dev], `AmiId` (required; pinned ARM64 AL2023 image), `
 `DatabaseMultiAZ` [false], `DatabaseBackupRetention` [3], `DatabaseDeletionProtection` [true],
 `EnableLambdaProcessing` [true], `WorkerCodeKey` (required when Lambda is on), `LambdaMemorySize`
 [512], `LambdaConcurrencyLimit` [2], `EnableScheduledShutdown` [true], `ShutdownHour` [0], `ShutdownMinute` [0], `StartupHour` [7], `StartupMinute` [35] (when startup begins; whole numbers without a leading zero, so the schedules are exactly `cron(0 0 * * ? *)` and `cron(35 7 * * ? *)`), `StartupWarmupMinutes` [25], `ScheduleTimezone`
-[America/Los_Angeles], `SiteDomainName` [lai.pauldimitriu.com], `ApiDomainName`
-[api.pauldimitriu.com], `AdminDomainName` [ladm.pauldimitriu.com], `CognitoUserPoolId` and
+[America/Los_Angeles], `SiteDomainName` [dev-lai.pauldimitriu.com], `ApiDomainName`
+[dev-api.pauldimitriu.com], `AdminDomainName` [dev-ladm.pauldimitriu.com], `CognitoUserPoolId` and
 `CognitoClientId` (required), `HostedZoneId` and `HostedZoneName` ['' = DNS elsewhere],
 `CertificateEmail` [''], `CloudFrontOriginPrefixListId` (required), `AdminAllowedCidr` ['' = no
 direct public admin or API access], `OpenHttpPort` [false; must be true without a hosted zone],
 `CreateGithubOidcProvider` [true], `GitHubRepository` [paulj3000/learning], `AlarmEmail` [''],
 `MonthlyBudgetUsd` [40], `LogRetentionDays` [14]. Template rules reject a missing hosted zone
-without `OpenHttpPort=true`, a zone id without its name, and Lambda processing without a code key.
+without `OpenHttpPort=true`, a zone id without its name, Lambda processing without a code key,
+and a bare production host name (`HostNamesMatchEnvironment`, section 2.1).
 
-`LaiFrontend-dev` parameters: `SiteDomainName`, `ApiDomainName`.
+`LaiFrontend-dev` parameters: `SiteDomainName`, `ApiDomainName` (the same host-name rule).
 
 CDK synthesis settings (environment variable or `-c` context, fixed in the template): `LAI_ENV`
 (dev), `LAI_HOSTED_ZONE_ID` and `LAI_HOSTED_ZONE_NAME` (the site certificate's validation and

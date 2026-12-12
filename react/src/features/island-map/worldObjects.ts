@@ -244,7 +244,7 @@ export const WELCOME_HARBOR_INTERACTIONS: WorldInteraction[] = [
     requirements: [{ type: 'ALWAYS' }],
     action: {
       kind: 'SHOW_MESSAGE',
-      message: 'WELCOME HARBOR — Bridge: east. Forest: west. Castle: north.',
+      message: 'Welcome Harbor. The bridge is east. The forest is west. The castle is north.',
     },
   },
   {
@@ -824,7 +824,9 @@ export const STORYKEEPER_CASTLE_INTERACTIONS: WorldInteraction[] = [
     title: 'The last bookshelf, standing ajar',
     targetId: 'castle-writing-room',
     requirements: [{ type: 'WORLD_CHANGE_PRESENT', changeKey: 'THE_CASTLES_SECRET_DOOR_COMPLETE' }],
-    action: { kind: 'NAVIGATE', to: 'locations/castle-writing-room' },
+    // LAI-NAV-02: into the Writing Room itself (`explore/castle-writing-room` in 3D, the Writing
+    // Room world in Phaser), not its Place page, which dropped the child out of the castle.
+    action: { kind: 'NAVIGATE', to: 'world/castle-writing-room' },
   },
 ];
 

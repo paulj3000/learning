@@ -6,7 +6,7 @@ import {
 } from '../../../../discovery/checkpoints';
 import { CASTLE_CHOICE_BINDINGS } from '../../castleChoiceBindings';
 import { CASTLE_CHAMBER_INTERACTIONS } from '../../castleChamber';
-import { SECRET_PASSAGE_DISCOVERY_ID } from '../../castleLayout';
+import { CASTLE_3D_EXIT_INTERACTIONS, SECRET_PASSAGE_DISCOVERY_ID } from '../../castleLayout';
 import { CASTLE_OBSERVATORY_INTERACTIONS } from '../../castleObservatory';
 import { CASTLE_TROPHY_INTERACTIONS } from '../../castleTrophies';
 import { WALL_HEIGHT } from '../../sceneKit';
@@ -42,6 +42,7 @@ import {
   QUILL_LECTERN_SPOT,
   ROOMS,
   SECRET_DOOR_SPOT,
+  WRITING_ROOM_DOOR_SPOT,
   STORY_PLATE_SPOTS,
   STUDIO_EASEL_SPOT,
   TAPESTRY_NOOK_CUSHION_SPOTS,
@@ -532,6 +533,13 @@ function buildScenery(wallHeight: number): readonly ScenerySpec[] {
       assetId: 'door',
       positions: [{ x: CASTLE_DOORS_SPOT.x, z: CASTLE_DOORS_SPOT.z, rotationY: -Math.PI / 2 }],
     },
+    // LAI-NAV-02 (D-NAV-02-B): the Writing Room's plain door, on the library's north wall.
+    {
+      kind: 'LOD_PLACEMENTS',
+      id: 'writing-room-door',
+      assetId: 'door',
+      positions: [{ x: WRITING_ROOM_DOOR_SPOT.x, z: WRITING_ROOM_DOOR_SPOT.z, rotationY: Math.PI }],
+    },
     // Beat 2: Quill's lectern, with the blank page the story fills.
     {
       kind: 'LOD_PLACEMENTS',
@@ -850,6 +858,8 @@ export const STORYKEEPER_CASTLE_MANIFEST: ThreeLocationManifest = {
   // are what the per-region view used to branch on.
   interactions: [
     ...STORYKEEPER_CASTLE_INTERACTIONS,
+    // LAI-NAV-02: the Writing Room's plain door (D-NAV-02-B), 3D only.
+    ...CASTLE_3D_EXIT_INTERACTIONS,
     ...CASTLE_TROPHY_INTERACTIONS,
     ...CASTLE_OBSERVATORY_INTERACTIONS,
     ...CASTLE_CHAMBER_INTERACTIONS,
