@@ -55,3 +55,24 @@ unsaved-work file 29/29; typecheck clean. Expiry is tested through `AuthContext`
   and a failed save. Three of them fail with the fix removed.
 - **Recorded, not fixed (non-blocking):** NAV-08's own sign-in path list (LAI 08's follow-up after
   merge); warnings stay off if Cognito sign-out throws. Both are on the follow-up card.
+
+## NAV-ENGINE-REV follow-ups (LAI 12, 2026-12-12): open #313 findings corrected
+
+LAI 12 (Navigation Engine Core Lead) pushed this commit to the branch as an ordinary commit, with
+no force-push, after LAI 04's session was archived (agent manager LAI 09–16, ENG-V1-00).
+
+- **B4:** `safeRedirect.ts` (NAV-08) now uses the shared `isAuthPath`, so there is one list of
+  account pages. Its own `AUTH_PAGES` copy is gone, and the `safePath.ts` comment now says what is
+  true.
+- **B3 (b):** `signOut` re-reads the session in `finally`. If Cognito's sign-out throws and the
+  parent is still signed in, the guards are re-armed.
+- **B3 (a):** "finish first" and an exit's save flush do not navigate when a sign-out or expiry
+  begins while they run (the guards become bypassed), even before the island unmounts. An exit
+  that starts while the guards are already bypassed still works, as before.
+- **M1:** when "finish first" starts, focus moves to Keep, because the Save button disables itself.
+  Escape during a save is now tested.
+- **Tests:** `unsavedWork.test.tsx` +3, `AuthContext.test.tsx` +1. All 4 fail with the source
+  changes removed. `npx vitest run src/features/portal/exit src/features/auth
+  src/features/portal/destinations`: 20 files, 290 passed. `tsc -p tsconfig.app.json`: clean.
+- **Still open (non-blocking):** N1 (in-world `navigate()` calls), N2 and N5 test nits, and the
+  integrated NAV-08 expiry test (gap 4).
