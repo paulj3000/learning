@@ -1,0 +1,51 @@
+## ASSET-BUDGET-01: automated model budgets in asset validation (2026-12-12)
+
+- **Branch:** `feature/ASSET-BUDGET-01-model-budgets`, from `main` `8c888709`.
+- **Master card:** ENG-V1-00.
+- **Not merged.**
+
+Status: Development Complete, pending integration (LAI 13, Asset Engine Core Lead). Not
+owner-accepted; no owner QA has been done.
+
+### Standards conflict, reported and not resolved here
+`docs/adventures/asset-standard.md` section 15 says: "No project-wide numeric performance budget
+is approved. Each adventure states its own budget."
+
+This ticket, requested by the manager, adds a project-wide budget that refuses new over-budget
+uploads. Under CLAUDE.md section 0, that conflict needs an owner decision before merge. Either:
+- the owner approves the numbers and section 15 is updated, or
+- the check ships as warnings only.
+
+The PR is a draft and leaves section 15 untouched.
+
+### What changed
+- **New `lai/apps/assets/budgets.py`.** The budgets are `MAX_MODEL_BYTES` (2 MiB) and
+  `TRIANGLE_BUDGETS` (prop 10,000, character 15,000).
+  - `triangle_count(document)` counts from accessor counts in the default scene. Each instance
+    is counted once. No vertex data is read.
+  - `budget_findings(asset_id, kind, size, document)` returns errors, or warnings for an
+    allowlisted asset.
+  - `measure_file(path)` reads a file through `gltf_prep.read_glb`.
+  - `ALLOWLIST` entries carry a key, a card and a note. There is one entry today:
+    `npc-pip-pirate`, on Trello card ASSET-BUDGET-EX-01 (https://trello.com/c/2RIrrml2).
+- **`validation.validate_model`.** After the document checks pass, and only when there is a
+  definition, it runs `_check_budget`.
+  - The processor parity corpus runs without a definition, so it is unaffected.
+  - Only the synchronous path runs the check.
+- **What is untouched:** the five declaration sites (`model_packs.PACKS`, etc.), which LAI 16 is
+  consolidating.
+- **Tests:** `tests/test_model_budgets.py`, 19 tests. They cover:
+  - counting: indices, instancing, primitive modes, the default scene only, malformed graphs;
+  - findings: a new breach is an error and refuses the upload; an allowlisted breach is a
+    warning that names its card; size-only kinds; no definition means no check;
+  - the committed-model scan: every committed model is within budget or allowlisted, and no
+    allowlist entry is stale;
+  - the pirate's measurement, which matches the LAI-LAMBDA-010 baseline (3,307,456 bytes and
+    73,642 triangles).
+- **Docs:** `docs/processing/GLB_VALIDATION.md` section 4.
+
+### Checks run
+All checks ran by path, with `POSTGRES_DB=lai_lai13`, on 2026-12-12.
+- `pytest apps/assets/tests/test_model_budgets.py`: 19 passed.
+- `pytest apps/assets apps/npcs apps/avatars apps/regions apps/catalog apps/audio` (tests): 3410 passed, 0 failed.
+- `ruff check` and `ruff format`: clean. `make docs-check`: passed.

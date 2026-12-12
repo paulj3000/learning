@@ -275,6 +275,8 @@ def validate_model(
             result.format = ModelFormat.GLTF
             document, bin_info = _read_gltf_json(result, stream, size), None
         _check_document(result, document, bin_info, stream, definition, enabled)
+        if definition is not None and not result.errors:
+            _check_budget(result, document, size, definition)
     except _Stop:
         if not result.errors:  # pragma: no cover - every stop records why
             result.error("unreadable", "The file could not be read as a glTF 2.0 model.")
@@ -289,6 +291,21 @@ def validate_model(
     finally:
         stream.seek(0)
     return result
+
+
+def _check_budget(result: ValidationResult, document: dict, size: int, definition) -> None:
+    """ASSET-BUDGET-01: file size and triangle budgets, per asset (`budgets.py`). Only with a
+    definition, since the allowlist is keyed by asset id; the processor parity corpus validates
+    without one and is unaffected."""
+    from .budgets import budget_findings
+
+    asset_id = getattr(definition, "asset_id", "") or ""
+    kind = getattr(definition, "kind", "") or ""
+    for finding in budget_findings(asset_id, kind, size, document):
+        if finding.severity == "error":
+            result.error(finding.code, finding.message)
+        else:
+            result.warn(finding.code, finding.message)
 
 
 # --- reading -----------------------------------------------------------------------------------

@@ -299,6 +299,22 @@ file content (clip and extension names), so the processor's messages differ in w
 Run warnings (`ProcessingWarning`, about the report rather than the file):
 `metadata_text_truncated`, `metadata_list_truncated`, `metadata_truncated`.
 
+**Model budgets (Django only, ASSET-BUDGET-01, 2026-12-12).** When an upload has an asset
+definition, Django's `validate_model` checks it against the budget in
+`lai/apps/assets/budgets.py`. Triangles are counted from accessor counts in the default scene,
+with each instance counted once.
+
+| Code | Severity | Raised when |
+|---|---|---|
+| `budget_file_size` | error, or warning if allowlisted | The file is over 2 MiB |
+| `budget_triangles` | error, or warning if allowlisted | A `prop` draws over 10,000 triangles, or a `character` over 15,000 |
+
+- **New breaches refuse the upload.** Already-published versions are not re-checked.
+- **Allowlist.** An asset on `budgets.ALLOWLIST` warns instead. Each entry has a key, a Trello card and a note. Today there is one entry: `npc-pip-pirate`, 3.3 MB and 73,642 triangles, tracked on https://trello.com/c/2RIrrml2.
+- **Parity.** The processor's parity corpus validates without a definition, so parity is unaffected.
+- **Asynchronous path.** These checks run on the synchronous upload path only.
+- **Tests:** `lai/apps/assets/tests/test_model_budgets.py`. It includes a scan of every committed model: a model breaching the budget that is not allowlisted fails, and so does an allowlist entry that no longer breaches.
+
 Django-only codes not produced here: `wrong_file_family`, `too_large` (the engine's
 `max_input_bytes` refuses the job instead), `asset_id`, `asset_retired`, `missing_clip` and
 `no_clips` (they need the asset definition, which stays a Django concern).
