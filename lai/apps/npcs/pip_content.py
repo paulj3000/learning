@@ -50,6 +50,8 @@ ANIMATION_MAP = {"idle": "Idle", "talk": "Talk", "wave": "Wave"}
 #: so the shared `npc-pip` placeholder other worlds use is unchanged. One Mixamo character with
 #: four actions renamed from the clip vocabulary (re-export of the QA report's section 4).
 #: `add_pip_pirate_variant` uploads `PIRATE_MODEL_FILE` through the Asset Library services.
+#: Not shippable (D-LIC-2, 2026-12-07): the asset is quarantined in `apps.assets.licences` until
+#: the owner supplies the mesh's provenance, so `classic` (`npc-pip`) is what children see.
 PIRATE_ASSET_ID = "npc-pip-pirate"
 PIRATE_VARIANT_KEY = "pirate"
 PIRATE_MODEL_FILE = "content/models/npc-pip-pirate.glb"

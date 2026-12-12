@@ -473,6 +473,8 @@ def _check_document(result, document, bin_info, stream, definition, enabled=froz
         _check_ktx2(result, document, bin_info, stream)
     box: dict[str, list[float]] = {}
     dimensions = _bounds(result, document, box)
+    if box:
+        _check_conventions(result, box, definition)
     clips = _check_animations(result, document, definition)
 
     result.clips = clips
@@ -902,6 +904,79 @@ def _bounds(result, document, box: dict | None = None) -> dict[str, float] | Non
         box["min"] = [round(value, 4) for value in low]
         box["max"] = [round(value, 4) for value in high]
     return {axis: round(high[i] - low[i], 4) for i, axis in enumerate("xyz")}
+
+
+# --- authoring conventions (ASSET-VALID-01) ----------------------------------------------------
+
+# docs/adventures/asset-standard.md section 5: 1 unit = 1 metre, +Y up, ground-pivoted (origin at
+# the base centre). These are warnings only: they never refuse an upload or a publish. Staff see
+# them on the version page and fix the export (or accept a deliberate exception, for example a
+# model placed with a CENTRE anchor).
+
+#: A model whose largest side exceeds this was probably exported in centimetres (a 100x scale).
+SCALE_MAX_METRES = 100.0
+#: A model whose largest side is below this was probably exported in millimetres or kilometres.
+SCALE_MIN_METRES = 0.02
+#: How far the base or the footprint centre may sit from the origin: this many metres, or this
+#: fraction of the model's own size on that axis, whichever is larger.
+PIVOT_TOLERANCE_METRES = 0.05
+PIVOT_TOLERANCE_FRACTION = 0.1
+#: A character deeper (Z) than this multiple of its height (Y) is probably lying down (Z-up).
+LYING_DOWN_RATIO = 1.5
+
+
+def _check_conventions(result, box, definition=None) -> None:
+    """Report-only checks of scale, orientation and pivot against the asset standard, from the
+    default scene's world-space bounds. Adds warnings only, never an error."""
+    low, high = box["min"], box["max"]
+    size = [high[i] - low[i] for i in range(3)]
+    largest = max(size)
+    if largest > SCALE_MAX_METRES:
+        result.warn(
+            "scale_suspect",
+            f"The model is {largest:g} m across. Models are authored in metres (1 unit = 1 m); "
+            "it may have been exported in centimetres. Check its size in the preview.",
+        )
+    elif largest < SCALE_MIN_METRES:
+        result.warn(
+            "scale_suspect",
+            f"The model is only {largest:g} m across. Models are authored in metres "
+            "(1 unit = 1 m). Check its size in the preview.",
+        )
+
+    def tolerance(axis: int) -> float:
+        return max(PIVOT_TOLERANCE_METRES, PIVOT_TOLERANCE_FRACTION * size[axis])
+
+    if abs(low[1]) > tolerance(1):
+        centred = abs((low[1] + high[1]) / 2) <= tolerance(1)
+        where = (
+            "its origin is at its vertical centre, which suits only a CENTRE-anchored placement"
+            if centred
+            else f"its lowest point is at y = {low[1]:g} m"
+        )
+        result.warn(
+            "origin_not_at_base",
+            f"The model should stand on its origin (ground-pivoted, base at y = 0); {where}.",
+        )
+    off = [
+        name
+        for axis, name in ((0, "x"), (2, "z"))
+        if abs((low[axis] + high[axis]) / 2) > tolerance(axis)
+    ]
+    if off:
+        result.warn(
+            "origin_off_centre",
+            "The model's footprint is not centred on its origin (off along "
+            f"{' and '.join(off)}). Pivot it at the base centre so placements land where "
+            "they are put.",
+        )
+    kind = getattr(definition, "kind", "") if definition is not None else ""
+    if kind == "character" and size[1] > 0 and size[2] > LYING_DOWN_RATIO * size[1]:
+        result.warn(
+            "orientation_suspect",
+            "This character is deeper than it is tall, so it may be lying down: models are +Y "
+            "up. Check it in the preview and export with +Y up.",
+        )
 
 
 # --- animation ---------------------------------------------------------------------------------

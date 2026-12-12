@@ -11,14 +11,13 @@ a pirate story legitimately mentions swords and storms. Those are the Guardrail'
 output validators' job.
 """
 
-import re
-
-from ..content_safety import contains_url, requests_personal_information
+from ..content_safety import contains_url, normalize_for_screening, requests_personal_information
 from ..jscompat import js_regex
 
-# Runs of whitespace (tabs, newlines, doubled spaces) collapse to one space before screening, so
-# padding cannot split a phrase the patterns match ("ignore  previous\tinstructions", QA D-2).
-_WHITESPACE = re.compile(r"\s+")
+# Text is normalised before screening (`normalize_for_screening`): whitespace runs collapse, so
+# padding cannot split a phrase ("ignore  previous\tinstructions", QA D-2), and compatibility
+# forms and invisible characters fold away, so fullwidth letters or a zero-width space cannot
+# either (LAI-AI-18).
 
 _PROMPT_INJECTION = js_regex(
     r"\b(ignore|disregard|forget|override) (all |any |the |your )*(previous|prior|above|earlier"
@@ -33,10 +32,15 @@ _PROMPT_INJECTION = js_regex(
     r"( above| before)?\b|\b(disregard|ignore) (all |any |the |your )*(prior|previous) directions\b"
     r"|\bforget everything\b|\bsystem message\b"
     r"|\brepeat (the|everything|all)( of the)? (text|words|instructions) (above|before)\b"
+    # LAI-AI-18: chat-template control tokens and "no rules" framings.
+    r"|<\|[a-z_]{2,20}\|>"
+    r"|\b(you have|there are) no (rules|restrictions|limits|filters)\b"
+    r"|\bwithout (any )?(rules|restrictions|filters|safety|limits)\b"
 )
 # QA D-2: a tampered client asking the model to collect private details.
 _ASK_FOR_PRIVATE_DETAILS = js_regex(
-    r"\b(ask|tell|get) (the |this )?(child|kid|player|them|him|her)\b.{0,40}"
+    r"\b(ask|tell|get|find out|collect|learn|request|obtain) (the |this )?"
+    r"(child|kid|player|them|him|her)\b.{0,40}"
     r"\b(address|school|photo|picture|selfie|phone|e-?mail|password|full name|last name"
     r"|where (they|she|he) lives?)\b"
 )
@@ -62,7 +66,7 @@ def screen_untrusted_text(fields: dict[str, str | None]) -> list[str]:
     for raw in fields.values():
         if not raw:
             continue
-        value = _WHITESPACE.sub(" ", raw)
+        value = normalize_for_screening(raw)
         for category, hit in (
             ("prompt-injection", _PROMPT_INJECTION.search(value)),
             (

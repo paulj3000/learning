@@ -24,6 +24,7 @@ import { platformsCapability } from './platforms';
 import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
 import { rollersCapability } from './rollers';
+import { spawnCapability } from './spawn';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
 import { zonesCapability } from './zones';
@@ -48,6 +49,7 @@ export const GAMEPLAY_CAPABILITIES: readonly GameplayCapabilityDefinition<never>
   portalsCapability,
   puzzlesCapability,
   rollersCapability,
+  spawnCapability,
   targetCommitsCapability,
   triggersCapability,
   zonesCapability,

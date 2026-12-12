@@ -1,8 +1,8 @@
 # Game Engine Core: public contracts
 
-- **Status:** Proposed (v1 contracts published on `core/gameengine`; changes go through the GE-004 card)
+- **Status:** Current (v1 contracts on `main` since PR #44, `09bf988e`, 2026-11-20, part of the Engine 1.0 build the owner accepted under GE-090 on 2026-11-22; the retired `core/gameengine` branch is no longer the source; changes go through the GE-004 card)
 - **Owner:** Project owner
-- **Last reviewed:** 2026-11-18
+- **Last reviewed:** 2026-12-07 (GE-STAB-01 reconciliation against `main` `5c53ef9a`)
 - **Related ADRs:** ADR-020, ADR-053, ADR-060, ADR-063
 - **Related tickets:** GE-004, GE-005, GE-007, GE-100 to GE-110
 - **Canonical sources:** `game/src/contracts/*.ts` (the code is the contract; this page explains it), `tests/contracts/gameplay-events-v1.json`, [scoring standard](../../adventures/scoring-standard.md)
@@ -99,7 +99,10 @@ together.
 `PlayerRecovered.hazardId`, which lands in both maps together. Engine-only additions (no
 island-map counterpart, so outside the parity test): `PlayerLandedOn`, `PlayerBouncedFrom` and
 `PlayerBumpedHead` from the opt-in `gameplay.targets` capability, see
-[target-commits.md](target-commits.md).
+[target-commits.md](target-commits.md). `PlayerSpawned { spawnId, reason: 'START' | 'RESPAWN' }`
+(GE-SPAWN-01) is a gameplay presentation event declared by `gameplay.spawn`: the engine host
+emits one `START` on the first step when it starts the child at a spawn point, and one `RESPAWN`
+per `handle.respawn(spawnId?)`.
 
 ## 4. Player, physics and environment
 
@@ -146,6 +149,7 @@ Each capability validates its config (never throws; unknown keys are issues) and
 | `gameplay.platforms` | | Moving, rotating, falling, bounce, appearing; `route` REQUIRED or OPTIONAL |
 | `gameplay.hazards` | `gameplay.checkpoints` | Static and telegraphed hazards, each linked to a checkpoint |
 | `gameplay.puzzles`, `gameplay.jumpChallenges` | | World-mechanics puzzles; jump and accessible routes |
+| `gameplay.spawn` | | GE-SPAWN-01: named spawn points (`id`, `position`, `yaw`, optional `label`, at most 32) and `defaultId`; `SpawnService.resolve(id?)` gives the named point, else the default. `createStandardEngine` starts there (option `startSpawnId`) unless `startPosition` is given; `handle.respawn(id?)`. Inert with no points. Not recovery: recovery stays the latest checkpoint, else the last safe ground |
 | `gameplay.zones` | | GE-ZONE-01: named boxes (`id`, `min`, `max`, optional `areaId`, at most 128). Edge-triggered `PlayerEnteredZone` / `PlayerLeftZone` (full box, edges included, as the React `WorldTriggerTracker`); `areaId` claims `exploration.area.entered` once per visit; each zone is a `TRIGGER` collider `zone.<id>`; `ZonesService` |
 | `environment.volumes` | | Surfaces, forces, water, ladders; provides `EnvironmentQueryService` |
 | `environment.lighting`, `environment.weather`, `environment.particles` | | Presets and kinds as data; particle budget tiers |
