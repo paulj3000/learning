@@ -57,3 +57,14 @@ commits, not force-pushed.
   The stale-entry check means the entries can be removed only once this branch and #302 are in
   the same tree. The PR that merges second removes all four, together with the two card
   constants they use.
+
+## 2026-12-12: main 7da07f8f merged; #302 allowlist entries removed (LAI 12)
+
+- Merged `main` `7da07f8f` (with #302, NAV-ENGINE-01) into this branch as a normal merge
+  (`0648c07d`); no conflicts.
+- #302 merged first, so this PR removes the four storykeeper-castle `KNOWN_FINDINGS` entries
+  this branch fixes (painted-words, painted-words-again, order-the-clues clue-note and the
+  Writing Room door) and the two card constants they used. The list is now empty, and the
+  validator doc says so.
+- Tests (by path, local): `navigationGraphValidation.test.ts`, `castleWalkReachability.test.ts`
+  and `src/test/crossRealm/` 5 files, 47 passed. `tsc --noEmit` clean.
