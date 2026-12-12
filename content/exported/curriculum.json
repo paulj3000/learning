@@ -73,7 +73,7 @@
       "title": "First look at the world"
     }
   ],
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "skills": [
     {
       "description": "Count a set of objects one at a time and give the total.",
