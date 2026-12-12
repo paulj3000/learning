@@ -47,6 +47,9 @@ class ModelRequest:
     # Server-side context the fake provider may use to produce a deterministic reply. Never
     # sent to a real model.
     fake_hints: dict = field(default_factory=dict, compare=False)
+    # The turn's deadline on the `time.monotonic()` clock (`deadline.py`), or None for callers
+    # with no turn budget. Never sent to a model and never part of a cache key.
+    deadline: float | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
