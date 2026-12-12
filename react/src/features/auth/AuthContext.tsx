@@ -155,8 +155,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signOut(): Promise<void> {
     // Before anything else, so no unsaved-work warning can hold or delay leaving (LAI 08, B3).
     bypassUnsavedWorkWarnings();
-    if (isCognitoConfigured) await cognitoAuth().signOut();
-    await refresh();
+    try {
+      if (isCognitoConfigured) await cognitoAuth().signOut();
+    } finally {
+      // LAI 12 B3 (b): always re-read the session. If Cognito's sign-out failed and the parent is
+      // still signed in, the read re-arms the guards, so unsaved work is never left unprotected.
+      await refresh();
+    }
   }
 
   return (

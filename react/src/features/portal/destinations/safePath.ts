@@ -67,8 +67,9 @@ export function safeReturnPath(childId: string, value: string | null | undefined
 }
 
 /**
- * The account pages (LAI-NAV-16g, LAI 12 B4; shared with LAI 08's #285): a sign-out, session
- * expiry or sign-in leads to one of these, so no unsaved-work guard ever holds a move to them.
+ * The account pages (LAI-NAV-16g, LAI 12 B4): a sign-out, session expiry or sign-in leads to one
+ * of these, so no unsaved-work guard ever holds a move to them. The one list: LAI-NAV-08's
+ * `safeRedirect` uses it too, so a remembered page is never an account page.
  * The pathname only (any query or fragment is stripped), case-insensitive, trailing slashes
  * ignored; false for anything that is not a string.
  */

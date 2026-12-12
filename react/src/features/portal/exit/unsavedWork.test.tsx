@@ -369,6 +369,51 @@ describe('unsaved work warning (LAI-NAV-16g)', () => {
     expect(where()).toBe(ROOM);
   });
 
+  it('Escape while "finish first" runs keeps the work; focus moves to Keep (LAI 12 M1)', async () => {
+    let finish: () => void = () => undefined;
+    const shelve = () => new Promise<void>((resolve) => (finish = resolve));
+    renderIsland(<Draft shelve={shelve} />);
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
+    // The shelf button disables itself; focus is on Keep, not lost to the page.
+    expect(screen.getByRole('button', { name: 'Keep writing' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(async () => finish());
+    expect(where()).toBe(ROOM);
+  });
+
+  it('"finish first" ending after a sign-out began (before unmount) never navigates (LAI 12 B3 a)', async () => {
+    let finish: () => void = () => undefined;
+    const shelve = () => new Promise<void>((resolve) => (finish = resolve));
+    renderIsland(<Draft shelve={shelve} />);
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
+    act(() => {
+      bypassUnsavedWorkWarnings();
+    });
+    await act(async () => finish());
+    expect(where()).toBe(ROOM);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('an exit whose save ends after a sign-out began never navigates (LAI 12 B3 a)', async () => {
+    let finish: () => void = () => undefined;
+    function Saving() {
+      useExitParticipant({ save: () => new Promise<void>((resolve) => (finish = resolve)) });
+      return null;
+    }
+    renderIsland(<Saving />);
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    act(() => {
+      bypassUnsavedWorkWarnings();
+    });
+    await act(async () => finish());
+    expect(where()).toBe(ROOM);
+  });
+
   it('the page behind the warning is inert', async () => {
     renderIsland(<Draft />);
     await typeStory();
