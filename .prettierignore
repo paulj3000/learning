@@ -39,3 +39,6 @@ lai/apps/regions/pirates_leap_bridge.json
 # generated, byte-exact: processing contract fixtures (python tests/processing/processing_samples.py),
 # checked against their generator by tests/processing/test_processing_fixtures.py
 processing/lai_processing/contracts/fixtures
+# frozen, byte-exact: island-map platform motion trajectories recorded with the deleted
+# platforms/platformMotion.ts (LAI-14); the engine pathMotion parity test replays them
+react/src/test/crossRealm/fixtures/platformMotion.golden.json

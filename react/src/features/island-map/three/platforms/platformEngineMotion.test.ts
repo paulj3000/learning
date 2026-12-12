@@ -1,17 +1,32 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import * as engine from '@lai/game-engine/components';
 import {
   advanceMotion,
   createPathMotion,
   initialMotionState,
   motionOffset,
-} from './platformMotion';
+} from '@lai/game-engine/components';
+import {
+  movingPlatforms,
+  trajectory,
+  type MotionModule,
+} from '../../../../test/crossRealm/platformMotionTrajectory';
+
+/**
+ * The island map's platforms move on the engine's `pathMotion` (LAI-14, task 3). The island
+ * map's own copy, `platforms/platformMotion.ts`, was deleted; these are its behaviour tests,
+ * now run against the engine, plus a parity replay of golden trajectories recorded with the
+ * deleted module for every authored moving platform (and synthetic specs for every mode).
+ */
 
 const at = (
   motion: ReturnType<typeof createPathMotion>,
   state: ReturnType<typeof initialMotionState>,
 ) => motionOffset(motion, state, { x: 0, y: 0, z: 0 });
 
-describe('platform path motion', () => {
+describe('island-map platform motion on the engine pathMotion', () => {
   it('interpolates along a horizontal path at its speed', () => {
     const motion = createPathMotion([{ x: 4, y: 0, z: 0 }], 'PING_PONG');
     const state = initialMotionState();
@@ -87,5 +102,28 @@ describe('platform path motion', () => {
     expect(a.x).toBeCloseTo(b.x, 5);
     expect(a.y).toBeCloseTo(b.y, 5);
     expect(a.z).toBeCloseTo(b.z, 5);
+  });
+});
+
+describe('parity with the deleted island-map platformMotion', () => {
+  const golden = JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), 'src/test/crossRealm/fixtures/platformMotion.golden.json'),
+      'utf8',
+    ),
+  ) as Record<string, number[][][]>;
+
+  it('covers every authored moving platform, and nothing stale', async () => {
+    const keys = (await movingPlatforms()).map((platform) => platform.key);
+    expect(keys.filter((key) => !key.startsWith('synthetic/')).length).toBeGreaterThan(0);
+    expect(keys.sort()).toEqual(Object.keys(golden).sort());
+  });
+
+  it('replays every golden trajectory exactly (both speeds, return to start, restores)', async () => {
+    for (const platform of await movingPlatforms()) {
+      expect(trajectory(engine as unknown as MotionModule, platform.motion), platform.key).toEqual(
+        golden[platform.key],
+      );
+    }
   });
 });

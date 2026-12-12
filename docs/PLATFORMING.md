@@ -11,7 +11,7 @@ and Asset Manager collision profiles.
 manifest.platforming  (TypeScript manifest, or Django scene.platforming + scene.platformTuning)
   -> validateLocationManifest (platformSpec.ts validatePlatforming)
   -> PlatformSystem (platforms/platformSystem.ts)          every frame, before the child moves:
-       triggers -> motion (platformMotion.ts, yields to the child) -> box moved in place
+       triggers -> motion (engine `components/pathMotion.ts`, yields to the child) -> box moved in place
        -> carry the rider -> bounce -> checkpoints, hazards, goals -> events
   -> FirstPersonController (unchanged authority): carry, inheritVelocity, launch, recover
   -> PlatformPresentation (meshes only) + WorldEngineEventBus -> Sound Manager cues, HUD toasts
