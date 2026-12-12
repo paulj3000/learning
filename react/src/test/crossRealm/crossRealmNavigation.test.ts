@@ -10,7 +10,7 @@
  * until the engine owner (LAI-11) raises the validator card. Recorded 2026-12-12 against #302's
  * head `e17ce289` (main `8c888709`).
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
   navigationFindingKey,
   validateNavigationScene,
@@ -161,19 +161,38 @@ interface Checked {
   findings: NavigationFinding[];
 }
 
-const checked: Checked[] = [];
+/**
+ * Validating a realm is CPU-bound (North Pole about 0.9 s per band locally, several times that on
+ * a loaded CI runner), so each realm is built and validated lazily in its own test with its own
+ * budget, never in one hook for all of them (a single 10 s hook timed out in CI). The results are
+ * cached; the cross-realm tests read the cache and fill any gap themselves (a filtered run).
+ */
+const REALM_TIMEOUT_MS = 60_000;
+const ALL_REALMS_TIMEOUT_MS = 180_000;
 
-beforeAll(async () => {
-  for (const realm of SERVER_REALMS) {
-    const built = await realm.build();
-    publishRegionCheckpoints(realm.regionId, built.checkpoints);
-    const scene = crossRealmScene(built.manifest, {
-      id: realm.id,
-      ...(realm.band ? { band: realm.band } : {}),
+const cache = new Map<string, Promise<Checked>>();
+
+function check(realm: ServerRealm): Promise<Checked> {
+  let entry = cache.get(realm.id);
+  if (!entry) {
+    entry = realm.build().then((built) => {
+      publishRegionCheckpoints(realm.regionId, built.checkpoints);
+      const scene = crossRealmScene(built.manifest, {
+        id: realm.id,
+        ...(realm.band ? { band: realm.band } : {}),
+      });
+      return { realm, scene, findings: validateNavigationScene(scene, { routes: [] }) };
     });
-    checked.push({ realm, scene, findings: validateNavigationScene(scene, { routes: [] }) });
+    cache.set(realm.id, entry);
   }
-});
+  return entry;
+}
+
+const checkedAll = async (): Promise<Checked[]> => {
+  const out: Checked[] = [];
+  for (const realm of SERVER_REALMS) out.push(await check(realm));
+  return out;
+};
 
 afterAll(() => {
   for (const regionId of new Set(SERVER_REALMS.map((realm) => realm.regionId))) {
@@ -181,68 +200,105 @@ afterAll(() => {
   }
 });
 
-const allFindings = () => checked.flatMap((entry) => entry.findings);
-const sceneOf = (id: string) => checked.find((entry) => entry.realm.id === id)!.scene;
+const allFindings = async () => (await checkedAll()).flatMap((entry) => entry.findings);
+const sceneOf = async (id: string) =>
+  (await check(SERVER_REALMS.find((realm) => realm.id === id)!)).scene;
 const keysOf = (scene: NavigationGraphScene) =>
   validateNavigationScene(scene, { routes: [] }).map(navigationFindingKey);
 
 describe('cross-realm navigation over every server-built realm (LAI-14, NAV-ENGINE-01)', () => {
-  it('builds every server realm into a validator scene with both world states', () => {
-    expect(checked.map((entry) => entry.realm.id)).toEqual(SERVER_REALMS.map((realm) => realm.id));
-    for (const { scene } of checked) {
+  it.each(SERVER_REALMS.map((realm) => [realm.id, realm] as const))(
+    '%s: builds into a validator scene with both world states',
+    async (_id, realm) => {
+      const { scene } = await check(realm);
       expect(scene.states.map((state) => state.label)).toEqual(['start', 'progressed']);
       expect(scene.requiredInteractionIds?.length ?? 0).toBeGreaterThan(0);
-    }
-  });
+    },
+    REALM_TIMEOUT_MS,
+  );
 
-  it('puts every spawn and checkpoint on walkable ground', () => {
-    const offGround = allFindings().filter(
-      (finding) =>
-        finding.kind === 'SPAWN_OFF_WALKABLE' || finding.kind === 'CHECKPOINT_OFF_WALKABLE',
-    );
-    expect(offGround).toEqual([]);
-  });
+  it(
+    'checks every server realm',
+    async () => {
+      expect((await checkedAll()).map((entry) => entry.realm.id)).toEqual(
+        SERVER_REALMS.map((realm) => realm.id),
+      );
+    },
+    ALL_REALMS_TIMEOUT_MS,
+  );
 
-  it('catches an off-ground spawn and checkpoint on a copied scene (control)', () => {
-    const base = sceneOf('treasure-rush-cove+pirates-leap');
-    const wall = base.states[0]!.input.colliders.find((collider) => collider.max.y > 1)!;
-    const inside = { x: (wall.min.x + wall.max.x) / 2, z: (wall.min.z + wall.max.z) / 2 };
-    const keys = keysOf({
-      ...base,
-      spawn: { id: 'control-spawn', ...inside },
-      checkpoints: [{ id: 'control-checkpoint', ...inside }],
-    });
-    expect(keys).toContain(`SPAWN_OFF_WALKABLE|${base.id}|control-spawn`);
-    expect(keys).toContain(`CHECKPOINT_OFF_WALKABLE|${base.id}|control-checkpoint`);
-  });
+  it(
+    'puts every spawn and checkpoint on walkable ground',
+    async () => {
+      const offGround = (await allFindings()).filter(
+        (finding) =>
+          finding.kind === 'SPAWN_OFF_WALKABLE' || finding.kind === 'CHECKPOINT_OFF_WALKABLE',
+      );
+      expect(offGround).toEqual([]);
+    },
+    ALL_REALMS_TIMEOUT_MS,
+  );
 
-  it('opens a quest gate in the progressed state (Treasure Cove spyglass, control)', () => {
-    const base = sceneOf('treasure-rush-cove');
-    const spyglass = unreachable(base.id, 'treasure-rush-cove:chest:cove-lookout-spyglass');
-    expect(keysOf({ ...base, states: [base.states[0]!] })).toContain(spyglass);
-    expect(keysOf(base)).not.toContain(spyglass);
-  });
+  it(
+    'catches an off-ground spawn and checkpoint on a copied scene (control)',
+    async () => {
+      const base = await sceneOf('treasure-rush-cove+pirates-leap');
+      const wall = base.states[0]!.input.colliders.find((collider) => collider.max.y > 1)!;
+      const inside = { x: (wall.min.x + wall.max.x) / 2, z: (wall.min.z + wall.max.z) / 2 };
+      const keys = keysOf({
+        ...base,
+        spawn: { id: 'control-spawn', ...inside },
+        checkpoints: [{ id: 'control-checkpoint', ...inside }],
+      });
+      expect(keys).toContain(`SPAWN_OFF_WALKABLE|${base.id}|control-spawn`);
+      expect(keys).toContain(`CHECKPOINT_OFF_WALKABLE|${base.id}|control-checkpoint`);
+    },
+    REALM_TIMEOUT_MS,
+  );
 
-  it('makes a signal-switched platform a path once progressed (Heart lava bridge, control)', () => {
-    const base = sceneOf('firepeak-heart');
-    const startOnly = keysOf({ ...base, states: [base.states[0]!] });
-    expect(startOnly.length).toBeGreaterThan(keysOf(base).length);
-  });
+  it(
+    'opens a quest gate in the progressed state (Treasure Cove spyglass, control)',
+    async () => {
+      const base = await sceneOf('treasure-rush-cove');
+      const spyglass = unreachable(base.id, 'treasure-rush-cove:chest:cove-lookout-spyglass');
+      expect(keysOf({ ...base, states: [base.states[0]!] })).toContain(spyglass);
+      expect(keysOf(base)).not.toContain(spyglass);
+    },
+    REALM_TIMEOUT_MS,
+  );
 
-  it('finds nothing beyond the documented allowlist', () => {
-    const allowed = new Set(KNOWN_FINDINGS.map((entry) => entry.key));
-    const unexpected = allFindings().filter(
-      (finding) => !allowed.has(navigationFindingKey(finding)),
-    );
-    expect(unexpected).toEqual([]);
-  });
+  it(
+    'makes a signal-switched platform a path once progressed (Heart lava bridge, control)',
+    async () => {
+      const base = await sceneOf('firepeak-heart');
+      const startOnly = keysOf({ ...base, states: [base.states[0]!] });
+      expect(startOnly.length).toBeGreaterThan(keysOf(base).length);
+    },
+    REALM_TIMEOUT_MS,
+  );
 
-  it('lists no allowlist entry that no longer occurs (remove it in the fixing PR)', () => {
-    const found = new Set(allFindings().map(navigationFindingKey));
-    expect(
-      KNOWN_FINDINGS.filter((entry) => !found.has(entry.key)).map((entry) => entry.key),
-    ).toEqual([]);
-  });
+  it(
+    'finds nothing beyond the documented allowlist',
+    async () => {
+      const allowed = new Set(KNOWN_FINDINGS.map((entry) => entry.key));
+      const unexpected = (await allFindings()).filter(
+        (finding) => !allowed.has(navigationFindingKey(finding)),
+      );
+      expect(unexpected).toEqual([]);
+    },
+    ALL_REALMS_TIMEOUT_MS,
+  );
+
+  it(
+    'lists no allowlist entry that no longer occurs (remove it in the fixing PR)',
+    async () => {
+      const found = new Set((await allFindings()).map(navigationFindingKey));
+      expect(
+        KNOWN_FINDINGS.filter((entry) => !found.has(entry.key)).map((entry) => entry.key),
+      ).toEqual([]);
+    },
+    ALL_REALMS_TIMEOUT_MS,
+  );
 
   it('gives every allowlist entry a card and a note, once', () => {
     const keys = KNOWN_FINDINGS.map((entry) => entry.key);
