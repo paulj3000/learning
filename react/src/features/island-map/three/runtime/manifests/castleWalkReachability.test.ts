@@ -5,7 +5,11 @@ import { STORYKEEPER_CASTLE_CHECKPOINTS } from '../../../../discovery/checkpoint
 import { LIBRARY_CLUE_SPOTS, LIBRARY_CLUE_WALL_SPOT, ZONES } from '../../storykeeperCastleRegion';
 import { manifestForBand } from '../manifestForBand';
 import { manifestWalkability } from '../manifestWalkability';
-import { STUDIO_PAD_GROUP, CASTLE_PLATFORM_PRESETS } from './castleRooms/castlePlatforms';
+import {
+  CASTLE_PLATFORM_PRESETS,
+  STORYBOOK_PATHWAY_GROUP,
+  STUDIO_PAD_GROUP,
+} from './castleRooms/castlePlatforms';
 import { SOURCE_LOCATION_MANIFESTS } from './index';
 
 /**
@@ -58,6 +62,27 @@ describe('Storykeeper Castle: required activities are a walk (LAI-NAV-02b)', () 
       }
     },
   );
+
+  it.each(BANDS)(
+    '%s: the Writing Room door is reachable without jumping, with every page stone shown (LAI-NAV-02c)',
+    (band) => {
+      const input = manifestWalkability(manifestForBand(castle!, band));
+      expect(isReachable(input, doors, { rect: zone('castle-writing-room-door') }).reachable).toBe(
+        true,
+      );
+      // Every page stone is still there to step on.
+      for (const pad of STORYBOOK_PATHWAY_GROUP.pads) {
+        expect(isReachable(input, doors, { x: pad.x, z: pad.z }).reachable, pad.key).toBe(true);
+      }
+    },
+  );
+
+  it('keeps the page stones under one step, so they never close the door bay', () => {
+    const preset = CASTLE_PLATFORM_PRESETS[STORYBOOK_PATHWAY_GROUP.kind].height;
+    for (const pad of STORYBOOK_PATHWAY_GROUP.pads) {
+      expect(pad.height ?? preset, pad.key).toBeLessThanOrEqual(DEFAULT_STEP_HEIGHT);
+    }
+  });
 
   it('keeps the studio pads on the walk under one step, and the one off it a small hop', () => {
     const preset = CASTLE_PLATFORM_PRESETS[STUDIO_PAD_GROUP.kind].height;

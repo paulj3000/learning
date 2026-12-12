@@ -63,7 +63,8 @@ export const CASTLE_PLATFORM_PRESETS: Readonly<Record<CastlePlatformKind, Castle
   BOOK_STONE: { kind: 'BOOK_STONE', size: 0.8, height: 0.3, color: 0x8b5a2b },
   PATTERN_STONE: { kind: 'PATTERN_STONE', size: 0.8, height: 0.3, color: 0x7a86b8 },
   MEASURE_STONE: { kind: 'MEASURE_STONE', size: 0.8, height: 0.35, color: 0x9aa3ad },
-  PAGE_PATHWAY: { kind: 'PAGE_PATHWAY', size: 0.8, height: 0.3, color: 0xf2d680 },
+  // LAI-NAV-02c: under one step, so the page stones never close the Writing Room door's bay.
+  PAGE_PATHWAY: { kind: 'PAGE_PATHWAY', size: 0.8, height: 0.2, color: 0xf2d680 },
 };
 
 /** The ids a pad's answer zone and platform take, so every layer finds the same pad. */
@@ -227,6 +228,12 @@ export const LIBRARY_MEASURE_GROUP: CastlePlatformGroup = {
  * The Great Storybook's pathway: six pads on the floor west of the dais, one per page, in the
  * registry's order (`great-storybook/pages.ts`). Each is hidden until its page is restored.
  * They answer nothing: they only reflect records that already exist.
+ *
+ * LAI-NAV-02c (owner rule 2026-12-08: a required activity is reachable without jumping): the
+ * stones stand in the only walk between the reading table and the dais to the Writing Room door
+ * (`castle-writing-room-door`, north wall). At 0.3 m they were taller than the shared
+ * controller's 0.25 m step, so once the pages were back they sealed the door's bay. The preset is
+ * now 0.2 m: a child walks over them, they are still stones to step on, and nothing moved.
  */
 export const STORYBOOK_PATHWAY_GROUP: CastlePlatformGroup = {
   id: 'storybook-pathway',
