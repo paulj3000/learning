@@ -6,11 +6,11 @@ import type { AdventureDefinition } from '../engine/types';
  * `docs/LEARNING_ADVENTURE_ISLAND_EXPLORABLE_WORLD_ROADMAP.md` section 34).
  * Same layering as every other embedded arc challenge: the Story Engine
  * chooses when to run one, the unchanged Adventure Engine decides
- * correctness (CLAUDE.md section 7). `locationSlug: 'robot-repair-reef'`
- * is a story-only pseudo-location (roadmap section 5 names the reef as a
- * future island region) and matches no entry in
- * `src/features/island/locations.ts`, so these never surface on an
- * `IslandLocationPage`.
+ * correctness (CLAUDE.md section 7). They belong to Bolt's Workshop
+ * (`locationSlug: 'bolts-workshop'`, LAI-NAV-03 M-SEC-1), the secret Place the
+ * story unlocks; their WORLD_CHANGE payloads keep the story-only
+ * `'robot-repair-reef'` slug (roadmap section 5's future reef) so saved
+ * progress is untouched (see `emberMountainChapterAdventures.ts`).
  *
  * Scoped to Pathfinders and Explorers, matching the arc's own
  * `supportedAgeBands` (`src/features/story/content/robotRescue.ts`).
@@ -27,7 +27,7 @@ export const ROBOT_CHAPTER_1_GATHER_PARTS: AdventureDefinition = {
   slug: 'robot-chapter-1-gather-parts',
   version: 1,
   title: 'Gather the Parts',
-  locationSlug: 'robot-repair-reef',
+  locationSlug: 'bolts-workshop',
   ageBands: ['PATHFINDER', 'EXPLORER'],
   entryStepId: 'find-bolt',
   steps: [
@@ -172,7 +172,7 @@ export const ROBOT_CHAPTER_2_BUILD_IT_BACK: AdventureDefinition = {
   slug: 'robot-chapter-2-build-it-back',
   version: 1,
   title: 'Build It Back',
-  locationSlug: 'robot-repair-reef',
+  locationSlug: 'bolts-workshop',
   ageBands: ['PATHFINDER', 'EXPLORER'],
   entryStepId: 'open-the-manual',
   steps: [

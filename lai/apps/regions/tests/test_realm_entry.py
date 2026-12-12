@@ -53,6 +53,16 @@ def realms_content(module_content):
 def realms(realms_content, families):
     if not realms_content.has("realms"):
         _seed_realms()
+    # The Heart opens once Firepeak Volcano's quest is complete (LAI-NAV-06).
+    from apps.progression.services import record_world_change
+
+    for child in (families.a1, families.a2, families.b1, families.b2):
+        record_world_change(
+            child,
+            location_slug="firepeak-volcano",
+            change_type="UNLOCK",
+            change_key="FIREPEAK_VOLCANO_AWAKENED",
+        )
     return families
 
 
