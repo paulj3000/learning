@@ -14,6 +14,15 @@
  *   soon an ambient line follows another). It never changes physics, timers, scoring or what is
  *   required. No value means "hurry": there is no time pressure for children (CLAUDE.md
  *   section 11, item 11).
+ *   - `STEADY`: the authored pace.
+ *   - `GENTLER`: slower presentation, more space between optional lines.
+ *   - `SUPPORT_IN_PLACE`: slow the activity down and offer calm support where the child already
+ *     is (for example, the hint offer below).
+ *
+ *   **No pacing value may end, pause, time-limit or suggest leaving play.** A host must never
+ *   map any value to a "take a break" prompt, a stop, a countdown, a session end or a
+ *   navigation away (ADR-053; CLAUDE.md section 11, item 11). The child stays in the activity
+ *   and decides when to go.
  * - `hintOffer`: a reference, by id, to an authored `HINT_OFFER` component the host may offer on
  *   request. Never the words, never an answer.
  *
@@ -33,8 +42,11 @@ import {
 
 export const ADVENTURE_DECISION_V2_VERSION = 2 as const;
 
-/** Closed pacing suggestions. Calmer or the same, never faster. */
-export const DIRECTOR_PACING = Object.freeze(['STEADY', 'GENTLER', 'PAUSE'] as const);
+/**
+ * Closed pacing suggestions. Calmer or the same, never faster, and none ends, pauses or
+ * time-limits play or suggests leaving it (ADR-053).
+ */
+export const DIRECTOR_PACING = Object.freeze(['STEADY', 'GENTLER', 'SUPPORT_IN_PLACE'] as const);
 export type DirectorPacing = (typeof DIRECTOR_PACING)[number];
 
 export interface DirectorHintOffer {
@@ -101,7 +113,7 @@ export function validateAdventureDecisionV2(input: unknown): ValidationResult<Ad
     if (disabled) {
       issues.push({ path: 'pacing', message: 'must be null when source is DISABLED' });
     } else if (!(DIRECTOR_PACING as readonly unknown[]).includes(input.pacing)) {
-      issues.push({ path: 'pacing', message: 'must be STEADY, GENTLER, PAUSE or null' });
+      issues.push({ path: 'pacing', message: 'must be STEADY, GENTLER, SUPPORT_IN_PLACE or null' });
     }
   }
   if ('hintOffer' in input && input.hintOffer !== null) {

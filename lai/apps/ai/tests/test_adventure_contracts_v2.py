@@ -45,7 +45,35 @@ def test_v1_refuses_every_v2_decision(vector):
 
 
 def test_no_pacing_value_hurries_a_child():
-    assert contracts_v2.PACING == ("STEADY", "GENTLER", "PAUSE")
+    assert contracts_v2.PACING == ("STEADY", "GENTLER", "SUPPORT_IN_PLACE")
+
+
+def test_no_pacing_value_names_stopping_or_leaving():
+    """ADR-053: no value may read as a break, stop, countdown, session end or way out."""
+    for value in contracts_v2.PACING:
+        for word in (
+            "STOP",
+            "END",
+            "BREAK",
+            "PAUSE",
+            "LEAVE",
+            "EXIT",
+            "QUIT",
+            "REST",
+            "TIME",
+            "FINISH",
+            "LATER",
+            "BYE",
+            "FAST",
+            "HURRY",
+        ):
+            assert word not in value, (value, word)
+
+
+def test_the_contract_states_no_consumer_may_map_pacing_to_stopping():
+    doc = contracts_v2.__doc__
+    assert "No pacing value may end, pause, time-limit or" in doc
+    assert "suggest leaving play" in doc and "ADR-053" in doc
 
 
 def test_no_v2_key_could_carry_authority():

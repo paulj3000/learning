@@ -5,7 +5,11 @@ contract hotspot). LAI-10, branch `feature/LAI-AI-26-director-contract-v2`, base
 `8c888709`. Trello `d4J17l8z`. Slice D1 of `docs/engineering/ai-director-readiness.md` (#348).
 
 - **Contract.** A v2 `lai.adventure-decision` is v1 plus two bounded, presentation-only fields:
-  - `pacing`: `STEADY`, `GENTLER`, `PAUSE` or null. Calmer or the same, never faster.
+  - `pacing`: `STEADY`, `GENTLER`, `SUPPORT_IN_PLACE` or null. Calmer or the same, never faster.
+    `SUPPORT_IN_PLACE` slows the activity down and offers calm support where the child is. No
+    value may end, pause, time-limit or suggest leaving play (ADR-053). The contract says so, and
+    tests pin it. (Renamed from `PAUSE` on 2026-12-12 at the manager's ADR-053 check, so the name
+    cannot invite a "take a break" prompt.)
   - `hintOffer`: `{componentId}` or null, a reference to an authored `HINT_OFFER` component,
     never words or answers.
 
@@ -14,7 +18,7 @@ contract hotspot). LAI-10, branch `feature/LAI-AI-26-director-contract-v2`, base
 - **Files:**
   - `game/src/contracts/adventureDirectorV2.ts`, exported from `game/src/contracts/index.ts`;
   - `lai/apps/ai/adventure/contracts_v2.py`;
-  - shared vectors in `tests/contracts/adventure-director-v2.json` (6 valid, 23 invalid);
+  - shared vectors in `tests/contracts/adventure-director-v2.json` (6 valid, 27 invalid);
   - tests in `game/src/contracts/adventureDirectorV2.test.ts` and
     `lai/apps/ai/tests/test_adventure_contracts_v2.py`.
 - **Shared fields** are checked by running the v1 validator on the v1 subset, so v1 and v2 cannot

@@ -52,7 +52,24 @@ describe('v2 beside v1', () => {
   });
 
   it('has no pacing value that hurries a child', () => {
-    expect([...DIRECTOR_PACING]).toEqual(['STEADY', 'GENTLER', 'PAUSE']);
+    expect([...DIRECTOR_PACING]).toEqual(['STEADY', 'GENTLER', 'SUPPORT_IN_PLACE']);
+  });
+
+  it('has no pacing value that reads as stopping, a break, a countdown or leaving (ADR-053)', () => {
+    const words = ['STOP', 'END', 'BREAK', 'PAUSE', 'LEAVE', 'EXIT', 'QUIT', 'REST', 'TIME'];
+    for (const value of DIRECTOR_PACING) {
+      for (const word of [...words, 'FINISH', 'LATER', 'BYE', 'FAST', 'HURRY']) {
+        expect(value).not.toContain(word);
+      }
+    }
+  });
+
+  it('states in the contract that no host may map pacing to stopping or leaving', () => {
+    const source = readFileSync(
+      fileURLToPath(new URL('./adventureDirectorV2.ts', import.meta.url)),
+      'utf-8',
+    );
+    expect(source).toContain('No pacing value may end, pause, time-limit or suggest leaving play');
   });
 
   it('rejects a non-object without throwing', () => {
