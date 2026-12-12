@@ -206,7 +206,7 @@ sprites, sky and library, particles, then calls `scene.clear()`, detaches KTX2, 
 | Parsed glTF, bundled loader | **Retained for the page.** A module singleton; failed loads are the only thing evicted | `three/assets/assetLoader.ts:331-354`, `:205`, `:225` |
 | Parsed glTF, Django per-visit loader | Released to the garbage collector only. `AssetLoader` has no `dispose` or `clear` (`assetLoader.ts:171-185`); geometries are not disposed and `ImageBitmap`s are not closed | `region-play/regionAssets.ts:30-34`, `:54-62`; `routes/LocationWorldPage.tsx:58-61` |
 | Clones | Share geometry, materials and textures with the cache; never disposed, by design | `three/assets/cloneAsset.ts:23-28`, test `cloneAsset.test.ts:107` |
-| Instanced meshes | Geometry disposed through `ownedGeometries`. **Leak:** if the load resolves after dispose, `addWhenLive` returns before the geometry is registered | `createLocationEngine.ts:1251-1258` |
+| Instanced meshes | **Fixed (LAI-16, `feature/LAI-16-instanced-dispose`):** held by the engine's asset scope through `acquireInstancedMesh`, so a load that resolves after dispose is freed too. Before, `addWhenLive` returned before the geometry was registered, so it leaked | `createLocationEngine.ts` `placeInstanced` |
 | Skeletons of skinned clones | `Skeleton.dispose` never called; relies on `renderer.dispose()` | `cloneAsset.ts:26-28` |
 | KTX2 | Reference counted, workers freed at zero | `three/assets/ktx2Support.ts:43-82` |
 | Env materials and textures | Disposed (one library per scene, `ownsMedia`) | `createLocationEngine.ts:249-262`, `:2353` |
