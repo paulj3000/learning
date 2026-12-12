@@ -58,7 +58,7 @@ CAMPFIRE_MODEL = "campfire"
 CAMPFIRE_COLLIDER_HALF = 0.6
 
 # Bump whenever the layout changes, so the seed refreshes an existing region's layout.
-LAYOUT_VERSION = 10
+LAYOUT_VERSION = 11  # 11: grove boulders moved off the hiding place (LAI-14-XRV-01)
 BOUNDS = {"halfExtentX": 36, "halfExtentZ": 44, "wallThickness": 1}
 SNAPSHOT_PATH = Path(__file__).with_name("treasure_cove_layout.json")
 
@@ -444,7 +444,9 @@ GROVE_FERNS = [
     (-25, -2),
 ]
 GROVE_FLOWERS = [(-16, 10), (-20, 24), (-30, -1), (-13, -6), (-26, 26)]
-GROVE_BOULDERS = [(-28.6, 16.6), (-27.4, 17.4), (-32.4, 18.8)]
+# Boulders 0 and 1 frame the hiding place's south-east opening. They sit 1 m south of where they
+# first stood (LAI-14-XRV-01): there they left 0.82 m and 0.70 m ways in, under the 1 m minimum.
+GROVE_BOULDERS = [(-28.6, 15.6), (-27.4, 16.4), (-32.4, 18.8)]
 
 # --- Shipwreck Beach --------------------------------------------------------------------------
 

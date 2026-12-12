@@ -24,8 +24,6 @@ import {
 import { crossRealmScene } from './navigationScene';
 import { SERVER_REALMS, type ServerRealm } from './serverRealms';
 
-/** LAI-14-XRV-01: Treasure Cove's hidden grove chest has no 1 m way in (real defect). */
-const LAI_14_XRV_01 = 'https://trello.com/c/KUKP3z3S';
 /** ENG-V1-00, until LAI-11 raises the validator card for stairs, rides and solid targets. */
 const ENG_V1_00 = 'https://trello.com/c/m0zje5c0';
 
@@ -109,15 +107,6 @@ const NORTH_POLE = (band: string): KnownFinding[] => {
 };
 
 const KNOWN_FINDINGS: readonly KnownFinding[] = [
-  ...entries(
-    'treasure-rush-cove',
-    'treasure-rush-cove',
-    'defect',
-    ['chest:cove-grove-chest'],
-    'Required stage-2 chest. The hiding bushes (derived colliders) and grove boulders 0 and 1 ' +
-      'leave exits of 0.82 m and 0.70 m, under the 1 m authored minimum.',
-    LAI_14_XRV_01,
-  ),
   ...entries(
     'firepeak-heart',
     'firepeak-heart',

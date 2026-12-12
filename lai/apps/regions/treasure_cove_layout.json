@@ -229,18 +229,18 @@
    "rect": {
     "id": "cove-grove-boulder-0:collider",
     "maxX": -28.0,
-    "maxZ": 17.2,
+    "maxZ": 16.2,
     "minX": -29.2,
-    "minZ": 16.0
+    "minZ": 15.0
    }
   },
   {
    "rect": {
     "id": "cove-grove-boulder-1:collider",
     "maxX": -26.8,
-    "maxZ": 18.0,
+    "maxZ": 17.0,
     "minX": -28.0,
-    "minZ": 16.8
+    "minZ": 15.8
    }
   },
   {
@@ -3800,7 +3800,7 @@
       "z": 4
      },
      "x": -28.6,
-     "z": 16.6
+     "z": 15.6
     },
     {
      "rotationY": 1.3,
@@ -3810,7 +3810,7 @@
       "z": 4
      },
      "x": -27.4,
-     "z": 17.4
+     "z": 16.4
     },
     {
      "rotationY": 2.6,
