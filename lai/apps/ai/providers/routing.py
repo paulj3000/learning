@@ -142,6 +142,10 @@ class RoutedModelClient:
         """Whether the breaker refuses this call: open, or another turn is probing it."""
         return self.breaker is not None and not self.breaker.acquire(target.client)
 
+    def _release(self, target: RouteTarget) -> None:
+        if self.breaker is not None:
+            self.breaker.release(target.client)
+
     def _record(self, target: RouteTarget, category: str | None) -> None:
         if self.breaker is not None:
             self.breaker.record(target.client, category)
@@ -170,6 +174,7 @@ class RoutedModelClient:
                 try:
                     privacy.review(request)  # same request for every target: never retried
                 except privacy.PrivacyReviewError:
+                    self._release(target)  # nothing was sent
                     if first_failure is None or isinstance(first_failure[1], CircuitOpen):
                         raise
                     # The fallback may not be sent this request; the first target's real
@@ -184,6 +189,7 @@ class RoutedModelClient:
             try:
                 response = target.client.invoke(request)
             except turn_deadline.TurnBudgetExceeded:
+                self._release(target)  # refused before any call
                 if index == 0:
                     raise
                 # The deadline passed between the check and the fallback call: the first

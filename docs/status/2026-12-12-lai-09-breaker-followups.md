@@ -24,8 +24,10 @@ LAI-10's four #379 notes (`docs/engineering/ai-engine-completion-evidence.md`, s
    so the primary's call went uncharged. A refusal with no earlier call, for example when the
    primary is open, is still reported as REQUEST_REJECTED.
 
+- **Review note (LAI-10):** a probe taken without a call (privacy refusal, spent budget) is
+  released at once (`circuit.release`), not held until the lease expires.
 - **Contracts:** no change to any response shape, schema, endpoint or migration.
-- **Tests:** `apps/ai/tests/test_breaker_followups.py` (10 passed). The regression run across
+- **Tests:** `apps/ai/tests/test_breaker_followups.py` (13 passed). The regression run across
   `apps/ai`, `question_studio`, `npcs`, `game_sessions`, `education`, `jobs` and `speech` gave
-  2,823 passed and 3 skipped, run with `POSTGRES_DB=lai_lai09` and `-n 4`. `tests/lambda`: 216
+  2,826 passed and 3 skipped, run with `POSTGRES_DB=lai_lai09` and `-n 4`. `tests/lambda`: 216
   passed.

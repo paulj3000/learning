@@ -81,6 +81,15 @@ def acquire(client, now: float | None = None) -> bool:
         return True
 
 
+def release(client) -> None:
+    """Give back a probe taken by `acquire` when no call was made (a privacy refusal, or the
+    turn budget ran out first), so the next turn may probe at once instead of after the lease."""
+    with _lock:
+        state = _state(client)
+        if state is not None:
+            state.probe_until = 0.0
+
+
 def record(client, failure_category: str | None, now: float | None = None) -> None:
     """Records one call's outcome: None for an answer (any answer), else its failure category."""
     threshold = cost_settings.get("LAI_AI_BREAKER_FAILURES")

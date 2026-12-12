@@ -135,3 +135,43 @@ def test_a_privacy_refusal_with_no_earlier_call_is_still_reported(breaker):
     ):
         client.invoke(request())
     assert primary.requests == [] and external.payloads == []
+
+
+# --- LAI-10 #394 note: a probe taken without a call is released at once ----------------------
+
+
+def test_release_gives_back_an_unused_probe(breaker):
+    client = FakeModelClient()
+    recovering(client)
+    assert circuit.acquire(client)
+    circuit.release(client)
+    assert circuit.acquire(client)  # the next turn may probe now, not after the lease
+
+
+def test_a_privacy_refusal_releases_the_probe(breaker):
+    external = MockChatModelClient()
+    recovering(external)
+    client = routed(FakeModelClient([TURN]), external, mock_spec(external), local_spec("second"))
+    client.breaker = circuit
+    with (
+        mock.patch("apps.ai.providers.privacy.review", side_effect=PrivacyReviewError()),
+        pytest.raises(PrivacyReviewError),
+    ):
+        client.invoke(request())
+    assert external.payloads == []
+    assert circuit.acquire(external)
+
+
+def test_a_spent_budget_releases_the_probe(breaker):
+    from apps.ai.providers.base import TurnBudgetExceeded
+
+    primary = FakeModelClient([TURN])
+    recovering(primary)
+    client = routed(primary, FakeModelClient([TURN]))
+    client.breaker = circuit
+    with (
+        mock.patch.object(primary, "invoke", side_effect=TurnBudgetExceeded()),
+        pytest.raises(TurnBudgetExceeded),
+    ):
+        client.invoke(request())
+    assert circuit.acquire(primary)
