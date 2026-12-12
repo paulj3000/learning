@@ -7,8 +7,11 @@ v2 sits beside v1 (`contracts.py`), which is unchanged and remains the only deci
 sends. **Nothing in Django produces or consumes v2 yet.** A v2 decision is a v1 decision plus two
 bounded, presentation-only fields:
 
-* `pacing`: `STEADY`, `GENTLER`, `PAUSE` or null. Calmer or the same, never faster: there is no
-  time pressure for children.
+* `pacing`: `STEADY`, `GENTLER`, `SUPPORT_IN_PLACE` or null. Calmer or the same, never faster:
+  there is no time pressure for children. `SUPPORT_IN_PLACE` means slow the activity down and
+  offer calm support where the child already is. **No pacing value may end, pause, time-limit or
+  suggest leaving play**: a host must never map one to a "take a break" prompt, a stop, a
+  countdown, a session end or a navigation away (ADR-053; CLAUDE.md section 11, item 11).
 * `hintOffer`: `{"componentId": <semantic id>}` or null, a reference to an authored `HINT_OFFER`
   component. Never words, never an answer.
 
@@ -21,7 +24,7 @@ from __future__ import annotations
 from .contracts import SEMANTIC_ID, Issue, validate_decision
 
 VERSION = 2
-PACING = ("STEADY", "GENTLER", "PAUSE")
+PACING = ("STEADY", "GENTLER", "SUPPORT_IN_PLACE")
 
 V1_KEYS = ("schema", "version", "signalId", "source", "component")
 DECISION_KEYS = (*V1_KEYS, "pacing", "hintOffer")
@@ -64,7 +67,7 @@ def validate_decision_v2(raw: object) -> list[Issue]:
         if disabled:
             issues.append(Issue("pacing", "must be null when source is DISABLED"))
         elif not isinstance(pacing, str) or pacing not in PACING:
-            issues.append(Issue("pacing", "must be STEADY, GENTLER, PAUSE or null"))
+            issues.append(Issue("pacing", "must be STEADY, GENTLER, SUPPORT_IN_PLACE or null"))
 
     offer = raw.get("hintOffer")
     if offer is not None:
