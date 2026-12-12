@@ -84,11 +84,6 @@ export interface PlayableDestination {
   realmHub?: true;
   /** Unlocks, ownership and age band are always Django's answer (R5). */
   gate: 'server';
-  /**
-   * A server prerequisite the catalog does not report yet, mirrored so the card fails closed
-   * (LAI 06: the Heart of Firepeak refuses a new session until the volcano has awakened).
-   */
-  prerequisite?: { worldChange: string };
   /** Child-facing words for the calm locked card, so the card and the resolver say the same. */
   lockedHint?: string;
 }
@@ -220,7 +215,6 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     // D-NAV-16: the Heart's step back within the Firepeak adventure is the volcano.
     returnTo: { to: { kind: 'area', regionId: 'firepeak-volcano' }, title: 'Firepeak Volcano' },
     gate: 'server',
-    prerequisite: { worldChange: 'FIREPEAK_VOLCANO_AWAKENED' },
     lockedHint:
       'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
   },
@@ -263,7 +257,6 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     scene: { regionId: 'dragons-sanctuary', spawnId: null },
     returnTo: HARBOR,
     gate: 'server',
-    prerequisite: { worldChange: 'DRAGON_OF_EMBER_MOUNTAIN_COMPLETE' },
   },
   'fossil-ridge-camp': {
     id: 'fossil-ridge-camp',
@@ -275,7 +268,6 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     scene: { regionId: 'fossil-ridge-camp', spawnId: null },
     returnTo: HARBOR,
     gate: 'server',
-    prerequisite: { worldChange: 'DINOSAUR_EXPEDITION_COMPLETE' },
   },
 };
 
@@ -306,8 +298,6 @@ export interface DestinationSelection {
    * covers every Place, the static client lock (`isLocationUnlocked`). False resolves to locked.
    */
   available: boolean;
-  /** The child's world-change keys, for a `prerequisite`. Unknown (undefined) fails closed. */
-  worldChanges?: ReadonlySet<string>;
   /**
    * The page the child chose it from (R4, D1-R), such as `/island/:id/realms`. Carried on the
    * entry as `returnTo` so the destination's exit goes back there; validated on both ends.
@@ -352,9 +342,6 @@ export function resolveDestination(selection: DestinationSelection): ResolvedDes
   const destination = getDestination(selection.destinationId);
   if (!destination) return { status: 'unknown' };
   if (!selection.available)
-    return { status: 'locked', destination, hint: destination.lockedHint ?? null };
-  const needed = destination.prerequisite?.worldChange;
-  if (needed && !selection.worldChanges?.has(needed))
     return { status: 'locked', destination, hint: destination.lockedHint ?? null };
   const entry = entryFor(destination, selection.ageBand);
   return {

@@ -1685,3 +1685,115 @@ changed in the library.
 - **Migration** `assets.0006_image_profiles_and_materials`: two new tables, no change to an
   existing table, nothing destructive.
 - **Tests:** `apps/assets/tests/test_environment_assets.py`.
+
+## 30. Client loader release and GPU disposal (ASSET-CACHE-01, LAI 13, 2026-12-12)
+
+Status: on `feature/ASSET-CACHE-01-loader-release`, not merged. Item 9 of the LAI 13 asset engine
+audit. The API was approved by the agent manager on 2026-12-12. It touches no callers.
+
+`react/src/features/island-map/three/assets/assetLoader.ts` can now release what it cached. It
+builds on the engine's `ResourceScope` (`game/src/core/resources.ts`); there is no second
+mechanism.
+
+- **`acquireAsset(id, scope)`** returns a clone held by the scope, which counts one reference to
+  the asset. Disposing the scope releases the handle exactly once:
+  - the clone leaves its parent;
+  - a rigged clone's own `Skeleton` is disposed;
+  - the shared geometry, materials and textures stay with the cache.
+- **`acquireInstancedMesh(id, placements, scope)`**: disposing the scope disposes the mesh and its
+  cloned geometry. The shared material is not disposed.
+- **`createAssetLoader(resolver, fetcher, { evictUnused })`** chooses what happens when an asset's
+  last handle is released:
+  - **`never`** (the default): nothing is evicted. A realm unmount releases its handles, and the
+    cache stays intact. This is today's behaviour.
+  - **`whenUnreferenced`**: the entry is evicted, and its geometries, materials and textures are
+    disposed, each once. The next request loads the asset again. A realm opts in only through its
+    own reviewed change.
+- **Legacy calls pin.** `loadAsset`, `instantiateAsset`, `createInstancedMeshFromAsset` and
+  `instantiateWithLod` mark the asset as never evicted, so existing scenes keep their assets.
+- **`stats()`** returns `cached`, `inflight`, `refs` per id, `evicted` and `disposedGpuObjects`,
+  for leak measurement (LAI 16).
+- **`disposeAll()`** disposes every cached asset, for loader or engine teardown.
+- **Bundled loader:** it keeps `never`. It also exports `acquireAsset`, `acquireInstancedMesh`
+  and `assetLoaderStats`.
+- **Tests:** `assetLoaderRelease.test.ts`.
+
+## 31. Missing-asset placeholder in the loader (ASSET-FALLBACK-01, LAI 13, 2026-12-12)
+
+Status: on `feature/ASSET-FALLBACK-01-missing-placeholder`, stacked on section 30's branch, not
+merged. Item 7 of the LAI 13 asset engine audit. The API was approved by the agent manager on
+2026-12-12.
+
+- **One stand-in.** TR-7a's box moved to `react/src/features/island-map/three/assets/missingAsset.ts`:
+  - `createMissingModelPlaceholder(assetId, { size, anchor, color })`;
+  - `MISSING_MODEL_SIZE` and `MISSING_MODEL_COLOR`;
+  - `missingAssetIdOf` and `disposeMissingModelPlaceholder`.
+- **The location engine uses it.** `createLocationEngine.ts` now builds its stand-in with the
+  shared builder and re-exports the two constants under their old names. The name, size, colour
+  and position are unchanged; the box now also carries `userData.missingAsset = { assetId }`.
+- **`acquireAsset(id, scope, { onMissing: 'placeholder' })`**: a failed resolve or load resolves
+  to the stand-in instead of rejecting.
+  - The scope owns the stand-in and frees its geometry and material.
+  - No asset reference is held, so the next acquire retries the real model.
+  - The observer's `error` event carries `placeholder: true`.
+  - One `console.warn` names the asset id only.
+  - The default, `onMissing: 'reject'`, and the legacy calls still reject.
+- **`stats().placeholders`** counts the live stand-ins, for LAI 16's missing-asset report.
+- **Tests:** `missingAsset.test.ts`, and the existing `missingModelPlaceholders.engine.test.ts`.
+
+## 32. Scene asset preload and unload (ASSET-PRELOAD-01, LAI 13, 2026-12-12)
+
+Realm transitions warm the next scene's assets before the previous scene is torn down. The API was
+approved by the manager on 2026-12-12. It will be used by LAI 12's portals (NAV-ENGINE-04), but it
+does not depend on them.
+
+- **A scene's asset set.** `sceneAssetIds(sceneId)` in `assets/scenePreload.ts` comes from the
+  source location manifests, through `getLocationAssets`.
+  - This is the same data as `content/derived/scene-asset-index.json` and the export's
+    `locationAssets`, so there is no second registry.
+  - A scene id is opaque. Today it is a manifest's location slug or region id, such as
+    `welcome-harbor`, `pirate-builder-bay` or `castle-writing-room`. Navigation maps its own
+    destination ids onto these.
+  - The set includes the low-detail twin of every asset the scene places as a LOD.
+  - An unknown scene gives `[]` and one warning.
+- **`preloadScene(sceneId, scope, options)`** calls the loader's `preloadAssets(ids, scope)`.
+  - Each asset gets a handle held by `scope`, with no clone. Disposing the scope releases the
+    handles. Under `whenUnreferenced`, an asset that no other scope holds is evicted.
+  - It resolves to `{ sceneId, loaded, missing, cancelled }`.
+  - If the scope is disposed partway through, it resolves `cancelled: true` and releases any loads
+    that finish afterwards.
+  - At most `concurrency` assets load at once (default 4).
+- **Transition pattern.** `await preloadScene(next, nextScope)`, then `previousScope.dispose()`.
+  Assets the two scenes share never drop to zero handles, so they are never reloaded.
+- **Missing-resource recovery.** The default for `preloadScene` is `onMissing: 'placeholder'`.
+  - A failed asset is listed in `missing`, warned about once by id, and never rejects.
+  - Nothing is cached for it, so when the scene calls `acquireAsset(id, scope, { onMissing:
+    'placeholder' })` the load is retried, and if it fails again the scene shows the section 31
+    stand-in.
+  - **This differs on purpose from `acquireAsset`, whose default stays `'reject'`.** A preload for
+    a child-facing scene never fails the transition. A direct acquire still reports its failure
+    unless the caller asks for the placeholder.
+  - With `onMissing: 'reject'`, `preloadScene` rejects on the first failure. Whatever had already
+    loaded stays with the scope until it is disposed.
+- **Tests:** `assets/scenePreload.test.ts` (14 tests).
+- **Location scene entry (ASSET-ADOPT-01, 2026-12-12).** `createLocationEngine` now preloads every
+  scene it builds:
+  - **The scope.** The engine has one `ResourceScope` per scene, `location-assets` (LAI-16, #385),
+    which also holds its instanced meshes. On entry it calls the optional dependency
+    `assets.preloadScene(sceneId, scope)` with that scope. The scene id is the
+    manifest's `locationSlug`, or its `regionId` when it has none, which are the keys
+    `getLocationAssets` matches.
+  - **The default.** `DEFAULT_LOCATION_ENGINE_DEPS` wires `preloadScene(sceneId, scope, { onMissing:
+    'placeholder' })`. A missing asset is listed, and the scene's own build shows its placeholder
+    exactly as before, so it never throws.
+  - **Unknown scenes.** A scene with no bundled manifest, such as a Django region, preloads nothing
+    and warns once.
+  - **Rejections.** A preload that rejects anyway is only logged, and the scene still builds.
+  - **Leaving.** `dispose()` disposes the scope. That cancels a preload still running and releases
+    its handles. The shared loader keeps `evictUnused: 'never'`, so the assets stay cached and the
+    next visit is warm.
+  - **Eviction stays off.** `whenUnreferenced` remains opt-in and off, and changing that needs
+    `stats()` measurements first.
+  - **Out of scope.** The scene build itself still calls `loadAsset` and the instanced-mesh path
+    unchanged; LAI-16 owns the instanced-mesh disposal opt-in.
+  - **Tests:** `runtime/locationScenePreload.engine.test.ts` (9 tests).

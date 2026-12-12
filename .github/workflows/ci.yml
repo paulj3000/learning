@@ -46,6 +46,12 @@ jobs:
       - name: Unit tests
         run: npm run test
 
+      # `npm run test` runs only the React workspace. The shared engine (`game/`, @lai/game-engine)
+      # has its own Vitest config and suite; run all of it here so engine regressions fail CI.
+      # This includes the navigation tests (src/navigation) that NAV-ENGINE-01 (#302) ran alone.
+      - name: Game engine unit tests
+        run: npm run test -w @lai/game-engine
+
       - name: Build
         run: npm run build
 

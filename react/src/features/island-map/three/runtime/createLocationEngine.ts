@@ -39,14 +39,21 @@ import {
   type Material,
   type Object3D,
 } from 'three';
+import { createResourceScope, type ResourceScope } from '@lai/game-engine/core';
 import {
-  createInstancedMeshFromAsset,
+  acquireInstancedMesh,
   enableKtx2Textures,
   instantiateWithLod,
   loadAsset,
   type InstancePlacement,
 } from '../assets/assetLoader';
 import { cloneAssetScene } from '../assets/cloneAsset';
+import { preloadScene } from '../assets/scenePreload';
+import {
+  createMissingModelPlaceholder,
+  MISSING_MODEL_COLOR,
+  MISSING_MODEL_SIZE,
+} from '../assets/missingAsset';
 import { ALL_CHECKPOINTS, resolveSpawnCheckpoint } from '../../../discovery/checkpoints';
 import { areRequirementsMet, type WorldInteractionContext } from '../../worldObjects';
 import {
@@ -70,6 +77,7 @@ import { createGuidedWalk, type GuidedWalk } from './guidedWalk';
 import { isFixedPlatform, walkHazardsOf } from './manifestWalkability';
 import {
   CameraAssist,
+  colliderClearance,
   colliderObstruction,
   lookDirection,
   PlayerCameraController,
@@ -194,9 +202,11 @@ export type { ChildPlacement, LoadedModel } from './extensionRegistry';
  * `DEFAULT_LOCATION_ENGINE_DEPS` wires the real ones.
  *
  * Disposal frees only what this runtime created (primitive geometries and
- * materials, instanced-mesh geometry clones). Loaded glTF geometry and
- * materials belong to `assetLoader.ts`'s cache, which is shared across
- * mounts, so disposing them here would break the next visit.
+ * materials). Instanced meshes are held by the runtime's asset scope
+ * (`acquireInstancedMesh`), which frees each geometry clone and releases the
+ * loader handle, even for a mesh that finishes loading after dispose. Loaded
+ * glTF geometry and materials belong to `assetLoader.ts`'s cache, which is
+ * shared across mounts, so disposing them here would break the next visit.
  */
 
 /** The parts of `WebGLRenderer` the runtime uses. */
@@ -219,8 +229,17 @@ export interface RendererLike {
 export interface LocationEngineAssets {
   /** Resolves a shared, cached model; the runtime clones `scene` before placing it. */
   loadModel(assetId: string): Promise<LoadedModel>;
-  /** One instanced draw call of `assetId` at every placement. */
-  instanced(assetId: string, placements: readonly InstancePlacement[]): Promise<Object3D>;
+  /**
+   * One instanced draw call of `assetId` at every placement, held by `scope`
+   * (`AssetLoader.acquireInstancedMesh`): disposing the scope frees the mesh
+   * and its geometry clone and releases the loader's handle. A load that
+   * settles after the scope is disposed is freed at once and rejects.
+   */
+  instanced(
+    assetId: string,
+    placements: readonly InstancePlacement[],
+    scope: ResourceScope,
+  ): Promise<Object3D>;
   /** A fresh, LOD-aware copy of `assetId`. */
   withLod(assetId: string): Promise<Object3D>;
   /**
@@ -239,6 +258,13 @@ export interface LocationEngineAssets {
    * engine makes one library per scene and disposes it with the scene.
    */
   envMaterials?(quality: RenderQuality): EnvMaterialLibrary;
+  /**
+   * ASSET-ADOPT-01: warms the asset cache with the scene's assets on entry, each held by
+   * `scope` (`scenePreload.ts`). The engine disposes `scope` when the child leaves, which
+   * cancels a preload still running and releases its handles. It must not reject for a
+   * missing asset or an unknown scene; the engine only logs a rejection. Absent: no preload.
+   */
+  preloadScene?(sceneId: string, scope: ResourceScope): Promise<unknown>;
 }
 
 /**
@@ -293,9 +319,11 @@ export const DEFAULT_LOCATION_ENGINE_DEPS: LocationEngineDeps<WebGLRenderer> = {
   createRenderer: () => new WebGLRenderer({ antialias: true }),
   assets: {
     loadModel: (assetId) => loadAsset(assetId),
-    instanced: (assetId, placements) => createInstancedMeshFromAsset(assetId, placements),
+    instanced: (assetId, placements, scope) => acquireInstancedMesh(assetId, placements, scope),
     withLod: (assetId) => instantiateWithLod(assetId),
     attachRenderer: (renderer) => enableKtx2Textures(renderer as WebGLRenderer),
+    // A missing asset is listed and later drawn as its placeholder, never a throw.
+    preloadScene: (sceneId, scope) => preloadScene(sceneId, scope, { onMissing: 'placeholder' }),
   },
   attachControls: (renderer, controller, options) =>
     attachPointerControls(renderer, controller, options),
@@ -463,14 +491,12 @@ const DEFAULT_LIGHTING: Required<
 
 /** Placeholder stand-in size for an NPC whose model has not loaded (as every region used). */
 const NPC_PLACEHOLDER_SIZE: PlaceholderSize = { width: 0.4, height: 0.6, depth: 0.2 };
-/** Stand-in size for a prop, collectible or scenery model that fails to load and names none (TR-7a). */
-export const MISSING_MODEL_SIZE: PlaceholderSize = { width: 0.6, height: 0.6, depth: 0.6 };
 /**
- * Colour of the stand-in for a model that failed to load (TR-7a): loud on
- * purpose, so a missing or unpublished asset is noticed and fixed rather
- * than mistaken for content. The failure itself is logged by `track`.
+ * TR-7a's stand-in size and colour, now owned by `assets/missingAsset.ts`
+ * (ASSET-FALLBACK-01) and re-exported here under the same names. The failure
+ * itself is logged by `track`.
  */
-export const MISSING_MODEL_COLOR = 0xff2bd6;
+export { MISSING_MODEL_COLOR, MISSING_MODEL_SIZE };
 /** A floor whose tiles failed to load becomes one plain plane, so the child never walks on sky. */
 export const MISSING_GROUND_COLOR = 0x8fbf6a;
 /** The camera's field of view, degrees, before any sprint widening. */
@@ -545,6 +571,13 @@ export function createLocationEngine<R extends RendererLike>(
   const worldState = options.worldState ?? NO_WORLD_STATE;
   const ownedGeometries: BufferGeometry[] = [];
   const ownedMaterials: Material[] = [];
+  /**
+   * The scene's loader handles, released on dispose (one scope per scene): the instanced meshes
+   * (LAI-16) and the entry preload (ASSET-ADOPT-01). Never throws out of `dispose`.
+   */
+  const assetScope = createResourceScope('location-assets', {
+    onDisposeErrors: (errors) => console.warn('[location] could not free some assets', errors),
+  });
   const mixers: AnimationMixer[] = [];
   // `?debug`: development builds only (`collisionDebug.ts`); production never turns it on.
   const debugMode =
@@ -574,6 +607,16 @@ export function createLocationEngine<R extends RendererLike>(
   const frameCallbacks = new Set<(deltaSeconds: number) => void>();
   const extensionMounts = new Map<string, WorldExtensionMount>();
 
+  // ASSET-ADOPT-01: preload the scene's assets into the scene's asset scope, disposed when the
+  // child leaves. The scene id is opaque: the `IslandLocation` slug, or the region id for a
+  // region that is not a location (the keys `getLocationAssets` matches).
+  if (deps.assets.preloadScene) {
+    const sceneId = manifest.locationSlug ?? manifest.regionId;
+    void deps.assets.preloadScene(sceneId, assetScope).catch((error: unknown) => {
+      if (!disposed) console.warn(`[location ${manifest.regionId}] preload failed`, error);
+    });
+  }
+
   /** D24: a sign's words, drawn in code; disposed with the scene. Null without a 2D canvas. */
   const signFaces: SignFace[] = [];
   function addSignFace(parent: Group, sign: SignSpec): Group | null {
@@ -585,11 +628,16 @@ export function createLocationEngine<R extends RendererLike>(
   }
 
   function ownMesh(geometry: BufferGeometry, material: Material): Mesh {
-    ownedGeometries.push(geometry);
-    ownedMaterials.push(material);
+    return adoptMesh(new Mesh(geometry, material));
+  }
+
+  /** Takes ownership of a mesh built elsewhere: its geometry and material are disposed with the scene. */
+  function adoptMesh<T extends Mesh<BufferGeometry, Material>>(mesh: T): T {
+    ownedGeometries.push(mesh.geometry);
+    ownedMaterials.push(mesh.material);
     diagnostics?.count('geometriesCreated');
     diagnostics?.count('materialsCreated');
-    return new Mesh(geometry, material);
+    return mesh;
   }
 
   /*
@@ -786,6 +834,8 @@ export function createLocationEngine<R extends RendererLike>(
       eyeHeight: EYE_HEIGHT,
       reducedMotion: options.reducedMotion,
       obstruction: colliderObstruction(colliders, boundaryBoxes),
+      // GE-CAM-01: never end inside, or clip through, a collider at a corner or thin post.
+      clearance: colliderClearance(colliders, boundaryBoxes),
     },
   );
   if (playerCamera.mode === 'third-person') {
@@ -1058,13 +1108,8 @@ export function createLocationEngine<R extends RendererLike>(
     color: number = MISSING_MODEL_COLOR,
   ): void {
     if (disposed) return;
-    const box = ownMesh(
-      new BoxGeometry(size.width, size.height, size.depth),
-      new MeshStandardMaterial({ color }),
-    );
-    box.name = `missing-model:${assetId}`;
-    box.position.y = anchor === 'CENTRE' ? 0 : size.height / 2;
-    into.add(box);
+    // The shared stand-in (`assets/missingAsset.ts`, ASSET-FALLBACK-01), owned by this scene.
+    into.add(adoptMesh(createMissingModelPlaceholder(assetId, { size, anchor, color })));
   }
 
   /** Runs `onFailure` when `work` fails, then fails anyway, so `track` still logs the cause. */
@@ -1248,12 +1293,19 @@ export function createLocationEngine<R extends RendererLike>(
     placements: readonly InstancePlacement[],
   ): Promise<void> {
     if (placements.length === 0) return;
-    const instanced = await deps.assets.instanced(assetId, placements);
+    let instanced: Object3D;
+    try {
+      instanced = await deps.assets.instanced(assetId, placements, assetScope);
+    } catch (error) {
+      if (disposed) return; // settled after dispose: the scope has already freed it
+      throw error;
+    }
     if (!addWhenLive(instanced, into)) return;
-    // The loader clones geometry per instanced mesh; the material stays shared with the cache.
+    // The loader clones geometry per instanced mesh (the material stays shared with the cache);
+    // the asset scope frees that clone on dispose.
     if (instanced instanceof Mesh) {
-      ownedGeometries.push(instanced.geometry);
       diagnostics?.count('geometriesCreated');
+      assetScope.track(() => diagnostics?.count('geometriesDisposed'));
     }
   }
 
@@ -2336,6 +2388,10 @@ export function createLocationEngine<R extends RendererLike>(
     diagnostics?.setActiveMixers(0);
     platformSystem?.dispose();
     platformPresentation?.dispose();
+    // Frees the instanced meshes, cancels a preload still running and releases every handle. The
+    // cache keeps the assets (the shared loader's `evictUnused` is `'never'`), so the next visit
+    // is warm.
+    assetScope.dispose();
     for (const geometry of ownedGeometries) {
       geometry.dispose();
       diagnostics?.count('geometriesDisposed');

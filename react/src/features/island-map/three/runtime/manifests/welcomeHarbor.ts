@@ -211,6 +211,42 @@ export const WELCOME_HARBOR_MANIFEST: ThreeLocationManifest = {
       position: { x: CANAL_MIN_X + 0.5, y: CANAL_SURFACE_Y - 0.1, z: 2.4 },
       rotation: { x: 0.1, y: 1.15, z: 0.35 },
     },
+    // LAI-NAV-07: points the child at the broken bridge from the west bank, on the dock side of the approach
+    // zone and clear of the dockside shed. The words are drawn in code (D24, `signCopy.ts`).
+    {
+      kind: 'MODEL',
+      id: 'harbor-bridge-signpost',
+      assetId: 'signpost',
+      sign: { textKey: 'harbor.sign.bridge' },
+      requirements: WHILE_BROKEN,
+      position: { x: CANAL_MIN_X - 0.6, y: 0, z: BRIDGE_MAX_Z + 0.5 },
+    },
+    // LAI-NAV-07: once mended, the same spot names where the bridge goes.
+    {
+      kind: 'MODEL',
+      id: 'harbor-bay-signpost',
+      assetId: 'signpost',
+      sign: { textKey: 'harbor.sign.toBay' },
+      requirements: ONCE_REPAIRED,
+      position: { x: CANAL_MIN_X - 0.6, y: 0, z: BRIDGE_MAX_Z + 0.5 },
+    },
+    // LAI-NAV-07: missing-plank markers on the canal where the two deck planks go. Decoration
+    // only: the gap collider is unchanged.
+    ...[10.5, 11.5].map((x) => ({
+      kind: 'BOX' as const,
+      id: `harbor-missing-plank-${x * 10}`,
+      color: 0xffd75e,
+      requirements: WHILE_BROKEN,
+      area: zone(
+        `harbor-missing-plank-${x * 10}:area`,
+        x - 0.06,
+        x + 0.06,
+        BRIDGE_MIN_Z + 0.25,
+        BRIDGE_MAX_Z - 0.25,
+      ),
+      minY: CANAL_SURFACE_Y,
+      maxY: CANAL_SURFACE_Y + 0.05,
+    })),
     // The dock the child spawns on, running out into the sea.
     {
       kind: 'BOX',
@@ -294,6 +330,7 @@ export const WELCOME_HARBOR_MANIFEST: ThreeLocationManifest = {
     {
       entityId: 'dock-sign',
       assetId: 'signpost',
+      sign: { textKey: 'harbor.sign.welcome' },
       position: { x: 1.1, z: 3.6 },
       label: 'A wooden sign',
       interactionId: 'dock-sign',
