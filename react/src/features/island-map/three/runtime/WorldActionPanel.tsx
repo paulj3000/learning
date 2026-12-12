@@ -4,7 +4,7 @@ import { useGuardedNavigate } from '../../../portal/exit/IslandExitContext';
 import styles from '../../WorldView.module.css';
 import { DiscoveryAction } from '../../DiscoveryAction';
 import { NpcConversation } from '../../NpcConversation';
-import type { WorldAction, WorldInteraction } from '../../worldObjects';
+import type { WorldAction, WorldInteraction, WorldRequirement } from '../../worldObjects';
 import { resumeOrStartSession } from '../../../adventures/api';
 import { locationWorldPath } from './locationWorldPath';
 import { threeNavigationHref } from './navigationTarget';
@@ -54,6 +54,7 @@ export function WorldActionPanel({
           childId={childId}
           ageBand={ageBand}
           action={interaction.action}
+          requirements={interaction.requirements}
           onDiscovered={onDiscovered}
           onDismiss={onDismiss}
           regionId={regionId}
@@ -70,6 +71,8 @@ interface WorldActionBodyProps {
   childId: string;
   ageBand: AgeBandValue;
   action: WorldAction;
+  /** The interaction's requirements; the engine offers it only once they are all met. */
+  requirements?: readonly WorldRequirement[];
   onDiscovered: () => void;
   onDismiss: () => void;
   regionId?: string;
@@ -79,6 +82,7 @@ function WorldActionBody({
   childId,
   ageBand,
   action,
+  requirements,
   onDiscovered,
   onDismiss,
   regionId,
@@ -87,7 +91,10 @@ function WorldActionBody({
     case 'NAVIGATE':
       return (
         // GE-077: a Phaser target with a 3D location lands in 3D, so a child stays in Three.js.
-        <Link className={styles.goLink} to={navigateHref(childId, ageBand, action.to, regionId)}>
+        <Link
+          className={styles.goLink}
+          to={navigateHref(childId, ageBand, action.to, regionId, requirements)}
+        >
           Go there
         </Link>
       );
@@ -209,12 +216,20 @@ export const OTHER_BAND_COPY =
  * this child's band, carrying this scene as where to come back to. The interaction's own
  * requirements already decided it may be offered; the destination's server gate still applies.
  * Anything else keeps the GE-077 resolution.
+ *
+ * LAI-15 (no 2D hop between 3D destinations): a destination with a world-change prerequisite
+ * (the Dragon's Sanctuary, Fossil Ridge Camp) is resolved with the keys the interaction itself
+ * required. The engine offers an interaction only once its requirements are met, so those keys
+ * are known to be present; without them the prerequisite failed closed and the harbor path fell
+ * through to the 2D Place page. A key the interaction did not require is still unknown, so a
+ * destination that needs a different key stays locked.
  */
 function navigateHref(
   childId: string,
   ageBand: AgeBandValue,
   to: string,
   regionId: string | undefined,
+  requirements: readonly WorldRequirement[] = [],
 ): string {
   const destination = to.startsWith(PLACE_PREFIX)
     ? destinationForPlace(to.slice(PLACE_PREFIX.length))
@@ -225,9 +240,19 @@ function navigateHref(
       destinationId: destination.id,
       ageBand,
       available: true,
+      worldChanges: requiredWorldChanges(requirements),
       ...(regionId ? { origin: locationWorldPath(childId, regionId) } : {}),
     });
     if (resolved.status === 'open') return resolved.href;
   }
   return threeNavigationHref(childId, to);
+}
+
+/** The world-change keys a met set of requirements proves the child has. */
+function requiredWorldChanges(requirements: readonly WorldRequirement[]): ReadonlySet<string> {
+  const keys = new Set<string>();
+  for (const requirement of requirements) {
+    if (requirement.type === 'WORLD_CHANGE_PRESENT') keys.add(requirement.changeKey);
+  }
+  return keys;
 }
