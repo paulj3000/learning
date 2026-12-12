@@ -56,6 +56,7 @@ import {
 } from './northPoleContent';
 import {
   TREASURE_RUSH_ITEMS,
+  TREASURE_RUSH_PACK_ADDITIONS,
   TREASURE_RUSH_QUESTS,
   TREASURE_RUSH_REWARD_RULES,
 } from './treasureRushContent';
@@ -108,6 +109,7 @@ function withExportOnly(worldSlug: string, pack: PackBody): PackBody {
       ...pack.questIds,
       ...FIREPEAK_PACK_ADDITIONS.questIds,
       ...HEART_PACK_ADDITIONS.questIds,
+      ...TREASURE_RUSH_PACK_ADDITIONS.questIds,
     ],
     npcIds: [...pack.npcIds, ...FIREPEAK_PACK_ADDITIONS.npcIds, ...HEART_PACK_ADDITIONS.npcIds],
     itemIds: [...pack.itemIds, ...FIREPEAK_PACK_ADDITIONS.itemIds, ...HEART_PACK_ADDITIONS.itemIds],

@@ -1,6 +1,6 @@
 import type { LocationViewExtension } from '../../runtime/viewExtensionRegistry';
 import { CastleTaleCompanion } from './CastleTaleCompanion';
-import { castleTaleClaims, paintedWordsAdventureFor } from './castleTaleClaims';
+import { castleSceneryFor, castleTaleClaims, paintedWordsAdventureFor } from './castleTaleClaims';
 import { tryParseCastleTaleConfig } from './castleTaleConfig';
 import { managedCastleNpcFor } from './castleNpcHandover';
 
@@ -24,6 +24,8 @@ export const castleTaleViewExtension: LocationViewExtension = {
     return (
       castleTaleClaims(interaction.id, parsed, ageBand) ||
       paintedWordsAdventureFor(interaction, ageBand) !== undefined ||
+      // LAI-NAV-02: a mission spot that is not this band's is scenery, never a refusal.
+      castleSceneryFor(interaction, parsed, ageBand) !== undefined ||
       managedCastleNpcFor(interaction) !== null
     );
   },

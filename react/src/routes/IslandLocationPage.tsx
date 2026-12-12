@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import styles from './IslandLocationPage.module.css';
 import { IslandLayout } from '../features/island/IslandLayout';
 import { getIslandLocation, isLocationUnlocked } from '../features/island/locations';
-import { getHomeWorld } from '../features/worlds/worlds';
+import { getHomeWorld, getWorld } from '../features/worlds/worlds';
+import { isWorldUnlocked } from '../features/worlds/travel';
 import {
   getAdventureTemplatesForLocation,
   resolveAdventureForAgeBand,
+  storyChaptersForPlace,
 } from '../features/adventures/content';
 import { listAllWorldChanges } from '../features/adventures/api';
 import { isIslandAvailable } from '../features/catalog/availability';
@@ -18,6 +20,7 @@ import { locationWorldPath } from '../features/island-map/three/runtime/location
 import { WRITING_ROOM_WRITE_PATH } from '../features/island-map/worldObjects';
 import { WRITING_ROOM_LOCATION_SLUG } from '../features/adventures/content/writingRoomStories';
 import { usePlaceArea } from '../features/region-play/usePlaceArea';
+import { hidesLinkedArea } from '../features/portal/destinations/placeEntry';
 import {
   CASTLE_WRITING_ROOM_REGION_ID,
   DRAGONS_SANCTUARY_REGION_ID,
@@ -150,6 +153,28 @@ export function IslandLocationPage() {
     );
   }
 
+  /*
+    LAI-NAV-01 (Creature Care Cove audit): a Place in another Realm is reached by travelling there,
+    which the Realm page guards. A direct link here skipped that, so it opened the cove before the
+    voyage was earned. The same calm words as the Realm's own locked card; Django decides (R5).
+  */
+  const placeWorld = getWorld(location.worldSlug);
+  if (placeWorld && !isWorldUnlocked(placeWorld, worldChangeKeys)) {
+    return (
+      <IslandLayout childId={childId}>
+        <div className={styles.content}>
+          <p className={styles.decoration}>
+            {placeWorld.travelRequirement?.lockedHint ??
+              'That Realm is not ready for visitors yet.'}
+          </p>
+          <Link className={styles.backLink} to={backTo}>
+            Back to the map
+          </Link>
+        </div>
+      </IslandLayout>
+    );
+  }
+
   const worldChanges = allWorldChanges.filter((change) => change.locationSlug === location.slug);
   /*
     #99: the adventure this child's band is offered here. A Place can hold one template per band
@@ -164,7 +189,12 @@ export function IslandLocationPage() {
       firstTemplate)
     : undefined;
   const isAgeSupported = template ? template.ageBands.includes(childProfile.ageBand) : false;
-  const worldChangeStep = template?.steps.find((step) => step.type === 'WORLD_CHANGE');
+  // LAI-NAV-03 M-SEC-1 (D-B): a secret Place lists its story's chapters, so it offers what its
+  // card counts. A chapter is "again" once its world change exists (kept at the story's slug).
+  const storyChapters = storyChaptersForPlace(location.slug, childProfile.ageBand);
+  // The adventure's final consequence (M-WH-4: the Explorer bay adventure mends the bridge on the
+  // way to setting the tide gate, so it has two).
+  const worldChangeStep = template?.steps.findLast((step) => step.type === 'WORLD_CHANGE');
   const worldChangePresentation =
     worldChangeStep?.presentation.kind === 'world-change'
       ? worldChangeStep.presentation
@@ -191,7 +221,8 @@ export function IslandLocationPage() {
             ? worldChangePresentation.text
             : location.decoration}
         </p>
-        {area?.available ? (
+        {/* LAI-NAV-01 (R2): the bay's linked Area is Treasure Cove, its own destination. */}
+        {area?.available && !hidesLinkedArea(location.slug) ? (
           <Link className={styles.startLink} to={locationWorldPath(childId, area.regionId)}>
             Explore {area.title}
           </Link>
@@ -227,7 +258,35 @@ export function IslandLocationPage() {
             Walk into the bay
           </Link>
         ) : null}
-        {template && isAgeSupported ? (
+        {storyChapters.length > 0 ? (
+          <ul className={styles.chapterList} aria-label="Story chapters">
+            {storyChapters.map((chapterTemplate) => {
+              const change = chapterTemplate.steps.find(
+                (step) => step.type === 'WORLD_CHANGE',
+              )?.presentation;
+              const played =
+                change?.kind === 'world-change' &&
+                allWorldChanges.some(
+                  (saved) =>
+                    saved.changeKey === change.payload.changeKey &&
+                    saved.locationSlug === change.payload.locationSlug,
+                );
+              return (
+                <li key={chapterTemplate.slug}>
+                  <Link
+                    className={styles.startLink}
+                    to={`/island/${childId}/locations/${location.slug}/adventures/${chapterTemplate.slug}`}
+                  >
+                    {played
+                      ? `Play "${chapterTemplate.title}" again`
+                      : `Start: ${chapterTemplate.title}`}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        {template && isAgeSupported && storyChapters.length === 0 ? (
           <Link
             className={styles.startLink}
             to={
@@ -270,20 +329,11 @@ export function IslandLocationPage() {
           </Link>
         ) : null}
         {/*
-          Wonderwild Forest is the first region whose 3D route is the **front
-          door** rather than a preview (`docs/WONDERWILD_FOREST_3D_ROADMAP.md`
-          WF-2). Pathfinders and Explorers get it first and unlabelled; the
-          card-based route stays available underneath, for them and as the
-          default for Sprouts.
-
-          Sprouts are the exception ADR-008 requires: first-person navigation
-          is not their primary route until the accessibility playtest owed
-          from Phase 32 has run, and the shrink into the beehive makes that
-          gate matter more here than it did in the castle. Nothing is retired
-          for any band before WF-10 - this changes which route is offered
-          first, not which routes exist.
+          Wonderwild Forest's 3D route is its front door (docs/WONDERWILD_FOREST_3D_ROADMAP.md
+          WF-2), for every band since D-NAV-02-E (owner, 2026-12-06: Sprouts too, an ADR-008
+          waiver, as the destination registry already sends their forest card there).
         */}
-        {location.slug === 'wonderwild-forest' && childProfile.ageBand !== 'SPROUT' ? (
+        {location.slug === 'wonderwild-forest' ? (
           <Link
             className={styles.startLink}
             to={locationWorldPath(childId, WONDERWILD_FOREST_REGION_ID)}
@@ -291,29 +341,18 @@ export function IslandLocationPage() {
             Walk into the forest
           </Link>
         ) : null}
-        {location.slug === 'wonderwild-forest' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/wonderwild-forest`}>
-            {childProfile.ageBand === 'SPROUT'
-              ? 'Try exploring the forest (new!)'
-              : 'Explore the forest from above instead'}
-          </Link>
-        ) : null}
-        {location.slug === 'storykeeper-castle' && childProfile.ageBand === 'SPROUT' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/storykeeper-castle`}>
-            Try exploring the castle (new!)
-          </Link>
-        ) : null}
+        {/*
+          Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation.
+          Their /world/* URLs still resolve and no Phaser code is retired here (ADR-020 gates).
+          The bay's view from above stays: it is the Sprouts' non-3D route (ADR-008, R6). Sprouts
+          Bolt's Workshop keeps its Phaser walk-in for now: a temporary exception (see below).
+        */}
         {location.slug === 'storykeeper-castle' && childProfile.ageBand === 'SPROUT' ? (
           <Link
             className={styles.walkLink}
             to={locationWorldPath(childId, STORYKEEPER_CASTLE_REGION_ID)}
           >
             Walk inside the castle
-          </Link>
-        ) : null}
-        {location.slug === 'storykeeper-castle' && childProfile.ageBand !== 'SPROUT' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/storykeeper-castle`}>
-            Explore the castle from above instead
           </Link>
         ) : null}
         {location.slug === 'dragons-sanctuary' ? (
@@ -324,27 +363,17 @@ export function IslandLocationPage() {
             Try exploring the sanctuary
           </Link>
         ) : null}
-        {location.slug === 'fossil-ridge-camp' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/fossil-ridge-camp`}>
-            Try exploring the camp (new!)
-          </Link>
-        ) : null}
         {/*
-          LAI-2206: the 3D camp, as a preview beside the Phaser camp. Sprouts are not offered
-          it until the guided tap-to-walk profile (LAI-2104S) lands; the 3D view itself
-          applies the same unlock guard as this page.
+          LAI-2206: the 3D camp, for every band. Owner 2026-12-06: Sprouts enter the 3D camp
+          directly (an ADR-008 waiver for this entry), as the destination registry sends their
+          camp card. The 3D view applies the same unlock guard as this page.
         */}
-        {location.slug === 'fossil-ridge-camp' && childProfile.ageBand !== 'SPROUT' ? (
+        {location.slug === 'fossil-ridge-camp' ? (
           <Link
             className={styles.walkLink}
             to={locationWorldPath(childId, FOSSIL_RIDGE_CAMP_REGION_ID)}
           >
-            Peek at the 3D camp (preview)
-          </Link>
-        ) : null}
-        {location.slug === 'castle-writing-room' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/castle-writing-room`}>
-            Try exploring the room (new!)
+            Walk into the camp
           </Link>
         ) : null}
         {location.slug === 'castle-writing-room' ? (
@@ -352,9 +381,16 @@ export function IslandLocationPage() {
             className={styles.walkLink}
             to={locationWorldPath(childId, CASTLE_WRITING_ROOM_REGION_ID)}
           >
-            Try the 3D room (preview)
+            Walk into the Writing Room
           </Link>
         ) : null}
+        {/*
+          TEMPORARY EXCEPTION to D2, Bolt's Workshop only (owner decision (b), 2026-12-08): the
+          Phaser workshop walk-in stays for every band until the 3D Bolt's Workshop passes its
+          tests (LAI-2208, https://trello.com/c/9vCASHja). Then it comes off for Pathfinders and
+          Explorers as a separate change; Sprouts keep their current route regardless. This does
+          not reopen Phaser for any other place.
+        */}
         {location.slug === 'bolts-workshop' ? (
           <Link className={styles.walkLink} to={`/island/${childId}/world/bolts-workshop`}>
             Try exploring the workshop (new!)

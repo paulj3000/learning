@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
 import styles from './IslandLayout.module.css';
 import { ChildShell } from '../portal/shell';
 import { PortalButton } from '../portal/ui';
 import {
   IslandExitProvider,
-  LeaveIslandButton,
   LEAVE_ISLAND_COPY,
-  isPortalHubPath,
+  StandardExitControls,
   useIslandExit,
 } from '../portal/exit';
 
@@ -27,6 +25,10 @@ export const LEAVE_ISLAND_LABEL = LEAVE_ISLAND_COPY.leave;
  * Since AP-01 the chrome is the Adventure Portal's `ChildShell`: a bottom bar
  * on phones, a sidebar from tablet up.
  *
+ * D-NAV-16 (2026-12-08): the child's exits are the standard set: a step back within the
+ * adventure, "Back to <Realm>", "Back to Welcome Harbor" and "Leave island", de-duplicated by
+ * where they lead (`standardExits`).
+ *
  * Neither exit asks a question (AP-04). "Leave island" is the child's own way
  * back to the Realm Explorer (AP-03): leaving an Island, Place, 3D Area or Adventure
  * is navigation, not a learning check. The adult exit goes to the parent
@@ -40,9 +42,6 @@ export const LEAVE_ISLAND_LABEL = LEAVE_ISLAND_COPY.leave;
  * counted down, or nudged to leave because of how long they have played.
  */
 export function IslandLayout({ childId, children, profile }: IslandLayoutProps) {
-  const { pathname } = useLocation();
-  const onHub = isPortalHubPath(pathname, childId);
-
   return (
     <IslandExitProvider childId={childId}>
       <ChildShell
@@ -51,7 +50,8 @@ export function IslandLayout({ childId, children, profile }: IslandLayoutProps) 
         profile={profile}
         actions={
           <>
-            {onHub ? null : <LeaveIslandButton />}
+            {/* D-NAV-16: the standard exits, the same on every page (StandardExitControls). */}
+            <StandardExitControls />
             <ParentSpaceButton />
           </>
         }

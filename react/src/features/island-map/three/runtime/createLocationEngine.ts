@@ -47,6 +47,11 @@ import {
   type InstancePlacement,
 } from '../assets/assetLoader';
 import { cloneAssetScene } from '../assets/cloneAsset';
+import {
+  createMissingModelPlaceholder,
+  MISSING_MODEL_COLOR,
+  MISSING_MODEL_SIZE,
+} from '../assets/missingAsset';
 import { ALL_CHECKPOINTS, resolveSpawnCheckpoint } from '../../../discovery/checkpoints';
 import { areRequirementsMet, type WorldInteractionContext } from '../../worldObjects';
 import {
@@ -70,6 +75,7 @@ import { createGuidedWalk, type GuidedWalk } from './guidedWalk';
 import { isFixedPlatform, walkHazardsOf } from './manifestWalkability';
 import {
   CameraAssist,
+  colliderClearance,
   colliderObstruction,
   lookDirection,
   PlayerCameraController,
@@ -150,6 +156,7 @@ import {
   type EnvPlacement,
   type EnvSpriteBatch,
 } from './visual/envSprites';
+import { createGuideMarker, type GuideBearing, type GuideMarker } from './visual/guideMarker';
 import {
   applyFog,
   createPrecipitation,
@@ -369,8 +376,23 @@ export interface LocationEngine extends ThreeEngineHandle {
    * `false`, and nothing started, where the mode is off or the child is walled in.
    */
   walkTo(x: number, z: number): boolean;
+  /**
+   * GitHub #221: a soft marker over the child's next activity, and its screen bearing for the
+   * HUD's edge arrow. The host chooses the entity (the engine never decides progression); an
+   * unknown id hides the marker. Decorative: never raycast, no collider.
+   */
+  readonly guide: LocationGuide;
   /** Settles once every asynchronously loaded piece has been placed or has failed. Never rejects. */
   readonly ready: Promise<void>;
+}
+
+export interface LocationGuide {
+  /** Marks this entity (or a scenery item by id); `null` hides the marker. False if unknown. */
+  setTarget(entityId: string | null): boolean;
+  /** Pulses the marker for a few seconds (a newly opened route); brightens only under reduced motion. */
+  pulse(seconds?: number): void;
+  /** Where the marked entity is on screen, or `null` with none. */
+  bearing(): GuideBearing | null;
 }
 
 export interface LocationEngineOptions {
@@ -447,14 +469,12 @@ const DEFAULT_LIGHTING: Required<
 
 /** Placeholder stand-in size for an NPC whose model has not loaded (as every region used). */
 const NPC_PLACEHOLDER_SIZE: PlaceholderSize = { width: 0.4, height: 0.6, depth: 0.2 };
-/** Stand-in size for a prop, collectible or scenery model that fails to load and names none (TR-7a). */
-export const MISSING_MODEL_SIZE: PlaceholderSize = { width: 0.6, height: 0.6, depth: 0.6 };
 /**
- * Colour of the stand-in for a model that failed to load (TR-7a): loud on
- * purpose, so a missing or unpublished asset is noticed and fixed rather
- * than mistaken for content. The failure itself is logged by `track`.
+ * TR-7a's stand-in size and colour, now owned by `assets/missingAsset.ts`
+ * (ASSET-FALLBACK-01) and re-exported here under the same names. The failure
+ * itself is logged by `track`.
  */
-export const MISSING_MODEL_COLOR = 0xff2bd6;
+export { MISSING_MODEL_COLOR, MISSING_MODEL_SIZE };
 /** A floor whose tiles failed to load becomes one plain plane, so the child never walks on sky. */
 export const MISSING_GROUND_COLOR = 0x8fbf6a;
 /** The camera's field of view, degrees, before any sprint widening. */
@@ -569,11 +589,16 @@ export function createLocationEngine<R extends RendererLike>(
   }
 
   function ownMesh(geometry: BufferGeometry, material: Material): Mesh {
-    ownedGeometries.push(geometry);
-    ownedMaterials.push(material);
+    return adoptMesh(new Mesh(geometry, material));
+  }
+
+  /** Takes ownership of a mesh built elsewhere: its geometry and material are disposed with the scene. */
+  function adoptMesh<T extends Mesh<BufferGeometry, Material>>(mesh: T): T {
+    ownedGeometries.push(mesh.geometry);
+    ownedMaterials.push(mesh.material);
     diagnostics?.count('geometriesCreated');
     diagnostics?.count('materialsCreated');
-    return new Mesh(geometry, material);
+    return mesh;
   }
 
   /*
@@ -770,6 +795,8 @@ export function createLocationEngine<R extends RendererLike>(
       eyeHeight: EYE_HEIGHT,
       reducedMotion: options.reducedMotion,
       obstruction: colliderObstruction(colliders, boundaryBoxes),
+      // GE-CAM-01: never end inside, or clip through, a collider at a corner or thin post.
+      clearance: colliderClearance(colliders, boundaryBoxes),
     },
   );
   if (playerCamera.mode === 'third-person') {
@@ -953,6 +980,8 @@ export function createLocationEngine<R extends RendererLike>(
   /** LAI-2104S: the guided mode needs the forgiving aim, so a walk that ends near a thing offers it. */
   const interactionAssist = manifest.interactionAssist === true || guided;
   const focusTargets: FocusTarget[] = [];
+  /** GitHub #221: made on the first `guide.setTarget`, so a host that never guides adds nothing. */
+  let guideMarker: GuideMarker | null = null;
   const npcAnimators = new Map<string, NpcAnimator>();
   const sceneryRoots = new Map<string, Object3D>();
   /** Extensions that take over what interacting with one of their entities does. */
@@ -1040,13 +1069,8 @@ export function createLocationEngine<R extends RendererLike>(
     color: number = MISSING_MODEL_COLOR,
   ): void {
     if (disposed) return;
-    const box = ownMesh(
-      new BoxGeometry(size.width, size.height, size.depth),
-      new MeshStandardMaterial({ color }),
-    );
-    box.name = `missing-model:${assetId}`;
-    box.position.y = anchor === 'CENTRE' ? 0 : size.height / 2;
-    into.add(box);
+    // The shared stand-in (`assets/missingAsset.ts`, ASSET-FALLBACK-01), owned by this scene.
+    into.add(adoptMesh(createMissingModelPlaceholder(assetId, { size, anchor, color })));
   }
 
   /** Runs `onFailure` when `work` fails, then fails anyway, so `track` still logs the cause. */
@@ -2333,6 +2357,8 @@ export function createLocationEngine<R extends RendererLike>(
     envSky?.dispose();
     envSky = null;
     envLibrary?.dispose();
+    guideMarker?.dispose();
+    guideMarker = null;
     for (const field of moteFields) field.dispose();
     precipitation?.dispose();
     for (const ribbon of skyRibbons) ribbon.dispose();
@@ -2404,6 +2430,35 @@ export function createLocationEngine<R extends RendererLike>(
     walkTo: (x, z) => {
       if (disposed || !guidedWalk) return false;
       return guidedWalk.walkTo({ x, z }) !== null;
+    },
+    guide: {
+      setTarget(entityId) {
+        if (disposed) return false;
+        if (entityId === null) {
+          guideMarker?.setTarget(null);
+          return true;
+        }
+        const root =
+          focusTargets.find((target) => target.entityId === entityId)?.root ??
+          sceneryRoots.get(entityId) ??
+          null;
+        if (!root) {
+          guideMarker?.setTarget(null);
+          return false;
+        }
+        if (!guideMarker) {
+          const marker = createGuideMarker({ reducedMotion: options.reducedMotion === true });
+          guideMarker = marker;
+          scene.add(marker.group);
+          frameCallbacks.add((deltaSeconds) => marker.update(deltaSeconds));
+        }
+        guideMarker.setTarget(root);
+        return true;
+      },
+      pulse(seconds) {
+        if (!disposed) guideMarker?.pulse(seconds);
+      },
+      bearing: () => (disposed ? null : (guideMarker?.bearing(camera) ?? null)),
     },
     ready,
   };

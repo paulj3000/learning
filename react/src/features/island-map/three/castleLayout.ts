@@ -2,6 +2,7 @@ import { STORYKEEPER_CASTLE_CHECKPOINTS } from '../../discovery/checkpoints';
 import { yawTowards } from './runtime/sceneLayout';
 import {
   areRequirementsMet,
+  type WorldInteraction,
   type WorldInteractionContext,
   type WorldRequirement,
 } from '../worldObjects';
@@ -320,7 +321,8 @@ export function doorLabel(door: CastleDoor, fromRoomId: CastleRoomId): string {
 
 /**
  * An exit from the castle's own rooms to somewhere else: back to Welcome
- * Harbor, or through the opened secret door to the Writing Room. These
+ * Harbor, or to the Writing Room, through its plain library door (every
+ * band) or the opened secret door (the Explorer story's reveal). These
  * **mirror the authored interactions** (`castle-harbor-exit`,
  * `castle-last-bookshelf`), whose `zoneId` is where the child stands; a test
  * keeps the two in step, so there is one source of truth for what an exit
@@ -338,6 +340,30 @@ export interface CastleExit {
   destination: string;
 }
 
+/**
+ * LAI-NAV-02 (owner decision D-NAV-02-B, 2026-12-06): the Writing Room's plain, always-open door
+ * in the Great Library, for every age band. The Writing Room has no gate of its own
+ * (SC-final-B); the secret bookshelf stays the Explorer story's earned reveal.
+ *
+ * 3D only, like the Trophy Room's and the Observatory's interactions: it is spread into the castle
+ * manifest, not into `STORYKEEPER_CASTLE_INTERACTIONS`, which the Phaser castle shares and which
+ * takes no new features (ADR-020).
+ */
+export const CASTLE_WRITING_ROOM_DOOR_INTERACTION: WorldInteraction = {
+  id: 'castle-writing-room-door',
+  type: 'LOCATION',
+  trigger: 'APPROACH',
+  title: 'The door to the Writing Room',
+  targetId: 'castle-writing-room',
+  requirements: [{ type: 'ALWAYS' }],
+  action: { kind: 'NAVIGATE', to: 'world/castle-writing-room' },
+};
+
+/** Every interaction the 3D castle adds to the shared table, for its manifest. */
+export const CASTLE_3D_EXIT_INTERACTIONS: readonly WorldInteraction[] = [
+  CASTLE_WRITING_ROOM_DOOR_INTERACTION,
+];
+
 export const CASTLE_EXITS: readonly CastleExit[] = [
   {
     id: 'harbor',
@@ -353,9 +379,20 @@ export const CASTLE_EXITS: readonly CastleExit[] = [
     roomId: 'great-library',
     interactionId: 'castle-last-bookshelf',
     zoneId: 'castle-last-bookshelf',
-    to: 'locations/castle-writing-room',
+    // LAI-NAV-02: into the 3D Writing Room, not its Place page (which sent the child out of 3D).
+    to: 'world/castle-writing-room',
     requirements: [{ type: 'WORLD_CHANGE_PRESENT', changeKey: 'THE_CASTLES_SECRET_DOOR_COMPLETE' }],
     destination: 'Step through the secret door to the Writing Room.',
+  },
+  {
+    // LAI-NAV-02 (D-NAV-02-B): the plain, always-open door, for every age band.
+    id: 'writing-room-door',
+    roomId: 'great-library',
+    interactionId: 'castle-writing-room-door',
+    zoneId: 'castle-writing-room-door',
+    to: 'world/castle-writing-room',
+    requirements: [{ type: 'ALWAYS' }],
+    destination: 'Go through the door to the Writing Room.',
   },
 ];
 

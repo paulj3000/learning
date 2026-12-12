@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { STORYKEEPER_CASTLE_CHECKPOINTS } from '../../discovery/checkpoints';
 import { STORYKEEPER_CASTLE_INTERACTIONS, type WorldInteractionContext } from '../worldObjects';
+import { threeNavigationHref } from './runtime/navigationTarget';
 import {
+  CASTLE_3D_EXIT_INTERACTIONS,
   CASTLE_DOORS,
   CASTLE_EXITS,
   CASTLE_ROOMS,
@@ -237,7 +239,9 @@ describe('castle routes', () => {
 describe('castle exits', () => {
   it('mirror the authored interactions exactly, so there is one source of truth', () => {
     for (const exit of CASTLE_EXITS) {
-      const interaction = STORYKEEPER_CASTLE_INTERACTIONS.find((i) => i.id === exit.interactionId);
+      const interaction = [...STORYKEEPER_CASTLE_INTERACTIONS, ...CASTLE_3D_EXIT_INTERACTIONS].find(
+        (i) => i.id === exit.interactionId,
+      );
       expect(interaction, exit.id).toBeDefined();
       // An interaction's zone defaults to its own id when it names none.
       expect(interaction!.zoneId ?? interaction!.id).toBe(exit.zoneId);
@@ -251,10 +255,25 @@ describe('castle exits', () => {
     }
   });
 
-  it('always lets a child back out to the harbor, and opens the Writing Room only after the arc', () => {
-    expect(openExits(NOTHING_YET).map((exit) => exit.id)).toEqual(['harbor']);
+  it('always lets a child out to the harbor and through the Writing Room door; the secret bookshelf opens after the arc', () => {
+    // LAI-NAV-02 (D-NAV-02-B): the plain library door is open to every child from the start.
+    expect(openExits(NOTHING_YET).map((exit) => exit.id)).toEqual(['harbor', 'writing-room-door']);
     const done = { ...NOTHING_YET, worldChangeKeys: ['THE_CASTLES_SECRET_DOOR_COMPLETE'] };
-    expect(openExits(done).map((exit) => exit.id)).toEqual(['harbor', 'writing-room']);
+    expect(openExits(done).map((exit) => exit.id)).toEqual([
+      'harbor',
+      'writing-room',
+      'writing-room-door',
+    ]);
+  });
+
+  it('takes both Writing Room exits into the 3D Writing Room, never its Place page (LAI-NAV-02)', () => {
+    for (const id of ['writing-room', 'writing-room-door']) {
+      const exit = CASTLE_EXITS.find((candidate) => candidate.id === id)!;
+      expect(exit.to, id).toBe('world/castle-writing-room');
+      expect(threeNavigationHref('child-1', exit.to), id).toBe(
+        '/island/child-1/explore/castle-writing-room',
+      );
+    }
   });
 });
 
@@ -443,5 +462,14 @@ describe('the secret chamber stays secret until the nook is found (SC-R03-05)', 
 
   it('opens the secret passage on the discovery the tapestry nook records, and nothing else', () => {
     expect(SECRET_PASSAGE_DISCOVERY_ID).toBe('castle-tapestry-stair');
+  });
+});
+
+describe('the Writing Room door is 3D only (LAI-NAV-02, ADR-020)', () => {
+  it('is not added to the table the Phaser castle shares', () => {
+    expect(STORYKEEPER_CASTLE_INTERACTIONS.some((i) => i.id === 'castle-writing-room-door')).toBe(
+      false,
+    );
+    expect(CASTLE_3D_EXIT_INTERACTIONS.map((i) => i.id)).toEqual(['castle-writing-room-door']);
   });
 });

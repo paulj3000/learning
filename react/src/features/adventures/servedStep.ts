@@ -4,6 +4,7 @@ import type {
   AdventureStepType,
   ChoiceOption,
   PresentationSpec,
+  StepScene,
 } from './engine/types';
 
 /**
@@ -45,19 +46,52 @@ function options(value: unknown): ChoiceOption[] {
   });
 }
 
+function slots(value: unknown, planks: number): number[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (slot): slot is number => Number.isInteger(slot) && slot >= 0 && slot < planks,
+  );
+}
+
+/** A served step's picture (LAI-NAV-01), validated; anything malformed draws no picture. */
+function scene(value: unknown): { scene?: StepScene } {
+  if (typeof value !== 'object' || value === null) return {};
+  const s = value as Record<string, unknown>;
+  if (s.kind !== 'bridge') return {};
+  const planks = s.planks;
+  if (typeof planks !== 'number' || !Number.isInteger(planks) || planks < 1 || planks > 20) {
+    return {};
+  }
+  return {
+    scene: {
+      kind: 'bridge',
+      planks,
+      missing: slots(s.missing, planks),
+      repaired: slots(s.repaired, planks),
+      ...(typeof s.assetId === 'string' ? { assetId: s.assetId } : {}),
+    },
+  };
+}
+
 function presentation(served: ServedStep): PresentationSpec {
   const p = served.presentation;
   switch (p.kind) {
     case 'narrative':
-      return { kind: 'narrative', speaker: text(p.speaker), text: text(p.text) };
+      return {
+        kind: 'narrative',
+        speaker: text(p.speaker),
+        text: text(p.text),
+        ...scene(p.scene),
+      };
     case 'number-input':
-      return { kind: 'number-input', prompt: text(p.prompt), correctValue: 0 };
+      return { kind: 'number-input', prompt: text(p.prompt), correctValue: 0, ...scene(p.scene) };
     case 'choice':
       return {
         kind: 'choice',
         prompt: text(p.prompt),
         options: options(p.options),
         correctOptionId: '',
+        ...scene(p.scene),
       };
     case 'ordering':
       return {
