@@ -241,6 +241,28 @@ export interface AssetLoaderStats {
   placeholders: number;
 }
 
+export interface PreloadAssetsOptions {
+  /**
+   * What a failed asset does. `'placeholder'` (the default, for child-facing
+   * scenes) records its id in `missing`, warns once and carries on: the scene
+   * later gets the TR-7a stand-in from `acquireAsset(id, scope, { onMissing:
+   * 'placeholder' })`. `'reject'` rejects with the first failure; what had
+   * loaded stays held by the scope until it is disposed.
+   */
+  onMissing?: 'placeholder' | 'reject';
+  /** How many loads run at once; default 4. */
+  concurrency?: number;
+}
+
+export interface AssetPreloadResult {
+  /** Ids now held by the scope, sorted. */
+  loaded: string[];
+  /** Ids that failed to load, sorted (`onMissing: 'placeholder'`). Nothing is cached for them. */
+  missing: string[];
+  /** The scope was disposed before the preload finished; anything that loaded after was released. */
+  cancelled: boolean;
+}
+
 export interface AssetLoader {
   /**
    * Loads (and caches) the raw parsed `GLTF` result for an asset id.
@@ -279,6 +301,18 @@ export interface AssetLoader {
     placements: readonly InstancePlacement[],
     scope: ResourceScope,
   ): Promise<InstancedMesh>;
+  /**
+   * Warms the cache with `ids` (deduped) and holds each one for `scope`, with
+   * no clone: disposing the scope releases them, so under `whenUnreferenced`
+   * an asset no other scope holds is evicted. Holding the next scene's assets
+   * before disposing the previous scope keeps the shared ones loaded.
+   * Never rejects for a disposed scope: it resolves with `cancelled: true`.
+   */
+  preloadAssets(
+    ids: readonly string[],
+    scope: ResourceScope,
+    options?: PreloadAssetsOptions,
+  ): Promise<AssetPreloadResult>;
   stats(): AssetLoaderStats;
   /**
    * Disposes every cached asset's geometries, materials and textures and
@@ -609,6 +643,54 @@ export function createAssetLoader(
     return lod;
   }
 
+  async function preloadAssets(
+    ids: readonly string[],
+    scope: ResourceScope,
+    options: PreloadAssetsOptions = {},
+  ): Promise<AssetPreloadResult> {
+    const onMissing = options.onMissing ?? 'placeholder';
+    const concurrency = Math.max(1, Math.floor(options.concurrency ?? 4));
+    const queue = [...new Set(ids)];
+    const loaded: string[] = [];
+    const missing: string[] = [];
+    let cancelled = false;
+    let failure: { error: unknown } | undefined;
+    let next = 0;
+    const worker = async (): Promise<void> => {
+      while (!cancelled && !failure && next < queue.length) {
+        const id = queue[next++];
+        try {
+          // A handle with nothing built: the scope's release is the only teardown.
+          await acquire(
+            id,
+            scope,
+            undefined,
+            () => undefined,
+            () => undefined,
+          );
+          loaded.push(id);
+        } catch (error) {
+          if (scope.disposed) {
+            cancelled = true; // acquire already released anything that finished late
+          } else if (onMissing === 'reject') {
+            failure = { error };
+          } else {
+            // The asset id only: never a URL, token or child data.
+            console.warn(`asset "${id}" could not be preloaded; it will show its placeholder`);
+            missing.push(id);
+          }
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker));
+    if (failure) throw toError(failure.error);
+    return {
+      loaded: loaded.sort(),
+      missing: missing.sort(),
+      cancelled: cancelled || scope.disposed,
+    };
+  }
+
   function stats(): AssetLoaderStats {
     let cached = 0;
     let inflight = 0;
@@ -636,6 +718,7 @@ export function createAssetLoader(
     instantiateWithLod,
     acquireAsset,
     acquireInstancedMesh,
+    preloadAssets,
     stats,
     disposeAll,
   };
@@ -669,5 +752,7 @@ export const instantiateWithLod = bundledLoader.instantiateWithLod;
 /** Scope-held handles on the bundled loader (its policy is `never`, so nothing is evicted). */
 export const acquireAsset = bundledLoader.acquireAsset;
 export const acquireInstancedMesh = bundledLoader.acquireInstancedMesh;
+/** Scope-held cache warming on the bundled loader; `scenePreload.ts` builds `preloadScene` on it. */
+export const preloadAssets = bundledLoader.preloadAssets;
 /** The bundled loader's cache snapshot, for leak measurement. */
 export const assetLoaderStats = bundledLoader.stats;

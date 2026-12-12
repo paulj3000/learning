@@ -1740,3 +1740,39 @@ merged. Item 7 of the LAI 13 asset engine audit. The API was approved by the age
   - The default, `onMissing: 'reject'`, and the legacy calls still reject.
 - **`stats().placeholders`** counts the live stand-ins, for LAI 16's missing-asset report.
 - **Tests:** `missingAsset.test.ts`, and the existing `missingModelPlaceholders.engine.test.ts`.
+
+## 32. Scene asset preload and unload (ASSET-PRELOAD-01, LAI 13, 2026-12-12)
+
+Realm transitions warm the next scene's assets before the previous scene is torn down. The API was
+approved by the manager on 2026-12-12. It will be used by LAI 12's portals (NAV-ENGINE-04), but it
+does not depend on them.
+
+- **A scene's asset set.** `sceneAssetIds(sceneId)` in `assets/scenePreload.ts` comes from the
+  source location manifests, through `getLocationAssets`.
+  - This is the same data as `content/derived/scene-asset-index.json` and the export's
+    `locationAssets`, so there is no second registry.
+  - A scene id is opaque. Today it is a manifest's location slug or region id, such as
+    `welcome-harbor`, `pirate-builder-bay` or `castle-writing-room`. Navigation maps its own
+    destination ids onto these.
+  - The set includes the low-detail twin of every asset the scene places as a LOD.
+  - An unknown scene gives `[]` and one warning.
+- **`preloadScene(sceneId, scope, options)`** calls the loader's `preloadAssets(ids, scope)`.
+  - Each asset gets a handle held by `scope`, with no clone. Disposing the scope releases the
+    handles. Under `whenUnreferenced`, an asset that no other scope holds is evicted.
+  - It resolves to `{ sceneId, loaded, missing, cancelled }`.
+  - If the scope is disposed partway through, it resolves `cancelled: true` and releases any loads
+    that finish afterwards.
+  - At most `concurrency` assets load at once (default 4).
+- **Transition pattern.** `await preloadScene(next, nextScope)`, then `previousScope.dispose()`.
+  Assets the two scenes share never drop to zero handles, so they are never reloaded.
+- **Missing-resource recovery.** The default for `preloadScene` is `onMissing: 'placeholder'`.
+  - A failed asset is listed in `missing`, warned about once by id, and never rejects.
+  - Nothing is cached for it, so when the scene calls `acquireAsset(id, scope, { onMissing:
+    'placeholder' })` the load is retried, and if it fails again the scene shows the section 31
+    stand-in.
+  - **This differs on purpose from `acquireAsset`, whose default stays `'reject'`.** A preload for
+    a child-facing scene never fails the transition. A direct acquire still reports its failure
+    unless the caller asks for the placeholder.
+  - With `onMissing: 'reject'`, `preloadScene` rejects on the first failure. Whatever had already
+    loaded stays with the scope until it is disposed.
+- **Tests:** `assets/scenePreload.test.ts` (14 tests).
