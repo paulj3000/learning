@@ -28,14 +28,15 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
    cache when the turn is cacheable.
 6. Guardrail intervention: BLOCKED_GUARDRAIL, the redirect line, a SafetyEvent (SYSTEM). The
    blocked text never leaves the provider.
-7. Malformed values (`providers/structured.py:check_values`, child-facing): a string with a
-   lone surrogate, NUL, other control character or bidirectional override, a non-finite number
-   or an absurdly deep value is INVALID_SCHEMA / INVALID_RESPONSE, authored content, whatever
-   provider produced it. Then contract validation (the golden-vector ports): INVALID_CONTENT,
-   authored content.
+7. Contract validation (the golden-vector ports): INVALID_CONTENT, authored content.
 8. Django's output policy (`boundary_violations`): INVALID_CONTENT, a SafetyEvent (OUTPUT).
 9. Model disposition REDIRECT or STOP: the redirect line, a SafetyEvent (OUTPUT).
 10. Otherwise the validated turn.
+
+Malformed values (`providers/structured.py:check_values`, child-facing) are refused just before
+step 7, whatever provider produced the reply: a string with a lone surrogate, NUL, other control
+character or bidirectional override, a non-finite number or an absurdly deep value is
+INVALID_SCHEMA / INVALID_RESPONSE with authored content.
 
 Steps 2 to 10 always write one audit row, one `ai.turn` metric line and one `ai.cost` line,
 whatever happened. Nothing in this module writes progress, rewards, mastery or session state.
