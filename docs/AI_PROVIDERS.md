@@ -96,6 +96,9 @@ the payload carries neither the child's id nor nickname.
 - **Provider fallback.** Only after a retryable failure (THROTTLED, UNAVAILABLE, TIMEOUT) of the
   first target, once. Never after a Guardrail intervention (a blocked turn is not shopped to a
   more permissive model), an invalid reply, a privacy refusal or a configuration error.
+  Also never when the turn's time budget (`LAI_AI_TURN_BUDGET_SECONDS`, `providers/deadline.py`)
+  no longer holds the fallback target's shortest call (`ai.provider.fallback_skipped
+  reason=turn_budget`); the first target's error then stands.
 - **Deterministic fallback.** When every target fails, the existing authored fallback content is
   served, exactly as before. The audit row names the provider, model and Guardrail that actually
   answered (or failed last).

@@ -21,7 +21,11 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
 5. Model call: the outbound privacy review runs first for external providers (a refusal is
    REQUEST_REJECTED, no call, nothing charged); a timeout, throttle or AWS error is ERROR with a
    closed failure category, after at most one fallback to the route's second target on a
-   retryable failure; an unparseable reply is INVALID_SCHEMA. The audit row names the provider
+   retryable failure; an unparseable reply is INVALID_SCHEMA. The whole turn has one time budget
+   (`LAI_AI_TURN_BUDGET_SECONDS`, `providers/deadline.py`), counted from the start of the turn:
+   the fallback target is skipped and the provider's SDK attempts are lowered so that the model
+   call ends by the deadline, and a turn with no time left for one attempt is TIMEOUT with no
+   call, nothing charged and nothing told to the breaker. The audit row names the provider
    that answered. Its tokens are charged to the budgets (an estimate when the provider reported
    none), its outcome is recorded by the breaker of the provider client that answered, and a
    reply that ends as a validated ALLOW turn from the route's primary target is stored in the
@@ -58,6 +62,7 @@ from ..contracts import Invalid, Valid
 from ..models import FailureCategory, GuardrailAction, Provider, SafetyAction, SafetyEventSource
 from ..models import ValidationStatus as Status
 from ..prompts import Persona
+from ..providers import deadline as turn_deadline
 from ..providers import get_routed_client
 from ..providers.base import (
     ContentPart,
@@ -162,7 +167,7 @@ def run_turn(child, spec: TurnSpec) -> TurnResult:
     )
     safety = None
     cost = auditing.CostFields()
-    turn, source = _decide(child, spec, blocked, audit, cost)
+    turn, source = _decide(child, spec, blocked, audit, cost, started=started)
     if source == "SAFETY":
         turn, safety = turn
         source = "FALLBACK"
@@ -186,6 +191,8 @@ def _decide(
     blocked: list[str],
     audit: auditing.AuditFields,
     cost: auditing.CostFields,
+    *,
+    started: float,
 ):
     """Returns (turn, "AI"|"FALLBACK") or ((turn, SafetyFields), "SAFETY"); fills `audit`."""
     if blocked:
@@ -201,6 +208,7 @@ def _decide(
 
     try:
         cost_settings.check_all()
+        deadline = turn_deadline.deadline_from(started)
         denial = usage.switch_denial(spec.route_name)
     except ImproperlyConfigured:
         auditing.logger.exception("ai.cost settings out of range")
@@ -221,7 +229,7 @@ def _decide(
     except ProviderConfigurationError:
         audit.failure_category = FailureCategory.CONFIGURATION
         return spec.fallback(True), "FALLBACK"
-    request = _request(spec)
+    request = _request(spec, deadline)
 
     key = _cache_key(child, spec, request, client)
     if key is not None:
@@ -264,7 +272,7 @@ def _decide(
     return outcome
 
 
-def _request(spec: TurnSpec) -> ModelRequest:
+def _request(spec: TurnSpec, deadline: float | None = None) -> ModelRequest:
     return ModelRequest(
         route=spec.route,
         system_prompt=spec.persona.system_prompt,
@@ -274,6 +282,7 @@ def _request(spec: TurnSpec) -> ModelRequest:
         max_output_tokens=settings.LAI_AI_MAX_OUTPUT_TOKENS,
         temperature=settings.LAI_AI_TEMPERATURE,
         fake_hints=spec.fake_hints,
+        deadline=deadline,
     )
 
 
@@ -327,6 +336,11 @@ def _call_model(spec: TurnSpec, audit: auditing.AuditFields, client, request: Mo
     except ProviderConfigurationError:
         _describe(audit, client)
         audit.failure_category = FailureCategory.CONFIGURATION
+        return (spec.fallback(True), "FALLBACK"), None, False
+    except turn_deadline.TurnBudgetExceeded:
+        # No time left for one attempt: no call, nothing charged, the breaker is not told.
+        _describe(audit, client)
+        audit.failure_category = FailureCategory.TIMEOUT
         return (spec.fallback(True), "FALLBACK"), None, False
     except PrivacyReviewError as error:
         # Refused before any call: nothing reached the provider, so nothing is charged.
