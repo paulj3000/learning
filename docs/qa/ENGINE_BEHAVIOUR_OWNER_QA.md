@@ -1,0 +1,181 @@
+# Engine behaviours: owner QA steps per realm (LAI-14, task 4)
+
+Status: **prepared, not executed.** Docs only. No development session has run these steps in a
+browser, and nothing here is an owner acceptance. Pass marks are for the owner.
+
+This list covers the **shared engine behaviours** every server-built realm relies on: spawn,
+checkpoints and resume, hazard recovery, signal-switched and moving platforms, quest unlocks,
+server-authoritative completion and walkable routes. It does not repeat story, NPC, learning or
+reward checks; those stay in each realm's own checklist, linked per section. Where a realm
+checklist already has the same check, the step points to it instead of restating it.
+
+## 1. Baseline, setup and recording
+
+- **Code baseline:** `main` `7da07f8f`. Before you start, note the SHA you actually run
+  (`git rev-parse --short HEAD`). Step G1 also needs PR #384 (island-map platform motion on the
+  engine `pathMotion`) if it has merged; otherwise G1 checks the code before #384.
+- **Setup:** `docs/status/2026-12-01-owner-qa-main-setup.md` (a QA checkout of your own, never an
+  agent worktree). Seed and publish every realm used below: `seed_treasure_rush` and
+  `publish_treasure_rush`, `seed_firepeak` and `publish_firepeak`, `seed_firepeak_heart` and
+  `publish_firepeak_heart`, `seed_north_pole` and `publish_north_pole`, `seed_crocodile_creek`
+  and `publish_crocodile_creek`. Then `make runserver` and `make web`.
+- **Accounts:** one test parent with child profiles in the Sprout, Pathfinder and Explorer bands.
+  Use synthetic names; no real child data. Routes use `<childId>`.
+- **Devices:** **D** desktop (keyboard and mouse) and **T** touch tablet. Run each step on both
+  unless it says otherwise.
+- **Recording:** per step, `D: PASS | FAIL | N/A` and `T: PASS | FAIL | N/A`, with a note on any
+  FAIL (realm, band, step, what you did, what happened). A FAIL is a defect for the realm's owner.
+  Do not loosen a threshold without an owner decision.
+- **Automated backing:** each step names the test that checks the same rule headlessly
+  (all under `react/src/`). A browser FAIL where the test passes points at rendering, input or
+  wiring, which is useful to put in the defect note.
+
+| Fixture | What it checks |
+|---|---|
+| `test/crossRealm/checkpointRespawn.test.ts` | Saved checkpoint restores itself; resume at each checkpoint; furthest earned checkpoint on return; one recovery per hazard, to the last checkpoint reached |
+| `test/crossRealm/serverCompletion.test.tsx` | An attempt goes to Django and the region is re-read; nothing is awarded locally; restored state comes only from the server |
+| `test/crossRealm/crossRealmNavigation.test.ts` | Spawn and checkpoints on the ground; required targets reachable on foot, in the start and progressed states; known findings allowlisted with a card each |
+| `features/island-map/three/platforms/platformEngineMotion.test.ts` (PR #384) | Island-map moving platforms move exactly as before the switch to the engine `pathMotion` |
+
+## 2. The common checks (what each id means)
+
+Each realm section below applies these to its own places and ids.
+
+| Id | Behaviour | Pass |
+|---|---|---|
+| **S** | First visit spawn | A child with no progress starts on the ground at the realm's first checkpoint, facing into the realm, not inside a wall or prop |
+| **C** | Checkpoint reached | Walking into a checkpoint gives its gentle cue (where the realm has one); nothing is awarded for it |
+| **R** | Resume | Leave mid-adventure (back to the map, or close the tab) and come back: the child starts at the furthest checkpoint their progress has earned, and built or opened things stay built or open. A child with no progress starts at the spawn |
+| **H** | Hazard recovery | Fall or step into the hazard: one short fade, the child is back at the last checkpoint reached (or the hazard's own checkpoint if none was reached yet), nothing earned is lost, and it happens once per fall (no repeat loop) |
+| **P** | Switched platform or unlock | Before the step that earns it, the bridge, gate or lift is absent or closed; after it, it appears or opens at once, stays after a reload, and can be walked on |
+| **A** | Server-authoritative completion | Solve one puzzle: it shows solved only after Django answers. Then stop `make runserver` and try the next puzzle: it must not show solved and no world change appears. Restart Django and reload: the earlier solve is still there and the failed one can be tried again |
+| **W** | Walkable required route | Every required place can be reached on foot (no jump needed). Tap-to-walk on **T** routes to it. Known exceptions are listed in the realm section |
+
+## 3. Treasure Cove (Treasure Rush, Pip's Missing Treasure)
+
+Route `/island/<childId>/explore/treasure-rush-cove`. Bands: all. Realm checklist:
+`docs/qa/TREASURE_RUSH_ENGINE_MIGRATION_QA.md`.
+
+| Step | Do | Pass |
+|---|---|---|
+| TC-S | First visit | **S** at the Cove landing (`cove-landing`) |
+| TC-A | Open the first chest and answer its challenge; then repeat with Django stopped | **A**: the chest opens only after Django accepts the answer; with Django stopped it stays shut |
+| TC-P | Finish the quest (`TREASURE_COVE_QUEST_COMPLETE`) | **P**: the ruins gate lifts, the channel bridge replaces the broken one and the lookout lanterns show; the gate gap and the channel are walkable; still open after a reload |
+| TC-W1 | Walk to the lookout spyglass after the quest | **W**: reachable on foot through the opened gate |
+| TC-W2 | Walk to the hidden chest in Palm Tree Grove (stage 2) | **Known defect LAI-14-XRV-01** (Trello `KUKP3z3S`, P1): the bush ring and grove boulders leave 0.82 m and 0.70 m gaps, under the 1 m minimum. Expect tap-to-walk on **T** to fail to route there and steering by hand to be tight. Record what you see; the step passes only once the card is fixed |
+
+Automated: `crossRealmNavigation` (spawn, spyglass unlock control, grove chest allowlisted as a
+defect), `serverCompletion` (chest attempt).
+
+## 4. Pirate's Leap (Treasure Cove course)
+
+Route `/island/<childId>/explore/treasure-rush-cove`, then the course yard. Bands: all (Sprouts
+get the easiest variant). Course steps are in
+`docs/engineering/integration/owner-walkthrough-movement-platforming.md`; run these on top.
+
+| Step | Do | Pass |
+|---|---|---|
+| PL-C | Walk through the four checkpoints in order: yard, barrels, logs, dock (`leap-cp-yard`, `leap-cp-barrels`, `leap-cp-logs`, `leap-cp-dock`) | **C** at each |
+| PL-H1 | Before reaching the barrels checkpoint, drop into the barrels pool (`leap-pool-barrels`) | **H**: back at the yard |
+| PL-H2 | Reach the barrels checkpoint, then drop into the logs pool (`leap-pool-logs`) | **H**: back at the barrels checkpoint |
+| PL-H3 | Reach the logs checkpoint, then drop into the dock pool (`leap-pool-dock`) | **H**: back at the logs checkpoint |
+| PL-H4 | Reach the dock checkpoint, then go back and drop into the barrels pool | **H**: back at the dock (the last one reached, not the pool's own) |
+| PL-R | Leave after the logs checkpoint and come back | Starts at the Cove landing. The course checkpoints are not gated by progress keys, so a return never resumes mid-course |
+
+Automated: `checkpointRespawn` (three pools, four checkpoints).
+
+## 5. Firepeak Volcano
+
+Route `/island/<childId>/explore/firepeak-volcano`. Bands: Pathfinder, Explorer. Realm
+checklist: `docs/firepeak/FIREPEAK_OWNER_QA.md` (Firepeak Volcano step by step).
+
+| Step | Do | Pass |
+|---|---|---|
+| FV-S | First visit | **S** at Base Camp, beside Professor Ember |
+| FV-H1 | Before repairing the crossing, walk from the near bank into the lava river | **H**: "too hot" cue and back at the near bank (the lava river checkpoint) |
+| FV-A | Solve the telescope, then repeat the next puzzle with Django stopped | **A** |
+| FV-P | Repair the lava crossing (`FIREPEAK_CROSSING_REPAIRED`) | **P**: the stone path across the lava is safe to walk; the lava either side still sends the child back |
+| FV-H2 | After the repair, walk off the side of the stone path into the lava | **H**: back at the far bank or near bank, whichever was reached last |
+| FV-R | Leave after the repair and come back | **R**: starts at the far bank, crossing still repaired |
+| FV-P2 | Redirect the steam (`FIREPEAK_STEAM_REDIRECTED`) | The passage steam is gone and stays gone after a reload |
+
+Automated: `serverCompletion` (first puzzle), `crossRealmNavigation` (spawn and checkpoints on
+the ground, lava as a hazard). Firepeak Volcano's lava and checkpoints are still region-play
+effects, not engine-bridge ones (audit migration item (b)), so `checkpointRespawn` does not cover
+them yet.
+
+## 6. Heart of Firepeak
+
+Route `/island/<childId>/explore/firepeak-heart`. Bands: Pathfinder, Explorer. Realm checklist:
+`docs/firepeak/FIREPEAK_OWNER_QA.md`, section C (C1 lava, C3 crumbling stone, C4 steam, C6
+reduced motion, C7 resume) and the step-by-step walkthrough. Run those, plus:
+
+| Step | Do | Pass |
+|---|---|---|
+| FH-S | First visit | **S** at Explorer's Landing (`fh-cp-landing`) |
+| FH-R | C7 in the realm checklist, twice: once after reading the map only, once after the forge | **R**: the first resumes at Emberwood (`fh-cp-emberwood`), the second at the foot of the summit (`fh-cp-summit`) |
+| FH-H | C1 in the realm checklist, from the near bank | **H**: back at the last checkpoint reached, normally the near bank (`fh-cp-lava-near`); the hazard's own checkpoint is used only when none was reached |
+| FH-P1 | Build the lava bridge (`FIREPEAK_HEART_LAVA_BRIDGE`) | **P**: the bridge (`fh-lava-bridge`) appears and is walkable |
+| FH-P2 | Power the forge (`FIREPEAK_HEART_FORGE_POWERED`) | **P**: the forge lift (`fh-forge-lift`) starts moving and carries the child |
+| FH-G | Ride the summit shuttle (`fh-summit-shuttle`) | **G1** below |
+| FH-A | Solve the landing map, then the next puzzle with Django stopped | **A** |
+| FH-W | Walk every required route | **W**. The caverns and summit ledges are reached by stairs; the lava-jumper shard is an optional route. The headless check cannot follow stairs, so these are allowlisted there, not defects |
+
+Automated: `checkpointRespawn` (eight gated checkpoints, `fh-lava-hazard`), `serverCompletion`,
+`crossRealmNavigation`, `platformEngineMotion` (forge lift, summit shuttle).
+
+## 7. North Pole Village (three bands)
+
+Route `/island/<childId>/explore/north-pole-village`. Run with a Sprout, a Pathfinder and an
+Explorer child: the platforms differ by band. Realm checklist:
+`docs/north-pole/NORTH_POLE_OWNER_QA.md`.
+
+| Step | Do | Pass |
+|---|---|---|
+| NP-S | First visit, each band | **S** at Santa's Landing (`np-cp-landing`) |
+| NP-R | Leave and come back at three points: after looking round the village, after the forest, after the gingerbread repair | **R**: resumes at the workshop (`np-cp-workshop`), the lake (`np-cp-lake`), and the mountain (`np-cp-mountain`) |
+| NP-H | After the forest, step off the lake course into the water (`np-hazard-lake-water`) | **H**: back at the last lake checkpoint reached (the east shore if none) |
+| NP-P1 | Earn the lake bridge (`NORTH_POLE_LAKE_BRIDGE`) | **P**: `np-lake-bridge` appears; the island checkpoint opens |
+| NP-P2 | Earn mountain bridges one and two | **P**: `np-mt-bridge-1` and `np-mt-bridge-2` appear in turn |
+| NP-P3 | Christmas Eve finale (`NORTH_POLE_CHRISTMAS_EVE`) | **P**: the sleigh (`np-sleigh`) starts and carries the child |
+| NP-G | Ride the conveyor and the floe ride (`np-conveyor`, `np-plat-lake-floe-ride`); stand on the thin ice (`np-plat-lake-thin-ice`) and the trampoline | **G1** for the two rides; thin ice gives way after standing (STAND vanish) and returns; the trampoline bounces |
+| NP-A | Solve "Look around the village", then the next puzzle with Django stopped | **A** |
+| NP-W | Walk every required route, each band | **W**. The shelf, roof, mountain tiers and observatory sockets are reached by stairs or ramps; the snowflakes past 07 are optional. These are allowlisted in the headless check, not defects. Santa's cottage is interacted with at its wall |
+
+Automated: `checkpointRespawn` (eleven checkpoints and the lake hazard, per band),
+`serverCompletion`, `crossRealmNavigation` (per band), `platformEngineMotion` (sleigh, conveyor,
+floe ride, per band).
+
+## 8. Crocodile Creek
+
+Route `/island/<childId>/explore/crocodile-creek`. Bands: all. The movement walkthrough above
+covers the stones, pads, bells and log roller.
+
+| Step | Do | Pass |
+|---|---|---|
+| CC-S | First visit | **S** at the trailhead (`cc-cp-trailhead`) |
+| CC-H1 | Step into the creek before crossing the stones (`cc-creek-water`) | **H**: back at the bank (`cc-cp-bank`) or the trailhead, whichever was reached last |
+| CC-R1 | Cross the number stones, leave and come back | **R**: resumes at Snappy's checkpoint (`cc-cp-snappy`, the later of the two the stones open) |
+| CC-R2 | Open the waterfall, leave and come back | **R**: resumes at the grotto (`cc-cp-grotto`, the later of the two the waterfall opens) |
+| CC-H2 | In the grotto, step into the pool (`cc-grotto-pool`) | **H**: back at the grotto checkpoint |
+| CC-A | Solve the number stones, then the pattern pads with Django stopped | **A** |
+| CC-W | Walk every required route | **W**. The waterfall pads are reached by stairs; doubloons 07 to 10 are optional. These are allowlisted in the headless check, not defects |
+
+Automated: `checkpointRespawn` (six checkpoints, two hazards), `serverCompletion`,
+`crossRealmNavigation`.
+
+## 9. Engine checks that span realms
+
+| Step | Do | Pass |
+|---|---|---|
+| G1 | Moving platforms (Heart forge lift and summit shuttle; North Pole sleigh, conveyor and floe ride) | Each moves smoothly along its path, waits at each stop, carries a child standing on it, and stops or turns back if the child blocks it. With reduced motion (OS setting) it moves at a slower, steady pace. With PR #384 merged it must look exactly as before |
+| G2 | Reduced motion (OS setting) across realms | Respawn fades clear, and moving platforms keep moving at the slower pace |
+| G3 | Resume after a browser refresh mid-hazard (fall, then refresh during the fade) | The child starts at a checkpoint, never in the hazard |
+
+## 10. Known headless-check limits (not defects)
+
+The navigation check models flat ground only. It cannot climb stairs or ramps to raised ledges,
+ride moving platforms, or aim at the edge of a large solid object (it aims at the centre). The
+affected targets above are allowlisted in `crossRealmNavigation.test.ts` with a card each, and
+the request for those capabilities has gone to the engine lead (LAI-11) through the manager.
+The owner's browser steps are what confirm those routes.
