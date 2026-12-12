@@ -40,5 +40,16 @@
     is in the export, that the `serverArea` flags match the Django seeds, and fail-closed
     behaviour.
   - `tsc` is clean for `game` and `react`. Prettier and oxlint are clean on the new files.
-- **Next:** 02c moves the React callers (cards, `resolveDestination`, exits) onto the graph and
-  02a, and retires the registry's mirrored `prerequisite` fields.
+- **02c (same branch):** the Place cards on the Realm Explorer and Realm pages now use Django's
+  answer through the graph (`accessApi.ts`, `useDestinationAccess.ts`, `placeEntry.ts`).
+  - The registry's `prerequisite` fields and `useWorldChangeKeys` are removed.
+  - With no answer, a failed read or another version, the card keeps its own Place page link.
+  - Tests:
+    - `cd react && npx vitest run src/features/portal src/features/realms src/routes/Realm`:
+      20 files, 324 passed. That includes the new `accessApi.test.ts` and the reworked
+      `placeEntry`, `destinations` and `RealmExplorerPage` tests.
+    - With the open check removed from `placeCardEntry`, 11 tests fail.
+    - `tsc` is clean. oxlint shows no new warnings.
+  - These ran with a local, uncommitted Vite `server.fs.allow` override, needed only because of
+    this workstation's symlinked `node_modules`.
+- **Next:** NAV-ENGINE-04 (typed portals, entry and exit anchors, spawn bindings).
