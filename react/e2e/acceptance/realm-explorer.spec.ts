@@ -33,7 +33,7 @@ async function openRealms(page: Page, childId: string, query = '') {
   expect((await catalog).status()).toBe(200);
   // The destination-first page (PR #104): the home Realm is shown as its published Places.
   await expect(page.getByRole('heading', { level: 1, name: 'Explore the Realms' })).toBeVisible();
-  await expect(page.getByRole('article', { name: 'Treasure Rush' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Treasure Cove' })).toBeVisible();
 }
 
 /** Every destination card: a home Place (`data-place`) or a Realm (`data-realm`). */
@@ -83,11 +83,13 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
           : page.getByRole('banner');
       await expect(brandHolder.getByText(/Learning Adventure Island/)).toBeVisible();
       // The first two cards in reading order, whatever else the catalog holds. The featured
-      // destinations lead: Treasure Rush (Pirate Builder Bay's Place), then Storykeeper's Castle.
+      // destinations lead: Treasure Rush (Pirate Builder Bay's Place), then the bay itself
+      // (LAI-NAV-01: one card per destination), then Storykeeper Castle.
       const cards = page.locator(CARDS);
-      expect(await cards.count()).toBeGreaterThanOrEqual(2);
+      expect(await cards.count()).toBeGreaterThanOrEqual(3);
       await expect(cards.nth(0)).toHaveAttribute('data-place', 'pirate-builder-bay');
-      await expect(cards.nth(1)).toHaveAttribute('data-place', 'storykeeper-castle');
+      await expect(cards.nth(1)).toHaveAttribute('data-place', 'pirate-builder-bay');
+      await expect(cards.nth(2)).toHaveAttribute('data-place', 'storykeeper-castle');
       const lastCardEl = cards.last();
       const [a, b] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
       expect(a && b).toBeTruthy();
@@ -219,7 +221,7 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     await signInAs(page, parent);
     await openRealms(page, childId);
     const duration = await page
-      .getByRole('article', { name: 'Treasure Rush' })
+      .getByRole('article', { name: 'Treasure Cove' })
       .evaluate((el) => getComputedStyle(el).transitionDuration);
     // global.css's reduced-motion rule (0.01ms) wins over the card's own transition.
     expect(Number.parseFloat(duration)).toBeLessThan(0.01);
@@ -242,8 +244,10 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
       page.getByRole('navigation', { name: 'Island' }).getByRole('link', { name: 'Realms' }),
     ).toHaveAttribute('aria-current', 'page');
     const places = page.getByRole('region', { name: 'Places in Learning Adventure Island' });
+    const cove = places.getByRole('article', { name: 'Treasure Cove' });
+    await expect(cove.getByRole('link', { name: 'Explore Treasure Cove in 3D' })).toBeVisible();
     const bay = places.getByRole('article', { name: 'Pirate Builder Bay' });
-    await expect(bay.getByRole('link', { name: 'Explore Treasure Cove in 3D' })).toBeVisible();
+    await expect(bay.getByRole('link', { name: 'Visit Pirate Builder Bay' })).toBeVisible();
     await expect(places.getByRole('article', { name: 'Storykeeper Castle' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Start Exploring' })).toBeVisible();
     // No Three.js scene is created just to show cards.
@@ -274,8 +278,8 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
       (r) => /\/regions\/treasure-rush-cove\/$/.test(r.url()) && r.request().method() === 'GET',
     );
     const entry = page
-      .getByRole('article', { name: 'Treasure Rush' })
-      .getByRole('link', { name: 'Explore Treasure Rush in 3D' });
+      .getByRole('article', { name: 'Treasure Cove' })
+      .getByRole('link', { name: 'Explore Treasure Cove in 3D' });
     await expect(entry).toHaveAttribute('href', `/island/${childId}/explore/treasure-rush-cove`);
     await entry.click();
     expect((await bootstrap).status()).toBe(200);
@@ -301,9 +305,9 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     await openRealms(page, childId);
     // The previous test entered Treasure Cove, which opens a 3D session: the Place card now
     // reports the saved adventure (it outranks "Explored") and offers Continue into the Area.
-    const rush = page.getByRole('article', { name: 'Treasure Rush' });
+    const rush = page.getByRole('article', { name: 'Treasure Cove' });
     await expect(rush.getByText('Adventure in progress')).toBeVisible();
-    await expect(rush.getByRole('link', { name: 'Continue in Treasure Rush' })).toHaveAttribute(
+    await expect(rush.getByRole('link', { name: 'Continue in Treasure Cove' })).toHaveAttribute(
       'href',
       `/island/${childId}/explore/treasure-rush-cove`,
     );
@@ -363,7 +367,7 @@ test.describe.serial('Realm Explorer (AP-03)', () => {
     await signInAs(page, parent);
     await page.goto(`/island/${childId}/realms`);
     const homeImage = page
-      .getByRole('article', { name: 'Treasure Rush' })
+      .getByRole('article', { name: 'Treasure Cove' })
       .locator('img[alt="Treasure Rush"]');
     await expect(homeImage).toHaveAttribute('loading', 'eager');
     await expect

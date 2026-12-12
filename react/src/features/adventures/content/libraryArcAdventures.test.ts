@@ -7,6 +7,7 @@ import {
   LEARNING_OBJECTIVES,
   PREFERRED_ONLY_ADVENTURES,
   getAdventureTemplatesForLocation,
+  isSecretPlaceStoryChapter,
 } from './index';
 import { ISLAND_LOCATIONS } from '../../island/locations';
 
@@ -117,9 +118,13 @@ describe.each(LIBRARY_ARC_ADVENTURES)('$title ($slug)', (definition) => {
     }
   });
 
-  it('lives at a story-only pseudo-location, unreachable from an island location page', () => {
+  it('lives at its secret Place if it is a story chapter there, else at a story-only pseudo-location', () => {
     const realSlugs = ISLAND_LOCATIONS.map((location) => location.slug);
-    expect(realSlugs).not.toContain(definition.locationSlug);
+    if (isSecretPlaceStoryChapter(definition.slug)) {
+      expect(realSlugs).toContain(definition.locationSlug);
+    } else {
+      expect(realSlugs).not.toContain(definition.locationSlug);
+    }
     expect(getAdventureTemplatesForLocation(definition.locationSlug)).toContain(definition);
   });
 });
@@ -150,7 +155,9 @@ describe('LIBRARY_ARC_ADVENTURES', () => {
     for (const location of ISLAND_LOCATIONS) {
       // Missions reached only by a named interaction (the Painted Words) cannot make the card route ambiguous.
       const templates = getAdventureTemplatesForLocation(location.slug).filter(
-        (template) => !PREFERRED_ONLY_ADVENTURES.includes(template.slug),
+        (template) =>
+          !PREFERRED_ONLY_ADVENTURES.includes(template.slug) &&
+          !isSecretPlaceStoryChapter(template.slug),
       );
       for (const ageBand of ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const) {
         const matching = templates.filter((template) => template.ageBands.includes(ageBand));

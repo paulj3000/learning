@@ -63,7 +63,7 @@ function stageControls(page: Page): Record<string, Locator> {
     Backpack: page.getByRole('button', { name: /^Backpack/ }),
     View: page.getByRole('button', { name: /^View: .*Change view$/ }),
     'Full screen': page.getByRole('button', { name: 'Full screen' }),
-    Exit: page.getByRole('link', { name: 'Go back to Treasure Cove' }).first(),
+    Exit: page.getByRole('button', { name: 'Back to Treasure Cove' }).first(),
   };
 }
 

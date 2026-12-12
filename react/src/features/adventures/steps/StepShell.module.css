@@ -141,3 +141,11 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* LAI-NAV-01: the picture a step asks about (StepScenePicture). */
+.scenePicture {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  height: auto;
+}
