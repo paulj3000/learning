@@ -835,7 +835,9 @@ TR2_BOUNCING_COCONUT = _tr2_pack(
         known_source_sha256="3c6312167676d7c57a2b710b9b4b6bd54febba3fd9b4a6b9f9f1d8754dc86bf1",
         fit=("x", 0.5),
         center_footprint=True,
-        kind="collectible",
+        # A prop, as the pack's kind: the creek places it as SCENERY (the engine collectible
+        # grants the ability), and a SCENERY placement takes a kit piece or a prop, never a
+        # collectible, so a "collectible" definition refused the creek's publish.
         tags=("coconut", "power-up", "pickup"),
         collision=_DRAWN_ONLY,
     ),
@@ -1501,6 +1503,29 @@ def _default_collision(asset, model: PackModel, report, *, dry_run: bool) -> Non
     report.collision.append({"asset": model.asset_id, "status": "created", **fields})
 
 
+def definition_fields(pack: ModelPack, model: PackModel) -> dict:
+    """The ContentAsset fields an import gives a new definition of `model`. A realm seed that
+    must create the row before the pack is imported (a placement needs it to validate) uses the
+    same fields, so the later import finds a matching definition instead of a kind conflict."""
+    return {
+        "kind": model.kind or pack.kind,
+        "category": model.category or pack.category,
+        "origin": AssetOrigin.DJANGO,
+        "display_name": model.display_name,
+        "description": model.description,
+        "tags": list(
+            dict.fromkeys(
+                (*pack.tags, *model.tags, *((slugify(pack.author),) if pack.tag_author else ()))
+            )
+        ),
+    }
+
+
+def pack_models(group: str) -> dict[str, tuple[ModelPack, PackModel]]:
+    """Each model of a group's packs, by asset id, with the pack it comes from."""
+    return {model.asset_id: (pack, model) for pack in packs_for(group) for model in pack.models}
+
+
 def _definition(pack, model, provenance, report, *, dry_run) -> ContentAsset | None:
     kind = model.kind or pack.kind
     asset = ContentAsset.objects.filter(asset_id=model.asset_id).first()
@@ -1524,16 +1549,7 @@ def _definition(pack, model, provenance, report, *, dry_run) -> ContentAsset | N
         return asset
     asset = ContentAsset(
         asset_id=model.asset_id,
-        kind=kind,
-        category=model.category or pack.category,
-        origin=AssetOrigin.DJANGO,
-        display_name=model.display_name,
-        description=model.description,
-        tags=list(
-            dict.fromkeys(
-                (*pack.tags, *model.tags, *((slugify(pack.author),) if pack.tag_author else ()))
-            )
-        ),
+        **definition_fields(pack, model),
         source={"provenance": provenance, "sourceNode": model.node},
     )
     asset.full_clean()

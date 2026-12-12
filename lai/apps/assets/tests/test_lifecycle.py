@@ -93,7 +93,8 @@ def test_a_retired_asset_takes_no_uploads(pip):
     pip.refresh_from_db()
     with pytest.raises(AssetActionRefused) as refused:
         upload(pip)  # a fresh one: validation refuses it first
-    assert {f.code for f in refused.value.findings} == {"asset_retired"}
+    # Errors only: report-only warnings (ASSET-VALID-01 conventions) may ride along.
+    assert {f.code for f in refused.value.findings if f.severity == "error"} == {"asset_retired"}
 
 
 # --- publishing ----------------------------------------------------------------------------------

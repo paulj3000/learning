@@ -31,6 +31,7 @@ if __name__ == "__main__":  # `python -m apps.regions.crocodile_creek_seed` rewr
 
 from django.db import transaction
 
+from apps.assets import model_packs
 from apps.catalog.models import AssetOrigin, ContentAsset, Location, RewardRule
 from apps.education.models import ChallengeSpec
 from apps.users.models import AgeBand
@@ -46,6 +47,8 @@ REGION_ID = layout.REGION_ID
 PLACE_SLUG = layout.PLACE_SLUG
 CREEK_VERSION = layout.CREEK_VERSION
 ASSET_TAG = "crocodile-creek"
+# The model packs that deliver the creek's models (`model_packs.TR2_CREEK_PACKS`).
+PACK_GROUP = "tr2-creek"
 SPAWN_ID = "cc-cp-trailhead"
 SPAWN = {"label": "the trailhead", "x": 0.0, "z": 28.0, "yaw": layout.FACING_NORTH}
 
@@ -124,6 +127,28 @@ def fill_missing_copy(region: WorldRegion) -> bool:
     return True
 
 
+def seed_asset_rows() -> dict[str, dict]:
+    """The ContentAsset rows the creek's placements need, by asset id. A model a pack delivers
+    gets the definition the pack import would create (`model_packs.definition_fields`), so a
+    later import keeps it and adds the file; every other model is a stand-in row (`ASSET_DEFS`)."""
+    packs = model_packs.pack_models(PACK_GROUP)
+    placed = {p["asset"] for p in layout.placements() if p["asset"]}
+    rows = {
+        asset_id: model_packs.definition_fields(*packs[asset_id])
+        for asset_id in sorted(placed & packs.keys())
+    }
+    for asset_id, (kind, category, name) in layout.ASSET_DEFS.items():
+        rows[asset_id] = {
+            "kind": kind,
+            "origin": AssetOrigin.DJANGO,
+            "category": category,
+            "display_name": name,
+            "description": "Crocodile Creek model. Not delivered yet; the game draws a stand-in.",
+            "tags": [ASSET_TAG],
+        }
+    return rows
+
+
 @transaction.atomic
 def seed_crocodile_creek() -> list[str]:
     """Create the rows that do not exist yet. Returns what was created."""
@@ -143,21 +168,8 @@ def seed_crocodile_creek() -> list[str]:
             f"Run load_content first (the Crocodile Creek export is missing: {error})."
         ) from error
 
-    for asset_id, (kind, category, name) in layout.ASSET_DEFS.items():
-        get_or_create(
-            ContentAsset,
-            {"asset_id": asset_id},
-            {
-                "kind": kind,
-                "origin": AssetOrigin.DJANGO,
-                "category": category,
-                "display_name": name,
-                "description": (
-                    "Crocodile Creek model. Not delivered yet; the game draws a stand-in."
-                ),
-                "tags": [ASSET_TAG],
-            },
-        )
+    for asset_id, values in seed_asset_rows().items():
+        get_or_create(ContentAsset, {"asset_id": asset_id}, values)
 
     region = get_or_create(
         WorldRegion,
@@ -268,8 +280,8 @@ def snapshot() -> dict:
             for pid, kind, entities, b in content.puzzle_rows()
         ],
         "assets": [
-            {"assetId": asset_id, "kind": kind}
-            for asset_id, (kind, _c, _n) in layout.ASSET_DEFS.items()
+            {"assetId": asset_id, "kind": row["kind"]}
+            for asset_id, row in sorted(seed_asset_rows().items())
         ],
     }
 
