@@ -16,6 +16,7 @@ import { WorldStage } from '../WorldStage';
 import { GameplayMenus, type GameplayMenu } from '../GameplayMenus';
 import { WorldHud, type WorldHudBackpackItem } from '../WorldHud';
 import { PlatformingChoiceControl } from '../PlatformingChoiceControl';
+import { GuideArrow } from '../GuideArrow';
 import { WorldEngineEventBus } from '../worldEngineEvents';
 import {
   areRequirementsMet,
@@ -57,6 +58,7 @@ import {
   zoneEnterMessage,
 } from './manifestBindings';
 import { WorldActionPanel } from './WorldActionPanel';
+import { signText } from './signCopy';
 import type { AnyGameplayEvent } from '@lai/game-engine/contracts';
 import {
   EXPLORE_ADVENTURE_PREFIX,
@@ -67,7 +69,18 @@ import type { LocationViewExtensionRegistry } from './viewExtensionRegistry';
 import { SOURCE_VIEW_EXTENSIONS } from '../extensions/viewExtensions';
 import { chooseRenderQuality, deviceHintsFromNavigator } from './visual/renderQuality';
 import { prefersReducedMotion } from '../../../../lib/motionPreference';
-import { createPendingWrites, useExitParticipant } from '../../../portal/exit';
+import {
+  createPendingWrites,
+  portalPath,
+  useExitParticipant,
+  useIslandExit,
+} from '../../../portal/exit';
+import {
+  destinationForRegion,
+  WELCOME_HARBOR_TITLE,
+} from '../../../portal/destinations/destinations';
+import { safeReturnPath } from '../../../portal/destinations/safePath';
+import { standardExits } from '../../../portal/destinations/standardExits';
 import {
   loadCameraPreference,
   loadSprintModePreference,
@@ -306,6 +319,23 @@ export function ThreeLocationWorldView({
     visit and quietly do nothing.
   */
   const [engine, setEngine] = useState<LocationEngine | null>(null);
+  // GitHub #221: guidance toward the next activity, only where the manifest opts in.
+  const guidanceOn = readyManifest?.guidance?.nextActivity === true;
+  const [guideTarget, setGuideTarget] = useState<string | null>(null);
+  const guide = useMemo(
+    () =>
+      guidanceOn && engine
+        ? {
+            setTarget: (entityId: string | null) => {
+              const shown = engine.guide?.setTarget(entityId) ?? false;
+              setGuideTarget(shown ? entityId : null);
+            },
+            pulse: (seconds?: number) => engine.guide?.pulse(seconds),
+          }
+        : null,
+    [guidanceOn, engine],
+  );
+  const guideBearing = useCallback(() => engineRef.current?.guide?.bearing() ?? null, []);
   /*
     LAI-JMP-01a: the perspective. The child's saved choice goes into the
     engine; the engine reports every change (V, the HUD button, the gamepad,
@@ -563,6 +593,20 @@ export function ThreeLocationWorldView({
     if (panelOpen) engine?.resetInput?.();
   }, [panelOpen, engine]);
 
+  /* D-NAV-16: in child mode the top bar holds the standard exits. */
+  const islandExit = useIslandExit();
+
+  /* LAI-NAV-04 (contract R3): the browser tab names the destination too. */
+  const sceneTitle = manifest ? sceneTitleFor(manifest) : null;
+  useEffect(() => {
+    if (!sceneTitle) return;
+    const previous = document.title;
+    document.title = `${sceneTitle} | Learning Adventure Island`;
+    return () => {
+      document.title = previous;
+    };
+  }, [sceneTitle]);
+
   if (manifestState.status === 'not-found' || manifestState.status === 'error') {
     return (
       <div className={styles.wrapper}>
@@ -571,9 +615,12 @@ export function ThreeLocationWorldView({
             ? "This part of the island isn't open yet."
             : "This part of the island couldn't be loaded. Please try again later."}
         </p>
-        <Link className={styles.altNavLink} to={`/island/${childId}`}>
-          Go back to the harbor
-        </Link>
+        {/* In child mode the top bar's standard exits lead out (D-NAV-16). */}
+        {islandExit ? null : (
+          <Link className={styles.altNavLink} to={portalPath(childId, { kind: 'island-explorer' })}>
+            {HARBOR_EXIT_LABEL}
+          </Link>
+        )}
       </div>
     );
   }
@@ -601,9 +648,12 @@ export function ThreeLocationWorldView({
           {manifest.copy.locked ??
             'This part of the island has not been discovered yet. Maybe a new story will lead you here.'}
         </p>
-        <Link className={styles.altNavLink} to={`/island/${childId}`}>
-          Back to the map
-        </Link>
+        {/* In child mode the top bar's standard exits lead out (D-NAV-16). */}
+        {islandExit ? null : (
+          <Link className={styles.altNavLink} to={portalPath(childId, { kind: 'island-explorer' })}>
+            {HARBOR_EXIT_LABEL}
+          </Link>
+        )}
       </div>
     );
   }
@@ -647,9 +697,9 @@ export function ThreeLocationWorldView({
     return Companion ? [{ id: binding.extensionId, Companion, config: binding.config }] : [];
   });
   const thingsToDo = availableInteractions(manifest, snapshot.context);
-  const altNavPath = manifest.copy.altNav.to
-    ? `/island/${childId}/${manifest.copy.altNav.to}`
-    : `/island/${childId}`;
+  const exit = sceneExit(childId, manifest);
+  const signs = visibleSignTexts(manifest, snapshot.context);
+  const title = sceneTitleFor(manifest);
 
   const statusLine = resolveStatusLine(manifest, snapshot.context);
   const thingsToDoNotes = resolveThingsToDoNotes(manifest, snapshot.context);
@@ -769,7 +819,17 @@ export function ThreeLocationWorldView({
 
   return (
     <div className={styles.wrapper}>
+      {/* LAI-NAV-04 (contract R3): the child sees where they are. */}
+      <h1 className={styles.sceneTitle}>{title}</h1>
       <p className={styles.instructions}>{manifest.copy.instructions}</p>
+      {/* D24: a sign's words are drawn in the scene; this keeps them for screen readers too. */}
+      {signs.length > 0 ? (
+        <ul className="sr-only" aria-label="Signs here">
+          {signs.map((text, index) => (
+            <li key={`${index}:${text}`}>{text}</li>
+          ))}
+        </ul>
+      ) : null}
       {snapshot.unavailable && manifest.copy.progressUnavailable ? (
         <p className={styles.status}>{manifest.copy.progressUnavailable}</p>
       ) : null}
@@ -816,6 +876,9 @@ export function ThreeLocationWorldView({
             setCameraModeState(ready.cameraMode?.() ?? null);
           }}
         />
+        {guide && guideTarget && !openInteraction && !claimed && !openExtension ? (
+          <GuideArrow bearing={guideBearing} />
+        ) : null}
         <WorldHud
           questCue={companionQuestCue ?? snapshot.questCue}
           companionName={snapshot.companionName}
@@ -826,7 +889,7 @@ export function ThreeLocationWorldView({
             ? {
                 focusAction: focusedAction,
                 onInteract: () => engineRef.current?.interact(),
-                exitLink: { label: manifest.copy.altNav.label, to: altNavPath },
+                ...(exit ? { exitLink: { label: exit.label, to: exit.href } } : {}),
               }
             : {})}
           showBackpack={!companionOwnsBackpack}
@@ -882,6 +945,7 @@ export function ThreeLocationWorldView({
           hudSlot={hudSlot}
           speechSlot={speechSlot}
           refreshWorld={refreshWorld}
+          guide={guide}
         />
       ))}
       {openInteraction ? (
@@ -894,9 +958,16 @@ export function ThreeLocationWorldView({
           regionId={manifest.regionId}
         />
       ) : null}
-      <Link className={styles.altNavLink} to={altNavPath}>
-        {manifest.copy.altNav.label}
-      </Link>
+      {/*
+        D-NAV-16: the standard exits are in the top bar (and the stage in full screen). The scene
+        adds only an authored alternative they do not cover, such as the 2D page (R6): the HUD's
+        under interaction assist, else this link.
+      */}
+      {exit && !interactionAssist ? (
+        <Link className={styles.altNavLink} to={exit.href}>
+          {exit.label}
+        </Link>
+      ) : null}
     </div>
   );
 }
@@ -924,4 +995,52 @@ export function bridgeCheckpointLabels(
     }
   }
   return labels;
+}
+
+/** The label of a link that really goes to the Welcome Harbor page (owner decision D1-R). */
+const HARBOR_EXIT_LABEL = `Back to ${WELCOME_HARBOR_TITLE}`;
+const LEGACY_HARBOR_LABEL = /(go back to the (harbor|island map))|back to the map/i;
+
+/** LAI-NAV-04 (R3): the registered destination's title, else the manifest's own. */
+function sceneTitleFor(manifest: ThreeLocationManifest): string {
+  return destinationForRegion(manifest.regionId)?.title ?? manifest.title;
+}
+
+/**
+ * LAI-NAV-04, D-NAV-16: the scene's own extra exit, if it has one the standard exits
+ * (`standardExits`) do not already cover. That is only an authored target (`copy.altNav.to`),
+ * such as the "prefer not to walk in 3D" Place page (R6 accessible fallback), kept with its
+ * authored words. The harbor, the Realm, "Leave island" and the step back within the adventure
+ * (the creek to the cove) are standard exits, so a scene never repeats them.
+ */
+export function sceneExit(
+  childId: string,
+  manifest: ThreeLocationManifest,
+): { href: string; label: string } | null {
+  const { to, label } = manifest.copy.altNav;
+  if (!to || LEGACY_HARBOR_LABEL.test(label)) return null;
+  const href = safeReturnPath(childId, `${portalPath(childId, { kind: 'island-explorer' })}/${to}`);
+  if (!href) return null;
+  const scenePath = portalPath(childId, { kind: 'area', regionId: manifest.regionId });
+  const covered = standardExits({ childId, pathname: scenePath }).some(
+    (exit) => exit.href === href,
+  );
+  return covered ? null : { href, label };
+}
+
+/** D24: the words of every sign present in the scene now, for the accessible "Signs here" list. */
+export function visibleSignTexts(
+  manifest: ThreeLocationManifest,
+  context: Parameters<typeof areRequirementsMet>[1],
+): string[] {
+  const texts: string[] = [];
+  for (const item of manifest.scenery) {
+    if (item.sign && areRequirementsMet(item.requirements, context))
+      texts.push(signText(item.sign));
+  }
+  for (const prop of manifest.props) {
+    if (prop.sign && areRequirementsMet(prop.requirements, context))
+      texts.push(signText(prop.sign));
+  }
+  return texts;
 }

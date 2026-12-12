@@ -22,6 +22,15 @@ import type { AdventureDefinition } from '../engine/types';
  * - a hint ladder that scaffolds method rather than naming the answer until
  *   the last rung.
  *
+ * Stage 1 (LAI-NAV-01, M-WH-4, owner decision 2026-12-06): an Explorer reaching the broken
+ * bridge from the harbour used to land here and set a tide gate on a bridge that was never
+ * mended, so the harbour bridge stayed broken for them. The adventure now mends the bridge
+ * first, at Explorer scale (numbers past ten, a two-step plank and nail problem), recording
+ * the same `BRIDGE_REPAIRED` the younger bands record, and then continues into the tide gate
+ * unchanged. The tide-gate step ids, answers and `TIDE_GATE_SET` are as before; version stays
+ * 1 (LAI 06: in-flight sessions grade from their pinned bodies). Replaying with the bridge
+ * already mended records nothing twice: world changes are unique per (child, place, key).
+ *
  * It records its own `TIDE_GATE_SET` world change rather than reusing
  * `BRIDGE_REPAIRED`: this is a different act at the same place, and reusing
  * the bridge key would tell the island a bridge had been repaired that never
@@ -34,8 +43,89 @@ export const THE_TIDE_GATE_CALCULATION: AdventureDefinition = {
   title: 'The Tide Gate Calculation',
   locationSlug: 'pirate-builder-bay',
   ageBands: ['EXPLORER'],
-  entryStepId: 'pip-has-a-problem',
+  entryStepId: 'explorer-bridge-arrives',
   steps: [
+    {
+      id: 'explorer-bridge-arrives',
+      type: 'NARRATIVE',
+      objectiveIds: [],
+      presentation: {
+        kind: 'narrative',
+        speaker: 'Pirate Pip',
+        text: 'Ahoy, explorer! The Moonlight Bridge has planks missing, so nobody can cross. Help me work out what we need to mend it. Then we will make sure the tide cannot wash it away.',
+        scene: { kind: 'bridge', planks: 16, missing: [1, 4, 8, 9, 13] },
+      },
+      transitions: [{ when: 'always', nextStepId: 'planks-still-in-place' }],
+      fallback: { text: 'Pip needs help mending the Moonlight Bridge.' },
+    },
+    {
+      id: 'planks-still-in-place',
+      type: 'NUMBER_INPUT',
+      objectiveIds: ['counting-sets'],
+      presentation: {
+        kind: 'number-input',
+        prompt:
+          'The bridge deck holds 16 planks when it is whole. Look at the bridge: each gap has a yellow circle. How many planks are still in place?',
+        correctValue: 11,
+        scene: { kind: 'bridge', planks: 16, missing: [1, 4, 8, 9, 13] },
+      },
+      transitions: [
+        { when: 'correct', nextStepId: 'nails-for-the-new-planks' },
+        { when: 'incorrect', nextStepId: 'planks-still-in-place' },
+      ],
+      hintPolicy: {
+        ladder: [
+          'Take your time. You can count the planks, or count the gaps and work it out.',
+          'Count the yellow circles first. Each one is a missing plank.',
+          'There are 5 gaps. A whole deck has 16 planks.',
+          '16 take away 5: 16 take away 6 is 10, so 16 take away 5 is one more.',
+          'There are 11 planks still in place. Type 11 to keep going.',
+        ],
+      },
+      fallback: { text: 'There are 11 planks still in place.' },
+    },
+    {
+      id: 'nails-for-the-new-planks',
+      type: 'NUMBER_INPUT',
+      objectiveIds: ['multiplication-facts'],
+      presentation: {
+        kind: 'number-input',
+        prompt:
+          'Each new plank needs 4 nails to hold it down. How many nails does Pip need for all 5 new planks?',
+        correctValue: 20,
+        scene: { kind: 'bridge', planks: 16, missing: [1, 4, 8, 9, 13] },
+      },
+      transitions: [
+        { when: 'correct', nextStepId: 'bridge-mended' },
+        { when: 'incorrect', nextStepId: 'nails-for-the-new-planks' },
+      ],
+      hintPolicy: {
+        ladder: [
+          'Good. Now think about the nails, not the planks.',
+          'Every new plank needs the same number of nails: 4.',
+          'There are 5 new planks, so you need 5 groups of 4 nails.',
+          'Count in fours: 4, 8, 12, 16, and one more group.',
+          'Pip needs 20 nails. Type 20 to keep going.',
+        ],
+      },
+      fallback: { text: 'Five planks with 4 nails each need 20 nails.' },
+    },
+    {
+      id: 'bridge-mended',
+      type: 'WORLD_CHANGE',
+      objectiveIds: [],
+      presentation: {
+        kind: 'world-change',
+        text: 'Hammer, nails, and five new planks. The Moonlight Bridge is whole again!',
+        payload: {
+          changeType: 'REPAIR',
+          changeKey: 'BRIDGE_REPAIRED',
+          locationSlug: 'pirate-builder-bay',
+        },
+      },
+      transitions: [{ when: 'always', nextStepId: 'pip-has-a-problem' }],
+      fallback: { text: 'The Moonlight Bridge is mended.' },
+    },
     {
       id: 'pip-has-a-problem',
       type: 'NARRATIVE',

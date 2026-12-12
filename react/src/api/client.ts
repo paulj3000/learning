@@ -1,4 +1,5 @@
 import { ApiError, kindForStatus, type ValidationDetail } from './errors';
+import { reportSessionExpired } from './sessionExpiry';
 
 /**
  * A minimal JSON client for the Django API (TR-6). It knows the transport
@@ -9,7 +10,11 @@ import { ApiError, kindForStatus, type ValidationDetail } from './errors';
  *   without a network call.
  * - A 401 is retried exactly once with a forced token refresh, so an access
  *   token that expired a moment ago does not look like a signed-out parent.
- *   A second 401 is `unauthenticated`: the parent must sign in again.
+ *   A second 401 is `unauthenticated`: the parent must sign in again. It is
+ *   also reported as the end of the session (`onSessionExpired`, by default
+ *   the app-wide `reportSessionExpired`), as is a token that disappeared, so
+ *   the auth layer can send the parent to sign in and back (LAI-NAV-08).
+ *   A token that could not be read in time is not: that is a slow network.
  * - A 503 is `unavailable` and never treated as signed out (ADR-024).
  * - With `provisionAccount`, a `403 account_not_provisioned` (a valid
  *   Cognito sign-in whose parent account Django has not set up yet) is
@@ -41,6 +46,8 @@ export interface ApiClientOptions {
   provisionAccount?: boolean;
   /** Bound on each request; see above. */
   timeoutMs?: number;
+  /** Called when Django refuses the session; defaults to `reportSessionExpired`. */
+  onSessionExpired?: () => void;
 }
 
 export interface RequestOptions {
@@ -72,6 +79,7 @@ export const ACCOUNT_SETUP_FAILED = 'account_setup_failed';
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   const timeoutMs = options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+  const sessionExpired = options.onSessionExpired ?? reportSessionExpired;
 
   async function send(
     method: HttpMethod,
@@ -86,7 +94,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       if (request.signal?.aborted) throw new ApiError('aborted');
       throw new ApiError('unauthenticated', { code: 'token_unavailable' });
     }
-    if (!token) throw new ApiError('unauthenticated', { code: 'not_signed_in' });
+    if (!token) {
+      sessionExpired();
+      throw new ApiError('unauthenticated', { code: 'not_signed_in' });
+    }
 
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -138,7 +149,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     request: RequestOptions,
   ): Promise<ApiResponse> {
     let response = await send(method, path, request, false);
-    if (response.status === 401) response = await send(method, path, request, true);
+    if (response.status === 401) {
+      response = await send(method, path, request, true);
+      if (response.status === 401) sessionExpired();
+    }
     if (response.ok && request.responseType === 'blob') {
       return { status: response.status, data: await readBlob(response, request.signal) };
     }

@@ -11,12 +11,18 @@ import { ChildHomeDashboard, type ChildHomeState } from '../features/child-home/
 import { WELCOME_HARBOR_REGION_ID } from '../features/discovery/checkpoints';
 import { isLeftIslandState, LEAVE_ISLAND_COPY, realmExplorerPath } from '../features/portal/exit';
 import { PortalButton } from '../features/portal/ui';
+import { DESTINATIONS, resolveDestination } from '../features/portal/destinations/destinations';
 import type { ChildProfile } from '../features/child-profile/api';
+
+/** The harbor page's primary entry into the 3D harbor (owner decision D1). */
+export const WALK_HARBOR_LABEL = 'Walk the harbor and fix the bridge';
+
+const FAMILY_PAGE_LABEL = 'Back to your family page';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
 /**
- * The child's homepage. The dashboard comes from Django's home summary (AP-02), and the Realms
+ * Welcome Harbor, the child's homepage (LAI-NAV-04, owner decision D1). The dashboard comes from Django's home summary (AP-02), and the Realms
  * live on their own page, the Realm Explorer (AP-03), which Home links to. Django is the only
  * backend (AMP-03). Chatty is the only companion, so no companion step is shown here.
  */
@@ -71,15 +77,44 @@ export function WelcomeHarbor() {
   if (loadState === 'loading') {
     return <p>Loading the island...</p>;
   }
+  /*
+    LAI-NAV-08 (folded in by LAI-NAV-04): neither state is a dead end. The copy is the same for a
+    missing child and another family's child (contract R5), so it never confirms an id exists.
+  */
   if (loadState === 'not-found') {
-    return <p role="alert">We could not find that child profile.</p>;
+    return (
+      <div>
+        <p role="alert">We could not find that child profile.</p>
+        <Link to="/home">{FAMILY_PAGE_LABEL}</Link>
+      </div>
+    );
   }
   if (loadState === 'error') {
-    return <p role="alert">Something went wrong loading the island.</p>;
+    return (
+      <div>
+        <p role="alert">Something went wrong loading the island.</p>
+        <Link to="/home">{FAMILY_PAGE_LABEL}</Link>
+      </div>
+    );
   }
   if (!childId || !childProfile) {
     return null;
   }
+
+  const harbor = DESTINATIONS['welcome-harbor'];
+  const walkHref = locationWorldPath(childId, WELCOME_HARBOR_REGION_ID);
+  const walkPrimary = childProfile.ageBand !== 'SPROUT';
+  /*
+    Owner decision 2026-12-06: Clockwork Harbor gets an entry tile here (client-only; a Django
+    Place can follow). Ungated today (`ISLAND_LOCATIONS`); the 3D route still asks the server, and
+    a locked result shows calm copy and no link (R5).
+  */
+  const clockwork = resolveDestination({
+    childId,
+    destinationId: 'clockwork-harbor',
+    ageBand: childProfile.ageBand,
+    available: true,
+  });
 
   return (
     <IslandLayout childId={childId}>
@@ -102,11 +137,17 @@ export function WelcomeHarbor() {
               size="large"
             />
           </span>
+          {/*
+            LAI-NAV-04 (owner decision D1, 2026-12-06): this page IS Welcome Harbor, the place every
+            "Go back to the harbor" lands, so its heading names it (contract R3).
+          */}
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="m-0 text-lg font-semibold text-white">Adventure Island</p>
             <h1 id="welcome-heading" className="m-0 font-display text-3xl text-white md:text-4xl">
-              Welcome back, {childProfile.nickname}!
+              {harbor.title}
             </h1>
+            <p className="m-0 text-lg font-semibold text-white">
+              Welcome back, {childProfile.nickname}!
+            </p>
           </div>
         </div>
         {leftIsland ? (
@@ -128,6 +169,29 @@ export function WelcomeHarbor() {
           </p>
         </div>
       </section>
+
+      {/*
+        LAI-NAV-04 (D1): the harbor's own playable entry, the 3D harbor with Pip and the broken
+        bridge. Primary for Pathfinders and Explorers; Sprouts keep the card hub, so for them it
+        stays in "More to explore" below until the Sprouts 3D gate (ADR-008, LAI-2303) allows it.
+      */}
+      {walkPrimary ? (
+        <section
+          aria-labelledby="harbor-walk-heading"
+          data-portal="harbor-walk"
+          className="flex w-full max-w-5xl flex-col gap-3 rounded-3xl border-2 border-ocean-100 bg-ocean-50 p-6 text-ink shadow-sm md:flex-row md:items-center md:justify-between"
+        >
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 id="harbor-walk-heading" className="m-0 font-display text-2xl text-ocean-900">
+              <span aria-hidden="true">🌉 </span>The harbor bridge is broken
+            </h2>
+            <p className="m-0">Walk around the harbor, say hello to Pip and help fix the bridge.</p>
+          </div>
+          <PortalButton asChild tone="treasure" size="lg">
+            <Link to={walkHref}>{WALK_HARBOR_LABEL}</Link>
+          </PortalButton>
+        </section>
+      ) : null}
 
       {/* AP-02 dashboard, then the way to the Realms (the Realm Explorer, AP-03). */}
       <ChildHomeDashboard childId={childId} state={home} />
@@ -165,11 +229,11 @@ export function WelcomeHarbor() {
               <Link to={`/island/${childId}/quests`}>Open your quest journal (new!)</Link>
             </PortalButton>
           </li>
-          <li className="flex">
-            <PortalButton asChild tone="tropical" size="lg" block>
-              <Link to={`/island/${childId}/world`}>Try walking around the island (new!)</Link>
-            </PortalButton>
-          </li>
+          {/*
+            LAI-NAV-04: the Phaser harbor tile ("Try walking around the island") left the page
+            under the owner rule of 2026-12-06 (no Phaser view in the primary flow). Its URL,
+            /island/:childId/world, still works.
+          */}
           {/*
             Phase 15 replaced the single hardcoded "read The Dragon of Ember
             Mountain" link with the Adventure Library, which age-gates and
@@ -205,12 +269,23 @@ export function WelcomeHarbor() {
             alternative way to explore.
           */}
           <li className="flex">
-            <PortalButton asChild tone="treasure" size="lg" block>
-              <Link to={locationWorldPath(childId, WELCOME_HARBOR_REGION_ID)}>
-                Explore the harbor in 3D (new!)
-              </Link>
-            </PortalButton>
+            {clockwork.status === 'open' ? (
+              <PortalButton asChild tone="ocean" size="lg" block>
+                <Link to={clockwork.href}>Visit {clockwork.destination.title}</Link>
+              </PortalButton>
+            ) : clockwork.status === 'locked' ? (
+              <p className="m-0 rounded-2xl bg-sand px-4 py-2 text-ink">
+                {clockwork.hint ?? `${clockwork.destination.title} is not open yet.`}
+              </p>
+            ) : null}
           </li>
+          {walkPrimary ? null : (
+            <li className="flex">
+              <PortalButton asChild tone="treasure" size="lg" block>
+                <Link to={walkHref}>Explore the harbor in 3D (new!)</Link>
+              </PortalButton>
+            </li>
+          )}
         </ul>
       </section>
     </IslandLayout>
