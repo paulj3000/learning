@@ -51,7 +51,18 @@ interface KnownFinding {
  */
 const NAV_ENGINE_01 = 'https://trello.com/c/JphjTJM7';
 
+/** LAI-NAV-02c: found on 2026-12-12 against `main` at 8c888709 (after #288), with its own card. */
+const LAI_NAV_02C = 'https://trello.com/c/9CByscz4';
+
 const KNOWN_FINDINGS: readonly KnownFinding[] = [
+  {
+    key: 'REQUIRED_INTERACTION_UNREACHABLE|storykeeper-castle|castle-writing-room-door',
+    card: LAI_NAV_02C,
+    note:
+      'Great Library: the always-open Writing Room door (LAI-NAV-02, D-NAV-02-B, every band) is ' +
+      'not reachable on foot from the castle entrance in the Pathfinder and Explorer variants ' +
+      '(engine isReachable; the Sprouts variant is clear). #314 does not fix it.',
+  },
   {
     key: 'REQUIRED_INTERACTION_UNREACHABLE|storykeeper-castle|castle-painted-words',
     card: NAV_ENGINE_01,

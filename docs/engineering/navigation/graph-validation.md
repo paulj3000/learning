@@ -94,6 +94,12 @@ They are not fixed here because this ticket does not edit manifests.
 | `REQUIRED_INTERACTION_UNREACHABLE\|storykeeper-castle\|castle-painted-words-again` | Same zone as above (the replay after `STUDIO_PAGE_MENDED`). |
 | `REQUIRED_STEP_NO_WALK_ROUTE\|storykeeper-castle\|secret-door-chapter-1-three-clues:order-the-clues:clue-note` | Great Library: the 0.3 m `storybook-pathway` pads (switched and hidden until their signal; under the existing rule their rest box always blocks) and the storybook dais close the strip along the north shelves. `library-clue-note` at (12, -2.4) is 3.3 m from the nearest walkable cell, beyond its 2.5 m approach range. Once the pads appear they are real 0.3 m obstacles. |
 
+| `REQUIRED_INTERACTION_UNREACHABLE\|storykeeper-castle\|castle-writing-room-door` | Added 2026-12-12 on `main` `8c888709`, with its own card [LAI-NAV-02c](https://trello.com/c/9CByscz4). Great Library: the always-open Writing Room door from LAI-NAV-02 (#288, D-NAV-02-B, for every band; zone x 9.45 to 10.4, z -3.1 to -2.35). The engine's `isReachable` from `storykeeper-castle:entrance` finds no walking route for the Pathfinder and Explorer variants; the Sprouts variant is clear. #314 does not change this. |
+
+**#314 (LAI-NAV-02b) fixes the first three entries.** On a local merge of #314 into this branch
+on 2026-12-12, those three no longer occur. Whichever PR merges second removes them (owner
+direction, recorded on #302 and the NAV-ENGINE-01 card on 2026-12-08).
+
 No orphaned NAVIGATE targets and no spawns or checkpoints off walkable ground were found.
 
 ## Limits
@@ -114,3 +120,8 @@ No orphaned NAVIGATE targets and no spawns or checkpoints off walkable ground we
 cd game && npx vitest run src/navigation/graphValidation.test.ts
 cd react && npx vitest run src/features/island-map/three/runtime/navigationGraphValidation.test.ts
 ```
+
+**In CI.** The shipped-scene test runs in the "Typecheck, lint, unit test, build" job through
+`npm run test` (the React workspace's Vitest). That script does not run the `game/` workspace's
+tests, so the job has its own step for the engine's navigation tests,
+`npm run test -w @lai/game-engine -- src/navigation`, which covers the validator's unit tests.
