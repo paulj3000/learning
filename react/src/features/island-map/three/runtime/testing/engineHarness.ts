@@ -150,7 +150,12 @@ export function mount(
       loadModel: options.loadModel ?? (async () => standingBox()),
       instanced:
         options.instanced ??
-        vi.fn(async () => new Mesh(new BoxGeometry(), new MeshBasicMaterial())),
+        // Held by the scope, as `acquireInstancedMesh` holds a real one.
+        vi.fn(async (_assetId, _placements, scope) => {
+          const mesh = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+          scope.track(() => mesh.geometry.dispose());
+          return mesh;
+        }),
       withLod: vi.fn(async () => new Group()),
       ...(options.collisionProfiles ? { collisionProfiles: options.collisionProfiles } : {}),
       ...(options.attachRenderer ? { attachRenderer: options.attachRenderer } : {}),

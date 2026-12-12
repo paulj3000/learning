@@ -1778,8 +1778,9 @@ does not depend on them.
 - **Tests:** `assets/scenePreload.test.ts` (14 tests).
 - **Location scene entry (ASSET-ADOPT-01, 2026-12-12).** `createLocationEngine` now preloads every
   scene it builds:
-  - **The scope.** On entry the engine creates one `ResourceScope`, named `location:<regionId>`, and
-    calls the optional dependency `assets.preloadScene(sceneId, scope)`. The scene id is the
+  - **The scope.** The engine has one `ResourceScope` per scene, `location-assets` (LAI-16, #385),
+    which also holds its instanced meshes. On entry it calls the optional dependency
+    `assets.preloadScene(sceneId, scope)` with that scope. The scene id is the
     manifest's `locationSlug`, or its `regionId` when it has none, which are the keys
     `getLocationAssets` matches.
   - **The default.** `DEFAULT_LOCATION_ENGINE_DEPS` wires `preloadScene(sceneId, scope, { onMissing:
