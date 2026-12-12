@@ -34,6 +34,11 @@ Order, enforced here and nowhere else (CLAUDE.md section 7, docs/AI_SERVICE.md s
 9. Model disposition REDIRECT or STOP: the redirect line, a SafetyEvent (OUTPUT).
 10. Otherwise the validated turn.
 
+Malformed values (`providers/structured.py:check_values`, child-facing) are refused just before
+step 7, whatever provider produced the reply: a string with a lone surrogate, NUL, other control
+character or bidirectional override, a non-finite number or an absurdly deep value is
+INVALID_SCHEMA / INVALID_RESPONSE with authored content.
+
 Steps 2 to 10 always write one audit row, one `ai.turn` metric line and one `ai.cost` line,
 whatever happened. Nothing in this module writes progress, rewards, mastery or session state.
 """
@@ -62,6 +67,7 @@ from ..providers.base import (
     ProviderError,
 )
 from ..providers.privacy import PrivacyReviewError
+from ..providers.structured import check_values
 from . import auditing, circuit, response_cache, usage
 from .costs import estimate_microusd
 from .safety import screen_untrusted_text
@@ -368,6 +374,13 @@ def _checked(spec: TurnSpec, audit: auditing.AuditFields, output, *, response=No
             SafetyAction.REPLACED_WITH_FALLBACK,
         )
         return (spec.redirect("REDIRECT"), event), "SAFETY"
+
+    try:
+        check_values(output, child_facing=True)
+    except InvalidModelResponse:
+        audit.validation_status = Status.INVALID_SCHEMA
+        audit.failure_category = FailureCategory.INVALID_RESPONSE
+        return spec.fallback(True), "FALLBACK"
 
     result = spec.validate(output)
     if not result.valid:

@@ -114,7 +114,13 @@ quest's authored title and stage heading. `recent_level` is not yet computed ser
    with failure category `KILL_SWITCH` or `RATE_LIMIT_UNAVAILABLE` when that was the cause.
 4. Provider from settings; a misconfiguration fails closed (`ERROR`/`CONFIGURATION`).
 5. Model call. Timeout, throttle, access denied, unavailable: `ERROR` with that category.
-   Unparseable reply: `INVALID_SCHEMA`.
+   Unparseable or malformed reply: `INVALID_SCHEMA` / `INVALID_RESPONSE` with authored content.
+   This is defined once in `providers/structured.py`. The JSON parser refuses NaN or Infinity, a
+   key repeated in one object, and nesting deep enough to raise RecursionError. Before step 7,
+   for every provider and the cache, `check_values` refuses a string with a lone surrogate, a
+   NUL, another control character (tab, newline and carriage return excepted) or a
+   bidirectional override (U+202A to U+202E), a non-finite number, and nesting deeper than 16
+   levels. Before this check, a lone surrogate in a turn made the response fail with HTTP 500.
 6. Guardrail intervened: `BLOCKED_GUARDRAIL`, the redirect line, a SafetyEvent (SYSTEM).
 7. Contract validation (exact ports of the TypeScript validators): `INVALID_CONTENT`.
 8. Django output policy (`content_safety.output_violations`): secrecy, dependency, claims of
