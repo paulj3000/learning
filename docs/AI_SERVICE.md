@@ -180,6 +180,35 @@ external provider is enabled.
 | `LAI_AI_ALLOW_CLIENT_AUTHORED` | `true` | must stay on until every caller has a server context (section 11) |
 | `LAI_AI_AUDIT_RETENTION_DAYS` | unset | no approved period; `ai_retention` refuses without one |
 
+**AI engine settings (LAI-AI-20).** Declared in `config/settings/base.py` from the environment
+with exactly the defaults the code used before, so an empty environment changes nothing. A
+malformed or out-of-range value fails closed: the settings module raises `ImproperlyConfigured`
+at start-up, and the cost settings are checked again on every turn by `apps/ai/cost_settings.py`
+(a bad value there gives `CONFIGURATION`, authored content, no model call). Booleans are on only
+for `1`, `true`, `yes` or `on`; anything else is off. Lists are comma-separated. Any non-default
+value is an owner decision; the cache in particular stays off.
+
+| Setting | Default | Format and range | Owner |
+|---|---|---|---|
+| `LAI_AI_ADVENTURE_ENGINE_ENABLED` | `false` | bool; the engine answers at all | AI-02 |
+| `LAI_AI_ADVENTURE_ENGINE_REALMS` | empty | comma-separated realm ids; a realm not listed is `DISABLED` | AI-02 |
+| `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` | `false` | bool; off means deterministic, no model call | AI-02 |
+| `LAI_AI_MODEL_ROUTES` | empty (`{}`) | JSON object, `{"route": ["provider:model-id", ...]}`, key `"*"` for other routes, at most two entries (second is the fallback); an entry may be `{"provider": ..., "model_id": ...}`. A value that is not this shape fails at start-up; an unknown, not-enabled or unapproved target fails the turn (`docs/AI_PROVIDERS.md`) | AI-16 |
+| `LAI_AI_ENABLED_PROVIDERS` | empty, meaning `[LAI_AI_PROVIDER]` | comma-separated providers a route may name | AI-16 |
+| `LAI_AI_APPROVED_MODEL_IDS` | empty, meaning `[LAI_AI_MODEL_ID]` | comma-separated model ids an external provider may be routed to | AI-16 |
+| `LAI_AI_SESSION_TOKENS_PER_DAY` | 120000 | integer, 1000 to 5,000,000 | AI-17 |
+| `LAI_AI_CHILD_TOKENS_PER_DAY` | 400000 | integer, 1000 to 20,000,000 | AI-17 |
+| `LAI_AI_RESPONSE_CACHE_ENABLED` | `false` | bool; **off**, turning it on is an owner decision | AI-17 |
+| `LAI_AI_RESPONSE_CACHE_TTL_SECONDS` | 3600 | integer, 1 to 86400 | AI-17 |
+| `LAI_AI_RESPONSE_CACHE_MAX_ENTRIES` | 2000 | integer, 1 to 100000 | AI-17 |
+| `LAI_AI_BREAKER_FAILURES` | 5 | integer, 0 (breaker off) to 1000 | AI-17 |
+| `LAI_AI_BREAKER_WINDOW_SECONDS` | 30 | integer, 1 to 3600 | AI-17 |
+| `LAI_AI_BREAKER_OPEN_SECONDS` | 30 | integer, 1 to 3600 | AI-17 |
+
+Tests: `lai/apps/ai/tests/test_ai_engine_settings.py` (defaults equal the modules' defaults and
+behave exactly like absent settings; parsing; bounds kept in step with `cost_settings.BOUNDS`;
+malformed integers, routes and booleans fail closed).
+
 **Shared limits (LAI-0708).** PostgreSQL counters (`AIUsageCounter`), one atomic
 `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` per scope and window, so they hold across
 gunicorn workers and EC2 instances without adding Redis (the database is already shared;
