@@ -18,6 +18,11 @@ What it does, through the same services the Django Admin uses (nothing bypasses 
 5. `--publish`: validates and publishes an NPC release (children only ever see a release).
 
 Prerequisite: `seed_npc_pip` (Pip's character and placement).
+
+Quarantined (owner decision D-LIC-2, 2026-12-07): the mesh's source and licence are not recorded,
+so `npc-pip-pirate` is on `apps.assets.licences.QUARANTINED` and this command refuses before it
+uploads anything. It works again only once a reviewed change records the owner's provenance in
+`docs/ASSET_LICENCES.md` and takes the asset off that list.
 """
 
 from __future__ import annotations
@@ -28,6 +33,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from apps.assets.licences import quarantine_reason
 from apps.assets.models import VersionStatus
 from apps.assets.services import AssetActionRefused, publish_version, upload_version
 from apps.catalog.models import AssetCategory, AssetOrigin, ContentAsset
@@ -135,6 +141,12 @@ class Command(BaseCommand):
         parser.add_argument("--publish", action="store_true", help="Publish an NPC release.")
 
     def handle(self, *args, file=None, use_in_cove: bool = False, publish: bool = False, **opts):
+        quarantined = quarantine_reason(pip.PIRATE_ASSET_ID)
+        if quarantined is not None:
+            raise CommandError(
+                f"{pip.PIRATE_ASSET_ID} is not shippable until the owner supplies its provenance: "
+                f"{quarantined}. Nothing was uploaded or changed; Pip keeps the classic npc-pip."
+            )
         path = Path(file) if file else repo_root() / pip.PIRATE_MODEL_FILE
         if not path.is_file():
             raise CommandError(f"No model file at {path}.")
