@@ -2,6 +2,7 @@ import type { ApiError } from '../../api/errors';
 import type {
   AnswerOutcome,
   ChestState,
+  IssuedChallenge,
   PublicChallenge,
   PuzzleState,
   QuestEntry,
@@ -186,6 +187,21 @@ export function hintsFor(challenge: PublicChallenge, level: number): readonly st
 }
 
 export const MAX_HINT_LEVEL = 2;
+
+/**
+ * LAI-AI-22: the hint ladder for one issued challenge. A bank question's reviewed hints (from
+ * the server, already checked never to say the answer) replace the authored strategy hints;
+ * without them the ladder is exactly `HINTS` for the operation, as before.
+ */
+export function hintLadder(issued: IssuedChallenge): readonly string[] {
+  const bank = issued.hints ?? [];
+  return bank.length > 0 ? bank : HINTS[issued.challenge.operation];
+}
+
+/** The hints opened so far: one more each time the child asks, never more than the ladder. */
+export function openedHints(issued: IssuedChallenge, level: number): readonly string[] {
+  return hintLadder(issued).slice(0, Math.max(0, level));
+}
 export const MAX_TYPED_ANSWER = 100;
 
 /** A typed answer as the API accepts it: a whole number 0 to 100, or null. Not a judgement. */

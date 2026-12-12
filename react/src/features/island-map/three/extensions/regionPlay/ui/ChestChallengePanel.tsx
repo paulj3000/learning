@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import type { ChestLockReason, IssuedChallenge } from '../../../../../../api/play/types';
 import {
-  MAX_HINT_LEVEL,
   PLAY_COPY,
   describeChallenge,
-  hintsFor,
+  hintLadder,
+  openedHints,
   parseTypedAnswer,
 } from '../../../../../region-play/regionPlayUi';
 import { GameDialog } from './GameDialog';
@@ -38,6 +38,9 @@ export interface ChestChallengePanelProps {
  * question, answered with big buttons (`CHOICE`) or a number (`NUMBER_INPUT`).
  * It only collects an answer. It never knows the right one, so it cannot
  * grade, hint at, or reveal it; the server's outcome decides what happens.
+ * Hints open one at a time, only when the child asks, with no timer and no
+ * penalty: a bank question's reviewed hints when the server sent any
+ * (LAI-AI-22), otherwise the authored strategy hints.
  */
 export function ChestChallengePanel({
   label,
@@ -133,7 +136,8 @@ function ChallengeForm({
   const [hintLevel, setHintLevel] = useState(0);
   const [typed, setTyped] = useState('');
   const picture = describeChallenge(challenge.challenge);
-  const hints = hintsFor(challenge.challenge, hintLevel);
+  const ladder = hintLadder(challenge);
+  const hints = openedHints(challenge, hintLevel);
   const typedAnswer = parseTypedAnswer(typed);
 
   function submitTyped(event: FormEvent) {
@@ -218,7 +222,7 @@ function ChallengeForm({
           ))}
         </ol>
       ) : null}
-      {hintLevel < MAX_HINT_LEVEL ? (
+      {hintLevel < ladder.length ? (
         <div className={styles.actions}>
           <button
             type="button"
