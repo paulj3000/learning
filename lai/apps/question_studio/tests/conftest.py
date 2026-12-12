@@ -128,6 +128,8 @@ def publish_questions(
     adventure=None,
     start=2,
     question_type="MULTIPLE_CHOICE",
+    difficulty="EASY",
+    hint="Count in sixes.",
 ):
     """`count` distinct, valid, approved and published questions. Returns their revisions."""
     from apps.question_studio import validation, workflow
@@ -154,6 +156,8 @@ def publish_questions(
             choices=choices if question_type == "MULTIPLE_CHOICE" else [],
             correct_answer="A" if question_type == "MULTIPLE_CHOICE" else str(answer),
             adventure=adventure,
+            difficulty=difficulty,
+            hint=hint,
         )
         validation.run_validation(q)
         workflow.approve(q, reviewer)

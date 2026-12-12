@@ -74,3 +74,52 @@ describe('PlaceCard direct entry (LAI-NAV-01)', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('PlaceCard "Continue in" with a registry entry (LAI-NAV-03, LAI 04)', () => {
+  const withEntry = (place: RealmPlace, href: string) =>
+    render(
+      <MemoryRouter>
+        <PlaceCard
+          place={place}
+          realmTitle="Learning Adventure Island"
+          entry={{ status: 'open', href, label: `Visit ${place.title}` }}
+        />
+      </MemoryRouter>,
+    );
+
+  it('says "Continue in" when the entry is the Area with the open session', () => {
+    withEntry(
+      {
+        ...base,
+        area: {
+          title: 'Heart of Firepeak',
+          href: '/island/c/explore/firepeak-heart',
+          inProgress: true,
+        },
+      },
+      '/island/c/explore/firepeak-heart?returnTo=%2Fisland%2Fc%2Frealms',
+    );
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      '▶️Continue in Heart of Firepeak',
+    ]);
+  });
+
+  it("keeps the entry's own label when it is another destination (a Sprout's bay adventure)", () => {
+    withEntry(
+      {
+        ...base,
+        slug: 'pirate-builder-bay',
+        title: 'Pirate Builder Bay',
+        area: {
+          title: 'Treasure Cove',
+          href: '/island/c/explore/treasure-rush-cove',
+          inProgress: true,
+        },
+      },
+      '/island/c/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge',
+    );
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      '🧭Visit Pirate Builder Bay',
+    ]);
+  });
+});

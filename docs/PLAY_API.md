@@ -142,8 +142,15 @@ chest's spec for the child's age band.
 {"attemptId": "b0e9…", "attemptNumber": 1, "sessionId": "6f1c…", "targetEntityId": "cove-chest",
  "ageBand": "PATHFINDER", "issuedAt": "2026-10-24T18:02:30.004Z",
  "challenge": {"skillId": "addition-within-ten", "operation": "ADD", "operands": [2, 3],
-               "responseMode": "CHOICE", "choices": [3, 4, 5, 6]}}
+               "responseMode": "CHOICE", "choices": [3, 4, 5, 6]},
+ "hints": []}
 ```
+
+`hints` (LAI-AI-04, additive) is the reviewed Question Studio hint for a published bank question,
+as a list of at most one string, and `[]` for a generated challenge, a retired revision, or a
+hint the server withholds because it gives the answer away; the client then keeps its own hint
+copy. When a chest draws from a Question Studio pool, the question is chosen by the child's
+mastery of its skill (see `docs/ai/ADAPTIVE_CHALLENGES.md`).
 
 `operation` is `COUNT` (operands: `[n]`, "how many?"), `ADD`, or `SUBTRACT`. `responseMode` is
 `CHOICE` (show `choices` as large buttons) or `NUMBER_INPUT` (`choices` is empty; accept 0 to

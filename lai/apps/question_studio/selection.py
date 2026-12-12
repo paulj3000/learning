@@ -7,21 +7,23 @@ grades by comparing the child's integer with the stored one, and Bedrock is not 
 runtime. Anything that cannot be served exactly (text answers, division, an answer the attempt
 model cannot hold) is skipped, and when a chest has no usable pool it keeps its authored
 `ChallengeSpec` generator.
+
+Which eligible question a child gets, and the hint shown with it, is `adaptive.py` (LAI-AI-04).
 """
 
-import secrets
 from dataclasses import dataclass
 
 from apps.catalog.models import LearningObjective
 from apps.education.challenges import (
     BAND_LIMITS,
     MAX_NUMBER_INPUT,
+    Correctness,
     MathChallenge,
     Operation,
     ResponseMode,
 )
 
-from . import taxonomy
+from . import adaptive, taxonomy
 from .models import QuestionPool, QuestionRevision, RevisionStatus
 from .validation import answer_value, compute
 
@@ -137,22 +139,50 @@ def pick_bank_challenge(
     age_band: str, session, region_id: str, entity_id: str
 ) -> BankChallenge | None:
     """A published question for this chest that the session has not used yet, or None to fall
-    back to the chest's authored challenge (no pool, too few questions, or all already used)."""
+    back to the chest's authored challenge (no pool, too few questions, or all already used).
+
+    Which of the fresh questions is served follows the child's mastery (LAI-AI-04,
+    `adaptive.py`): closest difficulty to each skill's target, one rung easier on a retry after
+    a wrong answer here, and a replay-stable tie-break."""
     pool = pool_for(region_id, entity_id)
     if pool is None:
         return None
     eligible = eligible_revisions(pool, age_band)
     if len(eligible) < max(1, pool.min_pool_size):
         return None
-    from apps.game_sessions.models import ChallengeAttempt
+    from apps.game_sessions.models import AttemptStatus, ChallengeAttempt
 
+    attempts = ChallengeAttempt.objects.filter(session=session)
     used = set(
-        ChallengeAttempt.objects.filter(
-            session=session, bank_revision_id__isnull=False
-        ).values_list("bank_revision_id", flat=True)
+        attempts.filter(bank_revision_id__isnull=False).values_list("bank_revision_id", flat=True)
     )
     fresh = [pair for pair in eligible if pair[0].pk not in used]
     if not fresh:
         return None
-    revision, challenge = secrets.choice(fresh)
+    here = attempts.filter(target_entity_id=entity_id)
+    last = here.filter(status=AttemptStatus.ANSWERED).order_by("-attempt_number").first()
+    relieved = last is not None and last.correctness != Correctness.CORRECT
+    statuses = adaptive.skill_statuses(session.child, {r.skill_code for r, _ in fresh})
+    targets = {
+        code: adaptive.target_for(status, relieved=relieved) for code, status in statuses.items()
+    }
+    revision, challenge = adaptive.choose(fresh, targets, session.pk, entity_id, here.count() + 1)
     return BankChallenge(revision, challenge)
+
+
+def bank_hints(attempt) -> list[str]:
+    """The reviewed Question Studio hint for a bank attempt, as a one-rung hint ladder.
+
+    Empty for a generated challenge, for a revision no longer ACTIVE (a retired question's
+    hint may be why it was retired), and whenever `adaptive.safe_hint` withholds it. The
+    answer itself is never part of the response.
+    """
+    if attempt.source != "BANK" or attempt.bank_revision_id is None:
+        return []
+    revision = QuestionRevision.objects.filter(
+        pk=attempt.bank_revision_id, status=RevisionStatus.ACTIVE
+    ).first()
+    if revision is None:
+        return []
+    hint = adaptive.safe_hint(revision, attempt.answer)
+    return [hint] if hint else []
