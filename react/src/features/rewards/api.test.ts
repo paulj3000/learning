@@ -42,6 +42,47 @@ describe('the backpack on Django (AMP-03)', () => {
     expect(api.calls).toEqual([{ method: 'DELETE', path: REWARDS }]);
   });
 
+  it('reads the owned items for the collection page from the inventory endpoint (AP-07)', async () => {
+    api.on('GET', 'children/child-1/inventory/', {
+      items: [
+        {
+          item: {
+            itemId: 'shell',
+            displayName: 'Spiral shell',
+            description: 'A shell.',
+            category: 'COLLECTIBLE',
+            assetId: '',
+            setId: 'shore',
+            journal: null,
+          },
+          grantedAt: '2026-12-01T10:00:00Z',
+        },
+      ],
+      truncated: false,
+    });
+    await expect(rewardsApi.getOwnedItems('child-1')).resolves.toEqual({
+      items: [
+        {
+          itemId: 'shell',
+          displayName: 'Spiral shell',
+          description: 'A shell.',
+          category: 'COLLECTIBLE',
+          setId: 'shore',
+          grantedAt: '2026-12-01T10:00:00Z',
+        },
+      ],
+      truncated: false,
+    });
+    expect(api.calls).toEqual([{ method: 'GET', path: 'children/child-1/inventory/' }]);
+  });
+
+  it('rejects an inventory response that does not match the contract', async () => {
+    api.on('GET', 'children/child-1/inventory/', { items: [] });
+    await expect(rewardsApi.getOwnedItems('child-1')).rejects.toMatchObject({
+      kind: 'invalid_response',
+    });
+  });
+
   it('has no way to grant from the client: the server grants what it decided was earned', () => {
     expect(Object.keys(rewardsApi)).not.toContain('grantRewards');
   });

@@ -1,6 +1,26 @@
 {
  "assets": [
   {
+   "assetId": "tr2-bouncing-coconut",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-coconut-bell",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-doubloon",
+   "kind": "collectible"
+  },
+  {
+   "assetId": "tr2-gate-curtain",
+   "kind": "prop"
+  },
+  {
+   "assetId": "tr2-nest-gem",
+   "kind": "prop"
+  },
+  {
    "assetId": "tr2-number-post",
    "kind": "prop"
   },
@@ -9,7 +29,7 @@
    "kind": "prop"
   },
   {
-   "assetId": "tr2-coconut-bell",
+   "assetId": "tr2-ravine-rock",
    "kind": "prop"
   },
   {
@@ -18,26 +38,6 @@
   },
   {
    "assetId": "tr2-stone-mark",
-   "kind": "prop"
-  },
-  {
-   "assetId": "tr2-doubloon",
-   "kind": "prop"
-  },
-  {
-   "assetId": "tr2-ravine-rock",
-   "kind": "prop"
-  },
-  {
-   "assetId": "tr2-gate-curtain",
-   "kind": "prop"
-  },
-  {
-   "assetId": "tr2-bouncing-coconut",
-   "kind": "prop"
-  },
-  {
-   "assetId": "tr2-nest-gem",
    "kind": "prop"
   }
  ],

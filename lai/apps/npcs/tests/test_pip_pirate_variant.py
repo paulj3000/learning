@@ -1,7 +1,11 @@
 """The owner's pirate as Pirate Pip's second variant (2026-11-07): `add_pip_pirate_variant` uploads
 the GLB through the Asset Library services (validated, published), adds the `pirate` variant
 without touching `classic` or the shared `npc-pip` asset, is rerunnable, places the pirate in
-Treasure Cove only when asked, and the runtime then serves the pirate's model and clip map."""
+Treasure Cove only when asked, and the runtime then serves the pirate's model and clip map.
+
+The asset is quarantined until the owner supplies its provenance (D-LIC-2, 2026-12-07;
+`test_pip_pirate_quarantine.py` proves nothing ships it). These tests keep the command's
+behaviour for the day it is confirmed: each runs with the quarantine lifted."""
 
 from io import StringIO
 
@@ -15,6 +19,14 @@ from apps.npcs.management.commands.add_pip_pirate_variant import repo_root
 from apps.npcs.models import NpcModelVariant, NpcPlacement
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
+
+
+@pytest.fixture(autouse=True)
+def provenance_confirmed(monkeypatch):
+    """As if the owner had confirmed the pirate's source and licence."""
+    from apps.assets import licences
+
+    monkeypatch.setattr(licences, "QUARANTINED", {})
 
 
 def run(command: str, *args) -> str:

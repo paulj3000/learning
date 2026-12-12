@@ -466,7 +466,7 @@ export const WONDERWILD_FOREST_MANIFEST: ThreeLocationManifest = {
   copy: {
     loading: 'Loading Wonderwild Forest...',
     instructions:
-      'Move: WASD or the arrow keys. Look: click the screen, then move your mouse (or drag with two fingers on a touch screen: left side to move, right side to look). Walk up to something and press E, or use the button below, to interact with it.',
+      'Move: WASD or the arrow keys. Look: click the screen, then move your mouse (or drag with two fingers on a touch screen: left side to move, right side to look). Walk up to something and press E, or use the button below, to interact with it. Explore the forest: listen for the buzzing bees, peek into the glowworm cave and say hello at the pond.',
     altNav: {
       label: 'Prefer not to walk in 3D? Use the location page instead',
       to: 'locations/wonderwild-forest',

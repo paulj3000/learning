@@ -245,19 +245,7 @@ export function WelcomeHarbor() {
               <Link to={`/island/${childId}/library`}>Open the adventure library (new!)</Link>
             </PortalButton>
           </li>
-          {/*
-            Phase 31: an early, intentionally rough look at the Three.js
-            first-person world the island is migrating toward (ADR-008 in
-            docs/DECISIONS.md), not a finished location, so it is not listed
-            as an `IslandLocation` card above.
-          */}
-          <li className="flex">
-            <PortalButton asChild tone="quiet" size="lg" block>
-              <Link to={`/island/${childId}/world/three-sandbox`}>
-                Peek at an early 3D preview (new!)
-              </Link>
-            </PortalButton>
-          </li>
+          {/* D2 (2026-12-08): the early 3D preview tile is off child navigation; its URL stays. */}
           {/*
             Phase 32: Welcome Harbor rebuilt as a real first-person region
             (docs/ROADMAP.md Phase 32). Kept as an auxiliary link rather than
