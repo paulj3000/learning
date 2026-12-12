@@ -365,9 +365,11 @@ describe('createLocationEngine: assets', () => {
     const harness = mount();
     await harness.engine.ready;
     // Ground, rocks, bushes, fence and the three building pieces are instanced; trees are LOD.
-    expect(harness.deps.assets.instanced).toHaveBeenCalledWith('ground-tile', expect.any(Array));
-    expect(harness.deps.assets.instanced).toHaveBeenCalledWith('wall', expect.any(Array));
-    expect(harness.deps.assets.instanced).toHaveBeenCalledWith('fence', expect.any(Array));
+    // Each is held by the engine's asset scope, which frees it on dispose (LAI-16).
+    const scope = expect.objectContaining({ name: 'location-assets' });
+    for (const assetId of ['ground-tile', 'wall', 'fence']) {
+      expect(harness.deps.assets.instanced).toHaveBeenCalledWith(assetId, expect.any(Array), scope);
+    }
     expect(harness.deps.assets.withLod).toHaveBeenCalledTimes(3);
   });
 });
