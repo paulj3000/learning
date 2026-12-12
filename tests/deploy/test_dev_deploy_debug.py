@@ -2,9 +2,10 @@
 
 import json
 import shutil
+import subprocess
 
 import pytest
-from dev_fakes import ACCOUNT, ARTIFACTS, DevEnv
+from dev_fakes import ACCOUNT, ARTIFACTS, REPO, DevEnv
 
 pytestmark = pytest.mark.skipif(
     shutil.which("bash") is None or shutil.which("jq") is None, reason="needs bash and jq"
@@ -126,9 +127,10 @@ def test_plan_parameters(dev):
     assert params["OpenHttpPort"] == "true"  # no Route 53 zone
     assert params["CloudFrontOriginPrefixListId"] == "pl-82a045eb"
     assert params["WorkerCodeKey"] == "lambda/jobs-worker-0123456789abcdef.zip"
-    assert params["SiteDomainName"] == "lai.pauldimitriu.com"
-    assert params["ApiDomainName"] == "api.pauldimitriu.com"
-    assert params["AdminDomainName"] == "ladm.pauldimitriu.com"
+    # D-INF-1: dev defaults to the dev- host names; production keeps the bare ones.
+    assert params["SiteDomainName"] == "dev-lai.pauldimitriu.com"
+    assert params["ApiDomainName"] == "dev-api.pauldimitriu.com"
+    assert params["AdminDomainName"] == "dev-ladm.pauldimitriu.com"
     assert params["CreateGithubOidcProvider"] == "true"  # what the stack was created with
     assert "SwapSizeMb" not in params  # not ours to set: the template default applies
 
@@ -150,6 +152,73 @@ def test_refresh_ami_and_settings_override_the_deployed_values(dev):
     assert (params["StartupHour"], params["StartupMinute"]) == ("8", "30")
     assert (params["ShutdownHour"], params["ShutdownMinute"]) == ("23", "5")
     assert params["InstanceType"] == "t4g.medium"
+
+
+PROD_HOSTS = {
+    "LAI_SITE_DOMAIN": "lai.pauldimitriu.com",
+    "LAI_API_DOMAIN": "api.pauldimitriu.com",
+    "LAI_ADMIN_DOMAIN": "ladm.pauldimitriu.com",
+}
+PLATFORM_HOST_KEYS = {
+    "LAI_SITE_DOMAIN": "SiteDomainName",
+    "LAI_API_DOMAIN": "ApiDomainName",
+    "LAI_ADMIN_DOMAIN": "AdminDomainName",
+}
+
+
+@pytest.mark.parametrize("mode", ["--plan", "--execute"])
+@pytest.mark.parametrize("variable", sorted(PROD_HOSTS))
+@pytest.mark.parametrize("spelling", [str, str.upper, lambda host: host + "."])
+def test_a_bare_production_host_is_refused(dev, mode, variable, spelling):
+    """D-INF-1/D-INF-2: a dev run never claims lai., api. or ladm.pauldimitriu.com (exit 4)."""
+    host = spelling(PROD_HOSTS[variable])
+    result = run(dev, mode, LAI_DEV_ACCOUNT_ID=ACCOUNT, **{variable: host})
+    assert result.returncode == 4, result.stderr
+    assert "production host name" in result.stderr
+    assert created(dev) == []
+    assert "cloudformation execute-change-set" not in dev.aws_ops()
+    assert dev.calls("npm") == []  # refused before the synth
+
+
+@pytest.mark.parametrize("variable", sorted(PROD_HOSTS))
+def test_a_production_host_on_the_deployed_stack_is_refused(dev, variable):
+    """An unset setting reuses the deployed value: a production name there is refused too."""
+    platform = dev.state["stacks"]["us-west-1/LaiDevPlatform-dev"]
+    platform["Parameters"][PLATFORM_HOST_KEYS[variable]] = PROD_HOSTS[variable]
+    result = run(dev, "--plan")
+    assert result.returncode == 4, result.stderr
+    assert PROD_HOSTS[variable] in result.stderr
+    assert created(dev) == []
+    # The explicit dev name wins over the deployed value.
+    dev_host = "dev-" + PROD_HOSTS[variable]
+    assert run(dev, "--plan", **{variable: dev_host}).returncode == 0
+
+
+@pytest.mark.parametrize(
+    "host", ["dev-lai.pauldimitriu.com", "lai.example.test", "lai.pauldimitriu.com.example.test"]
+)
+def test_non_production_hosts_are_accepted(dev, host):
+    result = run(dev, "--plan", LAI_SITE_DOMAIN=host)
+    assert result.returncode == 0, result.stderr
+    platform = next(v for k, v in change_sets(dev).items() if "/LaiDevPlatform-dev/" in k)
+    params = {p["ParameterKey"]: p["ParameterValue"] for p in platform["parameters"]}
+    assert params["SiteDomainName"] == host
+
+
+def test_the_example_settings_use_the_dev_hosts():
+    example = (REPO / "scripts/aws/dev.env.example").read_text()
+    for variable, host in PROD_HOSTS.items():
+        assert f"{variable}=dev-{host}\n" in example
+        assert f"{variable}={host}\n" not in example
+    endpoints = (REPO / "scripts/aws/show-endpoints.sh").read_text()
+    for host in PROD_HOSTS.values():
+        assert f"https://dev-{host}" in endpoints
+        assert f"https://{host}" not in endpoints
+
+
+def test_the_dev_env_file_stays_git_ignored():
+    result = subprocess.run(["git", "check-ignore", "-q", ".lai-dev.env"], cwd=REPO, check=False)
+    assert result.returncode == 0, ".lai-dev.env must stay git-ignored"
 
 
 def test_an_x86_instance_type_is_refused(dev):
