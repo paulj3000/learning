@@ -4,7 +4,13 @@
  *
  * "Reachable" means on walking links only: the same grid, the same hazard and step rules and
  * the same no-jump search a Sprouts child's tap uses, so a test that passes here proves a tap
- * can reach the goal. Flat-ground limitation (B1): terrain height is not modelled.
+ * can reach the goal. Raised floors built from boxes (stairs, terraces) are walked when each
+ * rise is within a step (GE-NAV-VAL-01); host terrain height is not modelled yet (B2).
+ *
+ * Reach to a point target sitting inside a solid object (a cottage, a large board) is measured
+ * from the nearest edge of that object's blocking footprint, not from its centre: the child
+ * stands at the wall and the runtime's aim ray (`RAYCAST_RANGE_METERS`, 4 m to the mesh) reaches
+ * it. The approach range itself is unchanged.
  *
  * ```ts
  * const input = { colliders, platforms, hazards, targets };
@@ -66,6 +72,8 @@ function answer(
   reached: Uint8Array,
   goal: { x: number; z: number; range: number } | { rect: WalkBounds },
 ): ReachabilityResult {
+  // GE-NAV-VAL-01: a point inside a large solid object is reached at the object's edge.
+  const footprint = 'rect' in goal ? null : grid.footprintAt(goal.x, goal.z);
   let nearest: GroundXZ | null = null;
   let nearestDistance = Infinity;
   let inside = false;
@@ -81,7 +89,12 @@ function answer(
         distance = Math.hypot(dx, dz);
         if (distance === 0) inside = true;
       } else {
-        distance = Math.hypot(c.x - goal.x, c.z - goal.z);
+        distance = footprint
+          ? Math.hypot(
+              Math.max(footprint.minX - c.x, 0, c.x - footprint.maxX),
+              Math.max(footprint.minZ - c.z, 0, c.z - footprint.maxZ),
+            )
+          : Math.hypot(c.x - goal.x, c.z - goal.z);
         if (distance <= (goal.range > 0 ? goal.range : grid.cellSize * 0.75)) inside = true;
       }
       if (distance < nearestDistance) {

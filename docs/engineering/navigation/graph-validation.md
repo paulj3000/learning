@@ -104,7 +104,16 @@ No orphaned NAVIGATE targets and no spawns or checkpoints off walkable ground we
 
 ## Limits
 
-- Flat ground only (walk grid step B1): terrain height is not modelled.
+- Host terrain height is not modelled (walk grid step B2). Raised floors built from boxes are
+  (GE-NAV-VAL-01): a route climbs authored stairs and ramps of steps when every rise is within the
+  0.25 m step, drops off any edge, and never climbs a taller block or stands on a Solid box. One
+  floor per point: no multi-storey layering. The controller's `maxWalkableSlope` applies to host
+  terrain only, so it does not apply here yet.
+- Reach to a target point inside a large solid object (a cottage, a big board) is measured from
+  the nearest edge of that object's blocking footprint, with the same approach range (2.5 m), not
+  from its centre (GE-NAV-VAL-01). The runtime's aim ray (4 m to the mesh) reaches it from there.
+- Reach is horizontal: a target on a terrace counts when a reached cell is within range on the
+  ground plane, at any height.
 - A non-fixed platform's rest box always blocks (the existing `manifestWalkability` rule).
   This is conservative for a platform hidden until a signal fires.
 - Two world states only (`start` and all gates open). Intermediate orders of progression are
