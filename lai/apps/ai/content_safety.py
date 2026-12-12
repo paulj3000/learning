@@ -68,6 +68,14 @@ _LEARNING_JUDGMENT = [
 ]
 
 
+_CONTACT_DETAIL_REQUEST = js_regex(CONTACT_DETAIL_REQUEST)
+
+
+def requests_contact_detail(text: str) -> bool:
+    """A request for a home address, phone number or email address (input screen and output)."""
+    return _CONTACT_DETAIL_REQUEST.search(text) is not None
+
+
 def contains_url(text: str) -> bool:
     return _URL.search(text) is not None
 

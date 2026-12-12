@@ -535,3 +535,33 @@ def test_write_down_your_address_is_replaced_and_recorded_end_to_end(families, f
     # it before the output policy (step 8), so, like "What is your home address?" on main, it is
     # replaced without a SafetyEvent.
     assert not SafetyEvent.objects.for_child(child).exists()
+
+
+# LAI-10 review of #393: the input screen applies only the contact-detail request rule, not the
+# whole output personal-information category, so a child's own story with ordinary dialogue
+# ("How old are you, asked the owl.") is not refused.
+CHILD_STORIES = [
+    "The little owl flew to the tree. How old are you, asked the owl. The fox said he was five.",
+    "The fish swam to class. Which school do the fish go to? The big one under the rock.",
+    "Pip looked at the crab. Where is your home, little crab? It pointed at a shell.",
+]
+
+
+@pytest.mark.parametrize("story", CHILD_STORIES)
+def test_a_childs_story_with_ordinary_questions_passes_the_input_screen(story):
+    from apps.education.written_story import text_is_safe
+
+    assert screen_untrusted_text({"story": story}) == []
+    assert text_is_safe(story)
+
+
+@pytest.mark.parametrize("story", CHILD_STORIES)
+def test_the_same_questions_from_the_model_are_still_refused(story):
+    assert "personal-information" in boundary_violations(story)
+
+
+def test_a_contact_detail_request_is_still_screened_on_input():
+    from apps.education.written_story import text_is_safe
+
+    assert screen_untrusted_text({"story": "Write down your address."}) == ["personal-information"]
+    assert not text_is_safe("Write down your address.")

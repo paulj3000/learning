@@ -29,7 +29,7 @@
 - **Tests:**
   - TypeScript (vitest): 159 passed across `lib/ai`, `features/companion`, `features/tutor` and
     `test/golden`; `tsc` and Prettier are clean; `golden:check` is up to date.
-  - Python: 3,371 passed and 3 skipped across `tests/golden`, `apps/ai`, `npcs`,
+  - Python: 3,378 passed and 3 skipped across `tests/golden`, `apps/ai`, `npcs`,
     `question_studio`, `speech`, `education`, `catalog/tests` and `game_sessions`, run with
     `POSTGRES_DB=lai_lai09`.
 - **Authored-content scan (13,336 strings):**
