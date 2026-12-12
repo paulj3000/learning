@@ -56,17 +56,17 @@ def test_a_schema_3_export_still_imports(tmp_path):
     assert "scene" not in authoring.current_body(step)["presentation"]
 
 
-@pytest.mark.parametrize("version", [1, 5, 9, "4", None])
+@pytest.mark.parametrize("version", [1, 6, 9, "4", None])
 def test_an_unsupported_or_invalid_version_is_refused_by_name(tmp_path, version):
     with pytest.raises(ContentImportError) as refused:
         import_content(write_export(tmp_path / f"v{version}", schema_version=version))
     assert refused.value.problems == [
-        f"manifest.json: schema version {version!r} is not one of (2, 3, 4)"
+        f"manifest.json: schema version {version!r} is not one of (2, 3, 4, 5)"
     ]
 
 
 def test_a_schema_4_scene_is_stored_with_the_step_as_authored(tmp_path):
-    report = import_content(write_export(tmp_path / "v4", _with_scene()))
+    report = import_content(write_export(tmp_path / "v4", _with_scene(), schema_version=4))
     assert report.schema_version == 4
     step = AdventureStep.objects.get(adventure__slug="fix-bridge", step_id="count")
     assert authoring.current_body(step)["presentation"]["scene"] == SCENE
