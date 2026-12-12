@@ -135,9 +135,6 @@ export function WritingRoomActivity({
     return (
       <div className={styles.page}>
         <p role="status">The empty books are resting right now. Let us write another time.</p>
-        <Link className={styles.secondary} to={roomHref}>
-          Back to the Writing Room
-        </Link>
       </div>
     );
   }
@@ -196,9 +193,6 @@ export function WritingRoomActivity({
           <button type="button" className={styles.primary} onClick={() => setPhase('writing')}>
             Let us write
           </button>
-          <Link className={styles.secondary} to={roomHref}>
-            Not now
-          </Link>
         </div>
         {caption}
       </div>
@@ -207,21 +201,14 @@ export function WritingRoomActivity({
 
   const busy = phase === 'saving';
   /*
-    LAI-NAV-02: every writing screen has its own way back to the room, as the Explorer screen
-    already did, so a Sprout or Pathfinder is never left with only the shell's "Leave island".
+    D-NAV-16 (LAI-NAV-02): the way back to the room from every writing screen is the island's
+    standard "Back to the Writing Room" exit, so the screens do not repeat it. The finished
+    story keeps its own "Back to the Writing Room", which ends the activity.
   */
-  const notNow = (
-    <Link className={styles.secondary} to={roomHref}>
-      Not now
-    </Link>
-  );
-  // A story with no steps for this band shows a calm way back, never a blank page.
+  // A story with no steps for this band shows a calm line, never a blank page.
   const noStep = (
     <div className={styles.page}>
       <p role="status">This book has no pages for you yet. Let us write another time.</p>
-      <Link className={styles.secondary} to={roomHref}>
-        Back to the Writing Room
-      </Link>
     </div>
   );
   const notice = message ? (
@@ -267,7 +254,6 @@ export function WritingRoomActivity({
           ))}
         </div>
         <HintLadder key={step.id} step={step} />
-        <div className={styles.actions}>{notNow}</div>
         {busy ? <p role="status">Putting your story on the shelf...</p> : null}
         {notice}
         {caption}
@@ -361,7 +347,6 @@ export function WritingRoomActivity({
           ) : null}
         </div>
         <HintLadder key={step.id} step={step} />
-        <div className={styles.actions}>{notNow}</div>
         {busy ? <p role="status">Putting your story on the shelf...</p> : null}
         {notice}
         {caption}
@@ -437,9 +422,6 @@ export function WritingRoomActivity({
         >
           Put it on the shelf
         </button>
-        <Link className={styles.secondary} to={roomHref}>
-          Not now
-        </Link>
       </div>
       {busy ? <p role="status">Putting your story on the shelf...</p> : null}
       {notice}
