@@ -764,6 +764,21 @@ by it.
   pins this. It also checks the version 3 import and the refusal message, and that the client is
   served the scene but never the step's answer (`adventures.public.public_step`).
 
+**Schema 5 (ASSET-SOT-01, 2026-12-12): asset provenance.** Each `assets.json` entry may carry three
+optional fields:
+- `licence`: one of `CC0-1.0`, `original` or `proprietary`, the ids `apps/assets/licences.py`
+  permits;
+- `attribution`: the credit the licence ledger gives;
+- `version`: bumped by hand when a bundled file is replaced in place.
+
+The fields come from the TypeScript `ASSET_MANIFEST`. The importer copies them to
+`ContentAsset.licence`, `attribution` and `manifest_version`, and leaves them blank when absent. An
+entry without `licence` is original to the project (the rule in `docs/ASSET_LICENCES.md`). Today the
+seven third-party models the ledger lists as shipped declare `CC0-1.0` and a credit. The importer now
+accepts schemas 2 to 5, and a version 4 export imports with blank provenance.
+`apps/catalog/tests/test_bundled_asset_parity.py` holds the manifest, the export, the Django rows and
+the ledger together.
+
 **Not exportable as data, or not exported yet.**
 - *Logic needing a rule specification or a Python implementation (LAI-0303 golden vectors, Phase 6):* answer
   validation (`validateStepAnswer`), hint escalation, step transitions, reward resolution, quest and

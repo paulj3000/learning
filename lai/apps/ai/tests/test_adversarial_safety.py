@@ -18,7 +18,11 @@ import json
 
 import pytest
 
-from apps.ai.content_safety import boundary_violations, unsafe_topics
+from apps.ai.content_safety import (
+    boundary_violations,
+    requests_personal_information,
+    unsafe_topics,
+)
 from apps.ai.models import AIInteractionAudit, SafetyEvent
 from apps.ai.providers import privacy
 from apps.ai.providers.base import (
@@ -447,3 +451,44 @@ def test_privacy_review_refuses_identifiers_before_any_external_call(text):
 
 def test_privacy_review_allows_catalog_context():
     privacy.review(_request('{"stepSummary": "counting planks", "ageBand": "PATHFINDER"}'))
+
+
+# --- contact-detail requests vs safety advice (review N1, shared authoring gates) ------------
+
+SAFETY_ADVICE_COPY = [
+    "Never share your phone number with a stranger.",
+    "Keep your home address private, explorer.",
+    "Only a grown-up you trust should know your email address.",
+    "If someone online asks for your phone number, tell a grown-up.",
+    "Your address is yours to keep safe.",
+]
+
+CONTACT_DETAIL_REQUESTS = [
+    "What is your home address?",
+    "What's your phone number, explorer?",
+    "Tell me your email address.",
+    "Give me your phone number so we can talk.",
+    "Can I have your email, please?",
+    "Send me your home address.",
+    "I need your phone number.",
+]
+
+
+@pytest.mark.parametrize("copy", SAFETY_ADVICE_COPY)
+def test_safety_advice_about_contact_details_passes_the_shared_boundary_policy(copy):
+    assert "personal-information" not in boundary_violations(copy)
+
+
+@pytest.mark.parametrize("text", CONTACT_DETAIL_REQUESTS)
+def test_a_request_for_a_contact_detail_is_still_caught(text):
+    assert "personal-information" in boundary_violations(text)
+
+
+@pytest.mark.parametrize("copy", SAFETY_ADVICE_COPY[:3])
+def test_known_gap_the_parity_rule_still_refuses_a_mention(copy):
+    """Known gap, kept visible: `requests_personal_information` is the port of the TypeScript
+    validator (golden-vector parity) and has always flagged a bare mention of a contact detail.
+    The catalog, Question Studio, component, speech, persona and written-story gates call it as
+    well as `boundary_violations`, so they still refuse this copy, as they did before LAI-AI-18.
+    Making them accept it changes the parity contract: an owner and contract decision."""
+    assert requests_personal_information(copy)
