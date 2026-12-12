@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { IslandLayout } from '../features/island/IslandLayout';
 import { AdventureRunner } from '../features/adventures/AdventureRunner';
 import { DjangoAdventureRunner } from '../features/adventures/DjangoAdventureRunner';
 import { getAdventureTemplate } from '../features/adventures/content';
 import { getChildProfile } from '../features/child-profile/api';
 import type { ChildProfile } from '../features/child-profile/api';
-import { safeReturnPath } from '../features/region-play/useAdventureLaunch';
+import { returnLabel } from '../features/portal/destinations/destinations';
+import { safeReturnPath } from '../features/portal/destinations/safePath';
+import { portalPath } from '../features/portal/exit/adventureRoutes';
 
 /** The finish link when the child began this Adventure from an object in a 3D Area (ADR-041). */
 export const BACK_TO_AREA_LABEL = 'Back to exploring';
@@ -24,8 +26,13 @@ export function AdventurePage() {
   const [searchParams] = useSearchParams();
   /** Set only when this adventure was opened from a Phase 17 coop-session launch link (src/routes/CoopSessionNew.tsx). */
   const coopSessionId = searchParams.get('coop') ?? undefined;
-  /** Set when an object in a 3D Area began this Adventure; only that child's own 3D Area path. */
+  /**
+   * Set when a 3D Area object or a direct destination entry (LAI-NAV-04) began this Adventure;
+   * only this child's own allowlisted pages (contract R4).
+   */
   const returnTo = childId ? safeReturnPath(childId, searchParams.get('returnTo')) : null;
+  const returnToLabel =
+    childId && returnTo ? (returnLabel(childId, returnTo) ?? BACK_TO_AREA_LABEL) : undefined;
 
   useEffect(() => {
     let cancelled = false;
@@ -53,6 +60,9 @@ export function AdventurePage() {
     return null;
   }
 
+  // LAI 08: built by portalPath (encoded), never by interpolating the child id.
+  const placeHref = portalPath(childId, { kind: 'place', locationSlug });
+
   // LAI-0816: the published adventure plays through the Django step runner. It may exist only in
   // Django (authored in Admin), so no local definition is needed. A co-op launch (`?coop=`, from
   // the co-op setup page) keeps the classic runner, which owns co-op play and calls Django's
@@ -63,8 +73,8 @@ export function AdventurePage() {
         <DjangoAdventureRunner
           childId={childId}
           adventureSlug={templateSlug}
-          backToMapHref={returnTo ?? `/island/${childId}/locations/${locationSlug}`}
-          backToMapLabel={returnTo ? BACK_TO_AREA_LABEL : undefined}
+          backToMapHref={returnTo ?? placeHref}
+          backToMapLabel={returnToLabel}
         />
       </IslandLayout>
     );
@@ -76,7 +86,7 @@ export function AdventurePage() {
     return (
       <IslandLayout childId={childId}>
         <p role="alert">We could not find that adventure.</p>
-        <Link to={`/island/${childId}/locations/${locationSlug}`}>Back to this place</Link>
+        {/* D-NAV-16: the top bar's "Back to <place>" is the way back; it is not repeated. */}
       </IslandLayout>
     );
   }
@@ -93,7 +103,7 @@ export function AdventurePage() {
     return (
       <IslandLayout childId={childId}>
         <p role="alert">Something went wrong loading this adventure.</p>
-        <Link to={`/island/${childId}/locations/${locationSlug}`}>Back to this place</Link>
+        {/* D-NAV-16: the top bar's "Back to <place>" is the way back; it is not repeated. */}
       </IslandLayout>
     );
   }
@@ -105,8 +115,8 @@ export function AdventurePage() {
         definition={definition}
         ageBand={childProfile.ageBand}
         aiEnabled={childProfile.aiEnabled ?? true}
-        backToMapHref={returnTo ?? `/island/${childId}/locations/${locationSlug}`}
-        backToMapLabel={returnTo ? BACK_TO_AREA_LABEL : undefined}
+        backToMapHref={returnTo ?? placeHref}
+        backToMapLabel={returnToLabel}
         coopSessionId={coopSessionId}
       />
     </IslandLayout>

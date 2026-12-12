@@ -58,6 +58,7 @@ from apps.regions.models import (
     WorldRegion,
 )
 
+from . import discovery
 from .models import (
     OPEN_STATUSES,
     AdventureSession,
@@ -123,6 +124,16 @@ def _require_published_region(region: WorldRegion) -> None:
         raise ContentUnavailable
 
 
+def has_open_region_session(child, region: WorldRegion) -> bool:
+    """Whether the child already has an open (ACTIVE or PAUSED) session in `region`."""
+    return AdventureSession.objects.filter(
+        child=child,
+        kind=SessionKind.REGION,
+        region_id=region.region_id,
+        status__in=OPEN_STATUSES,
+    ).exists()
+
+
 def start_or_resume_region_session(child, region: WorldRegion) -> tuple[AdventureSession, bool]:
     """The child's open session in `region`, or a new one. Returns (session, created).
 
@@ -141,6 +152,10 @@ def start_or_resume_region_session(child, region: WorldRegion) -> tuple[Adventur
         )
         created = False
         if session is None:
+            # A new session only where the map would let the child go (LAI-NAV-06): a deep link
+            # to a locked Place or Island must not start one. An open session always resumes.
+            if not discovery.region_entry_open(child, region):
+                raise ContentUnavailable
             release = ContentRelease.objects.order_by("-imported_at", "-id").first()
             if release is None:
                 raise ContentUnavailable

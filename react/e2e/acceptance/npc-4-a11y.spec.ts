@@ -250,8 +250,9 @@ test.describe('NPC Manager accessibility and comfort', () => {
     // Leave through the app (client-side) and come back, five times.
     const samples: number[] = [];
     for (let i = 0; i < 5; i += 1) {
-      await page.getByRole('link', { name: 'Go back to the harbor' }).first().click();
-      await expect(page).toHaveURL(new RegExp(`/island/${childId}$`));
+      // D-NAV-16b: from the 3D cove, the harbor exit lands in the 3D harbor.
+      await page.getByRole('button', { name: 'Back to Welcome Harbor' }).first().click();
+      await expect(page).toHaveURL(new RegExp(`/island/${childId}/explore/welcome-harbor$`));
       // The harbor map is its own scene: nothing of the cove's NPC runtime is left in it.
       await expect
         .poll(() =>

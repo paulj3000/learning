@@ -211,3 +211,15 @@ describe('Explorers: a starter and a typed paragraph', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Please try again');
   });
 });
+
+describe('every writing screen has a way back to the room (LAI-NAV-02)', () => {
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    'offers "Not now" back to the room while writing, for %s',
+    async (band) => {
+      const user = userEvent.setup();
+      setup(band);
+      await user.click(screen.getByRole('button', { name: 'Let us write' }));
+      expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute('href', '/room');
+    },
+  );
+});

@@ -72,6 +72,13 @@ export interface Realm {
   startHref: string | null;
   /** Where "Continue" goes: a 3D Area with an open session (Django's `resume`), if any. */
   continueHref: string | null;
+  /**
+   * LAI-NAV-03 (owner rule R1, agreed with LAI 04): a Realm whose only destination is one 3D Area
+   * (North Pole: North Pole Village) is entered straight from its card, not through its preview.
+   * Null for the home Realm, a Realm with a client hub, a Realm with several Places, or any
+   * Realm that is not AVAILABLE to this child (R5: nothing to press).
+   */
+  directHref: string | null;
 }
 
 /** Shown when a locked Realm authored no hint. Readable aloud; names no skill or score. */
@@ -176,6 +183,10 @@ function toRealm(childId: string, island: IslandSummary): Realm {
     detailHref: realmDetailPath(childId, island.islandId),
     startHref,
     continueHref: state === 'AVAILABLE' ? (resume?.area?.href ?? null) : null,
+    directHref:
+      state === 'AVAILABLE' && !island.isHome && !viaHub && places.length === 1
+        ? (places[0]!.area?.href ?? null)
+        : null,
   };
 }
 
