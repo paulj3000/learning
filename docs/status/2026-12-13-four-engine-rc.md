@@ -15,6 +15,7 @@
 | 2 | `main` (adds #446 and #415) | `ddc0bb5e` | `a0935607` (normal merge) |
 | 3 | `main` (adds #411) | `810d3ba0` | `ac46b139` (normal merge) |
 | 4 | `main` (owner merged #414, #444, #381, #403, #443, #396, #445, #383, #404, #436) | `271da50d` | `9a1f0a58` (normal merge, no conflicts) |
+| 5 | `main` (adds #401, #448, #447 and the 11 nav PRs: #313, #323, #325, #328, #318, #326, #327, #314, #376, #397, #378) | `fae774bd` | `57285573` (normal merge, no conflicts) |
 
 ## Eligibility rule
 
@@ -37,65 +38,39 @@ Check run 2026-12-13 for the PRs whose review predates their head:
 
 ## PRs merged in (manager's dependency order)
 
-None conflicted. None touched Django migrations, the content export, the goldens or the admin
-preview, so nothing was regenerated. (Duplicate migration numbers in `catalog`, `education`,
-`game_sessions`, `regions` and `users` were already on `main`; this branch doesn't touch them.)
+The RC is now `main` `fae774bd` plus the PRs below. Every earlier row (#314, the guard stack,
+#376, #397, #378, the Bolt's Workshop stack, the asset and realm PRs) is on `main` through the
+owner's merges, so the RC carries it through step 5.
 
 | # | PR | Head merged | Review covering it | RC merge commit |
 |---|---|---|---|---|
-| 1 | #388 GE-PHYS-01 | `3434a796` | LAI-14 at `559960a3`; only clean `main` merges since | `4731d969` |
-| 2 | #381 ASSET-BUDGET-01 | `473e9e40`, then `a15c4b04` | LAI-16 APPROVE at each head | `0debc796`, `5189bfb0` |
-| 3 | #403 ASSET-EVICT-01 | `d3532e98`, then `2b0d697e` | LAI-16 APPROVE at each head | `c0b6533a`, `bfaf74d7` |
-| 4 | #443 ASSET-TEST-01 | `50e83de0`, then `f9e88ab1` | LAI-16 APPROVE at each head | `e6f84dd1`, `556b2cba` |
-| 5 | #396 north-pole collision | `b22bd156`, then `1a2125a6` | LAI-13 at `7c04375f`; LAI-11 APPROVE at `1a2125a6` | `37972a59`, `9c7d983d` |
-| 6 | #383 firepeak registry | `dac1eb0d`, then `0be383b8` | LAI-13 at `2e7a94cd`; LAI-11 APPROVE at `0be383b8` | `78a7588a`, `655e111f` |
-| 7 | #314 NAV-02b castle reach | `19d6f66f` | LAI-14 APPROVE at head | `6db0ae9a` |
-| 8 | #398 NAV-ENGINE-02d objective ids | `99b57386`, then `e13d4f8e` (clean `main` merge) | LAI-11 APPROVE at `99b57386` | `b681285c`, `1823dfe3` |
-| 9 | #405 NAV-ENGINE-04a typed portals | `ccba234f`, then `fbb50991` (clean `main` merge) | LAI-11 APPROVE at `ccba234f` | `9abe7295`, `c691feca` |
-| 10 | #313 NAV-16g unsaved work | `5dbf7845` | LAI-14 APPROVE at head | `6718651e` |
-| 11 | #323 NAV-16h history guard | `1edeb088` | LAI-14 APPROVE at head | `89ee9813` |
-| 12 | #325 writing room | `382eb420` | LAI-14 APPROVE at head | `05ae132e` |
-| 13 | #328 keep fullscreen | `2bf4c074` | LAI-14 APPROVE at head | `961931a2` |
-| 14 | #376 destinations v1 negative tests | `3ff2aff2` | LAI-14 APPROVE at head | `9ec51fd0` |
-| 15 | #397 harbor 3D paths | `1958e5a1` | LAI-14 APPROVE at head | `32bf5daa` |
-| 16 | #378 NAV-ENGINE-03 objective guidance | `4ac83b7b` | LAI-14 APPROVE at head | `1884aa42` |
-| 17 | #318 Bolt's Workshop gate | `a990777b` | LAI-14 APPROVE at head | `fb283304` |
-| 18 | #326 Place unlock | `c3cea649` | LAI-14 APPROVE at head | `38908c0d` |
-| 19 | #327 Bolt's Workshop 3D | `0daf7e27` | LAI-14 APPROVE at head | `5e38e16c` |
-| 20 | #414 ASSET-LIC-05 | `86882067` | LAI-16 APPROVE at head (includes the flagged-12 fix) | `3d508454` |
-| 21 | #444 ASSET-LIC-12 | `79ea8a41` | LAI-16 APPROVE at head | `a8236606` |
-| 22 | #404 coconut regression | `fad9fbb9` | LAI-11 APPROVE at head | `958a7e7d` |
-| 23 | #401 ASSET-COLLISION-01 | `9da383c0` | LAI-16 APPROVE at head | `515b8562` |
+| 1 | #388 GE-PHYS-01 | `3434a796` | LAI-14 at `559960a3`; only clean `main` merges since (remerge-diff empty). LAI-12 is assigned a fresh review | `4731d969` |
+| 2 | #398 NAV-ENGINE-02d objective ids | `e13d4f8e` | LAI-11 APPROVE at head | `b681285c`, `1823dfe3` |
+| 3 | #405 NAV-ENGINE-04a typed portals | `fbb50991` | LAI-11 APPROVE at head | `9abe7295`, `c691feca` |
+| 4 | #433 NAV-ENGINE-DEST-01 | `0e1f4ae4` | LAI-11 APPROVE at head | `5497f503` |
+| 5 | #400 LAI-14-XRV-01 grove chest gap | `7ba736b7` | LAI-16 APPROVE at head | `acb7b5c4` |
 
-Rows 2 to 6 and 20 to 22 are now also on `main` (owner merges up to `271da50d`). They stay
-listed with the SHAs that went into the RC; from step 4 on, `main` carries them.
+**RC-only resolution `e3b746d8`.** #405 at `fbb50991` pins every 3D portal; #327 (now on `main`)
+adds Bolt's Workshop's `altNav`. `e3b746d8` adds the row. #405's new head `acec6b87` carries the
+same row and is approved at that head; it replaces `fbb50991` here once its CI is green.
 
-The guard stack (rows 10 to 13) is first in the manager's navigation order. It landed after
-rows 7 to 9 only because those were already pushed when its approvals arrived; I didn't
-force-push to reorder them. The two sets touch different code.
-
-**RC-only resolution `e3b746d8`.** #405 pins every 3D portal with the legacy strings it replaces.
-#327 adds a Bolt's Workshop scene whose `copy.altNav.to` is `locations/bolts-workshop`;
-`portals.ts` already derives it as `place-page:bolts-workshop`. The only change is the pinned
-row in `portalGate.test.ts`. Whichever of #405 and #327 merges second must carry the same line.
-
-`#327`'s merge changes `content/exported/*` and `tests/golden/director-content.json` without
-conflict. `content:check` (13 files) and `golden:check` (8 files) pass on the result, so nothing
-was regenerated.
+None of these touch migrations, the content export, the goldens or the admin preview.
+`content:check` (13 files) and `golden:check` (8 files) pass on the RC.
 
 ## Excluded, with reasons
 
 | Group | PR @ head | Reason |
 |---|---|---|
-| Game | #399 @ `1732d93b` | Re-review needed: docs-only non-merge commit `e0bc435e` after LAI-14's review at `ccdeca1a` |
-| Game | #369, #306, #315, #408 | CI green. No peer review yet |
-| Cross-realm | #400, #386 | CI green. No peer review found |
-| Cross-realm | #384 | Left out as instructed: waiting on LAI-14's D-GE-4 ruling |
-| Asset | #411 | Merged to `main` by the owner (`810d3ba0`); it is in the RC through `main` |
-| Realm | #415 | Merged to `main` by the owner (`ddc0bb5e`); it is in the RC through `main` |
-| AI | #441 | Superseded: #446 is on `main` |
-| AI | #354, #365, #392, #406, #418 | CI green. No peer review found |
-| Not in the order | #438, #448 | Not in the manager's dependency order. (#445 and #436 are on `main`.) #448 would also need re-review: docs-only `b793ecbe` follows LAI-13's approval at `4721e239` |
+| Nav | #405 @ `acec6b87` | Approved at head; CI pending. Replaces `fbb50991` when green |
+| Nav | #431 @ `0e4e83fa` | Re-review needed: non-merge commit `0e4e83fa` after LAI-11's approval at `29e23d9e` |
+| Nav | #435 @ `e7f7f2b9` | Re-review needed: non-merge commit `e7f7f2b9` after LAI-11's approval at `d6419b17` |
+| Game | #399 @ `1903dd89` | LAI-12 requested changes at `1732d93b`; new head not yet reviewed |
+| Game | #369, #306, #315, #408 | LAI-14 reviewing; no approval yet (#306, #315 and #408 have new heads) |
+| Cross-realm | #432 @ `816b2ef3`, #386 @ `4c5ff659` | LAI-16 APPROVE at head; CI pending. #432 goes in before #386 |
+| Cross-realm | #410 @ `1814d09d` | LAI-16 APPROVE at head; CI pending. Docs only |
+| Cross-realm | #384 | Parked (D-GE-4) |
+| AI | #354 @ `b85ed60a`, #365 @ `d0dd2bab`, #392 @ `998494fd`, #406 @ `c7993513`, #418 @ `01ea6501` | LAI-09 APPROVE at each head; CI pending |
+| Not in the order | #438 | LAI-15's NAV-ENGINE-03b/c, stacked on #378 (now on `main`); no reviewer assigned |
 
 ## Results
 
@@ -120,4 +95,8 @@ Kept separate from each agent's own targeted results (Wave 4).
 | After `main` `271da50d`: pytest `test_pip_pirate_quarantine.py`, `apps/npcs`; react `instancedAssetRelease`, `realmLeaveRevisit`; `content:check`, `golden:check` | LAI-15 workstation | `9a1f0a58` | 530 passed; 2 files, 30 passed; both checks up to date |
 | CI, all three jobs | GitHub, #440, run 49138880472 | `7eb06f40` | success. react 699 files, 7936 passed, 2 expected fail; game 83 files, 1039 passed; Python 11694 passed, 65 skipped; end-to-end 7 passed, 11 skipped |
 | After #401: pytest `test_default_collision_helper.py`, `apps/assets/tests`, North Pole region tests; `content:check`, `golden:check` | LAI-15 workstation | `515b8562` | 1684 passed; 267 passed; both checks up to date |
+| CI, all three jobs | GitHub, #440, run 49140712046 | `c99c8f78` | success. react 699 files, 7936 passed, 2 expected fail; game 83 files, 1039 passed; Python 11704 passed, 65 skipped; end-to-end success |
+| After `main` `fae774bd` (step 5): react `island-map/three`, `crossRealm`, `portal`, `quests`; game `navigation`, `physics`, `sdk`; both tsc; `content:check`, `golden:check` | LAI-15 workstation | `57285573` | react 274 files, 3331 passed, 2 expected fail; game 16 files, 173 passed; tsc exit 0; both checks up to date |
+| A pytest call with an empty file list started the whole Django suite on the workstation by mistake. I stopped it and recorded no result from it | same | local | stopped, not counted |
+| After #433 and #400: pytest Treasure Cove upgrade and layout tests; react `crossRealm`, `runtime`, `portal`; tsc | same | `acb7b5c4` | 60 passed; react 142 files, 1756 passed, 2 expected fail; tsc exit 0 |
 | CI, all three jobs | GitHub, #440 | head of this record | pending |
