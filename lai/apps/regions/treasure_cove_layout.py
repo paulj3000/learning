@@ -58,7 +58,7 @@ CAMPFIRE_MODEL = "campfire"
 CAMPFIRE_COLLIDER_HALF = 0.6
 
 # Bump whenever the layout changes, so the seed refreshes an existing region's layout.
-LAYOUT_VERSION = 10
+LAYOUT_VERSION = 11  # 11: generated vegetation ids (ASSET-LIC-07, OD-18)
 BOUNDS = {"halfExtentX": 36, "halfExtentZ": 44, "wallThickness": 1}
 SNAPSHOT_PATH = Path(__file__).with_name("treasure_cove_layout.json")
 
