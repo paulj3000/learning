@@ -18,3 +18,11 @@
   - 0 failures.
 - Checks: `make docs-check`.
 - Deferred: nothing applies (docs only).
+
+### 2026-12-13 (Engine Completion Directive, items 3 and 6)
+
+- `main` `66d91987` merged in (clean).
+- New section 2.12: each guarantee re-verified on `main` `66d91987` in a clean worktree, with the test files named. Areas: loading and fallback, preload and unload, resource scopes, cache reference counts, GPU disposal, manifest and Django parity, collision metadata, animation compatibility, plus licence and quarantine. 0 failures:
+  - vitest: 65, 23, 4 + 9, 32, 73 + 5, 11, 38 + 27;
+  - pytest: 68, 33, 58, 60, 61.
+- New `docs/assets/LICENCE-AUDIT-2026-12-13.md`: the read-only OD-7 re-audit of `main` `66d91987`, and of the eight open asset PRs merged locally. Section 2.5 links to it.

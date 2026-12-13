@@ -117,6 +117,7 @@ The capability re-runs in section 2 were made on `main` `7da07f8f`, before #300,
   - The gate is report-only.
   - The legacy image back-fill has not been run.
   - The pirate model's replacement has not been delivered.
+- **Re-audit, 2026-12-13:** [LICENCE-AUDIT-2026-12-13](../assets/LICENCE-AUDIT-2026-12-13.md). On `main` `66d91987`, only the quarantined assets and the two Quaternius NPCs (removed by #419) fail OD-7. The other 59 third-party assets miss only a recorded date obtained.
 - **Owner checks.**
   - Authorise or decline running the #277 runbook.
   - Decide whether the #350 gate should ever block.
@@ -189,6 +190,34 @@ The capability re-runs in section 2 were made on `main` `7da07f8f`, before #300,
 **#300 is delivered (head `2974ba1f`, merge commit `daa40cd3`).** It adds a navigation metadata contract and a read-only validator.
 - At `e54d3062` it recorded `apps/assets/tests` **1371 passed**.
 - After main was merged in, LAI-13 re-ran `test_navigation_metadata.py`: **57 passed**.
+
+### 2.12 Verification on `main` `66d91987` (2026-12-13)
+
+The Engine Completion Directive (Wave 1, item 6) asked for each engine guarantee to be re-verified on current `main`, with the tests that prove it named. This ran in a clean detached worktree of `main` `66d91987`:
+- vitest by path (`--maxWorkers=2`);
+- pytest by path with `POSTGRES_DB=lai_lai13v`.
+
+There were **0 failures**. The counts are this run's, not earlier ones.
+
+| Guarantee | Test files (the tests that carry it) | Result |
+|---|---|---|
+| **Loading and fallback** | `react/src/features/island-map/three/assets/`: `assetLoader.test.ts`, `gltfDecoders.test.ts`, `ktx2Support.test.ts`, `cloneAsset.test.ts`, `missingAsset.test.ts`; `runtime/missingModelPlaceholders.engine.test.ts` | vitest **65 passed** (6 files) |
+| Server-side resolution and delivery | `lai/apps/assets/tests/`: `test_resolver_api.py`, `test_delivery_identity.py`, `test_lifecycle.py` | pytest **68 passed** |
+| **Preload and unload** | `assets/scenePreload.test.ts`; `runtime/locationScenePreload.engine.test.ts` (scene entry preloads, and leaving disposes the scope, cancelling a preload in progress) | vitest **23 passed** (2 files) |
+| **Resource scopes** | `game/src/core/resources.test.ts`: "disposes children first, then own resources in reverse order, exactly once", "disposes a resource tracked after disposal instead of leaking it", "keeps disposing after one disposer throws", "releases ownership without disposing"; `game/src/core/runtime.test.ts` | vitest **4 + 9 passed** |
+| **Cache reference counts** | `assets/assetLoaderRelease.test.ts`: "keeps the asset while any scope holds it, then disposes…", "acquires made during a load join it and each hold a reference", "only evicts the asset whose last handle went", "a scope disposed during the load releases the handle as soon as the load lands", "a realm unmount (scope dispose) under 'never' leaves the cache intact"; `assets/assetLoaderCache.test.ts` | vitest **32 passed** (2 files) |
+| **GPU disposal** | `assets/assetLoaderRelease.test.ts`: "…then disposes every GPU object exactly once", "disposes its own geometry clone and mesh, never the shared material", "disposes a skinned clone's own skeleton and never the cached one", "disposes every cached asset, pinned or held" | in the 32 above |
+| **Manifest and Django parity** | `assets/manifest.test.ts`, `assetResolver.test.ts`, `noHardCodedAssetUrls.test.ts`, `react/src/features/content-export/contentExport.test.ts`; `game/src/assetUrls.test.ts`; `lai/apps/catalog/tests/test_bundled_asset_parity.py`, `lai/apps/regions/tests/test_scene_asset_registry.py` | vitest **73 + 5 passed**; pytest **33 passed** |
+| **Collision metadata** | `runtime/collisionProfiles.engine.test.ts`, `runtime/collisionDebug.test.ts`; `lai/apps/assets/tests/test_collision_profiles.py`, `lai/apps/regions/tests/test_lod_twins.py` | vitest **11 passed**; pytest **58 passed** |
+| **Animation compatibility** | `assets/manifestClipFiles.test.ts`, `assets/characterImports.test.ts`, `react/src/features/npc-manager/animation/npcAnimator.test.ts`; `game/src/animation/animation.test.ts`; `lai/apps/npcs/tests/`: `test_animation_maps_name_clips.py`, `test_animation_inspection.py`, `test_assets_validation.py` | vitest **38 + 27 passed**; pytest **60 passed** |
+| Licence and quarantine | `lai/apps/assets/tests/`: `test_feather_quarantine.py`, `test_asset_licence_gate.py`, `test_pack_licence_evidence.py`, `test_source_page_captures.py`, `test_font_licences.py`; `lai/apps/npcs/tests/test_pip_pirate_quarantine.py` | pytest **61 passed** |
+
+**Open PRs that add to these guarantees** (not on `main`, so not counted above):
+- **#419**: D21 animation compatibility. It adds a 17-joint test rig and `react/src/test/riggedTestCharacter.test.ts`: joint count, each semantic joint once, the pose, and clips that touch only mapped joints.
+- **ASSET-QUAR-01**: quarantine covers delivery as well as publishing. On `main`, a version published before its asset was quarantined still resolves; see [the re-audit](../assets/LICENCE-AUDIT-2026-12-13.md), section 5.
+- **#414**: the deterministic OD-7 release-evidence check (`--as-of`).
+
+**What this does not show.** These are Node and PostgreSQL tests with fixture bytes and mocked loaders. No browser, WebGL or device memory test ran. Those are deferred to release readiness, as before.
 
 ## 3. What this record does not claim
 
