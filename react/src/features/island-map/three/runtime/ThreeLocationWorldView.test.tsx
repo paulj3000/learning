@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { IslandExitProvider, LeaveIslandButton } from '../../../portal/exit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorldEngineEventBus } from '../worldEngineEvents';
@@ -12,6 +12,7 @@ import {
   type LocationManifestRepository,
 } from './locationManifestRepository';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
+import { STORYKEEPER_CASTLE_MANIFEST } from './manifests/storykeeperCastle';
 import { ThreeLocationWorldView } from './ThreeLocationWorldView';
 
 /**
@@ -302,6 +303,74 @@ describe('ThreeLocationWorldView', () => {
     await emit('PlayerEnteredZone', { zoneId: 'pirate-builder-bay:dock' });
     expect(saveCheckpoint).toHaveBeenCalledTimes(1);
     expect(saveCheckpoint).toHaveBeenCalledWith('child-1', 'welcome-harbor:lookout');
+  });
+
+  describe('arriving through a portal (NAV-ENGINE-04b)', () => {
+    function Where() {
+      const location = useLocation();
+      return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
+    }
+    function renderCastle(path: string) {
+      return render(
+        <MemoryRouter initialEntries={[path]}>
+          <Where />
+          <ThreeLocationWorldView
+            childId="child-1"
+            regionId="storykeeper-castle"
+            ageBand="PATHFINDER"
+            // The castle's doors and checkpoints, without the extensions the fake engine lacks.
+            repository={repositoryOf({ ...STORYKEEPER_CASTLE_MANIFEST, extensions: [] })}
+          />
+        </MemoryRouter>,
+      );
+    }
+    const CASTLE = '/island/child-1/explore/storykeeper-castle';
+
+    beforeEach(() => {
+      getWorldStateMock.mockResolvedValue({
+        discoveredIds: [],
+        metCharacterIds: [],
+        lastCheckpointId: 'castle-writing-room:entry',
+      });
+    });
+
+    it('back from the Writing Room, starts in the Great Library, saves it, then drops `from`', async () => {
+      renderCastle(`${CASTLE}?from=castle-writing-room`);
+      await waitFor(() =>
+        expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library'),
+      );
+      await waitFor(() =>
+        expect(saveCheckpoint).toHaveBeenCalledWith('child-1', 'storykeeper-castle:library'),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${CASTLE}$`)),
+      );
+      expect(saveCheckpoint).toHaveBeenCalledTimes(1);
+      expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library');
+    });
+
+    it('keeps `from` while the save fails, so a refresh arrives at the same checkpoint', async () => {
+      vi.mocked(saveCheckpoint).mockRejectedValue(new Error('offline'));
+      renderCastle(`${CASTLE}?from=castle-writing-room`);
+      await waitFor(() => expect(saveCheckpoint).toHaveBeenCalled());
+      expect(screen.getByTestId('where')).toHaveTextContent('?from=castle-writing-room');
+      expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library');
+    });
+
+    it('without a portal, keeps the old fallback and saves nothing on arrival', async () => {
+      renderCastle(CASTLE);
+      await screen.findByTestId('where');
+      await waitFor(() => expect(engine.bus).not.toBeNull());
+      expect(engine.options?.startCheckpointId).toBe('castle-writing-room:entry');
+      expect(saveCheckpoint).not.toHaveBeenCalled();
+    });
+
+    it('ignores a `from` the castle has no door to', async () => {
+      renderCastle(`${CASTLE}?from=wonderwild-forest`);
+      await waitFor(() => expect(engine.bus).not.toBeNull());
+      expect(engine.options?.startCheckpointId).toBe('castle-writing-room:entry');
+      expect(saveCheckpoint).not.toHaveBeenCalled();
+    });
   });
 
   /** AP-04: the view inside child mode's exit, as `IslandLayout` provides it. */

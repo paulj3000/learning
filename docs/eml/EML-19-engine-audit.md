@@ -58,7 +58,8 @@ The contract outline in section 6 adds a pure-TypeScript runtime adapter and sta
 | Authorization and child isolation | LAI 08 | |
 | Adaptive challenges (#298) | LAI 09 | Chests only |
 | Adaptive selectors (#309) and AI-06 consolidation | LAI 10 | |
-| Dynamic quest generation, LAI-AI-07 | LAI 13 | The registry's natural consumer; no issue or doc on main yet |
+| Dynamic quest generation, LAI-AI-07 | LAI 10 (OD-25, 2026-12-13; LAI 13 before) | The registry's natural consumer; no issue or doc on main yet |
+| AI pilot LAI-AI-08 and realm AI cards LAI-AI-09 to AI-13 | LAI 10 | Owner decisions OD-5 and OD-6, 2026-12-12 (register `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (commit `75fe1209`, not yet on `main`)); this row was added by LAI-10 on that date. No implementation until the AI-08 dependencies are met |
 | Shared-contract review and routing | LAI-17 | Every change in section 6 goes here first |
 | Integration candidate | LAI 05 | |
 
@@ -136,7 +137,7 @@ reusable across realms nor platform-neutral.
 | AI generation of puzzle configs or challenges | Not implemented (Question Studio drafts only, staff-approved, never at runtime) | `question_studio/generation.py:1-8`, `selection.py:1-10` |
 | Adaptive challenge difficulty (#298, LAI 09) | In an open PR | Chests only |
 | Adaptive selector consolidation (#309, LAI 10) | Design only (open PR) | 10 inconsistencies; I1 is different difficulty for the same child once #298 merges |
-| LAI-AI-07, dynamic quest generation (LAI 13) | Not implemented; no issue or doc on main | Referenced only in #332 and the #284 body |
+| LAI-AI-07, dynamic quest generation (LAI 10 since OD-25) | Not implemented; planned in #418 (`docs/engineering/ai-06-07-design-test-plan.md`), not yet on main | Referenced only in #332 and the #284 body |
 | `docs/ai/AI_ADVENTURE_ENGINE.md` | Missing on main although cited | `adventure_director.py` docstring |
 
 ### 4.4 Asset Engine
@@ -334,7 +335,7 @@ rules (`public-contracts.md:10-28`). Semantic ids only. None carries correctness
 |---|---|---|
 | Game | Adapter as a capability; events on the claim bus | New contract types (LAI-17 review) |
 | Asset | `assetIds(config)` as today; slots later | Slot vocabulary (LAI 07, #300) |
-| AI | Reads descriptors to choose among authored configs; never grades or writes configs at runtime | LAI 13 (AI-07), LAI 10 (AI-06) |
+| AI | Reads descriptors to choose among authored configs; never grades or writes configs at runtime | LAI 10 (AI-06, and AI-07 since OD-25) |
 | Navigation | `useExitParticipant` for in-flight submissions; exit guard for long mechanics; objective ids from NAV-ENGINE-02 | None in Phase 1 |
 | Scoring | Unchanged: `solve_puzzle`, SkillEvidence, mastery | Idempotency field (G2) |
 
@@ -354,7 +355,7 @@ rules (`public-contracts.md:10-28`). Semantic ids only. None carries correctness
 | G9a | PRESS never sent; `commitMethod` blank for ACTION, panel and placement answers; no ORDER_SEQUENCE lever submit | LAI 03 + LAI 04 | EML-13 G2, G5, G6 (#338) | Accurate evidence of the physical route (credit is unaffected) |
 | G10 | Objective ids | LAI 12 | NAV-ENGINE-02 | Descriptor `objectiveIds` |
 | G11 | Selector consolidation | LAI 10 / LAI 09 | #309, #298 (AI-06) | Phase 5 adaptivity |
-| G12 | LAI-AI-07 scope on GitHub | LAI 13 | Trello only | Phase 5 Director |
+| G12 | LAI-AI-07 scope on GitHub | LAI 10 (OD-25) | Trello only | Phase 5 Director |
 | G13 | REGION session expiry or pin refresh | LAI 06 | none: new | Content fixes reaching children |
 | G14 | SORT and SHARE entity map validation (confirmed) | LAI 01 | EML-13 G9, EML-07 G5 | Authoring safety |
 | G15 | `docs/ai/AI_ADVENTURE_ENGINE.md` missing | LAI 09 / LAI 10 | none | Docs |

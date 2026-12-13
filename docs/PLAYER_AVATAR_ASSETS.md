@@ -185,7 +185,7 @@ accessory assets and an owned-items record; no shop, payments or inventory are p
 | Requirement | Specification |
 |---|---|
 | Format | glTF 2.0, as `.glb` (preferred) or a self-contained `.gltf` (all buffers and textures embedded). 50 MB upload limit; aim for **under 5 MB**. |
-| Rig | One humanoid (or compatible) skeleton, one `SkinnedMesh` preferred. **60 bones or fewer** (mobile GPU uniform limits). |
+| Rig | One humanoid (or compatible) skeleton, one `SkinnedMesh` preferred. **60 bones or fewer** (mobile GPU uniform limits). The required joints, joint map and rest pose are in [`adventures/character-animation-standard.md`](adventures/character-animation-standard.md) (OD-8). |
 | Animations | Embedded clips, named from the vocabulary: **`Idle`, `Walk`, `Jump`** required for a complete character; `Fall`, `Land`, `Run`, `Celebrate`, `Point` or `Wave` recommended. Loops seamless for `Idle`, `Walk`, `Run`, `Fall`. **In place: no root motion** (the game strips it anyway). No combat clips. |
 | Origin and ground | Origin between the feet, feet at y = 0, in metres. |
 | Orientation | Facing **+Z** (glTF forward). Otherwise set `rotation_offset_y`. |

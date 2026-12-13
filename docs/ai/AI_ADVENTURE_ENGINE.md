@@ -72,10 +72,14 @@ never sees child data.
   progress or physics.
 - **Validator:** `validate_decision` (`contracts.py:166`).
 
-### 3.3 Decision version 2 (proposed, no consumer)
+### 3.3 Decision version 2 (approved, flag off, no consumer)
 
-Drafts LAI-AI-26 (#354) and LAI-AI-27 (#365) add a version 2 decision beside version 1. It is
-not on `main`, and nothing produces or consumes it.
+Drafts LAI-AI-26 (#354) and LAI-AI-27 (#365) add a version 2 decision beside version 1. The owner
+approved the contract change, including deterministic pacing and the term "support in place", in
+OD-11 on 2026-12-12 (`docs/engineering/owner-decisions-2026-12-12-four-engine.md`, commit
+`75fe1209`, not yet on `main`).
+It is not on `main` until those PRs merge, and nothing consumes it. The full Dynamic Adventure
+Director is not a prerequisite for the first release.
 
 - **What it adds to v1:**
   - `pacing`: `STEADY`, `GENTLER`, `SUPPORT_IN_PLACE` or null;
@@ -93,7 +97,9 @@ not on `main`, and nothing produces or consumes it.
 - **No pacing value may end, pause, time-limit or suggest leaving play** (ADR-053; CLAUDE.md
   section 11, item 11). A host must never map any value to a "take a break" prompt, a stop, a
   countdown, a session end or a navigation away. The child stays in the activity and decides
-  when to go.
+  when to go. OD-11 restates the full rule: pacing never ends a session, adds a time limit or
+  countdown, pressures the child to stop, forces navigation, manipulates engagement or rewards,
+  or makes gameplay depend on AI.
 - **Tests that pin this:** both contract suites check that no value names stopping, a break,
   time or leaving, and that the contract text states this rule. The vectors reject `PAUSE`,
   `STOP`, `TAKE_A_BREAK` and `END_SESSION`.
@@ -102,6 +108,46 @@ not on `main`, and nothing produces or consumes it.
 - **Where the value comes from:** a deterministic server rule (`adventure/pacing.py`, #365). It
   reads server-graded evidence only, makes no model call, and returns nothing while the engine
   flags are off.
+- **Feature flag (OD-11):** `LAI_AI_ADVENTURE_PACING_ENABLED`, default False (section 5). Off,
+  `pacing_fields` returns None and makes no database query, and the director response is
+  unchanged. `test_director_pacing.py::TestPacingFlagOD11` pins this. The flag stays off until
+  pacing is validated and separately approved by the owner.
+- **Optional model choice (LAI-AI-06, slice D3):** `services/director_pacing.py` `choose`. D2's
+  rule also lists the values a model may pick (`pacing.eligible_pacing`): its own value and, only
+  when the evidence shows a miss, a hinted success or a gentler error pattern, the one step
+  gentler. Never faster, and one option means no call. With the engine, the realm, the pacing
+  flag and `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` all on, the pick goes through `run_turn` (audit
+  route `generateAdventureDirector`, input category `ADVENTURE_DIRECTOR_PACING`, persona
+  `adventure-director-pacing`), so every global control applies; any failure, or a value outside
+  the options, gives D2's value. The model sees the age band, realm, signal type, the options and
+  two counts with two server enums, never a name, id, session or text. The hint offer follows the
+  chosen pace by D2's rule. Nothing serves a v2 decision yet; AI-08 is the first consumer.
+  Tests: `lai/apps/ai/tests/test_director_model_choice.py`.
+
+### 3.4 Decision version 3: route variants (LAI-AI-06 slice D4, owner decision OD-30)
+
+- **Shape:** a v2 decision plus `routeVariant`: `{questId, objectiveId}` or null, always null
+  when `DISABLED`. Validators: `game/src/contracts/adventureDirectorV3.ts` (source of truth) and
+  `lai/apps/ai/adventure/contracts_v3.py`, against `tests/contracts/adventure-director-v3.json`.
+  Each runs the v2 validator on the v2 subset, and v1 and v2 refuse every v3 decision.
+- **Meaning:** an optional objective of the child's current quest stage that a host may offer.
+  **A route variant never moves the child**: no navigation, no teleport, no opening a
+  destination. It carries no words, destination, reward, unlock or progress; the quest engine
+  alone decides completion.
+- **Where it comes from:** `lai/apps/game_sessions/route_variants.py`. An objective is eligible
+  only when all of these hold:
+  - it is optional, not yet complete, and of a kind the server can prove;
+  - it is in the current stage of the child's active quest, and that quest is active and for the
+    child's band;
+  - every Place it names is open by `destination_access`; a hidden Place is treated like a locked
+    one, so it is never revealed;
+  - any adventure it names is active and for the child's band.
+
+  The choice is deterministic: at `STEADY` (or with no pacing suggestion), the first eligible
+  objective in authored order; at `GENTLER` and `SUPPORT_IN_PLACE`, none. There is no model
+  choice in this slice.
+- **Feature flag:** `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED`, default False (section 5). Off,
+  nothing is read. Nothing serves a v3 decision yet; AI-08 is the first consumer.
 
 ## 4. How a decision is made
 
@@ -138,8 +184,13 @@ pipeline's output policy also guards authored copy.
 | `LAI_AI_ADVENTURE_ENGINE_ENABLED` | False | The engine answers at all |
 | `LAI_AI_ADVENTURE_ENGINE_REALMS` | empty | Realm allowlist, as a list or a comma-separated string |
 | `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` | False | A model may choose; off means fully deterministic, with no model call and no cost |
+| `LAI_AI_ADVENTURE_PACING_ENABLED` | False | The v2 pacing rule runs (#365, OD-11); off returns nothing and reads nothing |
+| `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED` | False | A v3 route variant may be named (LAI-AI-06 D4, OD-30); off returns nothing and reads nothing |
 
-These are not yet declared in `config/settings/base.py`. LAI-AI-20 (#304) covers that.
+All five are declared in `config/settings/base.py` with the defaults above: the first three since
+LAI-AI-20 (#304, merged `eddd99f2`), the pacing flag with #365 and the route-variants flag with
+LAI-AI-06 slice D4. Each is read from the environment
+variable of the same name.
 
 Inside a model call, every global control applies unchanged, and each yields the default:
 

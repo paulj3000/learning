@@ -103,3 +103,19 @@ with a normal merge.
   - Vitest: `src/test/crossRealm`, `treasureCoveLayout.engine.test.ts` and
     `coveVegetation.test.ts`, 63 passed.
   - ruff clean.
+
+### Main `93867f03` merged, after #386, #410 and #432 (2026-12-13)
+
+- One conflict, in `react/src/test/crossRealm/crossRealmNavigation.test.ts`, at the card
+  constants. Main (GE-NAV-VAL-01, LAI-11) reworded the `ENG_V1_00` comment and removed 66 entries
+  the validator now judges. This PR removes the `chest:cove-grove-chest` known finding, which the
+  boulder move fixes, together with its `LAI_14_XRV_01` card constant. The resolution keeps main's
+  comment and main's remaining findings, and drops only the grove-chest entry and its constant:
+  the file now differs from main by that removal alone.
+- The layout snapshot was regenerated (`python -m apps.regions.treasure_cove_layout`) and is
+  unchanged. Nothing else conflicted, and no other generated file is in this PR's diff.
+- **Tests (by path, after the merge):**
+  - Vitest: `src/test/crossRealm` (4 files) 100 passed; `treasureCoveLayout.engine.test.ts` and
+    `coveVegetation.test.ts` 28 passed.
+  - pytest (`POSTGRES_DB=lai_lai14`): both cove upgrade tests and `test_treasure_cove_layout.py`,
+    60 passed; `lai/apps/game_sessions` and `lai/apps/regions`, 1840 passed.

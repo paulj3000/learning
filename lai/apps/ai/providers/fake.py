@@ -83,6 +83,8 @@ def default_output(request: ModelRequest) -> dict:
     if request.route == "castle":
         candidates = hints.get("candidateIds") or [""]
         return {"eventId": candidates[0], "safetyDisposition": "ALLOW"}
+    if request.route == "adventure" and hints.get("pacingOptions"):
+        return {"pacing": hints["pacingOptions"][0], "safetyDisposition": "ALLOW"}
     if request.route == "adventure":
         candidates = hints.get("candidateIds") or [""]
         return {"componentId": candidates[0], "safetyDisposition": "ALLOW"}

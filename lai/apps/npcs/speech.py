@@ -102,6 +102,17 @@ def published_node(
     return None
 
 
+def npc_reachable(child, npc_id: str) -> bool:
+    """Whether `child` may hear this character's lines: placed somewhere they can go (`reach`)."""
+    from .reach import Reach
+
+    try:
+        active = published.current()
+    except published.NoActiveRelease:
+        return False
+    return Reach(child).character_open(active, npc_id)
+
+
 # --- pre-generation -------------------------------------------------------------------------------
 
 

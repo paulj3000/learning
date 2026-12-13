@@ -55,7 +55,7 @@ features (ADR-020) and are out of engine scope.
 | Per-world scene bootstraps | Region files each assemble scene, colliders and interactions | `EngineRuntime` + capabilities + SDK definitions (GE-003, GE-050) |
 | Two checkpoint lists | Course checkpoints in platform data and region-play `effects.checkpoints` (Firepeak Heart data) | One checkpoint tracker (GE-027) referenced by hazards (GE-042) |
 | Hazard recovery presentation only for region-play lava | Region-play UI | Recovery reason and hazard id on the presentation event; UI stays the realm's (Firepeak, agreed) |
-| Collider truth in three places | Manifest colliders, derived asset colliders, platform boxes | One `PhysicsProvider` over one live collider list (GE-021) |
+| Collider truth in three places | Manifest colliders, derived asset colliders, platform boxes | One `PhysicsProvider` over one live collider list (GE-021); the location runtime and the bridge share it since GE-PHYS-01 |
 | Camera follow and avatar follow each reading controller fields | `playerCamera.ts`, `playerAvatar.ts` | One canonical `PlayerTransform` (GE-005) both read |
 | Atmosphere presets inside a realm | North Pole `runtime/visual/atmosphere.ts` | Weather and lighting as data (GE-045); NP migrates after parity (GE-074) |
 | Footstep cues per surface authored but never played | North Pole `snowStep`, `iceStep` | Surface profiles carry `footstepCue` (GE-022, GE-043) |

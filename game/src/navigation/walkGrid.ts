@@ -1,9 +1,10 @@
 /**
  * The walkable grid for guided tap-to-move (LAI-2104S step B1, owner option B).
  *
- * Pure and flat-ground: it is built from an Area's axis-aligned colliders, platforms and
- * hazard areas and answers "may the child's centre stand here". Terrain height is step B2
- * (it needs a host `groundHeightAt`, GE-L14), so every height here is measured from ground 0.
+ * Pure: it is built from an Area's axis-aligned colliders, platforms and hazard areas and
+ * answers "may the child's centre stand here". Host terrain height is step B2 (it needs a host
+ * `groundHeightAt`, GE-L14), so the terrain is ground 0; raised floors built from boxes are
+ * modelled (GE-NAV-VAL-01, below).
  *
  * How things rasterise (documented in `docs/engineering/game-engine/guided-movement.md`):
  * - A cell is a square of `cellSize` metres; it is free when its centre is free.
@@ -18,6 +19,19 @@
  * - A static platform whose top is within one step of the ground is a walkable surface and
  *   opens the hazard under it; a moving, spinning, vanishing, bouncing or switched platform is
  *   never a path (its rest box only blocks, by the collider rule).
+ *
+ * Raised floors (GE-NAV-VAL-01): a jumpable collider or a static platform is a floor block (a
+ * stair step, a terrace, a crate, a bridge) where it starts below the head of a child standing on
+ * the floor under it: nothing walks under it there, so its top is the only way across. Floors
+ * stack from the lowest up. One floor per point (no multi-storey layering). A point's height is the
+ * top of the highest floor block containing it, else 0. Every blocking rule above is applied at
+ * that height (a box blocks a body whose feet are at `h` when it is taller than `h` plus a step
+ * and starts below its head), and a hazard never catches feet on a floor. A walking link from one
+ * cell to the next may rise at most one step (the controller's step-up) and may drop any amount;
+ * so authored stairs, 0.2 m rises within the 0.25 m step, are a walking route up to a terrace,
+ * and a taller block is still never climbed. A Solid box is never a floor. The controller's
+ * `maxWalkableSlope` limits host terrain only, which this grid does not model yet (B2); boxes
+ * are steps, not slopes.
  */
 
 import { EngineError } from '../core/errors';
@@ -156,8 +170,35 @@ export interface WalkGrid {
   centerOf(col: number, row: number): GroundXZ;
   /** Exact test of one ground point against every wall and hazard (not the grid). */
   isFreeAt(x: number, z: number): boolean;
-  /** Whether the straight walk from a to b stays free, sampled finer than any obstacle is thick. */
+  /**
+   * Whether the straight walk from a to b stays free and never rises more than a step between
+   * samples, sampled finer than any obstacle is thick.
+   */
   segmentClear(a: GroundXZ, b: GroundXZ): boolean;
+  /** GE-NAV-VAL-01: feet height at a point: the highest floor block containing it, else 0. */
+  heightAt(x: number, z: number): number;
+  /** Feet height of each cell centre (row-major, as `blocked`). */
+  readonly heights: Float32Array;
+  /**
+   * Whether a walking link goes from one free cell to a free neighbour: it may rise at most one
+   * step and drop any amount (GE-NAV-VAL-01). Both cells must be free.
+   */
+  canStep(fromCol: number, fromRow: number, toCol: number, toRow: number): boolean;
+  /**
+   * GE-NAV-VAL-01: the footprint (bounding rectangle) of the blocking boxes that contain a point,
+   * or `null` when nothing blocks there. A large solid object's target point sits inside it; its
+   * reach is measured to this footprint's nearest edge, not to the centre.
+   */
+  footprintAt(x: number, z: number): WalkBounds | null;
+  /**
+   * GE-NAV-VAL-01: how far a point sits inside the blocking boxes that contain it: the shortest
+   * distance from it to the nearest edge of any of them, or `null` when nothing blocks there.
+   * Reach to a point inside a solid object is measured as the distance to the point less this
+   * inset, so a target deep in a cottage is reached at the cottage wall, while a door in a long
+   * wall is reached only near the door (not anywhere along the wall). The smallest inset of the
+   * boxes is a lower bound on the way out, so the measure never over-reports reach.
+   */
+  insetAt(x: number, z: number): number | null;
 }
 
 function finite(value: number): boolean {
@@ -180,19 +221,43 @@ function assertBox(label: string, min: Readonly<Vec3Like>, max: Readonly<Vec3Lik
   }
 }
 
-/** Whether the controller's rules let this box block a body walking on flat ground. */
-function blocksWalking(
-  box: { min: Readonly<Vec3Like>; max: Readonly<Vec3Like> },
-  jumpable: boolean,
-  body: { height: number; step: number; clearance: number },
-): boolean {
-  if (jumpable) {
-    return box.max.y > body.step + EPSILON && box.min.y < body.height - EPSILON;
+interface Body {
+  height: number;
+  step: number;
+  clearance: number;
+}
+
+/** A box the grid keeps: its footprint and how it can block. */
+interface WalkBox extends Rect {
+  minY: number;
+  maxY: number;
+  /** A Solid collider, classified against the terrain (ground 0) like the controller does. */
+  solid: boolean;
+}
+
+/** Whether the controller's rules let this box block a body whose feet are at `feet`. */
+function blocksAt(box: WalkBox, feet: number, body: Body): boolean {
+  if (box.solid) {
+    const cls = classifySolidBox(
+      {
+        min: { x: box.minX, y: box.minY, z: box.minZ },
+        max: { x: box.maxX, y: box.maxY, z: box.maxZ },
+      },
+      0,
+      body.clearance,
+    );
+    if (cls === 'BELOW_GROUND') return false;
+    if (cls === 'OVERHEAD') {
+      return box.minY < feet + body.height - EPSILON && box.maxY > feet + EPSILON;
+    }
+    return true;
   }
-  const cls = classifySolidBox(box, 0, body.clearance);
-  if (cls === 'BELOW_GROUND') return false;
-  if (cls === 'OVERHEAD') return box.min.y < body.height - EPSILON;
-  return true;
+  // Jumpable boxes and platforms: blocks only where it is in height and taller than a step.
+  return box.maxY > feet + body.step + EPSILON && box.minY < feet + body.height - EPSILON;
+}
+
+function inside(rect: Rect, x: number, z: number): boolean {
+  return x >= rect.minX && x <= rect.maxX && z >= rect.minZ && z <= rect.maxZ;
 }
 
 export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions = {}): WalkGrid {
@@ -207,9 +272,9 @@ export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions 
     clearance: requiredClearance(bodyHeight, options.clearanceMargin ?? DEFAULT_CLEARANCE_MARGIN),
   };
 
-  const walls: Rect[] = [];
-  const hazards: Rect[] = [];
-  const openings: Rect[] = [];
+  const boxes: WalkBox[] = [];
+  const floors: WalkBox[] = [];
+  const hazards: (Rect & { belowY: number })[] = [];
   const extent: Rect = {
     minX: Infinity,
     maxX: -Infinity,
@@ -222,39 +287,35 @@ export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions 
     extent.minZ = Math.min(extent.minZ, r.minZ);
     extent.maxZ = Math.max(extent.maxZ, r.maxZ);
   };
+  const walkBox = (min: Readonly<Vec3Like>, max: Readonly<Vec3Like>, solid: boolean): WalkBox => ({
+    minX: min.x,
+    maxX: max.x,
+    minZ: min.z,
+    maxZ: max.z,
+    minY: min.y,
+    maxY: max.y,
+    solid,
+  });
+  /** A candidate floor block: jumpable or a static platform, with a top at or above ground. */
+  const isFloor = (box: WalkBox) => box.maxY >= -EPSILON;
 
   for (const collider of input.colliders) {
     assertBox(`Collider "${collider.id ?? '?'}"`, collider.min, collider.max);
-    const rect = {
-      minX: collider.min.x,
-      maxX: collider.max.x,
-      minZ: collider.min.z,
-      maxZ: collider.max.z,
-    };
-    grow(rect);
+    const box = walkBox(collider.min, collider.max, false);
+    grow(box);
     if (collider.kind === 'TRIGGER') continue;
     const jumpable = collider.jumpable ?? collider.kind === 'JUMPABLE';
-    if (blocksWalking(collider, jumpable, body)) walls.push(rect);
+    box.solid = !jumpable;
+    boxes.push(box);
+    if (jumpable && isFloor(box)) floors.push(box);
   }
   for (const platform of input.platforms ?? []) {
     assertBox(`Platform "${platform.id ?? '?'}"`, platform.min, platform.max);
-    const rect = {
-      minX: platform.min.x,
-      maxX: platform.max.x,
-      minZ: platform.min.z,
-      maxZ: platform.max.z,
-    };
-    grow(rect);
-    // Platforms are jumpable boxes to the controller.
-    if (blocksWalking(platform, true, body)) {
-      walls.push(rect);
-    } else if (
-      platform.fixed === true &&
-      platform.max.y >= -EPSILON &&
-      platform.max.y <= body.step + EPSILON
-    ) {
-      openings.push(rect);
-    }
+    // Platforms are jumpable boxes to the controller; only a static one is ever a floor.
+    const box = walkBox(platform.min, platform.max, false);
+    grow(box);
+    boxes.push(box);
+    if (platform.fixed === true && isFloor(box)) floors.push(box);
   }
   for (const hazard of input.hazards ?? []) {
     if (
@@ -271,8 +332,17 @@ export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions 
       );
     }
     grow(hazard);
-    // Feet on flat ground are at 0: a hazard whose belowY is under ground cannot catch a walker.
-    if ((hazard.belowY ?? 0.05) >= 0) hazards.push(hazard);
+    const belowY = hazard.belowY ?? 0.05;
+    // Feet on the terrain are at 0: a hazard whose belowY is under ground cannot catch a walker.
+    if (belowY >= 0) {
+      hazards.push({
+        minX: hazard.minX,
+        maxX: hazard.maxX,
+        minZ: hazard.minZ,
+        maxZ: hazard.maxZ,
+        belowY,
+      });
+    }
   }
 
   const bounds: Rect | undefined = input.bounds ?? (finite(extent.minX) ? extent : undefined);
@@ -308,19 +378,19 @@ export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions 
   const originZ = bounds.minZ;
 
   // Spatial hash for the exact point test: each rect lands in every bucket it can affect.
-  const buckets = new Map<number, { walls: number[]; hazards: number[]; openings: number[] }>();
+  const buckets = new Map<number, { boxes: number[]; hazards: number[]; floors: number[] }>();
   const bucketKey = (bx: number, bz: number) => bx * 100_003 + bz;
   const bucketOf = (v: number, origin: number) => Math.floor((v - origin) / BUCKET);
   const slot = (bx: number, bz: number) => {
     const key = bucketKey(bx, bz);
     let entry = buckets.get(key);
     if (!entry) {
-      entry = { walls: [], hazards: [], openings: [] };
+      entry = { boxes: [], hazards: [], floors: [] };
       buckets.set(key, entry);
     }
     return entry;
   };
-  const insert = (rects: Rect[], kind: 'walls' | 'hazards' | 'openings', reach: number) => {
+  const insert = (rects: Rect[], kind: 'boxes' | 'hazards' | 'floors', reach: number) => {
     rects.forEach((rect, index) => {
       const x0 = bucketOf(rect.minX - reach, originX);
       const x1 = bucketOf(rect.maxX + reach, originX);
@@ -331,34 +401,100 @@ export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions 
       }
     });
   };
-  insert(walls, 'walls', wallInflation);
+  insert(boxes, 'boxes', wallInflation);
   insert(hazards, 'hazards', hazardMargin);
-  insert(openings, 'openings', 0);
+  // Lowest first, so a bucket's floors stack in order (indices into the sorted list).
+  floors.sort((a, b) => a.minY - b.minY);
+  insert(floors, 'floors', 0);
+  const entryAt = (x: number, z: number) =>
+    buckets.get(bucketKey(bucketOf(x, originX), bucketOf(z, originZ)));
+
+  /**
+   * Feet height and whether a floor block holds the point (which no hazard can catch). Floors
+   * (sorted by their bottom) stack: one counts when it starts below the head of a child standing
+   * on the floor so far; a higher one is overhead.
+   */
+  const supportAt = (x: number, z: number): { height: number; onFloor: boolean } => {
+    const entry = entryAt(x, z);
+    let height = 0;
+    let onFloor = false;
+    for (const index of entry?.floors ?? []) {
+      const floor = floors[index];
+      if (!inside(floor, x, z) || floor.minY >= height + body.height - EPSILON) continue;
+      onFloor = true;
+      height = Math.max(height, floor.maxY);
+    }
+    return { height, onFloor };
+  };
+  const heightAt = (x: number, z: number): number => supportAt(x, z).height;
 
   const isFreeAt = (x: number, z: number): boolean => {
     if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) return false;
-    const entry = buckets.get(bucketKey(bucketOf(x, originX), bucketOf(z, originZ)));
+    const entry = entryAt(x, z);
     if (!entry) return true;
-    for (const index of entry.walls) {
-      if (rectDistance(walls[index], x, z) < wallInflation - EPSILON) return false;
+    const { height, onFloor } = supportAt(x, z);
+    for (const index of entry.boxes) {
+      const box = boxes[index];
+      if (rectDistance(box, x, z) < wallInflation - EPSILON && blocksAt(box, height, body)) {
+        return false;
+      }
     }
+    if (onFloor) return true;
     for (const index of entry.hazards) {
-      if (rectDistance(hazards[index], x, z) < hazardMargin - EPSILON) {
-        const covered = entry.openings.some((open) => rectDistance(openings[open], x, z) === 0);
-        if (!covered) return false;
+      const hazard = hazards[index];
+      if (height <= hazard.belowY && rectDistance(hazard, x, z) < hazardMargin - EPSILON) {
+        return false;
       }
     }
     return true;
   };
 
+  const footprintAt = (x: number, z: number): WalkBounds | null => {
+    const entry = entryAt(x, z);
+    if (!entry) return null;
+    const height = heightAt(x, z);
+    let found: WalkBounds | null = null;
+    for (const index of entry.boxes) {
+      const box = boxes[index];
+      if (!inside(box, x, z) || !blocksAt(box, height, body)) continue;
+      found = found
+        ? {
+            minX: Math.min(found.minX, box.minX),
+            maxX: Math.max(found.maxX, box.maxX),
+            minZ: Math.min(found.minZ, box.minZ),
+            maxZ: Math.max(found.maxZ, box.maxZ),
+          }
+        : { minX: box.minX, maxX: box.maxX, minZ: box.minZ, maxZ: box.maxZ };
+    }
+    return found;
+  };
+
+  const insetAt = (x: number, z: number): number | null => {
+    const entry = entryAt(x, z);
+    if (!entry) return null;
+    const height = heightAt(x, z);
+    let inset: number | null = null;
+    for (const index of entry.boxes) {
+      const box = boxes[index];
+      if (!inside(box, x, z) || !blocksAt(box, height, body)) continue;
+      const depth = Math.min(x - box.minX, box.maxX - x, z - box.minZ, box.maxZ - z);
+      inset = inset === null ? depth : Math.min(inset, depth);
+    }
+    return inset;
+  };
+
   const blocked = new Uint8Array(cols * rows);
+  const heights = new Float32Array(cols * rows);
   for (let row = 0; row < rows; row += 1) {
     for (let col = 0; col < cols; col += 1) {
       const x = originX + (col + 0.5) * cellSize;
       const z = originZ + (row + 0.5) * cellSize;
       if (!isFreeAt(x, z)) blocked[row * cols + col] = 1;
+      heights[row * cols + col] = heightAt(x, z);
     }
   }
+  const isFreeCell = (col: number, row: number) =>
+    col >= 0 && row >= 0 && col < cols && row < rows && blocked[row * cols + col] === 0;
 
   const SAMPLE = 0.1;
   const grid: WalkGrid = {
@@ -371,9 +507,16 @@ export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions 
     hazardMargin,
     guaranteedGap: 2 * wallInflation + cellSize,
     blocked,
+    heights,
     inBounds: (col, row) => col >= 0 && row >= 0 && col < cols && row < rows,
-    isFreeCell: (col, row) =>
-      col >= 0 && row >= 0 && col < cols && row < rows && blocked[row * cols + col] === 0,
+    isFreeCell,
+    canStep: (fromCol, fromRow, toCol, toRow) =>
+      isFreeCell(fromCol, fromRow) &&
+      isFreeCell(toCol, toRow) &&
+      heights[toRow * cols + toCol] - heights[fromRow * cols + fromCol] <= body.step + EPSILON,
+    heightAt,
+    footprintAt,
+    insetAt,
     cellOf: (x, z) => ({
       col: Math.min(cols - 1, Math.max(0, Math.floor((x - originX) / cellSize))),
       row: Math.min(rows - 1, Math.max(0, Math.floor((z - originZ) / cellSize))),
@@ -386,9 +529,15 @@ export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions 
     segmentClear(a, b) {
       const length = Math.hypot(b.x - a.x, b.z - a.z);
       const steps = Math.max(1, Math.ceil(length / SAMPLE));
+      let previous = heightAt(a.x, a.z);
       for (let i = 1; i <= steps; i += 1) {
         const t = i / steps;
-        if (!isFreeAt(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
+        const x = a.x + (b.x - a.x) * t;
+        const z = a.z + (b.z - a.z) * t;
+        if (!isFreeAt(x, z)) return false;
+        const height = heightAt(x, z);
+        if (height - previous > body.step + EPSILON) return false;
+        previous = height;
       }
       return true;
     },
