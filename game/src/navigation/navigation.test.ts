@@ -69,7 +69,11 @@ describe('walkable grid', () => {
       ],
     });
     expect(grid.isFreeAt(-4, 0)).toBe(true);
-    expect(grid.isFreeAt(4, 0)).toBe(false);
+    // The crate's top is a floor (GE-NAV-VAL-01: standable at 0.6 m), but the ground around it
+    // is blocked and no link rises 0.6 m, so no walking path ever reaches it.
+    expect(grid.isFreeAt(2.9, 0)).toBe(false);
+    expect(grid.heightAt(4, 0)).toBeCloseTo(0.6);
+    expect(isReachable(grid, { x: -8, z: 0 }, { x: 4, z: 0 }).reachable).toBe(false);
     expect(grid.isFreeAt(8, 0)).toBe(true);
     expect(grid.isFreeAt(-8, 6)).toBe(true);
     expect(grid.isFreeAt(-8, -8)).toBe(true);

@@ -100,7 +100,11 @@ This keeps the two owner-QA'd fixes structural rather than incidental:
 The collision model is unchanged: axis-aligned boxes in one live list, solid by default,
 jumpable only where authored, gates never jumpable, triggers entered by x/z. `PhysicsProvider`
 names it as a port so doors, platforms and the camera share one API. The default provider is
-AABB over the controller's live arrays. **No physics dependency is added.** Tilting, seesaw,
+AABB over the controller's live arrays. GE-PHYS-01: the island-map location runtime keeps
+every collider (authored, derived, boundary, platform and extension boxes) in one such provider,
+adopted by reference (`adoptBox`), and gives extensions its queries as `context.physics`; the
+engine bridge answers engine components' queries from it too, so a bridged Area has one collider
+truth. **No physics dependency is added.** Tilting, seesaw,
 rolling and rope mechanics stay out of scope until an ADR approves a physics library (jumping
 standard).
 

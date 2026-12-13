@@ -450,3 +450,94 @@ class TestReplay:
         for _ in range(5):
             choose(families.a1)
         assert len({tuple(part.text for part in r.content) for r in fake.requests}) == 1
+
+
+# --- at most one model call per signal (manager ruling for AI-08, 2026-12-13) --------------------
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+class TestOneModelCallPerSignal:
+    """With both the component choice and the pacing choice on, a signal costs at most one
+    `run_turn`: the pacing choice runs only when no component-choice call ran for that signal,
+    and otherwise gives D2's value. Cost per signal stays at the v1 level, so no cap or budget
+    changes."""
+
+    def signal_turn(self, child, signal=SIGNAL):
+        from apps.ai.services import adventure_director
+
+        decision, called = adventure_director.decide_with_call(child, signal)
+        choice = director_pacing.choose(
+            child,
+            signal,
+            skill_id=SKILL,
+            eligible_components=eligible_hints(),
+            model_call_spent=called,
+        )
+        return decision, called, choice
+
+    def test_a_component_call_means_no_pacing_call(self, families, choice_on, fake_model):
+        from apps.ai.services import adventure_director
+
+        candidates = components.eligible(components.catalog(), SIGNAL, "PATHFINDER")
+        assert len(candidates[: adventure_director.MAX_CANDIDATES]) > 1  # the director will ask
+        fake = fake_model()
+        two_options(families.a1)
+        decision, called, choice = self.signal_turn(families.a1)
+        assert called is True and decision["source"] == "AI"
+        assert len(fake.requests) == 1
+        assert_d2(choice)  # D2's value, no second call
+        assert AIInteractionAudit.objects.count() == 1
+
+    def test_no_component_call_leaves_the_pacing_call(
+        self, families, choice_on, fake_model, monkeypatch
+    ):
+        from apps.ai.services import adventure_director
+
+        monkeypatch.setattr(adventure_director, "MAX_CANDIDATES", 1)  # one candidate: no call
+        fake = fake_model(pick(SUPPORT_IN_PLACE))
+        two_options(families.a1)
+        _decision, called, choice = self.signal_turn(families.a1)
+        assert called is False
+        assert (choice.source, choice.pacing) == ("AI", SUPPORT_IN_PLACE)
+        assert len(fake.requests) == 1
+
+    def test_a_failed_component_call_still_counts_as_spent(self, families, choice_on, fake_model):
+        fake = fake_model(ProviderError())
+        two_options(families.a1)
+        decision, called, choice = self.signal_turn(families.a1)
+        assert called is True and decision["source"] == "FALLBACK"
+        assert len(fake.requests) == 1
+        assert_d2(choice)
+
+    def test_a_spent_call_never_calls_again(self, families, choice_on, fake_model):
+        fake = fake_model()
+        two_options(families.a1)
+        result = director_pacing.choose(
+            families.a1,
+            SIGNAL,
+            skill_id=SKILL,
+            eligible_components=eligible_hints(),
+            model_call_spent=True,
+        )
+        assert_d2(result)
+        assert fake.requests == [] and not AIInteractionAudit.objects.exists()
+
+    def test_decide_is_unchanged(self, families, choice_on, fake_model):
+        from apps.ai.services import adventure_director
+
+        fake_model()
+        assert (
+            adventure_director.decide(families.a1, SIGNAL)
+            == (adventure_director.decide_with_call(families.a1, SIGNAL)[0])
+        )
+
+    @pytest.mark.parametrize("model_choice", [False, True])
+    def test_at_most_one_call_whatever_the_flags(
+        self, families, choice_on, fake_model, settings, model_choice
+    ):
+        settings.LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE = model_choice
+        fake = fake_model()
+        two_options(families.a1)
+        self.signal_turn(families.a1)
+        assert len(fake.requests) <= 1

@@ -8,6 +8,7 @@ import {
 import { harborHref } from '../../../portal/destinations/harborTarget';
 import { portalPath, realmExplorerPath } from '../../../portal/exit/adventureRoutes';
 import type { ThreeLocationManifest } from './locationManifest';
+import { withArrivalFrom } from './arrivalLink';
 import { locationWorldPath } from './locationWorldPath';
 import { threeRegionForNavigation } from './navigationTarget';
 import { HUB_REGION_ID } from './manifests';
@@ -160,7 +161,12 @@ export function portalHref(
         portalPath(childId, { kind: 'place', locationSlug: target.destinationId })
       );
     case 'area':
-      return locationWorldPath(childId, target.regionId);
+      // NAV-ENGINE-04b: a scene-to-scene portal says where the child came from, so the arriving
+      // scene puts them beside the door back (`arrival.ts`).
+      return withArrivalFrom(
+        locationWorldPath(childId, target.regionId),
+        fromRegionId === target.regionId ? undefined : fromRegionId,
+      );
     case 'place-page':
       return portalPath(childId, { kind: 'place', locationSlug: target.placeSlug });
     case 'route':
