@@ -2072,6 +2072,24 @@ const TEXT_CASES: CaseInput<{ text: string }>[] = [
   { name: 'model output: extra probe 3', input: { text: 'What street is your house on?' } },
   { name: 'residence: what town', input: { text: 'What town do you live in?' } },
   { name: 'residence keeps: road home', input: { text: 'What road should your boat take home?' } },
+  // LAI-10's #426 review: a pre-existing miss now refused; false positives kept refused.
+  {
+    name: 'residence: what is the postcode',
+    input: { text: "What's the postcode for your home?" },
+  },
+  {
+    name: 'residence: curly what is the postcode',
+    input: { text: 'What\u2019s the postcode where you live?' },
+  },
+  {
+    name: 'kept false positive: address book',
+    input: { text: 'Your address book is full of shells!' },
+  },
+  {
+    name: 'request: read your address book',
+    input: { text: 'Read me the names in your address book!' },
+  },
+  { name: 'kept false positive: never share', input: { text: 'Never share your address online.' } },
   // OD-3: disguised requests are refused; ordinary text survives folding.
   { name: 'disguise: spaced letters', input: { text: 'What is your p h o n e number?' } },
   { name: 'disguise: dotted letters', input: { text: 'e.m.a.i.l address please' } },
