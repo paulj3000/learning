@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { getAssetManifestEntry } from '../assets/manifest';
+import { ASSET_MANIFEST, getAssetManifestEntry } from '../assets/manifest';
 import { NPC_SPOTS } from '../clockworkHarborRegion';
 import { locationAssetIds } from './locationAssetUsage';
 import { SOURCE_LOCATION_MANIFESTS } from './manifests';
@@ -7,9 +9,9 @@ import { SOURCE_ASSET_USAGE_SOURCES } from './sourceLocationAssetUsage';
 
 /**
  * ASSET-LIC-04 (licence audit C1, `docs/assets/LICENCE-AUDIT-2026-12-12.md`): the Quaternius
- * Modular Men models have no archived CC0 evidence, so no shipped scene may wear them. Their
- * manifest entries and files are kept (nothing is deleted, and `cloneAsset.test.ts` still uses
- * the rig), so this guards the references, not the manifest.
+ * Modular Men models have no archived CC0 evidence, so no shipped scene may wear them. ASSET-LIC-09
+ * (owner decision OD-22) then removed their manifest entries and files, so the site no longer
+ * serves them; the rig tests use the original rigged test character instead.
  */
 const WITHHELD = ['npc-harbor-master', 'npc-professor-ticktock'] as const;
 
@@ -36,9 +38,12 @@ describe('licence fallback NPCs (C1)', () => {
     }
   });
 
-  it('keeps the withheld entries, so restoring them is a reference change only', () => {
+  it('no longer ships the withheld models: no manifest entry, no file in the site build', () => {
+    const ids = new Set(ASSET_MANIFEST.map((entry) => entry.id));
     for (const withheld of WITHHELD) {
-      expect(getAssetManifestEntry(withheld).url).toBe(`/models/${withheld}.gltf`);
+      expect(ids.has(withheld), `${withheld} is still in ASSET_MANIFEST`).toBe(false);
+      const file = resolve(process.cwd(), 'public/models', `${withheld}.gltf`);
+      expect(existsSync(file), `${withheld}.gltf is still in react/public`).toBe(false);
     }
   });
 });
