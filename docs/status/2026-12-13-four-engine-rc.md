@@ -65,6 +65,7 @@ preview, so nothing was regenerated. (Duplicate migration numbers in `catalog`, 
 | 20 | #414 ASSET-LIC-05 | `86882067` | LAI-16 APPROVE at head (includes the flagged-12 fix) | `3d508454` |
 | 21 | #444 ASSET-LIC-12 | `79ea8a41` | LAI-16 APPROVE at head | `a8236606` |
 | 22 | #404 coconut regression | `fad9fbb9` | LAI-11 APPROVE at head | `958a7e7d` |
+| 23 | #401 ASSET-COLLISION-01 | `9da383c0` | LAI-16 APPROVE at head | `515b8562` |
 
 Rows 2 to 6 and 20 to 22 are now also on `main` (owner merges up to `271da50d`). They stay
 listed with the SHAs that went into the RC; from step 4 on, `main` carries them.
@@ -92,10 +93,9 @@ was regenerated.
 | Cross-realm | #384 | Left out as instructed: waiting on LAI-14's D-GE-4 ruling |
 | Asset | #411 | Merged to `main` by the owner (`810d3ba0`); it is in the RC through `main` |
 | Realm | #415 | Merged to `main` by the owner (`ddc0bb5e`); it is in the RC through `main` |
-| Realm | #401 @ `9da383c0` | LAI-16 APPROVE at head; its CI was still running at this push |
 | AI | #441 | Superseded: #446 is on `main` |
 | AI | #354, #365, #392, #406, #418 | CI green. No peer review found |
-| Not in the order | #438, #448 | Not in the manager's dependency order. (#445 and #436 are on `main`) |
+| Not in the order | #438, #448 | Not in the manager's dependency order. (#445 and #436 are on `main`.) #448 would also need re-review: docs-only `b793ecbe` follows LAI-13's approval at `4721e239` |
 
 ## Results
 
@@ -118,4 +118,6 @@ Kept separate from each agent's own targeted results (Wave 4).
 | After `main` `810d3ba0`: pytest `apps/npcs`, `test_release_evidence.py`; `content:check`, `golden:check` | same | `ac46b139` | 556 passed; both checks up to date |
 | CI at `4c609ef7` | GitHub, #440 | `4c609ef7` | did not run: #440 was in conflict with `main` `271da50d` after the owner's merges |
 | After `main` `271da50d`: pytest `test_pip_pirate_quarantine.py`, `apps/npcs`; react `instancedAssetRelease`, `realmLeaveRevisit`; `content:check`, `golden:check` | LAI-15 workstation | `9a1f0a58` | 530 passed; 2 files, 30 passed; both checks up to date |
+| CI, all three jobs | GitHub, #440, run 49138880472 | `7eb06f40` | success. react 699 files, 7936 passed, 2 expected fail; game 83 files, 1039 passed; Python 11694 passed, 65 skipped; end-to-end 7 passed, 11 skipped |
+| After #401: pytest `test_default_collision_helper.py`, `apps/assets/tests`, North Pole region tests; `content:check`, `golden:check` | LAI-15 workstation | `515b8562` | 1684 passed; 267 passed; both checks up to date |
 | CI, all three jobs | GitHub, #440 | head of this record | pending |
