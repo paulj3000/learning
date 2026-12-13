@@ -43,9 +43,20 @@ of these would need an ADR, with its number reserved in the `main` registry firs
 - **Existing characters are not converted before the first production release** unless that is
   needed for function (OD-8). Advanced retargeting and conversion of existing characters are
   post-release (v1.1).
-  - **Open, for the owner through the manager:** whether giving the 15 Firepeak and North Pole
-    NPCs and Professor Orion a Talk clip counts as "needed for function". Until it is answered,
-    talking falls back to Idle, as it does today.
+  - **"Needed for function" means** a missing clip breaks a required interaction or leaves an
+    NPC unusable; a fallback to idle counts as working (manager, 2026-12-12).
+  - **Checked for the 15 Firepeak and North Pole NPCs and Professor Orion (2026-12-12): a `Talk`
+    clip is not needed for function**, so no retargeting before release. Without `Talk`, talking
+    plays Idle, every reaction still finishes, and every NPC publishes, is placed and answers
+    `on_interact` (`lai/apps/npcs/tests/test_talk_clip_not_needed_for_function.py`,
+    `react/src/features/npc-manager/animation/npcAnimator.missingTalk.test.ts`).
+  - **One data defect, not an animation gap:** release validation refuses an `animation_map`
+    that names a clip the model lacks, and that refusal blocks the whole release. It happens
+    today for Firepeak whenever its model has no `Talk` (`seed_npc_firepeak` does not limit the
+    map to the model's clips, unlike the North Pole and castle seeds), and for any NPC whose model
+    loses `Talk` after seeding. The fix is to drop `talk` from the map (a Django Admin edit, or
+    the Firepeak seed limiting its map); no clip is needed. The client already ignores a map entry
+    naming a missing clip.
 - **Not covered:** non-humanoid characters, which follow section 7.
 
 ## 2. The skeleton

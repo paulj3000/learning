@@ -13,7 +13,11 @@
   - the existing characters, which are not converted before release unless needed for function, and Finn.
 - **Pointers added:** `docs/adventures/README.md`, `asset-standard.md` §7, `npc-standard.md` §8 and `docs/PLAYER_AVATAR_ASSETS.md`.
 - **No ADR.** No runtime contract changes: `ANIMATION_STATES`, `ANIMATION_FALLBACKS`, the clip vocabulary and `animation_map` are unchanged. A runtime retargeter, a vocabulary change or a blocking validator would each need an ADR, with the number reserved first.
-- **Open, for the owner through the manager:** whether Talk for the 15 Firepeak and North Pole NPCs and Orion counts as "needed for function". There is no Finn specification in the repository yet.
+- **"Needed for function" check (manager's definition, 2026-12-12):**
+  - A `Talk` clip is **not** needed for the 15 Firepeak and North Pole NPCs or Orion, so retargeting waits until after release.
+  - New targeted tests: `lai/apps/npcs/tests/test_talk_clip_not_needed_for_function.py` (6 passed) and `react/src/features/npc-manager/animation/npcAnimator.missingTalk.test.ts` (with the existing animator tests, 33 passed). `tsc -b`: 0 errors.
+  - **Data defect found, documented, not fixed:** release validation refuses an `animation_map` naming a missing clip and blocks the whole release. Today that hits the Firepeak NPCs whenever their model lacks `Talk`, because `seed_npc_firepeak` doesn't limit the map; it also hits any NPC whose model loses `Talk` after seeding. The fix is to drop `talk` from the map. Proposed follow-up: the Firepeak seed limits its map like the others.
+- There is no Finn specification in the repository yet.
 - **Proposed follow-ups**, each its own ticket: joint-map profiles in code (Mixamo, Quaternius) with tests; the advisory compatibility checks in §6; `suggest_mapping` learning laugh to ReactHappy and sad to ReactConcerned.
 - The D21 answer is recorded in `docs/ASSET_OWNER_DECISIONS.md` on PR #407.
 - Checks: `make docs-check` and prettier. Docs only, so no tests apply.
