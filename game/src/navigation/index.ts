@@ -5,5 +5,6 @@ export * from './objectiveIds';
 export * from './guidedSteering';
 export * from './guidedCamera';
 export * from './guidedMode';
+export * from './portals';
 export * from './worldGraph';
 export * from './graphValidation';
