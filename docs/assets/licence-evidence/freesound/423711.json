@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/myrinvp/sounds/423711/",
+  "soundId": 423711,
+  "retrievedAt": "2026-12-13T04:07:13Z",
+  "pageSha256": "97ca38b899acc7186c59e95ef9b9c5c3a5fb9a4309c72359310d723d28c7fe02",
+  "page": {
+    "title": "Jungle, Tropical birds and insects",
+    "author": "myrinvp",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Jungle, Tropical birds and insects by myrinvp\" />",
+    "<meta property=\"og:audio:artist\" content=\"myrinvp\" />",
+    "<meta property=\"og:audio:title\" content=\"Jungle, Tropical birds and insects\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/myrinvp/sounds/423711/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/423/423711_1451873-hq.mp3",
+    "retrievedAt": "2026-12-13T04:07:24Z",
+    "sha256": "b4a65118fe111b891dfaeb3773479867008fce39d40ef8484eb38a60a3cd7ab2",
+    "bytes": 937264
+  }
+}
