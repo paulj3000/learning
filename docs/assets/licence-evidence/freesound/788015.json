@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/RealSquink/sounds/788015/",
+  "soundId": 788015,
+  "retrievedAt": "2026-12-13T04:05:26Z",
+  "pageSha256": "5a2c6f722ce79feb810745935ab4591db55b3dc2e2018701e00dc65391c6873c",
+  "page": {
+    "title": "Wooden Gate",
+    "author": "RealSquink",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Wooden Gate by RealSquink\" />",
+    "<meta property=\"og:audio:artist\" content=\"RealSquink\" />",
+    "<meta property=\"og:audio:title\" content=\"Wooden Gate\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/RealSquink/sounds/788015/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/788/788015_12262933-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:27Z",
+    "sha256": "545f18a79d18022f825957f607ffdc598eafb05903283822a1bd4860e123ca35",
+    "bytes": 51864
+  }
+}

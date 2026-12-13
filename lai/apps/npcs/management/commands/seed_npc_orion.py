@@ -3,7 +3,7 @@
     python manage.py seed_npc_orion             # create missing rows, then validate
     python manage.py seed_npc_orion --publish   # ... and publish a release if anything changed
 
-Prerequisites: `load_content` (the `professor-orion` NPC, the `npc-professor-ticktock` stand-in
+Prerequisites: `load_content` (the `professor-orion` NPC, the generated `npc-pip` stand-in
 model and the `storykeeper-castle` Place). Orion has no voice yet: captions only until staff pick
 one in Django Admin.
 
