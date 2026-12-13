@@ -12,6 +12,11 @@ Corrections to the ledger itself are in PR #248:
 - "where used" additions;
 - the campfire and feather pins.
 
+**Superseded in part (2026-12-12).** The OD-9 audit
+([assets/LICENCE-AUDIT-2026-12-12.md](assets/LICENCE-AUDIT-2026-12-12.md)) holds every asset to
+OD-7's archived-evidence bar. It corrects this report's "taken before the QAL change" for the
+Quaternius character models (its C1).
+
 ## 1. Summary
 
 | Group | What | Licence | Ledger | Shipped or served | Risk |
@@ -83,7 +88,7 @@ not merged:
 
 **Inventory of flagged assets.** This table is the output of `asset_licence_audit --declared` on
 2026-12-12:
-- It covers 63 declared entries: every model in `model_packs.PACKS`, every sound in
+- It covered 63 declared entries when written (64 on `main` `59c022bd`: 63 pack entries plus the quarantined pirate): every model in `model_packs.PACKS`, every sound in
   `sound_packs.SOUND_PACKS`, and every quarantined asset.
 - 61 entries pass; 2 are flagged.
 - A test (`test_the_declared_inventory_matches_the_documented_findings`) holds this table and the
