@@ -450,8 +450,6 @@ document's listening checklist.
 | `react/public/models/kenney-rock-small.glb` | Kenney Fantasy Town Kit 2.0, `Models/GLB format/rock-small.glb` | CC0 1.0 Universal | None |
 | `react/public/models/kenney-tree-large.glb` | Kenney Castle Kit 2.0, `Models/GLB format/tree-large.glb` | CC0 1.0 Universal | None |
 | `react/public/models/kenney-tree-small.glb` | Kenney Castle Kit 2.0, `Models/GLB format/tree-small.glb` | CC0 1.0 Universal | None |
-| `react/public/models/npc-harbor-master.gltf` | Quaternius Ultimate Modular Men (Feb 2022), `Individual Characters/glTF/Worker.gltf` | CC0 1.0 Universal | None |
-| `react/public/models/npc-professor-ticktock.gltf` | Quaternius Ultimate Modular Men (Feb 2022), `Individual Characters/glTF/Suit.gltf` | CC0 1.0 Universal | None |
 | `content/models/npc-pip-pirate.glb` (Django asset `npc-pip-pirate`; not bundled; **not shippable until the owner supplies provenance**) | Supplied by the owner as Mixamo motion files, merged onto one skinned mesh (`docs/NPC_MANAGER_QA_REPORT.md`). The mesh appears to be Tripo AI output (see "npc-pip-pirate provenance" below) | **Not recorded.** The owner must confirm the character's source and licence, and Mixamo's terms for the animations. Quarantined since 2026-12-07 (D-LIC-2): no version can be published, and Pip uses `npc-pip` | Unknown until confirmed |
 
 **Source:** Kay Lousberg, KayKit Dungeon Remastered.
@@ -646,9 +644,20 @@ are still on disk, so reverting is three urls.
 CC0 evidence and a retrieval date (2026-09-09) after quaternius.com moved to the non-CC0 QAL. No
 scene uses either model now: the Harbor Master wears the generated `npc-pip`, Professor Ticktock
 the generated `npc-quill`, and Professor Orion `npc-pip` (Quill already stands in the castle).
-The files and manifest entries are kept, so restoring them is a reference change once the owner
-archives the evidence (OD-7). The files are still in `react/public/models/`, so the site still
-serves them at their URLs; leaving the bundle is a separate owner decision.
+**Removed (ASSET-LIC-09, owner decision OD-22, 2026-12-13).** The owner chose #395 step A11
+option B: the two files and their manifest entries are gone, so the site no longer serves them.
+- The rig tests (`cloneAsset.test.ts`, `characterImports.test.ts`, and one case in
+  `createLocationEngine.test.ts`) now use an original rigged test character,
+  `react/src/test/fixtures/models/rigged-test-character.gltf`. It is written by
+  `scripts/generate-rigged-test-character.ts`, is a test fixture only, and never ships.
+- `scripts/import-character-assets.ts` imports nothing now (`CHARACTERS` is empty). Its pruning
+  is kept for a future rigged import with OD-7 evidence.
+- Django rows are not deleted: the content import never deletes. A database seeded before #413
+  still has Orion's variant on `npc-professor-ticktock` until deploy step A9 runs, and that file
+  is gone after this change. So A9 runs before, or in the same window as, the first site build
+  without the files.
+- Restoring them now means a new import with archived evidence from before the QAL (OD-7), not a
+  reference change.
 
 Before the withdrawal, `npc-harbor-master` and `npc-professor-ticktock` were placed by
 `clockworkHarborScene.ts` at the two spots in `NPC_SPOTS`, and `npc-professor-ticktock`

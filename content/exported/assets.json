@@ -101,30 +101,6 @@
       "url": "/models/companion-chatty.gltf"
     },
     {
-      "attribution": "Quaternius, Ultimate Modular Men (Feb 2022)",
-      "clips": [
-        "Idle",
-        "Walk",
-        "Wave"
-      ],
-      "id": "npc-harbor-master",
-      "kind": "character",
-      "licence": "CC0-1.0",
-      "url": "/models/npc-harbor-master.gltf"
-    },
-    {
-      "attribution": "Quaternius, Ultimate Modular Men (Feb 2022)",
-      "clips": [
-        "Idle",
-        "Walk",
-        "Wave"
-      ],
-      "id": "npc-professor-ticktock",
-      "kind": "character",
-      "licence": "CC0-1.0",
-      "url": "/models/npc-professor-ticktock.gltf"
-    },
-    {
       "clips": [],
       "id": "rope-coil",
       "kind": "prop",
