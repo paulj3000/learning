@@ -108,7 +108,11 @@ agent manager.
    open. Locked, hidden and unknown are never a target (contract rule 2), and guidance says so
    with #378's reasons.
 4. **Never guess.** An unknown subject, an unregistered destination or an entity the scene does
-   not hold gives no location; guidance stays quiet and the words (the Hint) remain.
+   not hold gives no location; guidance stays quiet and the words (the Hint) remain. A subject
+   reached through a walk-in zone (an `APPROACH` or `ENTER` interaction, no entity) is still in
+   that scene: its row names the destination with `entityId` null, so guidance offers the way in
+   from elsewhere and marks nothing once the child is there. In the child's current destination,
+   a row with an entity wins over a scene-only row for the same subject.
 5. **Who supplies it.** The quest engine and authored scenes only. The AI Engine may read a
    location but never supplies a subject or a placement. Nothing in the join is logged with a
    child id.
