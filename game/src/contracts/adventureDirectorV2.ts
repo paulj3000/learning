@@ -104,8 +104,13 @@ export function validateAdventureDecisionV2(input: unknown): ValidationResult<Ad
   // The shared fields, by the v1 rules (its own key check sees only the v1 subset).
   const v1View: Record<string, unknown> = { version: 1 };
   for (const key of V1_KEYS) if (key !== 'version' && key in input) v1View[key] = input[key];
+  // A missing top-level key is already reported by the v2 key check above; only that issue is
+  // dropped here. A missing nested field (`component.npcId`) is reported, as v1 does.
+  const topLevel: readonly string[] = V1_KEYS;
   for (const issue of validateAdventureDecision(v1View).issues) {
-    if (!(issue.message === 'is required' && !(issue.path in input))) issues.push(issue);
+    const duplicate =
+      issue.message === 'is required' && topLevel.includes(issue.path) && !(issue.path in input);
+    if (!duplicate) issues.push(issue);
   }
 
   const disabled = input.source === 'DISABLED';
