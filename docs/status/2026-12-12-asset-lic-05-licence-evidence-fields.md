@@ -14,4 +14,5 @@
 - **Not done, for the owner:** a blocking release check (new enforcement scope); Admin form fields for the two values (a follow-up if wanted).
 - **2026-12-13:** `main` `66d91987` merged in (clean). `test_release_evidence.py` and `test_asset_licence_gate.py`: 66 passed.
 - **Merge with #417:** whichever merges second updates `test_the_licence_findings_are_unchanged` and the two `flagged == 2` assertions to the 10 nature models and 12. The change is checked on a local merge of both: 21 passed.
+- **2026-12-13: #417 merged first** (`7749f7c8`). With `main` `ddc0bb5e` merged in, this PR applies that change: the findings now include the 10 quarantined nature models, and `flagged` is 12. `test_release_evidence.py`, the licence and audit tests and the quarantine invariants: 148 passed.
 - Deferred to merge readiness: full lint, the full suites.
