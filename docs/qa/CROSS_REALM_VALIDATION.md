@@ -88,6 +88,12 @@ walked it.
 | K5 | #439 (ASSET-QUAR-01) | A quarantined asset resolves `unavailable` | Checked on every realm: the client drops an undeliverable model and draws the primitive (the Pirate's Leap feather) or the placeholder. Follow-up, not a defect today: a quarantined *default* NPC variant would draw the placeholder rather than the classic NPC (recorded on #439, `apps/npcs`) |
 | K6 | #376 (destination negative paths) | Two `it.fails` tests pin defects in the engine's `canAccessDestination` (`game/src/navigation/worldGraph.ts`): a truthy non-boolean `open` (`"false"`, `1`) reads as open, and a v1 answer with no lists throws | Not reachable through the network today: the client reader (02c) refuses those bodies first. Deny-by-default in depth needs an engine fix (follow-up for LAI-11/LAI-12, raised on #376); the `it.fails` flip when it lands |
 
+### Parked post-release (not in this release)
+
+| Id | PR | What | Ruling |
+|---|---|---|---|
+| P1 | #384 (draft, `1ed94b29`, label `post-release`) | Island-map platform motion onto the engine `pathMotion`; deletes the duplicate `platformMotion.ts` (duplicated-hosting row D1). Fixes no defect: golden trajectories match exactly for 11 realm platforms and 8 synthetic specs | **Post-release (v1.1)**, manager ruling 2026-12-13 under OD-4 and D-GE-4. Linked to GE-MIG-04 (`Foez6RZE`). Stays open as a draft; its goldens guard GE-MIG-01 and GE-MIG-02 |
+
 Notes:
 
 1. Before this record, X3 and X4 were allowlisted against the validator card (NAV-ENGINE-01) in
