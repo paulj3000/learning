@@ -69,9 +69,9 @@ checkpoint flag" from PR #163. In fact:
 | `sc2-word-block` (:76) | P0 | `crate` stand-in, then a generated block |
 | `sc2-ink-barrel` (:78) | P0 | Re-tint `barrel` / `prop-wooden-barrel` |
 | `sc2-story-page` (:79) | P0 | `clue-note` stand-in, then a generated flat quad |
-| `sc2-dandelion` (:80) | P0 | `nature-flower-tropical-*` stand-in; Quaternius CC0 search |
+| `sc2-dandelion` (:80) | P0 | `foliage-flower-*` stand-in (generated; the Quaternius `nature-flower-tropical-*` are quarantined, OD-18); CC0 search with OD-7 evidence |
 | `sc2-garden-wall` (:56), `sc2-bandstand` (:59) | P0 | Kenney Castle Kit and Fantasy Town Kit, both CC0 and measured but not imported. **Owner decision CD-16** |
-| `sc2-hedge-topiary` (:57) | P0 | `nature-bush-*`, then a generated topiary |
+| `sc2-hedge-topiary` (:57) | P0 | `foliage-bush-*` (generated; the Quaternius `nature-bush-*` are quarantined, OD-18), then a generated topiary |
 | `sc2-garden-ramp` (:58), `sc2-moonwell` (:60) | P0 | Generated gameplay geometry. The layout owns collision; the model is decorative |
 | `sc2-wing-door` (:61) | P0 | Reuse `door` / `secret-door` |
 | P1 mechanisms (:62–66) | P1 | Fantasy Town Kit, or generated |
