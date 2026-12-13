@@ -84,7 +84,7 @@ def test_the_date_obtained_is_judged_against_as_of():
 
 
 def test_a_model_pack_records_the_evidence_fields_only_when_set():
-    pack = model_packs.QUATERNIUS_PALM_TREES
+    pack = model_packs.NATURE_BUSHES  # no evidence (OD-18 replaces the pack)
     model = pack.models[0]
     assert "obtainedOn" not in pack.provenance(model, "", confirmed=True)
     archived = dataclasses.replace(
@@ -96,9 +96,9 @@ def test_a_model_pack_records_the_evidence_fields_only_when_set():
 
 
 def test_a_sound_pack_records_the_evidence_fields_only_when_set():
-    pack = sound_packs.TR2_CREEK_SOUNDS
-    sound = pack.files[0]
-    assert "licenceEvidenceArchive" not in pack.provenance(sound)
+    pack = dataclasses.replace(sound_packs.TR2_CREEK_SOUNDS, obtained_on="")
+    sound = dataclasses.replace(pack.files[0], licence_evidence_archive="", obtained_on="")
+    assert not {"obtainedOn", "licenceEvidenceArchive"} & set(pack.provenance(sound))
     archived = dataclasses.replace(
         pack, obtained_on="2026-11-29", licence_evidence_archive="licence-evidence/creek.zip"
     )
@@ -113,15 +113,14 @@ def test_a_sound_pack_records_the_evidence_fields_only_when_set():
 # -- the declared inventory (no database) ---------------------------------------------------------
 
 
-def test_no_declared_asset_has_archived_evidence_yet():
-    """The OD-9 audit's headline (`docs/assets/LICENCE-AUDIT-2026-12-12.md`, on #407): every
-    declared asset is an OD-7 release blocker until the owner archives its evidence."""
+def test_only_quarantined_declared_assets_lack_archived_evidence():
+    """ASSET-LIC-12 records the acquisition dates and archives (`acquisition.py`). What is left
+    has no evidence to record: the pirate, the CC-BY feather and the Quaternius nature pack."""
     rows = list(declared_pack_rows())
-    assert rows and all(r["evidence_reason"] == EVIDENCE_REASON for r in rows)
-    packs = [r for r in rows if r["family"] != licence_audit.QUARANTINED_ROW_FAMILY]
-    assert all(
-        {"obtainedOn", "licenceEvidenceArchive"} <= set(r["evidence_missing"]) for r in packs
-    )
+    lacking = {r["asset_id"] for r in rows if r["evidence_reason"]}
+    nature = {r["asset_id"] for r in rows if r["pack"].startswith("nature-kit-")}
+    assert lacking == {"feather", "npc-pip-pirate"} | nature
+    assert len(nature) == 10
 
 
 def test_the_licence_findings_are_unchanged():
@@ -132,7 +131,8 @@ def test_the_licence_findings_are_unchanged():
 def test_release_evidence_lists_every_row_and_counts_them():
     document = declared("--release-evidence")
     summary = document["summary"]
-    assert summary[EVIDENCE_REASON] == summary["declared"] == len(document["declared"])
+    assert summary["declared"] == 64
+    assert summary[EVIDENCE_REASON] == len(document["declared"]) == 12  # ASSET-LIC-12
     assert summary["flagged"] == 2  # the licence verdict is the same as without the option
 
 
@@ -146,7 +146,7 @@ def test_the_text_report_names_what_is_missing():
     out = io.StringIO()
     call_command("asset_licence_audit", "--declared", "--release-evidence", stdout=out)
     text = out.getvalue()
-    assert "no_archived_evidence: 64 (OD-7, report only, as of " in text
+    assert "no_archived_evidence: 12 (OD-7, report only, as of " in text
     assert "missing" in text and "licenceEvidenceArchive" in text
 
 
