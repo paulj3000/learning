@@ -28,7 +28,7 @@ from __future__ import annotations
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from apps.catalog.models import AssetOrigin, ContentAsset, NpcDefinition
+from apps.catalog.models import ContentAsset, NpcDefinition
 from apps.npcs import firepeak_content as fp
 from apps.npcs.management.commands.seed_npc_pip import _create_dialogue
 from apps.npcs.models import (
@@ -62,20 +62,12 @@ def _definitions() -> dict[str, NpcDefinition]:
     return found
 
 
-def _model_asset(asset_id: str, name: str) -> tuple[ContentAsset, bool]:
-    """The character model asset: an existing one is reused, else a stand-in without a file."""
-    asset, created = ContentAsset.objects.get_or_create(
-        asset_id=asset_id,
-        defaults={
-            "kind": "character",
-            "category": "npc",
-            "origin": AssetOrigin.DJANGO,
-            "display_name": f"{name} (Firepeak)",
-            "tags": ["firepeak-heart"],
-            "clips": list(fp.CLIPS),
-        },
+def _model_asset(asset_id: str) -> tuple[ContentAsset, bool]:
+    """The character model asset: an existing one is reused, else a stand-in without a file,
+    defined once by `fp.model_asset_rows` (the Heart of Firepeak seed creates the same row)."""
+    return ContentAsset.objects.get_or_create(
+        asset_id=asset_id, defaults=fp.model_asset_rows()[asset_id]
     )
-    return asset, created
 
 
 def model_is_live(asset: ContentAsset) -> bool:
@@ -135,7 +127,7 @@ def seed_firepeak() -> tuple[list[str], list[str]]:
         )
 
     for npc in fp.NPCS:
-        asset, asset_created = _model_asset(npc.asset_id, npc.name)
+        asset, asset_created = _model_asset(npc.asset_id)
         if asset_created:
             created.append(f"model asset {npc.asset_id}")
         voice, voice_created = _voice_profile(npc)

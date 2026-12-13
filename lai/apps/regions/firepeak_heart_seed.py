@@ -43,6 +43,7 @@ from apps.catalog.models import (
     Quest,
     RewardRule,
 )
+from apps.npcs import firepeak_content as firepeak_npcs
 
 from . import firepeak_heart_content as content
 from . import firepeak_heart_layout as layout
@@ -108,15 +109,16 @@ def upgrade_firepeak_heart(region: WorldRegion) -> bool:
 
 
 def seed_asset_rows() -> dict[str, dict]:
-    """The ContentAsset rows the Heart's scene and placements need, by asset id. A Firepeak model
-    the Heart reuses gets Firepeak's own row (`firepeak_seed.asset_rows`), so whichever realm is
-    seeded first, the definition is the same; the Heart's own models come from `ASSET_DEFS`."""
+    """The ContentAsset rows the Heart's scene and placements need, by asset id. A model defined
+    elsewhere gets that one row, so whichever seed runs first, the definition is the same: a
+    Firepeak model the Heart reuses from `firepeak_seed.asset_rows`, a character's model from
+    `firepeak_content.model_asset_rows` (as `seed_npc_firepeak` creates it). The Heart's own
+    models come from `ASSET_DEFS`."""
     named = set(scene_asset_ids(layout.scene())) | {
         p["asset"] for p in layout.placements() if p["asset"]
     }
-    rows = {
-        asset_id: row for asset_id, row in firepeak_seed.asset_rows().items() if asset_id in named
-    }
+    shared = {**firepeak_seed.asset_rows(), **firepeak_npcs.model_asset_rows()}
+    rows = {asset_id: row for asset_id, row in shared.items() if asset_id in named}
     for asset_id, (kind, category, name) in layout.ASSET_DEFS.items():
         rows[asset_id] = {
             "kind": kind,
