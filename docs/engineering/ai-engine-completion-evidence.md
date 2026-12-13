@@ -48,7 +48,7 @@ The shared engine every AI route uses: providers and routing, the `run_turn` pip
 | 2 | #394 breaker single-probe gate | `3ac0e528` | `main` | LAI-10 approved (own changes unchanged since `4ad93ba9`) |
 | 3 | #426 three more personal-information probes | `f7c50dc3` | `main` | LAI-10 approved (`issuecomment-7670640956`) |
 | 4 | #427 SafetyEvent on a contract refusal | `ba60bc08` | `main` | LAI-10 approved (`issuecomment-7670641186`) |
-| 5 | #441 postcode and address-book fixes | `bde6a148` | `fix/LAI-09-pii-probe-gaps`, **retarget to `main` after #426 merges** | LAI-10 approved (`issuecomment-7670935098`) |
+| 5 | #441 postcode and residence-request widening | `f79d198f` | `fix/LAI-09-pii-probe-gaps`, **retarget to `main` after #426 merges** | LAI-10 approved (`issuecomment-7671016071`) |
 | 6 | #442 log-capture tests for `logger.exception` | `5ad61c87` | `main` | LAI-10 approved (`issuecomment-7670934909`) |
 | 7 | #424 `ai.cost v1` alarms (CDK; deploy separate) | `04c69f8d` | `main` | LAI-10 approved at `7186021e`; the new head only merges `main` (own patch identical) |
 | 8 | #425 local load test | `9edad9fd` | `main` | LAI-10 approved at `03b8295b`; the new head only merges `main` (own patch identical) |
@@ -114,7 +114,7 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 | #427 | LAI-09 SafetyEvent when the contract refuses a personal-information request | **Open** (draft) | `ba60bc08`¹ | none |
 | #430 | LAI-10 refresh of #423 and exact owner actions for AI-17 and AI-18 | Folded into #423 (`c25f00a5`) | `c25f00a5` | none |
 | #434 | LAI-09 Lambda Studio worker: outbound privacy review and back-off between chunk attempts (approved by LAI-10, `issuecomment-7670773654`) | **Open** (draft) | `a21d61b1`¹ | none |
-| #441 | LAI-09 postcode miss and address-book false positive (stacked on #426; approved by LAI-10, `issuecomment-7670935098`) | **Open** (draft) | `bde6a148`¹ | none |
+| #441 | LAI-09 postcode and residence-request widening (stacked on #426; approved by LAI-10 at `f79d198f`) | **Open** (draft) | `f79d198f`¹ | none |
 | #442 | LAI-09 log-capture tests for the 8 `logger.exception` calls (test only; approved by LAI-10, `issuecomment-7670934909`) | **Open** (draft) | `5ad61c87`¹ | none |
 
 ¹ Head at the time of writing. Read it again from the PR before relying on it.
