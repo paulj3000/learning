@@ -18,6 +18,7 @@ rewards or calls AI: the play API does that with the shared rules.
 
 from __future__ import annotations
 
+from apps.assets.models import CollisionProfile
 from apps.catalog.models import ContentAsset, Location, NpcDefinition, Quest, RewardRule
 from apps.education.models import ChallengeSpec
 from apps.question_studio.models import QuestionPool
@@ -33,7 +34,7 @@ from .models import (
     WorldObjectPlacement,
     WorldRegion,
 )
-from .north_pole_assets import ASSETS, content_asset_defaults
+from .north_pole_assets import ASSETS, collision_profile_defaults, content_asset_defaults
 from .north_pole_puzzles import ENTITY_IDS, PUZZLES
 from .platforming import layout_problems
 from .seeding import record_seed_revision, seed_puzzle
@@ -237,7 +238,16 @@ def seed_north_pole() -> list[str]:
         raise ValueError(f"North Pole engine bridge block is invalid: {bridge_problems}")
 
     for asset in ASSETS:
-        get_or_create(ContentAsset, {"asset_id": asset.asset_id}, content_asset_defaults(asset))
+        row = get_or_create(
+            ContentAsset, {"asset_id": asset.asset_id}, content_asset_defaults(asset)
+        )
+        # The asset's default collision, create-only: one staff authored is kept.
+        profile = collision_profile_defaults(asset)
+        if profile is not None and not row.collision_profiles.filter(version__isnull=True).exists():
+            created_profile = CollisionProfile(asset=row, **profile)
+            created_profile.full_clean()
+            created_profile.save()
+            created.append(f"CollisionProfile {asset.asset_id}")
 
     region = get_or_create(
         WorldRegion,
