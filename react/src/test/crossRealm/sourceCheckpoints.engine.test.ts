@@ -67,6 +67,8 @@ describe('source-location checkpoints and respawn (LAI-14-XRV-02)', () => {
       const elsewhere = ALL_CHECKPOINTS.find((c) => c.regionId !== manifest.regionId)!;
       const resumed = resolveSpawnCheckpoint(manifest.regionId, elsewhere.id);
       expect(resumed.regionId, manifest.regionId).toBe(manifest.regionId);
+      // The fallback is this location's first checkpoint, the one a first visit starts at.
+      expect(resumed.id, manifest.regionId).toBe(manifest.checkpoints.ids[0]);
     }
   });
 });

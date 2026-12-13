@@ -12,8 +12,8 @@ Rules this register follows:
 - **Real defects are separated from validator limitations.** A limitation is something the
   headless check cannot judge, such as a stair or a moving platform. A real defect is something a
   child meets in play.
-- **Deferred work stays deferred.** No realm migration is proposed (OD-4). #384 is proposed for
-  parking.
+- **Deferred work stays deferred.** No realm migration is proposed (OD-4). #384 is parked
+  post-release (manager ruling 2026-12-13; P1 below).
 
 ## 1. What was checked, per realm
 
@@ -85,8 +85,9 @@ walked it.
 | K2 | #400 and #417 | Both bumped Treasure Cove `LAYOUT_VERSION` from 10 to 11. #417's upgrade test asserted `== 11` | Resolved: #417 merged first (`7749f7c8`, version 11, vegetation ids). #400 merged main at `7ba736b7` and takes version 12; its upgrade test now starts from version 10 and from version 11, and #417's test asserts `>= 11` |
 | K3 | #408 and #410 | Both register duplicated engine hosting (OD-4) | #410 is the integration-side input; the manager decides whether #408 absorbs it |
 | K4 | #419 and #395 step A9 | #419 removes `npc-professor-ticktock.gltf`. A database seeded before #413 still names it for Orion's variant, so Storykeeper Castle would draw Orion as the NPC placeholder | Run A9 (owner, OD-23) before, or in the same window as, the first site build with #419. A9.4's rollback stops working after that build. Raised on #395 (LAI-14 review, `57b34c7d`). #395 and #419 are now merged (`5a5048ae`, `0dcc4d5b`), so A9 belongs in the deployment window that first ships `0dcc4d5b` or later |
-| K5 | #439 (ASSET-QUAR-01) | A quarantined asset resolves `unavailable` | Checked on every realm: the client drops an undeliverable model and draws the primitive (the Pirate's Leap feather) or the placeholder. Follow-up, not a defect today: a quarantined *default* NPC variant would draw the placeholder rather than the classic NPC (recorded on #439, `apps/npcs`) |
+| K5 | #439 (ASSET-QUAR-01) | A quarantined asset resolves `unavailable` | Checked on every realm: the client drops an undeliverable model and draws the primitive (the Pirate's Leap feather) or the placeholder. The follow-up (a quarantined *default* NPC variant would draw the placeholder rather than the classic NPC, recorded on #439) is closed by #445 (merged, `ee237ffe`): such a variant now refuses the release by name |
 | K6 | #376 (destination negative paths) | Two `it.fails` tests pin defects in the engine's `canAccessDestination` (`game/src/navigation/worldGraph.ts`): a truthy non-boolean `open` (`"false"`, `1`) reads as open, and a v1 answer with no lists throws | Not reachable through the network today: the client reader (02c) refuses those bodies first. Deny-by-default in depth needs an engine fix (follow-up for LAI-11/LAI-12, raised on #376); the `it.fails` flip when it lands |
+| K7 | #369 (GE-ZONE-01, engine zone events) | Not wired into any realm yet: live zone events still come only from the host's trigger tracker. On adoption: (a) the engine orders a same-frame leave and enter in authored order, while the host emits all enters, then all leaves; (b) a realm that declares `gameplay.zones` and keeps live trigger volumes with the same ids would get every zone event twice | Before any realm adopts it: a cross-check that refuses one zone id in both places (as for platforms), and a check of the castle pad dwell on the adopting scene. LAI-14 review of #369 at `834940e4` |
 
 ### Parked post-release (not in this release)
 
@@ -115,7 +116,7 @@ Notes:
 | Suite | Result |
 |---|---|
 | Vitest `src/test/crossRealm`, `runtime/navigationGraphValidation.test.ts`, `runtime/manifests`, `island-map/three/extensions`, `region-play` (with the new `sourceCheckpoints.engine.test.ts`) | 134 files, 1789 passed |
-| New `sourceCheckpoints.engine.test.ts` alone | 62 passed. Mutation check: mounting without the saved checkpoint fails 22 |
+| New `sourceCheckpoints.engine.test.ts` alone | 62 passed (64 on `fae774bd`, with the fallback pinned to each location's first checkpoint; expecting the last one instead fails). Mutation check: mounting without the saved checkpoint fails 22 |
 | pytest (`POSTGRES_DB=lai_lai14`), 18 per-realm play and progression files: `test_chest_play`, `test_crocodile_creek_play`, `test_firepeak`, `test_firepeak_heart_play`, `test_heart_of_firepeak_security`, `test_north_pole_puzzles`, `test_north_pole_seed`, `test_play_api`, `test_protected_world_changes`, `test_world_changes`, `test_quest_progress`, `test_treasure_cove_stages`, `test_pirates_leap`, `test_castle_rooms`, `test_castle1_journey`, `test_castle_chamber_finds`, `test_castle_storybook`, `test_discoveries` | 466 passed |
 | #400 at `29a933e4`: cove layout, stages, registry and adventure pytest; `crossRealm`; new upgrade test | 110 passed; 35 passed; 4 passed |
 | #400 at `7ba736b7` (main `0dcc4d5b` merged, version 12): pytest `lai/apps/regions/tests`, cove layout, both upgrade tests (from version 10 and 11), stages; Vitest `crossRealm`, `treasureCoveLayout.engine`, `coveVegetation` | 1100 passed; 63 passed |
