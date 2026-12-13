@@ -17,6 +17,7 @@
 | 4 | `main` (owner merged #414, #444, #381, #403, #443, #396, #445, #383, #404, #436) | `271da50d` | `9a1f0a58` (normal merge, no conflicts) |
 | 5 | `main` (adds #401, #448, #447 and the 11 nav PRs: #313, #323, #325, #328, #318, #326, #327, #314, #376, #397, #378) | `fae774bd` | `57285573` (normal merge, no conflicts) |
 | 6 | `main` (adds #354, #365, #392, #406, #418) | `385b576c` | `6c0dcd2e` (normal merge, no conflicts) |
+| 7 | `main` (adds #451, #452, #342, #453, #454, #455; #398, #433, #405, #431; #388, #399; #386, #410, #432) | `93867f03` | `13503d70` (rebuild: tree is `main` plus this record; see below) |
 
 ## Eligibility rule
 
@@ -39,40 +40,35 @@ Check run 2026-12-13 for the PRs whose review predates their head:
 
 ## PRs merged in (manager's dependency order)
 
-The RC is `main` `385b576c` plus the PRs below. Earlier rows are on `main` through the owner's
-merges (steps 1 to 6). The five AI PRs were merged into the RC at their approved heads
-(`59457c25` to `055ea026`) and are now on `main` as well.
+**Step 7 rebuild (2026-12-13).** The owner merged every RC PR except #435 and #400, which now
+conflict with `main` and are held while their authors resolve them. `13503d70` is a merge with
+`main` `93867f03` as second parent whose tree is exactly `main` plus this record (built with
+`git commit-tree`, no force-push), so #435 `e7f7f2b9` and #400 `7ba736b7` are out of the RC.
+`git diff origin/main 13503d70` touches only this file.
 
-| # | PR | Head merged | Review covering it | RC merge commit |
-|---|---|---|---|---|
-| 1 | #388 GE-PHYS-01 | `3434a796` | LAI-14 at `559960a3`; only clean `main` merges since. LAI-12's fresh review pending | `4731d969` |
-| 2 | #398 NAV-ENGINE-02d objective ids | `e13d4f8e` | LAI-11 APPROVE at head | `1823dfe3` |
-| 3 | #405 NAV-ENGINE-04a typed portals | `acec6b87` | LAI-11 APPROVE at head | `7955ee99` |
-| 4 | #433 NAV-ENGINE-DEST-01 | `0e1f4ae4` | LAI-11 APPROVE at head | `5497f503` |
-| 5 | #400 LAI-14-XRV-01 grove chest gap | `7ba736b7` | LAI-16 APPROVE at head | `acb7b5c4` |
-| 6 | #431 NAV-ENGINE-04b arrival | `0e4e83fa` | LAI-11 APPROVE at head | `c5f31a91` |
-| 7 | #435 NAV-ENGINE-PRELOAD-01 | `e7f7f2b9` | LAI-11 APPROVE at head | `f2722234` (docs conflict, see below) |
-| 8 | #432 LAI-14-XRV-02 validation matrix | `816b2ef3` | LAI-16 APPROVE at head | `407be924` |
-| 9 | #386 LAI-14 Owner QA engine steps | `4c5ff659` | LAI-16 APPROVE at head | `6cc1692d` |
-| 10 | #410 OD-4 duplicated hosting inventory | `1814d09d` | LAI-16 APPROVE at head | `d0e42fc0` |
+The RC is now `main` `93867f03` with no PR on top. Held PRs go in as they clear (new head
+approved, CI green):
 
-**Conflict in #435.** `docs/engineering/navigation/portals.md`: #431 and #435 each add a section
-at the same place. Both are kept, Arrival (04b) first, then Transition preload. Docs only. Whichever
-of the two merges to `main` second needs the same resolution.
+| PR | Was in the RC at | Now |
+|---|---|---|
+| #388, #398, #405, #433, #431, #432, #386, #410 | `4731d969` to `d0e42fc0` | on `main` |
+| #399 GE-PHYS follow-up | never | on `main` |
+| #435 NAV-ENGINE-PRELOAD-01 | `f2722234` | held: conflicts with `main` |
+| #400 LAI-14-XRV-01 grove chest gap | `acb7b5c4` | held: conflicts with `main` |
 
-**#405 and the Bolt's Workshop portal row.** #405's head `acec6b87` now carries the pinned row,
-so the RC-only commit `e3b746d8` is the same line and merged without a conflict.
-
-None of these touch migrations. `content:check` (13 files) and `golden:check` (8 files) pass.
+The earlier portals.md docs conflict (#431 and #435) now falls to #435's author, since #431 is on
+`main`.
 
 ## Excluded, with reasons
 
 | Group | PR @ head | Reason |
 |---|---|---|
-| Game | #399 @ `1903dd89` | LAI-12 requested changes at `1732d93b`; new head not yet reviewed |
-| Game | #369 @ `4ced0e9e`, #306 @ `2747b4eb`, #315 @ `77084e9c`, #408 @ `1b641974` | LAI-14 reviewing; no approval yet |
+| Navigation | #435 @ `e7f7f2b9` | Conflicts with `main` `93867f03`; held by the manager |
+| Cross-realm | #400 @ `7ba736b7` | Conflicts with `main` `93867f03`; held by the manager |
+| Game | #369 @ `4ced0e9e`, #306 @ `2747b4eb`, #315 @ `77084e9c`, #408 @ `1b641974` | Re-review pending (LAI-14) |
 | Cross-realm | #384 | Parked (D-GE-4) |
-| Not in the order | #438 | LAI-15's NAV-ENGINE-03b/c; no reviewer assigned |
+| Navigation | #438 @ `10dcfce2` | LAI-15's NAV-ENGINE-03b/c; in review |
+| AI | #456 @ `dad11d6e` | Not in the RC order; LAI-09 approved, CI pending, owner merge pending |
 
 ## Results
 
