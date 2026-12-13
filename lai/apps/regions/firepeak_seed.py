@@ -96,6 +96,22 @@ class SeedPrerequisiteMissing(LookupError):
     pass
 
 
+def asset_rows() -> dict[str, dict]:
+    """The ContentAsset row of each Firepeak model, by asset id. Firepeak owns these definitions;
+    another realm that places one (the Heart of Firepeak) creates the same row, never its own."""
+    return {
+        asset_id: {
+            "kind": kind,
+            "origin": AssetOrigin.DJANGO,
+            "category": category,
+            "display_name": name,
+            "description": "Firepeak Volcano model. Not delivered yet; the game draws a stand-in.",
+            "tags": ["firepeak"],
+        }
+        for asset_id, kind, category, name in FIREPEAK_ASSETS
+    }
+
+
 def _scene() -> dict:
     """Bounds, environment, copy, colliders and effects. Positions are metres; z runs from Base
     Camp (+z) to the Crystal Chamber (-z)."""
@@ -403,21 +419,8 @@ def seed_firepeak() -> list[str]:
     ) as error:
         raise SeedPrerequisiteMissing("Run load_content first.") from error
 
-    for asset_id, kind, category, name in FIREPEAK_ASSETS:
-        get_or_create(
-            ContentAsset,
-            {"asset_id": asset_id},
-            {
-                "kind": kind,
-                "origin": AssetOrigin.DJANGO,
-                "category": category,
-                "display_name": name,
-                "description": (
-                    "Firepeak Volcano model. Not delivered yet; the game draws a stand-in."
-                ),
-                "tags": ["firepeak"],
-            },
-        )
+    for asset_id, values in asset_rows().items():
+        get_or_create(ContentAsset, {"asset_id": asset_id}, values)
 
     region = get_or_create(
         WorldRegion,
