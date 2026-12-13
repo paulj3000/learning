@@ -36,7 +36,7 @@ The shared engine every AI route uses: providers and routing, the `run_turn` pip
 | Input and output safety, OD-3 (2.6) | Delivered: #387, #393, #402, #426, #427, #446 merged | none in code | none |
 | Breaker single-probe gate (2.8) | Delivered: #394 merged | none | none |
 | Usage and cost limits, alarms, load test (2.9) | Delivered: limits; alarms #424 merged and released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28); load test #425 merged | Gate A tuning (AI-17 owner actions) | Owner |
-| Settings in `base.py` (2.12) | Delivered: #304 merged | The pacing flag (default off) is declared beside the engine flags in #365 (`90baf4f9`, open; not milestone 1) | none |
+| Settings in `base.py` (2.12) | Delivered: #304 merged | The pacing flag (default off) is declared beside the engine flags in #365 (`d0dd2bab`, open; not milestone 1) | none |
 | Lambda Studio worker: privacy review and back-off (2.7, 2.4) | Delivered: #434 merged (`tests/lambda` 229 passed; `apps/ai`, `jobs`, `question_studio`, `tests/golden` 2136 passed at review); worker released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28) | none | none |
 | Exception logs carry no child data (2.17) | Delivered: #442 merged | none | none |
 | AI-17 close-out | Development Complete | `docs/engineering/ai-pilot-safety-readiness.md` section 6 (on `main` with #423) | Owner |
@@ -113,8 +113,8 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 | #427 | LAI-09 SafetyEvent when the contract refuses a personal-information request | Merged | `ba60bc08` | `0c1bc0f6` |
 | #434 | LAI-09 Lambda Studio worker: outbound privacy review and back-off between chunk attempts; worker released by the owner, owner-reported 2026-12-13, not agent-verified (OD-28) | Merged | `a21d61b1` | `7abcf729` |
 | #442 | LAI-09 log-capture tests for the 8 `logger.exception` calls (test only) | Merged | `5ad61c87` | `7f4b3950` |
-| #354 | LAI-AI-26 director contract v2 (no consumer; approved by OD-11) | **Open** (draft) | `46278a83`¹ | none |
-| #365 | LAI-AI-27 deterministic pacing rule behind a default-off flag (stacked on #354) | **Open** (draft) | `90baf4f9`¹ | none |
+| #354 | LAI-AI-26 director contract v2 (no consumer; approved by OD-11) | **Open** (draft) | `b85ed60a`¹ | none |
+| #365 | LAI-AI-27 deterministic pacing rule behind a default-off flag (stacked on #354) | **Open** (draft) | `d0dd2bab`¹ | none |
 | #406 | LAI-10 owner decisions OD-5, OD-6, OD-10 in the AI docs | **Open** (draft) | see PR¹ | none |
 | #418 | LAI-10 AI-06/AI-07 design and test plan, AI-08 gate checklist | **Open** (draft) | see PR¹ | none |
 | #430 | LAI-10 refresh of #423 and exact owner actions for AI-17 and AI-18 | Folded into #423 (merged `2b0191ce`) | `c25f00a5` | none |
@@ -264,7 +264,7 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 
 - **Delivered.** #304 (merged `eddd99f2`, head `13f5a691`) declares the AI engine settings in `base.py`: the adventure engine flags, the cost and breaker settings and the turn budget. Recorded at #304: `apps/ai` 747 passed.
 - **Before #304.** `cost_settings.py` and `adventure/flags.py` read the settings with code defaults only. Main re-run (`13c7e7f5`): `test_ai_settings.py` **15 passed**.
-- **Missing.** One line in `docs/ai/AI_ADVENTURE_ENGINE.md` section 5 needs updating; #354 carries that line's current wording. `LAI_AI_ADVENTURE_PACING_ENABLED` (default off) is declared beside the engine flags in #365 (`90baf4f9`, open).
+- **Missing.** One line in `docs/ai/AI_ADVENTURE_ENGINE.md` section 5 needs updating; #354 carries that line's current wording. `LAI_AI_ADVENTURE_PACING_ENABLED` (default off) is declared beside the engine flags in #365 (`d0dd2bab`, open).
 - **Owner checks.** None.
 
 ### 2.13 Director contracts v1 and v2, and pacing
