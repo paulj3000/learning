@@ -76,7 +76,8 @@ never sees child data.
 
 Drafts LAI-AI-26 (#354) and LAI-AI-27 (#365) add a version 2 decision beside version 1. The owner
 approved the contract change, including deterministic pacing and the term "support in place", in
-OD-11 on 2026-12-12 ([owner decisions](../engineering/owner-decisions-2026-12-12-four-engine.md)).
+OD-11 on 2026-12-12 (`docs/engineering/owner-decisions-2026-12-12-four-engine.md`, commit
+`75fe1209`, not yet on `main`).
 It is not on `main` until those PRs merge, and nothing consumes it. The full Dynamic Adventure
 Director is not a prerequisite for the first release.
 
