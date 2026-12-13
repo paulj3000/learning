@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/nwsYvcI0bC",
+  "retrievedAt": "2026-12-13T04:04:14Z",
+  "pageSha256": "b2ba70c434275cc552d4743a72c2a72c6ae34d64baa811cb3dbb990d32ed557e",
+  "pageRecord": {
+    "Title": "Wood Log with Moss",
+    "PublicID": "nwsYvcI0bC",
+    "ResourceID": "5283865a-f61a-4787-b02d-28b5b76df7b9",
+    "UploadDate": "2021-08-26T12:01:44.608Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Quaternius"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/5283865a-f61a-4787-b02d-28b5b76df7b9.glb",
+    "retrievedAt": "2026-12-13T04:04:23Z",
+    "sha256": "d148deb20a31a76b2afbc09b9f91af2433918f8ccbde2ecffce5783ad396e5b0",
+    "bytes": 39980
+  }
+}

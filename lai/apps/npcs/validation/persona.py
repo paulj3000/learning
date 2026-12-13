@@ -27,9 +27,9 @@ from __future__ import annotations
 import re
 
 from apps.ai.content_safety import (
+    authored_copy_requests_personal_information,
     boundary_violations,
     contains_url,
-    requests_personal_information,
 )
 from apps.ai.jscompat import js_regex
 from apps.ai.limits import MAX_SPOKEN_LENGTH_BY_AGE_BAND
@@ -213,7 +213,7 @@ def line_problems(line: object, where: str, limit: int) -> list[str]:
         found.append(f"{where} contains a web address")
     if _NOT_READABLE.search(line) or _EMOJI_OR_CONTROL.search(line) or not _LETTER.search(line):
         found.append(f"{where} is not readable aloud (no markup, symbols or emoji)")
-    if requests_personal_information(line) or boundary_violations(line):
+    if authored_copy_requests_personal_information(line) or boundary_violations(line):
         found.append(f"{where} breaks a child safety rule")
     return found
 
