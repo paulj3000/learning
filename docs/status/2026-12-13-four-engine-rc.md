@@ -14,6 +14,7 @@
 | 1 | `main` (15 owner-merged AI and asset PRs) | `0dcc4d5b` | `0d4aa146` (normal merge) |
 | 2 | `main` (adds #446 and #415) | `ddc0bb5e` | `a0935607` (normal merge) |
 | 3 | `main` (adds #411) | `810d3ba0` | `ac46b139` (normal merge) |
+| 4 | `main` (owner merged #414, #444, #381, #403, #443, #396, #445, #383, #404, #436) | `271da50d` | `9a1f0a58` (normal merge, no conflicts) |
 
 ## Eligibility rule
 
@@ -65,6 +66,9 @@ preview, so nothing was regenerated. (Duplicate migration numbers in `catalog`, 
 | 21 | #444 ASSET-LIC-12 | `79ea8a41` | LAI-16 APPROVE at head | `a8236606` |
 | 22 | #404 coconut regression | `fad9fbb9` | LAI-11 APPROVE at head | `958a7e7d` |
 
+Rows 2 to 6 and 20 to 22 are now also on `main` (owner merges up to `271da50d`). They stay
+listed with the SHAs that went into the RC; from step 4 on, `main` carries them.
+
 The guard stack (rows 10 to 13) is first in the manager's navigation order. It landed after
 rows 7 to 9 only because those were already pushed when its approvals arrived; I didn't
 force-push to reorder them. The two sets touch different code.
@@ -88,11 +92,10 @@ was regenerated.
 | Cross-realm | #384 | Left out as instructed: waiting on LAI-14's D-GE-4 ruling |
 | Asset | #411 | Merged to `main` by the owner (`810d3ba0`); it is in the RC through `main` |
 | Realm | #415 | Merged to `main` by the owner (`ddc0bb5e`); it is in the RC through `main` |
-| Realm | #396 @ `7d7812f8` | The RC keeps `1a2125a6`, which LAI-11 approved. Re-review needed for the docs-only commit `7d7812f8` |
-| Realm | #401 @ `8a70163a` | No peer review found; 100 commits behind `main` |
+| Realm | #401 @ `9da383c0` | LAI-16 APPROVE at head; its CI was still running at this push |
 | AI | #441 | Superseded: #446 is on `main` |
 | AI | #354, #365, #392, #406, #418 | CI green. No peer review found |
-| Not in the order | #438, #445, #436 | Not in the manager's dependency order |
+| Not in the order | #438, #448 | Not in the manager's dependency order. (#445 and #436 are on `main`) |
 
 ## Results
 
@@ -113,4 +116,6 @@ Kept separate from each agent's own targeted results (Wave 4).
 | First try at #411 `81535082` on `main` `ddc0bb5e` (local, not pushed; #411 then left out) | same | local | 1 failed (`test_firepeak_defect_its_seed_keeps_talk_so_a_talkless_model_blocks_the_release`), 2055 passed |
 | Targeted after rows 20 to 22: pytest `apps/assets/tests`, `apps/npcs`; react `island-map/three`, `crossRealm`, `portal` (with `e3b746d8`); tsc | same | `958a7e7d` | pytest 2195 passed; react 266 files, 3229 passed, 2 expected fail; tsc exit 0. Before `e3b746d8`: 1 failed (`portalGate.test.ts`) |
 | After `main` `810d3ba0`: pytest `apps/npcs`, `test_release_evidence.py`; `content:check`, `golden:check` | same | `ac46b139` | 556 passed; both checks up to date |
+| CI at `4c609ef7` | GitHub, #440 | `4c609ef7` | did not run: #440 was in conflict with `main` `271da50d` after the owner's merges |
+| After `main` `271da50d`: pytest `test_pip_pirate_quarantine.py`, `apps/npcs`; react `instancedAssetRelease`, `realmLeaveRevisit`; `content:check`, `golden:check` | LAI-15 workstation | `9a1f0a58` | 530 passed; 2 files, 30 passed; both checks up to date |
 | CI, all three jobs | GitHub, #440 | head of this record | pending |
