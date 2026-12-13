@@ -138,7 +138,7 @@ def test_variant_placement_and_behaviour(castle):
     run()
     snapshot = preview().built.snapshot
     (variant,) = snapshot["characters"][orion.NPC_ID]["variants"]
-    assert variant["model"]["assetId"] == "npc-professor-ticktock"
+    assert variant["model"]["assetId"] == "npc-pip"
     assert variant["animationMap"] == {"idle": "Idle", "wave": "Wave"}
     (placement,) = [p for p in snapshot["placements"] if p["npcId"] == orion.NPC_ID]
     assert placement["placementKey"] == orion.PLACEMENT_KEY

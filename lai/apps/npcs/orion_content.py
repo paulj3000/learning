@@ -12,8 +12,9 @@ castle-specific infrastructure.
   (`PROFESSOR_ORION_SPOT` in `storykeeperCastleRegion.ts`; the mirror test checks it). The prep's
   spot (9.1, 5.9) is where SC-JMP's second star stone now stands, so the stone moved 0.25 m west
   and Orion stands in the corner behind it.
-- The model is the `npc-professor-ticktock` stand-in (Idle, Walk, Wave) until a commissioned
-  `npc-professor-orion` replaces it (owner TODO).
+- The model is the generated `npc-pip` stand-in (Idle, Talk, Wave) until a commissioned
+  `npc-professor-orion` replaces it (owner TODO). It was the Quaternius `npc-professor-ticktock`
+  until ASSET-LIC-04 (2026-12-12, licence audit C1: no archived CC0 evidence).
 - Age bands: the client catalog has no age-band condition, so its lines are the Pathfinder ones.
   Here each first meeting and each look through the telescope comes in three versions (Sprouts:
   one short sentence; Pathfinders: the client's words exactly; Explorers: planets and
@@ -36,7 +37,7 @@ NPC_ID = "professor-orion"
 LEGACY_ENTITY_ID = "professor-orion"
 PLACEMENT_KEY = "castle-orion"
 PLACE_SLUG = "storykeeper-castle"
-MODEL_ASSET_ID = "npc-professor-ticktock"
+MODEL_ASSET_ID = "npc-pip"
 VARIANT_KEY = "stand-in"
 VARIANT_NAME = "Professor Orion (stand-in)"
 BEHAVIOR_KEY = "orion-setting-tower"
@@ -47,7 +48,7 @@ INTERACTION_RADIUS = 2.5
 SORT_ORDER = 10
 SPAWN_CONDITIONS: list[dict] = []
 
-#: Limited to the stand-in's clips (Idle, Walk, Wave); talk and the rest fall back to idle.
+#: Unchanged by the model swap: both stand-ins have Idle and Wave; the rest fall back to idle.
 ANIMATION_MAP = {"idle": "Idle", "wave": "Wave"}
 
 ROLE = NpcRole.TEACHER
