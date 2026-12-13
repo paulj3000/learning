@@ -245,7 +245,11 @@ def test_the_feather_is_imported_and_validated_but_not_published_by_default(tmp_
     assert runtime_collision(profile_for(asset, version), version)["boxes"] == []
 
 
-def test_the_feather_publishes_once_the_owner_accepts_cc_by(tmp_path, local_dev):
+def test_the_quarantined_feather_never_publishes_even_with_a_licence_confirmation(
+    tmp_path, local_dev
+):
+    """ASSET-LIC-03: `feather` is on `licences.QUARANTINED` (CC-BY, replaced per D-LIC-1), so a
+    confirmed import imports it but refuses to publish it. Before, this test showed the publish."""
     archive = sketchfab_style_zip(tmp_path)
     import_pack(model_packs.DUDECON_FEATHER, archive, publish=True)
     report = import_pack(
@@ -255,10 +259,13 @@ def test_the_feather_publishes_once_the_owner_accepts_cc_by(tmp_path, local_dev)
         licence_confirmed=True,
         licence_confirmation="Owner accepted CC-BY-4.0 with the dudecon credit, Trello #244",
     )
-    assert [item["asset"] for item in report.published] == ["feather"]
+    assert report.published == []
+    assert [(item["asset"], item["reason"]) for item in report.unresolved] == [
+        ("feather", "publish_provenance_required")
+    ]
     asset = ContentAsset.objects.get(asset_id="feather")
     assert asset.versions.count() == 1  # the same version, not a second one
-    assert asset.default_version.status == VersionStatus.PUBLISHED
+    assert asset.default_version is None
 
 
 def test_the_prepared_feather_carries_its_attribution(tmp_path):

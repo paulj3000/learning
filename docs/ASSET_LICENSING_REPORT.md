@@ -100,7 +100,7 @@ not merged:
 
 | Asset | Family | Pack | Reason | Licence recorded | Used for | Release status |
 |---|---|---|---|---|---|---|
-| `feather` | Model | `dudecon-light-princess-feather` | `unconfirmed`. It is also CC-BY-4.0, which ADR-028 bars | CC-BY-4.0, not confirmed in code | Pirate's Leap Parrot Feather collectible (`cove-leap-feather`) | Held; never published. Replacement with CC0 approved (D-LIC-1, L2) |
+| `feather` | Model | `dudecon-light-princess-feather` | `quarantined` (ASSET-LIC-03, 2026-12-12; before that `unconfirmed`). It is also CC-BY-4.0, which ADR-028 bars | CC-BY-4.0, not confirmed in code | Pirate's Leap Parrot Feather collectible (`cove-leap-feather`) | Held; never published. Replacement with CC0 approved (D-LIC-1, L2) |
 | `npc-pip-pirate` | Any (asset-level) | None (a committed binary) | `quarantined` | Not recorded | Pip's pirate variant only | Quarantined (ASSET-LIC-01, D-LIC-2, L1): no path publishes it |
 
 **Not covered by this inventory:**
