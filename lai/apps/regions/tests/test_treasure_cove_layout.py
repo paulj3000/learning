@@ -351,6 +351,34 @@ def test_palms_keep_the_paths_open(layout):
         assert nearest >= 2.0, (palm["id"], round(nearest, 2))
 
 
+# The walk grid keeps a child's centre this far from a solid's footprint: the player radius 0.35,
+# the skin 0.02 and the wall clearance 0.02 (game/src/navigation/walkGrid.ts).
+WALK_GRID_WALL_INFLATION = 0.39
+
+
+def segment_to_rect(a, b, rect, step=0.01):
+    """The least distance from a path segment to a collider's footprint, sampled every 1 cm."""
+    count = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / step))
+    return min(
+        distance_to_rect(a[0] + (b[0] - a[0]) * i / count, a[1] + (b[1] - a[1]) * i / count, rect)
+        for i in range(count + 1)
+    )
+
+
+def test_a_child_can_walk_every_path_past_every_solid(layout):
+    # OD-14: grove boulder 1 once stood across the flower trail to the hidden chest.
+    solids = [c["rect"] for c in layout["colliders"]] + [
+        rect for prop in layout["props"] for rect in prop["colliders"]
+    ]
+    for rect in solids:
+        nearest = min(
+            segment_to_rect(a, b, rect)
+            for path in PATHS
+            for a, b in zip(path, path[1:], strict=False)
+        )
+        assert nearest >= WALK_GRID_WALL_INFLATION, (rect["id"], round(nearest, 2))
+
+
 def test_palms_keep_people_and_encounters_clear(layout):
     for palm in palms(layout):
         for x, z in KEEP_CLEAR:
