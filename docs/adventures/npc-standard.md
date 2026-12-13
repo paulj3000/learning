@@ -131,6 +131,8 @@ These rules apply to authored lines too: staff review authored copy against them
   motion, skipped under reduced motion.
 - Priority bands: behaviour 0, reaction 1, dialogue 2, scripted 3; crossfade 0.2 s.
 - Clip names in the model itself follow the asset vocabulary ([`asset-standard.md`](asset-standard.md) section 7).
+- A humanoid model's skeleton, its minimum clips and the default state-to-clip mapping follow
+  [`character-animation-standard.md`](character-animation-standard.md) (OD-8).
 
 ## 9. Models and assets
 
