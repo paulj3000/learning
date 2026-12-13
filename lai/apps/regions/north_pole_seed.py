@@ -18,7 +18,7 @@ rewards or calls AI: the play API does that with the shared rules.
 
 from __future__ import annotations
 
-from apps.assets.models import CollisionProfile
+from apps.assets.collision import ensure_default_collision
 from apps.catalog.models import ContentAsset, Location, NpcDefinition, Quest, RewardRule
 from apps.education.models import ChallengeSpec
 from apps.question_studio.models import QuestionPool
@@ -243,11 +243,10 @@ def seed_north_pole() -> list[str]:
         )
         # The asset's default collision, create-only: one staff authored is kept.
         profile = collision_profile_defaults(asset)
-        if profile is not None and not row.collision_profiles.filter(version__isnull=True).exists():
-            created_profile = CollisionProfile(asset=row, **profile)
-            created_profile.full_clean()
-            created_profile.save()
-            created.append(f"CollisionProfile {asset.asset_id}")
+        if profile is not None:
+            notes = profile.pop("notes")
+            if ensure_default_collision(row, profile, notes=notes) == "created":
+                created.append(f"CollisionProfile {asset.asset_id}")
 
     region = get_or_create(
         WorldRegion,

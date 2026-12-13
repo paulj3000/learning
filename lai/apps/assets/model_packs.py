@@ -51,8 +51,9 @@ from .acquisition import (
     pack_licence,
     poly_pizza_capture,
 )
+from .collision import ensure_default_collision
 from .importer import refusal_entry
-from .models import AssetVersion, CollisionProfile, VersionStatus
+from .models import AssetVersion, VersionStatus
 
 PIPELINE_VERSION = 1
 # The largest source file or archive member this reads into memory.
@@ -1551,17 +1552,14 @@ def _default_collision(asset, model: PackModel, report, *, dry_run: bool) -> Non
     """Gives a new asset the pack's collision profile; one an administrator made is kept."""
     if not model.collision:
         return
-    if asset.pk is not None and asset.collision_profiles.filter(version__isnull=True).exists():
-        report.collision.append({"asset": model.asset_id, "status": "kept"})
-        return
     fields = dict(model.collision)
-    profile = CollisionProfile(
-        asset=asset, notes=f"Default from the {model.asset_id} import.", **fields
+    status = ensure_default_collision(
+        asset, fields, notes=f"Default from the {model.asset_id} import.", dry_run=dry_run
     )
-    if not dry_run:
-        profile.full_clean()
-        profile.save()
-    report.collision.append({"asset": model.asset_id, "status": "created", **fields})
+    if status == "kept":
+        report.collision.append({"asset": model.asset_id, "status": "kept"})
+    else:
+        report.collision.append({"asset": model.asset_id, "status": "created", **fields})
 
 
 def definition_fields(pack: ModelPack, model: PackModel) -> dict:
