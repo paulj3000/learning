@@ -234,6 +234,8 @@ Users). The admin path is `DJANGO_ADMIN_URL_PATH` (default `/admin/`).
 6. **Assets > Collision profiles**: a box, capsule or cylinder that blocks is already there (made
    by the seed); check it. Otherwise **Add**: pick the asset and enter the shape and behaviour
    from the table above (sizes empty unless a radius is listed). Check "What the game uses".
+   To stop a seeded profile from blocking, set its behaviour to NONE; do not delete it, because
+   the next seed run puts a deleted default back (an edited one is kept).
 7. Characters only: in the NPC Manager, the character's model variant already names the asset;
    add `animation_map` entries only for clips that do not use the standard names.
 8. The bootstrap's `catalog.assets[].deliverable` becomes true for that id, and the **child's next
@@ -285,4 +287,7 @@ North Pole pack command, if wanted, would declare files and SHA-256 in
       profile.
 - [ ] Play North Pole Village on a tablet and check scale against the child avatar, that no model
       blocks a required walking route, and that lights do not flash.
+- [ ] After the first North Pole model is published (its seeded blocking profile then gets a size),
+      rerun the walk-graph and cross-realm walk validation, so no box covers a spawn, a
+      checkpoint or the only route.
 - [ ] Tell the developers which ids are live so the status here can be updated per asset.

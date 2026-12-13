@@ -19,7 +19,11 @@
       boxes;
     - compound (5): these need staff-authored boxes.
   - **Create-only:** a default profile staff already authored or edited is kept. One that was
-    removed is put back on the next seed run.
+    removed is put back on the next seed run, so the manifest's admin steps tell staff to set
+    behaviour NONE instead of deleting (LAI-11 review).
+  - **Follow-up when the first model is published:** its profile gets a size and starts blocking.
+    Rerun the walk-graph and cross-realm walk validation then (LAI-11 review); this is on the
+    manifest's checklist.
   - The LAI-13 upload path is untouched. `docs/north-pole/NORTH_POLE_ASSET_MANIFEST.md` now says
     which profiles already exist.
 - Tests:
