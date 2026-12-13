@@ -18,3 +18,17 @@ Status: Development Complete (draft PR, docs only). Not executed in a browser, n
 - **Known defect carried into the steps:** LAI-14-XRV-01 (Trello `KUKP3z3S`), the Treasure Cove
   grove chest gaps, step TC-W2.
 - **Tests:** none (docs only). Prettier ignores `docs/`.
+
+### Update 2026-12-13: realm-walkthrough section of the Owner QA package
+
+- Main `66d91987` merged in (normal merge, `cc4e6e68`).
+- The doc is now marked as the realm-walkthrough section of the single Owner QA package LAI-15
+  assembles, and points at the consolidated defect register (`docs/qa/CROSS_REALM_VALIDATION.md`,
+  LAI-14-XRV-02).
+- TC-W2 follows the flower trail and checks the OD-14 boulder (#400); the known-defect wording
+  applies only when #400 is not in the candidate. New TC-R2: progress survives the Cove layout
+  upgrade.
+- New section 10 for the eight client-authored locations: first-visit spawn, checkpoint resume and
+  the three Storykeeper Castle required-route defects fixed by #314 (SL-W1 to SL-W3).
+- Section 11 (headless limits) notes what #399 changes.
+- Baseline `66d91987`; #384 is proposed for parking until after the release.

@@ -1,5 +1,11 @@
 # Engine behaviours: owner QA steps per realm (LAI-14, task 4)
 
+**Package role:** this is the **realm-walkthrough section** of the single Owner QA package that
+LAI-15 assembles for the four-engine release candidate (Engine Completion Directive,
+2026-12-13). LAI-15 links or includes it as is; the realm owners keep their own checklists, linked
+per section. Findings found by the headless checks are in the consolidated gameplay defect
+register, `docs/qa/CROSS_REALM_VALIDATION.md` (LAI-14-XRV-02).
+
 Status: **prepared, not executed.** Docs only. No development session has run these steps in a
 browser, and nothing here is an owner acceptance. Pass marks are for the owner.
 
@@ -11,9 +17,10 @@ checklist already has the same check, the step points to it instead of restating
 
 ## 1. Baseline, setup and recording
 
-- **Code baseline:** `main` `7da07f8f`. Before you start, note the SHA you actually run
-  (`git rev-parse --short HEAD`). Step G1 also needs PR #384 (island-map platform motion on the
-  engine `pathMotion`) if it has merged; otherwise G1 checks the code before #384.
+- **Code baseline:** `main` `66d91987`, or the release-candidate branch LAI-15 names. Before you start,
+  note the SHA you actually run (`git rev-parse --short HEAD`). PR #384 (island-map platform motion
+  on the engine `pathMotion`) is proposed for parking until after the release; G1 checks whichever
+  code the candidate carries, and it must look the same either way.
 - **Setup:** `docs/status/2026-12-01-owner-qa-main-setup.md` (a QA checkout of your own, never an
   agent worktree). Seed and publish every realm used below: `seed_treasure_rush` and
   `publish_treasure_rush`, `seed_firepeak` and `publish_firepeak`, `seed_firepeak_heart` and
@@ -62,10 +69,12 @@ Route `/island/<childId>/explore/treasure-rush-cove`. Bands: all. Realm checklis
 | TC-A | Open the first chest and answer its challenge; then repeat with Django stopped | **A**: the chest opens only after Django accepts the answer; with Django stopped it stays shut |
 | TC-P | Finish the quest (`TREASURE_COVE_QUEST_COMPLETE`) | **P**: the ruins gate lifts, the channel bridge replaces the broken one and the lookout lanterns show; the gate gap and the channel are walkable; still open after a reload |
 | TC-W1 | Walk to the lookout spyglass after the quest | **W**: reachable on foot through the opened gate |
-| TC-W2 | Walk to the hidden chest in Palm Tree Grove (stage 2) | **Known defect LAI-14-XRV-01** (Trello `KUKP3z3S`, P1): the bush ring and grove boulders leave 0.82 m and 0.70 m gaps, under the 1 m minimum. Expect tap-to-walk on **T** to fail to route there and steering by hand to be tight. Record what you see; the step passes only once the card is fixed |
+| TC-W2 | Follow the flower trail from the end of the grove path to the hidden chest in Palm Tree Grove (stage 2), on foot and by tap-to-walk | **W**, once PR #400 is in the candidate (LAI-14-XRV-01 and OD-14): the way in is the bush ring's own 1.1 m opening, the child walks the whole flower trail without steering round a rock, and the two boulders still look natural beside the hiding place. **Without #400**, this is the known defect LAI-14-XRV-01 (Trello `KUKP3z3S`, P1): the gaps are 0.82 m and 0.70 m and tap-to-walk on **T** fails to route; record it as a FAIL against that card |
+| TC-R2 | A child who played the first stages before the layout upgrade comes back after it | **R**: opened chests, items and quest progress are unchanged and the adventure finishes. Backed by `test_treasure_cove_boulder_upgrade.py` (#400) and, for the vegetation ids, `test_treasure_cove_layout_upgrade.py` (#417) |
 
-Automated: `crossRealmNavigation` (spawn, spyglass unlock control, grove chest allowlisted as a
-defect), `serverCompletion` (chest attempt).
+Automated: `crossRealmNavigation` (spawn, spyglass unlock control; the grove chest allowlist entry
+is removed by #400), `serverCompletion` (chest attempt), `test_treasure_cove_layout.py`
+(`test_a_child_can_walk_every_path_past_every_solid`, #400).
 
 ## 4. Pirate's Leap (Treasure Cove course)
 
@@ -172,10 +181,28 @@ Automated: `checkpointRespawn` (six checkpoints, two hazards), `serverCompletion
 | G2 | Reduced motion (OS setting) across realms | Respawn fades clear, and moving platforms keep moving at the slower pace |
 | G3 | Resume after a browser refresh mid-hazard (fall, then refresh during the fade) | The child starts at a checkpoint, never in the hazard |
 
-## 10. Known headless-check limits (not defects)
+## 10. Client-authored locations (source manifests)
 
-The navigation check models flat ground only. It cannot climb stairs or ramps to raised ledges,
-ride moving platforms, or aim at the edge of a large solid object (it aims at the centre). The
-affected targets above are allowlisted in `crossRealmNavigation.test.ts` with a card each, and
-the request for those capabilities has gone to the engine lead (LAI-11) through the manager.
-The owner's browser steps are what confirm those routes.
+Welcome Harbor, Pirate Builder Bay, Wonderwild Forest, Clockwork Harbor, Dragon's Sanctuary,
+Storykeeper Castle, the Writing Room and Fossil Ridge Camp. Their stories and learning steps are in
+their own checklists; these are the engine checks only.
+
+| Step | Do | Pass |
+|---|---|---|
+| SL-S | First visit to each location | **S** at its first checkpoint |
+| SL-R | In each location, walk to a later checkpoint, leave, and come back | **R**: back at that checkpoint, in that location. A checkpoint from another location never moves the child here |
+| SL-W1 | Storykeeper Castle, Pathfinder: walk from the archway to the painted wall in the Illustration Studio | **W**. **Known defect** without PR #314 (LAI-NAV-02b): the 0.3 m red and blue pads seal the walk; record a FAIL against it |
+| SL-W2 | Storykeeper Castle, Explorer: find the third clue (the folded note) in the Great Library on foot | **W**. **Known defect** without PR #314: the note sits on the north shelves, out of reach on foot |
+| SL-W3 | Storykeeper Castle, Pathfinder and Explorer: walk from the castle entrance to the Writing Room door | **W**. **Known defect** LAI-NAV-02c (`9CByscz4`) without PR #314 |
+
+Automated: `test/crossRealm/sourceCheckpoints.engine.test.ts` (XRV-02: every checkpoint resumes
+itself in the real runtime), `runtime/navigationGraphValidation.test.ts` (routes; the castle
+entries clear with #314 merged on `66d91987`).
+
+## 11. Known headless-check limits (not defects)
+
+The navigation check on `main` models flat ground only: it cannot climb stairs or ramps to raised
+ledges, ride moving platforms, or aim at the edge of a large solid object. PR #399 (GE-NAV-VAL-01)
+adds stairs, ramps and edge reach; with it, 66 of the allowlisted entries no longer occur. The
+remaining ones are the grove chest (fixed by #400) and optional jump or raft routes. The owner's browser steps confirm those
+routes either way.
