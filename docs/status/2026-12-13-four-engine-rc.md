@@ -46,6 +46,9 @@ preview, so nothing was regenerated. (Duplicate migration numbers in `catalog`, 
 | 4 | #443 ASSET-TEST-01 | `50e83de0` | LAI-16 APPROVE at head | `e6f84dd1` |
 | 5 | #396 north-pole collision | `b22bd156` | LAI-13 at `7c04375f`; only `main` merges since | `37972a59` |
 | 6 | #383 firepeak registry | `dac1eb0d` | LAI-13 at `2e7a94cd`; only `main` merges since | `78a7588a` |
+| 7 | #314 NAV-02b castle reach | `19d6f66f` | LAI-14 APPROVE at head (PR review, 2026-12-13) | `6db0ae9a` |
+| 8 | #398 NAV-ENGINE-02d objective ids | `99b57386` | LAI-11 APPROVE at head (comment 7675590391) | `b681285c` |
+| 9 | #405 NAV-ENGINE-04a typed portals | `ccba234f` | LAI-11 APPROVE at head (comment 7675590051) | `9abe7295` |
 
 ## Excluded, with reasons
 
@@ -56,7 +59,7 @@ preview, so nothing was regenerated. (Duplicate migration numbers in `catalog`, 
 | Nav | #325 @ `0f108eac`, #328 @ `9e83607d` | No peer review found. Both stack on #323 |
 | Nav | #318 @ `34078537` | Re-review needed: non-merge commit `78547eaf` after the review at `10853474`. LAI-14 is reviewing it |
 | Nav | #326 @ `3c60f74e`, #327 @ `c50b0ff8` | No peer review found. Both stack on #318 |
-| Nav | #314, #376, #397, #398, #405, #378 | CI green. No peer review found |
+| Nav | #376, #397, #378 | CI green. LAI-14 is reviewing them |
 | Game | #399 @ `1732d93b` | Re-review needed: docs-only non-merge commit `e0bc435e` after LAI-14's review at `ccdeca1a` |
 | Game | #369, #306, #315, #408 | CI green. No peer review yet (requested 10:27Z) |
 | Cross-realm | #400, #386 | CI green. No peer review found |
@@ -82,3 +85,4 @@ Kept separate from each agent's own targeted results (Wave 4).
 | CI "Typecheck, lint, unit test, build" | GitHub, #440, run 49127874356 | `92211a5b` | success. React vitest 683 files, 7680 passed and 1 expected fail; game vitest 81 files, 1018 passed |
 | CI "Python, Django, PostgreSQL" | same | `92211a5b` | success. 11456 passed, 65 skipped |
 | CI "End-to-end tests" | same | `92211a5b` | success. 7 passed, 11 skipped |
+| Targeted after #314, #398 and #405: game `src/navigation`, `src/sdk/location.test.ts`, `src/physics`; react `src/test/crossRealm`, `runtime/locations`, `storykeeper-castle`, `island-map`, `portalGate`, `navigationGraphValidation`, `objectiveSubjects`; both tsc | LAI-15 workstation | `9abe7295` | game 7 files, 72 passed; react 281 files, 3107 passed; tsc exit 0 both |
