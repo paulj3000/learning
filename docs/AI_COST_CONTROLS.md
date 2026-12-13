@@ -117,6 +117,19 @@ has `source=AI`, `provider=cache` and zero tokens, so it counts in `Generations`
 Bedrock latency metric. Audit rows gain `provider=cache` and failure categories
 `BUDGET_EXHAUSTED` and `CIRCUIT_OPEN` (closed vocabulary; migration `0008_cost_controls`).
 
+**Metric filters and alarms** (`infra/lib/aiGuardrailStack.ts` `addAiMonitoring`, namespace
+`LearningAdventureIsland/DjangoAI`, `AI_COST_FIELDS` and `costPattern` mirror the line). Defined in
+CDK and tested by synthesis in memory (`infra/lib/aiGuardrailStack.test.ts`); not deployed, which
+is an owner approval. Alarms go to `lai-django-alarms-<env>`, missing data not breaching, and the
+thresholds are pilot defaults (`DEFAULT_AI_ALARMS`) to confirm against real traffic in Gate A.
+
+| Metric | From the line | Alarm |
+|---|---|---|
+| `CacheHits`, `CacheMisses`, `CacheStores` | cache `HIT`, `MISS`, `STORED` (a lookup that found nothing is `MISS`, or `STORED` once cached) | `cache-hit-rate`: hits / lookups under 0.05 over an hour, only once 200 lookups ran. With the cache off every line is `SKIP`, so it never fires |
+| `BreakerOpenTurns` | breaker `OPEN` | `breaker-open`: 20 or more in 15 minutes |
+| `BudgetExhausted` | failure `BUDGET_EXHAUSTED` | `budget-exhausted`: 50 or more in an hour |
+| `ChargedTokens` | `charged_tokens` summed | `charged-tokens`: 5,000,000 or more in a day |
+
 ## 7. Settings
 
 Read through `lai/apps/ai/cost_settings.py`, which supplies the defaults below and fails closed
@@ -154,7 +167,8 @@ child); concurrency (12 parallel charges lose nothing; cache and breaker under 8
   settings follow the same path. Turning the cache on in an environment is an owner decision.
 - **AI-FU-1**: no definition was found in this repository; LAI 05 to confirm what it refers to
   and whether anything here depends on it.
-- **`infra/lib/aiGuardrailStack.ts`**: metric filters and alarms on `ai.cost v1` (cache hit rate,
-  breaker opens, `BUDGET_EXHAUSTED` count, charged tokens). Not deployed; an approval step.
+- **`infra/lib/aiGuardrailStack.ts`**: the `ai.cost v1` metric filters and alarms are defined
+  (section 6). Deploying them is an owner approval step; nothing was deployed or synthesized
+  against an account.
 - **Live check**: breaker thresholds and budget sizes should be confirmed against real latency and
   token usage during Gate A (`docs/AI_SERVICE.md` section 9). No live call was made here.
