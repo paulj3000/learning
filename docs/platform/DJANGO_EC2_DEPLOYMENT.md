@@ -358,7 +358,7 @@ These are data checks and fixes that the asset PRs merged on 2026-12-12 leave fo
 | A6 | #350 ASSET-LIC-02, merge commit `48495717` | every database | No data change. The licence gate is report-only: unlicensed models and audio now warn on upload |
 | A7 | #396 North Pole collision defaults (**still open**; applies only once it merges) | databases where `seed_north_pole` runs again after staff deleted a seeded default collision profile | The re-seed silently recreates the deleted default profile |
 | A8 | OD-7 release evidence, #414 ASSET-LIC-05 (**still open**; applies only once it merges) | every release | A **manual** release check: assets without archived licence evidence. Report only; nothing blocks |
-| A9 | #413 ASSET-LIC-04 (**still open**, owner decides; applies only once it merges) | databases where `seed_npc_orion` ran before it | Orion's NPC variant still uses `npc-professor-ticktock` (licence audit C1) |
+| A9 | #413 ASSET-LIC-04, merge commit `0fc9950b` | databases where `seed_npc_orion` ran before it | Orion's NPC variant still uses `npc-professor-ticktock` (licence audit C1). Owner-run procedure, A9.1 to A9.4 (OD-23) |
 | A10 | #412 ASSET-LIC-03 (**still open**, owner decides; applies only once it merges) | databases with a published `feather` version | That version stays published; quarantine only stops new publishes |
 | A11 | #413 ASSET-LIC-04 (**still open**, owner decides; applies only once it merges) | every site build | No scene loads the two Quaternius models, but their files stay in `react/public/models/`, so the site still serves them by URL |
 
@@ -424,15 +424,97 @@ These are data checks and fixes that the asset PRs merged on 2026-12-12 leave fo
 - **Read the result.** Every row with `no_archived_evidence` is an OD-7 release blocker, with the missing items named. On 2026-12-12 all 64 declared entries have it (licence audit, #407). Bundled files in `react/public/models/` and the fonts are not asset versions: the audit report lists them separately.
 - **Remediation.** The owner archives the evidence and a reviewed change records `obtained_on` and `licence_evidence_archive` for the pack, or the asset is replaced or withheld. Whether to release with blockers open is the owner's decision; record it in the release notes.
 
-**A9. Orion's model in a seeded database (once #413 merges). Owner step.**
-- **What happens.** `seed_npc_orion` is create-only, so a database seeded before #413 keeps Orion's variant on `npc-professor-ticktock` after the release. The client's castle manifest already uses `npc-pip`.
-- **Check (read-only):**
+**A9. Orion's model in a seeded database. Owner step: a documented procedure (OD-23).**
 
-  ```bash
-  python manage.py shell -c "from apps.npcs.models import NpcModelVariant as V; print(list(V.objects.filter(character__definition__npc_id='professor-orion').values_list('variant_key','model_asset__asset_id')))"
-  ```
+#413 merged on 2026-12-12 (merge `0fc9950b`). Owner decision OD-23 (2026-12-13): Orion's model is
+corrected **by hand in Django Admin**, at a deployment window the owner authorises separately,
+following this procedure. Nothing here runs in a deploy, and nothing here has been run against any
+database.
 
-- **Remediation.** In Django Admin, set the variant's model to `npc-pip`, then publish an NPC release, at the owner-selected window. The animation map (Idle, Wave) needs no change.
+- **What happens.** `seed_npc_orion` is create-only. So a database seeded before #413 keeps
+  Professor Orion's variant (`stand-in`) on `npc-professor-ticktock`, a Quaternius model with no
+  verifiable licence (licence audit C1). The client's castle manifest already draws `npc-pip`;
+  the NPC release still names the old model until staff change it.
+- **Who.** An operator with Django Admin rights to change NPC model variants and to publish NPC
+  releases, with the owner (or the owner's delegate) present to approve the publish.
+- **Time.** About 15 minutes. No downtime: the active NPC release serves children throughout, and
+  the new release replaces it in one transaction.
+
+**A9.1 Pre-checks (read-only; stop if any fails).**
+1. **The window is authorised.** The owner's authorisation names this environment and the date.
+   Record it on the Trello card.
+2. **The database is affected.** Read Orion's variants:
+
+   ```bash
+   python manage.py shell -c "from apps.npcs.models import NpcModelVariant as V; print(list(V.objects.filter(character__definition__npc_id='professor-orion').values_list('pk','variant_key','model_asset__asset_id','pinned_version_id','animation_map','is_default')))"
+   ```
+
+   - One row, `stand-in`, on `npc-professor-ticktock`: affected, so continue. Record the whole row:
+     it is the rollback record.
+   - On `npc-pip` already: not affected. Stop; the step is done.
+   - No row, or another model: stop and report. Do not improvise.
+   - A `pinned_version_id` that is not empty: stop and report. A pinned version belongs to the old
+     asset and would fail validation once the model changes.
+3. **The new model is there and has the clips.** `npc-pip` must exist as a character asset with
+   `Idle` and `Wave`, the two clips Orion's animation map uses:
+
+   ```bash
+   python manage.py shell -c "from apps.catalog.models import ContentAsset as A; print(list(A.objects.filter(asset_id='npc-pip').values_list('asset_id','kind','bundled_path','clips','status')))"
+   ```
+
+   Expected: one row, kind `character`, a bundled path, `clips` including `Idle` and `Wave`, status
+   `ACTIVE`. Otherwise stop: the content import (`load_content`) has not run for this release.
+4. **The active NPC release is recorded.** Note its number, the rollback target:
+
+   ```bash
+   python manage.py shell -c "from apps.npcs.publishing import active_release as a; r=a(); print(r and (r.number, r.status, r.content_hash[:12]))"
+   ```
+
+5. **Nothing else is waiting to publish.** In Admin, NPC releases, run **Validate** (`/admin/npcs/npcrelease/validate/`).
+   It must report no problems, and "unchanged" against the active release. If other staff edits
+   are pending, stop: a publish would ship them too. Agree them with their author first, or wait.
+6. **A backup exists.** The environment's RDS automated backups are on (7 days in dev, 14 in
+   prod; see the stack summary at the top) and the latest restore point is within the last 24
+   hours. Record it. It is a safety net only, not the rollback (A9.4).
+
+**A9.2 Admin steps (the change).**
+1. Admin, NPC model variants. Search `professor-orion` and open the `stand-in` variant.
+2. Set **Model asset** to `npc-pip`. Leave everything else alone: animation map (`idle` Idle,
+   `wave` Wave), scale, offsets, availability, default flag and portrait. Leave **Pinned
+   version** empty. Save. The variant page's clip list and animation inspection should show `Idle`
+   and `Wave` with no warning.
+3. Admin, NPC releases, **Validate**. Expect no problems, and a single change: Orion's model.
+4. **Publish**, with the note "A9 / OD-23: Orion model to npc-pip (licence audit C1)". The owner
+   approves before the click.
+
+**A9.3 Post-checks.**
+1. The variant reads `npc-pip` (the check in A9.1 step 2).
+2. The new release is active, one number above the recorded one, and names `npc-pip` for Orion:
+
+   ```bash
+   python manage.py shell -c "from apps.npcs.publishing import active_release as a; r=a(); print(r.number, r.validation_report, [v['model'] for v in r.snapshot['characters']['professor-orion']['variants']])"
+   ```
+
+   Expected: the new number, a report with `'problems': []`, and `[{'assetId': 'npc-pip', 'version': None}]`.
+3. Smoke test in a browser: Storykeeper Castle shows Orion, who idles and waves, and his Place
+   route works. The other castle NPCs are unchanged.
+4. Record on the Trello card: the date, the environment, the old and new release numbers, the
+   backup identifier, and who approved.
+
+**A9.4 Rollback** (if a post-check fails, or the owner asks).
+1. Admin, NPC releases. Open the release recorded in A9.1 step 4 and choose **Roll back**. It
+   becomes active again in one transaction; children are served it at once.
+   - Rollback refuses a release that names a quarantined asset. `npc-professor-ticktock` is not
+     on `licences.QUARANTINED` (bundled files are not library versions), so rollback works today.
+     If it is ever quarantined, the rollback is refused by design: leave the new release active and
+     report.
+2. Put the variant back the way A9.1 step 2 recorded it: Model asset `npc-professor-ticktock`.
+   Otherwise the next publish would ship `npc-pip` again without anyone deciding it.
+3. Re-run the A9.1 step 2 query and record the rollback on the Trello card.
+4. Rolling back brings back a model with no verifiable licence (C1). That needs the owner's
+   decision, recorded in the release notes.
+- **Not a rollback:** a database restore. A9 changes one variant row and adds one release; restoring
+  the backup would also undo every child's progress since it was taken.
 
 **A10. A feather published before its quarantine (once #412 merges).**
 - **Check (read-only).** `python manage.py asset_licence_audit --status PUBLISHED`. A `quarantined` row for `feather` means a published version exists (the ledger says none was ever published).

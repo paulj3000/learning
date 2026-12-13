@@ -22,3 +22,14 @@
 - A7's read-only query was checked in a throwaway pytest against PostgreSQL. It lists an asset with no default profile, and leaves out one that has a default. The test file was deleted afterwards.
 - 2026-12-12, manager request (OD-7 scope): added A8, the OD-7 release-evidence manual check (report only; #414), and A9 and A10, the data steps #413 (Orion's variant model) and #412 (a feather published before quarantine) leave for seeded databases. Docs only.
 - 2026-12-12, manager request: added A11, an owner step: after #413 the Quaternius files are still served from `react/public/models/`. A9 (Orion's model in a seeded database, a staff change in Admin) is now marked as an owner step too.
+- 2026-12-12, OD-23 (owner, 2026-12-13): A9 is now a full procedure, A9.1 to A9.4. It covers
+  pre-checks (window authorised, affected or not, `npc-pip` and its clips, the active release
+  recorded, nothing else pending, backup), the Admin steps, post-checks (variant, release snapshot,
+  smoke test, Trello record) and rollback (roll back to the recorded release, restore the variant,
+  owner decision recorded). The owner runs it at a window they authorise separately.
+  - Verified in a throwaway pytest against PostgreSQL (`POSTGRES_DB=lai_lai13`), deleted afterwards:
+    it seeds Orion, sets the pre-#413 model, publishes, then runs every query and step of the
+    procedure. The pre-check reads `stand-in` on `npc-professor-ticktock`; `npc-pip` has
+    `Idle`, `Talk`, `Wave`; the preview is unchanged and then shows one change. The publish gives
+    release 2 with no problems and `npc-pip` in the snapshot, and rollback makes release 1 active
+    again.
