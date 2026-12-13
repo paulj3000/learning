@@ -112,8 +112,8 @@ rewards or unlock mutations.
 - **Assembly is selection, not invention.** The assembler builds a quest plan only from catalog
   ids: an approved mechanic (EML-02 descriptor), open destinations, objective kinds the server
   quest engine can prove (BUILD, FIND, CRAFT, COLLECT, SOLVE, TALK_TO, DISCOVER), and published
-  assets. A model may only order or choose among candidates the validator already accepted, through
-  `run_turn`, as in D3.
+  assets. A model may only choose among candidates the validator already accepted (see the
+  staff-path ruling below: not through `run_turn`).
 - **Validator Q1 (pure function).** `validate_quest_plan(plan, child_context, catalog_version)`
   returns a list of typed issues. It rejects:
   - a destination that is not open for this child (or does not exist);
@@ -127,14 +127,48 @@ rewards or unlock mutations.
   - an unreachable stage graph (every stage reachable from the entry; the completion stage
     reachable).
 - **Seed, version, fallback.** A plan records its seed, the catalog version and the validator
-  version. Any validation failure, or AI off, gives the authored quest the plan was built from.
+  version. AI off or any failure gives the deterministic first valid candidate (manager ruling,
+  below); with no valid candidate, no draft is made and the authored quest stays as published.
 - **Persistence (OD-29, 2026-12-13): option (a).** Assembled plans become draft `Quest`
   revisions that an administrator reviews and publishes in Django Admin (ADR-047). No child sees
   a plan before publication, and there is no second catalog.
 - **Validator Q1 is merged** (#455, `aef3ea34`; not owner accepted):
   `lai/apps/quests/plan_validator.py`, plan schema `lai.quest-plan` v1, tests T7-1 and T7-2 in
-  `lai/apps/quests/tests/test_quest_plan_validator.py`. Assembly itself (T7-3 to T7-7: seed,
-  model choice, fallback and the draft revision) comes next, built on the validator.
+  `lai/apps/quests/tests/test_quest_plan_validator.py`.
+- **Assembly rulings (manager, 2026-12-13, the reading of OD-29 the owner approved; no owner
+  revisit needed).** Built by LAI-10 on branch `feature/LAI-10-ai-07-quest-assembly`
+  (`lai/apps/quests/assembly.py`):
+  - **Administrator-side only.** A Quest admin action ("Assemble a draft variant"), at most five
+    quests at a time. There is no child-facing or public API and no runtime path. It needs
+    active staff with `edit_content_draft`, deny by default (anonymous, no permission, inactive
+    and non-staff are tested).
+  - **Never published automatically.** The result is `authoring.create_draft`. Publishing is
+    the usual ADR-047 step. The draft's note records the base quest id, seed, catalog version,
+    validator, plan and prompt versions, and the choice.
+  - **Band-start context only.** `validate_band_plan(plan, band, catalog_version)`, using
+    `ChildAccess.band_start`, checks a plan for any child of the band with no world changes. A
+    draft of one quest serves all its bands, so a candidate must pass for every band the quest
+    serves. A destination opened only by a world change is refused (tested).
+  - **Candidates from authored parts.** Each candidate is the base quest's published body plus
+    one optional objective, copied unchanged from an active authored quest, in one stage. The
+    seed sets the order. At most six valid candidates are kept. The base quest's authored
+    consequences stay in the draft, and the plan the validator sees has none.
+  - **The model step follows the Question Studio staff path (#434), not `run_turn`.**
+    - Why: `run_turn` is child-scoped. It applies child, family and session caps and budgets,
+      and writes `AIInteractionAudit`, a child-owned row with a non-null child. Assembly has no
+      child, and it never writes an audit row with a placeholder child.
+    - Studio's own reason, in `apps/question_studio/generation.py`, is the precedent.
+    - The step applies the AIServiceControl kill switch, Studio's generation switch and daily
+      staff token cap (`StudioLimits`; no new or raised setting), the routed client (approved
+      models, privacy review, provider fallback) and its circuit breaker.
+    - It makes at most one call per assembly. The closed candidate-id enum is checked again in
+      code.
+    - Every call is charged to Studio's daily staff cap through `StaffModelSpend`, an additive
+      table that Studio's `tokens_today` sums with its batches (manager ruling, 2026-12-13).
+    - The prompt holds only catalog ids and authored copy, with no child data (tested).
+    - AI off, the kill switch, Studio off, an exhausted cap, an open breaker, a Guardrail block,
+      a provider error or an invalid id each give the first valid candidate (one test each).
+    - The `lai.ai.assembly` log line holds ids, versions, the outcome and token counts only.
 
 ### 3.3 AI-07 test plan
 
@@ -142,11 +176,11 @@ rewards or unlock mutations.
 |---|---|---|
 | T7-1 | The validator rejects each forbidden case in section 3.2, one test per case, with the issue path | `lai/apps/quests/tests/test_quest_plan_validator.py` |
 | T7-2 | A valid plan from authored parts passes, and `advance_quest` runs it to completion with the existing engine | same file |
-| T7-3 | Reproducible: the same seed and catalog version give the same plan | `lai/apps/ai/tests/test_quest_assembly.py` |
-| T7-4 | Provider failure modes (as T6-4) give the authored quest | same file |
-| T7-5 | A model answer naming an id outside the candidates is rejected | same file |
-| T7-6 | Unsafe quest content (AI-18 "unsafe quests"): authored copy in a plan passes the authored-copy rule; any generated line passes the model-output rule | same file, shared with LAI-09's AI-18 suite by reference, not duplicated |
-| T7-7 | Two children with different profiles get different valid plans; neither sees the other's data | same file |
+| T7-3 | Candidates are authored parts only, each valid in the band-start context for every band; the same seed and catalog version give the same candidates | `lai/apps/ai/tests/test_quest_assembly.py` |
+| T7-4 | One model call at most, through the staff path; every gate and failure mode gives the first valid candidate; no `AIInteractionAudit` row | same file |
+| T7-5 | A model answer naming an id outside the candidates is rejected; the result is a draft revision (never published) with its provenance, behind EDIT permission in the service and the admin action | same file |
+| T7-6 | Unsafe quest content (AI-18 "unsafe quests"): authored copy in a plan passes the authored-copy rule; any generated line passes the model-output rule | Plan copy: LAI-09's `lai/apps/quests/tests/test_quest_plan_copy_safety.py` (#457), with the AI-18 sets by reference. Assembly: `test_quest_assembly.py` (the copy is authored; the model returns an id only and no model text is stored) |
+| T7-7 | No child data reaches the prompt (assembly takes no child), and different seeds give different valid plans. Reworded by the manager's ruling under OD-29: drafts are per quest and band, not per child | same file |
 
 ### 3.4 Questions for the owner
 

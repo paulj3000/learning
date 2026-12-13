@@ -69,7 +69,7 @@ The first realm consumer of the core, on top of milestone 1. Planning targets (O
 | LAI-CORE-T295 and the Crocodile Creek playthrough | Owner QA | Owner (target 12-13) |
 | AI-04 and AI-05 owner acceptance | Owner Accepted (OD-32, 2026-12-13; not Complete) | Owner |
 | AI-06 AI Game Director | Plan merged (#418, `385b576c`). Merged, flags off, not owner accepted: contract v2 #354 (`20ab324d`), pacing #365 (`43922f3a`), D3 model pacing choice #453 (`035a83fe`), D4 route variants in contract v3 #454 (`a9998bc5`, OD-30) | Development Complete pending the one-call follow-up |
-| AI-07 quest assembly (LAI-10 since OD-25) | Validator Q1 merged (#455, `aef3ea34`; not owner accepted). Assembly (T7-3 to T7-7) next; plans become draft `Quest` revisions (OD-29) | 12-17 |
+| AI-07 quest assembly (LAI-10 since OD-25) | Validator Q1 merged (#455, `aef3ea34`; not owner accepted). Assembly (T7-3 to T7-7): LAI-10 branch `feature/LAI-10-ai-07-quest-assembly`, in review; draft `Quest` revisions an administrator publishes (OD-29), model step on the Question Studio staff path (manager ruling, 2026-12-13) | 12-17 |
 | AI-17 close-out, AI-18 sign-off | Milestone 1 | 12-18, 12-19 |
 | AI-08 pilot ready, then pilot Owner QA | Not started | 12-20, 12-21 |
 
