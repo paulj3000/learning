@@ -313,4 +313,123 @@ describe('browser Back and Forward with unsaved work (LAI-NAV-16h)', () => {
     // Exactly one entry back, never two.
     expect(where()).toBe(castle(A));
   });
+
+  it('Back then Forward with the warning open: Leave follows the first move, the Back (P3-6)', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // The room, with the castle behind it and the parent home ahead of it.
+    const router = createMemoryRouter(
+      [
+        { path: '/island/:childId/*', element: <Island /> },
+        { path: '/sign-in', element: <p>Sign in page</p> },
+        { path: '/home', element: <p>Parent home</p> },
+      ],
+      { initialEntries: [castle(A), room(A), '/home'], initialIndex: 1 },
+    );
+    render(<RouterProvider router={router} />);
+    await typeStory();
+    await back(router);
+    expect(screen.getByRole('dialog', { name: 'Leave your story?' })).toBeInTheDocument();
+    await forward(router);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(where()).toBe(room(A));
+    await userEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+    await waitFor(() => expect(where()).toBe(castle(A)));
+    expect(screen.queryByText('Parent home')).toBeNull();
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/blocker|invariant/i);
+  });
+
+  it('Back then Forward, then Keep: the child stays, and the next Back still works (P3-6)', async () => {
+    const router = createMemoryRouter(
+      [
+        { path: '/island/:childId/*', element: <Island /> },
+        { path: '/home', element: <p>Parent home</p> },
+      ],
+      { initialEntries: [castle(A), room(A), '/home'], initialIndex: 1 },
+    );
+    render(<RouterProvider router={router} />);
+    await typeStory();
+    await back(router);
+    await forward(router);
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(where()).toBe(room(A));
+    await userEvent.clear(screen.getByLabelText('Story'));
+    await back(router);
+    expect(where()).toBe(castle(A));
+  });
+
+  describe('a held Back from full screen (owner decision P3-2, LAI 08)', () => {
+    let current: Element | null = null;
+    let stage: HTMLDivElement;
+    let exit: ReturnType<typeof vi.fn<() => Promise<void>>>;
+    let request: ReturnType<typeof vi.fn<(element: Element) => Promise<void>>>;
+
+    beforeEach(() => {
+      current = null;
+      stage = document.createElement('div');
+      document.body.append(stage);
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => current,
+      });
+      exit = vi.fn<() => Promise<void>>(() => {
+        current = null;
+        return Promise.resolve();
+      });
+      Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit });
+      request = vi.fn<(element: Element) => Promise<void>>((element) => {
+        current = element;
+        return Promise.resolve();
+      });
+      Object.defineProperty(Element.prototype, 'requestFullscreen', {
+        configurable: true,
+        value(this: Element) {
+          return request(this);
+        },
+      });
+    });
+
+    afterEach(() => {
+      stage.remove();
+      Reflect.deleteProperty(document, 'fullscreenElement');
+      Reflect.deleteProperty(document, 'exitFullscreen');
+      Reflect.deleteProperty(Element.prototype, 'requestFullscreen');
+    });
+
+    it('sign-out while the held Back waits: the move is reset and full screen never returns', async () => {
+      const router = setup([castle(A), room(A)]);
+      await typeStory();
+      current = stage;
+      await back(router);
+      expect(screen.getByRole('dialog', { name: 'Leave your story?' })).toBeInTheDocument();
+      expect(exit).toHaveBeenCalledTimes(1);
+      expect(router.state.blockers.size).toBeGreaterThan(0);
+      bypassUnsavedWorkWarnings();
+      act(() => setSignedIn(false));
+      expect(await screen.findByText('Sign in page')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      // The held move was reset, not left blocked: history is free again.
+      expect([...router.state.blockers.values()].every((b) => b.state !== 'blocked')).toBe(true);
+      await back(router);
+      expect(router.state.location.pathname).toBe(castle(A));
+      expect(request).not.toHaveBeenCalled();
+      expect(document.fullscreenElement).toBeNull();
+    });
+
+    it('Keep on the held Back: the move is reset, the child stays, and full screen returns once', async () => {
+      const router = setup([castle(A), room(A)]);
+      await typeStory();
+      current = stage;
+      await back(router);
+      expect(exit).toHaveBeenCalledTimes(1);
+      await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(where()).toBe(room(A));
+      expect(screen.getByLabelText('Story')).toHaveValue('A dragon');
+      expect([...router.state.blockers.values()].every((b) => b.state !== 'blocked')).toBe(true);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request.mock.calls[0]?.[0]).toBe(stage);
+      expect(document.fullscreenElement).toBe(stage);
+    });
+  });
 });

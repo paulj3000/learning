@@ -753,6 +753,246 @@ describe('a full-screen 3D stage (LAI 12 M3)', () => {
   });
 });
 
+describe('Keep goes back into full screen (owner decision P3-2, option A)', () => {
+  /** The Fullscreen API: leaving and entering, each of which the browser may refuse. */
+  function fullscreenApi({ refuseEnter = false } = {}) {
+    let current: Element | null = null;
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => current,
+    });
+    const exit = vi.fn(() => {
+      current = null;
+      return Promise.resolve();
+    });
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit });
+    const request = vi.fn((element: Element) => {
+      if (refuseEnter) return Promise.reject(new TypeError('Permissions check failed'));
+      current = element;
+      return Promise.resolve();
+    });
+    Object.defineProperty(Element.prototype, 'requestFullscreen', {
+      configurable: true,
+      value(this: Element) {
+        return request(this);
+      },
+    });
+    return {
+      exit,
+      request,
+      enter: (element: Element) => {
+        current = element;
+      },
+    };
+  }
+
+  function Stage() {
+    return <div data-testid="stage">3D stage</div>;
+  }
+
+  function Encounter() {
+    useExitParticipant({ save: () => Promise.resolve(), needsConfirm: () => true });
+    return null;
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'fullscreenElement');
+    Reflect.deleteProperty(document, 'exitFullscreen');
+    Reflect.deleteProperty(Element.prototype, 'requestFullscreen');
+  });
+
+  async function openWarningInFullscreen(api: ReturnType<typeof fullscreenApi>, island: ReactNode) {
+    renderIsland(
+      <>
+        <Stage />
+        {island}
+      </>,
+    );
+    await typeStory();
+    api.enter(screen.getByTestId('stage'));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    expect(api.exit).toHaveBeenCalledTimes(1);
+    expect(document.fullscreenElement).toBeNull();
+  }
+
+  it('Keep on the unsaved-work warning returns the stage to full screen, during the tap', async () => {
+    const api = fullscreenApi();
+    await openWarningInFullscreen(api, <Draft />);
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    expect(api.request).toHaveBeenCalledTimes(1);
+    expect(api.request.mock.calls[0]?.[0]).toBe(screen.getByTestId('stage'));
+    expect(document.fullscreenElement).toBe(screen.getByTestId('stage'));
+    expect(screen.getByLabelText('Story')).toHaveValue('A dragon');
+  });
+
+  it("Keep playing on #310's mid-encounter confirm returns to full screen too", async () => {
+    const api = fullscreenApi();
+    renderIsland(
+      <>
+        <Stage />
+        <Encounter />
+      </>,
+    );
+    api.enter(screen.getByTestId('stage'));
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    expect(api.exit).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: /Keep playing/ }));
+    expect(api.request).toHaveBeenCalledTimes(1);
+    expect(document.fullscreenElement).toBe(screen.getByTestId('stage'));
+  });
+
+  it('Leave never re-enters full screen', async () => {
+    const api = fullscreenApi();
+    await openWarningInFullscreen(api, <Draft />);
+    await userEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+    await waitFor(() => expect(where()).toBe(CASTLE));
+    expect(api.request).not.toHaveBeenCalled();
+    expect(document.fullscreenElement).toBeNull();
+  });
+
+  it('a successful "finish first" never re-enters full screen; nor does a failed one', async () => {
+    const api = fullscreenApi();
+    let outcome: 'ok' | 'fail' = 'fail';
+    await openWarningInFullscreen(
+      api,
+      <Draft
+        shelve={() => (outcome === 'ok' ? Promise.resolve() : Promise.reject(new Error('offline')))}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(api.request).not.toHaveBeenCalled();
+    outcome = 'ok';
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
+    await waitFor(() => expect(where()).toBe(CASTLE));
+    expect(api.request).not.toHaveBeenCalled();
+  });
+
+  it('a browser that refuses re-entry is swallowed: the child stays in the normal view', async () => {
+    const api = fullscreenApi({ refuseEnter: true });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await openWarningInFullscreen(api, <Draft />);
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    expect(api.request).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    expect(document.fullscreenElement).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('Escape asks once; a browser that refuses it from that key leaves the normal view', async () => {
+    const api = fullscreenApi({ refuseEnter: true });
+    await openWarningInFullscreen(api, <Draft />);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.request).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    expect(document.fullscreenElement).toBeNull();
+    expect(screen.getByLabelText('Story')).toHaveValue('A dragon');
+  });
+
+  it('a dialog opened outside full screen: Keep never enters it', async () => {
+    const api = fullscreenApi();
+    renderIsland(
+      <>
+        <Stage />
+        <Draft />
+      </>,
+    );
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    expect(api.exit).not.toHaveBeenCalled();
+    expect(api.request).not.toHaveBeenCalled();
+  });
+
+  it('after a bypass (sign-out, expiry) while the dialog is open, Keep never re-enters', async () => {
+    const api = fullscreenApi();
+    await openWarningInFullscreen(api, <Draft />);
+    bypassUnsavedWorkWarnings();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    expect(api.request).not.toHaveBeenCalled();
+  });
+
+  it('sign-out or expiry unmounting the island while the dialog is open never re-enters', async () => {
+    const api = fullscreenApi();
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let expire: () => void = () => undefined;
+    function Session() {
+      const [signedIn, setSignedIn] = useState(true);
+      expire = () => setSignedIn(false);
+      return signedIn ? (
+        <IslandExitProvider childId={CHILD}>
+          <StandardExitControls />
+          <Stage />
+          <Draft />
+        </IslandExitProvider>
+      ) : (
+        <Navigate to="/signin" replace />
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={[ROOM]}>
+        <Routes>
+          <Route path="/signin" element={<p>Sign in</p>} />
+          <Route path="*" element={<Session />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await typeStory();
+    api.enter(screen.getByTestId('stage'));
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    expect(api.exit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    bypassUnsavedWorkWarnings();
+    act(() => expire());
+    expect(await screen.findByText('Sign in')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // A stray Escape after the island is gone: nothing to keep, nothing re-enters.
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await userEvent.keyboard('{Escape}');
+    expect(api.request).not.toHaveBeenCalled();
+    expect(document.fullscreenElement).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('a child switch while the dialog is open never re-enters, for either child', async () => {
+    const api = fullscreenApi();
+    const { rerender } = renderIsland(
+      <>
+        <Stage />
+        <Draft />
+      </>,
+    );
+    await typeStory();
+    api.enter(screen.getByTestId('stage'));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
+    expect(api.exit).toHaveBeenCalledTimes(1);
+    rerender(
+      <MemoryRouter initialEntries={[ROOM]}>
+        <IslandExitProvider childId="child-2">
+          <StandardExitControls />
+          <Stage />
+          <Draft />
+          <Routes>
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </IslandExitProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await typeStory();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave island' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }));
+    expect(api.request).not.toHaveBeenCalled();
+    expect(document.fullscreenElement).toBeNull();
+  });
+});
+
 describe('the shared rules (LAI 12 B1, B4)', () => {
   const move = (historyAction: HistoryMove['historyAction'], next: string): HistoryMove => ({
     historyAction,
