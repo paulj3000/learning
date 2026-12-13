@@ -17,6 +17,7 @@
  *
  * Pure: no React, no router, no API client.
  */
+import type { ObjectiveLocation } from './objectiveIds';
 import {
   travelTo,
   type DestinationNode,
@@ -71,13 +72,10 @@ export function guidanceFor(
 
 /**
  * Where a verified objective is: a world-graph destination, and the scene entity to mark there
- * (null when the objective is the destination itself). Produced by the NAV-ENGINE-02 objective
- * join from server quest state, never by the client or the AI Engine.
+ * (null when the objective is the destination itself). The 02d `ObjectiveLocation`, produced by the
+ * objective join (`objectiveJoin.ts`) from server quest state, never by the client or the AI Engine.
  */
-export interface ObjectiveTarget {
-  destinationId: string;
-  entityId: string | null;
-}
+export type ObjectiveTarget = ObjectiveLocation;
 
 export type NoGuidanceReason =
   | 'guidance-off'
