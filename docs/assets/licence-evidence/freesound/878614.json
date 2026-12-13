@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Qvantor/sounds/878614/",
+  "soundId": 878614,
+  "retrievedAt": "2026-12-13T04:05:17Z",
+  "pageSha256": "1d91ba134678335a5febc93a5cbe9ded3af6f501d416f85021690637640fbf1f",
+  "page": {
+    "title": "Gem Sparkle",
+    "author": "Qvantor",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Gem Sparkle by Qvantor\" />",
+    "<meta property=\"og:audio:artist\" content=\"Qvantor\" />",
+    "<meta property=\"og:audio:title\" content=\"Gem Sparkle\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Qvantor/sounds/878614/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/878/878614_19512113-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:18Z",
+    "sha256": "3a9a66f219575994e09af1874756fe56176d033f06a7de7213f5bd2106d2416e",
+    "bytes": 56832
+  }
+}

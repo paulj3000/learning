@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Qvantor/sounds/878249/",
+  "soundId": 878249,
+  "retrievedAt": "2026-12-13T04:05:11Z",
+  "pageSha256": "05edbbf6a3a2b042d96af924b0ce98e71f28f07fcccaa0bc05ca7c7097121fa5",
+  "page": {
+    "title": "UI Modal Open Chime",
+    "author": "Qvantor",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"UI Modal Open Chime by Qvantor\" />",
+    "<meta property=\"og:audio:artist\" content=\"Qvantor\" />",
+    "<meta property=\"og:audio:title\" content=\"UI Modal Open Chime\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Qvantor/sounds/878249/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/878/878249_19512113-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:12Z",
+    "sha256": "c77cc5b681fa5ce2dbc5eb4c56294aeec2e039b1deef101c8867a11bb9b58d11",
+    "bytes": 25296
+  }
+}

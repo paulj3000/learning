@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Joao_Janz/sounds/478343/",
+  "soundId": 478343,
+  "retrievedAt": "2026-12-13T04:05:05Z",
+  "pageSha256": "c1c7fb6b3d09e7500c566ab41e3fec5b3a1ada62977d31945dbbdd418d25700f",
+  "page": {
+    "title": "Bouncing Power Up 1_4",
+    "author": "Joao_Janz",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Bouncing Power Up 1_4 by Joao_Janz\" />",
+    "<meta property=\"og:audio:artist\" content=\"Joao_Janz\" />",
+    "<meta property=\"og:audio:title\" content=\"Bouncing Power Up 1_4\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Joao_Janz/sounds/478343/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/478/478343_9961300-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:06Z",
+    "sha256": "f9caf47ec56143f0bc38a6a6408f2e71cb95d522fcb39ea1776ed9cad53af8bc",
+    "bytes": 19848
+  }
+}
