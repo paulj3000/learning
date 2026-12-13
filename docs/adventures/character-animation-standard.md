@@ -3,7 +3,7 @@
 - **Status:** Mandatory policy for new humanoid characters (owner decision OD-8, 2026-12-12, which
   answers D21). Sections marked **Proposed** are not implemented and need their own tickets.
 - **Owner:** Project owner
-- **Last reviewed:** 2026-12-12
+- **Last reviewed:** 2026-12-13
 - **Related ADRs:** ADR-028, ADR-054, ADR-064, ADR-072 (Accepted)
 - **Canonical sources:**
   - `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (OD-7, OD-8; on the manager's branch
@@ -36,8 +36,8 @@ of these would need an ADR, with its number reserved in the `main` registry firs
 
 - **Applies to:** every new humanoid character that a child sees. That means NPC Manager
   characters, player avatars and any humanoid placed in a scene, from the date of OD-8.
-  - Finn is named by the owner as a future character. The repository holds no Finn
-    specification yet. When one is written, Finn conforms to this standard.
+  - Finn is named by the owner as a future character. A technical specification is a draft in
+    #422 (`docs/FINN_TECHNICAL_SPECIFICATION.md`, OD-26); Finn conforms to this standard.
   - The Firepeak and North Pole characters have no model files yet, so their files must conform
     when they arrive.
 - **Existing characters are not converted before the first production release** unless that is
@@ -93,10 +93,22 @@ Left and right are the character's own.
   semantic joint giving the file's joint name.
 - A rig from a known source can name a **profile** instead of listing every joint. A profile is
   one table in code with its own test.
-  - The profiles to define first are for the rigs already in the project: the Mixamo skeleton
-    (`mixamorig:*`, as on `npc-pip-pirate`) and the Quaternius character skeleton (as on
-    `npc-harbor-master`).
+  - The profile to define first is the Mixamo skeleton (`mixamorig:*`, as on `npc-pip-pirate`).
+  - **The Quaternius character skeleton profile is untested and not to be defined yet.** Its
+    only model, `npc-harbor-master`, is removed by #419 (OD-22, licence audit C1). It is defined
+    only once a Quaternius rig with CC0 evidence from before the licence change (D20) is in the
+    project to test it with.
   - A new profile is added only with a test model.
+  - **Conforming test rig (Pending merge, #419).** The original rigged test character,
+    `react/src/test/fixtures/models/rigged-test-character.gltf`, has exactly the 17 required
+    semantic joints in a T-pose, with its own joint names and a joint map
+    (`RIGGED_TEST_CHARACTER_JOINT_MAP` in `react/src/test/riggedTestCharacter.ts`). It is
+    test-only and never ships. The joint-map code, and the section 6 checks when they are built,
+    test against it.
+- **Joint names after loading.** three.js's `GLTFLoader` strips `.`, `:`, `/` and brackets from
+  node names and turns spaces into `_` (`PropertyBinding.sanitizeNodeName`), so a file's `UpperArm.L` is `UpperArmL` at runtime, and `mixamorig:Hips` is
+  `mixamorigHips`. A joint map or profile used at runtime names the loaded names, or applies the
+  same sanitising to the file's names.
 - **Where it is recorded (Proposed).** It belongs in the model version's metadata, next to the
   animation inspection (`metadata["animation_inspection"]`, ADR-064). Until that exists, it is
   recorded in the character's sourcing record and in `docs/ASSET_LICENCES.md`.
@@ -223,11 +235,11 @@ A new non-humanoid character states which exception it uses in its sourcing reco
 
 | Character | Rig today | Conforms? | Before the first release |
 |---|---|---|---|
-| `npc-harbor-master`, `npc-professor-ticktock` (Quaternius) | Humanoid skeleton, `Idle`, `Walk`, `Wave` | Skeleton yes (with a profile); no `Talk` | No conversion. Licence blocker C1 (OD-9 audit) comes first |
+| `npc-harbor-master`, `npc-professor-ticktock` (Quaternius) | Humanoid skeleton, `Idle`, `Walk`, `Wave` | Skeleton yes; no `Talk` | Removed by #419 (OD-22, licence audit C1). No work |
 | `npc-pip-pirate` | Mixamo skeleton | Skeleton yes; no `Talk` | Quarantined (licence). No work |
 | `npc-pip`, `npc-quill`, `npc-buzz`, `companion-chatty` | Generated, keyframe-only | Exception (section 7) | None |
 | Firepeak (5) and North Pole (9) characters, Professor Orion, the 6 player avatars | No files yet | Must conform when sourced | Sourced to this standard, with OD-7 evidence |
-| Finn | No specification yet | Must conform | Not scheduled |
+| Finn | Technical specification drafted (#422) | Must conform | Not scheduled (not a first-release requirement, OD-26) |
 
 ## 9. Checklist for a new humanoid character
 

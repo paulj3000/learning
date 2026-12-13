@@ -17,7 +17,12 @@
   - A `Talk` clip is **not** needed for the 15 Firepeak and North Pole NPCs or Orion, so retargeting waits until after release.
   - New targeted tests: `lai/apps/npcs/tests/test_talk_clip_not_needed_for_function.py` (6 passed) and `react/src/features/npc-manager/animation/npcAnimator.missingTalk.test.ts` (with the existing animator tests, 33 passed). `tsc -b`: 0 errors.
   - **Data defect found, documented, not fixed:** release validation refuses an `animation_map` naming a missing clip and blocks the whole release. Today that hits the Firepeak NPCs whenever their model lacks `Talk`, because `seed_npc_firepeak` doesn't limit the map; it also hits any NPC whose model loses `Talk` after seeding. The fix is to drop `talk` from the map. Proposed follow-up: the Firepeak seed limits its map like the others.
-- There is no Finn specification in the repository yet.
-- **Proposed follow-ups**, each its own ticket: joint-map profiles in code (Mixamo, Quaternius) with tests; the advisory compatibility checks in §6; `suggest_mapping` learning laugh to ReactHappy and sad to ReactConcerned.
+- Finn's technical specification is a draft in #422 (OD-26).
+- **2026-12-13 (manager follow-up):** the Quaternius profile no longer names `npc-harbor-master`
+  (removed by #419, OD-22). It stays undefined until a CC0-verified Quaternius rig exists. The
+  conforming test rig is the original rigged test character on #419 (17 semantic joints, T-pose,
+  its own joint map). Added the runtime joint-name sanitising rule (`UpperArm.L` loads as
+  `UpperArmL`), checked against the installed three.js.
+- **Proposed follow-ups**, each its own ticket: joint-map profiles in code (Mixamo first; Quaternius only with a CC0-verified rig) with tests, using the #419 test rig; the advisory compatibility checks in §6; `suggest_mapping` learning laugh to ReactHappy and sad to ReactConcerned.
 - The D21 answer is recorded in `docs/ASSET_OWNER_DECISIONS.md` on PR #407.
 - Checks: `make docs-check` and prettier. Docs only, so no tests apply.
