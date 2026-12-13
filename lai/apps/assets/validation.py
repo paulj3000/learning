@@ -294,18 +294,15 @@ def validate_model(
 
 
 def _check_budget(result: ValidationResult, document: dict, size: int, definition) -> None:
-    """ASSET-BUDGET-01: file size and triangle budgets, per asset (`budgets.py`). Only with a
-    definition, since the allowlist is keyed by asset id; the processor parity corpus validates
-    without one and is unaffected."""
+    """ASSET-BUDGET-01: file size and triangle budgets, per asset (`budgets.py`). Advisory
+    warnings only (OD-1): a budget never refuses an upload. Only with a definition, since the kind
+    and the allowlist are per asset; the processor parity corpus validates without one."""
     from .budgets import budget_findings
 
     asset_id = getattr(definition, "asset_id", "") or ""
     kind = getattr(definition, "kind", "") or ""
     for finding in budget_findings(asset_id, kind, size, document):
-        if finding.severity == "error":
-            result.error(finding.code, finding.message)
-        else:
-            result.warn(finding.code, finding.message)
+        result.warn(finding.code, finding.message)
 
 
 # --- reading -----------------------------------------------------------------------------------

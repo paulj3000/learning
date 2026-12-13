@@ -18,6 +18,34 @@ uploads. Under CLAUDE.md section 0, that conflict needs an owner decision before
 
 The PR is a draft and leaves section 15 untouched.
 
+### Owner decision OD-1 (2026-12-12): warnings only
+The owner's directive resolves the conflict above:
+- 2 MB per model, 10,000 triangles per prop and 15,000 per character are **advisory**. Every
+  breach is a warning, and no upload is ever refused for a budget.
+- Section 15 is unchanged.
+- The quarantined `npc-pip-pirate` exception stays: its warning names ASSET-BUDGET-EX-01.
+- Enforceable budgets from real tablet and mobile testing are post-release: Trello card
+  ASSET-BUDGET-02 (https://trello.com/c/UDgyarPv), in Backlog.
+
+How the branch changed:
+- `budget_findings` always returns warnings (`budgets.SEVERITY`). The messages say "advisory"
+  and "the upload is not refused", or name the allowlist card.
+- `validation._check_budget` only warns.
+- `budgets.ENFORCEMENT_FOLLOW_UP` points at the card.
+- New tests: a new breach warns and the upload passes; no finding is ever an error; the
+  follow-up is a card. The committed-model scan still fails on an unallowlisted over-budget
+  committed file, as a repository guard.
+- `main` `59c022bd` merged in (`c688080e`). It brings #385, #390 and #391.
+
+Checks after OD-1, with `POSTGRES_DB=lai_lai13`:
+- `pytest apps/assets/tests/test_model_budgets.py apps/npcs/tests/test_pip_pirate_quarantine.py`:
+  27 passed;
+- `pytest apps/assets apps/npcs apps/avatars apps/regions apps/catalog apps/audio`: 3631 passed,
+  0 failed;
+- ruff check and format: clean. `make docs-check`: passed.
+
+The original description below describes the branch before OD-1.
+
 ### What changed
 - **New `lai/apps/assets/budgets.py`.** The budgets are `MAX_MODEL_BYTES` (2 MiB) and
   `TRIANGLE_BUDGETS` (prop 10,000, character 15,000).

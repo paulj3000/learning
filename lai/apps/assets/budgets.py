@@ -4,9 +4,12 @@ A model file may be at most `MAX_MODEL_BYTES`. Its default scene may have at mos
 `TRIANGLE_BUDGETS[kind]` triangles, counting instanced meshes once per instance. Only `prop` and
 `character` have a triangle budget today.
 
-A breach by an asset on `ALLOWLIST` is a warning naming its Trello card. Any other breach is an
-error, so a new over-budget model is refused at upload; nothing already published changes. Every
-allowlist entry carries the card that tracks bringing the asset in budget.
+**Advisory only (owner decision OD-1, 2026-12-12).** Every breach is a warning, and no upload is
+ever refused for a budget. The numbers are advisory thresholds: `docs/adventures/asset-standard.md`
+section 15 is unchanged (no project-wide numeric budget is approved), and enforceable budgets
+wait for real tablet and mobile testing after release (`ENFORCEMENT_FOLLOW_UP`). An asset on
+`ALLOWLIST` (today only the quarantined `npc-pip-pirate`) is a known breach: its warning names the
+Trello card that tracks it.
 
 Triangles are counted from accessor `count`s in the glTF JSON. No vertex data is read and nothing
 is decoded, so the count is cheap and safe on untrusted files. `measure_file` reads a GLB on disk
@@ -22,6 +25,10 @@ from .gltf_prep import read_glb
 #: 2 MiB.
 MAX_MODEL_BYTES = 2 * 1024 * 1024
 TRIANGLE_BUDGETS = {"prop": 10_000, "character": 15_000}
+#: Every finding has this severity: budgets warn and never refuse (OD-1).
+SEVERITY = "warning"
+#: The post-release card for enforceable budgets from real device testing (OD-1).
+ENFORCEMENT_FOLLOW_UP = "https://trello.com/c/UDgyarPv"
 
 TRIANGLES = 4
 TRIANGLE_STRIP = 5
@@ -30,7 +37,7 @@ TRIANGLE_FAN = 6
 
 @dataclass(frozen=True)
 class BudgetAllowance:
-    """An existing breach that warns instead of failing, until its card closes."""
+    """A known breach, tracked on its card until the asset is brought within budget."""
 
     key: str  # the asset id
     card: str  # the Trello card tracking the fix
@@ -51,7 +58,7 @@ _ALLOWED = {entry.key: entry for entry in ALLOWLIST}
 @dataclass(frozen=True)
 class BudgetFinding:
     code: str
-    severity: str  # "error" or "warning"
+    severity: str  # always "warning" (OD-1)
     message: str
 
 
@@ -110,14 +117,14 @@ def triangle_count(document: dict) -> int:
 
 
 def budget_findings(asset_id: str, kind: str, size: int, document: dict) -> list[BudgetFinding]:
-    """The budget breaches of one model, as errors, or as warnings for an allowlisted asset."""
+    """The budget breaches of one model, as advisory warnings (OD-1): never an error."""
     breaches = []
     if size > MAX_MODEL_BYTES:
         breaches.append(
             (
                 "budget_file_size",
-                f"The file is {size:,} bytes; the model budget is {MAX_MODEL_BYTES:,} bytes "
-                "(2 MiB). Reduce texture sizes or polygon count and export again.",
+                f"The file is {size:,} bytes; the advisory model budget is "
+                f"{MAX_MODEL_BYTES:,} bytes (2 MiB). Consider smaller textures or fewer polygons.",
             )
         )
     limit = TRIANGLE_BUDGETS.get(kind)
@@ -127,17 +134,17 @@ def budget_findings(asset_id: str, kind: str, size: int, document: dict) -> list
             breaches.append(
                 (
                     "budget_triangles",
-                    f"The model draws {triangles:,} triangles; the budget for a {kind} is "
-                    f"{limit:,}. Decimate it and export again.",
+                    f"The model draws {triangles:,} triangles; the advisory budget for a "
+                    f"{kind} is {limit:,}. Consider decimating it.",
                 )
             )
     allowance = allowance_for(asset_id)
-    if allowance is None:
-        return [BudgetFinding(code, "error", message) for code, message in breaches]
-    return [
-        BudgetFinding(code, "warning", f"{message} Allowed for now: tracked on {allowance.card}.")
-        for code, message in breaches
-    ]
+    suffix = (
+        f" Known breach, tracked on {allowance.card}."
+        if allowance
+        else " Advisory only: the upload is not refused."
+    )
+    return [BudgetFinding(code, SEVERITY, message + suffix) for code, message in breaches]
 
 
 def measure_file(path: Path) -> tuple[int, dict]:

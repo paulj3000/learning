@@ -1,5 +1,6 @@
 """ASSET-BUDGET-01: the automated model budget (2 MiB a file; 10,000 triangles a prop, 15,000 a
-character). New breaches are errors and refuse the upload; allowlisted ones warn with their card.
+character). Advisory only (OD-1): every breach is a warning and no upload is refused; an
+allowlisted breach names its card.
 Pure validation and committed files: no database, no storage."""
 
 import io
@@ -10,7 +11,13 @@ from types import SimpleNamespace
 import pytest
 
 from apps.assets import budgets
-from apps.assets.budgets import ALLOWLIST, budget_findings, measure_file, triangle_count
+from apps.assets.budgets import (
+    ALLOWLIST,
+    allowance_for,
+    budget_findings,
+    measure_file,
+    triangle_count,
+)
 from apps.assets.tests.helpers import glb_bytes, gltf_document
 from apps.assets.validation import validate_model
 
@@ -98,15 +105,40 @@ def test_within_budget_has_no_finding():
     assert budget_findings("rock", "prop", 1000, doc([], [], [], roots=())) == []
 
 
-def test_a_new_breach_is_an_error_and_refuses_the_upload(monkeypatch):
+def test_a_new_breach_only_warns_and_never_refuses_the_upload(monkeypatch):
+    """OD-1 (2026-12-12): budgets are advisory thresholds; an upload is never refused for them."""
     monkeypatch.setitem(budgets.TRIANGLE_BUDGETS, "prop", 0)
     monkeypatch.setattr(budgets, "MAX_MODEL_BYTES", 10)
     result = validate()
     found = budget(result)
     assert set(found) == BUDGET_CODES
-    assert all(f.severity == "error" for f in found.values())
-    assert "draws 1 triangles; the budget for a prop is 0" in found["budget_triangles"].message
-    assert not result.passed
+    assert all(f.severity == "warning" for f in found.values())
+    assert (
+        "draws 1 triangles; the advisory budget for a prop is 0"
+        in found["budget_triangles"].message
+    )
+    assert all("Advisory only: the upload is not refused." in f.message for f in found.values())
+    assert result.passed
+    assert not [e for e in result.errors if e.code in BUDGET_CODES]
+
+
+def test_no_budget_finding_is_ever_an_error(monkeypatch):
+    monkeypatch.setitem(budgets.TRIANGLE_BUDGETS, "prop", 0)
+    monkeypatch.setitem(budgets.TRIANGLE_BUDGETS, "character", 0)
+    monkeypatch.setattr(budgets, "MAX_MODEL_BYTES", 0)
+    document = doc([], [], [], roots=())
+    for asset_id, kind in [
+        ("rock", "prop"),
+        ("npc-x", "character"),
+        ("npc-pip-pirate", "character"),
+    ]:
+        findings = budget_findings(asset_id, kind, 10**9, document)
+        assert findings and {f.severity for f in findings} == {"warning"}
+    assert budgets.SEVERITY == "warning"
+
+
+def test_the_enforcement_follow_up_is_a_trello_card():
+    assert budgets.ENFORCEMENT_FOLLOW_UP.startswith("https://trello.com/c/")
 
 
 def test_an_allowlisted_breach_warns_with_its_card(monkeypatch):
@@ -172,8 +204,8 @@ def test_only_allowlisted_committed_models_breach_and_every_allowance_still_does
     for asset_id, kind, path in committed_models():
         size, document = measure_file(path)
         findings = budget_findings(asset_id, kind, size, document)
-        new = [f.code for f in findings if f.severity == "error"]
-        assert not new, f"{asset_id} ({path.name}) breaches the model budget: {new}"
+        unexpected = [f.code for f in findings] if allowance_for(asset_id) is None else []
+        assert not unexpected, f"{asset_id} ({path.name}) breaches the model budget: {unexpected}"
         if findings:
             breaching.add(asset_id)
     stale = sorted({entry.key for entry in ALLOWLIST} - breaching)
