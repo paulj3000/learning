@@ -26,8 +26,9 @@ Parent switches and flags win:
 * `adaptive_enabled` off: the band default (`STEADY`, no hint offer), and no evidence is read;
 * any read failure: the band default (exception type logged only, ADR-025).
 
-There is no model call here (that is D3, behind `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE`), no write
-of any kind, and nothing consumes this yet.
+There is no model call here and no write of any kind. `eligible_pacing` lists the values a model
+may pick among (D3, `services/director_pacing.py`, behind `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE`):
+D2's value and at most one step gentler. Nothing serves a v2 decision yet.
 """
 
 from __future__ import annotations
@@ -98,6 +99,11 @@ def misses_in_row(recent: tuple[Attempt, ...]) -> int:
     return count
 
 
+def hinted_successes(recent: tuple[Attempt, ...]) -> int:
+    """Recent successes that needed a hint (support level above 0)."""
+    return sum(1 for a in _counted(recent) if a.result == "CORRECT" and a.support_level > 0)
+
+
 def decide_pacing(inputs: PacingInputs) -> str:
     """The pace for these inputs. Pure, total and never faster than `STEADY`."""
     if not inputs.adaptive:
@@ -106,9 +112,7 @@ def decide_pacing(inputs: PacingInputs) -> str:
     stalled = inputs.error_pattern == "STALLED"
     if misses >= SUPPORT_MISSES_IN_ROW or (stalled and misses >= GENTLER_MISSES_IN_ROW):
         return SUPPORT_IN_PLACE
-    supported = sum(
-        1 for a in _counted(inputs.recent) if a.result == "CORRECT" and a.support_level > 0
-    )
+    supported = hinted_successes(inputs.recent)
     if (
         misses >= GENTLER_MISSES_IN_ROW
         or inputs.error_pattern in GENTLER_PATTERNS
@@ -152,6 +156,52 @@ def _inputs(child, skill_id: str, *, now: str | None) -> PacingInputs:
     )
 
 
+def has_difficulty(inputs: PacingInputs) -> bool:
+    """Whether the recent evidence shows any difficulty at all: a miss, a success that needed a
+    hint, or a server error pattern that asks for a gentler pace."""
+    return (
+        any(a.result in _MISS for a in _counted(inputs.recent))
+        or hinted_successes(inputs.recent) > 0
+        or inputs.error_pattern in GENTLER_PATTERNS
+    )
+
+
+def eligible_pacing(inputs: PacingInputs) -> tuple[str, ...]:
+    """The values a model may choose among (slice D3), D2's own value first. Pure.
+
+    At most one step gentler than `decide_pacing`, and only when the evidence shows some
+    difficulty; never faster. Adaptive play off, or the gentlest value already, leaves one
+    option, so there is nothing to choose and no model call.
+    """
+    chosen = decide_pacing(inputs)
+    if not inputs.adaptive:
+        return (chosen,)
+    gentler = contracts_v2.PACING.index(chosen) + 1
+    if gentler < len(contracts_v2.PACING) and has_difficulty(inputs):
+        return (chosen, contracts_v2.PACING[gentler])
+    return (chosen,)
+
+
+def pacing_inputs(
+    child, *, realm_id: str, skill_id: str, now: str | None = None
+) -> PacingInputs | None:
+    """What the rule reads for this child and skill, or None when pacing or the engine is off here
+    (then nothing is read).
+
+    Adaptive play off, and a read failure, give inputs with `adaptive=False`: the band default.
+    Never raises for a read failure and never writes.
+    """
+    if not flags.pacing_enabled() or not flags.engine_enabled_for(realm_id):
+        return None
+    if not learning_profile.adaptive_enabled(child):  # fails closed to False
+        return PacingInputs(adaptive=False)
+    try:
+        return _inputs(child, skill_id, now=now)
+    except DatabaseError:
+        logger.warning("ai.adventure pacing unavailable")
+        return PacingInputs(adaptive=False)
+
+
 def pacing_fields(
     child,
     *,
@@ -165,14 +215,8 @@ def pacing_fields(
 
     Never raises for a read failure and never writes. The caller owns the rest of the decision.
     """
-    if not flags.pacing_enabled() or not flags.engine_enabled_for(realm_id):
+    inputs = pacing_inputs(child, realm_id=realm_id, skill_id=skill_id, now=now)
+    if inputs is None:
         return None
-    if not learning_profile.adaptive_enabled(child):  # fails closed to False
-        return band_default()
-    try:
-        inputs = _inputs(child, skill_id, now=now)
-    except DatabaseError:
-        logger.warning("ai.adventure pacing unavailable")
-        return band_default()
     pacing = decide_pacing(inputs)
     return {"pacing": pacing, "hintOffer": choose_hint_offer(pacing, eligible_components)}

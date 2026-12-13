@@ -11,7 +11,12 @@ Call-specific context never goes into these strings; it is a separate, typed use
 
 from dataclasses import dataclass
 
-from .adventure import ADVENTURE_DIRECTOR_PROMPT_VERSION, ADVENTURE_DIRECTOR_SYSTEM_PROMPT
+from .adventure import (
+    ADVENTURE_DIRECTOR_PROMPT_VERSION,
+    ADVENTURE_DIRECTOR_SYSTEM_PROMPT,
+    ADVENTURE_PACING_PROMPT_VERSION,
+    ADVENTURE_PACING_SYSTEM_PROMPT,
+)
 from .castle import CASTLE_DIRECTOR_PROMPT_VERSION, CASTLE_DIRECTOR_SYSTEM_PROMPT
 from .companion import CHATTY_PERSONA_VERSION, CHATTY_SYSTEM_PROMPT
 from .npc import NPC_HINT_PROMPT_VERSION, NPC_HINT_SYSTEM_PROMPT
@@ -51,6 +56,12 @@ ADVENTURE_DIRECTOR_PERSONA = Persona(
     ADVENTURE_DIRECTOR_SYSTEM_PROMPT,
     "lai/apps/ai/prompts/adventure.py",
 )
+ADVENTURE_PACING_PERSONA = Persona(
+    "adventure-director-pacing",
+    ADVENTURE_PACING_PROMPT_VERSION,
+    ADVENTURE_PACING_SYSTEM_PROMPT,
+    "lai/apps/ai/prompts/adventure.py",
+)
 PERSONAS = {
     persona.key: persona
     for persona in (
@@ -59,5 +70,6 @@ PERSONAS = {
         NPC_HINT_PERSONA,
         CASTLE_DIRECTOR_PERSONA,
         ADVENTURE_DIRECTOR_PERSONA,
+        ADVENTURE_PACING_PERSONA,
     )
 }
