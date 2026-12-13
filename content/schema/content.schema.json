@@ -168,6 +168,10 @@
     "asset": {
       "additionalProperties": false,
       "properties": {
+        "attribution": {
+          "minLength": 1,
+          "type": "string"
+        },
         "clips": {
           "items": {
             "minLength": 1,
@@ -185,6 +189,14 @@
             "character",
             "prop",
             "collectible"
+          ],
+          "type": "string"
+        },
+        "licence": {
+          "enum": [
+            "CC0-1.0",
+            "original",
+            "proprietary"
           ],
           "type": "string"
         },
@@ -206,6 +218,10 @@
           "type": "object"
         },
         "url": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
           "minLength": 1,
           "type": "string"
         }
@@ -472,7 +488,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         },
         "wonderWallQuestions": {
           "items": {
@@ -505,7 +521,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         }
       },
       "required": [
@@ -531,7 +547,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         },
         "skills": {
           "items": {
@@ -571,7 +587,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         }
       },
       "required": [
@@ -591,7 +607,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         }
       },
       "required": [
@@ -610,7 +626,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         }
       },
       "required": [
@@ -629,7 +645,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         }
       },
       "required": [
@@ -648,7 +664,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         }
       },
       "required": [
@@ -667,7 +683,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         }
       },
       "required": [
@@ -698,7 +714,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         }
       },
       "required": [
@@ -713,7 +729,7 @@
       "additionalProperties": false,
       "properties": {
         "schemaVersion": {
-          "const": 4
+          "const": 5
         },
         "stories": {
           "items": {
@@ -1465,7 +1481,7 @@
           "type": "array"
         },
         "schemaVersion": {
-          "const": 4
+          "const": 5
         }
       },
       "required": [
@@ -3376,5 +3392,5 @@
     "rewards.json": "#/$defs/file:rewards.json",
     "stories.json": "#/$defs/file:stories.json"
   },
-  "x-schemaVersion": 4
+  "x-schemaVersion": 5
 }
