@@ -88,15 +88,15 @@ adds an `adoptBox` row. Every change is additive, so none needs a new contract v
 
 ## 4. Open engine PRs and merge order
 
-All six are based on `main` and are not stacked. Each contains `main` `66d91987`.
+All six are based on `main` and are not stacked. Each contains `main` `0c1bc0f6` (heads as of 2026-12-13; section 2 counts were taken on the `66d91987` merges, and the engine suites were rerun with the same counts).
 
 | Order | PR | Head | Review | Note |
 |---|---|---|---|---|
-| 1 | #388 GE-PHYS-01 provider collision | `63b67b9c` | LAI-14 validates; LAI-12 reviews the collision queries | Merges cleanly onto `main` |
-| 2 | #399 GE-NAV-VAL-01 stairs reach | `9373a1ac` | LAI-14 validates | Clean after #388 |
-| 3 | #369 GE-ZONE-01 zone events | `5f98c907` | Peer review requested | Clean after #388 and #399 |
-| 4 | #306 GE-ER-10 carry and deposit | `edd98c3a` | Peer review requested | After #369, a one-line conflict in `components/registration.test.ts` (both append to the capability list): needs a `main` merge |
-| 5 | #315 GE-ER-11 mechanisms | `0f36614d` | Peer review requested | Same one-line conflict after #306 |
-| 6 | #408 GE-HOST-DUP-01 register (docs) | `32f3ea9c` | Peer review requested | Clean in any order |
+| 1 | #388 GE-PHYS-01 provider collision | `3434a796` | LAI-14 reviewed 2026-12-13 (no blocking findings); LAI-12 review of the collision queries pending | Merges cleanly onto `main` |
+| 2 | #399 GE-NAV-VAL-01 stairs reach | `1732d93b` | LAI-14 reviewed 2026-12-13 (approve direction; reverse-flood follow-up not blocking) | Clean after #388 |
+| 3 | #369 GE-ZONE-01 zone events | `834940e4` | Peer review requested | Clean after #388 and #399 |
+| 4 | #306 GE-ER-10 carry and deposit | `80d76d78` | Peer review requested | After #369, a one-line conflict in `components/registration.test.ts` (both append to the capability list): needs a `main` merge |
+| 5 | #315 GE-ER-11 mechanisms | `8d39d096` | Peer review requested | Same one-line conflict after #306 |
+| 6 | #408 GE-HOST-DUP-01 register (docs) | `d2143a7d` | Peer review requested | Clean in any order |
 
 GE-TIDY-01 (#428) and this PR are independent of the six.
