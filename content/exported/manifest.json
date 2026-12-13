@@ -1,5 +1,5 @@
 {
-  "contentDigest": "dfabd0b61e33e841d224175bba158cc3281ca7988af5524bedc448f2426e8900",
+  "contentDigest": "8335caad497db2e3e51eb2d4283acd41682c4c40fb0e73ee63086ab60f2bfd02",
   "exportTool": {
     "name": "lai-content-export",
     "version": "1.0.0"
@@ -85,11 +85,11 @@
     },
     {
       "counts": {
-        "assets": 114,
+        "assets": 112,
         "locationAssets": 8
       },
       "path": "assets.json",
-      "sha256": "9e78fcf242cf7ac7fd878faeff5080d1ab53ac70d6f97dc19867ae61b3debbb9"
+      "sha256": "00a2ae76872522f7e460af237d14a44067722fb147f073c5412d2fc6d81b7cca"
     }
   ],
   "knownAmbiguities": [
