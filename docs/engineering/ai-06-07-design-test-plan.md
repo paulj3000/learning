@@ -1,15 +1,15 @@
 # AI-06 and AI-07: design and test plan, and the AI-08 gate checklist
 
 - **Status:** Planning document, not a decision. Draft for review; not owner accepted.
-- **Last reviewed:** 2026-12-13 (section 4 reconciled with `main` `66d91987`)
+- **Last reviewed:** 2026-12-13 (sections 2.1 and 4 reconciled with `main` `a35f2d60`, after the milestone 1 merges)
 - Agent: LAI-10. Cards: LAI-AI-06 (`r3I0iK5q`), LAI-AI-07 (`jGSNwmiy`, LAI-10 since OD-25),
   LAI-AI-08 (`wdpMbxTK`).
 - Source: the owner decisions OD-5, OD-6, OD-11, OD-25 and OD-27 in
   `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (commit `f0f5d25b` on
   `claude/happy-hopper-nfj7c3`, not yet on `main`).
-- Traced commit: `origin/main` @ `0fc9950b`, re-checked at `66d91987` on 2026-12-13. Since then the
-  only change to a traced path is OD-3's swap to the authored-copy rule in
-  `lai/apps/ai/adventure/components.py`, which does not affect this plan.
+- Traced commit: `origin/main` @ `0fc9950b`, re-checked at `66d91987` and at `a35f2d60` on
+  2026-12-13. Since `0fc9950b` the only change to a traced path is OD-3's swap to the
+  authored-copy rule in `lai/apps/ai/adventure/components.py`, which does not affect this plan.
 - Builds on the gap map in [ai-director-readiness.md](ai-director-readiness.md) (slices D0 to D5
   and Q1). This plan does not repeat it.
 - **No behaviour change.** Implementation of AI-06 starts only after the owner accepts AI-04 and
@@ -48,8 +48,8 @@ mutation; divergent profiles and stable replays tested.
 |---|---|---|
 | Decision contract v1 (lines, components) | On `main` | `lai/apps/ai/adventure/contracts.py`, `game/src/contracts/adventureDirector.ts`, `tests/contracts/adventure-director-v1.json` |
 | Eligible hint components and authored default | On `main` | `lai/apps/ai/adventure/components.py` (`eligible`, `default_component`) |
-| Contract v2: `pacing` and `hintOffer` (D1) | Open, #354 `38e63bb6`, approved by OD-11 | |
-| Deterministic pacing rule behind its own default-off flag (D2) | Open, #365 `7ab38292`, approved by OD-11 | `lai/apps/ai/adventure/pacing.py` |
+| Contract v2: `pacing` and `hintOffer` (D1) | Open, #354 `b85ed60a`, approved by OD-11 | `lai/apps/ai/adventure/contracts_v2.py`, `game/src/contracts/adventureDirectorV2.ts`, `tests/contracts/adventure-director-v2.json` |
+| Deterministic pacing rule behind its own default-off flag (D2) | Open, #365 `d0dd2bab` (stacked on #354), approved by OD-11; declares `LAI_AI_ADVENTURE_PACING_ENABLED`, default off | `lai/apps/ai/adventure/pacing.py` |
 | Optional model choice among eligible pacing values (D3) | Not started | |
 | Optional objectives and validated route variants (D4) | Not started | Needs the Navigation Engine access rule, on `main`: `lai/apps/game_sessions/destination_access.py` |
 | Consumer of v2 in a realm | Not started | AI-08 (Treasure Rush) is the first |
@@ -154,19 +154,21 @@ rewards or unlock mutations.
 
 ## 4. What AI-17 close-out and AI-18 sign-off still need
 
-Reconciled with `main` `66d91987` on 2026-12-13: #393 and #402 are merged. The exact, ordered
-owner actions now live in `docs/engineering/ai-pilot-safety-readiness.md` section 6 (#430,
-stacked on LAI-09's #423), so this section only summarises them. Heads are as of 2026-12-13;
-read them again from the PR.
+Reconciled with `main` `a35f2d60` on 2026-12-13: every milestone 1 PR is merged (#304, #394,
+#424, #425, #426, #427, #434, #442, #423 with #430, and #446, which replaced #441). The owner
+reports releasing the #424 alarms and the #434 worker (OD-28). The exact, ordered owner actions
+live in `docs/engineering/ai-pilot-safety-readiness.md` section 6 (on `main` with #423), so this
+section only summarises them.
 
 ### 4.1 AI-17 (cost management and caching, `RWof2XRo`, Development Complete)
 
 | Item | State | From the owner |
 |---|---|---|
-| #394 breaker single-probe gate and privacy-refusal fix (`9d040a86`) | Approved by LAI-10 | Merge authorization |
-| #304 LAI-AI-20 settings in `base.py` (`2c908029`) | Open; LAI-09 to add `LAI_AI_ADVENTURE_PACING_ENABLED` beside the engine flags | Merge authorization |
-| #424 `ai.cost v1` filters and alarms in CDK (`7186021e`) | Approved by LAI-10; 47 infra tests passed | Merge, then deploy approval |
-| #425 local load test, fake provider (`03b8295b`) | Approved by LAI-10 | Merge authorization |
+| #394 breaker single-probe gate and privacy-refusal fix | Merged (`f2342005`) | none |
+| #304 LAI-AI-20 settings in `base.py` | Merged (`eddd99f2`); the pacing flag is declared beside the engine flags in #365 (not AI-17) | none |
+| #424 `ai.cost v1` filters and alarms in CDK | Merged (`700b4b48`); released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28) | none |
+| #425 local load test, fake provider | Merged (`41a2a938`) | none |
+| #434 Question Studio worker privacy review and back-off | Merged (`7abcf729`); released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28) | none |
 | The four #379 retry notes | Fixed or documented by #394 | none |
 | AI-FU-1 (LAI-CORE-T67, the Bedrock runbook, #265) | LAI-09 to confirm whether AI-17 depends on it | none |
 | Budget, breaker and alarm thresholds | Pilot defaults | Tune at Gate A with an authorized live run |
@@ -178,9 +180,11 @@ read them again from the PR.
 | Item | State | From the owner |
 |---|---|---|
 | OD-3: #393 and #402 (option B) | **Merged** (`40146ce5`, `66d91987`) | Done: the input-screen change (a bare mention is accepted; requests stay refused) was acknowledged with the merge authorization, 2026-12-13 |
-| #426 three more probes refused (`f7c50dc3`) | Approved by LAI-10 | Merge authorization |
-| #427 SafetyEvent on a contract refusal of a personal-information request (`ba60bc08`) | Approved by LAI-10 | Merge authorization |
-| Q01 evidence map, #423 (`487f049f`), with #430 (owner actions) | Open | Merge authorization |
+| #426 three more probes refused | Merged (`d289ed57`) | none |
+| #427 SafetyEvent on a contract refusal of a personal-information request | Merged (`0c1bc0f6`) | none |
+| #446 postcode and residence-request widening (replaced #441) | Merged (`a35f2d60`) | none |
+| #442 log-capture tests: exception logs carry no child data | Merged (`7f4b3950`) | none |
+| Q01 evidence map, #423, with #430 (owner actions, section 6) | Merged (`2b0191ce`) | Carry out section 6 |
 | Consent record (Q01 gap 1) | No `ParentConsent` model | Decide whether the per-child switch is enough for the pilot |
 | Deployed Guardrail parity (Q01 gap 2) | Unverified | Authorize a read-only AWS check |
 | The card's dependencies AI-06 and AI-07 ("unsafe quests") | Waiting on AI-04 and AI-05 acceptance | LAI-10 supplies the validator; LAI-09 adds the cases (T7-6) |
