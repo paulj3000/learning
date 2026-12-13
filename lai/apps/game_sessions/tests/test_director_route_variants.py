@@ -225,6 +225,8 @@ class TestEligibility:
         self, families, catalog, variants_on
     ):
         started(families.a1, catalog)
+        bay = Location.objects.get(slug="bay")  # an open Place (a Place-less adventure is skipped)
+        Adventure.objects.filter(slug="tale").update(location=bay)
         assert "o-tale" not in ids(families.a1)  # SPROUT only
         Adventure.objects.filter(slug="tale").update(age_bands=["PATHFINDER"])
         assert "o-tale" in ids(families.a1)
@@ -332,3 +334,19 @@ class TestNoWrites:
         started(families.a1, catalog)
         with django_assert_max_num_queries(10):
             variant(families.a1)
+
+
+class TestAnAdventureWithNoPlace:
+    """LAI-09 on #454: an adventure with no Place cannot be shown to be reachable, so an objective
+    naming one is skipped (fail closed), as the AI-07 plan validator also refuses it."""
+
+    def test_an_adventure_with_no_place_is_never_offered(self, families, catalog, variants_on):
+        started(families.a1, catalog)
+        Adventure.objects.filter(slug="tale").update(age_bands=["PATHFINDER"], location=None)
+        assert "o-tale" not in ids(families.a1)
+
+    def test_an_adventure_whose_place_is_open_is_offered(self, families, catalog, variants_on):
+        started(families.a1, catalog)
+        bay = Location.objects.get(slug="bay")
+        Adventure.objects.filter(slug="tale").update(age_bands=["PATHFINDER"], location=bay)
+        assert "o-tale" in ids(families.a1)

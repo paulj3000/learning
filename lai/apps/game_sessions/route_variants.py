@@ -17,7 +17,8 @@ objective is eligible when all of these hold:
 * every destination it names is open for this child by the one access rule
   (`destination_access`, NAV-ENGINE-02a): its `locationSlug` Place, and the Place of the
   adventure its `adventureSlug` names. A locked destination is skipped, and a hidden or unknown
-  one is skipped exactly like a locked one, so a variant never reveals it;
+  one is skipped exactly like a locked one, so a variant never reveals it. An adventure with no
+  Place is skipped too (fail closed);
 * an adventure it names is active and for the child's age band.
 
 Objectives on `main` reference no assets, so the plan's published-asset check has nothing to read
@@ -64,8 +65,11 @@ def _adventure_open(access: ChildAccess, slug: str, places: dict[str, Location |
     adventure = Adventure.objects.filter(slug=slug, active=True).first()
     if adventure is None or access.band not in (adventure.age_bands or []):
         return False
-    place_slug = adventure.location.slug if adventure.location_id else None
-    return place_slug is None or _place_open(access, place_slug, places)
+    # An adventure with no Place cannot be shown to be reachable: skipped (fail closed), as the
+    # AI-07 plan validator refuses it (LAI-09 on #454).
+    if not adventure.location_id:
+        return False
+    return _place_open(access, adventure.location.slug, places)
 
 
 def eligible_variants(child, quest_id: str) -> list[dict]:

@@ -56,6 +56,14 @@ refused. Charging is best effort: a failed write is logged and never changes the
 The child budget spans every session; siblings and other families are unaffected. Counters are
 pruned after two days and deleted with the child, as before.
 
+**The Adventure Director spends at most one model call per signal** (manager ruling for AI-08,
+2026-12-13). It has two optional model choices, the component (`adventure_director`) and the
+pace (`director_pacing`, LAI-AI-06 D3). The pace choice runs only when no component-choice call
+ran for that signal (`decide_with_call` reports it; `choose(model_call_spent=...)` honours it);
+otherwise the deterministic D2 pace is used. A failed component call still counts as the
+signal's call. So a signal costs what a v1 decision costs, and the turn caps and token budgets
+above need no change for it. Tests: `test_director_model_choice.py::TestOneModelCallPerSignal`.
+
 ## 4. Cache safety: no cross-child leakage
 
 A reply is reused only when **all** of these hold, checked in code on every turn:

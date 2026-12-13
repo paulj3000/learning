@@ -121,7 +121,10 @@ Director is not a prerequisite for the first release.
   `adventure-director-pacing`), so every global control applies; any failure, or a value outside
   the options, gives D2's value. The model sees the age band, realm, signal type, the options and
   two counts with two server enums, never a name, id, session or text. The hint offer follows the
-  chosen pace by D2's rule. Nothing serves a v2 decision yet; AI-08 is the first consumer.
+  chosen pace by D2's rule. **At most one model call per signal:** when the component choice
+  already called the model for the signal (`adventure_director.decide_with_call`), `choose`
+  is passed `model_call_spent=True` and uses D2's value with no call (`docs/AI_COST_CONTROLS.md`
+  section 3). Nothing serves a v2 decision yet; AI-08 is the first consumer.
   Tests: `lai/apps/ai/tests/test_director_model_choice.py`.
 
 ### 3.4 Decision version 3: route variants (LAI-AI-06 slice D4, owner decision OD-30)
@@ -141,7 +144,8 @@ Director is not a prerequisite for the first release.
     child's band;
   - every Place it names is open by `destination_access`; a hidden Place is treated like a locked
     one, so it is never revealed;
-  - any adventure it names is active and for the child's band.
+  - any adventure it names is active and for the child's band, and has an open Place (an
+    adventure with no Place is skipped, fail closed).
 
   The choice is deterministic: at `STEADY` (or with no pacing suggestion), the first eligible
   objective in authored order; at `GENTLER` and `SUPPORT_IN_PLACE`, none. There is no model
