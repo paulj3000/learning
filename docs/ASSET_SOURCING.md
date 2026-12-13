@@ -82,8 +82,8 @@ Seven files, about 2.1 MB, checked in under `react/public/models/`:
 | `kenney-rock-small.glb` | `rock` | Scaled 0.302 |
 | `kenney-tree-large.glb` | `foliage-tree` | Scaled 1.406 |
 | `kenney-tree-small.glb` | `foliage-tree-lod1` | Scaled 1.927 |
-| `npc-harbor-master.gltf` | `npc-harbor-master` | 24 clips stripped to 3, 2.9 MB to 824 KB |
-| `npc-professor-ticktock.gltf` | `npc-professor-ticktock` | Stand-in for a bespoke character |
+| `npc-harbor-master.gltf` | `npc-harbor-master` | **Removed** (ASSET-LIC-09, OD-22): licence not verifiable (audit C1) |
+| `npc-professor-ticktock.gltf` | `npc-professor-ticktock` | **Removed** (ASSET-LIC-09, OD-22): licence not verifiable (audit C1) |
 
 The five scenery files take over ids the shared kit already places, so no
 scene file changed for them. The two characters are new ids: before them,

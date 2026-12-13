@@ -4,7 +4,8 @@
 
 The zip holds `jobs_worker/` plus code vendored from the Django project:
 `jobs_worker/vendor/jobs_core/` (lai/apps/jobs/core) and `jobs_worker/vendor/ai_providers/`
-(lai/apps/ai/providers/base.py and bedrock.py, with an empty package `__init__`), and the
+(lai/apps/ai/providers/base.py, bedrock.py, structured.py and privacy.py, with an empty package
+`__init__`), and the
 standard-library `lai_processing` package at the zip root (processing/lai_processing, without its
 `testing`, `cli` and `__main__` modules; ADR-064 contract kinds, core/contract.py). Vendored files
 must not import Django or `apps.*`; the build refuses if they do. Entries are sorted, timestamps
@@ -39,6 +40,8 @@ VENDORED = {
     "jobs_worker/vendor/ai_providers/bedrock.py": ROOT / "lai/apps/ai/providers/bedrock.py",
     # bedrock.py imports the provider-neutral JSON parser from here (LAI-AI-16).
     "jobs_worker/vendor/ai_providers/structured.py": ROOT / "lai/apps/ai/providers/structured.py",
+    # The outbound privacy review: the worker passes it to every Bedrock client it builds (LAI-09).
+    "jobs_worker/vendor/ai_providers/privacy.py": ROOT / "lai/apps/ai/providers/privacy.py",
 }
 #: The processing library, vendored at the zip root so `import lai_processing` works in Lambda.
 PROCESSING = ROOT / "processing" / "lai_processing"

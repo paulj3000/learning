@@ -186,6 +186,39 @@ export function safetyPattern(where: Partial<Record<SafetyField, string>> = {}):
   return `[${AI_SAFETY_FIELDS.map((field) => fixed[field] ?? field).join(', ')}]`;
 }
 
+/**
+ * The `ai.cost v1` line (lai/apps/ai/services/auditing.py `emit_cost_metric`, LAI-AI-17): one per
+ * audited turn, how the cost controls handled it. `cache` is HIT, STORED, MISS or SKIP; `breaker`
+ * is CLOSED, OPEN or `-` (a cache hit never asks it); `failure` is the audit's failure category
+ * or `-`; `chargedTokens` is what the turn charged to the usage budgets. Change it only together
+ * with `emit_cost_metric`, and bump the version.
+ */
+export const AI_COST_FIELDS = [
+  'date',
+  'time',
+  'level',
+  'logger',
+  'req',
+  'event',
+  'version',
+  'route',
+  'cache',
+  'breaker',
+  'failure',
+  'chargedTokens',
+] as const;
+type CostField = (typeof AI_COST_FIELDS)[number];
+
+export function costPattern(where: Partial<Record<CostField, string>> = {}): string {
+  const fixed: Partial<Record<CostField, string>> = {
+    logger: 'logger="lai.ai"',
+    event: 'event="ai.cost"',
+    version: 'version="v1"',
+    ...where,
+  };
+  return `[${AI_COST_FIELDS.map((field) => fixed[field] ?? field).join(', ')}]`;
+}
+
 export interface AiGuardrailStackProps extends StackProps {
   envName: AssetEnvironment;
   /** The Django workload role, when it is not the EC2 instance role `lai-django-ec2-<env>`. */
@@ -237,6 +270,22 @@ export const DEFAULT_AI_ALARMS = {
   validationFailuresPer15Min: 5,
   /** HIGH severity SafetyEvents in 5 minutes (AMP-05; was `HighSeveritySafetyEventAlarm`). */
   highSeveritySafetyEventsPer5Min: 1,
+  /**
+   * Turns refused at once because every target's circuit breaker was open, in 15 minutes
+   * (`ai.cost v1` breaker OPEN, LAI-AI-17). Each one already got authored content.
+   */
+  breakerOpenTurnsPer15Min: 20,
+  /** Turns refused because a session or child daily token budget was spent, in an hour. */
+  budgetExhaustedPerHour: 50,
+  /** Tokens charged to the usage budgets in a day across every family (`ai.cost v1`). */
+  chargedTokensPerDay: 5_000_000,
+  /**
+   * Response cache hit rate over an hour, once at least `minCacheLookupsForRate` lookups ran.
+   * Below it, a cache that is switched on saves almost nothing (a key or TTL problem). With the
+   * cache off (the default) every line is SKIP, there are no lookups and the alarm stays OK.
+   */
+  minCacheHitRate: 0.05,
+  minCacheLookupsForRate: 200,
 };
 
 export class AiGuardrailStack extends Stack {
@@ -477,16 +526,56 @@ export function addAiMonitoring(
     { severity: 'severity="HIGH"' },
     Duration.minutes(5),
   );
+  // Cost controls (LAI-AI-17, docs/AI_COST_CONTROLS.md section 6): the `ai.cost v1` line.
+  const costMetric = (
+    name: string,
+    where: Partial<Record<CostField, string>>,
+    value: string,
+    period: Duration,
+  ) => {
+    new logs.MetricFilter(scope, `${name}Filter`, {
+      logGroup,
+      filterPattern: logs.FilterPattern.literal(costPattern(where)),
+      metricNamespace: AI_METRICS_NAMESPACE,
+      metricName: name,
+      metricValue: value,
+    });
+    return new cloudwatch.Metric({
+      namespace: AI_METRICS_NAMESPACE,
+      metricName: name,
+      statistic: 'Sum',
+      period,
+    });
+  };
+  const hour = Duration.hours(1);
+  const cacheHits = costMetric('CacheHits', { cache: 'cache="HIT"' }, '1', hour);
+  // A lookup that found nothing is MISS, or STORED once the reply was cached.
+  const cacheMisses = costMetric('CacheMisses', { cache: 'cache="MISS"' }, '1', hour);
+  const cacheStores = costMetric('CacheStores', { cache: 'cache="STORED"' }, '1', hour);
+  const breakerOpen = costMetric('BreakerOpenTurns', { breaker: 'breaker="OPEN"' }, '1', m15);
+  const budgetExhausted = costMetric(
+    'BudgetExhausted',
+    { failure: 'failure="BUDGET_EXHAUSTED"' },
+    '1',
+    hour,
+  );
+  const chargedTokens = costMetric('ChargedTokens', {}, '$chargedTokens', Duration.days(1));
 
   const notify = new cwActions.SnsAction(topic);
   const gte = cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD;
-  const alarm = (id: string, description: string, m: cloudwatch.IMetric, threshold: number) => {
+  const alarm = (
+    id: string,
+    description: string,
+    m: cloudwatch.IMetric,
+    threshold: number,
+    comparisonOperator: cloudwatch.ComparisonOperator = gte,
+  ) => {
     const created = new cloudwatch.Alarm(scope, id, {
       alarmName: `lai-django-ai-${env}-${id.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())}`,
       alarmDescription: description,
       metric: m,
       threshold,
-      comparisonOperator: gte,
+      comparisonOperator,
       evaluationPeriods: 1,
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
     });
@@ -557,5 +646,39 @@ export function addAiMonitoring(
       '(docs/AI_AND_CHILD_SAFETY.md human review)',
     highSeverity,
     thresholds.highSeveritySafetyEventsPer5Min,
+  );
+  alarm(
+    'BreakerOpen',
+    'Django AI: the circuit breaker is open and turns get authored content without a model ' +
+      'call; the provider is failing (see ProviderErrors)',
+    breakerOpen,
+    thresholds.breakerOpenTurnsPer15Min,
+  );
+  alarm(
+    'BudgetExhausted',
+    'Django AI: many turns hit a session or child daily token budget; check for a loop or ' +
+      'budgets sized too small (docs/AI_COST_CONTROLS.md)',
+    budgetExhausted,
+    thresholds.budgetExhaustedPerHour,
+  );
+  alarm(
+    'ChargedTokens',
+    'Django AI: unexpected number of tokens charged to the usage budgets today',
+    chargedTokens,
+    thresholds.chargedTokensPerDay,
+  );
+  alarm(
+    'CacheHitRate',
+    'Django AI: the response cache is on but almost never hits; it saves nothing (check its ' +
+      'key and TTL)',
+    new cloudwatch.MathExpression({
+      expression:
+        `IF(hits + misses + stores >= ${thresholds.minCacheLookupsForRate}, ` +
+        'hits / (hits + misses + stores), 1)',
+      usingMetrics: { hits: cacheHits, misses: cacheMisses, stores: cacheStores },
+      period: hour,
+    }),
+    thresholds.minCacheHitRate,
+    cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
   );
 }
