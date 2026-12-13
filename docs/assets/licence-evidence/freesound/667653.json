@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/DeltaCode/sounds/667653/",
+  "soundId": 667653,
+  "retrievedAt": "2026-12-13T04:05:03Z",
+  "pageSha256": "40cab4b8c524c79cc4c8960c89eaca815c54ecce6f31399273062ecb12cfd562",
+  "page": {
+    "title": "wooden-crate-break1.wav",
+    "author": "DeltaCode",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"wooden-crate-break1.wav by DeltaCode\" />",
+    "<meta property=\"og:audio:artist\" content=\"DeltaCode\" />",
+    "<meta property=\"og:audio:title\" content=\"wooden-crate-break1.wav\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/DeltaCode/sounds/667653/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/667/667653_3271378-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:03Z",
+    "sha256": "bade1a23fe64f7d573879e4ccfcabe6c31935c40cf0ea0cb0396001c42beb565",
+    "bytes": 18682
+  }
+}

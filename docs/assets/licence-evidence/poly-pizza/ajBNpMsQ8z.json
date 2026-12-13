@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/ajBNpMsQ8z",
+  "retrievedAt": "2026-12-13T04:04:13Z",
+  "pageSha256": "83e06405806ed62eb99d08531e3bf162882b4cb8bbb1d77fadc98f65cf355075",
+  "pageRecord": {
+    "Title": "Wood",
+    "PublicID": "ajBNpMsQ8z",
+    "ResourceID": "d90cce89-6465-4108-9e8e-3fb132160184",
+    "UploadDate": "2023-11-05T01:37:17.996Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Quaternius"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/d90cce89-6465-4108-9e8e-3fb132160184.glb",
+    "retrievedAt": "2026-12-13T04:04:23Z",
+    "sha256": "9ef528dc806a1ec65e4fc65f2cc581849b73cedfb82636bd1f6560d482c1f8d8",
+    "bytes": 25140
+  }
+}

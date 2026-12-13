@@ -79,7 +79,8 @@ export function engineAssetsFrom(
 ): LocationEngineAssets {
   return {
     loadModel: (assetId) => loader.loadAsset(assetId),
-    instanced: (assetId, placements) => loader.createInstancedMeshFromAsset(assetId, placements),
+    instanced: (assetId, placements, scope) =>
+      loader.acquireInstancedMesh(assetId, placements, scope),
     withLod: (assetId) => loader.instantiateWithLod(assetId),
     ...(profiles ? { collisionProfiles: (ids) => profiles.collisionProfiles(ids) } : {}),
     attachRenderer: (renderer) => enableKtx2Textures(renderer),

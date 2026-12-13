@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Qvantor/sounds/878610/",
+  "soundId": 878610,
+  "retrievedAt": "2026-12-13T04:05:14Z",
+  "pageSha256": "29cc0c41b1458bcc942ce1de320e32f93cdd41909d5697d663450aaf34b49410",
+  "page": {
+    "title": "Win Jingle",
+    "author": "Qvantor",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Win Jingle by Qvantor\" />",
+    "<meta property=\"og:audio:artist\" content=\"Qvantor\" />",
+    "<meta property=\"og:audio:title\" content=\"Win Jingle\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Qvantor/sounds/878610/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/878/878610_19512113-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:15Z",
+    "sha256": "ca41df3d70940a1f6c714c548952b68a38654091a8f4c7f9a50413773c4ee29f",
+    "bytes": 71856
+  }
+}

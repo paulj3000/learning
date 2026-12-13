@@ -25,8 +25,10 @@ from __future__ import annotations
 
 #: SPDX ids (and two project words) a realm may use today. `proprietary`: a commercial licence
 #: with no in-product attribution duty, confirmed against the purchase terms. `original`: made
-#: for this project.
-PERMITTED = frozenset({"CC0-1.0", "original", "proprietary"})
+#: for this project. `OFL-1.1`: the SIL Open Font License, for fonts (owner decision OD-17,
+#: 2026-12-13); it asks for no in-product credit, and each font still needs its source, creator,
+#: date and an archived licence (`docs/assets/licence-evidence/`).
+PERMITTED = frozenset({"CC0-1.0", "OFL-1.1", "original", "proprietary"})
 #: Licences that need a credit children or parents can see; barred by ADR-028 for now.
 ATTRIBUTION_PREFIXES = ("CC-BY",)
 
@@ -40,6 +42,11 @@ QUARANTINED: dict[str, str] = {
         "its mesh's source and licence are not recorded (the file carries a Tripo AI node name "
         "and Mixamo rig and motion); the owner must supply its provenance "
         "(docs/ASSET_LICENCES.md, D-LIC-2)"
+    ),
+    "feather": (
+        "it is CC-BY-4.0 (dudecon, Sketchfab), an attribution licence ADR-028 bars, and its "
+        "licence was never confirmed; the owner chose to replace it with a CC0 feather "
+        "(D-LIC-1). Pirate's Leap draws its procedural feather instead (ASSET-LIC-03, OD-9)"
     ),
 }
 
