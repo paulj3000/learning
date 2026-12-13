@@ -9,7 +9,8 @@ import { resumeOrStartSession } from '../../../adventures/api';
 import { locationWorldPath } from './locationWorldPath';
 import { portalPath } from '../../../portal/exit/adventureRoutes';
 import { threeNavigationHref } from './navigationTarget';
-import { destinationForPlace, resolveDestination } from '../../../portal/destinations/destinations';
+import { navigateTarget, portalHref } from './portals';
+import { portalRegistry } from '../../../portal/destinations/portalRegistry';
 import { resolveAdventureForAgeBand } from '../../../adventures/content';
 import { adventureStartErrorMessage } from '../../../catalog/availabilityApi';
 import type { AgeBandValue } from '../../../child-profile/constants';
@@ -202,18 +203,17 @@ function StartAdventureButton({
   );
 }
 
-const PLACE_PREFIX = 'locations/';
-
 /** A walk-up whose adventure is for another age band. Readable aloud, no em dash. */
 export const OTHER_BAND_COPY =
   'This one is for another age group. Keep exploring: there is more to find nearby.';
 
 /**
- * LAI-NAV-04 (M-WH-3, R1): a path to a Place that is a registered destination (the harbor's
- * bridge crossing to Pirate Builder Bay, the castle entrance) opens that destination's entry for
- * this child's band, carrying this scene as where to come back to. The interaction's own
- * requirements already decided it may be offered; the destination's server gate still applies.
- * Anything else keeps the GE-077 resolution.
+ * NAV-ENGINE-04: a NAVIGATE leaves through its typed portal (`portals.ts`). A path to a Place
+ * that is a registered destination (the harbor's bridge crossing to Pirate Builder Bay, the
+ * castle entrance) opens that destination's entry for this child's band, carrying this scene as
+ * where to come back to (LAI-NAV-04, M-WH-3, R1); the harbor path is the standard harbor exit;
+ * a Phaser world with a 3D manifest is its Area (GE-077). The interaction's own requirements
+ * already decided it may be offered; the destination's server gate still applies.
  */
 function navigateHref(
   childId: string,
@@ -221,18 +221,8 @@ function navigateHref(
   to: string,
   regionId: string | undefined,
 ): string {
-  const destination = to.startsWith(PLACE_PREFIX)
-    ? destinationForPlace(to.slice(PLACE_PREFIX.length))
-    : null;
-  if (destination) {
-    const resolved = resolveDestination({
-      childId,
-      destinationId: destination.id,
-      ageBand,
-      available: true,
-      ...(regionId ? { origin: locationWorldPath(childId, regionId) } : {}),
-    });
-    if (resolved.status === 'open') return resolved.href;
-  }
-  return threeNavigationHref(childId, to);
+  const registry = portalRegistry(ageBand);
+  const target = navigateTarget(to, registry);
+  if (!target) return threeNavigationHref(childId, to);
+  return portalHref(childId, target, registry, regionId);
 }
