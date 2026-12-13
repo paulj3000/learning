@@ -43,7 +43,7 @@ checklist already has the same check, the step points to it instead of restating
 | `test/crossRealm/checkpointRespawn.test.ts` | Saved checkpoint restores itself; resume at each checkpoint; furthest earned checkpoint on return; one recovery per hazard, to the last checkpoint reached |
 | `test/crossRealm/serverCompletion.test.tsx` | An attempt goes to Django and the region is re-read; nothing is awarded locally; restored state comes only from the server |
 | `test/crossRealm/crossRealmNavigation.test.ts` | Spawn and checkpoints on the ground; required targets reachable on foot, in the start and progressed states; known findings allowlisted with a card each |
-| `features/island-map/three/platforms/platformEngineMotion.test.ts` (PR #384) | Island-map moving platforms move exactly as before the switch to the engine `pathMotion` |
+| `features/island-map/three/platforms/platformMotion.test.ts`, `platformSystem.test.ts` | The live platform system's motion and carrying, on synthetic platforms (#384's switch to the engine `pathMotion`, with realm trajectory goldens, is parked post-release) |
 
 ## 2. The common checks (what each id means)
 
@@ -132,7 +132,8 @@ reduced motion, C7 resume) and the step-by-step walkthrough. Run those, plus:
 | FH-W | Walk every required route | **W**. The caverns and summit ledges are reached by stairs; the lava-jumper shard is an optional route. The headless check cannot follow stairs, so these are allowlisted there, not defects |
 
 Automated: `checkpointRespawn` (eight gated checkpoints, `fh-lava-hazard`), `serverCompletion`,
-`crossRealmNavigation`, `platformEngineMotion` (forge lift, summit shuttle).
+`crossRealmNavigation`, `platformMotion` and `platformSystem` (the live platform system's own tests, with synthetic
+platforms; the forge lift and summit shuttle are checked in the browser, G1).
 
 ## 7. North Pole Village (three bands)
 
@@ -153,8 +154,9 @@ Explorer child: the platforms differ by band. Realm checklist:
 | NP-W | Walk every required route, each band | **W**. The shelf, roof, mountain tiers and observatory sockets are reached by stairs or ramps; the snowflakes past 07 are optional. These are allowlisted in the headless check, not defects. Santa's cottage is interacted with at its wall |
 
 Automated: `checkpointRespawn` (eleven checkpoints and the lake hazard, per band),
-`serverCompletion`, `crossRealmNavigation` (per band), `platformEngineMotion` (sleigh, conveyor,
-floe ride, per band).
+`serverCompletion`, `crossRealmNavigation` (per band), `platformMotion` and `platformSystem` (the
+live platform system's own tests, with synthetic platforms; the sleigh, conveyor and floe ride
+are checked in the browser, G1).
 
 ## 8. Crocodile Creek
 
@@ -178,7 +180,7 @@ Automated: `checkpointRespawn` (six checkpoints, two hazards), `serverCompletion
 
 | Step | Do | Pass |
 |---|---|---|
-| G1 | Moving platforms (Heart forge lift and summit shuttle; North Pole sleigh, conveyor and floe ride) | Each moves smoothly along its path, waits at each stop, carries a child standing on it, and stops or turns back if the child blocks it. With reduced motion (OS setting) it moves at a slower, steady pace. With PR #384 merged it must look exactly as before |
+| G1 | Moving platforms (Heart forge lift and summit shuttle; North Pole sleigh, conveyor and floe ride) | Each moves smoothly along its path, waits at each stop, carries a child standing on it, and stops or turns back if the child blocks it. With reduced motion (OS setting) it moves at a slower, steady pace. (#384 is parked post-release, so the candidate runs the live platform system) |
 | G2 | Reduced motion (OS setting) across realms | Respawn fades clear, and moving platforms keep moving at the slower pace |
 | G3 | Resume after a browser refresh mid-hazard (fall, then refresh during the fade) | The child starts at a checkpoint, never in the hazard |
 
@@ -196,7 +198,8 @@ their own checklists; these are the engine checks only.
 | SL-W2 | Storykeeper Castle, Explorer: find the third clue (the folded note) in the Great Library on foot | **W**. The note is now on the east shelves beside the open floor (#314) |
 | SL-W3 | Storykeeper Castle, Pathfinder and Explorer: walk from the castle entrance to the Writing Room door | **W**, over the page stones (now 0.2 m) without jumping (#314, LAI-NAV-02c) |
 
-Automated: `test/crossRealm/sourceCheckpoints.engine.test.ts` (XRV-02: every checkpoint resumes
+Automated: `test/crossRealm/sourceCheckpoints.engine.test.ts` (XRV-02, arrives with #432, so merge
+#432 first or together: every checkpoint resumes
 itself in the real runtime), `runtime/navigationGraphValidation.test.ts` (routes; its allowlist
 is empty on main since #314) and `runtime/manifests/castleWalkReachability.test.ts`.
 
