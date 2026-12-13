@@ -20,6 +20,17 @@ Models and audio (ASSET-LIC-02) add one code, checked first:
 - `quarantined`: the asset is on `licences.QUARANTINED` (ASSET-LIC-01, D-LIC-2), so no version
   of it publishes whatever its licence record says.
 
+Release evidence (OD-7, owner answer to D20, 2026-12-12) is a separate, report-only check:
+
+- `no_archived_evidence`: the provenance record lacks one of the OD-7 items: the source URL,
+  the creator, the licence id, the date obtained (`obtainedOn`, an ISO date) or where the
+  archived licence evidence is kept (`licenceEvidenceArchive`). The asset name is the asset id.
+
+It is reported beside `reason` (`evidence_reason`, `evidence_missing`), never through
+`gate_reason`: it adds no upload warning, refuses nothing, and blocks no CI job or release.
+Making it blocking is new enforcement scope that needs owner approval. The release runbook's
+manual step reads `asset_licence_audit --declared --release-evidence`.
+
 The model and audio gate is report only (D-LIC-3): `licence_gate_findings` gives the warnings
 `services.upload_version` adds to a new version's validation report. A warning never refuses an
 upload or a publish; a blocking gate needs separate owner approval. Report only does not
@@ -29,6 +40,7 @@ authorize publishing an unlicensed asset: a quarantined asset stays refused by
 
 from __future__ import annotations
 
+import datetime
 from collections.abc import Iterable, Iterator
 from types import SimpleNamespace
 from typing import Any
@@ -45,6 +57,32 @@ GATED_FAMILIES = (MODEL, AUDIO)
 GATE_REASONS = ("quarantined", *REASONS)
 #: `declared_pack_rows`' family for a quarantined asset no pack declares (any family).
 QUARANTINED_ROW_FAMILY = "asset"
+#: OD-7 release evidence (report only): the reason code and the provenance keys it needs.
+EVIDENCE_REASON = "no_archived_evidence"
+EVIDENCE_FIELDS = ("sourceUrl", "author", "licenceId", "obtainedOn", "licenceEvidenceArchive")
+
+
+def evidence_missing(record: dict | None, as_of: datetime.date | None = None) -> list[str]:
+    """The OD-7 provenance keys `record` lacks (`EVIDENCE_FIELDS` order). `obtainedOn` counts
+    as missing unless it is an ISO date (YYYY-MM-DD) no later than `as_of` (default today).
+    `as_of` is the only input that is not code or data, so a release check that names it is
+    reproducible: the same commit, data and date give the same answer."""
+    record = record if isinstance(record, dict) else {}
+    as_of = as_of or datetime.date.today()
+    missing = [key for key in EVIDENCE_FIELDS if not str(record.get(key) or "").strip()]
+    obtained = str(record.get("obtainedOn") or "").strip()
+    if obtained:
+        try:
+            if datetime.date.fromisoformat(obtained) > as_of:
+                missing.append("obtainedOn")
+        except ValueError:
+            missing.append("obtainedOn")
+    return [key for key in EVIDENCE_FIELDS if key in missing]
+
+
+def evidence_reason(record: dict | None, as_of: datetime.date | None = None) -> str | None:
+    """`EVIDENCE_REASON` when OD-7 release evidence is incomplete, else None. Report only."""
+    return EVIDENCE_REASON if evidence_missing(record, as_of) else None
 
 
 def licence_reason(version) -> str | None:
@@ -140,11 +178,17 @@ def audit_image_licences(*, statuses: list[str] | None = None) -> Iterator[dict[
 
 
 def audit_licences(
-    *, families: Iterable[str] = GATED_FAMILIES, statuses: list[str] | None = None
+    *,
+    families: Iterable[str] = GATED_FAMILIES,
+    statuses: list[str] | None = None,
+    include_evidence: bool = False,
+    as_of: datetime.date | None = None,
 ) -> Iterator[dict[str, Any]]:
     """`audit_image_licences` for any families (ASSET-LIC-02). Images use `REASONS`; models and
     audio use `GATE_REASONS`, so a quarantined asset is listed whatever its licence record.
-    `environmental` is false outside the image family. Nothing is written."""
+    `environmental` is false outside the image family. With `include_evidence` (OD-7), a version
+    whose licence passes but whose release evidence is incomplete is listed too, with `reason`
+    None and `evidence_reason` set. Nothing is written."""
     families = tuple(families)
     formats = [name for name, info in FORMATS.items() if info.family in families]
     versions = AssetVersion.objects.filter(format__in=formats).select_related("asset")
@@ -160,7 +204,9 @@ def audit_licences(
         else:
             reason = gate_reason(asset.asset_id, version)
             problem = gate_problem(asset.asset_id, version)
-        if reason is None:
+        record = (version.metadata or {}).get("provenance")
+        record = record if isinstance(record, dict) else {}
+        if reason is None and not (include_evidence and evidence_reason(record, as_of)):
             continue
         is_default = asset.default_version_id == version.pk
         usages, failed = _usage_rows(usages_by_source(asset, version), "version")
@@ -172,8 +218,6 @@ def audit_licences(
             failed = sorted(set(failed) | set(asset_failed))
         if asset.pk not in environmental:
             environmental[asset.pk] = family == IMAGE and asset.image_profiles.exists()
-        record = (version.metadata or {}).get("provenance")
-        record = record if isinstance(record, dict) else {}
         yield {
             "asset_id": asset.asset_id,
             "version": version.number,
@@ -186,6 +230,8 @@ def audit_licences(
             "licence_id": str(record.get("licenceId") or "").strip(),
             "reason": reason,
             "problem": problem,
+            "evidence_reason": evidence_reason(record, as_of),
+            "evidence_missing": evidence_missing(record, as_of),
             "in_use": bool(failed) or any(not u["historical"] for u in usages),
             "usages": usages,
             "failed_sources": failed,
@@ -203,7 +249,7 @@ def count_versions(
     return versions.count()
 
 
-def declared_pack_rows() -> Iterator[dict[str, Any]]:
+def declared_pack_rows(as_of: datetime.date | None = None) -> Iterator[dict[str, Any]]:
     """One row per model and sound declared in code (`model_packs.PACKS`, `sound_packs.
     SOUND_PACKS`), with the gate's verdict on the provenance an import would record from the
     declaration alone. Reads no database: this is the inventory the docs keep. An operator's
@@ -225,17 +271,17 @@ def declared_pack_rows() -> Iterator[dict[str, Any]]:
                 model, model.known_source_sha256 or "", confirmed=pack.licence_confirmed
             )
             declared.add(model.asset_id)
-            yield _declared_row(MODEL, pack.pack_id, model.asset_id, record, pack.usage)
+            yield _declared_row(MODEL, pack.pack_id, model.asset_id, record, pack.usage, as_of)
     for pack in SOUND_PACKS.values():
         for sound in pack.files:
             record = pack.provenance(sound)
             declared.add(sound.asset_id)
-            yield _declared_row(AUDIO, pack.pack_id, sound.asset_id, record, sound.cue_id)
+            yield _declared_row(AUDIO, pack.pack_id, sound.asset_id, record, sound.cue_id, as_of)
     for asset_id in sorted(set(QUARANTINED) - declared):
-        yield _declared_row(QUARANTINED_ROW_FAMILY, "", asset_id, {}, "")
+        yield _declared_row(QUARANTINED_ROW_FAMILY, "", asset_id, {}, "", as_of)
 
 
-def _declared_row(family, pack_id, asset_id, record, used_for) -> dict[str, Any]:
+def _declared_row(family, pack_id, asset_id, record, used_for, as_of=None) -> dict[str, Any]:
     probe = SimpleNamespace(metadata={"provenance": record})
     return {
         "family": family,
@@ -245,6 +291,9 @@ def _declared_row(family, pack_id, asset_id, record, used_for) -> dict[str, Any]
         "licence_status": str(record.get("licenceStatus") or ""),
         "reason": gate_reason(asset_id, probe),
         "problem": gate_problem(asset_id, probe),
+        "evidence_reason": evidence_reason(record, as_of),
+        "evidence_missing": evidence_missing(record, as_of),
+        "obtained_on": str(record.get("obtainedOn") or ""),
         "used_for": used_for or "",
     }
 

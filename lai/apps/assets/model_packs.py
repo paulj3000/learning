@@ -152,6 +152,11 @@ class ModelPack:
     attribution: str = ""
     # Recorded with the provenance: what the asset is for in the game (an asset's own notes).
     usage: str = ""
+    # OD-7 release evidence (D20, 2026-12-12; report only): the ISO date the files were obtained,
+    # and where the archived licence evidence is kept (an archive path or object key, never a
+    # secret). Empty until the owner archives it: `licence_audit.evidence_reason` reports it.
+    obtained_on: str = ""
+    licence_evidence_archive: str = ""
 
     def provenance(
         self,
@@ -190,6 +195,12 @@ class ModelPack:
             **({"licenceVerifiedOn": self.licence_verified_on} if self.licence_verified_on else {}),
             **({"ownerConfirmation": self.owner_confirmation} if self.owner_confirmation else {}),
             **({"sourcePages": list(self.source_pages)} if self.source_pages else {}),
+            **({"obtainedOn": self.obtained_on} if self.obtained_on else {}),
+            **(
+                {"licenceEvidenceArchive": self.licence_evidence_archive}
+                if self.licence_evidence_archive
+                else {}
+            ),
             **operator,
             "sourceSha256": source_sha256,
             "pipelineVersion": PIPELINE_VERSION,
