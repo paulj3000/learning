@@ -33,3 +33,11 @@
     `Idle`, `Talk`, `Wave`; the preview is unchanged and then shows one change. The publish gives
     release 2 with no problems and `npc-pip` in the snapshot, and rollback makes release 1 active
     again.
+
+### 2026-12-13: A8 is the release-approval step (Engine Completion Directive, item 5)
+
+- `main` `66d91987` merged in (clean).
+- A8 now makes `asset_licence_audit --release-evidence` the step the release approval records. Run it with `--as-of <release date> --json` (added in #414 at `8f1b9de7`). Record the commit, the date, the file's SHA-256 and the counts in the release notes.
+- It states why the output is deterministic, and what the 2026-12-13 run shows: 52 entries have archived evidence but no `obtainedOn` or `licenceEvidenceArchive`; 12 are quarantined.
+- It stays report only. Making CI or the release block is beyond OD-19's scope and is recorded for the owner.
+- `check_engineering_docs.py`: passed.
