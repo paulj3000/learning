@@ -113,3 +113,17 @@ for imports only (it reads no database). The same facts are pinned in the reposi
 - `lai/apps/assets/tests/test_pack_licence_evidence.py` (packs, shipped files, fonts);
 - `python manage.py asset_licence_audit --declared` (licence findings), and with #414,
   `--release-evidence --as-of <date>` (OD-7 fields).
+
+## 7. Re-run on `integration/four-engine-rc` (`34a59108`)
+
+The branch is `main` `66d91987` plus one commit, LAI-15's composition record. It holds none of
+the asset PRs yet (#414, #444, #439, #417, #419, #411, #381, #403, #395, #389). The audit gives
+the same result as on `main`: 73 third-party entries. Four groups fail OD-7, the ones in section
+1:
+- the two Quaternius NPC files (removed by #419);
+- the 10 nature models (#417);
+- `feather`;
+- `npc-pip-pirate`.
+
+The other 59 lack only the date obtained, which #444 records. It runs again once the asset PRs
+are composed into the branch.
