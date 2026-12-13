@@ -133,6 +133,9 @@ def test_no_seed_export_release_or_default_path_names_the_pirate():
         root / "lai/apps/npcs/management/commands/add_pip_pirate_variant.py",
         root / "lai/apps/npcs/pip_content.py",
         root / "lai/apps/assets/licences.py",
+        # ASSET-BUDGET-01: the budget allowlist names it to track its known size and triangle
+        # breach on a Trello card (ASSET-BUDGET-EX-01). It never ships or seeds the model.
+        root / "lai/apps/assets/budgets.py",
     }
     scanned = (
         (root / "lai", (".py", ".json", ".yaml", ".yml")),
