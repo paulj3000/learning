@@ -47,7 +47,7 @@ conflict with `main` and are held while their authors resolve them. `13503d70` i
 `git commit-tree`, no force-push), so #435 `e7f7f2b9` and #400 `7ba736b7` are out of the RC.
 `git diff origin/main 13503d70` touches only this file.
 
-The RC is now `main` `93867f03` with no PR on top. Held PRs go in as they clear (new head
+After step 8 the RC is `main` `8be15548` plus #400 (below). Held PRs go in as they clear (new head
 approved, CI green):
 
 | PR | Was in the RC at | Now |
@@ -106,3 +106,4 @@ Kept separate from each agent's own targeted results (Wave 4).
 | CI, all three jobs | GitHub, #440, run 49146790967 | `43576107` | success. react 703 files, 8024 passed, 2 expected fail; game 85 files, 1089 passed; Python 11809 passed, 65 skipped; end-to-end 7 passed, 11 skipped |
 | CI, all three jobs (step 7 rebuild: `main` `93867f03` plus this record) | GitHub, #440, run 49170657000 | `9acd51a0` | success. react 703 files, 8019 passed, 2 expected fail; game 87 files, 1129 passed; Python 12045 passed, 65 skipped; end-to-end 7 passed, 11 skipped |
 | After #400 `4d694826`: pytest Treasure Cove boulder upgrade, layout upgrade and layout tests; react `src/test/crossRealm`; `content:check`, `golden:check` | LAI-15 workstation | `cee6e4c4` | 60 passed; 4 files, 100 passed; both checks up to date |
+| CI, all three jobs (`main` `8be15548` plus #400) | GitHub, #440, run 49174368642 | `3428218e` | success. react 703 files, 8019 passed, 2 expected fail; game 87 files, 1129 passed; Python 12198 passed, 65 skipped; end-to-end 7 passed, 11 skipped |
