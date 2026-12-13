@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/el_boss/sounds/631983/",
+  "soundId": 631983,
+  "retrievedAt": "2026-12-13T04:06:31Z",
+  "pageSha256": "a4c5e344ff7d6591e5b46c2a091d4cc5b95dc178af4d3cf94990c5611fd9866e",
+  "page": {
+    "title": "Game Puzzle Solved",
+    "author": "el_boss",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Game Puzzle Solved by el_boss\" />",
+    "<meta property=\"og:audio:artist\" content=\"el_boss\" />",
+    "<meta property=\"og:audio:title\" content=\"Game Puzzle Solved\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/el_boss/sounds/631983/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/631/631983_9129912-hq.mp3",
+    "retrievedAt": "2026-12-13T04:06:32Z",
+    "sha256": "761e2c194cd0665cbfb3a5103052ed339bc5116f6f6e4797cfdeb11f59db7b29",
+    "bytes": 51659
+  }
+}
