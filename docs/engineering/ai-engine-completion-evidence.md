@@ -31,7 +31,7 @@ The shared engine every AI route uses: providers and routing, the `run_turn` pip
 | Item | State on `main` `66d91987` | Remaining | Who |
 |---|---|---|---|
 | Providers, routing, privacy review, retry, turn budget, malformed output (2.1 to 2.5, 2.7) | Delivered | none in code | none |
-| Input and output safety, OD-3 (2.6) | Delivered: #387, #393, #402 merged | #426 and #427 (both approved by LAI-10) | LAI-09, owner merges |
+| Input and output safety, OD-3 (2.6) | Delivered: #387, #393, #402 merged | #426, #427 and #441 (all approved by LAI-10; order #426, #427, then #441 retargeted to `main`) | LAI-09, owner merges |
 | Breaker single-probe gate (2.8) | Open: #394 (approved) | Merge | Owner |
 | Usage and cost limits, alarms, load test (2.9) | Limits delivered; alarms #424 and load test #425 open (approved) | Merges; alarm deploy; Gate A tuning | Owner |
 | Settings in `base.py` (2.12) | Open: #304 | Merge, then add the pacing flag beside the engine flags | Owner, LAI-09 |
@@ -99,6 +99,8 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 | #427 | LAI-09 SafetyEvent when the contract refuses a personal-information request | **Open** (draft) | `ba60bc08`¹ | none |
 | #430 | LAI-10 refresh of #423 and exact owner actions for AI-17 and AI-18 | Folded into #423 (`c25f00a5`) | `c25f00a5` | none |
 | #434 | LAI-09 Lambda Studio worker: outbound privacy review and back-off between chunk attempts (approved by LAI-10, `issuecomment-7670773654`) | **Open** (draft) | `a21d61b1`¹ | none |
+| #441 | LAI-09 postcode miss and address-book false positive (stacked on #426; approved by LAI-10, `issuecomment-7670935098`) | **Open** (draft) | `bde6a148`¹ | none |
+| #442 | LAI-09 log-capture tests for the 8 `logger.exception` calls (test only; approved by LAI-10, `issuecomment-7670934909`) | **Open** (draft) | `5ad61c87`¹ | none |
 
 ¹ Head at the time of writing. Read it again from the PR before relying on it.
 
@@ -307,7 +309,7 @@ LAI-09 ran these checks by path on a clean, detached checkout of `main` `66d9198
 | Gameplay with AI unavailable | `game_sessions/tests/test_ai_outage_integration.py`, `npcs/tests/test_ai_outage_npc.py`, `question_studio/tests/test_ai_outage_bank_serving.py`, `npcs/tests/test_ai_hint_api.py`, `npcs/tests/test_ai_context_npcs.py`, `game_sessions/tests/test_adventure_director_api.py`, `game_sessions/tests/test_chest_play.py`, `ai/tests/test_castle_director.py`, `ai/tests/test_tutor_api.py` | **255 passed** |
 
 - **Log grep.** There are 62 logging calls in `lai/apps/ai`, `question_studio`, `jobs` and `lambda/jobs_worker` (tests excluded). None passes prompt, model or child text: they log fixed event names, closed-vocabulary fields, ids and exception type names. `jobs.result invalid ... field=%s` logs an envelope validation message, not payload text.
-- **Residual (not fixed, no new scope).** Eight `logger.exception` calls (`auditing.py` "ai.audit write failed", `pipeline.py`, `usage.py`) attach a full traceback. A database error raised while writing an audit row can carry row values (for example a child id) in PostgreSQL's DETAIL text. The owner can decide whether those calls should log the exception type only.
+- **Checked in #442:** the 8 calls are rendered by ADR-025's PrivacyFormatter as type and location only; per-site log-capture tests prove no child id, nickname or free text is logged. (LAI-10 approved #442, `issuecomment-7670934909`: 38 passed on a merge with `main`.)
 - **Not run (environment).** `react/src/features/npc-manager/host/useNpcSceneHost.test.tsx` did not start in the scratch checkout: Vite denied a three.js asset path because `node_modules` was symlinked from another worktree. No test in that file ran, so it is not counted. Run it in CI or a normal checkout.
 - **Not covered here.** A live outage drill, live Guardrail parity, and browser QA with AI on and off. These are owner-authorised steps (2.11, section 4).
 
@@ -328,7 +330,7 @@ Also open for LAI-09:
 
 ## 4. What the owner needs to decide or check, in one list
 
-1. **Milestone 1 (core):** merge decisions on #394, #304, #424, #425, #426, #427 and #434 (all approved by LAI-10 except #304); then the AI-17 and AI-18 owner actions in `docs/engineering/ai-pilot-safety-readiness.md` section 6 (#430).
+1. **Milestone 1 (core):** merge decisions on #394, #304, #424, #425, #426, #427, #441, #442 and #434 (all approved by LAI-10 except #304); then the AI-17 and AI-18 owner actions in `docs/engineering/ai-pilot-safety-readiness.md` section 6 (#430).
 2. **Not milestone 1:** #354 (contract approved by OD-11) and #365 (retarget to `main` first; pacing stays off).
 3. **Milestone 2:** AI-08's blockers (OD-5: wait, no bypass; the map is on the AI-08 card), which also gate AI-09 to AI-13 (now LAI-10, OD-6) and the AI-15 code.
 4. The parent report questions are decided (OD-10a to OD-10d, recorded in #406). The suggestion rule table is still open.
