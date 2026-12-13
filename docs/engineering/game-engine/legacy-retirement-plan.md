@@ -42,6 +42,10 @@ each realm has left the shims.
 
 ## 2. Duplicated functionality (engine copy and live copy both exist)
 
+Per-location detail, risks and the post-release tickets (OD-4, 2026-12-12; measured on `main`
+`59c022bd`) are in [duplicated-hosting-register.md](duplicated-hosting-register.md). Items 3 to 7
+of section 5 stay deferred until after the first production release.
+
 | Concern | Live implementation | Engine implementation | Why both exist now | Retirement gate |
 |---|---|---|---|---|
 | Platform motion maths | `platforms/platformMotion.ts` | `components/pathMotion.ts` (faithful port, source noted) | The live `platformSystem` still runs North Pole's platforms, the Heart's live platforms (mixed with engine ones) and the castle rooms' platforms | All platforms authored as `gameplay.platforms`, parity tests per course. Pirate's Leap is done (course v4: all 30 platforms on `gameplay.platforms`; `scene.platforming` keeps only Pip's section zones) |
