@@ -13,3 +13,8 @@
   - Run with `POSTGRES_DB=lai_lai13`: the new file plus `test_gameplay_prop_packs.py`, `test_model_packs.py` and `test_collision_profiles.py` gave 127 passed; `apps/assets` and `apps/regions` gave 2517 passed, 0 failed.
 - Checks: `ruff check` and `ruff format --check` on the changed files; `make docs-check`.
 - Deferred to merge readiness: full lint, the full suites, build.
+- **2026-12-13: North Pole seed adopted.** #396 merged, and `main` `271da50d` is merged in
+  (`164c8287`; one import conflict in `model_packs.py`, keeping both imports).
+  `north_pole_seed.py` now creates its default collision through `ensure_default_collision`.
+  Behaviour is unchanged: still create-only, a staff-authored default is kept, `full_clean` runs
+  before the save, and `created` still lists `CollisionProfile <asset_id>` only when one is made.
