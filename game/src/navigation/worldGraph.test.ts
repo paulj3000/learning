@@ -137,9 +137,9 @@ describe('world graph (NAV-ENGINE-02b)', () => {
     for (const body of [noLists, badLists]) {
       expect(canAccessDestination(graph, 'bay', body)).toEqual(LOCKED);
       expect(canAccessDestination(graph, 'heart', body)).toEqual(LOCKED);
-      expect(enterAdventure(graph, 'bay', { locationSlug: 'bay', templateSlug: 'x' }, body)).toEqual(
-        { kind: 'unavailable' },
-      );
+      expect(
+        enterAdventure(graph, 'bay', { locationSlug: 'bay', templateSlug: 'x' }, body),
+      ).toEqual({ kind: 'unavailable' });
     }
 
     const junkRows = {

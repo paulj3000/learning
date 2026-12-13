@@ -146,7 +146,13 @@ export function nodeForRegion(graph: WorldGraph, regionId: string): DestinationN
   return null;
 }
 
-const LOCKED_MALFORMED: DestinationAccess = { state: 'locked', reason: null, hint: null, missing: [] };
+/** A fresh locked answer for a malformed body (never shared, so no caller can change another's). */
+const lockedMalformed = (): DestinationAccess => ({
+  state: 'locked',
+  reason: null,
+  hint: null,
+  missing: [],
+});
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -170,7 +176,7 @@ function fromRow(row: Record<string, unknown>): DestinationAccess {
  * body is malformed: locked, never open and never a throw.
  */
 function decide(list: unknown, key: 'slug' | 'regionId', value: string): DestinationAccess {
-  if (!Array.isArray(list)) return LOCKED_MALFORMED;
+  if (!Array.isArray(list)) return lockedMalformed();
   const row = list.find((item: unknown) => isRecord(item) && item[key] === value);
   return isRecord(row) ? fromRow(row) : { state: 'hidden' };
 }
