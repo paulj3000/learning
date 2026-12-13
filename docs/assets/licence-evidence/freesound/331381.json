@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/qubodup/sounds/331381/",
+  "soundId": 331381,
+  "retrievedAt": "2026-12-13T04:07:46Z",
+  "pageSha256": "22ceb48cfa950bb3eacd2af6380843a0dce5860a6b3f471087a57f87aff128dc",
+  "page": {
+    "title": "Public Domain Jump Sound",
+    "author": "qubodup",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Public Domain Jump Sound by qubodup\" />",
+    "<meta property=\"og:audio:artist\" content=\"qubodup\" />",
+    "<meta property=\"og:audio:title\" content=\"Public Domain Jump Sound\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/qubodup/sounds/331381/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/331/331381_71257-hq.mp3",
+    "retrievedAt": "2026-12-13T04:07:47Z",
+    "sha256": "ff02862116be11610e267acbebac1dbaf077c2d14d6c7da4e6997524ab1e19b0",
+    "bytes": 10333
+  }
+}

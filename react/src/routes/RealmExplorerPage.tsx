@@ -21,7 +21,8 @@ import {
 } from '../features/realms/realmFilters';
 import { RealmLoadError } from '../features/realms/RealmNotices';
 import { useRealmCatalog } from '../features/realms/useRealmCatalog';
-import { useWorldChangeKeys } from '../features/realms/useWorldChangeKeys';
+import type { ServerAccess } from '@lai/game-engine/navigation';
+import { useDestinationAccess } from '../features/portal/destinations/useDestinationAccess';
 import type { AgeBand } from '../api/play/types';
 import {
   placeCardEntry,
@@ -45,8 +46,8 @@ function RealmExplorer({ childId }: { childId: string | undefined }) {
   const { state, retry } = useRealmCatalog(childId);
   const resolveImage = useMemo(() => (childId ? imageResolverFor(childId) : null), [childId]);
   const filter = readFilter(params);
-  // LAI-NAV-03: for the registry prerequisites of Place cards (unknown until loaded).
-  const worldChangeKeys = useWorldChangeKeys(childId);
+  // NAV-ENGINE-02c: Django's destination access for the Place cards (unknown until loaded).
+  const destinationAccess = useDestinationAccess(childId);
 
   if (!childId || state.status === 'not-found') {
     return <p role="alert">We could not find that child profile.</p>;
@@ -57,7 +58,7 @@ function RealmExplorer({ childId }: { childId: string | undefined }) {
     realms,
     childId,
     state.status === 'ready' ? state.child.ageBand : null,
-    worldChangeKeys,
+    destinationAccess,
   );
   const shown = filterRealms(destinations, filter);
   const home = realms.find((realm) => realm.isHome && realm.state === 'AVAILABLE');
@@ -218,7 +219,7 @@ function explorerDestinations(
   realms: readonly Realm[],
   childId: string,
   ageBand: AgeBand | null,
-  worldChangeKeys: ReadonlySet<string> | undefined,
+  destinationAccess: ServerAccess | undefined,
 ): Destination[] {
   const destinations = realms.flatMap<Destination>((realm) => {
     if (realm.isHome && realm.state === 'AVAILABLE') {
@@ -236,7 +237,7 @@ function explorerDestinations(
                   place.slug,
                   ageBand,
                   `/island/${childId}/realms`,
-                  worldChangeKeys,
+                  destinationAccess,
                 );
           return {
             key: `place:${realm.slug}:${place.slug}${part === 'whole' ? '' : `:${part}`}`,

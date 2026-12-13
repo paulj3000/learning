@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/tnorr6969/sounds/511188/",
+  "soundId": 511188,
+  "retrievedAt": "2026-12-13T04:07:57Z",
+  "pageSha256": "d43c0843c2ed2e0e0671513eae07c356cf8a26d0cf9ee289806f76718274e829",
+  "page": {
+    "title": "Female_Great_Dane_Yawn2.wav",
+    "author": "tnorr6969",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Female_Great_Dane_Yawn2.wav by tnorr6969\" />",
+    "<meta property=\"og:audio:artist\" content=\"tnorr6969\" />",
+    "<meta property=\"og:audio:title\" content=\"Female_Great_Dane_Yawn2.wav\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/tnorr6969/sounds/511188/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/511/511188_8200309-hq.mp3",
+    "retrievedAt": "2026-12-13T04:07:58Z",
+    "sha256": "d6413f80ac0bfb322d81f24b1325888bcc2158bf84c29b3aba989454bf783deb",
+    "bytes": 73056
+  }
+}

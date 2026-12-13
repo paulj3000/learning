@@ -172,7 +172,7 @@ describe('Professor Orion in the Setting Tower (SC-R05-03)', () => {
     const npc = MANIFEST.npcs.find((candidate) => candidate.entityId === PROFESSOR_ORION_ID)!;
     expect(npc).toMatchObject({
       npcId: 'professor-orion',
-      assetId: 'npc-professor-ticktock',
+      assetId: 'npc-pip',
       label: 'Professor Orion',
       idleClip: 'Idle',
       interactionId: 'talk-to-professor-orion',
