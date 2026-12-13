@@ -13,7 +13,7 @@ import io
 import json
 
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 
 from apps.assets import licence_audit, model_packs, sound_packs
 from apps.assets.licence_audit import (
@@ -71,6 +71,13 @@ def test_the_date_obtained_cannot_be_in_the_future():
 
 def test_no_record_misses_everything():
     assert evidence_missing(None) == list(EVIDENCE_FIELDS)
+
+
+def test_the_date_obtained_is_judged_against_as_of():
+    """`as_of` is the check's only input that is not code or data (A8 names it)."""
+    record = {**COMPLETE, "obtainedOn": "2026-08-01"}
+    assert evidence_missing(record, datetime.date(2026, 7, 31)) == ["obtainedOn"]
+    assert evidence_missing(record, datetime.date(2026, 8, 1)) == []
 
 
 # -- the packs carry the fields --------------------------------------------------------------------
@@ -139,7 +146,7 @@ def test_the_text_report_names_what_is_missing():
     out = io.StringIO()
     call_command("asset_licence_audit", "--declared", "--release-evidence", stdout=out)
     text = out.getvalue()
-    assert "no_archived_evidence: 64 (OD-7, report only)" in text
+    assert "no_archived_evidence: 64 (OD-7, report only, as of " in text
     assert "missing" in text and "licenceEvidenceArchive" in text
 
 
@@ -194,3 +201,38 @@ def test_a_version_with_complete_evidence_is_not_listed():
         extra_metadata={"provenance": dict(COMPLETE)},
     )
     assert not list(licence_audit.audit_licences(include_evidence=True))
+
+
+# -- the release-approval step is reproducible (A8) ------------------------------------------
+
+
+def _run(*args) -> str:
+    out = io.StringIO()
+    call_command("asset_licence_audit", "--declared", "--release-evidence", *args, stdout=out)
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("output", [(), ("--json",)])
+def test_the_same_commit_and_as_of_give_byte_identical_output(output):
+    first = _run("--as-of", "2027-01-15", *output)
+    assert first == _run("--as-of", "2027-01-15", *output)
+    assert "2027-01-15" in first  # the date is in the record the release keeps
+
+
+def test_as_of_is_in_the_summary_and_defaults_to_today():
+    assert declared("--release-evidence", "--as-of", "2027-01-15")["summary"]["asOf"] == (
+        "2027-01-15"
+    )
+    today = datetime.date.today().isoformat()
+    assert declared("--release-evidence")["summary"]["asOf"] == today
+
+
+def test_rows_come_in_declaration_order():
+    listed = [r["asset_id"] for r in declared("--release-evidence")["declared"]]
+    assert listed == [r["asset_id"] for r in declared_pack_rows() if r["evidence_reason"]]
+
+
+@pytest.mark.parametrize("bad", ["15/01/2027", "tomorrow", "2027-02-30"])
+def test_a_bad_as_of_is_refused_with_one_safe_line(bad):
+    with pytest.raises(CommandError, match="--as-of must be a date"):
+        _run("--as-of", bad)
