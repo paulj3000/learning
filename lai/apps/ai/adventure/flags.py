@@ -22,9 +22,10 @@ A child whose parent turned AI off still gets the deterministic default (authore
 model call, no audit row), exactly as the Castle Director does: the authored experience is the
 same for every child, and only the model's choice is withheld.
 
-`config/settings/base.py` declares all three from the environment with these same defaults
-(LAI-AI-20; `LAI_AI_ADVENTURE_ENGINE_REALMS` is comma-separated there). They are still read with
-defaults here, so an absent setting keeps the engine off. Nothing in code turns them on.
+`config/settings/base.py` declares all four from the environment with these same defaults
+(LAI-AI-20, and LAI-AI-27 for pacing; `LAI_AI_ADVENTURE_ENGINE_REALMS` is comma-separated there).
+They are still read with defaults here, so an absent setting keeps the engine off. Nothing in
+code turns them on.
 """
 
 from __future__ import annotations
