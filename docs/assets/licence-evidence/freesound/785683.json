@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/ernyall/sounds/785683/",
+  "soundId": 785683,
+  "retrievedAt": "2026-12-13T04:06:34Z",
+  "pageSha256": "c544c12596cf1ac1037bec89863be82d7b584c079bed112acf1a91e93d003888",
+  "page": {
+    "title": "key_pickup",
+    "author": "ernyall",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"key_pickup by ernyall\" />",
+    "<meta property=\"og:audio:artist\" content=\"ernyall\" />",
+    "<meta property=\"og:audio:title\" content=\"key_pickup\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/ernyall/sounds/785683/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/785/785683_15125565-hq.mp3",
+    "retrievedAt": "2026-12-13T04:06:34Z",
+    "sha256": "f5085a68ac3eb62dff121440f83da0aa9496fadd6a727711ba74d820a924d1d2",
+    "bytes": 19104
+  }
+}

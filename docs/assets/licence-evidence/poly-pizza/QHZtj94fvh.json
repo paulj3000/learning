@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/QHZtj94fvh",
+  "retrievedAt": "2026-12-13T04:04:11Z",
+  "pageSha256": "b3d67e17826a149fe0ef330ef0079d8cb3ddfabd92ca2d852bd4e31e8e5d721f",
+  "pageRecord": {
+    "Title": "Coin",
+    "PublicID": "QHZtj94fvh",
+    "ResourceID": "c4492ad6-e885-486d-b595-22d66dbe95ee",
+    "UploadDate": "2021-08-18T11:50:48.270Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Quaternius"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/c4492ad6-e885-486d-b595-22d66dbe95ee.glb",
+    "retrievedAt": "2026-12-13T04:04:21Z",
+    "sha256": "7b4e95e9f9ec58e4ca0334759ceb7dc63ac0db4666dc443d0f07058298569944",
+    "bytes": 13812
+  }
+}
