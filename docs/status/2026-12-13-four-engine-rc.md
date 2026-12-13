@@ -16,9 +16,21 @@
 ## Eligibility rule
 
 A PR goes in only if all three of its CI jobs are green and a peer review covers its current
-head (manager, 2026-12-13). A review of an earlier SHA counts only if every commit after it is a
-merge of `main`: `git log --no-merges <reviewed>..<head> ^origin/main` must be empty. This is the
-convention LAI-16 used in its reviews. Any other commit after the review needs a fresh review.
+head (manager, 2026-12-13). An earlier review still counts only if every commit after the
+reviewed head is a merge of `main` whose remerge-diff is empty, or touches only regenerated files.
+Each merge is checked with `git show --remerge-diff <merge> --stat`, and its second parent must
+be on `main`. A non-merge commit, or a hand edit inside a merge, after the review means the PR is
+left out as "re-review needed".
+
+Check run 2026-12-13 for the PRs whose review predates their head:
+
+| PR | Reviewed | Merges after the review (second parent on `main`) | Remerge-diff | Non-merge commits | Verdict |
+|---|---|---|---|---|---|
+| #388 | `559960a3` | `63b67b9c` (`66d91987`), `3434a796` (`0c1bc0f6`) | empty | none | counts |
+| #396 | `7c04375f` | `7ddc6cfd` (`c21b82ce`), `6f73f9cd` (`59c022bd`), `b22bd156` (`66d91987`) | empty | none | counts |
+| #383 | `2e7a94cd` | `71267d9e` (`c21b82ce`), `37ed76f3` (`59c022bd`), `dac1eb0d` (`66d91987`) | empty | none | counts |
+
+#381, #403 and #443 were reviewed at their exact heads.
 
 ## PRs merged in (manager's dependency order)
 
@@ -39,13 +51,13 @@ preview, so nothing was regenerated. (Duplicate migration numbers in `catalog`, 
 
 | Group | PR @ head | Reason |
 |---|---|---|
-| Nav | #313 @ `abcc87b2` | CI green. LAI-12's last review is at `8d14a062`. Three later commits (`86fefabb`, `540eac8b`, `bbc6c9d8`) are not reviewed |
-| Nav | #323 @ `132c4c46` | CI green. Review at `6fa64c24`. Carries #313's three unreviewed commits |
+| Nav | #313 @ `abcc87b2` | Re-review needed: three non-merge commits (`86fefabb`, `540eac8b`, `bbc6c9d8`) after LAI-12's review at `8d14a062`. LAI-14 is reviewing it |
+| Nav | #323 @ `132c4c46` | Re-review needed: it carries #313's three commits after the review at `6fa64c24`. LAI-14 is reviewing it |
 | Nav | #325 @ `0f108eac`, #328 @ `9e83607d` | No peer review found. Both stack on #323 |
-| Nav | #318 @ `34078537` | CI green. Review pass 3 at `10853474`. One later commit (`78547eaf`) is not reviewed |
+| Nav | #318 @ `34078537` | Re-review needed: non-merge commit `78547eaf` after the review at `10853474`. LAI-14 is reviewing it |
 | Nav | #326 @ `3c60f74e`, #327 @ `c50b0ff8` | No peer review found. Both stack on #318 |
 | Nav | #314, #376, #397, #398, #405, #378 | CI green. No peer review found |
-| Game | #399 @ `1732d93b` | LAI-14 reviewed `ccdeca1a`. One later docs-only commit (`e0bc435e`) is not re-reviewed |
+| Game | #399 @ `1732d93b` | Re-review needed: docs-only non-merge commit `e0bc435e` after LAI-14's review at `ccdeca1a` |
 | Game | #369, #306, #315, #408 | CI green. No peer review yet (requested 10:27Z) |
 | Cross-realm | #400, #386 | CI green. No peer review found |
 | Cross-realm | #384 | Left out as instructed: waiting on LAI-14's D-GE-4 ruling (LAI-14 proposes parking it) |
