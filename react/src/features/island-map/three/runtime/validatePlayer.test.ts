@@ -20,7 +20,7 @@ describe('validateLocationManifest player (LAI-JMP-01a)', () => {
   });
 
   it('accepts a costume that is a real asset, and rejects one that is not', () => {
-    expect(issues({ avatar: { assetKey: 'npc-harbor-master' } })).toEqual([]);
+    expect(issues({ avatar: { assetKey: 'npc-quill' } })).toEqual([]);
     expect(issues({ avatar: { assetKey: 'no-such-model' } })).toEqual([
       { kind: 'UNKNOWN_ASSET', path: 'player.avatar.assetKey', detail: 'no asset "no-such-model"' },
     ]);
