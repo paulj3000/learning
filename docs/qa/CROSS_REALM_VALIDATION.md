@@ -1,7 +1,7 @@
 # Cross-realm validation and consolidated gameplay defect register (LAI-14-XRV-02)
 
 Status: **Validation record, 2026-12-13.** Owner: LAI-14 (cross-realm validation), under the
-owner's Engine Completion Directive of 2026-12-13. Baseline `main` `66d91987`, brought up to `0dcc4d5b` (#417 merged) on the same day. Headless checks
+owner's Engine Completion Directive of 2026-12-13. Baseline `main` `66d91987`, brought up to `0dcc4d5b` (#417 merged) and then `fae774bd` (the 11 navigation PRs merged, #314 among them) on the same day. Headless checks
 only. The browser steps are the owner's, in the realm-walkthrough section of the Owner QA package
 (`docs/qa/ENGINE_BEHAVIOUR_OWNER_QA.md`, #386). Nothing here is an owner acceptance.
 
@@ -36,7 +36,7 @@ Results on `66d91987`, plus the named PRs where they change the result:
 | Pirate Builder Bay | Pass | Pass | Pass | Not re-run (realm's own tests) | n/a (TS manifest) | none |
 | Pirate's Leap (Cove course) | Pass | Pass | Pass | Pass | No version change pending | none |
 | Crocodile Creek | Pass; 3 stair entries are a validator limit (L1), cleared by #399 | Pass: doubloons 07 to 10 are raft-only and optional (no reward rule, never a step) | Pass | Pass | No version change pending | L1, O2 |
-| Storykeeper Castle | **Defects X3, X4, X5** on main; pass with #314 | Pass with #314 | Pass | Pass (castle Django tests) | n/a (TS manifest) | X3 to X5 |
+| Storykeeper Castle | Pass on `fae774bd` (X3 to X5 fixed by #314) | Pass | Pass | Pass (castle Django tests) | n/a (TS manifest) | X3 to X5 |
 | Writing Room | Pass | Pass | Pass | Not re-run (realm's own tests) | n/a | none |
 | Wonderwild Forest | Pass | Pass | Pass | Not re-run (realm's own tests) | n/a | none |
 | Firepeak Volcano | Pass | Pass | Pass | Pass | No version change pending | none |
@@ -54,13 +54,13 @@ walked it.
 
 ### Real defects (a child meets these)
 
-| Id | Realm | Finding | Severity | Card | Fix | State on `66d91987` |
+| Id | Realm | Finding | Severity | Card | Fix | State (main `fae774bd`) |
 |---|---|---|---|---|---|---|
 | X1 | Treasure Cove | The required hidden chest in Palm Tree Grove has no walking way in at least 1 m wide. Grove boulders 0 and 1 narrow the bush ring's 1.10 m opening to 0.83 m and 0.72 m | P1, required route | `KUKP3z3S` (LAI-14-XRV-01) | #400: boulders move 1 m south | Open; allowlisted in `crossRealmNavigation.test.ts` as `defect` with the card, removed by #400 |
 | X2 | Treasure Cove | Boulder 1's collider cuts 0.38 m across the flower trail to the hidden chest. A child following the clue must steer round a rock | P0 by owner decision OD-14 | `KUKP3z3S` | #400: boulder 1 moves 0.81 m south-west; a new test keeps every solid 0.39 m from every path | Open. Not caught by the navigation validator (the chest stays reachable), so it was never allowlisted. Now caught by `test_a_child_can_walk_every_path_past_every_solid` (#400) |
-| X3 | Storykeeper Castle (Pathfinder) | Illustration Studio: the 0.3 m red and blue pads seal the only walk to the painted wall (`castle-painted-words` and its replay) | Required route | LAI-NAV-02b (`Oi23uXF2`) | #314: those pads become 0.2 m | Open (#314 not merged). **Allowlisted under the validator card (NAV-ENGINE-01) rather than as a defect.** Reclassified here. On a local merge of #314 (`19d6f66f`) with `0dcc4d5b` the entries no longer occur; LAI-14 peer review approves #314 (2026-12-13) |
+| X3 | Storykeeper Castle (Pathfinder) | Illustration Studio: the 0.3 m red and blue pads seal the only walk to the painted wall (`castle-painted-words` and its replay) | Required route | LAI-NAV-02b (`Oi23uXF2`) | #314: those pads become 0.2 m | **Fixed on main** by #314 (merge `fff760b8`). Before that it was allowlisted under the validator card (NAV-ENGINE-01) rather than as a defect; reclassified here. On main `fae774bd` the validator allowlist is empty and `castleWalkReachability` passes |
 | X4 | Storykeeper Castle (Explorer) | Great Library: the third clue (`library-clue-note`) is 3.3 m from walkable floor, past its 2.5 m reach | Required step | LAI-NAV-02b | #314: the note moves to the east shelves | As X3 |
-| X5 | Storykeeper Castle (Pathfinder, Explorer) | The always-open Writing Room door is not reachable on foot from the castle entrance | Required route | LAI-NAV-02c (`9CByscz4`) | #314 clears it (checked on local merges with `66d91987` and `0dcc4d5b`: no finding remains) | Open (#314 not merged); allowlisted with its own card |
+| X5 | Storykeeper Castle (Pathfinder, Explorer) | The always-open Writing Room door is not reachable on foot from the castle entrance | Required route | LAI-NAV-02c (`9CByscz4`) | #314 clears it (checked on local merges with `66d91987` and `0dcc4d5b`: no finding remains) | **Fixed on main** by #314 (`fff760b8`); its allowlist entry is gone |
 
 ### Validator limitations (not defects)
 
@@ -98,8 +98,8 @@ Notes:
 
 1. Before this record, X3 and X4 were allowlisted against the validator card (NAV-ENGINE-01) in
    `navigationGraphValidation.test.ts`, which reads as a validator limit. They are real
-   required-route defects, and #314 fixes them. The allowlist itself is left alone here, since
-   #314 removes those entries.
+   required-route defects. #314 fixed them and removed those entries (merged, `fff760b8`), so
+   the source-location allowlist is empty on main.
 2. GE-PHYS-01 (#388) was checked against all 16 real scenes. 128 controller walks end at
    identical positions on main and on #388, and 93 of them are stopped by a collider. The review
    is on #388.
@@ -123,6 +123,7 @@ Notes:
 | #399 merged locally with `66d91987`: `crossRealm`, `guidedStairs`, `runtime/manifests`, `features/navigation`; `game/src/navigation` | 634 passed; 54 passed. With #400 as well: crossRealm 36 passed. Round trip: 0 one-way cells in 32 scene states |
 | This branch with `0dcc4d5b` merged (`#417`, `#419`, `#439`): `src/test/crossRealm`, `runtime/navigationGraphValidation.test.ts` | 5 files, 104 passed |
 | #314 at `19d6f66f` merged locally with `0dcc4d5b`: `castleWalkReachability`, `navigationGraphValidation`, `castlePlatformAnswers`, `castleSproutNoAim`, `crossRealm`; then `runtime/manifests`, `castleTale`, `castle*`, `storykeeperCastle*` | 79 passed; 73 files, 1070 passed. With `castlePlatforms.ts` and `storykeeperCastleRegion.ts` reverted to main: 9 fail |
+| This branch with `fae774bd` merged (#314 on main): `src/test/crossRealm`, `navigationGraphValidation`, `castleWalkReachability` | 6 files, 119 passed; allowlist empty |
 | #388 merged locally with `66d91987`: `crossRealm`, `platforms`, `runtime`, `regionPlay`, `game-engine/bridge`; walk parity | 1805 passed; 128 of 128 walks identical |
 
 The local merges and throwaway parity scripts were never pushed. Browser, Playwright, full suites
