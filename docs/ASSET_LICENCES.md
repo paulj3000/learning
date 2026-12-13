@@ -516,7 +516,13 @@ anyone re-running those needs them back. Re-download from the urls in
 | `kenney_castle-kit.zip` | CC0 1.0 | `921f3f73927bb23106cae34bc21d5ab4b033a9fc120475e96f714a406e3169df` |
 | `kenney_fantasy-town-kit_2.0.zip` | CC0 1.0 | `1a7530c09f4d2fa2cdee259876f089334f8b1f27fa86a0c4f54ef86cdd8676ef` |
 | `Ultimate Modular Men- Feb 2022-...zip` | CC0 1.0 | `28cc9441559facb49a48260da818968259ce7288c2fb5227c720bcbe9c41cb1e` |
-| `KayKit-Dungeon-Remastered-1.0-main.zip` | CC0 1.0 (the two `kaykit-floor-*` slabs ship; retrieved from `main`, no commit pinned) | `8e92aa460f5be4252dff0cf030f92846ab74b875ce4756076ecce75b5d0c9bee` |
+| `KayKit-Dungeon-Remastered-1.0-main.zip` | CC0 1.0 (the two `kaykit-floor-*` slabs ship; retrieved from `main`; on 2026-12-13 the same archive is `main` at commit `b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07`) | `8e92aa460f5be4252dff0cf030f92846ab74b875ce4756076ecce75b5d0c9bee` |
+
+**Re-verified 2026-12-13 (OD-21).** Each pack, and Kenney's Food Kit 2.0 and Survival Kit 2.0,
+was downloaded again from its official source (free, no account). Every archive is byte-identical
+to the one recorded here, the importer reproduces each shipped file byte for byte, and the
+licence files are archived in
+[`docs/assets/licence-evidence/`](assets/licence-evidence/README.md#pack-re-verification-od-21-2026-12-13).
 
 **On disk, nothing imported yet.** Recorded because the checklist below
 governs any third-party file on disk, not only the ones that ship:
