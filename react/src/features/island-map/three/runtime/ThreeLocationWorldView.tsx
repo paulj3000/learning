@@ -58,6 +58,7 @@ import {
   zoneEnterMessage,
 } from './manifestBindings';
 import { WorldActionPanel } from './WorldActionPanel';
+import { altNavTarget, portalHref } from './portals';
 import { signText } from './signCopy';
 import type { AnyGameplayEvent } from '@lai/game-engine/contracts';
 import {
@@ -1019,7 +1020,9 @@ export function sceneExit(
 ): { href: string; label: string } | null {
   const { to, label } = manifest.copy.altNav;
   if (!to || LEGACY_HARBOR_LABEL.test(label)) return null;
-  const href = safeReturnPath(childId, `${portalPath(childId, { kind: 'island-explorer' })}/${to}`);
+  // NAV-ENGINE-04: the scene's own exit leaves through its typed portal, like every other.
+  const target = altNavTarget(to);
+  const href = target ? safeReturnPath(childId, portalHref(childId, target)) : null;
   if (!href) return null;
   const scenePath = portalPath(childId, { kind: 'area', regionId: manifest.regionId });
   const covered = standardExits({ childId, pathname: scenePath }).some(
