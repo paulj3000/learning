@@ -68,8 +68,8 @@ State on 2026-12-13, `main` `66d91987`. Peer reviews are by LAI-10 and are not o
 | Settings declared in `base.py` (AI-20) | #304 | `2c908029` | open |
 | 3: `ai.cost` v1 alarms in CDK | #424 | `7186021e` | approved; deploy is an owner approval |
 | Local load test against the fake provider | #425 | `03b8295b` | approved |
-| 5 follow-up: three more probes refused | #426 | `ec43a6f6` | approved |
-| 5 follow-up: SafetyEvent on a contract refusal of a personal-information request | #427 | `b5edf704` | changes requested: merge `main` and update two "no SafetyEvent" assertions |
+| 5 follow-up: three more probes refused | #426 | `f7c50dc3` | approved |
+| 5 follow-up: SafetyEvent on a contract refusal of a personal-information request | #427 | `ba60bc08` | approved |
 
 ## 4. Tests needed before pilot
 
@@ -103,7 +103,7 @@ AWS.
 1. Acknowledge the input-screen trade-off of #402 (now on `main`): a bare mention of a contact
    detail in a child's own text is accepted; requests, disguised requests and stated details stay
    refused, and model output keeps the mention rule.
-2. Authorize the merges of #426, then #427 (after its requested update).
+2. Authorize the merges of #426 and #427 (either order).
 3. Decide the consent record (gap 1): whether the per-child AI switch is enough for the pilot or a
    versioned `ParentConsent` record is required first.
 4. Authorize the AWS read-only check that the deployed Guardrail matches
