@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Qvantor/sounds/879785/",
+  "soundId": 879785,
+  "retrievedAt": "2026-12-13T04:05:23Z",
+  "pageSha256": "5a73bf0d9031cc9b1559608356a546979b860ad3f2a400561785278309c4ce6e",
+  "page": {
+    "title": "Marimba Notification",
+    "author": "Qvantor",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Marimba Notification by Qvantor\" />",
+    "<meta property=\"og:audio:artist\" content=\"Qvantor\" />",
+    "<meta property=\"og:audio:title\" content=\"Marimba Notification\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Qvantor/sounds/879785/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/879/879785_19512113-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:24Z",
+    "sha256": "41faf9025e8c6208b776b4480ea2b4ff8c2790376772e27122d905a9c9e664ba",
+    "bytes": 27456
+  }
+}

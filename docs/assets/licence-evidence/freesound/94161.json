@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Ayliffe/sounds/94161/",
+  "soundId": 94161,
+  "retrievedAt": "2026-12-13T04:04:54Z",
+  "pageSha256": "c02a0312a1b9a16b4adf3e17bc4af231673e18e13a1617b0a04540fde11aea7f",
+  "page": {
+    "title": "roll2.wav",
+    "author": "Ayliffe",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"roll2.wav by Ayliffe\" />",
+    "<meta property=\"og:audio:artist\" content=\"Ayliffe\" />",
+    "<meta property=\"og:audio:title\" content=\"roll2.wav\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Ayliffe/sounds/94161/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/94/94161_932076-hq.mp3",
+    "retrievedAt": "2026-12-13T04:04:55Z",
+    "sha256": "9b5c023501b3f2b2d199f24bb8de2026c2821129f6f66ab6ad945e5cb7a4acf7",
+    "bytes": 69144
+  }
+}
