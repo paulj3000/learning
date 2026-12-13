@@ -59,6 +59,7 @@ The contract outline in section 6 adds a pure-TypeScript runtime adapter and sta
 | Adaptive challenges (#298) | LAI 09 | Chests only |
 | Adaptive selectors (#309) and AI-06 consolidation | LAI 10 | |
 | Dynamic quest generation, LAI-AI-07 | LAI 13 | The registry's natural consumer; no issue or doc on main yet |
+| AI pilot LAI-AI-08 and realm AI cards LAI-AI-09 to AI-13 | LAI 10 | Owner decisions OD-5 and OD-6, 2026-12-12 (register `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (commit `75fe1209`, not yet on `main`)); this row was added by LAI-10 on that date. No implementation until the AI-08 dependencies are met |
 | Shared-contract review and routing | LAI-17 | Every change in section 6 goes here first |
 | Integration candidate | LAI 05 | |
 
