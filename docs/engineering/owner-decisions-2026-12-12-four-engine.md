@@ -91,3 +91,9 @@ database change or production activation is authorized without separate owner ap
 | OD-25 | AI-07 is reassigned from LAI-13 to LAI-10. Dependencies and acceptance are unchanged | LAI-10 |
 | OD-26 | Finn is not a first-release requirement. A technical specification is due by 2026-12-18, and the owner approves the creative design | LAI-13 |
 | OD-27 | The AI-08 sequence is approved, with AI-17 and AI-18 preparation running in parallel where possible. Planning targets, not commitments: T295/Creek playthrough 12-13, AI-04/05 acceptance 12-14, AI-06 12-15, AI-07 12-17, AI-17 close-out 12-18, AI-18 sign-off 12-19, AI-08 pilot ready 12-20, pilot Owner QA 12-21. No gate is bypassed to keep the schedule | Owner; LAI-09, LAI-10 |
+
+## Deployment approvals (owner, 2026-12-13)
+
+| ID | Decision | Carried out by |
+|---|---|---|
+| OD-28 | The owner approved deploying the `ai.cost v1` alarms (#424, merge `700b4b48`) and releasing the Question Studio worker fix (#434, merge `7abcf729`). The owner runs both deployments; no agent calls AWS. As of `a35f2d60` neither is deployed: the DEV Lambda workflow skipped every push because `LAI_DEV_NATIVE_ENABLED` is off | Owner |
