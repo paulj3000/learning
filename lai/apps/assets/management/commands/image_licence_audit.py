@@ -7,11 +7,11 @@
 
 LAI-ENV-02a (Trello #283; owner decision D-3). Uses the same rules as the D-3 publish gate
 (`apps/assets/licences.py`): a licence is verified when `metadata.provenance.licenceStatus` is
-`confirmed`, and permitted when its id is CC0-1.0, original or proprietary. CC-BY and other
-attribution licences are listed (ADR-028). Each row shows where the version is used, from the
-dependency registry. Changes nothing: it writes no row and no object and does not back-fill
-(docs/ENVIRONMENT_ASSETS.md, "Legacy licence back-fill runbook"). Exit status 0 always; a
-report is not a failure.
+`confirmed`, and permitted when its id is on `PERMITTED` (CC0-1.0, OFL-1.1, original or
+proprietary). CC-BY and other attribution licences are listed (ADR-028). Each row shows where the
+version is used, from the dependency registry. Changes nothing: it writes no row and no object and
+does not back-fill (docs/ENVIRONMENT_ASSETS.md, "Legacy licence back-fill runbook"). Exit status 0
+always; a report is not a failure.
 """
 
 from collections import Counter

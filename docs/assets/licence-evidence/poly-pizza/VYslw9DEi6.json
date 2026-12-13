@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/VYslw9DEi6",
+  "retrievedAt": "2026-12-13T04:04:12Z",
+  "pageSha256": "1135c8068b94327c2dfd8efdf97937ef470de39551e14913afea5e23cb524714",
+  "pageRecord": {
+    "Title": "Palm Trees",
+    "PublicID": "VYslw9DEi6",
+    "ResourceID": "88fb0209-5e1e-4cb0-9d11-112e6140ab13",
+    "UploadDate": "2022-06-02T14:28:06.986Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Quaternius"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/88fb0209-5e1e-4cb0-9d11-112e6140ab13.glb",
+    "retrievedAt": "2026-12-13T04:04:22Z",
+    "sha256": "70275b7159f1790e2997113ce1373a6abc93dd609a2fa778e6edd5c0d4ba2904",
+    "bytes": 1120784
+  }
+}
