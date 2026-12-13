@@ -11,7 +11,7 @@ Status: Development Complete (draft PR). Not merged, not owner-accepted.
     - five real defects (X1 to X5), each with its card and fixing PR;
     - three validator limitations (L1 to L3);
     - two optional-by-design entries (O1, O2);
-    - three cross-PR coordination items (K1 to K3).
+    - five cross-PR coordination items (K1 to K5).
   - `react/src/test/crossRealm/sourceCheckpoints.engine.test.ts`: checkpoints and respawn in the
     eight client-authored locations, in the real runtime (62 tests).
 - **Reclassified:** the castle Illustration Studio pads and the Great Library clue note were

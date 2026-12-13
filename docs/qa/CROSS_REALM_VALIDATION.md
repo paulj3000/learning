@@ -84,6 +84,8 @@ walked it.
 | K1 | #400 and #399 | Both edit the header of `crossRealmNavigation.test.ts` | The second to merge keeps #399's `ENG_V1_00` comment and drops `LAI_14_XRV_01`. Checked: 36 passed with both |
 | K2 | #400 and #417 | Both bump Treasure Cove `LAYOUT_VERSION` from 10 to 11. #417's upgrade test asserts `== 11` | The second to merge takes the next version and relaxes the assertion (noted on #417) |
 | K3 | #408 and #410 | Both register duplicated engine hosting (OD-4) | #410 is the integration-side input; the manager decides whether #408 absorbs it |
+| K4 | #419 and #395 step A9 | #419 removes `npc-professor-ticktock.gltf`. A database seeded before #413 still names it for Orion's variant, so Storykeeper Castle would draw Orion as the NPC placeholder | Run A9 (owner, OD-23) before, or in the same window as, the first site build with #419. A9.4's rollback stops working after that build. Raised on #395 (LAI-14 review, `57b34c7d`) |
+| K5 | #439 (ASSET-QUAR-01) | A quarantined asset resolves `unavailable` | Checked on every realm: the client drops an undeliverable model and draws the primitive (the Pirate's Leap feather) or the placeholder. Follow-up, not a defect today: a quarantined *default* NPC variant would draw the placeholder rather than the classic NPC (recorded on #439, `apps/npcs`) |
 
 Notes:
 
