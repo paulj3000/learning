@@ -17,10 +17,11 @@ checklist already has the same check, the step points to it instead of restating
 
 ## 1. Baseline, setup and recording
 
-- **Code baseline:** `main` `66d91987`, or the release-candidate branch LAI-15 names. Before you start,
-  note the SHA you actually run (`git rev-parse --short HEAD`). PR #384 (island-map platform motion
-  on the engine `pathMotion`) is proposed for parking until after the release; G1 checks whichever
-  code the candidate carries, and it must look the same either way.
+- **Code baseline:** `main` `fae774bd` (the 11 navigation PRs, #314 among them, merged), or the
+  release-candidate branch LAI-15 names. Before you start, note the SHA you actually run
+  (`git rev-parse --short HEAD`). PR #384 (island-map platform motion on the engine `pathMotion`)
+  is parked until after the release (manager ruling 2026-12-13, GE-MIG-04), so the candidate does
+  not carry it; G1 checks the platforms as main has them.
 - **Setup:** `docs/status/2026-12-01-owner-qa-main-setup.md` (a QA checkout of your own, never an
   agent worktree). Seed and publish every realm used below: `seed_treasure_rush` and
   `publish_treasure_rush`, `seed_firepeak` and `publish_firepeak`, `seed_firepeak_heart` and
@@ -191,13 +192,13 @@ their own checklists; these are the engine checks only.
 |---|---|---|
 | SL-S | First visit to each location | **S** at its first checkpoint |
 | SL-R | In each location, walk to a later checkpoint, leave, and come back | **R**: back at that checkpoint, in that location. A checkpoint from another location never moves the child here |
-| SL-W1 | Storykeeper Castle, Pathfinder: walk from the archway to the painted wall in the Illustration Studio | **W**. **Known defect** without PR #314 (LAI-NAV-02b): the 0.3 m red and blue pads seal the walk; record a FAIL against it |
-| SL-W2 | Storykeeper Castle, Explorer: find the third clue (the folded note) in the Great Library on foot | **W**. **Known defect** without PR #314: the note sits on the north shelves, out of reach on foot |
-| SL-W3 | Storykeeper Castle, Pathfinder and Explorer: walk from the castle entrance to the Writing Room door | **W**. **Known defect** LAI-NAV-02c (`9CByscz4`) without PR #314 |
+| SL-W1 | Storykeeper Castle, Pathfinder: walk from the archway to the painted wall in the Illustration Studio | **W**, without jumping (#314 on main, `fff760b8`: the red and blue pads are now 0.2 m, a step). Also check that walking over a pad without stopping gives no answer, and that standing on one for about a second does |
+| SL-W2 | Storykeeper Castle, Explorer: find the third clue (the folded note) in the Great Library on foot | **W**. The note is now on the east shelves beside the open floor (#314) |
+| SL-W3 | Storykeeper Castle, Pathfinder and Explorer: walk from the castle entrance to the Writing Room door | **W**, over the page stones (now 0.2 m) without jumping (#314, LAI-NAV-02c) |
 
 Automated: `test/crossRealm/sourceCheckpoints.engine.test.ts` (XRV-02: every checkpoint resumes
-itself in the real runtime), `runtime/navigationGraphValidation.test.ts` (routes; the castle
-entries clear with #314 merged on `66d91987`).
+itself in the real runtime), `runtime/navigationGraphValidation.test.ts` (routes; its allowlist
+is empty on main since #314) and `runtime/manifests/castleWalkReachability.test.ts`.
 
 ## 11. Known headless-check limits (not defects)
 
