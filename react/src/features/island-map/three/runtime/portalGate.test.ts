@@ -117,7 +117,7 @@ describe('portal gate over every shipped 3D manifest (NAV-ENGINE-04)', () => {
     expect(findings).toEqual([]);
   });
 
-  it('opens the same href through every portal as before portals (no child-visible change)', () => {
+  it('opens the same href through every portal as before portals, plus `from` on a scene-to-scene portal (04b)', () => {
     for (const manifest of SOURCE_LOCATION_MANIFESTS) {
       for (const interaction of manifest.interactions) {
         if (interaction.action.kind !== 'NAVIGATE') continue;
@@ -127,7 +127,12 @@ describe('portal gate over every shipped 3D manifest (NAV-ENGINE-04)', () => {
         expect(
           portalHref(CHILD, target!, REGISTRY, manifest.regionId),
           `${manifest.regionId}:${interaction.id}`,
-        ).toBe(hrefBeforePortals(to, manifest.regionId));
+        ).toBe(
+          // NAV-ENGINE-04b: the only change is where the child arrives, never where they go.
+          target!.kind === 'area' && target!.regionId !== manifest.regionId
+            ? `${hrefBeforePortals(to, manifest.regionId)}?from=${manifest.regionId}`
+            : hrefBeforePortals(to, manifest.regionId),
+        );
       }
       const alt = manifest.copy.altNav.to;
       const altTarget = altNavTarget(alt);
