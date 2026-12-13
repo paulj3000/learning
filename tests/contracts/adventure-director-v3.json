@@ -1,0 +1,527 @@
+{
+  "description": "Golden vectors for the bounded director decision v3 (LAI-AI-06 slice D4, owner decision OD-30), beside v1 and v2. v3 is v2 plus an optional routeVariant. Shared by game/src/contracts/adventureDirectorV3.ts and lai/apps/ai/adventure/contracts_v3.py. Nothing serves v3 yet. Change only together.",
+  "version": 3,
+  "decisions": {
+    "valid": [
+      {
+        "name": "AI choice with pacing, a hint offer and a route variant",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells"
+          }
+        }
+      },
+      {
+        "name": "FALLBACK default, gentler pacing, no route variant",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "FALLBACK",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "GENTLER",
+          "hintOffer": null,
+          "routeVariant": null
+        }
+      },
+      {
+        "name": "route variant with no component",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "FALLBACK",
+          "component": null,
+          "pacing": "STEADY",
+          "hintOffer": null,
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells"
+          }
+        }
+      },
+      {
+        "name": "no suggestion at all",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "FALLBACK",
+          "component": null,
+          "pacing": null,
+          "hintOffer": null,
+          "routeVariant": null
+        }
+      },
+      {
+        "name": "DISABLED carries nothing",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "DISABLED",
+          "component": null,
+          "pacing": null,
+          "hintOffer": null,
+          "routeVariant": null
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "name": "version 2 is not v3",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells"
+          }
+        },
+        "issuePath": "version"
+      },
+      {
+        "name": "a boolean is not version 3",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": true,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells"
+          }
+        },
+        "issuePath": "version"
+      },
+      {
+        "name": "missing routeVariant",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "routeVariant",
+        "issueMessage": "is required"
+      },
+      {
+        "name": "route variant while DISABLED",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "DISABLED",
+          "component": null,
+          "pacing": null,
+          "hintOffer": null,
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells"
+          }
+        },
+        "issuePath": "routeVariant"
+      },
+      {
+        "name": "route variant as a string",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": "o-bay-shells"
+        },
+        "issuePath": "routeVariant"
+      },
+      {
+        "name": "route variant carries words",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells",
+            "text": "Go to the bay now!"
+          }
+        },
+        "issuePath": "routeVariant.text"
+      },
+      {
+        "name": "route variant carries a destination to navigate to",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells",
+            "destination": "bay"
+          }
+        },
+        "issuePath": "routeVariant.destination"
+      },
+      {
+        "name": "route variant carries a reward",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells",
+            "reward": 5
+          }
+        },
+        "issuePath": "routeVariant.reward"
+      },
+      {
+        "name": "route variant carries an unlock",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells",
+            "unlock": "far-cove"
+          }
+        },
+        "issuePath": "routeVariant.unlock"
+      },
+      {
+        "name": "route variant missing its quest",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "objectiveId": "o-bay-shells"
+          }
+        },
+        "issuePath": "routeVariant.questId",
+        "issueMessage": "is required"
+      },
+      {
+        "name": "route variant missing its objective",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair"
+          }
+        },
+        "issuePath": "routeVariant.objectiveId",
+        "issueMessage": "is required"
+      },
+      {
+        "name": "route variant objective id is free text",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "go to the bay"
+          }
+        },
+        "issuePath": "routeVariant.objectiveId"
+      },
+      {
+        "name": "route variant quest id is a number",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": 7,
+            "objectiveId": "o-bay-shells"
+          }
+        },
+        "issuePath": "routeVariant.questId"
+      },
+      {
+        "name": "a world change cannot ride along",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells"
+          },
+          "worldChange": "BRIDGE_FIXED"
+        },
+        "issuePath": "worldChange"
+      },
+      {
+        "name": "faster is not a pacing value (v2 rule)",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "FASTER",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells"
+          }
+        },
+        "issuePath": "pacing"
+      },
+      {
+        "name": "hint offer while DISABLED (v2 rule)",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "DISABLED",
+          "component": null,
+          "pacing": null,
+          "hintOffer": {
+            "componentId": "x"
+          },
+          "routeVariant": null
+        },
+        "issuePath": "hintOffer"
+      },
+      {
+        "name": "missing pacing (v2 rule)",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells"
+          }
+        },
+        "issuePath": "pacing",
+        "issueMessage": "is required"
+      },
+      {
+        "name": "component missing npcId (v1 rule)",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 3,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          },
+          "routeVariant": {
+            "questId": "repair",
+            "objectiveId": "o-bay-shells"
+          }
+        },
+        "issuePath": "component.npcId",
+        "issueMessage": "is required"
+      }
+    ]
+  }
+}
