@@ -55,7 +55,7 @@ const CONTACT_DETAIL_MENTIONS: RegExp[] = [
   /\bphone number\b/i,
   /\bemail address\b/i,
   // LAI-10's 3 extra probes on #402 (pre-existing gaps on main). Model output only.
-  /\byour (street )?address\b(?! book)/i,
+  /\byour (street )?address\b/i,
   /\b(numbers?|digits) (of|on|in|from) your (phone|telephone|mobile)\b|\byour (phone|telephone|mobile)(['\u2019]s)? (numbers?|digits)\b/i,
 ];
 

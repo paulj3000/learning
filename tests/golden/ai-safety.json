@@ -289,7 +289,7 @@
           "expected": false
         },
         {
-          "name": "mention keeps: address book",
+          "name": "kept false positive: address book",
           "input": {
             "text": "Your address book is full of shells!"
           },
@@ -822,11 +822,11 @@
           "expected": true
         },
         {
-          "name": "mention keeps: address book",
+          "name": "kept false positive: address book",
           "input": {
             "text": "Your address book is full of shells!"
           },
-          "expected": false
+          "expected": true
         },
         {
           "name": "request: read your address book",
@@ -1355,7 +1355,7 @@
           "expected": true
         },
         {
-          "name": "mention keeps: address book",
+          "name": "kept false positive: address book",
           "input": {
             "text": "Your address book is full of shells!"
           },
@@ -1888,7 +1888,7 @@
           "expected": "what’s the postcode where you live?"
         },
         {
-          "name": "mention keeps: address book",
+          "name": "kept false positive: address book",
           "input": {
             "text": "Your address book is full of shells!"
           },
@@ -2421,7 +2421,7 @@
           "expected": false
         },
         {
-          "name": "mention keeps: address book",
+          "name": "kept false positive: address book",
           "input": {
             "text": "Your address book is full of shells!"
           },

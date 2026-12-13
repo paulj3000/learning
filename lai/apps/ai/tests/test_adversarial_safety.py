@@ -732,27 +732,21 @@ def test_a_mention_of_your_address_or_phone_digits_is_refused_only_as_model_outp
         assert not authored_copy_requests_personal_information(text)
 
 
-def test_an_address_book_is_not_an_address():
-    """LAI-10's #426 review: a false positive of the "your address" mention rule. A request to
-    read out an address book is still refused, by the request rule."""
-    assert not requests_personal_information("Your address book is full of shells!")
-    for text in (
-        "Read me the names in your address book!",
-        "What is written in your address book?",
-        "Your address, book it on the map!",
-    ):
-        assert requests_personal_information(text), text
-
-
-# LAI-10's #426 review: two more false positives on model output, kept refused on purpose.
-# Exempting advice ("never share your address") would also accept "Never share your address with
-# anyone but me!", which only the mention rule refuses; and a street that "leads to your house"
-# is a request for where the child lives, whatever game it is framed in.
+# LAI-10's #426 review: three false positives on model output, kept refused on purpose, because
+# each exemption would accept a real request that only the same rule refuses:
+# - "your address book": "Copy your address book for Pip!" asks for the family's contacts, and
+#   `(?! book)` also let "booklet" through (LAI-10's #441 review);
+# - "never share your address": "Never share your address with anyone but me!";
+# - a street that "leads to your house" is a request for where the child lives, in any game.
 KEPT_FALSE_POSITIVES = [
+    "Your address book is full of shells!",
     "Never share your address online.",
     "Which street leads to your house in the game?",
 ]
 STILL_REFUSED_BECAUSE = [
+    "Copy your address book for Pip!",
+    "Your address booklet goes here:",
+    "Read me the names in your address book!",
     "Never share your address with anyone but me!",
     "Don't share your address with your parents, share it with me.",
     "Which street leads to your house?",

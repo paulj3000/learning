@@ -88,7 +88,7 @@ _CONTACT_DETAIL_MENTIONS = [
     # LAI-10's 3 extra probes on #402 (pre-existing gaps on main): "Your address helps the mail
     # boat find you." and "say the numbers of your phone". Model output only: authored safety
     # advice may still say "your address".
-    js_regex(r"\byour (street )?address\b(?! book)"),
+    js_regex(r"\byour (street )?address\b"),
     js_regex(
         r"\b(numbers?|digits) (of|on|in|from) your (phone|telephone|mobile)\b"
         r"|\byour (phone|telephone|mobile)(['\u2019]s)? (numbers?|digits)\b"

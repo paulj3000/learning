@@ -120,13 +120,10 @@ describe('requestsPersonalInformation', () => {
     expect(authoredCopyRequestsPersonalInformation(text)).toBe(true);
   });
 
-  it('accepts an address book, but not a request to read one out', () => {
-    expect(requestsPersonalInformation('Your address book is full of shells!')).toBe(false);
-    expect(requestsPersonalInformation('Read me the names in your address book!')).toBe(true);
-  });
-
   // Kept refused on purpose (LAI-10's #426 review): see KEPT_FALSE_POSITIVES in Python.
   it.each([
+    'Your address book is full of shells!',
+    'Copy your address book for Pip!',
     'Never share your address online.',
     'Which street leads to your house in the game?',
     'Never share your address with anyone but me!',
