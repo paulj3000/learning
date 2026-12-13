@@ -10,7 +10,15 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import MANIFEST_STATIC_STORAGES, MIDDLEWARE, database_from_url, env_bool, env_list
+from .base import (
+    LAI_AI_ENABLED_PROVIDERS,
+    LAI_AI_MODEL_ROUTES,
+    MANIFEST_STATIC_STORAGES,
+    MIDDLEWARE,
+    database_from_url,
+    env_bool,
+    env_list,
+)
 
 
 def _required(name: str) -> str:
@@ -102,6 +110,35 @@ if not COGNITO_USER_POOL_ID.startswith(COGNITO_REGION + "_"):
 LAI_AI_PROVIDER = os.environ.get("LAI_AI_PROVIDER", "disabled").strip()
 if LAI_AI_PROVIDER not in {"bedrock", "disabled"}:
     raise ImproperlyConfigured("LAI_AI_PROVIDER must be bedrock or disabled in production.")
+
+
+# Nor as an enabled provider or a route target (a provider fallback included): a fake target
+# would answer a child's turn with test replies, and a malformed request would raise
+# `MalformedModelRequest` past the pipeline's fallback (LAI-09's #460). Names are compared as the
+# router reads them, ignoring case and spaces, so no spelling slips through.
+def _is_fake(provider: object) -> bool:
+    return str(provider).strip().lower() == "fake"
+
+
+def _route_provider(entry: object) -> str:
+    if isinstance(entry, dict):
+        return str(entry.get("provider", ""))
+    return str(entry).partition(":")[0]
+
+
+if any(_is_fake(provider) for provider in LAI_AI_ENABLED_PROVIDERS):
+    raise ImproperlyConfigured("LAI_AI_ENABLED_PROVIDERS must not include fake in production.")
+_FAKE_ROUTES = sorted(
+    route
+    for route, entries in LAI_AI_MODEL_ROUTES.items()
+    if any(_is_fake(_route_provider(entry)) for entry in entries)
+)
+if _FAKE_ROUTES:
+    raise ImproperlyConfigured(
+        "LAI_AI_MODEL_ROUTES must not route to fake in production (routes: "
+        + ", ".join(_FAKE_ROUTES)
+        + ")."
+    )
 if LAI_AI_PROVIDER == "bedrock":
     LAI_AI_BEDROCK_REGION = _required("LAI_AI_BEDROCK_REGION")
     LAI_AI_MODEL_ID = _required("LAI_AI_MODEL_ID")

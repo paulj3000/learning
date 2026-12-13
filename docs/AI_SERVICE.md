@@ -208,7 +208,7 @@ value is an owner decision; the cache in particular stays off.
 | `LAI_AI_ADVENTURE_ENGINE_REALMS` | empty | comma-separated realm ids; a realm not listed is `DISABLED` | AI-02 |
 | `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` | `false` | bool; off means deterministic, no model call | AI-02 |
 | `LAI_AI_MODEL_ROUTES` | empty (`{}`) | JSON object, `{"route": ["provider:model-id", ...]}`, key `"*"` for other routes, at most two entries (second is the fallback); an entry may be `{"provider": ..., "model_id": ...}`. A value that is not this shape fails at start-up; an unknown, not-enabled or unapproved target fails the turn (`docs/AI_PROVIDERS.md`) | AI-16 |
-| `LAI_AI_ENABLED_PROVIDERS` | empty, meaning `[LAI_AI_PROVIDER]` | comma-separated providers a route may name | AI-16 |
+| `LAI_AI_ENABLED_PROVIDERS` | empty, meaning `[LAI_AI_PROVIDER]` | comma-separated providers a route may name. Production refuses to start if it names `fake`, or if any `LAI_AI_MODEL_ROUTES` entry targets `fake` (any case, fallback included) | AI-16 |
 | `LAI_AI_APPROVED_MODEL_IDS` | empty, meaning `[LAI_AI_MODEL_ID]` | comma-separated model ids an external provider may be routed to | AI-16 |
 | `LAI_AI_SESSION_TOKENS_PER_DAY` | 120000 | integer, 1000 to 5,000,000 | AI-17 |
 | `LAI_AI_CHILD_TOKENS_PER_DAY` | 400000 | integer, 1000 to 20,000,000 | AI-17 |
