@@ -255,6 +255,14 @@
       "x": -12,
       "yaw": 1.5707963267948966,
       "z": 0
+    },
+    {
+      "id": "bolts-workshop:door",
+      "label": "the workshop door",
+      "regionId": "bolts-workshop",
+      "x": -8.5,
+      "yaw": 1.5707963267948966,
+      "z": 0
     }
   ],
   "discoveries": [

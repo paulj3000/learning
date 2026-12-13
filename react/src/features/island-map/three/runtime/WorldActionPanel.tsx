@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useGuardedNavigate } from '../../../portal/exit/IslandExitContext';
 import styles from '../../WorldView.module.css';
 import { DiscoveryAction } from '../../DiscoveryAction';
 import { NpcConversation } from '../../NpcConversation';
 import type { WorldAction, WorldInteraction } from '../../worldObjects';
 import { resumeOrStartSession } from '../../../adventures/api';
 import { locationWorldPath } from './locationWorldPath';
+import { portalPath } from '../../../portal/exit/adventureRoutes';
 import { threeNavigationHref } from './navigationTarget';
 import { navigateTarget, portalHref, sceneIdForHref } from './portals';
 import { beginSceneHandoff, type ScenePreload } from './sceneHandoff';
@@ -159,7 +161,8 @@ function StartAdventureButton({
   templateSlug,
   regionId,
 }: StartAdventureButtonProps) {
-  const navigate = useNavigate();
+  // LAI 12 N1: through the unsaved-work warning, like a link.
+  const navigate = useGuardedNavigate();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -176,7 +179,11 @@ function StartAdventureButton({
     setError(null);
     try {
       await resumeOrStartSession(childId, resolved);
-      const path = `/island/${childId}/locations/${locationSlug}/adventures/${resolved.slug}`;
+      const path = portalPath(childId, {
+        kind: 'adventure',
+        locationSlug,
+        templateSlug: resolved.slug,
+      });
       // Back to this 3D Area when the Adventure ends (ADR-041 return flow).
       navigate(
         regionId

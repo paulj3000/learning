@@ -80,6 +80,39 @@ orphaned NAVIGATE targets, spawns and checkpoints off walkable ground, unreachab
 interactions), which already runs in CI unit tests. Its open findings are LAI-NAV-02c's and
 NAV-ENGINE-01's, fixed in #314 (pending), not waived here.
 
+## Arrival (04b): `game/src/navigation/arrival.ts`, `runtime/arrival.ts`, `runtime/arrivalLink.ts`
+
+A child has one saved checkpoint across the whole island (`ChildWorldState.lastCheckpointId`).
+A scene uses it only when it is that scene's own, else its first checkpoint. So walking back out
+of the Writing Room put the child at the castle doors (`storykeeper-castle:entrance`) instead of
+the Great Library beside the Writing Room door.
+
+**The rule** (`resolveArrival`, pure, in the engine package):
+
+1. `portal`: the child came through a portal from another scene. They arrive at this scene's
+   authored checkpoint nearest its exit anchors that lead back to that scene (an Area portal to
+   it, or the standard harbor exit when they came from the harbor). Ties go to the earlier
+   authored checkpoint.
+2. `saved`: the saved checkpoint, when it is this scene's.
+3. `first`: the scene's first authored checkpoint.
+
+**The link contract.** A scene-to-scene (Area) portal's href carries `?from=<regionId>`, the
+scene the child left. Nothing else is added and nothing else is read:
+
+- `from` is a region id, checked as a lowercase slug of at most 64 characters, and ignored when
+  it names this scene. A `from` the scene has no door back to gives no anchors, so rule 2 or 3
+  applies: a hand-edited address can only choose among the scene's own authored checkpoints.
+- A position never comes from the address or from saved data; only authored checkpoint ids.
+- On arrival the view saves the arrival checkpoint (the existing `saveCheckpoint`, the same
+  PATCH a walked-through checkpoint makes) and then drops `from` with a history replace. Until
+  that save succeeds `from` stays, so a refresh in the middle of the transition arrives at the
+  same checkpoint; after it, a refresh uses the saved checkpoint, which is the same one.
+- Nothing is persisted in a new form: no stored `to` string, content format or Django field
+  changes. The only child-visible change is the `?from=` on the Writing Room's way back.
+
+The gate checks every shipped scene-to-scene portal has a way back in the arriving scene, and
+that the arrival checkpoint stands on walkable ground in the start state (`arrival.test.ts`).
+
 ## Transition preload (NAV-ENGINE-PRELOAD-01): `runtime/sceneHandoff.ts`
 
 The Asset Engine's transition pattern is `await preloadScene(nextId, nextScope)`, then
@@ -101,7 +134,7 @@ before the next one has built its own `location-assets` scope, so navigation bri
 | Slice | What | State |
 |---|---|---|
 | 04a | Portal, exit-anchor and spawn-binding schema; `LocationDefinition.exits` and `entrySpawn`; the runtime portal table; NAVIGATE and altNav hrefs through portals; the gate | In development (this PR) |
-| 04b | `returnToCheckpoint` across scene transitions, and resume after a refresh mid-transition | Not started |
+| 04b | Arrival across scene transitions (`returnToCheckpoint`), and resume after a refresh mid-transition | In development (stacked on 04a) |
 | 04c | Named DOOR anchors from ASSET-NAV-01 metadata (D-ASSET-1) bound to portals and spawns | Not started |
 
 ## Not in this card without an owner decision

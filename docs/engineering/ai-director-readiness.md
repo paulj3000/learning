@@ -2,7 +2,7 @@
 
 - **Status:** Evidence and planning document (LAI-ORCH-Q02), not a decision. Draft for review;
   not owner accepted.
-- **Last reviewed:** 2026-12-12
+- **Last reviewed:** 2026-12-12 (section 7 added after the owner decisions of that day)
 - Ticket: LAI-ORCH-Q02 (Trello `BqoDrMEf`). Agent: LAI-10.
 - Covers: LAI-AI-06, the AI Game Director (`r3I0iK5q`), and LAI-AI-07, dynamic quest generation
   (`jGSNwmiy`).
@@ -108,6 +108,40 @@ D5 and Q1 once their owner decisions and contracts land.
 ## 6. Open questions for the owner
 
 1. Do AI-02 to AI-05 count as accepted prerequisites for AI-06, given that they are merged
-   (G9)?
-2. Is pacing (D2) in scope for the initial release, or only hint offers?
-3. The level model for D5: the same question as ADAPTIVE_SELECTORS.md section 7.1.
+   (G9)? **Still open.** On 2026-12-12 AI-03 is Complete, and AI-04 and AI-05 are Development
+   Complete without owner acceptance.
+2. ~~Is pacing (D2) in scope for the initial release, or only hint offers?~~ **Decided, OD-11**
+   (section 7).
+3. The level model for D5: the same question as ADAPTIVE_SELECTORS.md section 7.1. **Still open.**
+
+## 7. Owner decisions of 2026-12-12 and ownership
+
+The Owner Decision Directive (owner decisions, `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (commit `75fe1209`, not yet on `main`))
+changes this plan as follows.
+
+- **OD-11, the director contract v2 and pacing (D1, D2: #354, #365).** The contract change is
+  approved, including deterministic pacing and the term "support in place". Pacing never ends a
+  session, adds a time limit or countdown, pressures the child to stop, forces navigation,
+  manipulates engagement or rewards, or makes gameplay depend on AI.
+  - Pacing ships in v1.0 behind `LAI_AI_ADVENTURE_PACING_ENABLED`, which defaults off and stays
+    off until it is validated and separately approved. A test proves the off state changes
+    nothing (#365).
+  - The full Dynamic Adventure Director (D3 onward) is **not** a release prerequisite. It is
+    post-release (v1.1) work, apart from what AI-07 and AI-08 need.
+- **OD-5, AI-08 (`wdpMbxTK`).** AI-08 waits for its blockers, with no scope reduction and no
+  bypass. Its orchestrator agent is LAI-10. The blocker map (AI-07 through AI-06, AI-17, AI-18,
+  LAI-CORE-T295 and the Crocodile Creek owner acceptance) is a comment on that card, dated
+  2026-12-12.
+- **OD-6, the realm AI cards.** AI-09 to AI-13 are reassigned from LAI-13 to LAI-10. No
+  implementation starts until the applicable AI-08 dependencies are met.
+
+**AI ownership after OD-5 and OD-6** (cards as of 2026-12-12):
+
+| Card | Subject | Agent | Gate |
+|---|---|---|---|
+| LAI-AI-06 (`r3I0iK5q`) | AI Game Director (this plan) | LAI-10 | Owner acceptance of AI-04 and AI-05 (question 1) |
+| LAI-AI-07 (`jGSNwmiy`) | Dynamic quest generation | LAI-10 (OD-25, 2026-12-13; LAI-13 before) | AI-06 |
+| LAI-AI-08 (`wdpMbxTK`) | Treasure Rush AI pilot | LAI-10 (OD-5) | AI-07, AI-17, AI-18, LAI-CORE-T295, Creek owner acceptance |
+| LAI-AI-09 (`3H9hiE48`) | Storykeeper's Castle AI integration | LAI-10 (OD-6) | AI-08 |
+| LAI-AI-10 (`wM97u8lK`) | Firepeak AI integration | LAI-10 (OD-6) | AI-08 |
+| LAI-AI-11 to LAI-AI-13 | The remaining realm AI cards | LAI-10 (OD-6) | AI-08 |

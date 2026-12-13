@@ -63,7 +63,8 @@ export const CASTLE_PLATFORM_PRESETS: Readonly<Record<CastlePlatformKind, Castle
   BOOK_STONE: { kind: 'BOOK_STONE', size: 0.8, height: 0.3, color: 0x8b5a2b },
   PATTERN_STONE: { kind: 'PATTERN_STONE', size: 0.8, height: 0.3, color: 0x7a86b8 },
   MEASURE_STONE: { kind: 'MEASURE_STONE', size: 0.8, height: 0.35, color: 0x9aa3ad },
-  PAGE_PATHWAY: { kind: 'PAGE_PATHWAY', size: 0.8, height: 0.3, color: 0xf2d680 },
+  // LAI-NAV-02c: under one step, so the page stones never close the Writing Room door's bay.
+  PAGE_PATHWAY: { kind: 'PAGE_PATHWAY', size: 0.8, height: 0.2, color: 0xf2d680 },
 };
 
 /** The ids a pad's answer zone and platform take, so every layer finds the same pad. */
@@ -109,7 +110,17 @@ export interface CastlePlatformGroup {
  * Painted Words step's choices (the words come from `paintedWordsBank.ts` through
  * `castlePlatformAnswers.ts`, never from here). The wall zone (`castle-painted-wall`, x 8.7 to
  * 9.5) and the easel are kept clear.
+ *
+ * LAI-NAV-02b (owner rule 2026-12-08: a required activity is reachable without jumping): the red
+ * and blue pads stand between the easel and the south wall, the only walk from the archway to the
+ * painted wall. At the preset 0.3 m they were taller than the shared controller's 0.25 m step and
+ * sealed that walk. At `STUDIO_PAD_HEIGHT` a child walks over them, and standing on one still
+ * gives its answer, so they stay an optional second way to answer. There is no room in the studio
+ * to move them off the walk (the archway, the walls, the easel and the paint table). The yellow
+ * pad, behind the easel and off the walk, keeps the preset height.
  */
+export const STUDIO_PAD_HEIGHT = 0.2;
+
 export const STUDIO_PAD_GROUP: CastlePlatformGroup = {
   id: 'studio',
   roomId: 'illustration-studio',
@@ -117,8 +128,23 @@ export const STUDIO_PAD_GROUP: CastlePlatformGroup = {
   purpose: 'Painted Words: a pad for each choice; standing on one gives that answer.',
   answers: true,
   pads: [
-    { key: 'red', x: 7.1, z: -0.1, color: 0xd64545, label: 'the red pad' },
-    { key: 'blue', x: 8.1, z: -0.1, color: 0x3f7fd0, label: 'the blue pad' },
+    {
+      key: 'red',
+      x: 7.1,
+      z: -0.1,
+      height: STUDIO_PAD_HEIGHT,
+      color: 0xd64545,
+      label: 'the red pad',
+    },
+    {
+      key: 'blue',
+      x: 8.1,
+      z: -0.1,
+      height: STUDIO_PAD_HEIGHT,
+      color: 0x3f7fd0,
+      label: 'the blue pad',
+    },
+    // Behind the easel and off the walk: it keeps the preset height, a small optional hop.
     { key: 'yellow', x: 7.5, z: 2.15, color: 0xf2c94c, label: 'the yellow pad' },
   ],
 };
@@ -202,6 +228,12 @@ export const LIBRARY_MEASURE_GROUP: CastlePlatformGroup = {
  * The Great Storybook's pathway: six pads on the floor west of the dais, one per page, in the
  * registry's order (`great-storybook/pages.ts`). Each is hidden until its page is restored.
  * They answer nothing: they only reflect records that already exist.
+ *
+ * LAI-NAV-02c (owner rule 2026-12-08: a required activity is reachable without jumping): the
+ * stones stand in the only walk between the reading table and the dais to the Writing Room door
+ * (`castle-writing-room-door`, north wall). At 0.3 m they were taller than the shared
+ * controller's 0.25 m step, so once the pages were back they sealed the door's bay. The preset is
+ * now 0.2 m: a child walks over them, they are still stones to step on, and nothing moved.
  */
 export const STORYBOOK_PATHWAY_GROUP: CastlePlatformGroup = {
   id: 'storybook-pathway',

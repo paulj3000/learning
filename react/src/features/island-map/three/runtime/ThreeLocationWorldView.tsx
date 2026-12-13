@@ -9,7 +9,9 @@ import {
   type PlatformingSettingValue,
 } from './manifestForSetting';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { arrivalCheckpoint } from './arrival';
+import { readArrivalFrom } from './arrivalLink';
 import styles from '../../WorldView.module.css';
 import { ThreeGameContainer } from '../ThreeGameContainer';
 import { WorldStage } from '../WorldStage';
@@ -31,7 +33,7 @@ import { listQuestStates } from '../../../quests/api';
 import { getQuestDefinition } from '../../../quests/content';
 import { getCompanionProfile } from '../../../island/api';
 import type { AgeBandValue } from '../../../child-profile/constants';
-import { isGuidedBand } from '@lai/game-engine/navigation';
+import { ARRIVAL_FROM_PARAM, isGuidedBand } from '@lai/game-engine/navigation';
 import {
   createLocationEngine,
   DEFAULT_LOCATION_ENGINE_DEPS,
@@ -279,6 +281,9 @@ export function ThreeLocationWorldView({
   // ADR-077 decision 5: the latest checkpoint saved this visit, where a scene rebuilt for a new
   // visit setting puts the child (never further back than they were).
   const [visitCheckpointId, setVisitCheckpointId] = useState<string | undefined>(undefined);
+  // NAV-ENGINE-04b: `?from=<regionId>` when a portal from another scene brought the child here.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const arrivalFrom = readArrivalFrom(searchParams, regionId);
   // ADR-077 decision 5: the pick made with the in-world control, when the host does not keep one.
   const [ownVisitChoice, setOwnVisitChoice] = useState<PlatformingSettingValue | undefined>(
     undefined,
@@ -571,7 +576,40 @@ export function ThreeLocationWorldView({
     checkpoint lands, so the first thing the region tells them is where they
     are rather than what to do.
   */
-  const returningCheckpointId = snapshot?.startCheckpointId;
+  /*
+    NAV-ENGINE-04b: a child who came through a portal arrives beside the door back to where they
+    came from, ahead of a saved checkpoint (`arrival.ts`). Once that checkpoint is saved the
+    `from` parameter is dropped; until then a refresh arrives at the same place.
+  */
+  const portalArrivalId = useMemo(() => {
+    if (!manifest || !snapshot || !arrivalFrom) return undefined;
+    const arrival = arrivalCheckpoint(manifest, arrivalFrom, snapshot.startCheckpointId);
+    return arrival.reason === 'portal' ? arrival.checkpoint.id : undefined;
+  }, [manifest, snapshot, arrivalFrom]);
+  const savedArrival = useRef<string | null>(null);
+  useEffect(() => {
+    if (!portalArrivalId) return;
+    setVisitCheckpointId(portalArrivalId);
+    const key = `${childId}:${regionId}:${portalArrivalId}`;
+    if (savedArrival.current === key) return;
+    savedArrival.current = key;
+    void pendingWrites
+      .track(saveCheckpoint(childId, portalArrivalId))
+      .then(() =>
+        setSearchParams(
+          (previous) => {
+            const next = new URLSearchParams(previous);
+            next.delete(ARRIVAL_FROM_PARAM);
+            return next;
+          },
+          { replace: true },
+        ),
+      )
+      .catch(() => undefined);
+  }, [childId, regionId, portalArrivalId, pendingWrites, setSearchParams]);
+
+  const returningCheckpointId =
+    portalArrivalId || visitCheckpointId ? undefined : snapshot?.startCheckpointId;
   useEffect(() => {
     if (!manifest || !returningCheckpointId) return;
     const message = checkpointToast(manifest, 'returning', returningCheckpointId);
@@ -661,7 +699,7 @@ export function ThreeLocationWorldView({
 
   // Read when the scene is (re)built: the first build uses the saved one; a rebuild for a new
   // visit setting uses the latest checkpoint reached this visit.
-  const startCheckpointId = visitCheckpointId ?? snapshot.startCheckpointId;
+  const startCheckpointId = visitCheckpointId ?? portalArrivalId ?? snapshot.startCheckpointId;
   const openBinding = claimed
     ? manifest.extensions.find((binding) => binding.extensionId === claimed.extensionId)
     : undefined;

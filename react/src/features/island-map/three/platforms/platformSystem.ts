@@ -64,6 +64,15 @@ export interface PlatformSystemOptions {
   /** The controller's live collider list and jumpable set: platforms are added to both. */
   colliders: Box3[];
   jumpable: Set<Box3>;
+  /**
+   * GE-PHYS-01: registers a platform box with the host's collision model (an engine
+   * `PhysicsProvider`, which then owns the `colliders`/`jumpable` it was given). With it, the
+   * system calls this instead of adding to `colliders` and `jumpable` itself; it still moves the
+   * box in place every frame. Without it, the box is added to both directly, as before.
+   */
+  register?: (box: Box3, platformId: string) => void;
+  /** Removes a box `register` added (on dispose). Required with `register`. */
+  unregister?: (box: Box3) => void;
   worldState: WorldInteractionContext;
   /** Zone rects by id, for `ZONE` triggers. */
   zones: ReadonlyMap<string, RectZone>;
@@ -188,8 +197,12 @@ export class PlatformSystem {
       };
       runtime.present = !platform.activation?.hiddenUntilActive;
       this.writeBox(runtime);
-      options.colliders.push(runtime.box);
-      options.jumpable.add(runtime.box);
+      if (options.register) {
+        options.register(runtime.box, platform.id);
+      } else {
+        options.colliders.push(runtime.box);
+        options.jumpable.add(runtime.box);
+      }
       this.byBox.set(runtime.box, runtime);
       return runtime;
     });
@@ -347,6 +360,10 @@ export class PlatformSystem {
     if (this.disposed) return;
     this.disposed = true;
     for (const runtime of this.runtimes) {
+      if (this.options.register) {
+        this.options.unregister?.(runtime.box);
+        continue;
+      }
       const index = this.options.colliders.indexOf(runtime.box);
       if (index >= 0) this.options.colliders.splice(index, 1);
       this.options.jumpable.delete(runtime.box);

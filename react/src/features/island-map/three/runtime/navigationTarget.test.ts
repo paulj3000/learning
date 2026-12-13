@@ -36,7 +36,8 @@ describe('threeNavigationHref (GE-077)', () => {
     expect(threeNavigationHref('child-1', 'locations/pirate-builder-bay')).toBe(
       '/island/child-1/locations/pirate-builder-bay',
     );
-    // Bolt's Workshop is the only world with no Three.js region (#131 gave Fossil Ridge Camp one).
+    // Bolt's Workshop's 3D Area is a server Area (LAI-NAV-04B): never a redirect target, so its
+    // Phaser walk-in stays one for every band (owner decision (b)).
     expect(threeNavigationHref('child-1', 'world/bolts-workshop')).toBe(
       '/island/child-1/world/bolts-workshop',
     );
