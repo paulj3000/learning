@@ -177,7 +177,7 @@ read them again from the PR.
 
 | Item | State | From the owner |
 |---|---|---|
-| OD-3: #393 and #402 (option B) | **Merged** (`40146ce5`, `66d91987`) | Acknowledge that the input screen now accepts a bare mention; requests stay refused |
+| OD-3: #393 and #402 (option B) | **Merged** (`40146ce5`, `66d91987`) | Done: the input-screen change (a bare mention is accepted; requests stay refused) was acknowledged with the merge authorization, 2026-12-13 |
 | #426 three more probes refused (`f7c50dc3`) | Approved by LAI-10 | Merge authorization |
 | #427 SafetyEvent on a contract refusal of a personal-information request (`ba60bc08`) | Approved by LAI-10 | Merge authorization |
 | Q01 evidence map, #423 (`487f049f`), with #430 (owner actions) | Open | Merge authorization |
