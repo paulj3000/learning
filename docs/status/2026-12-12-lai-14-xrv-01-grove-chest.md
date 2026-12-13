@@ -33,3 +33,34 @@ Status: Development Complete (draft PR). Not merged, not owner-accepted. Trello 
   apply cleanly in either order.
 - **Owner QA:** Treasure Cove step TC-W2 in `docs/qa/ENGINE_BEHAVIOUR_OWNER_QA.md` (#386): walk
   and tap-to-walk to the hidden chest after the flower trail.
+
+### OD-14: boulder 1 off the flower trail (owner decision 2026-12-12)
+
+The owner directed moving boulder 1 minimally, only as far as walking clearance needs
+(`docs/engineering/owner-decisions-2026-12-12-four-engine.md`, OD-14). It is carried in this PR
+because boulder 1 lives here; `main` `9cf5e369` and later (the #391 hook-timeout fix) merged in
+with a normal merge.
+
+- **Finding:** at (-27.4, 16.4) the boulder's collider (x -28.0..-26.8, z 15.8..17.0) cut 0.38 m
+  across the flower trail's leg (-25.5, 15) to (-27.5, 17.2): 0.0 m clearance from the trail line.
+  A child following the flowers had to step round it.
+- **Minimum move:** the walk grid keeps a child's centre 0.39 m from a solid (player radius 0.35,
+  skin 0.02, wall clearance 0.02, `game/src/navigation/walkGrid.ts`). The shortest move that gives
+  that is square off the trail, south-west, 0.78 m; rounded to (-28.0, 15.85), a 0.81 m move that
+  leaves 0.43 m. Moving due south would need 1.15 m and due west 1.05 m.
+- **Before and after:** boulder 1 position (-27.4, 16.4) to (-28.0, 15.85); collider
+  x -28.0..-26.8, z 15.8..17.0 to x -28.6..-27.4, z 15.25..16.45. Boulders 0 and 2, the bushes,
+  the chest, the trail, the vegetation and every other placement are unchanged. Boulder 1 now
+  partly overlaps boulder 0 (the two rocks read as one pile framing the opening); the hiding
+  place's way in is wider than before, since boulder 1 moved away from bush #0.
+- **`LAYOUT_VERSION`** 11 to 12; snapshot regenerated (`python -m apps.regions.treasure_cove_layout`):
+  only boulder 1's position and collider change.
+- **Regression test:** `test_a_child_can_walk_every_path_past_every_solid` checks every collider
+  and prop collider stays 0.39 m from every path, the flower trail included. It fails at the old
+  position (0.0 m) and passes now; boulder 1 is the only solid within 0.6 m of a path.
+- **Tests (by path, after the merge):** pytest (`POSTGRES_DB=lai_lai14`), the 20 test files that
+  use the cove seed or layout: 463 passed. Vitest: `src/test/crossRealm` (navigation validator,
+  checkpoint and completion) 35 passed; the 38 frontend files that load the cove layout fixtures:
+  610 passed. ruff clean.
+- **Owner QA:** follow the flower trail to the hidden chest on foot and by tap-to-walk without
+  steering round a rock, and check the boulders still look natural (TC-W2).
