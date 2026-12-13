@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from apps.ai.adventure import contracts, contracts_v2
+from apps.ai.adventure.contracts import Issue
 
 GOLDEN = json.loads(
     (
@@ -30,7 +31,10 @@ def test_accepts_every_valid_v2_vector(vector):
 
 @pytest.mark.parametrize("vector", GOLDEN["decisions"]["invalid"], ids=lambda v: v["name"])
 def test_rejects_every_invalid_v2_vector_at_the_same_path(vector):
-    assert vector["issuePath"] in paths(contracts_v2.validate_decision_v2(vector["decision"]))
+    issues = contracts_v2.validate_decision_v2(vector["decision"])
+    assert vector["issuePath"] in paths(issues)
+    if "issueMessage" in vector:  # pinned where the message is the point (a missing nested field)
+        assert Issue(vector["issuePath"], vector["issueMessage"]) in issues
 
 
 def test_the_vectors_match_the_constants():

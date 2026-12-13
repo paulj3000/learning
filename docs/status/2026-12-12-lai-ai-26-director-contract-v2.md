@@ -39,3 +39,13 @@ contract hotspot). LAI-10, branch `feature/LAI-AI-26-director-contract-v2`, base
   acknowledgement a shared contract change needs before it merges. Merging still needs the
   owner's separate authorization. Pacing ships behind `LAI_AI_ADVENTURE_PACING_ENABLED`, default
   off (#365).
+- **Fix after LAI-09's review (2026-12-13):** the v2 validators reused v1's issues but dropped
+  every "is required" whose path was not a top-level key. That also dropped nested paths, so
+  Python v2 accepted a component with no `npcId` or no `cue`, while TypeScript rejected it with a
+  type message instead. Both now drop only a top-level `V1_KEYS` path, which the v2 key check
+  already reports. Two invalid vectors (`component missing npcId`, `component missing cue`) pin
+  the path and the message `is required` in both languages. With the old filter, the two vectors
+  fail in pytest and in Vitest. Checks: pytest `test_adventure_contracts_v2`,
+  `test_adventure_contracts`, `test_adventure_components` and
+  `game_sessions/tests/test_adventure_director_api` 195 passed; Vitest `game/src/contracts` 141
+  passed; `tsc` for `game/` clean; `ruff` and Prettier clean on the changed files.

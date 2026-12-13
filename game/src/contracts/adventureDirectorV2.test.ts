@@ -7,6 +7,8 @@ interface Vector {
   name: string;
   decision: unknown;
   issuePath?: string;
+  /** Pinned where the message is the point (a missing nested field). */
+  issueMessage?: string;
 }
 interface Golden {
   version: number;
@@ -30,14 +32,15 @@ describe('bounded director decision v2: golden vectors', () => {
     },
   );
 
-  it.each(golden.decisions.invalid.map((v) => [v.name, v.decision, v.issuePath] as const))(
-    'rejects: %s',
-    (_name, decision, issuePath) => {
-      const result = validateAdventureDecisionV2(decision);
-      expect(result.ok).toBe(false);
-      expect(result.issues.map((i) => i.path)).toContain(issuePath);
-    },
-  );
+  it.each(
+    golden.decisions.invalid.map((v) => [v.name, v.decision, v.issuePath, v.issueMessage] as const),
+  )('rejects: %s', (_name, decision, issuePath, issueMessage) => {
+    const result = validateAdventureDecisionV2(decision);
+    expect(result.ok).toBe(false);
+    expect(result.issues.map((i) => i.path)).toContain(issuePath);
+    if (issueMessage)
+      expect(result.issues).toContainEqual({ path: issuePath, message: issueMessage });
+  });
 
   it('is version 2', () => {
     expect(golden.version).toBe(2);

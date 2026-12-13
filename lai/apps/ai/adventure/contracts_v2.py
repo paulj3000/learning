@@ -57,8 +57,10 @@ def validate_decision_v2(raw: object) -> list[Issue]:
     # The shared fields, by the v1 rules (its own key check sees only the v1 subset).
     v1_view = {key: raw[key] for key in V1_KEYS if key != "version" and key in raw}
     v1_view["version"] = 1
+    # A missing top-level key is already reported by the v2 key check above; only that issue is
+    # dropped here. A missing nested field (`component.npcId`) is reported, as v1 does.
     for issue in validate_decision(v1_view):
-        if not (issue.message == "is required" and issue.path not in raw):
+        if not (issue.message == "is required" and issue.path in V1_KEYS and issue.path not in raw):
             issues.append(issue)
 
     disabled = raw.get("source") == "DISABLED"

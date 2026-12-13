@@ -634,6 +634,48 @@
           }
         },
         "issuePath": "component.lines"
+      },
+      {
+        "name": "component missing npcId (v1 rule)",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "cue": "gentle-chime",
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "component.npcId",
+        "issueMessage": "is required"
+      },
+      {
+        "name": "component missing cue (v1 rule)",
+        "decision": {
+          "schema": "lai.adventure-decision",
+          "version": 2,
+          "signalId": "signal-0001",
+          "source": "AI",
+          "component": {
+            "componentId": "tr-creek-arrival-splash",
+            "kind": "NARRATION",
+            "npcId": null,
+            "lines": ["The creek sparkles as you arrive."]
+          },
+          "pacing": "STEADY",
+          "hintOffer": {
+            "componentId": "tr-creek-hint-stones"
+          }
+        },
+        "issuePath": "component.cue",
+        "issueMessage": "is required"
       }
     ]
   }
