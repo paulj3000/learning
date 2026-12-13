@@ -134,7 +134,7 @@ Supplied by the owner on 2026-11-15 and declared in `apps/assets/model_packs.py`
 | Asset id | Source | Licence | Attribution owed | Publication |
 | --- | --- | --- | --- | --- |
 | `campfire` | Kenney, Survival Kit 2.0, `campfire-pit.glb` + `colormap.png`, https://kenney.nl/assets/survival-kit | CC0 1.0 (`License.txt` in the ZIP) | None (Kenney credited in provenance) | Allowed |
-| `feather` | dudecon, "Light Princess Feather LowPoly", https://sketchfab.com/3d-models/light-princess-feather-lowpoly-d423b5a3e60c43faa21953c9b14e105b | **CC-BY-4.0** (`license.txt` and glTF `asset.extras`), https://creativecommons.org/licenses/by/4.0/ | **Yes**: the credit recorded in provenance and in the file's `asset.copyright` | **Held; to be replaced** with a CC0 feather (owner decision D-LIC-1 / D11 A, 2026-12-07). The replacement is not chosen yet: see "Feather replacement (ASSET-LIC-01)" below |
+| `feather` | dudecon, "Light Princess Feather LowPoly", https://sketchfab.com/3d-models/light-princess-feather-lowpoly-d423b5a3e60c43faa21953c9b14e105b | **CC-BY-4.0** (`license.txt` and glTF `asset.extras`), https://creativecommons.org/licenses/by/4.0/ | **Yes**: the credit recorded in provenance and in the file's `asset.copyright` | **Quarantined** (ASSET-LIC-03, 2026-12-12: on `licences.QUARANTINED`, so no path can publish it), **to be replaced** with a CC0 feather (owner decision D-LIC-1 / D11 A, 2026-12-07). The replacement is not chosen yet: see "Feather replacement (ASSET-LIC-01)" below |
 
 Source SHA-256 pinned in `model_packs.py`: `campfire` `42950786baaa0e4b0b70ccf79143c58303f07d8f1d09af12911677443666e213`;
 `feather` `e9daf3bea8bccea5f129516300e2162220ae6650df7378fd58a8d3539cc5c0ea`. The nature pack
