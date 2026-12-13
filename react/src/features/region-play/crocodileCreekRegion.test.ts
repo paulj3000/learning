@@ -1,6 +1,7 @@
 import { earnedBridgeCheckpoints } from './engineBridgeProgress';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { Object3D, Scene } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { read } from '../../api/parse';
 import * as parse from '../../api/play/parse';
@@ -91,7 +92,10 @@ const BUNDLED = [
   'ground-tile-moss',
 ];
 
-function built() {
+/** A catalogue row as the server would serve it instead (a published model, another kind). */
+type CatalogOverride = { kind?: string; deliverable?: boolean };
+
+function built(catalog: Record<string, CatalogOverride> = {}) {
   const data = snapshot();
   const base = firepeakBootstrapJson();
   const json = {
@@ -146,9 +150,9 @@ function built() {
       assets: [
         ...data.assets.map((a) => ({
           assetId: a.assetId,
-          kind: a.kind,
+          kind: catalog[a.assetId]?.kind ?? a.kind,
           clips: [],
-          deliverable: false,
+          deliverable: catalog[a.assetId]?.deliverable ?? false,
         })),
         ...BUNDLED.map((assetId) => ({
           assetId,
@@ -285,8 +289,13 @@ describe('the Crocodile Creek manifest', () => {
   });
 });
 
-function host(config: { [key: string]: JsonValue }) {
+function host(
+  config: { [key: string]: JsonValue },
+  drawn: { scene?: Scene; roots?: Map<string, Object3D> } = {},
+) {
   const bus = new WorldEngineEventBus();
+  /** Every jump height the bridge handed the controller (null: back to the normal jump). */
+  const jumps: (number | null)[] = [];
   const frames = new Set<(dt: number) => void>();
   const teleports: { x: number; z: number }[] = [];
   const recovered: WorldEngineEventMap['PlayerRecovered'][] = [];
@@ -323,6 +332,11 @@ function host(config: { [key: string]: JsonValue }) {
       };
     },
     launchPlayer: () => undefined,
+    setJumpHeightOverride: (height) => {
+      jumps.push(height);
+    },
+    ...(drawn.scene ? { scene: drawn.scene } : {}),
+    ...(drawn.roots ? { entityRoot: (id: string) => drawn.roots!.get(id) } : {}),
   };
   const landed: WorldEngineEventMap['PlayerLandedOn'][] = [];
   bus.on('PlayerLandedOn', (event) => landed.push(event));
@@ -346,7 +360,19 @@ function host(config: { [key: string]: JsonValue }) {
   const advance = (seconds: number) => {
     for (let t = 0; t < seconds - 1e-9; t += 1 / 60) for (const frame of [...frames]) frame(1 / 60);
   };
-  return { value, teleports, recovered, landed, bounced, at, stepOnto, stepOff, advance };
+  return {
+    value,
+    bus,
+    jumps,
+    teleports,
+    recovered,
+    landed,
+    bounced,
+    at,
+    stepOnto,
+    stepOff,
+    advance,
+  };
 }
 
 describe('Crocodile Creek on the engine bridge', () => {
@@ -462,5 +488,114 @@ describe('Crocodile Creek on the engine bridge', () => {
     fake.advance(5);
     expect(fake.teleports.at(-1)).toEqual({ x: -11, z: -10 }); // this side of the creek
     mount.dispose();
+  });
+});
+
+/**
+ * OD-13 (owner decision 2026-12-12): the Bouncing Coconut's model is classified as a scenery prop
+ * (row kind `prop`, placed as SCENERY), on condition that its gameplay is unchanged. Its pickup and
+ * ability are the engine's (`gameplay.collectibles`, `gameplay.abilities`), keyed by entity id, so
+ * none of this depends on the asset's classification.
+ */
+describe('OD-13: the Bouncing Coconut as a scenery prop keeps its gameplay', () => {
+  const COCONUT = 'cc-bouncing-coconut';
+  const MODEL = 'tr2-bouncing-coconut';
+  const SPOT = { x: 10.2, y: 3.6, z: -5.8 }; // on the treehouse, in the canopy
+
+  function bridgeConfig(manifest: ReturnType<typeof built>['manifest']) {
+    const bridge = manifest.extensions.find((e) => e.extensionId === 'engineBridge');
+    return bridge!.config as { [key: string]: JsonValue };
+  }
+
+  function drawnCoconut(manifest: ReturnType<typeof built>['manifest']) {
+    const config = tryParseRegionPlayConfig(manifest.extensions[0].config)!;
+    return config.drawn.find((d) => d.entityId === COCONUT);
+  }
+
+  /** The child on the coconut, then a moment later. */
+  function pickUp(fake: ReturnType<typeof host>) {
+    fake.at(SPOT.x, SPOT.y, SPOT.z);
+    fake.advance(0.3);
+  }
+
+  it('is classified as a scenery prop: a prop row placed as SCENERY, no server pickup', () => {
+    const { data } = built();
+    expect(data.assets.find((a) => a.assetId === MODEL)?.kind).toBe('prop');
+    const placement = data.placements.find((p) => p.entity_id === COCONUT)!;
+    expect(placement.kind).toBe('SCENERY');
+    expect(placement.asset).toBe(MODEL);
+    expect(placement.pickup_change_key).toBeUndefined();
+  });
+
+  it('collection still works: walking onto it picks it up once and hides it', () => {
+    const scene = new Scene();
+    const root = new Object3D();
+    const fake = host(snapshot().scene.engineBridge, { scene, roots: new Map([[COCONUT, root]]) });
+    const picked: string[] = [];
+    fake.bus.on('CollectiblePickedUp', ({ entityId }) => picked.push(entityId));
+    const mount = mountEngineBridge(fake.value);
+    expect(mount.api.issues).toEqual([]);
+    fake.at(SPOT.x + 2, SPOT.y, SPOT.z); // up in the canopy, not on it yet
+    fake.advance(0.3);
+    expect(picked).toEqual([]);
+    expect(root.visible).toBe(true);
+    pickUp(fake);
+    expect(picked).toEqual([COCONUT]);
+    expect(root.visible).toBe(false);
+    fake.advance(1);
+    expect(picked).toEqual([COCONUT]);
+    mount.dispose();
+  });
+
+  it('grants the Bouncing Coconut: a 2.2 m jump in the canopy, ended on leaving it', () => {
+    const fake = host(snapshot().scene.engineBridge);
+    const gained: WorldEngineEventMap['AbilityGained'][] = [];
+    const ended: WorldEngineEventMap['AbilityEnded'][] = [];
+    fake.bus.on('AbilityGained', (event) => gained.push(event));
+    fake.bus.on('AbilityEnded', (event) => ended.push(event));
+    const mount = mountEngineBridge(fake.value);
+    pickUp(fake);
+    expect(gained).toEqual([{ abilityId: 'bouncing-coconut', pickupId: COCONUT }]);
+    expect(fake.jumps.at(-1)).toBe(2.2);
+    fake.at(12, 0, 0); // down on the ground, out of the canopy
+    fake.advance(0.3);
+    expect(ended).toEqual([{ abilityId: 'bouncing-coconut', reason: 'LEFT_ZONES' }]);
+    fake.advance(0.5); // the engine's fixed fade back to the normal jump
+    expect(fake.jumps.at(-1)).toBeNull();
+    mount.dispose();
+  });
+
+  it('looks right: the brown 0.5 m stand-in now, the pack model once published', () => {
+    const before = drawnCoconut(built().manifest);
+    expect(before).toMatchObject({
+      shape: 'ROCK',
+      color: 0x7a4e2d,
+      assetId: null,
+      size: { width: 0.5, height: 0.5, depth: 0.5 },
+    });
+    const published = drawnCoconut(built({ [MODEL]: { deliverable: true } }).manifest);
+    expect(published).toMatchObject({ assetId: MODEL, size: before!.size });
+  });
+
+  it('is never a progress step: no puzzle, pickup action or world change needs it', () => {
+    const { manifest, data } = built();
+    expect(data.puzzles.flatMap((p) => p.entityIds)).not.toContain(COCONUT);
+    const config = tryParseRegionPlayConfig(manifest.extensions[0].config)!;
+    expect(config.interactions.map((i) => i.entityId)).not.toContain(COCONUT);
+    expect((config.pickups ?? []).map((p) => p.entityId)).not.toContain(COCONUT);
+    // Picking it up moves no checkpoint and returns nobody: the route is the same either way.
+    const fake = host(snapshot().scene.engineBridge);
+    const mount = mountEngineBridge(fake.value);
+    pickUp(fake);
+    expect(fake.teleports).toEqual([]);
+    expect(fake.recovered).toEqual([]);
+    mount.dispose();
+  });
+
+  it('its gameplay does not depend on its classification: another kind changes nothing', () => {
+    const asProp = built({ [MODEL]: { deliverable: true } }).manifest;
+    const asCollectible = built({ [MODEL]: { deliverable: true, kind: 'collectible' } }).manifest;
+    expect(bridgeConfig(asCollectible)).toEqual(bridgeConfig(asProp));
+    expect(drawnCoconut(asCollectible)).toEqual(drawnCoconut(asProp));
   });
 });

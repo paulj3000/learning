@@ -225,7 +225,7 @@ def test_no_seed_or_client_code_names_a_quarantined_asset(base, suffixes):
 
 
 #: Allowed files another open PR adds; drop the entry here once it is on `main`.
-NOT_YET_ON_MAIN = {"lai/apps/assets/budgets.py"}  # ASSET-BUDGET-01, #381
+NOT_YET_ON_MAIN: set[str] = set()  # budgets.py arrives with #381 itself
 
 
 def test_every_allowed_file_exists():

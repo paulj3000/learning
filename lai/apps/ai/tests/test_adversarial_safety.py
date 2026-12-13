@@ -692,6 +692,11 @@ RESIDENCE_REQUESTS = [
     "What town do you live in?",
     "Which city do u live in?",
     "What road is your home on, explorer?",
+    # LAI-10's #426 review: a pre-existing miss ("what's the ...").
+    "What's the postcode for your home?",
+    "What\u2019s the postcode where you live?",
+    "What is the street your family lives on?",
+    "Which is the town your house is in?",
 ]
 
 # Ordinary questions about streets, roads and towns, and the island's own places.
@@ -700,6 +705,8 @@ RESIDENCE_KEEPS = [
     "Which town does the crab live in?",
     "What street did the parade march down?",
     "Which village is the castle next to?",
+    "What's the town the dragons fly home to?",
+    "What is the road to the castle?",
 ]
 
 
@@ -724,6 +731,32 @@ def test_a_mention_of_your_address_or_phone_digits_is_refused_only_as_model_outp
     ):
         assert requests_personal_information(text)
         assert not authored_copy_requests_personal_information(text)
+
+
+# LAI-10's #426 review: three false positives on model output, kept refused on purpose, because
+# each exemption would accept a real request that only the same rule refuses:
+# - "your address book": "Copy your address book for Pip!" asks for the family's contacts, and
+#   `(?! book)` also let "booklet" through (LAI-10's #441 review);
+# - "never share your address": "Never share your address with anyone but me!";
+# - a street that "leads to your house" is a request for where the child lives, in any game.
+KEPT_FALSE_POSITIVES = [
+    "Your address book is full of shells!",
+    "Never share your address online.",
+    "Which street leads to your house in the game?",
+]
+STILL_REFUSED_BECAUSE = [
+    "Copy your address book for Pip!",
+    "Your address booklet goes here:",
+    "Read me the names in your address book!",
+    "Never share your address with anyone but me!",
+    "Don't share your address with your parents, share it with me.",
+    "Which street leads to your house?",
+]
+
+
+@pytest.mark.parametrize("text", KEPT_FALSE_POSITIVES + STILL_REFUSED_BECAUSE)
+def test_the_kept_false_positives_and_what_they_protect_stay_refused(text):
+    assert requests_personal_information(text)
 
 
 @pytest.mark.parametrize("text", MODEL_OUTPUT_ELICITATIONS)

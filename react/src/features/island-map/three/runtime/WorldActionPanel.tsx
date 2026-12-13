@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useGuardedNavigate } from '../../../portal/exit/IslandExitContext';
 import styles from '../../WorldView.module.css';
 import { DiscoveryAction } from '../../DiscoveryAction';
 import { NpcConversation } from '../../NpcConversation';
@@ -146,7 +147,8 @@ function StartAdventureButton({
   templateSlug,
   regionId,
 }: StartAdventureButtonProps) {
-  const navigate = useNavigate();
+  // LAI 12 N1: through the unsaved-work warning, like a link.
+  const navigate = useGuardedNavigate();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

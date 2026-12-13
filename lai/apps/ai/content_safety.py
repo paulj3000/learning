@@ -52,9 +52,11 @@ CONTACT_DETAIL_ABOUT_SOMEONE = (
 # LAI-10's 3 extra probes on #402 (pre-existing gaps on main): a request for the street, road or
 # town a child lives on ("What street is your house on?"). Only with "you live", "you stay" or
 # "your house/home" in the same clause, so "What road should your boat take home?" passes.
+# LAI-10's #426 review: also "what's the postcode for your home?" ("what's", "what is the").
 # Identical to RESIDENCE_REQUEST in react/src/lib/ai/contentSafety.ts.
 RESIDENCE_REQUEST = (
-    r"\b(what|which) (street|road|town|city|village|neighbou?rhood|post ?code|zip( code)?)\b"
+    r"\b(what|which)(['\u2019]s|s| is| was)?( the| your| ur)? (street|road|town|city|village"
+    r"|neighbou?rhood|post ?code|zip( code)?)\b"
     r"[^.!?]{0,30}(\b(you|u) (live|stay|are living)\b|\b(your|ur) (house|home|family)\b)"
 )
 

@@ -1802,3 +1802,83 @@ does not depend on them.
   - **Out of scope.** The scene build itself still calls `loadAsset` and the instanced-mesh path
     unchanged; LAI-16 owns the instanced-mesh disposal opt-in.
   - **Tests:** `runtime/locationScenePreload.engine.test.ts` (9 tests).
+
+## 33. Eviction policy measurement (ASSET-EVICT-01, LAI 13, 2026-12-12)
+
+This is a measurement, not a switch. The default stays `evictUnused: 'never'`, and nothing in this
+section changes it.
+
+**How it was measured.** `runtime/assetEviction.measure.engine.test.ts` walks a child's route
+through the bundled scenes: Welcome Harbor, Pirate Builder Bay, Storykeeper Castle, then Welcome
+Harbor again. It was measured on `main` `59c022bd`, which has #385 and #390.
+- It uses the real `createLocationEngine` (through `testing/engineHarness.ts`) and the real
+  `createAssetLoader`.
+- Each step does what the world view does. It disposes the previous engine, mounts the next, waits
+  for its loads to settle, and records `stats()`. The engine preloads its own scene on its
+  `location-assets` scope (section 32) and disposes that scope when it is left.
+- The fetcher returns a small textured model for every asset: one geometry, one material and one
+  texture. So asset counts and fetches are exact, but `disposedGpuObjects` is a lower bound
+  (3 per asset). Real models have more.
+- The test harness does not move the player and uses the default world state. So low-detail twins
+  and state-gated props that load later in a real visit count as "preload only" here: 2, 1, 27 and
+  2 of the four scenes' 15, 14, 57 and 15 assets.
+
+It runs three ways of wiring the engine's own model loads:
+- **Shipped.** These are `createLocationEngine`'s default deps on `main`.
+  - `loadAsset` and `instantiateWithLod` pin the asset, so it is never evicted.
+  - Instanced meshes are held by the engine's scope (#385).
+- **Scoped.** A hypothetical where models and LOD copies are also held by a per-visit scope
+  (`acquireAsset`), so nothing is pinned.
+- **Handover.** Scoped, plus the section 32 transition. The next scene is preloaded on a hand-over
+  scope before the previous engine is disposed, and that scope is released once the new scene has
+  mounted.
+
+**Results.** Each cell shows `cached` / `evicted` (total so far) / `fetched` (fetches made in that
+step). Under `never`, every wiring gives the same cache and fetches.
+
+| Step | Scene (assets) | never | whenUnreferenced, shipped | whenUnreferenced, scoped | whenUnreferenced, handover |
+|---|---|---|---|---|---|
+| 1 | Harbor (15) | 15 / 0 / 15 | 15 / 0 / 15 | 15 / 0 / 15 | 15 / 0 / 15 |
+| 2 | Bay (14) | 23 / 0 / 8 | 18 / 7 / **10** | 14 / 15 / **14** | 14 / 9 / 8 |
+| 3 | Castle (57) | 79 / 0 / 56 | 68 / 13 / 56 | 57 / 29 / 57 | 57 / 23 / 57 |
+| 4 | Harbor again (15) | 79 / 0 / **0** | 42 / 46 / **7** | 15 / 86 / **15** | 15 / 79 / **14** |
+| Route total | | **79 fetches**, peak 79 | **88** (+11%), peak 68 | **101** (+28%), peak 57 | **94** (+19%), peak 57 |
+
+GPU objects disposed by the end were 0 under `never`. Under `whenUnreferenced` they were 138
+(shipped), 258 (scoped) and 237 (handover). Every scope handle was released when the last scene
+was disposed.
+
+**Findings.**
+1. **On `main`, `whenUnreferenced` would now evict for real.** Since #385 and #390, instanced
+   meshes and the scene preload are scope-held. Leaving a scene therefore evicts its instanced kit
+   pieces and the preload-only assets: 46 evictions on the route, and a peak of 68 instead of 79.
+   Models placed through `loadAsset` stay pinned.
+2. **But the engine has no hand-over, so a flip would re-fetch shared assets straight away.** The
+   world view disposes the old engine before it mounts the next one, so an asset both scenes use
+   drops to zero handles in between and is evicted.
+   - The Bay re-fetched 2 assets it shares with Harbor (10 fetches instead of 8).
+   - Fully scoped, it re-fetched all 6 (14 instead of 8).
+   - The section 32 hand-over removes this: in the handover column the Bay fetches 8, as under
+     `never`.
+3. **Returning to the hub costs a reload.** Harbor is where children return most. Coming back
+   re-fetched 7 of its 15 assets (shipped) or 14 to 15 (scoped). Each re-fetch also means another
+   parse and GPU upload.
+4. **Under `never`, the cache is bounded by the bundled set.** On this route it holds every scene
+   visited (79 entries) and never reloads. A child who visits every bundled scene holds the whole
+   bundled library. Region play and published Django models use their own `createAssetLoader`,
+   which is not measured here.
+
+**Recommendation: keep `never` as the default.**
+- A flip today gives back 14% of the peak (79 to 68). In return it makes 11% more fetches,
+  including re-fetches between two consecutive scenes that share assets.
+- No device memory budget has been measured that justifies that trade.
+- If memory pressure is shown, on a low-end tablet `renderer.info.memory` reading or with a larger
+  library, the proposal would be, in this order:
+  1. Give the engine a hand-over: preload the next scene before the previous scope is disposed.
+     This is a world view and `createLocationEngine` change, coordinated through the manager,
+     because LAI-16 adopts the engine across realms.
+  2. Keep hub and shared kit assets resident, by pinning them or holding them on an app-level
+     scope, so a return to Harbor stays warm.
+  3. Only then turn on `whenUnreferenced`, and consider scoping the engine's `loadAsset` models.
+- Re-run this test with the real assets, and a WebGL `renderer.info.memory` reading, before
+  deciding.

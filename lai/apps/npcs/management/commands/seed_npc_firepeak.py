@@ -12,7 +12,8 @@ skipped with a message and created by a later run.
 
 Create-only and safe to rerun, exactly like `seed_npc_pip`: each row (voice profile, model asset
 stand-in, character, variant, behaviour profile, placement, persona, dialogue) is created when its
-stable key does not exist yet and is never changed once it does. A character is created READY only
+stable key does not exist yet and is never changed once it does. A variant's animation map names
+only the clips its model declares when it is created. A character is created READY only
 when its model asset is already publishable (a published version or a bundled file); otherwise it
 is DRAFT, so the real GLBs are not needed to seed but a release cannot carry a missing model.
 `--promote` flips only `status` DRAFT to READY, and only for characters whose model is now live.
@@ -27,7 +28,7 @@ from __future__ import annotations
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from apps.catalog.models import AssetOrigin, ContentAsset, NpcDefinition
+from apps.catalog.models import ContentAsset, NpcDefinition
 from apps.npcs import firepeak_content as fp
 from apps.npcs.management.commands.seed_npc_pip import _create_dialogue
 from apps.npcs.models import (
@@ -61,25 +62,29 @@ def _definitions() -> dict[str, NpcDefinition]:
     return found
 
 
-def _model_asset(asset_id: str, name: str) -> tuple[ContentAsset, bool]:
-    """The character model asset: an existing one is reused, else a stand-in without a file."""
-    asset, created = ContentAsset.objects.get_or_create(
-        asset_id=asset_id,
-        defaults={
-            "kind": "character",
-            "category": "npc",
-            "origin": AssetOrigin.DJANGO,
-            "display_name": f"{name} (Firepeak)",
-            "tags": ["firepeak-heart"],
-            "clips": list(fp.CLIPS),
-        },
+def _model_asset(asset_id: str) -> tuple[ContentAsset, bool]:
+    """The character model asset: an existing one is reused, else a stand-in without a file,
+    defined once by `fp.model_asset_rows` (the Heart of Firepeak seed creates the same row)."""
+    return ContentAsset.objects.get_or_create(
+        asset_id=asset_id, defaults=fp.model_asset_rows()[asset_id]
     )
-    return asset, created
 
 
 def model_is_live(asset: ContentAsset) -> bool:
     version = asset.default_version
     return bool(asset.bundled_path) or (version is not None and version.is_published)
+
+
+def animation_map_for(asset: ContentAsset) -> dict[str, str]:
+    """The map limited to the clips the model declares (a model with no clip list keeps all).
+
+    Release validation refuses a map naming a clip the model lacks, which blocks every release; a
+    state left out falls back on the client (`ANIMATION_FALLBACKS`, idle for talk). As the North
+    Pole and castle seeds do."""
+    clips = set(asset.clips or [])
+    if not clips:
+        return dict(fp.ANIMATION_MAP)
+    return {state: clip for state, clip in fp.ANIMATION_MAP.items() if clip in clips}
 
 
 def _voice_profile(npc: fp.FirepeakNpc):
@@ -122,7 +127,7 @@ def seed_firepeak() -> tuple[list[str], list[str]]:
         )
 
     for npc in fp.NPCS:
-        asset, asset_created = _model_asset(npc.asset_id, npc.name)
+        asset, asset_created = _model_asset(npc.asset_id)
         if asset_created:
             created.append(f"model asset {npc.asset_id}")
         voice, voice_created = _voice_profile(npc)
@@ -159,7 +164,7 @@ def seed_firepeak() -> tuple[list[str], list[str]]:
                 variant_key=fp.VARIANT_KEY,
                 display_name=npc.name,
                 model_asset=asset,
-                animation_map=dict(fp.ANIMATION_MAP),
+                animation_map=animation_map_for(asset),
                 is_default=not character.variants.filter(is_default=True).exists(),
             )
             variant.full_clean()
