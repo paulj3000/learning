@@ -36,7 +36,8 @@ in `components/triggers.ts` drive it without knowing it exists:
   without an event.
 - `MechanismsService`: `advance(id)` and `setStep(id, step)` for a puzzle layer.
 
-Requests are queued (up to eight) and taken one step at a time on the fixed `dt`, so the same
+Requests are queued (up to eight; a further request is dropped with a `MECHANISM_QUEUE_FULL`
+diagnostic warning) and taken one step at a time on the fixed `dt`, so the same
 inputs give the same steps on every device. A step lasts `stepSeconds` (0.2 to 4, default 0.8);
 under reduced motion it lasts `stepSeconds / 0.6` (the shared `REDUCED_MOTION_SPEED_SCALE`).
 
@@ -48,14 +49,25 @@ rotated boxes. Each part is one collider, id `mechanism:<id>#<part>`, of `collid
 (default) or `JUMPABLE`. The old state's colliders stay while the step plays; when it ends each
 part's collider moves to the new state. `boxesAt(id, step)` returns the boxes of any state.
 
+## Resume
+
+- A `followSignalId` mechanism resumes silently: its signal at install sets the step, the
+  colliders are placed at that step, and no event is emitted (tested).
+- Every other mechanism starts at `initialStep`. A host that restores a saved step by calling
+  `setStep` or re-sending signals plays each step again, with its events, from `initialStep`; it
+  does not start silently at the saved step. A silent restore (an install-time step from the
+  host) would be an additive API and is not in this slice. Until then a realm that must resume a
+  turned mechanism silently drives it with `followSignalId`.
+
 ## Never traps the child
 
 - When a step starts, the engine works out the axis-aligned bounds of the space each part sweeps
   through (both end boxes, and for a turn the arc of every corner). If the child's body (the doors'
   `BODY_CLEARANCE` and body height) is in it, the engine asks the host to move the child to a safe
   point: `MechanismSafeMoveRequested { mechanismId, position }` on the bus and, once, from
-  `consumeSafeMove()` (the same pull style as `PlatformsApi.consumeLaunch`). The engine does not
-  write the player transform; the movement system does.
+  `consumeSafeMove()` (the same pull style as `PlatformsApi.consumeLaunch`). It holds one request:
+  a later one in the same step replaces it, and the bus still carries every request. The engine
+  does not write the player transform; the movement system does.
 - The safe point is the authored `safePoint`, or by default the nearest point just outside the
   swept bounds at the child's height. Validation rejects an authored safe point inside any of the
   mechanism's own swept spaces, and the layout check rejects one on a moving, turning, falling or
@@ -107,9 +119,10 @@ dependency.
 
 ## Follow-up outside this package
 
-The island-map runtime must define the two events with the same payloads in
-`react/src/features/island-map/three/worldEngineEvents.ts`: the parity test there
-(`engineEventParity.test.ts`) requires every engine event to be shared. A host that wants the
-component events forwarded adds `MechanismSafeMoveRequested` to `FORWARDED_GAMEPLAY_EVENTS`
-(`react/src/features/game-engine/bridge/engineBridge.ts`) and moves the child from
-`consumeSafeMove()`.
+`MechanismRotated`, `MechanismMoved` and `MechanismSafeMoveRequested` are component presentation
+events (`GameplayPresentationEventMap`), not engine contract events, so the island-map runtime
+does not have to declare them: `engineEventParity.test.ts` requires host parity only for the
+engine contract events and for the component events a host forwards. A host that forwards them
+adds them to `FORWARDED_GAMEPLAY_EVENTS` (`react/src/features/game-engine/bridge/engineBridge.ts`),
+declares the same payloads in `worldEngineEvents.ts` (the TR2 parity test then holds it), and
+moves the child from `consumeSafeMove()`. No realm adopts the capability in this slice.

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { signalBoard } from './common';
+import { REDUCED_MOTION_SPEED_SCALE, signalBoard } from './common';
 import {
   bodyOverlapsBox,
+  MECHANISM_LIMITS,
   mechanismBoxesAt,
   mechanismSweptBoxes,
   MechanismsService,
@@ -322,6 +323,67 @@ describe('mechanisms in the runtime', () => {
         offset: { x: 0, y: 0, z: 0 },
       },
     ]);
+    h.dispose();
+  });
+
+  it('paces a step at REDUCED_MOTION_SPEED_SCALE under reduced motion, not only in the event', async () => {
+    // LAI-14 review (#315): removing the scale from the simulation step went unnoticed.
+    const progressAt = async (reducedMotion: boolean, seconds: number) => {
+      const h = harness();
+      h.settings.reducedMotion = reducedMotion;
+      await h.start([{ id: 'gameplay.mechanisms', config: { mechanisms: [arm] } }]);
+      const api = h.runtime.services.require(MechanismsService);
+      api.advance('temple.arm');
+      h.advance(seconds);
+      const [snap] = api.snapshot();
+      h.dispose();
+      return snap!;
+    };
+    // 0.25 s into a 0.5 s step: half way at full speed, 0.6 of that under reduced motion. The
+    // request is taken on the first frame, so the step has run one frame less than `seconds`.
+    const full = await progressAt(false, 0.25);
+    const reduced = await progressAt(true, 0.25);
+    expect(full.phase).toBe('MOVING');
+    expect(reduced.phase).toBe('MOVING');
+    expect(reduced.progress / full.progress).toBeCloseTo(REDUCED_MOTION_SPEED_SCALE, 5);
+    // Full speed is done by 0.55 s; reduced motion is not (0.5 / 0.6 = 0.83 s).
+    expect((await progressAt(false, 0.55)).phase).toBe('IDLE');
+    expect((await progressAt(true, 0.55)).phase).toBe('MOVING');
+    expect((await progressAt(true, 0.9)).phase).toBe('IDLE');
+  });
+
+  it('caps queued requests at MECHANISM_LIMITS.maxQueued and warns, dropping the rest', async () => {
+    // LAI-14 review (#315): removing the cap went unnoticed.
+    const h = harness();
+    await h.start([{ id: 'gameplay.mechanisms', config: { mechanisms: [arm] } }]);
+    const api = h.runtime.services.require(MechanismsService);
+    const extra = 3;
+    for (let i = 0; i < MECHANISM_LIMITS.maxQueued + extra; i += 1) {
+      expect(api.advance('temple.arm')).toBe(true);
+    }
+    const warnings = h.runtime.diagnostics
+      .snapshot()
+      .warnings.filter((w) => w.code === 'MECHANISM_QUEUE_FULL');
+    expect(warnings.length).toBeGreaterThan(0);
+    h.advance(MECHANISM_LIMITS.maxQueued + extra);
+    // Exactly maxQueued steps were taken: the extra requests were dropped, not deferred.
+    expect(h.eventsNamed('MechanismRotated')).toHaveLength(MECHANISM_LIMITS.maxQueued);
+    h.dispose();
+  });
+
+  it('starts a followed mechanism at the state of its signal at install, silently', async () => {
+    // LAI-14 review (#315): ignoring the followed signal at install went unnoticed. A resumed
+    // scene whose switch is already on must show the shelf open, with no move played.
+    const h = harness();
+    signalBoard(h.runtime).set('switch.shelf', true);
+    await h.start([{ id: 'gameplay.mechanisms', config: { mechanisms: [shelf] } }]);
+    const api = h.runtime.services.require(MechanismsService);
+    expect(api.stepOf('castle.shelf')).toBe(1);
+    expect(api.phaseOf('castle.shelf')).toBe('IDLE');
+    expect(collider(h, 'mechanism:castle.shelf#0')).toEqual(api.boxesAt('castle.shelf', 1)![0]);
+    h.advance(1.5);
+    expect(h.eventsNamed('MechanismMoved')).toEqual([]);
+    expect(api.stepOf('castle.shelf')).toBe(1);
     h.dispose();
   });
 
