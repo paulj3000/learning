@@ -101,7 +101,15 @@ configuration. The pipeline hands the breaker to the router, which skips a targe
 is open and records every target it calls with that target's own breaker (LAI-09 retry policy,
 `providers/retry.py`). A primary failure followed by a successful fallback therefore counts
 against the primary, and while the primary's breaker is open turns go straight to the second
-target. A turn is `CIRCUIT_OPEN` only when every target's breaker is open. (Before this change a
+target. A turn is `CIRCUIT_OPEN` only when every target's breaker is open. After a pause, only one turn at a
+time probes a recovering target (`circuit.acquire`): concurrent turns skip it as if it were still
+open, until the probe's outcome is recorded or `LAI_AI_BREAKER_OPEN_SECONDS` pass. Two audit
+limits: when the primary's breaker is open and too little of the turn budget is left for the
+fallback, the turn is audited `CIRCUIT_OPEN`, not as a budget outcome, and the audit cannot tell
+the two apart; and the local `fake` provider is built per turn, so it keeps no breaker state. That
+matters little, because an unscripted fake never fails; tests inject a breaker and scripted
+clients. When a fallback target refuses a request in the privacy review after the primary
+failed, the audit shows the primary's failure, which was a real, charged call. (Before this change a
 primary failure followed by a fallback success was recorded only as the success, and an open
 primary breaker refused the turn without trying the second target.) An outbound
 privacy refusal (`REQUEST_REJECTED`) reaches no provider, so it is neither charged nor counted.
@@ -117,10 +125,26 @@ has `source=AI`, `provider=cache` and zero tokens, so it counts in `Generations`
 Bedrock latency metric. Audit rows gain `provider=cache` and failure categories
 `BUDGET_EXHAUSTED` and `CIRCUIT_OPEN` (closed vocabulary; migration `0008_cost_controls`).
 
+**Metric filters and alarms** (`infra/lib/aiGuardrailStack.ts` `addAiMonitoring`, namespace
+`LearningAdventureIsland/DjangoAI`, `AI_COST_FIELDS` and `costPattern` mirror the line). Defined in
+CDK and tested by synthesis in memory (`infra/lib/aiGuardrailStack.test.ts`); not deployed, which
+is an owner approval. Alarms go to `lai-django-alarms-<env>`, missing data not breaching, and the
+thresholds are pilot defaults (`DEFAULT_AI_ALARMS`) to confirm against real traffic in Gate A.
+
+| Metric | From the line | Alarm |
+|---|---|---|
+| `CacheHits`, `CacheMisses`, `CacheStores` | cache `HIT`, `MISS`, `STORED` (a lookup that found nothing is `MISS`, or `STORED` once cached) | `cache-hit-rate`: hits / lookups under 0.05 over an hour, only once 200 lookups ran. With the cache off every line is `SKIP`, so it never fires |
+| `BreakerOpenTurns` | breaker `OPEN` | `breaker-open`: 20 or more in 15 minutes |
+| `BudgetExhausted` | failure `BUDGET_EXHAUSTED` | `budget-exhausted`: 50 or more in an hour |
+| `ChargedTokens` | `charged_tokens` summed | `charged-tokens`: 5,000,000 or more in a day |
+
 ## 7. Settings
 
-Read through `lai/apps/ai/cost_settings.py`, which supplies the defaults below and fails closed
-(`CONFIGURATION`, no model call) when a value is out of range.
+Declared in `lai/config/settings/base.py` from environment variables of the same name
+(LAI-AI-20), with the defaults and ranges below; an out-of-range or non-integer value stops the
+settings from loading. They are read through `lai/apps/ai/cost_settings.py`, which holds the same
+defaults and ranges and checks them again on every turn, failing closed (`CONFIGURATION`, no
+model call). The full AI engine settings table is in `docs/AI_SERVICE.md` section 5.
 
 | Setting | Default | Range |
 |---|---|---|
@@ -148,13 +172,14 @@ child); concurrency (12 parallel charges lose nothing; cache and breaker under 8
 
 ## 9. Dependencies and remaining work (outside this ticket's paths)
 
-- **`lai/config/settings/base.py`**: declare the settings in section 7 from environment
-  variables, with the same range checks. Until then the defaults above apply.
+- ~~**`lai/config/settings/base.py`**: declare the settings in section 7 from environment
+  variables, with the same range checks.~~ Done in LAI-AI-20 (2026-12-07).
 - **AI-FU-2**: operators write AI settings to SSM (`/lai/<env>/django/LAI_AI_*`); the new
   settings follow the same path. Turning the cache on in an environment is an owner decision.
 - **AI-FU-1**: no definition was found in this repository; LAI 05 to confirm what it refers to
   and whether anything here depends on it.
-- **`infra/lib/aiGuardrailStack.ts`**: metric filters and alarms on `ai.cost v1` (cache hit rate,
-  breaker opens, `BUDGET_EXHAUSTED` count, charged tokens). Not deployed; an approval step.
+- **`infra/lib/aiGuardrailStack.ts`**: the `ai.cost v1` metric filters and alarms are defined
+  (section 6). Deploying them is an owner approval step; nothing was deployed or synthesized
+  against an account.
 - **Live check**: breaker thresholds and budget sizes should be confirmed against real latency and
   token usage during Gate A (`docs/AI_SERVICE.md` section 9). No live call was made here.

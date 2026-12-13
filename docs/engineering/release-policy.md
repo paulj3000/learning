@@ -130,6 +130,9 @@ the release notes. See section 4 of [deployment-design.md](../infrastructure/dep
 - Publishing to a deployed environment is a release step and needs owner approval like code.
 - Adding binary assets to `react/public/models/` triggers backend release paths on `main`; list
   them in the pull request.
+- Asset data checks and fixes that merged work leaves for existing databases are listed in
+  section 6.1 of [DJANGO_EC2_DEPLOYMENT.md](../platform/DJANGO_EC2_DEPLOYMENT.md). They are
+  read-only checks, followed by remediations that need owner authorisation at a selected window.
 
 ## Backward compatibility
 

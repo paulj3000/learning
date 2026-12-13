@@ -217,9 +217,10 @@ every file in `docs/ASSET_LICENCES.md`.
 
 ## Test fixture (NOT a production character)
 
-`react/public/models/npc-harbor-master.gltf` (Quaternius "Ultimate Modular Men", **CC0**, already
-recorded in `docs/ASSET_LICENCES.md`) is a self-contained, rigged, ~5,200-triangle human with
-`Idle`, `Walk` and `Wave`, about 1.86 m tall. It is suitable **only to test the pipeline**: it is
+`react/src/test/fixtures/models/rigged-test-character.gltf` (original, written by
+`scripts/generate-rigged-test-character.ts`; ASSET-LIC-09 replaced the Quaternius
+`npc-harbor-master`, removed under OD-22) is a self-contained, rigged figure of boxes with one
+skin, the 17 D21 semantic joints in a T-pose, `Idle`, `Walk` and `Wave`, 1.95 m tall. It is suitable **only to test the pipeline**: it is
 not a Fox, Owl, Otter, Dragon, Robot or Mermaid, has no `Jump`, and must never be left available
 to children. Unit tests use small synthetic models instead and need no file.
 
@@ -238,7 +239,7 @@ to children. Unit tests use small synthetic models instead and need no file.
 
 ## Owner QA checklist
 
-Uses the CC0 test fixture to prove the pipeline, then repeat with each real model when supplied.
+Uses the rigged test fixture to prove the pipeline, then repeat with each real model when supplied.
 
 **Django Admin**
 
@@ -246,7 +247,7 @@ Uses the CC0 test fixture to prove the pipeline, then repeat with each real mode
   in Asset publishers.
 - [ ] Player avatars lists Fox, Owl, Otter, Dragon, Robot, Mermaid, all Draft, no Add or Delete.
 - [ ] Assets: add `player-avatar-test-fixture` (kind character, category character, display name
-  "TEST FIXTURE - not a production avatar"); upload `react/public/models/npc-harbor-master.gltf`;
+  "TEST FIXTURE - not a production avatar"); upload `react/src/test/fixtures/models/rigged-test-character.gltf`;
   validation passes and lists `Idle`, `Walk`, `Wave`; publish and make default.
 - [ ] Player avatars, Fox: choose that asset, scale `0.75`; "Problems and warnings" shows a warning
   for `jump` only; "What children ... receive" shows `"model": null` with reason
