@@ -86,8 +86,8 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 | #393 | LAI-09 more contact-detail request phrasings, screened on input | Merged | `1e75a9d6` | `40146ce5` |
 | #402 | LAI-09 OD-3 option B: mention rule kept for model output, request rule for authoring and input (Python and TypeScript) | Merged | `fc7921ad` | `66d91987` |
 | #304 | LAI-AI-20 declare AI engine settings in `base.py` | **Open** (draft) | `2c908029`¹ | none |
-| #354 | LAI-AI-26 director contract v2 (no consumer; approved by OD-11) | **Open** (draft) | `ca615073`¹ | none |
-| #365 | LAI-AI-27 deterministic pacing rule behind a default-off flag (stacked on #354) | **Open** (draft) | `ba78841c`¹ | none |
+| #354 | LAI-AI-26 director contract v2 (no consumer; approved by OD-11) | **Open** (draft) | `dcb01d43`¹ | none |
+| #365 | LAI-AI-27 deterministic pacing rule behind a default-off flag (stacked on #354) | **Open** (draft) | `21b377f9`¹ | none |
 | #394 | LAI-09 breaker single-probe gate and fallback privacy-refusal fix | **Open** | `9d040a86`¹ | none |
 | #406 | LAI-10 owner decisions OD-5, OD-6, OD-10 in the AI docs | **Open** (draft) | see PR¹ | none |
 | #418 | LAI-10 AI-06/AI-07 design and test plan, AI-08 gate checklist | **Open** (draft) | see PR¹ | none |
