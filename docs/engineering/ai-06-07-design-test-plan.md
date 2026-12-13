@@ -48,10 +48,10 @@ mutation; divergent profiles and stable replays tested.
 |---|---|---|
 | Decision contract v1 (lines, components) | On `main` | `lai/apps/ai/adventure/contracts.py`, `game/src/contracts/adventureDirector.ts`, `tests/contracts/adventure-director-v1.json` |
 | Eligible hint components and authored default | On `main` | `lai/apps/ai/adventure/components.py` (`eligible`, `default_component`) |
-| Contract v2: `pacing` and `hintOffer` (D1) | Open, #354 `b85ed60a`, approved by OD-11 | `lai/apps/ai/adventure/contracts_v2.py`, `game/src/contracts/adventureDirectorV2.ts`, `tests/contracts/adventure-director-v2.json` |
-| Deterministic pacing rule behind its own default-off flag (D2) | Open, #365 `d0dd2bab` (stacked on #354), approved by OD-11; declares `LAI_AI_ADVENTURE_PACING_ENABLED`, default off | `lai/apps/ai/adventure/pacing.py` |
-| Optional model choice among eligible pacing values (D3) | Merged: #453 (`035a83fe`), flags off; not owner accepted | `lai/apps/ai/services/director_pacing.py`, `pacing.eligible_pacing` |
-| Optional objectives and validated route variants (D4) | In review: LAI-10 branch `feature/LAI-10-ai-06-d4-route-variants`, contract v3 behind `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED` (OD-30) | Needs the Navigation Engine access rule, on `main`: `lai/apps/game_sessions/destination_access.py` |
+| Contract v2: `pacing` and `hintOffer` (D1) | Merged: #354 (`20ab324d`), approved by OD-11; not owner accepted | `lai/apps/ai/adventure/contracts_v2.py`, `game/src/contracts/adventureDirectorV2.ts`, `tests/contracts/adventure-director-v2.json` |
+| Deterministic pacing rule behind its own default-off flag (D2) | Merged: #365 (`43922f3a`), approved by OD-11; `LAI_AI_ADVENTURE_PACING_ENABLED`, default off; not owner accepted | `lai/apps/ai/adventure/pacing.py` |
+| Optional model choice among eligible pacing values (D3) | Merged: #453 (`035a83fe`), flags off; not owner accepted. At most one model call per signal: the pacing choice runs only when no component-choice call ran (manager ruling, LAI-10 follow-up branch `feature/LAI-10-ai-06-one-call-per-signal`) | `lai/apps/ai/services/director_pacing.py`, `pacing.eligible_pacing` |
+| Optional objectives and validated route variants (D4) | Merged: #454 (`a9998bc5`), contract v3 behind `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED` (OD-30), default off; not owner accepted | Needs the Navigation Engine access rule, on `main`: `lai/apps/game_sessions/destination_access.py` |
 | Consumer of v2 in a realm | Not started | AI-08 (Treasure Rush) is the first |
 
 ### 2.2 Design of the remaining slices
@@ -131,7 +131,7 @@ rewards or unlock mutations.
 - **Persistence (OD-29, 2026-12-13): option (a).** Assembled plans become draft `Quest`
   revisions that an administrator reviews and publishes in Django Admin (ADR-047). No child sees
   a plan before publication, and there is no second catalog.
-- **Validator Q1 is built** (LAI-10, branch `feature/LAI-10-ai-07-quest-plan-validator`):
+- **Validator Q1 is merged** (#455, `aef3ea34`; not owner accepted):
   `lai/apps/quests/plan_validator.py`, plan schema `lai.quest-plan` v1, tests T7-1 and T7-2 in
   `lai/apps/quests/tests/test_quest_plan_validator.py`. Assembly itself (T7-3 to T7-7: seed,
   model choice, fallback and the draft revision) comes next, built on the validator.
