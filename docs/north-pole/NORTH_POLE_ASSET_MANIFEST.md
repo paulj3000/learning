@@ -28,10 +28,13 @@ the Python list wins and this file is corrected. Tests:
 - **Dimensions:** the "W x H x D" column is the expected bounding box (X, Y, Z) in metres. The
   stand-in and the layout colliders are sized to it, so a model should fit inside it; a model
   that is much larger can poke through the collider the layout already authored.
-- **Collision:** visual mesh and collision stay decoupled. The column below is the default
-  `CollisionProfile` staff enter in **Django Admin > Assets > Collision profiles** once the model
-  exists (`docs/ASSET_COLLISION_PROFILES.md`); sizes left empty come from the version's measured
-  bounds. Gates, zone walls and required ledges are layout colliders owned by the Area scene, not
+- **Collision:** visual mesh and collision stay decoupled. The column below is the asset's
+  default `CollisionProfile` (`docs/ASSET_COLLISION_PROFILES.md`); sizes left empty come from the
+  version's measured bounds. The seed already creates the 30 box, capsule and cylinder profiles
+  that block (`north_pole_assets.collision_profile_defaults`). With no version they cannot be
+  sized, so the stand-in plays as before, and the first published model's bounds size them.
+  Staff enter the other 17 in **Django Admin > Assets > Collision profiles** once the model
+  exists: NONE and decorative, compound (they need their boxes) and walkable. Gates, zone walls and required ledges are layout colliders owned by the Area scene, not
   by these profiles. Pickups never block.
 - **Animations:**
   - Characters list NPC runtime states from `apps.npcs.vocabulary.ANIMATION_STATES`. The GLB
@@ -228,8 +231,11 @@ Users). The admin path is `DJANGO_ADMIN_URL_PATH` (default `/admin/`).
 5. Select the version, action **Publish selected versions**. The first published version of a
    definition becomes its default; for a later one, select it alone and run **Make the selected
    version the default**.
-6. **Assets > Collision profiles > Add**: pick the asset and enter the shape and behaviour from
-   the table above (sizes empty unless a radius is listed). Check "What the game uses".
+6. **Assets > Collision profiles**: a box, capsule or cylinder that blocks is already there (made
+   by the seed); check it. Otherwise **Add**: pick the asset and enter the shape and behaviour
+   from the table above (sizes empty unless a radius is listed). Check "What the game uses".
+   To stop a seeded profile from blocking, set its behaviour to NONE; do not delete it, because
+   the next seed run puts a deleted default back (an edited one is kept).
 7. Characters only: in the NPC Manager, the character's model variant already names the asset;
    add `animation_map` entries only for clips that do not use the standard names.
 8. The bootstrap's `catalog.assets[].deliverable` becomes true for that id, and the **child's next
@@ -277,7 +283,11 @@ North Pole pack command, if wanted, would declare files and SHA-256 in
       `Celebrate`; reindeer `Run`, calf `Jump`); no combat or scary clips.
 - [ ] Props with motion: separate nodes for moving parts (machine gears, telescope tube) and an
       `Activate` clip; the present's `Open`.
-- [ ] Upload, preview, publish and make default in Django Admin; add the collision profile.
+- [ ] Upload, preview, publish and make default in Django Admin; check or add the collision
+      profile.
 - [ ] Play North Pole Village on a tablet and check scale against the child avatar, that no model
       blocks a required walking route, and that lights do not flash.
+- [ ] After the first North Pole model is published (its seeded blocking profile then gets a size),
+      rerun the walk-graph and cross-realm walk validation, so no box covers a spawn, a
+      checkpoint or the only route.
 - [ ] Tell the developers which ids are live so the status here can be updated per asset.
