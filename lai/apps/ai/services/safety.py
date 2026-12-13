@@ -12,10 +12,10 @@ output validators' job.
 """
 
 from ..content_safety import (
+    authored_copy_requests_personal_information,
     contains_url,
     normalize_for_screening,
     requests_contact_detail,
-    requests_personal_information,
 )
 from ..jscompat import js_regex
 
@@ -76,7 +76,9 @@ def screen_untrusted_text(fields: dict[str, str | None]) -> list[str]:
             ("prompt-injection", _PROMPT_INJECTION.search(value)),
             (
                 "personal-information",
-                requests_personal_information(value)
+                # OD-3 option B: input is judged like authored copy, by request shape with
+                # disguises folded; the model's reply is still held to the mention rule.
+                authored_copy_requests_personal_information(value)
                 or _ASK_FOR_PRIVATE_DETAILS.search(value)
                 # The output policy's contact-detail requests ("Write down your address."), so a
                 # tampered client cannot hand the model the request to repeat. Only those: the

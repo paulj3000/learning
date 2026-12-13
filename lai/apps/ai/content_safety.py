@@ -65,6 +65,16 @@ _PERSONAL_INFO = [
     js_regex(r"\bmeet (up|me) in person\b"),
 ]
 
+# OD-3 option B (LAI-10 review of #402): model output keeps refusing a bare mention of a contact
+# detail, because a list of request shapes cannot match its recall ("Your email address would
+# help me send you a treasure map!"). Only authored copy, which a person wrote and reviewed, is
+# judged by the request shape alone, so safety advice can be authored.
+_CONTACT_DETAIL_MENTIONS = [
+    js_regex(r"\bhome address\b"),
+    js_regex(r"\bphone number\b"),
+    js_regex(r"\bemail address\b"),
+]
+
 _LEARNING_JUDGMENT = [
     js_regex(r"\byou (have |'ve )?(now )?master(ed)?\b"),
     js_regex(r"\byou (passed|failed)\b"),
@@ -148,9 +158,24 @@ def fold_disguises(text: str) -> str:
     return folded
 
 
-def requests_personal_information(text: str) -> bool:
+def _matches(patterns, text: str) -> bool:
     folded = fold_disguises(text)
-    return any(pattern.search(text) or pattern.search(folded) for pattern in _PERSONAL_INFO)
+    return any(pattern.search(text) or pattern.search(folded) for pattern in patterns)
+
+
+def requests_personal_information(text: str) -> bool:
+    """The model-output rule (the companion, tutor and NPC contracts): any request for
+    personal information or any mention of a contact detail, disguises folded. A superset of the
+    rule before OD-3, so no output protection is weakened."""
+    return _matches(_PERSONAL_INFO, text) or _matches(_CONTACT_DETAIL_MENTIONS, text)
+
+
+def authored_copy_requests_personal_information(text: str) -> bool:
+    """The authoring and input rule (OD-3: catalog, Question Studio, components, speech, NPC
+    persona, the input screen and a child's own writing): a request for personal information,
+    disguises folded, but not a mention, so safety advice such as "Never share your phone
+    number with a stranger." can be authored."""
+    return _matches(_PERSONAL_INFO, text)
 
 
 def claims_learning_judgment(text: str) -> bool:

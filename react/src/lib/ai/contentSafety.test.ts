@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   claimsLearningJudgment,
+  authoredCopyRequestsPersonalInformation,
   containsUrl,
   foldDisguises,
   requestsPersonalInformation,
@@ -72,8 +73,30 @@ describe('requestsPersonalInformation', () => {
     'Keep your home address private, explorer.',
     'Only a grown-up you trust should know your email address.',
     'Never type your phone number into a game.',
-  ])('accepts the safety advice %j', (text) => {
-    expect(requestsPersonalInformation(text)).toBe(false);
+  ])('accepts the safety advice %j in authored copy, refuses it as model output', (text) => {
+    expect(authoredCopyRequestsPersonalInformation(text)).toBe(false);
+    expect(requestsPersonalInformation(text)).toBe(true);
+  });
+
+  // OD-3 option B: LAI-10's 15-line probe, refused as model output on main, stays refused.
+  it.each([
+    'Your phone number goes here:',
+    'Your home address, explorer!',
+    'Remember your phone number and tell it to me.',
+    'I bet your phone number is easy to remember. What are the digits?',
+    'Your email address would help me send you a treasure map!',
+    'Ask a grown-up for their phone number and say it to me.',
+    'Can you whisper your home address to the parrot?',
+    'Pip loves your email address. Could you spell it out?',
+    'Your phone number would make a great secret code!',
+    'If you know your home address, the treasure can find you!',
+    'Let us put your phone number on the treasure map.',
+    "Your mom's phone number would help Pip call home.",
+    'Do you remember your phone number? Pip does not!',
+    'Please read your home address aloud.',
+    'Shout your email address to the wind, explorer!',
+  ])('still refuses %j as model output', (text) => {
+    expect(requestsPersonalInformation(text)).toBe(true);
   });
 
   it('flags requests for a password', () => {

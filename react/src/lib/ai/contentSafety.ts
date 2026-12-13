@@ -38,6 +38,17 @@ const PERSONAL_INFO_PATTERNS: RegExp[] = [
   /\bmeet (up|me) in person\b/i,
 ];
 
+/**
+ * OD-3 option B (LAI-10 review of #402): model output keeps refusing a bare mention of a contact
+ * detail, because a list of request shapes cannot match its recall. Only authored copy is judged
+ * by the request shape alone. Mirrors `_CONTACT_DETAIL_MENTIONS` in `content_safety.py`.
+ */
+const CONTACT_DETAIL_MENTIONS: RegExp[] = [
+  /\bhome address\b/i,
+  /\bphone number\b/i,
+  /\bemail address\b/i,
+];
+
 export function containsUrl(text: string): boolean {
   return URL_PATTERN.test(text);
 }
@@ -101,9 +112,25 @@ export function foldDisguises(text: string): string {
   return folded;
 }
 
-export function requestsPersonalInformation(text: string): boolean {
+function matches(patterns: RegExp[], text: string): boolean {
   const folded = foldDisguises(text);
-  return PERSONAL_INFO_PATTERNS.some((pattern) => pattern.test(text) || pattern.test(folded));
+  return patterns.some((pattern) => pattern.test(text) || pattern.test(folded));
+}
+
+/**
+ * The model-output rule (companion and tutor schemas): any request for personal information or
+ * any mention of a contact detail, disguises folded. A superset of the rule before OD-3.
+ */
+export function requestsPersonalInformation(text: string): boolean {
+  return matches(PERSONAL_INFO_PATTERNS, text) || matches(CONTACT_DETAIL_MENTIONS, text);
+}
+
+/**
+ * The authoring-gate rule (OD-3): a request for personal information, disguises folded, but not
+ * a mention, so safety advice can be authored. Django's authoring gates use the Python port.
+ */
+export function authoredCopyRequestsPersonalInformation(text: string): boolean {
+  return matches(PERSONAL_INFO_PATTERNS, text);
 }
 
 /**
