@@ -112,8 +112,19 @@ Director is not a prerequisite for the first release.
   `pacing_fields` returns None and makes no database query, and the director response is
   unchanged. `test_director_pacing.py::TestPacingFlagOD11` pins this. The flag stays off until
   pacing is validated and separately approved by the owner.
+- **Optional model choice (LAI-AI-06, slice D3):** `services/director_pacing.py` `choose`. D2's
+  rule also lists the values a model may pick (`pacing.eligible_pacing`): its own value and, only
+  when the evidence shows a miss, a hinted success or a gentler error pattern, the one step
+  gentler. Never faster, and one option means no call. With the engine, the realm, the pacing
+  flag and `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` all on, the pick goes through `run_turn` (audit
+  route `generateAdventureDirector`, input category `ADVENTURE_DIRECTOR_PACING`, persona
+  `adventure-director-pacing`), so every global control applies; any failure, or a value outside
+  the options, gives D2's value. The model sees the age band, realm, signal type, the options and
+  two counts with two server enums, never a name, id, session or text. The hint offer follows the
+  chosen pace by D2's rule. Nothing serves a v2 decision yet; AI-08 is the first consumer.
+  Tests: `lai/apps/ai/tests/test_director_model_choice.py`.
 
-### 3.2 Contract v3: route variants (LAI-AI-06 slice D4, owner decision OD-30)
+### 3.4 Decision version 3: route variants (LAI-AI-06 slice D4, owner decision OD-30)
 
 - **Shape:** a v2 decision plus `routeVariant`: `{questId, objectiveId}` or null, always null
   when `DISABLED`. Validators: `game/src/contracts/adventureDirectorV3.ts` (source of truth) and
