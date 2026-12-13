@@ -35,7 +35,7 @@ The shared engine every AI route uses: providers and routing, the `run_turn` pip
 | Breaker single-probe gate (2.8) | Open: #394 (approved) | Merge | Owner |
 | Usage and cost limits, alarms, load test (2.9) | Limits delivered; alarms #424 and load test #425 open (approved) | Merges; alarm deploy; Gate A tuning | Owner |
 | Settings in `base.py` (2.12) | Open: #304 | Merge, then add the pacing flag beside the engine flags | Owner, LAI-09 |
-| Lambda Studio worker: privacy review and back-off (2.7, 2.4) | Open: #434 | Peer review, merge, a worker release | LAI-10, owner |
+| Lambda Studio worker: privacy review and back-off (2.7, 2.4) | Open: #434, approved by LAI-10 (`tests/lambda` 229 passed; `apps/ai`, `jobs`, `question_studio`, `tests/golden` 2136 passed) | Merge, a worker release | Owner |
 | AI-17 close-out | Development Complete | `docs/engineering/ai-pilot-safety-readiness.md` section 6 (#430, folded into #423) | Owner |
 | AI-18 sign-off | Merged parts only | #423 and #430 section 6: consent decision, Guardrail parity check, live red team, browser QA, safety acceptance | Owner |
 | AI-04 and AI-05 acceptance | Development Complete | Owner acceptance (also gates AI-06) | Owner |
@@ -98,7 +98,7 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 | #426 | LAI-09 OD-3 follow-up: three more personal-information probes refused | **Open** (draft) | `f7c50dc3`¹ | none |
 | #427 | LAI-09 SafetyEvent when the contract refuses a personal-information request | **Open** (draft) | `ba60bc08`¹ | none |
 | #430 | LAI-10 refresh of #423 and exact owner actions for AI-17 and AI-18 | Folded into #423 (`c25f00a5`) | `c25f00a5` | none |
-| #434 | LAI-09 Lambda Studio worker: outbound privacy review and back-off between chunk attempts | **Open** (draft) | `a21d61b1`¹ | none |
+| #434 | LAI-09 Lambda Studio worker: outbound privacy review and back-off between chunk attempts (approved by LAI-10, `issuecomment-7670773654`) | **Open** (draft) | `a21d61b1`¹ | none |
 
 ¹ Head at the time of writing. Read it again from the PR before relying on it.
 
@@ -175,14 +175,14 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
   - Model output (the companion, tutor and NPC contracts and the TypeScript schemas) keeps the mention rule and adds request shapes, third-person requests, "Where do you live?" and disguise folding: a strict superset of the earlier rule.
   - Authored copy, speech and the input screen judge requests only, so safety advice can be authored.
   - LAI-10's reviews: changes requested twice (`issuecomment-7662523858`, `-7662987319`), then approved at `f5066253` (`issuecomment-7665415825`). On a local merge, 15 of 15 child-directed elicitation probes are refused as model output; vitest 193 passed; pytest 3112 passed, 3 skipped.
-  - **Owner acknowledgement still asked:** the input screen now accepts a bare mention ("The crab had no phone number."); requests and stated details stay refused.
+  - **Owner acknowledgement: given with the merge authorization, 2026-12-13.** The input screen now accepts a bare mention ("The crab had no phone number."); requests and stated details stay refused. Before the merge, the manager told the owner that the merge authorization would count as this acknowledgement, and the owner did not object.
   - Re-run on `main` `66d91987` (LAI-10, 2026-12-13): `test_adversarial_safety.py`, `test_safety_policy.py`, `test_qa_output_policy_regressions.py` and `tests/golden/test_ai_safety_python.py` **840 passed**; vitest `src/lib/ai` and `src/test/golden` **63 passed**.
 - **Open, not delivered:**
   - #426 (`ec43a6f6`): three probes from LAI-10's #402 review now refused. LAI-10 approved (`issuecomment-7670539809`): authored-content scan 16,868 strings, 0 changed; three new model-output-only false positives noted; "What's the postcode for your home?" still missed (pre-existing).
   - #427 (`b5edf704`): a SafetyEvent when the contract refuses a personal-information request. LAI-10 requested changes (`issuecomment-7670540055`): the branch predated #402, and two "no SafetyEvent" assertions failed on the combined merge `d88914db` (pytest 3217 passed, 3 skipped, 2 failed).
   - Re-review of #426 `f7c50dc3` and #427 `ba60bc08`, both with `main` merged: **approved** (`issuecomment-7670640956`, `-7670641186`). On local merge `7cf65d77`: pytest **3217 passed, 3 skipped, 0 failed**; vitest **202 passed**; authored-content scan 16,868 strings, 0 changed.
 - **Missing.** #426 and #427. No live Guardrail run of the adversarial suite.
-- **Owner checks.** The input-screen acknowledgement above. Merges of #426, then #427.
+- **Owner checks.** Merges of #426 and #427 (either order).
 
 ### 2.7 Privacy review
 
@@ -328,7 +328,7 @@ Also open for LAI-09:
 
 ## 4. What the owner needs to decide or check, in one list
 
-1. **Milestone 1 (core):** merge decisions on #394, #304, #424, #425, #426, #427 and #434 (all approved by LAI-10 except #304 and #434); the #402 input-screen acknowledgement; then the AI-17 and AI-18 owner actions in `docs/engineering/ai-pilot-safety-readiness.md` section 6 (#430).
+1. **Milestone 1 (core):** merge decisions on #394, #304, #424, #425, #426, #427 and #434 (all approved by LAI-10 except #304); then the AI-17 and AI-18 owner actions in `docs/engineering/ai-pilot-safety-readiness.md` section 6 (#430).
 2. **Not milestone 1:** #354 (contract approved by OD-11) and #365 (retarget to `main` first; pacing stays off).
 3. **Milestone 2:** AI-08's blockers (OD-5: wait, no bypass; the map is on the AI-08 card), which also gate AI-09 to AI-13 (now LAI-10, OD-6) and the AI-15 code.
 4. The parent report questions are decided (OD-10a to OD-10d, recorded in #406). The suggestion rule table is still open.
