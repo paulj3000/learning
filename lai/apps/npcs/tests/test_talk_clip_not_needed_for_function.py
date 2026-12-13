@@ -13,8 +13,8 @@ with no `Talk` clip changes nothing a child needs:
   reports no problem and the release publishes;
 - every character keeps its placements, its `on_interact` dialogue and a fallback line;
 - but a map that still names `Talk` is refused at publish (release validation), which blocks the
-  whole release: today for Firepeak whenever its model lacks `Talk` (its seed does not limit the
-  map), and for any NPC whose model loses `Talk` after seeding. That is a data defect, fixed by
+  whole release for any NPC whose model loses `Talk` after seeding. (Firepeak's seed had this
+  defect until #415 limited its map to the model's clips.) That is a data defect, fixed by
   an Admin map edit, not a missing animation;
 - Orion, whose `main` model (`npc-professor-ticktock`) really has no `Talk`, is talked to through
   the Place route for every age band.
@@ -24,13 +24,13 @@ import json
 from io import StringIO
 
 import pytest
-from django.core.management import CommandError, call_command
+from django.core.management import call_command
 
 from apps.catalog.models import ContentAsset
 from apps.npcs import firepeak_content as fp
 from apps.npcs import north_pole_content as np
 from apps.npcs import orion_content as orion
-from apps.npcs.models import NpcModelVariant, NpcRelease
+from apps.npcs.models import NpcModelVariant
 from apps.npcs.publishing import active_release, preview
 from apps.npcs.tests import test_firepeak_npcs_seed as firepeak_seed
 from apps.npcs.tests import test_north_pole_npcs_seed as north_pole_seed
@@ -79,25 +79,19 @@ def talk_problems(npc_ids) -> list[str]:
     ]
 
 
-def test_firepeak_defect_its_seed_keeps_talk_so_a_talkless_model_blocks_the_release():
-    """FINDING (2026-12-12): unlike North Pole and the castle seeds, `seed_npc_firepeak` copies
-    `ANIMATION_MAP` without limiting it to the model's clips. On a model with no `Talk`, release
-    validation refuses each map, so none of the five can be published. Dropping `talk` from the
-    map (an Admin edit, or the seed limiting the map like the others) is enough: no clip is needed,
-    and every NPC then publishes and stays talkable."""
+def test_firepeak_seed_limits_the_map_so_a_talkless_model_publishes():
+    """FINDING (2026-12-12), fixed by #415: `seed_npc_firepeak` used to copy `ANIMATION_MAP`
+    without limiting it to the model's clips, so on a model with no `Talk` release validation
+    refused each map and none of the five could be published. It now limits the map like North
+    Pole and the castle seeds: with no `Talk` clip, every NPC publishes and stays talkable."""
     firepeak_seed.catalog_npcs()
     firepeak_seed.models_live()
     firepeak_seed.area()
     drop_talk([npc.asset_id for npc in fp.NPCS])
 
-    with pytest.raises(CommandError, match="Validation failed with 5 problem"):
-        run("seed_npc_firepeak", "--publish")
-    assert len(talk_problems(fp.NPC_IDS)) == 5
-    assert not NpcRelease.objects.exists()
-
-    drop_talk_from_maps(fp.NPC_IDS)
     out = run("seed_npc_firepeak", "--publish")
     assert "Validation: no problems." in out and "NPC release 1 is ACTIVE" in out
+    assert talk_problems(fp.NPC_IDS) == []
     assert len(fp.NPC_IDS) == 5
     assert_usable_without_talk(active_release().snapshot, fp.NPC_IDS)
 
