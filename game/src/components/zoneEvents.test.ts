@@ -68,6 +68,39 @@ describe('gameplay.zones (GE-ZONE-01)', () => {
     h.dispose();
   });
 
+  it('emits every entry before every exit in one step, as the runtime tracker does (LAI-14)', async () => {
+    // Two zones side by side; one step carries the child from the first straight into the second.
+    const WEST = { id: 'zone.west', min: { x: 0, y: -1, z: 0 }, max: { x: 2, y: 3, z: 2 } };
+    const EAST = { id: 'zone.east', min: { x: 3, y: -1, z: 0 }, max: { x: 5, y: 3, z: 2 } };
+    const h = harness();
+    await h.start([{ id: 'gameplay.zones', config: { zones: [WEST, EAST] } }]);
+    h.setPlayer({ x: 1, y: 0, z: 1 });
+    h.advance(1 / 60);
+    h.events.length = 0;
+    h.setPlayer({ x: 4, y: 0, z: 1 });
+    h.advance(1 / 60);
+    const zoneEvents = h.events.filter(
+      (e) => e.name.startsWith('Player') && e.name.endsWith('Zone'),
+    );
+    // `zone.west` is authored first, yet its exit comes after the entry into `zone.east`.
+    expect(zoneEvents).toEqual([
+      { name: 'PlayerEnteredZone', payload: { zoneId: 'zone.east' } },
+      { name: 'PlayerLeftZone', payload: { zoneId: 'zone.west' } },
+    ]);
+    h.dispose();
+  });
+
+  it('emits nothing on dispose, even while the child is inside a zone (LAI-14)', async () => {
+    const h = harness();
+    h.setPlayer({ x: 1, y: 0, z: 1 });
+    await h.start([{ id: 'gameplay.zones', config: { zones: [DOCK] } }]);
+    h.advance(1 / 60);
+    expect(entered(h)).toHaveLength(1);
+    h.dispose();
+    expect(left(h)).toEqual([]);
+    expect(entered(h)).toHaveLength(1);
+  });
+
   it('uses the full box with edges included, like WorldTriggerTracker', async () => {
     expect(zoneContains(DOCK, { x: 4, y: 3, z: 0 })).toBe(true);
     expect(zoneContains(DOCK, { x: 4.01, y: 0, z: 1 })).toBe(false);

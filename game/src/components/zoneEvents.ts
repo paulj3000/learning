@@ -10,7 +10,11 @@
  *   edges included;
  * - edge-triggered: one `PlayerEnteredZone` on entry and one `PlayerLeftZone` on exit, never
  *   once per frame while nothing changes; a child who starts inside gets one entry on the first
- *   step; overlapping zones are independent and reported in authored order.
+ *   step; overlapping zones are independent;
+ * - in one step every entry comes out first, then every exit, each in authored order, as the
+ *   runtime's `createLocationEngine` emits the tracker's `enteredZoneIds` then `leftZoneIds`
+ *   (walking from one zone straight into the next gives the entry, then the exit);
+ * - disposing emits nothing, even while the child is inside a zone.
  *
  * A zone with an `areaId` also claims `exploration.area.entered` on its first entry per visit;
  * the engine never grades. Each zone is a `TRIGGER` collider (`zone.<id>`) in the physics
@@ -145,22 +149,26 @@ export const zonesCapability: CapabilityDefinition<ZonesConfig, GameplayRuntime>
         if (!player) {
           return;
         }
-        // Authored order: entries and exits come out in the order the zones were written.
+        // As the runtime's tracker: every entry first, then every exit, each in authored order.
+        const left: ZoneState[] = [];
         for (const state of states) {
           const inside = zoneContains(state.spec, player);
           if (inside === state.inside) {
             continue;
           }
           state.inside = inside;
-          if (inside) {
-            emitPresentation(runtime, 'PlayerEnteredZone', { zoneId: state.spec.id });
-            if (state.spec.areaId && !state.claimed) {
-              state.claimed = true;
-              emitClaim(runtime, 'exploration.area.entered', { areaId: state.spec.areaId });
-            }
-          } else {
-            emitPresentation(runtime, 'PlayerLeftZone', { zoneId: state.spec.id });
+          if (!inside) {
+            left.push(state);
+            continue;
           }
+          emitPresentation(runtime, 'PlayerEnteredZone', { zoneId: state.spec.id });
+          if (state.spec.areaId && !state.claimed) {
+            state.claimed = true;
+            emitClaim(runtime, 'exploration.area.entered', { areaId: state.spec.areaId });
+          }
+        }
+        for (const state of left) {
+          emitPresentation(runtime, 'PlayerLeftZone', { zoneId: state.spec.id });
         }
       },
     });
