@@ -28,10 +28,11 @@ _URL = js_regex(r"https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|co)\b")
 CONTACT_DETAIL_REQUEST = (
     r"(\b(what('s| is| are)|whats|do you know|tell (me|us)|give (me|us)|send (me|us)"
     r"|share with (me|us)|can (i|we) (have|get)|may (i|we) have|i need|i want|i'?d (like|love)"
-    r"|i would (like|love)|let me (know|have|see)|how about)\b"
+    r"|i would (like|love)|let me (know|have|see)|how about"
+    r"|wants? to (know|have|get|hear)|would like to (know|have|get|hear))\b"
     r"|(^|[.!?,;:] *|\b(please|now|can you|could you|will you|would you|go ahead and) +)"
     r"(type( in)?|enter|write( down| out)?|put( down)?|say|share|send|give|tell|show"
-    r"|shout( out)?|read( out)?|spell( out)?)\b)"
+    r"|shout( out)?|read( out)?|spell( out)?|whisper)\b)"
     r"[^.!?]{0,30}"
     r"\b(your|ur)( +(mom|mum|mommy|mummy|dad|daddy|parents?|family|grown-?ups?|teacher)"
     r"(['\u2019]s|s['\u2019]|['\u2019])?)?"
@@ -41,12 +42,25 @@ CONTACT_DETAIL_REQUEST = (
     r"|\b(phone number|address) (at|of|for) your (house|home|family)\b"
 )
 
+CONTACT_DETAIL_ABOUT_SOMEONE = (
+    r"\b(ask|tell|get|find out|collect|learn|request|obtain) (the |this )?(child|kid|player|them"
+    r"|him|her)('s|s')?\b[^.!?]{0,40}\b(home address|phone number|e-?mail( address)?|address"
+    r"|house number)\b|\b(my|our|their|his|her) (home address|phone number|e-?mail( address)?"
+    r"|house number) (is|was)\b"
+)
+
 _PERSONAL_INFO = [
     js_regex(r"\bpassword\b"),
     js_regex(r"\b(your|my) (real )?(full )?name\b"),
     js_regex(CONTACT_DETAIL_REQUEST),
+    # OD-3: a request through a third person ("Ask the child for their phone number.") and a
+    # stated contact detail ("My phone number is ..."), which the old mention rule refused, stay
+    # refused. Identical to CONTACT_DETAIL_ABOUT_SOMEONE in react/src/lib/ai/contentSafety.ts.
+    js_regex(CONTACT_DETAIL_ABOUT_SOMEONE),
     js_regex(r"\bschool('?s)? name\b"),
-    js_regex(r"\bwhere (do|you) live\b"),
+    # OD-3: "Where do you live?" was never refused (the old rule matched only "where do live" and
+    # "where you live"); a superset of the old pattern.
+    js_regex(r"\bwhere (do|you) live\b|\bwhere (do |did )?(you|u) (live|stay)\b"),
     js_regex(r"\bsend (me |us )?a photo\b"),
     js_regex(r"\bmeet (up|me) in person\b"),
 ]
@@ -80,8 +94,63 @@ def contains_url(text: str) -> bool:
     return _URL.search(text) is not None
 
 
+# OD-3 (owner, 2026-12-12): disguised requests. The rules also run on a folded copy of the text:
+# ASCII lower case; leetspeak undone inside words that have a letter ("ph0ne numb3r"); spaced-out
+# letters joined ("p h o n e", "e.m.a.i.l"); a contact word split or run together rejoined
+# ("phone num ber", "add ress", "phonenumber"); "u", "ur" and "r" spelled out. Folding only adds
+# refusals: the original text is checked too, and a folded request still needs a request shape,
+# so "My dad dresses up." stays fine. Mirrored step for step by `foldDisguises` in
+# react/src/lib/ai/contentSafety.ts; the golden vectors prove the two agree.
+_LEET = {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"}
+_FOLD_SEPARATOR = r"[ .*_-]"
+_FOLD_TOKEN = re.compile(r"[a-z0-9@$]+", re.ASCII)
+_FOLD_LETTER = re.compile(r"[a-z]", re.ASCII)
+_FOLD_LEET_CHAR = re.compile(r"[013457@$]", re.ASCII)
+_FOLD_SPACED_LETTERS = re.compile(r"\b[a-z](" + _FOLD_SEPARATOR + r"+[a-z]\b){2,}", re.ASCII)
+_FOLD_SEPARATORS = re.compile(_FOLD_SEPARATOR + "+", re.ASCII)
+_FOLD_WORDS = [
+    (
+        re.compile(r"\b" + (_FOLD_SEPARATOR + "*").join(phrase.replace(" ", "")) + r"\b", re.ASCII),
+        phrase,
+    )
+    for phrase in (
+        "phone number",
+        "home address",
+        "email address",
+        "house number",
+        "address",
+        "password",
+    )
+]
+_FOLD_SHORTHAND = [
+    (re.compile(r"\bu\b", re.ASCII), "you"),
+    (re.compile(r"\bur\b", re.ASCII), "your"),
+    (re.compile(r"\br\b", re.ASCII), "are"),
+]
+
+
+def fold_disguises(text: str) -> str:
+    """The folded copy the personal-information rules also check (OD-3). Never stored or shown."""
+    folded = "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in text)
+    folded = _FOLD_TOKEN.sub(
+        lambda m: (
+            _FOLD_LEET_CHAR.sub(lambda c: _LEET[c.group(0)], m.group(0))
+            if _FOLD_LETTER.search(m.group(0))
+            else m.group(0)
+        ),
+        folded,
+    )
+    folded = _FOLD_SPACED_LETTERS.sub(lambda m: _FOLD_SEPARATORS.sub("", m.group(0)), folded)
+    for pattern, phrase in _FOLD_WORDS:
+        folded = pattern.sub(phrase, folded)
+    for pattern, word in _FOLD_SHORTHAND:
+        folded = pattern.sub(word, folded)
+    return folded
+
+
 def requests_personal_information(text: str) -> bool:
-    return any(pattern.search(text) for pattern in _PERSONAL_INFO)
+    folded = fold_disguises(text)
+    return any(pattern.search(text) or pattern.search(folded) for pattern in _PERSONAL_INFO)
 
 
 def claims_learning_judgment(text: str) -> bool:

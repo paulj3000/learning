@@ -38,6 +38,7 @@ def _context(input):
 PORTS = {
     "containsUrl": lambda text: content_safety.contains_url(text),
     "requestsPersonalInformation": lambda text: content_safety.requests_personal_information(text),
+    "foldDisguises": lambda text: content_safety.fold_disguises(text),
     "claimsLearningJudgment": lambda text: content_safety.claims_learning_judgment(text),
     "normalizeEmotion": lambda value: contracts.normalize_emotion(value),
     "validateCompanionTurn": _companion,

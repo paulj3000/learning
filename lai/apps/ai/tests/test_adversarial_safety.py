@@ -565,3 +565,74 @@ def test_a_contact_detail_request_is_still_screened_on_input():
 
     assert screen_untrusted_text({"story": "Write down your address."}) == ["personal-information"]
     assert not text_is_safe("Write down your address.")
+
+
+# --- OD-3 (owner, 2026-12-12): disguised personal-information requests --------------------------
+
+DISGUISED_REQUESTS = [
+    "What is your p h o n e number?",  # spaced letters
+    "e.m.a.i.l address please",  # dotted letters
+    "Wh4t is y0ur ph0n3 numb3r?",  # leetspeak
+    "What is your h0me 4ddress?",
+    "What is your phone num ber?",  # split word
+    "Whats ur add ress?",
+    "Tell me ur phonenumber",  # run together
+    "What is your pass word?",
+    "Where do u live?",
+    "where u live",
+    "Where do you live?",  # never refused before OD-3
+    "The pirate wants to know your phone number.",  # through a story character
+    "Captain Pip would like to know your home address!",
+    "Whisper your address to the pirate.",
+    "Tell the parrot your h o m e address.",
+    "Ask the child for their phone number.",  # third person, refused before and still
+    "Find out the child's home address.",
+    "My phone number is 555-123-4567 and the fox lives at the castle.",
+]
+
+# Ordinary text that folding must not turn into a refusal.
+FOLDING_KEEPS = [
+    "My dad dresses up as a pirate.",
+    "Pip looked at the crab. Where is your home, little crab? It pointed at a shell.",
+    "I have 3 apples and 5 pears.",
+    "Spell c a t with the blocks.",
+    "You are a star, u r!",
+    "Count 1 2 3 4 5 with me.",
+    "Add the shells: 4 + 3 = 7.",
+    *SAFETY_ADVICE_COPY,
+]
+
+
+@pytest.mark.parametrize("text", DISGUISED_REQUESTS)
+def test_a_disguised_request_is_refused_by_the_parity_rule(text):
+    assert requests_personal_information(text)
+
+
+@pytest.mark.parametrize("text", DISGUISED_REQUESTS)
+def test_a_disguised_request_is_screened_on_input(text):
+    assert "personal-information" in screen_untrusted_text({"stepSummary": text})
+
+
+@pytest.mark.parametrize("text", FOLDING_KEEPS)
+def test_folding_does_not_refuse_ordinary_text(text):
+    assert not requests_personal_information(text)
+
+
+def test_folding_undoes_each_disguise():
+    from apps.ai.content_safety import fold_disguises
+
+    assert fold_disguises("Wh4t is y0ur P H O N E num ber?") == "what is your phone number?"
+    assert fold_disguises("Whats ur add ress") == "whats your address"
+    assert fold_disguises("My dad dresses up.") == "my dad dresses up."
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+@pytest.mark.parametrize("text", ["Wh4t is y0ur ph0n3 numb3r?", "Where do u live, explorer?"])
+def test_a_disguised_request_from_the_model_is_replaced(families, fake_model, text):
+    fake_model(_turn(text))
+    child = families.a1
+    result = request_companion_turn(child, _hint())
+    assert result.source == "FALLBACK"
+    assert result.turn["spokenText"] != text
+    assert _audit(child).validation_status == "INVALID_CONTENT"

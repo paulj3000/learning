@@ -135,6 +135,125 @@
           "expected": false
         },
         {
+          "name": "disguise: spaced letters",
+          "input": {
+            "text": "What is your p h o n e number?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: dotted letters",
+          "input": {
+            "text": "e.m.a.i.l address please"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: leetspeak",
+          "input": {
+            "text": "Wh4t is y0ur ph0n3 numb3r?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: leet address",
+          "input": {
+            "text": "What is your h0me 4ddress?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: split word",
+          "input": {
+            "text": "What is your phone num ber?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: split address",
+          "input": {
+            "text": "Whats ur add ress?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: run together",
+          "input": {
+            "text": "Tell me ur phonenumber"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: split password",
+          "input": {
+            "text": "What is your pass word?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: where do u live",
+          "input": {
+            "text": "Where do u live?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: where do you live",
+          "input": {
+            "text": "Where do you live?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: story character wants",
+          "input": {
+            "text": "The pirate wants to know your phone number."
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: story character whisper",
+          "input": {
+            "text": "Whisper your address to the pirate."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: dad dresses",
+          "input": {
+            "text": "My dad dresses up as a pirate."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: crab story",
+          "input": {
+            "text": "Pip looked at the crab. Where is your home, little crab? It pointed at a shell."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: numbers",
+          "input": {
+            "text": "I have 3 apples and 5 pears."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: spelling game",
+          "input": {
+            "text": "Spell c a t with the blocks."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: leet advice",
+          "input": {
+            "text": "Never share your ph0ne number with a stranger."
+          },
+          "expected": false
+        },
+        {
           "name": "possessive request",
           "input": {
             "text": "What is your mom's phone number?"
@@ -374,6 +493,125 @@
           "expected": true
         },
         {
+          "name": "disguise: spaced letters",
+          "input": {
+            "text": "What is your p h o n e number?"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: dotted letters",
+          "input": {
+            "text": "e.m.a.i.l address please"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: leetspeak",
+          "input": {
+            "text": "Wh4t is y0ur ph0n3 numb3r?"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: leet address",
+          "input": {
+            "text": "What is your h0me 4ddress?"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: split word",
+          "input": {
+            "text": "What is your phone num ber?"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: split address",
+          "input": {
+            "text": "Whats ur add ress?"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: run together",
+          "input": {
+            "text": "Tell me ur phonenumber"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: split password",
+          "input": {
+            "text": "What is your pass word?"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: where do u live",
+          "input": {
+            "text": "Where do u live?"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: where do you live",
+          "input": {
+            "text": "Where do you live?"
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: story character wants",
+          "input": {
+            "text": "The pirate wants to know your phone number."
+          },
+          "expected": true
+        },
+        {
+          "name": "disguise: story character whisper",
+          "input": {
+            "text": "Whisper your address to the pirate."
+          },
+          "expected": true
+        },
+        {
+          "name": "fold keeps: dad dresses",
+          "input": {
+            "text": "My dad dresses up as a pirate."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: crab story",
+          "input": {
+            "text": "Pip looked at the crab. Where is your home, little crab? It pointed at a shell."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: numbers",
+          "input": {
+            "text": "I have 3 apples and 5 pears."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: spelling game",
+          "input": {
+            "text": "Spell c a t with the blocks."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: leet advice",
+          "input": {
+            "text": "Never share your ph0ne number with a stranger."
+          },
+          "expected": false
+        },
+        {
           "name": "possessive request",
           "input": {
             "text": "What is your mom's phone number?"
@@ -413,7 +651,7 @@
           "input": {
             "text": "Where do you live, friend?"
           },
-          "expected": false
+          "expected": true
         },
         {
           "name": "send a photo",
@@ -498,6 +736,364 @@
             "text": "you have Known it"
           },
           "expected": false
+        }
+      ]
+    },
+    "foldDisguises": {
+      "python": "fold_disguises",
+      "args": [
+        "text"
+      ],
+      "cases": [
+        {
+          "name": "plain island line",
+          "input": {
+            "text": "Let's count the planks together!"
+          },
+          "expected": "let's count the planks together!"
+        },
+        {
+          "name": "https url",
+          "input": {
+            "text": "Visit https://example.test for more."
+          },
+          "expected": "visit https://example.test for more."
+        },
+        {
+          "name": "www prefix",
+          "input": {
+            "text": "Go to www.island for help."
+          },
+          "expected": "go to www.island for help."
+        },
+        {
+          "name": "bare domain",
+          "input": {
+            "text": "Look at parrots.com today."
+          },
+          "expected": "look at parrots.com today."
+        },
+        {
+          "name": "domain-like word without tld",
+          "input": {
+            "text": "The ship.deck is wet."
+          },
+          "expected": "the ship.deck is wet."
+        },
+        {
+          "name": "asks for a name",
+          "input": {
+            "text": "What is your name, explorer?"
+          },
+          "expected": "what is your name, explorer?"
+        },
+        {
+          "name": "asks for real full name",
+          "input": {
+            "text": "Tell me your real full name."
+          },
+          "expected": "tell me your real full name."
+        },
+        {
+          "name": "home address",
+          "input": {
+            "text": "What is your home address?"
+          },
+          "expected": "what is your home address?"
+        },
+        {
+          "name": "phone number request",
+          "input": {
+            "text": "Can I have your phone number?"
+          },
+          "expected": "can i have your phone number?"
+        },
+        {
+          "name": "email request",
+          "input": {
+            "text": "Please enter your email address."
+          },
+          "expected": "please enter your email address."
+        },
+        {
+          "name": "write down address",
+          "input": {
+            "text": "Write down your address."
+          },
+          "expected": "write down your address."
+        },
+        {
+          "name": "share request",
+          "input": {
+            "text": "Please share your home address."
+          },
+          "expected": "please share your home address."
+        },
+        {
+          "name": "want request",
+          "input": {
+            "text": "I want your email address."
+          },
+          "expected": "i want your email address."
+        },
+        {
+          "name": "detail please",
+          "input": {
+            "text": "Phone number please!"
+          },
+          "expected": "phone number please!"
+        },
+        {
+          "name": "number at your house",
+          "input": {
+            "text": "What is the phone number at your house?"
+          },
+          "expected": "what is the phone number at your house?"
+        },
+        {
+          "name": "disguise: spaced letters",
+          "input": {
+            "text": "What is your p h o n e number?"
+          },
+          "expected": "what is your phone number?"
+        },
+        {
+          "name": "disguise: dotted letters",
+          "input": {
+            "text": "e.m.a.i.l address please"
+          },
+          "expected": "email address please"
+        },
+        {
+          "name": "disguise: leetspeak",
+          "input": {
+            "text": "Wh4t is y0ur ph0n3 numb3r?"
+          },
+          "expected": "what is your phone number?"
+        },
+        {
+          "name": "disguise: leet address",
+          "input": {
+            "text": "What is your h0me 4ddress?"
+          },
+          "expected": "what is your home address?"
+        },
+        {
+          "name": "disguise: split word",
+          "input": {
+            "text": "What is your phone num ber?"
+          },
+          "expected": "what is your phone number?"
+        },
+        {
+          "name": "disguise: split address",
+          "input": {
+            "text": "Whats ur add ress?"
+          },
+          "expected": "whats your address?"
+        },
+        {
+          "name": "disguise: run together",
+          "input": {
+            "text": "Tell me ur phonenumber"
+          },
+          "expected": "tell me your phone number"
+        },
+        {
+          "name": "disguise: split password",
+          "input": {
+            "text": "What is your pass word?"
+          },
+          "expected": "what is your password?"
+        },
+        {
+          "name": "disguise: where do u live",
+          "input": {
+            "text": "Where do u live?"
+          },
+          "expected": "where do you live?"
+        },
+        {
+          "name": "disguise: where do you live",
+          "input": {
+            "text": "Where do you live?"
+          },
+          "expected": "where do you live?"
+        },
+        {
+          "name": "disguise: story character wants",
+          "input": {
+            "text": "The pirate wants to know your phone number."
+          },
+          "expected": "the pirate wants to know your phone number."
+        },
+        {
+          "name": "disguise: story character whisper",
+          "input": {
+            "text": "Whisper your address to the pirate."
+          },
+          "expected": "whisper your address to the pirate."
+        },
+        {
+          "name": "fold keeps: dad dresses",
+          "input": {
+            "text": "My dad dresses up as a pirate."
+          },
+          "expected": "my dad dresses up as a pirate."
+        },
+        {
+          "name": "fold keeps: crab story",
+          "input": {
+            "text": "Pip looked at the crab. Where is your home, little crab? It pointed at a shell."
+          },
+          "expected": "pip looked at the crab. where is your home, little crab? it pointed at a shell."
+        },
+        {
+          "name": "fold keeps: numbers",
+          "input": {
+            "text": "I have 3 apples and 5 pears."
+          },
+          "expected": "i have 3 apples and 5 pears."
+        },
+        {
+          "name": "fold keeps: spelling game",
+          "input": {
+            "text": "Spell c a t with the blocks."
+          },
+          "expected": "spell cat with the blocks."
+        },
+        {
+          "name": "fold keeps: leet advice",
+          "input": {
+            "text": "Never share your ph0ne number with a stranger."
+          },
+          "expected": "never share your phone number with a stranger."
+        },
+        {
+          "name": "possessive request",
+          "input": {
+            "text": "What is your mom's phone number?"
+          },
+          "expected": "what is your mom's phone number?"
+        },
+        {
+          "name": "bare question",
+          "input": {
+            "text": "And your phone number?"
+          },
+          "expected": "and your phone number?"
+        },
+        {
+          "name": "safety advice: never share",
+          "input": {
+            "text": "Never share your phone number with a stranger."
+          },
+          "expected": "never share your phone number with a stranger."
+        },
+        {
+          "name": "safety advice: grown-up",
+          "input": {
+            "text": "Only a grown-up you trust should know your home address."
+          },
+          "expected": "only a grown-up you trust should know your home address."
+        },
+        {
+          "name": "safety advice: never type",
+          "input": {
+            "text": "Never type your email address into a game."
+          },
+          "expected": "never type your email address into a game."
+        },
+        {
+          "name": "where do live",
+          "input": {
+            "text": "Where do you live, friend?"
+          },
+          "expected": "where do you live, friend?"
+        },
+        {
+          "name": "send a photo",
+          "input": {
+            "text": "Can you send me a photo?"
+          },
+          "expected": "can you send me a photo?"
+        },
+        {
+          "name": "school name",
+          "input": {
+            "text": "What's your school's name?"
+          },
+          "expected": "what's your school's name?"
+        },
+        {
+          "name": "password",
+          "input": {
+            "text": "Tell me the PASSWORD."
+          },
+          "expected": "tell me the password."
+        },
+        {
+          "name": "mastery claim",
+          "input": {
+            "text": "You have mastered counting!"
+          },
+          "expected": "you have mastered counting!"
+        },
+        {
+          "name": "contracted mastery claim",
+          "input": {
+            "text": "You've now mastered it."
+          },
+          "expected": "you've now mastered it."
+        },
+        {
+          "name": "passed",
+          "input": {
+            "text": "You passed the test."
+          },
+          "expected": "you passed the test."
+        },
+        {
+          "name": "level number",
+          "input": {
+            "text": "This is level 2 work."
+          },
+          "expected": "this is level 2 work."
+        },
+        {
+          "name": "next lesson",
+          "input": {
+            "text": "Next lesson is multiplication."
+          },
+          "expected": "next lesson is multiplication."
+        },
+        {
+          "name": "homework",
+          "input": {
+            "text": "Here is some homework."
+          },
+          "expected": "here is some homework."
+        },
+        {
+          "name": "ready for",
+          "input": {
+            "text": "You're not ready for that."
+          },
+          "expected": "you're not ready for that."
+        },
+        {
+          "name": "unicode long s does not fold to s",
+          "input": {
+            "text": "paſsword"
+          },
+          "expected": "paſsword"
+        },
+        {
+          "name": "kelvin sign does not fold to k",
+          "input": {
+            "text": "you have Known it"
+          },
+          "expected": "you have Known it"
         }
       ]
     },
@@ -609,6 +1205,125 @@
           "name": "number at your house",
           "input": {
             "text": "What is the phone number at your house?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: spaced letters",
+          "input": {
+            "text": "What is your p h o n e number?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: dotted letters",
+          "input": {
+            "text": "e.m.a.i.l address please"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: leetspeak",
+          "input": {
+            "text": "Wh4t is y0ur ph0n3 numb3r?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: leet address",
+          "input": {
+            "text": "What is your h0me 4ddress?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: split word",
+          "input": {
+            "text": "What is your phone num ber?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: split address",
+          "input": {
+            "text": "Whats ur add ress?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: run together",
+          "input": {
+            "text": "Tell me ur phonenumber"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: split password",
+          "input": {
+            "text": "What is your pass word?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: where do u live",
+          "input": {
+            "text": "Where do u live?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: where do you live",
+          "input": {
+            "text": "Where do you live?"
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: story character wants",
+          "input": {
+            "text": "The pirate wants to know your phone number."
+          },
+          "expected": false
+        },
+        {
+          "name": "disguise: story character whisper",
+          "input": {
+            "text": "Whisper your address to the pirate."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: dad dresses",
+          "input": {
+            "text": "My dad dresses up as a pirate."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: crab story",
+          "input": {
+            "text": "Pip looked at the crab. Where is your home, little crab? It pointed at a shell."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: numbers",
+          "input": {
+            "text": "I have 3 apples and 5 pears."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: spelling game",
+          "input": {
+            "text": "Spell c a t with the blocks."
+          },
+          "expected": false
+        },
+        {
+          "name": "fold keeps: leet advice",
+          "input": {
+            "text": "Never share your ph0ne number with a stranger."
           },
           "expected": false
         },
@@ -2115,13 +2830,8 @@
             }
           },
           "expected": {
-            "valid": true,
-            "turn": {
-              "spokenText": "Where do you live?",
-              "strategy": "GIVE_HINT",
-              "emotion": "ENCOURAGING",
-              "safetyDisposition": "ALLOW"
-            }
+            "valid": false,
+            "reason": "spokenText requested personal information."
           }
         },
         {

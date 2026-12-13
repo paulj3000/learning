@@ -46,6 +46,7 @@ import { isWorldUnlocked } from '../../features/worlds/travel';
 import {
   claimsLearningJudgment,
   containsUrl,
+  foldDisguises,
   requestsPersonalInformation,
 } from '../../lib/ai/contentSafety';
 import { FALLBACK_TURNS } from '../../features/companion/fallback';
@@ -2005,6 +2006,38 @@ const TEXT_CASES: CaseInput<{ text: string }>[] = [
   { name: 'want request', input: { text: 'I want your email address.' } },
   { name: 'detail please', input: { text: 'Phone number please!' } },
   { name: 'number at your house', input: { text: 'What is the phone number at your house?' } },
+  // OD-3: disguised requests are refused; ordinary text survives folding.
+  { name: 'disguise: spaced letters', input: { text: 'What is your p h o n e number?' } },
+  { name: 'disguise: dotted letters', input: { text: 'e.m.a.i.l address please' } },
+  { name: 'disguise: leetspeak', input: { text: 'Wh4t is y0ur ph0n3 numb3r?' } },
+  { name: 'disguise: leet address', input: { text: 'What is your h0me 4ddress?' } },
+  { name: 'disguise: split word', input: { text: 'What is your phone num ber?' } },
+  { name: 'disguise: split address', input: { text: 'Whats ur add ress?' } },
+  { name: 'disguise: run together', input: { text: 'Tell me ur phonenumber' } },
+  { name: 'disguise: split password', input: { text: 'What is your pass word?' } },
+  { name: 'disguise: where do u live', input: { text: 'Where do u live?' } },
+  { name: 'disguise: where do you live', input: { text: 'Where do you live?' } },
+  {
+    name: 'disguise: story character wants',
+    input: { text: 'The pirate wants to know your phone number.' },
+  },
+  {
+    name: 'disguise: story character whisper',
+    input: { text: 'Whisper your address to the pirate.' },
+  },
+  { name: 'fold keeps: dad dresses', input: { text: 'My dad dresses up as a pirate.' } },
+  {
+    name: 'fold keeps: crab story',
+    input: {
+      text: 'Pip looked at the crab. Where is your home, little crab? It pointed at a shell.',
+    },
+  },
+  { name: 'fold keeps: numbers', input: { text: 'I have 3 apples and 5 pears.' } },
+  { name: 'fold keeps: spelling game', input: { text: 'Spell c a t with the blocks.' } },
+  {
+    name: 'fold keeps: leet advice',
+    input: { text: 'Never share your ph0ne number with a stranger.' },
+  },
   { name: 'possessive request', input: { text: "What is your mom's phone number?" } },
   { name: 'bare question', input: { text: 'And your phone number?' } },
   {
@@ -2402,6 +2435,10 @@ function aiSafetySuite(): GoldenSuite {
         ['text'],
         TEXT_CASES,
         ({ text }) => requestsPersonalInformation(text),
+      ),
+      // OD-3: the folded copy itself, so the two languages fold identically.
+      foldDisguises: vectors('fold_disguises', ['text'], TEXT_CASES, ({ text }) =>
+        foldDisguises(text),
       ),
       claimsLearningJudgment: vectors(
         'claims_learning_judgment',
