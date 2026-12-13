@@ -212,7 +212,7 @@ per day by default); the ADR-044 `AIServiceControl` kill switch also stops gener
 |---|---|---|
 | `LAI_STUDIO_RUN_MODE` | `thread` (production: `manual`) | `jobs` (Lambda/SQS chunk jobs), `manual` (use `studio_run_batch`), `thread` and `inline` (local and tests only; production refuses them). See section 14 |
 | `LAI_STUDIO_CHUNK_SIZE` | 5 | Questions per model call |
-| `LAI_STUDIO_MAX_ATTEMPTS` | 2 | Attempts per chunk (retry timeout, throttle, unavailable, bad shape) |
+| `LAI_STUDIO_MAX_ATTEMPTS` | 2 | Attempts per chunk (retry timeout, throttle, unavailable, bad shape). In `jobs` mode the Lambda worker waits 1, 2, 4, then at most 8 s (half jitter) before an attempt that follows a timeout, throttle or outage, only while the wait and a whole attempt fit in the function's remaining time |
 | `LAI_STUDIO_MAX_OUTPUT_TOKENS` / `LAI_STUDIO_TEMPERATURE` | 2500 / 0.7 | Per call |
 | `LAI_STUDIO_TIMEOUT_SECONDS` | 60 | Bedrock read timeout for authoring calls |
 | `LAI_STUDIO_MODEL_ID`, `LAI_STUDIO_APPROVED_MODEL_IDS` | ADR-044 model | A model outside the list is refused |
@@ -300,6 +300,12 @@ so a batch never has two chunks in flight. The EC2 web process never runs a batc
 settings accept only `jobs` or `manual` (unset is `manual`, for an operator's
 `manage.py studio_run_batch`) and refuse `thread` and `inline`.
 
+**Outbound privacy review in the worker.** The Lambda worker's Bedrock client runs the same
+privacy review (`apps/ai/providers/privacy.py`, vendored by `lambda/build.py`) as every Django
+client: a chunk request carrying an identifier key or a contact detail is refused before any call
+(chunk failure `REQUEST_REJECTED`, not retried). Before LAI-09 (2026-12-13) only `thread`,
+`inline` and `manual` runs were reviewed.
+
 **Locally, no AWS is needed.** `thread` (default), `manual` and `inline` run the same chunk code in
 process; `jobs` with `LAI_JOBS_BACKEND=inline` runs the worker's task code in process through
 `apps.jobs`, exactly as the Lambda would.
@@ -352,7 +358,8 @@ Deliberately not taken: the PostgreSQL lease/claim queue, `manage.py studio_work
 `studio_worker_health`, `StudioWorker` check-ins, the `studio-worker` compose service and ADR-052
 (a second, competing production processing path on EC2); per-batch leases, heartbeats and
 fencing tokens (the jobs framework's row locks, ordered single in-flight chunk and `jobs_sweep`
-timeout cover them); in-worker exponential backoff (chunk attempts are bounded by
-`LAI_STUDIO_MAX_ATTEMPTS` inside the job; SQS redrive and the sweep handle the rest); the
-`GenerationChunk` model; and the status rename to `SUCCEEDED` / `PARTIALLY_FAILED` (churn without
+timeout cover them); the branch's in-worker backoff loop (chunk attempts stay bounded by
+`LAI_STUDIO_MAX_ATTEMPTS` inside the job; SQS redrive and the sweep handle the rest; since LAI-09,
+2026-12-13, the Lambda worker waits a short jittered back-off between those bounded attempts
+after a throttle, timeout or outage, see `LAI_STUDIO_MAX_ATTEMPTS` in section 10); the `GenerationChunk` model; and the status rename to `SUCCEEDED` / `PARTIALLY_FAILED` (churn without
 benefit).

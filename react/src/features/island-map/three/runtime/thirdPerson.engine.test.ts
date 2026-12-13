@@ -253,11 +253,11 @@ describe('third-person in the shared location runtime (LAI-JMP-01a)', () => {
     const loadModel = vi.fn(async (): Promise<LoadedModel> => ({ scene, animations: [] }));
     const manifest: ThreeLocationManifest = {
       ...WELCOME_HARBOR_MANIFEST,
-      player: { avatar: { assetKey: 'npc-harbor-master' } },
+      player: { avatar: { assetKey: 'npc-quill' } },
     };
     const h = third({ manifest, loadModel });
     await h.engine.avatar?.ready;
-    expect(loadModel).toHaveBeenCalledWith('npc-harbor-master');
+    expect(loadModel).toHaveBeenCalledWith('npc-quill');
     expect(h.engine.avatar?.source()).toBe('model');
   });
 

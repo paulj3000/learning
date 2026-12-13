@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 from django.core.management import call_command
 
-from apps.assets import dependencies, licence_audit, licences, services
+from apps.assets import dependencies, licence_audit, licences, model_packs, services
 from apps.assets.dependencies import Usage, register_usage_provider
 from apps.assets.licence_audit import (
     GATE_REASONS,
@@ -34,6 +34,13 @@ from apps.assets.tests.media_files import mp3_bytes, png_bytes
 
 CC0 = {"licenceStatus": "confirmed", "licenceId": "CC0-1.0", "ownerConfirmation": "owner"}
 CC_BY = {"licenceStatus": "confirmed", "licenceId": "CC-BY-4.0"}
+#: The Quaternius nature pack, quarantined by owner decision OD-18 (ASSET-LIC-07).
+NATURE_PACK = sorted(
+    model.asset_id
+    for group in ("bushes", "flowers", "grass")
+    for pack in model_packs.packs_for(group)
+    for model in pack.models
+)
 
 
 @pytest.fixture(autouse=True)
@@ -307,7 +314,11 @@ def test_the_declared_inventory_covers_every_pack_and_the_quarantine():
 def test_the_declared_inventory_matches_the_documented_findings():
     """docs/ASSET_LICENSING_REPORT.md section 5 lists exactly these. Update both together."""
     flagged = {(r["asset_id"], r["reason"]) for r in declared_pack_rows() if r["reason"]}
-    assert flagged == {("feather", "quarantined"), ("npc-pip-pirate", "quarantined")}
+    assert flagged == {
+        ("feather", "quarantined"),
+        ("npc-pip-pirate", "quarantined"),
+        *((asset_id, "quarantined") for asset_id in NATURE_PACK),
+    }
 
 
 def test_the_declared_command_reads_no_database():
@@ -315,4 +326,4 @@ def test_the_declared_command_reads_no_database():
     out = io.StringIO()
     call_command("asset_licence_audit", "--declared", "--json", stdout=out)
     document = json.loads(out.getvalue())
-    assert document["summary"]["flagged"] == len(document["declared"]) == 2
+    assert document["summary"]["flagged"] == len(document["declared"]) == 2 + len(NATURE_PACK)

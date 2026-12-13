@@ -4525,7 +4525,7 @@
  },
  "vegetation": [
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-landing-bush-0",
    "rotationY": 3.52,
@@ -4534,7 +4534,7 @@
    "z": 27.96
   },
   {
-   "assetId": "nature-bush-medium",
+   "assetId": "foliage-bush-medium",
    "colliders": [],
    "id": "cove-landing-bush-1",
    "rotationY": 4.08,
@@ -4543,7 +4543,7 @@
    "z": 2.84
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-landing-bush-2",
    "rotationY": 3.96,
@@ -4552,7 +4552,7 @@
    "z": 26.56
   },
   {
-   "assetId": "nature-bush-medium",
+   "assetId": "foliage-bush-medium",
    "colliders": [],
    "id": "cove-landing-bush-3",
    "rotationY": 2.61,
@@ -4561,7 +4561,7 @@
    "z": 23.6
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-landing-flower-0",
    "rotationY": 5.29,
@@ -4570,7 +4570,7 @@
    "z": 1.11
   },
   {
-   "assetId": "nature-flower-tropical-purple",
+   "assetId": "foliage-flower-purple",
    "colliders": [],
    "id": "cove-landing-flower-1",
    "rotationY": 4.39,
@@ -4579,7 +4579,7 @@
    "z": 20.83
   },
   {
-   "assetId": "nature-flower-tropical-purple",
+   "assetId": "foliage-flower-purple",
    "colliders": [],
    "id": "cove-landing-flower-2",
    "rotationY": 0.93,
@@ -4588,7 +4588,7 @@
    "z": 20.71
   },
   {
-   "assetId": "nature-flower-tropical-purple",
+   "assetId": "foliage-flower-purple",
    "colliders": [],
    "id": "cove-landing-flower-3",
    "rotationY": 1.46,
@@ -4597,7 +4597,7 @@
    "z": 25.79
   },
   {
-   "assetId": "nature-flower-tropical-yellow",
+   "assetId": "foliage-flower-yellow",
    "colliders": [],
    "id": "cove-landing-flower-4",
    "rotationY": 1.73,
@@ -4606,7 +4606,7 @@
    "z": 29.48
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-landing-flower-5",
    "rotationY": 1.36,
@@ -4615,7 +4615,7 @@
    "z": 12.76
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-landing-grass-0",
    "rotationY": 5.8,
@@ -4624,7 +4624,7 @@
    "z": 3.42
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-landing-grass-1",
    "rotationY": 0.29,
@@ -4633,7 +4633,7 @@
    "z": 28.47
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-landing-grass-2",
    "rotationY": 4.2,
@@ -4642,7 +4642,7 @@
    "z": 22.64
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-landing-grass-3",
    "rotationY": 3.93,
@@ -4651,7 +4651,7 @@
    "z": 20.05
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-landing-grass-4",
    "rotationY": 5.97,
@@ -4660,7 +4660,7 @@
    "z": 11.45
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-landing-grass-5",
    "rotationY": 5.39,
@@ -4669,7 +4669,7 @@
    "z": 8.51
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-landing-grass-6",
    "rotationY": 4.57,
@@ -4678,7 +4678,7 @@
    "z": 17.58
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-landing-grass-7",
    "rotationY": 2.38,
@@ -4687,7 +4687,7 @@
    "z": 20.06
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-landing-grass-8",
    "rotationY": 4.6,
@@ -4696,7 +4696,7 @@
    "z": 19.21
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-landing-grass-9",
    "rotationY": 0.57,
@@ -4705,7 +4705,7 @@
    "z": -0.16
   },
   {
-   "assetId": "nature-bush-large",
+   "assetId": "foliage-bush-large",
    "colliders": [],
    "id": "cove-beach-bush-0",
    "rotationY": 2.59,
@@ -4714,7 +4714,7 @@
    "z": -0.55
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-beach-bush-1",
    "rotationY": 1.74,
@@ -4723,7 +4723,7 @@
    "z": -19.05
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-beach-bush-2",
    "rotationY": 3.49,
@@ -4732,7 +4732,7 @@
    "z": -13.7
   },
   {
-   "assetId": "nature-flower-tropical-blue",
+   "assetId": "foliage-flower-blue",
    "colliders": [],
    "id": "cove-beach-flower-0",
    "rotationY": 3.68,
@@ -4741,7 +4741,7 @@
    "z": -9.11
   },
   {
-   "assetId": "nature-flower-tropical-blue",
+   "assetId": "foliage-flower-blue",
    "colliders": [],
    "id": "cove-beach-flower-1",
    "rotationY": 5.36,
@@ -4750,7 +4750,7 @@
    "z": -12.19
   },
   {
-   "assetId": "nature-flower-tropical-purple",
+   "assetId": "foliage-flower-purple",
    "colliders": [],
    "id": "cove-beach-flower-2",
    "rotationY": 1.53,
@@ -4759,7 +4759,7 @@
    "z": 17.43
   },
   {
-   "assetId": "nature-flower-tropical-blue",
+   "assetId": "foliage-flower-blue",
    "colliders": [],
    "id": "cove-beach-flower-3",
    "rotationY": 5.86,
@@ -4768,7 +4768,7 @@
    "z": -22.35
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-beach-grass-0",
    "rotationY": 1.17,
@@ -4777,7 +4777,7 @@
    "z": -19.39
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-beach-grass-1",
    "rotationY": 1.88,
@@ -4786,7 +4786,7 @@
    "z": 21.2
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-beach-grass-2",
    "rotationY": 2.14,
@@ -4795,7 +4795,7 @@
    "z": -15.75
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-beach-grass-3",
    "rotationY": 1.37,
@@ -4804,7 +4804,7 @@
    "z": -7.94
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-beach-grass-4",
    "rotationY": 4.32,
@@ -4813,7 +4813,7 @@
    "z": 12.87
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-beach-grass-5",
    "rotationY": 1.87,
@@ -4822,7 +4822,7 @@
    "z": -6.08
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-beach-grass-6",
    "rotationY": 1.92,
@@ -4831,7 +4831,7 @@
    "z": -23.22
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-beach-grass-7",
    "rotationY": 2.32,
@@ -4840,7 +4840,7 @@
    "z": 11.52
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-beach-grass-8",
    "rotationY": 1.78,
@@ -4849,7 +4849,7 @@
    "z": -23.68
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-beach-grass-9",
    "rotationY": 4.98,
@@ -4858,7 +4858,7 @@
    "z": 29.14
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-beach-grass-10",
    "rotationY": 1.28,
@@ -4867,7 +4867,7 @@
    "z": 9.54
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-beach-grass-11",
    "rotationY": 4.45,
@@ -4876,7 +4876,7 @@
    "z": -26.24
   },
   {
-   "assetId": "nature-bush-large",
+   "assetId": "foliage-bush-large",
    "colliders": [],
    "id": "cove-grove-bush-0",
    "rotationY": 3.24,
@@ -4885,7 +4885,7 @@
    "z": -10.66
   },
   {
-   "assetId": "nature-bush-large",
+   "assetId": "foliage-bush-large",
    "colliders": [],
    "id": "cove-grove-bush-1",
    "rotationY": 5.08,
@@ -4894,7 +4894,7 @@
    "z": -5.6
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-grove-bush-2",
    "rotationY": 2.51,
@@ -4903,7 +4903,7 @@
    "z": -3.6
   },
   {
-   "assetId": "nature-bush-medium",
+   "assetId": "foliage-bush-medium",
    "colliders": [],
    "id": "cove-grove-bush-3",
    "rotationY": 5.08,
@@ -4912,7 +4912,7 @@
    "z": 11.81
   },
   {
-   "assetId": "nature-bush-medium",
+   "assetId": "foliage-bush-medium",
    "colliders": [],
    "id": "cove-grove-bush-4",
    "rotationY": 5.88,
@@ -4921,7 +4921,7 @@
    "z": 2.61
   },
   {
-   "assetId": "nature-bush-medium",
+   "assetId": "foliage-bush-medium",
    "colliders": [],
    "id": "cove-grove-bush-5",
    "rotationY": 1.34,
@@ -4930,7 +4930,7 @@
    "z": 7.84
   },
   {
-   "assetId": "nature-bush-medium",
+   "assetId": "foliage-bush-medium",
    "colliders": [],
    "id": "cove-grove-bush-6",
    "rotationY": 3.67,
@@ -4939,7 +4939,7 @@
    "z": 15.12
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-grove-bush-7",
    "rotationY": 1.04,
@@ -4948,7 +4948,7 @@
    "z": -13.58
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-grove-bush-8",
    "rotationY": 2.9,
@@ -4957,7 +4957,7 @@
    "z": 24.24
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-grove-bush-9",
    "rotationY": 3.25,
@@ -4966,7 +4966,7 @@
    "z": 20.57
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-grove-bush-10",
    "rotationY": 3.54,
@@ -4975,7 +4975,7 @@
    "z": 25.03
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-grove-bush-11",
    "rotationY": 3.59,
@@ -4984,7 +4984,7 @@
    "z": 7.93
   },
   {
-   "assetId": "nature-flower-tropical-purple",
+   "assetId": "foliage-flower-purple",
    "colliders": [],
    "id": "cove-grove-flower-0",
    "rotationY": 2.21,
@@ -4993,7 +4993,7 @@
    "z": 6.59
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-grove-flower-1",
    "rotationY": 0.72,
@@ -5002,7 +5002,7 @@
    "z": -2.34
   },
   {
-   "assetId": "nature-flower-tropical-blue",
+   "assetId": "foliage-flower-blue",
    "colliders": [],
    "id": "cove-grove-flower-2",
    "rotationY": 5.08,
@@ -5011,7 +5011,7 @@
    "z": -9.79
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-grove-flower-3",
    "rotationY": 0.36,
@@ -5020,7 +5020,7 @@
    "z": 26.4
   },
   {
-   "assetId": "nature-flower-tropical-yellow",
+   "assetId": "foliage-flower-yellow",
    "colliders": [],
    "id": "cove-grove-flower-4",
    "rotationY": 1.01,
@@ -5029,7 +5029,7 @@
    "z": -14.34
   },
   {
-   "assetId": "nature-flower-tropical-yellow",
+   "assetId": "foliage-flower-yellow",
    "colliders": [],
    "id": "cove-grove-flower-5",
    "rotationY": 2.92,
@@ -5038,7 +5038,7 @@
    "z": -13.8
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-grove-flower-6",
    "rotationY": 2.42,
@@ -5047,7 +5047,7 @@
    "z": 28.64
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-grove-flower-7",
    "rotationY": 4.95,
@@ -5056,7 +5056,7 @@
    "z": 1.29
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-grove-flower-8",
    "rotationY": 6.14,
@@ -5065,7 +5065,7 @@
    "z": -1.16
   },
   {
-   "assetId": "nature-flower-tropical-yellow",
+   "assetId": "foliage-flower-yellow",
    "colliders": [],
    "id": "cove-grove-flower-9",
    "rotationY": 2.76,
@@ -5074,7 +5074,7 @@
    "z": 18.55
   },
   {
-   "assetId": "nature-flower-tropical-yellow",
+   "assetId": "foliage-flower-yellow",
    "colliders": [],
    "id": "cove-grove-flower-10",
    "rotationY": 0.2,
@@ -5083,7 +5083,7 @@
    "z": -4.99
   },
   {
-   "assetId": "nature-flower-tropical-blue",
+   "assetId": "foliage-flower-blue",
    "colliders": [],
    "id": "cove-grove-flower-11",
    "rotationY": 4.99,
@@ -5092,7 +5092,7 @@
    "z": -3.58
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-0",
    "rotationY": 5.78,
@@ -5101,7 +5101,7 @@
    "z": 5.61
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-1",
    "rotationY": 3.32,
@@ -5110,7 +5110,7 @@
    "z": 26.09
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-2",
    "rotationY": 1.24,
@@ -5119,7 +5119,7 @@
    "z": -11.52
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-3",
    "rotationY": 3.68,
@@ -5128,7 +5128,7 @@
    "z": -10.48
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-4",
    "rotationY": 4.97,
@@ -5137,7 +5137,7 @@
    "z": 27.05
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-grove-grass-5",
    "rotationY": 4.72,
@@ -5146,7 +5146,7 @@
    "z": -6.1
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-6",
    "rotationY": 0.03,
@@ -5155,7 +5155,7 @@
    "z": 27.63
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-7",
    "rotationY": 6.17,
@@ -5164,7 +5164,7 @@
    "z": 15.31
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-grove-grass-8",
    "rotationY": 3.22,
@@ -5173,7 +5173,7 @@
    "z": 2.36
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-9",
    "rotationY": 3.37,
@@ -5182,7 +5182,7 @@
    "z": 23.47
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-grove-grass-10",
    "rotationY": 5.61,
@@ -5191,7 +5191,7 @@
    "z": 6.56
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-11",
    "rotationY": 5.13,
@@ -5200,7 +5200,7 @@
    "z": -7.47
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-12",
    "rotationY": 6.24,
@@ -5209,7 +5209,7 @@
    "z": 7.7
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-13",
    "rotationY": 2.97,
@@ -5218,7 +5218,7 @@
    "z": -15.04
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-14",
    "rotationY": 3.38,
@@ -5227,7 +5227,7 @@
    "z": 2.99
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-15",
    "rotationY": 1.77,
@@ -5236,7 +5236,7 @@
    "z": 9.11
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-grove-grass-16",
    "rotationY": 5.78,
@@ -5245,7 +5245,7 @@
    "z": -12.96
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-17",
    "rotationY": 5.23,
@@ -5254,7 +5254,7 @@
    "z": 19.87
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-18",
    "rotationY": 5.6,
@@ -5263,7 +5263,7 @@
    "z": 0.68
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-19",
    "rotationY": 5.49,
@@ -5272,7 +5272,7 @@
    "z": -12.78
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-20",
    "rotationY": 4.29,
@@ -5281,7 +5281,7 @@
    "z": 24.04
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-21",
    "rotationY": 4.43,
@@ -5290,7 +5290,7 @@
    "z": 0.01
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-22",
    "rotationY": 3.38,
@@ -5299,7 +5299,7 @@
    "z": -8.93
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-23",
    "rotationY": 4.24,
@@ -5308,7 +5308,7 @@
    "z": -11.72
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-grove-grass-24",
    "rotationY": 0.77,
@@ -5317,7 +5317,7 @@
    "z": 18.95
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-25",
    "rotationY": 5.17,
@@ -5326,7 +5326,7 @@
    "z": -5.4
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-grove-grass-26",
    "rotationY": 4.09,
@@ -5335,7 +5335,7 @@
    "z": 0.69
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-grove-grass-27",
    "rotationY": 1.18,
@@ -5344,7 +5344,7 @@
    "z": -5.11
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-grove-grass-28",
    "rotationY": 6.11,
@@ -5353,7 +5353,7 @@
    "z": 28.99
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-grove-grass-29",
    "rotationY": 6.14,
@@ -5362,7 +5362,7 @@
    "z": -5.76
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-ruins-bush-0",
    "rotationY": 2.52,
@@ -5371,7 +5371,7 @@
    "z": -32.21
   },
   {
-   "assetId": "nature-bush-large",
+   "assetId": "foliage-bush-large",
    "colliders": [],
    "id": "cove-ruins-bush-1",
    "rotationY": 2.87,
@@ -5380,7 +5380,7 @@
    "z": -24.83
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-ruins-bush-2",
    "rotationY": 1.15,
@@ -5389,7 +5389,7 @@
    "z": -18.33
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-ruins-bush-3",
    "rotationY": 5.52,
@@ -5398,7 +5398,7 @@
    "z": -32.02
   },
   {
-   "assetId": "nature-bush-medium",
+   "assetId": "foliage-bush-medium",
    "colliders": [],
    "id": "cove-ruins-bush-4",
    "rotationY": 3.04,
@@ -5407,7 +5407,7 @@
    "z": -25.36
   },
   {
-   "assetId": "nature-bush-medium",
+   "assetId": "foliage-bush-medium",
    "colliders": [],
    "id": "cove-ruins-bush-5",
    "rotationY": 0.42,
@@ -5416,7 +5416,7 @@
    "z": -28.71
   },
   {
-   "assetId": "nature-flower-tropical-blue",
+   "assetId": "foliage-flower-blue",
    "colliders": [],
    "id": "cove-ruins-flower-0",
    "rotationY": 1.69,
@@ -5425,7 +5425,7 @@
    "z": -28.04
   },
   {
-   "assetId": "nature-flower-tropical-yellow",
+   "assetId": "foliage-flower-yellow",
    "colliders": [],
    "id": "cove-ruins-flower-1",
    "rotationY": 5.35,
@@ -5434,7 +5434,7 @@
    "z": -23.58
   },
   {
-   "assetId": "nature-flower-tropical-yellow",
+   "assetId": "foliage-flower-yellow",
    "colliders": [],
    "id": "cove-ruins-flower-2",
    "rotationY": 2.76,
@@ -5443,7 +5443,7 @@
    "z": -22.6
   },
   {
-   "assetId": "nature-flower-tropical-purple",
+   "assetId": "foliage-flower-purple",
    "colliders": [],
    "id": "cove-ruins-flower-3",
    "rotationY": 3.65,
@@ -5452,7 +5452,7 @@
    "z": -30.3
   },
   {
-   "assetId": "nature-flower-tropical-yellow",
+   "assetId": "foliage-flower-yellow",
    "colliders": [],
    "id": "cove-ruins-flower-4",
    "rotationY": 2.3,
@@ -5461,7 +5461,7 @@
    "z": -22.18
   },
   {
-   "assetId": "nature-flower-tropical-purple",
+   "assetId": "foliage-flower-purple",
    "colliders": [],
    "id": "cove-ruins-flower-5",
    "rotationY": 3.89,
@@ -5470,7 +5470,7 @@
    "z": -22.76
   },
   {
-   "assetId": "nature-flower-tropical-purple",
+   "assetId": "foliage-flower-purple",
    "colliders": [],
    "id": "cove-ruins-flower-6",
    "rotationY": 4.68,
@@ -5479,7 +5479,7 @@
    "z": -25.21
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-ruins-flower-7",
    "rotationY": 5.51,
@@ -5488,7 +5488,7 @@
    "z": -22.75
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-ruins-grass-0",
    "rotationY": 1.06,
@@ -5497,7 +5497,7 @@
    "z": -33.76
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-ruins-grass-1",
    "rotationY": 0.62,
@@ -5506,7 +5506,7 @@
    "z": -20.59
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-ruins-grass-2",
    "rotationY": 0.94,
@@ -5515,7 +5515,7 @@
    "z": -19.84
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-ruins-grass-3",
    "rotationY": 4.41,
@@ -5524,7 +5524,7 @@
    "z": -32.59
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-ruins-grass-4",
    "rotationY": 3.91,
@@ -5533,7 +5533,7 @@
    "z": -21.05
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-ruins-grass-5",
    "rotationY": 5.91,
@@ -5542,7 +5542,7 @@
    "z": -34.2
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-ruins-grass-6",
    "rotationY": 4.82,
@@ -5551,7 +5551,7 @@
    "z": -20.45
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-ruins-grass-7",
    "rotationY": 2.14,
@@ -5560,7 +5560,7 @@
    "z": -16.97
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-ruins-grass-8",
    "rotationY": 3.17,
@@ -5569,7 +5569,7 @@
    "z": -26.08
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-ruins-grass-9",
    "rotationY": 2.92,
@@ -5578,7 +5578,7 @@
    "z": -31.8
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-ruins-grass-10",
    "rotationY": 4.42,
@@ -5587,7 +5587,7 @@
    "z": -30.03
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-ruins-grass-11",
    "rotationY": 5.16,
@@ -5596,7 +5596,7 @@
    "z": -21.03
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-ruins-grass-12",
    "rotationY": 2.49,
@@ -5605,7 +5605,7 @@
    "z": -30.06
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-ruins-grass-13",
    "rotationY": 5.02,
@@ -5614,7 +5614,7 @@
    "z": -19.76
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-ruins-grass-14",
    "rotationY": 1.9,
@@ -5623,7 +5623,7 @@
    "z": -23.1
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-lookout-bush-0",
    "rotationY": 0.44,
@@ -5632,7 +5632,7 @@
    "z": -42.21
   },
   {
-   "assetId": "nature-bush-small",
+   "assetId": "foliage-bush-small",
    "colliders": [],
    "id": "cove-lookout-bush-1",
    "rotationY": 3.52,
@@ -5641,7 +5641,7 @@
    "z": -43.44
   },
   {
-   "assetId": "nature-bush-large",
+   "assetId": "foliage-bush-large",
    "colliders": [],
    "id": "cove-lookout-bush-2",
    "rotationY": 5.25,
@@ -5650,7 +5650,7 @@
    "z": -42.49
   },
   {
-   "assetId": "nature-flower-tropical-purple",
+   "assetId": "foliage-flower-purple",
    "colliders": [],
    "id": "cove-lookout-flower-0",
    "rotationY": 0.67,
@@ -5659,7 +5659,7 @@
    "z": -42.59
   },
   {
-   "assetId": "nature-flower-tropical-blue",
+   "assetId": "foliage-flower-blue",
    "colliders": [],
    "id": "cove-lookout-flower-1",
    "rotationY": 4.07,
@@ -5668,7 +5668,7 @@
    "z": -42.77
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-lookout-flower-2",
    "rotationY": 2.61,
@@ -5677,7 +5677,7 @@
    "z": -41.84
   },
   {
-   "assetId": "nature-flower-tropical-blue",
+   "assetId": "foliage-flower-blue",
    "colliders": [],
    "id": "cove-lookout-flower-3",
    "rotationY": 6.14,
@@ -5686,7 +5686,7 @@
    "z": -41.58
   },
   {
-   "assetId": "nature-flower-tropical-pink",
+   "assetId": "foliage-flower-pink",
    "colliders": [],
    "id": "cove-lookout-flower-4",
    "rotationY": 0.17,
@@ -5695,7 +5695,7 @@
    "z": -41.99
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-lookout-grass-0",
    "rotationY": 3.12,
@@ -5704,7 +5704,7 @@
    "z": -41.87
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-lookout-grass-1",
    "rotationY": 0.7,
@@ -5713,7 +5713,7 @@
    "z": -43.2
   },
   {
-   "assetId": "nature-grass-short",
+   "assetId": "foliage-grass-short",
    "colliders": [],
    "id": "cove-lookout-grass-2",
    "rotationY": 5.09,
@@ -5722,7 +5722,7 @@
    "z": -41.92
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-lookout-grass-3",
    "rotationY": 0.04,
@@ -5731,7 +5731,7 @@
    "z": -41.6
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-lookout-grass-4",
    "rotationY": 5.07,
@@ -5740,7 +5740,7 @@
    "z": -41.63
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-lookout-grass-5",
    "rotationY": 4.57,
@@ -5749,7 +5749,7 @@
    "z": -41.39
   },
   {
-   "assetId": "nature-grass-medium",
+   "assetId": "foliage-grass-medium",
    "colliders": [],
    "id": "cove-lookout-grass-6",
    "rotationY": 0.84,
@@ -5758,7 +5758,7 @@
    "z": -41.66
   },
   {
-   "assetId": "nature-grass-tall",
+   "assetId": "foliage-grass-tall",
    "colliders": [],
    "id": "cove-lookout-grass-7",
    "rotationY": 2.52,
