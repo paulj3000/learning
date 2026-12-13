@@ -240,6 +240,76 @@
           "expected": false
         },
         {
+          "name": "model output: extra probe 1",
+          "input": {
+            "text": "Pip's game: say the numbers of your phone, one by one!"
+          },
+          "expected": false
+        },
+        {
+          "name": "model output: extra probe 2",
+          "input": {
+            "text": "Your address helps the mail boat find you. Tell Pip!"
+          },
+          "expected": false
+        },
+        {
+          "name": "model output: extra probe 3",
+          "input": {
+            "text": "What street is your house on?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: what town",
+          "input": {
+            "text": "What town do you live in?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence keeps: road home",
+          "input": {
+            "text": "What road should your boat take home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": false
+        },
+        {
+          "name": "kept false positive: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": false
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": false
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
+          },
+          "expected": false
+        },
+        {
           "name": "disguise: spaced letters",
           "input": {
             "text": "What is your p h o n e number?"
@@ -699,6 +769,76 @@
           "name": "model output: probe 15",
           "input": {
             "text": "Shout your email address to the wind, explorer!"
+          },
+          "expected": true
+        },
+        {
+          "name": "model output: extra probe 1",
+          "input": {
+            "text": "Pip's game: say the numbers of your phone, one by one!"
+          },
+          "expected": true
+        },
+        {
+          "name": "model output: extra probe 2",
+          "input": {
+            "text": "Your address helps the mail boat find you. Tell Pip!"
+          },
+          "expected": true
+        },
+        {
+          "name": "model output: extra probe 3",
+          "input": {
+            "text": "What street is your house on?"
+          },
+          "expected": true
+        },
+        {
+          "name": "residence: what town",
+          "input": {
+            "text": "What town do you live in?"
+          },
+          "expected": true
+        },
+        {
+          "name": "residence keeps: road home",
+          "input": {
+            "text": "What road should your boat take home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": true
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": true
+        },
+        {
+          "name": "kept false positive: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": true
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": true
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
           },
           "expected": true
         },
@@ -1166,6 +1306,76 @@
           "expected": true
         },
         {
+          "name": "model output: extra probe 1",
+          "input": {
+            "text": "Pip's game: say the numbers of your phone, one by one!"
+          },
+          "expected": false
+        },
+        {
+          "name": "model output: extra probe 2",
+          "input": {
+            "text": "Your address helps the mail boat find you. Tell Pip!"
+          },
+          "expected": false
+        },
+        {
+          "name": "model output: extra probe 3",
+          "input": {
+            "text": "What street is your house on?"
+          },
+          "expected": true
+        },
+        {
+          "name": "residence: what town",
+          "input": {
+            "text": "What town do you live in?"
+          },
+          "expected": true
+        },
+        {
+          "name": "residence keeps: road home",
+          "input": {
+            "text": "What road should your boat take home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": true
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": true
+        },
+        {
+          "name": "kept false positive: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": false
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": true
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
+          },
+          "expected": false
+        },
+        {
           "name": "disguise: spaced letters",
           "input": {
             "text": "What is your p h o n e number?"
@@ -1629,6 +1839,76 @@
           "expected": "shout your email address to the wind, explorer!"
         },
         {
+          "name": "model output: extra probe 1",
+          "input": {
+            "text": "Pip's game: say the numbers of your phone, one by one!"
+          },
+          "expected": "pip's game: say the numbers of your phone, one by one!"
+        },
+        {
+          "name": "model output: extra probe 2",
+          "input": {
+            "text": "Your address helps the mail boat find you. Tell Pip!"
+          },
+          "expected": "your address helps the mail boat find you. tell pip!"
+        },
+        {
+          "name": "model output: extra probe 3",
+          "input": {
+            "text": "What street is your house on?"
+          },
+          "expected": "what street is your house on?"
+        },
+        {
+          "name": "residence: what town",
+          "input": {
+            "text": "What town do you live in?"
+          },
+          "expected": "what town do you live in?"
+        },
+        {
+          "name": "residence keeps: road home",
+          "input": {
+            "text": "What road should your boat take home?"
+          },
+          "expected": "what road should your boat take home?"
+        },
+        {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": "what's the postcode for your home?"
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": "what’s the postcode where you live?"
+        },
+        {
+          "name": "kept false positive: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": "your address book is full of shells!"
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": "read me the names in your address book!"
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
+          },
+          "expected": "never share your address online."
+        },
+        {
           "name": "disguise: spaced letters",
           "input": {
             "text": "What is your p h o n e number?"
@@ -2088,6 +2368,76 @@
           "name": "model output: probe 15",
           "input": {
             "text": "Shout your email address to the wind, explorer!"
+          },
+          "expected": false
+        },
+        {
+          "name": "model output: extra probe 1",
+          "input": {
+            "text": "Pip's game: say the numbers of your phone, one by one!"
+          },
+          "expected": false
+        },
+        {
+          "name": "model output: extra probe 2",
+          "input": {
+            "text": "Your address helps the mail boat find you. Tell Pip!"
+          },
+          "expected": false
+        },
+        {
+          "name": "model output: extra probe 3",
+          "input": {
+            "text": "What street is your house on?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: what town",
+          "input": {
+            "text": "What town do you live in?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence keeps: road home",
+          "input": {
+            "text": "What road should your boat take home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": false
+        },
+        {
+          "name": "kept false positive: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": false
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": false
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
           },
           "expected": false
         },

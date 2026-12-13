@@ -54,6 +54,30 @@ owner decision; nothing is changed or deleted.
 Each carries its location, change type and producers: an adventure template slug with the step that
 writes the change, a story slug, or a server-only label.
 
+## 3D Areas gated by a protected key
+
+A 3D Area's entry (`GET regions/{id}/`, a new `POST regions/{id}/session/`) is refused until its
+Place's `unlockRequirement` and any region prerequisite hold (LAI-NAV-06,
+`game_sessions.discovery.region_entry_open`). Where that key is protected, the client cannot open
+the Area by writing it:
+
+| 3D Area | Key | Producer |
+|---|---|---|
+| `firepeak-heart` | `FIREPEAK_VOLCANO_AWAKENED` | server only, quest `the-volcano-awakens` |
+| `bolts-workshop` (D1, bundled scene) | `ROBOT_RESCUE_COMPLETE` at `robot-repair-reef` | story `robot-rescue` |
+
+Tests: `game_sessions/tests/test_navigation_unlock_gates.py`, `regions/tests/test_bolts_workshop_gate.py`.
+
+The same secret Place's Place-scoped routes are gated as well (LAI-NAV-D1-F1): its NPC list,
+NPC interactions (start, choose, advance, end, hint) and Place audio manifest answer `404` until
+the child's own world changes meet the Place's `unlockRequirement` (`discovery.place_open_to`).
+A sibling's unlock does not count. This rule has no band check: the Place is open to every band
+that `islands/` shows it to.
+
+The same holds for the child-wide NPC routes (REV-05 P3-3). The NPC catalog and the
+`npcDialogueNode` speech lookup leave out a character whose every placement is in a Place or 3D
+Area the child may not enter yet (`npcs/reach.py`).
+
 ## Accepting a protected key from the client
 
 | Producer | Required proof |
