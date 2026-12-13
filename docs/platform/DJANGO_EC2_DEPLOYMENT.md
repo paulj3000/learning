@@ -357,6 +357,9 @@ These are data checks and fixes that the asset PRs merged on 2026-12-12 leave fo
 | A5 | #307 ASSET-LIC-01, merge commit `f9dd26c8` | databases with a published `npc-pip-pirate` version | No new version of it can be published, and NPC releases leave out the pirate variant. Any version published earlier is still there |
 | A6 | #350 ASSET-LIC-02, merge commit `48495717` | every database | No data change. The licence gate is report-only: unlicensed models and audio now warn on upload |
 | A7 | #396 North Pole collision defaults (**still open**; applies only once it merges) | databases where `seed_north_pole` runs again after staff deleted a seeded default collision profile | The re-seed silently recreates the deleted default profile |
+| A8 | OD-7 release evidence, #414 ASSET-LIC-05 (**still open**; applies only once it merges) | every release | A **manual** release check: assets without archived licence evidence. Report only; nothing blocks |
+| A9 | #413 ASSET-LIC-04 (**still open**, owner decides; applies only once it merges) | databases where `seed_npc_orion` ran before it | Orion's NPC variant still uses `npc-professor-ticktock` (licence audit C1) |
+| A10 | #412 ASSET-LIC-03 (**still open**, owner decides; applies only once it merges) | databases with a published `feather` version | That version stays published; quarantine only stops new publishes |
 
 **A1. Migration `catalog.0011` (additive).**
 - **What it is.** It adds three blank `CharField`s to `ContentAsset`: `licence`, `attribution` and `manifest_version`. It is expand-only, with no data change and nothing destructive. The deploy applies it like any other migration, and a prod release takes the pre-release snapshot (9.1).
@@ -411,6 +414,28 @@ These are data checks and fixes that the asset PRs merged on 2026-12-12 leave fo
 
   An id that appears before the re-seed and is gone after it had its deleted default recreated.
 - **Remediation.** Before an authorised re-seed, record which defaults staff deleted on purpose (the check above). Afterwards, delete the recreated ones again in Django Admin, at the same owner-authorised window. Don't re-seed a database whose staff-deleted defaults are not recorded.
+
+**A8. OD-7 release evidence, a manual check (once #414 merges).**
+- **What it is.** OD-7 (owner answer to D20, 2026-12-12) makes archived licence evidence mandatory before release: source URL, asset name and creator, archived evidence, date obtained and a licence id. #414 reports it as `no_archived_evidence`. The owner has not approved a blocking check, so **no CI job, deploy or release blocks on it**; the release manager runs it by hand and records the result.
+- **Check (read-only):**
+  - in the repository, before the release: `python manage.py asset_licence_audit --declared --release-evidence` (reads no database);
+  - on the release's database, with owner authorisation like any operator access: `python manage.py asset_licence_audit --status PUBLISHED --in-use-only --release-evidence`.
+- **Read the result.** Every row with `no_archived_evidence` is an OD-7 release blocker, with the missing items named. On 2026-12-12 all 64 declared entries have it (licence audit, #407). Bundled files in `react/public/models/` and the fonts are not asset versions: the audit report lists them separately.
+- **Remediation.** The owner archives the evidence and a reviewed change records `obtained_on` and `licence_evidence_archive` for the pack, or the asset is replaced or withheld. Whether to release with blockers open is the owner's decision; record it in the release notes.
+
+**A9. Orion's model in a seeded database (once #413 merges).**
+- **What happens.** `seed_npc_orion` is create-only, so a database seeded before #413 keeps Orion's variant on `npc-professor-ticktock` after the release. The client's castle manifest already uses `npc-pip`.
+- **Check (read-only):**
+
+  ```bash
+  python manage.py shell -c "from apps.npcs.models import NpcModelVariant as V; print(list(V.objects.filter(character__definition__npc_id='professor-orion').values_list('variant_key','model_asset__asset_id')))"
+  ```
+
+- **Remediation.** In Django Admin, set the variant's model to `npc-pip`, then publish an NPC release, at the owner-selected window. The animation map (Idle, Wave) needs no change.
+
+**A10. A feather published before its quarantine (once #412 merges).**
+- **Check (read-only).** `python manage.py asset_licence_audit --status PUBLISHED`. A `quarantined` row for `feather` means a published version exists (the ledger says none was ever published).
+- **Remediation.** As A5: the owner decides whether to keep the version unused or retire it in Django Admin. Nothing is deleted. Pirate's Leap draws its procedural feather whenever the model is not delivered.
 
 **No data steps.** The other asset PRs merged that day are code- or test-only:
 - #300: navigation metadata validator, read-only;
