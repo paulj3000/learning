@@ -32,3 +32,7 @@
 - The four notes from LAI-10's #379 review are tracked as LAI-09 follow-ups.
 - Checks: `make docs-check`.
 - Deferred: nothing applies (docs only).
+- **Update (main `59c022bd`):**
+  - #387 is recorded as merged (`b31ae0f4`). Re-run on that main: adversarial and safety policy suites, 174 passed.
+  - #402 (OD-3) is added. LAI-10 requested changes because, as written, it weakens model-output recall.
+  - The owner decisions OD-3, OD-5, OD-6, OD-10 and OD-11 are reflected, and the #354 and #365 heads are updated.

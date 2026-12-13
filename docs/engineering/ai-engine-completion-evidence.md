@@ -44,12 +44,13 @@ Every AI path in these runs uses the fake or mock provider. No AWS call was made
 | #380 | LAI-09 malformed model output | Merged | `5d128eef` | `aada31b2` |
 | #382 | LAI-09 privacy review on unrouted Bedrock clients | Merged | `206844f0` | `1ddba534` |
 | #379 | LAI-09 retry policy and per-target breakers | Merged | `e32f9226` | `9cd87048` |
+| #387 | LAI-09 (P0) request-shaped contact-detail rule (the #362 N1 fix) | Merged | `13c0414e` | `b31ae0f4` |
 | #304 | LAI-AI-20 declare AI engine settings in `base.py` | **Open** (draft) | `7351f141` | none |
-| #354 | LAI-AI-26 director contract v2 (no consumer) | **Open** (draft) | `f61992c9` | none |
-| #365 | LAI-AI-27 deterministic pacing rule (stacked on #354) | **Open** (draft) | `b83cfb2b` | none |
-| #387 | LAI-09 (P0) request-shaped contact-detail rule (the #362 N1 fix) | **Open** | `13c0414e`¹ | none |
-| #393 | LAI-09 more contact-detail request phrasings, screened on input (stacked on #387) | **Open** | `0e9cd026`¹ | none |
-| #394 | LAI-09 breaker single-probe gate and fallback privacy-refusal fix | **Open** | `50d8e5bd`¹ | none |
+| #354 | LAI-AI-26 director contract v2 (no consumer; approved by OD-11) | **Open** (draft) | `38e63bb6`¹ | none |
+| #365 | LAI-AI-27 deterministic pacing rule behind a default-off flag (stacked on #354) | **Open** (draft) | `7ab38292`¹ | none |
+| #393 | LAI-09 more contact-detail request phrasings, screened on input | **Open** | `9d8c49e4`¹ | none |
+| #394 | LAI-09 breaker single-probe gate and fallback privacy-refusal fix | **Open** | `4ad93ba9`¹ | none |
+| #402 | LAI-09 request-shaped rule in the parity validators, Python and TypeScript (OD-3; stacked on #393) | **Open** | `a4d9b508`¹ | none |
 
 ¹ Head at the time of writing. Read it again from the PR before relying on it.
 
@@ -120,9 +121,13 @@ Every AI path in these runs uses the fake or mock provider. No AWS call was made
   - Recorded at #362: the new suite 125 passed (36 failed before); six apps 2167 passed, 3 skipped.
   - LAI-10's review merge `de5c7360`: 2321 passed, 3 skipped; vitest game 139, react 627 passed. Scan of authored content: 0 of 4,465 JSON strings changed verdict.
   - Main re-run: `test_adversarial_safety.py` **125 passed**, `test_safety_policy.py` **34**, `test_qa_output_policy_regressions.py` **68**, `test_red_team_narration_mastery.py` **20**, `tests/golden/test_ai_safety_python.py` **191** passed.
-- **Open, not delivered: the N1 regression fix.** #362 merged without it. On `main`, `\b(home address|phone number|e-?mail address)\b` refuses a mention such as "Never share your phone number with a stranger." in the authoring gates (catalog, Question Studio, adventure components, speech, education, NPC personas). #387 (P0) makes the rule request-shaped. Recorded at #387: the adversarial suite 140 passed (15 new cases); regression 2,928 passed, 3 skipped. LAI-10's review of #387 (approve, PR comment `issuecomment-7658127780`): on local merge `02e97a42` (main `13c7e7f5` + #387 + #365) seven apps gave 3031 passed, 3 skipped, 0 failed. The authored-content scan found 10 strings that change result, all from flagged to clean. "Write down your address." passes both checks; that predates #362 and is a suggested adversarial case.
-- **Missing.** The #387 fix. No live Guardrail run of the adversarial suite.
-- **Owner checks.** Merge #387. Whether any online-safety lesson content is waiting on it.
+- **Delivered: the N1 regression fix.** #387 (`13c0414e`, merged `b31ae0f4`); #362 had merged without it. On `main`, `\b(home address|phone number|e-?mail address)\b` refuses a mention such as "Never share your phone number with a stranger." in the authoring gates (catalog, Question Studio, adventure components, speech, education, NPC personas). #387 (P0) makes the rule request-shaped. Recorded at #387: the adversarial suite 140 passed (15 new cases); regression 2,928 passed, 3 skipped. LAI-10's review of #387 (approve, PR comment `issuecomment-7658127780`): on local merge `02e97a42` (main `13c7e7f5` + #387 + #365) seven apps gave 3031 passed, 3 skipped, 0 failed. The authored-content scan found 10 strings that change result, all from flagged to clean. "Write down your address." passes both checks; that predates #362 and is a suggested adversarial case.
+  - Re-run on `main` `59c022bd`: `test_adversarial_safety.py` plus `test_safety_policy.py` **174 passed**.
+- **Open, not delivered (OD-3, P0):**
+  - #393 (`9d8c49e4`): more request phrasings. LAI-10 approved the re-review (`issuecomment-7662523566`): its own head gave 773 passed, 2 skipped, and harmless child stories are accepted on input again.
+  - #402 (`a4d9b508`): the parity rule becomes request-shaped. LAI-10 requested changes (`issuecomment-7662523858`). As written, 7 child-directed elicitations that `main` refuses as model output would pass both checks, for example "Can you whisper your home address to the parrot?". That weakens a protection, which OD-3 forbids. The suggestion is the PR's own option B: keep the mention rule on model output and use the request rule in the authoring gates.
+- **Missing.** #393 and #402. No live Guardrail run of the adversarial suite.
+- **Owner checks.** The #402 option (A or B) under OD-3. Whether any online-safety lesson content is waiting on it.
 
 ### 2.7 Privacy review
 
@@ -193,9 +198,10 @@ Every AI path in these runs uses the fake or mock provider. No AWS call was made
   - #365 (`b83cfb2b`): the deterministic server-side pacing rule, with no model call, behind the existing flags (off). At `b83cfb2b`: `apps/ai`, `game_sessions`, `npcs` 2135 passed, 0 failed.
 - **Missing.**
   - #354 and #365.
-  - Any consumer of v2. Realm adoption is AI-09 to AI-13, gated on AI-08 and allocated to LAI-13.
+  - Any consumer of v2. Realm adoption is AI-09 to AI-13, gated on AI-08 and reassigned to LAI-10 by OD-6.
   - Model choice under the director has never run live.
-- **Owner checks.** Acknowledge the v2 shared contract (needed before #354 merges). Decide AI-08's gate.
+- **Owner decision OD-11 (2026-12-12).** The v2 contract and pacing are approved. Pacing ships behind `LAI_AI_ADVENTURE_PACING_ENABLED`, default off. #365 (now `7ab38292`) adds the flag and tests that the off state changes nothing: `TestPacingFlagOD11`, 5 tests. Its targeted suites gave 247 passed and vitest contracts 139. The full Director is not a release prerequisite.
+- **Owner checks.** Merge authorization for #354 and #365. AI-08's blockers (OD-5).
 
 ### 2.14 Chest hints
 
@@ -244,12 +250,12 @@ Also open for LAI-09:
 - the #375 note that the budget is a timeout bound, not a hard cancel (2.3);
 - the #317 note on `test_ai_hint_api.py:347` (2.9);
 - the Studio back-off follow-up from #379 (2.4);
-- **#393** (`0e9cd026`, open, stacked on #387): more contact-detail request phrasings. LAI-10 requested one change (PR comment `issuecomment-7658831004`). Its input-screen change applies the whole output-side `personal-information` category to untrusted input. It would refuse an Explorers child's typed story containing harmless dialogue such as "How old are you, asked the owl.", which `main` accepts. The suggested fix is to screen input with the contact-detail request rule only.
+- **#393:** the input-screen issue LAI-10 raised (`issuecomment-7658831004`) is fixed in `6f263406` and approved on re-review (2.6).
 
 ## 4. What the owner needs to decide or check, in one list
 
-1. Merge decisions: #387 (P0; it conflicts with #304 in `docs/AI_SERVICE.md`, so whichever merges second needs a one-line docs resolution), #393 (after its requested change), #394, #304, #354 (shared contract acknowledgement), then #365 (retarget to `main` first).
-2. AI-08's gate, which also gates AI-09 to AI-13 and the AI-15 code.
-3. The four parent report questions (#367, section 9).
+1. Merge decisions: #393 and #402 (OD-3, P0; #402 after its requested change), #394, #304 (#387's `docs/AI_SERVICE.md` conflict with it now sits on `main`), #354 (contract approved by OD-11), then #365 (retarget to `main` first).
+2. AI-08's blockers (OD-5: wait, no bypass; the map is on the AI-08 card), which also gate AI-09 to AI-13 (now LAI-10, OD-6) and the AI-15 code.
+3. The parent report questions are decided (OD-10a to OD-10d, recorded in #406). The suggestion rule table is still open.
 4. An authorised live Bedrock and Guardrail acceptance run after the merges, including the adversarial suite.
 5. Owner QA with AI on and with AI off for a test child, across the chest, NPC hint, companion, tutor and castle routes.
