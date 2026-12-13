@@ -100,7 +100,7 @@ Navigation: choose a child > Island > Pirate Builder Bay > Treasure Cove (Realms
 | Quaternius Palm Trees | `PalmTree_1/2/3/5` | `nature-palm-tree-{tall,curved,standard,small}` | CC0-1.0, owner-confirmed |
 | Quaternius Barrel | `Barrel.glb` | `prop-wooden-barrel` | CC0-1.0, owner-confirmed |
 | Quaternius Wood Log, Log with Moss, Wood | `WoodLog`, `WoodLog_Moss`, `UI_Wood` | `nature-wood-log`, `nature-wood-log-moss`, `prop-wood-pile` | CC0-1.0, owner-confirmed |
-| Quaternius Ultimate Stylized Nature Pack (`MapleTree_5_2.zip`, `png.zip`, `PalmTree_Leaves.zip`) | bushes, flowers, grass `.gltf` | `nature-bush-*`, `nature-flower-tropical-*`, `nature-grass-*` | CC0-1.0, owner-confirmed |
+| Quaternius Ultimate Stylized Nature Pack (`MapleTree_5_2.zip`, `png.zip`, `PalmTree_Leaves.zip`) | bushes, flowers, grass `.gltf` | `nature-bush-*`, `nature-flower-tropical-*`, `nature-grass-*` | Was CC0-1.0, owner-confirmed. **Quarantined and replaced** by generated `foliage-*` models (OD-18, ASSET-LIC-07, 2026-12-12): no verifiable licence |
 
 Licences: the owner confirmed CC0-1.0 for every pack on 2026-11-14 (`docs/ASSET_LICENCES.md`);
 all 18 models can be published with `--publish --licence-confirmed`.
