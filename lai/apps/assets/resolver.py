@@ -17,6 +17,7 @@ from . import image_profiles, materials
 from .collision import profile_for, runtime_collision
 from .delivery import deliver, ttl
 from .formats import KIND_FAMILY, MODEL
+from .licences import quarantine_reason
 from .models import AssetVersion, VersionStatus
 
 REFERENCE = re.compile(r"^(?P<id>[a-z0-9]+(?:-[a-z0-9]+)*)(?:@(?P<number>[1-9][0-9]{0,5}))?$")
@@ -144,6 +145,11 @@ def _delivery_entry(ref, asset_id, number, asset, pinned) -> dict:
         return {**base, "status": "unavailable"}
     if asset.status == AssetStatus.RETIRED:
         return {**base, "status": "retired"}
+    if quarantine_reason(asset_id) is not None:
+        # Quarantined (`licences.QUARANTINED`, ASSET-QUAR-01): no URL, even for a version
+        # published before the quarantine. `unavailable` is the status every client already
+        # falls back on (its bundled model or a placeholder), so nothing new crosses the API.
+        return {**base, "status": "unavailable"}
     version = pinned.get((asset_id, number)) if number is not None else asset.default_version
     if version is None or version.status not in (VersionStatus.PUBLISHED, VersionStatus.RETIRED):
         return {**base, "status": "unavailable"}

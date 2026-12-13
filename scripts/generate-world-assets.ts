@@ -1935,6 +1935,105 @@ const CASTLE_ASSETS: Record<string, () => Record<string, unknown>> = {
   'npc-quill': npcQuill,
 };
 
+// --- Treasure Cove vegetation (ASSET-LIC-07, owner decision OD-18) ---------
+//
+// Generated stand-ins for the ten Quaternius nature-pack models, which have no
+// verifiable licence (licence audit C2). Each matches the model it replaces at
+// scale 1: the same height, and a footprint the size of the radius
+// `lai/apps/regions/treasure_cove_vegetation.py` spaces it by. The cove's
+// placements do not change, only the asset ids. Decoration only: the cove adds
+// no collider for vegetation, so nothing here changes where a child can walk.
+// Multi-part is fine: `mountInstancedModels` draws one InstancedMesh per part.
+
+const COVE_PLANTS = {
+  leaf: 0x3f8a3c,
+  leafLight: 0x5aa04a,
+  blossom: 0xe07aa8,
+  grassShort: 0x6aa84f,
+  grassMedium: 0x5c9a44,
+  grassTall: 0x4e8a3d,
+  stem: 0x3d7a33,
+  yellow: 0xf2c94c,
+  blue: 0x5b8fd9,
+  pink: 0xe86fa6,
+  purple: 0x9a6bd1,
+} as const;
+
+/**
+ * A rounded bush: a frustum widening upward, capped by a low cone, `height`
+ * tall and `radius` wide. A flowering bush adds a band of blossom round its
+ * widest point.
+ */
+function coveBush(height: number, radius: number, flowering: boolean): Record<string, unknown> {
+  const base = height * 0.55;
+  const parts: MeshPart[] = [
+    {
+      name: 'Bush',
+      primitive: buildCylinderPrimitive(radius, radius * 0.8, base, 9),
+      color: hexToRgb01(COVE_PLANTS.leaf),
+    },
+    {
+      name: 'Crown',
+      primitive: buildConePrimitive(radius, height - base, 9),
+      color: hexToRgb01(COVE_PLANTS.leafLight),
+      translation: [0, base, 0],
+    },
+  ];
+  if (flowering) {
+    const tube = radius * 0.12;
+    parts.push({
+      name: 'Blossom',
+      primitive: buildTorusPrimitive(radius * 0.85, tube, 5, 12),
+      color: hexToRgb01(COVE_PLANTS.blossom),
+      translation: [0, base - tube, 0],
+    });
+  }
+  return assembleGltfDocument({ parts });
+}
+
+/** A flower clump: a leafy cone and one open bloom on top, `height` tall and `radius` wide. */
+function coveFlowers(height: number, radius: number, bloom: number): Record<string, unknown> {
+  const bloomHeight = height * 0.22;
+  return assembleGltfDocument({
+    parts: [
+      {
+        name: 'Leaves',
+        primitive: buildConePrimitive(radius * 0.8, height - bloomHeight, 6),
+        color: hexToRgb01(COVE_PLANTS.stem),
+      },
+      {
+        name: 'Bloom',
+        primitive: buildCylinderPrimitive(radius, radius * 0.45, bloomHeight, 8),
+        color: hexToRgb01(bloom),
+        translation: [0, height - bloomHeight, 0],
+      },
+    ],
+  });
+}
+
+/** A grass tuft: one spiky low-sided cone, `height` tall and `radius` wide. */
+const coveGrass = (height: number, radius: number, color: number) =>
+  singleMeshAsset('Grass', buildConePrimitive(radius, height, 5), color);
+
+/**
+ * Height and footprint radius per id: the replaced models' heights
+ * (`docs/ASSET_LIBRARY.md`) and the radii `treasure_cove_vegetation.py` spaces
+ * them by. The ids sort in the same order as the ones they replace, so the
+ * cove's seeded draw picks the same plant for every placement.
+ */
+const COVE_VEGETATION_ASSETS: Record<string, () => Record<string, unknown>> = {
+  'foliage-bush-small': () => coveBush(0.8, 0.6, false),
+  'foliage-bush-medium': () => coveBush(1.0, 0.72, true),
+  'foliage-bush-large': () => coveBush(1.3, 1.0, true),
+  'foliage-flower-yellow': () => coveFlowers(0.55, 0.26, COVE_PLANTS.yellow),
+  'foliage-flower-blue': () => coveFlowers(0.55, 0.26, COVE_PLANTS.blue),
+  'foliage-flower-pink': () => coveFlowers(0.6, 0.28, COVE_PLANTS.pink),
+  'foliage-flower-purple': () => coveFlowers(0.55, 0.26, COVE_PLANTS.purple),
+  'foliage-grass-short': () => coveGrass(0.35, 0.21, COVE_PLANTS.grassShort),
+  'foliage-grass-medium': () => coveGrass(0.5, 0.36, COVE_PLANTS.grassMedium),
+  'foliage-grass-tall': () => coveGrass(0.9, 0.66, COVE_PLANTS.grassTall),
+};
+
 // --- write everything --------------------------------------------------
 
 const ASSETS: Record<string, () => Record<string, unknown>> = {
@@ -1963,6 +2062,7 @@ const ASSETS: Record<string, () => Record<string, unknown>> = {
   'collectible-gem': collectibleGem,
   ...CASTLE_ASSETS,
   ...WONDERWILD_ASSETS,
+  ...COVE_VEGETATION_ASSETS,
 };
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
