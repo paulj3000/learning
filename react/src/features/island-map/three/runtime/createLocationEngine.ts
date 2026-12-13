@@ -49,6 +49,7 @@ import {
 } from '../assets/assetLoader';
 import { cloneAssetScene } from '../assets/cloneAsset';
 import { preloadScene } from '../assets/scenePreload';
+import { settleSceneHandoff } from './sceneHandoff';
 import {
   createMissingModelPlaceholder,
   MISSING_MODEL_COLOR,
@@ -612,11 +613,19 @@ export function createLocationEngine<R extends RendererLike>(
   // ASSET-ADOPT-01: preload the scene's assets into the scene's asset scope, disposed when the
   // child leaves. The scene id is opaque: the `IslandLocation` slug, or the region id for a
   // region that is not a location (the keys `getLocationAssets` matches).
+  // NAV-ENGINE-PRELOAD-01: once this scene holds its own handles, a portal's handoff scope
+  // (`sceneHandoff.ts`) is freed, so assets both scenes use never dropped to zero in between.
+  const handoffSceneId = manifest.locationSlug ?? manifest.regionId;
   if (deps.assets.preloadScene) {
-    const sceneId = manifest.locationSlug ?? manifest.regionId;
-    void deps.assets.preloadScene(sceneId, assetScope).catch((error: unknown) => {
-      if (!disposed) console.warn(`[location ${manifest.regionId}] preload failed`, error);
-    });
+    const sceneId = handoffSceneId;
+    void deps.assets
+      .preloadScene(sceneId, assetScope)
+      .catch((error: unknown) => {
+        if (!disposed) console.warn(`[location ${manifest.regionId}] preload failed`, error);
+      })
+      .finally(() => settleSceneHandoff(handoffSceneId));
+  } else {
+    settleSceneHandoff(handoffSceneId);
   }
 
   /** D24: a sign's words, drawn in code; disposed with the scene. Null without a 2D canvas. */
