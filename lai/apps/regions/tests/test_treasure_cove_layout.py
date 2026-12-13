@@ -2,9 +2,12 @@
 
 import json
 import math
+from pathlib import Path
 
 import pytest
+from django.conf import settings
 
+from apps.assets.licences import quarantine_reason
 from apps.assets.model_packs import PACKS
 from apps.catalog.importer import import_content
 from apps.regions import treasure_cove_vegetation as VEG
@@ -542,19 +545,34 @@ def test_lying_barrels_and_turned_props_are_authored(layout):
 
 # --- Bushes, flowers and grass (ENV-2, TR-NAT-10/11) -------------------------------------------
 
-VEGETATION_MODELS = {
-    model.asset_id
-    for pack in PACKS.values()
-    if pack.group in ("bushes", "flowers", "grass")
-    for model in pack.models
-}
+#: Generated and bundled since ASSET-LIC-07 (owner decision OD-18); the Quaternius nature pack
+#: they replaced is quarantined.
+VEGETATION_MODELS = set(VEG.BUSHES) | set(VEG.FLOWERS) | set(VEG.GRASS)
 
 
 def plants(layout):
     return layout["vegetation"]
 
 
-def test_every_zone_gets_its_planned_vegetation_from_library_models(layout):
+def test_vegetation_models_are_bundled_generated_files_never_the_quarantined_pack():
+    exported = json.loads((Path(settings.CONTENT_DIR) / "exported" / "assets.json").read_text())
+    bundled = {entry["id"]: entry for entry in exported["assets"]}
+    for asset_id in VEGETATION_MODELS:
+        assert asset_id.startswith("foliage-"), asset_id
+        assert bundled[asset_id]["url"] == f"/models/{asset_id}.gltf"
+        assert bundled[asset_id].get("licence", "original") == "original"
+        assert quarantine_reason(asset_id) is None
+    nature_pack = {
+        model.asset_id
+        for pack in PACKS.values()
+        if pack.group in ("bushes", "flowers", "grass")
+        for model in pack.models
+    }
+    assert len(nature_pack) == len(VEGETATION_MODELS) == 10
+    assert all(quarantine_reason(asset_id) for asset_id in nature_pack)
+
+
+def test_every_zone_gets_its_planned_vegetation_from_generated_models(layout):
     for zone, plan in VEG.PLAN.items():
         for category, count in plan.items():
             made = [p for p in plants(layout) if p["id"].startswith(f"cove-{zone}-{category}-")]

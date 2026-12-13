@@ -13,7 +13,11 @@ The owner's conditions:
 - No global publishing restriction. Legacy remediation and enforcement are a separate task.
 
 One named exception (owner decision D-LIC-2, 2026-12-07): an asset on `QUARANTINED` publishes no
-version at all, whatever its kind, until its provenance is established.
+version at all, whatever its kind, until its provenance is established. It is not delivered
+either (ASSET-QUAR-01): `resolver.resolve` answers `unavailable` and `play_state._deliverable` is
+False, even for a version published before the quarantine or a bundled file.
+`tests/test_quarantine_invariants.py` holds every entry to that and to "no shipped manifest
+names it".
 
 A licence is *verified* when the version's `metadata.provenance.licenceStatus` is `confirmed`
 (an Admin upload with "Licence confirmed by", a pack import whose licence the owner confirmed, or
@@ -47,6 +51,26 @@ QUARANTINED: dict[str, str] = {
         "it is CC-BY-4.0 (dudecon, Sketchfab), an attribution licence ADR-028 bars, and its "
         "licence was never confirmed; the owner chose to replace it with a CC0 feather "
         "(D-LIC-1). Pirate's Leap draws its procedural feather instead (ASSET-LIC-03, OD-9)"
+    ),
+    # Owner decision OD-18 (2026-12-13): the Quaternius nature pack has no verifiable licence
+    # (licence audit C2: no record of where or when its zips were taken, and its License.txt
+    # names another pack). Treasure Cove draws generated stand-ins (`foliage-*`, ASSET-LIC-07).
+    **dict.fromkeys(
+        (
+            "nature-bush-small",
+            "nature-bush-medium",
+            "nature-bush-large",
+            "nature-flower-tropical-yellow",
+            "nature-flower-tropical-blue",
+            "nature-flower-tropical-pink",
+            "nature-flower-tropical-purple",
+            "nature-grass-short",
+            "nature-grass-medium",
+            "nature-grass-tall",
+        ),
+        "its licence cannot be verified (Quaternius nature pack, licence audit C2: the download "
+        "source and date are not recorded); the owner chose to replace it (OD-18). Treasure "
+        "Cove draws generated vegetation instead (ASSET-LIC-07)",
     ),
 }
 
