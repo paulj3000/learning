@@ -8,7 +8,9 @@ here logs text, prompts or model output.
 Ports (duck-typed; only what a kind uses):
 - studio: `studio_model_id` (configured model), `approved_model_ids`, `invoke_model(request)`
   returning an object with `output`, `input_tokens`, `output_tokens`, `guardrail_intervened`,
-  `model_id`, or raising an exception with a string `category`; optional `time_left_ms()`.
+  `model_id`, or raising an exception with a string `category`; optional `time_left_ms()`,
+  `attempt_budget_ms` and `sleep(seconds)` (the back-off between attempts; the Lambda's ports
+  have it, the inline backend's do not).
 - speech: `speech_object_size(key) -> int | None`, `synthesize(text=, text_type=, voice_id=,
   engine=, language=) -> bytes`, `put_speech(key, data)`.
 - asset: `asset_object_size(key) -> int | None`, `read_asset(key, start, length) -> bytes`.
@@ -16,6 +18,7 @@ Ports (duck-typed; only what a kind uses):
   (core/contract.py).
 """
 
+import random
 import re
 
 from . import contract, envelope, probe
@@ -54,6 +57,22 @@ STUDIO_RETRYABLE = frozenset(
     {"TIMEOUT", "THROTTLED", "UNAVAILABLE", "INVALID_RESPONSE", "TRUNCATED"}
 )
 
+#: Transient provider failures: the next attempt waits first (LAI-09), so a throttled or
+#: unavailable Bedrock is not hit again at once. A bad reply (INVALID_RESPONSE, TRUNCATED) is
+#: retried at once: waiting does not make the next generation better.
+STUDIO_BACKOFF_ON = frozenset({"TIMEOUT", "THROTTLED", "UNAVAILABLE"})
+BACKOFF_BASE_SECONDS = 1.0
+BACKOFF_CAP_SECONDS = 8.0
+
+
+def backoff_seconds(retry: int, rand=None) -> float:
+    """The wait before retry `retry` (1 for the second attempt): exponential from
+    BACKOFF_BASE_SECONDS, capped at BACKOFF_CAP_SECONDS, with half of it jittered so chunks
+    throttled together do not retry together."""
+    ceiling = min(BACKOFF_CAP_SECONDS, BACKOFF_BASE_SECONDS * 2 ** (max(1, retry) - 1))
+    return ceiling / 2 + (rand or random.random)() * ceiling / 2
+
+
 _REQUEST_KEYS = {
     "route",
     "system_prompt",
@@ -75,17 +94,28 @@ STUDIO_PAYLOAD_KEYS = {
 }
 
 
-def call_chunk(invoke, max_attempts: int, *, may_retry=None) -> dict:
+def call_chunk(invoke, max_attempts: int, *, may_retry=None, sleep=None, rand=None) -> dict:
     """One Studio chunk: bounded attempts, the same rules in every runner.
 
     `invoke()` returns a model response or raises an exception carrying a string `category`
     (a `ProviderError`); any other exception propagates. Returns `items`, token counts,
     `attempts` and `failure` (a failure category, or "" when the chunk produced items).
+
+    With `sleep` (the Lambda worker passes `time.sleep`), an attempt after a failure in
+    STUDIO_BACKOFF_ON first waits `backoff_seconds`. `may_retry(wait_ms)` is asked before every
+    further attempt, with that wait, and stops the chunk when the wait and a whole attempt no
+    longer fit. Without `sleep` there is no wait (Django's in-process runners).
     """
     chunk = {"items": [], "input_tokens": 0, "output_tokens": 0, "attempts": 0, "failure": ""}
     for _ in range(max(1, max_attempts)):
-        if chunk["attempts"] and may_retry is not None and not may_retry():
-            break
+        if chunk["attempts"]:
+            wait = 0.0
+            if sleep is not None and chunk["failure"] in STUDIO_BACKOFF_ON:
+                wait = backoff_seconds(chunk["attempts"], rand)
+            if may_retry is not None and not may_retry(int(wait * 1000)):
+                break
+            if wait:
+                sleep(wait)
         chunk["attempts"] += 1
         try:
             response = invoke()
@@ -157,13 +187,14 @@ def studio_generate_chunk(payload: dict, ports) -> dict:
     time_left = getattr(ports, "time_left_ms", None)
     timeout_ms = int(getattr(ports, "attempt_budget_ms", 0) or 0)
 
-    def may_retry() -> bool:
-        return time_left is None or time_left() > timeout_ms
+    def may_retry(wait_ms: int = 0) -> bool:
+        return time_left is None or time_left() > timeout_ms + wait_ms
 
     chunk = call_chunk(
         lambda: ports.invoke_model(payload["request"]),
         payload["max_attempts"],
         may_retry=may_retry,
+        sleep=getattr(ports, "sleep", None),
     )
     chunk["items"] = chunk["items"][: payload["want"]]
     chunk.setdefault("model_id", configured)

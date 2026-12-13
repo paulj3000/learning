@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Box3, Group, Mesh, Vector3, type Object3D, type SkinnedMesh } from 'three';
-import { loadAsset } from '../assets/assetLoader';
+import {
+  RIGGED_TEST_CHARACTER_ID as RIGGED,
+  riggedTestCharacterLoader,
+} from '../../../../test/riggedTestCharacter';
 import type { LoadedModel } from './createLocationEngine';
 import type { WorldExtension, WorldExtensionContext } from './extensionRegistry';
 import type { ThreeLocationManifest } from './locationManifest';
@@ -313,25 +316,27 @@ describe('createLocationEngine: assets', () => {
   });
 
   it('gives two placements of one rigged model their own skeletons (LAI-2106)', async () => {
+    const rigged = riggedTestCharacterLoader();
     const [pip] = WELCOME_HARBOR_MANIFEST.npcs;
     const manifest: ThreeLocationManifest = {
       ...WELCOME_HARBOR_MANIFEST,
       npcs: [
-        { ...pip!, entityId: 'master-a', label: 'Master A', assetId: 'npc-harbor-master' },
+        { ...pip!, entityId: 'master-a', label: 'Master A', assetId: RIGGED },
         {
           ...pip!,
           entityId: 'master-b',
           label: 'Master B',
-          assetId: 'npc-harbor-master',
+          assetId: RIGGED,
           position: { x: pip!.position.x + 2, z: pip!.position.z },
         },
       ],
     };
     const harness = mount({
       manifest,
-      // The real bundled rig through the real loader; everything else stays a box.
+      // A real rig (the rigged test character, OD-22) through the real asset loader; everything
+      // else stays a box.
       loadModel: (assetId) =>
-        assetId === 'npc-harbor-master' ? loadAsset(assetId) : Promise.resolve(standingBox()),
+        assetId === RIGGED ? rigged.loadAsset(assetId) : Promise.resolve(standingBox()),
     });
     await harness.engine.ready;
     harness.runFrames(3);
