@@ -13,7 +13,11 @@ The owner's conditions:
 - No global publishing restriction. Legacy remediation and enforcement are a separate task.
 
 One named exception (owner decision D-LIC-2, 2026-12-07): an asset on `QUARANTINED` publishes no
-version at all, whatever its kind, until its provenance is established.
+version at all, whatever its kind, until its provenance is established. It is not delivered
+either (ASSET-QUAR-01): `resolver.resolve` answers `unavailable` and `play_state._deliverable` is
+False, even for a version published before the quarantine or a bundled file.
+`tests/test_quarantine_invariants.py` holds every entry to that and to "no shipped manifest
+names it".
 
 A licence is *verified* when the version's `metadata.provenance.licenceStatus` is `confirmed`
 (an Admin upload with "Licence confirmed by", a pack import whose licence the owner confirmed, or
