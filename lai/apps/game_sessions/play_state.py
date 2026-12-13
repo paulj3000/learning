@@ -58,6 +58,8 @@ class QuestEntry:
     quest: Quest
     status: str  # AVAILABLE, ACTIVE, or COMPLETED
     progress: QuestProgress | None
+    # Items the child owns when the entry was read: names COLLECT's next subject (NAV-ENGINE-03b).
+    owned_item_ids: frozenset[str] = frozenset()
 
 
 def quest_entries(child, quests) -> list[QuestEntry]:
@@ -68,13 +70,13 @@ def quest_entries(child, quests) -> list[QuestEntry]:
     for quest in quests:
         row = progress.get(quest.pk)
         if row is not None:
-            entries.append(QuestEntry(quest, row.status, row))
+            entries.append(QuestEntry(quest, row.status, row, context.owned_item_ids))
         elif (
             quest.active
             and child.age_band in quest.age_bands
             and engine.conditions_hold(quest.source.get("prerequisites", []), context)
         ):
-            entries.append(QuestEntry(quest, "AVAILABLE", None))
+            entries.append(QuestEntry(quest, "AVAILABLE", None, context.owned_item_ids))
     return entries
 
 

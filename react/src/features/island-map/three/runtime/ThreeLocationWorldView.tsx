@@ -89,6 +89,11 @@ import {
   type SprintModePreference,
   type CameraMode,
 } from '@lai/game-engine/camera';
+import {
+  loadGuidancePreference,
+  saveGuidancePreference,
+  type GuidancePreference,
+} from '@lai/game-engine/navigation';
 import type { PlayerAvatarModel } from '../playerAvatarCatalog';
 import type { LoadedModel } from './extensionRegistry';
 
@@ -322,6 +327,14 @@ export function ThreeLocationWorldView({
   // GitHub #221: guidance toward the next activity, only where the manifest opts in.
   const guidanceOn = readyManifest?.guidance?.nextActivity === true;
   const [guideTarget, setGuideTarget] = useState<string | null>(null);
+  // NAV-ENGINE-03c: the child's own guidance choice on this device ("default" follows the band).
+  const [guidancePreference, setGuidancePreferenceState] = useState<GuidancePreference>(() =>
+    loadGuidancePreference(childId),
+  );
+  const chooseGuidancePreference = (preference: GuidancePreference) => {
+    setGuidancePreferenceState(preference);
+    saveGuidancePreference(childId, preference);
+  };
   const guide = useMemo(
     () =>
       guidanceOn && engine
@@ -331,9 +344,10 @@ export function ThreeLocationWorldView({
               setGuideTarget(shown ? entityId : null);
             },
             pulse: (seconds?: number) => engine.guide?.pulse(seconds),
+            preference: guidancePreference,
           }
         : null,
-    [guidanceOn, engine],
+    [guidanceOn, engine, guidancePreference],
   );
   const guideBearing = useCallback(() => engineRef.current?.guide?.bearing() ?? null, []);
   /*
@@ -755,6 +769,30 @@ export function ThreeLocationWorldView({
       ))}
     </fieldset>
   ) : null;
+  // NAV-ENGINE-03c: where the scene offers guidance, the child (or a grown-up) chooses how much.
+  const guidanceSetting = guide ? (
+    <fieldset className={styles.cameraSetting}>
+      <legend>Show the way to my next goal</legend>
+      {(
+        [
+          ['default', 'Usual for me'],
+          ['on', 'Always show'],
+          ['off', 'Do not show'],
+        ] as const
+      ).map(([preference, label]) => (
+        <label key={preference} className={styles.cameraSettingOption}>
+          <input
+            type="radio"
+            name="guidance"
+            value={preference}
+            checked={guidancePreference === preference}
+            onChange={() => chooseGuidancePreference(preference)}
+          />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  ) : null;
   const gameplayMenus: GameplayMenu[] = [
     {
       id: 'explore',
@@ -799,7 +837,7 @@ export function ThreeLocationWorldView({
         </>
       ),
     },
-    ...(cameraSetting || sprintSetting
+    ...(cameraSetting || sprintSetting || guidanceSetting
       ? [
           {
             id: 'settings',
@@ -810,6 +848,7 @@ export function ThreeLocationWorldView({
               <>
                 {cameraSetting}
                 {sprintSetting}
+                {guidanceSetting}
               </>
             ),
           },

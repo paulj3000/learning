@@ -79,7 +79,8 @@ Everything needed to build the region for this child, and the child's state in i
               "stages": [{"id": "open-the-chest", "title": "Open the treasure chest", "complete": false,
                           "objectives": [{"id": "treasure-cove-open-chest",
                                           "label": "Open the treasure chest in the cove",
-                                          "optional": false, "complete": false}]}]}],
+                                          "optional": false, "complete": false,
+                                          "subject": "world-change:TREASURE_RUSH_COVE_CHEST_OPENED"}]}]}],
   "session": null,
   "worldChanges": []
 }
@@ -88,6 +89,12 @@ Everything needed to build the region for this child, and the child's state in i
 - `quests` lists the region's offered quests (`WorldRegion.offered_quests`) the child has
   started, plus published ones they may accept now (`status: "AVAILABLE"`). Ineligible quests
   are omitted.
+- `quests[].stages[].objectives[].subject` (NAV-ENGINE-03b, additive) names what the objective
+  points the child at, as `<kind>:<id>` with authored ids only: `npc:`, `item:`, `adventure:`,
+  `world-change:`, `place:` or `discovery:` (`game/src/navigation/objectiveIds.ts`). It is `null`
+  for a complete objective, `LEARN`, an unknown kind or a missing id; `COLLECT` names the first
+  listed item the child does not own yet. Guidance uses it to find a place to point at; it never
+  decides access, and it carries no child data.
 - `chests[].isOpen` comes from the child's world changes; `challengeAvailable` is false when no
   published challenge exists for the child's age band (show the chest closed and unusable).
 - `session` is the child's open session in this region, if any.

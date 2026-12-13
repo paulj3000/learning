@@ -28,6 +28,7 @@ const engine = vi.hoisted(() => ({
   /** LAI-JMP-01a: the perspective the fake engine is in. */
   mode: 'third-person' as 'first-person' | 'third-person',
   setSprintMode: vi.fn(),
+  guideSetTarget: vi.fn(() => true),
 }));
 
 vi.mock('./createLocationEngine', () => ({
@@ -54,6 +55,7 @@ vi.mock('./createLocationEngine', () => ({
         camera: { allowModeSwitch: true },
         locomotion: { sprintEnabled: true },
         setSprintMode: engine.setSprintMode,
+        guide: { setTarget: engine.guideSetTarget, pulse: vi.fn(), bearing: () => null },
         setCameraMode: (mode: 'first-person' | 'third-person') => {
           engine.mode = mode;
           options.onCameraModeChange?.(mode);
@@ -623,6 +625,52 @@ describe('ThreeLocationWorldView sprint setting (running & sprinting)', () => {
     expect(engine.setSprintMode).toHaveBeenCalledWith('toggle');
     expect(window.localStorage.getItem('lai:sprint-mode:child-1')).toBe('toggle');
     window.localStorage.clear();
+  });
+});
+
+describe('ThreeLocationWorldView guidance setting (NAV-ENGINE-03c)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    getWorldStateMock.mockResolvedValue({
+      discoveredIds: [],
+      metCharacterIds: [],
+      lastCheckpointId: undefined,
+    });
+    listAllWorldChangesMock.mockResolvedValue([]);
+    vi.mocked(getInventory).mockResolvedValue({ ownedItemIds: [], grantedRuleIds: [] });
+    vi.mocked(listQuestStates).mockResolvedValue([]);
+    vi.mocked(getCompanionProfile).mockResolvedValue(null);
+  });
+
+  const GUIDED: ThreeLocationManifest = { ...TEST_COVE, guidance: { nextActivity: true } };
+
+  it('offers usual, always or never where the scene guides, and remembers the choice per child', async () => {
+    renderView(GUIDED.regionId, repositoryOf(WELCOME_HARBOR_MANIFEST, GUIDED));
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    const group = await screen.findByRole('group', { name: 'Show the way to my next goal' });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Usual for me' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Do not show' }));
+    expect(screen.getByRole('radio', { name: 'Do not show' })).toBeChecked();
+    expect(window.localStorage.getItem('lai:guidance:child-1')).toBe('off');
+    await userEvent.click(screen.getByRole('radio', { name: 'Usual for me' }));
+    // "Usual" stores nothing, so a later change to the band profiles reaches this child.
+    expect(window.localStorage.getItem('lai:guidance:child-1')).toBeNull();
+  });
+
+  it('starts from the saved choice', async () => {
+    window.localStorage.setItem('lai:guidance:child-1', 'on');
+    renderView(GUIDED.regionId, repositoryOf(WELCOME_HARBOR_MANIFEST, GUIDED));
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    expect(await screen.findByRole('radio', { name: 'Always show' })).toBeChecked();
+  });
+
+  it('shows no guidance choice where the scene does not guide', async () => {
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    await screen.findByRole('radio', { name: 'Hold Shift' });
+    expect(screen.queryByRole('group', { name: 'Show the way to my next goal' })).toBeNull();
   });
 });
 

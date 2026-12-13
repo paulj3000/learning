@@ -204,6 +204,8 @@ class QuestStatusEntry:
     quest: Quest
     status: str  # LOCKED, AVAILABLE, ACTIVE, COMPLETED
     progress: QuestProgress | None
+    # Items the child owns when the entry was read: names COLLECT's next subject (NAV-ENGINE-03b).
+    owned_item_ids: frozenset[str] = frozenset()
 
 
 def quest_status_entries(child, quests) -> list[QuestStatusEntry]:
@@ -216,11 +218,11 @@ def quest_status_entries(child, quests) -> list[QuestStatusEntry]:
             continue
         row = progress.get(quest.pk)
         if row is not None:
-            entries.append(QuestStatusEntry(quest, row.status, row))
+            entries.append(QuestStatusEntry(quest, row.status, row, context.owned_item_ids))
         elif engine.conditions_hold(quest.source.get("prerequisites", []), context):
-            entries.append(QuestStatusEntry(quest, "AVAILABLE", None))
+            entries.append(QuestStatusEntry(quest, "AVAILABLE", None, context.owned_item_ids))
         else:
-            entries.append(QuestStatusEntry(quest, "LOCKED", None))
+            entries.append(QuestStatusEntry(quest, "LOCKED", None, context.owned_item_ids))
     return entries
 
 

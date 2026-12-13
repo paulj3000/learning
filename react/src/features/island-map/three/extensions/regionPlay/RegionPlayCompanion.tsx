@@ -43,6 +43,7 @@ import {
   questObjective,
   shouldCelebrate,
 } from '../../../../region-play/regionPlayUi';
+import { chooseGuideTarget } from '../../../../region-play/objectiveGuide';
 import { adventurePath, useAdventureLaunch } from '../../../../region-play/useAdventureLaunch';
 import { usePlayerProgress } from '../../../../region-play/usePlayerProgress';
 import {
@@ -131,6 +132,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
     bus,
     refreshWorld,
     guide,
+    ageBand,
   } = props;
   // Sound (SM-P3): registered first so every moment below finds its player. Silent without audio.
   const audio = useTreasureRushAudio({
@@ -222,14 +224,35 @@ function RegionPlayGame(props: LocationCompanionProps) {
   }, [bootstrap]);
   // GitHub #221: mark the next activity's entity (opt-in, `guidance.nextActivity`). When the next
   // step changes (a puzzle solved, a world change opened the way), the new one pulses.
-  const guideEntity = areaStep?.entityId ?? null;
+  // NAV-ENGINE-03c: the next quest objective's place comes first when it stands here; the child's
+  // preference and band decide whether anything is marked, and whether a new mark pulses.
+  const guideChoice = useMemo(
+    () =>
+      chooseGuideTarget({
+        bootstrap: bootstrap ?? null,
+        regionId,
+        band: ageBand,
+        preference: guide?.preference ?? 'default',
+        nextPuzzleEntityId: areaStep?.entityId ?? null,
+      }),
+    [bootstrap, regionId, ageBand, guide?.preference, areaStep],
+  );
+  const guideEntity = guideChoice.entityId;
+  const guidePulses = guideChoice.pulseOnChange;
   const guidedBefore = useRef<string | null>(null);
   useEffect(() => {
     if (!guide) return;
     guide.setTarget(guideEntity);
-    if (guideEntity && guidedBefore.current && guidedBefore.current !== guideEntity) guide.pulse();
+    if (
+      guidePulses &&
+      guideEntity &&
+      guidedBefore.current &&
+      guidedBefore.current !== guideEntity
+    ) {
+      guide.pulse();
+    }
     guidedBefore.current = guideEntity;
-  }, [guide, guideEntity]);
+  }, [guide, guideEntity, guidePulses]);
   useEffect(() => () => guide?.setTarget(null), [guide]);
   useEffect(() => {
     setQuestCue?.(cue);

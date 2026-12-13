@@ -8,3 +8,5 @@ export * from './guidedMode';
 export * from './worldGraph';
 export * from './graphValidation';
 export * from './objectiveGuidance';
+export * from './objectiveJoin';
+export * from './guidancePreference';
