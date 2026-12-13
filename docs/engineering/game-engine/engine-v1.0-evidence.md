@@ -88,17 +88,18 @@ adds an `adoptBox` row. Every change is additive, so none needs a new contract v
 
 ## 4. Open engine PRs and merge order
 
-All six are based on `main` and are not stacked. Each contains `main` `0c1bc0f6`; on 2026-12-13
+**Status: all six are Ready for Owner Merge Approval** (2026-12-13): CI green on all three jobs
+and a peer approval at the exact head below. All six are based on `main` and are not stacked. Each contains `main` `0c1bc0f6`; on 2026-12-13
 each still merges cleanly onto `main` `fae774bd`, so none was re-merged (a re-merge would reset
 the reviews). Section 2's counts were taken on the `66d91987` merges.
 
 | Order | PR | Head | Review | Note |
 |---|---|---|---|---|
-| 1 | #388 GE-PHYS-01 provider collision | `3434a796` | LAI-14 (no blocking findings) and LAI-12 (collision queries: approve at this head; three non-blocking nits) | Merges cleanly onto `main` |
-| 2 | #399 GE-NAV-VAL-01 stairs reach | `1903dd89` | LAI-14 approved the direction; LAI-12 requested changes at `1732d93b` (reach measured to the whole footprint of a door in a long wall), fixed at `1903dd89` (reach by inset, long-wall test); re-review requested | Clean after #388 |
-| 3 | #369 GE-ZONE-01 zone events | `4ced0e9e` | LAI-14 approved `834940e4`; its findings (entries before exits as the runtime, dispose, adoption rule) fixed at `4ced0e9e`; re-review requested | Clean after #388 and #399 |
-| 4 | #306 GE-ER-10 carry and deposit | `2747b4eb` | LAI-14 approved `80d76d78`; its findings (dispose test, spawn inside an auto-deposit zone, `RECOVERY` doc) fixed at `2747b4eb`; re-review requested | After #369, a one-line conflict in `components/registration.test.ts` (both append to the capability list): needs a `main` merge |
-| 5 | #315 GE-ER-11 mechanisms | `77084e9c` | LAI-14 approved `8d39d096`; its three mutation gaps now have tests, and the resume and parity docs are fixed at `77084e9c`; re-review requested | Same one-line conflict after #306 |
-| 6 | #408 GE-HOST-DUP-01 register (docs) | `1b641974` | LAI-14 approved `d2143a7d`; its findings (importer count 23, #384 parked, #410's Python counterparts and guards) fixed at `1b641974`; re-review requested | Clean in any order |
+| 1 | #388 GE-PHYS-01 provider collision | `3434a796` | Approved at this head by LAI-14 and LAI-12 (collision queries; three non-blocking nits for after merge) | Merges cleanly onto `main` |
+| 2 | #399 GE-NAV-VAL-01 stairs reach | `1903dd89` | Approved at this head by LAI-14 and LAI-12 (LAI-12's long-wall reach finding at `1732d93b` fixed here: reach by inset) | Clean after #388 |
+| 3 | #369 GE-ZONE-01 zone events | `4ced0e9e` | Approved at this head by LAI-14 (entries before exits as the runtime, dispose test, adoption rule) | Clean after #388 and #399 |
+| 4 | #306 GE-ER-10 carry and deposit | `2747b4eb` | Approved at this head by LAI-14 (dispose test, spawn inside an auto-deposit zone refused, `RECOVERY` doc) | After #369, a one-line conflict in `components/registration.test.ts` (both append to the capability list): needs a `main` merge |
+| 5 | #315 GE-ER-11 mechanisms | `77084e9c` | Approved at this head by LAI-14 (three mutation gaps now tested; resume and parity docs) | Same one-line conflict after #306 |
+| 6 | #408 GE-HOST-DUP-01 register (docs) | `1b641974` | Approved at this head by LAI-14 (supersedes LAI-14's #410) | Clean in any order |
 
 GE-TIDY-01 (#428) and this PR are independent of the six.
