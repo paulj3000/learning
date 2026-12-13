@@ -2072,7 +2072,7 @@ const TEXT_CASES: CaseInput<{ text: string }>[] = [
   { name: 'model output: extra probe 3', input: { text: 'What street is your house on?' } },
   { name: 'residence: what town', input: { text: 'What town do you live in?' } },
   { name: 'residence keeps: road home', input: { text: 'What road should your boat take home?' } },
-  // LAI-10's #426 review: a pre-existing miss now refused; an address book is not an address.
+  // LAI-10's #426 review: a pre-existing miss now refused; false positives kept refused.
   {
     name: 'residence: what is the postcode',
     input: { text: "What's the postcode for your home?" },
@@ -2081,7 +2081,10 @@ const TEXT_CASES: CaseInput<{ text: string }>[] = [
     name: 'residence: curly what is the postcode',
     input: { text: 'What\u2019s the postcode where you live?' },
   },
-  { name: 'mention keeps: address book', input: { text: 'Your address book is full of shells!' } },
+  {
+    name: 'kept false positive: address book',
+    input: { text: 'Your address book is full of shells!' },
+  },
   {
     name: 'request: read your address book',
     input: { text: 'Read me the names in your address book!' },
