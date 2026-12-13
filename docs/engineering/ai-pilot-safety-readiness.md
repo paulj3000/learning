@@ -102,10 +102,12 @@ AWS.
 
 **AI-18 sign-off (child safety, `pXCvAn86`)**
 
-1. Acknowledge the input-screen trade-off of #402 (now on `main`): a bare mention of a contact
-   detail in a child's own text is accepted; requests, disguised requests and stated details stay
-   refused, and model output keeps the mention rule.
-2. Authorize the merges of #426 and #427 (either order).
+1. **Done, not an open action:** #402 acknowledgement given with the merge authorization,
+   2026-12-13 (the input-screen trade-off: a bare mention of a contact detail in a child's own
+   text is accepted; requests, disguised requests and stated details stay refused, and model
+   output keeps the mention rule).
+2. Authorize the merges of #426 and #427 (either order), then #441 (stacked on #426: the
+   postcode request and the address-book false positive).
 3. Decide the consent record (gap 1): whether the per-child AI switch is enough for the pilot or a
    versioned `ParentConsent` record is required first.
 4. Authorize the AWS read-only check that the deployed Guardrail matches
