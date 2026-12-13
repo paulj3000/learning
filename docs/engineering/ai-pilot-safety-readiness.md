@@ -44,8 +44,9 @@ live AI rollout (ENG-V1-00). Written by LAI-09 on 2026-12-12 from local, read-on
    check.
 3. **Cost alarms:** the `ai.cost` v1 alarms are documented but not defined in CDK on `main`
    (AI-17). Defined in draft #424.
-4. **Lambda Studio worker:** no privacy review in jobs mode and no back-off on retries. Needs a
-   coordinated worker release.
+4. **Lambda Studio worker:** no privacy review in jobs mode and no back-off on retries. Fixed in
+   draft #434 (the worker vendors and runs `providers/privacy.py`; a jittered, capped back-off
+   between chunk attempts). Needs a coordinated worker release after merge.
 5. ~~**Personal-information request phrasings and disguises** on model output and input
    (OD-3).~~ **Closed on `main` `66d91987`** by #393 and #402. Follow-ups #426 (three more
    probes) and #427 (a SafetyEvent when the contract refuses a personal-information request) are
@@ -64,12 +65,13 @@ State on 2026-12-13, `main` `66d91987`. Peer reviews are by LAI-10 and are not o
 
 | Gap | PR | Head | State |
 |---|---|---|---|
-| Breaker single-probe lease, fallback privacy refusal | #394 | `9d040a86` | approved (own changes unchanged since `4ad93ba9`) |
-| Settings declared in `base.py` (AI-20) | #304 | `2c908029` | open |
-| 3: `ai.cost` v1 alarms in CDK | #424 | `7186021e` | approved; deploy is an owner approval |
-| Local load test against the fake provider | #425 | `03b8295b` | approved |
+| Breaker single-probe lease, fallback privacy refusal | #394 | `3ac0e528` | approved (own changes unchanged since `4ad93ba9`; main merged in) |
+| Settings declared in `base.py` (AI-20) | #304 | `13f5a691` | open (main merged in) |
+| 3: `ai.cost` v1 alarms in CDK | #424 | `04c69f8d` | approved at `7186021e`, main merged in since; deploy is an owner approval |
+| Local load test against the fake provider | #425 | `9edad9fd` | approved at `03b8295b`, main merged in since |
 | 5 follow-up: three more probes refused | #426 | `f7c50dc3` | approved |
 | 5 follow-up: SafetyEvent on a contract refusal of a personal-information request | #427 | `ba60bc08` | approved |
+| 4: Lambda Studio worker privacy review and back-off | #434 | `a21d61b1` | draft, awaiting peer review |
 
 ## 4. Tests needed before pilot
 
@@ -108,8 +110,8 @@ AWS.
    versioned `ParentConsent` record is required first.
 4. Authorize the AWS read-only check that the deployed Guardrail matches
    `infra/lib/aiGuardrailStack.ts` (gap 2).
-5. Decide whether the Lambda Studio worker gaps (gap 4, staff authoring only) block the pilot or
-   follow it.
+5. Authorize the merge of #434 (gap 4, staff authoring only) and its worker release, or decide
+   that it follows the pilot.
 6. Authorize and attend the budgeted live red team (gap 6), recorded with model and Guardrail
    versions.
 7. Browser QA with AI on and AI off for a test child across the companion, tutor, NPC hint,
