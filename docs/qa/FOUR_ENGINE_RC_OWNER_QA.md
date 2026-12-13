@@ -42,9 +42,14 @@ agent, shown in brackets after each section title. Do not record child data in n
 **What the candidate holds.** Several checks need PRs that are not in the candidate yet. Each such
 check names its PR.
 - If that PR isn't listed in the composition record, record **N/A (not in candidate)**, not a FAIL.
-- On `92211a5b` the candidate is `main` `0dcc4d5b` plus #388, #381, #403, #443, #396 and #383.
-- The navigation stack is not in it yet: #313, #323, #325, #328, #318, #326, #327, #314, #376,
-  #397, #398, #405, #378 and #438. It joins once those PRs are peer-reviewed at their heads.
+- On `4c609ef7` the candidate is `main` `810d3ba0` (which includes #411, #415 and #446) plus:
+  - navigation: #314, #398, #405, #313, #323, #325, #328, #376, #397, #378, #318, #326, #327;
+  - game: #388;
+  - asset: #414, #444, #381, #403, #443;
+  - realm: #396, #383, #404.
+- Not yet in it: #438 (NAV-13, NAV-14 and PRG-5), #399 (MOV-4), #369 (MOV-5), #306 and #315
+  (MOV-6), #400 (RLM-2, PRG-3) and #386 (section 5's document).
+- For each PR's head and review, see the composition record.
 
 ## 1. AI dependency-unblocking tests (LAI-09, LAI-10)
 
@@ -107,6 +112,25 @@ Back/Forward, session expiry, scene-transition recovery, duplicate controls and 
 navigation. NAV-12 to NAV-14 are backed by `objectiveGuide.test.ts`,
 `ThreeLocationWorldView.test.tsx` and `objectiveJoin.test.ts`.
 
+Reviewer notes to check by hand (peer reviews, 2026-12-13):
+
+| Id | Check | Pass | Source | Mark |
+|---|---|---|---|---|
+| NAV-15 | Integrate and test #323 together with #328 | Back from 3D play keeps or releases full screen as #328 specifies, never half-way | LAI-14 on the guard stack (P3-6) | CURRENT |
+| NAV-16 | With unsaved writing, use an in-world way out other than the World Action Panel (a door or a portal) | Known gap N1: only the World Action Panel warns today. Record what happens; a missing warning is the known N1 item for LAI-12, not a new defect | LAI-14 | CURRENT |
+| NAV-17 | As a Pathfinder, compare the warning's "Put it on the shelf" with the page's "I am finished" | Owner wording decision. Note which wording to keep | LAI-14 | CURRENT |
+| NAV-18 | Real-browser Back/Forward and full-screen re-entry on the RC | As NAV-5 and NAV-6 in a real browser. The automated checks are headless only | LAI-14 | CURRENT |
+| NAV-19 | In Storykeeper Castle, walk to the painted wall | The red and blue pads sit on the only walk to the wall, and standing on one for 0.7 s gives that answer. Decide whether that is acceptable | LAI-14 on #314 | CURRENT |
+| NAV-20 | Open a locked secret Place by URL as another family's child, then as a sibling | Both see the same 404 as an unknown Place. The automated cross-family tests cover only bootstrap and session (#318) and only siblings on Place routes (#326) | LAI-14 on #318, #326 | CURRENT |
+| NAV-21 | Open Bolt's Workshop 3D while it is locked | The view renders nothing in 3D and shows text and an optional link, with no redirect. No view-level test covers the 404 render | LAI-14 on #327 | CURRENT |
+| NAV-22 | A Place gated by Island travel or seasonal rules | #326's Place gate does not apply those rules; record whether the Place opens when the Island says it shouldn't | LAI-14 on #326 | CURRENT |
+| NAV-23 | Enter each realm through a typed portal, then trigger each authored world change and re-enter | The child spawns on clear ground every time. The gate checks spawns only before any world change, and `entrySpawn` isn't read yet (the registry's spawn runs) | LAI-11 on #405 | CURRENT |
+
+Known engine follow-ups (not Owner QA passes): #376's two expected failures pin real defects in
+`canAccessDestination`. A truthy non-boolean `open` reads as open, and a reply with no lists
+throws. The network reader refuses those replies first, so children aren't affected today
+(LAI-14).
+
 ## 3. Movement, physics and checkpoints (LAI-11, LAI-14)
 
 The full step list is `docs/engineering/integration/owner-walkthrough-movement-platforming.md`,
@@ -134,10 +158,11 @@ and 4.
 | AST-3 | In Django admin (assets), open the licence report | No quarantined asset is published or delivered (#439). The feather and the Quaternius characters are quarantined or removed (#412, #419) | main | CURRENT |
 | AST-4 | In Django admin, upload a model over 2 MB or over the triangle budget, then validate it (#381) | Validation shows an "advisory" budget warning, and the upload is not refused (OD-1) | #381 (in candidate) | CURRENT |
 | AST-5 | Run `manage.py asset_licence_audit --declared --release-evidence --as-of 2026-12-13` | Every declared asset has complete OD-7 evidence except the listed quarantined ones | #414, #444 | CURRENT |
-| AST-6 | Talk to each realm NPC (Pip, Keeper Quill, the Harbor Master, Professor Ember, the North Pole elves) | The idle and talk animations play. A missing clip falls back to idle without freezing. Captions show when muted | main; #411, #415 for Firepeak | CURRENT |
+| AST-6 | Talk to each realm NPC (Pip, Keeper Quill, the Harbor Master, Professor Ember, the North Pole elves) | The idle and talk animations play. A missing clip falls back to idle without freezing. Captions show when muted | main (#411 and #415 are on main) | CURRENT |
 | AST-7 | Treasure Cove vegetation (#417) and Firepeak and North Pole registry and collision (#383, #396) | The generated vegetation, Firepeak registry and North Pole collision models render. The child can't walk through trees or houses | main; #383, #396 (in candidate) | CURRENT |
 | AST-8 | Pick up the coconut and use its ability | The ability is still granted (OD-13) | #404 | CURRENT |
 | AST-9 | Assets served from S3 and CloudFront after an authorized release, following the data steps in #395's deploy checklist | Same as AST-1 on the deployed site | main | FUTURE |
+| AST-10 | Publish a Firepeak NPC model with no Idle clip in a test catalogue | A release warning names the missing clip. Known: without Idle the NPC holds its bind pose (tracked follow-up from LAI-11 on #415) | LAI-11 on #415 | CURRENT |
 
 ## 5. Realm walkthroughs (LAI-14, #386)
 
