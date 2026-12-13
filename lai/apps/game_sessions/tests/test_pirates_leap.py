@@ -300,9 +300,14 @@ def test_a_wrong_answer_never_opens_the_chest(play):
     assert right(issued["attemptId"]) is not None
 
 
-def test_the_feather_names_its_model_once_imported_and_keeps_a_childs_find(play):
+def test_the_feather_names_its_model_once_imported_and_keeps_a_childs_find(play, monkeypatch):
     """Feather defect: the placement gains the `feather` model when the asset exists; its id,
-    pickup key and reward are unchanged, so a feather already found stays found."""
+    pickup key and reward are unchanged, so a feather already found stays found.
+
+    `feather` is quarantined (ASSET-LIC-03), so the seed never links it (ASSET-QUAR-01). The
+    linking itself is kept for the owner's CC0 replacement (D-LIC-1), so this test lifts the
+    quarantine once the asset exists to prove it."""
+    from apps.assets import licences
     from apps.catalog.models import ContentAsset
     from apps.regions.models import WorldObjectPlacement
 
@@ -318,6 +323,11 @@ def test_the_feather_names_its_model_once_imported_and_keeps_a_childs_find(play)
     ContentAsset.objects.create(
         asset_id="feather", kind="prop", category="prop", display_name="Feather", origin="DJANGO"
     )
+    # Quarantined: the asset exists, and still nothing links.
+    assert leap.link_feather_model(region) is False
+    feather.refresh_from_db()
+    assert feather.asset_id == ""
+    monkeypatch.delitem(licences.QUARANTINED, "feather")  # a cleared replacement
     assert leap.link_feather_model(region) is True
     feather.refresh_from_db()
     assert feather.asset_id == "feather"
