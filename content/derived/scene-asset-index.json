@@ -28,8 +28,8 @@
         "door",
         "ground-tile",
         "rock",
-        "npc-harbor-master",
-        "npc-professor-ticktock"
+        "npc-pip",
+        "npc-quill"
       ]
     },
     {
@@ -90,7 +90,7 @@
         "star-carving",
         "moon-carving",
         "npc-quill",
-        "npc-professor-ticktock",
+        "npc-pip",
         "story-plate-choice",
         "story-plate-ending",
         "story-plate-problem",

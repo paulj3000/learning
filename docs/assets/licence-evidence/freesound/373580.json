@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/sgossner/sounds/373580/",
+  "soundId": 373580,
+  "retrievedAt": "2026-12-13T04:07:49Z",
+  "pageSha256": "dc7c5cec0417331c5a993b9a72251f80fe2b2cfbc9b9ce8fd84494295ec695ee",
+  "page": {
+    "title": "Marimba - C5 (Marimba_hit_Outrigger_C4_loud_01.wav)",
+    "author": "sgossner",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Marimba - C5 (Marimba_hit_Outrigger_C4_loud_01.wav) by sgossner\" />",
+    "<meta property=\"og:audio:artist\" content=\"sgossner\" />",
+    "<meta property=\"og:audio:title\" content=\"Marimba - C5 (Marimba_hit_Outrigger_C4_loud_01.wav)\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/sgossner/sounds/373580/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/373/373580_2475994-hq.mp3",
+    "retrievedAt": "2026-12-13T04:07:50Z",
+    "sha256": "90b0b4b3fec1fda38bc151ca59da37626802ae17abb4931e09c28301967da78c",
+    "bytes": 63124
+  }
+}
