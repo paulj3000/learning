@@ -107,6 +107,31 @@ licence-bearing parts are what the captures hold.
 together: every declared source has a capture, the licence and creator agree, and the hashes are
 equal.
 
+## Acquisition dates in the pack declarations (ASSET-LIC-12, 2026-12-13)
+
+Each declared model and sound records, in its provenance:
+- `obtainedOn`: when it was obtained;
+- `obtainedOnSource`: how that date is known;
+- `licenceEvidenceArchive`: its file here;
+- `evidenceArchivedOn`: when that file was taken.
+
+The rules come from the manager's OD-20 ruling, and `lai/apps/assets/acquisition.py` states them.
+
+| Declared assets | `obtainedOn` | Source | Evidence here (archived on) |
+|---|---|---|---|
+| Palm trees, barrel, wood (8) | 2026-11-14 | `ledger-download` ("The owner downloaded and supplied them on 2026-11-14") | each model's `poly-pizza/` capture (2026-12-13) |
+| `campfire` | 2026-11-15 | `ledger-download` ("Supplied by the owner on 2026-11-15"; the zip is dated 2026-11-15) | `kenney-survival-kit/License.txt` (2026-12-12) |
+| TR2 first batch (5) | 2026-11-29 | `ledger-download` ("LAI 07 downloaded the GLBs from Poly Pizza on 2026-11-29") | `poly-pizza/` captures (2026-12-13) |
+| TR2 second batch (3) | 2026-11-30 | `ledger-check` (approximate: only the licence check is recorded) | `poly-pizza/` captures; `tr2-bouncing-coconut`: `kenney-food-kit/License.txt` (2026-12-13) |
+| TR2 third batch (2) | 2026-12-01 | `ledger-check` | `poly-pizza/` captures (2026-12-13) |
+| Creek sounds, P0 batch (12) | 2026-11-29 | `ledger-check` | `freesound/` captures (2026-12-13) |
+| Creek sounds, second batch (11) | 2026-11-30 | `ledger-check` | `freesound/` captures (2026-12-13) |
+| Cove sounds (10) | 2026-12-01 | `ledger-check` | `freesound/` captures (2026-12-13) |
+
+Git history gives no better date: each pack was first committed on or after its check date, and
+no commit records a download. The 2026-12-13 re-verification is never an `obtainedOn`.
+`lai/apps/assets/tests/test_acquisition_dates.py` holds every record to its capture or licence file.
+
 ## What is not archived yet (needs the owner)
 
 Nothing for the packs, poly.pizza or Freesound: OD-20 and OD-21 covered them. The 10 Quaternius

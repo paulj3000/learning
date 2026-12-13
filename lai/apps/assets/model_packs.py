@@ -43,8 +43,17 @@ from django.utils.text import slugify
 from apps.catalog.models import AssetCategory, AssetOrigin, AssetStatus, ContentAsset
 
 from . import gltf_prep, services
+from .acquisition import (
+    LEDGER_CHECK,
+    LEDGER_DOWNLOAD,
+    REVERIFIED_ON,
+    acquisition_record,
+    pack_licence,
+    poly_pizza_capture,
+)
+from .collision import ensure_default_collision
 from .importer import refusal_entry
-from .models import AssetVersion, CollisionProfile, VersionStatus
+from .models import AssetVersion, VersionStatus
 
 PIPELINE_VERSION = 1
 # The largest source file or archive member this reads into memory.
@@ -70,6 +79,8 @@ CC0 = {
     "licenceLegalCodeText": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
 }
 LICENCE_VERIFIED_ON = "2026-11-14"
+#: The ledger: "The owner downloaded and supplied them on 2026-11-14" (ASSET-LIC-12).
+OWNER_SUPPLIED_ON = "2026-11-14"
 OWNER_CONFIRMATION = (
     "Owner confirmation, 2026-11-14: Quaternius assets explicitly distributed under CC0-1.0; "
     "publishing their validated versions in local development authorised (Trello WkboJVve, "
@@ -152,6 +163,22 @@ class ModelPack:
     attribution: str = ""
     # Recorded with the provenance: what the asset is for in the game (an asset's own notes).
     usage: str = ""
+    # OD-7 release evidence (D20, 2026-12-12; report only): the ISO date the files were obtained,
+    # and where the archived licence evidence is kept (an archive path or object key, never a
+    # secret). Empty until the owner archives it: `licence_audit.evidence_reason` reports it.
+    obtained_on: str = ""
+    licence_evidence_archive: str = ""
+    # ASSET-LIC-12 (`acquisition.py`): whether `obtained_on` is the recorded download date or
+    # the licence-check date (approximate); the date the archived evidence was taken; and, for
+    # a poly.pizza pack, that each model's evidence is its own page's capture.
+    obtained_on_source: str = ""
+    evidence_archived_on: str = ""
+    evidence_is_page_capture: bool = False
+
+    def evidence_archive(self, model: PackModel) -> str:
+        if self.evidence_is_page_capture:
+            return poly_pizza_capture(model.source_url)
+        return self.licence_evidence_archive
 
     def provenance(
         self,
@@ -190,6 +217,12 @@ class ModelPack:
             **({"licenceVerifiedOn": self.licence_verified_on} if self.licence_verified_on else {}),
             **({"ownerConfirmation": self.owner_confirmation} if self.owner_confirmation else {}),
             **({"sourcePages": list(self.source_pages)} if self.source_pages else {}),
+            **acquisition_record(
+                self.obtained_on,
+                self.obtained_on_source,
+                self.evidence_archive(model),
+                self.evidence_archived_on,
+            ),
             **operator,
             "sourceSha256": source_sha256,
             "pipelineVersion": PIPELINE_VERSION,
@@ -208,6 +241,10 @@ QUATERNIUS_PALM_TREES = ModelPack(
     licence_evidence=CONFIRMED_EVIDENCE,
     licence_confirmed=True,
     licence_verified_on=LICENCE_VERIFIED_ON,
+    obtained_on=OWNER_SUPPLIED_ON,
+    obtained_on_source=LEDGER_DOWNLOAD,
+    evidence_archived_on=REVERIFIED_ON,
+    evidence_is_page_capture=True,
     owner_confirmation=OWNER_CONFIRMATION,
     kind="kit-piece",
     category=AssetCategory.SCENERY,
@@ -284,6 +321,10 @@ QUATERNIUS_BARRELS = ModelPack(
     licence_evidence=CONFIRMED_EVIDENCE,
     licence_confirmed=True,
     licence_verified_on=LICENCE_VERIFIED_ON,
+    obtained_on=OWNER_SUPPLIED_ON,
+    obtained_on_source=LEDGER_DOWNLOAD,
+    evidence_archived_on=REVERIFIED_ON,
+    evidence_is_page_capture=True,
     owner_confirmation=OWNER_CONFIRMATION,
     kind="prop",
     category=AssetCategory.PROP,
@@ -321,6 +362,10 @@ QUATERNIUS_LOGS = ModelPack(
     licence_evidence=CONFIRMED_EVIDENCE,
     licence_confirmed=True,
     licence_verified_on=LICENCE_VERIFIED_ON,
+    obtained_on=OWNER_SUPPLIED_ON,
+    obtained_on_source=LEDGER_DOWNLOAD,
+    evidence_archived_on=REVERIFIED_ON,
+    evidence_is_page_capture=True,
     owner_confirmation=OWNER_CONFIRMATION,
     kind="kit-piece",
     category=AssetCategory.SCENERY,
@@ -552,6 +597,12 @@ KENNEY_CAMPFIRE = ModelPack(
     licence_evidence=KENNEY_SURVIVAL_LICENCE_EVIDENCE,
     licence_confirmed=True,
     licence_verified_on="2026-11-15",
+    # The ledger: "Supplied by the owner on 2026-11-15"; the zip is dated 2026-11-15 in the
+    # owner's downloads. Its License.txt was archived on 2026-12-12 (ASSET-LIC-06).
+    obtained_on="2026-11-15",
+    obtained_on_source=LEDGER_DOWNLOAD,
+    licence_evidence_archive=pack_licence("kenney-survival-kit"),
+    evidence_archived_on="2026-12-12",
     source_pages=("https://kenney.nl/assets/survival-kit",),
     usage="Treasure Cove's campfire at Pip's camp (cove-campfire); flames are drawn by the game.",
     kind="prop",
@@ -689,6 +740,16 @@ def _tr2_pack(
     max_texture_size: int = 512,
     **extra,
 ):
+    # ASSET-LIC-12. The ledger records the first batch's download ("LAI 07 downloaded the GLBs
+    # from Poly Pizza on 2026-11-29"); for the later batches it records only the licence check,
+    # so that date is used and marked approximate. A poly.pizza model's evidence is its page's
+    # OD-20 capture; a Kenney pack passes its archived licence instead.
+    acquisition = {
+        "obtained_on": verified_on,
+        "obtained_on_source": LEDGER_DOWNLOAD if verified_on == TR2_VERIFIED_ON else LEDGER_CHECK,
+        "evidence_archived_on": REVERIFIED_ON,
+        "evidence_is_page_capture": model.source_url.startswith("https://poly.pizza/m/"),
+    }
     return ModelPack(
         pack_id=pack_id,
         group="tr2-creek",
@@ -707,7 +768,7 @@ def _tr2_pack(
         tags=("treasure-rush-2", "crocodile-creek", "platforming", "cc0"),
         models=(model,),
         max_texture_size=max_texture_size,
-        **extra,
+        **{**acquisition, **extra},
     )
 
 
@@ -843,6 +904,7 @@ TR2_BOUNCING_COCONUT = _tr2_pack(
     ),
     usage="Crocodile Creek Bouncing Coconut power-up (ER-04), one to three placements.",
     verified_on=TR2_P1_VERIFIED_ON,
+    licence_evidence_archive=pack_licence("kenney-food-kit"),  # archived 2026-12-13 (OD-21)
     evidence=(
         "Kenney's Food Kit 2.0 zip (sha256 cdad90853682499b94c9fda2f87678b24bfd8f3264e0ed323f6b6a27"
         "fd7c6f6f, from https://kenney.nl/assets/food-kit) holds License.txt: 'License: (Creative "
@@ -1490,17 +1552,14 @@ def _default_collision(asset, model: PackModel, report, *, dry_run: bool) -> Non
     """Gives a new asset the pack's collision profile; one an administrator made is kept."""
     if not model.collision:
         return
-    if asset.pk is not None and asset.collision_profiles.filter(version__isnull=True).exists():
-        report.collision.append({"asset": model.asset_id, "status": "kept"})
-        return
     fields = dict(model.collision)
-    profile = CollisionProfile(
-        asset=asset, notes=f"Default from the {model.asset_id} import.", **fields
+    status = ensure_default_collision(
+        asset, fields, notes=f"Default from the {model.asset_id} import.", dry_run=dry_run
     )
-    if not dry_run:
-        profile.full_clean()
-        profile.save()
-    report.collision.append({"asset": model.asset_id, "status": "created", **fields})
+    if status == "kept":
+        report.collision.append({"asset": model.asset_id, "status": "kept"})
+    else:
+        report.collision.append({"asset": model.asset_id, "status": "created", **fields})
 
 
 def definition_fields(pack: ModelPack, model: PackModel) -> dict:

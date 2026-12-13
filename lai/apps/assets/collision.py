@@ -84,6 +84,24 @@ def version_bounds(version) -> Bounds | None:
     return None
 
 
+def ensure_default_collision(asset, fields: dict, *, notes: str, dry_run: bool = False) -> str:
+    """Gives `asset` a default `CollisionProfile` (`version` empty) built from `fields`, unless it
+    already has one: a default an administrator made or edited is always kept (ASSET-COLLISION-01).
+
+    Returns `"kept"` when a default exists, otherwise `"created"`. A dry run creates nothing and
+    reports what it would do. `asset` may be unsaved (a dry run of a new definition), and then it
+    has no profile to keep. The profile is validated (`full_clean`) before it is saved. Used by
+    the model-pack import (`model_packs`) and by realm seeds that declare their collision specs.
+    """
+    if asset.pk is not None and asset.collision_profiles.filter(version__isnull=True).exists():
+        return "kept"
+    if not dry_run:
+        profile = CollisionProfile(asset=asset, notes=notes, **fields)
+        profile.full_clean()
+        profile.save()
+    return "created"
+
+
 def profile_for(asset, version) -> CollisionProfile | None:
     """The profile in force for `version` of `asset`: the version's own, else the asset's
     default."""
