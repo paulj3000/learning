@@ -146,17 +146,39 @@ export function nodeForRegion(graph: WorldGraph, regionId: string): DestinationN
   return null;
 }
 
-function fromRow(row: ServerAccessRow): DestinationAccess {
-  if (row.open) return { state: 'open' };
+const LOCKED_MALFORMED: DestinationAccess = { state: 'locked', reason: null, hint: null, missing: [] };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Only a literal `open: true` opens; anything else Django sent is locked (K6, fail closed). */
+function fromRow(row: Record<string, unknown>): DestinationAccess {
+  if (row.open === true) return { state: 'open' };
   return {
     state: 'locked',
-    reason: row.reason ?? null,
-    hint: row.hint ?? null,
-    missing: Array.isArray(row.missing) ? row.missing : [],
+    reason: typeof row.reason === 'string' ? row.reason : null,
+    hint: typeof row.hint === 'string' ? row.hint : null,
+    missing: Array.isArray(row.missing)
+      ? row.missing.filter((item): item is string => typeof item === 'string')
+      : [],
   };
 }
 
-/** Django's decision for a node: open, locked (with why), hidden, or unknown (no answer yet). */
+/**
+ * The row for `key === value` in one of the body's lists. A list that is not an array means the
+ * body is malformed: locked, never open and never a throw.
+ */
+function decide(list: unknown, key: 'slug' | 'regionId', value: string): DestinationAccess {
+  if (!Array.isArray(list)) return LOCKED_MALFORMED;
+  const row = list.find((item: unknown) => isRecord(item) && item[key] === value);
+  return isRecord(row) ? fromRow(row) : { state: 'hidden' };
+}
+
+/**
+ * Django's decision for a node: open, locked (with why), hidden, or unknown (no answer yet).
+ * Deny by default: only `open === true` opens; a malformed body or row is locked, never thrown.
+ */
 export function canAccessDestination(
   graph: WorldGraph,
   id: string,
@@ -165,14 +187,9 @@ export function canAccessDestination(
   const node = getNode(graph, id);
   if (!node) return { state: 'hidden' };
   if (node.placeSlug === null) return { state: 'open' };
-  if (!access || access.version !== SERVER_ACCESS_VERSION) return { state: 'unknown' };
-  if (node.serverArea && node.scene) {
-    const regionId = node.scene.regionId;
-    const area = access.areas.find((row) => row.regionId === regionId);
-    return area ? fromRow(area) : { state: 'hidden' };
-  }
-  const place = access.places.find((row) => row.slug === node.placeSlug);
-  return place ? fromRow(place) : { state: 'hidden' };
+  if (!isRecord(access) || access.version !== SERVER_ACCESS_VERSION) return { state: 'unknown' };
+  if (node.serverArea && node.scene) return decide(access.areas, 'regionId', node.scene.regionId);
+  return decide(access.places, 'slug', node.placeSlug);
 }
 
 /** The node's entry for this age band: the band's own, else the default. */

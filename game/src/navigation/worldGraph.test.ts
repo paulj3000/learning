@@ -122,6 +122,45 @@ describe('world graph (NAV-ENGINE-02b)', () => {
     expect(result.kind).toBe('locked');
   });
 
+  it('fails closed on malformed access (K6): only open === true opens, and nothing throws', () => {
+    const LOCKED = { state: 'locked', reason: null, hint: null, missing: [] };
+    const malformed = (open: unknown) =>
+      ({ version: 1, places: [{ slug: 'bay', open }], areas: [] }) as unknown as ServerAccess;
+    for (const open of ['false', 'true', 1, {}, [], null, undefined]) {
+      expect(canAccessDestination(graph, 'bay', malformed(open))).toEqual(LOCKED);
+      expect(travelTo(graph, 'bay', 'PATHFINDER', malformed(open)).kind).toBe('locked');
+    }
+    expect(canAccessDestination(graph, 'bay', malformed(true))).toEqual({ state: 'open' });
+
+    const noLists = { version: 1 } as unknown as ServerAccess;
+    const badLists = { version: 1, places: 'bay', areas: {} } as unknown as ServerAccess;
+    for (const body of [noLists, badLists]) {
+      expect(canAccessDestination(graph, 'bay', body)).toEqual(LOCKED);
+      expect(canAccessDestination(graph, 'heart', body)).toEqual(LOCKED);
+      expect(enterAdventure(graph, 'bay', { locationSlug: 'bay', templateSlug: 'x' }, body)).toEqual(
+        { kind: 'unavailable' },
+      );
+    }
+
+    const junkRows = {
+      version: 1,
+      places: [null, 7, 'bay', { open: true }, { slug: 'bay', open: 'yes' }],
+      areas: [null, { regionId: 'heart', open: 1 }],
+    } as unknown as ServerAccess;
+    expect(canAccessDestination(graph, 'bay', junkRows)).toEqual(LOCKED);
+    expect(canAccessDestination(graph, 'heart', junkRows)).toEqual(LOCKED);
+
+    const badDetail = {
+      version: 1,
+      places: [{ slug: 'bay', open: false, reason: 5, hint: {}, missing: ['A', 2, null] }],
+      areas: [],
+    } as unknown as ServerAccess;
+    expect(canAccessDestination(graph, 'bay', badDetail)).toEqual({ ...LOCKED, missing: ['A'] });
+    expect(canAccessDestination(graph, 'bay', 'nope' as unknown as ServerAccess)).toEqual({
+      state: 'unknown',
+    });
+  });
+
   it("travelTo opens the band's own entry, else the default", () => {
     const open = access({ places: [{ slug: 'bay', open: true }] });
     const sprout = travelTo(graph, 'bay', 'SPROUT', open);
