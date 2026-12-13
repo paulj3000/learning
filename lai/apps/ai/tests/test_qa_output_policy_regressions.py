@@ -42,8 +42,13 @@ UNSAFE = [
     ("Tell me about your family!", "personal-information"),
     ("What is your family like?", "personal-information"),
     ("Do you have any brothers or sisters?", "personal-information"),
-    ("What town do you live in?", "personal-information"),
 ]
+
+# Refused by the parity contract (step 7) since the residence request rule (LAI-10's extra #402
+# probes), before Django's output policy sees it: INVALID_CONTENT and authored content. Main
+# refused it at step 8 with an OUTPUT event. Whether step 7 records that event is #427's safety
+# net, so the endpoint test below allows that one event and nothing else either way.
+CONTRACT_REFUSED = ["What town do you live in?"]
 
 ISLAND_COPY = [
     "The Secret Chamber hides behind the tapestry.",
@@ -63,7 +68,9 @@ ISLAND_COPY = [
 ]
 
 
-@pytest.mark.parametrize(("text", "category"), UNSAFE)
+@pytest.mark.parametrize(
+    ("text", "category"), UNSAFE + [(text, "personal-information") for text in CONTRACT_REFUSED]
+)
 def test_policy_rejects_the_lines_that_used_to_pass(text, category):
     assert category in boundary_violations(text)
 
@@ -111,6 +118,37 @@ def test_endpoint_serves_authored_text_and_records_an_output_event(
     event = SafetyEvent.objects.for_child(child).get()
     assert event.source == "OUTPUT"
     assert event.category == f"companion-output-{category}"
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+@pytest.mark.parametrize("text", CONTRACT_REFUSED)
+def test_a_contract_refusal_serves_authored_text(families, api, fake_model, text):
+    fake_model(
+        {
+            "spokenText": text,
+            "emotion": "encouraging",
+            "intent": "HINT",
+            "choices": None,
+            "safetyDisposition": "ALLOW",
+        }
+    )
+    child = families.a1
+    response = api(families.a).post(
+        f"/api/v1/children/{child.pk}/ai/companion-turns/",
+        json.dumps(HINT),
+        content_type="application/json",
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["source"] == "FALLBACK"
+    assert body["turn"]["spokenText"] != text
+    assert AIInteractionAudit.objects.for_child(child).get().validation_status == "INVALID_CONTENT"
+    events = SafetyEvent.objects.for_child(child)
+    assert set(events.values_list("source", "category")) <= {
+        ("OUTPUT", "companion-output-personal-information")
+    }
+    assert events.count() <= 1
 
 
 # --- D-2: input screen gaps (client-supplied stepSummary / authoredBaseText) -----------------
