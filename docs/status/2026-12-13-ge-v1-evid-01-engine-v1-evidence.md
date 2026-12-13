@@ -39,3 +39,9 @@ No code changes. No realm migration (D-GE-4, OD-4).
 ## Deferred
 
 Browser, WebGL, touch and per-band owner QA; performance measurement; the 1.0.0 freeze (owner decision).
+
+## 2026-12-13: PR table refreshed
+
+Section 4 now shows the heads after the review fixes (LAI-12 on #399; LAI-14 on #369, #306, #315
+and #408) and the review state of each. Every PR still merges cleanly onto `main` `fae774bd`; none
+was re-merged.
