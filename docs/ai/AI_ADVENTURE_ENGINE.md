@@ -72,10 +72,14 @@ never sees child data.
   progress or physics.
 - **Validator:** `validate_decision` (`contracts.py:166`).
 
-### 3.3 Decision version 2 (proposed, no consumer)
+### 3.3 Decision version 2 (approved, flag off, no consumer)
 
-Drafts LAI-AI-26 (#354) and LAI-AI-27 (#365) add a version 2 decision beside version 1. It is
-not on `main`, and nothing produces or consumes it.
+Drafts LAI-AI-26 (#354) and LAI-AI-27 (#365) add a version 2 decision beside version 1. The owner
+approved the contract change, including deterministic pacing and the term "support in place", in
+OD-11 on 2026-12-12 (`docs/engineering/owner-decisions-2026-12-12-four-engine.md`, commit
+`75fe1209`, not yet on `main`).
+It is not on `main` until those PRs merge, and nothing consumes it. The full Dynamic Adventure
+Director is not a prerequisite for the first release.
 
 - **What it adds to v1:**
   - `pacing`: `STEADY`, `GENTLER`, `SUPPORT_IN_PLACE` or null;
@@ -93,7 +97,9 @@ not on `main`, and nothing produces or consumes it.
 - **No pacing value may end, pause, time-limit or suggest leaving play** (ADR-053; CLAUDE.md
   section 11, item 11). A host must never map any value to a "take a break" prompt, a stop, a
   countdown, a session end or a navigation away. The child stays in the activity and decides
-  when to go.
+  when to go. OD-11 restates the full rule: pacing never ends a session, adds a time limit or
+  countdown, pressures the child to stop, forces navigation, manipulates engagement or rewards,
+  or makes gameplay depend on AI.
 - **Tests that pin this:** both contract suites check that no value names stopping, a break,
   time or leaving, and that the contract text states this rule. The vectors reject `PAUSE`,
   `STOP`, `TAKE_A_BREAK` and `END_SESSION`.
@@ -102,6 +108,10 @@ not on `main`, and nothing produces or consumes it.
 - **Where the value comes from:** a deterministic server rule (`adventure/pacing.py`, #365). It
   reads server-graded evidence only, makes no model call, and returns nothing while the engine
   flags are off.
+- **Feature flag (OD-11):** `LAI_AI_ADVENTURE_PACING_ENABLED`, default False (section 5). Off,
+  `pacing_fields` returns None and makes no database query, and the director response is
+  unchanged. `test_director_pacing.py::TestPacingFlagOD11` pins this. The flag stays off until
+  pacing is validated and separately approved by the owner.
 
 ## 4. How a decision is made
 
@@ -138,9 +148,11 @@ pipeline's output policy also guards authored copy.
 | `LAI_AI_ADVENTURE_ENGINE_ENABLED` | False | The engine answers at all |
 | `LAI_AI_ADVENTURE_ENGINE_REALMS` | empty | Realm allowlist, as a list or a comma-separated string |
 | `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` | False | A model may choose; off means fully deterministic, with no model call and no cost |
+| `LAI_AI_ADVENTURE_PACING_ENABLED` | False | The v2 pacing rule runs (#365, OD-11); off returns nothing and reads nothing |
 
-They are declared in `config/settings/base.py` with the defaults above, since LAI-AI-20 (#304, merged
-`eddd99f2`); each is read from the environment variable of the same name.
+All four are declared in `config/settings/base.py` with the defaults above: the first three since
+LAI-AI-20 (#304, merged `eddd99f2`), the pacing flag with #365. Each is read from the environment
+variable of the same name.
 
 Inside a model call, every global control applies unchanged, and each yields the default:
 
