@@ -1,6 +1,6 @@
-# AI engine completion evidence (LAI-10, 2026-12-12; refreshed 2026-12-13 at `main` `a35f2d60`, after the milestone 1 merges)
+# AI engine completion evidence (LAI-10, 2026-12-12; refreshed 2026-12-13 at `main` `385b576c`, after the milestone 1 merges and the director, plan and decision-record merges)
 
-Status: Evidence record for owner review. Nothing here is owner acceptance: Owner QA and Complete belong to the owner.
+Status: Evidence record for owner review. Nothing here is owner acceptance: Owner QA and Complete belong to the owner. **Merged is not Owner Accepted:** a PR shown as Merged is on `main`; the card it serves stays at its own status until the owner accepts it.
 
 This is the **single** AI Engine completion evidence record (owner's Engine Completion Directive, 2026-12-13). LAI-10 maintains it; LAI-09 adds the core sections (providers, pipeline, safety, cost) in section 2 by PR to this branch. Section 0 tracks the two milestones separately.
 
@@ -36,7 +36,7 @@ The shared engine every AI route uses: providers and routing, the `run_turn` pip
 | Input and output safety, OD-3 (2.6) | Delivered: #387, #393, #402, #426, #427, #446 merged | none in code | none |
 | Breaker single-probe gate (2.8) | Delivered: #394 merged | none | none |
 | Usage and cost limits, alarms, load test (2.9) | Delivered: limits; alarms #424 merged and released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28); load test #425 merged | Gate A tuning (AI-17 owner actions) | Owner |
-| Settings in `base.py` (2.12) | Delivered: #304 merged | The pacing flag (default off) is declared beside the engine flags in #365 (`d0dd2bab`, open; not milestone 1) | none |
+| Settings in `base.py` (2.12) | Delivered: #304 merged | The pacing flag (default off) is declared beside the engine flags by #365 (merged `43922f3a`; not milestone 1) | none |
 | Lambda Studio worker: privacy review and back-off (2.7, 2.4) | Delivered: #434 merged (`tests/lambda` 229 passed; `apps/ai`, `jobs`, `question_studio`, `tests/golden` 2136 passed at review); worker released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28) | none | none |
 | Exception logs carry no child data (2.17) | Delivered: #442 merged | none | none |
 | AI-17 close-out | Development Complete | `docs/engineering/ai-pilot-safety-readiness.md` section 6 (on `main` with #423) | Owner |
@@ -68,12 +68,12 @@ The first realm consumer of the core, on top of milestone 1. Planning targets (O
 |---|---|---|
 | LAI-CORE-T295 and the Crocodile Creek playthrough | Owner QA | Owner (target 12-13) |
 | AI-04 and AI-05 owner acceptance | Pending | Owner (12-14) |
-| AI-06 AI Game Director | Planned (#418); contract v2 #354 and pacing #365 open, pacing flag off | After AI-04 and AI-05 (12-15) |
-| AI-07 quest assembly (LAI-10 since OD-25) | Planned (#418): validator first | After AI-06 (12-17) |
+| AI-06 AI Game Director | Plan merged (#418, `385b576c`); contract v2 #354 (`20ab324d`) and pacing #365 (`43922f3a`) merged, pacing flag off; not owner accepted | After AI-04 and AI-05 (12-15) |
+| AI-07 quest assembly (LAI-10 since OD-25) | Plan merged (#418, `385b576c`): validator first; not started | After AI-06 (12-17) |
 | AI-17 close-out, AI-18 sign-off | Milestone 1 | 12-18, 12-19 |
 | AI-08 pilot ready, then pilot Owner QA | Not started | 12-20, 12-21 |
 
-Owner questions for this milestone, in #418: (A) assembled quests as draft `Quest` revisions or runtime-only selection; (B) a contract v3 for `routeVariant`; (C) the EML-02 (#342) dependency.
+Owner questions for this milestone, in #418 (merged; the questions stay open until the owner answers them, and AI-06 or AI-07 work that depends on them waits): (A) assembled quests as draft `Quest` revisions or runtime-only selection; (B) a contract v3 for `routeVariant`; (C) the EML-02 (#342) dependency.
 
 ## 1. PR index
 
@@ -113,15 +113,14 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 | #427 | LAI-09 SafetyEvent when the contract refuses a personal-information request | Merged | `ba60bc08` | `0c1bc0f6` |
 | #434 | LAI-09 Lambda Studio worker: outbound privacy review and back-off between chunk attempts; worker released by the owner, owner-reported 2026-12-13, not agent-verified (OD-28) | Merged | `a21d61b1` | `7abcf729` |
 | #442 | LAI-09 log-capture tests for the 8 `logger.exception` calls (test only) | Merged | `5ad61c87` | `7f4b3950` |
-| #354 | LAI-AI-26 director contract v2 (no consumer; approved by OD-11) | **Open** (draft) | `b85ed60a`¹ | none |
-| #365 | LAI-AI-27 deterministic pacing rule behind a default-off flag (stacked on #354) | **Open** (draft) | `d0dd2bab`¹ | none |
-| #406 | LAI-10 owner decisions OD-5, OD-6, OD-10 in the AI docs | **Open** (draft) | see PR¹ | none |
-| #418 | LAI-10 AI-06/AI-07 design and test plan, AI-08 gate checklist | **Open** (draft) | see PR¹ | none |
 | #430 | LAI-10 refresh of #423 and exact owner actions for AI-17 and AI-18 | Folded into #423 (merged `2b0191ce`) | `c25f00a5` | none |
 | #441 | LAI-09 postcode and residence-request widening (approved by LAI-10 at `f79d198f`) | Closed; replaced by #446 | `f79d198f` | none |
 | #446 | LAI-09 postcode and residence-request widening, #441 without the symlink, plus `.gitignore` for symlinked `node_modules` and `.venv` (approved by LAI-10, `issuecomment-7675621419`) | Merged | `e8ed2f79` | `a35f2d60` |
-
-¹ Head at the time of writing. Read it again from the PR before relying on it.
+| #354 | LAI-AI-26 director contract v2 (no consumer; approved by OD-11; LAI-09 approved, `issuecomment-7677130672`) | Merged; not owner accepted | `b85ed60a` | `20ab324d` |
+| #365 | LAI-AI-27 deterministic pacing rule behind `LAI_AI_ADVENTURE_PACING_ENABLED`, default off (LAI-09 approved, `issuecomment-7677131050`) | Merged; not owner accepted | `d0dd2bab` | `43922f3a` |
+| #392 | LAI-10 this evidence record (LAI-09 approved, `issuecomment-7677131313`) | Merged; not owner accepted | `998494fd` | `71a59016` |
+| #406 | LAI-10 owner decisions OD-5, OD-6, OD-10 in the AI docs (LAI-09 approved, `issuecomment-7677131585`) | Merged; not owner accepted | `c7993513` | `7e26dff1` |
+| #418 | LAI-10 AI-06/AI-07 design and test plan, AI-08 gate checklist; owner questions A, B and C open (LAI-09 approved, `issuecomment-7677131835`) | Merged; not owner accepted | `01ea6501` | `385b576c` |
 
 **CI.** This record does not claim a CI result for any head. Read each PR's checks.
 
@@ -264,7 +263,8 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 
 - **Delivered.** #304 (merged `eddd99f2`, head `13f5a691`) declares the AI engine settings in `base.py`: the adventure engine flags, the cost and breaker settings and the turn budget. Recorded at #304: `apps/ai` 747 passed.
 - **Before #304.** `cost_settings.py` and `adventure/flags.py` read the settings with code defaults only. Main re-run (`13c7e7f5`): `test_ai_settings.py` **15 passed**.
-- **Missing.** One line in `docs/ai/AI_ADVENTURE_ENGINE.md` section 5 needs updating; #354 carries that line's current wording. `LAI_AI_ADVENTURE_PACING_ENABLED` (default off) is declared beside the engine flags in #365 (`d0dd2bab`, open).
+- **Delivered later.** #354 (merged `20ab324d`) updated the `docs/ai/AI_ADVENTURE_ENGINE.md` section 5 line; #365 (merged `43922f3a`) declares `LAI_AI_ADVENTURE_PACING_ENABLED` beside the engine flags, default off.
+- **Missing.** Nothing known.
 - **Owner checks.** None.
 
 ### 2.13 Director contracts v1 and v2, and pacing
@@ -275,15 +275,14 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 - **Evidence (v1).**
   - Recorded at #284: 779 passed, 2 skipped; `test_adventure_director_api.py` 37 passed.
   - Main re-run: `test_adventure_contracts.py` **50**, `test_adventure_components.py` **58**, `test_learner_context.py` **11**, `test_castle_director.py` **76**, `test_adventure_director_api.py` **37** passed. Vitest `adventureDirector.test.ts` **37 passed**.
-- **Open, not delivered (v2 and pacing).**
+- **Merged, not owner accepted (v2 and pacing):** #354 (head `b85ed60a`, merged `20ab324d`) and #365 (head `d0dd2bab`, merged `43922f3a`). Pacing stays off by default (`env_bool(..., False)` in `base.py`). Review history:
   - #354 (`f61992c9`): contract v2 beside v1, adding `pacing` (STEADY, GENTLER, SUPPORT_IN_PLACE or null) and `hintOffer`. No pacing value may end, pause, time-limit or suggest leaving play (ADR-053), and tests enforce it. It has no consumer. At `f61992c9`: vitest contracts 139 passed, tsc clean, the v1 and v2 contract tests 98 passed, `apps/ai` 977 passed.
   - #365 (`b83cfb2b`): the deterministic server-side pacing rule, with no model call, behind the existing flags (off). At `b83cfb2b`: `apps/ai`, `game_sessions`, `npcs` 2135 passed, 0 failed.
 - **Missing.**
-  - #354 and #365.
   - Any consumer of v2. Realm adoption is AI-09 to AI-13, gated on AI-08 and reassigned to LAI-10 by OD-6.
   - Model choice under the director has never run live.
 - **Owner decision OD-11 (2026-12-12).** The v2 contract and pacing are approved. Pacing ships behind `LAI_AI_ADVENTURE_PACING_ENABLED`, default off. #365 (now `7ab38292`) adds the flag and tests that the off state changes nothing: `TestPacingFlagOD11`, 5 tests. Its targeted suites gave 247 passed and vitest contracts 139. The full Director is not a release prerequisite.
-- **Owner checks.** Merge authorization for #354 and #365. AI-08's blockers (OD-5).
+- **Owner checks.** Acceptance of the v2 contract and pacing (merged, not accepted); turning pacing on stays a separate owner decision (OD-11). AI-08's blockers (OD-5).
 
 ### 2.14 Chest hints
 
@@ -353,8 +352,8 @@ Also open for LAI-09:
 ## 4. What the owner needs to decide or check, in one list
 
 1. **Milestone 1 (core):** merged (see 0.1); #424's alarms and #434's worker released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28). Remaining: only the AI-17 and AI-18 owner actions in `docs/engineering/ai-pilot-safety-readiness.md` section 6.
-2. **Not milestone 1:** #354 (contract approved by OD-11) and #365 (retarget to `main` first; pacing stays off).
+2. **Not milestone 1:** #354 and #365 are merged (`20ab324d`, `43922f3a`), not owner accepted; pacing stays off until the owner turns it on. #418's questions A, B and C are open.
 3. **Milestone 2:** AI-08's blockers (OD-5: wait, no bypass; the map is on the AI-08 card), which also gate AI-09 to AI-13 (now LAI-10, OD-6) and the AI-15 code.
-4. The parent report questions are decided (OD-10a to OD-10d, recorded in #406). The suggestion rule table is still open.
+4. The parent report questions are decided (OD-10a to OD-10d, recorded in #406, merged `7e26dff1`). The suggestion rule table is still open.
 5. An authorised live Bedrock and Guardrail acceptance run after the merges, including the adversarial suite.
 6. Owner QA with AI on and with AI off for a test child, across the chest, NPC hint, companion, tutor and castle routes.
