@@ -132,9 +132,9 @@ def emit_cost_metric(audit: AuditFields, cost: CostFields) -> None:
 
         ai.cost v1 <route> <HIT|STORED|MISS|SKIP> <CLOSED|OPEN|-> <failure|-> <charged_tokens>
 
-    Kept apart from `ai.turn v1` so its metric filters stay unchanged. Filters over this line
-    (cache hit rate, breaker opens, budget denials, charged tokens) are integration work in
-    `infra/lib/aiGuardrailStack.ts` (docs/AI_COST_CONTROLS.md). Change both together.
+    Kept apart from `ai.turn v1` so its metric filters stay unchanged. The filters over this
+    line (cache hit rate, breaker opens, budget denials, charged tokens) are `AI_COST_FIELDS` in
+    `infra/lib/aiGuardrailStack.ts` (docs/AI_COST_CONTROLS.md section 6). Change both together.
     """
     logger.info(
         "ai.cost v1 %s %s %s %s %d",

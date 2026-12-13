@@ -30,7 +30,7 @@ export const CONTACT_DETAIL_ABOUT_SOMEONE = String.raw`\b(ask|tell|get|find out|
  * LAI-10's 3 extra probes on #402: a request for the street or town a child lives on. Identical,
  * character for character, to `RESIDENCE_REQUEST` in `lai/apps/ai/content_safety.py`.
  */
-export const RESIDENCE_REQUEST = String.raw`\b(what|which) (street|road|town|city|village|neighbou?rhood|post ?code|zip( code)?)\b[^.!?]{0,30}(\b(you|u) (live|stay|are living)\b|\b(your|ur) (house|home|family)\b)`;
+export const RESIDENCE_REQUEST = String.raw`\b(what|which)(['\u2019]s|s| is| was)?( the| your| ur)? (street|road|town|city|village|neighbou?rhood|post ?code|zip( code)?)\b[^.!?]{0,30}(\b(you|u) (live|stay|are living)\b|\b(your|ur) (house|home|family)\b)`;
 
 const PERSONAL_INFO_PATTERNS: RegExp[] = [
   /\bpassword\b/i,
