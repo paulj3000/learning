@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/jackmichaelking/sounds/518637/",
+  "soundId": 518637,
+  "retrievedAt": "2026-12-13T04:06:36Z",
+  "pageSha256": "e78f759f2baa823c19db1fdd22e02cfaad05d6f32bc2728b79167ac4009c9214",
+  "page": {
+    "title": "Gentle ocean waves birdsong and gull.WAV",
+    "author": "jackmichaelking",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Gentle ocean waves birdsong and gull.WAV by jackmichaelking\" />",
+    "<meta property=\"og:audio:artist\" content=\"jackmichaelking\" />",
+    "<meta property=\"og:audio:title\" content=\"Gentle ocean waves birdsong and gull.WAV\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/jackmichaelking/sounds/518637/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/518/518637_6089496-hq.mp3",
+    "retrievedAt": "2026-12-13T04:07:11Z",
+    "sha256": "8b6c1785953eccb1d79388a036cc83c9d4b8385d3e81a603cd936646e33b0817",
+    "bytes": 2614033
+  }
+}

@@ -72,23 +72,42 @@ Shipped files, as verified:
 The poly.pizza models that Kenney and KayKit authored (`tr2-coconut-bell`, `tr2-lily-raft`,
 `tr2-pattern-pad`) came from poly.pizza, not from these packs; OD-20 covers them.
 
+## Source page captures (OD-20, 2026-12-13)
+
+OD-20 asked for today's poly.pizza and Freesound pages, with the recorded SHA-256 and the
+download date, each asset's exact identity, creator and licence terms, and a quarantine for any
+asset whose evidence conflicts. On 2026-12-13 (UTC) each page was fetched and its source file
+downloaded again:
+
+- **poly.pizza** (`poly-pizza/<page id>.json`, 14 pages for 17 models): the page's own model
+  record, verbatim (title, public and resource ids, upload date, type, licence, creator). The
+  file came from `static.poly.pizza/<resource id>.glb`.
+- **Freesound** (`freesound/<sound id>.json`, 31 pages for 33 sounds; the three grotto bells share
+  one): the page's `og:` tags and its licence link, verbatim, and whether the sound is in a remix
+  group. The file came from the page's high-quality preview MP3, the source the packs declare.
+
+Each capture records the page URL, the retrieval time, the page's SHA-256, and the downloaded
+file's URL, SHA-256 and size. The raw pages are not kept: they are mostly site markup, and the
+licence-bearing parts are what the captures hold.
+
+**Result: no conflict, nothing quarantined.**
+- All 17 models: page licence "CC0 1.0"; the creator is the one the pack names; the re-downloaded
+  GLB is byte-identical to `known_source_sha256`.
+- All 33 sounds: page licence "Creative Commons 0"; the author is the one the pack names; the
+  preview MP3 is byte-identical to `source_sha256`; none is in a remix group. The chest sound's
+  declared parent (771164 remixes the same author's 760393) is also CC0.
+- No page carries an AI-generation note.
+- poly.pizza upload dates run from 2021-08-18 to 2024-08-02. Twelve of the models are Quaternius
+  uploads, and quaternius.com later moved to its own licence. A CC0 dedication cannot be withdrawn
+  from a copy already published under it, and poly.pizza still shows CC0 for each, so this is not
+  a conflict. The owner may still want to know about it, since it is the same author as the
+  removed characters (licence audit C1).
+
+`lai/apps/assets/tests/test_source_page_captures.py` holds the captures and the pack declarations
+together: every declared source has a capture, the licence and creator agree, and the hashes are
+equal.
+
 ## What is not archived yet (needs the owner)
 
-These are tier B in the #407 audit (`LICENCE-AUDIT-2026-12-12.md`, section 5). Their records
-are complete and the licence is permitted, but no licence copy could be reached from this
-machine:
-
-- The Kenney bundled models, the KayKit slabs and the Food Kit coconut are archived now (OD-21,
-  above).
-- **poly.pizza models (Kenney: `tr2-coconut-bell`, `tr2-lily-raft`; TR2 slice: `tr2-doubloon`, `tr2-stepping-stone`, `tr2-spring-lily`,
-  `tr2-checkpoint-flag`, `tr2-ravine-rock`, `tr2-pattern-pad`, `tr2-nest-gem`; and the 4 palms,
-  `prop-wooden-barrel`, `nature-wood-log`, `nature-wood-log-moss`, `prop-wood-pile`):** a
-  poly.pizza download carries no licence file. The ones in the owner's downloads folder match
-  the pinned hashes and are dated 2026-11-14, which agrees with the ledger's retrieval date. The
-  evidence is each model's poly.pizza page as it stood when taken. A copy saved today shows
-  only today's label, so the owner decides whether a dated page capture is acceptable.
-- **Freesound audio (33 files):** the evidence is each sound's Freesound page and its licence
-  as published. Not reachable here as obtained.
-
-The 10 Quaternius nature-pack models are not tier B. OD-18 replaces them, so no evidence is
-archived for them.
+Nothing for the packs, poly.pizza or Freesound: OD-20 and OD-21 covered them. The 10 Quaternius
+nature-pack models are not here, because OD-18 replaced them, so no evidence is archived for them.

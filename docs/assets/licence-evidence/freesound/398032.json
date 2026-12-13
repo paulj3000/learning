@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/swordofkings128/sounds/398032/",
+  "soundId": 398032,
+  "retrievedAt": "2026-12-13T04:07:55Z",
+  "pageSha256": "917afe3285b5f086193e7276b0fce3ad4d870830795d1d39b6f49f801669b1d2",
+  "page": {
+    "title": "Splash",
+    "author": "swordofkings128",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Splash by swordofkings128\" />",
+    "<meta property=\"og:audio:artist\" content=\"swordofkings128\" />",
+    "<meta property=\"og:audio:title\" content=\"Splash\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/swordofkings128/sounds/398032/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/398/398032_7586736-hq.mp3",
+    "retrievedAt": "2026-12-13T04:07:55Z",
+    "sha256": "76551fa32cc72ec86f01b6385008ad27993a05036eae75d1d7a662c3f7445324",
+    "bytes": 28123
+  }
+}
