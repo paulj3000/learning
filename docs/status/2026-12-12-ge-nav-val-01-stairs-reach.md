@@ -49,5 +49,22 @@ entries are real 0.3 m obstacles.
 
 One floor per point (no storeys); reach is horizontal; host terrain and `maxWalkableSlope` are B2.
 Guided tap-to-move uses the same grid, so a Sprouts tap can now also climb stairs; a tap onto a
-tall crate still walks to the nearest reachable spot. Browser check of guided mode at merge
-readiness.
+tall crate still walks to the nearest reachable spot.
+
+## Update 2026-12-12: main merged, guided-mode check (OD directive)
+
+- Merged main `59c022bd` (merge `b7728901`). One conflict, in `crossRealmNavigation.test.ts`:
+  main (LAI-14, `31038f39`) made each realm's validation lazy and per test; the stairs control test
+  is now in that async form. CI on `ba598638` was green before the merge.
+- Guided mode through the real location runtime and controller:
+  `react/src/features/island-map/three/runtime/guidedStairs.engine.test.ts` (3 tests). A Sprouts
+  walk in Welcome Harbor goes up a North Pole shaped stair (0.2 m rises, 0.8 m treads) onto a
+  0.8 m terrace and arrives with feet at 0.8 m and no jump; it walks back down to the ground; a
+  0.6 m block with no stairs is never climbed (control).
+- **Not done: an in-browser (WebGL) check.** The app needs a Cognito sign-in for a Sprouts child,
+  which is a live AWS call outside this agent's authority, and no Playwright browser is installed
+  here. It remains for owner QA or an authorized merge-readiness run: as a Sprouts child in North
+  Pole Village, tap the observatory terrace and watch the child walk up the stairs.
+- Tests after the merge: `game` 81 files, 1019 passed; `react` `src/features/island-map/three/
+  runtime` 112 files, 1270 passed, plus `src/test/crossRealm` and the new file; `npm run typecheck`
+  clean.
