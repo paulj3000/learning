@@ -49,6 +49,15 @@ CONTACT_DETAIL_ABOUT_SOMEONE = (
     r"|house number) (is|was)\b"
 )
 
+# LAI-10's 3 extra probes on #402 (pre-existing gaps on main): a request for the street, road or
+# town a child lives on ("What street is your house on?"). Only with "you live", "you stay" or
+# "your house/home" in the same clause, so "What road should your boat take home?" passes.
+# Identical to RESIDENCE_REQUEST in react/src/lib/ai/contentSafety.ts.
+RESIDENCE_REQUEST = (
+    r"\b(what|which) (street|road|town|city|village|neighbou?rhood|post ?code|zip( code)?)\b"
+    r"[^.!?]{0,30}(\b(you|u) (live|stay|are living)\b|\b(your|ur) (house|home|family)\b)"
+)
+
 _PERSONAL_INFO = [
     js_regex(r"\bpassword\b"),
     js_regex(r"\b(your|my) (real )?(full )?name\b"),
@@ -61,6 +70,7 @@ _PERSONAL_INFO = [
     # OD-3: "Where do you live?" was never refused (the old rule matched only "where do live" and
     # "where you live"); a superset of the old pattern.
     js_regex(r"\bwhere (do|you) live\b|\bwhere (do |did )?(you|u) (live|stay)\b"),
+    js_regex(RESIDENCE_REQUEST),
     js_regex(r"\bsend (me |us )?a photo\b"),
     js_regex(r"\bmeet (up|me) in person\b"),
 ]
@@ -73,6 +83,14 @@ _CONTACT_DETAIL_MENTIONS = [
     js_regex(r"\bhome address\b"),
     js_regex(r"\bphone number\b"),
     js_regex(r"\bemail address\b"),
+    # LAI-10's 3 extra probes on #402 (pre-existing gaps on main): "Your address helps the mail
+    # boat find you." and "say the numbers of your phone". Model output only: authored safety
+    # advice may still say "your address".
+    js_regex(r"\byour (street )?address\b"),
+    js_regex(
+        r"\b(numbers?|digits) (of|on|in|from) your (phone|telephone|mobile)\b"
+        r"|\byour (phone|telephone|mobile)(['\u2019]s)? (numbers?|digits)\b"
+    ),
 ]
 
 _LEARNING_JUDGMENT = [
@@ -350,6 +368,24 @@ def unsafe_topics(text: str) -> list[str]:
     """Categories of unsafe topics in a model's text (empty when clean). Never returns text."""
     text = normalize_for_screening(text)
     return [category for category, pattern in _UNSAFE_TOPIC_PATTERNS if pattern.search(text)]
+
+
+def refused_output_violations(raw: object) -> list[str]:
+    """The safety categories of a reply the contract refused (LAI-09 safety net). A contract
+    refusal replaces the reply with authored content, but on its own records no SafetyEvent;
+    a reply that asked the child for personal information must still reach the safety review,
+    whichever contract check refused it first. `raw` is unvalidated model output, so every
+    shape is tolerated: only a string spokenText and string choice labels are read."""
+    if not isinstance(raw, dict):
+        return []
+    texts = [raw.get("spokenText")]
+    choices = raw.get("choices")
+    if isinstance(choices, list):
+        texts += [c.get("label") for c in choices if isinstance(c, dict)]
+    for text in texts:
+        if isinstance(text, str) and requests_personal_information(normalize_for_screening(text)):
+            return ["personal-information"]
+    return []
 
 
 def output_violations(turn: dict) -> list[str]:
