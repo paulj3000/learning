@@ -104,7 +104,7 @@ rewards or unlock mutations.
 | Quests: the catalog `Quest` (authorable, revisioned) and the server quest engine | On `main`: `lai/apps/catalog/models.py` `Quest`; `lai/apps/quests/engine.py` (`advance_quest`, provable objective kinds) |
 | Destination access | On `main`: `lai/apps/game_sessions/destination_access.py` |
 | Published assets | On `main`: `lai/apps/assets/resolver.py` |
-| Mechanic descriptor (which puzzle kinds exist and what they need) | **Not on `main`.** EML-02, #342 (`6e29ce8f`, open); ADR-082 Proposed |
+| Mechanic descriptor (which puzzle kinds exist and what they need) | On `main`: EML-02, #342 (merged `8be59b9a`); ADR-082 Accepted (OD-31, #452 merged `ff91ab8e`). `lai/apps/regions/puzzles.py` `describe` |
 | AP-06 daily missions | **Missing** (`docs/ai/AI_RUNTIME_AUDIT.md`, row AP-06). Nothing to reuse yet |
 
 ### 3.2 Design
@@ -128,10 +128,13 @@ rewards or unlock mutations.
     reachable).
 - **Seed, version, fallback.** A plan records its seed, the catalog version and the validator
   version. Any validation failure, or AI off, gives the authored quest the plan was built from.
-- **Persistence is an owner decision (question A below).** Either (a) assembled plans become draft
-  `Quest` revisions that an administrator publishes in Django Admin (ADR-047), or (b) they are
-  per-child runtime selections among authored variants, never stored as content. Both avoid a
-  second catalog. No code until the owner chooses.
+- **Persistence (OD-29, 2026-12-13): option (a).** Assembled plans become draft `Quest`
+  revisions that an administrator reviews and publishes in Django Admin (ADR-047). No child sees
+  a plan before publication, and there is no second catalog.
+- **Validator Q1 is built** (LAI-10, branch `feature/LAI-10-ai-07-quest-plan-validator`):
+  `lai/apps/quests/plan_validator.py`, plan schema `lai.quest-plan` v1, tests T7-1 and T7-2 in
+  `lai/apps/quests/tests/test_quest_plan_validator.py`. Assembly itself (T7-3 to T7-7: seed,
+  model choice, fallback and the draft revision) comes next, built on the validator.
 
 ### 3.3 AI-07 test plan
 
