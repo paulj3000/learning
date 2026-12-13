@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/WkspOiggXw",
+  "retrievedAt": "2026-12-13T04:04:13Z",
+  "pageSha256": "272f28167e42519393ebde145ca5313236172bb16aa7be3e66acae26115f009a",
+  "pageRecord": {
+    "Title": "Floor",
+    "PublicID": "WkspOiggXw",
+    "ResourceID": "6fd85cd5-b4ca-43a7-96d8-e11cb233f90f",
+    "UploadDate": "2022-06-21T10:27:54.783Z",
+    "Type": "OBJ",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Kenney"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/6fd85cd5-b4ca-43a7-96d8-e11cb233f90f.glb",
+    "retrievedAt": "2026-12-13T04:04:22Z",
+    "sha256": "e7fcce908ac95aad7db98e9eb49c32aa485776e3be7f4267a8f003d710cdd268",
+    "bytes": 15504
+  }
+}

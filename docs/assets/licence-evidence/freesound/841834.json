@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Robo9418/sounds/841834/",
+  "soundId": 841834,
+  "retrievedAt": "2026-12-13T04:05:29Z",
+  "pageSha256": "4b869c919b742e17530aee28a44be90b7489ba6184753f08328d528e88755f66",
+  "page": {
+    "title": "Small Puddle Splash",
+    "author": "Robo9418",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Small Puddle Splash by Robo9418\" />",
+    "<meta property=\"og:audio:artist\" content=\"Robo9418\" />",
+    "<meta property=\"og:audio:title\" content=\"Small Puddle Splash\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Robo9418/sounds/841834/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/841/841834_15176424-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:29Z",
+    "sha256": "fff26f5cbc55d426cb3f6cde0f57fbea9f9946f4284cde8f5b22ec93e0e94956",
+    "bytes": 14718
+  }
+}
