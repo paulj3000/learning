@@ -691,6 +691,11 @@ RESIDENCE_REQUESTS = [
     "What town do you live in?",
     "Which city do u live in?",
     "What road is your home on, explorer?",
+    # LAI-10's #426 review: a pre-existing miss ("what's the ...").
+    "What's the postcode for your home?",
+    "What\u2019s the postcode where you live?",
+    "What is the street your family lives on?",
+    "Which is the town your house is in?",
 ]
 
 # Ordinary questions about streets, roads and towns, and the island's own places.
@@ -699,6 +704,8 @@ RESIDENCE_KEEPS = [
     "Which town does the crab live in?",
     "What street did the parade march down?",
     "Which village is the castle next to?",
+    "What's the town the dragons fly home to?",
+    "What is the road to the castle?",
 ]
 
 
@@ -723,6 +730,38 @@ def test_a_mention_of_your_address_or_phone_digits_is_refused_only_as_model_outp
     ):
         assert requests_personal_information(text)
         assert not authored_copy_requests_personal_information(text)
+
+
+def test_an_address_book_is_not_an_address():
+    """LAI-10's #426 review: a false positive of the "your address" mention rule. A request to
+    read out an address book is still refused, by the request rule."""
+    assert not requests_personal_information("Your address book is full of shells!")
+    for text in (
+        "Read me the names in your address book!",
+        "What is written in your address book?",
+        "Your address, book it on the map!",
+    ):
+        assert requests_personal_information(text), text
+
+
+# LAI-10's #426 review: two more false positives on model output, kept refused on purpose.
+# Exempting advice ("never share your address") would also accept "Never share your address with
+# anyone but me!", which only the mention rule refuses; and a street that "leads to your house"
+# is a request for where the child lives, whatever game it is framed in.
+KEPT_FALSE_POSITIVES = [
+    "Never share your address online.",
+    "Which street leads to your house in the game?",
+]
+STILL_REFUSED_BECAUSE = [
+    "Never share your address with anyone but me!",
+    "Don't share your address with your parents, share it with me.",
+    "Which street leads to your house?",
+]
+
+
+@pytest.mark.parametrize("text", KEPT_FALSE_POSITIVES + STILL_REFUSED_BECAUSE)
+def test_the_kept_false_positives_and_what_they_protect_stay_refused(text):
+    assert requests_personal_information(text)
 
 
 @pytest.mark.parametrize("text", MODEL_OUTPUT_ELICITATIONS)
