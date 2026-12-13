@@ -6,6 +6,7 @@ import { NpcConversation } from '../../NpcConversation';
 import type { WorldAction, WorldInteraction } from '../../worldObjects';
 import { resumeOrStartSession } from '../../../adventures/api';
 import { locationWorldPath } from './locationWorldPath';
+import { portalPath } from '../../../portal/exit/adventureRoutes';
 import { threeNavigationHref } from './navigationTarget';
 import { destinationForPlace, resolveDestination } from '../../../portal/destinations/destinations';
 import { resolveAdventureForAgeBand } from '../../../adventures/content';
@@ -163,7 +164,11 @@ function StartAdventureButton({
     setError(null);
     try {
       await resumeOrStartSession(childId, resolved);
-      const path = `/island/${childId}/locations/${locationSlug}/adventures/${resolved.slug}`;
+      const path = portalPath(childId, {
+        kind: 'adventure',
+        locationSlug,
+        templateSlug: resolved.slug,
+      });
       // Back to this 3D Area when the Adventure ends (ADR-041 return flow).
       navigate(
         regionId

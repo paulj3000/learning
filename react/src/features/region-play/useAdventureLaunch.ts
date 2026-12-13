@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { isApiError, type ApiError } from '../../api/errors';
 import { playApiFor, type PlayApi } from '../../api/play/playApi';
 import type { LaunchStart } from '../../api/play/types';
+import { locationWorldPath } from '../island-map/three/runtime/locationWorldPath';
+import { portalPath } from '../portal/exit/adventureRoutes';
 
 /**
  * Starts the Adventure an object in a 3D Area offers (ADR-041 decision C).
@@ -60,13 +62,13 @@ export function useAdventureLaunch(
  * child's own 3D Area is ever produced, and `safeReturnPath` accepts nothing else.
  */
 export function adventurePath(childId: string, launch: LaunchStart): string {
-  const back = `/island/${encodeURIComponent(childId)}/explore/${encodeURIComponent(
-    launch.returnTo.regionId,
-  )}`;
-  return (
-    `/island/${encodeURIComponent(childId)}/locations/${encodeURIComponent(launch.placeSlug)}` +
-    `/adventures/${encodeURIComponent(launch.adventureId)}?returnTo=${encodeURIComponent(back)}`
-  );
+  const back = locationWorldPath(childId, launch.returnTo.regionId);
+  const adventure = portalPath(childId, {
+    kind: 'adventure',
+    locationSlug: launch.placeSlug,
+    templateSlug: launch.adventureId,
+  });
+  return `${adventure}?returnTo=${encodeURIComponent(back)}`;
 }
 
 /**
