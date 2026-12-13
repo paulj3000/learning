@@ -8,12 +8,21 @@
  * model. It is a **test fixture, not a game asset**: it lives under `react/src/test/`, is not in
  * `ASSET_MANIFEST`, and is never copied to `react/public` or the site build.
  *
- * Shape: a 1.95 m figure of boxes, ground-pivoted, untextured, no uvs, no extension.
- * - One skin, seven joints: Hips > Spine > Head, Spine > ArmL and ArmR, Hips > LegL and LegR.
- * - Two skinned meshes sharing the skin (`Body`: torso, head, legs; `Arms`), each vertex bound
- *   fully to one joint.
+ * Shape: a 1.95 m figure of boxes, ground-pivoted (feet at y = 0), facing +Z, untextured, no uvs,
+ * no extension.
+ * - It conforms to the D21 character skeleton standard (OD-8,
+ *   `docs/adventures/character-animation-standard.md` section 2): one skin with exactly the 17
+ *   required semantic joints, each once, in a T-pose (arms horizontal), armature scale 1.
+ *   Its joint names are its own (`UpperArm_L`, not `leftUpperArm`), so a joint map is needed to
+ *   resolve them, as for any real rig; `RIGGED_TEST_CHARACTER_JOINT_MAP` in
+ *   `react/src/test/riggedTestCharacter.ts` is that map. Left is the character's own (+X).
+ *   No `.` in joint names: three.js's `GLTFLoader` strips `.`, `:`, `/` and brackets from node
+ *   names (`PropertyBinding.sanitizeNodeName`), so Blender's `UpperArm.L` loads as `UpperArmL`.
+ *   A joint map used at runtime must name the loaded (sanitised) names.
+ * - Two skinned meshes sharing the skin (`Body`: torso, head, legs, feet; `Arms`: arms and
+ *   hands), each vertex bound fully to one joint.
  * - Three clips from the closed vocabulary: `Idle` (a breath), `Walk` (legs and arms swing),
- *   `Wave` (the right arm raised and waving).
+ *   `Wave` (the right arm raised, the forearm waving).
  * - One embedded buffer, every bufferView reachable and 4-byte aligned.
  *
  * Run via `npx tsx scripts/generate-rigged-test-character.ts`. Output is checked in.
@@ -30,17 +39,31 @@ const OUTPUT = resolve(
 
 type Vec3 = [number, number, number];
 
-/** Joint: name, parent index (-1 for the root), world position in the bind pose. */
+/** Joint: name, parent index (-1 for the root), world position in the bind pose (a T-pose). */
 const JOINTS: readonly [string, number, Vec3][] = [
-  ['Hips', -1, [0, 0.95, 0]],
-  ['Spine', 0, [0, 1.1, 0]],
-  ['Head', 1, [0, 1.65, 0]],
-  ['ArmL', 1, [0.3, 1.55, 0]],
-  ['ArmR', 1, [-0.3, 1.55, 0]],
-  ['LegL', 0, [0.1, 0.95, 0]],
-  ['LegR', 0, [-0.1, 0.95, 0]],
+  ['Hips', -1, [0, 0.95, 0]], // 0
+  ['Spine', 0, [0, 1.05, 0]], // 1
+  ['Chest', 1, [0, 1.3, 0]], // 2
+  ['Neck', 2, [0, 1.55, 0]], // 3
+  ['Head', 3, [0, 1.62, 0]], // 4
+  ['UpperArm_L', 2, [0.2, 1.5, 0]], // 5
+  ['LowerArm_L', 5, [0.47, 1.5, 0]], // 6
+  ['Hand_L', 6, [0.7, 1.5, 0]], // 7
+  ['UpperArm_R', 2, [-0.2, 1.5, 0]], // 8
+  ['LowerArm_R', 8, [-0.47, 1.5, 0]], // 9
+  ['Hand_R', 9, [-0.7, 1.5, 0]], // 10
+  ['UpperLeg_L', 0, [0.1, 0.92, 0]], // 11
+  ['LowerLeg_L', 11, [0.1, 0.5, 0]], // 12
+  ['Foot_L', 12, [0.1, 0.08, 0]], // 13
+  ['UpperLeg_R', 0, [-0.1, 0.92, 0]], // 14
+  ['LowerLeg_R', 14, [-0.1, 0.5, 0]], // 15
+  ['Foot_R', 15, [-0.1, 0.08, 0]], // 16
 ];
-const joint = (name: string) => JOINTS.findIndex(([n]) => n === name);
+const joint = (name: string) => {
+  const index = JOINTS.findIndex(([n]) => n === name);
+  if (index < 0) throw new Error(`no joint ${name}`);
+  return index;
+};
 
 /** A box from `min` to `max`, every vertex bound to `jointIndex`. */
 interface Box {
@@ -49,15 +72,28 @@ interface Box {
   joint: number;
 }
 
+/** The box and its mirror across x = 0, on the `_L` and `_R` joints. */
+function mirrored(min: Vec3, max: Vec3, side: string): Box[] {
+  return [
+    { min, max, joint: joint(`${side}_L`) },
+    { min: [-max[0], min[1], min[2]], max: [-min[0], max[1], max[2]], joint: joint(`${side}_R`) },
+  ];
+}
+
 const BODY: readonly Box[] = [
-  { min: [-0.2, 1.0, -0.125], max: [0.2, 1.6, 0.125], joint: joint('Spine') },
-  { min: [-0.15, 1.65, -0.15], max: [0.15, 1.95, 0.15], joint: joint('Head') },
-  { min: [0.03, 0, -0.07], max: [0.17, 0.95, 0.07], joint: joint('LegL') },
-  { min: [-0.17, 0, -0.07], max: [-0.03, 0.95, 0.07], joint: joint('LegR') },
+  { min: [-0.17, 0.9, -0.1], max: [0.17, 1.05, 0.1], joint: joint('Hips') },
+  { min: [-0.18, 1.05, -0.11], max: [0.18, 1.3, 0.11], joint: joint('Spine') },
+  { min: [-0.2, 1.3, -0.12], max: [0.2, 1.55, 0.12], joint: joint('Chest') },
+  { min: [-0.05, 1.55, -0.05], max: [0.05, 1.62, 0.05], joint: joint('Neck') },
+  { min: [-0.15, 1.62, -0.15], max: [0.15, 1.95, 0.15], joint: joint('Head') },
+  ...mirrored([0.03, 0.5, -0.07], [0.17, 0.92, 0.07], 'UpperLeg'),
+  ...mirrored([0.04, 0.08, -0.06], [0.16, 0.5, 0.06], 'LowerLeg'),
+  ...mirrored([0.03, 0, -0.07], [0.17, 0.08, 0.16], 'Foot'),
 ];
 const ARMS: readonly Box[] = [
-  { min: [0.25, 0.95, -0.05], max: [0.35, 1.55, 0.05], joint: joint('ArmL') },
-  { min: [-0.35, 0.95, -0.05], max: [-0.25, 1.55, 0.05], joint: joint('ArmR') },
+  ...mirrored([0.2, 1.45, -0.05], [0.47, 1.55, 0.05], 'UpperArm'),
+  ...mirrored([0.47, 1.46, -0.045], [0.7, 1.54, 0.045], 'LowerArm'),
+  ...mirrored([0.7, 1.45, -0.04], [0.8, 1.55, 0.04], 'Hand'),
 ];
 
 const FACES: readonly { normal: Vec3; corners: Vec3[] }[] = [
@@ -271,20 +307,31 @@ function clip(
 }
 
 const X: Vec3 = [1, 0, 0];
+const Y: Vec3 = [0, 1, 0];
 const Z: Vec3 = [0, 0, 1];
 const animations = [
-  clip('Idle', [0, 1, 2], [['Spine', X, [0, 0.04, 0]]]),
+  clip('Idle', [0, 1, 2], [['Chest', X, [0, 0.04, 0]]]),
   clip(
     'Walk',
     [0, 0.5, 1],
     [
-      ['LegL', X, [0.5, -0.5, 0.5]],
-      ['LegR', X, [-0.5, 0.5, -0.5]],
-      ['ArmL', X, [-0.4, 0.4, -0.4]],
-      ['ArmR', X, [0.4, -0.4, 0.4]],
+      ['UpperLeg_L', X, [0.5, -0.5, 0.5]],
+      ['UpperLeg_R', X, [-0.5, 0.5, -0.5]],
+      ['LowerLeg_L', X, [0, 0.4, 0]],
+      ['LowerLeg_R', X, [0.4, 0, 0.4]],
+      ['UpperArm_L', Y, [0.4, -0.4, 0.4]],
+      ['UpperArm_R', Y, [0.4, -0.4, 0.4]],
     ],
   ),
-  clip('Wave', [0, 0.5, 1, 1.5], [['ArmR', Z, [-2.6, -2.2, -2.6, -2.2]]]),
+  // Facing +Z, the right arm points along -X; a negative turn about +Z raises it.
+  clip(
+    'Wave',
+    [0, 0.5, 1, 1.5],
+    [
+      ['UpperArm_R', Z, [-1.0, -1.0, -1.0, -1.0]],
+      ['LowerArm_R', Z, [-0.7, -0.2, -0.7, -0.2]],
+    ],
+  ),
 ];
 
 // --- document -------------------------------------------------------------------------------

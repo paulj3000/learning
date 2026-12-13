@@ -19,7 +19,7 @@ import { cloneAssetScene, containsSkinnedMesh } from './cloneAsset';
 /**
  * LAI-2106: skeleton-safe cloning, proven against a real rig through the
  * real `GLTFLoader` and the real asset loader in jsdom. The rig is the
- * original rigged test character (one skin, seven joints, two skinned
+ * original rigged test character (one skin, the 17 D21 joints, two skinned
  * meshes; ASSET-LIC-09, OD-22), which replaced the removed Quaternius
  * `npc-harbor-master`. This checks the scene graph and bone transforms, not
  * pixels: no WebGL renderer runs here.

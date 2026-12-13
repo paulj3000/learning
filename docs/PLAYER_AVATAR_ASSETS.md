@@ -220,7 +220,7 @@ every file in `docs/ASSET_LICENCES.md`.
 `react/src/test/fixtures/models/rigged-test-character.gltf` (original, written by
 `scripts/generate-rigged-test-character.ts`; ASSET-LIC-09 replaced the Quaternius
 `npc-harbor-master`, removed under OD-22) is a self-contained, rigged figure of boxes with one
-skin, seven joints, `Idle`, `Walk` and `Wave`, 1.95 m tall. It is suitable **only to test the pipeline**: it is
+skin, the 17 D21 semantic joints in a T-pose, `Idle`, `Walk` and `Wave`, 1.95 m tall. It is suitable **only to test the pipeline**: it is
 not a Fox, Owl, Otter, Dragon, Robot or Mermaid, has no `Jump`, and must never be left available
 to children. Unit tests use small synthetic models instead and need no file.
 

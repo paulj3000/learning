@@ -12,8 +12,9 @@
   `ASSET_MANIFEST` entries. No scene used them since ASSET-LIC-04 (licence audit C1).
 - New original rigged test fixture,
   `react/src/test/fixtures/models/rigged-test-character.gltf`, written by
-  `scripts/generate-rigged-test-character.ts`: one skin, 7 joints, 2 skinned meshes, `Idle`,
-  `Walk`, `Wave`, 1.95 m, untextured. Test-only: not in the manifest, never in `react/public`.
+  `scripts/generate-rigged-test-character.ts`: one skin, the 17 D21 semantic joints (T-pose;
+  `RIGGED_TEST_CHARACTER_JOINT_MAP`), 2 skinned meshes, `Idle`, `Walk`, `Wave`, 1.95 m,
+  untextured. Test-only: not in the manifest, never in `react/public`.
   `react/src/test/riggedTestCharacter.ts` loads it through a real `createAssetLoader`.
 - `cloneAsset.test.ts`, `characterImports.test.ts` and the LAI-2106 case in
   `createLocationEngine.test.ts` now use that fixture. `characterImports.test.ts` covers every
@@ -27,6 +28,15 @@
   PLAYER_AVATAR_ASSETS (the Admin QA fixture is now the rigged test character),
   THREE_WORLD_ASSET_CONVENTIONS, bundled-asset-references. Historical reports and status files
   are left as they were.
+
+## D21 conformance (manager follow-up, 2026-12-13)
+
+- The fixture now conforms to the D21 skeleton standard (#411, section 2): exactly the 17
+  required semantic joints, each once, T-pose, hips root, no joint scale, at most 4 weights,
+  feet at y = 0, facing +Z, left at +X. `react/src/test/riggedTestCharacter.test.ts` checks it.
+- It is the test model for #411's joint-map profiles, replacing the removed `npc-harbor-master`.
+- Finding: three.js's `GLTFLoader` strips `.` from node names (`UpperArm.L` loads as
+  `UpperArmL`), so the fixture uses `_L`/`_R`. A runtime joint map must name the loaded names.
 
 ## Deploy ordering (owner)
 
