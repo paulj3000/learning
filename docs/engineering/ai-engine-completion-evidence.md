@@ -55,7 +55,7 @@ The shared engine every AI route uses: providers and routing, the `run_turn` pip
 | 6 | #442 log-capture tests for `logger.exception` | `5ad61c87` | `main` | LAI-10 approved (`issuecomment-7670934909`) | `7f4b3950` |
 | 7 | #424 `ai.cost v1` alarms (CDK; deploy separate) | `04c69f8d` | `main` | LAI-10 approved at `7186021e`; the new head only merges `main` (own patch identical) | `700b4b48` |
 | 8 | #425 local load test | `9edad9fd` | `main` | LAI-10 approved at `03b8295b`; the new head only merges `main` (own patch identical) | `41a2a938` |
-| 9 | #434 Studio worker privacy review and back-off (worker released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28)) | `a21d61b1` | `main` | LAI-10 approved (`issuecomment-7670773654`) | `7abcf729` |
+| 9 | #434 Studio worker privacy review and back-off; worker released by the owner, owner-reported 2026-12-13, not agent-verified (OD-28) | `a21d61b1` | `main` | LAI-10 approved (`issuecomment-7670773654`) | `7abcf729` |
 | 10 | #423 AI-18 Q01 evidence map (with #430) | `e290336b` | `main` | Docs; LAI-10 wrote section 6 (#430) | `2b0191ce` |
 
 **Done when:** AI-17 is accepted and AI-18 has owner safety sign-off. Parent reporting (2.16), director v2 and pacing (2.13) and per-realm AI are **not** part of this milestone.
@@ -111,7 +111,7 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 | #425 | LAI-09 AI-17 local load test, fake provider | Merged | `9edad9fd` | `41a2a938` |
 | #426 | LAI-09 OD-3 follow-up: three more personal-information probes refused | Merged | `f7c50dc3` | `d289ed57` |
 | #427 | LAI-09 SafetyEvent when the contract refuses a personal-information request | Merged | `ba60bc08` | `0c1bc0f6` |
-| #434 | LAI-09 Lambda Studio worker: outbound privacy review and back-off between chunk attempts (worker released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28)) | Merged | `a21d61b1` | `7abcf729` |
+| #434 | LAI-09 Lambda Studio worker: outbound privacy review and back-off between chunk attempts; worker released by the owner, owner-reported 2026-12-13, not agent-verified (OD-28) | Merged | `a21d61b1` | `7abcf729` |
 | #442 | LAI-09 log-capture tests for the 8 `logger.exception` calls (test only) | Merged | `5ad61c87` | `7f4b3950` |
 | #354 | LAI-AI-26 director contract v2 (no consumer; approved by OD-11) | **Open** (draft) | `46278a83`¹ | none |
 | #365 | LAI-AI-27 deterministic pacing rule behind a default-off flag (stacked on #354) | **Open** (draft) | `90baf4f9`¹ | none |
@@ -237,7 +237,7 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
   - Main re-run: `test_usage_limits.py` **16 passed**, `test_cost_controls.py` **37 passed** (2.8).
 - **Missing.** `lai/apps/npcs/tests/test_ai_hint_api.py:347` has the same minute-boundary pattern and is outside #317's fixture (LAI-10's #317 review note N1).
 - **Delivered (AI-17), merged 2026-12-13:** #424 (`700b4b48`, head `04c69f8d`) and #425 (`41a2a938`, head `9edad9fd`). Review history:
-  - #424 (`7186021e`): `ai.cost v1` metric filters and four alarms in `infra/lib/aiGuardrailStack.ts`, not deployed. LAI-10 approved (`issuecomment-7670540371`): `npx vitest run infra/lib/aiGuardrailStack.test.ts infra/lib/devPlatformStack.test.ts` **47 passed**.
+  - #424 (`7186021e`): `ai.cost v1` metric filters and four alarms in `infra/lib/aiGuardrailStack.ts`, not deployed at review time. LAI-10 approved (`issuecomment-7670540371`): `npx vitest run infra/lib/aiGuardrailStack.test.ts infra/lib/devPlatformStack.test.ts` **47 passed**.
   - #425 (`03b8295b`): a local concurrent load test (fake provider). LAI-10 approved (`issuecomment-7670540644`); it passed in the combined merge run.
 - **Owner checks.** The production values of the token budgets against the expected cost. The alarms (#424) were released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28).
 
