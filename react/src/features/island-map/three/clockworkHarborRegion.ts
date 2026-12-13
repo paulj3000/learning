@@ -186,7 +186,7 @@ export const NPC_SPOTS: readonly {
    * `npc-harbor-master` and `npc-professor-ticktock` were taken after
    * quaternius.com moved to a non-CC0 licence and have no archived CC0
    * evidence (licence audit C1, `docs/assets/LICENCE-AUDIT-2026-12-12.md`), so
-   * no scene uses them; their files and manifest entries are kept. Pip and
+   * no scene uses them, and ASSET-LIC-09 (OD-22) removed their files. Pip and
    * Quill keep the two characters distinct from each other. Both are
    * stand-ins, not final models - see `docs/MODELS_NEEDED.md` section 7.
    */
