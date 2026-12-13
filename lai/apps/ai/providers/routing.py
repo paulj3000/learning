@@ -1,11 +1,12 @@
 """Per-route model routing and provider fallback (LAI-AI-16).
 
 With no routing settings, every route uses `LAI_AI_PROVIDER` with `LAI_AI_MODEL_ID`, exactly as
-before. Three optional settings change that; none exists in `config/settings` yet, so wiring them
-to environment variables is an integration and owner decision:
+before. Three settings change that; `config/settings/base.py` declares them from the environment,
+empty by default (LAI-AI-20). Any non-empty value is an owner decision:
 
-* `LAI_AI_MODEL_ROUTES`: `{route: ["provider:model-id", ...]}`; key `"*"` is the default for
-  routes not listed. The first entry serves the turn; the second (at most one) is the fallback.
+* `LAI_AI_MODEL_ROUTES`: `{route: ["provider:model-id", ...]}` (JSON in the environment; the two
+  lists below are comma-separated); key `"*"` is the default for routes not listed. The first
+  entry serves the turn; the second (at most one) is the fallback.
 * `LAI_AI_ENABLED_PROVIDERS`: providers a route may name. Defaults to `[LAI_AI_PROVIDER]`, so
   routes can pick another model but never another provider unless the deploy enables it.
 * `LAI_AI_APPROVED_MODEL_IDS`: model ids an external provider may be routed to. Defaults to
@@ -138,6 +139,14 @@ class RoutedModelClient:
     def _open(self, target: RouteTarget) -> bool:
         return self.breaker is not None and self.breaker.is_open(target.client)
 
+    def _refused(self, target: RouteTarget) -> bool:
+        """Whether the breaker refuses this call: open, or another turn is probing it."""
+        return self.breaker is not None and not self.breaker.acquire(target.client)
+
+    def _release(self, target: RouteTarget) -> None:
+        if self.breaker is not None:
+            self.breaker.release(target.client)
+
     def _record(self, target: RouteTarget, category: str | None) -> None:
         if self.breaker is not None:
             self.breaker.record(target.client, category)
@@ -151,7 +160,7 @@ class RoutedModelClient:
         for index, target in enumerate(self.targets):
             if index and (first_failure is None or not _fits(target, request)):
                 break  # the first target answered or failed for good, or no time is left
-            if self._open(target):
+            if self._refused(target):
                 logger.warning(
                     "ai.provider.target_skipped route=%s provider=%s reason=circuit_open",
                     request.route,
@@ -163,10 +172,25 @@ class RoutedModelClient:
                 continue
             self.served_by = target
             if target.spec.external:
-                privacy.review(request)  # same request for every target: never retried
+                try:
+                    privacy.review(request)  # same request for every target: never retried
+                except privacy.PrivacyReviewError:
+                    self._release(target)  # nothing was sent
+                    if first_failure is None or isinstance(first_failure[1], CircuitOpen):
+                        raise
+                    # The fallback may not be sent this request; the first target's real
+                    # failure (a call, charged and seen by its breaker) is what the audit shows.
+                    logger.warning(
+                        "ai.provider.fallback_skipped route=%s to=%s reason=privacy_review",
+                        request.route,
+                        target.spec.name,
+                    )
+                    self.served_by, error = first_failure
+                    raise error from None
             try:
                 response = target.client.invoke(request)
             except turn_deadline.TurnBudgetExceeded:
+                self._release(target)  # refused before any call
                 if index == 0:
                     raise
                 # The deadline passed between the check and the fallback call: the first
