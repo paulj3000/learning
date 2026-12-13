@@ -281,7 +281,7 @@ Owner questions for this milestone, in #418 (merged; the questions stay open unt
 - **Missing.**
   - Any consumer of v2. Realm adoption is AI-09 to AI-13, gated on AI-08 and reassigned to LAI-10 by OD-6.
   - Model choice under the director has never run live.
-- **Owner decision OD-11 (2026-12-12).** The v2 contract and pacing are approved. Pacing ships behind `LAI_AI_ADVENTURE_PACING_ENABLED`, default off. #365 (now `7ab38292`) adds the flag and tests that the off state changes nothing: `TestPacingFlagOD11`, 5 tests. Its targeted suites gave 247 passed and vitest contracts 139. The full Director is not a release prerequisite.
+- **Owner decision OD-11 (2026-12-12).** The v2 contract and pacing are approved. Pacing ships behind `LAI_AI_ADVENTURE_PACING_ENABLED`, default off. #365 (merged `43922f3a`) adds the flag and tests that the off state changes nothing: `TestPacingFlagOD11`, 5 tests. Its targeted suites gave 247 passed and vitest contracts 139. The full Director is not a release prerequisite.
 - **Owner checks.** Acceptance of the v2 contract and pacing (merged, not accepted); turning pacing on stays a separate owner decision (OD-11). AI-08's blockers (OD-5).
 
 ### 2.14 Chest hints
