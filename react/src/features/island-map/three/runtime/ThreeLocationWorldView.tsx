@@ -995,6 +995,7 @@ export function ThreeLocationWorldView({
           onDismiss={() => setOpenInteraction(null)}
           onDiscovered={() => void refreshWorld()}
           regionId={manifest.regionId}
+          preloadScene={assets?.preloadScene}
         />
       ) : null}
       {/*
