@@ -1,13 +1,15 @@
 # AI-06 and AI-07: design and test plan, and the AI-08 gate checklist
 
 - **Status:** Planning document, not a decision. Draft for review; not owner accepted.
-- **Last reviewed:** 2026-12-13
+- **Last reviewed:** 2026-12-13 (section 4 reconciled with `main` `66d91987`)
 - Agent: LAI-10. Cards: LAI-AI-06 (`r3I0iK5q`), LAI-AI-07 (`jGSNwmiy`, LAI-10 since OD-25),
   LAI-AI-08 (`wdpMbxTK`).
 - Source: the owner decisions OD-5, OD-6, OD-11, OD-25 and OD-27 in
   `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (commit `f0f5d25b` on
   `claude/happy-hopper-nfj7c3`, not yet on `main`).
-- Traced commit: `origin/main` @ `0fc9950b`. Paths below are read at that commit.
+- Traced commit: `origin/main` @ `0fc9950b`, re-checked at `66d91987` on 2026-12-13. Since then the
+  only change to a traced path is OD-3's swap to the authored-copy rule in
+  `lai/apps/ai/adventure/components.py`, which does not affect this plan.
 - Builds on the gap map in [ai-director-readiness.md](ai-director-readiness.md) (slices D0 to D5
   and Q1). This plan does not repeat it.
 - **No behaviour change.** Implementation of AI-06 starts only after the owner accepts AI-04 and
@@ -152,31 +154,39 @@ rewards or unlock mutations.
 
 ## 4. What AI-17 close-out and AI-18 sign-off still need
 
+Reconciled with `main` `66d91987` on 2026-12-13: #393 and #402 are merged. The exact, ordered
+owner actions now live in `docs/engineering/ai-pilot-safety-readiness.md` section 6 (#430,
+stacked on LAI-09's #423), so this section only summarises them. Heads are as of 2026-12-13;
+read them again from the PR.
+
 ### 4.1 AI-17 (cost management and caching, `RWof2XRo`, Development Complete)
 
-| Item | From LAI-09 | From the owner |
+| Item | State | From the owner |
 |---|---|---|
-| #394, breaker single-probe gate and privacy-refusal fix (`4ad93ba9`, approved by LAI-10) | Keep it current with `main` | Merge authorization |
-| #304, LAI-AI-20: declare the AI settings in `base.py` (`708d1cc7`) | Keep current; add `LAI_AI_ADVENTURE_PACING_ENABLED` beside the engine flags (#365) | Merge authorization |
-| The four #379 retry notes (tracked in AI-EVIDENCE-01, #392) | Confirm each is fixed (#394) or documented | none |
-| `ai.cost v1` alarms: `docs/AI_COST_CONTROLS.md` lists them for `infra/lib/aiGuardrailStack.ts`, but no such alarm is in that file on `main` | Add the metric filters and alarms with a CDK test | Deploy approval |
-| "Load and failure tests" (card scope): failure tests exist (`test_cost_controls.py`, #375, #379); no load test found | A bounded concurrency test of budgets and the breaker with the fake provider | none |
-| AI-FU-1 reference: it is LAI-CORE-T67, the Bedrock runbook (#265) | Confirm whether AI-17 depends on it | none |
-| Budget and breaker thresholds | none | Tune at Gate A with an authorized live run |
-| Response cache | none | Turning it on is an owner decision (off by default) |
-| Card acceptance | Close-out comment with heads and tests | Owner acceptance |
+| #394 breaker single-probe gate and privacy-refusal fix (`9d040a86`) | Approved by LAI-10 | Merge authorization |
+| #304 LAI-AI-20 settings in `base.py` (`2c908029`) | Open; LAI-09 to add `LAI_AI_ADVENTURE_PACING_ENABLED` beside the engine flags | Merge authorization |
+| #424 `ai.cost v1` filters and alarms in CDK (`7186021e`) | Approved by LAI-10; 47 infra tests passed | Merge, then deploy approval |
+| #425 local load test, fake provider (`03b8295b`) | Approved by LAI-10 | Merge authorization |
+| The four #379 retry notes | Fixed or documented by #394 | none |
+| AI-FU-1 (LAI-CORE-T67, the Bedrock runbook, #265) | LAI-09 to confirm whether AI-17 depends on it | none |
+| Budget, breaker and alarm thresholds | Pilot defaults | Tune at Gate A with an authorized live run |
+| Response cache | Off by default | Decide for the pilot |
+| Card acceptance | Development Complete | Owner acceptance |
 
 ### 4.2 AI-18 (child safety and adversarial testing, `pXCvAn86`)
 
-| Item | From LAI-09 | From the owner |
+| Item | State | From the owner |
 |---|---|---|
-| #393 more request phrasings (`9d8c49e4`, approved by LAI-10) | Keep current | Merge authorization |
-| #402 OD-3 option B (`f5066253`, approved by LAI-10, `issuecomment-7665415825`) | Retarget to `main` after #393 | Merge authorization, and an explicit acknowledgement that the input screen now accepts a bare mention (requests stay refused) |
-| Q01 safety evidence document (`sNbHKrd8`): `docs/engineering/ai-pilot-safety-readiness.md` is not on `main` | Write it, mapping consent, PII, injection, provider failure, cost and fail-closed checks to tests | none |
-| The card's dependencies AI-06 and AI-07 ("unsafe quests") | Add the unsafe-quest cases once T7-6 exists (LAI-10 supplies the validator) | none |
-| A live Guardrail run of the adversarial suite | Prepare the run book; no live call | Authorize and attend the run |
-| Browser QA with AI on and off for a test child | none | Owner QA |
-| Safety sign-off | Close-out comment with heads and tests | Owner safety acceptance before any rollout |
+| OD-3: #393 and #402 (option B) | **Merged** (`40146ce5`, `66d91987`) | Acknowledge that the input screen now accepts a bare mention; requests stay refused |
+| #426 three more probes refused (`f7c50dc3`) | Approved by LAI-10 | Merge authorization |
+| #427 SafetyEvent on a contract refusal of a personal-information request (`ba60bc08`) | Approved by LAI-10 | Merge authorization |
+| Q01 evidence map, #423 (`487f049f`), with #430 (owner actions) | Open | Merge authorization |
+| Consent record (Q01 gap 1) | No `ParentConsent` model | Decide whether the per-child switch is enough for the pilot |
+| Deployed Guardrail parity (Q01 gap 2) | Unverified | Authorize a read-only AWS check |
+| The card's dependencies AI-06 and AI-07 ("unsafe quests") | Waiting on AI-04 and AI-05 acceptance | LAI-10 supplies the validator; LAI-09 adds the cases (T7-6) |
+| Live Guardrail run of the adversarial suite | Not run | Authorize and attend |
+| Browser QA with AI on and off for a test child | Not run | Owner QA |
+| Safety sign-off | Not given | Owner safety acceptance before any rollout |
 
 ## 5. AI-08 sequence (OD-27)
 
