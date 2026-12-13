@@ -45,6 +45,18 @@
     licence gate, feather quarantine, bundled parity, environment catalog and dependencies tests:
     191 passed. Then `apps/regions`, `apps/game_sessions`, `apps/catalog` and `apps/assets` in
     full: 3,418 passed.
+- **OD-24 (owner, 2026-12-13): the 10 to 11 upgrade keeps child progress.** New
+  `lai/apps/game_sessions/tests/test_treasure_cove_layout_upgrade.py` starts from a region as version 10
+  left it. A child plays half the adventure through the play API, and then the seed upgrades the
+  region mid-session. The tests check:
+  - the opened chests, items, quest progress, world changes, puzzle and challenge attempts and
+    skill evidence are unchanged row for row;
+  - the chests and puzzle states the child is shown are unchanged;
+  - the same session, a returning session and a finished adventure all keep working, and the quest
+    completes;
+  - only the vegetation ids change, once, and the API serves them as deliverable.
+  - Results: 5 passed. With the cove stage, layout and adventure tests: 84 passed. Nav validators,
+    cove engine and vegetation tests re-run: 4 files, 51 passed.
 - **Conflict to watch:** #414's `test_release_evidence` counts 2 flagged declared rows. With this
   quarantine there are 12, so whichever of #414 or this PR merges second updates that number.
 - Deferred to merge readiness: full lint, the full suites, browser and visual checks (a look at the
