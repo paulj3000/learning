@@ -150,9 +150,9 @@ pipeline's output policy also guards authored copy.
 | `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` | False | A model may choose; off means fully deterministic, with no model call and no cost |
 | `LAI_AI_ADVENTURE_PACING_ENABLED` | False | The v2 pacing rule runs (#365, OD-11); off returns nothing and reads nothing |
 
-As of main 7da07f8f they are not declared in `config/settings/base.py`, so the defaults above apply.
-LAI-AI-20 (#304, open) declares the first three; update this line when it merges. The pacing
-flag is read the same way and should be declared alongside them.
+All four are declared in `config/settings/base.py` with the defaults above: the first three since
+LAI-AI-20 (#304, merged `eddd99f2`), the pacing flag with #365. Each is read from the environment
+variable of the same name.
 
 Inside a model call, every global control applies unchanged, and each yields the default:
 
