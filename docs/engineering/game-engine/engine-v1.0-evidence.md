@@ -95,11 +95,16 @@ the reviews). Section 2's counts were taken on the `66d91987` merges.
 
 | Order | PR | Head | Review | Note |
 |---|---|---|---|---|
-| 1 | #388 GE-PHYS-01 provider collision | `3434a796` | Approved at this head by LAI-14 and LAI-12 (collision queries; three non-blocking nits for after merge) | Merges cleanly onto `main` |
-| 2 | #399 GE-NAV-VAL-01 stairs reach | `1903dd89` | Approved at this head by LAI-14 and LAI-12 (LAI-12's long-wall reach finding at `1732d93b` fixed here: reach by inset) | Clean after #388 |
+| 1 | #388 GE-PHYS-01 provider collision | `3434a796` | **Merged** 2026-12-13 as `e1afb1cf`, at the approved head (LAI-14 and LAI-12; three non-blocking nits for a follow-up) | Done |
+| 2 | #399 GE-NAV-VAL-01 stairs reach | `1903dd89` | **Merged** 2026-12-13 as `e84fb472`, at the approved head (LAI-14 and LAI-12; `footprintAt` nit for a follow-up) | Done |
 | 3 | #369 GE-ZONE-01 zone events | `4ced0e9e` | Approved at this head by LAI-14 (entries before exits as the runtime, dispose test, adoption rule) | Clean after #388 and #399 |
 | 4 | #306 GE-ER-10 carry and deposit | `2747b4eb` | Approved at this head by LAI-14 (dispose test, spawn inside an auto-deposit zone refused, `RECOVERY` doc) | After #369, a one-line conflict in `components/registration.test.ts` (both append to the capability list): needs a `main` merge |
 | 5 | #315 GE-ER-11 mechanisms | `77084e9c` | Approved at this head by LAI-14 (three mutation gaps now tested; resume and parity docs) | Same one-line conflict after #306 |
 | 6 | #408 GE-HOST-DUP-01 register (docs) | `1b641974` | Approved at this head by LAI-14 (supersedes LAI-14's #410) | Clean in any order |
 
 GE-TIDY-01 (#428) and this PR are independent of the six.
+
+On `main` `93867f03` (#388, #399, #405, #431, #410 and #432 merged), #369, #306, #315, #408, #428
+and this PR each still merge cleanly. LAI-14's #410 landed as a separate inventory,
+`duplicated-engine-hosting-inventory.md`; sections 6 to 8 of #408's register repeat it, so one of
+the two should point to the other after #408 merges (a docs follow-up, not a merge blocker).
