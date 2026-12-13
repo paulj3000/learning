@@ -28,12 +28,12 @@ Two milestones, tracked apart so that pilot work never delays the core. Neither 
 
 The shared engine every AI route uses: providers and routing, the `run_turn` pipeline, input and output safety, privacy review, retry, turn budget, breaker, usage and cost limits, cache, fallbacks, settings, and the AI-04, AI-05 and AI-16 to AI-18 cards.
 
-**Status: Merged, pending #441.** On the owner's authorization the manager merged nine of the ten PRs in the merge-ready list below (2026-12-13). #441 is being replaced by a new LAI-09 PR without the stray `react/node_modules` symlink; LAI-10 re-approves it by patch-id against `f79d198f`. No test has been re-run on the merged `main` for this record.
+**Status: Merged, pending #441 (now #446).** On the owner's authorization the manager merged nine of the ten PRs in the merge-ready list below (2026-12-13). #441 was closed and replaced by **#446** (head `e8ed2f79`, `main` `0dcc4d5b` merged), the same change without the stray `react/node_modules` symlink. LAI-10 approved #446 (`issuecomment-7675621419`): matching patch-ids against `f79d198f`; pytest `apps/ai` and `tests/golden` **1897 passed**; vitest **81 passed**; `golden:check` up to date; authored-content scan 16,874 strings, 0 changed. No test has been re-run on the merged `main` for this record.
 
 | Item | State on `main` `0dcc4d5b` | Remaining | Who |
 |---|---|---|---|
 | Providers, routing, privacy review, retry, turn budget, malformed output (2.1 to 2.5, 2.7) | Delivered | none in code | none |
-| Input and output safety, OD-3 (2.6) | Delivered: #387, #393, #402, #426, #427 merged | #441's replacement PR (postcode and residence-request widening) | LAI-09, LAI-10 re-approval, owner merge |
+| Input and output safety, OD-3 (2.6) | Delivered: #387, #393, #402, #426, #427 merged | #446 (replaces #441; approved by LAI-10) | Owner merge |
 | Breaker single-probe gate (2.8) | Delivered: #394 merged | none | none |
 | Usage and cost limits, alarms, load test (2.9) | Delivered: limits; alarms #424 (CDK, not deployed) and load test #425 merged | Alarm deploy; Gate A tuning | Owner |
 | Settings in `base.py` (2.12) | Delivered: #304 merged | Declare the pacing flag (default off) beside the engine flags in #365 | LAI-10 |
@@ -51,14 +51,14 @@ The shared engine every AI route uses: providers and routing, the `run_turn` pip
 | 2 | #394 breaker single-probe gate | `3ac0e528` | `main` | LAI-10 approved (own changes unchanged since `4ad93ba9`) | `f2342005` |
 | 3 | #426 three more personal-information probes | `f7c50dc3` | `main` | LAI-10 approved (`issuecomment-7670640956`) | `d289ed57` |
 | 4 | #427 SafetyEvent on a contract refusal | `ba60bc08` | `main` | LAI-10 approved (`issuecomment-7670641186`) | `0c1bc0f6` |
-| 5 | #441 postcode and residence-request widening | `f79d198f` | was `fix/LAI-09-pii-probe-gaps` | LAI-10 approved (`issuecomment-7671016071`) | **Not merged:** to be replaced by a new LAI-09 PR without the stray `react/node_modules` symlink; LAI-10 re-approves by patch-id against `f79d198f` |
+| 5 | #441 postcode and residence-request widening | `f79d198f` | was `fix/LAI-09-pii-probe-gaps` | LAI-10 approved (`issuecomment-7671016071`) | **Not merged:** closed; replaced by **#446** at `e8ed2f79`, base `main`, approved by LAI-10 (`issuecomment-7675621419`) |
 | 6 | #442 log-capture tests for `logger.exception` | `5ad61c87` | `main` | LAI-10 approved (`issuecomment-7670934909`) | `7f4b3950` |
 | 7 | #424 `ai.cost v1` alarms (CDK; deploy separate) | `04c69f8d` | `main` | LAI-10 approved at `7186021e`; the new head only merges `main` (own patch identical) | `700b4b48` |
 | 8 | #425 local load test | `9edad9fd` | `main` | LAI-10 approved at `03b8295b`; the new head only merges `main` (own patch identical) | `41a2a938` |
 | 9 | #434 Studio worker privacy review and back-off (worker release separate) | `a21d61b1` | `main` | LAI-10 approved (`issuecomment-7670773654`) | `7abcf729` |
 | 10 | #423 AI-18 Q01 evidence map (with #430) | `e290336b` | `main` | Docs; LAI-10 wrote section 6 (#430) | `2b0191ce` |
 
-**Done when:** #441's replacement is merged or closed, AI-17 is accepted and AI-18 has owner safety sign-off. Parent reporting (2.16), director v2 and pacing (2.13) and per-realm AI are **not** part of this milestone.
+**Done when:** #446 is merged or closed, AI-17 is accepted and AI-18 has owner safety sign-off. Parent reporting (2.16), director v2 and pacing (2.13) and per-realm AI are **not** part of this milestone.
 
 ### 0.2 Milestone 2: AI-08 Treasure Rush AI pilot
 
@@ -118,7 +118,8 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 | #406 | LAI-10 owner decisions OD-5, OD-6, OD-10 in the AI docs | **Open** (draft) | see PR¹ | none |
 | #418 | LAI-10 AI-06/AI-07 design and test plan, AI-08 gate checklist | **Open** (draft) | see PR¹ | none |
 | #430 | LAI-10 refresh of #423 and exact owner actions for AI-17 and AI-18 | Folded into #423 (merged `2b0191ce`) | `c25f00a5` | none |
-| #441 | LAI-09 postcode and residence-request widening (approved by LAI-10 at `f79d198f`) | **Open**, to be replaced by a new LAI-09 PR (stray `react/node_modules` symlink removed) | `f79d198f`¹ | none |
+| #441 | LAI-09 postcode and residence-request widening (approved by LAI-10 at `f79d198f`) | Closed; replaced by #446 | `f79d198f` | none |
+| #446 | LAI-09 postcode and residence-request widening, #441 without the symlink, plus `.gitignore` for symlinked `node_modules` and `.venv` (approved by LAI-10, `issuecomment-7675621419`) | **Open** (draft) | `e8ed2f79`¹ | none |
 
 ¹ Head at the time of writing. Read it again from the PR before relying on it.
 
@@ -201,8 +202,8 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
   - #426 (`ec43a6f6`): three probes from LAI-10's #402 review now refused. LAI-10 approved (`issuecomment-7670539809`): authored-content scan 16,868 strings, 0 changed; three new model-output-only false positives noted; "What's the postcode for your home?" still missed (pre-existing).
   - #427 (`b5edf704`): a SafetyEvent when the contract refuses a personal-information request. LAI-10 requested changes (`issuecomment-7670540055`): the branch predated #402, and two "no SafetyEvent" assertions failed on the combined merge `d88914db` (pytest 3217 passed, 3 skipped, 2 failed).
   - Re-review of #426 `f7c50dc3` and #427 `ba60bc08`, both with `main` merged: **approved** (`issuecomment-7670640956`, `-7670641186`). On local merge `7cf65d77`: pytest **3217 passed, 3 skipped, 0 failed**; vitest **202 passed**; authored-content scan 16,868 strings, 0 changed.
-- **Missing.** #441's replacement PR (postcode and residence-request widening; LAI-10 approved #441 at `f79d198f`). No live Guardrail run of the adversarial suite.
-- **Owner checks.** Merge decision on #441's replacement.
+- **Missing.** #446 (postcode and residence-request widening; replaces #441; LAI-10 approved it at `e8ed2f79`). No live Guardrail run of the adversarial suite.
+- **Owner checks.** Merge decision on #446.
 
 ### 2.7 Privacy review
 
@@ -349,7 +350,7 @@ Also open for LAI-09:
 
 ## 4. What the owner needs to decide or check, in one list
 
-1. **Milestone 1 (core):** merged, pending #441 (see 0.1). Remaining: the merge decision on #441's replacement; the #424 alarm deploy and the #434 worker release; then the AI-17 and AI-18 owner actions in `docs/engineering/ai-pilot-safety-readiness.md` section 6.
+1. **Milestone 1 (core):** merged, pending #441, now #446 (see 0.1). Remaining: the merge decision on #446 (replaces #441); the #424 alarm deploy and the #434 worker release; then the AI-17 and AI-18 owner actions in `docs/engineering/ai-pilot-safety-readiness.md` section 6.
 2. **Not milestone 1:** #354 (contract approved by OD-11) and #365 (retarget to `main` first; pacing stays off).
 3. **Milestone 2:** AI-08's blockers (OD-5: wait, no bypass; the map is on the AI-08 card), which also gate AI-09 to AI-13 (now LAI-10, OD-6) and the AI-15 code.
 4. The parent report questions are decided (OD-10a to OD-10d, recorded in #406). The suggestion rule table is still open.
