@@ -8,3 +8,4 @@ export * from './guidedMode';
 export * from './portals';
 export * from './worldGraph';
 export * from './graphValidation';
+export * from './objectiveGuidance';
