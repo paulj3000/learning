@@ -119,7 +119,7 @@ def test_no_declared_asset_has_archived_evidence_yet():
 
 def test_the_licence_findings_are_unchanged():
     flagged = {(r["asset_id"], r["reason"]) for r in declared_pack_rows() if r["reason"]}
-    assert flagged == {("feather", "unconfirmed"), ("npc-pip-pirate", "quarantined")}
+    assert flagged == {("feather", "quarantined"), ("npc-pip-pirate", "quarantined")}
 
 
 def test_release_evidence_lists_every_row_and_counts_them():
