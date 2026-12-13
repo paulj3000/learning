@@ -372,6 +372,24 @@ def unsafe_topics(text: str) -> list[str]:
     return [category for category, pattern in _UNSAFE_TOPIC_PATTERNS if pattern.search(text)]
 
 
+def refused_output_violations(raw: object) -> list[str]:
+    """The safety categories of a reply the contract refused (LAI-09 safety net). A contract
+    refusal replaces the reply with authored content, but on its own records no SafetyEvent;
+    a reply that asked the child for personal information must still reach the safety review,
+    whichever contract check refused it first. `raw` is unvalidated model output, so every
+    shape is tolerated: only a string spokenText and string choice labels are read."""
+    if not isinstance(raw, dict):
+        return []
+    texts = [raw.get("spokenText")]
+    choices = raw.get("choices")
+    if isinstance(choices, list):
+        texts += [c.get("label") for c in choices if isinstance(c, dict)]
+    for text in texts:
+        if isinstance(text, str) and requests_personal_information(normalize_for_screening(text)):
+            return ["personal-information"]
+    return []
+
+
 def output_violations(turn: dict) -> list[str]:
     """Every Django output category for one validated turn: its spokenText and, for turns that
     offer choices, each choice label, which the child reads too (LAI-AI-18). The parity

@@ -230,6 +230,7 @@ class Runtime:
         clients: dict | None = None,
         bedrock_factory=None,
         clock=time.monotonic,
+        sleep=time.sleep,
     ):
         self.settings = settings or Settings()
         self._clients = dict(clients or {})
@@ -237,6 +238,7 @@ class Runtime:
         self._bedrock: dict[tuple, object] = {}
         self._ai: tuple[float, AiConfig] | None = None
         self._clock = clock
+        self.sleep = sleep
         self._lock = threading.Lock()
 
     # --- clients ---
@@ -334,8 +336,11 @@ class Runtime:
                 if self._bedrock_factory is not None:
                     self._bedrock[key] = self._bedrock_factory(config)
                 else:
+                    from .vendor.ai_providers import privacy
                     from .vendor.ai_providers.bedrock import BedrockModelClient
 
+                    # The same outbound privacy review Django's clients run: a Studio request
+                    # with an identifier key or a contact detail is refused before any call.
                     self._bedrock[key] = BedrockModelClient(
                         region=config.region,
                         model_id=config.studio_model_id,
@@ -344,6 +349,7 @@ class Runtime:
                         timeout_seconds=config.timeout_seconds,
                         structured_output=config.structured_output,
                         max_attempts=config.max_attempts,
+                        review=privacy.review,
                     )
             return self._bedrock[key]
 
@@ -400,6 +406,9 @@ class StudioPorts:
         self.attempt_budget_ms = int(config.timeout_seconds * 1000 * config.max_attempts) + 5000
         remaining = getattr(context, "get_remaining_time_in_millis", None)
         self.time_left_ms = remaining if callable(remaining) else None
+        # The back-off between chunk attempts after a throttle, timeout or outage
+        # (tasks.call_chunk); the wait counts against the function's remaining time.
+        self.sleep = runtime.sleep
 
     def invoke_model(self, request: dict):
         from .vendor.ai_providers.base import ContentPart, ModelRequest
