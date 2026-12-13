@@ -7,6 +7,7 @@ import {
 import { SOURCE_LOCATION_MANIFESTS, sourceLocationManifestRepository } from './manifests';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
 import { SOURCE_MANIFEST_REGISTRIES } from './sourceManifestRegistries';
+import { validateLocationManifest } from './validateLocationManifest';
 
 describe('createSourceManifestRepository', () => {
   it('serves a published manifest by its stable region id', async () => {
@@ -49,10 +50,21 @@ describe('createSourceManifestRepository', () => {
 
 describe('sourceLocationManifestRepository', () => {
   it('serves every shipped manifest without a validation error', async () => {
-    for (const manifest of SOURCE_LOCATION_MANIFESTS) {
+    for (const manifest of SOURCE_LOCATION_MANIFESTS.filter((m) => !m.serverArea)) {
       await expect(sourceLocationManifestRepository.getPublished(manifest.regionId)).resolves.toBe(
         manifest,
       );
+    }
+  });
+
+  it("never serves a server Area on its own: only the server's 200 opens one (D1 option B)", async () => {
+    const serverAreas = SOURCE_LOCATION_MANIFESTS.filter((m) => m.serverArea);
+    expect(serverAreas.map((m) => m.regionId)).toEqual(['bolts-workshop']);
+    for (const manifest of serverAreas) {
+      expect(validateLocationManifest(manifest, SOURCE_MANIFEST_REGISTRIES)).toEqual([]);
+      await expect(
+        sourceLocationManifestRepository.getPublished(manifest.regionId),
+      ).rejects.toBeInstanceOf(LocationManifestNotFoundError);
     }
   });
 });
