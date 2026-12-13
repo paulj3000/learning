@@ -43,8 +43,15 @@ from dataclasses import dataclass
 from django.conf import settings
 
 from apps.ai.providers import get_routed_client
-from apps.ai.providers.base import ModelRequest, ProviderConfigurationError
-from apps.ai.providers.routing import RoutedModelClient
+from apps.ai.providers.base import (
+    ContentPart,
+    InvalidModelResponse,
+    ModelRequest,
+    ProviderConfigurationError,
+    TurnBudgetExceeded,
+)
+from apps.ai.providers.privacy import PrivacyReviewError
+from apps.ai.providers.routing import CircuitOpen, RoutedModelClient
 from apps.ai.services import circuit
 from apps.ai.services.pipeline import breaker_open, record_breaker
 from apps.ai.services.usage import model_calls_enabled
@@ -184,10 +191,11 @@ def candidates(base: Quest, seed: str, catalog_version: str) -> list[Candidate]:
     body = authoring.current_body(base)
     bands = body.get("ageBands") or []
     ids, refs = _present(body)
+    pool = optional_pool()
     pairs = [
         (index, objective)
         for index in range(len(body.get("stages", [])))
-        for objective in optional_pool()
+        for objective in pool
         if objective.get("id") not in ids and plan_validator.reference(objective) not in refs
     ]
     random.Random(int(seed, 16)).shuffle(pairs)  # noqa: S311 - a reproducible order, not a secret
@@ -212,8 +220,39 @@ def candidates(base: Quest, seed: str, catalog_version: str) -> list[Candidate]:
 # --- the one model choice ------------------------------------------------------------------------
 
 
-def prompt_content(base: Quest, found: list[Candidate]) -> str:
-    """Catalog ids and authored copy only: no child, account or session data."""
+#: The wrapped block when no staff text is sent: Bedrock's Guardrail assesses only wrapped
+#: blocks when any exist, so the instructions are never assessed (and prompt-attack blocked) as
+#: client text. As Question Studio's `build_content` and the pipeline's `_content` do.
+NO_STAFF_INPUT = "No staff notes were supplied."
+#: Upper bound on the tokens the request framing adds around the text (roles, schema wrapper).
+FRAMING_TOKENS = 256
+
+
+def prompt_content(base: Quest, found: list[Candidate]) -> tuple[ContentPart, ...]:
+    """Catalog ids and authored copy only: no child, account or session data. Instructions stay
+    in the trusted block; the wrapped block is the guarded marker."""
+    text = (
+        "The quest and its candidate variants, authored by the game's designers (JSON):\n"
+        + candidates_json(base, found)
+        + '\n\nReply with exactly one JSON object and nothing else: {"candidateId": "<id>"}.'
+    )
+    return (ContentPart(text), ContentPart(NO_STAFF_INPUT, guarded=True))
+
+
+def charged_tokens(request: ModelRequest, response=None) -> tuple[int, int]:
+    """(input, output) tokens to charge for one call: the provider's counts when it reported
+    both, else an upper bound that is never below real use. A token covers at least one UTF-8
+    byte, so input is at most the bytes sent (system prompt, every block and the output schema)
+    plus the framing allowance; output is at most the request's output ceiling."""
+    reported = (getattr(response, "input_tokens", None), getattr(response, "output_tokens", None))
+    if None not in reported:
+        return int(reported[0]), int(reported[1])
+    sent = [request.system_prompt, *(part.text for part in request.content)]
+    sent.append(json.dumps(request.output_schema, sort_keys=True))
+    return sum(len(t.encode("utf-8")) for t in sent) + FRAMING_TOKENS, request.max_output_tokens
+
+
+def candidates_json(base: Quest, found: list[Candidate]) -> str:
     body = found[0].body if found else {}
     return json.dumps(
         {
@@ -254,7 +293,7 @@ def _staff_gate() -> str:
     return ""
 
 
-def _charge(user, base: Quest, model_id: str, input_tokens, output_tokens) -> None:
+def _charge(user, base: Quest, seed: str, model_id: str, input_tokens, output_tokens) -> None:
     """Charge one call to the daily staff cap Studio uses (`StaffModelSpend`; manager ruling,
     2026-12-13). Called for every call that was made, whatever its outcome."""
     from apps.question_studio.models import StaffModelSpend
@@ -262,19 +301,20 @@ def _charge(user, base: Quest, model_id: str, input_tokens, output_tokens) -> No
     StaffModelSpend.objects.create(
         purpose=StaffModelSpend.Purpose.QUEST_ASSEMBLY,
         requested_by=user,
-        record_key=base.slug,
+        record_key=f"{seed}:{base.slug}"[:100],
         model_id=(model_id or "")[:200],
         input_tokens=max(int(input_tokens or 0), 0),
         output_tokens=max(int(output_tokens or 0), 0),
     )
 
 
-def choose(base: Quest, found: list[Candidate], user=None) -> Choice:
+def choose(base: Quest, found: list[Candidate], user=None, seed: str = "") -> Choice:
     """One candidate: the model's pick through the staff path, or the first valid one. A call
-    that was made is charged to the staff cap (`_charge`), whatever its outcome."""
+    that reached the provider is charged to the staff cap (`_charge`), whatever its outcome:
+    the reported tokens, or the upper bound `charged_tokens` when the provider gave none."""
     choice = _choose(base, found)
     if choice.called:
-        _charge(user, base, choice.model_id, choice.input_tokens, choice.output_tokens)
+        _charge(user, base, seed, choice.model_id, choice.input_tokens, choice.output_tokens)
     return choice
 
 
@@ -311,16 +351,27 @@ def _choose(base: Quest, found: list[Candidate]) -> Choice:
         temperature=settings.LAI_AI_TEMPERATURE,
         fake_hints={"candidateIds": [c.id for c in found]},
     )
+    bound_in, bound_out = charged_tokens(request)
+    failed = {"model_id": "", "input_tokens": bound_in, "output_tokens": bound_out}
     try:
         response = client.invoke(request)
+    except (ProviderConfigurationError, CircuitOpen, TurnBudgetExceeded, PrivacyReviewError):
+        # Refused before anything reached a provider (as `run_turn`): no charge, breaker untold.
+        return fallback("NOT_SENT", model_id=_model_id(client))
+    except InvalidModelResponse:
+        record_breaker(client, None)  # the provider answered
+        failed["model_id"] = _model_id(client)
+        return fallback("INVALID_CHOICE", called=True, **failed)
     except Exception as error:  # noqa: BLE001 - any failure gives the authored first candidate
         record_breaker(client, getattr(error, "category", "UNKNOWN"))
-        return fallback("PROVIDER_ERROR", called=True, model_id=_model_id(client))
+        failed["model_id"] = _model_id(client)
+        return fallback("PROVIDER_ERROR", called=True, **failed)
     record_breaker(client, None)
+    input_tokens, output_tokens = charged_tokens(request, response)
     usage = {
         "model_id": response.model_id or _model_id(client),
-        "input_tokens": response.input_tokens,
-        "output_tokens": response.output_tokens,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
     }
     if response.guardrail_intervened:
         return fallback("GUARDRAIL", called=True, **usage)
@@ -368,7 +419,7 @@ def assemble(base: Quest, *, user, seed: str | None = None) -> ContentRevision:
     if not found:
         _log(base, seed, catalog_version, outcome="NO_CANDIDATE")
         raise AssemblyRefused("NO_CANDIDATE")
-    choice = choose(base, found, user)
+    choice = choose(base, found, user, seed)
     draft = authoring.create_draft(
         base,
         choice.candidate.body,

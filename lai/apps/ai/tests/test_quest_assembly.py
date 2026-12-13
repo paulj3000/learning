@@ -93,6 +93,10 @@ def model():
         context.__exit__(None, None, None)
 
 
+def texts(request):
+    return "\n".join(part.text for part in request.content)
+
+
 def drafts(quest):
     return ContentRevision.objects.filter(
         record_key=quest.slug, kind="quest", status=RevisionStatus.DRAFT
@@ -490,7 +494,7 @@ class TestCopyAndPrivacy:
         fake = model()
         assembly.assemble(base, user=editor, seed=SEED)
         (request,) = fake.requests
-        sent = request.system_prompt + request.content + str(request.fake_hints)
+        sent = request.system_prompt + texts(request) + str(request.fake_hints)
         for child in (families.a1, families.a2, families.b1, families.b2):
             assert child.nickname not in sent
             assert str(child.pk) not in sent
@@ -520,7 +524,7 @@ class TestStaffTokenCap:
         assembly.assemble(base, user=editor, seed=SEED)
         (row,) = self.spend()
         assert (row.input_tokens, row.output_tokens) == (10, 20)
-        assert (row.requested_by, row.record_key) == (editor, BASE)
+        assert (row.requested_by, row.record_key) == (editor, f"{SEED}:{BASE}")
         assert tokens_today() == before + 30
 
     @pytest.mark.parametrize("reply", [ProviderError(), {"candidateId": "c99"}, GUARDRAIL_BLOCK])
@@ -559,3 +563,127 @@ class TestStaffTokenCap:
             purpose="QUEST_ASSEMBLY", input_tokens=1_000, output_tokens=234
         )
         assert tokens_today() == 1_234
+
+
+# --- follow-up (LAI-09 on #458; manager ruling 2026-12-13) ---------------------------------------
+
+
+class TestTheRequestAsBedrockSeesIt:
+    """`ModelRequest.content` is a tuple of `ContentPart`s; instructions stay unwrapped and the
+    one wrapped block is the guarded marker, as Question Studio and `run_turn` send."""
+
+    def request(self, base, editor, model):
+        fake = model()
+        assembly.assemble(base, user=editor, seed=SEED)
+        (request,) = fake.requests
+        return request
+
+    def test_the_content_is_content_parts_with_one_guarded_marker(self, base, editor, model):
+        from apps.ai.providers.base import ContentPart
+
+        request = self.request(base, editor, model)
+        assert isinstance(request.content, tuple)
+        assert all(isinstance(part, ContentPart) for part in request.content)
+        assessed = [part for part in request.content if part.assessed]
+        assert [(p.text, p.guarded, p.untrusted) for p in assessed] == [
+            (assembly.NO_STAFF_INPUT, True, False)
+        ]
+
+    def test_bedrock_wraps_no_instruction_and_the_privacy_review_passes(self, base, editor, model):
+        from apps.ai.providers import privacy
+        from apps.ai.providers.bedrock import BedrockModelClient
+        from apps.ai.tests.test_guardrail_content_layout import INSTRUCTION_WORDS
+
+        request = self.request(base, editor, model)
+        client = BedrockModelClient(
+            region="us-west-1",
+            model_id="m",
+            guardrail_id="g",
+            guardrail_version="1",
+            timeout_seconds=10,
+            client=object(),
+        )
+        blocks = client.converse_arguments(request)["messages"][0]["content"]
+        wrapped = [b["guardContent"]["text"]["text"] for b in blocks if "guardContent" in b]
+        assert wrapped == [assembly.NO_STAFF_INPUT]
+        assert not any(w in wrapped[0].lower() for w in INSTRUCTION_WORDS)
+        assert any("reply with" in b.get("text", "").lower() for b in blocks)
+        privacy.review(request)  # raises PrivacyReviewError on a finding
+
+
+class TestConservativeCharge:
+    def spend(self):
+        from apps.question_studio.models import StaffModelSpend
+
+        return StaffModelSpend.objects.filter(purpose="QUEST_ASSEMBLY")
+
+    def bound(self, request):
+        sent = [request.system_prompt, *(p.text for p in request.content)]
+        sent.append(__import__("json").dumps(request.output_schema, sort_keys=True))
+        return sum(len(t.encode("utf-8")) for t in sent), request.max_output_tokens
+
+    @pytest.mark.parametrize("failure", [ProviderError(), RuntimeError("bug")], ids=repr)
+    def test_a_failed_call_is_charged_an_upper_bound(self, base, editor, model, failure):
+        from apps.ai.providers.base import InvalidModelResponse
+
+        for reply in (failure, InvalidModelResponse()):
+            fake = model(reply)
+            assembly.assemble(base, user=editor, seed=SEED)
+            row = self.spend().order_by("-created_at").first()
+            text_bytes, ceiling = self.bound(fake.requests[-1])
+            assert row.input_tokens >= text_bytes  # a token covers at least one byte
+            assert row.input_tokens == text_bytes + assembly.FRAMING_TOKENS
+            assert row.output_tokens == ceiling
+
+    def built(self, base):
+        found = assembly.candidates(base, SEED, current_catalog_version())
+        return assembly.ModelRequest(
+            route=assembly.ROUTE,
+            system_prompt=assembly.SYSTEM_PROMPT,
+            content=assembly.prompt_content(base, found),
+            output_schema=assembly.output_schema(found),
+            schema_name="quest_assembly_choice",
+            max_output_tokens=50,
+            temperature=0.0,
+        )
+
+    def test_reported_counts_are_charged_as_reported(self, base):
+        assert assembly.charged_tokens(self.built(base), FakeReply(10, 20)) == (10, 20)
+
+    @pytest.mark.parametrize("reported", [(None, None), (10, None), (None, 20)])
+    def test_missing_counts_are_charged_the_bound(self, base, reported):
+        built = self.built(base)
+        assert assembly.charged_tokens(built, FakeReply(*reported)) == assembly.charged_tokens(
+            built
+        )
+
+    @pytest.mark.parametrize("refusal", ["privacy", "circuit", "configuration"])
+    def test_a_call_refused_before_sending_is_not_charged_and_not_told_to_the_breaker(
+        self, base, editor, model, monkeypatch, refusal
+    ):
+        from apps.ai.providers.privacy import PrivacyReviewError
+        from apps.ai.providers.routing import CircuitOpen
+
+        error = {
+            "privacy": PrivacyReviewError(),
+            "circuit": CircuitOpen(),
+            "configuration": assembly.ProviderConfigurationError(),
+        }[refusal]
+        told = []
+        monkeypatch.setattr(assembly, "record_breaker", lambda c, cat: told.append(cat))
+        model(error)
+        draft = assembly.assemble(base, user=editor, seed=SEED)
+        assert "choice FALLBACK" in draft.note
+        assert not self.spend().exists() and told == []
+
+    def test_the_record_names_the_seed_and_the_quest(self, base, editor, model):
+        model()
+        assembly.assemble(base, user=editor, seed=SEED)
+        (row,) = self.spend()
+        assert row.record_key == f"{SEED}:{BASE}"
+
+
+class FakeReply:
+    def __init__(self, input_tokens, output_tokens):
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens

@@ -71,6 +71,10 @@ generation switch and daily staff token cap (`StudioLimits`), and the route's ci
 any closed gate gives the deterministic first candidate. Every call it makes, whatever its
 outcome, is charged to that same cap: a `StaffModelSpend` row (ids and token counts only), which
 Studio's `tokens_today` sums with its batches, so neither spends outside the cap that limits both.
+When the provider reports no token counts (a failed call), the charge is an upper bound that is
+never below real use: the UTF-8 bytes sent (a token covers at least one byte) plus a framing
+allowance, and the request's output ceiling. A call refused before anything was sent (privacy
+review, every breaker open, configuration, no time left) is not charged, as in `run_turn`.
 
 ## 4. Cache safety: no cross-child leakage
 
