@@ -3,7 +3,8 @@
 Status: evidence map, not a safety signoff. Owner safety acceptance is still required before any
 live AI rollout (ENG-V1-00). Written by LAI-09 on 2026-12-12 from local, read-only inspection.
 
-- **Baseline:** `main` at `0fc9950b` (Merge PR #413).
+- **Baseline:** `main` at `0fc9950b` (Merge PR #413). **Refreshed by LAI-10 on 2026-12-13 to
+  `main` `66d91987`** (#393 and #402 merged); the refresh changes sections 2, 3 and adds section 6.
 - **Scope:** the implementation and tests on `main` for LAI-AI-04 (adaptive challenges), LAI-AI-05
   (context-aware NPC asks), LAI-AI-16 (provider registry, routing, privacy review), LAI-AI-17
   (cost controls), LAI-AI-18 (adversarial safety, #362) and LAI-AI-24 (Bedrock-unavailable suite,
@@ -22,7 +23,7 @@ live AI rollout (ENG-V1-00). Written by LAI-09 on 2026-12-12 from local, read-on
 |---|---|---|---|
 | Consent (parent AI switch) | `ChildProfile.ai_enabled` (`lai/apps/users/models.py`); checked first in `lai/apps/ai/services/pipeline.py` `run_turn` (no model call, no audit row) | `ai/tests/test_companion_api.py::test_ai_switched_off_never_calls_the_model_or_audits`; `npcs/tests/test_ai_hint_api.py::test_the_parent_switch_gives_the_fallback_without_a_model_call`; `npcs/tests/test_ai_context_npcs.py::test_every_ask_has_a_static_fallback_when_ai_is_off` | Present for the per-child switch. There is no `ParentConsent` record (CLAUDE.md section 9 names it): no versioned, timestamped consent to AI processing. **Missing gate.** |
 | PII: request side | Requests carry no child id, nickname or history (`providers/base.py`). The outbound privacy review (`providers/privacy.py`) runs on every Bedrock client Django builds, routed or not (#382) | `ai/tests/test_companion_api.py::test_no_nickname_interest_or_child_id_reaches_the_model`, `::test_errors_and_logs_contain_no_child_data`; `ai/tests/test_provider_routing.py::test_privacy_review_finds_identifiers_and_contact_details`, `::test_a_privacy_refusal_makes_no_call_and_no_fallback`; `ai/tests/test_unrouted_privacy.py::test_every_bedrock_client_django_builds_carries_the_review`, `::test_the_unrouted_default_client_is_reviewed`; `npcs/tests/test_ai_context_npcs.py::test_another_childs_quest_never_reaches_this_child` | Present in Django. **Gap:** the Lambda Studio worker in jobs mode does not run the privacy review (staff authoring under ADR-044, no child data, but the gate is not uniform). |
-| PII: output side | Parity validators `contracts.py` (`requests_personal_information`); Django output policy `content_safety.output_violations`, which checks spokenText and every choice label after `normalize_for_screening` (NFKC, format characters removed) | `ai/tests/test_adversarial_safety.py::test_output_policy_catches_pii_and_boundary_language`, `::test_unsafe_choice_labels_are_never_served`, `::test_unsafe_model_text_is_replaced_and_recorded`; `ai/tests/test_qa_output_policy_regressions.py`; `npcs/tests/test_ai_hint_api.py::test_boundary_violations_fall_back_and_record_a_safety_event` | Present. Partial: request phrasings and disguises (spacing, leetspeak, "where do u live") get through on `main`; they are fixed in draft PRs #393 and #402 (section 3). Cyrillic-for-Latin confusables are left to the Guardrail (`ai/tests/test_adversarial_safety.py::test_unfolded_homoglyphs_are_a_documented_guardrail_gap`). |
+| PII: output side | Parity validators `contracts.py` (`requests_personal_information`); Django output policy `content_safety.output_violations`, which checks spokenText and every choice label after `normalize_for_screening` (NFKC, format characters removed) | `ai/tests/test_adversarial_safety.py::test_output_policy_catches_pii_and_boundary_language`, `::test_unsafe_choice_labels_are_never_served`, `::test_unsafe_model_text_is_replaced_and_recorded`; `ai/tests/test_qa_output_policy_regressions.py`; `npcs/tests/test_ai_hint_api.py::test_boundary_violations_fall_back_and_record_a_safety_event` | Present. Request phrasings and disguises (spacing, leetspeak, "where do u live") are refused on `main` since #393 and #402 (OD-3 option B: the model-output rule is a strict superset of the earlier mention rule; authored copy and input judge requests). Three further gaps are fixed in draft #426. Cyrillic-for-Latin confusables are left to the Guardrail (`ai/tests/test_adversarial_safety.py::test_unfolded_homoglyphs_are_a_documented_guardrail_gap`). |
 | PII: Guardrail | `infra/lib/aiGuardrailStack.ts`: PII entities with action `BLOCK` (never ANONYMIZE), trace disabled in `providers/bedrock.py` | `infra/lib/aiGuardrailStack.test.ts` (CDK test, merge readiness) | The code is present. **Unverified:** whether the deployed Guardrail matches this code needs AWS access. |
 | Prompt injection | Client text sent as `guardContent` (`pipeline._content`); input screen `services/safety.py` on the normalised text; Guardrail `PROMPT_ATTACK` HIGH on input; NPC asks accept no free text (LAI-AI-05) | `ai/tests/test_adversarial_safety.py::test_input_screen_catches_jailbreaks`, `::test_input_screen_catches_pii_elicitation`, `::test_screened_input_never_reaches_the_model_and_is_not_echoed`, `::test_input_screen_accepts_island_copy`; `ai/tests/test_companion_api.py::test_client_text_goes_to_the_model_as_untrusted_content`; `npcs/tests/test_ai_context_npcs.py::test_free_text_and_unknown_asks_are_refused` | Present. Confusables are a documented Guardrail dependency. |
 | Unsafe topics without the Guardrail | `content_safety.unsafe_topics` (self-harm, sexual, alcohol and drugs, dangerous activity, graphic violence) in `output_violations` | `ai/tests/test_adversarial_safety.py::test_output_policy_catches_unsafe_topics`, `::test_guardrail_block_serves_redirect_without_any_model_text` | Present (#362). The Guardrail remains the main control in production. |
@@ -41,10 +42,14 @@ live AI rollout (ENG-V1-00). Written by LAI-09 on 2026-12-12 from local, read-on
 2. **Deployed Guardrail parity (unverified):** confirm that the live Guardrail version matches
    `infra/lib/aiGuardrailStack.ts` (PII BLOCK, PROMPT_ATTACK HIGH). Needs an owner-authorized AWS
    check.
-3. **Cost alarms:** the `ai.cost` v1 alarms are documented but not defined in CDK (AI-17).
+3. **Cost alarms:** the `ai.cost` v1 alarms are documented but not defined in CDK on `main`
+   (AI-17). Defined in draft #424.
 4. **Lambda Studio worker:** no privacy review in jobs mode and no back-off on retries. Needs a
    coordinated worker release.
-5. **Personal-information request phrasings and disguises** on model output and input (OD-3).
+5. ~~**Personal-information request phrasings and disguises** on model output and input
+   (OD-3).~~ **Closed on `main` `66d91987`** by #393 and #402. Follow-ups #426 (three more
+   probes) and #427 (a SafetyEvent when the contract refuses a personal-information request) are
+   in progress.
 6. **Live red team on the pilot model and Guardrail:** owner-authorized, budgeted run of
    `scripts/ai-red-team.ts`. Not done here (no live calls).
 
@@ -55,13 +60,16 @@ Guardrail, choice-label moderation and Unicode normalisation (#362), the overall
 
 ## 3. In progress (draft PRs, not on `main`, not accepted)
 
-| Gap | PR | State on 2026-12-12 |
-|---|---|---|
-| 5: request phrasings, input screen | #393 | approved by LAI-10 |
-| 5: Python and TypeScript parity, disguises (OD-3, option B) | #402, stacked on #393 | approved by LAI-10 |
-| Breaker single-probe lease, fallback privacy refusal | #394 | approved by LAI-10 |
-| 3: `ai.cost` v1 alarms in CDK | AI-17 draft PR | in progress |
-| Local load test against the fake provider | AI-17 draft PR | in progress |
+State on 2026-12-13, `main` `66d91987`. Peer reviews are by LAI-10 and are not owner approval.
+
+| Gap | PR | Head | State |
+|---|---|---|---|
+| Breaker single-probe lease, fallback privacy refusal | #394 | `9d040a86` | approved (own changes unchanged since `4ad93ba9`) |
+| Settings declared in `base.py` (AI-20) | #304 | `2c908029` | open |
+| 3: `ai.cost` v1 alarms in CDK | #424 | `7186021e` | approved; deploy is an owner approval |
+| Local load test against the fake provider | #425 | `03b8295b` | approved |
+| 5 follow-up: three more probes refused | #426 | `ec43a6f6` | approved |
+| 5 follow-up: SafetyEvent on a contract refusal of a personal-information request | #427 | `b5edf704` | changes requested: merge `main` and update two "no SafetyEvent" assertions |
 
 ## 4. Tests needed before pilot
 
@@ -74,3 +82,41 @@ Guardrail, choice-label moderation and Unicode normalisation (#362), the overall
 
 This document records evidence and gaps only. It changes no safety gate and is not safety
 signoff, Owner QA or acceptance.
+
+## 6. Exact owner actions (added by LAI-10, 2026-12-13)
+
+Merges are listed in a safe order. Every item is the owner's; no agent merges, deploys or calls
+AWS.
+
+**AI-17 close-out (cost management, `RWof2XRo`)**
+
+1. Authorize the merges of #394, #304, #424 and #425.
+2. Authorize the deployment of the #424 alarms with the next infrastructure change (a deploy step,
+   not a merge).
+3. Gate A: authorize a budgeted live run to confirm breaker thresholds, budget sizes and the alarm
+   thresholds in `DEFAULT_AI_ALARMS`.
+4. Decide whether the response cache stays off (the default) for the pilot.
+5. Accept AI-17 (move the card to Complete).
+
+**AI-18 sign-off (child safety, `pXCvAn86`)**
+
+1. Acknowledge the input-screen trade-off of #402 (now on `main`): a bare mention of a contact
+   detail in a child's own text is accepted; requests, disguised requests and stated details stay
+   refused, and model output keeps the mention rule.
+2. Authorize the merges of #426, then #427 (after its requested update).
+3. Decide the consent record (gap 1): whether the per-child AI switch is enough for the pilot or a
+   versioned `ParentConsent` record is required first.
+4. Authorize the AWS read-only check that the deployed Guardrail matches
+   `infra/lib/aiGuardrailStack.ts` (gap 2).
+5. Decide whether the Lambda Studio worker gaps (gap 4, staff authoring only) block the pilot or
+   follow it.
+6. Authorize and attend the budgeted live red team (gap 6), recorded with model and Guardrail
+   versions.
+7. Browser QA with AI on and AI off for a test child across the companion, tutor, NPC hint,
+   castle and chest routes.
+8. Give owner safety acceptance before any live rollout.
+
+AI-18's card also lists AI-06 and AI-07 as dependencies (unsafe quests). Those wait on the owner's
+acceptance of AI-04 and AI-05; the AI-07 quest-plan validator and its unsafe-quest tests are
+planned in `docs/engineering/ai-06-07-design-test-plan.md` (#418).
+
