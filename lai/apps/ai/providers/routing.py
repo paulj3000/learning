@@ -139,6 +139,14 @@ class RoutedModelClient:
     def _open(self, target: RouteTarget) -> bool:
         return self.breaker is not None and self.breaker.is_open(target.client)
 
+    def _refused(self, target: RouteTarget) -> bool:
+        """Whether the breaker refuses this call: open, or another turn is probing it."""
+        return self.breaker is not None and not self.breaker.acquire(target.client)
+
+    def _release(self, target: RouteTarget) -> None:
+        if self.breaker is not None:
+            self.breaker.release(target.client)
+
     def _record(self, target: RouteTarget, category: str | None) -> None:
         if self.breaker is not None:
             self.breaker.record(target.client, category)
@@ -152,7 +160,7 @@ class RoutedModelClient:
         for index, target in enumerate(self.targets):
             if index and (first_failure is None or not _fits(target, request)):
                 break  # the first target answered or failed for good, or no time is left
-            if self._open(target):
+            if self._refused(target):
                 logger.warning(
                     "ai.provider.target_skipped route=%s provider=%s reason=circuit_open",
                     request.route,
@@ -164,10 +172,25 @@ class RoutedModelClient:
                 continue
             self.served_by = target
             if target.spec.external:
-                privacy.review(request)  # same request for every target: never retried
+                try:
+                    privacy.review(request)  # same request for every target: never retried
+                except privacy.PrivacyReviewError:
+                    self._release(target)  # nothing was sent
+                    if first_failure is None or isinstance(first_failure[1], CircuitOpen):
+                        raise
+                    # The fallback may not be sent this request; the first target's real
+                    # failure (a call, charged and seen by its breaker) is what the audit shows.
+                    logger.warning(
+                        "ai.provider.fallback_skipped route=%s to=%s reason=privacy_review",
+                        request.route,
+                        target.spec.name,
+                    )
+                    self.served_by, error = first_failure
+                    raise error from None
             try:
                 response = target.client.invoke(request)
             except turn_deadline.TurnBudgetExceeded:
+                self._release(target)  # refused before any call
                 if index == 0:
                     raise
                 # The deadline passed between the check and the fallback call: the first
