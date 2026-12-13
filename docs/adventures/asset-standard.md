@@ -116,6 +116,8 @@ Authoring conventions (canonical: [`THREE_WORLD_ASSET_CONVENTIONS.md`](../THREE_
 - Strip clips a children's product does not need (combat, weapons) before upload.
 - NPCs map their own runtime states (`idle`, `talk`, `wave`...) to clip names through the
   variant's `animationMap`, with fallbacks to `idle`. See [`npc-standard.md`](npc-standard.md).
+- Humanoid characters: skeleton, minimum clip sets, retargeting and non-humanoid exceptions are in
+  [`character-animation-standard.md`](character-animation-standard.md) (OD-8, 2026-12-12).
 - One `AnimationMixer` per placed instance. Motion that is decorative stops or simplifies under
   reduced motion.
 

@@ -90,7 +90,8 @@ export function createSourceManifestRepository(
   return {
     getPublished(regionId) {
       const manifest = byRegionId.get(regionId);
-      if (!manifest) {
+      // A server Area (D1 option B) is never served without the server's answer: fail closed.
+      if (!manifest || manifest.serverArea) {
         return Promise.reject(new LocationManifestNotFoundError(regionId));
       }
       let issues = verdicts.get(regionId);

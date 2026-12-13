@@ -110,7 +110,8 @@ describe('location scene entry preload (ASSET-ADOPT-01)', () => {
 
     harness.engine.dispose();
     // `'never'` eviction (the shared loader's default): handles released, assets still cached.
-    expect(loader.stats()).toMatchObject({ refs: {}, cached: 2, evicted: 0 });
+    expect(loader.stats()).toMatchObject({ cached: 2, evicted: 0 });
+    expect(loader.stats().refs).toEqual({}); // toMatchObject's {} matches any refs
   });
 
   // The only test whose scene resolver does not know the region: the warning is once per id.

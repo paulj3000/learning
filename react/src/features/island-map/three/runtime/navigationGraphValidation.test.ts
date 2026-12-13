@@ -45,48 +45,12 @@ interface KnownFinding {
 }
 
 /**
- * Recorded on 2026-12-07 against `main` at 5c53ef9a. No fix card exists yet for these, so each
- * points at this validator's card (NAV-ENGINE-01, #381) until LAI-17 raises the owning card; the
- * entry's `card` is then replaced. Details in `docs/engineering/navigation/graph-validation.md`.
+ * Empty since #314 (LAI-NAV-02b and LAI-NAV-02c). The four storykeeper-castle findings recorded
+ * on 2026-12-07 (`main` 5c53ef9a) and 2026-12-12 (`main` 8c888709) no longer occur: #314 made
+ * every castle pad and page stone a walkable step. Details in
+ * `docs/engineering/navigation/graph-validation.md`.
  */
-const NAV_ENGINE_01 = 'https://trello.com/c/JphjTJM7';
-
-/** LAI-NAV-02c: found on 2026-12-12 against `main` at 8c888709 (after #288), with its own card. */
-const LAI_NAV_02C = 'https://trello.com/c/9CByscz4';
-
-const KNOWN_FINDINGS: readonly KnownFinding[] = [
-  {
-    key: 'REQUIRED_INTERACTION_UNREACHABLE|storykeeper-castle|castle-writing-room-door',
-    card: LAI_NAV_02C,
-    note:
-      'Great Library: the always-open Writing Room door (LAI-NAV-02, D-NAV-02-B, every band) is ' +
-      'not reachable on foot from the castle entrance in the Pathfinder and Explorer variants ' +
-      '(engine isReachable; the Sprouts variant is clear). #314 does not fix it.',
-  },
-  {
-    key: 'REQUIRED_INTERACTION_UNREACHABLE|storykeeper-castle|castle-painted-words',
-    card: NAV_ENGINE_01,
-    note:
-      'Illustration Studio: the 0.3 m red, blue and yellow castle pads (above the 0.25 m step), ' +
-      'the easel and the paint table seal the castle-painted-wall walk-in zone from walking ' +
-      'links. Pathfinder platforming only; the Sprouts band variant is clear.',
-  },
-  {
-    key: 'REQUIRED_INTERACTION_UNREACHABLE|storykeeper-castle|castle-painted-words-again',
-    card: NAV_ENGINE_01,
-    note: 'Same zone as castle-painted-words (the replay after STUDIO_PAGE_MENDED).',
-  },
-  {
-    key:
-      'REQUIRED_STEP_NO_WALK_ROUTE|storykeeper-castle|' +
-      'secret-door-chapter-1-three-clues:order-the-clues:clue-note',
-    card: NAV_ENGINE_01,
-    note:
-      'Great Library: the 0.3 m storybook-pathway pads (switched, hidden until their signal) and ' +
-      'the storybook dais close the strip along the north shelves, so library-clue-note at ' +
-      '(12, -2.4) is 3.3 m from the nearest walkable cell, past its 2.5 m approach range.',
-  },
-];
+const KNOWN_FINDINGS: readonly KnownFinding[] = [];
 
 // ---------------------------------------------------------------- destinations
 
