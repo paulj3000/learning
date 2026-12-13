@@ -26,3 +26,12 @@
 - **Proposed follow-ups**, each its own ticket: joint-map profiles in code (Mixamo first; Quaternius only with a CC0-verified rig) with tests, using the #419 test rig; the advisory compatibility checks in §6; `suggest_mapping` learning laugh to ReactHappy and sad to ReactConcerned.
 - The D21 answer is recorded in `docs/ASSET_OWNER_DECISIONS.md` on PR #407.
 - Checks: `make docs-check` and prettier. Docs only, so no tests apply.
+- **2026-12-13 (LAI-11 review of `ed1ff170`):** section 2.2 now also covers the loader's
+  de-duplication. `GLTFParser.createUniqueName` keeps one name table for node, mesh, light, camera
+  and scene names, and adds `_1`, `_2` and so on to a repeated sanitised name. The file's own name
+  is kept in `object.userData.name`. A runtime joint map resolves by `userData.name`, or else by
+  the sanitised name. Joint names must stay unique after sanitising. The new proposed check
+  `rig_joint_name_collision` is added to section 6. Checked against three r0.185.1's
+  `GLTFLoader.js` (lines 3703-3713, 4292, 4358-4363) and `PropertyBinding.js` (line 187). #419
+  merged (`0dcc4d5b`), so the conforming test rig is on `main`, and `main` `a35f2d60` is merged
+  into this branch.

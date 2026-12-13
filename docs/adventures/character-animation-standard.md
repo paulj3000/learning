@@ -95,20 +95,32 @@ Left and right are the character's own.
   one table in code with its own test.
   - The profile to define first is the Mixamo skeleton (`mixamorig:*`, as on `npc-pip-pirate`).
   - **The Quaternius character skeleton profile is untested and not to be defined yet.** Its
-    only model, `npc-harbor-master`, is removed by #419 (OD-22, licence audit C1). It is defined
+    only model, `npc-harbor-master`, was removed by #419 (OD-22, licence audit C1; merge `0dcc4d5b`). It is defined
     only once a Quaternius rig with CC0 evidence from before the licence change (D20) is in the
     project to test it with.
   - A new profile is added only with a test model.
-  - **Conforming test rig (Pending merge, #419).** The original rigged test character,
+  - **Conforming test rig (on `main` since #419, merge `0dcc4d5b`).** The original rigged test character,
     `react/src/test/fixtures/models/rigged-test-character.gltf`, has exactly the 17 required
     semantic joints in a T-pose, with its own joint names and a joint map
     (`RIGGED_TEST_CHARACTER_JOINT_MAP` in `react/src/test/riggedTestCharacter.ts`). It is
     test-only and never ships. The joint-map code, and the section 6 checks when they are built,
     test against it.
-- **Joint names after loading.** three.js's `GLTFLoader` strips `.`, `:`, `/` and brackets from
-  node names and turns spaces into `_` (`PropertyBinding.sanitizeNodeName`), so a file's `UpperArm.L` is `UpperArmL` at runtime, and `mixamorig:Hips` is
-  `mixamorigHips`. A joint map or profile used at runtime names the loaded names, or applies the
-  same sanitising to the file's names.
+- **Joint names after loading.** three.js's `GLTFLoader` renames nodes as it loads them
+  (`GLTFParser.createUniqueName`):
+  - **Sanitising** (`PropertyBinding.sanitizeNodeName`): every whitespace character becomes `_`,
+    then `[`, `]`, `.`, `:` and `/` are removed. So a file's `UpperArm.L` is `UpperArmL` at
+    runtime, and `mixamorig:Hips` is `mixamorigHips`.
+  - **De-duplication:** one name table covers node, mesh, light, camera and scene names. A second
+    use of the same sanitised name becomes `name_1`, then `name_2`, and so on. A bone `Hips` next
+    to a mesh `Hips` can load as `Hips_1`, and so can two bones that differ only by a removed
+    character (`UpperArm.L` and `UpperArmL`).
+  - **The original name is kept:** for a named node, GLTFLoader stores the file's own name in
+    `object.userData.name`.
+
+  A runtime joint map resolves a joint by `object.userData.name` (the file's own name), or else
+  by the sanitised name. Every joint name must stay unique after sanitising, across all node,
+  mesh, light, camera and scene names in the file, so that the loader never adds a `_N` suffix
+  (check `rig_joint_name_collision`, section 6).
 - **Where it is recorded (Proposed).** It belongs in the model version's metadata, next to the
   animation inspection (`metadata["animation_inspection"]`, ADR-064). Until that exists, it is
   recorded in the character's sourcing record and in `docs/ASSET_LICENCES.md`.
@@ -207,6 +219,7 @@ ADR-064) would also report:
 |---|---|
 | A skin is present, with 60 joints or fewer and at most 4 weights per vertex | `rig_missing`, `rig_joint_count` |
 | Every required semantic joint resolves through the joint map or profile | `rig_joint_unmapped` |
+| Every joint name stays unique after sanitising, across all node, mesh, light, camera and scene names, so the loader adds no `_N` suffix (section 2.2) | `rig_joint_name_collision` |
 | Every clip channel targets a node in the model | `clip_target_missing` |
 | Loops start and end on the same pose, within a tolerance | `clip_loop_seam` |
 | No horizontal hip travel over a set distance | `clip_root_motion` |
@@ -235,7 +248,7 @@ A new non-humanoid character states which exception it uses in its sourcing reco
 
 | Character | Rig today | Conforms? | Before the first release |
 |---|---|---|---|
-| `npc-harbor-master`, `npc-professor-ticktock` (Quaternius) | Humanoid skeleton, `Idle`, `Walk`, `Wave` | Skeleton yes; no `Talk` | Removed by #419 (OD-22, licence audit C1). No work |
+| `npc-harbor-master`, `npc-professor-ticktock` (Quaternius) | Humanoid skeleton, `Idle`, `Walk`, `Wave` | Skeleton yes; no `Talk` | Removed by #419 (OD-22, licence audit C1; merge `0dcc4d5b`). No work |
 | `npc-pip-pirate` | Mixamo skeleton | Skeleton yes; no `Talk` | Quarantined (licence). No work |
 | `npc-pip`, `npc-quill`, `npc-buzz`, `companion-chatty` | Generated, keyframe-only | Exception (section 7) | None |
 | Firepeak (5) and North Pole (9) characters, Professor Orion, the 6 player avatars | No files yet | Must conform when sourced | Sourced to this standard, with OD-7 evidence |
