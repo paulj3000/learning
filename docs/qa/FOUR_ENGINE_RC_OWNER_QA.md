@@ -42,18 +42,15 @@ agent, shown in brackets after each section title. Do not record child data in n
 **What the candidate holds.** Several checks need PRs that are not in the candidate yet. Each such
 check names its PR.
 - If that PR isn't listed in the composition record, record **N/A (not in candidate)**, not a FAIL.
-- **Most of it is now on `main`.** On `9acd51a0` (rebuilt 2026-12-13) the candidate is `main`
-  `93867f03` with no PR on top. Every PR these checks name is on `main` except those listed
-  below, so a QA checkout of `main` `93867f03` or later runs the same code as the candidate.
+- **The candidate is `main`.** On `08051c59` (recomposed 2026-12-13) the candidate is `main`
+  `84a3486b` with no PR on top, so a QA checkout of `main` `84a3486b` or later runs the same code.
   - On `main`: the navigation stack (#313, #323, #325, #328, #318, #326, #327, #314, #376, #397,
-    #378, #398, #405, #433, #431), game (#388, #399), asset (#414, #444, #411, #381, #403, #443),
-    realm (#415, #396, #401, #383, #404), AI (#354, #365, #392, #406, #418, #451, #452, #342,
-    #453, #454, #455) and docs (#386, #410, #432).
-  - In neither yet, held: #435 (transition preload) and #400 (RLM-2, PRG-3), which conflict with
-    `main` and go into the candidate when their authors' new heads are re-approved; #369
-    (MOV-5), #306 and #315 (MOV-6) and #408, under re-review; #438 (NAV-13, NAV-14, PRG-5), in
-    review; #456 (AI director follow-up), approved, CI pending.
-  - A check whose PR is held: record **N/A (not in candidate)**.
+    #378, #398, #405, #433, #431, #435, #438), game (#388, #399), asset (#414, #444, #411, #381,
+    #403, #443), realm and cross-realm (#415, #396, #401, #383, #404, #400), AI (#354, #365,
+    #392, #406, #418, #451, #452, #342, #453, #454, #455, #456, #457, #458, #460) and docs
+    (#386, #410, #432).
+  - Not in it yet: #369 (MOV-5), #306 and #315 (MOV-6) and #408, under LAI-14's re-review.
+    Record their checks as **N/A (not in candidate)** until the composition record lists them.
 - For each PR's head and review, see the composition record.
 
 ## 1. AI dependency-unblocking tests (LAI-09, LAI-10)
@@ -187,7 +184,7 @@ Each realm's own checklist stays linked from there:
 | Id | Check | Mark |
 |---|---|---|
 | RLM-1 | Every step in #386's realm sections, D and T, on the candidate | CURRENT |
-| RLM-2 | TC-W2, the grove chest | CURRENT. It needs #400: without it, record the known defect LAI-14-XRV-01 as #386 explains |
+| RLM-2 | TC-W2, the grove chest (#400, on `main`) | CURRENT |
 | RLM-3 | The same realm walkthroughs on the deployed site after an authorized release | FUTURE |
 
 #386 is on `main`: the document is `docs/qa/ENGINE_BEHAVIOUR_OWNER_QA.md` there.
