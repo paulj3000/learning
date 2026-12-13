@@ -16,6 +16,7 @@ from apps.quests.plan_validator import (
     CODES,
     PlanIssue,
     current_catalog_version,
+    validate_band_plan,
     validate_quest_plan,
 )
 from apps.regions.models import AreaPuzzle, WorldRegion
@@ -239,6 +240,63 @@ class TestObjectives:
         objective["locationSlug"] = "no-such-place"
         unknown = check(plan, families.a1)
         has(unknown, "quest.stages[0].objectives[0].locationSlug", "DESTINATION_NOT_OPEN")
+
+
+class TestBandStart:
+    """The band-start context, the only one AI-07 assembly uses for a draft (manager ruling,
+    2026-12-13): any child of the band, with no world changes yet."""
+
+    def lock_behind_a_world_change(self):
+        adventure = Adventure.objects.select_related("location").get(
+            slug="the-dark-lighthouse-groups"
+        )
+        place = adventure.location
+        place.source = {**(place.source or {}), "unlockRequirement": {"changeKey": "TEST_GATE"}}
+        place.save(update_fields=["source"])
+        return place
+
+    def test_an_authored_plan_passes_at_the_start_of_play(self, content, families):
+        assert validate_band_plan(plan_from(), "PATHFINDER", current_catalog_version()) == []
+
+    def test_a_destination_opened_only_by_a_world_change_is_refused(self, content, families):
+        from django.utils import timezone
+
+        from apps.progression.models import WorldChange
+
+        place = self.lock_behind_a_world_change()
+        WorldChange.objects.create(
+            child=families.a1,
+            location_slug=place.slug,
+            change_type="BUILD",
+            change_key="TEST_GATE",
+            source_session_id="test",
+            created_at=timezone.now(),
+        )
+        assert check(plan_from(), families.a1) == []  # open for this child
+        has(
+            validate_band_plan(plan_from(), "PATHFINDER", current_catalog_version()),
+            "quest.stages[1].objectives[0].adventureSlug",
+            "DESTINATION_NOT_OPEN",
+        )
+
+    def test_it_reads_no_child(self, content):
+        from apps.game_sessions.destination_access import ChildAccess
+
+        access = ChildAccess.band_start("PATHFINDER")
+        assert access.child is None and access.keys == set() and access.band == "PATHFINDER"
+
+    @pytest.mark.parametrize("band", ["", "TODDLER", None, 3, ["PATHFINDER"]])
+    def test_an_unknown_band_is_refused(self, content, band):
+        assert validate_band_plan(plan_from(), band, current_catalog_version()) == [
+            PlanIssue("", "AGE_BAND")
+        ]
+
+    def test_a_band_the_plan_does_not_serve(self, content):
+        has(
+            validate_band_plan(plan_from("repair-the-bridge"), "SPROUT", current_catalog_version()),
+            "baseQuestId",
+            "BASE_QUEST_UNAVAILABLE",
+        )
 
 
 class TestConsequences:

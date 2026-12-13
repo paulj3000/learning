@@ -10,11 +10,75 @@ Each scripted item is used once, in order: a dict (or any JSON value) is returne
 output, an exception instance is raised, and `GUARDRAIL_BLOCK` simulates a Guardrail
 intervention. `requests` records every `ModelRequest`, so tests can assert exactly what would
 have been sent to a real model.
+
+Before answering, the fake checks the request's shape as a real provider would read it
+(`check_request_shape`): `content` a non-empty tuple of `ContentPart`s with `str` text and `bool`
+flags, and every other field of its declared type. A real provider walks every block
+(`bedrock.converse_arguments`, `privacy.review`), so a malformed request raises there; the fake
+used to read only `fake_hints`, so one passed every test (#458). A malformed request raises
+`MalformedModelRequest`, a `BaseException` and not an `Exception`, so a caller's broad
+`except Exception` fallback cannot hide the caller's bug from a test.
 """
 
 from collections.abc import Callable, Iterable
 
-from .base import ModelRequest, ModelResponse
+from .base import ContentPart, ModelRequest, ModelResponse
+
+
+class MalformedModelRequest(BaseException):
+    """A caller built a `ModelRequest` a real provider could not send. A programming error, so it
+    is deliberately not an `Exception`: broad fallbacks must not turn it into a quiet fallback.
+    The message names fields and types only, never request text (it may hold a child's words)."""
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _content_problems(content: object) -> list[str]:
+    if not isinstance(content, tuple):
+        return [f"content must be a tuple of ContentPart, not {type(content).__name__}"]
+    if not content:
+        return ["content must hold at least one ContentPart"]
+    problems = []
+    for index, part in enumerate(content):
+        where = f"content[{index}]"
+        if not isinstance(part, ContentPart):
+            problems.append(f"{where} must be a ContentPart, not {type(part).__name__}")
+            continue
+        if not isinstance(part.text, str):
+            problems.append(f"{where}.text must be a str, not {type(part.text).__name__}")
+        for flag in ("untrusted", "guarded"):
+            if not isinstance(getattr(part, flag), bool):
+                problems.append(f"{where}.{flag} must be a bool")
+    return problems
+
+
+def check_request_shape(request: object) -> None:
+    """Raises `MalformedModelRequest` naming every field a real provider could not send."""
+    if not isinstance(request, ModelRequest):
+        raise MalformedModelRequest(f"request must be a ModelRequest, not {type(request).__name__}")
+    problems = _content_problems(request.content)
+    if not isinstance(request.route, str) or not request.route:
+        problems.append("route must be a non-empty str")
+    if not isinstance(request.system_prompt, str):
+        problems.append("system_prompt must be a str")
+    if not isinstance(request.output_schema, dict):
+        problems.append("output_schema must be a dict")
+    if not isinstance(request.schema_name, str) or not request.schema_name:
+        problems.append("schema_name must be a non-empty str")
+    tokens = request.max_output_tokens
+    if not isinstance(tokens, int) or isinstance(tokens, bool) or tokens < 1:
+        problems.append("max_output_tokens must be a positive int")
+    if not _number(request.temperature):
+        problems.append("temperature must be a number")
+    if not isinstance(request.fake_hints, dict):
+        problems.append("fake_hints must be a dict")
+    if request.deadline is not None and not _number(request.deadline):
+        problems.append("deadline must be None or a number")
+    if problems:
+        raise MalformedModelRequest("; ".join(problems))
+
 
 GUARDRAIL_BLOCK = object()
 
@@ -80,6 +144,9 @@ def default_output(request: ModelRequest) -> dict:
     hints = request.fake_hints
     if hints.get("studio"):
         return studio_output(hints)
+    if request.route == "quest-assembly":
+        candidates = hints.get("candidateIds") or [""]
+        return {"candidateId": candidates[0]}
     if request.route == "castle":
         candidates = hints.get("candidateIds") or [""]
         return {"eventId": candidates[0], "safetyDisposition": "ALLOW"}
@@ -129,6 +196,7 @@ class FakeModelClient:
         self.requests: list[ModelRequest] = []
 
     def invoke(self, request: ModelRequest) -> ModelResponse:
+        check_request_shape(request)  # before anything counts as sent
         self.requests.append(request)
         if self._scripted:
             item = self._scripted.pop(0)
