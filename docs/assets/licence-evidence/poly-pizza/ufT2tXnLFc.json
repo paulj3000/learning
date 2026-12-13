@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/ufT2tXnLFc",
+  "retrievedAt": "2026-12-13T04:04:14Z",
+  "pageSha256": "16f2fbdb2777b915186cb4103527de0dceae817ef6bafc6bdc4b8a519c5a49b1",
+  "pageRecord": {
+    "Title": "Coconut Half",
+    "PublicID": "ufT2tXnLFc",
+    "ResourceID": "8a68e0e3-27d4-4868-a617-8e72f8013763",
+    "UploadDate": "2022-06-21T11:41:07.473Z",
+    "Type": "OBJ",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Kenney"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/8a68e0e3-27d4-4868-a617-8e72f8013763.glb",
+    "retrievedAt": "2026-12-13T04:04:23Z",
+    "sha256": "3bb9a52efdb70c76d6b660cf7f398c6e4dbfcbd13b9380db8e3688387a473c86",
+    "bytes": 9448
+  }
+}
