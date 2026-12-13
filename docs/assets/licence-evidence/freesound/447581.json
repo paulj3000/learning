@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Banzai_Bonsai/sounds/447581/",
+  "soundId": 447581,
+  "retrievedAt": "2026-12-13T04:04:57Z",
+  "pageSha256": "5107eff88f611a2d6637f0007176a4b2b580b6e8c19113bd798fd6f433db7228",
+  "page": {
+    "title": "Pickup Sound",
+    "author": "Banzai_Bonsai",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Pickup Sound by Banzai_Bonsai\" />",
+    "<meta property=\"og:audio:artist\" content=\"Banzai_Bonsai\" />",
+    "<meta property=\"og:audio:title\" content=\"Pickup Sound\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Banzai_Bonsai/sounds/447581/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/447/447581_9240252-hq.mp3",
+    "retrievedAt": "2026-12-13T04:04:58Z",
+    "sha256": "130f3e04636f59379b43f8e2227ca29bbe72fa98573ed293d3e5bad2104b8691",
+    "bytes": 28491
+  }
+}
