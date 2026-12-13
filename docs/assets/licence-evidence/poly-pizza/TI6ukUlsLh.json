@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/TI6ukUlsLh",
+  "retrievedAt": "2026-12-13T04:04:12Z",
+  "pageSha256": "d9883fdf56c476647cb09c0ed7fedd14adcfeba5e286c9cecf85d0d795e634cf",
+  "pageRecord": {
+    "Title": "Lilypad",
+    "PublicID": "TI6ukUlsLh",
+    "ResourceID": "ae432cca-6422-42ef-a982-b74bd0fc99b2",
+    "UploadDate": "2021-08-26T12:01:42.551Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Quaternius"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/ae432cca-6422-42ef-a982-b74bd0fc99b2.glb",
+    "retrievedAt": "2026-12-13T04:04:22Z",
+    "sha256": "6982fa8504bb22b62cfafe8e03d749ffb79b5e905620844665cc37946c1bd62e",
+    "bytes": 23784
+  }
+}

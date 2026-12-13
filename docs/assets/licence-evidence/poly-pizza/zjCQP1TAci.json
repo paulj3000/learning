@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/zjCQP1TAci",
+  "retrievedAt": "2026-12-13T04:04:15Z",
+  "pageSha256": "8564a19733a7143103e734c30722e4e2ce48686b07e9f04f347f497773bb6fa9",
+  "pageRecord": {
+    "Title": "Barrel",
+    "PublicID": "zjCQP1TAci",
+    "ResourceID": "df9e4b83-758a-4fc7-b311-70fc949ed7ff",
+    "UploadDate": "2022-07-11T11:00:22.610Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Quaternius"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/df9e4b83-758a-4fc7-b311-70fc949ed7ff.glb",
+    "retrievedAt": "2026-12-13T04:04:23Z",
+    "sha256": "acf56e7eb64e37ea4ab2a6b072dbbcfd315ba45a511bee141e5541421e2f2238",
+    "bytes": 52384
+  }
+}

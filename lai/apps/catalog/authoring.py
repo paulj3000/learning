@@ -219,7 +219,7 @@ def safety_categories(text: str) -> list[str]:
     A hit means a person must rewrite the text; the screen never edits it.
     """
     found = list(content_safety.boundary_violations(text))
-    if content_safety.requests_personal_information(text):
+    if content_safety.authored_copy_requests_personal_information(text):
         found.append("personal-information")
     return sorted(set(found))
 

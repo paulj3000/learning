@@ -813,13 +813,15 @@ export const STORYKEEPER_CASTLE_MANIFEST: ThreeLocationManifest = {
     },
     /*
       SC-R05-03 (owner approved): Professor Orion, the Setting Tower's star-watcher. The model is
-      the `npc-professor-ticktock` stand-in (Idle/Walk/Wave) until a commissioned
-      `npc-professor-orion` replaces it (owner TODO, `docs/regions/prep/npc_prep.md` section 5).
+      the generated `npc-pip` stand-in (Idle/Talk/Wave) until a commissioned `npc-professor-orion`
+      replaces it (owner TODO, `docs/regions/prep/npc_prep.md` section 5). It was the Quaternius
+      `npc-professor-ticktock` until ASSET-LIC-04 (licence audit C1); Pip, not Quill, so he does
+      not look like Keeper Quill in the same castle.
     */
     {
       entityId: PROFESSOR_ORION_ID,
       npcId: PROFESSOR_ORION_ID,
-      assetId: 'npc-professor-ticktock',
+      assetId: 'npc-pip',
       position: { x: PROFESSOR_ORION_SPOT.x, z: PROFESSOR_ORION_SPOT.z },
       yaw: ORION_FACING_ROOM_YAW,
       label: 'Professor Orion',
