@@ -78,7 +78,8 @@ Owner questions A, B and C from #418 are answered (2026-12-13): OD-29 (draft `Qu
 AI-08 gate items (recorded at the manager's request, 2026-12-13):
 
 1. **At most one model call per signal.** With both the component choice and the pacing choice on, the pacing choice runs only when no component-choice call ran for that signal; otherwise D2's value. Cost per signal stays at the v1 level, so caps and budgets need no change (`docs/AI_COST_CONTROLS.md` section 3). Built in the LAI-10 follow-up branch `feature/LAI-10-ai-06-one-call-per-signal`, tested by `TestOneModelCallPerSignal`. The AI-08 composer must pass `decide_with_call`'s flag to `director_pacing.choose`.
-2. **Flags for the pilot.** `LAI_AI_ADVENTURE_PACING_ENABLED` (OD-11), `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` and `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED` (OD-30) all default off; turning any on for the pilot is an owner decision.
+2. **The flag is required, and `run_turn` is counted** (manager ruling, 2026-12-13, after LAI-09's note on #456). `director_pacing.choose`'s `model_call_spent` is a required keyword-only argument with no default, so a composer that forgets it raises `TypeError` instead of silently making a second call. `TestAtMostOneRunTurnPerSignal` counts `run_turn` in both modules over 32 combinations (model choice and pacing on or off, one or four component candidates, two pacing options or one, the first call answering or failing). LAI-10 branch `feature/LAI-10-ai-06-model-call-spent-required`.
+3. **Flags for the pilot.** `LAI_AI_ADVENTURE_PACING_ENABLED` (OD-11), `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` and `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED` (OD-30) all default off; turning any on for the pilot is an owner decision.
 
 ## 1. PR index
 

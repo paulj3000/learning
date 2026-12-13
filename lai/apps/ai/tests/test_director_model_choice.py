@@ -50,9 +50,13 @@ def eligible_hints():
     return components.eligible(components.catalog(), HELP_SIGNAL, "PATHFINDER")
 
 
-def choose(child, signal=SIGNAL):
+def choose(child, signal=SIGNAL, *, model_call_spent=False):
     return director_pacing.choose(
-        child, signal, skill_id=SKILL, eligible_components=eligible_hints()
+        child,
+        signal,
+        skill_id=SKILL,
+        eligible_components=eligible_hints(),
+        model_call_spent=model_call_spent,
     )
 
 
@@ -199,7 +203,11 @@ class TestFlags:
         with django_assert_num_queries(0):
             assert (
                 director_pacing.choose(
-                    families.a1, SIGNAL, skill_id=SKILL, eligible_components=eligible
+                    families.a1,
+                    SIGNAL,
+                    skill_id=SKILL,
+                    eligible_components=eligible,
+                    model_call_spent=False,
                 )
                 is None
             )
@@ -541,3 +549,82 @@ class TestOneModelCallPerSignal:
         two_options(families.a1)
         self.signal_turn(families.a1)
         assert len(fake.requests) <= 1
+
+
+# --- model_call_spent is required, and run_turn runs at most once per signal ------------------
+# (manager ruling for AI-08, 2026-12-13, after LAI-09's note on #456: a composer that forgot the
+# flag silently made two calls.)
+
+
+class TestModelCallSpentIsRequired:
+    def test_a_caller_that_omits_it_fails_loudly(self, families, choice_on):
+        with pytest.raises(TypeError, match="model_call_spent"):
+            director_pacing.choose(  # type: ignore[call-arg]
+                families.a1, SIGNAL, skill_id=SKILL, eligible_components=eligible_hints()
+            )
+
+    def test_it_has_no_default(self):
+        import inspect
+
+        parameter = inspect.signature(director_pacing.choose).parameters["model_call_spent"]
+        assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
+        assert parameter.default is inspect.Parameter.empty
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+class TestAtMostOneRunTurnPerSignal:
+    """Counts `run_turn` itself in both modules, whatever the flags, the number of component
+    candidates, the evidence and the outcome of the first call."""
+
+    @pytest.fixture
+    def counted(self, monkeypatch):
+        from apps.ai.services import adventure_director, pipeline
+
+        calls = []
+
+        def counting(child, spec):
+            calls.append(spec.input_category)
+            return pipeline.run_turn(child, spec)
+
+        monkeypatch.setattr(adventure_director, "run_turn", counting)
+        monkeypatch.setattr(director_pacing, "run_turn", counting)
+        return calls
+
+    @pytest.mark.parametrize("model_choice", [False, True])
+    @pytest.mark.parametrize("pacing_on", [False, True])
+    @pytest.mark.parametrize("candidates", [1, 4])
+    @pytest.mark.parametrize("evidence", ["two_options", "steady"])
+    @pytest.mark.parametrize("first", ["answers", "fails"])
+    def test_one_signal_never_runs_two_turns(
+        self,
+        families,
+        choice_on,
+        fake_model,
+        settings,
+        monkeypatch,
+        counted,
+        model_choice,
+        pacing_on,
+        candidates,
+        evidence,
+        first,
+    ):
+        from apps.ai.services import adventure_director
+
+        settings.LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE = model_choice
+        settings.LAI_AI_ADVENTURE_PACING_ENABLED = pacing_on
+        monkeypatch.setattr(adventure_director, "MAX_CANDIDATES", candidates)
+        fake_model(ProviderError()) if first == "fails" else fake_model()
+        if evidence == "two_options":
+            two_options(families.a1)
+        _decision, called = adventure_director.decide_with_call(families.a1, SIGNAL)
+        director_pacing.choose(
+            families.a1,
+            SIGNAL,
+            skill_id=SKILL,
+            eligible_components=eligible_hints(),
+            model_call_spent=called,
+        )
+        assert len(counted) <= 1, counted
+        assert called == (len(counted) == 1 and counted[0] != "ADVENTURE_DIRECTOR_PACING")
