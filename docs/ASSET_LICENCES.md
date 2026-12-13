@@ -87,7 +87,23 @@ in each prepared file's `asset.copyright` ("Quaternius, CC0-1.0").
 | `nature-wood-log` | Wood Log, https://poly.pizza/m/L4E32Wee6C | `7c3489a6...03844` | v1 |
 | `nature-wood-log-moss` | Wood Log with Moss, https://poly.pizza/m/nwsYvcI0bC | `d148deb2...5b0` | v1 |
 | `prop-wood-pile` | Wood, https://poly.pizza/m/ajBNpMsQ8z | `9ef528dc...1f8d8` | v1 |
-| `nature-bush-small`, `nature-bush-medium`, `nature-bush-large`; `nature-flower-tropical-yellow`, `nature-flower-tropical-blue`, `nature-flower-tropical-pink`, `nature-flower-tropical-purple`; `nature-grass-short`, `nature-grass-medium`, `nature-grass-tall` | Ultimate Stylized Nature Pack, https://quaternius.com/packs/ultimatestylizednature.html and https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr | `MapleTree_5_2.zip` `0c0f285b...89` with `png.zip` `9e0ec154...cd4` | v1 each |
+| `nature-bush-small`, `nature-bush-medium`, `nature-bush-large`; `nature-flower-tropical-yellow`, `nature-flower-tropical-blue`, `nature-flower-tropical-pink`, `nature-flower-tropical-purple`; `nature-grass-short`, `nature-grass-medium`, `nature-grass-tall` | Ultimate Stylized Nature Pack, https://quaternius.com/packs/ultimatestylizednature.html and https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr | `MapleTree_5_2.zip` `0c0f285b...89` with `png.zip` `9e0ec154...cd4` | v1 each locally. **Quarantined and replaced** (owner decision OD-18, ASSET-LIC-07, 2026-12-12): see below |
+
+**Nature pack replaced (owner decision OD-18, ASSET-LIC-07, 2026-12-12).** The licence audit
+(#407, C2) found no verifiable licence for the ten bushes, flowers and grass: where and when the
+zips were taken is not recorded, and the only `License.txt` supplied with them names another pack
+("Ultimate Platformer Pack"). So:
+- all ten ids are on `licences.QUARANTINED`: no path publishes a version of them;
+- Treasure Cove draws ten **generated** stand-ins instead (`foliage-bush-small`, `-medium`,
+  `-large`; `foliage-flower-yellow`, `-blue`, `-pink`, `-purple`; `foliage-grass-short`,
+  `-medium`, `-tall`), written by `scripts/generate-world-assets.ts` and bundled in
+  `react/public/models/` (original, no third-party licence);
+- each has the height of the model it replaces and fits the radius the cove spaces it by, so the
+  138 placements are unchanged apart from their asset ids (`treasure_cove_layout.json`, layout
+  version 11). Vegetation has no colliders, so where a child can walk is unchanged;
+- nothing is deleted: the pack declarations stay in `model_packs.py`. If the owner later archives
+  evidence that the pack was CC0 when taken, reverting is the vegetation ids and the quarantine
+  entries.
 
 **Recorded per definition** (`ContentAsset.source.provenance`) and, for the barrel, logs and
 vegetation, per version (`AssetVersion.metadata.provenance`, frozen at publication):

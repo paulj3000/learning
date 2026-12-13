@@ -83,9 +83,10 @@ not merged:
 
 **Inventory of flagged assets.** This table is the output of `asset_licence_audit --declared` on
 2026-12-12:
-- It covers 63 declared entries: every model in `model_packs.PACKS`, every sound in
+- It covers 64 declared entries: every model in `model_packs.PACKS`, every sound in
   `sound_packs.SOUND_PACKS`, and every quarantined asset.
-- 61 entries pass; 2 are flagged.
+- 52 entries pass; 12 are flagged (re-run 2026-12-12 for ASSET-LIC-07, after the nature pack was
+  quarantined).
 - A test (`test_the_declared_inventory_matches_the_documented_findings`) holds this table and the
   code together.
 
@@ -93,6 +94,7 @@ not merged:
 |---|---|---|---|---|---|---|
 | `feather` | Model | `dudecon-light-princess-feather` | `quarantined` (ASSET-LIC-03, 2026-12-12; before that `unconfirmed`). It is also CC-BY-4.0, which ADR-028 bars | CC-BY-4.0, not confirmed in code | Pirate's Leap Parrot Feather collectible (`cove-leap-feather`) | Held; never published. Replacement with CC0 approved (D-LIC-1, L2) |
 | `npc-pip-pirate` | Any (asset-level) | None (a committed binary) | `quarantined` | Not recorded | Pip's pirate variant only | Quarantined (ASSET-LIC-01, D-LIC-2, L1): no path publishes it |
+| `nature-bush-small`, `-medium`, `-large`; `nature-flower-tropical-yellow`, `-blue`, `-pink`, `-purple`; `nature-grass-short`, `-medium`, `-tall` | Model | `nature-kit-bushes`, `nature-kit-flowers`, `nature-kit-grass` | `quarantined` (ASSET-LIC-07, owner decision OD-18, 2026-12-12) | CC0-1.0 in code, but not verifiable (licence audit C2) | Formerly Treasure Cove's vegetation; the cove now draws generated `foliage-*` models | Quarantined: no path publishes them. Replaced, nothing deleted |
 
 **Not covered by this inventory:**
 - Versions uploaded through Django Admin into an environment's database. Run
