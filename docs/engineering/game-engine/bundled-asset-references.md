@@ -37,7 +37,7 @@ usages are reported. The engine never reads Django's view.
 | Shipped location manifests (`runtime/manifests/`: castle-writing-room, clockwork-harbor, dragons-sanctuary, pirate-builder-bay, storykeeper-castle with castleRooms/*, welcome-harbor, wonderwild-forest) | buildings (wall, roof, door), scenery (except FLAT_PLANE and BOX), npcs, props, collectibles, ambient appearances | Yes: 7 regions, 104 distinct ids (of 114 catalogue entries) | `BUNDLED_ASSET_RESOLVER` (`ASSET_MANIFEST`, `public/models/`) |
 | LOD low-detail twins | computed from the catalogue (`lowDetailIdOf`) | Yes (added next to their high-detail id) | bundled |
 | `WorldExtension.assetIds(config)` (castleTale, regionPlay, tideTrial; others declare none) | evaluated against each shipped binding's config | Yes | bundled |
-| Clockwork Harbor NPCs (`npc-harbor-master`, `npc-professor-ticktock`) | manifest `npcs` | Yes (clockwork-harbor) | bundled |
+| Clockwork Harbor NPCs (`npc-pip`, `npc-quill` since ASSET-LIC-04; the Quaternius models were removed by ASSET-LIC-09) | manifest `npcs` | Yes (clockwork-harbor) | bundled |
 | Welcome Harbor hub | manifest | **Exported, but skipped by the importer** (no `Location` record; 11 ids) | bundled |
 | `avatar.default` (`game/src/engine/standardEngine.ts`) | engine default `AvatarDefinition.assetId` | No | The host's `AvatarLoaderPort`. It is **not** an `ASSET_MANIFEST` entry and not a library asset, so it is an engine-reserved placeholder id. |
 | Sandbox (`sandboxScene.ts`, `npc-pip`) | developer sandbox route | No | bundled. Dev-only; `npc-pip` is already in the index through shipped regions. |
