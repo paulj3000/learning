@@ -58,3 +58,20 @@ No merge, deploy, production feature-flag change or additional AWS spending with
 authorization. No ticket is marked Complete without Owner QA. Changes to shared engine contracts
 are coordinated through the manager. Child safety, authorization and server-authoritative
 progression are preserved.
+
+## Licence decisions (owner, 2026-12-13)
+
+The owner accepted the manager's recommendations on the #407 licence audit ("Do what you
+recommend"). These apply OD-7; they do not relax it.
+
+| ID | Decision | Carried out by |
+|---|---|---|
+| OD-15 | Feather: quarantine approved. #412 merged at head `7a0a13a9` (merge `5bd5fe65`) | Manager |
+| OD-16 | Harbor Master, Professor Ticktock and Orion move to generated characters (npc-pip, npc-quill). #413 merged at head `9eedddd0` (merge `0fc9950b`). Revert if pre-change CC0 evidence is archived later | Manager |
+| OD-17 | Fonts: OFL-1.1 is added to the permitted licences; each font's source URL, creator, date and archived licence must still be recorded before release | LAI-13 |
+| OD-18 | The 10 Quaternius nature models are replaced with verifiable assets; until then they are release blockers | LAI-13 |
+| OD-19 | Licence evidence stays a manual release check for v1.0 (#414 report-only, #395 step A8). An automatic blocking check is post-release | LAI-13 |
+
+Still open for the owner: #395 step A11 (keep the Quaternius files in `react/public/models` with
+evidence, or remove them in a reviewed change), and step A9 (Orion's model in a seeded database,
+at a deployment window). Tier B assets need their evidence archived before release.
