@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/2YtLzwgsWp",
+  "retrievedAt": "2026-12-13T04:04:10Z",
+  "pageSha256": "bd73d349f263edbd2a81bfa6de04ac2ad63d6db8e49f739539fb320007720ad5",
+  "pageRecord": {
+    "Title": "Pebble Square",
+    "PublicID": "2YtLzwgsWp",
+    "ResourceID": "802d6e7e-73a5-4a54-8848-54ae9350077c",
+    "UploadDate": "2024-08-02T06:38:06.183Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Quaternius"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/802d6e7e-73a5-4a54-8848-54ae9350077c.glb",
+    "retrievedAt": "2026-12-13T04:04:21Z",
+    "sha256": "a22dcb68e335ab89c874f56cbc6d4ea0a390d282247ea9604d83babb23d47b8c",
+    "bytes": 813288
+  }
+}

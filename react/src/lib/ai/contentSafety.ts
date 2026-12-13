@@ -8,15 +8,44 @@
 
 const URL_PATTERN = /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co)\b/i;
 
+/**
+ * A request for a contact detail, not a mention of one (owner decision pending, LAI-09 parity
+ * proposal). Identical, character for character, to `CONTACT_DETAIL_REQUEST` in
+ * `lai/apps/ai/content_safety.py`; the golden vectors prove the two agree. Questions anywhere;
+ * the imperatives ("type", "enter", "write down", "share", "tell" and others) only at the start
+ * of a clause or after "please", "can you" and the like, so safety advice such as "Never share your phone
+ * number with a stranger." passes. The last alternatives catch a bare "your phone number?",
+ * "phone number, please" and "the phone number at your house". Literal spaces, not \s, which differs between the two languages.
+ */
+export const CONTACT_DETAIL_REQUEST = String.raw`(\b(what('s| is| are)|whats|do you know|tell (me|us)|give (me|us)|send (me|us)|share with (me|us)|can (i|we) (have|get)|may (i|we) have|i need|i want|i'?d (like|love)|i would (like|love)|let me (know|have|see)|how about|wants? to (know|have|get|hear)|would like to (know|have|get|hear))\b|(^|[.!?,;:] *|\b(please|now|can you|could you|will you|would you|go ahead and) +)(type( in)?|enter|write( down| out)?|put( down)?|say|share|send|give|tell|show|shout( out)?|read( out)?|spell( out)?|whisper)\b)[^.!?]{0,30}\b(your|ur)( +(mom|mum|mommy|mummy|dad|daddy|parents?|family|grown-?ups?|teacher)(['\u2019]s|s['\u2019]|['\u2019])?)? +(home address|phone number|e-?mail( address)?|address|house number)\b|\b((your|ur) )?(home address|phone number|e-?mail( address)?|address|house number)( *,? *please\b| *\?)|\b(phone number|address) (at|of|for) your (house|home|family)\b`;
+
+/**
+ * OD-3: a request through a third person ("Ask the child for their phone number.") and a stated
+ * contact detail ("My phone number is ..."), which the old mention rule refused, stay refused.
+ * Identical to `CONTACT_DETAIL_ABOUT_SOMEONE` in `lai/apps/ai/content_safety.py`.
+ */
+export const CONTACT_DETAIL_ABOUT_SOMEONE = String.raw`\b(ask|tell|get|find out|collect|learn|request|obtain) (the |this )?(child|kid|player|them|him|her)('s|s')?\b[^.!?]{0,40}\b(home address|phone number|e-?mail( address)?|address|house number)\b|\b(my|our|their|his|her) (home address|phone number|e-?mail( address)?|house number) (is|was)\b`;
+
 const PERSONAL_INFO_PATTERNS: RegExp[] = [
   /\bpassword\b/i,
   /\b(your|my) (real )?(full )?name\b/i,
-  /\bhome address\b/i,
-  /\bphone number\b/i,
+  new RegExp(CONTACT_DETAIL_REQUEST, 'i'),
+  new RegExp(CONTACT_DETAIL_ABOUT_SOMEONE, 'i'),
   /\bschool('?s)? name\b/i,
-  /\bwhere (do|you) live\b/i,
+  // OD-3: "Where do you live?" was never refused; a superset of the old pattern.
+  /\bwhere (do|you) live\b|\bwhere (do |did )?(you|u) (live|stay)\b/i,
   /\bsend (me |us )?a photo\b/i,
   /\bmeet (up|me) in person\b/i,
+];
+
+/**
+ * OD-3 option B (LAI-10 review of #402): model output keeps refusing a bare mention of a contact
+ * detail, because a list of request shapes cannot match its recall. Only authored copy is judged
+ * by the request shape alone. Mirrors `_CONTACT_DETAIL_MENTIONS` in `content_safety.py`.
+ */
+const CONTACT_DETAIL_MENTIONS: RegExp[] = [
+  /\bhome address\b/i,
+  /\bphone number\b/i,
   /\bemail address\b/i,
 ];
 
@@ -24,8 +53,84 @@ export function containsUrl(text: string): boolean {
   return URL_PATTERN.test(text);
 }
 
+/**
+ * OD-3 (owner, 2026-12-12): disguised requests. The rules also run on a folded copy of the text,
+ * step for step the same as `fold_disguises` in `lai/apps/ai/content_safety.py`: ASCII lower
+ * case; leetspeak undone inside words that have a letter; spaced-out letters joined; a contact
+ * word split or run together rejoined; "u", "ur" and "r" spelled out. Folding only adds
+ * refusals, and a folded request still needs a request shape.
+ */
+const LEET: Record<string, string> = {
+  '0': 'o',
+  '1': 'i',
+  '3': 'e',
+  '4': 'a',
+  '5': 's',
+  '7': 't',
+  '@': 'a',
+  $: 's',
+};
+const FOLD_SEPARATOR = '[ .*_-]';
+const FOLD_SPACED_LETTERS = new RegExp(
+  String.raw`\b[a-z](` + FOLD_SEPARATOR + String.raw`+[a-z]\b){2,}`,
+  'g',
+);
+const FOLD_SEPARATORS = new RegExp(FOLD_SEPARATOR + '+', 'g');
+const FOLD_WORDS: [RegExp, string][] = [
+  'phone number',
+  'home address',
+  'email address',
+  'house number',
+  'address',
+  'password',
+].map((phrase) => [
+  new RegExp(
+    String.raw`\b` +
+      phrase
+        .replace(/ /g, '')
+        .split('')
+        .join(FOLD_SEPARATOR + '*') +
+      String.raw`\b`,
+    'g',
+  ),
+  phrase,
+]);
+const FOLD_SHORTHAND: [RegExp, string][] = [
+  [/\bu\b/g, 'you'],
+  [/\bur\b/g, 'your'],
+  [/\br\b/g, 'are'],
+];
+
+export function foldDisguises(text: string): string {
+  let folded = text.replace(/[A-Z]/g, (c) => c.toLowerCase());
+  folded = folded.replace(/[a-z0-9@$]+/g, (token) =>
+    /[a-z]/.test(token) ? token.replace(/[013457@$]/g, (c) => LEET[c]) : token,
+  );
+  folded = folded.replace(FOLD_SPACED_LETTERS, (run) => run.replace(FOLD_SEPARATORS, ''));
+  for (const [pattern, phrase] of FOLD_WORDS) folded = folded.replace(pattern, phrase);
+  for (const [pattern, word] of FOLD_SHORTHAND) folded = folded.replace(pattern, word);
+  return folded;
+}
+
+function matches(patterns: RegExp[], text: string): boolean {
+  const folded = foldDisguises(text);
+  return patterns.some((pattern) => pattern.test(text) || pattern.test(folded));
+}
+
+/**
+ * The model-output rule (companion and tutor schemas): any request for personal information or
+ * any mention of a contact detail, disguises folded. A superset of the rule before OD-3.
+ */
 export function requestsPersonalInformation(text: string): boolean {
-  return PERSONAL_INFO_PATTERNS.some((pattern) => pattern.test(text));
+  return matches(PERSONAL_INFO_PATTERNS, text) || matches(CONTACT_DETAIL_MENTIONS, text);
+}
+
+/**
+ * The authoring-gate rule (OD-3): a request for personal information, disguises folded, but not
+ * a mention, so safety advice can be authored. Django's authoring gates use the Python port.
+ */
+export function authoredCopyRequestsPersonalInformation(text: string): boolean {
+  return matches(PERSONAL_INFO_PATTERNS, text);
 }
 
 /**
