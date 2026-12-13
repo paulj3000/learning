@@ -97,3 +97,5 @@ database change or production activation is authorized without separate owner ap
 | ID | Decision | Carried out by |
 |---|---|---|
 | OD-28 | The owner approved deploying the `ai.cost v1` alarms (#424, merge `700b4b48`) and releasing the Question Studio worker fix (#434, merge `7abcf729`). The owner runs both deployments; no agent calls AWS. As of `a35f2d60` neither is deployed: the DEV Lambda workflow skipped every push because `LAI_DEV_NATIVE_ENABLED` is off | Owner |
+
+The owner reported on 2026-12-13 that both were released. No agent verified this, since agents have no AWS access. No GitHub deploy workflow ran (`deploy-dev-lambda` skipped every push and `release-prod-workers` has no runs), so the release was done from the owner's machine.
