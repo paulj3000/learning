@@ -122,7 +122,11 @@ quest's authored title and stage heading. `recent_level` is not yet computed ser
    bidirectional override (U+202A to U+202E), a non-finite number, and nesting deeper than 16
    levels. Before this check, a lone surrogate in a turn made the response fail with HTTP 500.
 6. Guardrail intervened: `BLOCKED_GUARDRAIL`, the redirect line, a SafetyEvent (SYSTEM).
-7. Contract validation (exact ports of the TypeScript validators): `INVALID_CONTENT`.
+7. Contract validation (exact ports of the TypeScript validators): `INVALID_CONTENT`. When the
+   refused reply asked the child for personal information (spokenText or a choice label,
+   whichever contract check refused it first), a SafetyEvent (OUTPUT,
+   `<route>-output-personal-information`) is recorded too, so the safety review sees it
+   (`content_safety.refused_output_violations`).
 8. Django output policy (`content_safety.output_violations`): secrecy, dependency, claims of
    humanity or loneliness, impersonation, diagnosis or discipline, contact details, and learning
    judgments (now on the companion too), plus unsafe topics (self-harm, sexual or romantic
