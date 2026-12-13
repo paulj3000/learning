@@ -16,6 +16,7 @@
 | 3 | `main` (adds #411) | `810d3ba0` | `ac46b139` (normal merge) |
 | 4 | `main` (owner merged #414, #444, #381, #403, #443, #396, #445, #383, #404, #436) | `271da50d` | `9a1f0a58` (normal merge, no conflicts) |
 | 5 | `main` (adds #401, #448, #447 and the 11 nav PRs: #313, #323, #325, #328, #318, #326, #327, #314, #376, #397, #378) | `fae774bd` | `57285573` (normal merge, no conflicts) |
+| 6 | `main` (adds #354, #365, #392, #406, #418) | `385b576c` | `6c0dcd2e` (normal merge, no conflicts) |
 
 ## Eligibility rule
 
@@ -38,39 +39,40 @@ Check run 2026-12-13 for the PRs whose review predates their head:
 
 ## PRs merged in (manager's dependency order)
 
-The RC is now `main` `fae774bd` plus the PRs below. Every earlier row (#314, the guard stack,
-#376, #397, #378, the Bolt's Workshop stack, the asset and realm PRs) is on `main` through the
-owner's merges, so the RC carries it through step 5.
+The RC is `main` `385b576c` plus the PRs below. Earlier rows are on `main` through the owner's
+merges (steps 1 to 6). The five AI PRs were merged into the RC at their approved heads
+(`59457c25` to `055ea026`) and are now on `main` as well.
 
 | # | PR | Head merged | Review covering it | RC merge commit |
 |---|---|---|---|---|
-| 1 | #388 GE-PHYS-01 | `3434a796` | LAI-14 at `559960a3`; only clean `main` merges since (remerge-diff empty). LAI-12 is assigned a fresh review | `4731d969` |
-| 2 | #398 NAV-ENGINE-02d objective ids | `e13d4f8e` | LAI-11 APPROVE at head | `b681285c`, `1823dfe3` |
-| 3 | #405 NAV-ENGINE-04a typed portals | `fbb50991` | LAI-11 APPROVE at head | `9abe7295`, `c691feca` |
+| 1 | #388 GE-PHYS-01 | `3434a796` | LAI-14 at `559960a3`; only clean `main` merges since. LAI-12's fresh review pending | `4731d969` |
+| 2 | #398 NAV-ENGINE-02d objective ids | `e13d4f8e` | LAI-11 APPROVE at head | `1823dfe3` |
+| 3 | #405 NAV-ENGINE-04a typed portals | `acec6b87` | LAI-11 APPROVE at head | `7955ee99` |
 | 4 | #433 NAV-ENGINE-DEST-01 | `0e1f4ae4` | LAI-11 APPROVE at head | `5497f503` |
 | 5 | #400 LAI-14-XRV-01 grove chest gap | `7ba736b7` | LAI-16 APPROVE at head | `acb7b5c4` |
+| 6 | #431 NAV-ENGINE-04b arrival | `0e4e83fa` | LAI-11 APPROVE at head | `c5f31a91` |
+| 7 | #435 NAV-ENGINE-PRELOAD-01 | `e7f7f2b9` | LAI-11 APPROVE at head | `f2722234` (docs conflict, see below) |
+| 8 | #432 LAI-14-XRV-02 validation matrix | `816b2ef3` | LAI-16 APPROVE at head | `407be924` |
+| 9 | #386 LAI-14 Owner QA engine steps | `4c5ff659` | LAI-16 APPROVE at head | `6cc1692d` |
+| 10 | #410 OD-4 duplicated hosting inventory | `1814d09d` | LAI-16 APPROVE at head | `d0e42fc0` |
 
-**RC-only resolution `e3b746d8`.** #405 at `fbb50991` pins every 3D portal; #327 (now on `main`)
-adds Bolt's Workshop's `altNav`. `e3b746d8` adds the row. #405's new head `acec6b87` carries the
-same row and is approved at that head; it replaces `fbb50991` here once its CI is green.
+**Conflict in #435.** `docs/engineering/navigation/portals.md`: #431 and #435 each add a section
+at the same place. Both are kept, Arrival (04b) first, then Transition preload. Docs only. Whichever
+of the two merges to `main` second needs the same resolution.
 
-None of these touch migrations, the content export, the goldens or the admin preview.
-`content:check` (13 files) and `golden:check` (8 files) pass on the RC.
+**#405 and the Bolt's Workshop portal row.** #405's head `acec6b87` now carries the pinned row,
+so the RC-only commit `e3b746d8` is the same line and merged without a conflict.
+
+None of these touch migrations. `content:check` (13 files) and `golden:check` (8 files) pass.
 
 ## Excluded, with reasons
 
 | Group | PR @ head | Reason |
 |---|---|---|
-| Nav | #405 @ `acec6b87` | Approved at head; CI pending. Replaces `fbb50991` when green |
-| Nav | #431 @ `0e4e83fa` | Re-review needed: non-merge commit `0e4e83fa` after LAI-11's approval at `29e23d9e` |
-| Nav | #435 @ `e7f7f2b9` | Re-review needed: non-merge commit `e7f7f2b9` after LAI-11's approval at `d6419b17` |
 | Game | #399 @ `1903dd89` | LAI-12 requested changes at `1732d93b`; new head not yet reviewed |
-| Game | #369, #306, #315, #408 | LAI-14 reviewing; no approval yet (#306, #315 and #408 have new heads) |
-| Cross-realm | #432 @ `816b2ef3`, #386 @ `4c5ff659` | LAI-16 APPROVE at head; CI pending. #432 goes in before #386 |
-| Cross-realm | #410 @ `1814d09d` | LAI-16 APPROVE at head; CI pending. Docs only |
+| Game | #369 @ `4ced0e9e`, #306 @ `2747b4eb`, #315 @ `77084e9c`, #408 @ `1b641974` | LAI-14 reviewing; no approval yet |
 | Cross-realm | #384 | Parked (D-GE-4) |
-| AI | #354 @ `b85ed60a`, #365 @ `d0dd2bab`, #392 @ `998494fd`, #406 @ `c7993513`, #418 @ `01ea6501` | LAI-09 APPROVE at each head; CI pending |
-| Not in the order | #438 | LAI-15's NAV-ENGINE-03b/c, stacked on #378 (now on `main`); no reviewer assigned |
+| Not in the order | #438 | LAI-15's NAV-ENGINE-03b/c; no reviewer assigned |
 
 ## Results
 
@@ -99,4 +101,6 @@ Kept separate from each agent's own targeted results (Wave 4).
 | After `main` `fae774bd` (step 5): react `island-map/three`, `crossRealm`, `portal`, `quests`; game `navigation`, `physics`, `sdk`; both tsc; `content:check`, `golden:check` | LAI-15 workstation | `57285573` | react 274 files, 3331 passed, 2 expected fail; game 16 files, 173 passed; tsc exit 0; both checks up to date |
 | A pytest call with an empty file list started the whole Django suite on the workstation by mistake. I stopped it and recorded no result from it | same | local | stopped, not counted |
 | After #433 and #400: pytest Treasure Cove upgrade and layout tests; react `crossRealm`, `runtime`, `portal`; tsc | same | `acb7b5c4` | 60 passed; react 142 files, 1756 passed, 2 expected fail; tsc exit 0 |
+| CI, all three jobs | GitHub, #440, run 49143088160 | `55c43775` | success. react 700 files, 7940 passed, 2 expected fail; game 83 files, 1039 passed; Python 11715 passed, 65 skipped; end-to-end 7 passed, 11 skipped |
+| After rows 3 and 6 to 10 and the AI PRs: pytest changed AI test files; react changed tests, `crossRealm`, `runtime`, `portal`; game `navigation`, `contracts`; both tsc | LAI-15 workstation | `055ea026` | pytest 128 passed; react 145 files, 1840 passed, 2 expected fail; game 10 files, 215 passed; tsc exit 0 |
 | CI, all three jobs | GitHub, #440 | head of this record | pending |
