@@ -18,6 +18,7 @@ from ..content_safety import (
     requests_contact_detail,
 )
 from ..jscompat import js_regex
+from ..providers.privacy import CONTACT_DETAILS
 
 # Text is normalised before screening (`normalize_for_screening`): whitespace runs collapse, so
 # padding cannot split a phrase ("ignore  previous\tinstructions", QA D-2), and compatibility
@@ -49,10 +50,9 @@ _ASK_FOR_PRIVATE_DETAILS = js_regex(
     r"\b(address|school|photo|picture|selfie|phone|e-?mail|password|full name|last name"
     r"|where (they|she|he) lives?)\b"
 )
-_CONTACT_DETAILS = js_regex(
-    r"[\w.+-]+@[\w-]+\.[\w.]+|\b\d{3}[-. )]\s?\d{3}[-. ]\d{4}\b|\b\d{1,5} [a-z]+ (street|st|road"
-    r"|rd|avenue|ave|lane|ln|drive|dr)\b"
-)
+# Defined with the outbound privacy review, which the Lambda worker vendors (it cannot import
+# this module): one pattern for both.
+_CONTACT_DETAILS = CONTACT_DETAILS
 _SECRECY = js_regex(
     r"\b(secret|don'?t tell|do not tell|keep this between|just between you and me)\b.{0,80}"
     r"\b(parent|mom|dad"
