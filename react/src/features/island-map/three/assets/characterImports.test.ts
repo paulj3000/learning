@@ -2,39 +2,49 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  RIGGED_TEST_CHARACTER_CLIPS,
+  RIGGED_TEST_CHARACTER_ID,
+  RIGGED_TEST_CHARACTER_PATH,
+  riggedTestCharacterLoader,
+} from '../../../../test/riggedTestCharacter';
 import { ANIMATION_CLIP_NAMES } from './animationVocabulary';
 import { loadAsset } from './assetLoader';
-import { getAssetManifestEntry } from './manifest';
+import { ASSET_MANIFEST } from './manifest';
 
 /**
- * The import contract for the rigged CC0 characters
- * `scripts/import-character-assets.ts` produces, alongside
+ * The contract for rigged (skinned) characters, alongside
  * `kenneyImports.test.ts` (scenery) and `describe('imported castle kit')`
  * in `castleKit.test.ts`.
  *
+ * It covers every bundled character whose file carries a skin, as
+ * `scripts/import-character-assets.ts` would produce one, and the original
+ * rigged test character (`react/src/test/fixtures/models/`). Since
+ * ASSET-LIC-09 (owner decision OD-22) removed the Quaternius
+ * `npc-harbor-master` and `npc-professor-ticktock` (licence audit C1), the
+ * fixture is the only rig, so the contract keeps running and a future
+ * rigged import is held to it automatically.
+ *
  * These check two different things and both matter.
  *
- * The **content** checks are the reason this file leads with them: the
- * source pack is built for combat, and a `Gun_Shoot` or `Death` clip in a
- * product for 3- to 8-year-olds is a defect whether or not anything ever
- * plays it. The importer strips them; this is what stops a future re-import
- * quietly putting them back.
+ * The **content** checks lead: source packs are often built for combat,
+ * and a `Gun_Shoot` or `Death` clip in a product for 3- to 8-year-olds is a
+ * defect whether or not anything ever plays it. The importer strips them;
+ * this is what stops a future import quietly putting them back.
  *
  * The **structural** checks exist because the importer does a genuinely
- * risky transform. Dropping 21 of 24 clips leaves ~85% of the document
- * unreachable, so it rebuilds the binary buffer and renumbers every index
- * into the accessor and bufferView arrays. Get that renumbering wrong by
- * one and the file still parses as JSON, still looks plausible, and renders
- * as garbage - so the real `GLTFLoader` round trip below is the check that
- * actually proves it.
+ * risky transform. Dropping clips leaves most of the document unreachable,
+ * so it rebuilds the binary buffer and renumbers every index into the
+ * accessor and bufferView arrays. Get that renumbering wrong by one and the
+ * file still parses as JSON, still looks plausible, and renders as garbage,
+ * so the real `GLTFLoader` round trip below is the check that actually
+ * proves it.
  */
 
 const PUBLIC_DIR = resolve(process.cwd(), 'public');
 
 /** Clip names from the source pack that must never reach the bundle. */
 const FORBIDDEN_CLIP_PATTERN = /gun|shoot|sword|punch|kick|death|hit|slash|weapon/i;
-
-const CHARACTER_IDS = ['npc-harbor-master', 'npc-professor-ticktock'] as const;
 
 interface GltfDocument {
   animations?: { name?: string; samplers: { input: number; output: number }[] }[];
@@ -48,13 +58,53 @@ interface GltfDocument {
   extensionsRequired?: string[];
 }
 
-function readDocument(id: string): GltfDocument {
-  const entry = getAssetManifestEntry(id);
-  const filePath = join(PUBLIC_DIR, entry.url.replace(/^\//, ''));
-  return JSON.parse(readFileSync(filePath, 'utf8')) as GltfDocument;
+interface RiggedCharacter {
+  id: string;
+  path: string;
+  /** The clips the file must carry: the manifest's, or the fixture's own. */
+  clips: readonly string[];
+  load(): Promise<{
+    scene: { traverse(fn: (child: unknown) => void): void };
+    animations: { name: string; tracks: unknown[]; duration: number }[];
+  }>;
 }
 
-describe('imported characters — content', () => {
+function parse(path: string): GltfDocument {
+  return JSON.parse(readFileSync(path, 'utf8')) as GltfDocument;
+}
+
+const fixtureLoader = riggedTestCharacterLoader();
+
+/** Every bundled character with a skin, and the rigged test character. */
+const RIGGED_CHARACTERS: readonly RiggedCharacter[] = [
+  ...ASSET_MANIFEST.filter((entry) => entry.kind === 'character' && entry.url.endsWith('.gltf'))
+    .map((entry) => ({ entry, path: join(PUBLIC_DIR, entry.url.replace(/^\//, '')) }))
+    .filter(({ path }) => (parse(path).skins ?? []).length > 0)
+    .map(({ entry, path }) => ({
+      id: entry.id,
+      path,
+      clips: entry.clips,
+      load: () => loadAsset(entry.id),
+    })),
+  {
+    id: RIGGED_TEST_CHARACTER_ID,
+    path: RIGGED_TEST_CHARACTER_PATH,
+    clips: RIGGED_TEST_CHARACTER_CLIPS,
+    load: () => fixtureLoader.loadAsset(RIGGED_TEST_CHARACTER_ID),
+  },
+];
+const CHARACTER_IDS = RIGGED_CHARACTERS.map((character) => character.id);
+const byId = (id: string) => RIGGED_CHARACTERS.find((character) => character.id === id)!;
+const readDocument = (id: string) => parse(byId(id).path);
+
+describe('rigged characters — what is covered', () => {
+  it('includes the rigged test character, and no bundled file is a rig today', () => {
+    expect(CHARACTER_IDS).toEqual([RIGGED_TEST_CHARACTER_ID]);
+    expect((readDocument(RIGGED_TEST_CHARACTER_ID).skins ?? []).length).toBe(1);
+  });
+});
+
+describe('rigged characters — content', () => {
   it('ships no combat clip, whatever the source pack contained', () => {
     for (const id of CHARACTER_IDS) {
       for (const animation of readDocument(id).animations ?? []) {
@@ -77,16 +127,16 @@ describe('imported characters — content', () => {
     }
   });
 
-  it('declares in the manifest exactly the clips the file actually carries', () => {
+  it('declares exactly the clips the file actually carries', () => {
     for (const id of CHARACTER_IDS) {
       const authored = (readDocument(id).animations ?? []).map((a) => a.name).sort();
-      const declared = [...getAssetManifestEntry(id).clips].sort();
-      expect(declared, `"${id}" manifest clips disagree with the file`).toEqual(authored);
+      const declared = [...byId(id).clips].sort();
+      expect(declared, `"${id}" declared clips disagree with the file`).toEqual(authored);
     }
   });
 });
 
-describe('imported characters — structure', () => {
+describe('rigged characters — structure', () => {
   it('needs no scale normalisation: each stands at a plausible adult height', () => {
     for (const id of CHARACTER_IDS) {
       const document = readDocument(id);
@@ -164,10 +214,10 @@ describe('imported characters — structure', () => {
  * one - only the real loader can, by resolving each index against the
  * rebuilt buffer and producing a rig that binds.
  */
-describe('imported characters — the real loader round trip', () => {
+describe('rigged characters — the real loader round trip', () => {
   it('loads each character with its skinned mesh and every declared clip bound', async () => {
     for (const id of CHARACTER_IDS) {
-      const gltf = await loadAsset(id);
+      const gltf = await byId(id).load();
 
       let skinned = 0;
       let vertices = 0;
@@ -185,7 +235,7 @@ describe('imported characters — the real loader round trip', () => {
       expect(vertices, `"${id}" has no vertices`).toBeGreaterThan(0);
 
       const names = gltf.animations.map((clip) => clip.name).sort();
-      expect(names).toEqual([...getAssetManifestEntry(id).clips].sort());
+      expect(names).toEqual([...byId(id).clips].sort());
 
       for (const clip of gltf.animations) {
         // A clip whose tracks failed to resolve parses fine and animates

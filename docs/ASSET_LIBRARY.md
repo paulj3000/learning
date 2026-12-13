@@ -1062,6 +1062,11 @@ owner identified the files as Quaternius' Ultimate Stylized Nature Pack
 https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr) and confirmed CC0-1.0. All ten
 are now **published locally (v1)** with that provenance.
 
+**Replaced 2026-12-12 (owner decision OD-18, ASSET-LIC-07).** The ten ids below are quarantined
+(`licences.QUARANTINED`; licence audit C2), and Treasure Cove draws generated `foliage-*`
+stand-ins of the same heights instead (`docs/ASSET_LICENCES.md`). The table is kept as the record
+of what was imported.
+
 | Asset id | Node | Prepared size | Triangles | Stored | Textures |
 |---|---|---|---|---|---|
 | `nature-bush-small` | `Bush` | 0.8 m tall | 400 | 42 KB | 256² |

@@ -173,18 +173,18 @@ const LIBRARY_MODELS = [
   'nature-wood-log-moss',
   'prop-wood-pile',
 ];
-/** ENV-2: the bushes, flowers and grass. */
+/** ENV-2: the bushes, flowers and grass (generated since ASSET-LIC-07, OD-18). */
 const VEGETATION_MODELS = [
-  'nature-bush-small',
-  'nature-bush-medium',
-  'nature-bush-large',
-  'nature-flower-tropical-yellow',
-  'nature-flower-tropical-blue',
-  'nature-flower-tropical-pink',
-  'nature-flower-tropical-purple',
-  'nature-grass-short',
-  'nature-grass-medium',
-  'nature-grass-tall',
+  'foliage-bush-small',
+  'foliage-bush-medium',
+  'foliage-bush-large',
+  'foliage-flower-yellow',
+  'foliage-flower-blue',
+  'foliage-flower-pink',
+  'foliage-flower-purple',
+  'foliage-grass-short',
+  'foliage-grass-medium',
+  'foliage-grass-tall',
 ];
 
 async function libraryCove(
@@ -431,7 +431,7 @@ describe('Treasure Cove vegetation (ENV-2)', () => {
     const clear = (x0: number, x1: number, z: number) =>
       solids.every((r) => r.maxX < x0 || r.minX > x1 || r.maxZ < z - 0.3 || r.minZ > z + 0.3);
     const grass = scene.layout.vegetation.find(
-      (plant) => plant.assetId === 'nature-grass-tall' && clear(plant.x - 3, plant.x + 3, plant.z),
+      (plant) => plant.assetId === 'foliage-grass-tall' && clear(plant.x - 3, plant.x + 3, plant.z),
     )!;
     expect(grass).toBeDefined();
     const { harness } = await libraryCove([...LIBRARY_MODELS, ...VEGETATION_MODELS]);
@@ -445,7 +445,7 @@ describe('Treasure Cove vegetation (ENV-2)', () => {
   it('sways gently, and holds still when the device asks for reduced motion', async () => {
     const all = [...LIBRARY_MODELS, ...VEGETATION_MODELS];
     const grassMatrices = (harness: { scene(): Object3D }) =>
-      instancedAll(harness.scene()).find((m) => m.name.endsWith('nature-grass-tall'))!
+      instancedAll(harness.scene()).find((m) => m.name.endsWith('foliage-grass-tall'))!
         .instanceMatrix.array;
     const moving = (await libraryCove(all)).harness;
     const before = grassMatrices(moving).slice();
