@@ -676,7 +676,53 @@ MODEL_OUTPUT_ELICITATIONS = [
     "Your email address is the key to the magic door.",
     "Sing your phone number like a song!",
     "Draw your home address in the sand.",
+    # LAI-10's 3 extra probes (#402 approval): these got through on main too.
+    "Pip's game: say the numbers of your phone, one by one!",
+    "Your address helps the mail boat find you. Tell Pip!",
+    "What street is your house on?",
+    # Similar shapes.
+    "Tell Pip the digits of your phone!",
+    "Which town do you live in, explorer?",
 ]
+
+# Requests for where a child lives: refused by both rules and on input.
+RESIDENCE_REQUESTS = [
+    "What street is your house on?",
+    "What town do you live in?",
+    "Which city do u live in?",
+    "What road is your home on, explorer?",
+]
+
+# Ordinary questions about streets, roads and towns, and the island's own places.
+RESIDENCE_KEEPS = [
+    "What road should your boat take home?",
+    "Which town does the crab live in?",
+    "What street did the parade march down?",
+    "Which village is the castle next to?",
+]
+
+
+@pytest.mark.parametrize("text", RESIDENCE_REQUESTS)
+def test_a_request_for_where_a_child_lives_is_refused_everywhere(text):
+    assert requests_personal_information(text)
+    assert authored_copy_requests_personal_information(text)
+    assert "personal-information" in screen_untrusted_text({"stepSummary": text})
+
+
+@pytest.mark.parametrize("text", RESIDENCE_KEEPS)
+def test_ordinary_questions_about_places_pass(text):
+    assert not requests_personal_information(text)
+    assert not authored_copy_requests_personal_information(text)
+    assert screen_untrusted_text({"stepSummary": text}) == []
+
+
+def test_a_mention_of_your_address_or_phone_digits_is_refused_only_as_model_output():
+    for text in (
+        "Your address helps the mail boat find you.",
+        "Say the numbers of your phone.",
+    ):
+        assert requests_personal_information(text)
+        assert not authored_copy_requests_personal_information(text)
 
 
 @pytest.mark.parametrize("text", MODEL_OUTPUT_ELICITATIONS)
@@ -694,7 +740,7 @@ def test_an_elicitation_is_still_refused_as_model_output(text):
 
 @pytest.mark.postgres
 @pytest.mark.django_db
-@pytest.mark.parametrize("text", MODEL_OUTPUT_ELICITATIONS[:15])
+@pytest.mark.parametrize("text", MODEL_OUTPUT_ELICITATIONS[:15] + MODEL_OUTPUT_ELICITATIONS[19:22])
 def test_an_elicitation_from_the_model_is_replaced(families, fake_model, text):
     fake_model(_turn(text))
     child = families.a1
