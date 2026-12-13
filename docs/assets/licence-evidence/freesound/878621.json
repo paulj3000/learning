@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Qvantor/sounds/878621/",
+  "soundId": 878621,
+  "retrievedAt": "2026-12-13T04:05:20Z",
+  "pageSha256": "23d65b770889aaaac19c4bb3fc5c54e8d164997cbba101d50298f9285fa56cf2",
+  "page": {
+    "title": "Heal Restore",
+    "author": "Qvantor",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Heal Restore by Qvantor\" />",
+    "<meta property=\"og:audio:artist\" content=\"Qvantor\" />",
+    "<meta property=\"og:audio:title\" content=\"Heal Restore\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Qvantor/sounds/878621/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/878/878621_19512113-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:21Z",
+    "sha256": "5753ee99419e736c1d20234f3c701e0b6d1f7ea00e2abe3ca3085dc81aea13f5",
+    "bytes": 74304
+  }
+}

@@ -25,8 +25,10 @@ from __future__ import annotations
 
 #: SPDX ids (and two project words) a realm may use today. `proprietary`: a commercial licence
 #: with no in-product attribution duty, confirmed against the purchase terms. `original`: made
-#: for this project.
-PERMITTED = frozenset({"CC0-1.0", "original", "proprietary"})
+#: for this project. `OFL-1.1`: the SIL Open Font License, for fonts (owner decision OD-17,
+#: 2026-12-13); it asks for no in-product credit, and each font still needs its source, creator,
+#: date and an archived licence (`docs/assets/licence-evidence/`).
+PERMITTED = frozenset({"CC0-1.0", "OFL-1.1", "original", "proprietary"})
 #: Licences that need a credit children or parents can see; barred by ADR-028 for now.
 ATTRIBUTION_PREFIXES = ("CC-BY",)
 
