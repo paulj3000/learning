@@ -24,10 +24,18 @@ and all authored code and copy.
 
 ## Fonts — shipped to users
 
-| File | Source | Licence | Attribution owed |
-| --- | --- | --- | --- |
-| `react/public/fonts/lexend-variable-latin.woff2` | Lexend (variable, latin subset) | SIL Open Font License 1.1 | None in-product |
-| `react/public/fonts/figtree-variable-latin.woff2` | Figtree (variable, latin subset) | SIL Open Font License 1.1 | None in-product |
+| File | Source | Creator | Obtained | Licence | Archived evidence | Attribution owed |
+| --- | --- | --- | --- | --- | --- | --- |
+| `react/public/fonts/lexend-variable-latin.woff2` | Lexend (variable, latin subset), Google Fonts: https://fonts.google.com/specimen/Lexend (served as `fonts.gstatic.com/s/lexend/v26/wlpwgwvFAVdoq2_v-6QU.woff2`) | The Lexend Project Authors (Bonnie Shaver-Troup, Thomas Jockin, Santiago Orozco, Héctor Gómez, Superunion), https://github.com/googlefonts/lexend | First committed 2026-09-05 (`d468e4c`); the download date was not recorded | `OFL-1.1` | `docs/assets/licence-evidence/fonts/lexend-OFL.txt` and `lexend-METADATA.pb` | None in-product |
+| `react/public/fonts/figtree-variable-latin.woff2` | Figtree (variable, latin subset), Google Fonts: https://fonts.google.com/specimen/Figtree (served as `fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4S9DQ.woff2`) | The Figtree Project Authors (Erik Kennedy), https://github.com/erikdkennedy/figtree | First committed 2026-09-05 (`d468e4c`); the download date was not recorded | `OFL-1.1` | `docs/assets/licence-evidence/fonts/figtree-OFL.txt` and `figtree-METADATA.pb` | None in-product |
+
+**Source verified (ASSET-LIC-06, 2026-12-12).** Each file is byte-identical to the latin subset
+Google Fonts serves, compared by SHA-256 (`b7e7538f…c874` Lexend, `4ba7d3d0…62dd` Figtree; full
+hashes in `docs/assets/licence-evidence/README.md`). The files' own name tables carry the same
+copyright lines and an OFL licence URL. OFL-1.1 is on `licences.PERMITTED` (owner decision OD-17,
+2026-12-13). The obtained date is the first commit: the download itself was not recorded, and the
+file cannot have been obtained later than that. Lexend's OFL reserves the name "RevReading
+Lexend"; the project serves the files unmodified, so the reserved-name rule does not bite.
 
 Both are self-hosted deliberately rather than linked from Google's CDN: a
 `<link>` to `fonts.googleapis.com` would make every page load of a
@@ -140,6 +148,11 @@ Source SHA-256 pinned in `model_packs.py`: `campfire` `42950786baaa0e4b0b70ccf79
 `feather` `e9daf3bea8bccea5f129516300e2162220ae6650df7378fd58a8d3539cc5c0ea`. The nature pack
 above pins one digest per prepared model in `model_packs.py`; the zip digests in its row
 identify the supplied archives.
+
+**Campfire evidence archived (ASSET-LIC-06, 2026-12-12):** the Survival Kit's `License.txt` is kept
+at `docs/assets/licence-evidence/kenney-survival-kit/License.txt`. The supplied zip (sha256
+`c3586341b5932c87eb43d75d915434f47daed168b17ed36a03e8ca9977c7443e`, dated 2026-11-15 in the
+owner's downloads) reproduces the pinned `campfire` digest above.
 
 The feather is not the Pixor CC0 feather the request named. Modifications: each model extracted
 to its own file, grounded, centred and uniformly scaled (campfire to 1.1 m across with its logs
