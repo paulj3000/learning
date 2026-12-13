@@ -51,7 +51,7 @@ mutation; divergent profiles and stable replays tested.
 | Contract v2: `pacing` and `hintOffer` (D1) | Open, #354 `b85ed60a`, approved by OD-11 | `lai/apps/ai/adventure/contracts_v2.py`, `game/src/contracts/adventureDirectorV2.ts`, `tests/contracts/adventure-director-v2.json` |
 | Deterministic pacing rule behind its own default-off flag (D2) | Open, #365 `d0dd2bab` (stacked on #354), approved by OD-11; declares `LAI_AI_ADVENTURE_PACING_ENABLED`, default off | `lai/apps/ai/adventure/pacing.py` |
 | Optional model choice among eligible pacing values (D3) | Not started | |
-| Optional objectives and validated route variants (D4) | Not started | Needs the Navigation Engine access rule, on `main`: `lai/apps/game_sessions/destination_access.py` |
+| Optional objectives and validated route variants (D4) | In review: LAI-10 branch `feature/LAI-10-ai-06-d4-route-variants`, contract v3 behind `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED` (OD-30) | Needs the Navigation Engine access rule, on `main`: `lai/apps/game_sessions/destination_access.py` |
 | Consumer of v2 in a realm | Not started | AI-08 (Treasure Rush) is the first |
 
 ### 2.2 Design of the remaining slices

@@ -113,6 +113,31 @@ Director is not a prerequisite for the first release.
   unchanged. `test_director_pacing.py::TestPacingFlagOD11` pins this. The flag stays off until
   pacing is validated and separately approved by the owner.
 
+### 3.2 Contract v3: route variants (LAI-AI-06 slice D4, owner decision OD-30)
+
+- **Shape:** a v2 decision plus `routeVariant`: `{questId, objectiveId}` or null, always null
+  when `DISABLED`. Validators: `game/src/contracts/adventureDirectorV3.ts` (source of truth) and
+  `lai/apps/ai/adventure/contracts_v3.py`, against `tests/contracts/adventure-director-v3.json`.
+  Each runs the v2 validator on the v2 subset, and v1 and v2 refuse every v3 decision.
+- **Meaning:** an optional objective of the child's current quest stage that a host may offer.
+  **A route variant never moves the child**: no navigation, no teleport, no opening a
+  destination. It carries no words, destination, reward, unlock or progress; the quest engine
+  alone decides completion.
+- **Where it comes from:** `lai/apps/game_sessions/route_variants.py`. An objective is eligible
+  only when all of these hold:
+  - it is optional, not yet complete, and of a kind the server can prove;
+  - it is in the current stage of the child's active quest, and that quest is active and for the
+    child's band;
+  - every Place it names is open by `destination_access`; a hidden Place is treated like a locked
+    one, so it is never revealed;
+  - any adventure it names is active and for the child's band.
+
+  The choice is deterministic: at `STEADY` (or with no pacing suggestion), the first eligible
+  objective in authored order; at `GENTLER` and `SUPPORT_IN_PLACE`, none. There is no model
+  choice in this slice.
+- **Feature flag:** `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED`, default False (section 5). Off,
+  nothing is read. Nothing serves a v3 decision yet; AI-08 is the first consumer.
+
 ## 4. How a decision is made
 
 `decide` (`lai/apps/ai/services/adventure_director.py:114`), in order:
@@ -149,9 +174,11 @@ pipeline's output policy also guards authored copy.
 | `LAI_AI_ADVENTURE_ENGINE_REALMS` | empty | Realm allowlist, as a list or a comma-separated string |
 | `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` | False | A model may choose; off means fully deterministic, with no model call and no cost |
 | `LAI_AI_ADVENTURE_PACING_ENABLED` | False | The v2 pacing rule runs (#365, OD-11); off returns nothing and reads nothing |
+| `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED` | False | A v3 route variant may be named (LAI-AI-06 D4, OD-30); off returns nothing and reads nothing |
 
-All four are declared in `config/settings/base.py` with the defaults above: the first three since
-LAI-AI-20 (#304, merged `eddd99f2`), the pacing flag with #365. Each is read from the environment
+All five are declared in `config/settings/base.py` with the defaults above: the first three since
+LAI-AI-20 (#304, merged `eddd99f2`), the pacing flag with #365 and the route-variants flag with
+LAI-AI-06 slice D4. Each is read from the environment
 variable of the same name.
 
 Inside a model call, every global control applies unchanged, and each yields the default:
