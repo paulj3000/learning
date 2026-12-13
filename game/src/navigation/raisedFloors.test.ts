@@ -130,7 +130,7 @@ describe('raised floors (GE-NAV-VAL-01)', () => {
 describe('reach to a large solid object (GE-NAV-VAL-01)', () => {
   const cottage = block('cottage', -3, 3, -2.5, 2.5, 4.5, false);
 
-  it('measures the approach range from the nearest edge of the footprint, not the centre', () => {
+  it('measures the approach range from the cottage wall, not its centre', () => {
     const input: WalkabilityInput = {
       bounds: YARD,
       colliders: [cottage],
@@ -160,6 +160,30 @@ describe('reach to a large solid object (GE-NAV-VAL-01)', () => {
       targets: [{ id: 'cottage-look', x: 0, z: 0, approachRange: 2.5 }],
     };
     expect(unreachableTargets(input, START)).toEqual(['cottage-look']);
+  });
+
+  it('reaches a door in a long wall near the door only, not from along the wall (LAI-12)', () => {
+    // LAI-12's #399 review: the footprint of a door inside a 32 m wall is the whole wall, so an
+    // edge-of-footprint measure called the door reachable from 9.9 m away.
+    const bounds = { minX: -20, maxX: 20, minZ: -8, maxZ: 8 };
+    const wall = block('wall', -16, 16, -0.5, 0.5, 4, false);
+    const fence = block('fence', 9, 9.5, -8, 8, 4, false);
+    const door = { id: 'wall-door', x: 0, z: 0, approachRange: 2.5 };
+    const fenced: WalkabilityInput = { bounds, colliders: [wall, fence], targets: [door] };
+    const outside = { x: 12, z: 3 };
+    expect(buildWalkGrid(fenced).insetAt(0, 0)).toBeCloseTo(0.5);
+    const result = isReachable(fenced, outside, { id: 'wall-door' });
+    expect(result.reachable).toBe(false);
+    expect(result.nearestDistance).toBeGreaterThan(8);
+    expect(unreachableTargets(fenced, outside)).toEqual(['wall-door']);
+    // Without the fence the child walks up to the door and reaches it.
+    const open: WalkabilityInput = { bounds, colliders: [wall], targets: [door] };
+    expect(unreachableTargets(open, outside)).toEqual([]);
+  });
+
+  it('measures the cottage centre by its inset, and gives none where nothing blocks', () => {
+    expect(buildWalkGrid({ bounds: YARD, colliders: [cottage] }).insetAt(0, 0)).toBeCloseTo(2.5);
+    expect(buildWalkGrid({ bounds: YARD, colliders: [cottage] }).insetAt(9, 0)).toBeNull();
   });
 
   it('gives no footprint where nothing blocks', () => {

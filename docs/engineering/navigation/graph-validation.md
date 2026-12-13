@@ -109,9 +109,12 @@ No orphaned NAVIGATE targets and no spawns or checkpoints off walkable ground we
   0.25 m step, drops off any edge, and never climbs a taller block or stands on a Solid box. One
   floor per point: no multi-storey layering. The controller's `maxWalkableSlope` applies to host
   terrain only, so it does not apply here yet.
-- Reach to a target point inside a large solid object (a cottage, a big board) is measured from
-  the nearest edge of that object's blocking footprint, with the same approach range (2.5 m), not
-  from its centre (GE-NAV-VAL-01). The runtime's aim ray (4 m to the mesh) reaches it from there.
+- Reach to a target point inside a large solid object (a cottage, a big board) is the distance to
+  the point less how deep the point sits in the object (its inset: the shortest distance to the
+  edge of a blocking box that contains it), with the same approach range (2.5 m), not the distance
+  to its centre (GE-NAV-VAL-01). The runtime's aim ray (4 m to the mesh) reaches it from there. A
+  door in a long wall is therefore reached near the door only, never from anywhere along the wall
+  (LAI-12 review of #399; the long-wall test in `raisedFloors.test.ts`).
   This assumes the blocking footprint sits close to the visible mesh. A collider padded well beyond
   the mesh could make a target look reachable that the 4 m aim ray cannot reach (no case today;
   LAI-14 review of #399).

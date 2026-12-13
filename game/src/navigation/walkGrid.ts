@@ -190,6 +190,15 @@ export interface WalkGrid {
    * reach is measured to this footprint's nearest edge, not to the centre.
    */
   footprintAt(x: number, z: number): WalkBounds | null;
+  /**
+   * GE-NAV-VAL-01: how far a point sits inside the blocking boxes that contain it: the shortest
+   * distance from it to the nearest edge of any of them, or `null` when nothing blocks there.
+   * Reach to a point inside a solid object is measured as the distance to the point less this
+   * inset, so a target deep in a cottage is reached at the cottage wall, while a door in a long
+   * wall is reached only near the door (not anywhere along the wall). The smallest inset of the
+   * boxes is a lower bound on the way out, so the measure never over-reports reach.
+   */
+  insetAt(x: number, z: number): number | null;
 }
 
 function finite(value: number): boolean {
@@ -460,6 +469,20 @@ export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions 
     return found;
   };
 
+  const insetAt = (x: number, z: number): number | null => {
+    const entry = entryAt(x, z);
+    if (!entry) return null;
+    const height = heightAt(x, z);
+    let inset: number | null = null;
+    for (const index of entry.boxes) {
+      const box = boxes[index];
+      if (!inside(box, x, z) || !blocksAt(box, height, body)) continue;
+      const depth = Math.min(x - box.minX, box.maxX - x, z - box.minZ, box.maxZ - z);
+      inset = inset === null ? depth : Math.min(inset, depth);
+    }
+    return inset;
+  };
+
   const blocked = new Uint8Array(cols * rows);
   const heights = new Float32Array(cols * rows);
   for (let row = 0; row < rows; row += 1) {
@@ -493,6 +516,7 @@ export function buildWalkGrid(input: WalkabilityInput, options: WalkGridOptions 
       heights[toRow * cols + toCol] - heights[fromRow * cols + fromCol] <= body.step + EPSILON,
     heightAt,
     footprintAt,
+    insetAt,
     cellOf: (x, z) => ({
       col: Math.min(cols - 1, Math.max(0, Math.floor((x - originX) / cellSize))),
       row: Math.min(rows - 1, Math.max(0, Math.floor((z - originZ) / cellSize))),

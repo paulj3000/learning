@@ -11,12 +11,13 @@
 - `game/src/navigation/walkGrid.ts`: raised floors. A jumpable box or a static platform is a
   floor where it starts below the head of a child standing on the floor under it; a point's height
   is that floor's top, else 0. Blocking and hazard rules apply at that height. Additive
-  `WalkGrid` members: `heights`, `heightAt`, `canStep`, `footprintAt`. `segmentClear` also refuses
+  `WalkGrid` members: `heights`, `heightAt`, `canStep`, `footprintAt`, `insetAt`. `segmentClear` also refuses
   a rise of more than a step.
 - `game/src/navigation/pathSearch.ts`: `findWalkPath` and `floodReachable` link cells with
   `canStep` (rise at most one step, drop any amount).
-- `game/src/navigation/reachability.ts`: a point target inside a blocking footprint is reached
-  within its approach range of the footprint's nearest edge.
+- `game/src/navigation/reachability.ts`: a point target inside a solid object is reached within
+  its approach range of the point less its inset (`insetAt`), so a cottage centre is reached at
+  the cottage wall and a door in a long wall only near the door.
 - `react/src/test/crossRealm/crossRealmNavigation.test.ts` (LAI-14's consumer): 66 allowlist
   entries removed; a control test checks that removing the observatory stairs makes the final
   console unreachable again.
@@ -68,3 +69,16 @@ tall crate still walks to the nearest reachable spot.
 - Tests after the merge: `game` 81 files, 1019 passed; `react` `src/features/island-map/three/
   runtime` 112 files, 1270 passed, plus `src/test/crossRealm` and the new file; `npm run typecheck`
   clean.
+
+## 2026-12-13: LAI-12 review (request changes at `1732d93b`) addressed
+
+- Blocking finding: `answer()` measured reach to the nearest edge of the whole `footprintAt`
+  rectangle, so a door inside a 32 m wall was "reachable" from 9.9 m away behind a fence (main:
+  unreachable, 9.94 m). Fixed as LAI-12 suggested: distance = max(0, distance to the point less
+  its inset), with `WalkGrid.insetAt` (the smallest inset over the blocking boxes holding the
+  point, a lower bound on the way out, so reach is never over-reported).
+- New test: the long-wall door behind a fence stays unreachable (nearest distance over 8 m), and
+  becomes reachable without the fence. With the old measure restored, that test fails.
+- Tests (by path): game `src/navigation` 56 passed, `tsc` clean; react `src/test/crossRealm`,
+  `navigationGraphValidation` and `guidedStairs.engine` 46 passed (no allowlist change). No
+  main-merge.

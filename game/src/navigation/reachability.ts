@@ -8,9 +8,10 @@
  * rise is within a step (GE-NAV-VAL-01); host terrain height is not modelled yet (B2).
  *
  * Reach to a point target sitting inside a solid object (a cottage, a large board) is measured
- * from the nearest edge of that object's blocking footprint, not from its centre: the child
- * stands at the wall and the runtime's aim ray (`RAYCAST_RANGE_METERS`, 4 m to the mesh) reaches
- * it. The approach range itself is unchanged.
+ * as the distance to the point less how deep it sits in the object (`WalkGrid.insetAt`), not
+ * from its centre: the child stands at the wall and the runtime's aim ray
+ * (`RAYCAST_RANGE_METERS`, 4 m to the mesh) reaches it. A door in a long wall is reached near the
+ * door only, never from anywhere along the wall. The approach range itself is unchanged.
  *
  * ```ts
  * const input = { colliders, platforms, hazards, targets };
@@ -72,8 +73,10 @@ function answer(
   reached: Uint8Array,
   goal: { x: number; z: number; range: number } | { rect: WalkBounds },
 ): ReachabilityResult {
-  // GE-NAV-VAL-01: a point inside a large solid object is reached at the object's edge.
-  const footprint = 'rect' in goal ? null : grid.footprintAt(goal.x, goal.z);
+  // GE-NAV-VAL-01: a point inside a solid object is reached from outside it. The distance is
+  // to the point less how deep it sits in the object (`insetAt`), not to the whole footprint's
+  // edge: for a door in a long wall the footprint is the whole wall (LAI-12's #399 review).
+  const inset = 'rect' in goal ? null : grid.insetAt(goal.x, goal.z);
   let nearest: GroundXZ | null = null;
   let nearestDistance = Infinity;
   let inside = false;
@@ -89,12 +92,8 @@ function answer(
         distance = Math.hypot(dx, dz);
         if (distance === 0) inside = true;
       } else {
-        distance = footprint
-          ? Math.hypot(
-              Math.max(footprint.minX - c.x, 0, c.x - footprint.maxX),
-              Math.max(footprint.minZ - c.z, 0, c.z - footprint.maxZ),
-            )
-          : Math.hypot(c.x - goal.x, c.z - goal.z);
+        const toGoal = Math.hypot(c.x - goal.x, c.z - goal.z);
+        distance = inset === null ? toGoal : Math.max(0, toGoal - inset);
         if (distance <= (goal.range > 0 ? goal.range : grid.cellSize * 0.75)) inside = true;
       }
       if (distance < nearestDistance) {
