@@ -25,7 +25,7 @@ no wrong story. Encouragement is authored in the client.
 import re
 from dataclasses import dataclass
 
-from apps.ai.content_safety import contains_url, requests_personal_information
+from apps.ai.content_safety import authored_copy_requests_personal_information, contains_url
 from apps.ai.jscompat import js_regex
 from apps.ai.services.safety import screen_untrusted_text
 from apps.catalog import authoring
@@ -80,7 +80,7 @@ def text_is_safe(text: str) -> bool:
     """True when a child's paragraph passes every deterministic check. Reads, never stores."""
     if screen_untrusted_text({"story": text}):
         return False
-    if contains_url(text) or requests_personal_information(text):
+    if contains_url(text) or authored_copy_requests_personal_information(text):
         return False
     return _UNSUITABLE.search(text) is None
 

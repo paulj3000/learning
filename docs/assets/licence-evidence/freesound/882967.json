@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/SignatureSoundsOrg/sounds/882967/",
+  "soundId": 882967,
+  "retrievedAt": "2026-12-13T04:05:45Z",
+  "pageSha256": "dbde3001eb064caee467b2e61edaba2ac5c79c7c736d106b27137b3b40dbbf8c",
+  "page": {
+    "title": "UI_Childrens_Game_Warm_02",
+    "author": "SignatureSoundsOrg",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"UI_Childrens_Game_Warm_02 by SignatureSoundsOrg\" />",
+    "<meta property=\"og:audio:artist\" content=\"SignatureSoundsOrg\" />",
+    "<meta property=\"og:audio:title\" content=\"UI_Childrens_Game_Warm_02\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/SignatureSoundsOrg/sounds/882967/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/882/882967_19205925-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:46Z",
+    "sha256": "30459b3c88c6fde28cb7f57e31d4fd9677d36f8720b13fdacb460344d5562b6b",
+    "bytes": 15367
+  }
+}
