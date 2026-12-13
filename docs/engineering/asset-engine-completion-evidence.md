@@ -33,11 +33,27 @@ All of it passed, with 0 failures.
 | #300 | ASSET-NAV-01 navigation metadata contract and read-only validator | Merged | `2974ba1f` | `daa40cd3` |
 | #350 | ASSET-LIC-02 report-only licence gate for models and audio | Merged | `aeacc689` | `48495717` |
 | #372 | ASSET-SOT-01 provenance on `ASSET_MANIFEST`, export schema 5 | Merged | `5627996f` | `6588e06d` |
-| #381 | ASSET-BUDGET-01 model budgets in validation | **Open** (draft) | `5acc0302` | none |
+| #381 | ASSET-BUDGET-01 model budgets in validation | **Open** (draft) | `473e9e40` | none |
 | #390 | ASSET-ADOPT-01 location scene entry preloads its assets | Merged | `ab45cda7` | `59c022bd` |
-| #395 | DEPLOY-CHECKLIST-ASSETS asset data steps in the deploy runbook (docs only) | **Open** (draft) | `c43495d8` | none |
-| #401 | ASSET-COLLISION-01 shared `ensure_default_collision` helper | **Open** (draft) | `31d9e4b4` | none |
-| #403 | ASSET-EVICT-01 eviction policy measurement (default unchanged) | **Open** (draft) | `4a240c4c` | none |
+| #395 | DEPLOY-CHECKLIST-ASSETS asset data steps in the deploy runbook (docs only) | **Open** (draft) | `11245846` | none |
+| #401 | ASSET-COLLISION-01 shared `ensure_default_collision` helper | **Open** (draft) | `8a70163a` | none |
+| #403 | ASSET-EVICT-01 eviction policy measurement (default unchanged) | **Open** (draft) | `d3532e98` | none |
+| #407 | OD-9, OD-7 read-only licence audit (docs only) | **Open** (draft) | `1c6d8e2c` | none |
+| #411 | OD-8 (D21) humanoid skeleton and animation standard (docs, tests) | **Open** (draft) | `25c18be1` | none |
+| #412 | ASSET-LIC-03 quarantine the CC-BY `feather` | Merged | `7a0a13a9` | `5bd5fe65` |
+| #413 | ASSET-LIC-04 generated stand-ins for the Quaternius NPCs | Merged | `9eedddd0` | `0fc9950b` |
+| #414 | ASSET-LIC-05 OD-7 release evidence fields, `--release-evidence --as-of` | **Open** (draft) | `903ff945` | none |
+| #416 | ASSET-LIC-06 OFL-1.1 fonts, licence evidence archive | Merged | `a5b054ef` | `d90c886c` |
+| #417 | ASSET-LIC-07 generated vegetation replaces the Quaternius nature pack | **Open** (draft) | `2c1bcfed` | none |
+| #419 | ASSET-LIC-09 remove the Quaternius characters; original rig fixture | **Open** (draft) | `cdb6009e` | none |
+| #420 | ASSET-LIC-10 Kenney and KayKit packs re-verified, licences archived | Merged | `fb639b4c` | `ff3f0173` |
+| #421 | ASSET-LIC-11 poly.pizza and Freesound pages captured, re-verified | Merged | `4bb679d9` | `8e8ac5cb` |
+| #422 | OD-26 Finn technical specification (docs only) | **Open** (draft) | `5f317a31` | none |
+| #439 | ASSET-QUAR-01 quarantined assets never published, delivered or shipped | **Open** (draft) | `f8cf9966` | none |
+| #443 | ASSET-TEST-01 release (refs) assertions that can fail (tests only) | **Open** (draft) | `50e83de0` | none |
+| #444 | ASSET-LIC-12 true acquisition dates and archives (stacked on #414) | **Open** (draft) | `be9aa1c5` | none |
+
+Heads of open PRs as of 2026-12-13, after `main` `0c1bc0f6` was merged into each. #389 itself is not listed: its head is the PR's.
 
 **The LAI-16 PRs that adopt or guard the engine** (all merged):
 - #347: the adoption report, docs only;
@@ -121,14 +137,14 @@ The capability re-runs in section 2 were made on `main` `7da07f8f`, before #300,
 - **Owner checks.**
   - Authorise or decline running the #277 runbook.
   - Decide whether the #350 gate should ever block.
-  - D20: #372 records Quaternius models (`npc-harbor-master`, `npc-professor-ticktock`) as `CC0-1.0`. That depends on the D20 evidence.
+  - D20: #372 records Quaternius models (`npc-harbor-master`, `npc-professor-ticktock`) as `CC0-1.0`. That depends on the D20 evidence. Both are to be removed by #419 (open, OD-22).
 
 ### 2.6 Fallback
 
 - **Delivered.** #355 added the shared missing-asset placeholder (`missingAssetIdOf`) and `acquireAsset(..., { onMissing: 'placeholder' })`. The default stays `'reject'`. The behaviour is documented in [ASSET_LIBRARY](../ASSET_LIBRARY.md).
 - **Evidence.**
   - Main re-run, vitest on `missingAsset.test.ts` and `runtime/missingModelPlaceholders.engine.test.ts`: **18 passed** (2 files).
-  - At #355's head, the PR recorded **240 passed** in 20 files. Its `runtime` folder run had **7 failures**, all in `ThreeLocationWorldView.test.tsx`. They were shown to fail identically on unmodified `main` `8c888709`, and they belong to LAI-14.
+  - At #355's head, the PR recorded **240 passed** in 20 files. Its `runtime` folder run had **7 failures**, all in `ThreeLocationWorldView.test.tsx`. They were shown to fail identically on unmodified `main` `8c888709`, and they belong to LAI-14. **Update, 2026-12-13:** on `main` `66d91987`, `ThreeLocationWorldView.test.tsx` passes by path (**34 passed**), reported by LAI-14 and re-run by LAI-13 with the same result.
 - **Missing.** No realm code calls `acquireAsset` with `onMissing: 'placeholder'` yet. On `main` its only callers are `assetLoader.ts` and `scenePreload.ts`. Realm adoption belongs to LAI-16.
 - **Owner checks.** Once a realm adopts it, look at the placeholder in Owner QA.
 
