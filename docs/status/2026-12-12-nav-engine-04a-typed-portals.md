@@ -3,7 +3,7 @@
 - **Card:** NAV-ENGINE-04 ([j1KPzXEV](https://trello.com/c/j1KPzXEV)), P0. Started under owner
   decision OD-2 (dependency waiver, 2026-12-12). NAV-ENGINE-01, NAV-ENGINE-02 and ASSET-NAV-01
   are not marked Complete; they stay open for Owner QA.
-- **Branch:** `feature/NAV-ENGINE-04-typed-portals`, from `main` `59c022bd`. Draft PR.
+- **Branch:** `feature/NAV-ENGINE-04-typed-portals`, from `main` `59c022bd`. Draft PR #405.
 - **State:** Development Complete for slice 04a. Not merged, not owner-accepted.
 
 ## What
@@ -14,7 +14,9 @@
 - `game/src/sdk/location.ts`: optional `exits` and `entrySpawn` on `LocationDefinition`,
   validated.
 - `react/src/features/island-map/three/runtime/portals.ts`: the runtime portal table
-  (`navigateTarget`, `altNavTarget`, `manifestExitAnchors`, `portalTable`, `portalHref`).
+  (`navigateTarget`, `altNavTarget`, `manifestExitAnchors`, `portalTable`, `portalHref`), an
+  engine file that takes the destination registry injected (`PortalRegistry`), bound in
+  `react/src/features/portal/destinations/portalRegistry.ts`.
 - `WorldActionPanel.tsx` and `ThreeLocationWorldView.tsx` (`sceneExit`) build hrefs through
   portals. No href changes (held by the gate's parity test).
 - `portalGate.test.ts`: the gate. `docs/engineering/navigation/portals.md`: the contract.
@@ -40,6 +42,13 @@ are distinct portals (`destination:<id>` and `place-page:<slug>`).
   the 9 gate tests.
 - `tsc --noEmit` clean in `game` and `react`; Prettier clean; oxlint shows only warnings that
   are on `main`.
+- CI on `ff74490e` failed `src/test/engineBoundary.test.ts`: the engine file `portals.ts`
+  imported the destination registry, which reaches `api/play/types`. Fixed by injecting the
+  registry. Re-run by path: `engineBoundary.test.ts`, the gate, WorldActionPanel,
+  ThreeLocationWorldView, navigationGraphValidation, standardExitsInScenes,
+  welcomeHarborDiscoveries, crocodileCreekRegion, lai03StandardExits and `src/features/portal`:
+  25 files, 410 passed and 1 expected fail; game `src/boundary.test.ts`, `src/navigation` and
+  `src/sdk` pass; `tsc` clean.
 - Deferred to merge readiness: full lint, full suites, build, the LAI-NAV-05 browser matrix.
 
 ## Next

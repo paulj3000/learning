@@ -55,7 +55,9 @@ portal in one place, and every href out of a 3D scene is built from the portal:
 | `''` | none | none |
 
 `WorldActionPanel` (NAVIGATE) and `sceneExit` (`copy.altNav`) now go through `navigateTarget`
-or `altNavTarget` and `portalHref`. No href changes: `portalGate.test.ts` holds every shipped
+or `altNavTarget` and `portalHref`. `portals.ts` is an engine file (engine boundary), so it never
+imports the destination registry: the registry's answers (`destinationForPlace`, the band's entry
+href) are injected as a `PortalRegistry`, bound in `portal/destinations/portalRegistry.ts`. No href changes: `portalGate.test.ts` holds every shipped
 link to the href it opened on `main` `59c022bd`.
 
 ## The gate (`portalGate.test.ts`, unit tests, CI)

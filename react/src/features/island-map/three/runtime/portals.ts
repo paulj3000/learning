@@ -5,8 +5,6 @@ import {
   type PortalDefinition,
   type PortalTarget,
 } from '@lai/game-engine/navigation';
-import type { AgeBandValue } from '../../../child-profile/constants';
-import { destinationForPlace, resolveDestination } from '../../../portal/destinations/destinations';
 import { harborHref } from '../../../portal/destinations/harborTarget';
 import { portalPath, realmExplorerPath } from '../../../portal/exit/adventureRoutes';
 import type { ThreeLocationManifest } from './locationManifest';
@@ -33,6 +31,23 @@ import { HUB_REGION_ID } from './manifests';
  * - anything else is an authored route (door rule 5).
  */
 
+/**
+ * What the destination registry answers, injected so this engine file never imports the registry
+ * (engine boundary). `portal/destinations/portalRegistry.ts` binds it.
+ */
+export interface PortalRegistry {
+  /** The registered destination id a Place slug stands for, if any. */
+  destinationForPlace: (placeSlug: string) => string | null;
+  /** The band's entry href for a destination, or null when it does not open. */
+  destinationHref?: (
+    childId: string,
+    destinationId: string,
+    fromRegionId?: string,
+  ) => string | null;
+}
+
+const NO_REGISTRY: PortalRegistry = { destinationForPlace: () => null };
+
 const PHASER_HUB = 'world';
 const PLACE_PREFIX = 'locations/';
 const AREA_PREFIX = 'explore/';
@@ -41,7 +56,11 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const ALT_NAV_KEY = 'altNav:';
 
 /** Where an interaction's NAVIGATE `to` leads, as a typed target. Null for an empty `to`. */
-export function navigateTarget(to: string, regionIds?: ReadonlySet<string>): PortalTarget | null {
+export function navigateTarget(
+  to: string,
+  registry: PortalRegistry = NO_REGISTRY,
+  regionIds?: ReadonlySet<string>,
+): PortalTarget | null {
   if (to === '') return null;
   const region = threeRegionForNavigation(to, regionIds);
   // D-NAV-16b: an in-world path to the harbor is the standard harbor exit, never its own target.
@@ -54,9 +73,9 @@ export function navigateTarget(to: string, regionIds?: ReadonlySet<string>): Por
   }
   if (to.startsWith(PLACE_PREFIX) && SLUG.test(to.slice(PLACE_PREFIX.length))) {
     const slug = to.slice(PLACE_PREFIX.length);
-    const destination = destinationForPlace(slug);
-    return destination
-      ? { kind: 'destination', destinationId: destination.id }
+    const destinationId = registry.destinationForPlace(slug);
+    return destinationId
+      ? { kind: 'destination', destinationId }
       : { kind: 'place-page', placeSlug: slug };
   }
   return { kind: 'route', path: to };
@@ -78,11 +97,14 @@ export function altNavTarget(to: string): PortalTarget | null {
 }
 
 /** The exit anchors of a manifest: each NAVIGATE interaction, and `copy.altNav` when set. */
-export function manifestExitAnchors(manifest: ThreeLocationManifest): ExitAnchor[] {
+export function manifestExitAnchors(
+  manifest: ThreeLocationManifest,
+  registry: PortalRegistry = NO_REGISTRY,
+): ExitAnchor[] {
   const exits: ExitAnchor[] = [];
   for (const interaction of manifest.interactions) {
     if (interaction.action.kind !== 'NAVIGATE') continue;
-    const target = navigateTarget(interaction.action.to);
+    const target = navigateTarget(interaction.action.to, registry);
     exits.push({
       anchorId: interaction.id,
       portalId: target ? portalIdFor(target) : `unbound:${interaction.id}`,
@@ -97,7 +119,10 @@ export function manifestExitAnchors(manifest: ThreeLocationManifest): ExitAnchor
  * The portal table for a set of manifests, each portal listing the `to` strings it replaces (an
  * altNav string as `altNav:<to>`).
  */
-export function portalTable(manifests: readonly ThreeLocationManifest[]): PortalDefinition[] {
+export function portalTable(
+  manifests: readonly ThreeLocationManifest[],
+  registry: PortalRegistry = NO_REGISTRY,
+): PortalDefinition[] {
   const byId = new Map<string, { target: PortalTarget; legacy: Set<string> }>();
   const add = (target: PortalTarget | null, to: string) => {
     if (!target) return;
@@ -109,7 +134,7 @@ export function portalTable(manifests: readonly ThreeLocationManifest[]): Portal
   for (const manifest of manifests) {
     for (const interaction of manifest.interactions) {
       if (interaction.action.kind === 'NAVIGATE') {
-        add(navigateTarget(interaction.action.to), interaction.action.to);
+        add(navigateTarget(interaction.action.to, registry), interaction.action.to);
       }
     }
     // The same `locations/<slug>` is the band's entry as a NAVIGATE but the plain Place page as
@@ -119,35 +144,21 @@ export function portalTable(manifests: readonly ThreeLocationManifest[]): Portal
   return [...byId.values()].map(({ target, legacy }) => definePortal(target, [...legacy].sort()));
 }
 
-export interface PortalHrefContext {
-  ageBand?: AgeBandValue | null;
-  /** The scene the child leaves, carried as where a destination's exit comes back to. */
-  fromRegionId?: string;
-}
-
 /** The href a portal opens from inside a 3D scene. The server still decides access on arrival. */
 export function portalHref(
   childId: string,
   target: PortalTarget,
-  context: PortalHrefContext = {},
+  registry: PortalRegistry = NO_REGISTRY,
+  fromRegionId?: string,
 ): string {
   switch (target.kind) {
     case 'standard-exit':
       return target.exit === 'harbor' ? harborHref(childId, true) : realmExplorerPath(childId);
-    case 'destination': {
-      const resolved = resolveDestination({
-        childId,
-        destinationId: target.destinationId,
-        ageBand: context.ageBand ?? null,
-        available: true,
-        ...(context.fromRegionId
-          ? { origin: locationWorldPath(childId, context.fromRegionId) }
-          : {}),
-      });
-      return resolved.status === 'open'
-        ? resolved.href
-        : portalPath(childId, { kind: 'place', locationSlug: target.destinationId });
-    }
+    case 'destination':
+      return (
+        registry.destinationHref?.(childId, target.destinationId, fromRegionId) ??
+        portalPath(childId, { kind: 'place', locationSlug: target.destinationId })
+      );
     case 'area':
       return locationWorldPath(childId, target.regionId);
     case 'place-page':

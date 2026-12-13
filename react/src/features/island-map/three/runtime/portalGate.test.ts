@@ -26,6 +26,7 @@ import { LOCATION_WORLD_ROUTE, locationWorldPath } from './locationWorldPath';
 import { manifestWalkability } from './manifestWalkability';
 import { SOURCE_LOCATION_MANIFESTS } from './manifests';
 import { threeNavigationHref } from './navigationTarget';
+import { portalRegistry } from '../../../portal/destinations/portalRegistry';
 import {
   altNavTarget,
   manifestExitAnchors,
@@ -44,7 +45,8 @@ import { NO_WORLD_STATE } from './sceneLayout';
  */
 
 const CHILD = 'child 7';
-const PORTALS = portalTable(SOURCE_LOCATION_MANIFESTS);
+const REGISTRY = portalRegistry('PATHFINDER');
+const PORTALS = portalTable(SOURCE_LOCATION_MANIFESTS, REGISTRY);
 
 const ROUTE_ROOT = '/island/:childId';
 const APP_ROUTES = readFileSync(resolve(process.cwd(), 'src/app/AppRoutes.tsx'), 'utf8');
@@ -110,7 +112,7 @@ describe('portal gate over every shipped 3D manifest (NAV-ENGINE-04)', () => {
 
   it('has no orphaned exit: every NAVIGATE and altNav in every scene is a declared portal', () => {
     const findings = SOURCE_LOCATION_MANIFESTS.flatMap((manifest) =>
-      validateExitAnchors(manifest.regionId, manifestExitAnchors(manifest), PORTALS),
+      validateExitAnchors(manifest.regionId, manifestExitAnchors(manifest, REGISTRY), PORTALS),
     );
     expect(findings).toEqual([]);
   });
@@ -120,10 +122,10 @@ describe('portal gate over every shipped 3D manifest (NAV-ENGINE-04)', () => {
       for (const interaction of manifest.interactions) {
         if (interaction.action.kind !== 'NAVIGATE') continue;
         const { to } = interaction.action;
-        const target = navigateTarget(to);
+        const target = navigateTarget(to, REGISTRY);
         expect(target, `${manifest.regionId}:${interaction.id}`).not.toBeNull();
         expect(
-          portalHref(CHILD, target!, { ageBand: 'PATHFINDER', fromRegionId: manifest.regionId }),
+          portalHref(CHILD, target!, REGISTRY, manifest.regionId),
           `${manifest.regionId}:${interaction.id}`,
         ).toBe(hrefBeforePortals(to, manifest.regionId));
       }

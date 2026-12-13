@@ -8,6 +8,7 @@ import { resumeOrStartSession } from '../../../adventures/api';
 import { locationWorldPath } from './locationWorldPath';
 import { threeNavigationHref } from './navigationTarget';
 import { navigateTarget, portalHref } from './portals';
+import { portalRegistry } from '../../../portal/destinations/portalRegistry';
 import { resolveAdventureForAgeBand } from '../../../adventures/content';
 import { adventureStartErrorMessage } from '../../../catalog/availabilityApi';
 import type { AgeBandValue } from '../../../child-profile/constants';
@@ -213,7 +214,8 @@ function navigateHref(
   to: string,
   regionId: string | undefined,
 ): string {
-  const target = navigateTarget(to);
+  const registry = portalRegistry(ageBand);
+  const target = navigateTarget(to, registry);
   if (!target) return threeNavigationHref(childId, to);
-  return portalHref(childId, target, { ageBand, ...(regionId ? { fromRegionId: regionId } : {}) });
+  return portalHref(childId, target, registry, regionId);
 }
