@@ -501,3 +501,61 @@ class TestCopyAndPrivacy:
         one = [c.body for c in assembly.candidates(base, SEED, content)]
         two = [c.body for c in assembly.candidates(base, OTHER_SEED, content)]
         assert one != two
+
+
+# --- the daily staff token cap is charged, not only checked (manager ruling, 2026-12-13) ------
+
+
+class TestStaffTokenCap:
+    def spend(self):
+        from apps.question_studio.models import StaffModelSpend
+
+        return StaffModelSpend.objects.filter(purpose="QUEST_ASSEMBLY")
+
+    def test_an_assembly_call_is_charged_to_the_studio_cap(self, base, content, editor, model):
+        from apps.question_studio.generation import tokens_today
+
+        before = tokens_today()
+        model()  # the fake reports 10 input and 20 output tokens
+        assembly.assemble(base, user=editor, seed=SEED)
+        (row,) = self.spend()
+        assert (row.input_tokens, row.output_tokens) == (10, 20)
+        assert (row.requested_by, row.record_key) == (editor, BASE)
+        assert tokens_today() == before + 30
+
+    @pytest.mark.parametrize("reply", [ProviderError(), {"candidateId": "c99"}, GUARDRAIL_BLOCK])
+    def test_a_failed_or_refused_call_is_still_charged(self, base, content, editor, model, reply):
+        model(reply)
+        assembly.assemble(base, user=editor, seed=SEED)
+        assert self.spend().count() == 1
+
+    def test_no_call_means_no_charge(self, base, content, editor, model):
+        AIServiceControl.objects.create(pk=1, model_calls_enabled=False)
+        fake = model()
+        assembly.assemble(base, user=editor, seed=SEED)
+        assert fake.requests == [] and not self.spend().exists()
+
+    def test_assembly_spend_exhausts_the_cap_then_falls_back_without_a_call(
+        self, base, content, editor, model, monkeypatch
+    ):
+        from apps.question_studio.models import StudioLimits
+
+        limits = StudioLimits.current()
+        limits.max_tokens_per_day = 30  # exactly one fake call
+        limits.save()
+        fake = model()
+        assembly.assemble(base, user=editor, seed=SEED)
+        assert len(fake.requests) == 1
+        self.first = assembly.candidates(base, OTHER_SEED, content)[0]
+        draft = assembly.assemble(base, user=editor, seed=OTHER_SEED)
+        assert len(fake.requests) == 1  # the cap is spent: no second call
+        assert draft.body == self.first.body and "choice FALLBACK" in draft.note
+
+    def test_assembly_spend_counts_against_studio_batches_too(self, base, content, editor, model):
+        from apps.question_studio.generation import tokens_today
+        from apps.question_studio.models import StaffModelSpend
+
+        StaffModelSpend.objects.create(
+            purpose="QUEST_ASSEMBLY", input_tokens=1_000, output_tokens=234
+        )
+        assert tokens_today() == 1_234

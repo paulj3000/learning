@@ -163,6 +163,8 @@ rewards or unlock mutations.
       models, privacy review, provider fallback) and its circuit breaker.
     - It makes at most one call per assembly. The closed candidate-id enum is checked again in
       code.
+    - Every call is charged to Studio's daily staff cap through `StaffModelSpend`, an additive
+      table that Studio's `tokens_today` sums with its batches (manager ruling, 2026-12-13).
     - The prompt holds only catalog ids and authored copy, with no child data (tested).
     - AI off, the kill switch, Studio off, an exhausted cap, an open breaker, a Guardrail block,
       a provider error or an invalid id each give the first valid candidate (one test each).

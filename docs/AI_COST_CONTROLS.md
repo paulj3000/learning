@@ -68,8 +68,9 @@ above need no change for it. Tests: `test_director_model_choice.py::TestOneModel
 (manager ruling, 2026-12-13). It makes at most one model call per assembly, and at most five
 quests per admin action. The call is checked against the AIServiceControl kill switch, Studio's
 generation switch and daily staff token cap (`StudioLimits`), and the route's circuit breaker;
-any closed gate gives the deterministic first candidate. The cap is only checked, not charged:
-assembly tokens are logged (`lai.ai.assembly`) but not added to Studio's `GenerationBatch` sum.
+any closed gate gives the deterministic first candidate. Every call it makes, whatever its
+outcome, is charged to that same cap: a `StaffModelSpend` row (ids and token counts only), which
+Studio's `tokens_today` sums with its batches, so neither spends outside the cap that limits both.
 
 ## 4. Cache safety: no cross-child leakage
 

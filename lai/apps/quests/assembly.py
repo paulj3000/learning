@@ -254,8 +254,31 @@ def _staff_gate() -> str:
     return ""
 
 
-def choose(base: Quest, found: list[Candidate]) -> Choice:
-    """One candidate: the model's pick through the staff path, or the first valid one."""
+def _charge(user, base: Quest, model_id: str, input_tokens, output_tokens) -> None:
+    """Charge one call to the daily staff cap Studio uses (`StaffModelSpend`; manager ruling,
+    2026-12-13). Called for every call that was made, whatever its outcome."""
+    from apps.question_studio.models import StaffModelSpend
+
+    StaffModelSpend.objects.create(
+        purpose=StaffModelSpend.Purpose.QUEST_ASSEMBLY,
+        requested_by=user,
+        record_key=base.slug,
+        model_id=(model_id or "")[:200],
+        input_tokens=max(int(input_tokens or 0), 0),
+        output_tokens=max(int(output_tokens or 0), 0),
+    )
+
+
+def choose(base: Quest, found: list[Candidate], user=None) -> Choice:
+    """One candidate: the model's pick through the staff path, or the first valid one. A call
+    that was made is charged to the staff cap (`_charge`), whatever its outcome."""
+    choice = _choose(base, found)
+    if choice.called:
+        _charge(user, base, choice.model_id, choice.input_tokens, choice.output_tokens)
+    return choice
+
+
+def _choose(base: Quest, found: list[Candidate]) -> Choice:
     first = found[0]
 
     def fallback(reason: str, called: bool = False, **extra) -> Choice:
@@ -345,7 +368,7 @@ def assemble(base: Quest, *, user, seed: str | None = None) -> ContentRevision:
     if not found:
         _log(base, seed, catalog_version, outcome="NO_CANDIDATE")
         raise AssemblyRefused("NO_CANDIDATE")
-    choice = choose(base, found)
+    choice = choose(base, found, user)
     draft = authoring.create_draft(
         base,
         choice.candidate.body,

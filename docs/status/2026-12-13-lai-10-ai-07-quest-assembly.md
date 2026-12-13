@@ -19,8 +19,16 @@ tests T7-3 to T7-7. Not owner accepted.
   - The staff path in place of `run_turn`, because `run_turn` is child-scoped (Studio precedent
     #434).
   - No new setting, cap or budget.
+- **Staff token cap (manager ruling, 2026-12-13):** every assembly call is charged to Studio's
+  daily staff cap. Migration `question_studio` `0003` adds one table, `StaffModelSpend`, with
+  ids and token counts only; it is additive, and Django reverses it by dropping the table.
+  `tokens_today` sums it with Studio's batches, so the cap limits both. `GenerationBatch` was not
+  reused: its question fields are required, and each row counts toward the per-user batch quota.
 - **Tests:**
-  - `apps/ai/tests/test_quest_assembly.py`: 46 tests.
+  - `apps/ai/tests/test_quest_assembly.py`: 53 tests, 7 of them for the cap (charged; a failed
+    or refused call still charged; no call, no charge; spend exhausts the cap, then fallback
+    with no call; the spend counts for Studio too).
+  - With `apps/question_studio`: **298 passed**. `makemigrations --check` reports no changes.
   - `test_quest_plan_validator.py::TestBandStart`: 9 tests.
   - Regression (`apps/ai`, `apps/quests`, `apps/catalog`, `apps/question_studio`, destination
     access, route variants): **2220 passed** before main was merged in.
@@ -40,8 +48,6 @@ tests T7-3 to T7-7. Not owner accepted.
     choice, destination access, route variants, publication safety) gave **373 passed**.
   - `ruff` clean.
 - **Known limits, for review:**
-  - The staff token cap is checked but not charged. Assembly tokens go to the log, not
-    Studio's sum.
   - The draft's provenance is in its note, which an editor can later change. The log line is
     the durable record.
   - Candidates only add an optional objective. No mechanics are assembled yet.
