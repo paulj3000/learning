@@ -43,7 +43,8 @@
     3,687 passed. `npm run typecheck`: 0.
   - Django by path (`POSTGRES_DB=lai_lai13`): the cove layout, scene asset registry, model packs,
     licence gate, feather quarantine, bundled parity, environment catalog and dependencies tests:
-    191 passed.
+    191 passed. Then `apps/regions`, `apps/game_sessions`, `apps/catalog` and `apps/assets` in
+    full: 3,418 passed.
 - **Conflict to watch:** #414's `test_release_evidence` counts 2 flagged declared rows. With this
   quarantine there are 12, so whichever of #414 or this PR merges second updates that number.
 - Deferred to merge readiness: full lint, the full suites, browser and visual checks (a look at the
