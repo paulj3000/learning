@@ -144,7 +144,7 @@ export function portalTable(
   return [...byId.values()].map(({ target, legacy }) => definePortal(target, [...legacy].sort()));
 }
 
-/** The href a portal opens from inside a 3D scene. The server still decides access on arrival. */
+/** A source 3D scene's address: `/island/<child>/explore/<region>`, then a query, hash or end. */
 const SCENE_HREF = /^\/island\/[^/?#]+\/explore\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:[?#]|$)/;
 
 /**
@@ -160,6 +160,7 @@ export function sceneIdForHref(href: string): string | null {
   return manifest ? (manifest.locationSlug ?? manifest.regionId) : null;
 }
 
+/** The href a portal opens from inside a 3D scene. The server still decides access on arrival. */
 export function portalHref(
   childId: string,
   target: PortalTarget,

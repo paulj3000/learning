@@ -77,10 +77,13 @@ export function beginSceneHandoff(sceneId: string, preload: ScenePreload | undef
 }
 
 /**
- * The entered scene holds its own handles now: frees the handoff, whichever scene it was for.
- * Safe to call with no handoff pending.
+ * The entered scene holds its own handles now: frees the handoff for that scene. With a
+ * `sceneId`, a handoff warming another scene is left alone (a scene whose own preload finishes
+ * late must not drop the warm-up for the portal the child has just chosen); it still ends at its
+ * time-to-live. Without one, frees any handoff. Safe to call with no handoff pending.
  */
-export function settleSceneHandoff(): void {
+export function settleSceneHandoff(sceneId?: string): void {
+  if (sceneId !== undefined && pending !== null && pending.sceneId !== sceneId) return;
   const handoff = pending;
   pending = null;
   release(handoff);

@@ -150,6 +150,19 @@ describe('scene transition preload handoff (NAV-ENGINE-PRELOAD-01)', () => {
     expect(timers[0]!.cleared).toBe(true);
   });
 
+  it("a scene settles only its own handoff, never the warm-up for the child's next portal", () => {
+    const { loader } = realLoader();
+    const { dep, calls } = preloadDep(loader, { a: ['crate'], b: ['rock'] });
+    beginSceneHandoff('b', dep);
+    // Scene a's own preload finishes late, after the child already chose the portal to b.
+    settleSceneHandoff('a');
+    expect(pendingSceneHandoff()).toBe('b');
+    expect(calls[0]!.scope.disposed).toBe(false);
+    settleSceneHandoff('b');
+    expect(pendingSceneHandoff()).toBeNull();
+    expect(calls[0]!.scope.disposed).toBe(true);
+  });
+
   it('frees a handoff nobody settles after its time-to-live (a cancelled transition)', async () => {
     const { loader } = realLoader();
     const { dep, calls, results } = preloadDep(loader, { a: ['crate'] });

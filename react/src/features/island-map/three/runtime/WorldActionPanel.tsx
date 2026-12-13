@@ -212,6 +212,12 @@ function StartAdventureButton({
 export const OTHER_BAND_COPY =
   'This one is for another age group. Keep exploring: there is more to find nearby.';
 
+/** NAV-ENGINE-PRELOAD-01: start warming the 3D scene a portal opens, before the route changes. */
+function warmPortal(href: string, preloadScene: ScenePreload | undefined) {
+  const sceneId = sceneIdForHref(href);
+  if (sceneId) beginSceneHandoff(sceneId, preloadScene);
+}
+
 /**
  * NAV-ENGINE-04: a NAVIGATE leaves through its typed portal (`portals.ts`). A path to a Place
  * that is a registered destination (the harbor's bridge crossing to Pirate Builder Bay, the
@@ -220,12 +226,6 @@ export const OTHER_BAND_COPY =
  * a Phaser world with a 3D manifest is its Area (GE-077). The interaction's own requirements
  * already decided it may be offered; the destination's server gate still applies.
  */
-/** NAV-ENGINE-PRELOAD-01: start warming the 3D scene a portal opens, before the route changes. */
-function warmPortal(href: string, preloadScene: ScenePreload | undefined) {
-  const sceneId = sceneIdForHref(href);
-  if (sceneId) beginSceneHandoff(sceneId, preloadScene);
-}
-
 function navigateHref(
   childId: string,
   ageBand: AgeBandValue,
