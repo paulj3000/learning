@@ -275,6 +275,41 @@
           "expected": false
         },
         {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": false
+        },
+        {
+          "name": "mention keeps: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": false
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": false
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
+          },
+          "expected": false
+        },
+        {
           "name": "disguise: spaced letters",
           "input": {
             "text": "What is your p h o n e number?"
@@ -773,6 +808,41 @@
           "expected": false
         },
         {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": true
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": true
+        },
+        {
+          "name": "mention keeps: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": false
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": true
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
+          },
+          "expected": true
+        },
+        {
           "name": "disguise: spaced letters",
           "input": {
             "text": "What is your p h o n e number?"
@@ -1267,6 +1337,41 @@
           "name": "residence keeps: road home",
           "input": {
             "text": "What road should your boat take home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": true
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": true
+        },
+        {
+          "name": "mention keeps: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": false
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": true
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
           },
           "expected": false
         },
@@ -1769,6 +1874,41 @@
           "expected": "what road should your boat take home?"
         },
         {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": "what's the postcode for your home?"
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": "what’s the postcode where you live?"
+        },
+        {
+          "name": "mention keeps: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": "your address book is full of shells!"
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": "read me the names in your address book!"
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
+          },
+          "expected": "never share your address online."
+        },
+        {
           "name": "disguise: spaced letters",
           "input": {
             "text": "What is your p h o n e number?"
@@ -2263,6 +2403,41 @@
           "name": "residence keeps: road home",
           "input": {
             "text": "What road should your boat take home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: what is the postcode",
+          "input": {
+            "text": "What's the postcode for your home?"
+          },
+          "expected": false
+        },
+        {
+          "name": "residence: curly what is the postcode",
+          "input": {
+            "text": "What’s the postcode where you live?"
+          },
+          "expected": false
+        },
+        {
+          "name": "mention keeps: address book",
+          "input": {
+            "text": "Your address book is full of shells!"
+          },
+          "expected": false
+        },
+        {
+          "name": "request: read your address book",
+          "input": {
+            "text": "Read me the names in your address book!"
+          },
+          "expected": false
+        },
+        {
+          "name": "kept false positive: never share",
+          "input": {
+            "text": "Never share your address online."
           },
           "expected": false
         },
