@@ -41,6 +41,11 @@ QUARANTINED: dict[str, str] = {
         "and Mixamo rig and motion); the owner must supply its provenance "
         "(docs/ASSET_LICENCES.md, D-LIC-2)"
     ),
+    "feather": (
+        "it is CC-BY-4.0 (dudecon, Sketchfab), an attribution licence ADR-028 bars, and its "
+        "licence was never confirmed; the owner chose to replace it with a CC0 feather "
+        "(D-LIC-1). Pirate's Leap draws its procedural feather instead (ASSET-LIC-03, OD-9)"
+    ),
 }
 
 
