@@ -88,6 +88,11 @@ are all by Quaternius. In full: Creative Commons Zero 1.0 Universal, public doma
 Attribution owed: none (CC0). Quaternius is credited anyway, in each definition's provenance and
 in each prepared file's `asset.copyright` ("Quaternius, CC0-1.0").
 
+**Re-verified 2026-12-13 (OD-20).** Every poly.pizza page in this file still shows "CC0 1.0" and
+the same creator, and each GLB downloaded again is byte-identical to its pinned hash. The dated
+captures are in
+[`docs/assets/licence-evidence/poly-pizza/`](assets/licence-evidence/README.md#source-page-captures-od-20-2026-12-13).
+
 | Asset ids | Source | Source file supplied (sha256) | Published locally |
 | --- | --- | --- | --- |
 | `nature-palm-tree-small`, `nature-palm-tree-standard`, `nature-palm-tree-tall`, `nature-palm-tree-curved` | Palm Trees, https://poly.pizza/m/VYslw9DEi6 | `70275b71...a2904` | v1 each (since TR-PALM) |
@@ -302,6 +307,11 @@ budget when it is repeated along every wall. **Collision:** none. **Published lo
 The first audio intake. Same approval as the section above (owner, 2026-11-29, Trello #293). LAI
 07 checked each Freesound page on 2026-11-29: every one shows "Creative Commons 0". Attribution
 owed: none; each author is credited in the provenance.
+
+**Re-verified 2026-12-13 (OD-20).** All 33 sounds' pages still show "Creative Commons 0" and the
+same author, none is in a remix group, and each preview downloaded again is byte-identical to its
+`source_sha256`. The dated captures are in
+[`docs/assets/licence-evidence/freesound/`](assets/licence-evidence/README.md#source-page-captures-od-20-2026-12-13).
 
 **Source files.** The Freesound high-quality MP3 previews, which a download without an account
 can reach. The licence covers the sound itself, whichever encoding is downloaded.

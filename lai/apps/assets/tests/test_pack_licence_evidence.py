@@ -85,7 +85,10 @@ def test_every_archived_file_is_listed_with_its_hash():
     archived = {
         path.relative_to(ARCHIVE).as_posix()
         for path in ARCHIVE.rglob("*")
-        if path.is_file() and path.name not in {"README.md", ".gitattributes"}
+        if path.is_file()
+        and path.name not in {"README.md", ".gitattributes"}
+        # The OD-20 page captures carry their own hashes (test_source_page_captures.py).
+        and path.relative_to(ARCHIVE).parts[0] not in {"poly-pizza", "freesound"}
     }
     listed = {path for path in hashes if not path.startswith(("react/", "kenney_"))}
     assert archived == listed
