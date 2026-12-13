@@ -146,14 +146,6 @@ export function nodeForRegion(graph: WorldGraph, regionId: string): DestinationN
   return null;
 }
 
-/** A fresh locked answer for a malformed body (never shared, so no caller can change another's). */
-const lockedMalformed = (): DestinationAccess => ({
-  state: 'locked',
-  reason: null,
-  hint: null,
-  missing: [],
-});
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -172,18 +164,19 @@ function fromRow(row: Record<string, unknown>): DestinationAccess {
 }
 
 /**
- * The row for `key === value` in one of the body's lists. A list that is not an array means the
- * body is malformed: locked, never open and never a throw.
+ * The row for `key === value` in one of the body's lists. A list that is not an array is no
+ * usable answer: `unknown`, like no answer at all (never open, never a throw).
  */
 function decide(list: unknown, key: 'slug' | 'regionId', value: string): DestinationAccess {
-  if (!Array.isArray(list)) return lockedMalformed();
+  if (!Array.isArray(list)) return { state: 'unknown' };
   const row = list.find((item: unknown) => isRecord(item) && item[key] === value);
   return isRecord(row) ? fromRow(row) : { state: 'hidden' };
 }
 
 /**
  * Django's decision for a node: open, locked (with why), hidden, or unknown (no answer yet).
- * Deny by default: only `open === true` opens; a malformed body or row is locked, never thrown.
+ * Deny by default: only `open === true` opens; a malformed row is locked and a body without its
+ * lists is unknown, never thrown.
  */
 export function canAccessDestination(
   graph: WorldGraph,

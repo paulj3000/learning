@@ -135,8 +135,8 @@ describe('world graph (NAV-ENGINE-02b)', () => {
     const noLists = { version: 1 } as unknown as ServerAccess;
     const badLists = { version: 1, places: 'bay', areas: {} } as unknown as ServerAccess;
     for (const body of [noLists, badLists]) {
-      expect(canAccessDestination(graph, 'bay', body)).toEqual(LOCKED);
-      expect(canAccessDestination(graph, 'heart', body)).toEqual(LOCKED);
+      expect(canAccessDestination(graph, 'bay', body)).toEqual({ state: 'unknown' });
+      expect(canAccessDestination(graph, 'heart', body)).toEqual({ state: 'unknown' });
       expect(
         enterAdventure(graph, 'bay', { locationSlug: 'bay', templateSlug: 'x' }, body),
       ).toEqual({ kind: 'unavailable' });
