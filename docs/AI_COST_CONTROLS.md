@@ -199,8 +199,12 @@ child); concurrency (12 parallel charges lose nothing; cache and breaker under 8
   variables, with the same range checks.~~ Done in LAI-AI-20 (2026-12-07).
 - **AI-FU-2**: operators write AI settings to SSM (`/lai/<env>/django/LAI_AI_*`); the new
   settings follow the same path. Turning the cache on in an environment is an owner decision.
-- **AI-FU-1**: no definition was found in this repository; LAI 05 to confirm what it refers to
-  and whether anything here depends on it.
+- **AI-FU-1** (Trello LAI-CORE-T67; runbook `docs/AI_BEDROCK_ACCEPTANCE.md` section 5): the
+  owner-run live items (rate-limit and kill-switch drills, the Studio batch, price settings, Cost
+  Explorer). No code here depends on it (LAI-09, 2026-12-13). Two acceptance steps overlap, both
+  owner-gated: `services/costs.py` shows a USD estimate only once the price settings are
+  confirmed (tokens are counted either way), and the "Live check" below fits the same authorized
+  live session.
 - **`infra/lib/aiGuardrailStack.ts`**: the `ai.cost v1` metric filters and alarms are defined
   (section 6). Deploying them is an owner approval step; nothing was deployed or synthesized
   against an account.
