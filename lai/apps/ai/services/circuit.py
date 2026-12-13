@@ -9,7 +9,9 @@ opens for `LAI_AI_BREAKER_OPEN_SECONDS`, and turns get the authored fallback imm
 is a probe: a success closes the breaker, a failure reopens it at once.
 
 State is per model client, so per process and per provider configuration (the provider factory
-keeps one Bedrock client per configuration; a new configuration starts closed). It is not shared
+keeps one Bedrock client per configuration; a new configuration starts closed). A routed turn
+asks and tells each target's breaker through the router (`providers/retry.py`), so a failing
+primary is skipped while its fallback still serves. It is not shared
 across instances on purpose: each instance learns about an outage from its own calls within a
 few turns, and a stale shared flag could not then stop every instance at once. Configuration and
 request errors (access denied, rejected requests) do not trip it: they are not transient.

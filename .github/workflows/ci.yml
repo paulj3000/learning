@@ -46,10 +46,11 @@ jobs:
       - name: Unit tests
         run: npm run test
 
-      # NAV-ENGINE-01: `npm run test` runs only the React workspace; the engine's navigation
-      # tests (graph validator, reachability, walk grid, path search) run here.
-      - name: Game engine navigation unit tests
-        run: npm run test -w @lai/game-engine -- src/navigation
+      # `npm run test` runs only the React workspace. The shared engine (`game/`, @lai/game-engine)
+      # has its own Vitest config and suite; run all of it here so engine regressions fail CI.
+      # This includes the navigation tests (src/navigation) that NAV-ENGINE-01 (#302) ran alone.
+      - name: Game engine unit tests
+        run: npm run test -w @lai/game-engine
 
       - name: Build
         run: npm run build
