@@ -39,7 +39,7 @@ The shared engine every AI route uses: providers and routing, the `run_turn` pip
 | Settings in `base.py` (2.12) | Delivered: #304 merged | The pacing flag (default off) is declared beside the engine flags by #365 (merged `43922f3a`; not milestone 1) | none |
 | Lambda Studio worker: privacy review and back-off (2.7, 2.4) | Delivered: #434 merged (`tests/lambda` 229 passed; `apps/ai`, `jobs`, `question_studio`, `tests/golden` 2136 passed at review); worker released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28) | none | none |
 | Exception logs carry no child data (2.17) | Delivered: #442 merged | none | none |
-| AI-17 close-out | Development Complete | `docs/engineering/ai-pilot-safety-readiness.md` section 6 (on `main` with #423) | Owner |
+| AI-17 close-out | Development Complete; every code item merged | `docs/engineering/ai-pilot-safety-readiness.md` section 6: merged SHAs, re-run test counts and the owner steps (refreshed 2026-12-13) | Owner |
 | AI-18 sign-off | Evidence map merged (#423, with #430 section 6) | Section 6: consent decision, Guardrail parity check, live red team, browser QA, safety acceptance | Owner |
 | AI-04 and AI-05 acceptance | Development Complete | Owner acceptance (also gates AI-06) | Owner |
 
