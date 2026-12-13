@@ -18,6 +18,7 @@
 | 5 | `main` (adds #401, #448, #447 and the 11 nav PRs: #313, #323, #325, #328, #318, #326, #327, #314, #376, #397, #378) | `fae774bd` | `57285573` (normal merge, no conflicts) |
 | 6 | `main` (adds #354, #365, #392, #406, #418) | `385b576c` | `6c0dcd2e` (normal merge, no conflicts) |
 | 7 | `main` (adds #451, #452, #342, #453, #454, #455; #398, #433, #405, #431; #388, #399; #386, #410, #432) | `93867f03` | `13503d70` (rebuild: tree is `main` plus this record; see below) |
+| 8 | `main` (adds #456, #457) | `8be15548` | `7334b713` (normal merge, no conflicts) |
 
 ## Eligibility rule
 
@@ -54,7 +55,12 @@ approved, CI green):
 | #388, #398, #405, #433, #431, #432, #386, #410 | `4731d969` to `d0e42fc0` | on `main` |
 | #399 GE-PHYS follow-up | never | on `main` |
 | #435 NAV-ENGINE-PRELOAD-01 | `f2722234` | held: conflicts with `main` |
-| #400 LAI-14-XRV-01 grove chest gap | `acb7b5c4` | held: conflicts with `main` |
+| #400 LAI-14-XRV-01 grove chest gap | `acb7b5c4` | back in at `4d694826` (LAI-16 APPROVE at head; CI green, run 49172184221): RC commit `cee6e4c4` |
+
+**#400 re-added.** A plain merge of `4d694826` conflicted only because the step 7 rebuild had
+removed #400's older head from the RC. #400 merges cleanly into `main` `8be15548`, so `cee6e4c4`
+(parents: the RC, `main` `8be15548`, #400 `4d694826`) takes the tree of
+`git merge-tree --write-tree origin/main 4d694826` plus this record. No hand edits.
 
 The earlier portals.md docs conflict (#431 and #435) now falls to #435's author, since #431 is on
 `main`.
@@ -64,11 +70,9 @@ The earlier portals.md docs conflict (#431 and #435) now falls to #435's author,
 | Group | PR @ head | Reason |
 |---|---|---|
 | Navigation | #435 @ `e7f7f2b9` | Conflicts with `main` `93867f03`; held by the manager |
-| Cross-realm | #400 @ `7ba736b7` | Conflicts with `main` `93867f03`; held by the manager |
 | Game | #369 @ `4ced0e9e`, #306 @ `2747b4eb`, #315 @ `77084e9c`, #408 @ `1b641974` | Re-review pending (LAI-14) |
 | Cross-realm | #384 | Parked (D-GE-4) |
 | Navigation | #438 @ `10dcfce2` | LAI-15's NAV-ENGINE-03b/c; in review |
-| AI | #456 @ `dad11d6e` | Not in the RC order; LAI-09 approved, CI pending, owner merge pending |
 
 ## Results
 
@@ -101,3 +105,4 @@ Kept separate from each agent's own targeted results (Wave 4).
 | After rows 3 and 6 to 10 and the AI PRs: pytest changed AI test files; react changed tests, `crossRealm`, `runtime`, `portal`; game `navigation`, `contracts`; both tsc | LAI-15 workstation | `055ea026` | pytest 128 passed; react 145 files, 1840 passed, 2 expected fail; game 10 files, 215 passed; tsc exit 0 |
 | CI, all three jobs | GitHub, #440, run 49146790967 | `43576107` | success. react 703 files, 8024 passed, 2 expected fail; game 85 files, 1089 passed; Python 11809 passed, 65 skipped; end-to-end 7 passed, 11 skipped |
 | CI, all three jobs (step 7 rebuild: `main` `93867f03` plus this record) | GitHub, #440, run 49170657000 | `9acd51a0` | success. react 703 files, 8019 passed, 2 expected fail; game 87 files, 1129 passed; Python 12045 passed, 65 skipped; end-to-end 7 passed, 11 skipped |
+| After #400 `4d694826`: pytest Treasure Cove boulder upgrade, layout upgrade and layout tests; react `src/test/crossRealm`; `content:check`, `golden:check` | LAI-15 workstation | `cee6e4c4` | 60 passed; 4 files, 100 passed; both checks up to date |
