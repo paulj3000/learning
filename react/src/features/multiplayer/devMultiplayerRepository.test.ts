@@ -1,4 +1,7 @@
-import { sourceLocationManifestRepository } from '../island-map/three/runtime/manifests';
+import {
+  SOURCE_LOCATION_MANIFESTS,
+  sourceLocationManifestRepository,
+} from '../island-map/three/runtime/manifests';
 import { SOURCE_VIEW_EXTENSIONS } from '../island-map/three/extensions/viewExtensions';
 import { MULTIPLAYER_PRESENCE_EXTENSION_ID } from '../island-map/three/extensions/multiplayerPresence/multiplayerPresenceViewExtension';
 import {
@@ -47,8 +50,7 @@ describe('locationRepositoryForThisBuild', () => {
 
 describe('shipped manifests', () => {
   it('stay single-player: none binds multiplayer presence yet', async () => {
-    for (const regionId of await base.listRegionIds()) {
-      const manifest = await base.getPublished(regionId);
+    for (const manifest of SOURCE_LOCATION_MANIFESTS) {
       expect(manifest.extensions.map((b) => b.extensionId)).not.toContain(
         MULTIPLAYER_PRESENCE_EXTENSION_ID,
       );
