@@ -432,3 +432,137 @@ class TestNoWritesAndIsolation:
         plan = plan_from(reward=1, seed="x", catalogVersion="old")
         plan["quest"]["entryStageId"] = "nowhere"
         assert codes(check(plan, families.a1)) <= set(CODES)
+
+
+def _set(path, value):
+    """A mutation that puts `value` at `path` in the plan (keys and list indexes)."""
+
+    def mutate(plan):
+        target = plan
+        for key in path[:-1]:
+            target = target[key]
+        target[path[-1]] = value
+
+    return mutate
+
+
+S0 = ("quest", "stages", 0)
+UNHASHABLE = [
+    ("objective kind", (*S0, "objectives", 0, "kind"), ["FIND"]),
+    ("objective reference", (*S0, "objectives", 0, "npcId"), {"x": 1}),
+    ("objective reference list", (*S0, "objectives", 0, "memoryFlag"), ["a", ["b"]]),
+    ("location slug", (*S0, "objectives", 0, "locationSlug"), ["bay"]),
+    ("BUILD change key", ("quest", "stages", 2, "objectives", 0, "changeKey"), ["K"]),
+    ("next stage", (*S0, "nextStageId"), ["a"]),
+    ("entry stage", ("quest", "entryStageId"), ["a"]),
+    ("stage id", (*S0, "id"), ["a"]),
+    ("condition type", (*S0, "branches", 0, "conditions", 0, "type"), ["ALWAYS"]),
+    ("condition change key", (*S0, "branches", 0, "conditions", 0, "changeKey"), {"k": 1}),
+    ("branch target", (*S0, "branches", 0, "nextStageId"), {"a": 1}),
+    ("base quest", ("baseQuestId",), ["light-the-harbor"]),
+    ("bands", ("quest", "ageBands"), [["PATHFINDER"]]),
+    ("a boolean is not a count", (*S0, "objectives", 0, "npcId"), True),
+]
+
+
+class TestNeverRaises:
+    """LAI-09 on #455: an unhashable or mistyped value is a SHAPE issue, never an exception."""
+
+    @pytest.mark.parametrize(("name", "path", "value"), UNHASHABLE, ids=[u[0] for u in UNHASHABLE])
+    def test_a_mistyped_value_is_a_shape_issue(self, content, families, name, path, value):
+        plan = plan_from()
+        _set(path, value)(plan)
+        issues = check(plan, families.a1)
+        assert "SHAPE" in codes(issues), issues
+
+    @pytest.mark.parametrize(
+        "field", ["kind", "regionId", "puzzleId"], ids=["kind", "region", "puzzle"]
+    )
+    def test_a_mistyped_mechanic_is_a_shape_issue(self, content, families, field):
+        puzzle = AreaPuzzle.objects.filter(region__region_id=AREA).order_by("sort_order")[0]
+        mechanic = {"kind": puzzle.kind, "regionId": AREA, "puzzleId": puzzle.puzzle_id}
+        mechanic[field] = [mechanic[field]]
+        plan = plan_from("the-volcano-awakens", mechanics=[mechanic])
+        has(check(plan, families.a1), f"mechanics[0].{field}", "SHAPE")
+
+    def test_a_condition_objective_id_list_is_a_shape_issue(self, content, families):
+        plan = plan_from()
+        plan["quest"]["stages"][0]["branches"][0]["conditions"] = [
+            {"type": "OBJECTIVE_COMPLETED", "objectiveId": ["x"]}
+        ]
+        has(
+            check(plan, families.a1),
+            "quest.stages[0].branches[0].conditions[0].objectiveId",
+            "SHAPE",
+        )
+
+    def test_an_unexpected_failure_is_reported_not_raised(self, content, families, monkeypatch):
+        from apps.quests import plan_validator
+
+        def boom(*args, **kwargs):
+            raise TypeError("x")
+
+        monkeypatch.setattr(plan_validator, "_stages", boom)
+        assert PlanIssue("", "SHAPE") in check(plan_from(), families.a1)
+
+
+class TestAuthoredForTheBand:
+    def test_a_reference_authored_only_for_another_band_is_not_authored(self, content, families):
+        """LAI-09 note (a): the reference must be authored in an active quest for the child's
+        band, not just any active quest. `repair-the-bridge`'s TALK_TO is in no other quest."""
+        bridge = Quest.objects.get(slug="repair-the-bridge")
+        talk = {**bridge.source["stages"][0]["objectives"][0], "id": "plan-talk"}
+        plan = plan_from()
+        plan["quest"]["stages"][0]["objectives"][0] = talk
+        assert PlanIssue("quest.stages[0].objectives[0]", "NOT_AUTHORED") not in check(
+            plan, families.a1
+        )  # a Pathfinder quest: authored for this band
+        Quest.objects.filter(slug="repair-the-bridge").update(age_bands=["EXPLORER"])
+        has(check(plan, families.a1), "quest.stages[0].objectives[0]", "NOT_AUTHORED")
+
+    def test_an_authored_optional_objective_counts_as_authored(self, content, families):
+        """`optional` is not part of a reference, and an authored optional objective is in the
+        authored set like any other (repair-the-bridge, stage 1, the optional FIND)."""
+        bridge = Quest.objects.get(slug="repair-the-bridge")
+        optional = bridge.source["stages"][1]["objectives"][1]
+        assert optional.get("optional") is True
+        plan = plan_from()
+        plan["quest"]["stages"][0]["objectives"].append({**optional, "id": "plan-find"})
+        assert PlanIssue("quest.stages[0].objectives[1]", "NOT_AUTHORED") not in check(
+            plan, families.a1
+        )
+
+
+def _leaf_paths(value, path=()):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield from _leaf_paths(child, (*path, key))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from _leaf_paths(child, (*path, index))
+    yield path
+
+
+class TestEveryPositionIsGuarded:
+    """Every position of a valid plan, replaced by each odd value, is reported by a rule: the
+    root backstop (`PlanIssue("", "SHAPE")`) is never what catches it, and nothing raises."""
+
+    ODD = (["x"], {"x": 1}, True, None, 3, 1.5)
+
+    def test_no_odd_value_anywhere_needs_the_backstop(self, content, families):
+        puzzle = AreaPuzzle.objects.filter(region__region_id=AREA).order_by("sort_order")[0]
+        base = plan_from(
+            "the-volcano-awakens",
+            mechanics=[{"kind": puzzle.kind, "regionId": AREA, "puzzleId": puzzle.puzzle_id}],
+        )
+        tried = 0
+        for path in _leaf_paths(base):
+            if not path:
+                continue
+            for odd in self.ODD:
+                plan = copy.deepcopy(base)
+                _set(path, odd)(plan)
+                issues = check(plan, families.a1)
+                assert PlanIssue("", "SHAPE") not in issues, (path, odd)
+                tried += 1
+        assert tried > 100

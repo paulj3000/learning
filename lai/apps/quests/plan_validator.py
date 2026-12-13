@@ -223,13 +223,20 @@ class _Check:
     # --- catalog reads --------------------------------------------------------------------
 
     def authored(self) -> set[tuple]:
-        """Every objective reference in an active authored quest, as (kind, sorted fields)."""
+        """Every objective reference in an active authored quest for the child's age band, as
+        sorted (field, value) pairs."""
         if self._authored is None:
             found = set()
-            for source in Quest.objects.filter(active=True).values_list("source", flat=True):
+            quests = Quest.objects.filter(active=True, age_bands__contains=[self.band])
+            for source in quests.values_list("source", flat=True):
                 for stage in (source or {}).get("stages", []):
                     for objective in stage.get("objectives", []):
-                        found.add(reference(objective))
+                        if all(
+                            reference_value(k, v)
+                            for k, v in objective.items()
+                            if k not in NOT_REFERENCE
+                        ):
+                            found.add(reference(objective))
             self._authored = found
         return self._authored
 
@@ -252,6 +259,27 @@ def unsafe(text: str) -> bool:
     )
 
 
+#: Reference fields that hold a list of strings, or an integer; every other one is a string.
+LIST_FIELDS = frozenset({"itemIds"})
+INT_FIELDS = frozenset({"requiredCount"})
+
+
+def _list(value: object) -> list:
+    """`value` when it is a list, else empty (its shape is reported where it is checked)."""
+    return value if isinstance(value, list) else []
+
+
+def reference_value(key: str, value: object) -> bool:
+    """Whether `value` has the one type field `key` holds: a list of strings (`itemIds`), an
+    integer that is not a boolean (`requiredCount`), or a string. Anything else is a SHAPE issue,
+    so nothing unhashable reaches a set."""
+    if key in LIST_FIELDS:
+        return isinstance(value, list) and all(isinstance(item, str) for item in value)
+    if key in INT_FIELDS:
+        return isinstance(value, int) and not isinstance(value, bool)
+    return isinstance(value, str)
+
+
 def reference(objective: dict) -> tuple:
     """What an objective points at: its kind and every field but `id`, `label` and `optional`."""
     return tuple(
@@ -264,8 +292,19 @@ def reference(objective: dict) -> tuple:
 
 
 def validate_quest_plan(plan: object, child, catalog_version: str) -> list[PlanIssue]:
-    """Every reason `plan` is refused for `child` (empty when it is valid). Never raises."""
+    """Every reason `plan` is refused for `child` (empty when it is valid). Never raises.
+
+    Every value is type-checked before it is compared or hashed. As a backstop, a TypeError or
+    ValueError from a value no rule anticipated is reported as a SHAPE issue at the root."""
     check = _Check(child, catalog_version)
+    try:
+        return _validate(check, plan, catalog_version)
+    except (TypeError, ValueError):
+        check.add("", "SHAPE")
+        return check.issues
+
+
+def _validate(check: _Check, plan: object, catalog_version: str) -> list[PlanIssue]:
     if not check.keys(plan, PLAN_KEYS, PLAN_KEYS, ""):
         if not isinstance(plan, dict) or not isinstance(plan.get("quest"), dict):
             return check.issues
@@ -292,6 +331,9 @@ def validate_quest_plan(plan: object, child, catalog_version: str) -> list[PlanI
 
 def _base_quest(check: _Check, plan: dict) -> Quest | None:
     base_id = plan.get("baseQuestId")
+    if not isinstance(base_id, str):
+        check.add("baseQuestId", "SHAPE")
+        return None
     base = (
         Quest.objects.filter(slug=base_id, active=True).first()
         if isinstance(base_id, str)
@@ -364,6 +406,9 @@ def _objective(check: _Check, objective: object, path: str) -> bool:
         check.add(path, "SHAPE")
         return False
     kind = objective.get("kind")
+    if not isinstance(kind, str):
+        check.add(f"{path}.kind", "SHAPE")
+        return False
     if kind not in PROVABLE_OBJECTIVES or kind not in OBJECTIVE_KEYS:
         check.add(f"{path}.kind", "UNPROVABLE_OBJECTIVE")
         return False
@@ -372,6 +417,15 @@ def _objective(check: _Check, objective: object, path: str) -> bool:
     if not check.keys(objective, allowed, required, path):
         return False
     if not check.ident(objective["id"], f"{path}.id"):
+        return False
+    mistyped = [
+        key
+        for key in objective
+        if key not in NOT_REFERENCE and not reference_value(key, objective[key])
+    ]
+    for key in mistyped:
+        check.add(f"{path}.{key}", "SHAPE")
+    if mistyped:
         return False
     check.copy(objective["label"], f"{path}.label")
     if "optional" in objective and not isinstance(objective["optional"], bool):
@@ -403,14 +457,21 @@ def _adventure(check: _Check, slug: object, path: str) -> None:
 def _mechanics(check: _Check, mechanics: object, quest: dict) -> None:
     builds = {
         objective.get("changeKey")
-        for stage in (quest.get("stages") or [])
+        for stage in _list(quest.get("stages"))
         if isinstance(stage, dict)
-        for objective in (stage.get("objectives") or [])
-        if isinstance(objective, dict) and objective.get("kind") == "BUILD"
+        for objective in _list(stage.get("objectives"))
+        if isinstance(objective, dict)
+        and objective.get("kind") == "BUILD"
+        and isinstance(objective.get("changeKey"), str)
     }
     for i, mechanic in enumerate(check.items(mechanics, "mechanics", MAX_MECHANICS)):
         path = f"mechanics[{i}]"
         if not check.keys(mechanic, MECHANIC_KEYS, MECHANIC_KEYS, path):
+            continue
+        mistyped = [key for key in sorted(MECHANIC_KEYS) if not isinstance(mechanic[key], str)]
+        for key in mistyped:
+            check.add(f"{path}.{key}", "SHAPE")
+        if mistyped:
             continue
         kind = mechanic["kind"]
         if kind not in puzzles.RULES:
@@ -432,8 +493,6 @@ def _mechanics(check: _Check, mechanics: object, quest: dict) -> None:
                 status=ContentStatus.PUBLISHED,
             )
             .first()
-            if isinstance(mechanic["regionId"], str) and isinstance(mechanic["puzzleId"], str)
-            else None
         )
         decision = None if puzzle is None else check.access.area(puzzle.region)
         if decision is None or not decision.open:
@@ -444,14 +503,16 @@ def _mechanics(check: _Check, mechanics: object, quest: dict) -> None:
 
 def _branch_targets(check: _Check, quest: dict, objective_ids: set[str]) -> None:
     """Branch shape and conditions, then reachability over the stage graph."""
-    stages = [s for s in (quest.get("stages") or []) if isinstance(s, dict)]
+    stages = [s for s in _list(quest.get("stages")) if isinstance(s, dict)]
     by_id = {s.get("id"): s for s in stages if isinstance(s.get("id"), str)}
     edges: dict[str, list[str]] = {}
     for i, stage in enumerate(stages):
         where = f"quest.stages[{i}]"
         targets = []
         following = stage.get("nextStageId")
-        if following is not None:
+        if following is not None and not isinstance(following, str):
+            check.add(f"{where}.nextStageId", "SHAPE")
+        elif following is not None:
             if following not in by_id:
                 check.add(f"{where}.nextStageId", "UNREACHABLE")
             else:
@@ -464,7 +525,9 @@ def _branch_targets(check: _Check, quest: dict, objective_ids: set[str]) -> None
                 branch, {"conditions", "nextStageId"}, {"conditions", "nextStageId"}, path
             ):
                 continue
-            if branch["nextStageId"] not in by_id:
+            if not isinstance(branch["nextStageId"], str):
+                check.add(f"{path}.nextStageId", "SHAPE")
+            elif branch["nextStageId"] not in by_id:
                 check.add(f"{path}.nextStageId", "UNREACHABLE")
             else:
                 targets.append(branch["nextStageId"])
@@ -476,6 +539,9 @@ def _branch_targets(check: _Check, quest: dict, objective_ids: set[str]) -> None
             edges[stage["id"]] = targets
 
     entry = quest.get("entryStageId")
+    if not isinstance(entry, str):
+        check.add("quest.entryStageId", "SHAPE")
+        return
     if entry not in by_id:
         check.add("quest.entryStageId", "UNREACHABLE")
         return
@@ -486,19 +552,27 @@ def _branch_targets(check: _Check, quest: dict, objective_ids: set[str]) -> None
                 reached.add(target)
                 pending.append(target)
     for i, stage in enumerate(stages):
-        if stage.get("id") not in reached:
+        if isinstance(stage.get("id"), str) and stage["id"] not in reached:
             check.add(f"quest.stages[{i}]", "UNREACHABLE")
     if not any(by_id[s].get("nextStageId") is None for s in reached):
         check.add("quest.stages", "UNREACHABLE")  # no final stage can be reached
 
 
 def _condition(check: _Check, condition: object, path: str, objective_ids: set[str]) -> None:
-    if not isinstance(condition, dict) or condition.get("type") not in PROVABLE_CONDITIONS:
+    if not isinstance(condition, dict) or not isinstance(condition.get("type"), str):
+        check.add(path, "SHAPE")
+        return
+    if condition["type"] not in PROVABLE_CONDITIONS:
         check.add(path, "UNPROVABLE_OBJECTIVE")
         return
     kind = condition["type"]
     allowed = {"type"} | CONDITION_KEYS[kind]
     if not check.keys(condition, allowed, allowed, path):
+        return
+    mistyped = [key for key in sorted(CONDITION_KEYS[kind]) if not isinstance(condition[key], str)]
+    for key in mistyped:
+        check.add(f"{path}.{key}", "SHAPE")
+    if mistyped:
         return
     if kind == "OBJECTIVE_COMPLETED" and condition["objectiveId"] not in objective_ids:
         check.add(f"{path}.objectiveId", "NOT_AUTHORED")

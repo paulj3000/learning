@@ -27,10 +27,18 @@ OD-29, OD-31 and OD-32. Not owner accepted. Assembly (T7-3 to T7-7) is not start
   - Reachability: unreachable or duplicate stages, no reachable end, a stage with no required
     objective.
   - Copy: anything that fails the model-output rule.
-- **Tests:** `lai/apps/quests/tests/test_quest_plan_validator.py`, 57 tests (T7-1 and T7-2), run on
+- **Never raises (LAI-09 review):** each value is type-checked before it is compared or hashed.
+  - Reference fields have one type each: `itemIds` is a list of strings, `requiredCount` is an
+    integer that is not a boolean, and every other field is a string.
+  - A TypeError or ValueError backstop reports `SHAPE` at the root.
+  - One test puts an odd value at every position of a valid plan and proves the backstop is never
+    needed.
+- **Authored set:** references count as authored only when they come from active quests for the
+  child's band.
+- **Tests:** `lai/apps/quests/tests/test_quest_plan_validator.py`, 79 tests (T7-1 and T7-2), run on
   the real content export with Firepeak's puzzles published.
   - Results: `apps/quests`, the descriptor tests, destination access and the safety policy tests
-    gave 218 passed.
+    gave 240 passed.
   - Vacuity: removing the authored-reference rule fails 3 tests, the place rule 2, and the
     consequence rule 8.
   - `ruff check` and `ruff format`: clean.
