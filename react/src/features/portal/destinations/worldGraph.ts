@@ -28,6 +28,9 @@ export const SERVER_AREA_REGIONS: ReadonlySet<string> = new Set([
   'firepeak-volcano',
   'firepeak-heart',
   'north-pole-village',
+  // Bolt's Workshop's gated Area (#318, LAI-NAV-D1). No registry destination uses its scene yet,
+  // so no node's access changes; a node that does will take the Area's own decision.
+  'bolts-workshop',
 ]);
 
 /** The Place each destination belongs to, where it is not the destination's own id. */

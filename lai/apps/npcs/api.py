@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from rest_framework import exceptions
 
 from apps.catalog.models import Location
-from apps.game_sessions import play_state
+from apps.game_sessions import discovery, play_state
 from apps.game_sessions.runtime_auth import (
     GameRuntimeAccessMixin,
     GameRuntimeGrant,
@@ -53,7 +53,10 @@ class NpcScopedView(GameRuntimeAccessMixin, ChildScopedAPIView):
         if "region_id" in kwargs:
             try:
                 region = play_state.published_region(kwargs["region_id"])
-            except play_state.RegionNotFound:
+                # D1 review: an Area the child may not enter yet (locked, another band) reveals
+                # nothing, the same answer as an unknown one.
+                discovery.visible_region(self.child, region.region_id)
+            except (play_state.RegionNotFound, discovery.RegionNotVisible):
                 raise npc_error("area_not_found", 404) from None
             self.scope = Scope(place=region.location.slug, area=region.region_id)
         elif "place_slug" in kwargs:
@@ -81,6 +84,11 @@ class NpcScopedView(GameRuntimeAccessMixin, ChildScopedAPIView):
             raise npc_error("npc_not_found", 404)
         if self.scope is not None:
             here = release.placements(place=self.scope.place, area=self.scope.area)
+            if self.scope.area is None:
+                # A Place route reaches only Place-level placements, as `runtime.scene` lists
+                # them: an NPC placed inside a 3D Area answers only on that Area's route, which
+                # applies the Area's unlock and band (D1 review B2).
+                here = [p for p in here if p.get("area") is None]
             if not any(p["npcId"] == npc_id for p in here):
                 raise npc_error("npc_not_found", 404)
         return character
