@@ -22,6 +22,10 @@ Builds on the world graph ([world-graph.md](world-graph.md)) and #234's `guide` 
   moderate (marker, no pulse), Explorer optional (marker only when asked for). Guidance stays
   supportive, non-punitive and accessible in every band. An unknown band gets the least intrusive
   profile. A preference of `off` always wins; `on` always shows the marker. No timers or limits.
+- **Guidance never moves anyone (LAI-14 review of #378).** These answers are suggestions only.
+  The host never follows a `travel` answer by itself; only the child's own action (a door, a
+  portal, a map button) changes destination. A `mark` only sets the marker: it never turns or
+  moves the camera, and it never walks or teleports the child.
 
 ## Slice 2: the objective join (NAV-ENGINE-03b)
 
