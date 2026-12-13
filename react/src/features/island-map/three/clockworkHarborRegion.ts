@@ -181,20 +181,24 @@ export const NPC_SPOTS: readonly {
   x: number;
   z: number;
   /**
-   * The manifest asset each one wears. Both pointed at `npc-pip` until the
-   * Modular Men import, which is why the Harbor Master and Professor
-   * Ticktock used to be the same pirate as each other. Ticktock's is a
-   * stand-in, not his final model - see `docs/MODELS_NEEDED.md` section 7.
+   * The manifest asset each one wears: the project's own generated
+   * characters (ASSET-LIC-04, 2026-12-12). The Quaternius Modular Men models
+   * `npc-harbor-master` and `npc-professor-ticktock` were taken after
+   * quaternius.com moved to a non-CC0 licence and have no archived CC0
+   * evidence (licence audit C1, `docs/assets/LICENCE-AUDIT-2026-12-12.md`), so
+   * no scene uses them; their files and manifest entries are kept. Pip and
+   * Quill keep the two characters distinct from each other. Both are
+   * stand-ins, not final models - see `docs/MODELS_NEEDED.md` section 7.
    */
   assetId: string;
 }[] = [
-  { id: 'harbor-master', label: 'the Harbor Master', x: 0, z: 12, assetId: 'npc-harbor-master' },
+  { id: 'harbor-master', label: 'the Harbor Master', x: 0, z: 12, assetId: 'npc-pip' },
   {
     id: 'professor-ticktock',
     label: 'Professor Ticktock',
     x: 2,
     z: -3,
-    assetId: 'npc-professor-ticktock',
+    assetId: 'npc-quill',
   },
 ];
 

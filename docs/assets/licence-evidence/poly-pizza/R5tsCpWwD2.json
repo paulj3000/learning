@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/R5tsCpWwD2",
+  "retrievedAt": "2026-12-13T04:04:11Z",
+  "pageSha256": "f03c23c4302c5eb04c943960734073c8247032792c93af46a2fbdb536b68553d",
+  "pageRecord": {
+    "Title": "Landing Pad",
+    "PublicID": "R5tsCpWwD2",
+    "ResourceID": "deb43956-8ef1-435d-a4ff-b991f24b80ee",
+    "UploadDate": "2024-03-19T00:36:22.980Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Kay Lousberg"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/deb43956-8ef1-435d-a4ff-b991f24b80ee.glb",
+    "retrievedAt": "2026-12-13T04:04:22Z",
+    "sha256": "13f6b1d52c0796024cf40d3c3c16e55ffd9b1254490bef6f60ce4ca1ee10ccb1",
+    "bytes": 53820
+  }
+}
