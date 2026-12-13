@@ -182,7 +182,7 @@ describe('preservation of the existing content', () => {
       grades: 4,
       domains: 7,
       skills: 11,
-      assets: 114,
+      assets: 122, // + ten generated plants (ASSET-LIC-07), - two Quaternius characters (ASSET-LIC-09)
       locationAssets: 9, // + Fossil Ridge Camp in 3D (LAI-2206), + Bolt's Workshop (LAI-NAV-04B)
     });
   });
