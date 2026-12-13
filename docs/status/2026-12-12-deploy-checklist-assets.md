@@ -21,3 +21,4 @@
 - Checks: `make docs-check` and `prettier --check` on the changed docs.
 - A7's read-only query was checked in a throwaway pytest against PostgreSQL. It lists an asset with no default profile, and leaves out one that has a default. The test file was deleted afterwards.
 - 2026-12-12, manager request (OD-7 scope): added A8, the OD-7 release-evidence manual check (report only; #414), and A9 and A10, the data steps #413 (Orion's variant model) and #412 (a feather published before quarantine) leave for seeded databases. Docs only.
+- 2026-12-12, manager request: added A11, an owner step: after #413 the Quaternius files are still served from `react/public/models/`. A9 (Orion's model in a seeded database, a staff change in Admin) is now marked as an owner step too.
