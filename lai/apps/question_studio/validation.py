@@ -13,9 +13,9 @@ from django.db import transaction
 from django.db.models import Q
 
 from apps.ai.content_safety import (
+    authored_copy_requests_personal_information,
     boundary_violations,
     contains_url,
-    requests_personal_information,
 )
 
 from . import taxonomy
@@ -303,7 +303,7 @@ def check_quality(q) -> list[Finding]:
             continue
         if contains_url(text):
             found.append(Finding("unsafe_url", B, "A link appears in the question content."))
-        if requests_personal_information(text):
+        if authored_copy_requests_personal_information(text):
             found.append(
                 Finding(
                     "unsafe_personal_information", B, "The content asks for personal information."
