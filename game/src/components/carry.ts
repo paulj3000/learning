@@ -188,6 +188,20 @@ export function validateCarryConfig(input: unknown) {
     if (!zones.some((z) => zoneTakes(z, object.id))) {
       issues.add(`objects[${i}]`, 'no zone takes this object; it could never be deposited');
     }
+    // LAI-14 review: a spawn inside an auto-deposit zone that takes the object would deposit it
+    // the moment it is picked up, with no carrying in between.
+    for (const zone of zones) {
+      if (
+        zone.autoDeposit &&
+        zoneTakes(zone, object.id) &&
+        rectContains(zoneRect(zone), object.spawn.x, object.spawn.z)
+      ) {
+        issues.add(
+          `objects[${i}].spawn`,
+          `is inside auto-deposit zone "${zone.id}"; picking it up would deposit it at once`,
+        );
+      }
+    }
   });
   const alreadyDeposited: CarryConfig['alreadyDeposited'] = [];
   if (root.alreadyDeposited !== undefined && !Array.isArray(root.alreadyDeposited)) {

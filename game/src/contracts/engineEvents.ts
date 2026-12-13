@@ -69,7 +69,10 @@ export type EnginePresentationEventName = keyof EnginePresentationEventMap;
 
 /** ER-10: why a carried or deposited object went back to its spawn. */
 export type ObjectReturnReason =
-  /** The child was recovered (hazard, fall, respawn) while holding it. */
+  /**
+   * The child was recovered while holding it: a `PlayerRecovered` (a fall or a hazard) or a
+   * `HazardRecoveryRequested`. A host respawn that emits neither leaves the object held.
+   */
   | 'RECOVERY'
   /** The host asked (`CarryApi.returnToSpawn`), e.g. Django ruled a plank does not fit. */
   | 'HOST'

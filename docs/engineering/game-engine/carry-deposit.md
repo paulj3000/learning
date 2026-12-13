@@ -36,7 +36,8 @@ and is flagged `held: true`; a held object presses no plate and fills no socket
 ```
 
 Validation refuses an object no zone takes, `accepts` naming an unknown object, a non-integer
-capacity and an invalid `alreadyDeposited` entry. The layout check (`validateLayout`) refuses a
+capacity, an invalid `alreadyDeposited` entry and a spawn inside an auto-deposit zone that takes
+the object (picking it up would deposit it at once). The layout check (`validateLayout`) refuses a
 spawn inside a hazard rect and a zone overlapping one.
 
 ## Service: `CarryService`
@@ -71,8 +72,9 @@ exist on the island-map bus, and no island-map runtime carries objects.
 - **Deposit counts once.** A deposited object stays put until the host returns it; staying in,
   leaving and re-entering the zone send nothing. After a host return a new deposit is a new event.
 - **Recovery never loses the object.** `PlayerRecovered` or `HazardRecoveryRequested` while holding
-  returns it to its spawn. Letting go outside a zone that takes it returns it too. An object rests
-  only at its spawn or in a zone, and neither may be in a hazard.
+  returns it to its spawn. A host respawn that emits neither leaves the object held. Letting go
+  outside a zone that takes it returns it too, and so does disposing the capability (silently, with
+  no event). An object rests only at its spawn or in a zone, and neither may be in a hazard.
 - **The engine never decides correctness.** PBB J3: Django rules a plank does not fit, and the host
   calls `returnToSpawn(objectId)`.
 - **A non-jump route exists while carrying.** Carrying changes no movement setting (no override,
@@ -91,3 +93,6 @@ exist on the island-map bus, and no island-map runtime carries objects.
   `react/` (outside this ticket's paths).
 - Setting an object down anywhere (it returns to spawn instead), several held objects, throwing.
 - Realm content, manifests and React puzzle layers.
+- A seating puzzle such as Storykeeper Castle's (LAI-14 review): it needs a rest point per slot in
+  a zone and lets a seated piece be lifted out again. Here a zone rests every object at its one
+  position, and only the host releases a deposit. Both are additive changes for a later slice.

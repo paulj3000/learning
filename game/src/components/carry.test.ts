@@ -283,6 +283,22 @@ describe('carry: return to spawn', () => {
   });
 });
 
+describe('carry: dispose (LAI-14 review)', () => {
+  it('puts a held object back at its spawn and frees the hands on dispose, with no event', async () => {
+    const { h, api } = await started();
+    h.setPlayer({ x: 0, y: 0, z: 0 });
+    api.pickUp('plank.a');
+    h.setPlayer({ x: 4, y: 0, z: -2 });
+    h.advance(0.1);
+    expect(objectNamed(h, 'plank.a').held).toBe(true);
+    const plank = objectNamed(h, 'plank.a');
+    h.dispose();
+    expect(plank.held).toBe(false);
+    expect(plank.position).toEqual({ x: 0, y: 0, z: 0 });
+    expect(h.eventsNamed('ObjectReturned')).toEqual([]);
+  });
+});
+
 describe('carry: plates and sockets', () => {
   it('a held object presses no plate and fills no socket; deposited, it fills the socket', async () => {
     const { h, api } = await started(
@@ -388,6 +404,29 @@ describe('carry: validation', () => {
         'alreadyDeposited[0].zoneId',
       ]),
     );
+  });
+
+  it('refuses a spawn inside an auto-deposit zone that takes the object (LAI-14 review)', () => {
+    const inside = validateCarryConfig({
+      objects: [{ id: 'obj.a', spawn: { x: 0, y: 0, z: 0 } }],
+      zones: [{ id: 'zone.z', position: { x: 0.5, y: 0, z: 0 } }],
+    });
+    expect(inside.ok).toBe(false);
+    expect(inside.issues.map((i) => i.path)).toContain('objects[0].spawn');
+    // A zone that deposits only on drop(), or that does not take the object, is fine there.
+    for (const zone of [
+      { id: 'zone.z', position: { x: 0.5, y: 0, z: 0 }, autoDeposit: false },
+      { id: 'zone.z', position: { x: 0.5, y: 0, z: 0 }, accepts: ['obj.b'] },
+    ]) {
+      const result = validateCarryConfig({
+        objects: [
+          { id: 'obj.a', spawn: { x: 0, y: 0, z: 0 } },
+          { id: 'obj.b', spawn: { x: 9, y: 0, z: 0 } },
+        ],
+        zones: [zone, { id: 'zone.far', position: { x: 20, y: 0, z: 0 } }],
+      });
+      expect(result.issues.map((i) => i.path)).not.toContain('objects[0].spawn');
+    }
   });
 
   it('refuses a spawn or zone inside a hazard (layout check)', () => {
