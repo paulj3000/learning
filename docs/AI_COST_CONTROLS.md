@@ -64,6 +64,13 @@ otherwise the deterministic D2 pace is used. A failed component call still count
 signal's call. So a signal costs what a v1 decision costs, and the turn caps and token budgets
 above need no change for it. Tests: `test_director_model_choice.py::TestOneModelCallPerSignal`.
 
+**AI-07 quest assembly** is a staff action with no child, so it is outside these child budgets
+(manager ruling, 2026-12-13). It makes at most one model call per assembly, and at most five
+quests per admin action. The call is checked against the AIServiceControl kill switch, Studio's
+generation switch and daily staff token cap (`StudioLimits`), and the route's circuit breaker;
+any closed gate gives the deterministic first candidate. The cap is only checked, not charged:
+assembly tokens are logged (`lai.ai.assembly`) but not added to Studio's `GenerationBatch` sum.
+
 ## 4. Cache safety: no cross-child leakage
 
 A reply is reused only when **all** of these hold, checked in code on every turn:
