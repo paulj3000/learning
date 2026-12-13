@@ -375,7 +375,9 @@ that safe.
 `SkinnedMesh` and a plain `clone(true)` otherwise. A plain clone of a rigged
 character leaves each cloned skin bound to the cached original's bones, so a
 mixer on the copy animates bones nobody sees and every instance shares one
-pose. Today that applies to `npc-harbor-master` and `npc-professor-ticktock`.
+pose. No bundled model is rigged today (ASSET-LIC-09 removed the Quaternius
+`npc-harbor-master` and `npc-professor-ticktock`); the tests use the rigged test
+character in `react/src/test/fixtures/models/`.
 Node-animated characters (`npc-pip`, `npc-quill`, `npc-buzz`) and all props
 take the plain path, unchanged. Either way the copy shares geometry,
 materials and textures with the cache, so never dispose them from a scene;

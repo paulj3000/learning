@@ -11,12 +11,24 @@ this gate enforces it at the boundary, so a future context builder cannot leak t
 A refusal raises `PrivacyReviewError` (category REQUEST_REJECTED): no call is made, nothing is
 retried on another provider, and the child gets authored content. The text is never logged.
 Local mocks are not reviewed: nothing leaves the process.
+
+Standard library and `base.py` only: the Lambda jobs worker vendors this module with
+`bedrock.py` (lambda/build.py), so Question Studio chunks sent from the worker get the same review
+as requests sent from Django.
 """
 
 import re
 
-from ..services.safety import _CONTACT_DETAILS
 from .base import ModelRequest, ProviderError
+
+# An e-mail address, a phone number or a street address. `services/safety.py` screens client
+# text with this same pattern. The flags are `jscompat.JS_REGEX_FLAGS` (not imported, so this
+# module stays vendorable); a test keeps them equal.
+CONTACT_DETAILS = re.compile(
+    r"[\w.+-]+@[\w-]+\.[\w.]+|\b\d{3}[-. )]\s?\d{3}[-. ]\d{4}\b|\b\d{1,5} [a-z]+ (street|st|road"
+    r"|rd|avenue|ave|lane|ln|drive|dr)\b",
+    re.ASCII | re.IGNORECASE,
+)
 
 # JSON keys that identify a child, a family or an account. Compared case-insensitively with
 # separators removed, so `child_id`, `childId` and `Child-ID` all match, and as a suffix, so a
@@ -68,7 +80,7 @@ def findings(request: ModelRequest) -> list[str]:
     for text in (request.system_prompt, *(part.text for part in request.content)):
         if any(_normalise(key).endswith(_FORBIDDEN_SUFFIXES) for key in _JSON_KEY.findall(text)):
             found.append("identifier-key")
-        if _CONTACT_DETAILS.search(text):
+        if CONTACT_DETAILS.search(text):
             found.append("contact-details")
     return sorted(set(found))
 
