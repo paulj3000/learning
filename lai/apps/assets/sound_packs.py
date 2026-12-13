@@ -64,9 +64,21 @@ class SoundPack:
     owner_confirmation: str
     tags: tuple[str, ...]
     files: tuple[SoundFile, ...]
+    # OD-7 release evidence (D20, 2026-12-12; report only): see `model_packs.ModelPack`.
+    obtained_on: str = ""
+    licence_evidence_archive: str = ""
 
     def provenance(self, sound: SoundFile) -> dict:
+        evidence = {
+            **({"obtainedOn": self.obtained_on} if self.obtained_on else {}),
+            **(
+                {"licenceEvidenceArchive": self.licence_evidence_archive}
+                if self.licence_evidence_archive
+                else {}
+            ),
+        }
         return {
+            **evidence,
             "sourceUrl": sound.source_url,
             "author": sound.author,
             "licenceId": self.licence_id,

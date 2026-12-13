@@ -706,7 +706,10 @@ Before checking one in:
 3. **Check it is not gameplay-bearing.** ADR-028 keeps the castle's 44
    gameplay-bearing assets generated - where the geometry *is* the rule
    (rods graded by length, nine countable stars), it is not purchasable.
-4. **Add a row to the table above**, with the retrieval date.
+4. **Add a row to the table above**, with the retrieval date, and record the OD-7 release
+   evidence: archive the licence text and source page as obtained, and set the pack's
+   `obtained_on` and `licence_evidence_archive` (`asset_licence_audit --declared
+   --release-evidence` reports what is missing; see `ASSET_LICENSING_REPORT.md`).
 5. **Hold it to the import contract**, which is
    `describe('imported castle kit')` in `castleKit.test.ts`: grid fit, pivot,
    single-mesh where instanced, an embedded rather than external texture, and
