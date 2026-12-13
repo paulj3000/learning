@@ -516,8 +516,12 @@ class TestStaffTokenCap:
 
         return StaffModelSpend.objects.filter(purpose="QUEST_ASSEMBLY")
 
-    def test_an_assembly_call_is_charged_to_the_studio_cap(self, base, content, editor, model):
+    def test_an_assembly_call_is_charged_to_the_studio_cap(
+        self, base, content, editor, model, settings
+    ):
         from apps.question_studio.generation import tokens_today
+
+        settings.LAI_AI_MAX_ATTEMPTS = 1  # one send: the reported counts are the whole charge
 
         before = tokens_today()
         model()  # the fake reports 10 input and 20 output tokens
@@ -540,9 +544,11 @@ class TestStaffTokenCap:
         assert fake.requests == [] and not self.spend().exists()
 
     def test_assembly_spend_exhausts_the_cap_then_falls_back_without_a_call(
-        self, base, content, editor, model, monkeypatch
+        self, base, content, editor, model, monkeypatch, settings
     ):
         from apps.question_studio.models import StudioLimits
+
+        settings.LAI_AI_MAX_ATTEMPTS = 1
 
         limits = StudioLimits.current()
         limits.max_tokens_per_day = 30  # exactly one fake call
@@ -631,9 +637,11 @@ class TestConservativeCharge:
             assembly.assemble(base, user=editor, seed=SEED)
             row = self.spend().order_by("-created_at").first()
             text_bytes, ceiling = self.bound(fake.requests[-1])
-            assert row.input_tokens >= text_bytes  # a token covers at least one byte
-            assert row.input_tokens == text_bytes + assembly.FRAMING_TOKENS
-            assert row.output_tokens == ceiling
+            sends = assembly.send_counts(fake)[1]
+            assert sends == 2  # LAI_AI_MAX_ATTEMPTS in tests: botocore may send twice
+            assert row.input_tokens >= sends * text_bytes  # a token covers at least one byte
+            assert row.input_tokens == sends * (text_bytes + assembly.FRAMING_TOKENS)
+            assert row.output_tokens == sends * ceiling
 
     def built(self, base):
         found = assembly.candidates(base, SEED, current_catalog_version())
@@ -647,8 +655,19 @@ class TestConservativeCharge:
             temperature=0.0,
         )
 
-    def test_reported_counts_are_charged_as_reported(self, base):
-        assert assembly.charged_tokens(self.built(base), FakeReply(10, 20)) == (10, 20)
+    def test_reported_counts_alone_when_one_send_was_possible(self, base, settings):
+        settings.LAI_AI_MAX_ATTEMPTS = 1
+        client = FakeModelClient()
+        assert assembly.charged_tokens(self.built(base), FakeReply(10, 20), client) == (10, 20)
+
+    def test_a_retry_that_may_have_preceded_the_answer_is_charged(self, base, settings):
+        settings.LAI_AI_MAX_ATTEMPTS = 3
+        built = self.built(base)
+        bound_in, bound_out = assembly.send_bound(built)
+        assert assembly.charged_tokens(built, FakeReply(10, 20), FakeModelClient()) == (
+            10 + 2 * bound_in,
+            20 + 2 * bound_out,
+        )
 
     @pytest.mark.parametrize("reported", [(None, None), (10, None), (None, 20)])
     def test_missing_counts_are_charged_the_bound(self, base, reported):
@@ -687,3 +706,50 @@ class FakeReply:
     def __init__(self, input_tokens, output_tokens):
         self.input_tokens = input_tokens
         self.output_tokens = output_tokens
+
+
+class TestTwoTargets:
+    """LAI-09 on #458: one invoke can be targets x attempts billed sends (botocore retries, and the
+    router's fallback after TIMEOUT, THROTTLED or UNAVAILABLE)."""
+
+    def routed(self, first, second):
+        from apps.ai.tests.test_provider_routing import routed
+
+        return routed(first, second)
+
+    def charged(self, base, editor, client):
+        from apps.question_studio.models import StaffModelSpend
+
+        with override_model_client(client):
+            assembly.assemble(base, user=editor, seed=SEED)
+        (row,) = StaffModelSpend.objects.filter(purpose="QUEST_ASSEMBLY")
+        return row.input_tokens, row.output_tokens
+
+    def test_the_first_times_out_and_the_second_answers(self, base, content, editor, settings):
+        from apps.ai.providers.base import ProviderTimeout
+
+        settings.LAI_AI_MAX_ATTEMPTS = 2
+        first = FakeModelClient([ProviderTimeout()])
+        second = FakeModelClient()  # reports 10 and 20
+        client = self.routed(first, second)
+        charged = self.charged(base, editor, client)
+        assert len(first.requests) == len(second.requests) == 1 and client.fell_back
+        bound_in, bound_out = assembly.send_bound(second.requests[0])
+        before = 2 + (2 - 1)  # every attempt of the first target, and the second's retries
+        assert charged == (10 + before * bound_in, 20 + before * bound_out)
+
+    def test_both_fail_and_every_possible_send_is_charged(self, base, content, editor, settings):
+        from apps.ai.providers.base import ProviderTimeout
+
+        settings.LAI_AI_MAX_ATTEMPTS = 3
+        first = FakeModelClient([ProviderTimeout()])
+        second = FakeModelClient([ProviderTimeout()])
+        charged = self.charged(base, editor, self.routed(first, second))
+        bound_in, bound_out = assembly.send_bound(first.requests[0])
+        assert charged == (6 * bound_in, 6 * bound_out)  # 2 targets x 3 attempts
+
+    def test_a_target_that_says_it_tries_more_is_bounded_by_its_own_count(self, settings):
+        settings.LAI_AI_MAX_ATTEMPTS = 1
+        first, second = FakeModelClient(), FakeModelClient()
+        first.max_attempts = 3  # a Bedrock client carries its own max_attempts
+        assert assembly.send_counts(self.routed(first, second)) == (2, 4)  # 3 - 1 retries, 3 + 1

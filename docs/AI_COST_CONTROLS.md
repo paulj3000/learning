@@ -71,9 +71,12 @@ generation switch and daily staff token cap (`StudioLimits`), and the route's ci
 any closed gate gives the deterministic first candidate. Every call it makes, whatever its
 outcome, is charged to that same cap: a `StaffModelSpend` row (ids and token counts only), which
 Studio's `tokens_today` sums with its batches, so neither spends outside the cap that limits both.
-When the provider reports no token counts (a failed call), the charge is an upper bound that is
-never below real use: the UTF-8 bytes sent (a token covers at least one byte) plus a framing
-allowance, and the request's output ceiling. A call refused before anything was sent (privacy
+The charge is never below real use, counting every billed send one call can make (botocore
+retries up to each target's attempts, and the router's fallback to a second target). One send
+is bounded by the UTF-8 bytes sent (a token covers at least one byte) plus a framing allowance,
+and the request's output ceiling. A failed call is charged that bound for every send it could
+have made. A call that answered is charged its reported counts plus the bound for every send
+that may have preceded the answer. A call refused before anything was sent (privacy
 review, every breaker open, configuration, no time left) is not charged, as in `run_turn`.
 
 ## 4. Cache safety: no cross-child leakage

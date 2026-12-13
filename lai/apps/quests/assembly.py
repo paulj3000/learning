@@ -239,17 +239,49 @@ def prompt_content(base: Quest, found: list[Candidate]) -> tuple[ContentPart, ..
     return (ContentPart(text), ContentPart(NO_STAFF_INPUT, guarded=True))
 
 
-def charged_tokens(request: ModelRequest, response=None) -> tuple[int, int]:
-    """(input, output) tokens to charge for one call: the provider's counts when it reported
-    both, else an upper bound that is never below real use. A token covers at least one UTF-8
-    byte, so input is at most the bytes sent (system prompt, every block and the output schema)
-    plus the framing allowance; output is at most the request's output ceiling."""
-    reported = (getattr(response, "input_tokens", None), getattr(response, "output_tokens", None))
-    if None not in reported:
-        return int(reported[0]), int(reported[1])
+def send_bound(request: ModelRequest) -> tuple[int, int]:
+    """(input, output) tokens one send of `request` can bill, never below real use: a token
+    covers at least one UTF-8 byte, so input is at most the bytes sent (system prompt, every
+    block and the output schema) plus the framing allowance; output is at most the ceiling."""
     sent = [request.system_prompt, *(part.text for part in request.content)]
     sent.append(json.dumps(request.output_schema, sort_keys=True))
     return sum(len(t.encode("utf-8")) for t in sent) + FRAMING_TOKENS, request.max_output_tokens
+
+
+def _attempts(provider_client) -> int:
+    """The most sends one target makes for one invoke (botocore retries included)."""
+    own = getattr(provider_client, "max_attempts", 0)
+    return max(int(own or 0), int(settings.LAI_AI_MAX_ATTEMPTS), 1)
+
+
+def send_counts(client) -> tuple[int, int]:
+    """(sends that may precede the one that answered, sends one invoke can make at most).
+
+    A routed client tries its targets in order, each up to its attempts; one that answered may
+    have been preceded by every attempt of the targets before it and by its own retries."""
+    targets = list(getattr(client, "targets", None) or ())
+    if not targets:
+        attempts = _attempts(client)
+        return attempts - 1, attempts
+    per_target = [_attempts(target.client) for target in targets]
+    served = getattr(client, "served_by", None)
+    index = next((i for i, t in enumerate(targets) if t is served), 0)
+    return sum(per_target[:index]) + per_target[index] - 1, sum(per_target)
+
+
+def charged_tokens(request: ModelRequest, response=None, client=None) -> tuple[int, int]:
+    """(input, output) tokens to charge for one invoke, never below real use (manager ruling;
+    LAI-09 on #458: one invoke can be several billed sends).
+
+    * The provider reported both counts: those, plus a `send_bound` for every send that may
+      have come before the one that answered (its retries, and a first target fallen back from).
+    * Otherwise (a failure): a `send_bound` for every send the invoke could have made."""
+    bound_in, bound_out = send_bound(request)
+    before, most = send_counts(client)
+    reported = (getattr(response, "input_tokens", None), getattr(response, "output_tokens", None))
+    if None not in reported:
+        return int(reported[0]) + before * bound_in, int(reported[1]) + before * bound_out
+    return most * bound_in, most * bound_out
 
 
 def candidates_json(base: Quest, found: list[Candidate]) -> str:
@@ -351,7 +383,7 @@ def _choose(base: Quest, found: list[Candidate]) -> Choice:
         temperature=settings.LAI_AI_TEMPERATURE,
         fake_hints={"candidateIds": [c.id for c in found]},
     )
-    bound_in, bound_out = charged_tokens(request)
+    bound_in, bound_out = charged_tokens(request, client=client)
     failed = {"model_id": "", "input_tokens": bound_in, "output_tokens": bound_out}
     try:
         response = client.invoke(request)
@@ -367,7 +399,7 @@ def _choose(base: Quest, found: list[Candidate]) -> Choice:
         failed["model_id"] = _model_id(client)
         return fallback("PROVIDER_ERROR", called=True, **failed)
     record_breaker(client, None)
-    input_tokens, output_tokens = charged_tokens(request, response)
+    input_tokens, output_tokens = charged_tokens(request, response, client)
     usage = {
         "model_id": response.model_id or _model_id(client),
         "input_tokens": input_tokens,

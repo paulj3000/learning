@@ -20,6 +20,18 @@ and the manager's ruling on (1). Not owner accepted.
     in `run_turn`. This covers the privacy review, every breaker open, configuration and no
     time left. #458 told the breaker about every exception.
   - An invalid model response tells the breaker the provider answered.
+- **Per invoke, not per send (LAI-09's change request at `c357b8b9`).** One invoke can be
+  several billed sends: botocore retries, and the router's fallback after a timeout, throttle or
+  outage. `send_counts(client)` gives two numbers: the sends that may precede the answer, and
+  the most sends possible. It uses each target's own `max_attempts`, at least
+  `LAI_AI_MAX_ATTEMPTS`.
+  - A failure is charged the bound times the most sends.
+  - An answer is charged the reported counts plus the bound times the sends that may have
+    preceded it.
+  - Tests: the first target times out and the second answers; both fail; a target's own
+    attempt count; retries that may have preceded an answer.
+  - Reverting to a single-send bound fails 5 tests.
+  - With `apps/ai/tests/test_provider_routing.py` added to the suites: **550 passed**.
 - **(2)** `StaffModelSpend.record_key` is now `<seed>:<quest>`.
 - **(3)** `optional_pool()` is computed once per assembly.
 - **Tests:**
