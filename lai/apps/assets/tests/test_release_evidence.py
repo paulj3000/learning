@@ -125,7 +125,24 @@ def test_only_quarantined_declared_assets_lack_archived_evidence():
 
 def test_the_licence_findings_are_unchanged():
     flagged = {(r["asset_id"], r["reason"]) for r in declared_pack_rows() if r["reason"]}
-    assert flagged == {("feather", "quarantined"), ("npc-pip-pirate", "quarantined")}
+    nature = {  # the Quaternius nature pack, quarantined by ASSET-LIC-07 (OD-18)
+        f"nature-{kind}"
+        for kind in (
+            "bush-small",
+            "bush-medium",
+            "bush-large",
+            "flower-tropical-yellow",
+            "flower-tropical-blue",
+            "flower-tropical-pink",
+            "flower-tropical-purple",
+            "grass-short",
+            "grass-medium",
+            "grass-tall",
+        )
+    }
+    assert flagged == {("feather", "quarantined"), ("npc-pip-pirate", "quarantined")} | {
+        (asset_id, "quarantined") for asset_id in nature
+    }
 
 
 def test_release_evidence_lists_every_row_and_counts_them():
@@ -133,13 +150,13 @@ def test_release_evidence_lists_every_row_and_counts_them():
     summary = document["summary"]
     assert summary["declared"] == 64
     assert summary[EVIDENCE_REASON] == len(document["declared"]) == 12  # ASSET-LIC-12
-    assert summary["flagged"] == 2  # the licence verdict is the same as without the option
+    assert summary["flagged"] == 12  # the licence verdict is the same as without the option
 
 
 def test_without_the_option_the_report_is_as_before():
     document = declared()
     assert EVIDENCE_REASON not in document["summary"]
-    assert len(document["declared"]) == document["summary"]["flagged"] == 2
+    assert len(document["declared"]) == document["summary"]["flagged"] == 12
 
 
 def test_the_text_report_names_what_is_missing():

@@ -100,7 +100,23 @@ captures are in
 | `nature-wood-log` | Wood Log, https://poly.pizza/m/L4E32Wee6C | `7c3489a6...03844` | v1 |
 | `nature-wood-log-moss` | Wood Log with Moss, https://poly.pizza/m/nwsYvcI0bC | `d148deb2...5b0` | v1 |
 | `prop-wood-pile` | Wood, https://poly.pizza/m/ajBNpMsQ8z | `9ef528dc...1f8d8` | v1 |
-| `nature-bush-small`, `nature-bush-medium`, `nature-bush-large`; `nature-flower-tropical-yellow`, `nature-flower-tropical-blue`, `nature-flower-tropical-pink`, `nature-flower-tropical-purple`; `nature-grass-short`, `nature-grass-medium`, `nature-grass-tall` | Ultimate Stylized Nature Pack, https://quaternius.com/packs/ultimatestylizednature.html and https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr | `MapleTree_5_2.zip` `0c0f285b...89` with `png.zip` `9e0ec154...cd4` | v1 each |
+| `nature-bush-small`, `nature-bush-medium`, `nature-bush-large`; `nature-flower-tropical-yellow`, `nature-flower-tropical-blue`, `nature-flower-tropical-pink`, `nature-flower-tropical-purple`; `nature-grass-short`, `nature-grass-medium`, `nature-grass-tall` | Ultimate Stylized Nature Pack, https://quaternius.com/packs/ultimatestylizednature.html and https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr | `MapleTree_5_2.zip` `0c0f285b...89` with `png.zip` `9e0ec154...cd4` | v1 each locally. **Quarantined and replaced** (owner decision OD-18, ASSET-LIC-07, 2026-12-12): see below |
+
+**Nature pack replaced (owner decision OD-18, ASSET-LIC-07, 2026-12-12).** The licence audit
+(#407, C2) found no verifiable licence for the ten bushes, flowers and grass: where and when the
+zips were taken is not recorded, and the only `License.txt` supplied with them names another pack
+("Ultimate Platformer Pack"). So:
+- all ten ids are on `licences.QUARANTINED`: no path publishes a version of them;
+- Treasure Cove draws ten **generated** stand-ins instead (`foliage-bush-small`, `-medium`,
+  `-large`; `foliage-flower-yellow`, `-blue`, `-pink`, `-purple`; `foliage-grass-short`,
+  `-medium`, `-tall`), written by `scripts/generate-world-assets.ts` and bundled in
+  `react/public/models/` (original, no third-party licence);
+- each has the height of the model it replaces and fits the radius the cove spaces it by, so the
+  138 placements are unchanged apart from their asset ids (`treasure_cove_layout.json`, layout
+  version 11). Vegetation has no colliders, so where a child can walk is unchanged;
+- nothing is deleted: the pack declarations stay in `model_packs.py`. If the owner later archives
+  evidence that the pack was CC0 when taken, reverting is the vegetation ids and the quarantine
+  entries.
 
 **Recorded per definition** (`ContentAsset.source.provenance`) and, for the barrel, logs and
 vegetation, per version (`AssetVersion.metadata.provenance`, frozen at publication):
@@ -434,8 +450,6 @@ document's listening checklist.
 | `react/public/models/kenney-rock-small.glb` | Kenney Fantasy Town Kit 2.0, `Models/GLB format/rock-small.glb` | CC0 1.0 Universal | None |
 | `react/public/models/kenney-tree-large.glb` | Kenney Castle Kit 2.0, `Models/GLB format/tree-large.glb` | CC0 1.0 Universal | None |
 | `react/public/models/kenney-tree-small.glb` | Kenney Castle Kit 2.0, `Models/GLB format/tree-small.glb` | CC0 1.0 Universal | None |
-| `react/public/models/npc-harbor-master.gltf` | Quaternius Ultimate Modular Men (Feb 2022), `Individual Characters/glTF/Worker.gltf` | CC0 1.0 Universal | None |
-| `react/public/models/npc-professor-ticktock.gltf` | Quaternius Ultimate Modular Men (Feb 2022), `Individual Characters/glTF/Suit.gltf` | CC0 1.0 Universal | None |
 | `content/models/npc-pip-pirate.glb` (Django asset `npc-pip-pirate`; not bundled; **not shippable until the owner supplies provenance**) | Supplied by the owner as Mixamo motion files, merged onto one skinned mesh (`docs/NPC_MANAGER_QA_REPORT.md`). The mesh appears to be Tripo AI output (see "npc-pip-pirate provenance" below) | **Not recorded.** The owner must confirm the character's source and licence, and Mixamo's terms for the animations. Quarantined since 2026-12-07 (D-LIC-2): no version can be published, and Pip uses `npc-pip` | Unknown until confirmed |
 
 **Source:** Kay Lousberg, KayKit Dungeon Remastered.
@@ -630,9 +644,20 @@ are still on disk, so reverting is three urls.
 CC0 evidence and a retrieval date (2026-09-09) after quaternius.com moved to the non-CC0 QAL. No
 scene uses either model now: the Harbor Master wears the generated `npc-pip`, Professor Ticktock
 the generated `npc-quill`, and Professor Orion `npc-pip` (Quill already stands in the castle).
-The files and manifest entries are kept, so restoring them is a reference change once the owner
-archives the evidence (OD-7). The files are still in `react/public/models/`, so the site still
-serves them at their URLs; leaving the bundle is a separate owner decision.
+**Removed (ASSET-LIC-09, owner decision OD-22, 2026-12-13).** The owner chose #395 step A11
+option B: the two files and their manifest entries are gone, so the site no longer serves them.
+- The rig tests (`cloneAsset.test.ts`, `characterImports.test.ts`, and one case in
+  `createLocationEngine.test.ts`) now use an original rigged test character,
+  `react/src/test/fixtures/models/rigged-test-character.gltf`. It is written by
+  `scripts/generate-rigged-test-character.ts`, is a test fixture only, and never ships.
+- `scripts/import-character-assets.ts` imports nothing now (`CHARACTERS` is empty). Its pruning
+  is kept for a future rigged import with OD-7 evidence.
+- Django rows are not deleted: the content import never deletes. A database seeded before #413
+  still has Orion's variant on `npc-professor-ticktock` until deploy step A9 runs, and that file
+  is gone after this change. So A9 runs before, or in the same window as, the first site build
+  without the files.
+- Restoring them now means a new import with archived evidence from before the QAL (OD-7), not a
+  reference change.
 
 Before the withdrawal, `npc-harbor-master` and `npc-professor-ticktock` were placed by
 `clockworkHarborScene.ts` at the two spots in `NPC_SPOTS`, and `npc-professor-ticktock`
