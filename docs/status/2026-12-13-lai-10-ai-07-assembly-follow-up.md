@@ -1,8 +1,9 @@
 ## LAI-AI-07 assembly follow-up: Bedrock content layout, conservative charge (2026-12-13)
 
-**Status:** Development Complete, awaiting LAI-09's review. LAI-10, branch
-`feature/LAI-10-ai-07-assembly-follow-up`. It follows #458; LAI-09's non-blocking notes and the
-manager's ruling on (1). Not owner accepted.
+**Status:** Development Complete, awaiting LAI-09's re-review. LAI-10, added to #458 itself
+(branch `feature/LAI-10-ai-07-quest-assembly`, on top of `68c19ca2`). The manager held #458 so
+that `main` never carries the content defect (option b). It covers LAI-09's non-blocking notes
+and the manager's ruling on (1). Not owner accepted.
 
 - **Fix found while doing (1): the request's content layout.**
   - In #458, assembly sent `ModelRequest.content` as a plain string, though the field is a
@@ -34,4 +35,7 @@ manager's ruling on (1). Not owner accepted.
     | The not-sent handling | 3 |
 
   - `ruff` clean.
+  - **Regression proof:** with `assembly.py` as at `68c19ca2`, the content-layout and
+    not-sent tests fail (5 failed, including
+    `AttributeError: 'str' object has no attribute 'assessed'` in `converse_arguments`).
 - **Deferred to merge readiness:** CI and the full gates. No AWS call was made.
