@@ -8,6 +8,9 @@ reviews and publishes in Django Admin (ADR-047). No child sees a plan, and nothi
 
 `validate_quest_plan(plan, child, catalog_version)` returns every reason the plan is refused for
 this child, as `PlanIssue(path, code)` with a closed `code`; empty means valid. It never raises.
+`validate_band_plan(plan, band, catalog_version)` is the same check for any child of `band` at
+the start of play (no world changes): the only context AI-07 assembly uses for a draft, so every
+destination in a published plan is open to every child of the band from the start.
 
 The plan (`lai.quest-plan` v1) is the content quest record (`quests.json` shape) of the authored
 quest it revises, plus provenance:
@@ -62,6 +65,7 @@ from apps.core.content_status import ContentStatus
 from apps.game_sessions.destination_access import ChildAccess
 from apps.regions import puzzles
 from apps.regions.models import AreaPuzzle
+from apps.users.models import AgeBand
 
 from .services import PROVABLE_OBJECTIVES
 
@@ -147,6 +151,8 @@ CONDITION_KEYS = {
     "OBJECTIVE_COMPLETED": {"objectiveId"},
 }
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
+#: The age bands a band-start check accepts.
+BANDS = frozenset(AgeBand.values)
 SEED = re.compile(r"^[0-9a-f]{16,64}$")
 
 
@@ -163,9 +169,9 @@ def current_catalog_version() -> str:
 
 
 class _Check:
-    def __init__(self, child, catalog_version: str):
+    def __init__(self, child, catalog_version: str, band: str | None = None):
         self.child = child
-        self.band = child.age_band
+        self.band = child.age_band if child is not None else band
         self.catalog_version = catalog_version
         self.issues: list[PlanIssue] = []
         self._access: ChildAccess | None = None
@@ -180,7 +186,11 @@ class _Check:
     @property
     def access(self) -> ChildAccess:
         if self._access is None:
-            self._access = ChildAccess(self.child)
+            self._access = (
+                ChildAccess(self.child)
+                if self.child is not None
+                else ChildAccess.band_start(self.band)
+            )
         return self._access
 
     # --- shape helpers ----------------------------------------------------------------------
@@ -296,7 +306,19 @@ def validate_quest_plan(plan: object, child, catalog_version: str) -> list[PlanI
 
     Every value is type-checked before it is compared or hashed. As a backstop, a TypeError or
     ValueError from a value no rule anticipated is reported as a SHAPE issue at the root."""
-    check = _Check(child, catalog_version)
+    return _run(_Check(child, catalog_version), plan, catalog_version)
+
+
+def validate_band_plan(plan: object, band: str, catalog_version: str) -> list[PlanIssue]:
+    """`validate_quest_plan` for any child of `band` at the start of play: no world changes, so a
+    destination opened only by a world change is refused (`DESTINATION_NOT_OPEN`). Never raises.
+    The only context AI-07 assembly uses for a draft (manager ruling, 2026-12-13)."""
+    if not isinstance(band, str) or band not in BANDS:
+        return [PlanIssue("", "AGE_BAND")]
+    return _run(_Check(None, catalog_version, band), plan, catalog_version)
+
+
+def _run(check: _Check, plan: object, catalog_version: str) -> list[PlanIssue]:
     try:
         return _validate(check, plan, catalog_version)
     except (TypeError, ValueError):

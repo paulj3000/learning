@@ -330,6 +330,16 @@ def _circuit_open(client) -> bool:
     return circuit.is_open(_breaker_client(client))
 
 
+def breaker_open(client) -> bool:
+    """`_circuit_open` for a staff caller outside `run_turn` (LAI-AI-07 assembly)."""
+    return _circuit_open(client)
+
+
+def record_breaker(client, failure_category: str | None) -> None:
+    """`_record` for a staff caller outside `run_turn` (LAI-AI-07 assembly)."""
+    _record(client, failure_category)
+
+
 def _record(client, failure_category: str | None) -> None:
     """Tells the breaker one call's outcome, unless the router already told each target's."""
     if isinstance(client, RoutedModelClient) and client.breaker is not None:

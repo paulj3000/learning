@@ -74,6 +74,18 @@ class ChildAccess:
         self.keys = world_change_keys(child)
         self.seasons = SeasonalIndex()
 
+    @classmethod
+    def band_start(cls, band: str) -> ChildAccess:
+        """The decisions for any child of `band` who has changed nothing yet: no world changes,
+        so only what is open from the start is open. Reads no child (LAI-AI-07 assembly: a
+        draft quest is checked against the start of play for every band it serves)."""
+        access = cls.__new__(cls)
+        access.child = None
+        access.band = band
+        access.keys = set()
+        access.seasons = SeasonalIndex()
+        return access
+
     def island(self, world: World) -> Access | None:
         if (
             not world.active

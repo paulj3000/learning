@@ -1,0 +1,503 @@
+"""AI-07 quest assembly (LAI-AI-07; plan tests T7-3 to T7-7; OD-29; manager rulings 2026-12-13).
+
+T7-3: candidates are authored parts only, each valid in the band-start context for every band.
+T7-4: one model choice through the Question Studio staff path; every fallback gives the first
+      valid candidate; at most one call per assembly; no AIInteractionAudit row.
+T7-5: a draft `Quest` revision (never published), with its provenance; EDIT permission, deny by
+      default, in the service and the admin action.
+T7-6: the copy is authored: the model returns an id only, and no model text is stored.
+T7-7: no child data reaches the prompt; different seeds give different plans.
+Real content export; the fake model; no AWS.
+"""
+
+import copy
+import logging
+import uuid
+
+import pytest
+from django.contrib.admin.sites import AdminSite
+from django.contrib.auth.models import Permission
+from django.core.exceptions import PermissionDenied
+from django.test import Client, RequestFactory
+
+from apps.ai.models import AIInteractionAudit, AIServiceControl
+from apps.ai.providers import override_model_client
+from apps.ai.providers.base import ProviderError
+from apps.ai.providers.fake import GUARDRAIL_BLOCK, FakeModelClient
+from apps.catalog import authoring
+from apps.catalog.admin import QuestAdmin
+from apps.catalog.models import ContentRevision, Quest, RevisionStatus
+from apps.quests import assembly
+from apps.quests.plan_validator import (
+    VALIDATOR_VERSION,
+    current_catalog_version,
+    reference,
+    validate_band_plan,
+)
+from apps.users.models import ADMIN_ONLY_SUB_PREFIX, ParentAccount
+
+pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
+
+#: Serves PATHFINDER and EXPLORER, and has six valid candidates in the real content.
+BASE = "the-volcano-awakens"
+SEED = "0123456789abcdef"
+OTHER_SEED = "fedcba9876543210"
+QUESTS = "/admin/catalog/quest/"
+
+
+@pytest.fixture
+def content():
+    from apps.catalog.importer import import_content
+
+    import_content()
+    return current_catalog_version()
+
+
+@pytest.fixture
+def base(content):
+    return Quest.objects.get(slug=BASE)
+
+
+def person(name, *codenames, staff=True, active=True, superuser=False):
+    account = ParentAccount.objects.create(
+        cognito_sub=f"{ADMIN_ONLY_SUB_PREFIX}{name}-{uuid.uuid4()}",
+        admin_username=f"{name[:12]}-{uuid.uuid4().hex[:8]}",
+        is_staff=staff,
+        is_active=active,
+        is_superuser=superuser,
+    )
+    for codename in codenames:
+        account.user_permissions.add(Permission.objects.get(codename=codename))
+    return ParentAccount.objects.get(pk=account.pk)  # a fresh permission cache
+
+
+@pytest.fixture
+def editor():
+    return person("editor", "edit_content_draft")
+
+
+@pytest.fixture
+def model():
+    """model(*scripted) installs a FakeModelClient for the assembly route and returns it."""
+    contexts = []
+
+    def install(*responses):
+        client = FakeModelClient(responses)
+        context = override_model_client(client)
+        context.__enter__()
+        contexts.append(context)
+        return client
+
+    yield install
+    for context in reversed(contexts):
+        context.__exit__(None, None, None)
+
+
+def drafts(quest):
+    return ContentRevision.objects.filter(
+        record_key=quest.slug, kind="quest", status=RevisionStatus.DRAFT
+    )
+
+
+def added(candidate, body):
+    """The one objective `candidate` adds to `body` (the base quest's published body)."""
+    before = {o["id"] for s in body["stages"] for o in s["objectives"]}
+    (extra,) = [
+        o for s in candidate.body["stages"] for o in s["objectives"] if o["id"] not in before
+    ]
+    return extra
+
+
+# --- T7-3: candidates from authored parts, valid at the start of play for every band ----------
+
+
+class TestCandidates:
+    def test_there_are_several_and_each_is_valid_for_every_band(self, base, content):
+        found = assembly.candidates(base, SEED, content)
+        assert 2 <= len(found) <= assembly.MAX_CANDIDATES
+        for candidate in found:
+            for band in base.age_bands:
+                assert validate_band_plan(candidate.plan, band, content) == []
+
+    def test_each_adds_exactly_one_authored_optional_objective(self, base, content):
+        body = authoring.current_body(base)
+        authored = {
+            reference(o)
+            for q in Quest.objects.filter(active=True)
+            for s in q.source["stages"]
+            for o in s["objectives"]
+            if o.get("optional") is True
+        }
+        for candidate in assembly.candidates(base, SEED, content):
+            extra = added(candidate, body)
+            assert extra == candidate.objective
+            assert extra["optional"] is True and reference(extra) in authored
+            # Everything else is the base quest's body, consequences included.
+            rest = copy.deepcopy(candidate.body)
+            for stage in rest["stages"]:
+                stage["objectives"] = [o for o in stage["objectives"] if o["id"] != extra["id"]]
+            assert rest == body
+
+    def test_the_authored_consequences_are_kept_in_the_body_and_absent_from_the_plan(
+        self, base, content
+    ):
+        (candidate, *_) = assembly.candidates(base, SEED, content)
+        body = authoring.current_body(base)
+        assert candidate.body["completion"] == body["completion"]
+        assert [s.get("worldChanges") for s in candidate.body["stages"]] == [
+            s.get("worldChanges") for s in body["stages"]
+        ]
+        text = str(candidate.plan)
+        assert "worldChanges" not in text and "setsNpcMemoryFlags" not in text
+
+    def test_the_same_seed_gives_the_same_candidates(self, base, content):
+        one = assembly.candidates(base, SEED, content)
+        two = assembly.candidates(base, SEED, content)
+        assert [c.body for c in one] == [c.body for c in two]
+
+    def test_a_candidate_invalid_for_one_band_is_dropped(self, base, content, monkeypatch):
+        bands = base.age_bands
+        real = assembly.validate_band_plan
+
+        def refuse_explorers(plan, band, version):
+            return ["refused"] if band == "EXPLORER" else real(plan, band, version)
+
+        monkeypatch.setattr(assembly, "validate_band_plan", refuse_explorers)
+        assert "EXPLORER" in bands
+        assert assembly.candidates(base, SEED, content) == []
+
+    def test_no_candidate_means_no_draft_and_no_call(self, base, editor, model, monkeypatch):
+        fake = model()
+        monkeypatch.setattr(assembly, "candidates", lambda *a: [])
+        with pytest.raises(assembly.AssemblyRefused) as refused:
+            assembly.assemble(base, user=editor, seed=SEED)
+        assert refused.value.code == "NO_CANDIDATE"
+        assert fake.requests == [] and not drafts(base).exists()
+
+    def test_no_catalog_means_no_draft(self, editor):
+        quest = Quest(slug="nothing")
+        with pytest.raises(assembly.AssemblyRefused) as refused:
+            assembly.assemble(quest, user=editor, seed=SEED)
+        assert refused.value.code == "NO_CATALOG"
+
+    @pytest.mark.parametrize("seed", ["short", "NOT-HEX-0123456789", "0123456789ABCDEF"])
+    def test_a_malformed_seed_is_refused(self, base, editor, seed):
+        with pytest.raises(assembly.AssemblyRefused) as refused:
+            assembly.assemble(base, user=editor, seed=seed)
+        assert refused.value.code == "SEED"
+
+
+# --- T7-4: one model choice through the staff path, and every fallback --------------------------
+
+
+class TestModelChoice:
+    def test_the_model_picks_one_candidate(self, base, content, editor, model):
+        found = assembly.candidates(base, SEED, content)
+        fake = model({"candidateId": found[1].id})
+        draft = assembly.assemble(base, user=editor, seed=SEED)
+        assert len(fake.requests) == 1
+        assert draft.body == found[1].body
+        assert f"choice AI {found[1].id};" in draft.note
+
+    def test_the_request_offers_only_the_valid_candidate_ids(self, base, content, editor, model):
+        found = assembly.candidates(base, SEED, content)
+        fake = model()
+        assembly.assemble(base, user=editor, seed=SEED)
+        (request,) = fake.requests
+        assert request.route == assembly.ROUTE
+        enum = request.output_schema["properties"]["candidateId"]["enum"]
+        assert enum == [c.id for c in found]
+        assert request.fake_hints == {"candidateIds": enum}
+
+    def first_fallback(self, base, content, editor, reason, calls, monkeypatch):
+        logged = []
+        monkeypatch.setattr(assembly, "_log", lambda *a, **fields: logged.append(fields))
+        found = assembly.candidates(base, SEED, content)
+        draft = assembly.assemble(base, user=editor, seed=SEED)
+        assert draft.body == found[0].body
+        assert f"choice FALLBACK {found[0].id};" in draft.note
+        (fields,) = logged
+        assert (fields["reason"], fields["called"]) == (reason, calls == 1)
+        return draft
+
+    def test_ai_off_gives_the_first_candidate(self, base, content, editor, settings, monkeypatch):
+        settings.LAI_AI_PROVIDER = "disabled"
+        self.first_fallback(base, content, editor, "AI_OFF", 0, monkeypatch)
+
+    def test_the_kill_switch_gives_the_first_candidate_without_a_call(
+        self, base, content, editor, model, monkeypatch
+    ):
+        AIServiceControl.objects.create(pk=1, model_calls_enabled=False)
+        fake = model()
+        self.first_fallback(base, content, editor, "KILL_SWITCH", 0, monkeypatch)
+        assert fake.requests == []
+
+    def test_studio_switched_off_gives_the_first_candidate_without_a_call(
+        self, base, content, editor, model, monkeypatch
+    ):
+        from apps.question_studio.models import StudioLimits
+
+        limits = StudioLimits.current()
+        limits.generation_enabled = False
+        limits.save()
+        fake = model()
+        self.first_fallback(base, content, editor, "STUDIO_DISABLED", 0, monkeypatch)
+        assert fake.requests == []
+
+    def test_an_exhausted_staff_token_cap_gives_the_first_candidate_without_a_call(
+        self, base, content, editor, model, monkeypatch
+    ):
+        from apps.question_studio.models import StudioLimits
+
+        limits = StudioLimits.current()
+        limits.max_tokens_per_day = 0
+        limits.save()
+        fake = model()
+        self.first_fallback(base, content, editor, "TOKEN_CAP", 0, monkeypatch)
+        assert fake.requests == []
+
+    def test_an_open_breaker_gives_the_first_candidate_without_a_call(
+        self, base, content, editor, model, monkeypatch
+    ):
+        fake = model()
+        monkeypatch.setattr(assembly, "breaker_open", lambda client: client is fake)
+        self.first_fallback(base, content, editor, "CIRCUIT_OPEN", 0, monkeypatch)
+        assert fake.requests == []
+
+    @pytest.mark.parametrize(
+        ("reply", "reason"),
+        [
+            ({"candidateId": "c99"}, "INVALID_CHOICE"),
+            ({"candidateId": 2}, "INVALID_CHOICE"),
+            ({"candidateId": None}, "INVALID_CHOICE"),
+            ({"candidateId": "c2", "spokenText": "Hello"}, "INVALID_CHOICE"),
+            ({}, "INVALID_CHOICE"),
+            ("c2", "INVALID_CHOICE"),
+            (None, "INVALID_CHOICE"),
+            (ProviderError(), "PROVIDER_ERROR"),
+            (RuntimeError("provider bug"), "PROVIDER_ERROR"),
+        ],
+        ids=repr,
+    )
+    def test_an_invalid_reply_or_failure_gives_the_first_candidate_after_one_call(
+        self, base, content, editor, model, reply, reason, monkeypatch
+    ):
+        fake = model(reply)
+        self.first_fallback(base, content, editor, reason, 1, monkeypatch)
+        assert len(fake.requests) == 1
+
+    def test_a_guardrail_block_gives_the_first_candidate(
+        self, base, content, editor, model, monkeypatch
+    ):
+        fake = model(GUARDRAIL_BLOCK)
+        self.first_fallback(base, content, editor, "GUARDRAIL", 1, monkeypatch)
+        assert len(fake.requests) == 1
+
+    def test_one_candidate_needs_no_call(self, base, content, editor, model, monkeypatch):
+        (first, *_) = assembly.candidates(base, SEED, content)
+        monkeypatch.setattr(assembly, "candidates", lambda *a: [first])
+        fake = model()
+        draft = assembly.assemble(base, user=editor, seed=SEED)
+        assert fake.requests == [] and draft.body == first.body
+
+    def test_never_more_than_one_call_and_never_a_child_audit_row(
+        self, base, content, editor, model
+    ):
+        fake = model(ProviderError(), {"candidateId": "c2"})
+        assembly.assemble(base, user=editor, seed=SEED)
+        assert len(fake.requests) == 1
+        assert not AIInteractionAudit.objects.exists()
+
+    def test_a_failed_call_is_told_to_the_breaker(self, base, content, editor, model, monkeypatch):
+        told = []
+        fake = model(ProviderError())
+        monkeypatch.setattr(assembly, "record_breaker", lambda c, cat: told.append((c, cat)))
+        assembly.assemble(base, user=editor, seed=SEED)
+        assert told == [(fake, ProviderError.category)]
+
+
+# --- T7-5: a draft, never published, with its provenance -------------------------------------
+
+
+class TestDraft:
+    def test_it_is_a_draft_and_nothing_is_published(self, base, content, editor, model):
+        model()
+        published = base.published_revision_id
+        before = copy.deepcopy(base.source)
+        draft = assembly.assemble(base, user=editor, seed=SEED)
+        base.refresh_from_db()
+        assert draft.status == RevisionStatus.DRAFT
+        assert draft.validation_report == []
+        assert draft.created_by == editor and draft.published_at is None
+        assert base.published_revision_id == published and base.source == before
+
+    def test_the_note_records_the_provenance(self, base, content, editor, model):
+        model()
+        draft = assembly.assemble(base, user=editor, seed=SEED)
+        for part in (
+            f"base {BASE};",
+            f"seed {SEED};",
+            f"catalog {content};",
+            f"validator v{VALIDATOR_VERSION};",
+            "plan v1;",
+        ):
+            assert part in draft.note
+        assert len(draft.note) <= 300
+
+    def test_an_administrator_publishes_it_through_the_usual_step(
+        self, base, content, editor, model
+    ):
+        model()
+        draft = assembly.assemble(base, user=editor, seed=SEED)
+        approver = person("approver", "edit_content_draft", "publish_content")
+        authoring.publish(draft, user=approver)
+        base.refresh_from_db()
+        assert base.source["stages"] == draft.body["stages"]
+
+    def test_the_log_line_holds_ids_versions_outcome_and_tokens_only(
+        self, base, content, editor, model, caplog
+    ):
+        found = assembly.candidates(base, SEED, content)
+        model({"candidateId": found[1].id})
+        with caplog.at_level(logging.INFO, logger="lai.ai.assembly"):
+            assembly.assemble(base, user=editor, seed=SEED)
+        (record,) = [r for r in caplog.records if r.name == "lai.ai.assembly"]
+        fields = record.assembly
+        assert set(fields) <= {
+            "baseQuestId",
+            "seed",
+            "catalogVersion",
+            "validatorVersion",
+            "planVersion",
+            "promptVersion",
+            "outcome",
+            "reason",
+            "candidates",
+            "called",
+            "model_id",
+            "input_tokens",
+            "output_tokens",
+            "revision",
+        }
+        assert fields["outcome"] == "DRAFT_AI" and fields["called"] is True
+        logged = str(fields) + record.getMessage()
+        assert found[1].objective["label"] not in logged
+        assert assembly.SYSTEM_PROMPT[:40] not in logged
+
+
+class TestPermission:
+    @pytest.mark.parametrize(
+        "user",
+        [
+            None,
+            "no-permission",
+            "inactive",
+            "not-staff",
+        ],
+    )
+    def test_without_edit_permission_nothing_is_called_or_written(self, base, model, user):
+        users = {
+            None: None,
+            "no-permission": lambda: person("plain"),
+            "inactive": lambda: person("gone", "edit_content_draft", active=False),
+            "not-staff": lambda: person("out", "edit_content_draft", staff=False),
+        }
+        account = users[user]() if users[user] else None
+        fake = model()
+        with pytest.raises(authoring.NotPermitted):
+            assembly.assemble(base, user=account, seed=SEED)
+        assert fake.requests == [] and not drafts(base).exists()
+
+
+class TestAdminAction:
+    def post(self, client, quests):
+        return client.post(
+            QUESTS,
+            {"action": "assemble_draft", "_selected_action": [q.pk for q in quests], "index": 0},
+        )
+
+    def client_for(self, account):
+        client = Client()
+        client.force_login(account, backend="apps.users.backends.AdminPasswordBackend")
+        return client
+
+    def test_anonymous_is_sent_to_log_in_and_nothing_is_made(self, base, model):
+        fake = model()
+        response = self.post(Client(), [base])
+        assert response.status_code == 302 and "/login/" in response["Location"]
+        assert fake.requests == [] and not drafts(base).exists()
+
+    def test_staff_without_edit_permission_is_not_offered_the_action(self, base, model):
+        fake = model()
+        client = self.client_for(person("viewer"))
+        page = client.get(QUESTS)
+        assert page.status_code == 200
+        assert "assemble_draft" not in page.content.decode()
+        self.post(client, [base])
+        assert fake.requests == [] and not drafts(base).exists()
+
+    def test_calling_the_action_without_permission_is_forbidden(self, base, model):
+        fake = model()
+        request = RequestFactory().post(QUESTS)
+        request.user = person("viewer")
+        with pytest.raises(PermissionDenied):
+            QuestAdmin(Quest, AdminSite()).assemble_draft(request, Quest.objects.filter(pk=base.pk))
+        assert fake.requests == [] and not drafts(base).exists()
+
+    def test_an_editor_makes_a_draft(self, base, editor, model):
+        model()
+        client = self.client_for(editor)
+        assert "assemble_draft" in client.get(QUESTS).content.decode()
+        response = self.post(client, [base])
+        assert response.status_code == 302
+        (draft,) = drafts(base)
+        assert draft.created_by == editor and draft.status == RevisionStatus.DRAFT
+
+    def test_too_many_quests_at_once_makes_nothing(self, base, editor, model):
+        fake = model()
+        many = list(Quest.objects.filter(active=True)[: assembly.MAX_PER_ACTION + 1])
+        assert len(many) > assembly.MAX_PER_ACTION
+        self.post(self.client_for(editor), many)
+        assert (
+            fake.requests == []
+            and not ContentRevision.objects.filter(
+                status=RevisionStatus.DRAFT, created_by=editor
+            ).exists()
+        )
+
+
+# --- T7-6 and T7-7: authored copy, no child data, seeds vary -----------------------------------
+
+
+class TestCopyAndPrivacy:
+    def test_the_model_returns_an_id_and_no_model_text_is_stored(
+        self, base, content, editor, model
+    ):
+        found = assembly.candidates(base, SEED, content)
+        model({"candidateId": found[1].id})
+        draft = assembly.assemble(base, user=editor, seed=SEED)
+        extra = added(found[1], authoring.current_body(base))
+        source = {
+            o["id"]: o["label"]
+            for q in Quest.objects.filter(active=True)
+            for s in q.source["stages"]
+            for o in s["objectives"]
+        }
+        assert extra["label"] == source[extra["id"]]  # the authored label, unchanged
+        assert draft.body == found[1].body
+
+    def test_no_child_data_reaches_the_prompt(self, base, content, editor, model, families):
+        fake = model()
+        assembly.assemble(base, user=editor, seed=SEED)
+        (request,) = fake.requests
+        sent = request.system_prompt + request.content + str(request.fake_hints)
+        for child in (families.a1, families.a2, families.b1, families.b2):
+            assert child.nickname not in sent
+            assert str(child.pk) not in sent
+        assert str(editor.pk) not in sent and editor.admin_username not in sent
+        assert "child" not in assembly.assemble.__code__.co_varnames  # no child argument
+
+    def test_different_seeds_give_different_plans(self, base, content):
+        one = [c.body for c in assembly.candidates(base, SEED, content)]
+        two = [c.body for c in assembly.candidates(base, OTHER_SEED, content)]
+        assert one != two
