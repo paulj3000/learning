@@ -1,7 +1,7 @@
 # Cross-realm validation and consolidated gameplay defect register (LAI-14-XRV-02)
 
 Status: **Validation record, 2026-12-13.** Owner: LAI-14 (cross-realm validation), under the
-owner's Engine Completion Directive of 2026-12-13. Baseline `main` `66d91987`. Headless checks
+owner's Engine Completion Directive of 2026-12-13. Baseline `main` `66d91987`, brought up to `0dcc4d5b` (#417 merged) on the same day. Headless checks
 only. The browser steps are the owner's, in the realm-walkthrough section of the Owner QA package
 (`docs/qa/ENGINE_BEHAVIOUR_OWNER_QA.md`, #386). Nothing here is an owner acceptance.
 
@@ -25,7 +25,7 @@ Dimensions:
 | **OJ** | Optional jumps stay optional: a required step never needs a jump; jump-only places hold only optional pickups | The same validators. The walk grid never jumps, and a required step needs a non-jump route. Optional pickups are checked against the content: no reward rule, no quest step |
 | **CR** | Checkpoints and respawn | Server realms: `test/crossRealm/checkpointRespawn.test.ts`. Source locations: **new** `test/crossRealm/sourceCheckpoints.engine.test.ts` |
 | **SA** | Server-authoritative progression and reward claims | `test/crossRealm/serverCompletion.test.tsx` (client side) and the realm's Django play tests (server side, listed in section 3) |
-| **LV** | Progress survives layout-version changes | Treasure Cove: `test_treasure_cove_layout_upgrade.py` (#417, versions 10 to 11, vegetation ids) and **new** `test_treasure_cove_boulder_upgrade.py` (#400, version 10 to `LAYOUT_VERSION`, grove boulders). No other realm has a layout-version change pending in this candidate (section 2, note 4) |
+| **LV** | Progress survives layout-version changes | Treasure Cove: `test_treasure_cove_layout_upgrade.py` (#417, versions 10 to 11, vegetation ids) and **new** `test_treasure_cove_boulder_upgrade.py` (#400, versions 10 and 11 to 12, grove boulders). No other realm has a layout-version change pending in this candidate (section 2, note 4) |
 
 Results on `66d91987`, plus the named PRs where they change the result:
 
@@ -58,9 +58,9 @@ walked it.
 |---|---|---|---|---|---|---|
 | X1 | Treasure Cove | The required hidden chest in Palm Tree Grove has no walking way in at least 1 m wide. Grove boulders 0 and 1 narrow the bush ring's 1.10 m opening to 0.83 m and 0.72 m | P1, required route | `KUKP3z3S` (LAI-14-XRV-01) | #400: boulders move 1 m south | Open; allowlisted in `crossRealmNavigation.test.ts` as `defect` with the card, removed by #400 |
 | X2 | Treasure Cove | Boulder 1's collider cuts 0.38 m across the flower trail to the hidden chest. A child following the clue must steer round a rock | P0 by owner decision OD-14 | `KUKP3z3S` | #400: boulder 1 moves 0.81 m south-west; a new test keeps every solid 0.39 m from every path | Open. Not caught by the navigation validator (the chest stays reachable), so it was never allowlisted. Now caught by `test_a_child_can_walk_every_path_past_every_solid` (#400) |
-| X3 | Storykeeper Castle (Pathfinder) | Illustration Studio: the 0.3 m red and blue pads seal the only walk to the painted wall (`castle-painted-words` and its replay) | Required route | LAI-NAV-02b (`Oi23uXF2`) | #314: those pads become 0.2 m | Open. **Allowlisted under the validator card (NAV-ENGINE-01) rather than as a defect.** Reclassified here. With #314 merged on `66d91987` the entries no longer occur |
+| X3 | Storykeeper Castle (Pathfinder) | Illustration Studio: the 0.3 m red and blue pads seal the only walk to the painted wall (`castle-painted-words` and its replay) | Required route | LAI-NAV-02b (`Oi23uXF2`) | #314: those pads become 0.2 m | Open (#314 not merged). **Allowlisted under the validator card (NAV-ENGINE-01) rather than as a defect.** Reclassified here. On a local merge of #314 (`19d6f66f`) with `0dcc4d5b` the entries no longer occur; LAI-14 peer review approves #314 (2026-12-13) |
 | X4 | Storykeeper Castle (Explorer) | Great Library: the third clue (`library-clue-note`) is 3.3 m from walkable floor, past its 2.5 m reach | Required step | LAI-NAV-02b | #314: the note moves to the east shelves | As X3 |
-| X5 | Storykeeper Castle (Pathfinder, Explorer) | The always-open Writing Room door is not reachable on foot from the castle entrance | Required route | LAI-NAV-02c (`9CByscz4`) | #314 clears it on `66d91987` (checked: no finding remains) | Open; allowlisted with its own card |
+| X5 | Storykeeper Castle (Pathfinder, Explorer) | The always-open Writing Room door is not reachable on foot from the castle entrance | Required route | LAI-NAV-02c (`9CByscz4`) | #314 clears it (checked on local merges with `66d91987` and `0dcc4d5b`: no finding remains) | Open (#314 not merged); allowlisted with its own card |
 
 ### Validator limitations (not defects)
 
@@ -82,10 +82,11 @@ walked it.
 | Id | PRs | What | Resolution |
 |---|---|---|---|
 | K1 | #400 and #399 | Both edit the header of `crossRealmNavigation.test.ts` | The second to merge keeps #399's `ENG_V1_00` comment and drops `LAI_14_XRV_01`. Checked: 36 passed with both |
-| K2 | #400 and #417 | Both bump Treasure Cove `LAYOUT_VERSION` from 10 to 11. #417's upgrade test asserts `== 11` | The second to merge takes the next version and relaxes the assertion (noted on #417) |
+| K2 | #400 and #417 | Both bumped Treasure Cove `LAYOUT_VERSION` from 10 to 11. #417's upgrade test asserted `== 11` | Resolved: #417 merged first (`7749f7c8`, version 11, vegetation ids). #400 merges main and takes version 12; its upgrade test now starts from version 10 and from version 11, and #417's test asserts `>= 11` |
 | K3 | #408 and #410 | Both register duplicated engine hosting (OD-4) | #410 is the integration-side input; the manager decides whether #408 absorbs it |
-| K4 | #419 and #395 step A9 | #419 removes `npc-professor-ticktock.gltf`. A database seeded before #413 still names it for Orion's variant, so Storykeeper Castle would draw Orion as the NPC placeholder | Run A9 (owner, OD-23) before, or in the same window as, the first site build with #419. A9.4's rollback stops working after that build. Raised on #395 (LAI-14 review, `57b34c7d`) |
+| K4 | #419 and #395 step A9 | #419 removes `npc-professor-ticktock.gltf`. A database seeded before #413 still names it for Orion's variant, so Storykeeper Castle would draw Orion as the NPC placeholder | Run A9 (owner, OD-23) before, or in the same window as, the first site build with #419. A9.4's rollback stops working after that build. Raised on #395 (LAI-14 review, `57b34c7d`). #395 and #419 are now merged (`5a5048ae`, `0dcc4d5b`), so A9 belongs in the deployment window that first ships `0dcc4d5b` or later |
 | K5 | #439 (ASSET-QUAR-01) | A quarantined asset resolves `unavailable` | Checked on every realm: the client drops an undeliverable model and draws the primitive (the Pirate's Leap feather) or the placeholder. Follow-up, not a defect today: a quarantined *default* NPC variant would draw the placeholder rather than the classic NPC (recorded on #439, `apps/npcs`) |
+| K6 | #376 (destination negative paths) | Two `it.fails` tests pin defects in the engine's `canAccessDestination` (`game/src/navigation/worldGraph.ts`): a truthy non-boolean `open` (`"false"`, `1`) reads as open, and a v1 answer with no lists throws | Not reachable through the network today: the client reader (02c) refuses those bodies first. Deny-by-default in depth needs an engine fix (follow-up for LAI-11/LAI-12, raised on #376); the `it.fails` flip when it lands |
 
 Notes:
 
@@ -98,8 +99,9 @@ Notes:
    is on #388.
 3. A route check is only as good as the colliders. The Treasure Cove bush colliders are derived
    in the client from the model, which the cross-realm fixture builds exactly.
-4. Only Treasure Cove has a layout-version change pending (#400, #417), and only it has a
-   play-through upgrade test. A future version bump in another realm should add one in the same
+4. Only Treasure Cove has layout-version changes: version 11 (#417, merged) and version 12
+   (#400, open). Both have play-through upgrade tests, and #400's covers a cove at version 10
+   and at version 11. A future version bump in another realm should add one in the same
    shape (`test_treasure_cove_boulder_upgrade.py`).
 
 ## 3. Tests run for this record (by path, `66d91987` unless a PR is named)
@@ -112,6 +114,8 @@ Notes:
 | #400 at `29a933e4`: cove layout, stages, registry and adventure pytest; `crossRealm`; new upgrade test | 110 passed; 35 passed; 4 passed |
 | #314 merged locally with `66d91987`: `navigationGraphValidation.test.ts`, `castleWalkReachability.test.ts` | 20 passed, no castle entry left |
 | #399 merged locally with `66d91987`: `crossRealm`, `guidedStairs`, `runtime/manifests`, `features/navigation`; `game/src/navigation` | 634 passed; 54 passed. With #400 as well: crossRealm 36 passed. Round trip: 0 one-way cells in 32 scene states |
+| This branch with `0dcc4d5b` merged (`#417`, `#419`, `#439`): `src/test/crossRealm`, `runtime/navigationGraphValidation.test.ts` | 5 files, 104 passed |
+| #314 at `19d6f66f` merged locally with `0dcc4d5b`: `castleWalkReachability`, `navigationGraphValidation`, `castlePlatformAnswers`, `castleSproutNoAim`, `crossRealm`; then `runtime/manifests`, `castleTale`, `castle*`, `storykeeperCastle*` | 79 passed; 73 files, 1070 passed. With `castlePlatforms.ts` and `storykeeperCastleRegion.ts` reverted to main: 9 fail |
 | #388 merged locally with `66d91987`: `crossRealm`, `platforms`, `runtime`, `regionPlay`, `game-engine/bridge`; walk parity | 1805 passed; 128 of 128 walks identical |
 
 The local merges and throwaway parity scripts were never pushed. Browser, Playwright, full suites
