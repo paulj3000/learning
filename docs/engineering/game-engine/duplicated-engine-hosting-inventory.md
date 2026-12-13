@@ -2,7 +2,7 @@
 
 Status: **Input for LAI-11's post-release migration tickets.** Written by LAI-14 (integration and
 quality) on 2026-12-12, at `main` `59c022bd`. This is an inventory, not a plan, and it changes no
-code. Owner decision OD-4 (`owner-decisions-2026-12-12-four-engine.md`) keeps the D-GE-4
+code. Owner decision OD-4 (`docs/engineering/owner-decisions-2026-12-12-four-engine.md`, commit `75fe1209`, not yet on `main`) keeps the D-GE-4
 deferral: there is no realm platform, checkpoint or hazard migration before the first production
 release. A pre-release exception needs a demonstrated release-blocking defect and separate owner
 approval. The owning plan stays [legacy-retirement-plan.md](legacy-retirement-plan.md) (LAI-11).
@@ -16,7 +16,7 @@ Line counts are `wc -l` at `59c022bd`. "Production importers" excludes tests.
 |---|---|---|---|---|---|---|
 | D1 | Platform motion maths | `platforms/platformMotion.ts` (173) | `components/pathMotion.ts` | `platformSystem.ts`, `platformPresentation.ts` | Every live platform below | No. **Draft PR #384** removes it, with golden-trajectory parity for 11 realm platforms and 8 synthetic specs. If #384 is not merged before release, it is the first post-release ticket. |
 | D2 | Platform system: static, moving, plates, switches, appearing, vanishing, bounce | `platforms/platformSystem.ts` (623), `platforms/platformPresentation.ts` (230) | `components/platforms.ts`, `components/triggers.ts` | `runtime/createLocationEngine.ts`, `runtime/ThreeLocationWorldView.tsx` | North Pole `north_pole_layout._platforming` (platforms incl. `np-sleigh`, `np-conveyor`, the lake floe ride); the Heart `firepeak_heart_layout.platforming` (platforms incl. `fh-forge-lift`, `fh-summit-shuttle`, recovery leads); castle `castleRooms/castlePlatforms.ts`, `castleWritingRoom.ts` | No (works; covered by the cross-realm validator and checkpoint tests) |
-| D3 | Platform manifest types | `platforms/platformSpec.ts` (662) | `contracts/*` (engine platform and checkpoint contracts) | 11: `locationManifest.ts`, `validateLocationManifest.ts`, `manifestWalkability.ts`, `manifestForSetting.ts`, `region-play/regionManifest.ts`, `castlePlatforms.ts`, `castleWritingRoom.ts`, `platformCopy.ts`, plus D1 and D2 modules. The test-side `test/crossRealm/navigationScene.ts` imports it too. | Every manifest | No. It moves last, after D2, because the manifest validators use it. |
+| D3 | Platform manifest types | `platforms/platformSpec.ts` (662) | the spec types in `components/platforms.ts` and `components/checkpoints.ts` (no `contracts/` file yet) | 11: `locationManifest.ts`, `validateLocationManifest.ts`, `manifestWalkability.ts`, `manifestForSetting.ts`, `region-play/regionManifest.ts`, `castlePlatforms.ts`, `castleWritingRoom.ts`, `platformCopy.ts`, plus D1 and D2 modules. The test-side `test/crossRealm/navigationScene.ts` imports it too. | Every manifest | No. It moves last, after D2, because the manifest validators use it. |
 | D4 | Course checkpoints and hazards (region-play effects) | `extensions/regionPlay/areaEffectsScene.ts` (362): lava that returns the child, safe checkpoints, passages, the safe way back, all from `scene.effects` | `components/checkpoints.ts`, `components/hazards.ts`, via the bridge (`gameplay.checkpoints`, `gameplay.hazards`) | the region-play scene | **Firepeak Volcano** (`firepeak_seed.py` `effects.checkpoints`, lava). This is the migration on HOLD under D-GE-4 and OD-4. | No |
 | D5 | Course checkpoints in live platforming | `platformSystem.ts` checkpoints and hazards (`scene.platforming`) | same as D4 | as D2 | castle rooms (pending). Done: Firepeak Heart (`d97f20c4`), North Pole (layout v5), Pirate's Leap (course v4), Crocodile Creek (on the bridge; its live block is zones only) | No |
 | D6 | Atmosphere (fog, snow, sky) | `runtime/visual/atmosphere.ts` (261) | `environment/weather`, `lighting`, `particles` | `createLocationEngine.ts`, `region-play/regionManifest.ts` | Every Area still using `scene.atmosphere` (North Pole snow is done on the bridge) | No |
@@ -62,7 +62,8 @@ manager's coordination.
 - `react/src/test/crossRealm/crossRealmNavigation.test.ts`: the navigation validator per realm,
   with no new findings.
 - `react/src/test/crossRealm/checkpointRespawn.test.ts`: checkpoint publish and resume.
-- `react/src/test/crossRealm/serverCompletion.test.tsx`: required steps are completable.
+- `react/src/test/crossRealm/serverCompletion.test.tsx`: challenge completion and state restoration go through the
+  server-authoritative path in every server-built realm.
 - Golden platform trajectories (#384): `platformEngineMotion.test.ts` with
   `fixtures/platformMotion.golden.json`. Add new keys with `LAI_RECORD_PLATFORM_GOLDEN=1`;
   existing keys are never rewritten.
