@@ -565,6 +565,26 @@ describe('unsaved work warning (LAI-NAV-16g)', () => {
     await waitFor(() => expect(where()).toBe(CASTLE));
   });
 
+  it('a move made in code to an unsafe path is not followed (LAI 08)', async () => {
+    function Door({ to }: { to: string }) {
+      const go = useGuardedNavigate();
+      return (
+        <button type="button" onClick={() => go(to)}>
+          {to}
+        </button>
+      );
+    }
+    renderIsland(
+      <>
+        <Door to="//evil.example" />
+        <Door to="https://evil.example/" />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: '//evil.example' }));
+    await userEvent.click(screen.getByRole('button', { name: 'https://evil.example/' }));
+    expect(where()).toBe(ROOM);
+  });
+
   it('a child switch by route parameter starts the activity fresh: no draft crosses', async () => {
     function Island() {
       const { childId = '' } = useParams();
