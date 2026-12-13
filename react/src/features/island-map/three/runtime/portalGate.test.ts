@@ -89,7 +89,10 @@ describe('portal gate over every shipped 3D manifest (NAV-ENGINE-04)', () => {
         ['destination:storykeeper-castle', ['locations/storykeeper-castle']],
         ['destination:wonderwild-forest', ['locations/wonderwild-forest']],
         ['harbor', ['world']],
-        ['place-page:bolts-workshop', ['locations/bolts-workshop']],
+        [
+          'place-page:bolts-workshop',
+          ['altNav:locations/bolts-workshop', 'locations/bolts-workshop'],
+        ],
         ['place-page:castle-writing-room', ['altNav:locations/castle-writing-room']],
         ['place-page:fossil-ridge-camp', ['altNav:locations/fossil-ridge-camp']],
         ['place-page:pirate-builder-bay', ['altNav:locations/pirate-builder-bay']],
