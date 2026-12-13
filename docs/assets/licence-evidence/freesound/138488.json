@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/JustInvoke/sounds/138488/",
+  "soundId": 138488,
+  "retrievedAt": "2026-12-13T04:05:08Z",
+  "pageSha256": "a59b6ec91e8fe4b5b711c711579e033e37bb6c9322d8e6ee6fa9cd4553b986bf",
+  "page": {
+    "title": "Powerdown",
+    "author": "JustInvoke",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Powerdown by JustInvoke\" />",
+    "<meta property=\"og:audio:artist\" content=\"JustInvoke\" />",
+    "<meta property=\"og:audio:title\" content=\"Powerdown\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/JustInvoke/sounds/138488/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/138/138488_758593-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:09Z",
+    "sha256": "ec1e17b47a6d32035426a7d8a43b2e3e8083590a34f1663ac86c58be182091b3",
+    "bytes": 19437
+  }
+}
