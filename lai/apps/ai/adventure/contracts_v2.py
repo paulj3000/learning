@@ -21,6 +21,7 @@ subset, so the versions cannot drift on what they share.
 
 from __future__ import annotations
 
+from ..contracts import DISPOSITIONS, Invalid, Valid
 from .contracts import SEMANTIC_ID, Issue, validate_decision
 
 VERSION = 2
@@ -85,3 +86,49 @@ def validate_decision_v2(raw: object) -> list[Issue]:
             ):
                 issues.append(Issue("hintOffer.componentId", "must be a semantic id"))
     return issues
+
+
+# --- the model's pacing reply (slice D3; Django only, never on the wire to a client) -------------
+
+PACING_CHOICE_OUTPUT_SCHEMA_VERSION = 1
+
+PACING_CHOICE_OUTPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "pacing": {
+            "type": "string",
+            "enum": list(PACING),
+            "description": "One value copied from the options.",
+        },
+        "safetyDisposition": {"type": "string", "enum": ["ALLOW", "REDIRECT", "STOP"]},
+    },
+    "required": ["pacing", "safetyDisposition"],
+    "additionalProperties": False,
+}
+
+
+def pacing_turn(value: str, disposition: str = "ALLOW") -> dict:
+    """The pipeline turn for one pacing value. It has no words for a child (`spokenText` is
+    empty), so the output policy has nothing to pass or fail."""
+    return {"pacing": value, "spokenText": "", "safetyDisposition": disposition}
+
+
+def validate_pacing_choice(
+    raw: object, *, eligible: tuple[str, ...], default: str
+) -> Valid | Invalid:
+    """The model's pick must be exactly one of the values the server marked eligible.
+
+    The shape is closed. A REDIRECT or STOP is a valid answer that needs no value (the pipeline
+    then records a safety event and keeps `default`). Same rules as `contracts.validate_choice`.
+    """
+    if not isinstance(raw, dict) or set(raw) != {"pacing", "safetyDisposition"}:
+        return Invalid("Response did not have exactly pacing and safetyDisposition.")
+    disposition = raw["safetyDisposition"]
+    if disposition not in DISPOSITIONS:
+        return Invalid("safetyDisposition was not a known value.")
+    if disposition != "ALLOW":
+        return Valid(pacing_turn(default, disposition))
+    value = raw["pacing"]
+    if not isinstance(value, str) or value not in eligible:
+        return Invalid("pacing was not one of the options.")
+    return Valid(pacing_turn(value))

@@ -50,7 +50,7 @@ mutation; divergent profiles and stable replays tested.
 | Eligible hint components and authored default | On `main` | `lai/apps/ai/adventure/components.py` (`eligible`, `default_component`) |
 | Contract v2: `pacing` and `hintOffer` (D1) | Open, #354 `b85ed60a`, approved by OD-11 | `lai/apps/ai/adventure/contracts_v2.py`, `game/src/contracts/adventureDirectorV2.ts`, `tests/contracts/adventure-director-v2.json` |
 | Deterministic pacing rule behind its own default-off flag (D2) | Open, #365 `d0dd2bab` (stacked on #354), approved by OD-11; declares `LAI_AI_ADVENTURE_PACING_ENABLED`, default off | `lai/apps/ai/adventure/pacing.py` |
-| Optional model choice among eligible pacing values (D3) | Not started | |
+| Optional model choice among eligible pacing values (D3) | In review: LAI-10 branch `feature/LAI-10-ai-06-d3-model-pacing` (owner decision OD-32 allowed AI-06 to start) | `lai/apps/ai/services/director_pacing.py`, `pacing.eligible_pacing` |
 | Optional objectives and validated route variants (D4) | Not started | Needs the Navigation Engine access rule, on `main`: `lai/apps/game_sessions/destination_access.py` |
 | Consumer of v2 in a realm | Not started | AI-08 (Treasure Rush) is the first |
 
@@ -151,6 +151,17 @@ rewards or unlock mutations.
   (b) runtime selection only.
 - **B.** Whether D4's `routeVariant` needs a contract v3 or may wait for AI-08's needs.
 - **C.** AI-07 depends on EML-02 (#342, ADR-082 Proposed) for the mechanic descriptor.
+
+Answered by the owner on 2026-12-13 ("yes to all"; `docs/engineering/owner-decisions-2026-12-12-four-engine.md`,
+branch `claude/happy-hopper-nfj7c3` at `7f2d8eb4`):
+
+- **OD-29 (A):** (a). Assembled quests are saved as draft `Quest` revisions that an administrator
+  reviews and publishes in Django Admin (ADR-047). No child sees one before publication.
+- **OD-30 (B):** `routeVariant` is added now as an optional field in director contract v3,
+  additive to v2, behind a flag that defaults to off.
+- **OD-31 (C):** ADR-082 is accepted, and #342 (EML-02) may merge once it passes peer review and
+  CI at a recorded head. ADR-083 and ADR-084 stay Proposed.
+- **OD-32:** AI-04 and AI-05 are Owner Accepted (not Complete). AI-06 and AI-07 may start.
 
 ## 4. What AI-17 close-out and AI-18 sign-off still need
 
