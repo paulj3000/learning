@@ -124,10 +124,10 @@ no AWS):
 
 Owner steps (in order; every one is the owner's, and none is a merge):
 
-1. **Confirm the `ai.cost` v1 alarms are deployed.** The owner reported releasing #424's metric
-   filters and alarms (OD-28); no agent has verified it, and LAI-09's
-   `docs/status/2026-12-12-lai-09-ai-cost-alarms.md` predates that release. A read-only look in
-   the account that they exist, or a deploy with the next infrastructure change if not.
+1. **The owner confirms the `ai.cost` v1 alarms are deployed.** The owner reported releasing
+   #424's metric filters and alarms on 2026-12-13 (OD-28); no agent has verified it.
+   `docs/status/2026-12-12-lai-09-ai-cost-alarms.md` ("defined, not deployed") is superseded by
+   that report, which came after it.
 2. **AI-FU-1 overlaps** (LAI-CORE-T67; what they are and why AI-17's code does not depend on them
    is in `docs/AI_COST_CONTROLS.md` section 9, from LAI-09's #463): confirm the price settings
    (without them there is no USD estimate; tokens are counted either way), and tune the breaker,

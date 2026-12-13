@@ -19,8 +19,9 @@ the owner can close AI-17 on 12-18. LAI-09, AI-17's owner, agreed the split: #46
   - The AI-17 Django tests gave 176 passed.
   - `tests/lambda` gave 229 passed.
   - The CDK test was not run here; it passed in #424's CI.
-- **Discrepancy reported, not resolved:** LAI-09's status file of 2026-12-12 says the alarms are
-  not deployed. `main` records an owner-reported release on 2026-12-13 (OD-28), which no agent has
-  verified. The owner step asks for confirmation.
+- **Alarms:** LAI-09's status file of 2026-12-12 ("not deployed") is superseded by the owner's
+  later release report of 2026-12-13 (OD-28), which no agent has verified. Owner step 1 asks the
+  owner to confirm (manager, 2026-12-13). LAI-09 is asked to add a pointer to OD-28 in their file
+  in a later PR, not on an approved head.
 - **Flagged, not edited:** `docs/ai/AI_RUNTIME_AUDIT.md` G3, which belongs to LAI 05.
 - **Checks:** `make docs-check`. No AWS call.
