@@ -99,3 +99,24 @@ database change or production activation is authorized without separate owner ap
 | OD-28 | The owner approved deploying the `ai.cost v1` alarms (#424, merge `700b4b48`) and releasing the Question Studio worker fix (#434, merge `7abcf729`). The owner runs both deployments; no agent calls AWS. As of `a35f2d60` neither is deployed: the DEV Lambda workflow skipped every push because `LAI_DEV_NATIVE_ENABLED` is off | Owner |
 
 The owner reported on 2026-12-13 that both were released. No agent verified this, since agents have no AWS access. No GitHub deploy workflow ran (`deploy-dev-lambda` skipped every push and `release-prod-workers` has no runs), so the release was done from the owner's machine.
+
+## Owner decisions on the AI-06/AI-07 questions and open items (owner, 2026-12-13)
+
+The owner answered "yes to all" to the manager's recommendations, which were put as the questions
+in `docs/engineering/ai-06-07-design-test-plan.md` section 3.4 (#418, merge `385b576c`) and the
+open owner items. Each row is the recommendation the owner accepted. None authorizes a deployment,
+a live database change or a production flag; those still need a separately chosen window.
+
+| ID | Decision | Carried out by |
+|---|---|---|
+| OD-29 | Question A: AI-assembled quests are saved as draft `Quest` revisions that an administrator reviews and publishes in Django Admin (ADR-047). No child sees an assembled quest before publication. No second catalog | LAI-10 |
+| OD-30 | Question B: D4's `routeVariant` is added now as an optional field in director contract v3, additive to v2 and behind a flag that defaults to off | LAI-10 |
+| OD-31 | Question C: ADR-082 (the declared `PuzzleRules` registry) is accepted, and EML-02 (#342) is authorized to merge once it passes peer review and CI at a recorded head. ADR-083 and ADR-084 stay Proposed | LAI-10 (ADR status PR); LAI-09 (review of #342); manager (merge) |
+| OD-32 | AI-04 and AI-05 are owner accepted (Owner Accepted, not Complete). LAI-10 may start AI-06 and AI-07 | Owner; LAI-10 |
+| OD-33 | NAV-ENGINE-04c (door anchors) is deferred until after the first release. NAV-ENGINE-04a and 04b cover v1.0 | LAI-12 |
+| OD-34 | The A9 Orion correction (OD-23) runs in the first deployment window that ships `main` at `0dcc4d5b` or later. The owner chooses and runs that window | Owner |
+| OD-35 | The Treasure Cove scenery refresh (#417, layout 11; layout 12 once #400 merges) ships in a deployment window the owner chooses and runs | Owner |
+
+Not covered by "yes to all": the LAI-CORE-T295 and Crocodile Creek playthrough
+(`docs/TREASURE_RUSH_2_PLAYTEST_CHECKLIST.md`) is something the owner performs, so it stays open
+until the owner reports the result.
