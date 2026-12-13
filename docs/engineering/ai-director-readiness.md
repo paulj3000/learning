@@ -140,7 +140,7 @@ changes this plan as follows.
 | Card | Subject | Agent | Gate |
 |---|---|---|---|
 | LAI-AI-06 (`r3I0iK5q`) | AI Game Director (this plan) | LAI-10 | Owner acceptance of AI-04 and AI-05 (question 1) |
-| LAI-AI-07 (`jGSNwmiy`) | Dynamic quest generation | LAI-13 (unchanged by OD-6) | AI-06 |
+| LAI-AI-07 (`jGSNwmiy`) | Dynamic quest generation | LAI-10 (OD-25, 2026-12-13; LAI-13 before) | AI-06 |
 | LAI-AI-08 (`wdpMbxTK`) | Treasure Rush AI pilot | LAI-10 (OD-5) | AI-07, AI-17, AI-18, LAI-CORE-T295, Creek owner acceptance |
 | LAI-AI-09 (`3H9hiE48`) | Storykeeper's Castle AI integration | LAI-10 (OD-6) | AI-08 |
 | LAI-AI-10 (`wM97u8lK`) | Firepeak AI integration | LAI-10 (OD-6) | AI-08 |

@@ -13,7 +13,7 @@
 - **OD-5 and OD-6 (ownership):**
   - `docs/engineering/ai-director-readiness.md` section 7: OD-11, OD-5 and OD-6, and an AI ownership table (AI-06 to AI-13).
   - One row added to the ownership map in `docs/eml/EML-19-engine-audit.md`.
-  - No doc on `main` named LAI-13 as owner of AI-09 to AI-13. The only LAI-13 AI row is AI-07, which OD-6 does not move.
+  - No doc on `main` named LAI-13 as owner of AI-09 to AI-13. The only LAI-13 AI row was AI-07, which OD-6 does not move; OD-25 (2026-12-13) later moved AI-07 to LAI-10, and readiness section 7 and EML-19 now say so (LAI-09's #406 review note).
 - **Trello:** AI-08 (`wdpMbxTK`) has the blocker map as a comment, and its orchestrator agent is now LAI-10. The manager updated AI-09 to AI-13.
 - Checks: `make docs-check` passed; Prettier clean.
 - Deferred: nothing applies (docs only).
