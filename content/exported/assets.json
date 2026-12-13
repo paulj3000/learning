@@ -708,6 +708,66 @@
       "id": "npc-buzz",
       "kind": "character",
       "url": "/models/npc-buzz.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-bush-small",
+      "kind": "kit-piece",
+      "url": "/models/foliage-bush-small.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-bush-medium",
+      "kind": "kit-piece",
+      "url": "/models/foliage-bush-medium.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-bush-large",
+      "kind": "kit-piece",
+      "url": "/models/foliage-bush-large.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-flower-yellow",
+      "kind": "kit-piece",
+      "url": "/models/foliage-flower-yellow.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-flower-blue",
+      "kind": "kit-piece",
+      "url": "/models/foliage-flower-blue.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-flower-pink",
+      "kind": "kit-piece",
+      "url": "/models/foliage-flower-pink.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-flower-purple",
+      "kind": "kit-piece",
+      "url": "/models/foliage-flower-purple.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-grass-short",
+      "kind": "kit-piece",
+      "url": "/models/foliage-grass-short.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-grass-medium",
+      "kind": "kit-piece",
+      "url": "/models/foliage-grass-medium.gltf"
+    },
+    {
+      "clips": [],
+      "id": "foliage-grass-tall",
+      "kind": "kit-piece",
+      "url": "/models/foliage-grass-tall.gltf"
     }
   ],
   "locationAssets": [

@@ -20,16 +20,19 @@ fewer, never a crowded one. `test_treasure_cove_layout.py` re-checks every rule 
 import math
 import random
 
-# The asset library models (apps/assets/model_packs.py) and each one's footprint radius in metres
-# at scale 1, for spacing.
-BUSHES = {"nature-bush-small": 0.6, "nature-bush-medium": 0.72, "nature-bush-large": 1.0}
+# The bundled generated models (`scripts/generate-world-assets.ts`, ASSET-LIC-07, owner decision
+# OD-18) and each one's footprint radius in metres at scale 1, for spacing. They replaced the
+# Quaternius nature pack (`nature-bush-*`, `nature-flower-tropical-*`, `nature-grass-*`), which has
+# no verifiable licence. Same radii, and ids that sort in the same order within each category, so
+# the seeded draw below picks the same plant at the same spot: only the asset ids changed.
+BUSHES = {"foliage-bush-small": 0.6, "foliage-bush-medium": 0.72, "foliage-bush-large": 1.0}
 FLOWERS = {
-    "nature-flower-tropical-yellow": 0.26,
-    "nature-flower-tropical-blue": 0.26,
-    "nature-flower-tropical-pink": 0.28,
-    "nature-flower-tropical-purple": 0.26,
+    "foliage-flower-yellow": 0.26,
+    "foliage-flower-blue": 0.26,
+    "foliage-flower-pink": 0.28,
+    "foliage-flower-purple": 0.26,
 }
-GRASS = {"nature-grass-short": 0.21, "nature-grass-medium": 0.36, "nature-grass-tall": 0.66}
+GRASS = {"foliage-grass-short": 0.21, "foliage-grass-medium": 0.36, "foliage-grass-tall": 0.66}
 CATEGORY_MODELS = {"bush": BUSHES, "flower": FLOWERS, "grass": GRASS}
 
 # How far from a path's centre line each category stands (a path tile is 1.5 m wide).

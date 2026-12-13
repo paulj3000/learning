@@ -277,6 +277,11 @@ Also: the `ValidationFailures` filter (`ai.turn` status `INVALID*`), an `ai.safe
 <route> <severity> <source> <ok|failed>` line per SafetyEvent with `SafetyEvents` and
 `HighSeveritySafetyEvents` filters, two alarms (validation failures 5 per 15 min, any HIGH
 severity SafetyEvent in 5 min) and a `lai-bedrock-monthly-<env>` budget.
+Cost controls (LAI-AI-17): six filters on the `ai.cost v1` line (CacheHits, CacheMisses,
+CacheStores, BreakerOpenTurns, BudgetExhausted, ChargedTokens) and four alarms: breaker-open turns
+(20 per 15 min), budget denials (50 per hour), charged tokens (5M per day) and a cache hit rate
+under 5% over an hour once 200 lookups ran (never with the cache off). Details in
+`docs/AI_COST_CONTROLS.md` section 6.
 
 **Budget finding.** The Haiku 4.5 model card says Claude usage is billed through AWS Marketplace
 "under the model provider (not under Amazon Bedrock)", so a budget that filters
