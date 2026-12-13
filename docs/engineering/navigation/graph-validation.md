@@ -112,6 +112,13 @@ No orphaned NAVIGATE targets and no spawns or checkpoints off walkable ground we
 - Reach to a target point inside a large solid object (a cottage, a big board) is measured from
   the nearest edge of that object's blocking footprint, with the same approach range (2.5 m), not
   from its centre (GE-NAV-VAL-01). The runtime's aim ray (4 m to the mesh) reaches it from there.
+  This assumes the blocking footprint sits close to the visible mesh. A collider padded well beyond
+  the mesh could make a target look reachable that the 4 m aim ray cannot reach (no case today;
+  LAI-14 review of #399).
+- Reachability floods out from the spawn only. A required target on a lower floor reached by a
+  drop, with no stairs back up, still passes, although the child could not walk back to the exit.
+  No such one-way area exists in today's realms (LAI-14 round-trip check, 2026-12-13: 0 one-way
+  cells in every scene and band). A reverse-flood guard is a proposed follow-up.
 - Reach is horizontal: a target on a terrace counts when a reached cell is within range on the
   ground plane, at any height.
 - A non-fixed platform's rest box always blocks (the existing `manifestWalkability` rule).
