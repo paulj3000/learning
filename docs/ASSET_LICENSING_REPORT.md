@@ -80,6 +80,15 @@ not merged:
 - **Read-only report:** `python manage.py asset_licence_audit` lists flagged versions in a
   database, with where each is used. `--declared` reports the packs declared in code and reads no
   database.
+- **OD-7 release evidence (ASSET-LIC-05, 2026-12-12, report only):**
+  - `--release-evidence` adds the `no_archived_evidence` reason. A row gets it when its provenance
+    lacks any OD-7 item: `sourceUrl`, `author` (the creator), `licenceId`, `obtainedOn` (an ISO
+    date, not in the future) or `licenceEvidenceArchive` (where the archived evidence is kept). The
+    asset name is the asset id.
+  - Model and sound packs declare the last two as `obtained_on` and `licence_evidence_archive`.
+  - It adds no upload warning, refuses nothing, and blocks no CI job or release. It is the release
+    runbook's manual check. A blocking gate needs owner approval.
+  - On 2026-12-12 all 64 declared entries report `no_archived_evidence`, matching the OD-9 audit.
 
 **Inventory of flagged assets.** This table is the output of `asset_licence_audit --declared` on
 2026-12-12:

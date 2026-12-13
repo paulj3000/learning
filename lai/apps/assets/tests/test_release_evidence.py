@@ -1,0 +1,196 @@
+"""ASSET-LIC-05: OD-7 release evidence, report only (owner answer to D20; manager, 2026-12-12).
+
+OD-7 makes archived licence evidence mandatory before release: source URL, asset name and creator,
+archived evidence, date obtained and a licence id. This adds the two missing provenance fields
+(`obtainedOn`, `licenceEvidenceArchive`) and the `no_archived_evidence` reason, reported by
+`asset_licence_audit --release-evidence`. Nothing blocks: no upload warning, no publish refusal,
+exit status 0. A blocking gate is new enforcement scope for the owner to approve.
+"""
+
+import dataclasses
+import datetime
+import io
+import json
+
+import pytest
+from django.core.management import call_command
+
+from apps.assets import licence_audit, model_packs, sound_packs
+from apps.assets.licence_audit import (
+    EVIDENCE_FIELDS,
+    EVIDENCE_REASON,
+    declared_pack_rows,
+    evidence_missing,
+    evidence_reason,
+    licence_gate_findings,
+)
+from apps.assets.models import VersionStatus
+from apps.assets.services import publish_version, upload_version
+from apps.assets.tests.helpers import glb_bytes
+from apps.catalog.models import ContentAsset
+
+COMPLETE = {
+    "sourceUrl": "https://example.org/pack",
+    "author": "A Creator",
+    "licenceId": "CC0-1.0",
+    "licenceStatus": "confirmed",
+    "obtainedOn": "2026-08-01",
+    "licenceEvidenceArchive": "licence-evidence/example-pack/License.txt",
+}
+
+
+def declared(*args) -> dict:
+    out = io.StringIO()
+    call_command("asset_licence_audit", "--declared", "--json", *args, stdout=out)
+    return json.loads(out.getvalue())
+
+
+# -- the rule ------------------------------------------------------------------------------------
+
+
+def test_a_complete_record_has_no_evidence_reason():
+    assert evidence_missing(COMPLETE) == [] and evidence_reason(COMPLETE) is None
+
+
+@pytest.mark.parametrize("key", EVIDENCE_FIELDS)
+def test_each_missing_od7_item_is_named(key):
+    record = {k: v for k, v in COMPLETE.items() if k != key}
+    assert evidence_missing(record) == [key]
+    assert evidence_reason(record) == EVIDENCE_REASON == "no_archived_evidence"
+
+
+@pytest.mark.parametrize("obtained", ["12/08/2026", "soon", "2026-13-01"])
+def test_the_date_obtained_must_be_an_iso_date(obtained):
+    assert evidence_missing({**COMPLETE, "obtainedOn": obtained}) == ["obtainedOn"]
+
+
+def test_the_date_obtained_cannot_be_in_the_future():
+    tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+    assert evidence_missing({**COMPLETE, "obtainedOn": tomorrow}) == ["obtainedOn"]
+
+
+def test_no_record_misses_everything():
+    assert evidence_missing(None) == list(EVIDENCE_FIELDS)
+
+
+# -- the packs carry the fields --------------------------------------------------------------------
+
+
+def test_a_model_pack_records_the_evidence_fields_only_when_set():
+    pack = model_packs.QUATERNIUS_PALM_TREES
+    model = pack.models[0]
+    assert "obtainedOn" not in pack.provenance(model, "", confirmed=True)
+    archived = dataclasses.replace(
+        pack, obtained_on="2026-08-01", licence_evidence_archive="licence-evidence/palms.txt"
+    )
+    record = archived.provenance(model, "", confirmed=True)
+    assert record["obtainedOn"] == "2026-08-01"
+    assert record["licenceEvidenceArchive"] == "licence-evidence/palms.txt"
+
+
+def test_a_sound_pack_records_the_evidence_fields_only_when_set():
+    pack = sound_packs.TR2_CREEK_SOUNDS
+    sound = pack.files[0]
+    assert "licenceEvidenceArchive" not in pack.provenance(sound)
+    archived = dataclasses.replace(
+        pack, obtained_on="2026-11-29", licence_evidence_archive="licence-evidence/creek.zip"
+    )
+    record = archived.provenance(sound)
+    assert (record["obtainedOn"], record["licenceEvidenceArchive"]) == (
+        "2026-11-29",
+        "licence-evidence/creek.zip",
+    )
+    assert record["licenceId"] == pack.licence_id  # the rest is unchanged
+
+
+# -- the declared inventory (no database) ---------------------------------------------------------
+
+
+def test_no_declared_asset_has_archived_evidence_yet():
+    """The OD-9 audit's headline (`docs/assets/LICENCE-AUDIT-2026-12-12.md`, on #407): every
+    declared asset is an OD-7 release blocker until the owner archives its evidence."""
+    rows = list(declared_pack_rows())
+    assert rows and all(r["evidence_reason"] == EVIDENCE_REASON for r in rows)
+    packs = [r for r in rows if r["family"] != licence_audit.QUARANTINED_ROW_FAMILY]
+    assert all(
+        {"obtainedOn", "licenceEvidenceArchive"} <= set(r["evidence_missing"]) for r in packs
+    )
+
+
+def test_the_licence_findings_are_unchanged():
+    flagged = {(r["asset_id"], r["reason"]) for r in declared_pack_rows() if r["reason"]}
+    assert flagged == {("feather", "unconfirmed"), ("npc-pip-pirate", "quarantined")}
+
+
+def test_release_evidence_lists_every_row_and_counts_them():
+    document = declared("--release-evidence")
+    summary = document["summary"]
+    assert summary[EVIDENCE_REASON] == summary["declared"] == len(document["declared"])
+    assert summary["flagged"] == 2  # the licence verdict is the same as without the option
+
+
+def test_without_the_option_the_report_is_as_before():
+    document = declared()
+    assert EVIDENCE_REASON not in document["summary"]
+    assert len(document["declared"]) == document["summary"]["flagged"] == 2
+
+
+def test_the_text_report_names_what_is_missing():
+    out = io.StringIO()
+    call_command("asset_licence_audit", "--declared", "--release-evidence", stdout=out)
+    text = out.getvalue()
+    assert "no_archived_evidence: 64 (OD-7, report only)" in text
+    assert "missing" in text and "licenceEvidenceArchive" in text
+
+
+# -- report only: nothing is refused ----------------------------------------------------------
+
+
+def test_missing_evidence_adds_no_upload_warning():
+    cc0 = {"provenance": {k: v for k, v in COMPLETE.items() if k != "licenceEvidenceArchive"}}
+    assert licence_gate_findings("prop-anything", "glb", cc0) == []
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+def test_a_version_without_evidence_still_publishes_and_is_reported():
+    asset = ContentAsset.objects.create(
+        asset_id="prop-no-evidence", kind="prop", category="prop", display_name="P", origin="DJANGO"
+    )
+    partial = {
+        k: v for k, v in COMPLETE.items() if k not in ("obtainedOn", "licenceEvidenceArchive")
+    }
+    version = upload_version(
+        asset,
+        io.BytesIO(glb_bytes()),
+        original_filename="p.glb",
+        extra_metadata={"provenance": partial},
+    )
+    assert publish_version(version).status == VersionStatus.PUBLISHED
+
+    rows = {r["asset_id"]: r for r in licence_audit.audit_licences(include_evidence=True)}
+    row = rows["prop-no-evidence"]
+    assert row["reason"] is None and row["evidence_reason"] == EVIDENCE_REASON
+    assert row["evidence_missing"] == ["obtainedOn", "licenceEvidenceArchive"]
+    # Without the option the licence report lists only licence findings, as before.
+    assert "prop-no-evidence" not in {r["asset_id"] for r in licence_audit.audit_licences()}
+
+    out = io.StringIO()
+    call_command("asset_licence_audit", "--release-evidence", "--json", stdout=out)
+    summary = json.loads(out.getvalue())["summary"]
+    assert summary[EVIDENCE_REASON] == 1 and summary["flagged"] == 0
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+def test_a_version_with_complete_evidence_is_not_listed():
+    asset = ContentAsset.objects.create(
+        asset_id="prop-archived", kind="prop", category="prop", display_name="P", origin="DJANGO"
+    )
+    upload_version(
+        asset,
+        io.BytesIO(glb_bytes()),
+        original_filename="p.glb",
+        extra_metadata={"provenance": dict(COMPLETE)},
+    )
+    assert not list(licence_audit.audit_licences(include_evidence=True))
