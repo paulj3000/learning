@@ -11,7 +11,7 @@ import type { ThreeLocationManifest } from './locationManifest';
 import { withArrivalFrom } from './arrivalLink';
 import { locationWorldPath } from './locationWorldPath';
 import { threeRegionForNavigation } from './navigationTarget';
-import { HUB_REGION_ID, SOURCE_LOCATION_MANIFESTS } from './manifests';
+import { HUB_REGION_ID } from './manifests';
 
 /**
  * NAV-ENGINE-04 (04a): the 3D runtime's portals. Every NAVIGATE `to` and `copy.altNav.to` a 3D
@@ -143,22 +143,6 @@ export function portalTable(
     add(altNavTarget(manifest.copy.altNav.to), `${ALT_NAV_KEY}${manifest.copy.altNav.to}`);
   }
   return [...byId.values()].map(({ target, legacy }) => definePortal(target, [...legacy].sort()));
-}
-
-/** A source 3D scene's address: `/island/<child>/explore/<region>`, then a query, hash or end. */
-const SCENE_HREF = /^\/island\/[^/?#]+\/explore\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:[?#]|$)/;
-
-/**
- * NAV-ENGINE-PRELOAD-01: the Asset Engine scene id (the manifest's `locationSlug`, else its
- * region id) of the source 3D scene an href opens, for warming it before the child leaves. Read
- * from the href a portal resolved to, so a destination that opens in 3D for this band counts
- * and one that opens a page does not. Null for a page, a route or a Django scene.
- */
-export function sceneIdForHref(href: string): string | null {
-  const regionId = SCENE_HREF.exec(href)?.[1];
-  if (!regionId) return null;
-  const manifest = SOURCE_LOCATION_MANIFESTS.find((candidate) => candidate.regionId === regionId);
-  return manifest ? (manifest.locationSlug ?? manifest.regionId) : null;
 }
 
 /** The href a portal opens from inside a 3D scene. The server still decides access on arrival. */

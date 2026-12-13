@@ -133,12 +133,11 @@ def upgrade() -> list[str]:
 def test_the_upgrade_changes_only_the_vegetation_ids_once(play):
     region = WorldRegion.objects.get(region_id=REGION)
     before = region.scene
-    # 12 (#400) moved the grove boulders too; this test's version 10 is built from today's layout.
-    assert before["layoutVersion"] == 10 and LAYOUT_VERSION >= 11
+    assert before["layoutVersion"] == 10 and LAYOUT_VERSION == 11
     upgrade()
     region.refresh_from_db()
     after = region.scene
-    assert after["layoutVersion"] == LAYOUT_VERSION
+    assert after["layoutVersion"] == 11
     assert {k: v for k, v in before.items() if k not in ("layout", "layoutVersion")} == {
         k: v for k, v in after.items() if k not in ("layout", "layoutVersion")
     }

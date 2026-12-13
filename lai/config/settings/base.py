@@ -447,6 +447,9 @@ LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE = env_bool("LAI_AI_ADVENTURE_ENGINE_MODEL_C
 # The v2 pacing rule (LAI-AI-27, apps/ai/adventure/pacing.py). OD-11: off until it is validated
 # and separately approved by the owner.
 LAI_AI_ADVENTURE_PACING_ENABLED = env_bool("LAI_AI_ADVENTURE_PACING_ENABLED", False)
+# Director route variants in contract v3 (LAI-AI-06 slice D4, apps/game_sessions/route_variants.py).
+# OD-30: added now, behind this flag, off by default.
+LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED = env_bool("LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED", False)
 # Cost controls (LAI-AI-17, docs/AI_COST_CONTROLS.md, apps/ai/cost_settings.py, which holds the
 # same defaults and bounds and checks them again on every turn). Daily model-token budgets per
 # session and per child; the response cache stays OFF unless the owner turns it on; the circuit

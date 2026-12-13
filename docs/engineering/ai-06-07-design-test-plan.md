@@ -50,8 +50,8 @@ mutation; divergent profiles and stable replays tested.
 | Eligible hint components and authored default | On `main` | `lai/apps/ai/adventure/components.py` (`eligible`, `default_component`) |
 | Contract v2: `pacing` and `hintOffer` (D1) | Open, #354 `b85ed60a`, approved by OD-11 | `lai/apps/ai/adventure/contracts_v2.py`, `game/src/contracts/adventureDirectorV2.ts`, `tests/contracts/adventure-director-v2.json` |
 | Deterministic pacing rule behind its own default-off flag (D2) | Open, #365 `d0dd2bab` (stacked on #354), approved by OD-11; declares `LAI_AI_ADVENTURE_PACING_ENABLED`, default off | `lai/apps/ai/adventure/pacing.py` |
-| Optional model choice among eligible pacing values (D3) | Not started | |
-| Optional objectives and validated route variants (D4) | Not started | Needs the Navigation Engine access rule, on `main`: `lai/apps/game_sessions/destination_access.py` |
+| Optional model choice among eligible pacing values (D3) | Merged: #453 (`035a83fe`), flags off; not owner accepted | `lai/apps/ai/services/director_pacing.py`, `pacing.eligible_pacing` |
+| Optional objectives and validated route variants (D4) | In review: LAI-10 branch `feature/LAI-10-ai-06-d4-route-variants`, contract v3 behind `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED` (OD-30) | Needs the Navigation Engine access rule, on `main`: `lai/apps/game_sessions/destination_access.py` |
 | Consumer of v2 in a realm | Not started | AI-08 (Treasure Rush) is the first |
 
 ### 2.2 Design of the remaining slices
@@ -104,7 +104,7 @@ rewards or unlock mutations.
 | Quests: the catalog `Quest` (authorable, revisioned) and the server quest engine | On `main`: `lai/apps/catalog/models.py` `Quest`; `lai/apps/quests/engine.py` (`advance_quest`, provable objective kinds) |
 | Destination access | On `main`: `lai/apps/game_sessions/destination_access.py` |
 | Published assets | On `main`: `lai/apps/assets/resolver.py` |
-| Mechanic descriptor (which puzzle kinds exist and what they need) | **Not on `main`.** EML-02, #342 (`6e29ce8f`, open); ADR-082 Proposed |
+| Mechanic descriptor (which puzzle kinds exist and what they need) | On `main`: EML-02, #342 (merged `8be59b9a`); ADR-082 Accepted (OD-31, #452 merged `ff91ab8e`). `lai/apps/regions/puzzles.py` `describe` |
 | AP-06 daily missions | **Missing** (`docs/ai/AI_RUNTIME_AUDIT.md`, row AP-06). Nothing to reuse yet |
 
 ### 3.2 Design
@@ -128,10 +128,13 @@ rewards or unlock mutations.
     reachable).
 - **Seed, version, fallback.** A plan records its seed, the catalog version and the validator
   version. Any validation failure, or AI off, gives the authored quest the plan was built from.
-- **Persistence is an owner decision (question A below).** Either (a) assembled plans become draft
-  `Quest` revisions that an administrator publishes in Django Admin (ADR-047), or (b) they are
-  per-child runtime selections among authored variants, never stored as content. Both avoid a
-  second catalog. No code until the owner chooses.
+- **Persistence (OD-29, 2026-12-13): option (a).** Assembled plans become draft `Quest`
+  revisions that an administrator reviews and publishes in Django Admin (ADR-047). No child sees
+  a plan before publication, and there is no second catalog.
+- **Validator Q1 is built** (LAI-10, branch `feature/LAI-10-ai-07-quest-plan-validator`):
+  `lai/apps/quests/plan_validator.py`, plan schema `lai.quest-plan` v1, tests T7-1 and T7-2 in
+  `lai/apps/quests/tests/test_quest_plan_validator.py`. Assembly itself (T7-3 to T7-7: seed,
+  model choice, fallback and the draft revision) comes next, built on the validator.
 
 ### 3.3 AI-07 test plan
 
@@ -151,6 +154,17 @@ rewards or unlock mutations.
   (b) runtime selection only.
 - **B.** Whether D4's `routeVariant` needs a contract v3 or may wait for AI-08's needs.
 - **C.** AI-07 depends on EML-02 (#342, ADR-082 Proposed) for the mechanic descriptor.
+
+Answered by the owner on 2026-12-13 ("yes to all"; `docs/engineering/owner-decisions-2026-12-12-four-engine.md`,
+branch `claude/happy-hopper-nfj7c3` at `7f2d8eb4`):
+
+- **OD-29 (A):** (a). Assembled quests are saved as draft `Quest` revisions that an administrator
+  reviews and publishes in Django Admin (ADR-047). No child sees one before publication.
+- **OD-30 (B):** `routeVariant` is added now as an optional field in director contract v3,
+  additive to v2, behind a flag that defaults to off.
+- **OD-31 (C):** ADR-082 is accepted, and #342 (EML-02) may merge once it passes peer review and
+  CI at a recorded head. ADR-083 and ADR-084 stay Proposed.
+- **OD-32:** AI-04 and AI-05 are Owner Accepted (not Complete). AI-06 and AI-07 may start.
 
 ## 4. What AI-17 close-out and AI-18 sign-off still need
 

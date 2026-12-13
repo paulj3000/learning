@@ -113,22 +113,6 @@ scene the child left. Nothing else is added and nothing else is read:
 The gate checks every shipped scene-to-scene portal has a way back in the arriving scene, and
 that the arrival checkpoint stands on walkable ground in the start state (`arrival.test.ts`).
 
-## Transition preload (NAV-ENGINE-PRELOAD-01): `runtime/sceneHandoff.ts`
-
-The Asset Engine's transition pattern is `await preloadScene(nextId, nextScope)`, then
-`previousScope.dispose()` (`assets/scenePreload.ts`). A route change unmounts the old scene
-before the next one has built its own `location-assets` scope, so navigation bridges the gap:
-
-- Following a portal ("Go there") whose href opens a source 3D scene (`sceneIdForHref`: an
-  Area, the harbor, or a destination that opens in 3D for this band) starts a handoff: a
-  `location-assets` scope preloads the next scene through the scene's own
-  `LocationEngineAssets.preloadScene`.
-- The next scene, once its entry preload settles, frees the handoff (`createLocationEngine`). A
-  scene without a preload frees it at once; a handoff for another scene is replaced; an
-  unsettled handoff is freed after 30 s.
-- Navigation decides when; the Asset Engine decides what and how. No new loader, cache or
-  eviction policy (`evictUnused` stays `'never'`). Shared with LAI-13 (asset engine).
-
 ## Slices
 
 | Slice | What | State |

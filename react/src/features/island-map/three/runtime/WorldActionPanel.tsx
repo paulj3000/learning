@@ -9,8 +9,7 @@ import { resumeOrStartSession } from '../../../adventures/api';
 import { locationWorldPath } from './locationWorldPath';
 import { portalPath } from '../../../portal/exit/adventureRoutes';
 import { threeNavigationHref } from './navigationTarget';
-import { navigateTarget, portalHref, sceneIdForHref } from './portals';
-import { beginSceneHandoff, type ScenePreload } from './sceneHandoff';
+import { navigateTarget, portalHref } from './portals';
 import { portalRegistry } from '../../../portal/destinations/portalRegistry';
 import { resolveAdventureForAgeBand } from '../../../adventures/content';
 import { adventureStartErrorMessage } from '../../../catalog/availabilityApi';
@@ -39,11 +38,6 @@ export interface WorldActionPanelProps {
   onDiscovered: () => void;
   /** The 3D Area this panel is in; an Adventure begun here returns to it (ADR-041). */
   regionId?: string;
-  /**
-   * NAV-ENGINE-PRELOAD-01: the scene's asset preload (`LocationEngineAssets.preloadScene`), used
-   * to warm the next scene when the child follows a portal. Absent means no warming.
-   */
-  preloadScene?: ScenePreload;
 }
 
 export function WorldActionPanel({
@@ -53,7 +47,6 @@ export function WorldActionPanel({
   onDismiss,
   onDiscovered,
   regionId,
-  preloadScene,
 }: WorldActionPanelProps) {
   return (
     <div className={styles.panel} role="dialog" aria-label={interaction.title}>
@@ -66,7 +59,6 @@ export function WorldActionPanel({
           onDiscovered={onDiscovered}
           onDismiss={onDismiss}
           regionId={regionId}
-          preloadScene={preloadScene}
         />
         <button type="button" className={styles.dismissButton} onClick={onDismiss}>
           Not now
@@ -83,7 +75,6 @@ interface WorldActionBodyProps {
   onDiscovered: () => void;
   onDismiss: () => void;
   regionId?: string;
-  preloadScene?: ScenePreload;
 }
 
 function WorldActionBody({
@@ -93,18 +84,15 @@ function WorldActionBody({
   onDiscovered,
   onDismiss,
   regionId,
-  preloadScene,
 }: WorldActionBodyProps) {
   switch (action.kind) {
-    case 'NAVIGATE': {
-      const href = navigateHref(childId, ageBand, action.to, regionId);
+    case 'NAVIGATE':
       return (
         // GE-077: a Phaser target with a 3D location lands in 3D, so a child stays in Three.js.
-        <Link className={styles.goLink} to={href} onClick={() => warmPortal(href, preloadScene)}>
+        <Link className={styles.goLink} to={navigateHref(childId, ageBand, action.to, regionId)}>
           Go there
         </Link>
       );
-    }
     case 'SHOW_MESSAGE':
       return <p>{action.message}</p>;
     case 'DISCOVER':
@@ -218,12 +206,6 @@ function StartAdventureButton({
 /** A walk-up whose adventure is for another age band. Readable aloud, no em dash. */
 export const OTHER_BAND_COPY =
   'This one is for another age group. Keep exploring: there is more to find nearby.';
-
-/** NAV-ENGINE-PRELOAD-01: start warming the 3D scene a portal opens, before the route changes. */
-function warmPortal(href: string, preloadScene: ScenePreload | undefined) {
-  const sceneId = sceneIdForHref(href);
-  if (sceneId) beginSceneHandoff(sceneId, preloadScene);
-}
 
 /**
  * NAV-ENGINE-04: a NAVIGATE leaves through its typed portal (`portals.ts`). A path to a Place

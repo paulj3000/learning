@@ -11,9 +11,10 @@ from . import castle_events, platforming, puzzles
 from .models import AreaPuzzle, CastleEvent, ChestPresentation, TreasureChest, WorldRegion
 
 # Parameters naming this puzzle's placements: lists of {id, ...} whose ids are placements, and
-# maps of option/item id -> placement id (CHOOSE_ANSWER, ORDER_SEQUENCE).
-LIST_ENTITY_KEYS = ("stones", "slots", "valves")
-MAP_ENTITY_KEYS = ("optionEntities", "itemEntities")
+# maps of option, item, bin or container id -> placement id. Each kind declares its own keys
+# (`PuzzleRules.entity_lists` and `entity_maps`, EML-02); these are every key any kind declares.
+LIST_ENTITY_KEYS = tuple(dict.fromkeys(k for r in puzzles.RULES.values() for k in r.entity_lists))
+MAP_ENTITY_KEYS = tuple(dict.fromkeys(k for r in puzzles.RULES.values() for k in r.entity_maps))
 COPY_KEYS = {"loading", "instructions", "calmStop", "altNavLabel"}
 
 
@@ -108,16 +109,18 @@ def _apply_puzzle(puzzle: AreaPuzzle, body: dict, problems: list[str]):
             world_change_key=key, presentation=ChestPresentation.REPLAY
         ).exists():
             problems.append(f"$.worldChangeKey: {key} belongs to a replay activity (never opens)")
-        # Objects a child moves or turns are this puzzle's own placements (seed-authored).
+        # Objects a child moves or turns are this puzzle's own placements (seed-authored). The
+        # kind's descriptor names its entity keys (EML-02), SORT and SHARE maps included.
+        rules = puzzles.RULES[puzzle.kind]
         for band, params in body["ageBands"].items():
-            for key in LIST_ENTITY_KEYS:
+            for key in rules.entity_lists:
                 for item in params.get(key, []):
                     if item.get("id") not in puzzle.entity_ids:
                         problems.append(
                             f"$.ageBands.{band}.{key}: {item.get('id')!r} is not one of this "
                             "puzzle's objects"
                         )
-            for key in MAP_ENTITY_KEYS:
+            for key in rules.entity_maps:
                 for entity in (params.get(key) or {}).values():
                     if entity not in puzzle.entity_ids:
                         problems.append(
