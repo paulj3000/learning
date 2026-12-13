@@ -1,5 +1,5 @@
 import type { Box3, Object3D, Scene } from 'three';
-import type { EnvironmentQuery, Vec3Like } from '@lai/game-engine/contracts';
+import type { EnvironmentQuery, PhysicsProvider, Vec3Like } from '@lai/game-engine/contracts';
 import type { JsonValue } from '../../island-map/three/runtime/locationManifest';
 import type { WorldEngineEventBus } from '../../island-map/three/worldEngineEvents';
 
@@ -40,6 +40,17 @@ export interface LocationBridgeHost {
     options?: { jumpable?: boolean; id?: string; gate?: boolean },
   ): string | void;
   removeCollider(id: string): boolean;
+  /**
+   * GE-PHYS-01: read-only queries over the host's whole collision world (its one engine
+   * `PhysicsProvider`: authored, derived, boundary, platform and extension boxes). With it, the
+   * bridge's `raycast`, `overlaps`, `colliders`, `hasCollider` and `getCollider` answer for the
+   * whole Area, not only for engine-added colliders. Without it (an older host), they answer for
+   * engine colliders only, as before.
+   */
+  readonly physics?: Pick<
+    PhysicsProvider,
+    'hasCollider' | 'getCollider' | 'colliders' | 'raycast' | 'overlaps'
+  >;
   /** Ground-plane position; the fallback when `playerState` is missing. */
   playerPosition(): { x: number; z: number };
   /** Puts the child back at a safe spot. GE-070: collision-checked on the host. Emits nothing. */

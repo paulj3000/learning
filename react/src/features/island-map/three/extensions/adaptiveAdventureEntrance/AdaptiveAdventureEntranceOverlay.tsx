@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useGuardedNavigate } from '../../../../portal/exit/IslandExitContext';
+import { portalPath } from '../../../../portal/exit/adventureRoutes';
 import styles from '../../../WorldView.module.css';
 import { listAllWorldChanges, resumeOrStartSession } from '../../../../adventures/api';
 import { getAdventureTemplate } from '../../../../adventures/content';
@@ -121,7 +122,13 @@ export function AdaptiveAdventureEntranceOverlay({
     setStarting(true);
     try {
       await resumeOrStartSession(childId, definition);
-      navigate(`/island/${childId}/locations/${parsed!.locationSlug}/adventures/${slug}`);
+      navigate(
+        portalPath(childId, {
+          kind: 'adventure',
+          locationSlug: parsed!.locationSlug,
+          templateSlug: slug,
+        }),
+      );
     } catch (error) {
       setState({ kind: 'error', text: adventureStartErrorMessage(error) });
       setStarting(false);
