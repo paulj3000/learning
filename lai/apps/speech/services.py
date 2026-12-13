@@ -35,7 +35,11 @@ from django.db import DatabaseError, connection, transaction
 from django.db.models import F
 from django.utils.timezone import now
 
-from apps.ai.content_safety import boundary_violations, contains_url, requests_personal_information
+from apps.ai.content_safety import (
+    authored_copy_requests_personal_information,
+    boundary_violations,
+    contains_url,
+)
 
 from . import voices
 from .models import (
@@ -81,7 +85,8 @@ def speech_enabled() -> bool:
 
 
 def text_problem(text: str) -> str | None:
-    """Why this text may not be spoken, or None. The same rules the AI output passes."""
+    """Why this text may not be spoken, or None. The authored-copy rules (OD-3): the text was
+    already checked as model output or authored content before it reached the client."""
     body = (text or "").strip()
     if not body:
         return "The text is empty."
@@ -89,7 +94,7 @@ def text_problem(text: str) -> str | None:
         return f"The text is longer than {settings.LAI_SPEECH_MAX_CHARS} characters."
     if contains_url(body):
         return "The text contains a web address."
-    if requests_personal_information(body):
+    if authored_copy_requests_personal_information(body):
         return "The text asks for personal information."
     if boundary_violations(body):
         return "The text breaks a companion boundary."
