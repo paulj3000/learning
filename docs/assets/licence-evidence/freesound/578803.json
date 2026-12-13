@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/nomiqbomi/sounds/578803/",
+  "soundId": 578803,
+  "retrievedAt": "2026-12-13T04:07:43Z",
+  "pageSha256": "99f08f8844832e66d580c34164a2aaaffc2d516212fe6fcc265096e10083ab5d",
+  "page": {
+    "title": "Sparkle",
+    "author": "nomiqbomi",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Sparkle by nomiqbomi\" />",
+    "<meta property=\"og:audio:artist\" content=\"nomiqbomi\" />",
+    "<meta property=\"og:audio:title\" content=\"Sparkle\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/nomiqbomi/sounds/578803/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/578/578803_10522382-hq.mp3",
+    "retrievedAt": "2026-12-13T04:07:44Z",
+    "sha256": "f1f4edfba076fcf2aeb139d8494d2ea72d078dec5a7faec2c3c83b81106e5042",
+    "bytes": 61576
+  }
+}

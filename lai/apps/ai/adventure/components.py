@@ -26,9 +26,9 @@ from functools import cache
 from pathlib import Path
 
 from ..content_safety import (
+    authored_copy_requests_personal_information,
     boundary_violations,
     contains_url,
-    requests_personal_information,
 )
 from ..contracts import _NPC_GAMEPLAY_CLAIM
 from ..jscompat import js_length, js_trim
@@ -84,7 +84,7 @@ def copy_problems(text: str) -> list[str]:
     problems = []
     if contains_url(text):
         problems.append("contains a URL")
-    if requests_personal_information(text):
+    if authored_copy_requests_personal_information(text):
         problems.append("asks for personal information")
     for category in boundary_violations(text):
         problems.append(f"breaks the {category} boundary")
