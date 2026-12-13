@@ -52,10 +52,9 @@ of these would need an ADR, with its number reserved in the `main` registry firs
     `react/src/features/npc-manager/animation/npcAnimator.missingTalk.test.ts`).
   - **One data defect, not an animation gap:** release validation refuses an `animation_map`
     that names a clip the model lacks, and that refusal blocks the whole release. It happens
-    today for Firepeak whenever its model has no `Talk` (`seed_npc_firepeak` does not limit the
-    map to the model's clips, unlike the North Pole and castle seeds), and for any NPC whose model
-    loses `Talk` after seeding. The fix is to drop `talk` from the map (a Django Admin edit, or
-    the Firepeak seed limiting its map); no clip is needed. The client already ignores a map entry
+    for any NPC whose model loses `Talk` after seeding. The North Pole, castle and (since #415,
+    merge `ddc0bb5e`) Firepeak seeds limit the map to the model's clips when they run. The fix is to drop
+    `talk` from the map (a Django Admin edit); no clip is needed. The client already ignores a map entry
     naming a missing clip.
 - **Not covered:** non-humanoid characters, which follow section 7.
 
