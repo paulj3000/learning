@@ -1,19 +1,21 @@
 """LAI-14-XRV-01 and OD-14: the Treasure Cove layout upgrade that moves the grove boulders keeps
 every child's progress and the adventure working.
 
-Version 10 had boulders 0 and 1 at (-28.6, 16.6) and (-27.4, 17.4). Version 11 (#400) moved
-them 1 m south off the hiding place, and version 12 (OD-14) moved boulder 1 off the flower trail.
-`seed_treasure_rush` runs `upgrade_cove_layout` on deploy, which replaces the seed-owned
-`scene["layout"]` only. These tests take a region as version 10 left it, let a child play half
-the adventure through the play API, upgrade mid-session, and check that progress is unchanged
-row for row, that what the child is shown reads the same, and that the same session and a
-returning child finish the adventure.
+Versions 10 and 11 had boulders 0 and 1 at (-28.6, 16.6) and (-27.4, 17.4). Version 12 (#400)
+moves them south off the hiding place and moves boulder 1 off the flower trail (OD-14). Version 11
+(#417) changed only the vegetation ids, so a deployed cove is at version 10 or 11 when this
+upgrade reaches it: both are tested. `seed_treasure_rush` runs `upgrade_cove_layout` on deploy,
+which replaces the seed-owned `scene["layout"]` only. These tests take a region as version 10 or
+11 left it, let a child play half the adventure through the play API, upgrade mid-session, and
+check that progress is unchanged row for row, that what the child is shown reads the same, and
+that the same session and a returning child finish the adventure.
 """
 
 import pytest
 
 from apps.education.models import SkillEvidence
 from apps.game_sessions.models import ChallengeAttempt, PuzzleAttempt
+from apps.game_sessions.tests.test_treasure_cove_layout_upgrade import VERSION_10_IDS
 from apps.game_sessions.tests.test_treasure_cove_stages import (
     REGION,
     STAGE_CHESTS,
@@ -32,21 +34,25 @@ from apps.regions.treasure_rush_seed import seed_treasure_rush
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
-#: Where version 10 stood the grove boulders (the third never moved).
-VERSION_10_BOULDERS = [(-28.6, 16.6), (-27.4, 17.4), (-32.4, 18.8)]
+#: Where versions 10 and 11 stood the grove boulders (the third never moved).
+OLD_BOULDERS = [(-28.6, 16.6), (-27.4, 17.4), (-32.4, 18.8)]
 HALF = 0.6  # the boulders' collider half-size
 
 
-def version_10_layout() -> dict:
+def old_layout(version: int) -> dict:
+    """The layout as version 10 or 11 left it: the old boulders, and at 10 the old plant ids."""
     layout = cove_layout()
+    if version == 10:
+        for plant in layout["vegetation"]:
+            plant["assetId"] = VERSION_10_IDS[plant["assetId"]]
     for cluster in layout["scenery"]:
         if cluster.get("id") == "cove-grove-boulders":
-            for position, (x, z) in zip(cluster["positions"], VERSION_10_BOULDERS, strict=True):
+            for position, (x, z) in zip(cluster["positions"], OLD_BOULDERS, strict=True):
                 position["x"], position["z"] = x, z
     for collider in layout["colliders"]:
         rect = collider["rect"]
         if rect["id"].startswith("cove-grove-boulder-"):
-            x, z = VERSION_10_BOULDERS[int(rect["id"].split("-")[-1].split(":")[0])]
+            x, z = OLD_BOULDERS[int(rect["id"].split("-")[-1].split(":")[0])]
             rect.update(minX=x - HALF, maxX=x + HALF, minZ=z - HALF, maxZ=z + HALF)
     return layout
 
@@ -104,11 +110,20 @@ def play_second_half(play) -> dict:
     return play.solve("cove-lost-treasure")
 
 
+@pytest.fixture(params=[10, 11], ids=["from-v10", "from-v11"])
+def from_version(request) -> int:
+    return request.param
+
+
 @pytest.fixture
-def play(treasure, api):
+def play(treasure, api, from_version):
     publish_stages()
     region = WorldRegion.objects.get(region_id=REGION)
-    region.scene = {**region.scene, "layoutVersion": 10, "layout": version_10_layout()}
+    region.scene = {
+        **region.scene,
+        "layoutVersion": from_version,
+        "layout": old_layout(from_version),
+    }
     region.save(update_fields=["scene"])
     return Play(api(treasure.families.a), treasure.families.a1)
 
@@ -118,20 +133,27 @@ def upgrade() -> None:
     assert created == [f"WorldRegion {REGION} layout v{LAYOUT_VERSION}"], created
 
 
-def test_the_upgrade_moves_only_the_grove_boulders_once(play):
+def test_the_upgrade_moves_only_the_grove_boulders_once(play, from_version):
     region = WorldRegion.objects.get(region_id=REGION)
     before = region.scene
     upgrade()
     region.refresh_from_db()
     after = region.scene
-    assert after["layoutVersion"] == LAYOUT_VERSION > 10
+    assert after["layoutVersion"] == LAYOUT_VERSION == 12
     assert {k: v for k, v in before.items() if k not in ("layout", "layoutVersion")} == {
         k: v for k, v in after.items() if k not in ("layout", "layoutVersion")
     }
     assert after["layout"] == cove_layout()
     boulders = next(c for c in after["layout"]["scenery"] if c.get("id") == "cove-grove-boulders")
     assert [(p["x"], p["z"]) for p in boulders["positions"]] == GROVE_BOULDERS
-    assert before["layout"] == version_10_layout()
+    assert before["layout"] == old_layout(from_version)
+    # Besides the boulders, only version 10's plant ids change (#417's own upgrade test).
+    unchanged = (
+        ("scenery", "colliders", "vegetation") if from_version == 10 else ("scenery", "colliders")
+    )
+    assert {k: v for k, v in before["layout"].items() if k not in unchanged} == {
+        k: v for k, v in after["layout"].items() if k not in unchanged
+    }
     assert seed_treasure_rush() == []  # once
 
 

@@ -82,3 +82,24 @@ with a normal merge.
   test asserts `LAYOUT_VERSION == 11` and "only the vegetation ids change". Whichever PR merges
   second renumbers its version and adjusts that assertion. Both layout changes are independent:
   #417 touches vegetation ids, this PR touches the boulders.
+
+### Main `0dcc4d5b` merged, after #417 (2026-12-13)
+
+- #417 merged first (`7749f7c8`) and took `LAYOUT_VERSION` 11 for the generated vegetation ids.
+  The merge conflict was only the version line. This PR is now **version 12** (boulders off the
+  hiding place, and boulder 1 off the flower trail). A deployed cove reaches version 12 from 10
+  (if #417 was never deployed) or from 11, and the seed replaces the whole seed-owned layout
+  either way. The snapshot was regenerated and shows no change beyond the merge.
+- `test_treasure_cove_boulder_upgrade.py` now runs each test from version 10 (old boulders, old
+  plant ids) and from version 11 (old boulders, #417's plant ids): 8 cases. Beyond the boulders,
+  only version 10's plant ids change.
+- #417's `test_treasure_cove_layout_upgrade.py` asserted `LAYOUT_VERSION == 11`. It now asserts
+  `>= 11` and that the upgraded region is at `LAYOUT_VERSION`, a two-line change. Its version 10
+  is still built from today's layout, so its "only the vegetation ids change" check is
+  unchanged. Reported to LAI-13, its owner.
+- **Tests (by path, after the merge):**
+  - pytest (`POSTGRES_DB=lai_lai14`): `lai/apps/regions/tests` plus the cove layout, both
+    upgrade tests and the stages tests, 1100 passed.
+  - Vitest: `src/test/crossRealm`, `treasureCoveLayout.engine.test.ts` and
+    `coveVegetation.test.ts`, 63 passed.
+  - ruff clean.

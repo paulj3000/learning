@@ -7,6 +7,8 @@ import {
   AI_METRICS_NAMESPACE,
   turnPattern,
   safetyPattern,
+  costPattern,
+  DEFAULT_AI_ALARMS,
   AiGuardrailStack,
   DENIED_TOPICS,
   US_PROFILE_DESTINATIONS,
@@ -144,15 +146,28 @@ describe('AiGuardrailStack', { timeout: 30_000 }, () => {
         'ValidationFailures',
         'SafetyEvents',
         'HighSeveritySafetyEvents',
+        'CacheHits',
+        'CacheMisses',
+        'CacheStores',
+        'BreakerOpenTurns',
+        'BudgetExhausted',
+        'ChargedTokens',
       ].sort(),
     );
     const safety = new Set(['SafetyEvents', 'HighSeveritySafetyEvents']);
+    const cost = new Set([
+      'CacheHits',
+      'CacheMisses',
+      'CacheStores',
+      'BreakerOpenTurns',
+      'BudgetExhausted',
+      'ChargedTokens',
+    ]);
     for (const [name, filter] of Object.entries(byName)) {
       expect(filter.LogGroupName).toBe('/lai/dev/django');
       expect(filter.MetricTransformations[0].MetricNamespace).toBe(AI_METRICS_NAMESPACE);
-      expect(filter.FilterPattern).toContain(
-        safety.has(name) ? 'event="ai.safety", version="v1"' : 'event="ai.turn", version="v1"',
-      );
+      const event = safety.has(name) ? 'ai.safety' : cost.has(name) ? 'ai.cost' : 'ai.turn';
+      expect(filter.FilterPattern).toContain(`event="${event}", version="v1"`);
     }
     expect(byName.ProviderErrors.FilterPattern).toContain('status="ERROR"');
     expect(byName.ValidationFailures.FilterPattern).toContain('status="INVALID*"');
@@ -166,6 +181,83 @@ describe('AiGuardrailStack', { timeout: 30_000 }, () => {
     expect(fields).toHaveLength(5 + 15);
     expect(fields.slice(5, 9)).toEqual(['event="ai.turn"', 'version="v1"', 'route', 'source']);
     expect(fields.at(-1)).toBe('audit');
+  });
+
+  it('parses the ai.cost v1 line for the cost controls (LAI-AI-17)', () => {
+    const template = synth();
+    const filters = Object.values(template.findResources('AWS::Logs::MetricFilter')) as {
+      Properties: {
+        FilterPattern: string;
+        MetricTransformations: { MetricName: string; MetricValue: string }[];
+      };
+    }[];
+    const byName = Object.fromEntries(
+      filters.map((f) => [f.Properties.MetricTransformations[0].MetricName, f.Properties]),
+    );
+    expect(byName.CacheHits.FilterPattern).toContain('cache="HIT"');
+    expect(byName.CacheMisses.FilterPattern).toContain('cache="MISS"');
+    expect(byName.CacheStores.FilterPattern).toContain('cache="STORED"');
+    expect(byName.BreakerOpenTurns.FilterPattern).toContain('breaker="OPEN"');
+    expect(byName.BudgetExhausted.FilterPattern).toContain('failure="BUDGET_EXHAUSTED"');
+    expect(byName.ChargedTokens.MetricTransformations[0].MetricValue).toBe('$chargedTokens');
+    for (const name of ['CacheHits', 'BreakerOpenTurns', 'BudgetExhausted']) {
+      expect(byName[name].MetricTransformations[0].MetricValue).toBe('1');
+    }
+  });
+
+  it('matches the ai.cost v1 line emitted by Django (emit_cost_metric, LAI-AI-17)', () => {
+    // date time level logger [req] then
+    // `ai.cost v1 <route> <HIT|STORED|MISS|SKIP> <CLOSED|OPEN|-> <failure|-> <charged_tokens>`.
+    const fields = costPattern().slice(1, -1).split(', ');
+    expect(fields).toHaveLength(5 + 7);
+    expect(fields.slice(5)).toEqual([
+      'event="ai.cost"',
+      'version="v1"',
+      'route',
+      'cache',
+      'breaker',
+      'failure',
+      'chargedTokens',
+    ]);
+  });
+
+  it('alarms on cost controls: breaker, budgets, charged tokens and a low cache hit rate', () => {
+    const template = synth();
+    const alarms = Object.fromEntries(
+      (
+        Object.values(template.findResources('AWS::CloudWatch::Alarm')) as {
+          Properties: Record<string, unknown> & { AlarmName: string };
+        }[]
+      ).map((a) => [a.Properties.AlarmName, a.Properties]),
+    );
+    expect(alarms['lai-django-ai-dev-breaker-open']).toMatchObject({
+      MetricName: 'BreakerOpenTurns',
+      Threshold: DEFAULT_AI_ALARMS.breakerOpenTurnsPer15Min,
+      Period: 900,
+      ComparisonOperator: 'GreaterThanOrEqualToThreshold',
+    });
+    expect(alarms['lai-django-ai-dev-budget-exhausted']).toMatchObject({
+      MetricName: 'BudgetExhausted',
+      Threshold: DEFAULT_AI_ALARMS.budgetExhaustedPerHour,
+      Period: 3600,
+    });
+    expect(alarms['lai-django-ai-dev-charged-tokens']).toMatchObject({
+      MetricName: 'ChargedTokens',
+      Threshold: DEFAULT_AI_ALARMS.chargedTokensPerDay,
+      Period: 86400,
+    });
+    const hitRate = alarms['lai-django-ai-dev-cache-hit-rate'];
+    expect(hitRate).toMatchObject({
+      Threshold: DEFAULT_AI_ALARMS.minCacheHitRate,
+      ComparisonOperator: 'LessThanThreshold',
+      TreatMissingData: 'notBreaching',
+    });
+    // With the cache off there are no lookups, so the rate reads 1 and the alarm stays OK.
+    const expression = JSON.stringify(hitRate.Metrics);
+    expect(expression).toContain(
+      `IF(hits + misses + stores >= ${DEFAULT_AI_ALARMS.minCacheLookupsForRate}, ` +
+        'hits / (hits + misses + stores), 1)',
+    );
   });
 
   it('keeps a monthly Bedrock cost budget on the Django alarm topic (AMP-05)', () => {
@@ -228,6 +320,10 @@ describe('AiGuardrailStack', { timeout: 30_000 }, () => {
         'lai-django-ai-dev-turn-spike',
         'lai-django-ai-dev-validation-failures',
         'lai-django-ai-dev-high-severity-safety-event',
+        'lai-django-ai-dev-breaker-open',
+        'lai-django-ai-dev-budget-exhausted',
+        'lai-django-ai-dev-charged-tokens',
+        'lai-django-ai-dev-cache-hit-rate',
       ].sort(),
     );
     for (const alarm of alarms) {
