@@ -52,6 +52,26 @@ QUARANTINED: dict[str, str] = {
         "licence was never confirmed; the owner chose to replace it with a CC0 feather "
         "(D-LIC-1). Pirate's Leap draws its procedural feather instead (ASSET-LIC-03, OD-9)"
     ),
+    # Owner decision OD-18 (2026-12-13): the Quaternius nature pack has no verifiable licence
+    # (licence audit C2: no record of where or when its zips were taken, and its License.txt
+    # names another pack). Treasure Cove draws generated stand-ins (`foliage-*`, ASSET-LIC-07).
+    **dict.fromkeys(
+        (
+            "nature-bush-small",
+            "nature-bush-medium",
+            "nature-bush-large",
+            "nature-flower-tropical-yellow",
+            "nature-flower-tropical-blue",
+            "nature-flower-tropical-pink",
+            "nature-flower-tropical-purple",
+            "nature-grass-short",
+            "nature-grass-medium",
+            "nature-grass-tall",
+        ),
+        "its licence cannot be verified (Quaternius nature pack, licence audit C2: the download "
+        "source and date are not recorded); the owner chose to replace it (OD-18). Treasure "
+        "Cove draws generated vegetation instead (ASSET-LIC-07)",
+    ),
 }
 
 

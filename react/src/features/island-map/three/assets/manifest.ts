@@ -441,6 +441,74 @@ export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
     kind: 'character',
     clips: ['Idle', 'Talk', 'Celebrate'],
   },
+
+  /**
+   * Treasure Cove's bushes, flowers and grass (ASSET-LIC-07, owner decision
+   * OD-18): generated stand-ins for the ten Quaternius nature-pack models,
+   * which have no verifiable licence. Same height and footprint as the models
+   * they replace; decoration only, with no collider. Multi-part, drawn by
+   * `mountInstancedModels` (one InstancedMesh per part).
+   */
+  {
+    id: 'foliage-bush-small',
+    url: '/models/foliage-bush-small.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-bush-medium',
+    url: '/models/foliage-bush-medium.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-bush-large',
+    url: '/models/foliage-bush-large.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-flower-yellow',
+    url: '/models/foliage-flower-yellow.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-flower-blue',
+    url: '/models/foliage-flower-blue.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-flower-pink',
+    url: '/models/foliage-flower-pink.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-flower-purple',
+    url: '/models/foliage-flower-purple.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-grass-short',
+    url: '/models/foliage-grass-short.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-grass-medium',
+    url: '/models/foliage-grass-medium.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-grass-tall',
+    url: '/models/foliage-grass-tall.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
 ] as const;
 
 export function getAssetManifestEntry(id: string): AssetManifestEntry {

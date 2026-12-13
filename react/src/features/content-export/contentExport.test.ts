@@ -182,7 +182,7 @@ describe('preservation of the existing content', () => {
       grades: 4,
       domains: 7,
       skills: 11,
-      assets: 114,
+      assets: 124, // + Treasure Cove's ten generated bushes, flowers and grass (ASSET-LIC-07)
       locationAssets: 8, // + Fossil Ridge Camp in 3D (LAI-2206)
     });
   });
