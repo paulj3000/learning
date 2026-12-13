@@ -38,7 +38,7 @@ Status: Development Complete (draft PR). Not merged, not owner-accepted. Trello 
 
 The owner directed moving boulder 1 minimally, only as far as walking clearance needs
 (`docs/engineering/owner-decisions-2026-12-12-four-engine.md`, OD-14). It is carried in this PR
-because boulder 1 lives here; `main` `9cf5e369` and later (the #391 hook-timeout fix) merged in
+because boulder 1 lives here; `main` `59c022bd` (which includes the #391 hook-timeout fix, `9cf5e369`) merged in
 with a normal merge.
 
 - **Finding:** at (-27.4, 16.4) the boulder's collider (x -28.0..-26.8, z 15.8..17.0) cut 0.38 m
