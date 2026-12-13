@@ -14,7 +14,7 @@ Line counts are `wc -l` at `59c022bd`. "Production importers" excludes tests.
 
 | # | Concern | Live (React host) | Engine (`game/src`) | Production importers of the live module | Who still runs the live path | Release-critical? |
 |---|---|---|---|---|---|---|
-| D1 | Platform motion maths | `platforms/platformMotion.ts` (173) | `components/pathMotion.ts` | `platformSystem.ts`, `platformPresentation.ts` | Every live platform below | No. **Draft PR #384** removes it, with golden-trajectory parity for 11 realm platforms and 8 synthetic specs. If #384 is not merged before release, it is the first post-release ticket. |
+| D1 | Platform motion maths | `platforms/platformMotion.ts` (173) | `components/pathMotion.ts` | `platformSystem.ts`, `platformPresentation.ts` | Every live platform below | No. **Draft PR #384** removes it, with golden-trajectory parity for 11 realm platforms and 8 synthetic specs. #384 is parked post-release (manager ruling 2026-12-13, label `post-release`, GE-MIG-04). |
 | D2 | Platform system: static, moving, plates, switches, appearing, vanishing, bounce | `platforms/platformSystem.ts` (623), `platforms/platformPresentation.ts` (230) | `components/platforms.ts`, `components/triggers.ts` | `runtime/createLocationEngine.ts`, `runtime/ThreeLocationWorldView.tsx` | North Pole `north_pole_layout._platforming` (platforms incl. `np-sleigh`, `np-conveyor`, the lake floe ride); the Heart `firepeak_heart_layout.platforming` (platforms incl. `fh-forge-lift`, `fh-summit-shuttle`, recovery leads); castle `castleRooms/castlePlatforms.ts`, `castleWritingRoom.ts` | No (works; covered by the cross-realm validator and checkpoint tests) |
 | D3 | Platform manifest types | `platforms/platformSpec.ts` (662) | the spec types in `components/platforms.ts` and `components/checkpoints.ts` (no `contracts/` file yet) | 11: `locationManifest.ts`, `validateLocationManifest.ts`, `manifestWalkability.ts`, `manifestForSetting.ts`, `region-play/regionManifest.ts`, `castlePlatforms.ts`, `castleWritingRoom.ts`, `platformCopy.ts`, plus D1 and D2 modules. The test-side `test/crossRealm/navigationScene.ts` imports it too. | Every manifest | No. It moves last, after D2, because the manifest validators use it. |
 | D4 | Course checkpoints and hazards (region-play effects) | `extensions/regionPlay/areaEffectsScene.ts` (362): lava that returns the child, safe checkpoints, passages, the safe way back, all from `scene.effects` | `components/checkpoints.ts`, `components/hazards.ts`, via the bridge (`gameplay.checkpoints`, `gameplay.hazards`) | the region-play scene | **Firepeak Volcano** (`firepeak_seed.py` `effects.checkpoints`, lava). This is the migration on HOLD under D-GE-4 and OD-4. | No |
@@ -37,14 +37,15 @@ Line counts are `wc -l` at `59c022bd`. "Production importers" excludes tests.
 
 - Section 1 still lists eight re-export shims with importer counts: `firstPersonController`,
   `playerPresentation`, `jumpConfiguration`, `locomotionConfiguration`, `playerCamera`,
-  `pointerControls`, `cameraPreference` and `playerCollision`. None of those files exists on
-  `main` `59c022bd`. The rows can be marked removed.
+  `pointerControls`, `cameraPreference` and `playerCollision`. The react-side re-export files
+  (under `react/src/features/island-map/three/`) no longer exist on `main` `59c022bd`; the
+  engine modules they re-exported remain in `game/src`. The shim rows can be marked removed.
 - The line count for `createLocationEngine.ts` (D9) has grown from about 1,770 to 2,524.
-- Platform motion row (D1): #384 updates it to retired when it merges.
+- Platform motion row (D1): #384, parked post-release (GE-MIG-04), updates it to retired when it merges.
 
 ## 4. Suggested ticket order (post-release, v1.1)
 
-1. D1 (if #384 has not merged).
+1. D1: #384, parked post-release (GE-MIG-04).
 2. One ticket per realm for D2 and D5: North Pole, Heart, castle. Each removes that realm's live
    platforms, bumps its layout version, adds golden parity like #384's, and keeps the cross-realm
    validator green.
@@ -64,6 +65,6 @@ manager's coordination.
 - `react/src/test/crossRealm/checkpointRespawn.test.ts`: checkpoint publish and resume.
 - `react/src/test/crossRealm/serverCompletion.test.tsx`: challenge completion and state restoration go through the
   server-authoritative path in every server-built realm.
-- Golden platform trajectories (#384): `platformEngineMotion.test.ts` with
+- Golden platform trajectories (#384, parked; on its branch until it merges): `platformEngineMotion.test.ts` with
   `fixtures/platformMotion.golden.json`. Add new keys with `LAI_RECORD_PLATFORM_GOLDEN=1`;
   existing keys are never rewritten.
