@@ -14,7 +14,8 @@ castle-specific infrastructure.
   and Orion stands in the corner behind it.
 - The model is the generated `npc-pip` stand-in (Idle, Talk, Wave) until a commissioned
   `npc-professor-orion` replaces it (owner TODO). It was the Quaternius `npc-professor-ticktock`
-  until ASSET-LIC-04 (2026-12-12, licence audit C1: no archived CC0 evidence).
+  until ASSET-LIC-04 (2026-12-12, licence audit C1: no archived CC0 evidence); ASSET-LIC-09
+  (OD-22) removed that file. A database seeded before #413 still names it: deploy step A9.
 - Age bands: the client catalog has no age-band condition, so its lines are the Pathfinder ones.
   Here each first meeting and each look through the telescope comes in three versions (Sprouts:
   one short sentence; Pathfinders: the client's words exactly; Explorers: planets and

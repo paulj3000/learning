@@ -25,7 +25,11 @@ There are exactly two policies, because there are two kinds of caller.
 chunk on top of the SDK's attempts, for `STUDIO_RETRYABLE`. That set is `retry_on` plus
 INVALID_RESPONSE and TRUNCATED, because a fresh generation can succeed where one reply did not.
 It lives in `jobs/core` because the Lambda worker cannot import Django. A test keeps it a superset
-of `retry_on`. A staff retry of a batch (`retry_batch`) is a separate, permissioned action.
+of `retry_on`. In the Lambda worker an attempt after a THROTTLED, UNAVAILABLE or TIMEOUT failure
+first waits (`backoff_seconds`: 1, 2, 4, then 8 s at most, half of it jitter), and only while the
+wait and a whole attempt fit in the function's remaining time; Django's in-process runners do not
+wait. The worker's Bedrock client runs the same outbound privacy review as Django's. A staff
+retry of a batch (`retry_batch`) is a separate, permissioned action.
 """
 
 from dataclasses import dataclass
