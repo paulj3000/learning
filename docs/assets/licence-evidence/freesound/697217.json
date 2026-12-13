@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/dhallcomposer/sounds/697217/",
+  "soundId": 697217,
+  "retrievedAt": "2026-12-13T04:06:17Z",
+  "pageSha256": "c20a3fec013eec69356f07063e1b32a4711bc2e3c93a4ff3d838173db240b5c6",
+  "page": {
+    "title": "Looping Gentle Wind Ambience on an Open Desert Plain.wav",
+    "author": "dhallcomposer",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Looping Gentle Wind Ambience on an Open Desert Plain.wav by dhallcomposer\" />",
+    "<meta property=\"og:audio:artist\" content=\"dhallcomposer\" />",
+    "<meta property=\"og:audio:title\" content=\"Looping Gentle Wind Ambience on an Open Desert Plain.wav\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/dhallcomposer/sounds/697217/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/697/697217_7678208-hq.mp3",
+    "retrievedAt": "2026-12-13T04:06:29Z",
+    "sha256": "cf0ee0f0ac5a8b9e90e389de33446b7c70f0e18f162b86ae1ecc361199a87b8a",
+    "bytes": 926592
+  }
+}
