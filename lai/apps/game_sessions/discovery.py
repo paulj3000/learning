@@ -356,6 +356,13 @@ def place_unlocked(place, change_keys: set[str]) -> bool:
     return not isinstance(key, str) or not key or key in change_keys
 
 
+def place_open_to(child, place) -> bool:
+    """Whether a Place-scoped route (its NPCs, their interactions, its audio manifest) may answer
+    for `child`: the secret-Place rule `islands/` applies (`place_unlocked`), deny by default
+    (LAI-NAV-D1-F1). A locked secret Place answers as an unknown one."""
+    return place_unlocked(place, world_change_keys(child))
+
+
 def island_unlock(island, change_keys: set[str]) -> tuple[bool, str | None]:
     """Whether the child can sail to this Island yet (AP-03).
 

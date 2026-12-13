@@ -60,10 +60,11 @@ class NpcScopedView(GameRuntimeAccessMixin, ChildScopedAPIView):
                 raise npc_error("area_not_found", 404) from None
             self.scope = Scope(place=region.location.slug, area=region.region_id)
         elif "place_slug" in kwargs:
-            exists = Location.objects.filter(
+            place = Location.objects.filter(
                 slug=kwargs["place_slug"], active=True, world__active=True
-            ).exists()
-            if not exists:
+            ).first()
+            # D1-F1: a secret Place the child has not unlocked reveals nothing, like islands/.
+            if place is None or not discovery.place_open_to(self.child, place):
                 raise npc_error("place_not_found", 404)
             self.scope = Scope(place=kwargs["place_slug"], area=None)
 
