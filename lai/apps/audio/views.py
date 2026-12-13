@@ -64,6 +64,8 @@ class PlaceManifestView(ManifestView):
         )
         if place is None or not place.world.active:
             raise NotFound
+        if not discovery.place_open_to(self.child, place):
+            raise NotFound  # D1-F1: a locked secret Place answers as an unknown one
         return [GLOBAL, (Scope.ISLAND, place.world.slug), (Scope.PLACE, identifier)]
 
 
