@@ -14,6 +14,9 @@
  * - Revisit: the new visit's loader fetches the realm again (nothing comes from the old visit),
  *   the old loader is not touched, and leaving again releases everything.
  * - Leave mid-load: models that arrive after the child left are released, not kept.
+ *
+ * This file builds each visit's loader itself. That `regionAssetsFor` makes a new one on every call
+ * is covered by `regionAssets.test.ts` ("gives every visit its own loader").
  */
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
