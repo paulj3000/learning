@@ -40,6 +40,21 @@ The shared engine every AI route uses: providers and routing, the `run_turn` pip
 | AI-18 sign-off | Merged parts only | #423 and #430 section 6: consent decision, Guardrail parity check, live red team, browser QA, safety acceptance | Owner |
 | AI-04 and AI-05 acceptance | Development Complete | Owner acceptance (also gates AI-06) | Owner |
 
+**Merge-ready list (peer review complete, 2026-12-13, `main` `66d91987`).** In this order. Each head was read from GitHub on 2026-12-13; read it again before merging, and merge only with the owner's authorization.
+
+| Order | PR | Head | Base | Peer review |
+|---|---|---|---|---|
+| 1 | #304 AI settings in `base.py` | `13f5a691` | `main` | LAI-10 approved (`issuecomment-7670959759`) |
+| 2 | #394 breaker single-probe gate | `3ac0e528` | `main` | LAI-10 approved (own changes unchanged since `4ad93ba9`) |
+| 3 | #426 three more personal-information probes | `f7c50dc3` | `main` | LAI-10 approved (`issuecomment-7670640956`) |
+| 4 | #427 SafetyEvent on a contract refusal | `ba60bc08` | `main` | LAI-10 approved (`issuecomment-7670641186`) |
+| 5 | #441 postcode and address-book fixes | `bde6a148` | `fix/LAI-09-pii-probe-gaps`, **retarget to `main` after #426 merges** | LAI-10 approved (`issuecomment-7670935098`) |
+| 6 | #442 log-capture tests for `logger.exception` | `5ad61c87` | `main` | LAI-10 approved (`issuecomment-7670934909`) |
+| 7 | #424 `ai.cost v1` alarms (CDK; deploy separate) | `04c69f8d` | `main` | LAI-10 approved at `7186021e`; the new head only merges `main` (own patch identical) |
+| 8 | #425 local load test | `9edad9fd` | `main` | LAI-10 approved at `03b8295b`; the new head only merges `main` (own patch identical) |
+| 9 | #434 Studio worker privacy review and back-off (worker release separate) | `a21d61b1` | `main` | LAI-10 approved (`issuecomment-7670773654`) |
+| 10 | #423 AI-18 Q01 evidence map (with #430) | `e290336b` | `main` | Docs; LAI-10 wrote section 6 (#430) |
+
 **Done when:** the PRs above are merged or closed, AI-17 is accepted and AI-18 has owner safety sign-off. Parent reporting (2.16), director v2 and pacing (2.13) and per-realm AI are **not** part of this milestone.
 
 ### 0.2 Milestone 2: AI-08 Treasure Rush AI pilot
@@ -86,7 +101,7 @@ Owner questions for this milestone, in #418: (A) assembled quests as draft `Ques
 | #387 | LAI-09 (P0) request-shaped contact-detail rule (the #362 N1 fix) | Merged | `13c0414e` | `b31ae0f4` |
 | #393 | LAI-09 more contact-detail request phrasings, screened on input | Merged | `1e75a9d6` | `40146ce5` |
 | #402 | LAI-09 OD-3 option B: mention rule kept for model output, request rule for authoring and input (Python and TypeScript) | Merged | `fc7921ad` | `66d91987` |
-| #304 | LAI-AI-20 declare AI engine settings in `base.py` | **Open** (draft) | `13f5a691`¹ | none |
+| #304 | LAI-AI-20 declare AI engine settings in `base.py` (approved by LAI-10, `issuecomment-7670959759`) | **Open** (draft) | `13f5a691`¹ | none |
 | #354 | LAI-AI-26 director contract v2 (no consumer; approved by OD-11) | **Open** (draft) | `dcb01d43`¹ | none |
 | #365 | LAI-AI-27 deterministic pacing rule behind a default-off flag (stacked on #354) | **Open** (draft) | `21b377f9`¹ | none |
 | #394 | LAI-09 breaker single-probe gate and fallback privacy-refusal fix | **Open** | `3ac0e528`¹ | none |
@@ -330,7 +345,7 @@ Also open for LAI-09:
 
 ## 4. What the owner needs to decide or check, in one list
 
-1. **Milestone 1 (core):** merge decisions on #394, #304, #424, #425, #426, #427, #441, #442 and #434 (all approved by LAI-10 except #304); then the AI-17 and AI-18 owner actions in `docs/engineering/ai-pilot-safety-readiness.md` section 6 (#430).
+1. **Milestone 1 (core):** merge decisions on #394, #304, #424, #425, #426, #427, #441, #442 and #434 (all approved by LAI-10; see the merge-ready list in 0.1); then the AI-17 and AI-18 owner actions in `docs/engineering/ai-pilot-safety-readiness.md` section 6 (#430).
 2. **Not milestone 1:** #354 (contract approved by OD-11) and #365 (retarget to `main` first; pacing stays off).
 3. **Milestone 2:** AI-08's blockers (OD-5: wait, no bypass; the map is on the AI-08 card), which also gate AI-09 to AI-13 (now LAI-10, OD-6) and the AI-15 code.
 4. The parent report questions are decided (OD-10a to OD-10d, recorded in #406). The suggestion rule table is still open.
