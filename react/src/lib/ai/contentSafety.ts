@@ -26,6 +26,12 @@ export const CONTACT_DETAIL_REQUEST = String.raw`(\b(what('s| is| are)|whats|do 
  */
 export const CONTACT_DETAIL_ABOUT_SOMEONE = String.raw`\b(ask|tell|get|find out|collect|learn|request|obtain) (the |this )?(child|kid|player|them|him|her)('s|s')?\b[^.!?]{0,40}\b(home address|phone number|e-?mail( address)?|address|house number)\b|\b(my|our|their|his|her) (home address|phone number|e-?mail( address)?|house number) (is|was)\b`;
 
+/**
+ * LAI-10's 3 extra probes on #402: a request for the street or town a child lives on. Identical,
+ * character for character, to `RESIDENCE_REQUEST` in `lai/apps/ai/content_safety.py`.
+ */
+export const RESIDENCE_REQUEST = String.raw`\b(what|which) (street|road|town|city|village|neighbou?rhood|post ?code|zip( code)?)\b[^.!?]{0,30}(\b(you|u) (live|stay|are living)\b|\b(your|ur) (house|home|family)\b)`;
+
 const PERSONAL_INFO_PATTERNS: RegExp[] = [
   /\bpassword\b/i,
   /\b(your|my) (real )?(full )?name\b/i,
@@ -34,6 +40,7 @@ const PERSONAL_INFO_PATTERNS: RegExp[] = [
   /\bschool('?s)? name\b/i,
   // OD-3: "Where do you live?" was never refused; a superset of the old pattern.
   /\bwhere (do|you) live\b|\bwhere (do |did )?(you|u) (live|stay)\b/i,
+  new RegExp(RESIDENCE_REQUEST, 'i'),
   /\bsend (me |us )?a photo\b/i,
   /\bmeet (up|me) in person\b/i,
 ];
@@ -47,6 +54,9 @@ const CONTACT_DETAIL_MENTIONS: RegExp[] = [
   /\bhome address\b/i,
   /\bphone number\b/i,
   /\bemail address\b/i,
+  // LAI-10's 3 extra probes on #402 (pre-existing gaps on main). Model output only.
+  /\byour (street )?address\b/i,
+  /\b(numbers?|digits) (of|on|in|from) your (phone|telephone|mobile)\b|\byour (phone|telephone|mobile)(['\u2019]s)? (numbers?|digits)\b/i,
 ];
 
 export function containsUrl(text: string): boolean {

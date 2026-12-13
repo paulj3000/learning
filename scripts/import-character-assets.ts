@@ -3,6 +3,10 @@
  * `react/public/models/`, keeping only the animation clips this project's closed
  * vocabulary actually names.
  *
+ * **It imports nothing today** (`CHARACTERS` is empty): ASSET-LIC-09 (OD-22)
+ * removed the two Quaternius characters it produced. The notes below record
+ * why the pruning exists, for the next rigged import.
+ *
  * The companion to `scripts/import-kenney-assets.ts`, and a different job.
  * The Kenney scenery needed scale, pivot and texture normalisation;
  * Quaternius's Ultimate Modular Men need none of those - measured before
@@ -84,44 +88,14 @@ interface CharacterSpec {
   servesId: string;
 }
 
-const MODULAR_MEN_ZIP = 'Ultimate Modular Men- Feb 2022-20260910T014617Z-1-001.zip';
-
-const CHARACTERS: readonly CharacterSpec[] = [
-  {
-    // The Harbor Master is a dock official, and `Worker` is the only one of
-    // the eleven with a hi-vis vest and work clothes. He also has to read as
-    // clearly *not* Pirate Pip from across the harbor, since until now both
-    // Clockwork NPCs were Pip's model.
-    zip: MODULAR_MEN_ZIP,
-    sourceName: 'Worker',
-    out: 'npc-harbor-master',
-    servesId: 'npc-harbor-master',
-  },
-  {
-    // A **stand-in, not the answer.** `docs/MODELS_NEEDED.md` section 7 lists
-    // Professor Ticktock as bespoke - he is a named clockwork character no
-    // pack contains - and `Suit` is simply the closest of the eleven to a
-    // professor. It replaces a worse stand-in (Pip, a pirate) rather than
-    // closing the row.
-    zip: MODULAR_MEN_ZIP,
-    sourceName: 'Suit',
-    out: 'npc-professor-ticktock',
-    servesId: 'npc-professor-ticktock',
-  },
-];
-
-/** Characters in the pack that this project will not import, and why. */
-const EXCLUDED = {
-  Swat: 'tactical/police militarised, wrong for ages 3-8',
-  Punk: 'off-theme for the island',
-  Spacesuit: 'no region needs it; would be hoarding ahead of a scene',
-  King: 'no named role waiting for it',
-  Adventurer: 'no named role waiting for it',
-  Farmer: 'no named role waiting for it',
-  Beach: 'no named role waiting for it',
-  Casual_2: 'no named role waiting for it',
-  Casual_Hoodie: 'no named role waiting for it',
-} as const;
+/**
+ * Nothing to import today. The Quaternius Ultimate Modular Men `Worker` and `Suit` were imported
+ * here as `npc-harbor-master` and `npc-professor-ticktock` until ASSET-LIC-09 (owner decision
+ * OD-22, 2026-12-13) removed them: their licence could not be verified (licence audit C1, taken
+ * after quaternius.com moved to its own licence). The pruning below is kept for a future rigged
+ * import with OD-7 evidence; `characterImports.test.ts` holds any output to the contract.
+ */
+const CHARACTERS: readonly CharacterSpec[] = [];
 
 // --- glTF shapes ------------------------------------------------------
 
@@ -461,7 +435,4 @@ for (const spec of CHARACTERS) {
   );
 }
 
-console.log(
-  `imported ${CHARACTERS.length} characters into ${OUTPUT_DIR}; ` +
-    `${Object.keys(EXCLUDED).length} left in the pack (see EXCLUDED)`,
-);
+console.log(`imported ${CHARACTERS.length} characters into ${OUTPUT_DIR}`);
