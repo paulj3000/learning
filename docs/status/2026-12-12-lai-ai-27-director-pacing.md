@@ -48,3 +48,10 @@
   - on, the same records give fields;
   - the director API response is identical with pacing off or on;
   - nothing outside `pacing.py` calls `pacing_fields`.
+- **Flag declared (2026-12-13, after #304 merged as `eddd99f2`):** `config/settings/base.py`
+  declares `LAI_AI_ADVENTURE_PACING_ENABLED = env_bool(..., False)` beside the engine flags.
+  `flags.pacing_enabled()` keeps its `getattr` default, so an absent setting still means off.
+  `test_ai_engine_settings.py` covers the declaration, the off default, an unrecognised value
+  staying off and `true` turning it on. Checks on the branch with `main` `0dcc4d5b` merged
+  (through #354): pytest `apps/ai` plus `test_adventure_director_api.py` **1344 passed**; `ruff
+  check` and `ruff format --check` clean on the changed files; `make docs-check` passed.
