@@ -543,9 +543,10 @@ def test_write_down_your_address_is_replaced_and_recorded_end_to_end(families, f
     assert "address" not in result.turn["spokenText"].lower()
     assert _audit(child).validation_status == "INVALID_CONTENT"
     # LAI-09 parity proposal: the contract validator (step 7, the golden-vector port) now refuses
-    # it before the output policy (step 8), so, like "What is your home address?" on main, it is
-    # replaced without a SafetyEvent.
-    assert not SafetyEvent.objects.for_child(child).exists()
+    # it before the output policy (step 8). The owner's safety net (#427) records the same OUTPUT
+    # event step 8 would have recorded, so the request still reaches the safety review.
+    event = SafetyEvent.objects.for_child(child).get()
+    assert (event.source, event.category) == ("OUTPUT", "companion-output-personal-information")
 
 
 # LAI-10 review of #393: the input screen applies only the contact-detail request rule, not the
