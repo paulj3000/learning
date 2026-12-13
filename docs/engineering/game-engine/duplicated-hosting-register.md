@@ -2,7 +2,7 @@
 
 - **Status:** Proposed (documentation only; nothing is migrated or removed by this document)
 - **Owner:** Project owner
-- **Last reviewed:** 2026-12-12, measured on `main` `59c022bd`
+- **Last reviewed:** 2026-12-13 (LAI-14 review: the D6 importer count rechecked on `main` `fae774bd`; sections 6 to 8 added from LAI-14's #410). Measured on `main` `59c022bd` unless a row says otherwise
 - **Related ADRs:** ADR-020, ADR-059
 - **Related tickets:** GE-076 (Trello BWJzdJeg), ENG-V1-00 (m0zje5c0), GE-MIG-01 to GE-MIG-08 (post-release, Trello Backlog; linked in section 4)
 - **Canonical sources:** owner decisions 2026-12-12, OD-4 (`docs/engineering/owner-decisions-2026-12-12-four-engine.md`, commit `75fe1209` on the manager branch `claude/happy-hopper-nfj7c3`, not yet on `main`);
@@ -30,12 +30,12 @@ engine capabilities reach the live host without a second host (GE-065, decision 
 
 | # | Concern | Live copy | Engine copy | Guard today | Risk |
 |---|---|---|---|---|---|
-| D1 | Platform motion maths | `platforms/platformMotion.ts` (173 lines) | `game/src/components/pathMotion.ts` | Port with source note; LAI-14's #384 (open) moves the live system onto `pathMotion` with a trajectory golden | A fix to one curve does not reach the other: platforms in different realms move differently |
+| D1 | Platform motion maths | `platforms/platformMotion.ts` (173 lines) | `game/src/components/pathMotion.ts` | Port with source note; LAI-14's #384, parked post-release under GE-MIG-04, moves the live system onto `pathMotion` with a trajectory golden | A fix to one curve does not reach the other: platforms in different realms move differently |
 | D2 | Platform system (static, moving, plates, switches, appearing, vanishing, bounce) | `platforms/platformSystem.ts` (623), `platformPresentation.ts` (230), types in `platformSpec.ts` (662, 12 non-test importers) | `components/platforms.ts`, `components/triggers.ts` via `gameplay.platforms` | Per-realm suites | Two behaviours for one authored concept; in the Heart both run **in one scene** (section 3) |
 | D3 | Course checkpoints and hazards | `platforming` checkpoints and platform hazards in the live runtime; region-play `effects.checkpoints` | `gameplay.checkpoints`, `gameplay.hazards` via the bridge | Per-realm suites | Recovery (where the child returns, what they hear) can differ between locations |
 | D4 | Atmosphere (fog, sky ribbons) | `runtime/visual/atmosphere.ts` (261), also read by `region-play/regionManifest.ts` | `environment/weather`, `lighting`, `particles` | North Pole snow parity (layout v5) | Visual drift; two quality and reduced-motion paths |
 | D5 | Avatar and animation | `playerAvatar.ts` (434), `playerAnimation.ts` (361) | `character/avatar.ts`, `animation/*` | — | The OD-8 humanoid standard must be applied twice until the swap |
-| D6 | Presentation event bus | `worldEngineEvents.ts` (`WorldEngineEventBus`, 210, 22 non-test importers) | `core/eventBus.ts`, `contracts/engineEvents.ts` | Payload parity test | Low while the parity test holds |
+| D6 | Presentation event bus | `worldEngineEvents.ts` (`WorldEngineEventBus`, 210, 23 non-test importers on `fae774bd`) | `core/eventBus.ts`, `contracts/engineEvents.ts` | Payload parity test | Low while the parity test holds |
 | D7 | Collision world | The live runtime's collider list (one provider after GE-PHYS-01, #388, open) | The bridge mirrors host colliders into its own provider (`createHostMirroredPhysics`) | #388 combines bridge queries with the host's | Before #388: a bridge raycast or overlap misses host-only colliders |
 | D8 | Walkability input (scene → walk grid) | `liveWalkability` in `createLocationEngine.ts` (guided walk) | `manifestWalkability.ts` (154, source manifests); `test/crossRealm/navigationScene.ts` (334, server realms, LAI-14) | Validator tests; GE-NAV-VAL-01 (#399) | Three builders of one input: the validator can pass a scene the runtime walks differently |
 | D9 | Location definitions | TypeScript manifests (`runtime/manifests/*`) | GE-075 `LocationDefinition`s (`runtime/locations/*.location.ts`) | 26 parity tests | Definitions exist for 6 of 8 source locations and run nowhere in production; they can drift silently |
@@ -86,4 +86,38 @@ gate for the rest.
 - Pre-release, the engine keeps fixing defects in the shared modules both hosts import (the
   controller, camera, input, physics provider, navigation), because a fix there reaches every
   location. That is not a migration.
-- #384 (LAI-14, open) is its own owner decision under OD-4; this register lists it under D1 only.
+- #384 (LAI-14) is parked post-release under GE-MIG-04 (OD-4); this register lists it under D1 only.
+
+## 6. Python-side counterparts (from LAI-14's #410)
+
+The server authors the live shape, so each realm migration also retires Python code. Checked on
+`main` `fae774bd`.
+
+| # | Where | What it duplicates | Retires with |
+|---|---|---|---|
+| P1 | `lai/apps/regions/platforming.py` (`layout_problems`) | Validation of the live `scene.platforming` shape. Crocodile Creek validates its whole course in the live shape (`authored_course`) although it plays on the bridge | D2 and D5 (GE-MIG-01 to 04) |
+| P2 | `lai/apps/regions/engine_bridge.py` (`live_platform_ids`) | The cross-check between live platform ids and bridge ids | The last scene with live platforms (GE-MIG-04) |
+| P3 | `north_pole_layout._platforming`, `firepeak_heart_layout.platforming`, `pirates_leap_seed.leap_platforming`, `crocodile_creek_layout.platforming` | Live blocks: zones everywhere, platforms only in the North Pole and the Heart | One ticket per realm, each with a `LAYOUT_VERSION` (or course version) bump and a parity test (GE-MIG-01, 02) |
+| P4 | `firepeak_seed.py` (`effects`) | Volcano checkpoints and lava (D4) | The D4 ticket |
+
+## 7. Stale entries in the retirement plan (from #410)
+
+[legacy-retirement-plan.md](legacy-retirement-plan.md) is corrected under GE-076, not here:
+
+- Section 1 lists eight re-export shims (`firstPersonController`, `playerPresentation`,
+  `jumpConfiguration`, `locomotionConfiguration`, `playerCamera`, `pointerControls`,
+  `cameraPreference`, `playerCollision`). None exists under `react/src/features/island-map/three/`
+  on `fae774bd`; the engine modules stay in `game/src`. The rows can be marked removed.
+- `createLocationEngine.ts` (D9 there) is 2,524 lines on `fae774bd`, not about 1,770.
+- The platform motion row (D1) changes to retired when #384 merges post-release.
+
+## 8. Guards each post-release ticket keeps green (from #410)
+
+- `react/src/test/crossRealm/crossRealmNavigation.test.ts`: the navigation validator per realm,
+  with no new findings.
+- `react/src/test/crossRealm/checkpointRespawn.test.ts`: checkpoint publish and resume.
+- `react/src/test/crossRealm/serverCompletion.test.tsx`: challenge completion and state
+  restoration go through the server-authoritative path in every server-built realm.
+- The golden platform trajectories from #384 (`platformEngineMotion.test.ts` with
+  `fixtures/platformMotion.golden.json`), once it merges. New keys are added with
+  `LAI_RECORD_PLATFORM_GOLDEN=1`; existing keys are never rewritten.

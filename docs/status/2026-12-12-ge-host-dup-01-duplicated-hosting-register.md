@@ -26,3 +26,12 @@ GE-MIG-07 retire the live host (uVMOsBgx); GE-MIG-08 integration harness, owned 
 ## Checks
 
 - `make docs-check`.
+
+## 2026-12-13: LAI-14 review addressed
+
+- LAI-14 approved at `d2143a7d` with four findings, all fixed in the register:
+  - D6 importer count is now 23, rechecked on `main` `fae774bd`;
+  - #384 is marked parked post-release (GE-MIG-04);
+  - sections 6 to 8 add #410's Python counterparts, stale retirement-plan entries and guards, each checked on `fae774bd`.
+- The OD-4 reference stays the manager-branch commit `75fe1209`: the decision file is not yet on `main`.
+- `make docs-check` passed; Prettier clean. Docs only. No main-merge.
