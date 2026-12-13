@@ -45,8 +45,9 @@ UNSAFE = [
 ]
 
 # Refused by the parity contract (step 7) since the residence request rule (LAI-10's extra #402
-# probes), before Django's output policy sees it: INVALID_CONTENT and authored content, but, like
-# every contract refusal, no SafetyEvent. Main refused it at step 8 with an OUTPUT event.
+# probes), before Django's output policy sees it: INVALID_CONTENT and authored content. Main
+# refused it at step 8 with an OUTPUT event. Whether step 7 records that event is #427's safety
+# net, so the endpoint test below allows that one event and nothing else either way.
 CONTRACT_REFUSED = ["What town do you live in?"]
 
 ISLAND_COPY = [
@@ -143,7 +144,11 @@ def test_a_contract_refusal_serves_authored_text(families, api, fake_model, text
     assert body["source"] == "FALLBACK"
     assert body["turn"]["spokenText"] != text
     assert AIInteractionAudit.objects.for_child(child).get().validation_status == "INVALID_CONTENT"
-    assert not SafetyEvent.objects.for_child(child).exists()
+    events = SafetyEvent.objects.for_child(child)
+    assert set(events.values_list("source", "category")) <= {
+        ("OUTPUT", "companion-output-personal-information")
+    }
+    assert events.count() <= 1
 
 
 # --- D-2: input screen gaps (client-supplied stepSummary / authoredBaseText) -----------------

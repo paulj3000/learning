@@ -21,8 +21,8 @@ and the owner's OD-3 acceptance together with #402. Not merged, not deployed.
   additions only.
 - **One audit difference:** "What town do you live in?" from a model is now refused by the
   contract (step 7, INVALID_CONTENT, no SafetyEvent) rather than by Django's output policy
-  (step 8, with an OUTPUT SafetyEvent). It is still refused and replaced. Every contract
-  personal-information refusal on `main` already records no SafetyEvent; recording one is a
-  possible follow-up in `pipeline._checked`.
+  (step 8, with an OUTPUT SafetyEvent). It is still refused and replaced. #427 (the owner's
+  safety net, 2026-12-13) records the same OUTPUT event at step 7; the endpoint test allows
+  exactly that event or none, so #426 and #427 merge in either order.
 - **Tests:** see the PR for the counts actually run (pytest by path with `POSTGRES_DB=lai_lai09`,
   Vitest, `tsc`, `golden:check`).
