@@ -29,7 +29,7 @@ These strings have tests, and so do the requests they protect.
 ## Probe-set method (same as #402 and #426)
 
 Every string in the corpus was scored on the three paths (model output, authored copy, input
-screen) under #426's rules and under this branch's rules. The corpus is 40,817 strings: test
+screen) under #426's rules and under this branch's rules. The corpus is 40,815 strings: test
 string constants, authored JSON, and TypeScript copy.
 
 - **Newly accepted:** none.
