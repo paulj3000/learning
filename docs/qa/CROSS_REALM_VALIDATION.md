@@ -1,0 +1,116 @@
+# Cross-realm validation and consolidated gameplay defect register (LAI-14-XRV-02)
+
+Status: **Validation record, 2026-12-13.** Owner: LAI-14 (cross-realm validation), under the
+owner's Engine Completion Directive of 2026-12-13. Baseline `main` `66d91987`. Headless checks
+only. The browser steps are the owner's, in the realm-walkthrough section of the Owner QA package
+(`docs/qa/ENGINE_BEHAVIOUR_OWNER_QA.md`, #386). Nothing here is an owner acceptance.
+
+Rules this register follows:
+
+- **No required-route defect is hidden in an allowlist.** Every allowlist entry is listed here
+  with its kind. An entry that is a real defect says so and names its fix.
+- **Real defects are separated from validator limitations.** A limitation is something the
+  headless check cannot judge, such as a stair or a moving platform. A real defect is something a
+  child meets in play.
+- **Deferred work stays deferred.** No realm migration is proposed (OD-4). #384 is proposed for
+  parking.
+
+## 1. What was checked, per realm
+
+Dimensions:
+
+| Id | Dimension | Headless backing |
+|---|---|---|
+| **RR** | Required routes are walkable (no jump), in the start and progressed world states | Server realms: `test/crossRealm/crossRealmNavigation.test.ts`. Source locations: `runtime/navigationGraphValidation.test.ts` |
+| **OJ** | Optional jumps stay optional: a required step never needs a jump; jump-only places hold only optional pickups | The same validators. The walk grid never jumps, and a required step needs a non-jump route. Optional pickups are checked against the content: no reward rule, no quest step |
+| **CR** | Checkpoints and respawn | Server realms: `test/crossRealm/checkpointRespawn.test.ts`. Source locations: **new** `test/crossRealm/sourceCheckpoints.engine.test.ts` |
+| **SA** | Server-authoritative progression and reward claims | `test/crossRealm/serverCompletion.test.tsx` (client side) and the realm's Django play tests (server side, listed in section 3) |
+| **LV** | Progress survives layout-version changes | Treasure Cove: `test_treasure_cove_layout_upgrade.py` (#417, versions 10 to 11, vegetation ids) and **new** `test_treasure_cove_boulder_upgrade.py` (#400, version 10 to `LAYOUT_VERSION`, grove boulders). No other realm has a layout-version change pending in this candidate (section 2, note 4) |
+
+Results on `66d91987`, plus the named PRs where they change the result:
+
+| Realm | RR | OJ | CR | SA | LV | Register |
+|---|---|---|---|---|---|---|
+| Welcome Harbor | Pass | Pass | Pass | n/a (hub) | n/a (TS manifest) | none |
+| Treasure Rush / Treasure Cove | **Defect X1** on main; pass with #400 | Pass | Pass | Pass | Pass (#400, #417) | X1, X2 |
+| Pirate Builder Bay | Pass | Pass | Pass | Not re-run (realm's own tests) | n/a (TS manifest) | none |
+| Pirate's Leap (Cove course) | Pass | Pass | Pass | Pass | No version change pending | none |
+| Crocodile Creek | Pass; 3 stair entries are a validator limit (L1), cleared by #399 | Pass: doubloons 07 to 10 are raft-only and optional (no reward rule, never a step) | Pass | Pass | No version change pending | L1, O2 |
+| Storykeeper Castle | **Defects X3, X4, X5** on main; pass with #314 | Pass with #314 | Pass | Pass (castle Django tests) | n/a (TS manifest) | X3 to X5 |
+| Writing Room | Pass | Pass | Pass | Not re-run (realm's own tests) | n/a | none |
+| Wonderwild Forest | Pass | Pass | Pass | Not re-run (realm's own tests) | n/a | none |
+| Firepeak Volcano | Pass | Pass | Pass | Pass | No version change pending | none |
+| Heart of Firepeak | Pass; 9 raised targets are a validator limit (L1), cleared by #399 | Pass: `fh-shard-lava-jumper` is on the optional lava route ("lead only to optional shards") | Pass | Pass | No version change pending | L1, O1 |
+| North Pole Village (3 bands) | Pass; 54 raised, model or snowflake targets are a validator limit (L1 to L3), cleared by #399 | Pass | Pass | Pass | No version change pending | L1 to L3 |
+| Dragon's Sanctuary | Pass | Pass | Pass | Not re-run (realm's own tests) | n/a | none |
+| Clockwork Harbor, Fossil Ridge Camp (other enabled source locations) | Pass | Pass | Pass | Not re-run (realm's own tests) | n/a | none |
+
+"Pass" means the headless check named in the dimension table passes on `66d91987` with no entry
+for that realm, except where the row names an entry. "Not re-run" means this record did not
+re-run that realm's own server tests; their owners' tests stand. Neither means the owner has
+walked it.
+
+## 2. Consolidated gameplay defect register
+
+### Real defects (a child meets these)
+
+| Id | Realm | Finding | Severity | Card | Fix | State on `66d91987` |
+|---|---|---|---|---|---|---|
+| X1 | Treasure Cove | The required hidden chest in Palm Tree Grove has no walking way in at least 1 m wide. Grove boulders 0 and 1 narrow the bush ring's 1.10 m opening to 0.83 m and 0.72 m | P1, required route | `KUKP3z3S` (LAI-14-XRV-01) | #400: boulders move 1 m south | Open; allowlisted in `crossRealmNavigation.test.ts` as `defect` with the card, removed by #400 |
+| X2 | Treasure Cove | Boulder 1's collider cuts 0.38 m across the flower trail to the hidden chest. A child following the clue must steer round a rock | P0 by owner decision OD-14 | `KUKP3z3S` | #400: boulder 1 moves 0.81 m south-west; a new test keeps every solid 0.39 m from every path | Open. Not caught by the navigation validator (the chest stays reachable), so it was never allowlisted. Now caught by `test_a_child_can_walk_every_path_past_every_solid` (#400) |
+| X3 | Storykeeper Castle (Pathfinder) | Illustration Studio: the 0.3 m red and blue pads seal the only walk to the painted wall (`castle-painted-words` and its replay) | Required route | LAI-NAV-02b (`Oi23uXF2`) | #314: those pads become 0.2 m | Open. **Allowlisted under the validator card (NAV-ENGINE-01) rather than as a defect.** Reclassified here. With #314 merged on `66d91987` the entries no longer occur |
+| X4 | Storykeeper Castle (Explorer) | Great Library: the third clue (`library-clue-note`) is 3.3 m from walkable floor, past its 2.5 m reach | Required step | LAI-NAV-02b | #314: the note moves to the east shelves | As X3 |
+| X5 | Storykeeper Castle (Pathfinder, Explorer) | The always-open Writing Room door is not reachable on foot from the castle entrance | Required route | LAI-NAV-02c (`9CByscz4`) | #314 clears it on `66d91987` (checked: no finding remains) | Open; allowlisted with its own card |
+
+### Validator limitations (not defects)
+
+| Id | Limit | Where | Entries | Resolution |
+|---|---|---|---|---|
+| L1 | The flat-ground walk grid cannot climb stairs or ramps to raised floors | North Pole (summit, observatory, levers, mountain), Heart (`fh-shard-caverns`, rock samples, island steps), Crocodile Creek (`cc-pad-a..c`) | Part of the 66 | #399 (GE-NAV-VAL-01). Checked on real scenes: the 66 entries no longer occur, there are no new findings, and no cell anywhere is one-way |
+| L2 | It aims at the centre of a large solid target, not at the edge a child stands at | North Pole cottage look target, sockets, observatory console | Part of the 66 | #399 (edge reach) |
+| L3 | Signal bridges count only once progressed | North Pole mountain | Part of the 66 | #399 |
+
+### Optional by design (not defects, and stay allowlisted as `optional`)
+
+| Id | Where | Why it is optional |
+|---|---|---|
+| O1 | Heart `pickup:fh-shard-lava-jumper` | On the advanced lava route (`OPTIONAL_ROUTES`); the layout says these routes "lead only to optional shards" |
+| O2 | Crocodile Creek `pickup:cc-doubloon-07..10` | On the raft islet. Doubloons have no reward rule, give no coins and are never a step (layout v4) |
+
+### Cross-PR coordination
+
+| Id | PRs | What | Resolution |
+|---|---|---|---|
+| K1 | #400 and #399 | Both edit the header of `crossRealmNavigation.test.ts` | The second to merge keeps #399's `ENG_V1_00` comment and drops `LAI_14_XRV_01`. Checked: 36 passed with both |
+| K2 | #400 and #417 | Both bump Treasure Cove `LAYOUT_VERSION` from 10 to 11. #417's upgrade test asserts `== 11` | The second to merge takes the next version and relaxes the assertion (noted on #417) |
+| K3 | #408 and #410 | Both register duplicated engine hosting (OD-4) | #410 is the integration-side input; the manager decides whether #408 absorbs it |
+
+Notes:
+
+1. Before this record, X3 and X4 were allowlisted against the validator card (NAV-ENGINE-01) in
+   `navigationGraphValidation.test.ts`, which reads as a validator limit. They are real
+   required-route defects, and #314 fixes them. The allowlist itself is left alone here, since
+   #314 removes those entries.
+2. GE-PHYS-01 (#388) was checked against all 16 real scenes. 128 controller walks end at
+   identical positions on main and on #388, and 93 of them are stopped by a collider. The review
+   is on #388.
+3. A route check is only as good as the colliders. The Treasure Cove bush colliders are derived
+   in the client from the model, which the cross-realm fixture builds exactly.
+4. Only Treasure Cove has a layout-version change pending (#400, #417), and only it has a
+   play-through upgrade test. A future version bump in another realm should add one in the same
+   shape (`test_treasure_cove_boulder_upgrade.py`).
+
+## 3. Tests run for this record (by path, `66d91987` unless a PR is named)
+
+| Suite | Result |
+|---|---|
+| Vitest `src/test/crossRealm`, `runtime/navigationGraphValidation.test.ts`, `runtime/manifests`, `island-map/three/extensions`, `region-play` (with the new `sourceCheckpoints.engine.test.ts`) | 134 files, 1789 passed |
+| New `sourceCheckpoints.engine.test.ts` alone | 62 passed. Mutation check: mounting without the saved checkpoint fails 22 |
+| pytest (`POSTGRES_DB=lai_lai14`), 18 per-realm play and progression files: `test_chest_play`, `test_crocodile_creek_play`, `test_firepeak`, `test_firepeak_heart_play`, `test_heart_of_firepeak_security`, `test_north_pole_puzzles`, `test_north_pole_seed`, `test_play_api`, `test_protected_world_changes`, `test_world_changes`, `test_quest_progress`, `test_treasure_cove_stages`, `test_pirates_leap`, `test_castle_rooms`, `test_castle1_journey`, `test_castle_chamber_finds`, `test_castle_storybook`, `test_discoveries` | 466 passed |
+| #400 at `29a933e4`: cove layout, stages, registry and adventure pytest; `crossRealm`; new upgrade test | 110 passed; 35 passed; 4 passed |
+| #314 merged locally with `66d91987`: `navigationGraphValidation.test.ts`, `castleWalkReachability.test.ts` | 20 passed, no castle entry left |
+| #399 merged locally with `66d91987`: `crossRealm`, `guidedStairs`, `runtime/manifests`, `features/navigation`; `game/src/navigation` | 634 passed; 54 passed. With #400 as well: crossRealm 36 passed. Round trip: 0 one-way cells in 32 scene states |
+| #388 merged locally with `66d91987`: `crossRealm`, `platforms`, `runtime`, `regionPlay`, `game-engine/bridge`; walk parity | 1805 passed; 128 of 128 walks identical |
+
+The local merges and throwaway parity scripts were never pushed. Browser, Playwright, full suites
+and builds are for merge readiness (T2 in LAI-15's plan, #409).
