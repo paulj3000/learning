@@ -126,8 +126,9 @@ def test_declared_clips_exist_in_the_model_file(label, animation_map, clips, pat
 
 
 def test_the_check_catches_a_clip_the_model_lacks():
-    """Not vacuous: Orion's stand-in has no Talk, so a map asking for it is refused."""
+    """Not vacuous: Orion's stand-in (`npc-pip` since ASSET-LIC-04) has no Walk, so a map asking
+    for it is refused."""
     clips = _bundled_clips(orion_content.MODEL_ASSET_ID)
-    assert "Talk" not in clips
+    assert "Walk" not in clips
     with pytest.raises(AssertionError):
-        test_map_clips_are_declared_by_the_model("orion+talk", {"talk": "Talk"}, clips, None)
+        test_map_clips_are_declared_by_the_model("orion+walk", {"walk": "Walk"}, clips, None)
