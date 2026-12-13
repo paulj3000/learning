@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 .npm-cache/
 dist/
 dist-ssr/
@@ -22,7 +22,7 @@ amplify_outputs.json
 
 
 # Python
-.venv/
+.venv
 __pycache__/
 *.pyc
 .pytest_cache/

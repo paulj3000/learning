@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/Wj8Qjq38T8",
+  "retrievedAt": "2026-12-13T04:04:12Z",
+  "pageSha256": "0b3fc27db3abab3f07e5d96103f36ad41e2db8aa033898972278b561057320b8",
+  "pageRecord": {
+    "Title": "Crystal",
+    "PublicID": "Wj8Qjq38T8",
+    "ResourceID": "76c65da0-77aa-4929-b085-5b3e96f3723c",
+    "UploadDate": "2022-08-27T12:27:18.683Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "iPoly3D"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/76c65da0-77aa-4929-b085-5b3e96f3723c.glb",
+    "retrievedAt": "2026-12-13T04:04:22Z",
+    "sha256": "28c7a6d9f04c83cc8545c95c2f6c6fb798692711ec39c9f5653dd801f28765b3",
+    "bytes": 11704
+  }
+}

@@ -23,7 +23,7 @@ from django.test import override_settings
 from apps.regions import firepeak_heart_content as content
 from apps.regions import firepeak_heart_layout as layout
 from apps.regions import firepeak_heart_seed as seed
-from apps.regions import puzzles
+from apps.regions import firepeak_seed, puzzles
 from apps.regions.models import PuzzleKind
 
 BANDS = ("PATHFINDER", "EXPLORER")
@@ -54,6 +54,14 @@ class TestSnapshot:
         assets = {a["assetId"] for a in stored["assets"]}
         assert {p["asset"] for p in stored["placements"]} <= assets
         assert "firepeak-volcano-main" in assets
+
+    def test_a_reused_firepeak_model_takes_firepeak_s_row(self):
+        rows = seed.seed_asset_rows()
+        shared = firepeak_seed.asset_rows()
+        reused = rows.keys() & shared.keys()
+        assert reused == {"firepeak-volcano-main", "firepeak-crystal-pedestal"}
+        assert all(rows[asset_id] == shared[asset_id] for asset_id in reused)
+        assert rows.keys() == reused | layout.ASSET_DEFS.keys()
 
 
 class TestCurriculumSkills:
@@ -446,8 +454,15 @@ class TestSeedRows:
             .values_list("puzzle_id", flat=True)
         ) == [r[0] for r in ROWS]
         assets = ContentAsset.objects.filter(tags__contains=[seed.ASSET_TAG])
-        assert assets.count() >= len(layout.ASSET_DEFS) - 2  # two reuse existing firepeak ids
+        assert assets.count() == len(layout.ASSET_DEFS)
         assert all(a.origin == AssetOrigin.DJANGO and a.default_version is None for a in assets)
+        # The Firepeak models the Heart reuses keep Firepeak's own definition, whichever realm
+        # was seeded first.
+        shared = firepeak_seed.asset_rows()
+        for asset_id in ("firepeak-volcano-main", "firepeak-crystal-pedestal"):
+            row = ContentAsset.objects.get(asset_id=asset_id)
+            assert row.tags == shared[asset_id]["tags"] == ["firepeak"]
+            assert row.description == shared[asset_id]["description"]
 
     def test_every_row_passes_the_admin_checks(self, heart):
         from apps.regions.models import WorldRegion
@@ -496,7 +511,6 @@ class TestSeedRows:
             assert authoring.validate(puzzle, authoring.current_body(puzzle)) == []
 
     def test_firepeak_volcano_is_untouched(self, heart):
-        from apps.regions import firepeak_seed
         from apps.regions.models import WorldRegion
 
         firepeak_seed.seed_firepeak()

@@ -1,0 +1,56 @@
+{
+  "asset": { "version": "2.0", "generator": "learning-adventure-island world-asset-pipeline" },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "Grass",
+      "mesh": 0,
+      "translation": [0, 0, 0],
+      "rotation": [0, 0, 0, 1],
+      "scale": [1, 1, 1]
+    }
+  ],
+  "meshes": [
+    {
+      "name": "GrassMesh",
+      "primitives": [
+        { "attributes": { "POSITION": 0, "NORMAL": 1 }, "indices": 2, "material": 0, "mode": 4 }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "GrassMaterial",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.3058823529411765, 0.5411764705882353, 0.23921568627450981, 1],
+        "metallicFactor": 0.1,
+        "roughnessFactor": 0.85
+      },
+      "doubleSided": true
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 23,
+      "type": "VEC3",
+      "min": [-0.6276973007548015, 0, -0.5339512162874653],
+      "max": [0.6276973007548013, 0.9, 0.66]
+    },
+    { "bufferView": 1, "componentType": 5126, "count": 23, "type": "VEC3" },
+    { "bufferView": 2, "componentType": 5123, "count": 30, "type": "SCALAR" }
+  ],
+  "bufferViews": [
+    { "buffer": 0, "byteOffset": 0, "byteLength": 276, "target": 34962 },
+    { "buffer": 0, "byteOffset": 276, "byteLength": 276, "target": 34962 },
+    { "buffer": 0, "byteOffset": 552, "byteLength": 60, "target": 34963 }
+  ],
+  "buffers": [
+    {
+      "uri": "data:application/octet-stream;base64,AAAAAGZmZj8AAAAAAAAAAGZmZj8AAAAAAAAAAGZmZj8AAACAAAAAgGZmZj8AAACAAAAAgGZmZj8AAAAAAAAAgGZmZj8AAAAAAAAAAAAAAADD9Sg/xbAgPwAAAACW2FA+2J/GPgAAAAAHsQi/2J/GvgAAAAAHsQi/xbAgvwAAAACW2FA+qF86pQAAAADD9Sg/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD9Sg/xbAgPwAAAACW2FA+2J/GPgAAAAAHsQi/2J/GvgAAAAAHsQi/xbAgvwAAAACW2FA+qF86pQAAAADD9Sg/AAAAAJxjFz+PcE4/91VEP5xjFz9pLH8+Na/yPpxjFz9iAye/Na/yvpxjFz9iAye/91VEv5xjFz9pLH8+VLdjpZxjFz+PcE4/AAAAAJxjFz+PcE4/91VEP5xjFz9pLH8+Na/yPpxjFz9iAye/Na/yvpxjFz9iAye/91VEv5xjFz9pLH8+VLdjpZxjFz+PcE4/AAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAABgAHAAEABwAIAAIACAAJAAMACQAKAAQACgALAAUAEgARAAwAEwASAA0AFAATAA4AFQAUAA8AFgAVABAA",
+      "byteLength": 612
+    }
+  ]
+}

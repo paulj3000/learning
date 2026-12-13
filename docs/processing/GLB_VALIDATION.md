@@ -316,6 +316,22 @@ asynchronous validation appends its findings to the upload report, which keeps t
 The tolerance is `PIVOT_TOLERANCE_METRES` (0.05 m) or `PIVOT_TOLERANCE_FRACTION` (10 %) of the
 model's size on that axis, whichever is larger. Tests: `lai/apps/assets/tests/test_geometry_conventions.py`.
 
+**Model budgets (Django only, ASSET-BUDGET-01, 2026-12-12).** When an upload has an asset
+definition, Django's `validate_model` checks it against the budget in
+`lai/apps/assets/budgets.py`. Triangles are counted from accessor counts in the default scene,
+with each instance counted once.
+
+| Code | Severity | Raised when |
+|---|---|---|
+| `budget_file_size` | warning (advisory) | The file is over 2 MiB |
+| `budget_triangles` | warning (advisory) | A `prop` draws over 10,000 triangles, or a `character` over 15,000 |
+
+- **Advisory only (owner decision OD-1, 2026-12-12).** Every breach is a warning, and no upload is ever refused for a budget. `docs/adventures/asset-standard.md` section 15 is unchanged. Enforceable budgets from real tablet and mobile testing are a post-release follow-up (ASSET-BUDGET-02, https://trello.com/c/UDgyarPv). Already-published versions are not re-checked.
+- **Allowlist.** An asset on `budgets.ALLOWLIST` is a known breach: its warning names its tracking card. Each entry has a key, a Trello card and a note. Today there is one entry: `npc-pip-pirate`, 3.3 MB and 73,642 triangles, tracked on https://trello.com/c/2RIrrml2.
+- **Parity.** The processor's parity corpus validates without a definition, so parity is unaffected.
+- **Asynchronous path.** These checks run on the synchronous upload path only.
+- **Tests:** `lai/apps/assets/tests/test_model_budgets.py`. It checks that no budget finding is ever an error. It also scans every committed model: a committed model over budget that is not allowlisted fails the test (a repository guard, not an upload refusal), and so does an allowlist entry that no longer breaches.
+
 Django-only codes not produced here: `wrong_file_family`, `too_large` (the engine's
 `max_input_bytes` refuses the job instead), `asset_id`, `asset_retired`, `missing_clip` and
 `no_clips` (they need the asset definition, which stays a Django concern).

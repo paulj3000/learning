@@ -28,6 +28,7 @@ from pathlib import Path
 
 from django.db.models import Q
 
+from apps.assets.licences import quarantine_reason
 from apps.catalog.models import ContentAsset, ItemDefinition, Quest, RewardRule
 from apps.education.models import ChallengeSpec
 from apps.users.models import AgeBand
@@ -740,6 +741,8 @@ def link_feather_model(region: WorldRegion) -> bool:
     the feather keeps it. Until the asset exists (or while it is unpublished) the game draws its
     primitive feather, never a key. Returns whether anything changed.
     """
+    if quarantine_reason(LEAP_FEATHER_ASSET) is not None:
+        return False  # quarantined (ASSET-LIC-03): the game keeps its procedural feather
     if not ContentAsset.objects.filter(asset_id=LEAP_FEATHER_ASSET).exists():
         return False
     changed = WorldObjectPlacement.objects.filter(
