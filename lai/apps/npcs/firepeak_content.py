@@ -20,6 +20,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from apps.catalog.models import AssetOrigin
+
 from .pip_content import Choice, Dialogue, Node
 from .vocabulary import BehaviorType, NpcRole
 
@@ -304,6 +306,25 @@ NPCS: tuple[FirepeakNpc, ...] = (
 )
 
 NPC_IDS = tuple(npc.npc_id for npc in NPCS)
+
+
+def model_asset_rows() -> dict[str, dict]:
+    """The `ContentAsset` row of each character's model, by asset id. These definitions are
+    owned here: `seed_npc_firepeak` and the Heart of Firepeak layout seed, which both need the
+    rows, create this same row, so whichever runs first, the model is defined the same way."""
+    return {
+        npc.asset_id: {
+            "kind": "character",
+            "category": "npc",
+            "origin": AssetOrigin.DJANGO,
+            "display_name": f"{npc.name} (Firepeak)",
+            "description": "Heart of Firepeak model. Not delivered yet; the game draws a stand-in.",
+            "tags": ["firepeak-heart"],
+            "clips": list(CLIPS),
+        }
+        for npc in NPCS
+    }
+
 
 #: Behaviours every character must have in a release, and the triggers that carry each one.
 REQUIRED_BEHAVIOURS: dict[str, tuple[str, ...]] = {
