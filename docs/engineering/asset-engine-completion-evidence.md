@@ -224,3 +224,109 @@ There were **0 failures**. The counts are this run's, not earlier ones.
 - That anything has reached Owner Accepted or Complete.
 - That browser, WebGL, Playwright, the full suites or the builds have run.
 - That any realm has adopted acquire, eviction or the placeholder beyond what is listed here. On `main`, location scene entry preloads (#390) and instanced meshes are scope-held (#385). The engine's other model loads still pin, so `whenUnreferenced` stays off; #403 measures why.
+
+## 4. Realm compatibility (LAI-16, 2026-12-13)
+
+> Contributed by LAI-16 (posted on #389, comment 7670753363, 2026-12-13) and added here verbatim apart from this note and the update below. The counts are LAI-16's own runs; LAI-13 did not re-run them.
+> **Update:** the `toMatchObject({ refs: {} })` finding in 4.2 is fixed in LAI-13's tests by #443 (ASSET-TEST-01). The two `toEqual` assertions at `assetLoaderRelease.test.ts` lines 86 and 143 were already strict.
+
+These are the results of the Engine Completion Directive's item 3, run as targeted tests per realm. Every row says which tests ran, at which SHA, and how many passed. Nothing was run in a browser, with WebGL, or against a live database.
+
+- **Baselines:** `main` `66d91987`; LAI-16 PRs #383 `dac1eb0d`, #396 `b22bd156`, #404 `80003c9e`, #415 `5fe81ffa`, #436 `df5e65f2`; LAI-13 PRs #417 `f934eddb`, #419 `730c7148`.
+- **Database:** pytest always ran with `POSTGRES_DB=lai_lai16`, a local test database.
+
+### 4.1 Realm asset loading and preload
+
+| Scope | Tests (SHA) | Result |
+|---|---|---|
+| Loader, cache, scene preload, scene index | `assetLoader`, `assetLoaderCache`, `scenePreload`, `locationScenePreload.engine`, `sceneAssetIndex`, `manifestClipFiles` (main) | 15, 18, 14, 9, 2 and 3 passed |
+| Region play asset ports | `regionAssets.test.ts` (main) | 12 passed |
+| **Per realm** (8 source realms: Welcome Harbor, Pirate Builder Bay, Wonderwild Forest, Clockwork Harbor, Dragon's Sanctuary, Storykeeper Castle, Castle Writing Room, Fossil Ridge Camp) | `realmLeaveRevisit.engine.test.ts` (#436): the preload loads exactly the realm's indexed assets (3 to 57), with none missing, and holds each one | 8 of 8 realms |
+| Region realms (Treasure Cove, Crocodile Creek, Firepeak, Heart of Firepeak, North Pole, Pirate's Leap) | Manifest validation against the bundled and server registries, and the engine bridge mounting with nothing refused: `treasureCoveStages`, `treasureCoveAdventure`, `treasureCoveLayout.engine`, `crocodileCreekRegion`, `firepeakRegion`, `firepeakHeartRegion`, `heartEngineBridge`, `northPoleRegion`, `northPoleEngineBridge`, `piratesLeap.engine`, `areaStandIns`, `instancedModels`, `test/crossRealm` (main) | all passed (counts in 4.8) |
+
+### 4.2 Cleanup when leaving and revisiting a scene
+
+| Scope | Tests (SHA) | Result |
+|---|---|---|
+| Engine teardown | `createLocationEngine.test.ts` cleanup (W7), including repeated mounts leaving nothing behind (main) | 33 passed |
+| Loader release | `assetLoaderRelease.test.ts` (main) | 14 passed |
+| Instanced meshes | `instancedAssetRelease.engine.test.ts` (#385 on main; checks tightened in #436) | 3 passed |
+| **Per realm, enter, leave, revisit** | `realmLeaveRevisit.engine.test.ts` (#436), for each of the 8 source realms: leaving releases every handle. A revisit under `'never'` fetches nothing new and releases again. Under `'whenUnreferenced'`, leaving evicts and frees GPU objects, and a revisit refetches | **24 passed**; with `assetScope.dispose()` removed, all 24 fail |
+
+**Finding:** `expect(stats).toMatchObject({ refs: {} })` passes for **any** `refs` value. #436 fixes it in LAI-16's tests. In LAI-13's tests it remains in:
+- `scenePreload.test.ts:108` and `locationScenePreload.engine.test.ts:113`. Both run under `'never'`, where no other assertion proves the release.
+- `scenePreload.test.ts:100`, `assetLoaderRelease.test.ts` (lines 86, 143, 207 and 236) and `missingAsset.test.ts:87`. Here a `cached: 0` check mostly covers it.
+
+**Gap:** the region realms are not tested per realm on leave and revisit. They tear down through the same `createLocationEngine` path, but no test mounts their server-built manifests twice.
+
+### 4.3 NPC model and animation compatibility, and missing-clip fallbacks
+
+| Scope | Tests (SHA) | Result |
+|---|---|---|
+| Client fallback (map, then fallbacks, then idle; dispose releases clip actions) | `npcAnimator.test.ts` (main) | 26 passed |
+| Castle NPCs and Orion on a licensed stand-in model | `castleSupportingNpcs.test.ts`, `licenceFallbackNpcs.test.ts`, `castleEngineImports.test.ts` (main) | 17, 3 and 2 passed |
+| Server maps name only the model's clips; seeds for Firepeak, North Pole, castle (Orion, Quill, Ember), Pip and the quarantined Pip pirate; scene asset registry; creek assets | `test_animation_maps_name_clips`, `test_animation_inspection`, the 8 seed test files, `test_scene_asset_registry`, `test_crocodile_creek_assets` (main) | **176 passed** |
+| **Defect (P0), Firepeak:** `seed_npc_firepeak` copied its whole map, so a model without `Talk` blocked every NPC release | #415: the map is limited to the model's clips. A talkless model seeds and publishes, every NPC stays placed and talkable, and the seed stays create-only | 13 seed tests and 65 targeted tests passed; with the fix reverted the talkless test fails. **#411's defect test must expect a publish once #415 merges** |
+
+### 4.4 Classification never changes gameplay semantics
+
+| Scope | Tests (SHA) | Result |
+|---|---|---|
+| Placement kind versus asset kind (`validate_asset_ref`) | `test_world_models.py`, `test_assets_validation.py`, `test_crocodile_creek_layout.py` (main) | 53 passed |
+| Bouncing Coconut, OD-13 | #404: served as `collectible` instead of `prop`, the engine bridge config and the drawn coconut are identical | passed (part of 22) |
+| Firepeak definitions declared once | #383: the shared rows keep Firepeak's kind and tags, and the Heart snapshot is unchanged (29 ids) | 166 passed |
+| North Pole collision | #396: 30 default profiles that send nothing until a model with bounds exists, so play doesn't change | 128 passed |
+
+### 4.5 The coconut still grants its ability (OD-13, #404 `80003c9e`)
+
+The seeded creek scene runs through the real manifest builder and engine bridge, and the tests check that:
+- walking onto the coconut picks it up once and hides it;
+- `AbilityGained { bouncing-coconut }` and a 2.2 m jump apply in the canopy;
+- leaving gives `AbilityEnded { LEFT_ZONES }`, and the normal jump is back after the fixed 0.5 s fade;
+- the stand-in shows now, and the pack model at the same size once published;
+- the coconut is never a progress step.
+
+**Result:** 22 Vitest passed, plus 42 creek pytest. A grant from another pickup, or the coconut placed as a server pickup, makes the tests fail.
+
+### 4.6 Original replacement models render
+
+**Limit:** these checks cover the loader round trip, the scene graph, footprints and clips. The visual look on a tablet stays with the owner.
+
+| Scope | Tests (SHA) | Result |
+|---|---|---|
+| Original rigged fixture in place of the Quaternius characters (OD-22) | #419: `cloneAsset`, `characterImports`, `createLocationEngine`, `licenceFallbackNpcs`, `validatePlayer`, `thirdPerson.engine`, `riggedTestCharacter`, `contentExport`, `npc-manager` | 34 files, **513 passed** |
+| Generated vegetation in place of the Quaternius nature pack (OD-18) | #417: `coveVegetation` (heights, footprints within the Python radii, generator stamp, no textures, sort order) | passed (part of 102) |
+
+### 4.7 Treasure Cove vegetation refresh (#417 `f934eddb`)
+
+- **Same draw:** the footprint radii are unchanged, and the ids sort in the same order in each category, so each spot gets the same plant. Vegetation stays walk-through, with no colliders.
+- **Upgrade:** layout v10 → v11. A child's progress is kept row for row, both mid-session and on return, and the adventure still finishes.
+- **Tests:**
+  - Vitest: `coveVegetation`, `treasureCoveLayout.engine`, `contentExport` and `crossRealmNavigation`, **102 passed**.
+  - pytest: `test_treasure_cove_layout`, `test_treasure_cove_layout_upgrade`, `test_environment_catalog` and `test_asset_licence_gate`, **94 passed**.
+
+### 4.8 Orion procedure (#395 A9), local seeded database only
+
+A temporary pytest (deleted afterwards) ran on the local test database. It seeded Orion, set the pre-#413 model, published release 1, and then ran each A9 query exactly as written, through `manage.py shell -c`. It ran at `main` `66d91987` and at #419 `730c7148`; at #419, `npc-professor-ticktock` survives only as a leftover row, as in a deployed database.
+
+| Step | Output |
+|---|---|
+| A9.1.2 | `[(1, 'stand-in', 'npc-professor-ticktock', None, {'idle': 'Idle', 'wave': 'Wave'}, True)]` |
+| A9.1.3 | `[('npc-pip', 'character', '/models/npc-pip.gltf', ['Idle', 'Talk', 'Wave'], 'ACTIVE')]` |
+| A9.1.4 | `(1, 'ACTIVE', '0fe808ff73f5')` |
+| A9.1.5 | no problems, and unchanged |
+| A9.2 | after the model change, Validate shows no problems and one change; the publish gives release 2 |
+| A9.3.1 | `[(1, 'stand-in', 'npc-pip', None, {'idle': 'Idle', 'wave': 'Wave'}, True)]` |
+| A9.3.2 | `2 {'problems': [], 'assetUses': 1} [{'assetId': 'npc-pip', 'version': None}]`; the animation map is untouched |
+| A9.4 | rollback makes release 1 active again; the restored variant reads `npc-professor-ticktock`, and Validate is unchanged |
+
+**Result:** passed at both SHAs, and every output matches what the procedure says to expect. Not run: the browser smoke test (A9.3.3), and anything on a deployed database.
+
+**Client realm test counts at `main` `66d91987`:** 32 files, **417 passed**, 0 failed:
+- crossRealm `serverCompletion` 7, `checkpointRespawn` 12, `crossRealmNavigation` 16;
+- `crocodileCreekRegion` 16, `firepeakHeartRegion` 10, `firepeakRegion` 19, `heartEngineBridge` 10;
+- `northPoleRegion` 17, `northPoleEngineBridge` 5;
+- `treasureCoveAdventure` 8, `treasureCoveStages` 7, `treasureCoveLayout.engine` 23;
+- `clockworkHarborRegion` 28, `castleSupportingNpcs` 17;
+- `areaStandIns` 31, `instancedModels` 10, `piratesLeap.engine` 12;
+- `playerAnimation` 9, plus the loader, preload and NPC rows above.
