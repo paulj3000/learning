@@ -13,6 +13,13 @@
   - `firepeak_heart_seed.seed_asset_rows()` takes them from it too, as it takes Firepeak's own rows. `ASSET_DEFS` no longer lists the five characters; it now holds only the Heart's own 22 models.
   - The snapshot is unchanged: the same 29 ids, in the same order, with the same kinds.
 - **Existing databases** keep whatever rows they already have. Nothing is migrated.
+  - **Affected:** a database where the Heart seed ran first has the five character rows with no clips and the short names. Today this is harmless, because `animation_map_for` keeps the whole map when a model declares no clips (LAI-13 review).
+  - **Read-only check:**
+    ```
+    python manage.py shell -c "from apps.catalog.models import ContentAsset as A; from apps.npcs import firepeak_content as fp; print(list(A.objects.filter(asset_id__in=fp.model_asset_rows(), clips=[]).values_list('asset_id', 'display_name')))"
+    ```
+    An empty list means nothing needs fixing.
+  - **Fix, only with owner authorisation for that database:** in Django Admin > Content assets, set each listed row's clips to `Idle, Walk, Talk, Wave, Point, Celebrate, ReactHappy, ReactConcerned` and its display name to "<Name> (Firepeak)". No seed or migration changes deployed rows.
 - **Tests:**
   - `test_firepeak_heart_seed.py`:
     - each character model takes the NPC content's row, with its clips;
