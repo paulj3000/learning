@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildWalkGrid } from '@lai/game-engine/navigation';
+import { buildWalkGrid, findWalkPath } from '@lai/game-engine/navigation';
 import { arrivalCheckpoint, returnAnchors } from './arrival';
 import { readArrivalFrom, withArrivalFrom } from './arrivalLink';
 import { manifestWalkability } from './manifestWalkability';
-import { SOURCE_LOCATION_MANIFESTS } from './manifests';
+import { HUB_REGION_ID, SOURCE_LOCATION_MANIFESTS } from './manifests';
 import { navigateTarget, portalHref } from './portals';
 import { NO_WORLD_STATE } from './sceneLayout';
 
@@ -68,6 +68,29 @@ describe('arriving through a portal (NAV-ENGINE-04b)', () => {
         true,
       );
     }
+  });
+
+  it("a portal arrival is walking-connected to the scene's first checkpoint, both ways (gate)", () => {
+    // Any `from` the address can carry (a hand-edited one included) lands on a checkpoint the
+    // child could also walk to from the scene's start, and walk back from: no jump, no shortcut
+    // past anything the start side holds (LAI-11 review probe, made a gate).
+    let arrivals = 0;
+    for (const manifest of SOURCE_LOCATION_MANIFESTS) {
+      const first = arrivalCheckpoint(manifest, undefined, undefined).checkpoint;
+      const grid = buildWalkGrid(manifestWalkability(manifest, NO_WORLD_STATE));
+      for (const from of [...REGION_IDS, HUB_REGION_ID]) {
+        if (from === manifest.regionId) continue;
+        const arrival = arrivalCheckpoint(manifest, from, undefined);
+        if (arrival.reason !== 'portal' || arrival.checkpoint.id === first.id) continue;
+        arrivals += 1;
+        const label = `${from} -> ${arrival.checkpoint.id}`;
+        expect(findWalkPath(grid, first, arrival.checkpoint).status, label).toBe('REACHED');
+        expect(findWalkPath(grid, arrival.checkpoint, first).status, `${label} (back)`).toBe(
+          'REACHED',
+        );
+      }
+    }
+    expect(arrivals).toBeGreaterThan(0);
   });
 
   it('keeps the saved checkpoint, or the first one, without a portal or with a stray `from`', () => {
