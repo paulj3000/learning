@@ -42,13 +42,18 @@ agent, shown in brackets after each section title. Do not record child data in n
 **What the candidate holds.** Several checks need PRs that are not in the candidate yet. Each such
 check names its PR.
 - If that PR isn't listed in the composition record, record **N/A (not in candidate)**, not a FAIL.
-- On `4c609ef7` the candidate is `main` `810d3ba0` (which includes #411, #415 and #446) plus:
-  - navigation: #314, #398, #405, #313, #323, #325, #328, #376, #397, #378, #318, #326, #327;
-  - game: #388;
-  - asset: #414, #444, #381, #403, #443;
-  - realm: #396, #383, #404.
-- Not yet in it: #438 (NAV-13, NAV-14 and PRG-5), #399 (MOV-4), #369 (MOV-5), #306 and #315
-  (MOV-6), #400 (RLM-2, PRG-3) and #386 (section 5's document).
+- **Most of it is now on `main`.** On `9acd51a0` (rebuilt 2026-12-13) the candidate is `main`
+  `93867f03` with no PR on top. Every PR these checks name is on `main` except those listed
+  below, so a QA checkout of `main` `93867f03` or later runs the same code as the candidate.
+  - On `main`: the navigation stack (#313, #323, #325, #328, #318, #326, #327, #314, #376, #397,
+    #378, #398, #405, #433, #431), game (#388, #399), asset (#414, #444, #411, #381, #403, #443),
+    realm (#415, #396, #401, #383, #404), AI (#354, #365, #392, #406, #418, #451, #452, #342,
+    #453, #454, #455) and docs (#386, #410, #432).
+  - In neither yet, held: #435 (transition preload) and #400 (RLM-2, PRG-3), which conflict with
+    `main` and go into the candidate when their authors' new heads are re-approved; #369
+    (MOV-5), #306 and #315 (MOV-6) and #408, under re-review; #438 (NAV-13, NAV-14, PRG-5), in
+    review; #456 (AI director follow-up), approved, CI pending.
+  - A check whose PR is held: record **N/A (not in candidate)**.
 - For each PR's head and review, see the composition record.
 
 ## 1. AI dependency-unblocking tests (LAI-09, LAI-10)
@@ -78,6 +83,7 @@ All of these are on `main`. The evidence for each concern is in
 | AI-7 | Budgeted live red team (`scripts/ai-red-team.ts`) | Recorded with the model and Guardrail versions; no unsafe output served | FUTURE |
 | AI-8 | Deploy the `ai.cost` alarms and trigger one in a test account | The alarm fires and notifies | FUTURE |
 | AI-9 | Coordinated Lambda Studio worker release, then one Studio batch | The worker runs the privacy review and backs off between chunk attempts | FUTURE |
+| AI-10 | With default settings, play one adventure per age band. Then run `pytest apps/ai/tests/test_director_model_choice.py apps/ai/tests/test_adventure_contracts_v3.py apps/game_sessions/tests/test_director_route_variants.py apps/quests/tests/test_quest_plan_validator.py` in `lai/` | AI-06 D3 and D4 and the AI-07 validator (#453, #454, #455, on `main`) are off by default: pacing and route are unchanged, and no hidden Place shows. The tests pass and none calls the network | CURRENT |
 
 Open pilot gates that these checks don't close are listed in section 2 of
 `docs/engineering/ai-pilot-safety-readiness.md`. They include the ParentConsent record and
@@ -139,7 +145,7 @@ sections A to H. Run those sections, plus the checks below for the game-engine P
 | Id | Check | Pass | Needs | Mark |
 |---|---|---|---|---|
 | MOV-1 | Walkthrough sections A (movement and jumping), B (platforms), C (rolling movers), E ("How tricky?") and G (checkpoint recovery) | As written there | main | CURRENT |
-| MOV-2 | Walk into solid props (rocks, crates, walls) in Treasure Cove, Firepeak and North Pole | The child stops at the prop's footprint and slides along it. They never pass through, never get stuck, and never stand on air | #388 (in candidate) | CURRENT |
+| MOV-2 | Walk into solid props (rocks, crates, walls) in Treasure Cove, Firepeak and North Pole | The child stops at the prop's footprint and slides along it. They never pass through, never get stuck, and never stand on air | main (#388) | CURRENT |
 | MOV-3 | Collision footprints: walkthrough section D | As written there | main; #388 | CURRENT |
 | MOV-4 | Climb the Heart of Firepeak stairs to the caverns and summit ledges | Reachable on foot. No jump needed | #399 | CURRENT |
 | MOV-5 | Walk into and out of a trigger zone (a cue area, a hazard edge) | One enter and one exit cue each time; no repeats while standing still | #369 | CURRENT |
@@ -154,12 +160,12 @@ and 4.
 | Id | Check | Pass | Needs | Mark |
 |---|---|---|---|---|
 | AST-1 | Visit every realm and Place once | Every model renders. A missing model shows its authored stand-in, never a blank space or an error | main | CURRENT |
-| AST-2 | Leave a realm and come back three times | No visible slowdown; models still render. The eviction measurement (#403) records rather than evicts | main; #403 (in candidate) | CURRENT |
+| AST-2 | Leave a realm and come back three times | No visible slowdown; models still render. The eviction measurement (#403) records rather than evicts | main (#403) | CURRENT |
 | AST-3 | In Django admin (assets), open the licence report | No quarantined asset is published or delivered (#439). The feather and the Quaternius characters are quarantined or removed (#412, #419) | main | CURRENT |
-| AST-4 | In Django admin, upload a model over 2 MB or over the triangle budget, then validate it (#381) | Validation shows an "advisory" budget warning, and the upload is not refused (OD-1) | #381 (in candidate) | CURRENT |
+| AST-4 | In Django admin, upload a model over 2 MB or over the triangle budget, then validate it (#381) | Validation shows an "advisory" budget warning, and the upload is not refused (OD-1) | main (#381) | CURRENT |
 | AST-5 | Run `manage.py asset_licence_audit --declared --release-evidence --as-of 2026-12-13` | Every declared asset has complete OD-7 evidence except the listed quarantined ones | #414, #444 | CURRENT |
 | AST-6 | Talk to each realm NPC (Pip, Keeper Quill, the Harbor Master, Professor Ember, the North Pole elves) | The idle and talk animations play. A missing clip falls back to idle without freezing. Captions show when muted | main (#411 and #415 are on main) | CURRENT |
-| AST-7 | Treasure Cove vegetation (#417) and Firepeak and North Pole registry and collision (#383, #396) | The generated vegetation, Firepeak registry and North Pole collision models render. The child can't walk through trees or houses | main; #383, #396 (in candidate) | CURRENT |
+| AST-7 | Treasure Cove vegetation (#417) and Firepeak and North Pole registry and collision (#383, #396) | The generated vegetation, Firepeak registry and North Pole collision models render. The child can't walk through trees or houses | main (#383, #396) | CURRENT |
 | AST-8 | Pick up the coconut and use its ability | The ability is still granted (OD-13) | #404 | CURRENT |
 | AST-9 | Assets served from S3 and CloudFront after an authorized release, following the data steps in #395's deploy checklist | Same as AST-1 on the deployed site | main | FUTURE |
 | AST-10 | Publish a Firepeak NPC model with no Idle clip in a test catalogue | A release warning names the missing clip. Known: without Idle the NPC holds its bind pose (tracked follow-up from LAI-11 on #415) | LAI-11 on #415 | CURRENT |
@@ -184,8 +190,7 @@ Each realm's own checklist stays linked from there:
 | RLM-2 | TC-W2, the grove chest | CURRENT. It needs #400: without it, record the known defect LAI-14-XRV-01 as #386 explains |
 | RLM-3 | The same realm walkthroughs on the deployed site after an authorized release | FUTURE |
 
-#386 isn't in the candidate yet (it has no peer review). The document is on its branch
-`docs/LAI-14-owner-qa-engine-steps` at `64ed4daf`.
+#386 is on `main`: the document is `docs/qa/ENGINE_BEHAVIOUR_OWNER_QA.md` there.
 
 ## 6. Child progress preservation (all engines)
 
