@@ -64,3 +64,21 @@ with a normal merge.
   610 passed. ruff clean.
 - **Owner QA:** follow the flower trail to the hidden chest on foot and by tap-to-walk without
   steering round a rock, and check the boulders still look natural (TC-W2).
+
+### Progress survives the layout upgrade (2026-12-13)
+
+- Main `66d91987` merged in (normal merge). Retested by path: the cove layout, stages content,
+  scene asset registry and adventure pytest files, 110 passed; Vitest `src/test/crossRealm`,
+  35 passed.
+- New `lai/apps/game_sessions/tests/test_treasure_cove_boulder_upgrade.py` (4 tests, passed).
+  It sets a region to version 10's layout, with the boulders where version 10 had them, and
+  plays half the adventure through the play API. Then the seed upgrades the region to
+  `LAYOUT_VERSION`, and the tests check:
+  - only the boulders change, once;
+  - progress rows (quests, items, rules, world changes, attempts and evidence) are unchanged;
+  - what the child is shown reads the same;
+  - the same session, a returning child and a finished adventure all still work.
+- **Version clash with #417 (ASSET-LIC-07):** it also takes `LAYOUT_VERSION` 11, and its upgrade
+  test asserts `LAYOUT_VERSION == 11` and "only the vegetation ids change". Whichever PR merges
+  second renumbers its version and adjusts that assertion. Both layout changes are independent:
+  #417 touches vegetation ids, this PR touches the boulders.
