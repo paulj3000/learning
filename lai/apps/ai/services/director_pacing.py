@@ -110,15 +110,20 @@ def choose(
     skill_id: str,
     eligible_components: Sequence[dict] = (),
     now: str | None = None,
+    model_call_spent: bool = False,
 ) -> PacingChoice | None:
     """The pace and hint offer for one signal that already passed `contracts.validate_signal`,
-    or None when pacing or the engine is off here."""
+    or None when pacing or the engine is off here.
+
+    `model_call_spent`: the signal already had its one model call (the component choice,
+    `adventure_director.decide_with_call`). Then D2's value is used and no call is made, so a
+    signal costs at most one model call (manager ruling for AI-08, 2026-12-13)."""
     inputs = pacing.pacing_inputs(child, realm_id=signal["realmId"], skill_id=skill_id, now=now)
     if inputs is None:
         return None
     options = pacing.eligible_pacing(inputs)
     source, chosen = "FALLBACK", options[0]
-    if len(options) > 1 and flags.model_choice_enabled():
+    if len(options) > 1 and flags.model_choice_enabled() and not model_call_spent:
         result = run_turn(child, build_spec(child, signal, inputs, options))
         picked = result.turn.get("pacing")
         if result.source == "AI" and picked in options:

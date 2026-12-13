@@ -67,13 +67,18 @@ The first realm consumer of the core, on top of milestone 1. Planning targets (O
 | Item | State | Gate |
 |---|---|---|
 | LAI-CORE-T295 and the Crocodile Creek playthrough | Owner QA | Owner (target 12-13) |
-| AI-04 and AI-05 owner acceptance | Pending | Owner (12-14) |
-| AI-06 AI Game Director | Plan merged (#418, `385b576c`); contract v2 #354 (`20ab324d`) and pacing #365 (`43922f3a`) merged, pacing flag off; not owner accepted | After AI-04 and AI-05 (12-15) |
-| AI-07 quest assembly (LAI-10 since OD-25) | Plan merged (#418, `385b576c`): validator first; not started | After AI-06 (12-17) |
+| AI-04 and AI-05 owner acceptance | Owner Accepted (OD-32, 2026-12-13; not Complete) | Owner |
+| AI-06 AI Game Director | Plan merged (#418, `385b576c`). Merged, flags off, not owner accepted: contract v2 #354 (`20ab324d`), pacing #365 (`43922f3a`), D3 model pacing choice #453 (`035a83fe`), D4 route variants in contract v3 #454 (`a9998bc5`, OD-30) | Development Complete pending the one-call follow-up |
+| AI-07 quest assembly (LAI-10 since OD-25) | Validator Q1 merged (#455, `aef3ea34`; not owner accepted). Assembly (T7-3 to T7-7) next; plans become draft `Quest` revisions (OD-29) | 12-17 |
 | AI-17 close-out, AI-18 sign-off | Milestone 1 | 12-18, 12-19 |
 | AI-08 pilot ready, then pilot Owner QA | Not started | 12-20, 12-21 |
 
-Owner questions for this milestone, in #418 (merged; the questions stay open until the owner answers them, and AI-06 or AI-07 work that depends on them waits): (A) assembled quests as draft `Quest` revisions or runtime-only selection; (B) a contract v3 for `routeVariant`; (C) the EML-02 (#342) dependency.
+Owner questions A, B and C from #418 are answered (2026-12-13): OD-29 (draft `Quest` revisions an administrator publishes), OD-30 (`routeVariant` in contract v3 behind a default-off flag) and OD-31 (ADR-082 accepted, #452 merged `ff91ab8e`; EML-02 #342 merged `8be59b9a`).
+
+AI-08 gate items (recorded at the manager's request, 2026-12-13):
+
+1. **At most one model call per signal.** With both the component choice and the pacing choice on, the pacing choice runs only when no component-choice call ran for that signal; otherwise D2's value. Cost per signal stays at the v1 level, so caps and budgets need no change (`docs/AI_COST_CONTROLS.md` section 3). Built in the LAI-10 follow-up branch `feature/LAI-10-ai-06-one-call-per-signal`, tested by `TestOneModelCallPerSignal`. The AI-08 composer must pass `decide_with_call`'s flag to `director_pacing.choose`.
+2. **Flags for the pilot.** `LAI_AI_ADVENTURE_PACING_ENABLED` (OD-11), `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` and `LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED` (OD-30) all default off; turning any on for the pilot is an owner decision.
 
 ## 1. PR index
 
