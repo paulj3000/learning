@@ -1,6 +1,7 @@
 export * from './walkGrid';
 export * from './pathSearch';
 export * from './reachability';
+export * from './objectiveIds';
 export * from './guidedSteering';
 export * from './guidedCamera';
 export * from './guidedMode';
