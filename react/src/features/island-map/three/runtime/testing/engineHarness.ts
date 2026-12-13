@@ -86,6 +86,8 @@ export function mount(
     loadModel?: (assetId: string) => Promise<LoadedModel>;
     /** Overrides the instanced-mesh loader (tiled ground, clusters, building pieces). */
     instanced?: LocationEngineDeps<FakeRenderer>['assets']['instanced'];
+    /** Overrides the LOD-aware model loader (ASSET-EVICT-01 measures it on a real loader). */
+    withLod?: LocationEngineDeps<FakeRenderer>['assets']['withLod'];
     /** The assets' renderer hook (KTX2 support, ADR-070). */
     attachRenderer?: LocationEngineDeps<FakeRenderer>['assets']['attachRenderer'];
     extensions?: readonly WorldExtension[];
@@ -156,7 +158,7 @@ export function mount(
           scope.track(() => mesh.geometry.dispose());
           return mesh;
         }),
-      withLod: vi.fn(async () => new Group()),
+      withLod: options.withLod ?? vi.fn(async () => new Group()),
       ...(options.collisionProfiles ? { collisionProfiles: options.collisionProfiles } : {}),
       ...(options.attachRenderer ? { attachRenderer: options.attachRenderer } : {}),
       ...(options.envMaterials ? { envMaterials: options.envMaterials } : {}),

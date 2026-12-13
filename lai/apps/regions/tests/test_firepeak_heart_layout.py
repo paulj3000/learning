@@ -11,7 +11,9 @@ from collections import deque
 
 import pytest
 
+from apps.npcs import firepeak_content as firepeak_npcs
 from apps.regions import firepeak_heart_layout as layout
+from apps.regions import firepeak_seed
 from apps.regions.engine_bridge import engine_bridge_problems
 from apps.regions.platforming import LIMITS, layout_problems
 
@@ -287,11 +289,22 @@ class TestPlacements:
 
     def test_every_placement_with_a_model_has_an_asset_definition_and_a_stand_in(self):
         stand_ins = {s["entityId"] for s in SCENE["effects"]["standIns"]}
+        # The Heart's own models, a Firepeak model it reuses (defined once, by Firepeak) or a
+        # character's model (defined once, by the NPC content).
+        defined = (
+            layout.ASSET_DEFS.keys()
+            | {row[0] for row in firepeak_seed.FIREPEAK_ASSETS}
+            | firepeak_npcs.model_asset_rows().keys()
+        )
         for p in PLACEMENTS:
-            assert p["asset"] in layout.ASSET_DEFS, p["asset"]
+            assert p["asset"] in defined, p["asset"]
             assert p["entity_id"] in stand_ins
         for asset_id in layout.ASSET_DEFS:
             assert asset_id.startswith("firepeak-")
+
+    def test_no_heart_model_restates_a_firepeak_definition(self):
+        firepeak = {row[0] for row in firepeak_seed.FIREPEAK_ASSETS}
+        assert not layout.ASSET_DEFS.keys() & firepeak
 
     def test_stand_in_shapes_are_from_the_closed_list(self):
         allowed = {

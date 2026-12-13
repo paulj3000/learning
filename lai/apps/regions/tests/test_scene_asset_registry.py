@@ -27,6 +27,7 @@ import pytest
 from django.conf import settings
 
 from apps.assets.model_packs import PACKS
+from apps.npcs import firepeak_content
 from apps.regions import (
     crocodile_creek_layout,
     firepeak_heart_layout,
@@ -75,6 +76,7 @@ def _stand_in_ids() -> set[str]:
     return (
         {row[0] for row in firepeak_seed.FIREPEAK_ASSETS}
         | set(firepeak_heart_layout.ASSET_DEFS)
+        | set(firepeak_content.model_asset_rows())
         | set(crocodile_creek_layout.ASSET_DEFS)
         | set(north_pole_assets.ASSETS_BY_ID)
     )
