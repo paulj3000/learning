@@ -75,3 +75,19 @@ recommend"). These apply OD-7; they do not relax it.
 Still open for the owner: #395 step A11 (keep the Quaternius files in `react/public/models` with
 evidence, or remove them in a reviewed change), and step A9 (Orion's model in a seeded database,
 at a deployment window). Tier B assets need their evidence archived before release.
+
+## Project-manager decisions adopted by the owner (2026-12-13)
+
+These authorize preparation and approved development work only. No merge, deployment, live
+database change or production activation is authorized without separate owner approval.
+
+| ID | Decision | Carried out by |
+|---|---|---|
+| OD-20 | poly.pizza and Freesound: a page capture dated today, the recorded SHA-256 and download date are accepted as evidence, provided each asset's exact identity, creator and licence terms are recorded. Conflicting evidence means quarantine | LAI-13 |
+| OD-21 | Kenney, KayKit and Food Kit: re-download from the official sources, archive their licence files, and verify the shipped models match. Replace any that do not, with regression tests | LAI-13 |
+| OD-22 | A11 option B: remove the unused Quaternius character files in a reviewed PR, moving the two affected tests to another skinned fixture, with dependency and regression checks | LAI-13 |
+| OD-23 | A9: Orion's model is corrected manually in Admin at a separately authorized deployment window, using a documented procedure with pre-checks, post-checks and rollback | LAI-13 (procedure); owner (execution) |
+| OD-24 | #417 is approved subject to Owner QA, with regression tests showing the layout 10→11 upgrade preserves child progress and adventure function | LAI-13 |
+| OD-25 | AI-07 is reassigned from LAI-13 to LAI-10. Dependencies and acceptance are unchanged | LAI-10 |
+| OD-26 | Finn is not a first-release requirement. A technical specification is due by 2026-12-18, and the owner approves the creative design | LAI-13 |
+| OD-27 | The AI-08 sequence is approved, with AI-17 and AI-18 preparation running in parallel where possible. Planning targets, not commitments: T295/Creek playthrough 12-13, AI-04/05 acceptance 12-14, AI-06 12-15, AI-07 12-17, AI-17 close-out 12-18, AI-18 sign-off 12-19, AI-08 pilot ready 12-20, pilot Owner QA 12-21. No gate is bypassed to keep the schedule | Owner; LAI-09, LAI-10 |
