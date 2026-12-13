@@ -24,10 +24,18 @@ and all authored code and copy.
 
 ## Fonts — shipped to users
 
-| File | Source | Licence | Attribution owed |
-| --- | --- | --- | --- |
-| `react/public/fonts/lexend-variable-latin.woff2` | Lexend (variable, latin subset) | SIL Open Font License 1.1 | None in-product |
-| `react/public/fonts/figtree-variable-latin.woff2` | Figtree (variable, latin subset) | SIL Open Font License 1.1 | None in-product |
+| File | Source | Creator | Obtained | Licence | Archived evidence | Attribution owed |
+| --- | --- | --- | --- | --- | --- | --- |
+| `react/public/fonts/lexend-variable-latin.woff2` | Lexend (variable, latin subset), Google Fonts: https://fonts.google.com/specimen/Lexend (served as `fonts.gstatic.com/s/lexend/v26/wlpwgwvFAVdoq2_v-6QU.woff2`) | The Lexend Project Authors (Bonnie Shaver-Troup, Thomas Jockin, Santiago Orozco, Héctor Gómez, Superunion), https://github.com/googlefonts/lexend | First committed 2026-09-05 (`d468e4c`); the download date was not recorded | `OFL-1.1` | `docs/assets/licence-evidence/fonts/lexend-OFL.txt` and `lexend-METADATA.pb` | None in-product |
+| `react/public/fonts/figtree-variable-latin.woff2` | Figtree (variable, latin subset), Google Fonts: https://fonts.google.com/specimen/Figtree (served as `fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4S9DQ.woff2`) | The Figtree Project Authors (Erik Kennedy), https://github.com/erikdkennedy/figtree | First committed 2026-09-05 (`d468e4c`); the download date was not recorded | `OFL-1.1` | `docs/assets/licence-evidence/fonts/figtree-OFL.txt` and `figtree-METADATA.pb` | None in-product |
+
+**Source verified (ASSET-LIC-06, 2026-12-12).** Each file is byte-identical to the latin subset
+Google Fonts serves, compared by SHA-256 (`b7e7538f…c874` Lexend, `4ba7d3d0…62dd` Figtree; full
+hashes in `docs/assets/licence-evidence/README.md`). The files' own name tables carry the same
+copyright lines and an OFL licence URL. OFL-1.1 is on `licences.PERMITTED` (owner decision OD-17,
+2026-12-13). The obtained date is the first commit: the download itself was not recorded, and the
+file cannot have been obtained later than that. Lexend's OFL reserves the name "RevReading
+Lexend"; the project serves the files unmodified, so the reserved-name rule does not bite.
 
 Both are self-hosted deliberately rather than linked from Google's CDN: a
 `<link>` to `fonts.googleapis.com` would make every page load of a
@@ -79,6 +87,11 @@ are all by Quaternius. In full: Creative Commons Zero 1.0 Universal, public doma
 
 Attribution owed: none (CC0). Quaternius is credited anyway, in each definition's provenance and
 in each prepared file's `asset.copyright` ("Quaternius, CC0-1.0").
+
+**Re-verified 2026-12-13 (OD-20).** Every poly.pizza page in this file still shows "CC0 1.0" and
+the same creator, and each GLB downloaded again is byte-identical to its pinned hash. The dated
+captures are in
+[`docs/assets/licence-evidence/poly-pizza/`](assets/licence-evidence/README.md#source-page-captures-od-20-2026-12-13).
 
 | Asset ids | Source | Source file supplied (sha256) | Published locally |
 | --- | --- | --- | --- |
@@ -140,6 +153,11 @@ Source SHA-256 pinned in `model_packs.py`: `campfire` `42950786baaa0e4b0b70ccf79
 `feather` `e9daf3bea8bccea5f129516300e2162220ae6650df7378fd58a8d3539cc5c0ea`. The nature pack
 above pins one digest per prepared model in `model_packs.py`; the zip digests in its row
 identify the supplied archives.
+
+**Campfire evidence archived (ASSET-LIC-06, 2026-12-12):** the Survival Kit's `License.txt` is kept
+at `docs/assets/licence-evidence/kenney-survival-kit/License.txt`. The supplied zip (sha256
+`c3586341b5932c87eb43d75d915434f47daed168b17ed36a03e8ca9977c7443e`, dated 2026-11-15 in the
+owner's downloads) reproduces the pinned `campfire` digest above.
 
 The feather is not the Pixor CC0 feather the request named. Modifications: each model extracted
 to its own file, grounded, centred and uniformly scaled (campfire to 1.1 m across with its logs
@@ -289,6 +307,11 @@ budget when it is repeated along every wall. **Collision:** none. **Published lo
 The first audio intake. Same approval as the section above (owner, 2026-11-29, Trello #293). LAI
 07 checked each Freesound page on 2026-11-29: every one shows "Creative Commons 0". Attribution
 owed: none; each author is credited in the provenance.
+
+**Re-verified 2026-12-13 (OD-20).** All 33 sounds' pages still show "Creative Commons 0" and the
+same author, none is in a remix group, and each preview downloaded again is byte-identical to its
+`source_sha256`. The dated captures are in
+[`docs/assets/licence-evidence/freesound/`](assets/licence-evidence/README.md#source-page-captures-od-20-2026-12-13).
 
 **Source files.** The Freesound high-quality MP3 previews, which a download without an account
 can reach. The licence covers the sound itself, whichever encoding is downloaded.
@@ -501,7 +524,13 @@ anyone re-running those needs them back. Re-download from the urls in
 | `kenney_castle-kit.zip` | CC0 1.0 | `921f3f73927bb23106cae34bc21d5ab4b033a9fc120475e96f714a406e3169df` |
 | `kenney_fantasy-town-kit_2.0.zip` | CC0 1.0 | `1a7530c09f4d2fa2cdee259876f089334f8b1f27fa86a0c4f54ef86cdd8676ef` |
 | `Ultimate Modular Men- Feb 2022-...zip` | CC0 1.0 | `28cc9441559facb49a48260da818968259ce7288c2fb5227c720bcbe9c41cb1e` |
-| `KayKit-Dungeon-Remastered-1.0-main.zip` | CC0 1.0 (the two `kaykit-floor-*` slabs ship; retrieved from `main`, no commit pinned) | `8e92aa460f5be4252dff0cf030f92846ab74b875ce4756076ecce75b5d0c9bee` |
+| `KayKit-Dungeon-Remastered-1.0-main.zip` | CC0 1.0 (the two `kaykit-floor-*` slabs ship; retrieved from `main`; on 2026-12-13 the same archive is `main` at commit `b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07`) | `8e92aa460f5be4252dff0cf030f92846ab74b875ce4756076ecce75b5d0c9bee` |
+
+**Re-verified 2026-12-13 (OD-21).** Each pack, and Kenney's Food Kit 2.0 and Survival Kit 2.0,
+was downloaded again from its official source (free, no account). Every archive is byte-identical
+to the one recorded here, the importer reproduces each shipped file byte for byte, and the
+licence files are archived in
+[`docs/assets/licence-evidence/`](assets/licence-evidence/README.md#pack-re-verification-od-21-2026-12-13).
 
 **On disk, nothing imported yet.** Recorded because the checklist below
 governs any third-party file on disk, not only the ones that ship:

@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/Slanted/sounds/510496/",
+  "soundId": 510496,
+  "retrievedAt": "2026-12-13T04:05:51Z",
+  "pageSha256": "4cb656d138670085f162c3fd08c6a7b15ffa269ae7037cbe94d0145472e1080a",
+  "page": {
+    "title": "SpringBoing.wav",
+    "author": "Slanted",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"SpringBoing.wav by Slanted\" />",
+    "<meta property=\"og:audio:artist\" content=\"Slanted\" />",
+    "<meta property=\"og:audio:title\" content=\"SpringBoing.wav\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Slanted/sounds/510496/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/510/510496_10007932-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:52Z",
+    "sha256": "4af2d29b1e8033505f0ef9f06006347b1421220764d465ba746b63f039ecb1ea",
+    "bytes": 139937
+  }
+}

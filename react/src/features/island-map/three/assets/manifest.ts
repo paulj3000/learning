@@ -41,8 +41,9 @@ export interface AssetManifestEntry {
 }
 
 /**
- * The licence ids a bundled asset may declare: the ids `lai/apps/assets/licences.py`
- * PERMITTED accepts. CC-BY is barred for now (ADR-028), so it is not offered.
+ * The licence ids a bundled asset may declare: ids `lai/apps/assets/licences.py`
+ * PERMITTED accepts. CC-BY is barred for now (ADR-028), so it is not offered. OFL-1.1 is
+ * permitted for fonts (OD-17), and a font is not a model, so it is not offered here either.
  */
 export const ASSET_LICENCES = ['CC0-1.0', 'original', 'proprietary'] as const;
 export type AssetLicence = (typeof ASSET_LICENCES)[number];
