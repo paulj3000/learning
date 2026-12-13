@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/nomadas/sounds/609161/",
+  "soundId": 609161,
+  "retrievedAt": "2026-12-13T04:07:27Z",
+  "pageSha256": "dd3e5916a0aaa3e2850e534b2e77f814175f86c3eecd689315e7f244e97e1c8d",
+  "page": {
+    "title": "Many drops of water in a big cave (Karstic system Ojo Guare\u00f1a, Burgos, Spain)",
+    "author": "nomadas",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Many drops of water in a big cave (Karstic system Ojo Guare\u00f1a, Burgos, Spain) by nomadas\" />",
+    "<meta property=\"og:audio:artist\" content=\"nomadas\" />",
+    "<meta property=\"og:audio:title\" content=\"Many drops of water in a big cave (Karstic system Ojo Guare\u00f1a, Burgos, Spain)\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/nomadas/sounds/609161/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/609/609161_938246-hq.mp3",
+    "retrievedAt": "2026-12-13T04:07:41Z",
+    "sha256": "61e2afed409f0db538dd38770cbf1dfe617e9908b5f4054454c781a2c29acf32",
+    "bytes": 1120272
+  }
+}

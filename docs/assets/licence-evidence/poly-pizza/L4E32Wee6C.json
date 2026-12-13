@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/L4E32Wee6C",
+  "retrievedAt": "2026-12-13T04:04:11Z",
+  "pageSha256": "60d9532b0888bbd116d9940009ca7c84feb22d6c13f4101404bf1dd9a0e97f9d",
+  "pageRecord": {
+    "Title": "Wood Log",
+    "PublicID": "L4E32Wee6C",
+    "ResourceID": "89d5c7b9-0735-4640-913d-87261dfecd32",
+    "UploadDate": "2021-10-03T11:42:11.527Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Quaternius"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/89d5c7b9-0735-4640-913d-87261dfecd32.glb",
+    "retrievedAt": "2026-12-13T04:04:21Z",
+    "sha256": "7c3489a6d7f39025dc86278f17ba005a62466061067a385fec88a61f79d03844",
+    "bytes": 13904
+  }
+}

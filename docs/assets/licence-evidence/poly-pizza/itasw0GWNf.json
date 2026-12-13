@@ -1,0 +1,23 @@
+{
+  "source": "poly.pizza",
+  "pageUrl": "https://poly.pizza/m/itasw0GWNf",
+  "retrievedAt": "2026-12-13T04:04:14Z",
+  "pageSha256": "7cae8cd2cb02d7f468b9b9c9bfa867b6883cee1ea992ba5abce31ba8f2e75ef8",
+  "pageRecord": {
+    "Title": "Wall Modular",
+    "PublicID": "itasw0GWNf",
+    "ResourceID": "7da31d48-b414-4eae-a8d6-7a1c7c796078",
+    "UploadDate": "2022-07-09T11:19:37.021Z",
+    "Type": "FBX",
+    "Licence": "CC0 1.0",
+    "Visibility": "Public",
+    "Creator": "Quaternius"
+  },
+  "pageRecordNote": "Verbatim fields of the page's window.__SERVER_APP_STATE__.initialData.model.",
+  "download": {
+    "url": "https://static.poly.pizza/7da31d48-b414-4eae-a8d6-7a1c7c796078.glb",
+    "retrievedAt": "2026-12-13T04:04:23Z",
+    "sha256": "052a5ff5a468c946dcfe170d907a0c4554a96c7f253c89ff54e72fdf048d22c6",
+    "bytes": 91404
+  }
+}

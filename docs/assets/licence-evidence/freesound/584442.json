@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/BenjaminNelan/sounds/584442/",
+  "soundId": 584442,
+  "retrievedAt": "2026-12-13T04:05:00Z",
+  "pageSha256": "8badf184f7b6b61f822f5d8a1bdfbeebc06778b6063bf78798743fec21a63638",
+  "page": {
+    "title": "Bag Drop Soft Surface 1",
+    "author": "BenjaminNelan",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Bag Drop Soft Surface 1 by BenjaminNelan\" />",
+    "<meta property=\"og:audio:artist\" content=\"BenjaminNelan\" />",
+    "<meta property=\"og:audio:title\" content=\"Bag Drop Soft Surface 1\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/BenjaminNelan/sounds/584442/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/584/584442_1196020-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:01Z",
+    "sha256": "9d5d8e1853ce1d8ddc919a327c91e565e52f16259f469dd59e93935546c42bca",
+    "bytes": 73267
+  }
+}
