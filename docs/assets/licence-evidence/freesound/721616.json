@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/SduggySounds/sounds/721616/",
+  "soundId": 721616,
+  "retrievedAt": "2026-12-13T04:05:31Z",
+  "pageSha256": "dff4777dc99a699663de291cc4674b7f8b3efc9f344fb5331933fea666f47c90",
+  "page": {
+    "title": "Creek Ambience",
+    "author": "SduggySounds",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Creek Ambience by SduggySounds\" />",
+    "<meta property=\"og:audio:artist\" content=\"SduggySounds\" />",
+    "<meta property=\"og:audio:title\" content=\"Creek Ambience\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/SduggySounds/sounds/721616/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/721/721616_12565192-hq.mp3",
+    "retrievedAt": "2026-12-13T04:05:43Z",
+    "sha256": "bc2d30294d955360832deaec81cf88d30cc6712b78c26a676af045de1855be8d",
+    "bytes": 892608
+  }
+}
