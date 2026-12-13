@@ -77,13 +77,18 @@ child is on, is not shown.
      render beside the island, so the provider ends full screen before either is painted; a
      full-screen 3D stage never shows a frozen game with no dialog. `inert` follows "a dialog is
      open", so every close path (Keep, Leave, Escape, a failed save, unmount) clears it.
+     Owner decision P3-2 (option A, 2026-12-08): Keep (and "Keep playing" on the mid-encounter
+     confirm) returns the stage to full screen, inside the tap, only when the provider itself left
+     full screen for that dialog. Leave, a save, a failed save, navigation, a bypass and a child
+     switch never re-enter; Escape tries, and a browser refusal leaves the normal view quietly.
    - Privacy (LAI 08): memory only, nothing sent, no browser storage, no draft in logs.
    - Browser Back and Forward (LAI-NAV-16h, owner decision 16h option B): the app runs on a data
      router (`createBrowserRouter`, one catch-all route rendering `AppRoutes` unchanged), and the
      island's one `useBlocker` holds a Back or Forward only when `shouldBlockHistoryPop` says so (a
      POP, while dirty, not bypassed, not to an account page, not within the page). The same warning
      opens; Keep, Escape and a failed save reset the move; Leave and a successful save proceed.
-     Another Back while that warning is open keeps the one dialog (and a running save); a move the
+     Another Back or Forward while that warning is open keeps the one dialog (and a running save),
+     and Leave still follows the move first asked about (P3-6); a move the
      router lets go of first closes the warning without replaying it (REV-02). A route error shows
      the app's own error page (`AppErrorPage`), never the router's developer screen.
      Pushes and replaces are never held, so sign-out, expiry and every redirect pass. No history
