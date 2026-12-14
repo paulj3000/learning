@@ -88,19 +88,19 @@ adds an `adoptBox` row. Every change is additive, so none needs a new contract v
 
 ## 4. Open engine PRs and merge order
 
-**Status: all six are Ready for Owner Merge Approval** (2026-12-13): CI green on all three jobs
-and a peer approval at the exact head below. All six are based on `main` and are not stacked. Each contains `main` `0c1bc0f6`; on 2026-12-13
-each still merges cleanly onto `main` `fae774bd`, so none was re-merged (a re-merge would reset
-the reviews). Section 2's counts were taken on the `66d91987` merges.
+**Status: all six are merged to `main`** (2026-12-13 and 2026-12-14), each at a peer-approved head
+with green CI. Not owner-accepted. None was rebased. Only #306 and #315 had `main` merged in,
+for the one-line capability-list conflict, and each was re-approved at the merge head. Section 2's
+counts were taken on the `66d91987` merges.
 
 | Order | PR | Head | Review | Note |
 |---|---|---|---|---|
 | 1 | #388 GE-PHYS-01 provider collision | `3434a796` | **Merged** 2026-12-13 as `e1afb1cf`, at the approved head (LAI-14 and LAI-12; three non-blocking nits for a follow-up) | Done |
 | 2 | #399 GE-NAV-VAL-01 stairs reach | `1903dd89` | **Merged** 2026-12-13 as `e84fb472`, at the approved head (LAI-14 and LAI-12; `footprintAt` nit for a follow-up) | Done |
-| 3 | #369 GE-ZONE-01 zone events | `4ced0e9e` | Approved at this head by LAI-14 (entries before exits as the runtime, dispose test, adoption rule) | Clean after #388 and #399 |
-| 4 | #306 GE-ER-10 carry and deposit | `2747b4eb` | Approved at this head by LAI-14 (dispose test, spawn inside an auto-deposit zone refused, `RECOVERY` doc) | After #369, a one-line conflict in `components/registration.test.ts` (both append to the capability list): needs a `main` merge |
-| 5 | #315 GE-ER-11 mechanisms | `77084e9c` | Approved at this head by LAI-14 (three mutation gaps now tested; resume and parity docs) | Same one-line conflict after #306 |
-| 6 | #408 GE-HOST-DUP-01 register (docs) | `1b641974` | Approved at this head by LAI-14 (supersedes LAI-14's #410) | Clean in any order |
+| 3 | #369 GE-ZONE-01 zone events | `4ced0e9e` | **Merged** 2026-12-14 as `8a1f6a9c`, at the approved head (LAI-14) | Done |
+| 4 | #306 GE-ER-10 carry and deposit | `cd175c86` | **Merged** 2026-12-14 as `eec07fbd`, at the approved head (LAI-14; main merged into the approved `2747b4eb` for the one-line `registration.test.ts` conflict, re-approved) | Done |
+| 5 | #315 GE-ER-11 mechanisms | `22aff56b` | **Merged** 2026-12-14 as `6ad10413`, at the approved head (LAI-14; main merged into the approved `77084e9c` for the same conflict, re-approved) | Done |
+| 6 | #408 GE-HOST-DUP-01 register (docs) | `1b641974` | **Merged** 2026-12-14 as `4fa1fcf0`, at the approved head (LAI-14) | Done |
 
 GE-TIDY-01 (#428) and this PR are independent of the six.
 
