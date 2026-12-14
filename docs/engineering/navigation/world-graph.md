@@ -137,6 +137,10 @@ NAV-ENGINE-03's; this section is the contract they implement.
 - A bundled scene takes its Place's decision (`placeSlug`, the destination id unless the adapter
   says otherwise). The Welcome Harbor hub has no Place and is always open.
 - No answer, a failed read or another contract version is `unknown`: nothing is offered as open.
+- Only a literal `open: true` opens (K6). A row whose `open` is anything else (`"false"`, `1`,
+  missing) gives `locked` with no reason; junk rows are skipped; a `places` or `areas` that is not
+  a list is no usable answer, so `unknown`. A malformed body never opens a destination and never
+  throws.
 - Tests keep the adapter honest: every `placeSlug` is a Place in the content export, the
   `serverArea` flags match the Django region seeds exactly, and `travelTo` returns the registry's
   own entry for every destination and band.

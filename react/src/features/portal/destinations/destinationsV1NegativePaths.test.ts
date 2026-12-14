@@ -166,8 +166,8 @@ describe('locked carries why, and is never a way in (decision 2)', () => {
  *
  * The network path is guarded: 02c's reader (`accessApi.ts`) refuses all of these before they
  * reach the graph, which the first block below checks. The engine's own `canAccessDestination`
- * still reads its argument as typed. Each `it.fails` there is defence in depth, reported to
- * LAI 12 on #359. It passes, and so reports itself, if the engine is hardened.
+ * fails closed on its own too (defence in depth, NAV-ENGINE-K6): a non-boolean `open` is not
+ * open, and a body without its lists is unknown, never a crash.
  */
 describe("02c's reader refuses a malformed v1 body before the graph sees it", () => {
   const row = (open: unknown) => ({ slug: 'pirate-builder-bay', open });
@@ -199,7 +199,7 @@ describe('the engine itself, given a malformed body, never opens anything (defen
     expect(canAccessDestination(graph, node.id, withRow(undefined)).state).toBe('locked');
   });
 
-  it.fails('a row whose open is a truthy non-boolean ("false", 1) is not open', () => {
+  it('a row whose open is a truthy non-boolean ("false", 1) is not open', () => {
     for (const open of ['false', 'true', 1, {}]) {
       expect(canAccessDestination(graph, node.id, withRow(open)).state, String(open)).not.toBe(
         'open',
@@ -207,7 +207,7 @@ describe('the engine itself, given a malformed body, never opens anything (defen
     }
   });
 
-  it.fails('a v1 body with no places or areas list is unknown, not a crash', () => {
+  it('a v1 body with no places or areas list is unknown, not a crash', () => {
     for (const body of [{ version: 1 }, { version: 1, places: null, areas: null }]) {
       expect(canAccessDestination(graph, node.id, body as unknown as ServerAccess).state).toBe(
         'unknown',
