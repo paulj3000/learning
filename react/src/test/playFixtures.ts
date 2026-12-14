@@ -239,14 +239,15 @@ export function launchPointJson(overrides: Record<string, unknown> = {}) {
   };
 }
 
-export function launchStartJson(overrides: Record<string, unknown> = {}) {
+/** A `validateOnly` launch check (LAI-ADV-LIFECYCLE-01a): no session, the entry state beside it. */
+export function launchCheckJson(overrides: Record<string, unknown> = {}) {
   return {
     launchId: 'signpost-repair-the-moonlight-bridge',
     regionId: 'treasure-rush-cove',
     adventureId: 'repair-the-moonlight-bridge',
     placeSlug: 'pirate-builder-bay',
-    session: { id: '6b1d2c84-1b7e-4a52-9b0e-2f5d9c3e7a10', currentStepId: 'count' },
     returnTo: { regionId: 'treasure-rush-cove' },
+    entry: { version: 1, adventureSlug: 'repair-the-moonlight-bridge', state: 'NEW' },
     ...overrides,
   };
 }

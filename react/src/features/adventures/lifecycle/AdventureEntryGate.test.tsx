@@ -35,14 +35,17 @@ function decided(entry: AdventureEntry, sessionId: string): EntryDecisionResult 
   return { entry, sessionId, created: true, replayed: false };
 }
 
+/** After the child's choice: a new open attempt, numbered 2 by Django. */
+function secondAttempt(): AdventureEntry {
+  const entry = entryFor(SLUG, 'IN_PROGRESS', 'session-new');
+  return { ...entry, attemptCount: 2, openSession: { ...entry.openSession!, attempt: 2 } };
+}
+
 function fakeApi(entry: AdventureEntry, overrides: Partial<AdventureEntryApi> = {}) {
   const api: AdventureEntryApi = {
     get: vi.fn(async () => entry),
     decide: vi.fn(async (_slug, choice) =>
-      decided(
-        { ...entryFor(SLUG, 'IN_PROGRESS', 'session-new'), attemptCount: 2 },
-        choice === 'continue' ? OPEN : 'session-new',
-      ),
+      decided(secondAttempt(), choice === 'continue' ? OPEN : 'session-new'),
     ),
     ...overrides,
   };
@@ -367,5 +370,41 @@ describe('AdventureEntryGate (LAI-ADV-LIFECYCLE-01b)', () => {
     expect(decide).toHaveBeenCalledTimes(2);
     // The same start, so the server can answer a lost first response as a replay.
     expect(decide.mock.calls[0]![2].requestId).toBe(decide.mock.calls[1]![2].requestId);
+  });
+
+  it("takes the grant's attempt number from Django's open attempt", async () => {
+    const replay = entryFor(SLUG, 'COMPLETED_WITH_ACTIVE_REPLAY', OPEN);
+    const api = fakeApi(replay, {
+      decide: vi.fn(async () => decided({ ...replay, attemptCount: 5 }, OPEN)),
+    });
+    renderGate(api);
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue Adventure' }));
+    expect(await screen.findByTestId('played')).toHaveTextContent(`continue:${OPEN}:2:`);
+  });
+
+  it('a finished adventure the child may not start again offers Go Back only', async () => {
+    renderGate(
+      fakeApi({ ...entryFor(SLUG, 'COMPLETED'), actions: ['GO_BACK'], mayStartNew: false }),
+    );
+    await screen.findByRole('dialog', { name: 'You finished The Moonlight Bridge!' });
+    expect(screen.queryByRole('button', { name: 'Play Again' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Go Back' })).toHaveFocus();
+  });
+
+  it('a new adventure the child may not start now is calm, with no dead end', async () => {
+    const api = fakeApi({ ...entryFor(SLUG, 'NEW'), actions: [], mayStartNew: false });
+    renderGate(api);
+    expect(await screen.findByText(/resting right now/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go Back' })).toBeInTheDocument();
+    expect(api.decide).not.toHaveBeenCalled();
+  });
+
+  it("a server refusal that the adventure is not startable now is calm, not 'not found'", async () => {
+    const decide = vi
+      .fn<AdventureEntryApi['decide']>()
+      .mockRejectedValue(new ApiError('not_found', { status: 404, code: 'adventure_unavailable' }));
+    renderGate(fakeApi(entryFor(SLUG, 'COMPLETED'), { decide }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Play Again' }));
+    expect(await screen.findByText(/resting right now/i)).toBeInTheDocument();
   });
 });

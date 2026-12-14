@@ -21,6 +21,9 @@ session. A new adventure inherits the choice with no wiring of its own.
 - Start Over asks first: "Start this adventure from the beginning?", with "No, keep my place"
   focused and "Yes, start over".
 - Go Back, Escape and the browser's Back button send nothing and change nothing.
+- When Django says the child may not start a new attempt now (`mayStartNew` false: band, unlock,
+  an adventure taken out of play), no Start or Play Again is offered: a finished adventure offers
+  Go Back only, and a never-started one says calmly that it is resting.
 - The adventure (a runner, a castle story, a story chapter's scene) mounts only after the choice
   is granted, inside `AdventureEntryContext`: `{ adventureSlug, decision, sessionId, attempt,
   requestId, openSession }`.
@@ -41,18 +44,18 @@ Exceptions, each named in the guard test with its reason:
   LAI-09; the server refuses lifecycle actions on a co-op attempt);
 - the Writing Room creates its session only when a finished story is saved, so there is never an
   attempt to continue (a product decision is requested);
-- region launch points validate on the server before opening the Adventure page. LAI-09 is asked
-  for a validate-only launch so the launch never starts an attempt first.
+- none for region launch points: they send `{ "validateOnly": true }` (`checkLaunchPoint`), which
+  runs every launch rule and opens no session, then open the Adventure page.
 
 ## How it is enforced
 
 1. At runtime: `useAdventureSession` and `useDjangoAdventureSession` play only the attempt the gate
-   granted for the same adventure. The Django runner opens it with `getStep(sessionId)` and the
+   granted for the same adventure (its `attempt` number is Django's `openSession.attempt`). The Django runner opens it with `getStep(sessionId)` and the
    classic runner reads it with `getActiveSession`, failing closed if the open attempt is another
    one. Neither ever starts a session.
 2. Statically: `react/src/test/adventureEntryGate.guard.test.ts` fails on any use, outside its
-   allowlist, of `resumeOrStartSession`, the step runner's start route, `startLaunchPoint` or an
-   entry decision.
+   allowlist, of `resumeOrStartSession`, the step runner's start route, a launch-point start or
+   an entry decision.
 3. On the server (LAI-09): the old start routes can be told, by `LAI_LIFECYCLE_START_BACKSTOP`,
    to refuse a silent replay of a completed adventure once this client is merged.
 

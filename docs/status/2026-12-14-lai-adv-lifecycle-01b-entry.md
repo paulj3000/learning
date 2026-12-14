@@ -11,6 +11,8 @@ owner-accepted. Cards: https://trello.com/c/ZZac6bva (this), https://trello.com/
 - **Gate:** `AdventureEntryGate`, `useAdventureEntryGate`, `AdventureEntryDialog`, `entryApi` and
   `adventureEntryHref` in `react/src/features/adventures/lifecycle/`. It is used by AdventurePage,
   StoryChapterRunner and the castle's inline tale and Painted Words.
+- **Region launch points:** now only checked (`checkLaunchPoint`, `validateOnly`, LAI-09's #490) and
+  never started before the gate.
 - **Launchers:** WorldActionPanel, the adaptive adventure entrance and the eight world views only
   navigate now. Their pre-navigation `resumeOrStartSession` is removed. In the Phaser views this is
   a bug fix under ADR-020: it removes a silent replay.
@@ -23,7 +25,6 @@ owner-accepted. Cards: https://trello.com/c/ZZac6bva (this), https://trello.com/
 - **Open:**
   - LAI-09's endpoints (`entry/`, `start/`, `continue/`, `start-over/` and `play-again/`) must merge
     first or together.
-  - Region launch points need LAI-09's validate-only launch.
   - Writing Room semantics and Play Again at the Clockwork entrance are product decisions for the
     manager or owner.
   - The narration line ids need Django lines (captions until then).

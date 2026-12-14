@@ -52,14 +52,10 @@ const START_CALLS: StartCall[] = [
     allowed: { 'api/play/stepRunnerApi.ts': 'its definition, never called by the runner' },
   },
   {
-    // POST children/<id>/regions/<r>/launch-points/<l>/start/.
-    name: 'startLaunchPoint',
+    // A launch point starting a session: only the check (`validateOnly`) may be sent from here.
+    name: 'a launch point start',
     pattern: /\bstartLaunchPoint\b/,
-    allowed: {
-      'api/play/playApi.ts': 'its definition',
-      'features/region-play/useAdventureLaunch.ts':
-        'region launch points validate on the server and then open the Adventure page; LAI-09 is asked for a validate-only launch so it never starts an attempt before the gate (until then the server backstop LAI_LIFECYCLE_START_BACKSTOP covers it)',
-    },
+    allowed: {},
   },
   {
     // The new entry decisions themselves: only the gate makes them.
@@ -106,6 +102,13 @@ describe('every adventure goes through the entry gate (LAI-ADV-LIFECYCLE-01b)', 
       STEP_RUNNER_START.test(readFileSync(join(SRC, path), 'utf8')),
     );
     expect(found).toEqual([]);
+  });
+
+  it('the only launch-point request is the check, which opens no session', () => {
+    const playApi = code('api/play/playApi.ts');
+    expect(playApi).toMatch(/launch-points\/\$\{[^}]+\}\/start\//);
+    expect(playApi).toMatch(/\{ validateOnly: true \}/);
+    expect(code('features/region-play/useAdventureLaunch.ts')).toMatch(/checkLaunchPoint\(/);
   });
 
   it('every allowlisted file still exists and still needs its exception', () => {

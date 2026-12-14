@@ -51,8 +51,11 @@ function defaultRequestId(): string {
 function failureReason(error: unknown): 'unavailable' | 'not-found' | 'signed-out' | 'retry' {
   if (isApiError(error)) {
     if (error.kind === 'unauthenticated') return 'signed-out';
+    // Not startable for this child now (band, unlock, a retired adventure): calm, not "missing".
+    if (error.code === 'content_unavailable' || error.code === 'adventure_unavailable') {
+      return 'unavailable';
+    }
     if (error.kind === 'not_found') return 'not-found';
-    if (error.code === 'content_unavailable') return 'unavailable';
   }
   return 'retry';
 }
@@ -112,7 +115,11 @@ export function useAdventureEntryGate(options: UseAdventureEntryGateOptions): Ad
             adventureSlug,
             decision: choice,
             sessionId: result.sessionId,
-            attempt: Math.max(1, result.entry.attemptCount),
+            // The attempt the child now plays, as Django numbers it.
+            attempt:
+              result.entry.openSession?.id === result.sessionId
+                ? result.entry.openSession.attempt
+                : Math.max(1, result.entry.attemptCount),
             requestId,
             openSession: result.entry.openSession,
           },
@@ -156,7 +163,12 @@ export function useAdventureEntryGate(options: UseAdventureEntryGateOptions): Ad
         if (controller.signal.aborted || granted.current || inFlight.current) return;
         const changed = changedRef.current;
         changedRef.current = false;
-        if (entry.state === 'NEW' && entry.actions.includes('START')) {
+        if (entry.state === 'NEW' && !entry.actions.includes('START')) {
+          // Never started, and may not be started now: nothing to ask, nothing to play.
+          setPhase({ kind: 'failed', reason: 'unavailable', retry: () => undefined });
+          return;
+        }
+        if (entry.state === 'NEW') {
           // Not tied to this read's abort: under StrictMode the effect re-runs, and the start must
           // still finish once (its request id is kept, so a repeat is answered as a replay).
           void decide('start', entry);

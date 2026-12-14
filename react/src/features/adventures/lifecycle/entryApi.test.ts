@@ -4,14 +4,18 @@ import { createAdventureEntryApi } from './entryApi';
 
 /** LAI-ADV-LIFECYCLE-01b: the client side of LAI-09's entry contract v1. */
 
+/** Exactly `lifecycle.attempt_body` in LAI-09's #490 (contract v1). */
 const OPEN = {
   id: '11111111-1111-4111-8111-111111111111',
+  attempt: 2,
   status: 'ACTIVE',
   currentStepId: 'count',
   startedAt: '2026-12-14T10:00:00Z',
   lastActivityAt: '2026-12-14T10:05:00Z',
   checkpoint: { stepId: 'count', doneStepIds: ['intro'], valid: true },
-  attempt: { stepsDone: 1, correctAnswers: 1, hintsUsed: 0 },
+  checkpointId: 'pirate-builder-bay:dock',
+  objectives: ['count-to-10'],
+  score: { stepsDone: 1, correctAnswers: 1, hintsUsed: 0 },
 };
 
 const ENTRY = {
@@ -53,7 +57,12 @@ describe('adventure entry API (contract v1)', () => {
       doneStepIds: ['intro'],
       valid: true,
     });
-    expect(entry.openSession?.attempt?.stepsDone).toBe(1);
+    expect(entry.openSession).toMatchObject({
+      attempt: 2,
+      checkpointId: 'pirate-builder-bay:dock',
+      objectives: ['count-to-10'],
+      score: { stepsDone: 1, correctAnswers: 1, hintsUsed: 0 },
+    });
   });
 
   it.each([
@@ -114,5 +123,21 @@ describe('adventure entry API (contract v1)', () => {
     });
     const entry = await api.get('mend-bridge');
     expect(entry).toMatchObject({ state: 'NEW', openSession: null, title: null });
+  });
+
+  it('offers no new attempt when the child may not start one now', async () => {
+    const { api } = client({
+      ...ENTRY,
+      state: 'COMPLETED',
+      actions: ['PLAY_AGAIN', 'GO_BACK'],
+      openSession: null,
+      mayStartNew: false,
+    });
+    expect((await api.get('mend-bridge')).actions).toEqual(['GO_BACK']);
+  });
+
+  it('fails closed on an attempt number that is not an integer', async () => {
+    const { api } = client({ ...ENTRY, openSession: { ...OPEN, attempt: { stepsDone: 1 } } });
+    await expect(api.get('mend-bridge')).rejects.toMatchObject({ kind: 'invalid_response' });
   });
 });

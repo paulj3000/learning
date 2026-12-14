@@ -39,10 +39,13 @@ export function entryFor(
         ? null
         : {
             id: openSessionId,
+            attempt: state === 'COMPLETED_WITH_ACTIVE_REPLAY' ? 2 : 1,
             status: 'ACTIVE',
             currentStepId: null,
             checkpoint: null,
-            attempt: null,
+            checkpointId: null,
+            objectives: [],
+            score: null,
           },
     completionCount: state === 'COMPLETED' || state === 'COMPLETED_WITH_ACTIVE_REPLAY' ? 1 : 0,
     attemptCount: state === 'NEW' ? 0 : 1,

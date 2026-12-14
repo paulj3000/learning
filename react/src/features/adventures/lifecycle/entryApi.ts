@@ -31,7 +31,8 @@ export interface EntryCheckpoint {
   valid: boolean;
 }
 
-export interface EntryAttemptSummary {
+/** The open attempt's session score (contract v1 `openSession.score`). */
+export interface EntryAttemptScore {
   stepsDone: number;
   correctAnswers: number;
   hintsUsed: number;
@@ -39,10 +40,16 @@ export interface EntryAttemptSummary {
 
 export interface OpenAttempt {
   id: string;
+  /** Which attempt this is for the child: 1 for the first, rising with Start Over and Play Again. */
+  attempt: number;
   status: string;
   currentStepId: string | null;
   checkpoint: EntryCheckpoint | null;
-  attempt: EntryAttemptSummary | null;
+  /** The authored 3D scene checkpoint the attempt last reached, for Continue in a scene. */
+  checkpointId: string | null;
+  /** The learning objectives this attempt has completed. */
+  objectives: string[];
+  score: EntryAttemptScore | null;
 }
 
 export interface AdventureEntry {
@@ -95,7 +102,7 @@ function checkpoint(r: Reader): EntryCheckpoint {
   };
 }
 
-function attemptSummary(r: Reader): EntryAttemptSummary {
+function attemptScore(r: Reader): EntryAttemptScore {
   return {
     stepsDone: optionalInteger(r.field('stepsDone'), 0),
     correctAnswers: optionalInteger(r.field('correctAnswers'), 0),
@@ -106,13 +113,18 @@ function attemptSummary(r: Reader): EntryAttemptSummary {
 function openAttempt(r: Reader): OpenAttempt {
   const step = r.field('currentStepId');
   const cp = r.field('checkpoint');
-  const at = r.field('attempt');
+  const scene = r.field('checkpointId');
+  const objectives = r.field('objectives');
+  const score = r.field('score');
   return {
     id: r.field('id').string(),
+    attempt: r.field('attempt').integer(),
     status: r.field('status').string(),
     currentStepId: step.value == null ? null : step.string(),
     checkpoint: cp.value == null ? null : checkpoint(cp),
-    attempt: at.value == null ? null : attemptSummary(at),
+    checkpointId: scene.value == null ? null : scene.string(),
+    objectives: objectives.value == null ? [] : objectives.array((o) => o.string()),
+    score: score.value == null ? null : attemptScore(score),
   };
 }
 
@@ -134,6 +146,10 @@ export function parseEntry(r: Reader): AdventureEntry {
     mayStartNew:
       r.field('mayStartNew').value === undefined ? true : r.field('mayStartNew').boolean(),
   };
+  // A new attempt is offered only when the child may start one now (band, unlock, in play).
+  if (!entry.mayStartNew) {
+    entry.actions = entry.actions.filter((a) => a !== 'START' && a !== 'PLAY_AGAIN');
+  }
   if (entry.version !== 1) {
     throw new ApiError('invalid_response', { code: `unsupported entry version ${entry.version}` });
   }

@@ -39,6 +39,14 @@ function dialogMode(phase: GatePhase): EntryDialogMode | null {
   return null; // NEW starts without asking
 }
 
+function entryOf(phase: GatePhase) {
+  return phase.kind === 'choosing' ||
+    phase.kind === 'confirming-start-over' ||
+    phase.kind === 'working'
+    ? phase.entry
+    : null;
+}
+
 function entryTitle(phase: GatePhase): string | null {
   return phase.kind === 'choosing' ||
     phase.kind === 'confirming-start-over' ||
@@ -145,6 +153,7 @@ export function AdventureEntryGate(props: AdventureEntryGateProps) {
       mode={mode}
       adventureTitle={entryTitle(phase) ?? adventureTitle}
       busy={phase.kind === 'working'}
+      canPlayAgain={entryOf(phase)?.actions.includes('PLAY_AGAIN') ?? true}
       changedNotice={phase.kind === 'choosing' && phase.changed}
       onContinue={() => gate.choose('continue')}
       onStartOver={gate.askStartOver}

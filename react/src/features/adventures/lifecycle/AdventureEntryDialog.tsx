@@ -21,6 +21,8 @@ export interface AdventureEntryDialogProps {
   mode: EntryDialogMode;
   adventureTitle: string;
   busy?: boolean;
+  /** False when the child may not start a new attempt now: a finished adventure offers Go Back only. */
+  canPlayAgain?: boolean;
   /** Shown once after the state changed in another place (a 409). */
   changedNotice?: boolean;
   onContinue(): void;
@@ -71,7 +73,14 @@ function focusables(root: HTMLElement): HTMLElement[] {
 }
 
 export function AdventureEntryDialog(props: AdventureEntryDialogProps) {
-  const { mode, adventureTitle, busy = false, changedNotice = false, onHearAgain } = props;
+  const {
+    mode,
+    adventureTitle,
+    busy = false,
+    canPlayAgain = true,
+    changedNotice = false,
+    onHearAgain,
+  } = props;
   const titleId = useId();
   const bodyId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -190,8 +199,10 @@ export function AdventureEntryDialog(props: AdventureEntryDialogProps) {
             </>
           ) : mode === 'completed' ? (
             <>
-              {choice('play-again', ENTRY_COPY.playAgain, props.onPlayAgain, 'treasure', true)}
-              {choice('go-back', ENTRY_COPY.goBack, props.onGoBack, 'quiet')}
+              {canPlayAgain
+                ? choice('play-again', ENTRY_COPY.playAgain, props.onPlayAgain, 'treasure', true)
+                : null}
+              {choice('go-back', ENTRY_COPY.goBack, props.onGoBack, 'quiet', !canPlayAgain)}
             </>
           ) : (
             <>
