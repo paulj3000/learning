@@ -31,7 +31,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.catalog.models import Adventure
-from apps.users.models import ChildProfile
+from apps.users.services import lock_child_profile_for_system
 
 from . import services
 from .models import (
@@ -236,7 +236,9 @@ def entry_state(child, adventure: Adventure, *, may_start_new: bool) -> dict:
 
 
 def _lock_child(child) -> None:
-    ChildProfile.objects.select_for_update().filter(pk=child.pk).first()
+    # The child is already authorized by the caller (`ChildScopedAPIView`); this only serializes
+    # this child's attempt operations, through the users service (tenant-isolation rule).
+    lock_child_profile_for_system(child.pk)
 
 
 def _replay(child, adventure: Adventure, request_id: uuid.UUID) -> AdventureSession | None:
