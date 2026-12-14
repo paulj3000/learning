@@ -102,7 +102,12 @@ island-map counterpart, so outside the parity test): `PlayerLandedOn`, `PlayerBo
 [target-commits.md](target-commits.md). `PlayerSpawned { spawnId, reason: 'START' | 'RESPAWN' }`
 (GE-SPAWN-01) is a gameplay presentation event declared by `gameplay.spawn`: the engine host
 emits one `START` on the first step when it starts the child at a spawn point, and one `RESPAWN`
-per `handle.respawn(spawnId?)`.
+per `handle.respawn(spawnId?)`. ER-11 adds `MechanismRotated { id, step, yawDegrees,
+seconds }` and `MechanismMoved { id, step, offset, seconds }` from the opt-in
+`gameplay.mechanisms` capability, see [mechanisms.md](mechanisms.md). Like the roller and hazard
+events, they are declared on `GameplayPresentationEventMap` in `components/mechanisms.ts`, not in
+`EnginePresentationEventMap`, so they are engine-only and outside the parity test until a realm
+needs them on the island-map bus.
 
 ## 4. Player, physics and environment
 
