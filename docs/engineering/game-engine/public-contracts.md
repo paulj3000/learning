@@ -2,7 +2,7 @@
 
 - **Status:** Current (v1 contracts on `main` since PR #44, `09bf988e`, 2026-11-20, part of the Engine 1.0 build the owner accepted under GE-090 on 2026-11-22; the retired `core/gameengine` branch is no longer the source; changes go through the GE-004 card)
 - **Owner:** Project owner
-- **Last reviewed:** 2026-12-07 (GE-STAB-01 reconciliation against `main` `5c53ef9a`)
+- **Last reviewed:** 2026-12-13 (GE-V1-EVID-01 reconciliation against `main` `66d91987`; evidence in [engine-v1.0-evidence.md](engine-v1.0-evidence.md))
 - **Related ADRs:** ADR-020, ADR-053, ADR-060, ADR-063
 - **Related tickets:** GE-004, GE-005, GE-007, GE-100 to GE-110
 - **Canonical sources:** `game/src/contracts/*.ts` (the code is the contract; this page explains it), `tests/contracts/gameplay-events-v1.json`, [scoring standard](../../adventures/scoring-standard.md)
@@ -86,10 +86,16 @@ Chests: opening a chest is not a claim. The host reports the child's answer with
 learning ref. `exploration.discovery.found` is for authored discoveries only.
 
 Golden vectors `tests/contracts/gameplay-events-v1.json` are shared by the TypeScript validator and
-the Django intake (`lai/apps/scoring/engine_events.py` on `core/ge-scoring`). Change them only
+the Django intake (`lai/apps/scoring/engine_events.py` on `main`, tested by
+`lai/apps/scoring/tests/test_engine_events.py`). Change them only
 together.
 
 ## 3. Presentation events
+
+`EnginePresentationEventMap` also declares three engine-only presentation events that the parity
+test does not cover: `HazardTelegraph` (a telegraphed hazard's phase and outline),
+`PlatformPhaseChanged { platformId, phase, warning }` (engine falling platforms, GE-069) and
+`SurfaceFootstep { surfaceId, footstepCue }` (`environment.volumes` surfaces).
 
 `EnginePresentationEventMap` (`game/src/contracts/engineEvents.ts`): `PlayerJumped`,
 `PlayerLanded`, `PlayerGaitChanged`, `PlayerFootstep`, `PlayerRecovered`, `PlayerEnteredZone`,
@@ -154,6 +160,10 @@ Each capability validates its config (never throws; unknown keys are issues) and
 | `gameplay.collectibles`, `gameplay.chests`, `gameplay.doors`, `gameplay.portals`, `gameplay.triggers` | | Placements by authored id |
 | `gameplay.platforms` | | Moving, rotating, falling, bounce, appearing; `route` REQUIRED or OPTIONAL |
 | `gameplay.hazards` | `gameplay.checkpoints` | Static and telegraphed hazards, each linked to a checkpoint |
+| `gameplay.abilities` | `gameplay.collectibles` | TR2 ER-04: a collectible grants a zone-scoped movement override (`jumpHeight` only), with no timer. See [abilities.md](abilities.md) |
+| `gameplay.breakables` | `gameplay.collectibles` | TR2 ER-02: a `JUMPABLE` box broken once per visit by a landing (`STOMP`) or the host's `requestBreak` (`ACTION`). See [breakables.md](breakables.md) |
+| `gameplay.rollers` | `gameplay.checkpoints` | TR2 ER-03: scripted, deterministic rolling movers on an authored lane, recovery to a checkpoint. See [rolling-movers.md](rolling-movers.md) |
+| `gameplay.targets` | | TR2 ER-01: `PlayerLandedOn`, `PlayerBouncedFrom`, `PlayerBumpedHead` when the child commits to a named target. See [target-commits.md](target-commits.md) |
 | `gameplay.puzzles`, `gameplay.jumpChallenges` | | World-mechanics puzzles; jump and accessible routes |
 | `gameplay.spawn` | | GE-SPAWN-01: named spawn points (`id`, `position`, `yaw`, optional `label`, at most 32) and `defaultId`; `SpawnService.resolve(id?)` gives the named point, else the default. `createStandardEngine` starts there (option `startSpawnId`) unless `startPosition` is given; `handle.respawn(id?)`. Inert with no points. Not recovery: recovery stays the latest checkpoint, else the last safe ground |
 | `gameplay.zones` | | GE-ZONE-01: named boxes (`id`, `min`, `max`, optional `areaId`, at most 128). Edge-triggered `PlayerEnteredZone` / `PlayerLeftZone` (full box, edges included, and in one step every entry before every exit, as the React `WorldTriggerTracker`; nothing on dispose); a realm that adopts it stops its own trigger volumes for the same ids, or every event arrives twice; `areaId` claims `exploration.area.entered` once per visit; each zone is a `TRIGGER` collider `zone.<id>`; `ZonesService` |
@@ -171,11 +181,18 @@ Each capability validates its config (never throws; unknown keys are issues) and
 | `createComponentRegistry` | `sdk/componentRegistry.ts` |
 | `checkContentCompatibility` | `sdk/contentCompatibility.ts` |
 | `scaffoldAdventure` (and `npm run engine:scaffold`) | `sdk/scaffold.ts` |
+| `defineLocation`, `validateLocation`, `capabilityRequestsFromManifest` (GE-075 location definitions) | `sdk/location.ts` |
+| `parseSemver`, `compareSemver`, `isValidRange`, `satisfiesRange` (the `engineApi` range check) | `sdk/semver.ts` |
 | Ports and fakes: `ASSET_MANAGER`, `SOUND_MANAGER`, `NPC_MANAGER`, `QUESTION_STUDIO`, `QUEST_SERVICE`, `INVENTORY`, `REWARDS`, `SAVE_RESTORE`, `PUBLISHED_CONTENT`, `MULTIPLAYER`; `provideFakeServices` | `services/*.ts` |
 
 The inventory and rewards ports have no grant method. Question Studio's `submitAnswer` returns
 a server verdict that the engine never interprets. Save and restore keeps presentation state
 only, and the server wins. Multiplayer is disabled (shared presence is deferred by ADR-020).
+
+Package entry points (`game/package.json` `exports`): `@lai/game-engine` and the subpaths
+`contracts`, `core`, `debug`, `sdk`, `services`, `components`, `environment`, `camera`,
+`animation`, `character`, `movement`, `input`, `physics`, `navigation` and `engine`. A wildcard
+`./*` also maps to `src/*.ts`. Consumers should import from a named subpath.
 
 ## 8. Region-play scene key `engineBridge` (GE-065)
 

@@ -39,6 +39,7 @@ Core documents, in reading order. Feature and component documents are in the tab
 | [duplicated-hosting-register.md](duplicated-hosting-register.md) | OD-4: where engine hosting is duplicated today, per concern and per location, the risk, and the post-release tickets GE-MIG-01 to 08 |
 | [phaser-retirement-audit.md](phaser-retirement-audit.md) | Phaser retirement: completion measure, runtime dependencies, eight-world parity matrix, engine gaps, Phase 2 tasks and sequence |
 | [engine-1.0-acceptance.md](engine-1.0-acceptance.md) | GE-090: entry criteria, merge-readiness gates and the owner QA checklist for Engine 1.0 |
+| [engine-v1.0-evidence.md](engine-v1.0-evidence.md) | GE-V1-EVID-01: v1.0 capability list with its code and tests, contract reconciliation, open PR merge order |
 | [standard-exits.md](standard-exits.md) | LAI-NAV-16: the standard exit set (step back, Realm, Welcome Harbor, Leave island), its resolver, rules and per-realm table |
 | [acceptance-requirements.md](acceptance-requirements.md) | Acceptance criteria per work package and the merge gates |
 
