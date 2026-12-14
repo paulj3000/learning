@@ -348,7 +348,7 @@ export const ISLAND_QUESTS: QuestDefinition[] = [
       },
     ],
     completion: {
-      journalNote: "Your story sits on Keeper Quill's shelf, with your name on it.",
+      journalNote: "Your very own story sits on Keeper Quill's shelf.",
       // The other flag Phase 23 authored a greeting for but could never set.
       setsNpcMemoryFlags: [{ npcId: 'keeper-quill', flags: ['finishedAStory'] }],
     },
