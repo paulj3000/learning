@@ -120,3 +120,12 @@ a live database change or a production flag; those still need a separately chose
 Not covered by "yes to all": the LAI-CORE-T295 and Crocodile Creek playthrough
 (`docs/TREASURE_RUSH_2_PLAYTEST_CHECKLIST.md`) is something the owner performs, so it stays open
 until the owner reports the result.
+
+## Owner decisions on the AI-08 plan and authored copy (owner, 2026-12-14)
+
+| ID | Decision | Carried out by |
+|---|---|---|
+| OD-36 | LAI-10 may write the AI-08 pilot design and test plan as documentation only. OD-5 stands: no AI-08 pilot code until its blockers are cleared (T295 and Crocodile Creek acceptance, AI-17 close-out, AI-18 sign-off, AI-07 acceptance) or the owner lifts OD-5 | LAI-10 (plan); LAI-09 (review) |
+| OD-37 | The tell-a-story-together journal note ("with your name on it") is reworded so that it no longer trips the personal-information rule. The rule itself is not changed. The new wording keeps the note's meaning, is readable aloud and has no em dash. It reaches a deployed database only through a versioned revision or an approved import at an owner-chosen window | LAI-10 |
+
+Still open for the owner: the light-the-harbor band mismatch (the quest serves Sprouts, but its SOLVE adventure `the-dark-lighthouse-groups` does not). Until it is decided, the quest stays excluded from assembly.
