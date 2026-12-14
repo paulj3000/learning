@@ -26,7 +26,7 @@ import './support/cove';
  * - LC-05 a finished adventure offers Play Again; the replay keeps the world change and pays once;
  * - LC-06 an unfinished replay asks Continue or Start Over, and Continue resumes the replay;
  * - LC-07 a refresh mid-adventure asks again and resumes;
- * - LC-08 another device restarted meanwhile: this one never plays the set-aside attempt;
+ * - LC-08 another device restarted meanwhile: this one is told, and never plays the set-aside attempt;
  * - LC-09 Back and Forward re-ask and never start a second attempt;
  * - LC-10 an expired sign-in starts nothing and shows no adventure;
  * - LC-11 a double tap on "Yes, start over" starts one attempt;
@@ -52,6 +52,7 @@ const GO_BACK = 'Go Back';
 const PLAY_AGAIN = 'Play Again';
 const YES_START_OVER = 'Yes, start over';
 const KEEP_MY_PLACE = 'No, keep my place';
+const CHANGED_ELSEWHERE = 'Your adventure changed in another place. Here is where it is now.';
 
 type Answer = Record<string, unknown>;
 const PATH: [string, Answer][] = [
@@ -332,7 +333,6 @@ test('LC-08: another device restarted meanwhile; this one never plays the set-as
   request,
   problems,
 }) => {
-  void problems;
   const { parent, childId, django } = await pathfinder(request, 'lc-devices');
   const first = await django.decide('start');
   await django.answer(first, PATH.slice(0, 2));
@@ -352,9 +352,14 @@ test('LC-08: another device restarted meanwhile; this one never plays the set-as
   expect(fresh).not.toBe(first);
   await other.close();
 
-  // This device's dialog still shows the set-aside attempt. Continue carries no session id, so
-  // the server continues the attempt that is open now: the fresh one, from its first step. The
-  // set-aside attempt is never played again.
+  // This device's dialog still names the set-aside attempt. Its Continue sends that attempt's id,
+  // so the server refuses it (409 stale_session), and the gate reads the state again and says so.
+  // The child then continues the attempt that is open now, from its first step; the set-aside
+  // attempt is never played again.
+  problems.allowStatus(/\/entry\/continue\/$/, 409);
+  problems.allowConsole(/status of 409/);
+  await entryDialog(page, WELCOME_BACK).getByRole('button', { name: CONTINUE }).click();
+  await expect(page.getByText(CHANGED_ELSEWHERE)).toBeVisible();
   await entryDialog(page, WELCOME_BACK).getByRole('button', { name: CONTINUE }).click();
   await expectStep(page, 'inspect-bridge');
   await expectNoAdventureDialog(page);
