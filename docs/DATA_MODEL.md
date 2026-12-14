@@ -235,6 +235,15 @@ Prefer content definitions checked into source control for MVP. If persisted:
 - `startedAt`
 - `completedAt`
 - `lastActivityAt`
+- `lifecycleRequestId` optional: the client request id of the entry-gate operation that opened this
+  attempt (unique per child; ADR-085)
+- `endedReason`: blank, or why an ABANDONED attempt ended (`START_OVER`, `CHECKPOINT_INVALID`);
+  only an ABANDONED attempt has one (check constraint)
+- `checkpointId` optional: the attempt's authored scene checkpoint (`<region>:<spot>`), attempt
+  state only; the persistent place checkpoint is `WorldState.lastCheckpointId`
+
+An adventure *attempt* is one `AdventureSession`. Attempts are never deleted: Start Over abandons the
+open attempt and Play Again opens a new one beside the completed ones (ADR-085).
 
 ## CoopSession
 

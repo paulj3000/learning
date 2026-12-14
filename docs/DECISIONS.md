@@ -107,6 +107,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-082 | The Educational Mechanics Library is the declared `PuzzleRules` registry: mechanic kinds are `PuzzleKind` values, descriptors sit beside the graders, and a config is an `AreaPuzzle` revision body | Accepted (owner decision OD-31, 2026-12-13, `docs/engineering/owner-decisions-2026-12-12-four-engine.md` on branch `claude/happy-hopper-nfj7c3` at `7f2d8eb4`) | `docs/EML-ADR-082-084` (LAI 01, EML epic #332; EML-02, EML-03, EML-05) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Accepted by OD-31; each ADR's code still lands in its own Phase 1 pull request (OD-31 authorizes #342, EML-02, to merge once it passes peer review and CI at a recorded head). ADR-083 and ADR-084 stay Proposed. Sources: EML-01 section 10 (PR #340), EML-19 draft A (PR #339) |
 | ADR-083 | The mechanic runtime is an engine capability: a pure TypeScript adapter in `game/`, React as host only, and standard `mechanic.*` events added to `lai.gameplay-event` v1 that never carry correctness | Proposed | `docs/EML-ADR-082-084` (LAI 01 registers; LAI 04 owns the engine side, EML-20) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Sources: EML-19 drafts B and C (PR #339). Engine work deferred by the manager until Phase 1 lands |
 | ADR-084 | Puzzle submission idempotency and answer secrecy: a nullable client attempt id replays a retried submission, the server records the served variant and hint count, and each kind declares the answer fields it withholds | Proposed | `docs/EML-ADR-082-084` (LAI 01, EML-04; LAI 06 consulted) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Source: EML-19 draft D (PR #339), EML-01 Q3 to Q5. Includes a database migration (owner D4) |
+| ADR-085 | Adventure attempts: one open attempt per child and adventure; Start Over abandons and keeps the attempt, Play Again keeps every completion, and permanent progress is per child, never per attempt | Proposed | `feature/LAI-ADV-LIFECYCLE-01a-backend` (LAI-09 for LAI-ADV-LIFECYCLE-01; LAI-12 entry and navigation, LAI-11 checkpoints and scene restore, LAI-15 integration) | Owner directive 2026-12-14 (LAI-ADV-LIFECYCLE-01, Trello 6ASLHv4W). Number checked free on `main` `dfdbbb4c`, all remote branches and open pull requests. Includes one additive migration (`game_sessions` 0011). Not accepted |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5209,3 +5210,88 @@ client, by design today (`puzzles.py`: no kind needs a secret answer).
 **Consequences.** Retries are safe for evidence as well as rewards. Grading, rewards and existing
 records are unchanged. Turning on secret fields for a kind later moves that kind's instant
 feedback to the server, which is a per-kind change with its own tests.
+
+## ADR-085: Adventure attempts: one open attempt per child and adventure; Start Over abandons and keeps the attempt, Play Again keeps every completion, and permanent progress is per child, never per attempt
+
+Status: Proposed (LAI-09 for LAI-ADV-LIFECYCLE-01, owner directive 2026-12-14; LAI-12 and LAI-11
+contribute their sections). Not accepted.
+
+**Context.** A child who reopens an adventure had no choice: `start_or_resume_session` resumed an
+ACTIVE session, and after a completion three start routes silently opened a new one, an implicit
+Play Again. Nothing could start an adventure over. Several records cascade-delete with a session
+(`AdventureAction`, `SkillEvidence`, `StoryArtifact`), so a restart that deleted the session would
+erase answers, mastery evidence and the child's stories.
+
+**Decision.**
+
+1. *Attempt.* An attempt is one `AdventureSession` of kind ADVENTURE. The existing constraint keeps
+   one ACTIVE attempt per child and adventure. There is no second session system:
+   `game_sessions.lifecycle` extends the existing service.
+2. *Entry state*, read with no side effects: NEW, IN_PROGRESS, COMPLETED, or
+   COMPLETED_WITH_ACTIVE_REPLAY. It comes with the actions the child may take, the open attempt's
+   checkpoint, objectives and attempt score, the completion and attempt counts and the last
+   activity (`GET children/{id}/adventures/{slug}/entry/`, contract version 1).
+3. *Continue* returns the open attempt. *Start Over* (confirmed by the client first) moves the open
+   attempt to ABANDONED with `ended_reason` START_OVER and opens a new one at the entry step. *Play
+   Again* opens a new attempt after a completion. *Go Back* is client-only and changes nothing. No
+   attempt is ever deleted.
+4. *Invalid checkpoint.* If the open attempt's step no longer matches the content it pinned,
+   Continue abandons it with `ended_reason` CHECKPOINT_INVALID (kept, flagged) and opens a new
+   attempt at the entry step.
+5. *Idempotency and concurrency.* Every operation carries a client `requestId`; an operation that
+   opened an attempt stores it (`lifecycle_request_id`, unique per child), and a repeat returns that
+   attempt. Each operation runs in one transaction that row-locks the child. Start Over names the
+   attempt the child confirmed, so a stale or doubled request cannot restart a newer attempt.
+6. *Attempt fence.* Writes scoped to an attempt land only on the open attempt: an answer to an
+   ABANDONED or COMPLETED attempt is refused (`SessionNotActive`), and a scene checkpoint for any
+   other attempt is refused with 409 `stale_attempt`.
+7. *Permanent progress* is per child and never touched by an attempt operation: world changes
+   (unique per child, place and key), granted reward rules (unique per child and rule), the scoring
+   ledger (keyed by adventure and step), skill evidence and mastery, quests, discoveries, unlocks,
+   inventory and the place checkpoint `WorldState.last_checkpoint_id`. A replay adds learning
+   evidence and pays nothing twice.
+8. *Compatibility.* The three existing start routes are unchanged. With
+   `LAI_LIFECYCLE_START_BACKSTOP` on, they refuse to open a new attempt for a COMPLETED adventure
+   (409 `lifecycle_choice_required`), so only the entry gate replays. It is off until the client
+   entry gate has merged. The 3D launch point also accepts `{"validateOnly": true}`: every check, no
+   attempt.
+
+**Checkpoint and scene restore (LAI-11, LAI-ADV-LIFECYCLE-01c).**
+
+- There are two kinds of position. The step-runner checkpoint (`openSession.checkpoint`) is attempt
+  state. The 3D place checkpoint (`WorldState.last_checkpoint_id`, an authored `<region>:<spot>`
+  id) is persistent exploration position. Start Over and Play Again reset only attempt state. They
+  never reset world changes, unlocks, discoveries, owned items or the place checkpoint.
+- Continue spawns safely in the shared engine (`createLocationEngine`, `safeSpawn.ts`) for every 3D
+  location. A requested checkpoint is replaced by the region's entry checkpoint when it is unknown,
+  covered by a collider, or reachable from the region entry only through something solid (a locked
+  gate or a new wall). The host gets a `SpawnFellBack` event to flag it. The saved id is kept, never
+  deleted or rewritten by the fallback.
+- A 3D scene is built from persistent world state only. So a replayed adventure that changed
+  geometry (the Welcome Harbor bridge) never rebuilds the broken bridge or re-locks its crossing.
+- Checkpoint saves are debounced, retried after a network drop, and awaited by the AP-04 exit save.
+  Each write carries the attempt it belongs to, and the client drops queued writes from an old
+  attempt.
+
+**Entry and navigation (LAI-12, LAI-ADV-LIFECYCLE-01b).** The working reference is
+`docs/engineering/navigation/adventure-entry.md`.
+
+- Every adventure is entered through one client gate (`AdventureEntryGate`). Nothing else starts,
+  resumes or replays an adventure session, so a new adventure inherits the choice with no wiring.
+  NEW starts at once; IN_PROGRESS and a replay in progress offer Continue, Start Over and Go Back;
+  COMPLETED offers Play Again and Go Back.
+- Start Over asks first, with "keep my place" focused. Go Back, Escape and the browser's Back send
+  nothing and change nothing.
+- Every launcher (a 3D object or NPC, a Place page, a map, a portal, a region launch point) only
+  links to the adventure page; a region launch point validates with `validateOnly` and never opens
+  an attempt first. A co-op join skips the dialog, and the server refuses entry operations on a
+  co-op attempt (`coop_attempt`).
+- Enforcement: the session hooks play only the attempt the gate granted and never start one; a
+  static guard test fails on any other use of a start route; and the server backstop above.
+- One operation at a time, one request id per choice (kept on retry), and a 409 makes the gate read
+  the state again and ask again.
+
+**Consequences.** One additive migration (`game_sessions` 0011: `lifecycle_request_id`,
+`ended_reason`, `checkpoint_id`, a unique constraint and a check constraint). No data is changed and
+no row is deleted. It runs locally and in CI only; a deployed database needs an owner-approved
+window. Attempt counters are derived from the attempt's own actions, so no score is stored twice.

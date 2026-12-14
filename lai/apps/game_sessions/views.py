@@ -191,6 +191,10 @@ class AdventureStartView(ChildScopedAPIView):
         serializers.Serializer(data=request.data or {}).is_valid(raise_exception=True)
         try:
             adventure = content_reads.visible_adventure(self.child, slug)
+            from apps.game_sessions.lifecycle_views import backstop_refusal
+
+            if (refused := backstop_refusal(self.child, adventure)) is not None:
+                return refused
             session, created = services.start_or_resume_session(self.child, adventure)
             payload = step_view_entry(services.read_current_step(self.child, session.pk))
         except content_reads.ContentNotVisible:
