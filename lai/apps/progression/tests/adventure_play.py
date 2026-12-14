@@ -57,9 +57,12 @@ def answer(client, child, session_id: str, step_id: str, slug: str) -> dict:
 
 def play(client, child, slug: str, *, stop_before: str | None = None) -> str:
     """Play `slug` to its end (or up to, not including, the step `stop_before`); returns the
-    session id. A session completes on reaching its complete step (or after its last step)."""
-    session_id, step_id = start(client, child, slug)
+    session id. A session completes on reaching its complete step (or after its last step).
+    `stop_before` must name an authored step of `slug`; anything else fails the test."""
     steps = _steps(slug)
+    # A misspelt stop would otherwise play on quietly to the end.
+    assert stop_before is None or stop_before in steps, (slug, stop_before, "not an authored step")
+    session_id, step_id = start(client, child, slug)
     while step_id and step_id != stop_before:
         if step_id not in steps:
             break  # the server's own end marker after a last step with no complete step

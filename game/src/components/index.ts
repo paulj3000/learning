@@ -10,6 +10,7 @@ export * from './geometry';
 export * from './hazards';
 export * from './jumpChallenges';
 export * from './layout';
+export * from './mechanisms';
 export * from './pathMotion';
 export * from './platforms';
 export * from './portals';
