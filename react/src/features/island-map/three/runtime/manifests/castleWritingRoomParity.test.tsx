@@ -238,7 +238,11 @@ describe('The Writing Room on the generic view: parity with CastleWritingRoomWor
     await renderUnlocked();
     await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'writing-room-castle-exit' }));
     const link = await screen.findByRole('link', { name: 'Go there' });
-    expect(link).toHaveAttribute('href', '/island/child-1/explore/storykeeper-castle');
+    // NAV-ENGINE-04b: the castle then puts the child in the Great Library, beside this door.
+    expect(link).toHaveAttribute(
+      'href',
+      '/island/child-1/explore/storykeeper-castle?from=castle-writing-room',
+    );
   });
 
   it('always offers the location page as the way out of 3D', async () => {

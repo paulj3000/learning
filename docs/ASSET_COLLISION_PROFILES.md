@@ -26,6 +26,13 @@ Django Admin: Assets > Collision profiles          (staff, apps/assets/admin.py)
 - **Assets without a profile keep the built-in defaults** (`ASSET_FOOTPRINTS` in
   `react/src/features/island-map/three/runtime/derivedColliders.ts`). A profile only ever replaces
   the default for its own asset.
+- **Defaults created by code** (ASSET-COLLISION-01). Code that gives an asset a default profile
+  (version empty) goes through `collision.ensure_default_collision(asset, fields, notes=...,
+  dry_run=...)`. This covers the model-pack import, and realm seeds that declare collision specs.
+  - The helper is create-only. It returns `"kept"` when the asset already has a default, so a
+    profile that staff made or edited is never overwritten.
+  - Otherwise it validates the new profile, saves it and returns `"created"`.
+  - A dry run writes nothing.
 - **When it takes effect:** a child's next visit to a location. Profiles arrive with the asset
   resolver answer, after the scene starts; the runtime swaps the default boxes for the profile's
   and never places a new box where the child is standing.
@@ -179,6 +186,10 @@ no separate publish step. Every save records who changed it and when.
 
 ## Tests
 
+- Django: `lai/apps/assets/tests/test_default_collision_helper.py` covers
+  `ensure_default_collision`: created, kept, a version override that doesn't count as a default,
+  idempotence, the dry runs and validation. It also checks that the pack import's report is
+  unchanged.
 - Django: `lai/apps/assets/tests/test_collision_profiles.py` (bounds measured at validation and
   the fallback for older versions, every shape, manual overrides, behaviour, precedence, unique
   constraints, validation, the resolver field, admin roles and form, the preview page).

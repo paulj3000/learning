@@ -113,21 +113,30 @@ def _checked(decision: dict, default_component: dict) -> dict:
 
 def decide(child, signal: dict) -> dict:
     """The decision for one signal that already passed `contracts.validate_signal`."""
+    return decide_with_call(child, signal)[0]
+
+
+def decide_with_call(child, signal: dict) -> tuple[dict, bool]:
+    """`decide`, and whether it asked the shared pipeline for a model choice (`run_turn` ran,
+    whatever its outcome). A composer passes the second value to the pacing choice
+    (`director_pacing.choose(model_call_spent=...)`), so a signal costs at most one model call
+    (manager ruling for AI-08, 2026-12-13)."""
     signal_id = signal["signalId"]
     if not flags.engine_enabled_for(signal["realmId"]):
-        return contracts.decision(signal_id, "DISABLED", None)
+        return contracts.decision(signal_id, "DISABLED", None), False
 
     band = child.age_band
     candidates = components.eligible(components.catalog(), signal, band)[:MAX_CANDIDATES]
     default = components.default_component(candidates)
     if default is None:
-        return contracts.decision(signal_id, "FALLBACK", None)
+        return contracts.decision(signal_id, "FALLBACK", None), False
 
-    source, chosen = "FALLBACK", default
+    source, chosen, called = "FALLBACK", default, False
     if len(candidates) > 1 and flags.model_choice_enabled():
+        called = True
         result = run_turn(child, build_spec(child, signal, candidates, default))
         by_id = {c["id"]: c for c in candidates}
         source = result.source
         chosen = by_id.get(result.turn.get("componentId"), default)
     decision = contracts.decision(signal_id, source, components.public_component(chosen, band))
-    return _checked(decision, components.public_component(default, band))
+    return _checked(decision, components.public_component(default, band)), called

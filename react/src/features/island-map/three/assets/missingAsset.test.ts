@@ -84,7 +84,8 @@ describe("acquireAsset({ onMissing: 'placeholder' })", () => {
     const scope = createResourceScope('realm');
     const stand = await loader.acquireAsset('crate', scope, { onMissing: 'placeholder' });
     expect(missingAssetIdOf(stand)).toBe('crate');
-    expect(loader.stats()).toMatchObject({ placeholders: 1, refs: {}, cached: 0 });
+    expect(loader.stats()).toMatchObject({ placeholders: 1, cached: 0 });
+    expect(loader.stats().refs).toEqual({}); // toMatchObject's {} matches any refs
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).toBe(
       'asset "crate" could not be loaded; showing its placeholder',

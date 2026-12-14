@@ -43,9 +43,12 @@ from apps.catalog.models import (
     Quest,
     RewardRule,
 )
+from apps.npcs import firepeak_content as firepeak_npcs
 
 from . import firepeak_heart_content as content
 from . import firepeak_heart_layout as layout
+from . import firepeak_seed
+from .dependencies import scene_asset_ids
 from .engine_bridge import engine_bridge_problems
 from .models import PlacementKind, SpawnPoint, WorldObjectPlacement, WorldRegion
 from .platforming import layout_problems
@@ -105,6 +108,29 @@ def upgrade_firepeak_heart(region: WorldRegion) -> bool:
 # --- rows --------------------------------------------------------------------------------------
 
 
+def seed_asset_rows() -> dict[str, dict]:
+    """The ContentAsset rows the Heart's scene and placements need, by asset id. A model defined
+    elsewhere gets that one row, so whichever seed runs first, the definition is the same: a
+    Firepeak model the Heart reuses from `firepeak_seed.asset_rows`, a character's model from
+    `firepeak_content.model_asset_rows` (as `seed_npc_firepeak` creates it). The Heart's own
+    models come from `ASSET_DEFS`."""
+    named = set(scene_asset_ids(layout.scene())) | {
+        p["asset"] for p in layout.placements() if p["asset"]
+    }
+    shared = {**firepeak_seed.asset_rows(), **firepeak_npcs.model_asset_rows()}
+    rows = {asset_id: row for asset_id, row in shared.items() if asset_id in named}
+    for asset_id, (kind, category, name) in layout.ASSET_DEFS.items():
+        rows[asset_id] = {
+            "kind": kind,
+            "origin": AssetOrigin.DJANGO,
+            "category": category,
+            "display_name": name,
+            "description": "Heart of Firepeak model. Not delivered yet; the game draws a stand-in.",
+            "tags": [ASSET_TAG],
+        }
+    return rows
+
+
 @transaction.atomic
 def seed_firepeak_heart() -> list[str]:
     """Create the rows that do not exist yet. Returns what was created."""
@@ -134,21 +160,8 @@ def seed_firepeak_heart() -> list[str]:
             f"Run load_content first (the Heart of Firepeak export is missing: {error})."
         ) from error
 
-    for asset_id, (kind, category, name) in layout.ASSET_DEFS.items():
-        get_or_create(
-            ContentAsset,
-            {"asset_id": asset_id},
-            {
-                "kind": kind,
-                "origin": AssetOrigin.DJANGO,
-                "category": category,
-                "display_name": name,
-                "description": (
-                    "Heart of Firepeak model. Not delivered yet; the game draws a stand-in."
-                ),
-                "tags": [ASSET_TAG],
-            },
-        )
+    for asset_id, values in seed_asset_rows().items():
+        get_or_create(ContentAsset, {"asset_id": asset_id}, values)
 
     region = get_or_create(
         WorldRegion,
@@ -245,8 +258,8 @@ def snapshot() -> dict:
             for pid, kind, entities, b in content.puzzle_rows()
         ],
         "assets": [
-            {"assetId": asset_id, "kind": kind}
-            for asset_id, (kind, _c, _n) in layout.ASSET_DEFS.items()
+            {"assetId": asset_id, "kind": row["kind"]}
+            for asset_id, row in seed_asset_rows().items()
         ],
     }
 

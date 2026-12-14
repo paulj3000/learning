@@ -28,6 +28,7 @@ import { rollersCapability } from './rollers';
 import { spawnCapability } from './spawn';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
+import { zonesCapability } from './zoneEvents';
 
 /**
  * Every capability this package provides. One entry per line, sorted by identifier (a test
@@ -53,6 +54,7 @@ export const GAMEPLAY_CAPABILITIES: readonly GameplayCapabilityDefinition<never>
   spawnCapability,
   targetCommitsCapability,
   triggersCapability,
+  zonesCapability,
 ] as unknown as readonly GameplayCapabilityDefinition<never>[];
 
 export const GAMEPLAY_CAPABILITY_IDS: readonly string[] = GAMEPLAY_CAPABILITIES.map((c) => c.id);

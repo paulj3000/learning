@@ -21,6 +21,8 @@ ENGINE = (
     "LAI_AI_ADVENTURE_ENGINE_ENABLED",
     "LAI_AI_ADVENTURE_ENGINE_REALMS",
     "LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE",
+    "LAI_AI_ADVENTURE_PACING_ENABLED",  # LAI-AI-27, OD-11
+    "LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED",  # LAI-AI-06 D4, OD-30
 )
 ALL = ROUTING + ENGINE + tuple(cost_settings.DEFAULTS) + (deadline.SETTING,)
 HAIKU = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
@@ -56,6 +58,8 @@ def test_engine_and_routing_defaults_are_empty_and_off(clean_env):
     assert base.LAI_AI_ADVENTURE_ENGINE_ENABLED is False
     assert base.LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE is False
     assert base.LAI_AI_ADVENTURE_ENGINE_REALMS == []
+    assert base.LAI_AI_ADVENTURE_PACING_ENABLED is False  # OD-11: off until the owner approves
+    assert base.LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED is False  # OD-30: off by default
     assert base.LAI_AI_MODEL_ROUTES == {}
     assert base.LAI_AI_ENABLED_PROVIDERS == []
     assert base.LAI_AI_APPROVED_MODEL_IDS == []
@@ -66,6 +70,8 @@ def _observed():
         flags.engine_enabled(),
         flags.enabled_realms(),
         flags.model_choice_enabled(),
+        flags.pacing_enabled(),
+        flags.route_variants_enabled(),
         routing.configured_entries("castle"),
         [(t.spec.name, t.model_id) for t in routing.resolve_targets("castle")],
         {name: cost_settings.get(name) for name in cost_settings.DEFAULTS},
@@ -128,10 +134,24 @@ def test_engine_flags_parse_from_the_environment(clean_env):
     clean_env.setenv("LAI_AI_ADVENTURE_ENGINE_ENABLED", "on")
     clean_env.setenv("LAI_AI_ADVENTURE_ENGINE_REALMS", " treasure-rush, firepeak ,,")
     clean_env.setenv("LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE", "nonsense")
+    clean_env.setenv("LAI_AI_ADVENTURE_PACING_ENABLED", "nonsense")
+    clean_env.setenv("LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED", "nonsense")
     base = _base()
     assert base.LAI_AI_ADVENTURE_ENGINE_ENABLED is True
     assert base.LAI_AI_ADVENTURE_ENGINE_REALMS == ["treasure-rush", "firepeak"]
     assert base.LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE is False  # unrecognised stays off
+    assert base.LAI_AI_ADVENTURE_PACING_ENABLED is False
+    assert base.LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED is False
+
+
+def test_the_pacing_flag_turns_on_only_when_clearly_set(clean_env):
+    clean_env.setenv("LAI_AI_ADVENTURE_PACING_ENABLED", "true")
+    assert _base().LAI_AI_ADVENTURE_PACING_ENABLED is True
+
+
+def test_the_route_variants_flag_turns_on_only_when_clearly_set(clean_env):
+    clean_env.setenv("LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED", "true")
+    assert _base().LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED is True
 
 
 def test_routing_settings_parse_from_the_environment(clean_env):
