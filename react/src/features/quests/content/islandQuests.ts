@@ -248,9 +248,15 @@ export const ISLAND_QUESTS: QuestDefinition[] = [
         title: 'Repair the moonlight bridge',
         objectives: [
           {
+            // A BUILD on the world change every band's bridge adventure records
+            // (Pathfinder: repair-the-moonlight-bridge, Explorer:
+            // the-tide-gate-calculation), not a SOLVE naming the Pathfinder one,
+            // which an Explorer could never complete (owner decision OD-39,
+            // 2026-12-14). The key is protected (D13). The id is kept from the
+            // SOLVE it replaced, so a recorded completion still names it.
             id: 'bridge-solve-adventure',
-            kind: 'SOLVE',
-            adventureSlug: 'repair-the-moonlight-bridge',
+            kind: 'BUILD',
+            changeKey: 'BRIDGE_REPAIRED',
             label: 'Finish the bridge repair with Pip',
           },
           {

@@ -6,7 +6,7 @@
     "react/src/features/director/reachability.ts",
     "react/src/features/worlds/travel.ts"
   ],
-  "contentDigest": "408748e5551d6a003ac70b0c33f5090abff845212069e2e6e994aa75f4b42be1",
+  "contentDigest": "25520b8d7716977de5deaeb7596189736960460b46dccb5eca610c32fb91399a",
   "notes": [
     "Bound to the content export identified by contentDigest; a port loads the same export (LAI-0304) and compares only when the digests match.",
     "Expected values are adventure slugs, in content order."
