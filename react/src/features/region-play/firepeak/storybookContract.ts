@@ -4,6 +4,7 @@
  * them in its own branch; nothing here imports the castle. A Vitest test checks every id against
  * the content export so the two cannot drift.
  */
+import { locationWorldPath } from '../../island-map/three/runtime/locationWorldPath';
 
 export const FIREPEAK_STORYBOOK_PAGE_ID = 'firepeak-heart';
 
@@ -25,7 +26,7 @@ export const FIREPEAK_STORYBOOK_CONTRACT = {
     'The explorer carried four crystals up the mountain, and the Heart of Firepeak glowed again.',
   discovery: {
     placeSlug: 'firepeak-heart',
-    areaRoute: (childId: string) => `/island/${childId}/explore/firepeak-heart`,
+    areaRoute: (childId: string) => locationWorldPath(childId, 'firepeak-heart'),
   },
   trophies: {
     primary: 'fh-badge-heart-of-firepeak',

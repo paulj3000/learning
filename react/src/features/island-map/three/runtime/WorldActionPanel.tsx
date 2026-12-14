@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useGuardedNavigate } from '../../../portal/exit/IslandExitContext';
 import styles from '../../WorldView.module.css';
 import { DiscoveryAction } from '../../DiscoveryAction';
 import { NpcConversation } from '../../NpcConversation';
 import type { WorldAction, WorldInteraction } from '../../worldObjects';
 import { resumeOrStartSession } from '../../../adventures/api';
 import { locationWorldPath } from './locationWorldPath';
+import { portalPath } from '../../../portal/exit/adventureRoutes';
 import { threeNavigationHref } from './navigationTarget';
-import { destinationForPlace, resolveDestination } from '../../../portal/destinations/destinations';
+import { navigateTarget, portalHref, sceneIdForHref } from './portals';
+import { beginSceneHandoff, type ScenePreload } from './sceneHandoff';
+import { portalRegistry } from '../../../portal/destinations/portalRegistry';
 import { resolveAdventureForAgeBand } from '../../../adventures/content';
 import { adventureStartErrorMessage } from '../../../catalog/availabilityApi';
 import type { AgeBandValue } from '../../../child-profile/constants';
@@ -35,6 +39,11 @@ export interface WorldActionPanelProps {
   onDiscovered: () => void;
   /** The 3D Area this panel is in; an Adventure begun here returns to it (ADR-041). */
   regionId?: string;
+  /**
+   * NAV-ENGINE-PRELOAD-01: the scene's asset preload (`LocationEngineAssets.preloadScene`), used
+   * to warm the next scene when the child follows a portal. Absent means no warming.
+   */
+  preloadScene?: ScenePreload;
 }
 
 export function WorldActionPanel({
@@ -44,6 +53,7 @@ export function WorldActionPanel({
   onDismiss,
   onDiscovered,
   regionId,
+  preloadScene,
 }: WorldActionPanelProps) {
   return (
     <div className={styles.panel} role="dialog" aria-label={interaction.title}>
@@ -56,6 +66,7 @@ export function WorldActionPanel({
           onDiscovered={onDiscovered}
           onDismiss={onDismiss}
           regionId={regionId}
+          preloadScene={preloadScene}
         />
         <button type="button" className={styles.dismissButton} onClick={onDismiss}>
           Not now
@@ -72,6 +83,7 @@ interface WorldActionBodyProps {
   onDiscovered: () => void;
   onDismiss: () => void;
   regionId?: string;
+  preloadScene?: ScenePreload;
 }
 
 function WorldActionBody({
@@ -81,15 +93,18 @@ function WorldActionBody({
   onDiscovered,
   onDismiss,
   regionId,
+  preloadScene,
 }: WorldActionBodyProps) {
   switch (action.kind) {
-    case 'NAVIGATE':
+    case 'NAVIGATE': {
+      const href = navigateHref(childId, ageBand, action.to, regionId);
       return (
         // GE-077: a Phaser target with a 3D location lands in 3D, so a child stays in Three.js.
-        <Link className={styles.goLink} to={navigateHref(childId, ageBand, action.to, regionId)}>
+        <Link className={styles.goLink} to={href} onClick={() => warmPortal(href, preloadScene)}>
           Go there
         </Link>
       );
+    }
     case 'SHOW_MESSAGE':
       return <p>{action.message}</p>;
     case 'DISCOVER':
@@ -146,7 +161,8 @@ function StartAdventureButton({
   templateSlug,
   regionId,
 }: StartAdventureButtonProps) {
-  const navigate = useNavigate();
+  // LAI 12 N1: through the unsaved-work warning, like a link.
+  const navigate = useGuardedNavigate();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -163,7 +179,11 @@ function StartAdventureButton({
     setError(null);
     try {
       await resumeOrStartSession(childId, resolved);
-      const path = `/island/${childId}/locations/${locationSlug}/adventures/${resolved.slug}`;
+      const path = portalPath(childId, {
+        kind: 'adventure',
+        locationSlug,
+        templateSlug: resolved.slug,
+      });
       // Back to this 3D Area when the Adventure ends (ADR-041 return flow).
       navigate(
         regionId
@@ -195,18 +215,23 @@ function StartAdventureButton({
   );
 }
 
-const PLACE_PREFIX = 'locations/';
-
 /** A walk-up whose adventure is for another age band. Readable aloud, no em dash. */
 export const OTHER_BAND_COPY =
   'This one is for another age group. Keep exploring: there is more to find nearby.';
 
+/** NAV-ENGINE-PRELOAD-01: start warming the 3D scene a portal opens, before the route changes. */
+function warmPortal(href: string, preloadScene: ScenePreload | undefined) {
+  const sceneId = sceneIdForHref(href);
+  if (sceneId) beginSceneHandoff(sceneId, preloadScene);
+}
+
 /**
- * LAI-NAV-04 (M-WH-3, R1): a path to a Place that is a registered destination (the harbor's
- * bridge crossing to Pirate Builder Bay, the castle entrance) opens that destination's entry for
- * this child's band, carrying this scene as where to come back to. The interaction's own
- * requirements already decided it may be offered; the destination's server gate still applies.
- * Anything else keeps the GE-077 resolution.
+ * NAV-ENGINE-04: a NAVIGATE leaves through its typed portal (`portals.ts`). A path to a Place
+ * that is a registered destination (the harbor's bridge crossing to Pirate Builder Bay, the
+ * castle entrance) opens that destination's entry for this child's band, carrying this scene as
+ * where to come back to (LAI-NAV-04, M-WH-3, R1); the harbor path is the standard harbor exit;
+ * a Phaser world with a 3D manifest is its Area (GE-077). The interaction's own requirements
+ * already decided it may be offered; the destination's server gate still applies.
  */
 function navigateHref(
   childId: string,
@@ -214,18 +239,8 @@ function navigateHref(
   to: string,
   regionId: string | undefined,
 ): string {
-  const destination = to.startsWith(PLACE_PREFIX)
-    ? destinationForPlace(to.slice(PLACE_PREFIX.length))
-    : null;
-  if (destination) {
-    const resolved = resolveDestination({
-      childId,
-      destinationId: destination.id,
-      ageBand,
-      available: true,
-      ...(regionId ? { origin: locationWorldPath(childId, regionId) } : {}),
-    });
-    if (resolved.status === 'open') return resolved.href;
-  }
-  return threeNavigationHref(childId, to);
+  const registry = portalRegistry(ageBand);
+  const target = navigateTarget(to, registry);
+  if (!target) return threeNavigationHref(childId, to);
+  return portalHref(childId, target, registry, regionId);
 }

@@ -122,32 +122,25 @@ describe('island exit negative paths (LAI-15)', () => {
   });
 
   /*
-   * DEFECT (reported to the manager and LAI 12, 2026-12-12): when Django ends the session while
-   * an exit is saving, the guard sends the parent to sign in, but the exit, which is still
-   * awaiting its save, navigates afterwards and pulls the app off the sign-in page to its own
-   * target. The real `RequireParent` then redirects again, remembering the exit target rather
-   * than the page the parent was on. `IslandExitContext.leaveNow` should not navigate once its
-   * provider has unmounted. The file is in the open navigation stack (#313/#323/#328), so the fix
-   * belongs there. `it.fails` keeps this visible: it passes while the defect exists and fails once
-   * it is fixed, at which point change it to `it`.
+   * Was a DEFECT, pinned as `it.fails` (reported 2026-12-12): when Django ended the session while
+   * an exit was saving, the exit still navigated after its save and pulled the app off the
+   * sign-in page. Fixed in #313 (LAI-NAV-16g): `IslandExitContext.leaveNow` does not navigate once
+   * its provider has unmounted or the sign-out bypass is on.
    */
-  it.fails(
-    'the session ending mid-exit leaves the parent on sign-in, remembering their page',
-    async () => {
-      let finish: () => void = () => undefined;
-      renderIsland(() => new Promise<void>((resolve) => (finish = resolve)));
-      await screen.findByText('Forest');
+  it('the session ending mid-exit leaves the parent on sign-in, remembering their page', async () => {
+    let finish: () => void = () => undefined;
+    renderIsland(() => new Promise<void>((resolve) => (finish = resolve)));
+    await screen.findByText('Forest');
 
-      act(() => exitHandle!.requestLeave());
-      act(() => reportSessionExpired());
-      expect(await screen.findByTestId('where')).toHaveTextContent(`/signin from ${START}`);
+    act(() => exitHandle!.requestLeave());
+    act(() => reportSessionExpired());
+    expect(await screen.findByTestId('where')).toHaveTextContent(`/signin from ${START}`);
 
-      await act(async () => finish());
-      await waitFor(() =>
-        expect(screen.getByTestId('where')).toHaveTextContent(`/signin from ${START}`),
-      );
-    },
-  );
+    await act(async () => finish());
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent(`/signin from ${START}`),
+    );
+  });
 
   it('signing out mid-exit sends the parent to sign in, and the island is gone', async () => {
     let finish: () => void = () => undefined;

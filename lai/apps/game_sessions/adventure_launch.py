@@ -16,6 +16,7 @@ from apps.core.content_status import ContentStatus
 from apps.regions.models import AdventureLaunchPoint, WorldRegion
 
 from . import discovery, services
+from .models import AdventureSession, SessionKind, SessionStatus
 
 
 class LaunchPointNotFound(LookupError):
@@ -47,8 +48,17 @@ def adventure_allowed(child, region: WorldRegion, point: AdventureLaunchPoint) -
 
 def start_from_launch_point(child, region_id: str, launch_id: str):
     """(session, created, launch point) for a launch the child may use; raises otherwise."""
+    # Resuming the child's open Adventure from this launch point is never refused (owner G1/G2),
+    # even if the Place has locked since; anything else needs the region to be open to the child.
+    resuming = AdventureSession.objects.filter(
+        child=child,
+        kind=SessionKind.ADVENTURE,
+        status=SessionStatus.ACTIVE,
+        adventure__launch_points__region__region_id=region_id,
+        adventure__launch_points__launch_id=launch_id,
+    ).exists()
     try:
-        region = discovery.visible_region(child, region_id)
+        region = discovery.visible_region(child, region_id, resuming=resuming)
     except discovery.RegionNotVisible:
         raise LaunchPointNotFound from None
     point = (

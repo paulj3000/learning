@@ -495,3 +495,29 @@ describe('platforming validation and staff tuning', () => {
     expect(tuned[2]!.motion!.speed).toBe(1); // invalid tuning is ignored, never applied
   });
 });
+
+describe('register hooks (GE-PHYS-01)', () => {
+  it('hands each platform box to register instead of the lists, and back on dispose', () => {
+    const colliders: Box3[] = [];
+    const jumpable = new Set<Box3>();
+    const registered = new Map<Box3, string>();
+    const system = new PlatformSystem(
+      { platforms: [dock(), dock({ id: 'pier', position: { x: 4, y: 0, z: 5 } })] },
+      {
+        colliders,
+        jumpable,
+        register: (box, platformId) => registered.set(box, platformId),
+        unregister: (box) => registered.delete(box),
+        worldState: NO_WORLD_STATE,
+        zones: new Map(),
+      },
+    );
+    expect(colliders).toHaveLength(0);
+    expect(jumpable.size).toBe(0);
+    expect([...registered.values()]).toEqual(['dock', 'pier']);
+    const [dockBox] = [...registered.keys()];
+    expect(system.platformOf(dockBox!)?.spec.id).toBe('dock');
+    system.dispose();
+    expect(registered.size).toBe(0);
+  });
+});

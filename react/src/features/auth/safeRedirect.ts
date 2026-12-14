@@ -9,7 +9,7 @@
  * still authorize every request, so a remembered path never grants access to anything.
  */
 
-import { isSafeInAppPath } from '../portal/destinations/safePath';
+import { isAuthPath, isSafeInAppPath } from '../portal/destinations/safePath';
 
 export const DEFAULT_AFTER_SIGN_IN = '/home';
 
@@ -20,25 +20,17 @@ export interface RememberedLocation {
   hash?: unknown;
 }
 
-/** Routes a remembered destination must never be: going back to them would loop or confuse. */
-const AUTH_PAGES = ['/sign-in', '/sign-up', '/confirm', '/forgot-password'];
-
-function isAuthPage(pathname: string): boolean {
-  const lower = pathname.toLowerCase().replace(/\/+$/, '');
-  return AUTH_PAGES.some((page) => lower === page);
-}
-
 /**
  * The remembered destination as `pathname + search + hash` if it is safe, otherwise null.
  * Deny by default. The whole value must pass the one shared primitive, `isSafeInAppPath`
  * (LAI 04's `features/portal/destinations/safePath.ts`): a same-origin path with one leading
  * `/`, no `//` anywhere, no backslash, whitespace or control character. This policy then adds
- * its own two rules: never an auth page, and a search or hash only with its leading marker.
+ * its own two rules: never an auth page (the one shared `isAuthPath` list, LAI 12 B4), and a search or hash only with its leading marker.
  */
 export function safeRememberedPath(from: unknown): string | null {
   if (!from || typeof from !== 'object') return null;
   const { pathname, search, hash } = from as RememberedLocation;
-  if (typeof pathname !== 'string' || isAuthPage(pathname)) return null;
+  if (typeof pathname !== 'string' || isAuthPath(pathname)) return null;
   const query = typeof search === 'string' && search.startsWith('?') ? search : '';
   const fragment = typeof hash === 'string' && hash.startsWith('#') ? hash : '';
   const target = `${pathname}${query}${fragment}`;

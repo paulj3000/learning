@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/steprock/sounds/771164/",
+  "soundId": 771164,
+  "retrievedAt": "2026-12-13T04:07:52Z",
+  "pageSha256": "da6706243d178afe30c327e8de3b04bffc2acb61a1d0ffb9ddc5cb6abe9fc51c",
+  "page": {
+    "title": "Treasure Chest Open",
+    "author": "steprock",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Treasure Chest Open by steprock\" />",
+    "<meta property=\"og:audio:artist\" content=\"steprock\" />",
+    "<meta property=\"og:audio:title\" content=\"Treasure Chest Open\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/steprock/sounds/771164/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/771/771164_789424-hq.mp3",
+    "retrievedAt": "2026-12-13T04:07:53Z",
+    "sha256": "59dafdee19c73dcb9a2fb03ce2efee9fe683acb972e779d1db102a0651445874",
+    "bytes": 27792
+  }
+}

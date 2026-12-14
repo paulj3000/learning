@@ -26,6 +26,7 @@ until it is changed through an ADR.
 | [Accessibility standard](accessibility-standard.md) | Controls, presentation, alternatives, exits, no time limits |
 | [Asset standard](asset-standard.md) | Models, textures, placeholders and licences |
 | [NPC standard](npc-standard.md) | Characters, dialogue and NPC releases |
+| [Character skeleton and animation standard](character-animation-standard.md) | The shared humanoid skeleton, clip naming, state mapping, retargeting and non-humanoid exceptions (OD-8) |
 | [Audio standard](audio-standard.md) | Sound cues, music, narration and speech |
 | [Educational content standard](educational-content-standard.md) | Learning objectives, age bands and question content |
 

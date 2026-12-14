@@ -329,6 +329,11 @@ interface HostCollider {
 /**
  * A `PhysicsProvider` for engine components that keeps its own AABB bookkeeping (raycast,
  * overlaps) and mirrors every blocking collider into the host's live list by reference.
+ *
+ * GE-PHYS-01: with a host `physics` view, queries also answer for the host's own colliders
+ * (manifest, derived, boundary, platform, other extensions), so an engine component asking what
+ * is at a spot sees the whole Area. Engine colliders keep their engine ids; the host's copies of
+ * them (`engine:<id>`) are left out, so nothing is reported twice. Changes stay engine-only.
  */
 function createHostMirroredPhysics(
   host: LocationBridgeHost,
@@ -354,7 +359,9 @@ function createHostMirroredPhysics(
       id: requested,
       ...(spec.gate ? { gate: true } : {}),
     });
-    mirrored.set(spec.id, { hostId: typeof returned === 'string' ? returned : requested, box });
+    const hostId = typeof returned === 'string' ? returned : requested;
+    mirrored.set(spec.id, { hostId, box });
+    mirroredHostIds.add(hostId);
   };
 
   const unmirror = (id: string): void => {
@@ -363,10 +370,16 @@ function createHostMirroredPhysics(
       return;
     }
     mirrored.delete(id);
+    mirroredHostIds.delete(entry.hostId);
     if (!host.removeCollider(entry.hostId)) {
       warn('HOST_COLLIDER_REMOVE_FAILED', id);
     }
   };
+
+  const world = host.physics;
+  const mirroredHostIds = new Set<string>();
+  /** A host collider that is not this bridge's own mirrored copy. */
+  const hostOnly = (id: string) => !mirroredHostIds.has(id) && !inner.hasCollider(id);
 
   const provider: PhysicsProvider = {
     id: 'lai.bridge',
@@ -382,12 +395,34 @@ function createHostMirroredPhysics(
       unmirror(id);
       return inner.removeCollider(id);
     },
-    hasCollider: (id) => inner.hasCollider(id),
-    getCollider: (id) => inner.getCollider(id),
-    colliders: () => inner.colliders(),
-    raycast: (origin, direction, maxDistance, filter) =>
-      inner.raycast(origin, direction, maxDistance, filter),
-    overlaps: (min, max) => inner.overlaps(min, max),
+    hasCollider: (id) =>
+      inner.hasCollider(id) || (world !== undefined && hostOnly(id) && world.hasCollider(id)),
+    getCollider: (id) =>
+      inner.getCollider(id) ?? (world && hostOnly(id) ? world.getCollider(id) : undefined),
+    colliders: () =>
+      world
+        ? [...inner.colliders(), ...world.colliders().filter((spec) => hostOnly(spec.id))]
+        : inner.colliders(),
+    raycast: (origin, direction, maxDistance, filter) => {
+      const own = inner.raycast(origin, direction, maxDistance, filter);
+      if (!world) {
+        return own;
+      }
+      const theirs = world.raycast(
+        origin,
+        direction,
+        maxDistance,
+        (spec) => hostOnly(spec.id) && (!filter || filter(spec)),
+      );
+      if (!theirs) {
+        return own;
+      }
+      return own && own.distance <= theirs.distance ? own : theirs;
+    },
+    overlaps: (min, max) =>
+      world
+        ? [...inner.overlaps(min, max), ...world.overlaps(min, max).filter(hostOnly)]
+        : inner.overlaps(min, max),
     onChange: (listener) => inner.onChange(listener),
   };
   return {

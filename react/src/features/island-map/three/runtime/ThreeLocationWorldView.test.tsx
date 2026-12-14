@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { IslandExitProvider, LeaveIslandButton } from '../../../portal/exit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorldEngineEventBus } from '../worldEngineEvents';
@@ -12,6 +12,7 @@ import {
   type LocationManifestRepository,
 } from './locationManifestRepository';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
+import { STORYKEEPER_CASTLE_MANIFEST } from './manifests/storykeeperCastle';
 import { ThreeLocationWorldView } from './ThreeLocationWorldView';
 
 /**
@@ -28,6 +29,7 @@ const engine = vi.hoisted(() => ({
   /** LAI-JMP-01a: the perspective the fake engine is in. */
   mode: 'third-person' as 'first-person' | 'third-person',
   setSprintMode: vi.fn(),
+  guideSetTarget: vi.fn(() => true),
 }));
 
 vi.mock('./createLocationEngine', () => ({
@@ -54,6 +56,7 @@ vi.mock('./createLocationEngine', () => ({
         camera: { allowModeSwitch: true },
         locomotion: { sprintEnabled: true },
         setSprintMode: engine.setSprintMode,
+        guide: { setTarget: engine.guideSetTarget, pulse: vi.fn(), bearing: () => null },
         setCameraMode: (mode: 'first-person' | 'third-person') => {
           engine.mode = mode;
           options.onCameraModeChange?.(mode);
@@ -302,6 +305,74 @@ describe('ThreeLocationWorldView', () => {
     await emit('PlayerEnteredZone', { zoneId: 'pirate-builder-bay:dock' });
     expect(saveCheckpoint).toHaveBeenCalledTimes(1);
     expect(saveCheckpoint).toHaveBeenCalledWith('child-1', 'welcome-harbor:lookout');
+  });
+
+  describe('arriving through a portal (NAV-ENGINE-04b)', () => {
+    function Where() {
+      const location = useLocation();
+      return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
+    }
+    function renderCastle(path: string) {
+      return render(
+        <MemoryRouter initialEntries={[path]}>
+          <Where />
+          <ThreeLocationWorldView
+            childId="child-1"
+            regionId="storykeeper-castle"
+            ageBand="PATHFINDER"
+            // The castle's doors and checkpoints, without the extensions the fake engine lacks.
+            repository={repositoryOf({ ...STORYKEEPER_CASTLE_MANIFEST, extensions: [] })}
+          />
+        </MemoryRouter>,
+      );
+    }
+    const CASTLE = '/island/child-1/explore/storykeeper-castle';
+
+    beforeEach(() => {
+      getWorldStateMock.mockResolvedValue({
+        discoveredIds: [],
+        metCharacterIds: [],
+        lastCheckpointId: 'castle-writing-room:entry',
+      });
+    });
+
+    it('back from the Writing Room, starts in the Great Library, saves it, then drops `from`', async () => {
+      renderCastle(`${CASTLE}?from=castle-writing-room`);
+      await waitFor(() =>
+        expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library'),
+      );
+      await waitFor(() =>
+        expect(saveCheckpoint).toHaveBeenCalledWith('child-1', 'storykeeper-castle:library'),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${CASTLE}$`)),
+      );
+      expect(saveCheckpoint).toHaveBeenCalledTimes(1);
+      expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library');
+    });
+
+    it('keeps `from` while the save fails, so a refresh arrives at the same checkpoint', async () => {
+      vi.mocked(saveCheckpoint).mockRejectedValue(new Error('offline'));
+      renderCastle(`${CASTLE}?from=castle-writing-room`);
+      await waitFor(() => expect(saveCheckpoint).toHaveBeenCalled());
+      expect(screen.getByTestId('where')).toHaveTextContent('?from=castle-writing-room');
+      expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library');
+    });
+
+    it('without a portal, keeps the old fallback and saves nothing on arrival', async () => {
+      renderCastle(CASTLE);
+      await screen.findByTestId('where');
+      await waitFor(() => expect(engine.bus).not.toBeNull());
+      expect(engine.options?.startCheckpointId).toBe('castle-writing-room:entry');
+      expect(saveCheckpoint).not.toHaveBeenCalled();
+    });
+
+    it('ignores a `from` the castle has no door to', async () => {
+      renderCastle(`${CASTLE}?from=wonderwild-forest`);
+      await waitFor(() => expect(engine.bus).not.toBeNull());
+      expect(engine.options?.startCheckpointId).toBe('castle-writing-room:entry');
+      expect(saveCheckpoint).not.toHaveBeenCalled();
+    });
   });
 
   /** AP-04: the view inside child mode's exit, as `IslandLayout` provides it. */
@@ -623,6 +694,52 @@ describe('ThreeLocationWorldView sprint setting (running & sprinting)', () => {
     expect(engine.setSprintMode).toHaveBeenCalledWith('toggle');
     expect(window.localStorage.getItem('lai:sprint-mode:child-1')).toBe('toggle');
     window.localStorage.clear();
+  });
+});
+
+describe('ThreeLocationWorldView guidance setting (NAV-ENGINE-03c)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    getWorldStateMock.mockResolvedValue({
+      discoveredIds: [],
+      metCharacterIds: [],
+      lastCheckpointId: undefined,
+    });
+    listAllWorldChangesMock.mockResolvedValue([]);
+    vi.mocked(getInventory).mockResolvedValue({ ownedItemIds: [], grantedRuleIds: [] });
+    vi.mocked(listQuestStates).mockResolvedValue([]);
+    vi.mocked(getCompanionProfile).mockResolvedValue(null);
+  });
+
+  const GUIDED: ThreeLocationManifest = { ...TEST_COVE, guidance: { nextActivity: true } };
+
+  it('offers usual, always or never where the scene guides, and remembers the choice per child', async () => {
+    renderView(GUIDED.regionId, repositoryOf(WELCOME_HARBOR_MANIFEST, GUIDED));
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    const group = await screen.findByRole('group', { name: 'Show the way to my next goal' });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Usual for me' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Do not show' }));
+    expect(screen.getByRole('radio', { name: 'Do not show' })).toBeChecked();
+    expect(window.localStorage.getItem('lai:guidance:child-1')).toBe('off');
+    await userEvent.click(screen.getByRole('radio', { name: 'Usual for me' }));
+    // "Usual" stores nothing, so a later change to the band profiles reaches this child.
+    expect(window.localStorage.getItem('lai:guidance:child-1')).toBeNull();
+  });
+
+  it('starts from the saved choice', async () => {
+    window.localStorage.setItem('lai:guidance:child-1', 'on');
+    renderView(GUIDED.regionId, repositoryOf(WELCOME_HARBOR_MANIFEST, GUIDED));
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    expect(await screen.findByRole('radio', { name: 'Always show' })).toBeChecked();
+  });
+
+  it('shows no guidance choice where the scene does not guide', async () => {
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    await screen.findByRole('radio', { name: 'Hold Shift' });
+    expect(screen.queryByRole('group', { name: 'Show the way to my next goal' })).toBeNull();
   });
 });
 

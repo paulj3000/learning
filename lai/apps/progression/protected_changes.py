@@ -16,12 +16,18 @@ The registry is derived, never hand-listed, from data the server already trusts:
 - the castle's room discoveries (`castle-room:<id>`, `castle_rooms.json`).
 
 A key an *adventure* records that is not a page key is **not** protected by default, because the
-island's own runtime legitimately posts those (a placed plank, a repaired lighthouse). The
-exceptions are named in `PROTECTED_ADVENTURE_KEYS`: the harbour bridge's `BRIDGE_REPAIRED` and
-`TIDE_GATE_SET` (LAI-NAV-09, owner D13, 2026-12-08), which only their bridge-repair adventures
-may record, so the 3D Beat the Tide trial or a forged POST cannot. Adventures stay the only
-producers of protected adventure keys: the producer is the adventure template slug and the step
-that writes the change.
+island's own runtime may legitimately post those (a placed plank). The exceptions are named in
+`PROTECTED_ADVENTURE_KEYS`:
+
+- the harbour bridge's `BRIDGE_REPAIRED` and `TIDE_GATE_SET` (LAI-NAV-09, owner D13, 2026-12-08),
+  which only their bridge-repair adventures may record, so the 3D Beat the Tide trial or a forged
+  POST cannot;
+- the Clockwork Harbor lighthouse's `CLOCKWORK_LIGHTHOUSE_FIXED` (owner OD-41, 2026-12-14), which
+  only the three dark-lighthouse adventures record. light-the-harbor's stages match it, so a forged
+  row must not finish the quest. No client flow posts it.
+
+Adventures stay the only producers of protected adventure keys: the producer is the adventure
+template slug and the step that writes the change.
 
 This module imports no model, so the progression service can use it without an import cycle.
 """
@@ -44,8 +50,11 @@ SERVER_ONLY = "server"
 #: Keys that are protected by name even if the export did not list them.
 PROTECTED_PREFIXES = ("GREAT_STORYBOOK_RESTORED", "castle-room:")
 
-#: Adventure keys protected by name (LAI-NAV-09, D13): only their producing adventures write them.
-PROTECTED_ADVENTURE_KEYS = frozenset({"BRIDGE_REPAIRED", "TIDE_GATE_SET"})
+#: Adventure keys protected by name: only their producing adventures write them. The bridge's
+#: (LAI-NAV-09, D13) and the lighthouse's (OD-41).
+PROTECTED_ADVENTURE_KEYS = frozenset(
+    {"BRIDGE_REPAIRED", "TIDE_GATE_SET", "CLOCKWORK_LIGHTHOUSE_FIXED"}
+)
 
 #: Protected keys whose WORLD_CHANGE reward rules stay unpaid (owner D15, 2026-12-08): protecting
 #: them must not switch on a reward no child has ever received (the spiral shell). The rule and

@@ -248,9 +248,15 @@ export const ISLAND_QUESTS: QuestDefinition[] = [
         title: 'Repair the moonlight bridge',
         objectives: [
           {
+            // A BUILD on the world change every band's bridge adventure records
+            // (Pathfinder: repair-the-moonlight-bridge, Explorer:
+            // the-tide-gate-calculation), not a SOLVE naming the Pathfinder one,
+            // which an Explorer could never complete (owner decision OD-39,
+            // 2026-12-14). The key is protected (D13). The id is kept from the
+            // SOLVE it replaced, so a recorded completion still names it.
             id: 'bridge-solve-adventure',
-            kind: 'SOLVE',
-            adventureSlug: 'repair-the-moonlight-bridge',
+            kind: 'BUILD',
+            changeKey: 'BRIDGE_REPAIRED',
             label: 'Finish the bridge repair with Pip',
           },
           {
@@ -296,7 +302,16 @@ export const ISLAND_QUESTS: QuestDefinition[] = [
     title: 'A Story for the Shelf',
     summary: 'Build a story with Keeper Quill, one choice at a time.',
     giverNpcId: 'keeper-quill',
-    ageBands: ['PATHFINDER', 'EXPLORER'],
+    /*
+      PATHFINDER only: the band of the SOLVE objective's adventure,
+      `the-storykeepers-tale`. A band listed here with no playable adventure
+      would be an offer that cannot be completed. EXPLORER was removed by
+      owner decision OD-40 (2026-12-14); the adventure is unchanged, and an
+      Explorer's progress already recorded is kept and stays in their journal.
+      Keeper Quill's offer dialogue mirrors these bands
+      (`lai/apps/npcs/quill_content.py`, `QUEST_AGE_BANDS`).
+    */
+    ageBands: ['PATHFINDER'],
     prerequisites: [{ type: 'ALWAYS' }],
     entryStageId: 'meet-quill',
     stages: [
@@ -348,7 +363,7 @@ export const ISLAND_QUESTS: QuestDefinition[] = [
       },
     ],
     completion: {
-      journalNote: "Your story sits on Keeper Quill's shelf, with your name on it.",
+      journalNote: "Your very own story sits on Keeper Quill's shelf.",
       // The other flag Phase 23 authored a greeting for but could never set.
       setsNpcMemoryFlags: [{ npcId: 'keeper-quill', flags: ['finishedAStory'] }],
     },

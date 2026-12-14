@@ -218,12 +218,13 @@ export function findWalkPath(
     for (const [dc, dr, cost] of NEIGHBOURS) {
       const nc = col + dc;
       const nr = row + dr;
-      if (!grid.isFreeCell(nc, nr)) continue;
-      // No corner cutting: a diagonal needs both orthogonal cells free.
+      // A link rises at most one step (GE-NAV-VAL-01); free cells at one height always link.
+      if (!grid.canStep(col, row, nc, nr)) continue;
+      // No corner cutting: a diagonal needs both orthogonal cells free and steppable.
       if (
         dc !== 0 &&
         dr !== 0 &&
-        (!grid.isFreeCell(col + dc, row) || !grid.isFreeCell(col, row + dr))
+        (!grid.canStep(col, row, col + dc, row) || !grid.canStep(col, row, col, row + dr))
       )
         continue;
       const ni = nr * cols + nc;
@@ -262,7 +263,7 @@ export function findWalkPath(
 
 /**
  * Every cell the child can walk to from `start`, on walking links only (the same 8-neighbour,
- * no-corner-cutting rule as `findWalkPath`). `reached[row * cols + col]` is 1 for a reachable
+ * no-corner-cutting, one-step-up rule as `findWalkPath`). `reached[row * cols + col]` is 1 for a reachable
  * cell; all zeros when the start is walled in.
  */
 export function floodReachable(grid: WalkGrid, start: GroundXZ): Uint8Array {
@@ -285,11 +286,11 @@ export function floodReachable(grid: WalkGrid, start: GroundXZ): Uint8Array {
     for (const [dc, dr] of NEIGHBOURS) {
       const nc = col + dc;
       const nr = row + dr;
-      if (!grid.isFreeCell(nc, nr)) continue;
+      if (!grid.canStep(col, row, nc, nr)) continue;
       if (
         dc !== 0 &&
         dr !== 0 &&
-        (!grid.isFreeCell(col + dc, row) || !grid.isFreeCell(col, row + dr))
+        (!grid.canStep(col, row, col + dc, row) || !grid.canStep(col, row, col, row + dr))
       )
         continue;
       const ni = nr * cols + nc;

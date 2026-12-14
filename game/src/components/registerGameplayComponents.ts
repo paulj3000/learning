@@ -12,6 +12,7 @@ import { environmentVolumesCapability } from '../environment/environmentVolumes'
 import { forceHazardIssues } from '../environment/volumes';
 import { abilitiesCapability } from './abilities';
 import { breakablesCapability } from './breakables';
+import { carryCapability } from './carry';
 import { checkpointsCapability } from './checkpoints';
 import { chestsCapability } from './chests';
 import type { GameplayRuntime } from './common';
@@ -20,6 +21,7 @@ import { doorsCapability } from './doors';
 import { hazardsCapability } from './hazards';
 import { jumpChallengesCapability } from './jumpChallenges';
 import type { GameplayCapabilityDefinition, GameplayLayout } from './layout';
+import { mechanismsCapability } from './mechanisms';
 import { platformsCapability } from './platforms';
 import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
@@ -27,6 +29,7 @@ import { rollersCapability } from './rollers';
 import { spawnCapability } from './spawn';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
+import { zonesCapability } from './zoneEvents';
 
 /**
  * Every capability this package provides. One entry per line, sorted by identifier (a test
@@ -37,6 +40,7 @@ export const GAMEPLAY_CAPABILITIES: readonly GameplayCapabilityDefinition<never>
   abilitiesCapability,
   ...atmosphereCapabilities,
   breakablesCapability,
+  carryCapability,
   checkpointsCapability,
   chestsCapability,
   collectiblesCapability,
@@ -44,6 +48,7 @@ export const GAMEPLAY_CAPABILITIES: readonly GameplayCapabilityDefinition<never>
   environmentVolumesCapability,
   hazardsCapability,
   jumpChallengesCapability,
+  mechanismsCapability,
   platformsCapability,
   portalsCapability,
   puzzlesCapability,
@@ -51,6 +56,7 @@ export const GAMEPLAY_CAPABILITIES: readonly GameplayCapabilityDefinition<never>
   spawnCapability,
   targetCommitsCapability,
   triggersCapability,
+  zonesCapability,
 ] as unknown as readonly GameplayCapabilityDefinition<never>[];
 
 export const GAMEPLAY_CAPABILITY_IDS: readonly string[] = GAMEPLAY_CAPABILITIES.map((c) => c.id);

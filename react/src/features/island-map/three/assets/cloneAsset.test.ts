@@ -8,15 +8,25 @@ import {
   type SkinnedMesh,
 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { instantiateAsset, loadAsset } from './assetLoader';
+import {
+  RIGGED_TEST_CHARACTER_ID as RIGGED,
+  RIGGED_TEST_CHARACTER_JOINTS,
+  riggedTestCharacterLoader,
+} from '../../../../test/riggedTestCharacter';
+import { loadAsset } from './assetLoader';
 import { cloneAssetScene, containsSkinnedMesh } from './cloneAsset';
 
 /**
- * LAI-2106: skeleton-safe cloning, proven against the real bundled rig
- * (`npc-harbor-master`: one skin, 62 joints, four skinned meshes) through
- * the real fetch-based `GLTFLoader.load()` path in jsdom. This checks the
- * scene graph and bone transforms, not pixels: no WebGL renderer runs here.
+ * LAI-2106: skeleton-safe cloning, proven against a real rig through the
+ * real `GLTFLoader` and the real asset loader in jsdom. The rig is the
+ * original rigged test character (one skin, the 17 D21 joints, two skinned
+ * meshes; ASSET-LIC-09, OD-22), which replaced the removed Quaternius
+ * `npc-harbor-master`. This checks the scene graph and bone transforms, not
+ * pixels: no WebGL renderer runs here.
  */
+
+/** The rigged test character's own asset loader (a real `createAssetLoader`). */
+const rigged = riggedTestCharacterLoader();
 
 function skinnedMeshesOf(root: Object3D): SkinnedMesh[] {
   const meshes: SkinnedMesh[] = [];
@@ -55,13 +65,13 @@ function play(
 }
 
 describe('cloneAssetScene: skinned characters', () => {
-  it('detects the bundled rig as skinned and a node-animated character as not', async () => {
-    expect(containsSkinnedMesh((await loadAsset('npc-harbor-master')).scene)).toBe(true);
+  it('detects the rig as skinned and a node-animated character as not', async () => {
+    expect(containsSkinnedMesh((await rigged.loadAsset(RIGGED)).scene)).toBe(true);
     expect(containsSkinnedMesh((await loadAsset('npc-pip')).scene)).toBe(false);
   });
 
   it('binds each instance’s skin to bones inside that instance, never the cache’s or a sibling’s', async () => {
-    const { scene: source } = await loadAsset('npc-harbor-master');
+    const { scene: source } = await rigged.loadAsset(RIGGED);
     const first = cloneAssetScene(source);
     const second = cloneAssetScene(source);
 
@@ -74,21 +84,21 @@ describe('cloneAssetScene: skinned characters', () => {
       const sibling = secondMeshes[index]!;
       expect(mesh.skeleton).not.toBe(sibling.skeleton);
       expect(mesh.skeleton).not.toBe(skinnedMeshesOf(source)[index]!.skeleton);
-      expect(mesh.skeleton.bones).toHaveLength(62);
+      expect(mesh.skeleton.bones).toHaveLength(RIGGED_TEST_CHARACTER_JOINTS);
       for (const bone of mesh.skeleton.bones) expect(isInside(bone, first)).toBe(true);
       for (const bone of sibling.skeleton.bones) expect(isInside(bone, second)).toBe(true);
     }
   });
 
   it('documents the bug it replaces: a plain clone(true) leaves the skin on the cached bones', async () => {
-    const { scene: source } = await loadAsset('npc-harbor-master');
+    const { scene: source } = await rigged.loadAsset(RIGGED);
     const plain = source.clone(true);
     const [mesh] = skinnedMeshesOf(plain);
     expect(isInside(mesh!.skeleton.bones[0]!, plain)).toBe(false);
   });
 
   it('animates two instances independently: one walking does not move the other', async () => {
-    const { scene: source, animations } = await loadAsset('npc-harbor-master');
+    const { scene: source, animations } = await rigged.loadAsset(RIGGED);
     const walker = cloneAssetScene(source);
     const bystander = cloneAssetScene(source);
     const restPose = bonePose(bystander);
@@ -105,7 +115,7 @@ describe('cloneAssetScene: skinned characters', () => {
   });
 
   it('shares the cached geometry and materials rather than copying them', async () => {
-    const { scene: source } = await loadAsset('npc-harbor-master');
+    const { scene: source } = await rigged.loadAsset(RIGGED);
     const copy = cloneAssetScene(source);
     const sourceMeshes = skinnedMeshesOf(source);
     for (const [index, mesh] of skinnedMeshesOf(copy).entries()) {
@@ -116,7 +126,7 @@ describe('cloneAssetScene: skinned characters', () => {
   });
 
   it('is what instantiateAsset returns for a rigged model', async () => {
-    const instance = await instantiateAsset('npc-professor-ticktock');
+    const instance = await rigged.instantiateAsset(RIGGED);
     const [mesh] = skinnedMeshesOf(instance);
     expect(mesh).toBeDefined();
     expect(isInside(mesh!.skeleton.bones[0]!, instance)).toBe(true);
