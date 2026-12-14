@@ -21,4 +21,8 @@ All five merge cleanly onto `86865e2f`, with no conflict.
 
 | RC commit | CI run | Result |
 |---|---|---|
-| (recorded after the run) | | |
+| `fd3c348a` (#482 at `2fc740f8`) | 49330086299 | failure. The Python job failed at the Ruff format check on #482's status file, so pytest did not run. React: 710 files, 8120 passed. Game: 93 files, 1197 passed. e2e: 7 passed, 11 skipped. |
+| `d8fa8983` (#482 at `b414a98f`) | 49331381217 | **success**. Python: 12495 passed, 65 skipped. React: 710 files, 8120 passed, 0 expected fail. Game: 93 files, 1197 passed. e2e: 7 passed, 11 skipped. |
+
+The browser regression (#485) is not in GitHub CI, because the acceptance suite is not. Run locally on
+the RC (`fd3c348a`, the same app code as `d8fa8983`), it gave 12 passed, 0 failed (9 desktop, 3 tablet).
