@@ -79,32 +79,46 @@ Each finding is typed data: `{ kind, sceneId, subjectId, detail }`. Its stable k
 
 ## The allowlist
 
-`KNOWN_FINDINGS` in the shipped-scene test records the findings on `main` at `5c53ef9a`
-(2026-12-07). The test fails on any finding not in the list. It also fails on any listed entry
-that no longer occurs, so the PR that fixes a finding removes its entry. Each entry needs a
-Trello card URL and a note.
+`KNOWN_FINDINGS` in the shipped-scene test lists findings that are known on `main`. The test
+fails on any finding not in the list. It also fails on any listed entry that no longer occurs,
+so the PR that fixes a finding removes its entry. Each entry needs a Trello card URL and a note.
 
-No fix card exists yet for today's findings. Each one points at this card (#381) until LAI-17
-raises the owning card through LAI-NAV-04/05 coordination; the entry's `card` is then replaced.
-They are not fixed here because this ticket does not edit manifests.
+The list is empty. #302 recorded four storykeeper-castle findings (three on `main` `5c53ef9a`
+on 2026-12-07, and the Writing Room door, LAI-NAV-02c, on `main` `8c888709` on 2026-12-12).
+#314 (LAI-NAV-02b and LAI-NAV-02c) fixes all four, and, merging after #302, removes them
+(owner direction, recorded on #302 and the NAV-ENGINE-01 card on 2026-12-08):
 
-| Key | Cause |
+| Key | Cause, fixed by #314 |
 |---|---|
-| `REQUIRED_INTERACTION_UNREACHABLE\|storykeeper-castle\|castle-painted-words` | Illustration Studio: the 0.3 m red, blue and yellow castle pads are taller than the 0.25 m step. With the easel and the paint table, they seal the `castle-painted-wall` walk-in zone (x 8.7 to 9.5, z -0.9 to 0.9). The nearest walkable cell is 2.0 m away. Affects Pathfinder platforming only; the Sprouts band variant (flat markers) is clear. |
-| `REQUIRED_INTERACTION_UNREACHABLE\|storykeeper-castle\|castle-painted-words-again` | Same zone as above (the replay after `STUDIO_PAGE_MENDED`). |
-| `REQUIRED_STEP_NO_WALK_ROUTE\|storykeeper-castle\|secret-door-chapter-1-three-clues:order-the-clues:clue-note` | Great Library: the 0.3 m `storybook-pathway` pads (switched and hidden until their signal; under the existing rule their rest box always blocks) and the storybook dais close the strip along the north shelves. `library-clue-note` at (12, -2.4) is 3.3 m from the nearest walkable cell, beyond its 2.5 m approach range. Once the pads appear they are real 0.3 m obstacles. |
-
-| `REQUIRED_INTERACTION_UNREACHABLE\|storykeeper-castle\|castle-writing-room-door` | Added 2026-12-12 on `main` `8c888709`, with its own card [LAI-NAV-02c](https://trello.com/c/9CByscz4). Great Library: the always-open Writing Room door from LAI-NAV-02 (#288, D-NAV-02-B, for every band; zone x 9.45 to 10.4, z -3.1 to -2.35). The engine's `isReachable` from `storykeeper-castle:entrance` finds no walking route for the Pathfinder and Explorer variants; the Sprouts variant is clear. #314 does not change this. |
-
-**#314 (LAI-NAV-02b) fixes the first three entries.** On a local merge of #314 into this branch
-on 2026-12-12, those three no longer occur. Whichever PR merges second removes them (owner
-direction, recorded on #302 and the NAV-ENGINE-01 card on 2026-12-08).
+| `REQUIRED_INTERACTION_UNREACHABLE\|storykeeper-castle\|castle-painted-words` | Illustration Studio: the 0.3 m red, blue and yellow pads, with the easel and paint table, sealed the `castle-painted-wall` walk-in zone (Pathfinder platforming). |
+| `REQUIRED_INTERACTION_UNREACHABLE\|storykeeper-castle\|castle-painted-words-again` | Same zone (the replay after `STUDIO_PAGE_MENDED`). |
+| `REQUIRED_STEP_NO_WALK_ROUTE\|storykeeper-castle\|secret-door-chapter-1-three-clues:order-the-clues:clue-note` | Great Library: the 0.3 m `storybook-pathway` pads and the dais closed the strip along the north shelves, leaving `library-clue-note` beyond its approach range. |
+| `REQUIRED_INTERACTION_UNREACHABLE\|storykeeper-castle\|castle-writing-room-door` | Great Library: the 0.3 m page stones sealed the corridor to the always-open Writing Room door (zone x 9.45 to 10.4, z -3.1 to -2.35) in the Pathfinder and Explorer variants. |
 
 No orphaned NAVIGATE targets and no spawns or checkpoints off walkable ground were found.
 
 ## Limits
 
-- Flat ground only (walk grid step B1): terrain height is not modelled.
+- Host terrain height is not modelled (walk grid step B2). Raised floors built from boxes are
+  (GE-NAV-VAL-01): a route climbs authored stairs and ramps of steps when every rise is within the
+  0.25 m step, drops off any edge, and never climbs a taller block or stands on a Solid box. One
+  floor per point: no multi-storey layering. The controller's `maxWalkableSlope` applies to host
+  terrain only, so it does not apply here yet.
+- Reach to a target point inside a large solid object (a cottage, a big board) is the distance to
+  the point less how deep the point sits in the object (its inset: the shortest distance to the
+  edge of a blocking box that contains it), with the same approach range (2.5 m), not the distance
+  to its centre (GE-NAV-VAL-01). The runtime's aim ray (4 m to the mesh) reaches it from there. A
+  door in a long wall is therefore reached near the door only, never from anywhere along the wall
+  (LAI-12 review of #399; the long-wall test in `raisedFloors.test.ts`).
+  This assumes the blocking footprint sits close to the visible mesh. A collider padded well beyond
+  the mesh could make a target look reachable that the 4 m aim ray cannot reach (no case today;
+  LAI-14 review of #399).
+- Reachability floods out from the spawn only. A required target on a lower floor reached by a
+  drop, with no stairs back up, still passes, although the child could not walk back to the exit.
+  No such one-way area exists in today's realms (LAI-14 round-trip check, 2026-12-13: 0 one-way
+  cells in every scene and band). A reverse-flood guard is a proposed follow-up.
+- Reach is horizontal: a target on a terrace counts when a reached cell is within range on the
+  ground plane, at any height.
 - A non-fixed platform's rest box always blocks (the existing `manifestWalkability` rule).
   This is conservative for a platform hidden until a signal fires.
 - Two world states only (`start` and all gates open). Intermediate orders of progression are

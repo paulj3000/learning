@@ -58,6 +58,7 @@ def fakes():
         ssm=FakeSSM(dict(SSM_VALUES)),
         polly=FakePolly(),
         model=FakeModel([]),
+        slept=[],  # the back-off waits a worker asked for; nothing really sleeps
     )
 
 
@@ -69,6 +70,7 @@ def make_runtime(worker, fakes):
             settings,
             clients={"s3": fakes.s3, "sqs": fakes.sqs, "ssm": fakes.ssm, "polly": fakes.polly},
             bedrock_factory=lambda config: fakes.model,
+            sleep=fakes.slept.append,
         )
 
     return make

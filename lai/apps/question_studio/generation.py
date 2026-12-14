@@ -31,6 +31,7 @@ from .models import (
     Question,
     ReviewEvent,
     ReviewStatus,
+    StaffModelSpend,
     StudioLimits,
     ValidationStatus,
 )
@@ -155,10 +156,15 @@ def _day_start():
 
 
 def tokens_today() -> int:
-    totals = GenerationBatch.objects.filter(created_at__gte=_day_start()).aggregate(
-        i=Sum("input_tokens"), o=Sum("output_tokens")
-    )
-    return (totals["i"] or 0) + (totals["o"] or 0)
+    """Staff model tokens spent today: Studio's batches plus other staff calls charged to the
+    same cap (`StaffModelSpend`, LAI-AI-07 quest assembly)."""
+    total = 0
+    for model in (GenerationBatch, StaffModelSpend):
+        sums = model.objects.filter(created_at__gte=_day_start()).aggregate(
+            i=Sum("input_tokens"), o=Sum("output_tokens")
+        )
+        total += (sums["i"] or 0) + (sums["o"] or 0)
+    return total
 
 
 def _submitted(user, submission_key) -> GenerationBatch | None:

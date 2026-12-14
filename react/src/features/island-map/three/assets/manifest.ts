@@ -41,8 +41,9 @@ export interface AssetManifestEntry {
 }
 
 /**
- * The licence ids a bundled asset may declare: the ids `lai/apps/assets/licences.py`
- * PERMITTED accepts. CC-BY is barred for now (ADR-028), so it is not offered.
+ * The licence ids a bundled asset may declare: ids `lai/apps/assets/licences.py`
+ * PERMITTED accepts. CC-BY is barred for now (ADR-028), so it is not offered. OFL-1.1 is
+ * permitted for fonts (OD-17), and a font is not a model, so it is not offered here either.
  */
 export const ASSET_LICENCES = ['CC0-1.0', 'original', 'proprietary'] as const;
 export type AssetLicence = (typeof ASSET_LICENCES)[number];
@@ -125,45 +126,10 @@ export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
     kind: 'character',
     clips: ['Idle'],
   },
-  /**
-   * Clockwork Harbor's two named NPCs, imported from Quaternius's Ultimate
-   * Modular Men (CC0) by `scripts/import-character-assets.ts`. Before this
-   * both loaded `npc-pip`, so the Harbor Master and Professor Ticktock were
-   * the same pirate as each other and as Pip.
-   *
-   * They need no scale or pivot normalisation - both are ~1.86m and
-   * ground-pivoted as authored - and carry no textures, which is why they
-   * sit beside the generated kit rather than beside the Kenney imports.
-   *
-   * **Three clips, from a source that ships 24.** The pack is built for
-   * combat (`Gun_Shoot`, `Sword_Slash`, `Punch_*`, `Death`), none of which
-   * belongs in a product for 3- to 8-year-olds, and the importer strips
-   * them from the file rather than leaving them unreferenced. The rest are
-   * dropped because `ANIMATION_CLIP_NAMES` is closed: an import is renamed
-   * to the vocabulary, never the other way round. That is also why neither
-   * declares `Talk` where `npc-pip` does - this pack has no truthful
-   * source for it, and Clockwork Harbor only ever plays `Idle`.
-   *
-   * Professor Ticktock is a **stand-in**: `docs/MODELS_NEEDED.md` section 7
-   * still lists him as bespoke, and this replaces a worse stand-in rather
-   * than closing that row.
-   */
-  {
-    id: 'npc-harbor-master',
-    url: '/models/npc-harbor-master.gltf',
-    licence: 'CC0-1.0',
-    attribution: 'Quaternius, Ultimate Modular Men (Feb 2022)',
-    kind: 'character',
-    clips: ['Idle', 'Walk', 'Wave'],
-  },
-  {
-    id: 'npc-professor-ticktock',
-    url: '/models/npc-professor-ticktock.gltf',
-    licence: 'CC0-1.0',
-    attribution: 'Quaternius, Ultimate Modular Men (Feb 2022)',
-    kind: 'character',
-    clips: ['Idle', 'Walk', 'Wave'],
-  },
+  // ASSET-LIC-09 (owner decision OD-22, 2026-12-13): the Quaternius `npc-harbor-master` and
+  // `npc-professor-ticktock` (Ultimate Modular Men) were removed: their licence could not be
+  // verified (licence audit C1), and since ASSET-LIC-04 no scene used them. The rig tests use the
+  // original rigged test character in `react/src/test/fixtures/models/` instead.
   { id: 'rope-coil', url: '/models/rope-coil.gltf', kind: 'prop', clips: [] },
   { id: 'toolbox', url: '/models/toolbox.gltf', kind: 'prop', clips: [] },
   { id: 'treasure-chest', url: '/models/treasure-chest.gltf', kind: 'prop', clips: ['Open'] },
@@ -439,6 +405,74 @@ export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
     url: '/models/npc-buzz.gltf',
     kind: 'character',
     clips: ['Idle', 'Talk', 'Celebrate'],
+  },
+
+  /**
+   * Treasure Cove's bushes, flowers and grass (ASSET-LIC-07, owner decision
+   * OD-18): generated stand-ins for the ten Quaternius nature-pack models,
+   * which have no verifiable licence. Same height and footprint as the models
+   * they replace; decoration only, with no collider. Multi-part, drawn by
+   * `mountInstancedModels` (one InstancedMesh per part).
+   */
+  {
+    id: 'foliage-bush-small',
+    url: '/models/foliage-bush-small.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-bush-medium',
+    url: '/models/foliage-bush-medium.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-bush-large',
+    url: '/models/foliage-bush-large.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-flower-yellow',
+    url: '/models/foliage-flower-yellow.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-flower-blue',
+    url: '/models/foliage-flower-blue.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-flower-pink',
+    url: '/models/foliage-flower-pink.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-flower-purple',
+    url: '/models/foliage-flower-purple.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-grass-short',
+    url: '/models/foliage-grass-short.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-grass-medium',
+    url: '/models/foliage-grass-medium.gltf',
+    kind: 'kit-piece',
+    clips: [],
+  },
+  {
+    id: 'foliage-grass-tall',
+    url: '/models/foliage-grass-tall.gltf',
+    kind: 'kit-piece',
+    clips: [],
   },
 ] as const;
 

@@ -67,6 +67,47 @@ def objective_complete(objective: dict, context: QuestContext) -> bool:
     return False
 
 
+# NAV-ENGINE-02d / 03b: the world subject each quest primitive names, as `<kind>:<id>`
+# (`game/src/navigation/objectiveIds.ts`, `OBJECTIVE_SUBJECT_KIND`). LEARN has none.
+_SUBJECT_FIELDS = {
+    "TALK_TO": ("npc", "npcId"),
+    "HELP_NPC": ("npc", "npcId"),
+    "DELIVER": ("npc", "npcId"),
+    "FIND": ("item", "itemId"),
+    "CRAFT": ("item", "itemId"),
+    "SOLVE": ("adventure", "adventureSlug"),
+    "BUILD": ("world-change", "changeKey"),
+    "EXPLORE": ("place", "locationSlug"),
+    "DISCOVER": ("discovery", "discoveryKey"),
+}
+
+
+def objective_subject(
+    objective: dict, owned_item_ids: frozenset[str] = frozenset(), complete: bool = False
+) -> str | None:
+    """Where in the world an objective points the child, as authored ids only (never child data).
+
+    None for a complete objective, LEARN, an unknown kind or a missing id: guidance then stays
+    quiet rather than guess. COLLECT names the first listed item the child does not own yet.
+    """
+    if complete:
+        return None
+    kind = objective.get("kind")
+    if kind == "COLLECT":
+        for item_id in objective.get("itemIds", []):
+            if isinstance(item_id, str) and item_id and item_id not in owned_item_ids:
+                return f"item:{item_id}"
+        return None
+    subject = _SUBJECT_FIELDS.get(kind)
+    if subject is None:
+        return None
+    subject_kind, field_name = subject
+    value = objective.get(field_name)
+    if not isinstance(value, str) or not value:
+        return None
+    return f"{subject_kind}:{value}"
+
+
 def condition_holds(condition: dict, context: QuestContext, completed_objectives) -> bool:
     kind = condition.get("type")
     if kind == "ALWAYS":

@@ -1,0 +1,28 @@
+{
+  "source": "freesound",
+  "pageUrl": "https://freesound.org/people/deadrobotmusic/sounds/610007/",
+  "soundId": 610007,
+  "retrievedAt": "2026-12-13T04:06:14Z",
+  "pageSha256": "c5779001979184e74a098b07b28c2e50e7d9cead7a4121e7d60219f13ef09095",
+  "page": {
+    "title": "Wooden Log Hit 9",
+    "author": "deadrobotmusic",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Wooden Log Hit 9 by deadrobotmusic\" />",
+    "<meta property=\"og:audio:artist\" content=\"deadrobotmusic\" />",
+    "<meta property=\"og:audio:title\" content=\"Wooden Log Hit 9\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/deadrobotmusic/sounds/610007/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags and the licence link.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/610/610007_11532701-hq.mp3",
+    "retrievedAt": "2026-12-13T04:06:15Z",
+    "sha256": "f9d87d468ed4b84a5761f24444c8a277f8af6ea126e766d4efe0ce5aaf8b6941",
+    "bytes": 34753
+  }
+}

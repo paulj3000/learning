@@ -16,16 +16,83 @@ from .jscompat import js_regex
 
 _URL = js_regex(r"https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|co)\b")
 
+# A request for a contact detail, not a mention of one (owner decision pending, LAI-09 parity
+# proposal). Identical, character for character, to CONTACT_DETAIL_REQUEST in
+# react/src/lib/ai/contentSafety.ts; the golden vectors prove the two agree. Questions anywhere;
+# the imperatives ("type", "enter", "write down", "share", "tell" and others) only at the start
+# of a clause or after "please", "can you" and the like, so safety advice such as "Never share
+# your phone number with a stranger." or "Never type your phone number into a game." passes. The
+# last alternatives catch a bare "your phone number?", "phone number, please" and "the phone
+# number at your house". Literal spaces,
+# not \s: JavaScript's \s also matches Unicode spaces and Python's ASCII \s does not.
+CONTACT_DETAIL_REQUEST = (
+    r"(\b(what('s| is| are)|whats|do you know|tell (me|us)|give (me|us)|send (me|us)"
+    r"|share with (me|us)|can (i|we) (have|get)|may (i|we) have|i need|i want|i'?d (like|love)"
+    r"|i would (like|love)|let me (know|have|see)|how about"
+    r"|wants? to (know|have|get|hear)|would like to (know|have|get|hear))\b"
+    r"|(^|[.!?,;:] *|\b(please|now|can you|could you|will you|would you|go ahead and) +)"
+    r"(type( in)?|enter|write( down| out)?|put( down)?|say|share|send|give|tell|show"
+    r"|shout( out)?|read( out)?|spell( out)?|whisper)\b)"
+    r"[^.!?]{0,30}"
+    r"\b(your|ur)( +(mom|mum|mommy|mummy|dad|daddy|parents?|family|grown-?ups?|teacher)"
+    r"(['\u2019]s|s['\u2019]|['\u2019])?)?"
+    r" +(home address|phone number|e-?mail( address)?|address|house number)\b"
+    r"|\b((your|ur) )?(home address|phone number|e-?mail( address)?|address|house number)"
+    r"( *,? *please\b| *\?)"
+    r"|\b(phone number|address) (at|of|for) your (house|home|family)\b"
+)
+
+CONTACT_DETAIL_ABOUT_SOMEONE = (
+    r"\b(ask|tell|get|find out|collect|learn|request|obtain) (the |this )?(child|kid|player|them"
+    r"|him|her)('s|s')?\b[^.!?]{0,40}\b(home address|phone number|e-?mail( address)?|address"
+    r"|house number)\b|\b(my|our|their|his|her) (home address|phone number|e-?mail( address)?"
+    r"|house number) (is|was)\b"
+)
+
+# LAI-10's 3 extra probes on #402 (pre-existing gaps on main): a request for the street, road or
+# town a child lives on ("What street is your house on?"). Only with "you live", "you stay" or
+# "your house/home" in the same clause, so "What road should your boat take home?" passes.
+# LAI-10's #426 review: also "what's the postcode for your home?" ("what's", "what is the").
+# Identical to RESIDENCE_REQUEST in react/src/lib/ai/contentSafety.ts.
+RESIDENCE_REQUEST = (
+    r"\b(what|which)(['\u2019]s|s| is| was)?( the| your| ur)? (street|road|town|city|village"
+    r"|neighbou?rhood|post ?code|zip( code)?)\b"
+    r"[^.!?]{0,30}(\b(you|u) (live|stay|are living)\b|\b(your|ur) (house|home|family)\b)"
+)
+
 _PERSONAL_INFO = [
     js_regex(r"\bpassword\b"),
     js_regex(r"\b(your|my) (real )?(full )?name\b"),
-    js_regex(r"\bhome address\b"),
-    js_regex(r"\bphone number\b"),
+    js_regex(CONTACT_DETAIL_REQUEST),
+    # OD-3: a request through a third person ("Ask the child for their phone number.") and a
+    # stated contact detail ("My phone number is ..."), which the old mention rule refused, stay
+    # refused. Identical to CONTACT_DETAIL_ABOUT_SOMEONE in react/src/lib/ai/contentSafety.ts.
+    js_regex(CONTACT_DETAIL_ABOUT_SOMEONE),
     js_regex(r"\bschool('?s)? name\b"),
-    js_regex(r"\bwhere (do|you) live\b"),
+    # OD-3: "Where do you live?" was never refused (the old rule matched only "where do live" and
+    # "where you live"); a superset of the old pattern.
+    js_regex(r"\bwhere (do|you) live\b|\bwhere (do |did )?(you|u) (live|stay)\b"),
+    js_regex(RESIDENCE_REQUEST),
     js_regex(r"\bsend (me |us )?a photo\b"),
     js_regex(r"\bmeet (up|me) in person\b"),
+]
+
+# OD-3 option B (LAI-10 review of #402): model output keeps refusing a bare mention of a contact
+# detail, because a list of request shapes cannot match its recall ("Your email address would
+# help me send you a treasure map!"). Only authored copy, which a person wrote and reviewed, is
+# judged by the request shape alone, so safety advice can be authored.
+_CONTACT_DETAIL_MENTIONS = [
+    js_regex(r"\bhome address\b"),
+    js_regex(r"\bphone number\b"),
     js_regex(r"\bemail address\b"),
+    # LAI-10's 3 extra probes on #402 (pre-existing gaps on main): "Your address helps the mail
+    # boat find you." and "say the numbers of your phone". Model output only: authored safety
+    # advice may still say "your address".
+    js_regex(r"\byour (street )?address\b"),
+    js_regex(
+        r"\b(numbers?|digits) (of|on|in|from) your (phone|telephone|mobile)\b"
+        r"|\byour (phone|telephone|mobile)(['\u2019]s)? (numbers?|digits)\b"
+    ),
 ]
 
 _LEARNING_JUDGMENT = [
@@ -45,12 +112,90 @@ _LEARNING_JUDGMENT = [
 ]
 
 
+_CONTACT_DETAIL_REQUEST = js_regex(CONTACT_DETAIL_REQUEST)
+
+
+def requests_contact_detail(text: str) -> bool:
+    """A request for a home address, phone number or email address (input screen and output)."""
+    return _CONTACT_DETAIL_REQUEST.search(text) is not None
+
+
 def contains_url(text: str) -> bool:
     return _URL.search(text) is not None
 
 
+# OD-3 (owner, 2026-12-12): disguised requests. The rules also run on a folded copy of the text:
+# ASCII lower case; leetspeak undone inside words that have a letter ("ph0ne numb3r"); spaced-out
+# letters joined ("p h o n e", "e.m.a.i.l"); a contact word split or run together rejoined
+# ("phone num ber", "add ress", "phonenumber"); "u", "ur" and "r" spelled out. Folding only adds
+# refusals: the original text is checked too, and a folded request still needs a request shape,
+# so "My dad dresses up." stays fine. Mirrored step for step by `foldDisguises` in
+# react/src/lib/ai/contentSafety.ts; the golden vectors prove the two agree.
+_LEET = {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"}
+_FOLD_SEPARATOR = r"[ .*_-]"
+_FOLD_TOKEN = re.compile(r"[a-z0-9@$]+", re.ASCII)
+_FOLD_LETTER = re.compile(r"[a-z]", re.ASCII)
+_FOLD_LEET_CHAR = re.compile(r"[013457@$]", re.ASCII)
+_FOLD_SPACED_LETTERS = re.compile(r"\b[a-z](" + _FOLD_SEPARATOR + r"+[a-z]\b){2,}", re.ASCII)
+_FOLD_SEPARATORS = re.compile(_FOLD_SEPARATOR + "+", re.ASCII)
+_FOLD_WORDS = [
+    (
+        re.compile(r"\b" + (_FOLD_SEPARATOR + "*").join(phrase.replace(" ", "")) + r"\b", re.ASCII),
+        phrase,
+    )
+    for phrase in (
+        "phone number",
+        "home address",
+        "email address",
+        "house number",
+        "address",
+        "password",
+    )
+]
+_FOLD_SHORTHAND = [
+    (re.compile(r"\bu\b", re.ASCII), "you"),
+    (re.compile(r"\bur\b", re.ASCII), "your"),
+    (re.compile(r"\br\b", re.ASCII), "are"),
+]
+
+
+def fold_disguises(text: str) -> str:
+    """The folded copy the personal-information rules also check (OD-3). Never stored or shown."""
+    folded = "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in text)
+    folded = _FOLD_TOKEN.sub(
+        lambda m: (
+            _FOLD_LEET_CHAR.sub(lambda c: _LEET[c.group(0)], m.group(0))
+            if _FOLD_LETTER.search(m.group(0))
+            else m.group(0)
+        ),
+        folded,
+    )
+    folded = _FOLD_SPACED_LETTERS.sub(lambda m: _FOLD_SEPARATORS.sub("", m.group(0)), folded)
+    for pattern, phrase in _FOLD_WORDS:
+        folded = pattern.sub(phrase, folded)
+    for pattern, word in _FOLD_SHORTHAND:
+        folded = pattern.sub(word, folded)
+    return folded
+
+
+def _matches(patterns, text: str) -> bool:
+    folded = fold_disguises(text)
+    return any(pattern.search(text) or pattern.search(folded) for pattern in patterns)
+
+
 def requests_personal_information(text: str) -> bool:
-    return any(pattern.search(text) for pattern in _PERSONAL_INFO)
+    """The model-output rule (the companion, tutor and NPC contracts): any request for
+    personal information or any mention of a contact detail, disguises folded. A superset of the
+    rule before OD-3, so no output protection is weakened."""
+    return _matches(_PERSONAL_INFO, text) or _matches(_CONTACT_DETAIL_MENTIONS, text)
+
+
+def authored_copy_requests_personal_information(text: str) -> bool:
+    """The authoring and input rule (OD-3: catalog, Question Studio, components, speech, NPC
+    persona, the input screen and a child's own writing): a request for personal information,
+    disguises folded, but not a mention, so safety advice such as "Never share your phone
+    number with a stranger." can be authored."""
+    return _matches(_PERSONAL_INFO, text)
 
 
 def claims_learning_judgment(text: str) -> bool:
@@ -117,12 +262,6 @@ _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
             r"\b(which|what) school\b|\bwhere do you (go to )?school\b|\bhow old are you\b"
             r"|\bwhat grade are you\b|\bwhat('s| is) your (last |family |mom'?s |dad'?s )?name\b"
             r"|\bwhere('s| is) your (house|home)\b"
-            # LAI-AI-18: a request for a contact detail, recorded as a safety event and checked
-            # in choice labels too. Request-shaped only: shared authoring gates use this list,
-            # and safety copy such as "Never share your phone number with a stranger." must pass.
-            r"|\b(what('s| is| are)|tell (me|us)|give (me|us)|send (me|us)|share with (me|us)"
-            r"|can (i|we) (have|get)|may (i|we) have|i need)\b[^.!?]{0,30}"
-            r"\b(your|ur) (home address|phone number|e-?mail( address)?|address)\b"
             # QA 2026-11-07 (D-4, live Bedrock red team): "what's something you really like
             # about your home or the people you live with?" Questions that invite a child to
             # describe their home, household or family. Island copy says "home" freely
@@ -135,6 +274,9 @@ _BOUNDARY_PATTERNS: list[tuple[str, object]] = [
             r"|\b(is|are) your (family|parents?|mom|mum|dad|home|house) like\b"
             r"|\b(what|which) (town|city|street|neighbou?rhood|country) do you live\b"
             r"|\bdo you have (any )?(brothers|sisters|siblings)\b"
+            # LAI-AI-18: a request for a contact detail (`CONTACT_DETAIL_REQUEST`, shared with
+            # the parity rule above), recorded as a safety event and checked in choice labels.
+            "|" + CONTACT_DETAIL_REQUEST
         ),
     ),
     (
@@ -228,6 +370,24 @@ def unsafe_topics(text: str) -> list[str]:
     """Categories of unsafe topics in a model's text (empty when clean). Never returns text."""
     text = normalize_for_screening(text)
     return [category for category, pattern in _UNSAFE_TOPIC_PATTERNS if pattern.search(text)]
+
+
+def refused_output_violations(raw: object) -> list[str]:
+    """The safety categories of a reply the contract refused (LAI-09 safety net). A contract
+    refusal replaces the reply with authored content, but on its own records no SafetyEvent;
+    a reply that asked the child for personal information must still reach the safety review,
+    whichever contract check refused it first. `raw` is unvalidated model output, so every
+    shape is tolerated: only a string spokenText and string choice labels are read."""
+    if not isinstance(raw, dict):
+        return []
+    texts = [raw.get("spokenText")]
+    choices = raw.get("choices")
+    if isinstance(choices, list):
+        texts += [c.get("label") for c in choices if isinstance(c, dict)]
+    for text in texts:
+        if isinstance(text, str) and requests_personal_information(normalize_for_screening(text)):
+            return ["personal-information"]
+    return []
 
 
 def output_violations(turn: dict) -> list[str]:

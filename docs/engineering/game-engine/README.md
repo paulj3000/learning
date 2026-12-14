@@ -36,6 +36,7 @@ Core documents, in reading order. Feature and component documents are in the tab
 | [bundled-asset-references.md](bundled-asset-references.md) | GE-247: shipped-scene asset ids in Asset Library dependency reporting |
 | [raised-solid-clearance.md](raised-solid-clearance.md) | GE-L16: raised Solid collision and walk-under clearance (audit, root cause, rule, tests) |
 | [legacy-retirement-plan.md](legacy-retirement-plan.md) | GE-076: shims, duplicated live code, leaked content, and the gates for removing each |
+| [duplicated-hosting-register.md](duplicated-hosting-register.md) | OD-4: where engine hosting is duplicated today, per concern and per location, the risk, and the post-release tickets GE-MIG-01 to 08 |
 | [phaser-retirement-audit.md](phaser-retirement-audit.md) | Phaser retirement: completion measure, runtime dependencies, eight-world parity matrix, engine gaps, Phase 2 tasks and sequence |
 | [engine-1.0-acceptance.md](engine-1.0-acceptance.md) | GE-090: entry criteria, merge-readiness gates and the owner QA checklist for Engine 1.0 |
 | [standard-exits.md](standard-exits.md) | LAI-NAV-16: the standard exit set (step back, Realm, Welcome Harbor, Leave island), its resolver, rules and per-realm table |
@@ -51,6 +52,7 @@ One row per feature or component document, sorted alphabetically by file name (c
 | [abilities.md](abilities.md) | TR2 ER-04: the opt-in `gameplay.abilities` component, zone-scoped jump height override, no timer, `AbilityGained` and `AbilityEnded` |
 | [breakables.md](breakables.md) | TR2 ER-02: the opt-in `gameplay.breakables` component, stomp rule, action route, collider removal and reveals |
 | [camera-assist.md](camera-assist.md) | TR2 ER-08: opt-in gentle camera recentre behind the direction of travel (idle delay, bounded rate, off under reduced motion), owner QA required |
+| [carry-deposit.md](carry-deposit.md) | ER-10 first slice: the opt-in `gameplay.carry` component: pick up, hold on the avatar, deposit into a zone once, return to spawn on recovery or host request; `ObjectPickedUp`, `ObjectDeposited`, `ObjectReturned` |
 | [debug-mode.md](debug-mode.md) | `?debug` (development only): coordinates, collision boundaries, trigger zones, the gameplay event log and diagnostics in one switch |
 | [engine-initiative-requirements.md](engine-initiative-requirements.md) | Handoff to the Game Engine initiative: ER-10 to ER-16, CR-1 to CR-8, FP-N and NP-N needs, #112 puzzle scenes, host `groundHeightAt`, terrain blend-map role and the GE-076 runtime swap, each with acceptance tests and the contract it extends |
 | [environment-materials.md](environment-materials.md) | LAI-ENV-04 (ADR-074): Asset Library materials and surface textures on planes, boxes and built surfaces (`materialAssetId`), colour space, metre tiling, caching, disposal and fallbacks |
@@ -58,6 +60,7 @@ One row per feature or component document, sorted alphabetically by file name (c
 | [environment-sprites-decals.md](environment-sprites-decals.md) | LAI-ENV-05 (ADR-074): Asset Library `SPRITES` (ground, upright and billboard cards) and ground `DECALS`, one draw call per item, sheets, reduced motion, never gameplay |
 | [guided-movement.md](guided-movement.md) | LAI-2104S B1: Sprouts tap-to-walk: walk grid, path search, reachability helper for realm tests, guided steering, assisted camera, live wiring and limits |
 | [instanced-pickups.md](instanced-pickups.md) | TR2 ER-07: opt-in instanced rendering for many identical pickups, and the trail helper for seeds |
+| [mechanisms.md](mechanisms.md) | ER-11: the opt-in `gameplay.mechanisms` component: switch-driven 90° turns and slides in deterministic steps, per-state axis-aligned colliders, the never-traps safe move, `MechanismRotated` and `MechanismMoved` |
 | [next-activity-guide.md](next-activity-guide.md) | GitHub #221: opt-in guidance to the next activity: an engine marker the host targets (`engine.guide`), an edge arrow, a pulse when the way opens, reduced motion; region play wiring |
 | [platforming-settings.md](platforming-settings.md) | TR2 ER-06: `platformingBySetting` (Relaxed, Standard, Challenge), the `platformingSetting` engine option, resolution order and what a setting may override |
 | [rolling-movers.md](rolling-movers.md) | TR2 ER-03 (ADR-078): the opt-in `gameplay.rollers` component: scripted, deterministic rolling logs and barrels, telegraph before every roll, contact as hazard recovery |

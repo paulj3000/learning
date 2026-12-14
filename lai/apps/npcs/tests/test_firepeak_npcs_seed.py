@@ -193,6 +193,58 @@ def test_publish_carries_the_five_characters_and_a_rerun_is_unchanged(ready):
         assert {"greeting-explorer", "greeting-pathfinder", "welcome-back", "fallback"} <= keys
 
 
+def _talkless_models_live() -> None:
+    """Real uploads without a Talk clip (models_live, then Talk removed from each)."""
+    from apps.catalog.models import ContentAsset
+
+    models_live()
+    for asset in ContentAsset.objects.filter(asset_id__in=[npc.asset_id for npc in fp.NPCS]):
+        asset.clips = [clip for clip in asset.clips if clip != "Talk"]
+        asset.save(update_fields=["clips"])
+
+
+def test_a_talkless_model_seeds_a_map_without_talk_and_the_release_publishes():
+    """A map naming a clip the model lacks is refused by release validation, which blocks every
+    release. The seed names only the model's clips (as North Pole and the castle seeds do); the
+    client falls back from talk to idle, so each NPC stays placed and talkable."""
+    catalog_npcs()
+    _talkless_models_live()
+    area()
+    out = run("--publish")
+    assert "Validation: no problems." in out and "NPC release 1 is ACTIVE" in out
+    assert not [p for p in preview().problems if "Talk" in p]
+    snapshot = active_release().snapshot
+    expected = {state: clip for state, clip in fp.ANIMATION_MAP.items() if clip != "Talk"}
+    for npc in fp.NPCS:
+        character = snapshot["characters"][npc.npc_id]
+        (variant,) = character["variants"]
+        assert variant["animationMap"] == expected, npc.npc_id
+        assert "on_interact" in {d["trigger"] for d in character["dialogues"]}, npc.npc_id
+    assert {p["placementKey"] for p in snapshot["placements"]} == PLACEMENTS
+
+
+def test_the_map_is_set_once_a_later_clip_change_is_left_to_staff(ready):
+    """Create-only: the map is limited when the variant is created; a rerun never rewrites it."""
+    from apps.catalog.models import ContentAsset
+    from apps.npcs.models import NpcModelVariant
+
+    run()
+    assert all(v.animation_map == fp.ANIMATION_MAP for v in NpcModelVariant.objects.all())
+    ContentAsset.objects.filter(asset_id="firepeak-flint").update(clips=["Idle"])
+    assert seed_firepeak() == ([], [])
+    flint = NpcModelVariant.objects.get(character__definition__npc_id="flint")
+    assert flint.animation_map == fp.ANIMATION_MAP
+
+
+def test_a_model_without_a_clip_list_keeps_the_whole_map():
+    from apps.catalog.models import ContentAsset
+    from apps.npcs.management.commands.seed_npc_firepeak import animation_map_for
+
+    assert animation_map_for(ContentAsset(asset_id="x", clips=[])) == fp.ANIMATION_MAP
+    only = ContentAsset(asset_id="x", clips=["Idle", "Walk"])
+    assert animation_map_for(only) == {"idle": "Idle", "walk": "Walk"}
+
+
 def test_dialogue_validates_and_only_kindle_allows_ai_hints(ready):
     run()
     assert preview().problems == []

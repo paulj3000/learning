@@ -85,4 +85,44 @@ describe('location definitions (GE-075)', () => {
     expect(() => defineLocation(location({ version: 'one' }), registry)).toThrow(/invalid/);
     expect(Object.isFrozen(defineLocation(location(), registry))).toBe(true);
   });
+
+  it('accepts typed exits and an entry spawn, and rejects malformed or doubly bound ones (NAV-ENGINE-04)', () => {
+    const good = validateLocation(
+      location({
+        exits: [
+          { anchorId: 'castle-harbor-exit', portalId: 'harbor' },
+          { anchorId: 'copy.altNav', portalId: 'place-page:storykeeper-castle' },
+        ],
+        entrySpawn: 'storykeeper-castle:entrance',
+      }),
+      registry,
+    );
+    expect(good.issues).toEqual([]);
+    expect(validateLocation(location(), registry).ok).toBe(true);
+
+    const bad = validateLocation(
+      {
+        ...location({ entrySpawn: 'the doors' }),
+        exits: [
+          { anchorId: 'door', portalId: 'harbor' },
+          { anchorId: 'door', portalId: 'area:castle-writing-room' },
+          { anchorId: 'gate', portalId: 'route:a/b', href: '/x' },
+          'harbor',
+        ],
+      },
+      registry,
+    );
+    expect(bad.issues.map((i) => i.path)).toEqual(
+      expect.arrayContaining([
+        'entrySpawn',
+        'exits[1].anchorId',
+        'exits[2].portalId',
+        'exits[2].href',
+        'exits[3]',
+      ]),
+    );
+    expect(validateLocation({ ...location(), exits: 'harbor' }, registry).issues).toEqual([
+      { path: 'exits', message: 'must be a list of { anchorId, portalId }' },
+    ]);
+  });
 });

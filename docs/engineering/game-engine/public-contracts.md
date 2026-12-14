@@ -102,7 +102,12 @@ island-map counterpart, so outside the parity test): `PlayerLandedOn`, `PlayerBo
 [target-commits.md](target-commits.md). `PlayerSpawned { spawnId, reason: 'START' | 'RESPAWN' }`
 (GE-SPAWN-01) is a gameplay presentation event declared by `gameplay.spawn`: the engine host
 emits one `START` on the first step when it starts the child at a spawn point, and one `RESPAWN`
-per `handle.respawn(spawnId?)`.
+per `handle.respawn(spawnId?)`. ER-11 adds `MechanismRotated { id, step, yawDegrees,
+seconds }` and `MechanismMoved { id, step, offset, seconds }` from the opt-in
+`gameplay.mechanisms` capability, see [mechanisms.md](mechanisms.md). Like the roller and hazard
+events, they are declared on `GameplayPresentationEventMap` in `components/mechanisms.ts`, not in
+`EnginePresentationEventMap`, so they are engine-only and outside the parity test until a realm
+needs them on the island-map bus.
 
 ## 4. Player, physics and environment
 
@@ -110,6 +115,7 @@ per `handle.respawn(spawnId?)`.
 |---|---|---|
 | `PlayerTransform`, `PlayerTransformComponent` | `contracts/player.ts` | Canonical transform; movement writes, everything else reads. Platform carry is in it the same simulation step (GE-L10: the carry system calls the movement system's `syncTransform()`); `velocity` stays the child's own, so being carried is not walking |
 | `PhysicsProvider`, `ColliderSpec`, `PhysicsProviderService` | `contracts/physics.ts` | AABB collider list; `SOLID`, `JUMPABLE`, `TRIGGER`; gates never jumpable; raycast for camera; `cameraIgnores` for boundaries; a raised `SOLID` keeps a walk-under gap only with clearance (GE-L16) |
+| `AabbPhysicsProvider.adoptBox(spec, box)`, `AdoptedColliderSpec` | `physics/aabbProvider.ts` | GE-PHYS-01, additive: registers a host-owned `Box3` by reference; moved in place, it is live for the controller and every query (`getCollider`/`colliders()` report live bounds). An empty adopted box (hidden platform) blocks and hits nothing and is left out of `colliders()`. Same id, kind and gate rules as `addCollider`; one registration per box |
 | `classifySolidBox`, `requiredClearance`, `groundUnderBox`, `DEFAULT_CLEARANCE_MARGIN`; `PlayerCollisionConfiguration.clearanceMargin` | `movement/clearance.ts`, `movement/playerCollision.ts` (`@lai/game-engine/movement`) | GE-L16, additive: raised Solid classes (`BELOW_GROUND`, `COLUMN`, `OVERHEAD`); clearance = `bodyHeight` + margin (default 0, 0 to 0.5 m, `movement.collision.clearanceMargin`) |
 | `EnvironmentQuery`, `SurfaceProfile`, `ExternalForce`, `ClimbableInfo`, `EnvironmentQueryService` | `contracts/physics.ts` | Surface friction and speed, forces, water, climbables |
 
@@ -150,6 +156,7 @@ Each capability validates its config (never throws; unknown keys are issues) and
 | `gameplay.hazards` | `gameplay.checkpoints` | Static and telegraphed hazards, each linked to a checkpoint |
 | `gameplay.puzzles`, `gameplay.jumpChallenges` | | World-mechanics puzzles; jump and accessible routes |
 | `gameplay.spawn` | | GE-SPAWN-01: named spawn points (`id`, `position`, `yaw`, optional `label`, at most 32) and `defaultId`; `SpawnService.resolve(id?)` gives the named point, else the default. `createStandardEngine` starts there (option `startSpawnId`) unless `startPosition` is given; `handle.respawn(id?)`. Inert with no points. Not recovery: recovery stays the latest checkpoint, else the last safe ground |
+| `gameplay.zones` | | GE-ZONE-01: named boxes (`id`, `min`, `max`, optional `areaId`, at most 128). Edge-triggered `PlayerEnteredZone` / `PlayerLeftZone` (full box, edges included, and in one step every entry before every exit, as the React `WorldTriggerTracker`; nothing on dispose); a realm that adopts it stops its own trigger volumes for the same ids, or every event arrives twice; `areaId` claims `exploration.area.entered` once per visit; each zone is a `TRIGGER` collider `zone.<id>`; `ZonesService` |
 | `environment.volumes` | | Surfaces, forces, water, ladders; provides `EnvironmentQueryService` |
 | `environment.lighting`, `environment.weather`, `environment.particles` | | Presets and kinds as data; particle budget tiers |
 

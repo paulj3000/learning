@@ -1,5 +1,5 @@
 import type { AnimationClip, AnimationMixer, Box3, Camera, Object3D, Scene } from 'three';
-import type { EnvironmentQuery } from '@lai/game-engine/contracts';
+import type { EnvironmentQuery, PhysicsProvider } from '@lai/game-engine/contracts';
 import type { WorldEngineEventBus } from '../worldEngineEvents';
 import type { WorldInteractionContext } from '../../worldObjects';
 import type { JsonValue, ThreeLocationManifest } from './locationManifest';
@@ -33,6 +33,12 @@ export interface ChildPlacement {
   /** Radians. Omitted keeps the current heading. */
   yaw?: number;
 }
+
+/** The query half of an engine `PhysicsProvider` (GE-PHYS-01). */
+export type HostPhysicsView = Pick<
+  PhysicsProvider,
+  'hasCollider' | 'getCollider' | 'colliders' | 'raycast' | 'overlaps'
+>;
 
 export interface WorldExtensionContext {
   scene: Scene;
@@ -68,6 +74,14 @@ export interface WorldExtensionContext {
    * replaced by a model the extension draws with its own colliders), now and for good.
    */
   removeCollider(id: string): boolean;
+  /**
+   * GE-PHYS-01: read-only queries over every collider the child can bump into (authored,
+   * derived, boundary, platform and extension boxes, at their live bounds), from the runtime's
+   * one engine `PhysicsProvider`. Changes still go through `addCollider` and `removeCollider`.
+   * Ids are the runtime's: an authored id, `extension:...`/requested ids, `platform:<id>`, or a
+   * generated `<id>~<n>` for boxes without a unique id. Optional, so older fakes still fit.
+   */
+  readonly physics?: HostPhysicsView;
   /**
    * Whether a point on the ground (x, z) is inside a live collider, for things that move by
    * themselves and must keep out of walls (NPC Manager behaviours, LAI-NPC-010). A point test by

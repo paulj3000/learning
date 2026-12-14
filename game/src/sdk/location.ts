@@ -17,6 +17,7 @@ import type { CapabilityRegistry } from '../core/capabilities';
 import { EngineError, type ValidationIssue, type ValidationResult } from '../core/errors';
 import type { PlayerPresentationSpec } from '../camera/playerPresentation';
 import type { MovementSpec } from '../movement/jumpConfiguration';
+import type { ExitAnchor } from '../navigation/portals';
 import { ENGINE_API_VERSION } from '../version';
 import type { AdventureCapabilityRequest, ContentSource } from './adventure';
 import { deepFreeze } from './realm';
@@ -40,6 +41,16 @@ export interface LocationDefinition {
   capabilities: AdventureCapabilityRequest[];
   /** Service port ids the location needs from the host (`services/`). */
   requiredServices: string[];
+  /**
+   * NAV-ENGINE-04: the location's ways out, each an anchor in the scene bound to a portal id
+   * (`navigation/portals.ts`). Optional and additive; the host checks the ids against its table.
+   */
+  exits?: ExitAnchor[];
+  /**
+   * NAV-ENGINE-04: the authored checkpoint id a child first stands on (a spawn binding). A saved
+   * checkpoint still wins on return. Absent: the region's first authored checkpoint.
+   */
+  entrySpawn?: string;
 }
 
 const LOCATION_KEYS = [
@@ -49,10 +60,36 @@ const LOCATION_KEYS = [
   'contentSource',
   'capabilities',
   'requiredServices',
+  'exits',
+  'entrySpawn',
 ] as const;
 
 export interface ValidateLocationOptions {
   engineApiVersion?: string;
+}
+
+function checkExits(value: unknown, issues: ValidationIssue[]): void {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) {
+    issues.push({ path: 'exits', message: 'must be a list of { anchorId, portalId }' });
+    return;
+  }
+  const anchors = new Set<string>();
+  value.forEach((exit: unknown, index) => {
+    const path = `exits[${index}]`;
+    if (!isRecord(exit)) {
+      issues.push({ path, message: 'must be { anchorId, portalId }' });
+      return;
+    }
+    checkStrictKeys(exit, ['anchorId', 'portalId'], path, issues);
+    if (checkId(exit.anchorId, `${path}.anchorId`, issues)) {
+      if (anchors.has(exit.anchorId)) {
+        issues.push({ path: `${path}.anchorId`, message: 'is bound twice' });
+      }
+      anchors.add(exit.anchorId);
+    }
+    checkId(exit.portalId, `${path}.portalId`, issues);
+  });
 }
 
 /** Validates untrusted input with the runtime's own capability resolution. Never throws. */
@@ -81,6 +118,8 @@ export function validateLocation(
     issues.push({ path: 'contentSource', message: 'must be MANIFEST or DJANGO_PUBLISHED' });
   }
   checkIdArray(input.requiredServices, 'requiredServices', issues);
+  checkExits(input.exits, issues);
+  if (input.entrySpawn !== undefined) checkId(input.entrySpawn, 'entrySpawn', issues);
   if (!Array.isArray(input.capabilities)) {
     issues.push({ path: 'capabilities', message: 'must be a list of { id, config }' });
   } else {

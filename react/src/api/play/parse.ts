@@ -1,4 +1,5 @@
 import type { Reader } from '../parse';
+import { parseObjectiveSubjectId } from '@lai/game-engine/navigation';
 import type {
   AnswerOutcome,
   ChestState,
@@ -241,6 +242,8 @@ export function quest(r: Reader): QuestEntry {
         label: objective.field('label').string(),
         optional: objective.field('optional').boolean(),
         complete: objective.field('complete').boolean(),
+        // Additive (NAV-ENGINE-03b): absent or malformed is "no subject", never an error.
+        subject: parseObjectiveSubjectId(objective.field('subject').value),
       })),
     })),
   };
