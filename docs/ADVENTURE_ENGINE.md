@@ -145,7 +145,10 @@ The entry state is `{version, adventureSlug, title, state, actions, openSession,
 attemptCount, lastCompletedAt, lastActivityAt, mayStartNew}`:
 
 - `state` is NEW, IN_PROGRESS, COMPLETED or COMPLETED_WITH_ACTIVE_REPLAY.
-- `actions` is `[START]`, `[CONTINUE, START_OVER, GO_BACK]` or `[PLAY_AGAIN, GO_BACK]`.
+- `actions` is `[START]`, `[CONTINUE, START_OVER, GO_BACK]` or `[PLAY_AGAIN, GO_BACK]`. START and
+  PLAY_AGAIN are left out when `mayStartNew` is false (band, unlocks, published); a saved attempt
+  can always be continued or started over. An attempt is open only while ACTIVE: adventure
+  sessions are never paused.
 - `openSession` is `{id, attempt, status, currentStepId, startedAt, lastActivityAt, checkpoint:
   {stepId, doneStepIds, valid}, checkpointId, objectives, score: {stepsDone, correctAnswers,
   hintsUsed}}`, or null.

@@ -378,6 +378,7 @@ def test_unknown_and_out_of_band_adventures_are_not_found_but_a_save_is_never_ta
     ChildProfile.objects.filter(pk=child.pk).update(age_band="SPROUT")
     body = entry(client, child)
     assert body["state"] == "IN_PROGRESS" and body["mayStartNew"] is False
+    assert body["actions"] == ["CONTINUE", "START_OVER", "GO_BACK"]
     assert act(client, child, "continue").json()["session"]["session"]["id"] == session_id
 
 
@@ -495,3 +496,23 @@ def test_concurrent_starts_open_one_attempt(treasure, api):
     results = _race([lambda: act(client, child, "start") for _ in range(4)])
     assert sorted(r.status_code for r in results) == [201, 409, 409, 409]
     assert attempts(child).count() == 1
+
+
+def test_a_finished_adventure_the_child_may_no_longer_start_offers_only_go_back(a):
+    client, child = a
+    completed_once(client, child)
+    ChildProfile.objects.filter(pk=child.pk).update(age_band="SPROUT")
+    body = entry(client, child)
+    assert body["state"] == "COMPLETED" and body["mayStartNew"] is False
+    assert body["actions"] == ["GO_BACK"]  # never a Play Again the server would refuse
+    assert act(client, child, "play-again").status_code == 404
+    assert attempts(child).count() == 1
+
+
+def test_an_adventure_attempt_cannot_be_paused_so_open_means_active(a):
+    client, child = a
+    session_id, _ = started(client, child)
+    paused = post(client, f"{base(child)}sessions/{session_id}/pause/")
+    assert paused.status_code == 409 and paused.json()["error"]["code"] == "invalid_transition"
+    assert AdventureSession.objects.get(pk=session_id).status == SessionStatus.ACTIVE
+    assert entry(client, child)["openSession"]["id"] == session_id

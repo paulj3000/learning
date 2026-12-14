@@ -35,7 +35,6 @@ from apps.users.models import ChildProfile
 
 from . import services
 from .models import (
-    OPEN_STATUSES,
     AdventureSession,
     Correctness,
     EndedReason,
@@ -120,17 +119,23 @@ def _attempts(child, adventure: Adventure):
     )
 
 
+# An adventure attempt is open only while ACTIVE: nothing pauses one (`play.change_session_status`
+# moves REGION sessions only), and the database keeps one ACTIVE attempt per child and adventure,
+# the same rule `services.start_or_resume_session` resumes by.
+ATTEMPT_OPEN = (SessionStatus.ACTIVE,)
+
+
 def open_attempt(child, adventure: Adventure) -> AdventureSession | None:
     return (
         _attempts(child, adventure)
-        .filter(status__in=OPEN_STATUSES)
+        .filter(status__in=ATTEMPT_OPEN)
         .order_by("-started_at", "-pk")
         .first()
     )
 
 
 def state_of(child, adventure: Adventure) -> str:
-    has_open = _attempts(child, adventure).filter(status__in=OPEN_STATUSES).exists()
+    has_open = _attempts(child, adventure).filter(status__in=ATTEMPT_OPEN).exists()
     has_completed = _attempts(child, adventure).filter(status=SessionStatus.COMPLETED).exists()
     if has_open:
         return COMPLETED_WITH_ACTIVE_REPLAY if has_completed else IN_PROGRESS
@@ -204,7 +209,13 @@ def entry_state(child, adventure: Adventure, *, may_start_new: bool) -> dict:
         "adventureSlug": adventure.slug,
         "title": adventure.title,
         "state": state,
-        "actions": list(ACTIONS[state]),
+        # START and PLAY_AGAIN only when a new attempt may open (band, unlocks, published); a saved
+        # attempt is never refused, so CONTINUE and START_OVER stay.
+        "actions": [
+            action
+            for action in ACTIONS[state]
+            if may_start_new or action not in ("START", "PLAY_AGAIN")
+        ],
         "openSession": attempt_body(child, session) if session else None,
         "completionCount": completed.count(),
         "attemptCount": attempts.count(),
