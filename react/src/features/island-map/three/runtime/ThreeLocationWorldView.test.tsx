@@ -23,7 +23,7 @@ import { ThreeLocationWorldView } from './ThreeLocationWorldView';
  */
 const engine = vi.hoisted(() => ({
   bus: null as WorldEngineEventBus | null,
-  options: null as { startCheckpointId?: string } | null,
+  options: null as { startCheckpointId?: string; startIsPortalArrival?: boolean } | null,
   deps: null as { assets?: unknown } | null,
   dispose: vi.fn(),
   interact: vi.fn(),
@@ -42,6 +42,7 @@ vi.mock('./createLocationEngine', () => ({
       _manifest: ThreeLocationManifest,
       options: {
         startCheckpointId?: string;
+        startIsPortalArrival?: boolean;
         onCameraModeChange?: (mode: 'first-person' | 'third-person') => void;
       },
       deps: { assets?: unknown },
@@ -109,6 +110,10 @@ import { getInventory } from '../../../rewards/api';
 import { listQuestStates } from '../../../quests/api';
 import { getCompanionProfile } from '../../../island/api';
 import { openThingsToDo } from '../../../../test/gameplayMenus';
+import { resetCheckpointSaversForTests } from './checkpointSaver';
+
+// LAI-ADV-LIFECYCLE-01c: savers are shared per child; each test starts with none pending.
+beforeEach(() => resetCheckpointSaversForTests());
 
 const getWorldStateMock = vi.mocked(getWorldState);
 const listAllWorldChangesMock = vi.mocked(listAllWorldChanges);
@@ -350,6 +355,24 @@ describe('ThreeLocationWorldView', () => {
       );
       expect(saveCheckpoint).toHaveBeenCalledTimes(1);
       expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library');
+      // LAI-ADV-LIFECYCLE-01c: an arrival needs a clear footing, not a walking route.
+      expect(engine.options?.startIsPortalArrival).toBe(true);
+    });
+
+    it('keeps `from` through a failed save and drops it once the retry lands (LAI-ADV-LIFECYCLE-01c)', async () => {
+      vi.mocked(saveCheckpoint).mockRejectedValueOnce(new Error('offline'));
+      renderCastle(`${CASTLE}?from=castle-writing-room`);
+      await waitFor(() => expect(saveCheckpoint).toHaveBeenCalledTimes(1));
+      expect(screen.getByTestId('where')).toHaveTextContent('?from=castle-writing-room');
+      // The saver retries after a second; only then is `from` dropped.
+      await waitFor(() => expect(saveCheckpoint).toHaveBeenCalledTimes(2), { timeout: 3000 });
+      await waitFor(() =>
+        expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${CASTLE}$`)),
+      );
+      expect(vi.mocked(saveCheckpoint).mock.calls).toEqual([
+        ['child-1', 'storykeeper-castle:library'],
+        ['child-1', 'storykeeper-castle:library'],
+      ]);
     });
 
     it('keeps `from` while the save fails, so a refresh arrives at the same checkpoint', async () => {

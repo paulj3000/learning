@@ -56,6 +56,7 @@ import {
   MISSING_MODEL_SIZE,
 } from '../assets/missingAsset';
 import { ALL_CHECKPOINTS, resolveSpawnCheckpoint } from '../../../discovery/checkpoints';
+import { chooseSafeSpawn, type SpawnDecision } from './safeSpawn';
 import { areRequirementsMet, type WorldInteractionContext } from '../../worldObjects';
 import {
   DEFAULT_BODY_HEIGHT,
@@ -407,6 +408,11 @@ export interface LocationEngine extends ThreeEngineHandle {
    * unknown id hides the marker. Decorative: never raycast, no collider.
    */
   readonly guide: LocationGuide;
+  /**
+   * LAI-ADV-LIFECYCLE-01c: where the child started, and whether the requested checkpoint was
+   * replaced by the entry because it was unknown, covered or behind a locked route.
+   */
+  readonly spawn: SpawnDecision;
   /** Settles once every asynchronously loaded piece has been placed or has failed. Never rejects. */
   readonly ready: Promise<void>;
 }
@@ -423,6 +429,11 @@ export interface LocationGuide {
 export interface LocationEngineOptions {
   /** The child's last saved checkpoint (`ChildWorldState.lastCheckpointId`), if any. */
   startCheckpointId?: string;
+  /**
+   * LAI-ADV-LIFECYCLE-01c: `startCheckpointId` is a portal arrival. It is checked only for a clear
+   * footing, not for a walking route from the entry (`safeSpawn.ts`).
+   */
+  startIsPortalArrival?: boolean;
   /** What `requirements` on scenery and colliders are checked against. Defaults to no world state. */
   worldState?: WorldInteractionContext;
   /**
@@ -1996,6 +2007,26 @@ export function createLocationEngine<R extends RendererLike>(
       },
     };
   };
+  /*
+    LAI-ADV-LIFECYCLE-01c: continue only from a safe spot. The requested checkpoint (a saved one,
+    or an attempt's) is checked against the scene as built for this world state. It must not be
+    inside a collider, and the entry must reach it without passing a wall or a closed gate. If it
+    fails either test, or is unknown, the child starts at the entry. Every region gets this; no
+    region code is involved.
+  */
+  const spawnDecision = chooseSafeSpawn(manifest.regionId, options.startCheckpointId, {
+    canStandAt: (x, z) => controller.canStandAt(x, z),
+    walkability: liveWalkability,
+    arrivedByPortal: options.startIsPortalArrival === true,
+  });
+  if (
+    spawnDecision.checkpoint.id !== spawn.id ||
+    spawnDecision.position.x !== spawn.x ||
+    spawnDecision.position.z !== spawn.z
+  ) {
+    controller.position.set(spawnDecision.position.x, 0, spawnDecision.position.z);
+    controller.yaw = spawnDecision.checkpoint.yaw;
+  }
   const guidedWalk: GuidedWalk | null = guided
     ? createGuidedWalk({
         walkability: liveWalkability,
@@ -2513,9 +2544,18 @@ export function createLocationEngine<R extends RendererLike>(
   const ready = Promise.all(pending).then(() => {
     assetsSettled = true;
     diagnostics?.mark('assetsSettled', deps.now());
+    // After the host's listeners are attached (they subscribe once the engine exists).
+    if (!disposed && spawnDecision.fallback && spawnDecision.requestedCheckpointId) {
+      bus.emit('SpawnFellBack', {
+        requestedCheckpointId: spawnDecision.requestedCheckpointId,
+        checkpointId: spawnDecision.checkpoint.id,
+        reason: spawnDecision.fallback,
+      });
+    }
   });
 
   return {
+    spawn: spawnDecision,
     dispose,
     interact,
     placeChild,
