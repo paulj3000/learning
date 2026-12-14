@@ -71,7 +71,7 @@ The first realm consumer of the core, on top of milestone 1. Planning targets (O
 | AI-06 AI Game Director | Plan merged (#418, `385b576c`). Merged, flags off, not owner accepted: contract v2 #354 (`20ab324d`), pacing #365 (`43922f3a`), D3 model pacing choice #453 (`035a83fe`), D4 route variants in contract v3 #454 (`a9998bc5`, OD-30) | Development Complete pending the one-call follow-up |
 | AI-07 quest assembly (LAI-10 since OD-25) | Validator Q1 merged (#455, `aef3ea34`; not owner accepted). Assembly (T7-3 to T7-7): LAI-10 branch `feature/LAI-10-ai-07-quest-assembly`, in review; draft `Quest` revisions an administrator publishes (OD-29), model step on the Question Studio staff path (manager ruling, 2026-12-13) | 12-17 |
 | AI-17 close-out, AI-18 sign-off | Milestone 1 | 12-18, 12-19 |
-| AI-08 pilot ready, then pilot Owner QA | Not started | 12-20, 12-21 |
+| AI-08 pilot ready, then pilot Owner QA | Not started (OD-5). Design and test plan, docs only under OD-36: [ai-08-pilot-design-test-plan.md](ai-08-pilot-design-test-plan.md) | 12-20, 12-21 |
 
 Owner questions A, B and C from #418 are answered (2026-12-13): OD-29 (draft `Quest` revisions an administrator publishes), OD-30 (`routeVariant` in contract v3 behind a default-off flag) and OD-31 (ADR-082 accepted, #452 merged `ff91ab8e`; EML-02 #342 merged `8be59b9a`).
 
