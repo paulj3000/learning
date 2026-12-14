@@ -133,6 +133,9 @@ def _offered_the_quest() -> dict:
 
 
 def _not_offered_the_quest() -> dict:
+    # Never empty while the quest leaves out a band. If QUEST_AGE_BANDS ever covered every band,
+    # this would be `in: []`, which `conditions.problems` rejects, so seeding fails loudly; drop
+    # the conditions using it (the plain greeting and the visitor's return line) then.
     return {"type": "AGE_BAND", "in": [band for band in ALL_BANDS if band not in QUEST_AGE_BANDS]}
 
 
@@ -297,7 +300,20 @@ def dialogues() -> tuple[Dialogue, ...]:
                 ),
             ),
             priority=10,
-            conditions=({"type": "RETURN_VISIT"},),
+            # OD-40 (manager ruling, 2026-12-14): only the bands offered the quest have a story
+            # waiting, so only they hear this line.
+            conditions=({"type": "RETURN_VISIT"}, _offered_the_quest()),
+            behaviour="return_visit",
+        ),
+        Dialogue(
+            "welcome-back-visitor",
+            "A returning visitor",
+            "on_return_visit",
+            (Node("again", _LEGACY_GREETING, animation="wave"),),  # legacy quill-greeting
+            priority=5,
+            # The bands not offered the quest: the plain greeting, so a return visit is never
+            # silent for them.
+            conditions=({"type": "RETURN_VISIT"}, _not_offered_the_quest()),
             behaviour="return_visit",
         ),
         Dialogue(

@@ -96,14 +96,23 @@ def test_quills_offer_bands_mirror_the_quest(content):
     assert quill.QUEST_AGE_BANDS == list(story().age_bands)
 
 
-def _first_quill_dialogue(content, api, band) -> str:
-    out = StringIO()
-    call_command("seed_npc_quill", "--publish", stdout=out)
+def _quill_talk(content, api, band):
+    """Seed and publish Quill, then return a function that talks to him as a child of `band`."""
+    call_command("seed_npc_quill", "--publish", stdout=StringIO())
     child = as_band(content.a1, band)
+    client = api(content.a)
     talk = f"{url(child, f'places/{quill.PLACE_SLUG}/npcs/')}{quill.NPC_ID}/interactions/"
-    response = api(content.a).post(talk, json.dumps({"trigger": "on_interact"}), "application/json")
-    assert response.status_code in (200, 201), response.content
-    return response.json()["dialogueKey"]
+
+    def say(trigger: str) -> dict:
+        response = client.post(talk, json.dumps({"trigger": trigger}), "application/json")
+        assert response.status_code in (200, 201), response.content
+        return response.json()
+
+    return say
+
+
+def _first_quill_dialogue(content, api, band) -> str:
+    return _quill_talk(content, api, band)("on_interact")["dialogueKey"]
 
 
 def test_a_newly_seeded_quill_offers_it_to_a_pathfinder(content, api):
@@ -113,6 +122,54 @@ def test_a_newly_seeded_quill_offers_it_to_a_pathfinder(content, api):
 @pytest.mark.parametrize("band", ["SPROUT", "EXPLORER"])
 def test_a_newly_seeded_quill_greets_other_bands_without_the_offer(content, api, band):
     assert _first_quill_dialogue(content, api, band) == "greeting"
+
+
+# OD-40 follow-up (manager ruling, 2026-12-14): the change is to the offer only, so an Explorer
+# still hears Quill's story rules; and only the bands offered the quest are told their story is
+# waiting. Every band hears exactly one line for each trigger.
+
+TALES = {
+    # band: (first meeting, then once the premise, then the line that repeats)
+    "SPROUT": ("greeting", "the-damaged-book", "fallback"),
+    "PATHFINDER": ("greeting-story-offer", "the-damaged-book", "story-rules"),
+    "EXPLORER": ("greeting", "the-damaged-book", "story-rules"),
+}
+RETURNS = {
+    "SPROUT": "welcome-back-visitor",
+    "PATHFINDER": "welcome-back",
+    "EXPLORER": "welcome-back-visitor",
+}
+
+
+@pytest.mark.parametrize("band", ["SPROUT", "PATHFINDER", "EXPLORER"])
+def test_each_band_hears_its_one_line_at_each_talk(content, api, band):
+    say = _quill_talk(content, api, band)
+    heard = tuple(say("on_interact")["dialogueKey"] for _ in range(3))
+    assert heard == TALES[band]
+    assert say("on_interact")["dialogueKey"] == TALES[band][2]  # it repeats
+
+
+@pytest.mark.parametrize("band", ["SPROUT", "PATHFINDER", "EXPLORER"])
+def test_each_band_hears_one_return_line_and_only_pathfinders_hear_of_a_story(content, api, band):
+    say = _quill_talk(content, api, band)
+    say("on_interact")
+    back = say("on_return_visit")
+    assert back["dialogueKey"] == RETURNS[band]
+    waiting = "Your story is waiting for you" in back["node"]["text"]
+    assert waiting == (band in quill.QUEST_AGE_BANDS)
+    if band not in quill.QUEST_AGE_BANDS:
+        assert back["node"]["text"] == quill.LEGACY_LINES["quill-greeting"]
+
+
+def test_every_band_has_exactly_one_return_line_by_its_conditions():
+    returns = [d for d in quill.dialogues() if d.trigger == "on_return_visit"]
+    for band in quill.ALL_BANDS:
+        matching = [
+            d.key
+            for d in returns
+            if all(c["type"] != "AGE_BAND" or band in c["in"] for c in d.conditions)
+        ]
+        assert len(matching) == 1, (band, matching)
 
 
 # --- an Explorer's recorded progress is preserved --------------------------------------------

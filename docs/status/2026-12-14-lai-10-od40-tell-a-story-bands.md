@@ -63,3 +63,38 @@ answer. Not owner accepted.
   - Vacuity: with main's export and Quill content, 4 band tests fail. The 11 preservation and
     parity tests pass either way, as they should.
 - **Deferred to merge readiness:** CI and the full gates. No AWS call.
+
+### Follow-up after #472 (merged `5322c8e1`)
+
+Branch `feature/LAI-10-od40-quill-followup`, from `main` `5322c8e1`. It covers LAI-09's three
+non-blocking notes on #472. The manager approved points 2 and 3 and ruled point 1 within OD-40.
+
+- **Point 1, the welcome-back line:**
+  - `welcome-back` ("Your story is waiting for you") now also requires PATHFINDER
+    (`_offered_the_quest()`).
+  - A new `welcome-back-visitor` gives Sprouts and Explorers the plain greeting on a return visit,
+    so no band is left silent. It uses the same `return_visit` behaviour at a lower priority.
+- **Point 2:** a comment on `_not_offered_the_quest()`. If the quest ever covered every band, the
+  condition would be `in: []`, which seeding rejects, and the conditions using it would be
+  dropped then.
+- **Point 3:** a test that an Explorer still reaches `story-rules` after the plain greeting.
+  OD-40 changes the offer only.
+- **Tests** (`test_od40_tell_a_story_bands.py`, now 22):
+  - each band's first three talks and the repeat: Sprout greeting, then premise, then fallback;
+    Pathfinder offer, then premise, then story-rules; Explorer greeting, then premise, then
+    story-rules;
+  - each band's one return line, and only Pathfinders hear of a story waiting;
+  - by condition, every band matches exactly one return dialogue.
+- **Results:**
+  - `apps/npcs` and `apps/quests`: **878 passed**.
+  - Vacuity: with main's `quill_content.py`, the Sprout and Explorer return tests fail. The rest
+    pin behaviour that holds either way.
+  - `ruff` is clean. No client mirror of this line exists.
+- **Deploy path:**
+  - Rerunning `seed_npc_quill` creates the new `welcome-back-visitor` dialogue, because it is
+    create-only.
+  - Where Quill is already seeded, staff also add the `AGE_BAND` PATHFINDER condition to
+    `welcome-back` in Django Admin.
+  - Then publish an NPC release.
+  - Until then, Sprouts and Explorers keep hearing the old line.
+  - Nothing was seeded or published.
