@@ -38,8 +38,11 @@ export interface CheckpointSaver {
   request(checkpointId: string): void;
   /** Sends the newest unsent checkpoint now, skipping the quiet time and any retry wait. */
   flush(): void;
-  /** Resolves when nothing is waiting: the newest checkpoint is stored. Never rejects. */
-  pending(): Promise<void>;
+  /**
+   * Resolves `true` once nothing is waiting (the newest checkpoint is stored), or `false` if the
+   * saver is disposed first. Never rejects.
+   */
+  pending(): Promise<boolean>;
   /** Uses `save` from now on (the newest scene's, when a child moves between scenes). */
   setSave(save: (checkpointId: string) => Promise<void>): void;
   /** The id waiting to be stored, if any (for tests and diagnostics). */
@@ -76,14 +79,15 @@ export function createCheckpointSaver(deps: CheckpointSaverDeps): CheckpointSave
   let quietUntil = 0;
   const now = deps.now ?? (() => Date.now());
   let disposed = false;
-  let waiters: (() => void)[] = [];
+  /** Each resolves `true` once the newest checkpoint is stored, `false` if released unsaved. */
+  let waiters: ((stored: boolean) => void)[] = [];
   let save = deps.save;
 
   const settleWaiters = () => {
     if (unsaved !== null || inFlight) return;
     const done = waiters;
     waiters = [];
-    for (const resolve of done) resolve();
+    for (const resolve of done) resolve(true);
   };
 
   const schedule = (ms: number) => {
@@ -135,8 +139,8 @@ export function createCheckpointSaver(deps: CheckpointSaverDeps): CheckpointSave
       if (unsaved !== null && !inFlight) schedule(0);
     },
     pending() {
-      if (unsaved === null && !inFlight) return Promise.resolve();
-      return new Promise<void>((resolve) => waiters.push(resolve));
+      if (unsaved === null && !inFlight) return Promise.resolve(true);
+      return new Promise<boolean>((resolve) => waiters.push(resolve));
     },
     setSave(next) {
       save = next;
@@ -151,7 +155,7 @@ export function createCheckpointSaver(deps: CheckpointSaverDeps): CheckpointSave
       stopOnline();
       const done = waiters;
       waiters = [];
-      for (const resolve of done) resolve();
+      for (const resolve of done) resolve(false);
     },
   };
 }

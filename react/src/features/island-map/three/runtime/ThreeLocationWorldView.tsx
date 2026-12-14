@@ -696,8 +696,10 @@ export function ThreeLocationWorldView({
     const key = `${childId}:${regionId}:${portalArrivalId}`;
     if (savedArrival.current === key) return;
     savedArrival.current = key;
+    // `from` goes only once the arrival (or a newer checkpoint) is stored, never on a give-up.
     void persistCheckpoint(portalArrivalId)
-      .then(() =>
+      .then((stored) => {
+        if (!stored) return;
         setSearchParams(
           (previous) => {
             const next = new URLSearchParams(previous);
@@ -705,8 +707,8 @@ export function ThreeLocationWorldView({
             return next;
           },
           { replace: true },
-        ),
-      )
+        );
+      })
       .catch(() => undefined);
   }, [childId, regionId, portalArrivalId, persistCheckpoint, setSearchParams]);
 

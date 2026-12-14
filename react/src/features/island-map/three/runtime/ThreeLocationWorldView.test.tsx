@@ -356,6 +356,22 @@ describe('ThreeLocationWorldView', () => {
       expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library');
     });
 
+    it('keeps `from` through a failed save and drops it once the retry lands (LAI-ADV-LIFECYCLE-01c)', async () => {
+      vi.mocked(saveCheckpoint).mockRejectedValueOnce(new Error('offline'));
+      renderCastle(`${CASTLE}?from=castle-writing-room`);
+      await waitFor(() => expect(saveCheckpoint).toHaveBeenCalledTimes(1));
+      expect(screen.getByTestId('where')).toHaveTextContent('?from=castle-writing-room');
+      // The saver retries after a second; only then is `from` dropped.
+      await waitFor(() => expect(saveCheckpoint).toHaveBeenCalledTimes(2), { timeout: 3000 });
+      await waitFor(() =>
+        expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${CASTLE}$`)),
+      );
+      expect(vi.mocked(saveCheckpoint).mock.calls).toEqual([
+        ['child-1', 'storykeeper-castle:library'],
+        ['child-1', 'storykeeper-castle:library'],
+      ]);
+    });
+
     it('keeps `from` while the save fails, so a refresh arrives at the same checkpoint', async () => {
       vi.mocked(saveCheckpoint).mockRejectedValue(new Error('offline'));
       renderCastle(`${CASTLE}?from=castle-writing-room`);

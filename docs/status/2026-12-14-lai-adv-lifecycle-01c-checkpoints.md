@@ -51,6 +51,10 @@ Status: Development Complete. Branch `feature/LAI-ADV-LIFECYCLE-01c-checkpoints`
     save of the newest (an optional quiet time is configurable).
   - A failed save retries at 1, 2, 4 and 8 s, then every 15 s, and immediately on `online`.
   - The AP-04 exit save flushes the saver and waits for it. Only authored ids are sent.
+  - `pending()` resolves `true` only once the newest checkpoint is stored, so the portal
+    arrival's `from` is dropped only after a save has landed, never on a give-up (LAI-12's
+    review). A view test pins it: the first save fails and `from` stays, then the retry lands and
+    `from` goes.
 - **Spawn precedence** (`chooseStartCheckpoint`, agreed with LAI-12 for the 01b gate):
   - 'continue': the attempt's checkpoint, then this visit's, then the portal arrival, then the
     saved place;
@@ -63,7 +67,7 @@ Status: Development Complete. Branch `feature/LAI-ADV-LIFECYCLE-01c-checkpoints`
 
 ### Tests
 
-- New tests, 41 passed:
+- New tests, 42 passed:
   - `checkpointSaver.test.ts`: 11;
   - `safeSpawn.test.ts`: 5;
   - `safeSpawn.engine.test.ts`: 25, covering every authored checkpoint in every source location,
@@ -71,7 +75,7 @@ Status: Development Complete. Branch `feature/LAI-ADV-LIFECYCLE-01c-checkpoints`
     never changes geometry".
 - Mutation checks: removing the route check fails the cove test; removing the footprint check
   fails BLOCKED.
-- By path, island-map, region-play, game-engine and portal: 368 files, 4287 passed. `tsc -b` and
+- By path, island-map, region-play, game-engine and portal: 368 files, 4288 passed. `tsc -b` and
   Prettier are clean.
 - Deferred to merge readiness: full lint and suites, browser/WebGL and Playwright (LAI-15, 01d).
 

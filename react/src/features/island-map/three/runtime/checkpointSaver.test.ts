@@ -151,7 +151,7 @@ describe('createCheckpointSaver', () => {
 
   it('pending() resolves only once the newest checkpoint is stored; flush skips the debounce', async () => {
     const { saver, server } = setup();
-    await expect(saver.pending()).resolves.toBeUndefined();
+    await expect(saver.pending()).resolves.toBe(true);
     saver.request('harbor:bridge');
     let settled = false;
     void saver.pending().then(() => (settled = true));
@@ -170,7 +170,8 @@ describe('createCheckpointSaver', () => {
     await flushPromises();
     const waiting = saver.pending();
     saver.dispose();
-    await expect(waiting).resolves.toBeUndefined();
+    // Released unsaved: a caller waiting to act on a stored save must not act.
+    await expect(waiting).resolves.toBe(false);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(server.save).toHaveBeenCalledTimes(1);
   });
