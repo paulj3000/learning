@@ -13,6 +13,11 @@ type LoadState = 'loading' | 'ready' | 'error';
 
 export interface DjangoAdventureSessionState {
   loadState: LoadState;
+  /**
+   * The step to show. Null with `completed` is a success: the server finished the adventure and
+   * served no closing step (BR19). Null without it, once ready, is a session the client cannot
+   * show.
+   */
   currentStep: AdventureStep | null;
   completed: boolean;
   hintLevel: number;
@@ -108,7 +113,17 @@ export function useDjangoAdventureSession(
           setHintText(undefined);
           setHintLevel(0);
           if (verdict.completion) setCompletion(verdict.completion);
-          setView(await api.getStep(view.session.id));
+          if (verdict.session.status === 'COMPLETED') {
+            /*
+              BR19: the server has finished the adventure. Re-reading the step shows its authored
+              closing text if it has one; if that read fails, the finish still stands (the verdict
+              is the server's own), so the child sees the completion, not an error.
+            */
+            const finished = { ...view, session: verdict.session, step: null, stepRevision: null };
+            setView(await api.getStep(view.session.id).catch(() => finished));
+          } else {
+            setView(await api.getStep(view.session.id));
+          }
         }
         return LOWER[verdict.correctness] ?? null;
       } catch {

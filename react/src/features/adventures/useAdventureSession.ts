@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getHintText, getStep, nextHintLevel } from './engine';
+import { getHintText, nextHintLevel } from './engine';
 import type { AdventureDefinition, AdventureStep, Correctness } from './engine/types';
 import type { StepAnswer } from './engine/validators';
 import {
@@ -133,7 +133,11 @@ export function useAdventureSession(
     };
   }, [childProfileId, definition]);
 
-  const currentStep = session ? getStep(definition, session.currentStepId) : null;
+  // BR19: a finished session may stand on a step id with no authored step (five adventures end
+  // on `complete`, such as the tide gate). That is "no step to show", never a render-time throw.
+  const currentStep = session
+    ? (definition.steps.find((step) => step.id === session.currentStepId) ?? null)
+    : null;
   const currentProgress = currentStep ? progressByStep[currentStep.id] : undefined;
   const hintLevel = currentProgress?.hintLevel ?? 0;
 

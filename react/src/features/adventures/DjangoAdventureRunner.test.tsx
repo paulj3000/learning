@@ -262,9 +262,7 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
     }
 
     async function expectCompletionCard() {
-      expect(
-        await screen.findByRole('heading', { name: /adventure complete/i }),
-      ).not.toBeNull();
+      expect(await screen.findByRole('heading', { name: /adventure complete/i })).not.toBeNull();
       expect(screen.queryByRole('alert')).toBeNull();
       expect(screen.queryByText(/could not open this adventure/i)).toBeNull();
       const back = screen.getByRole('link', { name: 'Back to Welcome Harbor' });
