@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgeBandValue } from '../../../../child-profile/constants';
 import { CLOCKWORK_CHANGE_KEYS, goldenGearChangeKey } from '../../../../clockwork-harbor/types';
@@ -74,6 +74,18 @@ import { getCompanionProfile } from '../../../../island/api';
 import { listSkillProgress } from '../../../../mastery/api';
 import { openThingsToDo } from '../../../../../test/gameplayMenus';
 
+/** The Adventure page, as far as these tests need: which adventure was opened, and where. */
+function AdventureRoute() {
+  const { locationSlug, templateSlug } = useParams();
+  return (
+    <>
+      <p>Adventure route</p>
+      <p data-testid="adventure-slug">{templateSlug}</p>
+      <p data-testid="adventure-place">{locationSlug}</p>
+    </>
+  );
+}
+
 function renderHarbor(ageBand: AgeBandValue = 'PATHFINDER') {
   return render(
     <MemoryRouter initialEntries={['/island/child-1/explore/clockwork-harbor']}>
@@ -90,7 +102,7 @@ function renderHarbor(ageBand: AgeBandValue = 'PATHFINDER') {
         />
         <Route
           path="/island/:childId/locations/:locationSlug/adventures/:templateSlug"
-          element={<p>Adventure route</p>}
+          element={<AdventureRoute />}
         />
       </Routes>
     </MemoryRouter>,
@@ -212,10 +224,10 @@ describe('Clockwork Harbor on the generic view', () => {
     const dialog = await screen.findByRole('dialog', { name: 'The lighthouse machine' });
     expect(dialog).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: /start the adventure/i }));
-    await waitFor(() => expect(resumeOrStartSession).toHaveBeenCalled());
+    // LAI-ADV-LIFECYCLE-01b: it only navigates; the Adventure page's entry gate decides.
     // A real authored Dark Lighthouse variant, chosen by demonstrated maths.
-    expect(vi.mocked(resumeOrStartSession).mock.calls[0]![1].locationSlug).toBe('clockwork-harbor');
-    expect(await screen.findByText('Adventure route')).toBeInTheDocument();
+    expect(await screen.findByTestId('adventure-place')).toHaveTextContent('clockwork-harbor');
+    expect(resumeOrStartSession).not.toHaveBeenCalled();
   });
 
   it('tells the child the machine is already running once the lighthouse is fixed', async () => {

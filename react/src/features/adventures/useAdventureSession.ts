@@ -3,6 +3,7 @@ import { getHintText, nextHintLevel } from './engine';
 import type { AdventureDefinition, AdventureStep, Correctness } from './engine/types';
 import type { StepAnswer } from './engine/validators';
 import {
+  getActiveSession,
   requestAdventureHint,
   resumeOrStartSession,
   saveStoryArtifact,
@@ -11,6 +12,7 @@ import {
   type StoryScene,
 } from './api';
 import { AdventureUnavailableError } from '../catalog/availabilityApi';
+import { useAdventureEntryFor } from './lifecycle/AdventureEntryContext';
 import { syncQuestProgress } from '../quests/api';
 import { useCompanionTurn } from '../companion/useCompanionTurn';
 import type { CompanionTurnState } from '../companion/useCompanionTurn';
@@ -106,12 +108,28 @@ export function useAdventureSession(
   const [tutorStepId, setTutorStepId] = useState<string | null>(null);
   const { sharedState: coopSharedState } = useCoopPresence(coopSessionId, childProfileId);
 
+  // LAI-ADV-LIFECYCLE-01b: the attempt the child chose at the entry gate. Only a co-op join
+  // (the sibling's shared session, which skips the dialog) may resume without it; otherwise this
+  // never starts or resumes a session on its own.
+  const grant = useAdventureEntryFor(definition.slug);
+  const grantedSessionId = grant?.sessionId ?? null;
+
   useEffect(() => {
     let cancelled = false;
 
+    async function openGrantedOrCoop(): Promise<AdventureSession> {
+      if (coopSessionId) return resumeOrStartSession(childProfileId, definition);
+      if (!grantedSessionId) throw new Error('No entry decision for this adventure');
+      const active = await getActiveSession(childProfileId, definition.slug);
+      // Fail closed if the attempt changed since the child chose (another tab): never play a
+      // different attempt than the one chosen.
+      if (!active || active.id !== grantedSessionId) throw new Error('Chosen attempt is not open');
+      return active;
+    }
+
     async function load() {
       try {
-        const active = await resumeOrStartSession(childProfileId, definition);
+        const active = await openGrantedOrCoop();
         if (cancelled) return;
         setSession(active);
         // The server remembers the hint level it gave on the current step.
@@ -131,7 +149,7 @@ export function useAdventureSession(
     return () => {
       cancelled = true;
     };
-  }, [childProfileId, definition]);
+  }, [childProfileId, definition, coopSessionId, grantedSessionId]);
 
   // BR19: a finished session may stand on a step id with no authored step (five adventures end
   // on `complete`, such as the tide gate). That is "no step to show", never a render-time throw.

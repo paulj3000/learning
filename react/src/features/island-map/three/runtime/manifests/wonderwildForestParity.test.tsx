@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgeBandValue } from '../../../../child-profile/constants';
 import { BUZZ_AND_THE_WAGGLE_DANCE } from '../../../../adventures/content/buzzAndTheWaggleDance';
@@ -74,6 +74,18 @@ import { listQuestStates } from '../../../../quests/api';
 import { getCompanionProfile } from '../../../../island/api';
 import { openThingsToDo } from '../../../../../test/gameplayMenus';
 
+/** The Adventure page, as far as these tests need: which adventure was opened, and where. */
+function AdventureRoute() {
+  const { locationSlug, templateSlug } = useParams();
+  return (
+    <>
+      <p>Adventure route</p>
+      <p data-testid="adventure-slug">{templateSlug}</p>
+      <p data-testid="adventure-place">{locationSlug}</p>
+    </>
+  );
+}
+
 function renderForest(ageBand: AgeBandValue = 'PATHFINDER') {
   return render(
     <MemoryRouter initialEntries={['/island/child-1/explore/wonderwild-forest']}>
@@ -90,7 +102,7 @@ function renderForest(ageBand: AgeBandValue = 'PATHFINDER') {
         />
         <Route
           path="/island/:childId/locations/:locationSlug/adventures/:templateSlug"
-          element={<p>Adventure route</p>}
+          element={<AdventureRoute />}
         />
       </Routes>
     </MemoryRouter>,
@@ -240,10 +252,12 @@ describe('Wonderwild Forest on the generic view: parity with WonderwildForestWor
     await user.click(screen.getByRole('button', { name: 'The buzzing bee hive' }));
     await user.click(await screen.findByRole('button', { name: /start the adventure/i }));
 
-    await waitFor(() => expect(resumeOrStartSession).toHaveBeenCalled());
+    // LAI-ADV-LIFECYCLE-01b: it only navigates; the Adventure page's entry gate decides.
     // The engine is untouched: the same authored definition the card route runs.
-    expect(vi.mocked(resumeOrStartSession).mock.calls[0]![1]).toBe(BUZZ_AND_THE_WAGGLE_DANCE);
-    expect(await screen.findByText('Adventure route')).toBeInTheDocument();
+    expect(await screen.findByTestId('adventure-slug')).toHaveTextContent(
+      BUZZ_AND_THE_WAGGLE_DANCE.slug,
+    );
+    expect(resumeOrStartSession).not.toHaveBeenCalled();
   });
 
   it('tells a Sprout the tale is not for their band rather than starting it', async () => {

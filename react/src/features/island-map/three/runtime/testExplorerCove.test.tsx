@@ -13,7 +13,6 @@ import { validateLocationManifest } from './validateLocationManifest';
 import { ThreeLocationWorldView } from './ThreeLocationWorldView';
 import { getQuestDefinition } from '../../../quests/content';
 import {
-  COVE_ADVENTURE_SLUG,
   COVE_BOAT_ENTITY_ID,
   COVE_DISCOVERY_ID,
   COVE_NPC_ENTITY_ID,
@@ -451,10 +450,8 @@ describe('Test Explorer Cove: played through the generic view (engine Phase 17)'
     ).toBeInTheDocument();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Start the adventure' }));
-    expect(resumeOrStartSession).toHaveBeenCalledWith(
-      'child-1',
-      expect.objectContaining({ slug: COVE_ADVENTURE_SLUG }),
-    );
+    // LAI-ADV-LIFECYCLE-01b: it only navigates to the adventure; its entry gate decides there.
+    expect(resumeOrStartSession).not.toHaveBeenCalled();
   });
 
   it('records the shell as one durable fact, with its toast', async () => {

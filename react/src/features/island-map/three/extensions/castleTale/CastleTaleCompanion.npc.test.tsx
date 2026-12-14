@@ -35,6 +35,16 @@ import { QUILL_CLIP_STATES } from './useCastleNpcs';
  */
 
 import { currentClaimsBinding } from '../../runtime/gameplayClaimSink';
+// LAI-ADV-LIFECYCLE-01b: adventures open through the entry gate; here every one is NEW.
+vi.mock('../../../../../features/adventures/lifecycle/entryApi', async (importOriginal) => {
+  const { entryApiFake } = await import('../../../../../test/adventureEntryFake');
+  return {
+    ...(await importOriginal<
+      typeof import('../../../../../features/adventures/lifecycle/entryApi')
+    >()),
+    createAdventureEntryApi: () => entryApiFake.api,
+  };
+});
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router-dom')>()),
   useNavigate: () => vi.fn(),

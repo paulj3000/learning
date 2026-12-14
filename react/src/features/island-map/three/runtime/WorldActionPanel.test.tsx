@@ -68,7 +68,8 @@ describe('starting an adventure from a 3D Area', () => {
       '/island/child-1/locations/pirate-builder-bay/adventures/repair-the-moonlight-bridge',
     );
     expect(url.searchParams.get('returnTo')).toBe('/island/child-1/explore/pirate-builder-bay');
-    expect(resumeOrStartSession).toHaveBeenCalledTimes(1);
+    // LAI-ADV-LIFECYCLE-01b: it only navigates; the Adventure page's entry gate decides.
+    expect(resumeOrStartSession).not.toHaveBeenCalled();
   });
 
   it('opens it as before when no 3D Area is named', async () => {
