@@ -130,11 +130,19 @@ describe('Wonderwild Forest on the generic view: parity with WonderwildForestWor
     expect(await screen.findByText(/loading wonderwild forest/i)).toBeInTheDocument();
   });
 
-  it('still renders the world when every read fails, rather than stranding the child', async () => {
-    vi.mocked(listAllWorldChanges).mockRejectedValue(new Error('offline'));
+  it('still renders the world when an unrelated read fails, rather than stranding the child', async () => {
     vi.mocked(getWorldState).mockRejectedValue(new Error('offline'));
     renderForest();
     expect(await screen.findByText(/move: wasd or the arrow keys/i)).toBeInTheDocument();
+  });
+
+  it('waits for the world changes it shows (BR20): a calm retry, never a forest that looks unvisited', async () => {
+    vi.mocked(listAllWorldChanges).mockRejectedValue(new Error('offline'));
+    vi.mocked(getWorldState).mockRejectedValue(new Error('offline'));
+    renderForest();
+    expect(await screen.findByText(/could not load your island progress/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText(/move: wasd or the arrow keys/i)).toBeNull();
   });
 
   it('renders the scene and HUD, and lists the available interactions once ready', async () => {

@@ -96,8 +96,11 @@ the Great Library beside the Writing Room door.
 2. `saved`: the saved checkpoint, when it is this scene's.
 3. `first`: the scene's first authored checkpoint.
 
-**The link contract.** A scene-to-scene (Area) portal's href carries `?from=<regionId>`, the
-scene the child left. Nothing else is added and nothing else is read:
+**The link contract.** A scene-to-scene portal's href carries `?from=<regionId>`, the scene the
+child left: an Area portal, and (BR20) a destination portal whose entry for the child's band opens
+another 3D scene, such as the mended bridge from Welcome Harbor to Pirate Builder Bay. A
+destination that opens a page (a Sprout's bridge adventure) or the standard harbor exit gets
+nothing. Nothing else is added and nothing else is read:
 
 - `from` is a region id, checked as a lowercase slug of at most 64 characters, and ignored when
   it names this scene. A `from` the scene has no door back to gives no anchors, so rule 2 or 3
@@ -108,7 +111,8 @@ scene the child left. Nothing else is added and nothing else is read:
   that save succeeds `from` stays, so a refresh in the middle of the transition arrives at the
   same checkpoint; after it, a refresh uses the saved checkpoint, which is the same one.
 - Nothing is persisted in a new form: no stored `to` string, content format or Django field
-  changes. The only child-visible change is the `?from=` on the Writing Room's way back.
+  changes. The only child-visible change is the `?from=` on the Writing Room's way back and on
+  the harbor's mended bridge to the bay.
 
 The gate checks every shipped scene-to-scene portal has a way back in the arriving scene, and
 that the arrival checkpoint stands on walkable ground in the start state (`arrival.test.ts`).

@@ -5,6 +5,7 @@ import { readArrivalFrom, withArrivalFrom } from './arrivalLink';
 import { manifestWalkability } from './manifestWalkability';
 import { HUB_REGION_ID, SOURCE_LOCATION_MANIFESTS } from './manifests';
 import { navigateTarget, portalHref } from './portals';
+import { portalRegistry } from '../../../portal/destinations/portalRegistry';
 import { NO_WORLD_STATE } from './sceneLayout';
 
 const CHILD = 'child-1';
@@ -53,6 +54,40 @@ describe('arriving through a portal (NAV-ENGINE-04b)', () => {
     expect(href).toBe('/island/child-1/explore/storykeeper-castle?from=castle-writing-room');
     const search = new URL(href, 'https://lai.invalid').searchParams;
     expect(readArrivalFrom(search, 'storykeeper-castle', REGION_IDS)).toBe('castle-writing-room');
+  });
+
+  it('carries `from` on a destination portal that opens a 3D scene: the mended bridge to the bay (BR20)', () => {
+    const harbor = manifestOf(HUB_REGION_ID);
+    const crossing = harbor.interactions.find(
+      (interaction) => interaction.id === 'moonlight-bridge-crossing',
+    )!;
+    const to = (crossing.action as { to: string }).to;
+    for (const band of ['PATHFINDER', 'EXPLORER'] as const) {
+      const registry = portalRegistry(band);
+      const href = portalHref(
+        CHILD,
+        navigateTarget(to, registry, REGION_IDS)!,
+        registry,
+        HUB_REGION_ID,
+      );
+      const url = new URL(href, 'https://lai.invalid');
+      expect(url.pathname, band).toBe('/island/child-1/explore/pirate-builder-bay');
+      // The way back is kept, and the bay knows the child came over the bridge.
+      expect(url.searchParams.get('returnTo'), band).toBe('/island/child-1/explore/welcome-harbor');
+      const from = readArrivalFrom(url.searchParams, 'pirate-builder-bay', REGION_IDS);
+      expect(from, band).toBe(HUB_REGION_ID);
+      // Beside the way back to the harbor, even when an older bay checkpoint was saved.
+      const bay = manifestOf('pirate-builder-bay');
+      expect(arrivalCheckpoint(bay, from, 'pirate-builder-bay:cove')).toMatchObject({
+        reason: 'portal',
+        checkpoint: { id: 'pirate-builder-bay:dock' },
+      });
+    }
+    // A Sprout's entry is the bridge adventure page, not a scene: nothing is added to it.
+    const sprout = portalRegistry('SPROUT');
+    expect(
+      portalHref(CHILD, navigateTarget(to, sprout, REGION_IDS)!, sprout, HUB_REGION_ID),
+    ).not.toContain('from=');
   });
 
   it('gives every scene-to-scene portal a way back, and arrives on walkable ground', () => {

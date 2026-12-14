@@ -132,9 +132,10 @@ describe('a path to a Place inside a 3D scene (LAI-NAV-04, M-WH-3)', () => {
   it('opens Pirate Builder Bay in 3D for a Pathfinder, coming back to the harbor walk', () => {
     navigate('locations/pirate-builder-bay', 'PATHFINDER', 'welcome-harbor');
     const back = encodeURIComponent('/island/child-1/explore/welcome-harbor');
+    // BR20: scene to scene, so the bay seats the child beside the way back (NAV-ENGINE-04b).
     expect(screen.getByRole('link', { name: 'Go there' })).toHaveAttribute(
       'href',
-      `/island/child-1/explore/pirate-builder-bay?returnTo=${back}`,
+      `/island/child-1/explore/pirate-builder-bay?returnTo=${back}&from=welcome-harbor`,
     );
   });
 

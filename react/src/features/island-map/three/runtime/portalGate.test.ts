@@ -120,6 +120,13 @@ describe('portal gate over every shipped 3D manifest (NAV-ENGINE-04)', () => {
     expect(findings).toEqual([]);
   });
 
+  /** `?from=` (or `&from=`) on an href that opens a 3D scene other than `fromRegionId`. */
+  function withFromWhenSceneToScene(href: string, fromRegionId: string): string {
+    const scene = /^\/island\/[^/?#]+\/explore\/([a-z0-9-]+)(?:[?#]|$)/.exec(href)?.[1];
+    if (!scene || scene === fromRegionId) return href;
+    return `${href}${href.includes('?') ? '&' : '?'}from=${fromRegionId}`;
+  }
+
   it('opens the same href through every portal as before portals, plus `from` on a scene-to-scene portal (04b)', () => {
     for (const manifest of SOURCE_LOCATION_MANIFESTS) {
       for (const interaction of manifest.interactions) {
@@ -131,9 +138,11 @@ describe('portal gate over every shipped 3D manifest (NAV-ENGINE-04)', () => {
           portalHref(CHILD, target!, REGISTRY, manifest.regionId),
           `${manifest.regionId}:${interaction.id}`,
         ).toBe(
-          // NAV-ENGINE-04b: the only change is where the child arrives, never where they go.
-          target!.kind === 'area' && target!.regionId !== manifest.regionId
-            ? `${hrefBeforePortals(to, manifest.regionId)}?from=${manifest.regionId}`
+          // NAV-ENGINE-04b: the only change is where the child arrives, never where they go. Any
+          // portal that opens another 3D scene (an Area, or a destination such as the mended
+          // bridge to the bay, BR20) says where the child came from.
+          target!.kind === 'area' || target!.kind === 'destination'
+            ? withFromWhenSceneToScene(hrefBeforePortals(to, manifest.regionId), manifest.regionId)
             : hrefBeforePortals(to, manifest.regionId),
         );
       }
