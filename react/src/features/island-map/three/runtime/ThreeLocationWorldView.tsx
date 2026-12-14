@@ -70,6 +70,7 @@ import {
 } from './gameplayClaimSink';
 import type { LocationViewExtensionRegistry } from './viewExtensionRegistry';
 import { SOURCE_VIEW_EXTENSIONS } from '../extensions/viewExtensions';
+import { checkpointSaverFor } from './checkpointSaver';
 import { chooseRenderQuality, deviceHintsFromNavigator } from './visual/renderQuality';
 import { prefersReducedMotion } from '../../../../lib/motionPreference';
 import {
@@ -368,8 +369,27 @@ export function ThreeLocationWorldView({
     a plain "leave now?" only while an encounter is open. Never a question.
   */
   const pendingWrites = useMemo(() => createPendingWrites(), []);
+  /*
+    LAI-ADV-LIFECYCLE-01c: checkpoint saves are debounced and retried after a network drop
+    (`checkpointSaver.ts`), one saver per child so the newest checkpoint always wins. The exit
+    save sends any unsent checkpoint at once and waits for it, as before.
+  */
+  const checkpointSaver = useMemo(
+    () => checkpointSaverFor(childId, (id) => saveCheckpoint(childId, id)),
+    [childId],
+  );
+  const persistCheckpoint = useCallback(
+    (checkpointId: string) => {
+      checkpointSaver.request(checkpointId);
+      return pendingWrites.track(checkpointSaver.pending());
+    },
+    [checkpointSaver, pendingWrites],
+  );
   useExitParticipant({
-    save: () => pendingWrites.settle(),
+    save: () => {
+      checkpointSaver.flush();
+      return pendingWrites.settle();
+    },
     needsConfirm: () => openInteraction !== null || claimed !== null,
   });
 
@@ -598,7 +618,7 @@ export function ThreeLocationWorldView({
       bus.on('CourseCheckpointReached', ({ checkpointId, label }) => {
         if (savedCheckpointIds.has(checkpointId)) {
           setVisitCheckpointId(checkpointId);
-          void pendingWrites.track(saveCheckpoint(childId, checkpointId)).catch(() => undefined);
+          void persistCheckpoint(checkpointId);
           setToast(
             checkpointToast(manifest, 'found', checkpointId) ?? checkpointReachedText(label),
           );
@@ -621,7 +641,7 @@ export function ThreeLocationWorldView({
       bus.on('PlayerEnteredZone', ({ zoneId }) => {
         if (checkpointIds.has(zoneId)) {
           setVisitCheckpointId(zoneId);
-          void pendingWrites.track(saveCheckpoint(childId, zoneId)).catch(() => undefined);
+          void persistCheckpoint(zoneId);
           const found = checkpointToast(manifest, 'found', zoneId);
           if (found) setToast(found);
           return;
@@ -635,7 +655,16 @@ export function ThreeLocationWorldView({
     return () => {
       for (const unsubscribe of unsubscribes) unsubscribe();
     };
-  }, [bus, childId, interactionAssist, manifest, openInteractionFor, pendingWrites, refreshWorld]);
+  }, [
+    bus,
+    childId,
+    interactionAssist,
+    manifest,
+    openInteractionFor,
+    pendingWrites,
+    persistCheckpoint,
+    refreshWorld,
+  ]);
 
   // LAI-JMP-02/03: a world change recorded during the visit (a riddle solved) raises its platform
   // signal at once, so a bridge it unlocks appears without leaving the location.
@@ -667,8 +696,7 @@ export function ThreeLocationWorldView({
     const key = `${childId}:${regionId}:${portalArrivalId}`;
     if (savedArrival.current === key) return;
     savedArrival.current = key;
-    void pendingWrites
-      .track(saveCheckpoint(childId, portalArrivalId))
+    void persistCheckpoint(portalArrivalId)
       .then(() =>
         setSearchParams(
           (previous) => {
@@ -680,7 +708,7 @@ export function ThreeLocationWorldView({
         ),
       )
       .catch(() => undefined);
-  }, [childId, regionId, portalArrivalId, pendingWrites, setSearchParams]);
+  }, [childId, regionId, portalArrivalId, persistCheckpoint, setSearchParams]);
 
   const returningCheckpointId =
     portalArrivalId || visitCheckpointId ? undefined : snapshot?.startCheckpointId;

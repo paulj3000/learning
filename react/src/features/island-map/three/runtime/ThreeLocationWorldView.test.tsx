@@ -109,6 +109,10 @@ import { getInventory } from '../../../rewards/api';
 import { listQuestStates } from '../../../quests/api';
 import { getCompanionProfile } from '../../../island/api';
 import { openThingsToDo } from '../../../../test/gameplayMenus';
+import { resetCheckpointSaversForTests } from './checkpointSaver';
+
+// LAI-ADV-LIFECYCLE-01c: savers are shared per child; each test starts with none pending.
+beforeEach(() => resetCheckpointSaversForTests());
 
 const getWorldStateMock = vi.mocked(getWorldState);
 const listAllWorldChangesMock = vi.mocked(listAllWorldChanges);

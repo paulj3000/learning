@@ -208,6 +208,7 @@ export function mount(
     'PlatformSwitchToggled',
     'CourseCheckpointReached',
     'PlatformGoalReached',
+    'SpawnFellBack',
   ] as const) {
     bus.on(name, (detail) => events.push({ name, detail }));
   }
