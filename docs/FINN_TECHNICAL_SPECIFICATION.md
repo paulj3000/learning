@@ -1,15 +1,20 @@
 # Finn: Technical Specification
 
+> **Finn's creative design is approved by the owner (OD-26), not by this document.** Species,
+> look, personality, voice, story role and where Finn appears are the owner's decisions. This
+> specification is technical only: it says what any approved design must meet, and it approves
+> nothing.
+
 - **Status:** Proposed (docs-only draft for owner review; owner decision OD-26)
 - **Owner:** Project owner
-- **Last reviewed:** 2026-12-13
+- **Last reviewed:** 2026-12-14
 - **Related ADRs:** ADR-054, ADR-064, ADR-072 (Accepted); ADR-049 (Proposed)
 - **Related tickets:** OD-26, OD-8 (D21), OD-7 (D20), OD-1
 - **Canonical sources:**
   - [`docs/adventures/npc-standard.md`](adventures/npc-standard.md);
   - [`docs/adventures/asset-standard.md`](adventures/asset-standard.md);
-  - the character skeleton and animation standard,
-    `docs/adventures/character-animation-standard.md` (OD-8, Pending merge in #411);
+  - [`docs/adventures/character-animation-standard.md`](adventures/character-animation-standard.md),
+    the character skeleton and animation standard (OD-8, D21; #411, merge `810d3ba0`);
   - [`docs/PLAYER_AVATAR_ASSETS.md`](PLAYER_AVATAR_ASSETS.md);
   - [`docs/THREE_WORLD_ASSET_CONVENTIONS.md`](THREE_WORLD_ASSET_CONVENTIONS.md);
   - [`docs/ASSET_LICENCES.md`](ASSET_LICENCES.md).
@@ -61,7 +66,7 @@ cost.
 
 | | A. NPC (recommended) | B. Companion | C. Player-avatar identity |
 |---|---|---|---|
-| What exists | NPC Manager: `NpcDefinition`, `NpcModelVariant` (model and `animation_map`), dialogue, `NpcPlacement`, releases | One companion, Chatty: `users.CompanionType`, the AI `generateCompanionTurn` route and the speech `COMPANION` kind (CLAUDE.md section 6) | Six identities (`FOX`, `OWL`, `OTTER`, `DRAGON`, `ROBOT`, `MERMAID`), fixed by migration `avatars.0002` |
+| What exists | NPC Manager: `npcs.NpcCharacter` (the profile of one canonical `catalog.NpcDefinition`), `NpcModelVariant` (model and `animation_map`), dialogue, `NpcPlacement`, releases | One companion, Chatty: `users.CompanionType`, the AI `generateCompanionTurn` route and the speech `COMPANION` kind (CLAUDE.md section 6) | Six identities (`FOX`, `OWL`, `OTTER`, `DRAGON`, `ROBOT`, `MERMAID`), fixed by migration `avatars.0002` |
 | New code | None. Staff author Finn in Django Admin | A new `CompanionType` value, companion selection, AI route and safety copy, and the parent explanation for a second companion: a product change | A new `avatar_key` value, a migration, child-profile picker copy and tests: a data change |
 | Clips (D21 section 3) | Talkable NPC: `Idle`, `Talk` (required) | As a talkable NPC, plus whatever the companion UI plays | `Idle`, `Walk`, `Jump` (required) |
 | Recommendation | **Use this.** It fits OD-26 (not first release) and adds no scope | Only with an owner decision on product scope | Only with an owner decision; the avatar list is a parent-facing choice |
@@ -95,11 +100,12 @@ The rest of this document assumes role A. Where B or C differ, it says so.
 A creature Finn (C1) follows D21 section 7 instead: its own rig, its own joint-map profile, the
 same clip names and state mapping, and fallbacks for states it cannot perform.
 
-**Note on profiles.** D21 section 2.2 lists the Quaternius character skeleton as a first profile,
-with `npc-harbor-master` as its test model. #419 (OD-22) removes that file. If Finn's rig comes
-from a known source, its profile is added with Finn as the test model; otherwise Finn records a
-per-joint map. Either way the profile's test needs a model that is in the repository or in the
-test fixtures, so the profile ticket provides one.
+**Note on profiles.** D21 section 2.2 defines the Mixamo skeleton as the first profile and says
+the Quaternius character profile is not to be defined until a CC0-verified Quaternius rig exists
+(its only model was removed by #419, OD-22). A new profile is added only with a test model. If
+Finn's rig comes from a known source, its profile is added with Finn as the test model; otherwise
+Finn records a per-joint map. The conforming test rig on `main` is the original rigged test
+character (`react/src/test/fixtures/models/rigged-test-character.gltf`, 17 semantic joints).
 
 ### R3. Clips (D21 section 3)
 
@@ -200,16 +206,16 @@ No new architecture. Finn uses:
 | Dependency | State | Blocks |
 |---|---|---|
 | Owner creative approval (C1 to C7) | Open | Everything after this document |
-| D21 standard (#411) merged | Pending merge | Treating R2 to R4 as policy rather than proposal |
+| D21 standard (#411) | Merged (`810d3ba0`); mandatory policy except its sections marked Proposed | Nothing |
 | Model source (C6) and its evidence | Open | Upload |
 | D21 compatibility validation (section 6) | Proposed, separate ticket | Nothing; the checks in "Testing Strategy" are done by hand until it exists |
 | Joint-map metadata field (D21 section 2.2) | Proposed | Nothing; recorded in the ledger meanwhile |
 
 ## Data Models
 
-No new models or fields for role A. Rows created by staff: `ContentAsset` and `AssetVersion`,
-`NpcDefinition`, `NpcModelVariant` (with `animation_map`), dialogue rows, `NpcPlacement`, and
-optionally `speech.VoiceProfile`. Role C adds one `avatar_key` value by migration.
+No new models or fields for role A. Rows created by staff: `ContentAsset` and `AssetVersion`;
+Finn's catalog `NpcDefinition` and its NPC Manager `NpcCharacter`; `NpcModelVariant` (with
+`animation_map`), dialogue rows, `NpcPlacement`, and optionally `speech.VoiceProfile`. Role C adds one `avatar_key` value by migration.
 
 ## API Contracts
 
@@ -256,9 +262,9 @@ Automated, new in the intake PR:
   facts: one skin, 60 joints or fewer, the 17 semantic joints resolved through the recorded map,
   feet at y = 0, height in range, the required clips present, no clip outside the vocabulary, and
   two placements getting separate skeletons.
-  - The rig contract in `react/src/features/island-map/three/assets/characterImports.test.ts` (on
-    #419) is the pattern; run against Finn's file it gives the content and loader round-trip
-    checks for free.
+  - The rig contract in `react/src/features/island-map/three/assets/characterImports.test.ts` is
+    the pattern. It is on `main` since #419 and runs against the original rigged test character;
+    run against Finn's file it gives the content and loader round-trip checks for free.
 
 By a person, recorded in the PR (D21 section 5, for any retargeted clip): feet do not slide in
 `Idle`, `Talk` or `Walk`; hands do not pass through the body; loops are seamless; scale reads
