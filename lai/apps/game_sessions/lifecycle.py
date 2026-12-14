@@ -166,15 +166,20 @@ def _objectives(session: AdventureSession, done: list[str]) -> list[str]:
     return found
 
 
-def attempt_body(child, session: AdventureSession) -> dict:
-    done = services.completed_step_ids(child, session.pk)
-    actions = session.actions.filter(action_type="ANSWER")
-    number = (
+def attempt_number(child, session: AdventureSession) -> int:
+    """The attempt's 1-based number: its place among the child's attempts, by start time."""
+    return (
         _attempts(child, session.adventure)
         .filter(started_at__lte=session.started_at)
         .exclude(started_at=session.started_at, pk__gt=session.pk)
         .count()
     )
+
+
+def attempt_body(child, session: AdventureSession) -> dict:
+    done = services.completed_step_ids(child, session.pk)
+    actions = session.actions.filter(action_type="ANSWER")
+    number = attempt_number(child, session)
     return {
         "id": str(session.pk),
         "attempt": number,
@@ -341,7 +346,7 @@ def save_checkpoint(child, adventure: Adventure, *, session_id, attempt: int, ch
     session = open_attempt(child, adventure)
     if session is None or str(session.pk) != str(session_id):
         raise StaleAttempt
-    if attempt_body(child, session)["attempt"] != attempt:
+    if attempt_number(child, session) != attempt:
         raise StaleAttempt
     if session.checkpoint_id != checkpoint_id:
         session.checkpoint_id = checkpoint_id

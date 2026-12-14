@@ -5271,7 +5271,7 @@ erase answers, mastery evidence and the child's stories.
   geometry (the Welcome Harbor bridge) never rebuilds the broken bridge or re-locks its crossing.
 - Checkpoint saves are debounced, retried after a network drop, and awaited by the AP-04 exit save.
   Each write carries the attempt it belongs to, and the client drops queued writes from an old
-  attempt.
+  attempt (client wiring of `POST entry/checkpoint/`: follow-up by LAI-11 and LAI-12).
 
 **Entry and navigation (LAI-12, LAI-ADV-LIFECYCLE-01b).** The working reference is
 `docs/engineering/navigation/adventure-entry.md`.
