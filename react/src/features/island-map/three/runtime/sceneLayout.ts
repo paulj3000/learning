@@ -4,7 +4,11 @@ import { ALL_CHECKPOINTS } from '../../../discovery/checkpoints';
 import type { CollisionProfiles } from './collisionProfile';
 import { bridgeCheckpointIds } from './bridgeCheckpoints';
 import { buildingEntrances, derivedColliders } from './derivedColliders';
-import { areRequirementsMet, type WorldInteractionContext } from '../../worldObjects';
+import {
+  areRequirementsMet,
+  type WorldInteractionContext,
+  type WorldRequirement,
+} from '../../worldObjects';
 import { runPlacements, WALL_HEIGHT } from '../sceneKit';
 import type {
   BoundsSpec,
@@ -563,4 +567,100 @@ export function boxContains(box: BoxBounds, point: { x: number; y: number; z: nu
     point.z >= box.minZ &&
     point.z <= box.maxZ
   );
+}
+
+/**
+ * The world-state keys a scene reads when it is built (`createLocationEngine` evaluates these
+ * requirements once, against the child's world state, and never again during the visit).
+ */
+export interface BuildRequirementKeys {
+  /** `WorldChange.changeKey`s, from `WORLD_CHANGE_PRESENT`/`WORLD_CHANGE_ABSENT`. */
+  worldChangeKeys: readonly string[];
+  /** Item ids, from `ITEM_OWNED`/`ITEM_ABSENT`. */
+  itemIds: readonly string[];
+  /** Discovery ids, from `DISCOVERY_PRESENT`/`DISCOVERY_ABSENT`. */
+  discoveryIds: readonly string[];
+}
+
+/** Every requirement list the engine checks at build: the single list the helpers below share. */
+function buildTimeRequirementLists(
+  manifest: ThreeLocationManifest,
+): (readonly WorldRequirement[] | undefined)[] {
+  return [
+    ...(manifest.environment.variants ?? []).map((variant) => variant.requirements),
+    ...(manifest.lights ?? []).map((light) => light.requirements),
+    ...manifest.colliders.map((collider) => collider.requirements),
+    ...manifest.scenery.map((item) => item.requirements),
+    ...manifest.props.map((prop) => prop.requirements),
+    ...manifest.collectibles.map((collectible) => collectible.requirements),
+    ...(manifest.surfaces ?? []).map((surface) => surface.requirements),
+    ...(manifest.effects ?? []).map((effect) => effect.requirements),
+    // A WORLD_STATE platform reads its requirements once, on entry (`platformSystem.ts`).
+    ...(manifest.platforming?.platforms ?? []).map((platform) =>
+      platform.activation?.trigger === 'WORLD_STATE' ? platform.activation.requirements : undefined,
+    ),
+  ];
+}
+
+/**
+ * GE-REQKEYS-01: the change, item and discovery keys whose presence decides what this scene builds
+ * (scenery, colliders, props, pickups, lights, surfaces, effects, the sky, WORLD_STATE platforms),
+ * each sorted and without repeats. A view can rebuild the scene when one of these changes during a
+ * visit, and only then: a key nothing here reads (a gem picked up that gates no scenery) changes
+ * nothing that was built.
+ *
+ * Not included, because they do not need a rebuild: interactions, status lines and the entry gate
+ * (the view evaluates them live), and `world:<key>` platform signals (`signalPlatforms` raises
+ * them live). An extension that reads `worldState` itself is outside this list; it reacts to
+ * changes through its own API, as it always has.
+ */
+export function buildRequirementKeys(manifest: ThreeLocationManifest): BuildRequirementKeys {
+  const changes = new Set<string>();
+  const items = new Set<string>();
+  const discoveries = new Set<string>();
+  for (const list of buildTimeRequirementLists(manifest)) {
+    for (const requirement of list ?? []) {
+      switch (requirement.type) {
+        case 'WORLD_CHANGE_PRESENT':
+        case 'WORLD_CHANGE_ABSENT':
+          changes.add(requirement.changeKey);
+          break;
+        case 'ITEM_OWNED':
+        case 'ITEM_ABSENT':
+          items.add(requirement.itemId);
+          break;
+        case 'DISCOVERY_PRESENT':
+        case 'DISCOVERY_ABSENT':
+          discoveries.add(requirement.discoveryId);
+          break;
+        case 'ALWAYS':
+          break;
+      }
+    }
+  }
+  const sorted = (keys: Set<string>) => [...keys].sort();
+  return {
+    worldChangeKeys: sorted(changes),
+    itemIds: sorted(items),
+    discoveryIds: sorted(discoveries),
+  };
+}
+
+/**
+ * A stable string naming which of `keys` the child holds: equal for two world states exactly when
+ * the scene built from either would be the same. Suited to a React key or an engine instance key.
+ */
+export function buildStateDigest(
+  keys: BuildRequirementKeys,
+  context: WorldInteractionContext,
+): string {
+  const held = (wanted: readonly string[], have: readonly string[] | undefined) => {
+    const present = new Set(have ?? []);
+    return wanted.filter((key) => present.has(key));
+  };
+  return JSON.stringify([
+    held(keys.worldChangeKeys, context.worldChangeKeys),
+    held(keys.itemIds, context.ownedItemIds),
+    held(keys.discoveryIds, context.discoveryIds),
+  ]);
 }
