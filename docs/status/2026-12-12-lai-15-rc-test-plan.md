@@ -70,11 +70,11 @@ These are the release questions; each maps to existing tests or is a listed gap:
 | Profile, verified destination, quest, gameplay, server-graded evidence and reward, next objective (Treasure Cove) | acceptance `treasure-rush.spec.ts`, `integration.spec.ts`; `crossRealm/serverCompletion` | "next objective" guidance needs NAV-ENGINE-03 slices 2 and 3 (#398) |
 | Two learning profiles (Sprout and Explorer) | acceptance `p0-navigation.spec.ts` (Sprout Castle card), `treasure-rush.spec.ts` and `chatty-ai.spec.ts` (Explorer); band-specific unit tests | none known |
 | AI provider failure gives the authored fallback | pytest AI suites; `chatty-ai.spec.ts` (model calls switched off, `FALLBACK` source) | live Bedrock failure modes need the live gate |
-| Locked, hidden or unknown destination never opens | #376 (client and server), `worldGraph` tests, `crossRealm/crossRealmNavigation` | none once #376 lands |
+| Locked, hidden or unknown destination never opens | #376 (client and server), `worldGraph` tests, `crossRealm/crossRealmNavigation` | none: #376 and K6 (#449) are on `main` |
 | Refresh and resume, checkpoint respawn | `crossRealm/checkpointRespawn`, session tests in `game_sessions`, `treasure-rush.spec.ts` ("progress survives a reload") | refresh in the other realms |
 | Child isolation (one family cannot read another's child) | `game_sessions` authorization tests, #376 server tests, #238 (open) | none for the destinations API |
-| Unsaved-work guard on exit | #313 / #323 tests; #363 negative paths | lands with #313 |
-| 3D harbor paths stay 3D | #397 | Bolt's Workshop waits on #318 and #327 |
+| Unsaved-work guard on exit | #313 / #323 tests; #363 negative paths | none: #313 and #323 are on `main`; N1 (#450) adds the in-world exits |
+| 3D harbor paths stay 3D | #397 | none: #318 and #327 are on `main` |
 | Desktop and touch | acceptance `desktop` and `@tablet` projects | see section 5 |
 
 ### T4: Owner QA (the owner's, manual)
@@ -101,7 +101,7 @@ coverage is named where it exists.
 | Crocodile Creek | server realm fixture | `crocodile-creek` |
 | Firepeak Volcano and Heart of Firepeak | server realm fixtures | `firepeak` |
 | North Pole Village | server realm fixture (per band) | none: gap |
-| Bolt's Workshop | not shipped (#318, #327 open) | not in the candidate |
+| Bolt's Workshop | shipped with #318 and #327 (on `main`) | none: gap |
 
 The acceptance gaps are listed for the owner. Closing one is a new spec, so it is a ticket of its
 own, not part of the candidate run.
@@ -133,6 +133,10 @@ Android checks stay in Owner QA whatever is automated.
   reported separately and rerun by file, never counted as passes.
 
 ## 7. T1 results on `main` `59c022bd` (this task)
+
+Superseded: these results are dated to `59c022bd`. The current automated results are in the
+composition record (`docs/status/2026-12-13-four-engine-rc.md` on #440), and the Owner QA steps
+are in `docs/qa/FOUR_ENGINE_RC_OWNER_QA.md`.
 
 Local machine: Node 26.14 (CI uses Node 22). Vitest with `--maxWorkers=2`; pytest with
 `POSTGRES_DB=lai_lai15`.
