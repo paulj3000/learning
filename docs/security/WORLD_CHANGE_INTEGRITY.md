@@ -266,10 +266,13 @@ Frozen write-route list (method and path after `children/<id>`):
 - **A forged `StoryProgress` is not possible through the API** (no route sets `completed_at` without the
   chapter gate), but a database import could write one. The backfill trusts imported `StoryProgress`.
 
-- **Adventure keys that are not page keys** (for example `BRIDGE_REPAIRED`,
-  `CLOCKWORK_LIGHTHOUSE_FIXED`) stay forgeable by the generic POST because the island's Three.js
-  runtime posts them legitimately. The quest PUT proof counts them. Moving those interactions to a
-  server-validated action is the follow-up; until then they cannot restore a page.
+- **Adventure keys that are not page keys** stay forgeable by the generic POST unless they are
+  named in `PROTECTED_ADVENTURE_KEYS`. The quest PUT proof counts them; they cannot restore a page.
+  Named so far, and no longer forgeable: `BRIDGE_REPAIRED` and `TIDE_GATE_SET` (owner D13,
+  LAI-NAV-09) and `CLOCKWORK_LIGHTHOUSE_FIXED` (owner OD-41, #474). Only their adventures record
+  them, on the server; a forged POST is refused with 400 `protected_change_key` (section
+  "Protected keys" above). An unprotected adventure key such as `WAGGLE_DANCE_DISCOVERED` is
+  still accepted from the client.
 - **Quest objectives the server cannot evaluate** (EXPLORE, HELP_NPC, DELIVER, relationship and skill
   goals) are still taken from the client PUT, as before. `helping-at-the-cove` has an EXPLORE stage.
   The server `refresh_quest` path never credits them.
