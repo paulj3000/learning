@@ -171,11 +171,16 @@ export function portalHref(
   switch (target.kind) {
     case 'standard-exit':
       return target.exit === 'harbor' ? harborHref(childId, true) : realmExplorerPath(childId);
-    case 'destination':
-      return (
-        registry.destinationHref?.(childId, target.destinationId, fromRegionId) ??
-        portalPath(childId, { kind: 'place', locationSlug: target.destinationId })
-      );
+    case 'destination': {
+      const href = registry.destinationHref?.(childId, target.destinationId, fromRegionId);
+      if (!href) return portalPath(childId, { kind: 'place', locationSlug: target.destinationId });
+      // BR20 / NAV-ENGINE-04b: a destination that opens another 3D scene (the mended bridge to
+      // Pirate Builder Bay) is scene to scene too, so the child arrives beside the way back.
+      const sceneRegionId = SCENE_HREF.exec(href)?.[1];
+      return sceneRegionId && sceneRegionId !== fromRegionId
+        ? withArrivalFrom(href, fromRegionId)
+        : href;
+    }
     case 'area':
       // NAV-ENGINE-04b: a scene-to-scene portal says where the child came from, so the arriving
       // scene puts them beside the door back (`arrival.ts`).
