@@ -761,7 +761,8 @@ class TestTwoTargets:
 # rule.) The copy finding is gone. Assembly still has no candidate for this quest, for a second
 # reason found here and reported to the owner, not fixed: the quest is offered to PATHFINDER and
 # EXPLORER, but its SOLVE adventure, the-storykeepers-tale, serves PATHFINDER only. light-the-harbor
-# stays excluded too (its own band finding is still with the owner).
+# had the same kind of finding; OD-38 removed SPROUT from its bands, so assembly now accepts it
+# (`apps/quests/tests/test_od38_light_the_harbor_bands.py`).
 
 STORY = "tell-a-story-together"
 OLD_NOTE = "Your story sits on Keeper Quill's shelf, with your name on it."
@@ -801,6 +802,6 @@ class TestTheStoryJournalNote:
         ]
         assert assembly.candidates(Quest.objects.get(slug=STORY), SEED, content) == []
 
-    def test_light_the_harbor_is_still_excluded(self, content):
+    def test_light_the_harbor_is_accepted_after_od38(self, content):
         harbor = Quest.objects.get(slug="light-the-harbor")
-        assert assembly.candidates(harbor, SEED, content) == []
+        assert assembly.candidates(harbor, SEED, content) != []

@@ -243,8 +243,9 @@ def quest_status_entries(child, quests) -> list[QuestStatusEntry]:
 
     A quest the child has already started is kept whatever its age bands, as
     `play_state.quest_entries` and the client journal do: a band change in the content (OD-38)
-    never takes a child's own quest out of view. An unstarted quest outside the child's band is
-    still hidden, so nothing new is offered."""
+    never takes a child's own quest out of view. The parity is for bands only: an inactive quest
+    stays hidden here even when started, while `play_state.quest_entries` keeps it. An unstarted
+    quest outside the child's band is still hidden, so nothing new is offered."""
     context = build_context(child)
     progress = {row.quest_id: row for row in QuestProgress.objects.for_child(child)}
     entries = []

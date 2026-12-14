@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { availableQuests, buildJournalEntry, buildQuestJournal } from './journal';
+import { CLOCKWORK_HARBOR_QUESTS } from './content/clockworkHarborQuests';
 import { startQuest } from './quest';
 import { EMPTY_QUEST_CONTEXT, type QuestContext, type QuestDefinition } from './types';
 
@@ -154,6 +155,18 @@ describe('buildQuestJournal', () => {
     const outOfBand: QuestDefinition = { ...QUEST, ageBands: ['SPROUT'] };
     const journal = buildQuestJournal([outOfBand], [STARTED], context(), 'PATHFINDER');
     expect(journal.map((entry) => [entry.questId, entry.status])).toEqual([['q1', 'ACTIVE']]);
+  });
+  // OD-38 (2026-12-14): SPROUT left light-the-harbor's bands. A Sprout who had
+  // already started it keeps it in their journal; one who had not, never sees it.
+  it('keeps light-the-harbor for a Sprout who started it before OD-38', () => {
+    const harbor = CLOCKWORK_HARBOR_QUESTS.find((quest) => quest.id === 'light-the-harbor');
+    if (!harbor) throw new Error('light-the-harbor is missing');
+    expect(harbor.ageBands).toEqual(['PATHFINDER', 'EXPLORER']);
+    const started = startQuest(harbor, '2026-12-01T00:00:00.000Z');
+    expect(
+      buildQuestJournal([harbor], [started], context(), 'SPROUT').map((entry) => entry.questId),
+    ).toEqual(['light-the-harbor']);
+    expect(buildQuestJournal([harbor], [], context(), 'SPROUT')).toEqual([]);
   });
 });
 
