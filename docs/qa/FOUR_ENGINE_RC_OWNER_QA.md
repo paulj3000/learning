@@ -42,15 +42,17 @@ agent, shown in brackets after each section title. Do not record child data in n
 **What the candidate holds.** Several checks need PRs that are not in the candidate yet. Each such
 check names its PR.
 - If that PR isn't listed in the composition record, record **N/A (not in candidate)**, not a FAIL.
-- **The candidate is `main`.** On `08051c59` (recomposed 2026-12-13) the candidate is `main`
-  `84a3486b` with no PR on top, so a QA checkout of `main` `84a3486b` or later runs the same code.
+- **The candidate is `main`.** At step 10 (2026-12-13) the candidate is `main` `4fa1fcf0` with no
+  PR on top, so a QA checkout of `main` `4fa1fcf0` or later runs the same code.
   - On `main`: the navigation stack (#313, #323, #325, #328, #318, #326, #327, #314, #376, #397,
-    #378, #398, #405, #433, #431, #435, #438), game (#388, #399), asset (#414, #444, #411, #381,
-    #403, #443), realm and cross-realm (#415, #396, #401, #383, #404, #400), AI (#354, #365,
-    #392, #406, #418, #451, #452, #342, #453, #454, #455, #456, #457, #458, #460) and docs
-    (#386, #410, #432).
-  - Not in it yet: #369 (MOV-5), #306 and #315 (MOV-6) and #408, under LAI-14's re-review.
-    Record their checks as **N/A (not in candidate)** until the composition record lists them.
+    #378, #398, #405, #433, #431, #435, #438, #449 K6, #450 N1, #465), game (#388, #399, #369,
+    #408), asset (#414, #444, #411, #381, #403, #443), realm and cross-realm (#415, #396, #401,
+    #383, #404, #400, #459), AI (#354, #365, #392, #406, #418, #451, #452, #342, #453, #454,
+    #455, #456, #457, #458, #460, #461, #462, #463, #464, #466) and docs (#386, #410, #432).
+  - K6 (#449) fixed the destination-access defects that #376 pinned as expected failures, so
+    NAV-2 now expects the correct behaviour everywhere; any leak is a FAIL.
+  - Not in it yet: #306 and #315 (MOV-6), while LAI-11 resolves a conflict. Record MOV-6 as
+    **N/A (not in candidate)** until the composition record lists them.
 - For each PR's head and review, see the composition record.
 
 ## 1. AI dependency-unblocking tests (LAI-09, LAI-10)
