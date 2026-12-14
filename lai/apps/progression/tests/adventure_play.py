@@ -61,6 +61,8 @@ def play(client, child, slug: str, *, stop_before: str | None = None) -> str:
     session_id, step_id = start(client, child, slug)
     steps = _steps(slug)
     while step_id and step_id != stop_before:
+        if step_id not in steps:
+            break  # the server's own end marker after a last step with no complete step
         if steps[step_id]["presentation"]["kind"] == "complete":
             break  # reaching it completes the session; it takes no answer
         step_id = answer(client, child, session_id, step_id, slug).get("nextStepId")

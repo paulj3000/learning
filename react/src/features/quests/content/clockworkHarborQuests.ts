@@ -9,15 +9,15 @@ import type { QuestDefinition } from '../types';
  * `islandQuests.ts` states:
  *
  * 1. Every objective must be satisfiable by content that exists today. The
- *    `SOLVE` objective names one adventure, `the-dark-lighthouse-groups`
- *    (PATHFINDER and EXPLORER), and the server matches it exactly
- *    (`lai/apps/quests/engine.py`). The island's adaptive entrance serves one
- *    of the three lighthouse variants by Learning Profile level
- *    (`resolveAdventureForSkillLevel`: counting 1, groups 3, two-step 5), so a
- *    child served counting or two-step after talking to the Harbor Master
- *    does not complete this objective, and the branch below is not checked
- *    until it is. That gap is recorded for the owner (OD-38 follow-up,
- *    2026-12-14); it is not fixed here.
+ *    island's adaptive entrance serves one of the three lighthouse variants by
+ *    Learning Profile level (`resolveAdventureForSkillLevel`: counting 1,
+ *    groups 3, two-step 5), and every variant records the same
+ *    `CLOCKWORK_LIGHTHOUSE_FIXED`. So `restart-the-machine` is a `BUILD` on
+ *    that world change, not a `SOLVE` naming one variant, which a child served
+ *    another variant could never complete (owner decision OD-39, 2026-12-14).
+ *    The key is protected (OD-41): only the three variants record it, through
+ *    the server's graded step, so a forged write cannot complete the stage.
+ *    `questReachability.test.ts` guards both rules for every quest.
  * 2. A branch never leads somewhere harder to leave than the path it skipped.
  *    The branch here lets a child who already lit the lighthouse - by walking
  *    into it and using the machine, before ever speaking to the Harbor Master
@@ -65,9 +65,11 @@ export const CLOCKWORK_HARBOR_QUESTS: QuestDefinition[] = [
         title: 'Get the lighthouse machine running',
         objectives: [
           {
+            // The id is kept from the SOLVE it replaced (OD-39), so a recorded
+            // completion still names it.
             id: 'lighthouse-solve',
-            kind: 'SOLVE',
-            adventureSlug: 'the-dark-lighthouse-groups',
+            kind: 'BUILD',
+            changeKey: 'CLOCKWORK_LIGHTHOUSE_FIXED',
             label: 'Power up the machine inside the lighthouse',
           },
         ],

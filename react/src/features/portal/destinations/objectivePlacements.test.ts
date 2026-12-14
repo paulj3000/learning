@@ -125,9 +125,12 @@ describe('objective placements from authored scenes (NAV-ENGINE-03b)', () => {
     // authors. The rest (world changes made by adventures and Django puzzles, two items, Bolt's
     // Workshop, Pirate's Cove care beach, the lighthouse adventure) have no authored placement yet
     // and are listed in docs/status/2026-12-13-nav-engine-03b-objective-join.md.
+    // OD-39 (2026-12-14): repair-the-bridge's repair stage is a BUILD on BRIDGE_REPAIRED, which
+    // the scene's bridge adventure spot now places (a START_ADVENTURE spot places the world
+    // changes its adventure records); the same rule places FIRST_STORY_TOLD and
+    // STUDIO_PAGE_MENDED at the castle spots whose adventures record them.
     expect([...found].sort()).toEqual(
       [
-        'adventure:repair-the-moonlight-bridge',
         'adventure:the-storykeepers-tale',
         'discovery:bay-tide-tunnel',
         'discovery:castle-tapestry-stair',
@@ -138,6 +141,9 @@ describe('objective placements from authored scenes (NAV-ENGINE-03b)', () => {
         'npc:harbor-master',
         'npc:keeper-quill',
         'npc:pirate-pip',
+        'world-change:BRIDGE_REPAIRED',
+        'world-change:FIRST_STORY_TOLD',
+        'world-change:STUDIO_PAGE_MENDED',
       ].sort(),
     );
     for (const subject of missing) {
@@ -149,6 +155,19 @@ describe('objective placements from authored scenes (NAV-ENGINE-03b)', () => {
         }),
       ).toEqual({ kind: 'none', reason: 'no-placement' });
     }
+  });
+});
+
+describe('OD-39: a BUILD on a key an adventure records points at that adventure', () => {
+  it('places BRIDGE_REPAIRED wherever the bridge adventure is started', () => {
+    const bridge = (index.get('adventure:repair-the-moonlight-bridge') ?? []).map(
+      (row) => `${row.destinationId}/${row.entityId}`,
+    );
+    const built = (index.get('world-change:BRIDGE_REPAIRED') ?? []).map(
+      (row) => `${row.destinationId}/${row.entityId}`,
+    );
+    expect(bridge.length).toBeGreaterThan(0);
+    expect(built).toEqual(bridge);
   });
 });
 

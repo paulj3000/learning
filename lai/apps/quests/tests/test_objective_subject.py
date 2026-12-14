@@ -80,9 +80,8 @@ def test_the_play_api_serves_the_subject_and_clears_it_once_done(
     # Proved on the server already: complete, so nothing to point at.
     assert objectives["bridge-talk-to-pip"]["complete"] is True
     assert objectives["bridge-talk-to-pip"]["subject"] is None
-    assert objectives["bridge-solve-adventure"]["subject"] == (
-        "adventure:repair-the-moonlight-bridge"
-    )
+    # OD-39: a BUILD on the world change every band's bridge adventure records.
+    assert objectives["bridge-solve-adventure"]["subject"] == "world-change:BRIDGE_REPAIRED"
     assert objectives["bridge-find-shell"]["subject"] == "item:spiral-shell"
     assert objectives["bridge-world-change"]["subject"] == "world-change:BRIDGE_REPAIRED"
     # Authored ids only: the child's id never appears in a subject.
