@@ -277,13 +277,17 @@ def start(child, adventure: Adventure, *, request_id, may_start_new: bool) -> Ou
 
 
 @transaction.atomic
-def continue_attempt(child, adventure: Adventure, *, request_id) -> Outcome:
+def continue_attempt(child, adventure: Adventure, *, request_id, session_id=None) -> Outcome:
+    """Continue the open attempt. With `session_id` (the attempt the child was shown), a newer
+    attempt opened elsewhere (Start Over on another device) is refused with `stale_session`."""
     _lock_child(child)
     if replayed := _replay(child, adventure, request_id):
         return Outcome(replayed, created=False, replayed=True)
     session = open_attempt(child, adventure)
     if session is None:
         raise NoOpenAttempt
+    if session_id is not None and str(session.pk) != str(session_id):
+        raise StaleSession
     if checkpoint_valid(session):
         return Outcome(session, created=False)
     # The checkpoint names content this attempt cannot be graded against any more: keep the

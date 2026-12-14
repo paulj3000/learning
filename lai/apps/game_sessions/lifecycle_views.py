@@ -32,6 +32,12 @@ class StartRequest(ClosedSerializer):
     requestId = serializers.UUIDField()
 
 
+class ContinueRequest(ClosedSerializer):
+    requestId = serializers.UUIDField()
+    # Optional: the attempt the child was shown; a different open attempt is `stale_session`.
+    sessionId = serializers.UUIDField(required=False)
+
+
 class StartOverRequest(ClosedSerializer):
     requestId = serializers.UUIDField()
     sessionId = serializers.UUIDField()
@@ -134,8 +140,12 @@ class EntryStartView(_EntryAction):
 
 
 class EntryContinueView(_EntryAction):
+    request_serializer = ContinueRequest
+
     def run(self, adventure, data):
-        return lifecycle.continue_attempt(self.child, adventure, request_id=data["requestId"])
+        return lifecycle.continue_attempt(
+            self.child, adventure, request_id=data["requestId"], session_id=data.get("sessionId")
+        )
 
 
 class EntryStartOverView(_EntryAction):

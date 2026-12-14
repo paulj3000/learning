@@ -516,3 +516,15 @@ def test_an_adventure_attempt_cannot_be_paused_so_open_means_active(a):
     assert paused.status_code == 409 and paused.json()["error"]["code"] == "invalid_transition"
     assert AdventureSession.objects.get(pk=session_id).status == SessionStatus.ACTIVE
     assert entry(client, child)["openSession"]["id"] == session_id
+
+
+def test_continue_with_the_attempt_shown_refuses_a_newer_one_opened_elsewhere(a):
+    client, child = a
+    shown, _ = started(client, child)
+    ok = act(client, child, "continue", sessionId=shown)
+    assert ok.status_code == 200 and ok.json()["session"]["session"]["id"] == shown
+    act(client, child, "start-over", sessionId=shown)  # on another device
+    stale = act(client, child, "continue", sessionId=shown)
+    assert stale.status_code == 409 and stale.json()["code"] == "stale_session"
+    assert stale.json()["entry"]["openSession"]["id"] != shown
+    assert act(client, child, "continue").status_code == 200  # without it: as before

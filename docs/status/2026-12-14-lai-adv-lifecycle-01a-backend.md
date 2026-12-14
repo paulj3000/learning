@@ -27,6 +27,19 @@
 - Docs: ADR-085 (with LAI-11's and LAI-12's sections), `docs/ADVENTURE_ENGINE.md`,
   `docs/DATA_MODEL.md`.
 
+## Review follow-ups (LAI-12, LAI-11, LAI-15's RC run)
+
+- Entry actions drop START and PLAY_AGAIN when `mayStartNew` is false; an attempt is open only
+  while ACTIVE (adventure sessions are never paused).
+- `save_checkpoint` uses `attempt_number()`; ADR-085 notes the client wiring of
+  `entry/checkpoint/` as an LAI-11 and LAI-12 follow-up.
+- The entry dialog's four narration lines: `apps/speech/adventure_entry_speech.json`,
+  `adventure_entry_lines.py` and `manage.py seed_adventure_entry_speech_lines` (the castle seed's
+  rules, reused). Ids use dashes (`adventure-entry-in-progress`), since a speech line id may not
+  contain a dot. Pinned by `apps/speech/tests/test_adventure_entry_speech_lines.py`.
+- `continue/` accepts an optional `sessionId` and answers 409 `stale_session` when a newer attempt
+  was opened elsewhere.
+
 ## What is never touched
 
 No attempt operation deletes a session or writes world changes, granted rules, the scoring
@@ -53,7 +66,7 @@ mastery evidence and stories). A replay adds evidence and pays nothing twice (te
 
 ## Deferred
 
-- The four entry speech lines LAI-12 proposed (`adventure-entry.*`): not added here. They need a
-  narration line set and a seed run, and the client shows the same text as a caption meanwhile.
+- Seeding the entry speech lines on a deployed environment (`seed_adventure_entry_speech_lines`)
+  is an owner step.
 - Browser, Playwright and full-suite gates run at merge readiness.
 - Migration 0011 runs locally and in CI only; a deployed database needs an owner-approved window.

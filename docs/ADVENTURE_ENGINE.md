@@ -136,7 +136,7 @@ deny by default. Contract version 1:
 |---|---|---|
 | `GET entry/` | | The entry state below; no side effects |
 | `POST entry/start/` | `requestId` | 201: the first attempt. 409 `not_new` |
-| `POST entry/continue/` | `requestId` | 200: the open attempt. 409 `no_open_attempt`. An invalid checkpoint: 201 with `recoveredFromSessionId` |
+| `POST entry/continue/` | `requestId`, optional `sessionId` | 200: the open attempt. 409 `no_open_attempt`, or `stale_session` when `sessionId` is not the open attempt. An invalid checkpoint: 201 with `recoveredFromSessionId` |
 | `POST entry/start-over/` | `requestId`, `sessionId` | 201: the confirmed attempt is ABANDONED (kept) and a new one opens. 409 `stale_session`, `no_open_attempt`, `coop_attempt` |
 | `POST entry/play-again/` | `requestId` | 201: a new attempt; completions kept. 409 `attempt_open`, `not_completed` |
 | `POST entry/checkpoint/` | `sessionId`, `attempt`, `checkpointId`, optional `requestId` | 200: the open attempt's scene checkpoint. 409 `stale_attempt` |
@@ -157,7 +157,7 @@ A POST answers `{entry, session, created, replayed}` where `session` is the `ses
 body. A refusal answers `{code, entry}` so the client can show the choice again. A repeated
 `requestId` returns the first result with `replayed: true`. Go Back is client-only. World changes,
 rewards, the scoring ledger, mastery, quests, unlocks and the place checkpoint are per child and
-never reset by an attempt. The legacy start routes are unchanged unless
+never reset by an attempt. The dialog's narration is four authored speech lines (`adventure-entry-*`, `apps/speech/adventure_entry_speech.json`, seeded by `manage.py seed_adventure_entry_speech_lines`). The legacy start routes are unchanged unless
 `LAI_LIFECYCLE_START_BACKSTOP` is on; the launch point accepts `{"validateOnly": true}`.
 
 ## Co-op sessions (household only)
