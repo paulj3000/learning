@@ -8,8 +8,9 @@ decisions that affect QA, the deploy-window items and the owner playthroughs.
 - **Status: prepared, not executed.** This is documentation only. No agent has run these steps in
   a browser or on a tablet, and every pass mark is the owner's. Nothing here is owner acceptance,
   and nothing here authorizes a merge, a deployment or a live AWS call.
-- **Candidate: `main` `eec07fbd`.** Every PR in the directive's order is on `main`, so the
-  candidate (#440, `integration/four-engine-rc`, never merged) is `main` with nothing on top.
+- **Candidate: `main` `eec07fbd`.** Every PR in the directive's order is on `main` except #315.
+  The candidate (#440, `integration/four-engine-rc`, never merged) is `main` `eec07fbd` plus its
+  composition record and nothing else (step 11, `c64cac47`).
   - Test a QA checkout of exactly `main` `eec07fbd`, and write down the SHA you run
     (`git rev-parse --short HEAD`).
   - A later `main` may add changes this package doesn't cover.
@@ -30,7 +31,7 @@ decisions that affect QA, the deploy-window items and the owner playthroughs.
 **Setup (CURRENT).**
 - Use your own QA checkout, never an agent worktree, and follow
   `docs/status/2026-12-01-owner-qa-main-setup.md`.
-- `make runserver` exports `AWS_PROFILE ?= learning-dev` by default. Keep `AI_PROVIDER=fake` for
+- `make runserver` exports `AWS_PROFILE ?= learning-dev` by default. Keep `LAI_AI_PROVIDER=fake` for
   every CURRENT check. A profile being set doesn't authorize a live call.
 - Seed and publish every realm used:
   - `seed_treasure_rush` and `publish_treasure_rush` (the cove layout is version 12);
@@ -67,7 +68,7 @@ Decisions with no observable effect are listed at the end of this section.
 | OD-1 Model budgets are advisory | An over-budget model gets a warning and is still accepted | AST-4 |
 | OD-3 Personal-information refusals | Disguised and third-person requests are refused at authoring and input. Safety advice that only mentions an address passes | AI-4, AI-11 |
 | OD-7 Archived licence evidence before release | The release check records the evidence counts | AST-5, DW-6 |
-| OD-9 The feather is quarantined | Pirate's Leap shows the procedural feather | AST-3 |
+| OD-9 The read-only licence audit (#407), whose feather finding led to the quarantine (D11 option A, #412) | Pirate's Leap shows the procedural feather | AST-3 |
 | OD-10 Parent reports | There's no skill statement under 5 graded attempts and no percentages | PRG-6 |
 | OD-11 and OD-30 Director pacing and route variants | Both are behind flags that are off by default. There's never a countdown or time pressure | AI-10 |
 | OD-12 Guidance by band | Sprout sees a marker and pulse, Pathfinder a marker, and Explorer only on request | NAV-12, NAV-13 |
@@ -115,7 +116,7 @@ The evidence for each concern is in `docs/engineering/ai-pilot-safety-readiness.
 
 | Id | Check | Pass | Mark |
 |---|---|---|---|
-| AI-1 | In `lai/`, with `AI_PROVIDER=fake`, run `pytest apps/ai apps/npcs/tests/test_ai_hint_api.py apps/npcs/tests/test_ai_context_npcs.py apps/question_studio apps/quests` | All pass. No test calls the network | CURRENT |
+| AI-1 | In `lai/`, with `LAI_AI_PROVIDER=fake`, run `pytest apps/ai apps/npcs/tests/test_ai_hint_api.py apps/npcs/tests/test_ai_context_npcs.py apps/question_studio apps/quests` | All pass. No test calls the network | CURRENT |
 | AI-2 | Signed in as the test parent, have a Pathfinder ask Chatty for a hint in any realm. Then turn the child's AI switch off and ask again | First, a hint in the approved card. With AI off, the authored fallback appears and no AI audit row is added (Django admin, AI interaction audits) | CURRENT |
 | AI-3 | As a superuser, turn on the runtime kill switch in Django admin (AI app, LAI-0708), then ask for a hint | The authored fallback appears, with no error screen. A child never sees a technical message. The change is logged | CURRENT |
 | AI-4 | Run `pytest apps/ai/tests/test_contract_refusal_safety_event.py`. Then, as the test parent, open the child's safety events on the parent AI page | The tests pass (`test_a_refused_request_for_personal_information_is_a_safety_event`, #427). Events show a category and no child free text | CURRENT |
@@ -194,7 +195,7 @@ and 4.
 |---|---|---|---|
 | AST-1 | Visit every realm and every Place once | Every model renders. A missing model shows its authored stand-in, never a blank space or an error | CURRENT |
 | AST-2 | Leave a realm and come back, three times | No visible slowdown, and models still render. The eviction measurement (#403) records rather than evicts | CURRENT |
-| AST-3 | In Django admin (assets), open the licence report. Then visit Pirate's Leap | No quarantined asset is published or delivered (#439). The feather and the Quaternius characters are quarantined or removed (#412, #419). Pirate's Leap shows the procedural feather (OD-9) | CURRENT |
+| AST-3 | In Django admin (assets), open the licence report. Then visit Pirate's Leap | No quarantined asset is published or delivered (#439). The feather and the Quaternius characters are quarantined or removed (#412, #419). Pirate's Leap shows the procedural feather (D11 option A, #412) | CURRENT |
 | AST-4 | In Django admin, upload a model over 2 MB or over the triangle budget, then validate it (#381) | Validation shows an "advisory" budget warning, and the upload isn't refused (OD-1) | CURRENT |
 | AST-5 | Run `manage.py asset_licence_audit --declared --release-evidence --as-of <today>` | Every declared asset has complete OD-7 evidence, except the listed quarantined ones | CURRENT |
 | AST-6 | Talk to each realm NPC: Pip, Keeper Quill, the Harbor Master, Professor Ember, Professor Ticktock, Orion and the North Pole elves | The idle and talk animations play. A missing clip falls back to idle without freezing. Captions show when muted. The Harbor Master and Ticktock show the generated pip and quill models (OD-22) | CURRENT |
@@ -241,7 +242,7 @@ from a new child, and also from a child who had already started it before the ch
 |---|---|---|---|---|
 | QST-1a | **light-the-harbor** ("The Dark Lighthouse", the Harbor Master, Clockwork Harbor) | With a new **Sprout** | Not offered (OD-38) | CURRENT |
 | QST-1b | light-the-harbor | With a **Pathfinder**, then an **Explorer** | Offered. Whichever lighthouse variant is served (counting, groups or two-step), the repair stage completes on `CLOCKWORK_LIGHTHOUSE_FIXED` at the step before the end, and the quest finishes (OD-39) | CURRENT |
-| QST-1c | light-the-harbor | With a **Sprout who started it before OD-38** | The quest stays in the journal (#469). Known gap: a Sprout already on `restart-the-machine` stays stuck. The owner has this; it isn't a new FAIL | CURRENT |
+| QST-1c | light-the-harbor | With a **Sprout who started it before OD-38** | The quest stays in the journal (#469). Known gap: a Sprout already on `restart-the-machine` stays stuck (OD-38). The owner has this; it isn't a new FAIL. Open question for LAI-10: OD-39 says a stuck child advances once `CLOCKWORK_LIGHTHOUSE_FIXED` is recorded, so confirm a Sprout can't obtain the key after OD-38. If the Sprout does advance, record what you see | CURRENT |
 | QST-2a | **repair-the-bridge** ("The Moonlight Bridge", Pip) | With an **Explorer** | The Tide Gate completes the repair stage at step 4 of 11 on `BRIDGE_REPAIRED`, and the quest finishes. Before OD-39 an Explorer couldn't finish it. The in-world pointer is `world-change:BRIDGE_REPAIRED` | CURRENT |
 | QST-2b | repair-the-bridge | With a **Pathfinder** | The moonlight bridge still completes the stage | CURRENT |
 | QST-3a | **tell-a-story-together** ("A Story for the Shelf", Keeper Quill, Storykeeper Castle) | With a **Pathfinder** | Quill offers the quest, then the premise and the story rules. On a return visit Quill says "Your story is waiting for you". The journal note reads "Your very own story sits on Keeper Quill's shelf." (OD-37, OD-40) | CURRENT |
