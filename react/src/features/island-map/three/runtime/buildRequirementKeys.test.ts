@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { WorldInteractionContext, WorldRequirement } from '../../worldObjects';
 import type { ThreeLocationManifest } from './locationManifest';
 import { SOURCE_LOCATION_MANIFESTS } from './manifests';
+import { CLOCKWORK_HARBOR_MANIFEST } from './manifests/clockworkHarbor';
+import { SANCTUARY_CHANGE_KEYS } from '../../../dragons-sanctuary/types';
+import { DRAGONS_SANCTUARY_MANIFEST } from './manifests/dragonsSanctuary';
 import { PIRATE_BUILDER_BAY_MANIFEST } from './manifests/pirateBuilderBay';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
 import {
@@ -37,10 +40,16 @@ function walkedKeys(manifest: ThreeLocationManifest): BuildRequirementKeys {
     if (Array.isArray(value)) {
       if (key === 'requirements') {
         // A non-WORLD_STATE platform activation's requirements are never read.
-        const activation = parent as { trigger?: string } | null;
-        if (activation?.trigger !== undefined && activation.trigger !== 'WORLD_STATE') return;
+        const owner = parent as {
+          trigger?: string;
+          worldChange?: { changeKey?: string };
+        } | null;
+        if (owner?.trigger !== undefined && owner.trigger !== 'WORLD_STATE') return;
+        // A pickup's own recorded key is removed live, never by a rebuild.
+        const ownKey = owner?.worldChange?.changeKey;
         for (const requirement of value as WorldRequirement[]) {
-          if ('changeKey' in requirement) changes.add(requirement.changeKey);
+          if ('changeKey' in requirement && requirement.changeKey !== ownKey)
+            changes.add(requirement.changeKey);
           if ('itemId' in requirement) items.add(requirement.itemId);
           if ('discoveryId' in requirement) discoveries.add(requirement.discoveryId);
         }
@@ -120,6 +129,49 @@ describe('buildRequirementKeys (GE-REQKEYS-01)', () => {
       itemIds: ['gem', 'lamp'],
       discoveryIds: ['cave'],
     });
+  });
+});
+
+const FORGE_LIT = SANCTUARY_CHANGE_KEYS.FORGE_LIT;
+
+describe('pickups gated on their own recorded key (GE-REQKEYS-01, LAI-12 review)', () => {
+  const runes = DRAGONS_SANCTUARY_MANIFEST.collectibles.filter(
+    (collectible) =>
+      collectible.worldChange !== undefined &&
+      collectible.requirements?.some((r) => 'changeKey' in r && r.changeKey === FORGE_LIT),
+  );
+
+  it("leaves out a pickup's own key but keeps its other keys (the fire runes keep FORGE_LIT)", () => {
+    expect(runes.length).toBeGreaterThan(0);
+    const keys = buildRequirementKeys(DRAGONS_SANCTUARY_MANIFEST);
+    expect(keys.worldChangeKeys).toContain(FORGE_LIT);
+    for (const collectible of DRAGONS_SANCTUARY_MANIFEST.collectibles) {
+      if (collectible.worldChange) {
+        expect(keys.worldChangeKeys).not.toContain(collectible.worldChange.changeKey);
+      }
+    }
+  });
+
+  it.each([
+    ['dragons-sanctuary', DRAGONS_SANCTUARY_MANIFEST],
+    ['clockwork-harbor', CLOCKWORK_HARBOR_MANIFEST],
+  ] as const)(
+    '%s: picking up every item keeps the digest, so the scene is not rebuilt',
+    (_id, manifest) => {
+      const keys = buildRequirementKeys(manifest);
+      const picked = manifest.collectibles.flatMap((c) =>
+        c.worldChange ? [c.worldChange.changeKey] : [],
+      );
+      expect(picked.length).toBeGreaterThan(0);
+      expect(buildStateDigest(keys, context(picked))).toBe(buildStateDigest(keys, context([])));
+    },
+  );
+
+  it('still changes when FORGE_LIT arrives, which removes the runes at build', () => {
+    const keys = buildRequirementKeys(DRAGONS_SANCTUARY_MANIFEST);
+    expect(buildStateDigest(keys, context([FORGE_LIT]))).not.toBe(
+      buildStateDigest(keys, context([])),
+    );
   });
 });
 

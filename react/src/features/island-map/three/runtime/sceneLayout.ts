@@ -592,7 +592,15 @@ function buildTimeRequirementLists(
     ...manifest.colliders.map((collider) => collider.requirements),
     ...manifest.scenery.map((item) => item.requirements),
     ...manifest.props.map((prop) => prop.requirements),
-    ...manifest.collectibles.map((collectible) => collectible.requirements),
+    // A pickup gated on the absence of the key it records itself is removed live when picked up
+    // (`createLocationEngine`), so that key never makes the built scene stale. Its other keys count.
+    ...manifest.collectibles.map((collectible) =>
+      collectible.requirements?.filter(
+        (requirement) =>
+          !('changeKey' in requirement) ||
+          requirement.changeKey !== collectible.worldChange?.changeKey,
+      ),
+    ),
     ...(manifest.surfaces ?? []).map((surface) => surface.requirements),
     ...(manifest.effects ?? []).map((effect) => effect.requirements),
     // A WORLD_STATE platform reads its requirements once, on entry (`platformSystem.ts`).
@@ -605,6 +613,7 @@ function buildTimeRequirementLists(
 /**
  * GE-REQKEYS-01: the change, item and discovery keys whose presence decides what this scene builds
  * (scenery, colliders, props, pickups, lights, surfaces, effects, the sky, WORLD_STATE platforms),
+ * except a pickup's own recorded key (the engine removes a picked-up item live),
  * each sorted and without repeats. A view can rebuild the scene when one of these changes during a
  * visit, and only then: a key nothing here reads (a gem picked up that gates no scenery) changes
  * nothing that was built.
