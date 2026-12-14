@@ -78,6 +78,18 @@ export type WorldEngineEventMap = {
     hazardId?: string | null;
   };
   /**
+   * LAI-ADV-LIFECYCLE-01c: the saved checkpoint asked for was not safe to continue from, so the
+   * child started at the region's entry checkpoint instead. `UNKNOWN_CHECKPOINT`: the id names
+   * no checkpoint now. `BLOCKED`: a collider covers it. `UNREACHABLE`: from the entry it is
+   * behind something solid, such as a locked gate. Emitted once, after the scene is ready. The
+   * saved id is never deleted; a host may flag it.
+   */
+  SpawnFellBack: {
+    requestedCheckpointId: string;
+    checkpointId: string;
+    reason: 'UNKNOWN_CHECKPOINT' | 'BLOCKED' | 'UNREACHABLE';
+  };
+  /**
    * LAI-JMP-02 / LAI-JMP-04 platforms, for sound and presentation only; nothing about progress
    * depends on them. `cue` is a platform's own Sound Manager cue id, when it names one.
    */
