@@ -53,5 +53,9 @@ tests T7-3 to T7-7. Not owner accepted.
   - Candidates only add an optional objective. No mechanics are assembled yet.
   - `light-the-harbor` has no candidate, because its SOLVE adventure does not serve SPROUT.
     `tell-a-story-together`'s authored journal note trips the personal-information rule.
+    *Correction (2026-12-14, OD-37 PR):* that note is reworded under OD-37, but the quest also
+    has a second, unreported finding. Its SOLVE adventure `the-storykeepers-tale` serves
+    PATHFINDER only, while the quest is offered to EXPLORER too, so assembly still has no
+    candidate for it.
 - **Deferred to merge readiness:** CI, the full lint and build gates, browser and live AWS. No
   AWS call was made.
