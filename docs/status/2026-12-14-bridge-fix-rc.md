@@ -11,7 +11,7 @@
 |---|---|---|---|
 | #480 | `fix/BR19-adventure-completion-state` | `704f32eb` | LAI-10 |
 | #481 | `fix/BR20-bridge-traversal` | `4008f284` | LAI-11 |
-| #482 | `test/BR-FIX-backend-progression` | `2fc740f8` | LAI-09 |
+| #482 | `test/BR-FIX-backend-progression` | `b414a98f` (was `2fc740f8`, Ruff format fix) | LAI-09 |
 | #483 | `fix/BR20-world-snapshot-resilience` | `057635d2` | LAI-12 |
 | #485 | `test/BR-FIX-e2e-bridge` | `db44a0d1` | LAI-15 |
 
