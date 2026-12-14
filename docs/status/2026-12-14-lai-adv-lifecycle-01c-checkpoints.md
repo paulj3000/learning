@@ -73,8 +73,11 @@ Status: Development Complete. Branch `feature/LAI-ADV-LIFECYCLE-01c-checkpoints`
   - `safeSpawn.engine.test.ts`: 25, covering every authored checkpoint in every source location,
     the cove, BLOCKED, UNKNOWN, another region, a covered entry, the bridge replay and "spawn
     never changes geometry".
-- Mutation checks: removing the route check fails the cove test; removing the footprint check
-  fails BLOCKED.
+  - `ThreeLocationWorldView.test.tsx`: 1 new (retry, then drop `from`).
+- Mutation checks:
+  - putting back the one-shot arrival save fails the view retry test;
+  - removing the route check fails the cove test;
+  - removing the footprint check fails BLOCKED.
 - By path, island-map, region-play, game-engine and portal: 368 files, 4288 passed. `tsc -b` and
   Prettier are clean.
 - Deferred to merge readiness: full lint and suites, browser/WebGL and Playwright (LAI-15, 01d).
