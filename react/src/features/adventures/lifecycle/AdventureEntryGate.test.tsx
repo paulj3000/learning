@@ -114,8 +114,10 @@ describe('AdventureEntryGate (LAI-ADV-LIFECYCLE-01b)', () => {
     expect(screen.queryByRole('button', { name: 'Play Again' })).toBeNull();
     expect(screen.queryByTestId('played')).toBeNull();
     expect(api.decide).not.toHaveBeenCalled();
-    // The safe first choice has focus.
-    expect(screen.getByRole('button', { name: 'Continue Adventure' })).toHaveFocus();
+    // The safe first choice has focus (moved in an effect, so it may land a tick later).
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Continue Adventure' })).toHaveFocus(),
+    );
   });
 
   it('Continue resumes the open attempt', async () => {
@@ -139,7 +141,9 @@ describe('AdventureEntryGate (LAI-ADV-LIFECYCLE-01b)', () => {
     expect(
       screen.getByRole('dialog', { name: 'Start this adventure from the beginning?' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'No, keep my place' })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'No, keep my place' })).toHaveFocus(),
+    );
     await user.click(screen.getByRole('button', { name: 'No, keep my place' }));
     expect(
       screen.getByRole('dialog', { name: 'Welcome back to The Moonlight Bridge!' }),
@@ -214,7 +218,7 @@ describe('AdventureEntryGate (LAI-ADV-LIFECYCLE-01b)', () => {
     const playAgain = screen.getByRole('button', { name: 'Play Again' });
     const goBack = screen.getByRole('button', { name: 'Go Back' });
     const hear = screen.queryByRole('button', { name: 'Hear it again' });
-    expect(playAgain).toHaveFocus();
+    await waitFor(() => expect(playAgain).toHaveFocus());
     await user.tab();
     expect(goBack).toHaveFocus();
     await user.tab();
@@ -318,7 +322,9 @@ describe('AdventureEntryGate (LAI-ADV-LIFECYCLE-01b)', () => {
     renderGate(api);
     const opener = screen.getByRole('button', { name: 'Opener' });
     opener.focus();
-    await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
+    // The dialog takes focus in an effect, which can land a tick after it appears.
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
     expect(opener).not.toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: 'Continue Adventure' }));
     await screen.findByTestId('played');
@@ -388,7 +394,7 @@ describe('AdventureEntryGate (LAI-ADV-LIFECYCLE-01b)', () => {
     );
     await screen.findByRole('dialog', { name: 'You finished The Moonlight Bridge!' });
     expect(screen.queryByRole('button', { name: 'Play Again' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Go Back' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Go Back' })).toHaveFocus());
   });
 
   it('a new adventure the child may not start now is calm, with no dead end', async () => {
