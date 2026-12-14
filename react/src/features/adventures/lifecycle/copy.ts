@@ -29,10 +29,24 @@ export const ENTRY_COPY = {
   changed: 'Your adventure changed in another place. Here is where it is now.',
 } as const;
 
-/** The speech line ids (Django `apps/speech`), one per narrated dialog state. */
+/**
+ * The speech line ids, one per narrated dialog state. Django seeds them, with these exact texts,
+ * from `lai/apps/speech/adventure_entry_speech.json` (`seed_adventure_entry_speech_lines`). A line
+ * id is lowercase words joined by hyphens.
+ */
 export const ENTRY_LINE_IDS = {
-  inProgress: 'adventure-entry.in-progress',
-  replayInProgress: 'adventure-entry.replay-in-progress',
-  completed: 'adventure-entry.completed',
-  confirmStartOver: 'adventure-entry.confirm-start-over',
+  inProgress: 'adventure-entry-in-progress',
+  replayInProgress: 'adventure-entry-replay-in-progress',
+  completed: 'adventure-entry-completed',
+  confirmStartOver: 'adventure-entry-confirm-start-over',
 } as const;
+
+/** What the dialog narrates: each line id with the text its caption shows. */
+export function entrySpeechLines(): { id: string; text: string }[] {
+  return [
+    { id: ENTRY_LINE_IDS.inProgress, text: ENTRY_COPY.inProgressBody },
+    { id: ENTRY_LINE_IDS.replayInProgress, text: ENTRY_COPY.replayInProgressBody },
+    { id: ENTRY_LINE_IDS.completed, text: ENTRY_COPY.completedBody },
+    { id: ENTRY_LINE_IDS.confirmStartOver, text: ENTRY_COPY.confirmBody },
+  ];
+}

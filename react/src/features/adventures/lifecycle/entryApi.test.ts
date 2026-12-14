@@ -67,7 +67,7 @@ describe('adventure entry API (contract v1)', () => {
 
   it.each([
     ['start', {}],
-    ['continue', {}],
+    ['continue', { sessionId: OPEN.id }],
     ['play-again', {}],
     ['start-over', { sessionId: OPEN.id }],
   ] as const)('posts %s with the request id', async (choice, extra) => {

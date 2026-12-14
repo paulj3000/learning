@@ -196,6 +196,9 @@ export function createAdventureEntryApi(
         if (!request.sessionId) throw new ApiError('invalid_request', { code: 'no_session' });
         body.sessionId = request.sessionId;
       }
+      // Continue names the attempt the child was shown, so a newer one opened elsewhere (Start
+      // Over on another device) is refused (409 `stale_session`) and the child is asked again.
+      if (choice === 'continue' && request.sessionId) body.sessionId = request.sessionId;
       const response = await client().request(
         'POST',
         `${entryBase(childId, adventureSlug)}${choice}/`,
