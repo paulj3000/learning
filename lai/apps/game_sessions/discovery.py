@@ -239,14 +239,20 @@ class QuestStatusEntry:
 
 
 def quest_status_entries(child, quests) -> list[QuestStatusEntry]:
-    """Like `play_state.quest_entries`, but keeps quests whose prerequisites do not hold yet."""
+    """Like `play_state.quest_entries`, but keeps quests whose prerequisites do not hold yet.
+
+    A quest the child has already started is kept whatever its age bands, as
+    `play_state.quest_entries` and the client journal do: a band change in the content (OD-38)
+    never takes a child's own quest out of view. The parity is for bands only: an inactive quest
+    stays hidden here even when started, while `play_state.quest_entries` keeps it. An unstarted
+    quest outside the child's band is still hidden, so nothing new is offered."""
     context = build_context(child)
     progress = {row.quest_id: row for row in QuestProgress.objects.for_child(child)}
     entries = []
     for quest in quests:
-        if not quest.active or child.age_band not in quest.age_bands:
-            continue
         row = progress.get(quest.pk)
+        if not quest.active or (row is None and child.age_band not in quest.age_bands):
+            continue
         if row is not None:
             entries.append(QuestStatusEntry(quest, row.status, row, context.owned_item_ids))
         elif engine.conditions_hold(quest.source.get("prerequisites", []), context):

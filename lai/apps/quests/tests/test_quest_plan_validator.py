@@ -46,6 +46,18 @@ def content():
     return current_catalog_version()
 
 
+def with_solve(plan):
+    """The base quest's repair stage as the SOLVE it was before OD-39 (now a BUILD on the world
+    change every variant records), so the validator's SOLVE checks keep a real adventure."""
+    plan["quest"]["stages"][1]["objectives"][0] = {
+        "id": "lighthouse-solve",
+        "kind": "SOLVE",
+        "adventureSlug": "the-dark-lighthouse-groups",
+        "label": "Power up the machine inside the lighthouse",
+    }
+    return plan
+
+
 def plan_from(quest_id=BASE, **extra):
     """A plan that reuses an authored quest unchanged, less its authored consequences."""
     source = copy.deepcopy(Quest.objects.get(slug=quest_id).source)
@@ -210,7 +222,7 @@ class TestObjectives:
         has(check(plan, families.a1), "quest.stages[0].objectives[0].answer", "SHAPE")
 
     def test_an_unknown_adventure(self, content, families):
-        plan = plan_from()
+        plan = with_solve(plan_from())
         plan["quest"]["stages"][1]["objectives"][0]["adventureSlug"] = "no-such-adventure"
         issues = check(plan, families.a1)
         has(issues, "quest.stages[1].objectives[0].adventureSlug", "ADVENTURE_UNAVAILABLE")
@@ -218,7 +230,7 @@ class TestObjectives:
     def test_an_adventure_for_another_band(self, content, families):
         Adventure.objects.filter(slug="the-dark-lighthouse-groups").update(age_bands=["EXPLORER"])
         has(
-            check(plan_from(), families.a1),
+            check(with_solve(plan_from()), families.a1),
             "quest.stages[1].objectives[0].adventureSlug",
             "ADVENTURE_UNAVAILABLE",
         )
@@ -229,7 +241,7 @@ class TestObjectives:
         )
         Location.objects.filter(pk=adventure.location_id).update(active=False)  # hidden
         has(
-            check(plan_from(), families.a1),
+            check(with_solve(plan_from()), families.a1),
             "quest.stages[1].objectives[0].adventureSlug",
             "DESTINATION_NOT_OPEN",
         )
@@ -272,9 +284,15 @@ class TestBandStart:
             source_session_id="test",
             created_at=timezone.now(),
         )
-        assert check(plan_from(), families.a1) == []  # open for this child
+        # Open for this child. (`with_solve` differs from the authored quest since OD-39, which
+        # is its own NOT_AUTHORED issue; only the destination matters here.)
+        assert not [
+            issue
+            for issue in check(with_solve(plan_from()), families.a1)
+            if issue.code == "DESTINATION_NOT_OPEN"
+        ]
         has(
-            validate_band_plan(plan_from(), "PATHFINDER", current_catalog_version()),
+            validate_band_plan(with_solve(plan_from()), "PATHFINDER", current_catalog_version()),
             "quest.stages[1].objectives[0].adventureSlug",
             "DESTINATION_NOT_OPEN",
         )

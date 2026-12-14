@@ -1,5 +1,6 @@
 export * from './abilities';
 export * from './breakables';
+export * from './carry';
 export * from './checkpoints';
 export * from './chests';
 export * from './collectibles';

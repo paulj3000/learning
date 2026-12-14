@@ -4,8 +4,8 @@
  *
  * - Source-controlled scenes (`SOURCE_LOCATION_MANIFESTS`): NPC placements (`npc:`), the
  *   scene's interactions (`TALK_TO` gives `npc:`, `DISCOVER` gives `discovery:`,
- *   `START_ADVENTURE` gives `adventure:`), and collectibles that record a world change
- *   (`world-change:`). An interaction on an entity or scenery item the scene holds names it; one
+ *   `START_ADVENTURE` gives `adventure:`, and `world-change:` for each world change that
+ *   adventure records), and collectibles that record a world change (`world-change:`). An interaction on an entity or scenery item the scene holds names it; one
  *   on a walk-in zone names the scene only (`entityId` null), since the guide marks entities.
  * - Places (`place:`): the graph node whose id is that Place, else the first node filed under it,
  *   with no entity (the Place itself is the objective).
@@ -23,9 +23,21 @@ import {
   type WorldGraph,
 } from '@lai/game-engine/navigation';
 import type { RegionBootstrap } from '../../../api/play/types';
+import { getAdventureTemplate } from '../../adventures/content';
 import type { ThreeLocationManifest } from '../../island-map/three/runtime/locationManifest';
 import { SOURCE_LOCATION_MANIFESTS } from '../../island-map/three/runtime/manifests';
 import { worldGraph } from './worldGraph';
+
+/** The world changes an adventure records on its way, in step order, once each. */
+function recordedChangeKeys(templateSlug: string): string[] {
+  const template = getAdventureTemplate(templateSlug);
+  if (!template) return [];
+  const keys = template.steps
+    .map((step) => step.presentation)
+    .filter((presentation) => presentation.kind === 'world-change')
+    .map((presentation) => presentation.payload.changeKey);
+  return [...new Set(keys)];
+}
 
 function row(
   subject: ObjectiveSubjectId,
@@ -68,6 +80,12 @@ export function manifestPlacements(
         rows.push(row(`discovery:${action.discoveryId}`, node.id, entityId));
       } else if (action.kind === 'START_ADVENTURE') {
         rows.push(row(`adventure:${action.templateSlug}`, node.id, entityId));
+        // A quest stage that completes on the world change every variant records (OD-39: a BUILD
+        // on BRIDGE_REPAIRED, not a SOLVE naming one bridge adventure) still points at the spot
+        // where that change is made.
+        for (const changeKey of recordedChangeKeys(action.templateSlug)) {
+          rows.push(row(`world-change:${changeKey}`, node.id, entityId));
+        }
       }
     }
     for (const item of manifest.collectibles) {

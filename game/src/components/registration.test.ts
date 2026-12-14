@@ -9,6 +9,7 @@ import {
 } from '../core/capabilities';
 import { abilitiesCapability } from './abilities';
 import { breakablesCapability } from './breakables';
+import { carryCapability } from './carry';
 import { checkpointsCapability } from './checkpoints';
 import { chestsCapability } from './chests';
 import type { GameplayRuntime } from './common';
@@ -105,6 +106,7 @@ describe('capability install order does not depend on the array order', () => {
     ...atmosphereCapabilities,
     spawnCapability,
     zonesCapability,
+    carryCapability,
   ] as unknown as readonly CapabilityDefinition<never, GameplayRuntime>[];
 
   function registryOf(definitions: readonly CapabilityDefinition<never, GameplayRuntime>[]) {

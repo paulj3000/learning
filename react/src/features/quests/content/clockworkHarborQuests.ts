@@ -9,10 +9,15 @@ import type { QuestDefinition } from '../types';
  * `islandQuests.ts` states:
  *
  * 1. Every objective must be satisfiable by content that exists today. The
- *    `SOLVE` objective names all three authored lighthouse variants, because
- *    which one a child is served depends on their Learning Profile
- *    (`resolveAdventureForSkillLevel`) - naming only one would leave a child
- *    who legitimately played a different variant unable to finish the quest.
+ *    island's adaptive entrance serves one of the three lighthouse variants by
+ *    Learning Profile level (`resolveAdventureForSkillLevel`: counting 1,
+ *    groups 3, two-step 5), and every variant records the same
+ *    `CLOCKWORK_LIGHTHOUSE_FIXED`. So `restart-the-machine` is a `BUILD` on
+ *    that world change, not a `SOLVE` naming one variant, which a child served
+ *    another variant could never complete (owner decision OD-39, 2026-12-14).
+ *    The key is protected (OD-41): only the three variants record it, through
+ *    the server's graded step, so a forged write cannot complete the stage.
+ *    `questReachability.test.ts` guards both rules for every quest.
  * 2. A branch never leads somewhere harder to leave than the path it skipped.
  *    The branch here lets a child who already lit the lighthouse - by walking
  *    into it and using the machine, before ever speaking to the Harbor Master
@@ -25,13 +30,13 @@ export const CLOCKWORK_HARBOR_QUESTS: QuestDefinition[] = [
     summary: 'Help the Harbor Master get the lighthouse turning again.',
     giverNpcId: 'harbor-master',
     /*
-      Every band, because all three difficulty variants together cover all
-      three bands: the counting variant is authored for SPROUT and PATHFINDER,
-      the grouping variant for PATHFINDER and EXPLORER, the two-step for
-      EXPLORER. A band listed here with no playable variant would be an offer
-      that cannot be completed.
+      PATHFINDER and EXPLORER: the bands of the SOLVE objective's adventure,
+      `the-dark-lighthouse-groups`. A band listed here with no playable
+      adventure would be an offer that cannot be completed. SPROUT was removed
+      by owner decision OD-38 (2026-12-14); the adventure is unchanged, and a
+      Sprout's progress already recorded is kept and stays in their journal.
     */
-    ageBands: ['SPROUT', 'PATHFINDER', 'EXPLORER'],
+    ageBands: ['PATHFINDER', 'EXPLORER'],
     prerequisites: [{ type: 'ALWAYS' }],
     entryStageId: 'hear-the-harbor-master-out',
     stages: [
@@ -60,9 +65,11 @@ export const CLOCKWORK_HARBOR_QUESTS: QuestDefinition[] = [
         title: 'Get the lighthouse machine running',
         objectives: [
           {
+            // The id is kept from the SOLVE it replaced (OD-39), so a recorded
+            // completion still names it.
             id: 'lighthouse-solve',
-            kind: 'SOLVE',
-            adventureSlug: 'the-dark-lighthouse-groups',
+            kind: 'BUILD',
+            changeKey: 'CLOCKWORK_LIGHTHOUSE_FIXED',
             label: 'Power up the machine inside the lighthouse',
           },
         ],
