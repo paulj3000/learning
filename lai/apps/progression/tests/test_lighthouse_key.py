@@ -162,3 +162,12 @@ def test_playing_pays_no_world_change_reward(a):
     assert rows(child).exists()
     paid = [g.rule for g in GrantedRule.objects.filter(child=child).select_related("rule")]
     assert not [rule.rule_id for rule in paid if (rule.trigger or {}).get("type") == "WORLD_CHANGE"]
+
+
+def test_the_play_helper_refuses_a_stop_that_is_not_an_authored_step(a):
+    """A misspelt `stop_before` fails loudly before playing anything, rather than quietly
+    playing the adventure to its end."""
+    client, child = a
+    with pytest.raises(AssertionError, match="not an authored step"):
+        play(client, child, "the-dark-lighthouse-groups", stop_before=STEP + "-typo")
+    assert not AdventureSession.objects.filter(child=child).exists()
