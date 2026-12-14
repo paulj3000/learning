@@ -354,4 +354,18 @@ describe('AdventureEntryGate (LAI-ADV-LIFECYCLE-01b)', () => {
     expect(await screen.findByTestId('played')).toHaveTextContent(/^start:/);
     expect(api.decide).toHaveBeenCalledTimes(1);
   });
+
+  it('a failed automatic start on a new adventure offers Try again, which starts it (no dead end)', async () => {
+    const decide = vi
+      .fn<AdventureEntryApi['decide']>()
+      .mockRejectedValueOnce(new ApiError('network'))
+      .mockResolvedValueOnce(decided(entryFor(SLUG, 'IN_PROGRESS', 'session-new'), 'session-new'));
+    const api = fakeApi(entryFor(SLUG, 'NEW'), { decide });
+    renderGate(api);
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId('played')).toHaveTextContent(/^start:session-new/);
+    expect(decide).toHaveBeenCalledTimes(2);
+    // The same start, so the server can answer a lost first response as a replay.
+    expect(decide.mock.calls[0]![2].requestId).toBe(decide.mock.calls[1]![2].requestId);
+  });
 });

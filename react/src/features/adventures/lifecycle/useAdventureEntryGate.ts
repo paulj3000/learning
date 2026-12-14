@@ -131,7 +131,11 @@ export function useAdventureEntryGate(options: UseAdventureEntryGateOptions): Ad
           kind: 'failed',
           reason,
           retry: () => {
-            if (entry) setPhase({ kind: 'choosing', entry, changed: false });
+            // A question the child was asked is asked again. A NEW adventure was never a
+            // question (it starts at once), so read the state again: it starts again with the
+            // same request id, or asks if the first start did land.
+            if (entry && entry.state !== 'NEW')
+              setPhase({ kind: 'choosing', entry, changed: false });
             else setLoadToken((token) => token + 1);
           },
         });
