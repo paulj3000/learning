@@ -218,7 +218,7 @@ section only summarises them.
 | #425 local load test, fake provider | Merged (`41a2a938`) | none |
 | #434 Question Studio worker privacy review and back-off | Merged (`7abcf729`); released by the owner (owner-reported 2026-12-13, not agent-verified; OD-28) | none |
 | The four #379 retry notes | Fixed or documented by #394 | none |
-| AI-FU-1 (LAI-CORE-T67, the Bedrock runbook, #265) | LAI-09 to confirm whether AI-17 depends on it | none |
+| AI-FU-1 (LAI-CORE-T67, the Bedrock runbook, #265) | AI-17's code does not depend on it (LAI-09, #463); two owner-gated steps overlap | Price settings; Gate A tuning (readiness section 6) |
 | Budget, breaker and alarm thresholds | Pilot defaults | Tune at Gate A with an authorized live run |
 | Response cache | Off by default | Decide for the pilot |
 | Card acceptance | Development Complete | Owner acceptance |
