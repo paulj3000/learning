@@ -1,8 +1,9 @@
 # Adventure entry: one gate for resume, start over and play again
 
 Status: Proposed with LAI-ADV-LIFECYCLE-01b (owner directive 2026-12-14). The section "Entry and
-navigation" of ADR-085 (drafted by LAI-09 for LAI-ADV-LIFECYCLE-01) carries the decision; this page
-is the working reference. Django is authoritative for sessions and completion
+navigation" of the adventure lifecycle ADR (drafted by LAI-09 for LAI-ADV-LIFECYCLE-01, with its
+number registered in LAI-ADV-LIFECYCLE-01a) carries the decision; this page is the working
+reference. Django is authoritative for sessions and completion
 (LAI-ADV-LIFECYCLE-01a, entry contract v1).
 
 ## The rule

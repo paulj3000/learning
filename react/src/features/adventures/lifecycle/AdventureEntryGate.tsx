@@ -66,8 +66,8 @@ const LINE_FOR: Record<EntryDialogMode, { id: string; text: string }> = {
 };
 
 /**
- * LAI-ADV-LIFECYCLE-01b: the one entry gate every adventure goes through (ADR-085, entry and
- * navigation). It reads Django's entry state, asks the child when there is something to ask, and
+ * LAI-ADV-LIFECYCLE-01b: the one entry gate every adventure goes through (the adventure lifecycle
+ * ADR's entry and navigation section, LAI-ADV-LIFECYCLE-01). It reads Django's entry state, asks the child when there is something to ask, and
  * mounts `children` only once the child's choice is granted, inside `AdventureEntryContext`.
  *
  * Nothing changes until the child chooses: Go Back, Escape and the browser's Back button leave
