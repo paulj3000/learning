@@ -1,7 +1,7 @@
 # AI-08 Treasure Rush AI pilot: design and test plan
 
 - **Status:** Planning document, not a decision. Draft for review; not owner accepted.
-- **Last reviewed:** 2026-12-14, traced against `main` `4fa1fcf0`.
+- **Last reviewed:** 2026-12-14, traced against `main` `4fa1fcf0`; revised for LAI-09's #468 review (null v3 fields, the session seed, spots proved on both sides).
 - Agent: LAI-10. Card: LAI-AI-08 (`wdpMbxTK`). Reviewer: LAI-09.
 - **Authority:** owner decision OD-36 (recorded at `d6acb6b7` on `claude/happy-hopper-nfj7c3`):
   LAI-10 may write this plan as documentation only. **OD-5 stands: no AI-08 pilot code** until its
@@ -73,8 +73,10 @@ what `decide()` returns today.
      model_call_spent=called)` (G1, G2);
   3. `variant = route_variants.route_variant(child, realm_id=..., quest_id=...,
      pacing=pace.pacing if pace else None)`;
-  4. assemble v3 (`contracts_v3`), validate it, and on any failure fall back to the v1 decision
-     with the v3 fields absent.
+  4. assemble v3 (`contracts_v3`) and validate it with `validate_decision_v3`. On any failure,
+     fall back to the v1 decision with `pacing`, `hintOffer` and `routeVariant` **present and
+     null**. The v2 and v3 validators require those keys (`_strict_keys` gives "is required"),
+     and a `DISABLED` decision carries them as null anyway (LAI-09 on #468).
 - **View:** a new path, `POST children/<id>/adventure/director/v3/`, on `ChildScopedAPIView`
   (cross-family is 404). The v1 path and its clients are unchanged. A new path is preferred to
   negotiating on one URL, so that a v1 client can never receive v3 fields.
@@ -104,10 +106,22 @@ in `crocodile_creek_layout.py`. The design that fits both rules:
 - **Authored alternatives in the layout manifest.** Per chest, a short list of alternative spots
   written beside `SPOTS`, each proven by a layout test to be in bounds, reachable on the non-jump
   route, clear of other objects, and on the same stage. A bump of `LAYOUT_VERSION`.
-- **Chosen by code from a seed.** The spot is a deterministic function of the child's session
-  seed and the chest id, so a replay varies and the same seed reproduces it. No model is involved
-  (G4), and the choice never depends on ability, so a child who needs support is never sent
-  further.
+- **Chosen by code from a seed.** The spot is a deterministic function of a session seed and
+  the chest id, so a replay varies and the same seed reproduces it. No model is involved (G4),
+  and the choice never depends on ability, so a child who needs support is never sent further.
+- **The seed must be added; there is none today** (traced at `4fa1fcf0`). `AdventureSession`
+  has no seed field. The only seed is `ChallengeAttempt.seed`, chosen by the server per chest
+  challenge (`game_sessions/play.py` `issue_chest_challenge`, "never by the client"). P3 adds a
+  server-chosen session seed: written once when the region session starts, never accepted from
+  the client, never reshuffled on resume. It is an additive migration, so it needs review like
+  any schema change.
+- **Proved on both sides.** The server writes the layout into the region's `scene.layout`
+  (`regions/treasure_rush_seed.py` `upgrade_cove_layout`, from `treasure_cove_layout.py`), and
+  the client reads that (`region-play/regionLayout.ts`). The JSON snapshot
+  `treasure_cove_layout.json` is what client tests and fixtures use. Each alternative spot is
+  proved against the seeded server rows (the `TreasureChest` placements `treasure_rush_seed.py`
+  writes) and against the client's parsed layout, so the two cannot disagree. The creek is the
+  same, through `crocodile_creek_seed.py` and `crocodile_creek_layout.py`.
 - **Off by flag.** With the flag off, every chest is at its current spot.
 
 This needs owner question A (section 6) before any design detail is fixed, because it changes a
@@ -154,7 +168,7 @@ the owner (CLAUDE.md testing rules).
 
 | Id | Test | Proves |
 |---|---|---|
-| T8-1 | With every flag off, `compose` equals `decide()` for a matrix of signals, and the v1 view is byte-identical | Flags off changes nothing (G3) |
+| T8-1 | With every flag off, for a matrix of signals: `compose`'s v1 fields equal `decide()`, its `pacing`, `hintOffer` and `routeVariant` are null, it passes `validate_decision_v3`, and the v1 view is byte-identical | Flags off changes nothing (G3) |
 | T8-2 | `run_turn` counted over flags × candidates × evidence × first-call outcome: at most one per signal (the #461 matrix, through `compose`) | G1 |
 | T8-3 | A composer that omits `model_call_spent` fails (signature test kept) | G2 |
 | T8-4 | Every failure (kill switch, budget, breaker open, timeout, malformed output, Guardrail, provider error) gives a valid decision with authored components and play continues | Deterministic fallback |
@@ -163,7 +177,8 @@ the owner (CLAUDE.md testing rules).
 | T8-7 | A model reply naming a component, variant or spot outside the closed set is refused and the default is used | G4 |
 | T8-8 | Two profiles differ in question target, pacing and variant offer as in section 3.8 | Distinct profiles |
 | T8-9 | Two seeds give different spots, each passing the layout proof; the same seed reproduces them | Replay variation |
-| T8-10 | Layout proof for every alternative spot: in bounds, reachable on the non-jump route, no overlap, same stage | Accessible route |
+| T8-10 | Layout proof for every alternative spot, on the seeded server rows (`treasure_rush_seed.py`, `crocodile_creek_seed.py`) and on the client's parsed layout (`regionLayout.ts`, from the snapshot): in bounds, reachable on the non-jump route, no overlap, same stage, and both sides agree | Accessible route |
+| T8-10a | The session seed is chosen by the server, a client-posted seed is ignored, and resuming a session keeps it | Seed integrity |
 | T8-11 | `GENTLER` and `SUPPORT_IN_PLACE` never offer a variant or a further spot | No detour for support |
 | T8-12 | No decision field is a duration, countdown or stop; the host test shows no modal and no input lock | No time pressure, G5 |
 | T8-13 | Pip's placement is unchanged after any decision or hint | No following Pip |
@@ -189,7 +204,9 @@ the owner's answer to question A.
 
 - **A. Variable treasure locations.** Is an authored list of alternative spots in the layout
   manifest, chosen by session seed and proven reachable, acceptable before LAI-0805's ADR? Or do
-  locations wait for that ADR?
+  locations wait for that ADR? LAI-09's reading (#468 review): alternatives kept in the code
+  layouts do not strictly need that ADR, because Django does not administer them. It is still
+  the owner's call, and it includes the additive session-seed field (section 3.4).
 - **B. Pilot flags.** Which of model choice, pacing and route variants to turn on for the pilot,
   and in which environment. The realm allowlist would be `treasure-rush` only.
 - **C. Question pools.** Who authors the cove's and creek's math pools in Question Studio, and
