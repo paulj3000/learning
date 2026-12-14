@@ -9,7 +9,9 @@ import {
   type PlatformingSettingValue,
 } from './manifestForSetting';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { arrivalCheckpoint } from './arrival';
+import { readArrivalFrom } from './arrivalLink';
 import styles from '../../WorldView.module.css';
 import { ThreeGameContainer } from '../ThreeGameContainer';
 import { WorldStage } from '../WorldStage';
@@ -31,7 +33,7 @@ import { listQuestStates } from '../../../quests/api';
 import { getQuestDefinition } from '../../../quests/content';
 import { getCompanionProfile } from '../../../island/api';
 import type { AgeBandValue } from '../../../child-profile/constants';
-import { isGuidedBand } from '@lai/game-engine/navigation';
+import { ARRIVAL_FROM_PARAM, isGuidedBand } from '@lai/game-engine/navigation';
 import {
   createLocationEngine,
   DEFAULT_LOCATION_ENGINE_DEPS,
@@ -58,6 +60,7 @@ import {
   zoneEnterMessage,
 } from './manifestBindings';
 import { WorldActionPanel } from './WorldActionPanel';
+import { altNavTarget, portalHref } from './portals';
 import { signText } from './signCopy';
 import type { AnyGameplayEvent } from '@lai/game-engine/contracts';
 import {
@@ -89,6 +92,11 @@ import {
   type SprintModePreference,
   type CameraMode,
 } from '@lai/game-engine/camera';
+import {
+  loadGuidancePreference,
+  saveGuidancePreference,
+  type GuidancePreference,
+} from '@lai/game-engine/navigation';
 import type { PlayerAvatarModel } from '../playerAvatarCatalog';
 import type { LoadedModel } from './extensionRegistry';
 
@@ -278,6 +286,9 @@ export function ThreeLocationWorldView({
   // ADR-077 decision 5: the latest checkpoint saved this visit, where a scene rebuilt for a new
   // visit setting puts the child (never further back than they were).
   const [visitCheckpointId, setVisitCheckpointId] = useState<string | undefined>(undefined);
+  // NAV-ENGINE-04b: `?from=<regionId>` when a portal from another scene brought the child here.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const arrivalFrom = readArrivalFrom(searchParams, regionId);
   // ADR-077 decision 5: the pick made with the in-world control, when the host does not keep one.
   const [ownVisitChoice, setOwnVisitChoice] = useState<PlatformingSettingValue | undefined>(
     undefined,
@@ -322,6 +333,14 @@ export function ThreeLocationWorldView({
   // GitHub #221: guidance toward the next activity, only where the manifest opts in.
   const guidanceOn = readyManifest?.guidance?.nextActivity === true;
   const [guideTarget, setGuideTarget] = useState<string | null>(null);
+  // NAV-ENGINE-03c: the child's own guidance choice on this device ("default" follows the band).
+  const [guidancePreference, setGuidancePreferenceState] = useState<GuidancePreference>(() =>
+    loadGuidancePreference(childId),
+  );
+  const chooseGuidancePreference = (preference: GuidancePreference) => {
+    setGuidancePreferenceState(preference);
+    saveGuidancePreference(childId, preference);
+  };
   const guide = useMemo(
     () =>
       guidanceOn && engine
@@ -331,9 +350,10 @@ export function ThreeLocationWorldView({
               setGuideTarget(shown ? entityId : null);
             },
             pulse: (seconds?: number) => engine.guide?.pulse(seconds),
+            preference: guidancePreference,
           }
         : null,
-    [guidanceOn, engine],
+    [guidanceOn, engine, guidancePreference],
   );
   const guideBearing = useCallback(() => engineRef.current?.guide?.bearing() ?? null, []);
   /*
@@ -570,7 +590,40 @@ export function ThreeLocationWorldView({
     checkpoint lands, so the first thing the region tells them is where they
     are rather than what to do.
   */
-  const returningCheckpointId = snapshot?.startCheckpointId;
+  /*
+    NAV-ENGINE-04b: a child who came through a portal arrives beside the door back to where they
+    came from, ahead of a saved checkpoint (`arrival.ts`). Once that checkpoint is saved the
+    `from` parameter is dropped; until then a refresh arrives at the same place.
+  */
+  const portalArrivalId = useMemo(() => {
+    if (!manifest || !snapshot || !arrivalFrom) return undefined;
+    const arrival = arrivalCheckpoint(manifest, arrivalFrom, snapshot.startCheckpointId);
+    return arrival.reason === 'portal' ? arrival.checkpoint.id : undefined;
+  }, [manifest, snapshot, arrivalFrom]);
+  const savedArrival = useRef<string | null>(null);
+  useEffect(() => {
+    if (!portalArrivalId) return;
+    setVisitCheckpointId(portalArrivalId);
+    const key = `${childId}:${regionId}:${portalArrivalId}`;
+    if (savedArrival.current === key) return;
+    savedArrival.current = key;
+    void pendingWrites
+      .track(saveCheckpoint(childId, portalArrivalId))
+      .then(() =>
+        setSearchParams(
+          (previous) => {
+            const next = new URLSearchParams(previous);
+            next.delete(ARRIVAL_FROM_PARAM);
+            return next;
+          },
+          { replace: true },
+        ),
+      )
+      .catch(() => undefined);
+  }, [childId, regionId, portalArrivalId, pendingWrites, setSearchParams]);
+
+  const returningCheckpointId =
+    portalArrivalId || visitCheckpointId ? undefined : snapshot?.startCheckpointId;
   useEffect(() => {
     if (!manifest || !returningCheckpointId) return;
     const message = checkpointToast(manifest, 'returning', returningCheckpointId);
@@ -660,7 +713,7 @@ export function ThreeLocationWorldView({
 
   // Read when the scene is (re)built: the first build uses the saved one; a rebuild for a new
   // visit setting uses the latest checkpoint reached this visit.
-  const startCheckpointId = visitCheckpointId ?? snapshot.startCheckpointId;
+  const startCheckpointId = visitCheckpointId ?? portalArrivalId ?? snapshot.startCheckpointId;
   const openBinding = claimed
     ? manifest.extensions.find((binding) => binding.extensionId === claimed.extensionId)
     : undefined;
@@ -755,6 +808,30 @@ export function ThreeLocationWorldView({
       ))}
     </fieldset>
   ) : null;
+  // NAV-ENGINE-03c: where the scene offers guidance, the child (or a grown-up) chooses how much.
+  const guidanceSetting = guide ? (
+    <fieldset className={styles.cameraSetting}>
+      <legend>Show the way to my next goal</legend>
+      {(
+        [
+          ['default', 'Usual for me'],
+          ['on', 'Always show'],
+          ['off', 'Do not show'],
+        ] as const
+      ).map(([preference, label]) => (
+        <label key={preference} className={styles.cameraSettingOption}>
+          <input
+            type="radio"
+            name="guidance"
+            value={preference}
+            checked={guidancePreference === preference}
+            onChange={() => chooseGuidancePreference(preference)}
+          />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  ) : null;
   const gameplayMenus: GameplayMenu[] = [
     {
       id: 'explore',
@@ -799,7 +876,7 @@ export function ThreeLocationWorldView({
         </>
       ),
     },
-    ...(cameraSetting || sprintSetting
+    ...(cameraSetting || sprintSetting || guidanceSetting
       ? [
           {
             id: 'settings',
@@ -810,6 +887,7 @@ export function ThreeLocationWorldView({
               <>
                 {cameraSetting}
                 {sprintSetting}
+                {guidanceSetting}
               </>
             ),
           },
@@ -956,6 +1034,7 @@ export function ThreeLocationWorldView({
           onDismiss={() => setOpenInteraction(null)}
           onDiscovered={() => void refreshWorld()}
           regionId={manifest.regionId}
+          preloadScene={assets?.preloadScene}
         />
       ) : null}
       {/*
@@ -1019,7 +1098,9 @@ export function sceneExit(
 ): { href: string; label: string } | null {
   const { to, label } = manifest.copy.altNav;
   if (!to || LEGACY_HARBOR_LABEL.test(label)) return null;
-  const href = safeReturnPath(childId, `${portalPath(childId, { kind: 'island-explorer' })}/${to}`);
+  // NAV-ENGINE-04: the scene's own exit leaves through its typed portal, like every other.
+  const target = altNavTarget(to);
+  const href = target ? safeReturnPath(childId, portalHref(childId, target)) : null;
   if (!href) return null;
   const scenePath = portalPath(childId, { kind: 'area', regionId: manifest.regionId });
   const covered = standardExits({ childId, pathname: scenePath }).some(

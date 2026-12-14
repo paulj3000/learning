@@ -55,9 +55,9 @@
           "nextStageId": "bridge-stands-again",
           "objectives": [
             {
-              "adventureSlug": "repair-the-moonlight-bridge",
+              "changeKey": "BRIDGE_REPAIRED",
               "id": "bridge-solve-adventure",
-              "kind": "SOLVE",
+              "kind": "BUILD",
               "label": "Finish the bridge repair with Pip"
             },
             {
@@ -95,11 +95,10 @@
     },
     {
       "ageBands": [
-        "PATHFINDER",
-        "EXPLORER"
+        "PATHFINDER"
       ],
       "completion": {
-        "journalNote": "Your story sits on Keeper Quill's shelf, with your name on it.",
+        "journalNote": "Your very own story sits on Keeper Quill's shelf.",
         "setsNpcMemoryFlags": [
           {
             "flags": [
@@ -669,7 +668,6 @@
     },
     {
       "ageBands": [
-        "SPROUT",
         "PATHFINDER",
         "EXPLORER"
       ],
@@ -740,9 +738,9 @@
           "nextStageId": "the-lamp-turns-again",
           "objectives": [
             {
-              "adventureSlug": "the-dark-lighthouse-groups",
+              "changeKey": "CLOCKWORK_LIGHTHOUSE_FIXED",
               "id": "lighthouse-solve",
-              "kind": "SOLVE",
+              "kind": "BUILD",
               "label": "Power up the machine inside the lighthouse"
             }
           ],

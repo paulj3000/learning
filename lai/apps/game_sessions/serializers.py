@@ -11,6 +11,7 @@ from apps.catalog.models import LearningObjective
 from apps.education.challenges import public_challenge
 from apps.education.models import SkillEvidence
 from apps.question_studio.selection import bank_hints
+from apps.quests.engine import objective_subject
 from apps.regions.puzzles import MAX_HINTS as MAX_PUZZLE_HINTS
 from apps.users.serializers import ChildProfileSerializer
 
@@ -253,6 +254,11 @@ class QuestEntrySerializer(serializers.Serializer):
                             "label": objective.get("label", ""),
                             "optional": bool(objective.get("optional", False)),
                             "complete": objective.get("id") in done,
+                            "subject": objective_subject(
+                                objective,
+                                getattr(entry, "owned_item_ids", frozenset()),
+                                complete=objective.get("id") in done,
+                            ),
                         }
                         for objective in stage.get("objectives", [])
                     ],

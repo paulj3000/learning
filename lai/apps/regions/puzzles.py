@@ -28,10 +28,11 @@ the client reads them where it always has. `MOVED_TO_DIALOGUE` names them; a new
 still carries one is refused.
 """
 
+import copy
 import re
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from apps.users.models import AgeBand
@@ -87,6 +88,53 @@ def _int(item: dict, key: str, low: int, high: int, problems: list[str], where: 
 MOVED_TO_DIALOGUE = ("intro", "completeMessage", "scienceNote")
 
 
+def _submission_schema(**fields: dict) -> dict:
+    """A closed submission shape in the `apps.core.content_schema` subset (ADR-082, EML-02)."""
+    return {
+        "type": "object",
+        "properties": fields,
+        "required": sorted(fields),
+        "additionalProperties": False,
+    }
+
+
+_IDS = {"type": "array", "items": {"type": "string"}}
+#: id -> id or id -> count. The subset cannot type a map's values; the grader checks them.
+_MAP = {"type": "object"}
+_VARIANT = {"type": "string"}
+
+# Each kind's submission (ADR-082, EML-02). Its grader refuses any key outside the schema's
+# properties, and its descriptor publishes the same schema, so the two cannot drift apart. The
+# schema states shape only: the grader still decides validity against the band parameters.
+OBSERVE_SUBMISSION_SCHEMA = _submission_schema(observed=_IDS)
+PLATFORM_SUBMISSION_SCHEMA = _submission_schema(placements=_MAP)
+VALVE_SUBMISSION_SCHEMA = _submission_schema(sequence=_IDS)
+NO_SUBMISSION_SCHEMA = _submission_schema()
+CHOOSE_SUBMISSION_SCHEMA = _submission_schema(variantId=_VARIANT, choice={"type": "string"})
+ORDER_SUBMISSION_SCHEMA = _submission_schema(variantId=_VARIANT, order=_IDS)
+ROUTE_SUBMISSION_SCHEMA = _submission_schema(
+    variantId=_VARIANT,
+    moves={"type": "array", "items": {"type": "string", "enum": ["E", "N", "S", "W"]}},
+)
+SORT_SUBMISSION_SCHEMA = _submission_schema(variantId=_VARIANT, placements=_MAP)
+SHARE_SUBMISSION_SCHEMA = _submission_schema(variantId=_VARIANT, counts=_MAP)
+
+
+def _keys(schema: dict) -> frozenset[str]:
+    return frozenset(schema["properties"])
+
+
+OBSERVE_SUBMISSION = _keys(OBSERVE_SUBMISSION_SCHEMA)
+PLATFORM_SUBMISSION = _keys(PLATFORM_SUBMISSION_SCHEMA)
+VALVE_SUBMISSION = _keys(VALVE_SUBMISSION_SCHEMA)
+NO_SUBMISSION = _keys(NO_SUBMISSION_SCHEMA)
+CHOOSE_SUBMISSION = _keys(CHOOSE_SUBMISSION_SCHEMA)
+ORDER_SUBMISSION = _keys(ORDER_SUBMISSION_SCHEMA)
+ROUTE_SUBMISSION = _keys(ROUTE_SUBMISSION_SCHEMA)
+SORT_SUBMISSION = _keys(SORT_SUBMISSION_SCHEMA)
+SHARE_SUBMISSION = _keys(SHARE_SUBMISSION_SCHEMA)
+
+
 def _common(params: dict, problems: list[str], where: str, allowed: set[str]) -> None:
     for key in MOVED_TO_DIALOGUE:
         if key in params:
@@ -122,7 +170,7 @@ def _list_of_ids(submission: dict, key: str) -> list[str]:
     return value
 
 
-def _closed(submission: object, keys: set[str]) -> dict:
+def _closed(submission: object, keys: frozenset[str]) -> dict:
     if not isinstance(submission, dict) or set(submission) - keys:
         raise InvalidSubmission
     return submission
@@ -140,7 +188,7 @@ def _observe_problems(params: dict, where: str) -> list[str]:
 
 
 def _observe_grade(params: dict, submission: object) -> bool:
-    observed = _list_of_ids(_closed(submission, {"observed"}), "observed")
+    observed = _list_of_ids(_closed(submission, OBSERVE_SUBMISSION), "observed")
     return set(observed) == {feature["id"] for feature in params["features"]}
 
 
@@ -168,7 +216,7 @@ def _platform_problems(params: dict, where: str) -> list[str]:
 
 
 def _platform_grade(params: dict, submission: object) -> bool:
-    placements = _closed(submission, {"placements"}).get("placements")
+    placements = _closed(submission, PLATFORM_SUBMISSION).get("placements")
     if not isinstance(placements, dict) or not all(
         isinstance(key, str) and isinstance(value, str) for key, value in placements.items()
     ):
@@ -237,7 +285,7 @@ def solve_valves(params: dict) -> list[str] | None:
 
 
 def _valve_grade(params: dict, submission: object) -> bool:
-    sequence = _list_of_ids(_closed(submission, {"sequence"}), "sequence")
+    sequence = _list_of_ids(_closed(submission, VALVE_SUBMISSION), "sequence")
     if set(sequence) - {valve["id"] for valve in params["valves"]}:
         raise InvalidSubmission
     return simulate_valves(params, sequence) == params["goal"]
@@ -261,19 +309,12 @@ def _return_problems(params: dict, where: str) -> list[str]:
 
 
 def _no_answer(params: dict, submission: object) -> bool:
-    _closed(submission, set())
+    _closed(submission, NO_SUBMISSION)
     return True
 
 
 # --- CHOOSE_ANSWER and ORDER_SEQUENCE: pick one answer, or put items in order (FPV, design 5) -----
 
-PRESENTATIONS = {
-    PuzzleKind.CHOOSE_ANSWER: {"PLATFORMS", "SAMPLES", "SHAPES", "PATHS", "CRYSTALS", "CARDS"},
-    PuzzleKind.ORDER_SEQUENCE: {"SWITCHES", "CRYSTALS", "STORY", "PATH", "MAP_PIECES"},
-    PuzzleKind.NAVIGATE_ROUTE: {"MAP", "GRID", "TRAIL"},
-    PuzzleKind.SORT_ITEMS: {"BINS", "SHELVES", "NESTS"},
-    PuzzleKind.SHARE_ITEMS: {"CHESTS", "BASKETS", "BARRELS"},
-}
 SUBJECTS = {"MATHEMATICS", "EARTH_SCIENCE", "LIFE_SCIENCE", "LITERACY", "LOGIC"}
 SYMBOLS = {"circle", "square", "triangle", "star", "diamond", "hexagon", "heart", "moon"}
 MAX_VARIANTS = 8
@@ -413,7 +454,7 @@ def _variant(params: dict, submission: dict) -> dict:
 
 
 def _choose_grade(params: dict, submission: object) -> bool:
-    data = _closed(submission, {"variantId", "choice"})
+    data = _closed(submission, CHOOSE_SUBMISSION)
     variant = _variant(params, data)
     choice = data.get("choice")
     if not isinstance(choice, str) or choice not in {o["id"] for o in variant["options"]}:
@@ -422,7 +463,7 @@ def _choose_grade(params: dict, submission: object) -> bool:
 
 
 def _order_grade(params: dict, submission: object) -> bool:
-    data = _closed(submission, {"variantId", "order"})
+    data = _closed(submission, ORDER_SUBMISSION)
     variant = _variant(params, data)
     order = _list_of_ids(data, "order")
     if sorted(order) != sorted(item["id"] for item in variant["items"]):
@@ -539,7 +580,7 @@ def _route_problems(params: dict, where: str) -> list[str]:
 
 
 def _route_grade(params: dict, submission: object) -> bool:
-    data = _closed(submission, {"variantId", "moves"})
+    data = _closed(submission, ROUTE_SUBMISSION)
     variant = _variant(params, data)
     moves = data.get("moves")
     if (
@@ -585,7 +626,7 @@ def _sort_problems(params: dict, where: str) -> list[str]:
 
 
 def _sort_grade(params: dict, submission: object) -> bool:
-    data = _closed(submission, {"variantId", "placements"})
+    data = _closed(submission, SORT_SUBMISSION)
     variant = _variant(params, data)
     placements = data.get("placements")
     bins = {b["id"] for b in variant["bins"]}
@@ -626,7 +667,7 @@ def _share_problems(params: dict, where: str) -> list[str]:
 
 
 def _share_grade(params: dict, submission: object) -> bool:
-    data = _closed(submission, {"variantId", "counts"})
+    data = _closed(submission, SHARE_SUBMISSION)
     variant = _variant(params, data)
     counts = data.get("counts")
     targets = {c["id"]: c["target"] for c in variant["containers"]}
@@ -642,24 +683,149 @@ def _share_grade(params: dict, submission: object) -> bool:
     return all(counts.get(cid, 0) == target for cid, target in targets.items())
 
 
+#: Every kind's band parameters are at version 1 today. Future rule, not built yet: a change of
+#: shape bumps that kind's `config_schema_version` and adds a pure upgrade, so a pinned older
+#: revision still grades.
+CONFIG_SCHEMA_VERSION = 1
+#: The version of the descriptor format itself (semver): a new optional field is a minor bump; a
+#: renamed or removed field is a major one.
+DESCRIPTOR_VERSION = "1.0.0"
+SKILL_REQUIRED, SKILL_OPTIONAL, SKILL_NONE = "required", "optional", "none"
+#: The panel route: every kind can be completed with the large buttons, for equal credit (ADR-076).
+PANEL = "PANEL"
+#: The engine capability a gameplay commit needs (`game/src/components/targetCommits.ts`).
+TARGETS_CAPABILITY = "gameplay.targets"
+QUIZ_COMMITS = frozenset({PANEL, "LAND", "BOUNCE", "BUMP"})
+
+
 @dataclass(frozen=True)
 class PuzzleRules:
+    """One mechanic kind: its rules (validate, grade) and its declared descriptor (ADR-082, EML-02).
+
+    The descriptor fields describe what the code already does; nothing reads them to grade. They
+    are exported read-only by `describe`, and the module-level kind sets below are derived from
+    them, so there is one declaration per kind.
+    """
+
     band_problems: Callable[[dict, str], list[str]]
     grade: Callable[[dict, object], bool]
+    submission_schema: dict = field(default_factory=lambda: NO_SUBMISSION_SCHEMA)
+    skill_rule: str = SKILL_NONE
+    variants: bool = False
+    presentations: frozenset[str] = frozenset()
+    #: How a child can commit an answer: the panel always; gameplay commits where the client has
+    #: them (`AreaPuzzleLayer`). Analytics only, like `commitMethod` (ADR-076).
+    commit_methods: frozenset[str] = frozenset({PANEL})
+    engine_capabilities: frozenset[str] = frozenset()
+    #: Band keys that bind a list of objects (`[{"id": ...}]`) to this puzzle's placements.
+    entity_lists: tuple[str, ...] = ()
+    #: Band keys that map ids to this puzzle's placements (`{id: placement}`).
+    entity_maps: tuple[str, ...] = ()
+    #: Asset role -> how many approved assets fill it. Empty for every kind until the asset slot
+    #: vocabulary exists (#300); constraints join the count then.
+    asset_slots: tuple[tuple[str, int], ...] = ()
+    #: Band config paths the bootstrap must withhold. Empty for every kind: no authored puzzle
+    #: needs a secret answer (module docstring). Must be enforced before generated puzzles.
+    secret_fields: tuple[str, ...] = ()
+    config_schema_version: int = CONFIG_SCHEMA_VERSION
+    #: "skill" records skill evidence (a graded concept); "accomplishment" never does.
+    evidence: str = "accomplishment"
+
+    @property
+    def submission_keys(self) -> frozenset[str]:
+        return _keys(self.submission_schema)
+
+
+def _quiz(band_problems, grade, submission_schema, presentations, **entities) -> PuzzleRules:
+    return PuzzleRules(
+        band_problems,
+        grade,
+        submission_schema=submission_schema,
+        skill_rule=SKILL_REQUIRED,
+        variants=True,
+        presentations=frozenset(presentations),
+        commit_methods=QUIZ_COMMITS,
+        engine_capabilities=frozenset({TARGETS_CAPABILITY}),
+        evidence="skill",
+        **entities,
+    )
 
 
 RULES: dict[str, PuzzleRules] = {
-    PuzzleKind.OBSERVE_FEATURES: PuzzleRules(_observe_problems, _observe_grade),
-    PuzzleKind.PLACE_PLATFORMS: PuzzleRules(_platform_problems, _platform_grade),
-    PuzzleKind.VALVE_SEQUENCE: PuzzleRules(_valve_problems, _valve_grade),
-    PuzzleKind.COLLECT_OBJECT: PuzzleRules(_collect_problems, _no_answer),
-    PuzzleKind.RETURN_TO_NPC: PuzzleRules(_return_problems, _no_answer),
-    PuzzleKind.CHOOSE_ANSWER: PuzzleRules(_choose_problems, _choose_grade),
-    PuzzleKind.ORDER_SEQUENCE: PuzzleRules(_order_problems, _order_grade),
-    PuzzleKind.NAVIGATE_ROUTE: PuzzleRules(_route_problems, _route_grade),
-    PuzzleKind.SORT_ITEMS: PuzzleRules(_sort_problems, _sort_grade),
-    PuzzleKind.SHARE_ITEMS: PuzzleRules(_share_problems, _share_grade),
+    PuzzleKind.OBSERVE_FEATURES: PuzzleRules(
+        _observe_problems, _observe_grade, submission_schema=OBSERVE_SUBMISSION_SCHEMA
+    ),
+    PuzzleKind.PLACE_PLATFORMS: PuzzleRules(
+        _platform_problems,
+        _platform_grade,
+        submission_schema=PLATFORM_SUBMISSION_SCHEMA,
+        skill_rule=SKILL_OPTIONAL,
+        entity_lists=("stones", "slots"),
+        evidence="skill",
+    ),
+    PuzzleKind.VALVE_SEQUENCE: PuzzleRules(
+        _valve_problems,
+        _valve_grade,
+        submission_schema=VALVE_SUBMISSION_SCHEMA,
+        skill_rule=SKILL_OPTIONAL,
+        entity_lists=("valves",),
+        evidence="skill",
+    ),
+    PuzzleKind.COLLECT_OBJECT: PuzzleRules(
+        _collect_problems, _no_answer, submission_schema=NO_SUBMISSION_SCHEMA
+    ),
+    PuzzleKind.RETURN_TO_NPC: PuzzleRules(
+        _return_problems, _no_answer, submission_schema=NO_SUBMISSION_SCHEMA
+    ),
+    PuzzleKind.CHOOSE_ANSWER: _quiz(
+        _choose_problems,
+        _choose_grade,
+        CHOOSE_SUBMISSION_SCHEMA,
+        {"PLATFORMS", "SAMPLES", "SHAPES", "PATHS", "CRYSTALS", "CARDS"},
+        entity_maps=("optionEntities",),
+    ),
+    PuzzleKind.ORDER_SEQUENCE: _quiz(
+        _order_problems,
+        _order_grade,
+        ORDER_SUBMISSION_SCHEMA,
+        {"SWITCHES", "CRYSTALS", "STORY", "PATH", "MAP_PIECES"},
+        entity_maps=("itemEntities",),
+    ),
+    # Issue #102: graded on the server; no client renders them yet (#112), so no gameplay commit.
+    PuzzleKind.NAVIGATE_ROUTE: PuzzleRules(
+        _route_problems,
+        _route_grade,
+        submission_schema=ROUTE_SUBMISSION_SCHEMA,
+        skill_rule=SKILL_REQUIRED,
+        variants=True,
+        presentations=frozenset({"MAP", "GRID", "TRAIL"}),
+        evidence="skill",
+    ),
+    PuzzleKind.SORT_ITEMS: PuzzleRules(
+        _sort_problems,
+        _sort_grade,
+        submission_schema=SORT_SUBMISSION_SCHEMA,
+        skill_rule=SKILL_REQUIRED,
+        variants=True,
+        presentations=frozenset({"BINS", "SHELVES", "NESTS"}),
+        entity_maps=("itemEntities", "binEntities"),
+        evidence="skill",
+    ),
+    PuzzleKind.SHARE_ITEMS: PuzzleRules(
+        _share_problems,
+        _share_grade,
+        submission_schema=SHARE_SUBMISSION_SCHEMA,
+        skill_rule=SKILL_REQUIRED,
+        variants=True,
+        presentations=frozenset({"CHESTS", "BASKETS", "BARRELS"}),
+        entity_maps=("containerEntities",),
+        evidence="skill",
+    ),
 }
+#: Derived from the descriptors (EML-02); the quiz validator reads it.
+PRESENTATIONS = {kind: rules.presentations for kind, rules in RULES.items() if rules.presentations}
+#: The body's optional `configSchemaVersion` (EML-02) is read as 1 when absent.
+OPTIONAL_BODY_KEYS = {"configSchemaVersion"}
 BODY_KEYS = {
     "puzzleId",
     "kind",
@@ -676,9 +842,14 @@ def body_problems(kind: str, body: Any) -> list[str]:
     if not isinstance(body, dict):
         return ["$: must be a JSON object"]
     problems: list[str] = []
-    unknown = set(body) - BODY_KEYS
+    unknown = set(body) - BODY_KEYS - OPTIONAL_BODY_KEYS
     if unknown:
         problems.append(f"$: unknown keys {', '.join(sorted(unknown))}")
+    if "configSchemaVersion" in body:
+        known = RULES[kind].config_schema_version if kind in RULES else CONFIG_SCHEMA_VERSION
+        version = body["configSchemaVersion"]
+        if type(version) is not int or version != known:
+            problems.append(f"$.configSchemaVersion: must be {known} (the version {kind} reads)")
     if body.get("kind") != kind:
         problems.append(f"$.kind: must stay {kind} (the mechanic is code)")
     if not isinstance(body.get("title"), str) or not body["title"].strip():
@@ -715,21 +886,46 @@ def grade(kind: str, params: dict, submission: object) -> bool:
 
 #: Quiz-style kinds: a required band `skill`, variants (replay variation), and an optional
 #: per-variant `skill` (FPV-D10). Every graded submission is an educational decision.
-SKILL_KINDS = frozenset(
-    {
-        PuzzleKind.CHOOSE_ANSWER,
-        PuzzleKind.ORDER_SEQUENCE,
-        PuzzleKind.NAVIGATE_ROUTE,
-        PuzzleKind.SORT_ITEMS,
-        PuzzleKind.SHARE_ITEMS,
-    }
-)
+SKILL_KINDS = frozenset(kind for kind, rules in RULES.items() if rules.skill_rule == SKILL_REQUIRED)
 #: Movement kinds whose grader checks a concept, so they *may* name a `skill` (issue #102):
 #: matching a stone to its gap is comparing lengths, routing steam is cause and effect.
-OPTIONAL_SKILL_KINDS = frozenset({PuzzleKind.PLACE_PLATFORMS, PuzzleKind.VALVE_SEQUENCE})
+OPTIONAL_SKILL_KINDS = frozenset(
+    kind for kind, rules in RULES.items() if rules.skill_rule == SKILL_OPTIONAL
+)
 #: Every kind that can record skill evidence. OBSERVE_FEATURES, COLLECT_OBJECT and RETURN_TO_NPC
 #: never do: looking, picking up, jumping to or walking back are accomplishments, not evidence.
-EVIDENCE_KINDS = SKILL_KINDS | OPTIONAL_SKILL_KINDS
+EVIDENCE_KINDS = frozenset(kind for kind, rules in RULES.items() if rules.evidence == "skill")
+
+
+def describe(kind: str) -> dict[str, Any]:
+    """A kind's descriptor as JSON-safe data (EML-02): read-only, for the Admin editor, engine
+    adapters and quest generation. It names rules; it never carries a grader or an answer."""
+    rules = RULES[kind]
+    return {
+        "kind": str(kind),
+        "descriptorVersion": DESCRIPTOR_VERSION,
+        "configSchemaVersion": rules.config_schema_version,
+        "submissionSchema": copy.deepcopy(rules.submission_schema),
+        # Correctness is decided by this server's grader only; no client or engine grades.
+        "grading": "server",
+        "skillRule": rules.skill_rule,
+        "evidence": rules.evidence,
+        "variants": rules.variants,
+        "presentations": sorted(rules.presentations),
+        "commitMethods": sorted(rules.commit_methods),
+        "engineCapabilities": sorted(rules.engine_capabilities),
+        "entitySlots": [
+            *({"key": key, "shape": "list"} for key in rules.entity_lists),
+            *({"key": key, "shape": "map"} for key in rules.entity_maps),
+        ],
+        "assetSlots": {role: {"count": count} for role, count in rules.asset_slots},
+        "secretFields": list(rules.secret_fields),
+        "ageBands": sorted(AgeBand.values),
+    }
+
+
+def describe_all() -> list[dict[str, Any]]:
+    return [describe(kind) for kind in RULES]
 
 
 def skill_for(kind: str, params: dict, submission: object) -> str | None:

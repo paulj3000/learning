@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from django.db.models import Count, Q
 
+from apps.assets.licences import quarantine_reason
 from apps.catalog import authoring
 from apps.catalog.models import ContentAsset, Quest
 from apps.core.content_status import ContentStatus
@@ -58,6 +59,8 @@ class QuestEntry:
     quest: Quest
     status: str  # AVAILABLE, ACTIVE, or COMPLETED
     progress: QuestProgress | None
+    # Items the child owns when the entry was read: names COLLECT's next subject (NAV-ENGINE-03b).
+    owned_item_ids: frozenset[str] = frozenset()
 
 
 def quest_entries(child, quests) -> list[QuestEntry]:
@@ -68,13 +71,13 @@ def quest_entries(child, quests) -> list[QuestEntry]:
     for quest in quests:
         row = progress.get(quest.pk)
         if row is not None:
-            entries.append(QuestEntry(quest, row.status, row))
+            entries.append(QuestEntry(quest, row.status, row, context.owned_item_ids))
         elif (
             quest.active
             and child.age_band in quest.age_bands
             and engine.conditions_hold(quest.source.get("prerequisites", []), context)
         ):
-            entries.append(QuestEntry(quest, "AVAILABLE", None))
+            entries.append(QuestEntry(quest, "AVAILABLE", None, context.owned_item_ids))
     return entries
 
 
@@ -396,7 +399,11 @@ def region_catalog(region: WorldRegion) -> dict:
 def _deliverable(asset: ContentAsset) -> bool:
     """A file asset can be delivered with a default version or a bundled file. A material
     (LAI-ENV-02, `docs/ENVIRONMENT_ASSETS.md` E-10) holds no file: it can be delivered once its
-    content has a published revision. Its textures are resolved through the material entry."""
+    content has a published revision. Its textures are resolved through the material entry.
+    A quarantined asset (`apps.assets.licences.QUARANTINED`) is never deliverable, whatever it
+    holds: a version published before the quarantine, or a bundled file (ASSET-QUAR-01)."""
+    if quarantine_reason(asset.asset_id) is not None:
+        return False
     if asset.kind == "material":
         definition = getattr(asset, "material_definition", None)
         return definition is not None and definition.published_revision_id is not None

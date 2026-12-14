@@ -73,9 +73,21 @@ def asset_ref(
 
 def shippable(variant: NpcModelVariant) -> bool:
     """False when the variant's model is quarantined (`apps.assets.licences.QUARANTINED`): the
-    release leaves it out, so the character falls back to its default variant."""
+    release leaves it out, so a placement on it falls back to the default variant. A quarantined
+    default refuses the release instead (`quarantined_default_problem`)."""
     asset = variant.model_asset
     return asset is None or quarantine_reason(asset.asset_id) is None
+
+
+def quarantined_default_problem(npc_id: str, variant: NpcModelVariant) -> str:
+    """The release problem for a default variant whose model is quarantined, in words staff can
+    act on: which variant, which model, and the two ways out."""
+    asset_id = variant.model_asset.asset_id
+    return (
+        f"{npc_id} default variant {variant.variant_key} uses {asset_id}, which is quarantined "
+        f"({quarantine_reason(asset_id)}). Make a variant with a shippable model the default, "
+        "or give this variant a shippable model, in Django Admin."
+    )
 
 
 def _variant(variant: NpcModelVariant, npc_id: str, built: Built) -> dict:
@@ -182,9 +194,15 @@ def build_snapshot() -> Built:
     characters: dict[str, dict] = {}
     for character in characters_qs:
         npc_id = character.slug
-        variants = [v for v in character.variants.all() if shippable(v)]
+        every = list(character.variants.all())
+        variants = [v for v in every if shippable(v)]
         default = next((v for v in variants if v.is_default), None)
-        if not variants:
+        withheld = next((v for v in every if v.is_default and not shippable(v)), None)
+        if withheld is not None:
+            # A quarantined default is left out (`shippable`), so players would get a generic
+            # placeholder. Refuse it by name; never substitute another variant silently.
+            built.problems.append(quarantined_default_problem(npc_id, withheld))
+        elif not variants:
             built.problems.append(f"{npc_id} has no model variant")
         elif default is None:
             built.problems.append(f"{npc_id} has no default model variant")

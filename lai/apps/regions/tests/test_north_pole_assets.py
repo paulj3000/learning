@@ -2,10 +2,12 @@
 and every entry makes a valid Django-origin `ContentAsset`."""
 
 import re
+from types import SimpleNamespace
 
 import pytest
 
-from apps.assets.models import CollisionBehavior, CollisionShape
+from apps.assets.collision import runtime_collision
+from apps.assets.models import CollisionBehavior, CollisionProfile, CollisionShape
 from apps.assets.validation import CLIP_VOCABULARY
 from apps.catalog.models import ASSET_KINDS, KIND_CATEGORIES, AssetOrigin, ContentAsset
 from apps.npcs.vocabulary import ANIMATION_STATES
@@ -16,6 +18,7 @@ from apps.regions.north_pole_assets import (
     PLACEHOLDER_STATUS,
     REGION_TAG,
     STAND_IN_SHAPES,
+    collision_profile_defaults,
     content_asset_defaults,
 )
 
@@ -136,3 +139,41 @@ def test_every_asset_makes_a_valid_content_asset():
         .exclude(default_version=None)
         .exists()
     )
+
+
+# --- the default collision the seed creates (LAI-16) -------------------------------------------
+
+SEEDED_PROFILES = {a.asset_id: collision_profile_defaults(a) for a in ASSETS}
+SEEDED_PROFILES = {asset_id: f for asset_id, f in SEEDED_PROFILES.items() if f is not None}
+
+
+def test_the_seed_creates_every_bounds_sized_blocking_spec_and_no_other():
+    for asset in ASSETS:
+        spec = asset.collision
+        sized = (
+            spec is not None
+            and spec.shape in {"BOX", "CAPSULE", "CYLINDER"}
+            and spec.behavior not in {"WALKABLE", "DECORATIVE"}
+        )
+        assert (asset.asset_id in SEEDED_PROFILES) is sized, asset.asset_id
+    assert len(SEEDED_PROFILES) == 30
+    for asset_id, fields in SEEDED_PROFILES.items():
+        spec = ASSETS_BY_ID[asset_id].collision
+        assert (fields["shape"], fields["behavior"], fields["radius"]) == (
+            spec.shape,
+            spec.behavior,
+            spec.radius,
+        )
+
+
+@pytest.mark.parametrize("asset_id", sorted(SEEDED_PROFILES))
+def test_a_seeded_profile_sends_nothing_until_a_model_has_bounds(asset_id):
+    profile = CollisionProfile(**SEEDED_PROFILES[asset_id])
+    # No version: the stand-in plays exactly as before (client defaults).
+    assert runtime_collision(profile, None) is None
+    # The first model with measured bounds sizes it.
+    width, height, depth = ASSETS_BY_ID[asset_id].dimensions_m
+    model = SimpleNamespace(metadata={}, dimensions={"x": width, "y": height, "z": depth})
+    sized = runtime_collision(profile, model)
+    assert sized is not None and sized["boxes"], asset_id
+    assert sized["shape"] == SEEDED_PROFILES[asset_id]["shape"]

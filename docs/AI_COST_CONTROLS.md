@@ -56,6 +56,30 @@ refused. Charging is best effort: a failed write is logged and never changes the
 The child budget spans every session; siblings and other families are unaffected. Counters are
 pruned after two days and deleted with the child, as before.
 
+**The Adventure Director spends at most one model call per signal** (manager ruling for AI-08,
+2026-12-13). It has two optional model choices, the component (`adventure_director`) and the
+pace (`director_pacing`, LAI-AI-06 D3). The pace choice runs only when no component-choice call
+ran for that signal (`decide_with_call` reports it; `choose(model_call_spent=...)`, a required
+keyword, honours it);
+otherwise the deterministic D2 pace is used. A failed component call still counts as the
+signal's call. So a signal costs what a v1 decision costs, and the turn caps and token budgets
+above need no change for it. Tests: `test_director_model_choice.py::TestOneModelCallPerSignal`.
+
+**AI-07 quest assembly** is a staff action with no child, so it is outside these child budgets
+(manager ruling, 2026-12-13). It makes at most one model call per assembly, and at most five
+quests per admin action. The call is checked against the AIServiceControl kill switch, Studio's
+generation switch and daily staff token cap (`StudioLimits`), and the route's circuit breaker;
+any closed gate gives the deterministic first candidate. Every call it makes, whatever its
+outcome, is charged to that same cap: a `StaffModelSpend` row (ids and token counts only), which
+Studio's `tokens_today` sums with its batches, so neither spends outside the cap that limits both.
+The charge is never below real use, counting every billed send one call can make (botocore
+retries up to each target's attempts, and the router's fallback to a second target). One send
+is bounded by the UTF-8 bytes sent (a token covers at least one byte) plus a framing allowance,
+and the request's output ceiling. A failed call is charged that bound for every send it could
+have made. A call that answered is charged its reported counts plus the bound for every send
+that may have preceded the answer. A call refused before anything was sent (privacy
+review, every breaker open, configuration, no time left) is not charged, as in `run_turn`.
+
 ## 4. Cache safety: no cross-child leakage
 
 A reply is reused only when **all** of these hold, checked in code on every turn:
@@ -125,6 +149,19 @@ has `source=AI`, `provider=cache` and zero tokens, so it counts in `Generations`
 Bedrock latency metric. Audit rows gain `provider=cache` and failure categories
 `BUDGET_EXHAUSTED` and `CIRCUIT_OPEN` (closed vocabulary; migration `0008_cost_controls`).
 
+**Metric filters and alarms** (`infra/lib/aiGuardrailStack.ts` `addAiMonitoring`, namespace
+`LearningAdventureIsland/DjangoAI`, `AI_COST_FIELDS` and `costPattern` mirror the line). Defined in
+CDK and tested by synthesis in memory (`infra/lib/aiGuardrailStack.test.ts`); not deployed, which
+is an owner approval. Alarms go to `lai-django-alarms-<env>`, missing data not breaching, and the
+thresholds are pilot defaults (`DEFAULT_AI_ALARMS`) to confirm against real traffic in Gate A.
+
+| Metric | From the line | Alarm |
+|---|---|---|
+| `CacheHits`, `CacheMisses`, `CacheStores` | cache `HIT`, `MISS`, `STORED` (a lookup that found nothing is `MISS`, or `STORED` once cached) | `cache-hit-rate`: hits / lookups under 0.05 over an hour, only once 200 lookups ran. With the cache off every line is `SKIP`, so it never fires |
+| `BreakerOpenTurns` | breaker `OPEN` | `breaker-open`: 20 or more in 15 minutes |
+| `BudgetExhausted` | failure `BUDGET_EXHAUSTED` | `budget-exhausted`: 50 or more in an hour |
+| `ChargedTokens` | `charged_tokens` summed | `charged-tokens`: 5,000,000 or more in a day |
+
 ## 7. Settings
 
 Declared in `lai/config/settings/base.py` from environment variables of the same name
@@ -163,9 +200,14 @@ child); concurrency (12 parallel charges lose nothing; cache and breaker under 8
   variables, with the same range checks.~~ Done in LAI-AI-20 (2026-12-07).
 - **AI-FU-2**: operators write AI settings to SSM (`/lai/<env>/django/LAI_AI_*`); the new
   settings follow the same path. Turning the cache on in an environment is an owner decision.
-- **AI-FU-1**: no definition was found in this repository; LAI 05 to confirm what it refers to
-  and whether anything here depends on it.
-- **`infra/lib/aiGuardrailStack.ts`**: metric filters and alarms on `ai.cost v1` (cache hit rate,
-  breaker opens, `BUDGET_EXHAUSTED` count, charged tokens). Not deployed; an approval step.
+- **AI-FU-1** (Trello LAI-CORE-T67; runbook `docs/AI_BEDROCK_ACCEPTANCE.md` section 5): the
+  owner-run live items (rate-limit and kill-switch drills, the Studio batch, price settings, Cost
+  Explorer). No code here depends on it (LAI-09, 2026-12-13). Two acceptance steps overlap, both
+  owner-gated: `services/costs.py` shows a USD estimate only once the price settings are
+  confirmed (tokens are counted either way), and the "Live check" below fits the same authorized
+  live session.
+- **`infra/lib/aiGuardrailStack.ts`**: the `ai.cost v1` metric filters and alarms are defined
+  (section 6). Deploying them is an owner approval step; nothing was deployed or synthesized
+  against an account.
 - **Live check**: breaker thresholds and budget sizes should be confirmed against real latency and
   token usage during Gate A (`docs/AI_SERVICE.md` section 9). No live call was made here.

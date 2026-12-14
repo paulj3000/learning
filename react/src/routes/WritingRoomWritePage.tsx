@@ -50,8 +50,11 @@ export function WritingRoomWritePage() {
           {/* D-NAV-16: the top bar's "Back to the Writing Room" is the way back; not repeated. */}
         </>
       ) : null}
-      {loadState === 'ready' && childProfile ? (
+      {loadState === 'ready' && childProfile && childProfile.id === childId ? (
+        // LAI-NAV-16g (LAI 08): a child switch remounts the activity, so the next child never
+        // sees, or is warned about, the last child's unshelved draft.
         <WritingRoomActivity
+          key={childId}
           childId={childId}
           ageBand={childProfile.ageBand}
           roomHref={roomHref}

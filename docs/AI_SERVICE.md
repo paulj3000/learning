@@ -208,7 +208,7 @@ value is an owner decision; the cache in particular stays off.
 | `LAI_AI_ADVENTURE_ENGINE_REALMS` | empty | comma-separated realm ids; a realm not listed is `DISABLED` | AI-02 |
 | `LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE` | `false` | bool; off means deterministic, no model call | AI-02 |
 | `LAI_AI_MODEL_ROUTES` | empty (`{}`) | JSON object, `{"route": ["provider:model-id", ...]}`, key `"*"` for other routes, at most two entries (second is the fallback); an entry may be `{"provider": ..., "model_id": ...}`. A value that is not this shape fails at start-up; an unknown, not-enabled or unapproved target fails the turn (`docs/AI_PROVIDERS.md`) | AI-16 |
-| `LAI_AI_ENABLED_PROVIDERS` | empty, meaning `[LAI_AI_PROVIDER]` | comma-separated providers a route may name | AI-16 |
+| `LAI_AI_ENABLED_PROVIDERS` | empty, meaning `[LAI_AI_PROVIDER]` | comma-separated providers a route may name. Production refuses to start if it names `fake`, or if any `LAI_AI_MODEL_ROUTES` entry targets `fake` (any case, fallback included) | AI-16 |
 | `LAI_AI_APPROVED_MODEL_IDS` | empty, meaning `[LAI_AI_MODEL_ID]` | comma-separated model ids an external provider may be routed to | AI-16 |
 | `LAI_AI_SESSION_TOKENS_PER_DAY` | 120000 | integer, 1000 to 5,000,000 | AI-17 |
 | `LAI_AI_CHILD_TOKENS_PER_DAY` | 400000 | integer, 1000 to 20,000,000 | AI-17 |
@@ -277,6 +277,11 @@ Also: the `ValidationFailures` filter (`ai.turn` status `INVALID*`), an `ai.safe
 <route> <severity> <source> <ok|failed>` line per SafetyEvent with `SafetyEvents` and
 `HighSeveritySafetyEvents` filters, two alarms (validation failures 5 per 15 min, any HIGH
 severity SafetyEvent in 5 min) and a `lai-bedrock-monthly-<env>` budget.
+Cost controls (LAI-AI-17): six filters on the `ai.cost v1` line (CacheHits, CacheMisses,
+CacheStores, BreakerOpenTurns, BudgetExhausted, ChargedTokens) and four alarms: breaker-open turns
+(20 per 15 min), budget denials (50 per hour), charged tokens (5M per day) and a cache hit rate
+under 5% over an hour once 200 lookups ran (never with the cache off). Details in
+`docs/AI_COST_CONTROLS.md` section 6.
 
 **Budget finding.** The Haiku 4.5 model card says Claude usage is billed through AWS Marketplace
 "under the model provider (not under Amazon Bedrock)", so a budget that filters

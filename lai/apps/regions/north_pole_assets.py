@@ -9,8 +9,13 @@ file. `docs/north-pole/NORTH_POLE_ASSET_MANIFEST.md` is the human-readable manif
 
 Vocabularies:
 - `kind` / `category`: `apps.catalog.models.ASSET_KINDS` and `KIND_CATEGORIES`.
-- `collision`: `apps.assets.models.CollisionShape` / `CollisionBehavior`; what staff enter as the
-  asset's default `CollisionProfile` once a model exists. `None` only for non-model kinds.
+- `collision`: `apps.assets.models.CollisionShape` / `CollisionBehavior`; the asset's default
+  `CollisionProfile` once a model exists. `None` only for non-model kinds. A spec sized from the
+  model's bounds (BOX, CAPSULE, CYLINDER that blocks) is created by the seed
+  (`collision_profile_defaults`): with no version it cannot be sized, so the resolver sends no
+  collision and the stand-in plays as before; the first published model's bounds size it. The
+  others (NONE, COMPOUND with no authored boxes, WALKABLE, DECORATIVE) would reach the client at
+  once, or need staff-authored boxes, so staff still enter them once a model exists.
 - `animations`: characters list runtime states from `apps.npcs.vocabulary.ANIMATION_STATES` (the
   NPC Manager model variant maps each state to a clip); props list clip names from
   `apps.assets.validation.CLIP_VOCABULARY`. The seed does NOT declare them as `clips` on the
@@ -485,6 +490,26 @@ NPC_MODEL_ASSETS: dict[str, str] = {
 }
 
 ASSETS_BY_ID: dict[str, NorthPoleAsset] = {asset.asset_id: asset for asset in ASSETS}
+
+
+#: Collision shapes sized from a model's measured bounds (`apps.assets.collision.profile_boxes`).
+BOUNDS_SIZED_SHAPES = frozenset({"BOX", "CAPSULE", "CYLINDER"})
+#: Behaviours sent to the client with no boxes, so a profile of one is live before any model.
+UNSIZED_BEHAVIORS = frozenset({"WALKABLE", "DECORATIVE"})
+
+
+def collision_profile_defaults(asset: NorthPoleAsset) -> dict | None:
+    """The asset's default `CollisionProfile` fields (with `asset`), or None when the seed leaves
+    the spec for staff: see `collision` in the module docstring."""
+    spec = asset.collision
+    if spec is None or spec.shape not in BOUNDS_SIZED_SHAPES or spec.behavior in UNSIZED_BEHAVIORS:
+        return None
+    return {
+        "shape": spec.shape,
+        "behavior": spec.behavior,
+        "radius": spec.radius,
+        "notes": (spec.notes or f"Default from the {asset.asset_id} spec.")[:500],
+    }
 
 
 def content_asset_defaults(asset: NorthPoleAsset) -> dict:

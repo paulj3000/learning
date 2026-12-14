@@ -89,7 +89,13 @@ on how it lines up with the grid. Path legs and string pulling use the exact tes
   (ground 0): a Solid box is classified by GE-L16 (`classifySolidBox`): `COLUMN` blocks, an
   `OVERHEAD` lintel (gap at least the 1.7 m body) does not, `BELOW_GROUND` does not. A jumpable box
   blocks only when its top is above one step (0.25 m) and its underside is below the body's top.
-  So a 0.2 m kerb is walked over, a 0.6 m crate is avoided: a path never uses a jump. Trigger
+  So a 0.2 m kerb is walked over, a 0.6 m crate is avoided: a path never uses a jump.
+  **Raised floors (GE-NAV-VAL-01):** a jumpable box or a static platform is a floor where it starts
+  below the head of a child standing on the floor under it (floors stack from the lowest up). A
+  point's height is the top of that floor, else 0, and every rule here is applied at that height.
+  A walking link rises at most one step and may drop any amount, so stairs of 0.2 m rises lead up
+  to a terrace and a 0.6 m crate's top is never reached without a jump. A Solid box is never a
+  floor, and a hazard never catches feet on a floor. Trigger
   colliders are ignored. A blocking box blocks every point closer than the wall margin to its
   footprint (rounded corners, as the controller measures).
 - **Platforms.** A fixed platform (no motion, spin, bounce, vanish or switch; `isFixedPlatform`)
@@ -135,8 +141,9 @@ colliders an extension added count.
 
 ## Limits of B1
 
-- **Flat ground.** Heights are measured from ground 0. Terrain height needs `groundHeightAt`
-  (GE-L14) and is step B2. A host with real terrain should not turn the mode on until B2.
+- **Terrain.** Host terrain is ground 0; raised floors built from boxes are modelled (above).
+  Terrain height needs `groundHeightAt` (GE-L14) and is step B2. A host with real terrain should
+  not turn the mode on until B2.
 - **Hazards come from `platforming.hazards`.** Hazard areas an extension owns (for example the
   engine bridge's gameplay hazards) are not on the grid yet; a path may cross one and the child
   uses today's recovery.
