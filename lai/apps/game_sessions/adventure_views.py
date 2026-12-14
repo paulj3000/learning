@@ -123,6 +123,10 @@ class AdventureSessionView(ChildScopedAPIView):
             raise AdventureUnavailable
         if not _has_active_session(self.child, adventure) and not _may_start(self.child, adventure):
             raise AdventureUnavailable
+        from .lifecycle_views import backstop_refusal
+
+        if (refused := backstop_refusal(self.child, adventure)) is not None:
+            return refused
         try:
             session, created = services.start_or_resume_session(self.child, adventure)
         except (services.InvalidTransition, services.ProgressNotFound):

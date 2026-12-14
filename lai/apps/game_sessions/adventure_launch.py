@@ -46,8 +46,12 @@ def adventure_allowed(child, region: WorldRegion, point: AdventureLaunchPoint) -
     )
 
 
-def start_from_launch_point(child, region_id: str, launch_id: str):
-    """(session, created, launch point) for a launch the child may use; raises otherwise."""
+def validate_launch_point(child, region_id: str, launch_id: str) -> AdventureLaunchPoint:
+    """The launch point, if this child may start or resume its Adventure now; raises otherwise.
+
+    Every check `start_from_launch_point` makes, and nothing else: no session is opened
+    (LAI-ADV-LIFECYCLE-01a, so the entry gate can ask the child before an attempt exists).
+    """
     # Resuming the child's open Adventure from this launch point is never refused (owner G1/G2),
     # even if the Place has locked since; anything else needs the region to be open to the child.
     resuming = AdventureSession.objects.filter(
@@ -73,6 +77,12 @@ def start_from_launch_point(child, region_id: str, launch_id: str):
     resuming = point.adventure.sessions.filter(child=child, status="ACTIVE").exists()
     if not resuming and not discovery.region_entry_open(child, region):
         raise AdventureNotAvailable  # a locked Place or Island (LAI-NAV-06)
+    return point
+
+
+def start_from_launch_point(child, region_id: str, launch_id: str):
+    """(session, created, launch point) for a launch the child may use; raises otherwise."""
+    point = validate_launch_point(child, region_id, launch_id)
     try:
         session, created = services.start_or_resume_session(child, point.adventure)
     except (services.InvalidTransition, services.ProgressNotFound):

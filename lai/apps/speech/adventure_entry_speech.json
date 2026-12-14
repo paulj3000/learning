@@ -1,0 +1,21 @@
+{
+  "comment": "LAI-ADV-LIFECYCLE-01 entry dialog narration. Must equal react/src/features/adventures/lifecycle/copy.ts (ENTRY_LINE_IDS and its texts).",
+  "lines": [
+    {
+      "id": "adventure-entry-in-progress",
+      "text": "You started this adventure before. What would you like to do?"
+    },
+    {
+      "id": "adventure-entry-replay-in-progress",
+      "text": "You are playing this adventure again. What would you like to do?"
+    },
+    {
+      "id": "adventure-entry-completed",
+      "text": "You can play it again, or go back. Everything you did stays saved."
+    },
+    {
+      "id": "adventure-entry-confirm-start-over",
+      "text": "Your stars and everything you fixed on the island stay saved."
+    }
+  ]
+}

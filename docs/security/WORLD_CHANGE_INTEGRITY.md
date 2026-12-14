@@ -179,6 +179,7 @@ write an arbitrary protected key, award a rule, or complete a session.
 | World state | `world-state/` PATCH DELETE | Only a known NPC id and a checkpoint id; no world change. |
 | Scoring (GE-100) | `scoring/` DELETE | A parent's privacy erasure: removes only the child's own scoring ledger and projection (no body, no grant, no world change; idempotent). Awards have no write route; they are derived on the server (`docs/scoring/TRUST_BOUNDARY.md`). |
 | Adventure runner | `adventures/<slug>/session/`, `content/adventures/<slug>/start/`, `sessions/<id>/answers/`, `hints/` POST | Server-graded; completion, WORLD_CHANGE steps and rewards run only in the answer transaction. |
+| Adventure attempts (LAI-ADV-LIFECYCLE-01a, ADR-085) | `adventures/<slug>/entry/` `start/`, `continue/`, `start-over/`, `play-again/`, `checkpoint/` POST | Attempt state only: opens an attempt through `start_or_resume_session` or sets one ABANDONED (kept, never deleted), and the checkpoint stores an authored id on the open attempt only (`stale_attempt` otherwise). No world change, reward, ledger entry, evidence, quest or `WorldState` write; another child is 404; a repeated `requestId` replays (`game_sessions/tests/test_adventure_lifecycle.py`). |
 | Region play | `regions/<id>/session/`, `sessions/<id>/<action>/`, `chests/.../challenge/`, `attempts/<id>/answer/`, `puzzles/.../solve/`, `pickups/...`, `npcs/.../talk/`, launch points, `game-launches/` | Region sessions only (the `complete` action refuses an adventure session). Chests, puzzles and pickups are server-graded, locked and idempotent. |
 | Castle | `castle/rooms/` POST, `castle/director/` POST | A room needs its recorded discovery; the Director writes only a display counter. |
 | AI Adventure Engine (LAI-AI-02) | `adventure/director/` POST | Presentation only. The body is a closed `lai.adventure-signal` v1 (semantic ids, no text); a `sessionRef` must be one of the child's own sessions (else 404). Eligibility is computed on the server from authored components; the response is authored lines, an NPC id and a closed cue. Writes no gameplay row: only the AI pipeline's audit row, safety event and usage counters when a model is asked (`game_sessions/tests/test_adventure_director_api.py::test_a_decision_writes_no_gameplay_state`). |
@@ -211,6 +212,11 @@ Frozen write-route list (method and path after `children/<id>`):
 - `PATCH /world-state/`
 - `POST /adventure/director/` (LAI-AI-02; audited by LAI-17 on 2026-12-05)
 - `POST /adventures/<slug:adventure_slug>/session/`
+- `POST /adventures/<slug:slug>/entry/checkpoint/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
+- `POST /adventures/<slug:slug>/entry/continue/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
+- `POST /adventures/<slug:slug>/entry/play-again/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
+- `POST /adventures/<slug:slug>/entry/start-over/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
+- `POST /adventures/<slug:slug>/entry/start/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
 - `POST /ai/companion-turns/`
 - `POST /ai/tutor-turns/`
 - `POST /attempts/<uuid:attempt_id>/answer/`
