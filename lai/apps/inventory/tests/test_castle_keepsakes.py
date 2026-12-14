@@ -167,10 +167,10 @@ def test_a_protected_key_at_another_place_pays_nothing(content):
 
 
 def test_an_unprotected_key_pays_nothing_here(content):
-    assert not protected.is_protected("CLOCKWORK_LIGHTHOUSE_FIXED")
+    assert not protected.is_protected("WAGGLE_DANCE_DISCOVERED")  # OD-41 protected the lighthouse
     assert (
         grant_world_change_rewards(
-            content.a1, location_slug="clockwork-harbor", change_key="CLOCKWORK_LIGHTHOUSE_FIXED"
+            content.a1, location_slug="wonderwild-forest", change_key="WAGGLE_DANCE_DISCOVERED"
         )
         == ()
     )

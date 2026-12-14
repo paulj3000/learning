@@ -40,6 +40,13 @@ Derived in `protected_changes.registry()` from trusted data, never hand-listed:
   (three-planks-for-the-bridge, repair-the-moonlight-bridge, the-tide-gate-calculation). The 3D
   Beat the Tide trial's browser write is retired (LAI 04). Existing rows are kept and keep counting.
   `UNREWARDED_KEYS` (owner D15) keeps their WORLD_CHANGE reward rule (the spiral shell) unpaid.
+- by name, `PROTECTED_ADVENTURE_KEYS`: the Clockwork Harbor lighthouse's
+  `CLOCKWORK_LIGHTHOUSE_FIXED` (owner OD-41, 2026-12-14), written only by the three dark-lighthouse
+  adventures (`the-dark-lighthouse-counting`, `-groups` and `-two-step`, step
+  `the-lighthouse-turns`). light-the-harbor's stages match it, so before OD-41 a forged POST
+  finished that quest. No client flow posts it. Existing rows are kept and keep counting. It has no
+  WORLD_CHANGE reward rule, so protecting it pays nothing. Tests:
+  `progression/tests/test_lighthouse_key.py`.
 
 Region play keys are refused separately (finding 9), because they are Django content, not export
 content: `client_changes.is_region_play_key` reads the region rows. Only `game_sessions.play`
