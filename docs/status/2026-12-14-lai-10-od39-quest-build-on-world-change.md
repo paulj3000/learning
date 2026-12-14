@@ -1,8 +1,9 @@
 ## OD-39: repair stages complete on the shared world change (2026-12-14)
 
 **Status:** Development Complete, awaiting LAI-09's review. LAI-10, branch
-`feature/LAI-10-od39-quest-build-on-world-change`, stacked on #474 (OD-41, approved at
-`0f6959f8`), which merges first; `main` is merged in once it has. Owner decisions OD-39 (recorded at `bed9a70f`) and OD-41 (`c53019d5`,
+`feature/LAI-10-od39-quest-build-on-world-change`, built on #474 (OD-41), which merged first
+(`5f64c36c`). `main` `5f64c36c` (with #473) was merged in at `4fe91180`; regeneration
+changed nothing. Owner decisions OD-39 (recorded at `bed9a70f`) and OD-41 (`c53019d5`,
 which adds "counts at the repair step"), on `claude/happy-hopper-nfj7c3`. Not owner accepted.
 
 - **Change, content:**
@@ -82,6 +83,8 @@ which adds "counts at the repair step"), on `claude/happy-hopper-nfj7c3`. Not ow
     `npcs`, `regions`, `ai`, `tests/golden`): **5600 passed, 2 skipped**.
   - Vitest (quests, adventures, manifests, portal, region-play, navigation): 1045 and 1007
     passed.
+  - After merging main: the OD-38, OD-39, OD-40, lighthouse-key and plan-validator files plus
+    `tests/golden` gave 822 passed, and Vitest quests and portal gave 464 passed.
   - `npm run typecheck`, `ruff`, Prettier and docs-check are clean.
   - Vacuity: with main's export, 11 of the 20 server tests fail. The 9 that pass either way are
     the old SOLVE adventures' own plays, the 409 refusals and the preservation cases. The guards
