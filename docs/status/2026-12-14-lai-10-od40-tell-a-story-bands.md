@@ -42,7 +42,7 @@ answer. Not owner accepted.
     the offer, and accepting it starts nothing: no error and no progress.
   - Nothing was imported, seeded, published or deployed.
 - **Tests:**
-  - `apps/quests/tests/test_od40_tell_a_story_bands.py`, 16 tests:
+  - `apps/quests/tests/test_od40_tell_a_story_bands.py`, 15 tests:
     - the bands equal the adventure's;
     - a Pathfinder can start it, and a Sprout or Explorer cannot and does not see it;
     - assembly has valid candidates, and the base plan is valid;
@@ -55,5 +55,11 @@ answer. Not owner accepted.
     finding is flipped to `test_no_finding_is_left_after_od40`, so assembly now has candidates.
   - One Vitest case in `journal.test.ts`: the journal keeps the real quest for an Explorer who
     started it, and hides it from one who did not.
-- **Results:** see the PR description; they are recorded there with the head SHA.
+- **Results** (at `5912e4a6`):
+  - Python (`apps/quests`, `npcs`, `catalog`, `game_sessions`, quest assembly, `tests/golden`):
+    **2576 passed**.
+  - Vitest (quests, castle tale and contracts, NPC): 739 passed, then journal 13 passed.
+  - `npm run typecheck` and `make docs-check` passed. `ruff` and Prettier are clean.
+  - Vacuity: with main's export and Quill content, 4 band tests fail. The 11 preservation and
+    parity tests pass either way, as they should.
 - **Deferred to merge readiness:** CI and the full gates. No AWS call.
