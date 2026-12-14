@@ -2,7 +2,7 @@
 
 - **Author:** agent manager for LAI 09–16, under the "LAI Engine Completion Directive — Final Push"
   (2026-12-13).
-- **Baseline:** `main` at `86865e2f` (2026-12-14), after the last merge (#479). CI on that commit: see Executive summary.
+- **Baseline:** `main` at `86865e2f` (2026-12-14), after the last merge (#479). CI on that commit: all three required jobs green (end-to-end, Python/Django/PostgreSQL, typecheck/lint/unit/build), plus Django tests and checks.
 - **Status labels** follow the directive and are kept distinct. Nothing in this report is Owner
   Accepted or Complete unless an owner decision says so. No agent deployed, called AWS, changed a
   deployed database or switched on a production flag.
