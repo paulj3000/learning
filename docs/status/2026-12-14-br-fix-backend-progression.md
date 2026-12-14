@@ -40,10 +40,19 @@ sessions = {
     str(s["id"]): s
     for s in AdventureSession.objects.filter(child_id=CHILD)
     .order_by("started_at")
-    .values("id", "kind", "adventure__slug", "status", "current_step_id", "started_at", "completed_at")
+    .values(
+        "id", "kind", "adventure__slug", "status", "current_step_id", "started_at", "completed_at"
+    )
 }
 for s in sessions.values():  # every session, unfiltered
-    print(s["id"], s["kind"], s["adventure__slug"], s["status"], s["current_step_id"], s["completed_at"])
+    print(
+        s["id"],
+        s["kind"],
+        s["adventure__slug"],
+        s["status"],
+        s["current_step_id"],
+        s["completed_at"],
+    )
 for wc in (
     WorldChange.objects.filter(child_id=CHILD)
     .order_by("created_at")
@@ -51,9 +60,13 @@ for wc in (
 ):
     src = sessions.get(wc["source_session_id"])  # joined on source_session_id
     print(
-        wc["change_key"], wc["location_slug"], wc["source_session_id"] or "-",
-        src["adventure__slug"] if src else None, src["status"] if src else None,
-        (wc["payload"] or {}).get("backfill"), wc["created_at"],
+        wc["change_key"],
+        wc["location_slug"],
+        wc["source_session_id"] or "-",
+        src["adventure__slug"] if src else None,
+        src["status"] if src else None,
+        (wc["payload"] or {}).get("backfill"),
+        wc["created_at"],
     )
 ```
 
