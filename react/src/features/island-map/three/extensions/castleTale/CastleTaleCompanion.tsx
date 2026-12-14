@@ -21,6 +21,7 @@ import { toSceneState } from '../../../../great-storybook/scene';
 import { useGreatStorybook } from '../../../../great-storybook/useGreatStorybook';
 import { CastleGuide } from './CastleGuide';
 import { CastleSecretDoorStory } from './CastleSecretDoorStory';
+import { AdventureEntryGate } from '../../../../adventures/lifecycle/AdventureEntryGate';
 import { isCastleTaleScene, type CastleTaleSceneApi } from './castleTaleScene';
 import {
   castleSceneryFor,
@@ -506,34 +507,51 @@ export function CastleTaleCompanion({
       />
       {npcStage ? (hudSlot ? createPortal(npcStage, hudSlot) : npcStage) : null}
       {npcAmbient ? (speechSlot ? createPortal(npcAmbient, speechSlot) : npcAmbient) : null}
+      {/* LAI-ADV-LIFECYCLE-01b: the castle's inline adventures go through the entry gate. */}
       {taleActive && taleForBand ? (
-        <CastleTaleSession
+        <AdventureEntryGate
+          key={taleForBand.slug}
           childId={childId}
-          ageBand={ageBand}
-          aiEnabled={aiEnabled}
-          bus={bus}
-          scene={sceneRef}
-          definition={taleForBand}
-          restoredChoices={restoredChoices}
-          onChoice={reflectChoice}
-          onComplete={handleTaleComplete}
-          backToMapHref={castleHref}
-          onBackToCastle={closeTale}
-        />
+          adventureSlug={taleForBand.slug}
+          adventureTitle={taleForBand.title}
+          onGoBack={closeTale}
+        >
+          <CastleTaleSession
+            childId={childId}
+            ageBand={ageBand}
+            aiEnabled={aiEnabled}
+            bus={bus}
+            scene={sceneRef}
+            definition={taleForBand}
+            restoredChoices={restoredChoices}
+            onChoice={reflectChoice}
+            onComplete={handleTaleComplete}
+            backToMapHref={castleHref}
+            onBackToCastle={closeTale}
+          />
+        </AdventureEntryGate>
       ) : null}
       {paintedWords ? (
-        <CastlePaintedWordsSession
+        <AdventureEntryGate
           key={`${paintedWords.definition.slug}:${paintedWords.run}`}
           childId={childId}
-          ageBand={ageBand}
-          aiEnabled={aiEnabled}
-          bus={bus}
-          definition={paintedWords.definition}
-          onComplete={handlePaintedWordsComplete}
-          speakWord={speakWord}
-          backToMapHref={castleHref}
-          onBackToCastle={closePaintedWords}
-        />
+          adventureSlug={paintedWords.definition.slug}
+          adventureTitle={paintedWords.definition.title}
+          onGoBack={closePaintedWords}
+        >
+          <CastlePaintedWordsSession
+            key={`${paintedWords.definition.slug}:${paintedWords.run}`}
+            childId={childId}
+            ageBand={ageBand}
+            aiEnabled={aiEnabled}
+            bus={bus}
+            definition={paintedWords.definition}
+            onComplete={handlePaintedWordsComplete}
+            speakWord={speakWord}
+            backToMapHref={castleHref}
+            onBackToCastle={closePaintedWords}
+          />
+        </AdventureEntryGate>
       ) : null}
       {storyActive && storyForBand ? (
         <CastleSecretDoorStory

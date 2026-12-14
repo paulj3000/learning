@@ -1,19 +1,16 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGuardedNavigate } from '../../../portal/exit/IslandExitContext';
 import styles from '../../WorldView.module.css';
 import { DiscoveryAction } from '../../DiscoveryAction';
 import { NpcConversation } from '../../NpcConversation';
 import type { WorldAction, WorldInteraction } from '../../worldObjects';
-import { resumeOrStartSession } from '../../../adventures/api';
+import { adventureEntryHref } from '../../../adventures/lifecycle/adventureEntryHref';
 import { locationWorldPath } from './locationWorldPath';
-import { portalPath } from '../../../portal/exit/adventureRoutes';
 import { threeNavigationHref } from './navigationTarget';
 import { navigateTarget, portalHref, sceneIdForHref } from './portals';
 import { beginSceneHandoff, type ScenePreload } from './sceneHandoff';
 import { portalRegistry } from '../../../portal/destinations/portalRegistry';
 import { resolveAdventureForAgeBand } from '../../../adventures/content';
-import { adventureStartErrorMessage } from '../../../catalog/availabilityApi';
 import type { AgeBandValue } from '../../../child-profile/constants';
 
 /**
@@ -25,8 +22,8 @@ import type { AgeBandValue } from '../../../child-profile/constants';
  *
  * Every branch hands off to the system that owns the meaning: the NPC
  * System for `TALK_TO`, the Discovery Engine for `DISCOVER`, the Adventure
- * Engine (through `resumeOrStartSession`, the single start path that
- * enforces catalog availability) for `START_ADVENTURE`, and the Story
+ * Engine (through the Adventure page's entry gate, `adventureEntryHref`,
+ * LAI-ADV-LIFECYCLE-01b) for `START_ADVENTURE`, and the Story
  * Engine's own page for `START_STORY`. Nothing here grades, rewards or
  * records progress itself.
  */
@@ -163,8 +160,6 @@ function StartAdventureButton({
 }: StartAdventureButtonProps) {
   // LAI 12 N1: through the unsaved-work warning, like a link.
   const navigate = useGuardedNavigate();
-  const [starting, setStarting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   // One authored spot serves every age band (`resolveAdventureForAgeBand`).
   const definition = resolveAdventureForAgeBand(locationSlug, templateSlug, ageBand);
@@ -174,44 +169,23 @@ function StartAdventureButton({
   }
   const resolved = definition;
 
-  async function handleStart() {
-    setStarting(true);
-    setError(null);
-    try {
-      await resumeOrStartSession(childId, resolved);
-      const path = portalPath(childId, {
-        kind: 'adventure',
+  // LAI-ADV-LIFECYCLE-01b: only navigates. The Adventure page's entry gate reads the entry state
+  // and lets the child continue, start over or play again; nothing starts before that.
+  function handleStart() {
+    // Back to this 3D Area when the Adventure ends (ADR-041 return flow).
+    navigate(
+      adventureEntryHref(childId, {
         locationSlug,
         templateSlug: resolved.slug,
-      });
-      // Back to this 3D Area when the Adventure ends (ADR-041 return flow).
-      navigate(
-        regionId
-          ? `${path}?returnTo=${encodeURIComponent(locationWorldPath(childId, regionId))}`
-          : path,
-      );
-    } catch (startError) {
-      setError(adventureStartErrorMessage(startError));
-      setStarting(false);
-    }
+        returnTo: regionId ? locationWorldPath(childId, regionId) : null,
+      }),
+    );
   }
 
   return (
-    <>
-      {error ? (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      ) : null}
-      <button
-        type="button"
-        className={styles.goLink}
-        onClick={() => void handleStart()}
-        disabled={starting}
-      >
-        {starting ? 'Starting...' : 'Start the adventure'}
-      </button>
-    </>
+    <button type="button" className={styles.goLink} onClick={handleStart}>
+      Start the adventure
+    </button>
   );
 }
 

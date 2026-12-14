@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useGuardedNavigate } from '../../../../portal/exit/IslandExitContext';
-import { portalPath } from '../../../../portal/exit/adventureRoutes';
 import styles from '../../../WorldView.module.css';
-import { listAllWorldChanges, resumeOrStartSession } from '../../../../adventures/api';
+import { listAllWorldChanges } from '../../../../adventures/api';
+import { adventureEntryHref } from '../../../../adventures/lifecycle/adventureEntryHref';
 import { getAdventureTemplate } from '../../../../adventures/content';
-import { adventureStartErrorMessage } from '../../../../catalog/availabilityApi';
 import {
   resolveAdventureForSkillLevel,
   selectDifficultyLevel,
@@ -50,7 +49,6 @@ export function AdaptiveAdventureEntranceOverlay({
 }: LocationViewExtensionOverlayProps) {
   const parsed = tryParseAdaptiveEntranceConfig(config);
   const [state, setState] = useState<State>({ kind: 'thinking' });
-  const [starting, setStarting] = useState(false);
   // LAI 12 N1: through the unsaved-work warning, like the world action panel.
   const navigate = useGuardedNavigate();
 
@@ -113,26 +111,15 @@ export function AdaptiveAdventureEntranceOverlay({
 
   if (!parsed) return null;
 
-  async function start(slug: string) {
-    const definition = getAdventureTemplate(slug);
-    if (!definition) {
+  // LAI-ADV-LIFECYCLE-01b: only navigates; the Adventure page's entry gate decides with the child.
+  function start(slug: string) {
+    if (!getAdventureTemplate(slug)) {
       setState({ kind: 'message', text: parsed!.unavailableMessage });
       return;
     }
-    setStarting(true);
-    try {
-      await resumeOrStartSession(childId, definition);
-      navigate(
-        portalPath(childId, {
-          kind: 'adventure',
-          locationSlug: parsed!.locationSlug,
-          templateSlug: slug,
-        }),
-      );
-    } catch (error) {
-      setState({ kind: 'error', text: adventureStartErrorMessage(error) });
-      setStarting(false);
-    }
+    navigate(
+      adventureEntryHref(childId, { locationSlug: parsed!.locationSlug, templateSlug: slug }),
+    );
   }
 
   return (
@@ -146,13 +133,8 @@ export function AdaptiveAdventureEntranceOverlay({
           </p>
         ) : null}
         {state.kind === 'ready' ? (
-          <button
-            type="button"
-            className={styles.goLink}
-            disabled={starting}
-            onClick={() => void start(state.slug)}
-          >
-            {starting ? 'Starting...' : 'Start the adventure'}
+          <button type="button" className={styles.goLink} onClick={() => start(state.slug)}>
+            Start the adventure
           </button>
         ) : null}
         <button type="button" className={styles.dismissButton} onClick={onClose}>

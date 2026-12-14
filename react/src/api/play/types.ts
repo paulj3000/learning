@@ -309,12 +309,15 @@ export interface LaunchPoint {
 }
 
 /** `POST .../launch-points/<id>/start/`: the Adventure session the server started or resumed. */
-export interface LaunchStart {
+/**
+ * A launch point the server checked for this child (LAI-ADV-LIFECYCLE-01a `validateOnly`): which
+ * Adventure it opens and where it returns. No session exists yet; the entry gate decides.
+ */
+export interface LaunchTarget {
   launchId: string;
   regionId: string;
   adventureId: string;
   placeSlug: string;
-  sessionId: string;
   returnTo: { regionId: string };
 }
 

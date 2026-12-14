@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgeBandValue } from '../../../../child-profile/constants';
 import { REPAIR_THE_MOONLIGHT_BRIDGE } from '../../../../adventures/content/repairTheMoonlightBridge';
@@ -82,6 +82,18 @@ import { listQuestStates } from '../../../../quests/api';
 import { getCompanionProfile } from '../../../../island/api';
 import { openThingsToDo } from '../../../../../test/gameplayMenus';
 
+/** The Adventure page, as far as these tests need: which adventure was opened, and where. */
+function AdventureRoute() {
+  const { locationSlug, templateSlug } = useParams();
+  return (
+    <>
+      <p>Adventure route</p>
+      <p data-testid="adventure-slug">{templateSlug}</p>
+      <p data-testid="adventure-place">{locationSlug}</p>
+    </>
+  );
+}
+
 function renderBay(ageBand: AgeBandValue = 'PATHFINDER') {
   return render(
     <MemoryRouter initialEntries={['/island/child-1/explore/pirate-builder-bay']}>
@@ -98,7 +110,7 @@ function renderBay(ageBand: AgeBandValue = 'PATHFINDER') {
         />
         <Route
           path="/island/:childId/locations/:locationSlug/adventures/:templateSlug"
-          element={<p>Adventure route</p>}
+          element={<AdventureRoute />}
         />
       </Routes>
     </MemoryRouter>,
@@ -156,10 +168,11 @@ describe('Pirate Builder Bay on the generic view: parity with PirateBuilderBayWo
     await openThingsToDo();
     await user.click(await screen.findByText('The broken Moonlight Bridge'));
     await user.click(screen.getByRole('button', { name: /start the adventure/i }));
-    await waitFor(() => {
-      expect(resumeOrStartSession).toHaveBeenCalledWith('child-1', REPAIR_THE_MOONLIGHT_BRIDGE);
-    });
-    expect(await screen.findByText('Adventure route')).toBeInTheDocument();
+    // LAI-ADV-LIFECYCLE-01b: it only navigates; the Adventure page's entry gate decides.
+    expect(await screen.findByTestId('adventure-slug')).toHaveTextContent(
+      REPAIR_THE_MOONLIGHT_BRIDGE.slug,
+    );
+    expect(resumeOrStartSession).not.toHaveBeenCalled();
   });
 
   it('gives an Explorer the in-scene Beat the Tide challenge instead of the card adventure', async () => {

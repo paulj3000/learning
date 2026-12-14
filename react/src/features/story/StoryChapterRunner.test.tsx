@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -6,6 +7,14 @@ import { isAdventureSessionComplete, recordStoryReflectionEvidence } from './api
 import { requestCompanionTurn } from '../companion/api';
 import type { StoryChapter } from './engine/types';
 
+// LAI-ADV-LIFECYCLE-01b: adventures open through the entry gate; here every one is NEW.
+vi.mock('../../features/adventures/lifecycle/entryApi', async (importOriginal) => {
+  const { entryApiFake } = await import('../../test/adventureEntryFake');
+  return {
+    ...(await importOriginal<typeof import('../../features/adventures/lifecycle/entryApi')>()),
+    createAdventureEntryApi: () => entryApiFake.api,
+  };
+});
 vi.mock('./api', () => ({
   isAdventureSessionComplete: vi.fn(),
   recordStoryReflectionEvidence: vi.fn(),
@@ -44,6 +53,11 @@ function baseProps(chapter: StoryChapter) {
   };
 }
 
+/** LAI-ADV-LIFECYCLE-01b: the adventure scene's entry gate can navigate (Go Back), so a router. */
+function renderInRouter(ui: React.ReactElement) {
+  return render(ui, { wrapper: MemoryRouter });
+}
+
 describe('StoryChapterRunner', () => {
   beforeEach(() => {
     isAdventureSessionCompleteMock.mockReset();
@@ -62,7 +76,7 @@ describe('StoryChapterRunner', () => {
       ],
     };
     const props = baseProps(chapter);
-    render(<StoryChapterRunner {...props} />);
+    renderInRouter(<StoryChapterRunner {...props} />);
 
     expect(await screen.findByText('Hello there.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /continue/i }));
@@ -89,7 +103,7 @@ describe('StoryChapterRunner', () => {
       ],
     };
     const props = baseProps(chapter);
-    render(<StoryChapterRunner {...props} />);
+    renderInRouter(<StoryChapterRunner {...props} />);
 
     await user.click(await screen.findByRole('button', { name: 'Toward the cave' }));
 
@@ -113,7 +127,7 @@ describe('StoryChapterRunner', () => {
     };
     const props = baseProps(chapter);
     recordStoryReflectionEvidenceMock.mockResolvedValue(undefined);
-    render(<StoryChapterRunner {...props} />);
+    renderInRouter(<StoryChapterRunner {...props} />);
 
     await user.click(await screen.findByRole('button', { name: /continue/i }));
 
@@ -134,7 +148,7 @@ describe('StoryChapterRunner', () => {
     };
     const props = baseProps(chapter);
     isAdventureSessionCompleteMock.mockResolvedValue(false);
-    render(<StoryChapterRunner {...props} />);
+    renderInRouter(<StoryChapterRunner {...props} />);
 
     expect(await screen.findByText('Mock embedded adventure')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /continue the story/i })).not.toBeInTheDocument();
@@ -155,7 +169,7 @@ describe('StoryChapterRunner', () => {
     };
     const props = baseProps(chapter);
     isAdventureSessionCompleteMock.mockResolvedValue(true);
-    render(<StoryChapterRunner {...props} />);
+    renderInRouter(<StoryChapterRunner {...props} />);
 
     expect(await screen.findByText(/already finished this part/i)).toBeInTheDocument();
     expect(screen.queryByText('Mock embedded adventure')).not.toBeInTheDocument();
@@ -171,7 +185,7 @@ describe('StoryChapterRunner', () => {
       scenes: [],
     };
     const props = baseProps(chapter);
-    render(<StoryChapterRunner {...props} />);
+    renderInRouter(<StoryChapterRunner {...props} />);
 
     expect(await screen.findByText(/saving your progress/i)).toBeInTheDocument();
     expect(props.onChapterComplete).toHaveBeenCalledTimes(1);
@@ -197,13 +211,13 @@ describe('StoryChapterRunner adventure renderer seam', () => {
   });
 
   it('renders the embedded AdventureRunner when no renderer is supplied', async () => {
-    render(<StoryChapterRunner {...baseProps(adventureChapter())} />);
+    renderInRouter(<StoryChapterRunner {...baseProps(adventureChapter())} />);
 
     expect(await screen.findByText('Mock embedded adventure')).toBeInTheDocument();
   });
 
   it('lets a caller render the ADVENTURE scene itself', async () => {
-    render(
+    renderInRouter(
       <StoryChapterRunner
         {...baseProps(adventureChapter())}
         renderAdventure={() => <p>castle renderer</p>}
@@ -217,7 +231,7 @@ describe('StoryChapterRunner adventure renderer seam', () => {
   it("hands the custom renderer the scene's own template and audience", async () => {
     const renderAdventure = vi.fn(() => <p>castle renderer</p>);
 
-    render(
+    renderInRouter(
       <StoryChapterRunner {...baseProps(adventureChapter())} renderAdventure={renderAdventure} />,
     );
     await screen.findByText('castle renderer');
@@ -241,7 +255,7 @@ describe('StoryChapterRunner adventure renderer seam', () => {
     const user = userEvent.setup();
     const props = baseProps(adventureChapter());
 
-    render(
+    renderInRouter(
       <StoryChapterRunner
         {...props}
         renderAdventure={({ onComplete }) => (
@@ -263,7 +277,7 @@ describe('StoryChapterRunner adventure renderer seam', () => {
     const renderAdventure = vi.fn(() => <p>castle renderer</p>);
     isAdventureSessionCompleteMock.mockResolvedValue(true);
 
-    render(
+    renderInRouter(
       <StoryChapterRunner {...baseProps(adventureChapter())} renderAdventure={renderAdventure} />,
     );
 

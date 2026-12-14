@@ -1,6 +1,7 @@
 import runnerStyles from '../adventures/AdventureRunner.module.css';
 import stepStyles from '../adventures/steps/StepShell.module.css';
 import { AdventureRunner } from '../adventures/AdventureRunner';
+import { AdventureEntryGate } from '../adventures/lifecycle/AdventureEntryGate';
 import { getAdventureTemplate } from '../adventures/content';
 import { NarrativeStep } from '../adventures/steps/NarrativeStep';
 import { ChoiceStep } from '../adventures/steps/ChoiceStep';
@@ -185,14 +186,23 @@ export function StoryChapterRunner({
           </div>
         ) : getAdventureTemplate(scene.templateSlug) ? (
           <>
-            {(renderAdventure ?? defaultRenderAdventure)({
-              childProfileId,
-              definition: getAdventureTemplate(scene.templateSlug)!,
-              ageBand,
-              aiEnabled,
-              backToMapHref: backToStoryHref,
-              onComplete: handleAdventureComplete,
-            })}
+            {/* LAI-ADV-LIFECYCLE-01b: a story's adventure scene goes through the entry gate too. */}
+            <AdventureEntryGate
+              key={scene.templateSlug}
+              childId={childProfileId}
+              adventureSlug={scene.templateSlug}
+              adventureTitle={getAdventureTemplate(scene.templateSlug)!.title}
+              backHref={backToStoryHref}
+            >
+              {(renderAdventure ?? defaultRenderAdventure)({
+                childProfileId,
+                definition: getAdventureTemplate(scene.templateSlug)!,
+                ageBand,
+                aiEnabled,
+                backToMapHref: backToStoryHref,
+                onComplete: handleAdventureComplete,
+              })}
+            </AdventureEntryGate>
             {adventureJustCompleted ? (
               <button
                 className={stepStyles.primaryButton}
