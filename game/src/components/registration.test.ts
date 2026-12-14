@@ -17,6 +17,7 @@ import { collectiblesCapability } from './collectibles';
 import { doorsCapability } from './doors';
 import { hazardsCapability } from './hazards';
 import { jumpChallengesCapability } from './jumpChallenges';
+import { mechanismsCapability } from './mechanisms';
 import { platformsCapability } from './platforms';
 import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
@@ -107,6 +108,7 @@ describe('capability install order does not depend on the array order', () => {
     spawnCapability,
     zonesCapability,
     carryCapability,
+    mechanismsCapability,
   ] as unknown as readonly CapabilityDefinition<never, GameplayRuntime>[];
 
   function registryOf(definitions: readonly CapabilityDefinition<never, GameplayRuntime>[]) {

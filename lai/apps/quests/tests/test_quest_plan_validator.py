@@ -267,8 +267,11 @@ class TestBandStart:
         place.save(update_fields=["source"])
         return place
 
-    def test_an_authored_plan_passes_at_the_start_of_play(self, content, families):
-        assert validate_band_plan(plan_from(), "PATHFINDER", current_catalog_version()) == []
+    @pytest.mark.parametrize("band", ["PATHFINDER", "EXPLORER"])
+    def test_an_authored_plan_passes_at_the_start_of_play(self, content, families, band):
+        # The authored quest, its repair stage a BUILD on the world change since OD-39, for
+        # every band it serves (OD-38).
+        assert validate_band_plan(plan_from(), band, current_catalog_version()) == []
 
     def test_a_destination_opened_only_by_a_world_change_is_refused(self, content, families):
         from django.utils import timezone
@@ -284,18 +287,17 @@ class TestBandStart:
             source_session_id="test",
             created_at=timezone.now(),
         )
-        # Open for this child. (`with_solve` differs from the authored quest since OD-39, which
-        # is its own NOT_AUTHORED issue; only the destination matters here.)
-        assert not [
-            issue
-            for issue in check(with_solve(plan_from()), families.a1)
-            if issue.code == "DESTINATION_NOT_OPEN"
-        ]
-        has(
-            validate_band_plan(with_solve(plan_from()), "PATHFINDER", current_catalog_version()),
-            "quest.stages[1].objectives[0].adventureSlug",
-            "DESTINATION_NOT_OPEN",
+        # Open for this child: the only issue is that `with_solve` differs from the authored
+        # quest since OD-39 (NOT_AUTHORED), never the destination.
+        not_authored = PlanIssue("quest.stages[1].objectives[0]", "NOT_AUTHORED")
+        assert check(with_solve(plan_from()), families.a1) == [not_authored]
+        issues = validate_band_plan(
+            with_solve(plan_from()), "PATHFINDER", current_catalog_version()
         )
+        assert sorted(issues, key=lambda i: (i.path, i.code)) == [
+            not_authored,
+            PlanIssue("quest.stages[1].objectives[0].adventureSlug", "DESTINATION_NOT_OPEN"),
+        ]
 
     def test_it_reads_no_child(self, content):
         from apps.game_sessions.destination_access import ChildAccess

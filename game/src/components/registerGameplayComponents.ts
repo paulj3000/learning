@@ -21,6 +21,7 @@ import { doorsCapability } from './doors';
 import { hazardsCapability } from './hazards';
 import { jumpChallengesCapability } from './jumpChallenges';
 import type { GameplayCapabilityDefinition, GameplayLayout } from './layout';
+import { mechanismsCapability } from './mechanisms';
 import { platformsCapability } from './platforms';
 import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
@@ -47,6 +48,7 @@ export const GAMEPLAY_CAPABILITIES: readonly GameplayCapabilityDefinition<never>
   environmentVolumesCapability,
   hazardsCapability,
   jumpChallengesCapability,
+  mechanismsCapability,
   platformsCapability,
   portalsCapability,
   puzzlesCapability,
