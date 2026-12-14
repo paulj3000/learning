@@ -28,9 +28,25 @@
     it merges before this PR.
   - The client journal keeps an out-of-band quest the child has started (`journal.ts`).
   - `QuestProgress.quest` is `PROTECT`, and the importer never deletes.
-  - Nothing is deleted, and with #469 merged first nothing started is hidden. A Sprout could never finish this quest, before or after,
-    because the SOLVE adventure has always refused Sprouts. So their progress stays where it
-    was.
+  - Nothing is deleted, and with #469 merged first nothing started is hidden.
+  - *Corrected 2026-12-14, after LAI-09's review of #470.* This file first said a Sprout "could
+    never finish this quest, before or after". That was wrong. Under the old bands, a Sprout
+    could finish only through the first stage's `CLOCKWORK_LIGHTHOUSE_FIXED` branch, by playing
+    the counting variant **before** talking to the Harbor Master. Once on `restart-the-machine`,
+    SOLVE needs `the-dark-lighthouse-groups`, which refuses Sprouts. The engine checks branches
+    only after a stage's required objectives (`quests/engine.py`), so that Sprout is stuck.
+    - OD-38 removes the trap for new Sprouts.
+    - A preserved Sprout already on `restart-the-machine` stays stuck. That is not a regression,
+      and it is with the owner (manager, 2026-12-14); nothing is built for it.
+  - *Wider finding, same follow-up.* The adaptive island entrance
+    (`AdaptiveAdventureEntranceOverlay.tsx`, `resolveAdventureForSkillLevel`) serves one variant
+    by level: counting 1, groups 3, two-step 5, the nearest level winning and ties going lower.
+    The same trap can therefore hold:
+    - a PATHFINDER at levels 1 and 2, who is served counting;
+    - an EXPLORER at level 5 or above, who is served two-step.
+
+    This applies once they have talked to the Harbor Master. It predates OD-38, and it is
+    reported to the manager for the owner. Nothing is changed for it.
 - **Deploy path:** a deployed database changes only through a versioned admin revision
   (ADR-047) or an approved `load_content` import at a window the owner chooses. An import never
   silently overwrites an admin revision. Nothing was imported or deployed.
