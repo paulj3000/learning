@@ -2,7 +2,7 @@
 
 - **Status:** Proposed (evidence for the owner; the owner alone records acceptance)
 - **Owner:** LAI-11 (Game Engine core); acceptance by the project owner
-- **Last reviewed:** 2026-12-13, against `main` `66d91987`
+- **Last reviewed:** 2026-12-14, against `main` `8e62965e` (first written against `66d91987`)
 - **Related tickets:** GE-V1-EVID-01, GE-090, GE-SPAWN-01, GE-ZONE-01, GE-PHYS-01, GE-ER-10, GE-ER-11, GE-NAV-VAL-01, GE-HOST-DUP-01
 - **Canonical sources:** [public-contracts.md](public-contracts.md) (the contracts), [engine-1.0-acceptance.md](engine-1.0-acceptance.md) (GE-090 acceptance record), `game/src/**` (the code is the contract)
 
@@ -11,19 +11,21 @@ Completion Directive (2026-12-13). For each capability it gives the code, the te
 and the count that ran. It also records how the public contracts and SDK docs compare with the code.
 It does not change behaviour. Owner decisions D-GE-4 and OD-4 stand: no realm migration before
 release. GE-MIG-01 to GE-MIG-08 stay in the post-release backlog
-(duplicated-hosting register `duplicated-hosting-register.md`, on PR #408).
+(duplicated-hosting register `duplicated-hosting-register.md`, merged in #408; LAI-14's
+`duplicated-engine-hosting-inventory.md`, merged in #410, overlaps its sections 6 to 8).
 
 ## 1. Versions
 
-| Interface | On `main` `66d91987` | Note |
+| Interface | On `main` `8e62965e` | Note |
 |---|---|---|
 | Package API | `ENGINE_API_VERSION` `0.2.0`, `game/package.json` `0.2.0` | The 1.0.0 freeze in [engine-1.0-acceptance.md](engine-1.0-acceptance.md) section 4 has not been done |
 | Gameplay claims | `lai.gameplay-event` v1 | Golden vectors `tests/contracts/gameplay-events-v1.json`, shared with the Django intake `lai/apps/scoring/engine_events.py` |
 | Capability configs | `1.0.0` each | Per definition |
 
-**The 1.0.0 freeze would break content.** Eight content definitions on `main`
+**The 1.0.0 freeze would break content.** Nine content definitions on `main`
 (`clockworkHarbor`, `dragonsSanctuary`, `fossilRidgeCamp`, `pirateBuilderBay`, `sandbox`,
-`storykeeperCastle`, `welcomeHarbor` `.location.ts`, and `heartAdventureDefinition.ts`) declare
+`storykeeperCastle`, `welcomeHarbor` `.location.ts`, `heartAdventureDefinition.ts` and
+`northPoleEngineDefinition.ts`) declare
 `engineApi: '>=0.1.0 <1.0.0'`, and `scaffoldAdventure` writes `'>=0.2.0 <1.0.0'`. Version
 `1.0.0` satisfies none of them, so the bump would make `validateAdventure` and
 `validateLocation` reject all of them. If the owner wants the freeze, the same pull request must
@@ -33,9 +35,9 @@ recommendation is not implemented.
 
 ## 2. v1.0 capability list: code and tests
 
-Counts are from targeted runs on 2026-12-13 (`npx vitest run <files>` in `game/` or `react/`,
-`pytest <files>` with `POSTGRES_DB=lai_lai11`). "Main" means `main` `66d91987`. A PR row
-means the PR head after merging `main` `66d91987`.
+Counts are from targeted runs on 2026-12-14 (`npx vitest run <files>` in `game/` or `react/`,
+`pytest <files>` with `POSTGRES_DB=lai_lai11`), all on `main` `8e62965e`, after the six engine
+PRs merged.
 
 | # | Capability | Code | Tests (file: tests passed) | Where |
 |---|---|---|---|---|
@@ -45,25 +47,28 @@ means the PR head after merging `main` `66d91987`.
 | 4 | Named spawns | `components/spawn.ts` (`gameplay.spawn`), `engine/standardEngine.ts` (`startSpawnId`) | `components/spawn.test.ts` 6; `engine/spawn.engine.test.ts` 6 | Main |
 | 5 | Safe respawn | `components/hazards.ts` (hazard and water recovery, `pointOnUnstablePlatform`), `components/checkpoints.ts`, `handle.respawn(id?)` | `components/platformsHazards.test.ts` 25 (static hazards ask for recovery to the latest checkpoint, no damage); `components/waterRecovery.test.ts` 17; `engine/waterRecovery.engine.test.ts` 2; `engine/spawn.engine.test.ts` (respawn); react `runtime/bridgeFallRecovery.engine.test.ts` 2 | Main |
 | 6 | Checkpoint recovery | `components/checkpoints.ts` (`gameplay.checkpoints`), bridge `api.resume` | `stabilization/checkpointState.test.ts` 13 (furthest checkpoint kept, silent resume never claimed); react `game-engine/bridge/engineBridge.test.ts` 16; `game-engine/stabilization/bridgeStabilization.test.tsx` 24 | Main |
-| 7 | Collision queries | `PhysicsProvider` in `contracts/physics.ts`, `physics/aabbProvider.ts` (`raycast`, `overlaps`) | `physics/aabbProvider.test.ts` 6 (slab raycast that skips triggers and filtered colliders; overlaps of every kind). `adoptBox` for host-owned boxes: `physics/aabbProviderAdopt.test.ts` 8 | Main; `adoptBox` on #388 |
+| 7 | Collision queries | `PhysicsProvider` in `contracts/physics.ts`, `physics/aabbProvider.ts` (`raycast`, `overlaps`) | `physics/aabbProvider.test.ts` 6 (slab raycast that skips triggers and filtered colliders; overlaps of every kind). `adoptBox` for host-owned boxes: `physics/aabbProviderAdopt.test.ts` 8 | Main (`adoptBox` from #388) |
 | 8 | Moving platforms | `components/platforms.ts`, carry in `movement/movementSystem.ts` | `components/platformsHazards.test.ts` (moving, rotating, falling, bounce, appearing); `stabilization/platformCarrySync.test.ts` 5; `stabilization/turntable.test.ts` 5 | Main |
 | 9 | Hazards | `components/hazards.ts` (`gameplay.hazards`) | `components/platformsHazards.test.ts` (static and telegraphed: REST, WARN, ACTIVE; 1.5 s minimum warning; safe lane; `inactiveWhenSignalId`) | Main |
-| 10 | Zone events | `components/zoneEvents.ts` (`gameplay.zones`) | `components/zoneEvents.test.ts` 10; `components/registration.test.ts` 6 | #369 only |
-| 11 | Mechanism interfaces | `components/doors.ts`, `components/triggers.ts` (switches, pressure plates), `components/puzzles.ts`; `components/mechanisms.ts` (`gameplay.mechanisms`) | `components/interactables.test.ts` 19; `components/puzzlesChallenges.test.ts` 12; `components/mechanisms.test.ts` 13 | Main; `gameplay.mechanisms` on #315 |
+| 10 | Zone events | `components/zoneEvents.ts` (`gameplay.zones`) | `components/zoneEvents.test.ts` 12; `components/registration.test.ts` 6 | Main (from #369) |
+| 11 | Mechanism interfaces | `components/doors.ts`, `components/triggers.ts` (switches, pressure plates), `components/puzzles.ts`; `components/mechanisms.ts` (`gameplay.mechanisms`) | `components/interactables.test.ts` 19; `components/puzzlesChallenges.test.ts` 12; `components/mechanisms.test.ts` 16 | Main (`gameplay.mechanisms` from #315) |
 | 12 | Server-authoritative progression events | `contracts/gameplayEvents.ts` (claims, never awards); Django `lai/apps/scoring/engine_events.py` | `contracts/gameplayEvents.test.ts` 59 (golden vectors, strict envelope, no free text); `stabilization/duplicateClaims.test.ts` 10 (one claim per source record per visit); react `scoring/useScoringClaims.test.ts` 6; `regionPlay/piratesLeap.claims.engine.test.ts` 7; Django `scoring/tests/test_engine_events.py` 77 and `game_sessions/tests/test_gameplay_submissions.py` 30 | Main |
 | 13 | Disposal | `core/runtime.ts`, `core/resources.ts`, every capability's uninstall | `stabilization/resourceDisposal.test.ts` 11 (zero resources, entities, systems, listeners, services and scene children; idempotent; 20 cycles without growth; dispose during start); `core/runtime.test.ts` 9; `core/resources.test.ts` 4 | Main |
 
-Runs behind the table:
+Runs behind the table, all on `main` `8e62965e`:
 
-- `game/`, on `main` plus the GE-TIDY-01 test rename (#428): 28 files, 405 tests passed.
-- `react/`, on `main`: the 5 files listed, 55 tests passed.
-- Django, on `main`, `POSTGRES_DB=lai_lai11 LAI_REQUIRE_POSTGRES=1`: 2 files, 107 passed.
-- #369 `5f98c907`, #315 `0f36614d` and #388 `63b67b9c`: the files named in the table passed. The full engine suite also passed on each head: 1020, 1023 and 1018 tests.
+- `game/`: the 32 files named, 447 tests passed.
+- `react/`: the 5 files listed, 55 tests passed.
+- Django, `POSTGRES_DB=lai_lai11 LAI_REQUIRE_POSTGRES=1`: 2 files, 107 passed.
 
-**Gaps.** There is no gap on `main` beyond the open PRs. Zone events as an engine capability
-exist only on #369, and `gameplay.mechanisms` only on #315. On `main` the live host's
-`WorldTriggerTracker` and the engine's doors, triggers (switches, pressure plates) and puzzles cover those roles. No
-new fix PR was needed.
+The first runs (2026-12-13) were on `main` `66d91987` and on the open PR heads. They counted
+`zoneEvents.test.ts` 10 and `mechanisms.test.ts` 13; the review fixes on #369 and #315 added two
+and three tests.
+
+**Gaps.** None on `main`. Zone events (`gameplay.zones`), carry and deposit (`gameplay.carry`) and
+`gameplay.mechanisms` are merged engine capabilities. The live host's `WorldTriggerTracker` still
+runs zone triggers for the realms; moving realms onto the engine capability is post-release
+(D-GE-4, OD-4). No new fix PR was needed.
 
 **Not verified here.** Browser, WebGL, touch and per-age-band checks are owner QA
 ([engine-1.0-acceptance.md](engine-1.0-acceptance.md) section 3). This includes the Sprouts guided
@@ -71,8 +76,8 @@ stairs walk recorded on #399. Performance against the ADR-020 targets has not be
 
 ## 3. Public contracts and SDK docs against the code
 
-Checked [public-contracts.md](public-contracts.md) against `game/src` on `main` `66d91987`.
-The table lists what was found and how this PR resolves it.
+Checked [public-contracts.md](public-contracts.md) against `game/src` on `main` `66d91987`, and
+re-checked on `main` `8e62965e`. The table lists what was found and how this PR resolves it.
 
 | Section | Doc said | Code on `main` | Resolution |
 |---|---|---|---|
@@ -82,16 +87,16 @@ The table lists what was found and how this PR resolves it.
 | 7 SDK | No `defineLocation`, `validateLocation`, `capabilityRequestsFromManifest` (GE-075), and no semver helpers | Exported from `@lai/game-engine/sdk` (`sdk/location.ts`, `sdk/semver.ts`) | Rows added in this PR |
 | Package entry points | Not listed | `game/package.json` exports `.`, `contracts`, `core`, `debug`, `sdk`, `services`, `components`, `environment`, `camera`, `animation`, `character`, `movement`, `input`, `physics`, `navigation`, `engine` | Listed in this PR |
 
-Open PRs add their own rows and are consistent with the code on their branches. #369 adds a
-`gameplay.zones` row, #315 adds the `MechanismRotated` and `MechanismMoved` paragraph, and #388
-adds an `adoptBox` row. Every change is additive, so none needs a new contract version.
+The engine PRs added their own rows when they merged, and on `main` `8e62965e` they match the code:
+the `gameplay.zones` row (#369), the `MechanismRotated` and `MechanismMoved` paragraph (#315) and
+the `adoptBox` row (#388). Every change is additive, so none needs a new contract version.
 
-## 4. Open engine PRs and merge order
+## 4. Engine PRs and merge order
 
 **Status: all six are merged to `main`** (2026-12-13 and 2026-12-14), each at a peer-approved head
 with green CI. Not owner-accepted. None was rebased. Only #306 and #315 had `main` merged in,
 for the one-line capability-list conflict, and each was re-approved at the merge head. Section 2's
-counts were taken on the `66d91987` merges.
+counts were re-taken on `main` `8e62965e`, after all six merged.
 
 | Order | PR | Head | Review | Note |
 |---|---|---|---|---|
@@ -104,7 +109,6 @@ counts were taken on the `66d91987` merges.
 
 GE-TIDY-01 (#428) and this PR are independent of the six.
 
-On `main` `93867f03` (#388, #399, #405, #431, #410 and #432 merged), #369, #306, #315, #408, #428
-and this PR each still merge cleanly. LAI-14's #410 landed as a separate inventory,
-`duplicated-engine-hosting-inventory.md`; sections 6 to 8 of #408's register repeat it, so one of
-the two should point to the other after #408 merges (a docs follow-up, not a merge blocker).
+Follow-up: LAI-14's `duplicated-engine-hosting-inventory.md` (#410) and sections 6 to 8 of
+`duplicated-hosting-register.md` (#408) repeat each other. One should point to the other (a docs
+follow-up).
