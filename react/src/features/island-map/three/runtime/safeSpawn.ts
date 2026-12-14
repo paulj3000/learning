@@ -43,6 +43,11 @@ export interface SpawnSafetyDeps {
   canStandAt(x: number, z: number): boolean;
   /** The live walk-grid input (colliders, platforms, hazards, bounds) at build. */
   walkability(): WalkabilityInput;
+  /**
+   * The child is arriving through a portal at this checkpoint (a return anchor): the portal put
+   * them there, so no walking route from the entry is needed. It must still be clear to stand on.
+   */
+  arrivedByPortal?: boolean;
 }
 
 /** The region's first authored checkpoint: where every new visit starts. */
@@ -96,6 +101,13 @@ export function chooseSafeSpawn(
   if (!deps.canStandAt(saved.x, saved.z)) {
     return entryDecision(entry, requestedCheckpointId, 'BLOCKED', deps);
   }
+  if (deps.arrivedByPortal)
+    return {
+      checkpoint: saved,
+      position: { x: saved.x, z: saved.z },
+      requestedCheckpointId,
+      fallback: null,
+    };
   const route = isReachable(
     routeInput(deps.walkability()),
     { x: entry.x, z: entry.z },
@@ -111,7 +123,7 @@ export function chooseSafeSpawn(
 }
 
 /** How the child came into this scene (LAI-ADV-LIFECYCLE-01b's entry gate decision). */
-export type EntryDecision = 'start' | 'continue' | 'restart' | 'play-again';
+export type EntryDecision = 'start' | 'continue' | 'start-over' | 'play-again';
 
 export interface StartCheckpointInputs {
   /** The gate's decision. Absent: an ordinary visit, the same as 'start'. */
@@ -129,7 +141,7 @@ export interface StartCheckpointInputs {
 /**
  * LAI-ADV-LIFECYCLE-01c: which checkpoint to ask the engine for. This is the one definition of
  * the precedence agreed with LAI-12. The engine then checks the result (`chooseSafeSpawn`).
- * - 'restart' and 'play-again' start the attempt at the region's entry: no attempt checkpoint
+ * - 'start-over' and 'play-again' start the attempt at the region's entry: no attempt checkpoint
  *   and no saved place. World state is untouched, so a mended bridge stays mended.
  * - 'continue' prefers the attempt's own checkpoint, then the 'start' order.
  * - 'start' (or no decision): the checkpoint reached this visit (a mid-visit rebuild), then the
@@ -138,7 +150,7 @@ export interface StartCheckpointInputs {
  */
 export function chooseStartCheckpoint(inputs: StartCheckpointInputs): string | undefined {
   const decision = inputs.decision ?? 'start';
-  if (decision === 'restart' || decision === 'play-again') return undefined;
+  if (decision === 'start-over' || decision === 'play-again') return undefined;
   const ordinary =
     inputs.visitCheckpointId ?? inputs.portalArrivalId ?? inputs.savedCheckpointId ?? undefined;
   if (decision === 'continue') return inputs.attemptCheckpointId ?? ordinary;

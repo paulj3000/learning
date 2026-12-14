@@ -429,6 +429,11 @@ export interface LocationGuide {
 export interface LocationEngineOptions {
   /** The child's last saved checkpoint (`ChildWorldState.lastCheckpointId`), if any. */
   startCheckpointId?: string;
+  /**
+   * LAI-ADV-LIFECYCLE-01c: `startCheckpointId` is a portal arrival. It is checked only for a clear
+   * footing, not for a walking route from the entry (`safeSpawn.ts`).
+   */
+  startIsPortalArrival?: boolean;
   /** What `requirements` on scenery and colliders are checked against. Defaults to no world state. */
   worldState?: WorldInteractionContext;
   /**
@@ -2012,6 +2017,7 @@ export function createLocationEngine<R extends RendererLike>(
   const spawnDecision = chooseSafeSpawn(manifest.regionId, options.startCheckpointId, {
     canStandAt: (x, z) => controller.canStandAt(x, z),
     walkability: liveWalkability,
+    arrivedByPortal: options.startIsPortalArrival === true,
   });
   if (
     spawnDecision.checkpoint.id !== spawn.id ||

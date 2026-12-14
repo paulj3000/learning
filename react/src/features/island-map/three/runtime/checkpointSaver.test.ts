@@ -1,3 +1,4 @@
+import { ApiError } from '../../../../api/errors';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   checkpointSaverFor,
@@ -216,5 +217,64 @@ describe('createCheckpointSaver robustness', () => {
     await saver.pending();
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledWith('harbor:bridge');
+  });
+});
+
+describe('createCheckpointSaver refusals (LAI-12 review)', () => {
+  it.each([
+    ['invalid_request', 400],
+    ['unauthenticated', 401],
+    ['forbidden', 403],
+    ['not_found', 404],
+    ['conflict', 409],
+  ] as const)('a %s (%i) is sent once, then dropped and reported unsaved', async (kind, status) => {
+    vi.useFakeTimers();
+    const save = vi.fn(async () => {
+      throw new ApiError(kind, { status });
+    });
+    const saver = createCheckpointSaver({ save, onOnline: () => () => undefined });
+    saver.request('harbor:bridge');
+    const waiting = saver.pending();
+    await expect(waiting).resolves.toBe(false);
+    expect(saver.unsaved).toBeNull();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('a transient ApiError (network, unavailable, server) is retried', async () => {
+    vi.useFakeTimers();
+    const save = vi
+      .fn<(id: string) => Promise<void>>()
+      .mockRejectedValueOnce(new ApiError('network'))
+      .mockRejectedValueOnce(new ApiError('unavailable', { status: 503 }))
+      .mockRejectedValueOnce(new ApiError('server', { status: 500 }))
+      .mockResolvedValue(undefined);
+    const saver = createCheckpointSaver({
+      save,
+      retryDelaysMs: [1000],
+      onOnline: () => () => undefined,
+    });
+    saver.request('harbor:bridge');
+    const waiting = saver.pending();
+    await vi.advanceTimersByTimeAsync(3000);
+    await expect(waiting).resolves.toBe(true);
+    expect(save).toHaveBeenCalledTimes(4);
+  });
+
+  it('a refused checkpoint does not stop a newer one reached meanwhile', async () => {
+    vi.useFakeTimers();
+    let reject: (error: unknown) => void = () => undefined;
+    const save = vi
+      .fn<(id: string) => Promise<void>>()
+      .mockImplementationOnce(() => new Promise<void>((_resolve, r) => (reject = r)))
+      .mockResolvedValue(undefined);
+    const saver = createCheckpointSaver({ save, onOnline: () => () => undefined });
+    saver.request('harbor:old');
+    saver.request('harbor:new');
+    const waiting = saver.pending();
+    reject(new ApiError('invalid_request', { status: 400 }));
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(waiting).resolves.toBe(true);
+    expect(save.mock.calls).toEqual([['harbor:old'], ['harbor:new']]);
   });
 });

@@ -83,6 +83,7 @@ export function mount(
   options: {
     manifest?: ThreeLocationManifest;
     startCheckpointId?: string;
+    startIsPortalArrival?: boolean;
     loadModel?: (assetId: string) => Promise<LoadedModel>;
     /** Overrides the instanced-mesh loader (tiled ground, clusters, building pieces). */
     instanced?: LocationEngineDeps<FakeRenderer>['assets']['instanced'];
@@ -219,6 +220,7 @@ export function mount(
     options.manifest ?? WELCOME_HARBOR_MANIFEST,
     {
       startCheckpointId: options.startCheckpointId,
+      startIsPortalArrival: options.startIsPortalArrival,
       worldState: options.worldState,
       quality: options.quality,
       reducedMotion: options.reducedMotion,

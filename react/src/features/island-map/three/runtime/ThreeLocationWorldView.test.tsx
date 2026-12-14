@@ -23,7 +23,7 @@ import { ThreeLocationWorldView } from './ThreeLocationWorldView';
  */
 const engine = vi.hoisted(() => ({
   bus: null as WorldEngineEventBus | null,
-  options: null as { startCheckpointId?: string } | null,
+  options: null as { startCheckpointId?: string; startIsPortalArrival?: boolean } | null,
   deps: null as { assets?: unknown } | null,
   dispose: vi.fn(),
   interact: vi.fn(),
@@ -42,6 +42,7 @@ vi.mock('./createLocationEngine', () => ({
       _manifest: ThreeLocationManifest,
       options: {
         startCheckpointId?: string;
+        startIsPortalArrival?: boolean;
         onCameraModeChange?: (mode: 'first-person' | 'third-person') => void;
       },
       deps: { assets?: unknown },
@@ -354,6 +355,8 @@ describe('ThreeLocationWorldView', () => {
       );
       expect(saveCheckpoint).toHaveBeenCalledTimes(1);
       expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library');
+      // LAI-ADV-LIFECYCLE-01c: an arrival needs a clear footing, not a walking route.
+      expect(engine.options?.startIsPortalArrival).toBe(true);
     });
 
     it('keeps `from` through a failed save and drops it once the retry lands (LAI-ADV-LIFECYCLE-01c)', async () => {

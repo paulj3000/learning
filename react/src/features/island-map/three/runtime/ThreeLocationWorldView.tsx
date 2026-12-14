@@ -1046,6 +1046,8 @@ export function ThreeLocationWorldView({
               manifestForBand(manifest, ageBand),
               {
                 startCheckpointId,
+                startIsPortalArrival:
+                  startCheckpointId !== undefined && startCheckpointId === portalArrivalId,
                 worldState: snapshot.context,
                 quality: chooseRenderQuality(deviceHintsFromNavigator()),
                 reducedMotion: prefersReducedMotion(),

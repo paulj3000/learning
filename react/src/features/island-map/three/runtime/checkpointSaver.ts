@@ -10,14 +10,31 @@
  * - **Sent at once, then coalesced (the debounce).** An idle saver sends a checkpoint the moment it
  *   is reached. Checkpoints reached while that save is in flight (or within an optional quiet
  *   time after it) collapse into one save of the newest.
- * - **Retried.** A failed save is tried again with capped backoff, and at once when the browser
- *   comes back online. It keeps trying while the app is open, even after the scene unmounts.
+ * - **Retried, when it may succeed.** A transient failure (a network drop, an unavailable or
+ *   failing server: `ApiError.retryable`, or any non-API error) is tried again with capped backoff,
+ *   and at once when the browser comes back online. It keeps trying while the app is open, even
+ *   after the scene unmounts. A refusal (400, 401, 403, 404, 409) is never retried: that
+ *   checkpoint is dropped, and anyone waiting for it is told it was not stored.
  * - **Awaited on exit.** `pending()` is what the AP-04 exit save waits for (`pendingWrites`). It
  *   resolves once the newest checkpoint is stored.
  *
  * It sends only authored ids (`saveCheckpoint` enforces that) and never a position. It never
  * deletes anything.
  */
+
+/**
+ * A failure that trying again cannot fix: one that says so (`ApiError.retryable === false`, for a
+ * 400, 401, 403, 404 or 409). Read by shape, because the engine runtime never imports the API
+ * client (`engineBoundary.test.ts`). Anything else, a plain network error included, is retried.
+ */
+function refusedForGood(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'retryable' in error &&
+    (error as { retryable: unknown }).retryable === false
+  );
+}
 
 export interface CheckpointSaverDeps {
   save(checkpointId: string): Promise<void>;
@@ -83,11 +100,11 @@ export function createCheckpointSaver(deps: CheckpointSaverDeps): CheckpointSave
   let waiters: ((stored: boolean) => void)[] = [];
   let save = deps.save;
 
-  const settleWaiters = () => {
+  const settleWaiters = (stored = true) => {
     if (unsaved !== null || inFlight) return;
     const done = waiters;
     waiters = [];
-    for (const resolve of done) resolve(true);
+    for (const resolve of done) resolve(stored);
   };
 
   const schedule = (ms: number) => {
@@ -113,8 +130,16 @@ export function createCheckpointSaver(deps: CheckpointSaverDeps): CheckpointSave
         if (unsaved !== null) schedule(debounceMs);
         settleWaiters();
       },
-      () => {
+      (error: unknown) => {
         inFlight = false;
+        if (refusedForGood(error)) {
+          // Refused for good: drop it. A newer checkpoint, if one is waiting, is still sent.
+          failures = 0;
+          if (unsaved === sending) unsaved = null;
+          if (unsaved !== null) schedule(0);
+          else settleWaiters(false);
+          return;
+        }
         const wait = retryDelays[Math.min(failures, retryDelays.length - 1)]!;
         failures += 1;
         schedule(wait);

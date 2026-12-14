@@ -40,7 +40,9 @@ Status: Development Complete. Branch `feature/LAI-ADV-LIFECYCLE-01c-checkpoints`
     obstacles do not count, gates are never jumpable).
 
   An entry that is itself covered is nudged to the nearest clear spot. Another region's saved id
-  is an ordinary first visit and is not flagged. The engine exposes `engine.spawn`, emits
+  is an ordinary first visit and is not flagged. A portal arrival (`startIsPortalArrival`) needs a
+  clear footing but no walking route, because the portal put the child there (LAI-12 review). Every
+  return anchor in every source location also passes the route check with no world keys. The engine exposes `engine.spawn`, emits
   `SpawnFellBack` once after `ready`, and never clears or rewrites the saved id.
   - A real case: `pirate-builder-bay:cove`. An Explorer can reach it through the tide trial, which
     opens the crossing for that visit only and records no world change (D13). Without
@@ -49,7 +51,11 @@ Status: Development Complete. Branch `feature/LAI-ADV-LIFECYCLE-01c-checkpoints`
   - One saver per child, shared across scenes, so the newest checkpoint wins.
   - An idle saver sends at once; checkpoints reached while a save is in flight collapse into one
     save of the newest (an optional quiet time is configurable).
-  - A failed save retries at 1, 2, 4 and 8 s, then every 15 s, and immediately on `online`.
+  - A failed save retries at 1, 2, 4 and 8 s, then every 15 s, and immediately on `online`, but
+    only a transient failure (network, 5xx, or any error without `retryable: false`). A refusal
+    (400, 401, 403, 404, 409) is sent once and dropped, and waiters are told it was not stored
+    (LAI-12 and LAI-15 review). The saver reads `retryable` by shape: the runtime may not import
+    the API client. A 401 after sign-out therefore ends any retry.
   - The AP-04 exit save flushes the saver and waits for it. Only authored ids are sent.
   - `pending()` resolves `true` only once the newest checkpoint is stored, so the portal
     arrival's `from` is dropped only after a save has landed, never on a give-up (LAI-12's
@@ -59,7 +65,7 @@ Status: Development Complete. Branch `feature/LAI-ADV-LIFECYCLE-01c-checkpoints`
   - 'continue': the attempt's checkpoint, then this visit's, then the portal arrival, then the
     saved place;
   - 'start': unchanged from today's order;
-  - 'restart' and 'play-again': the entry.
+  - 'start-over' and 'play-again': the entry.
 - **Attempt vs world state.** A 3D scene is built from persistent world state only, so Start Over
   and Play Again reset nothing persistent. A replayed bridge starts at the entry with the bridge
   mended and the crossing open. Tests pin that the spawn never changes what is built, in every
@@ -67,18 +73,27 @@ Status: Development Complete. Branch `feature/LAI-ADV-LIFECYCLE-01c-checkpoints`
 
 ### Tests
 
-- New tests, 42 passed:
-  - `checkpointSaver.test.ts`: 11;
+- New and changed tests:
+  - `checkpointSaver.test.ts`: 18 (7 for refusal and transient retry);
   - `safeSpawn.test.ts`: 5;
-  - `safeSpawn.engine.test.ts`: 25, covering every authored checkpoint in every source location,
+  - `safeSpawn.engine.test.ts`: 35, covering portal arrivals (trusted route, every return anchor
+    with no keys), every authored checkpoint in every source location,
     the cove, BLOCKED, UNKNOWN, another region, a covered entry, the bridge replay and "spawn
     never changes geometry".
-  - `ThreeLocationWorldView.test.tsx`: 1 new (retry, then drop `from`).
+  - `ThreeLocationWorldView.test.tsx`: 1 new (retry, then drop `from`), and the castle arrival
+    test asserts `startIsPortalArrival`.
+  - `src/test/crossRealm/sourceCheckpoints.engine.test.ts` (LAI-14-XRV-02, LAI-14 told): mounts
+    with the world fully along. `pirate-builder-bay:cove` with no keys now correctly falls back,
+    which `safeSpawn.engine.test.ts` pins. This was CI run 49345634880's one failure.
 - Mutation checks:
   - putting back the one-shot arrival save fails the view retry test;
   - removing the route check fails the cove test;
-  - removing the footprint check fails BLOCKED.
-- By path, island-map, region-play, game-engine and portal: 368 files, 4288 passed. `tsc -b` and
+  - removing the footprint check fails BLOCKED;
+  - retrying refusals fails 6 saver tests;
+  - ignoring `arrivedByPortal` fails the arrival test;
+  - the view never flagging an arrival fails the castle test.
+- By path, src/test, island-map, region-play, game-engine and portal: 383 files, 4533 passed;
+  discovery and routes: 20 files, 242 passed. `tsc -b` and
   Prettier are clean.
 - Deferred to merge readiness: full lint and suites, browser/WebGL and Playwright (LAI-15, 01d).
 

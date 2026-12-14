@@ -12,7 +12,7 @@ const all = {
 
 describe('chooseStartCheckpoint', () => {
   it('Start Over and Play Again start at the entry, whatever was saved', () => {
-    expect(chooseStartCheckpoint({ ...all, decision: 'restart' })).toBeUndefined();
+    expect(chooseStartCheckpoint({ ...all, decision: 'start-over' })).toBeUndefined();
     expect(chooseStartCheckpoint({ ...all, decision: 'play-again' })).toBeUndefined();
   });
 

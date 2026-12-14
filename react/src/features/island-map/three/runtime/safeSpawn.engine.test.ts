@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ALL_CHECKPOINTS } from '../../../discovery/checkpoints';
 import type { WorldInteractionContext } from '../../worldObjects';
 import type { ThreeLocationManifest } from './locationManifest';
-import { SOURCE_LOCATION_MANIFESTS } from './manifests';
+import { arrivalCheckpoint, returnAnchors } from './arrival';
+import { HUB_REGION_ID, SOURCE_LOCATION_MANIFESTS } from './manifests';
 import { PIRATE_BUILDER_BAY_MANIFEST } from './manifests/pirateBuilderBay';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
 import { solidColliders } from './sceneLayout';
@@ -51,6 +52,39 @@ const everyKey = (manifest: ThreeLocationManifest) =>
   ]);
 
 describe('safe spawn on Continue (LAI-ADV-LIFECYCLE-01c)', () => {
+  it('a portal arrival needs a clear footing but no walking route (LAI-12 review)', async () => {
+    // The cove is behind the unrepaired crossing: as a saved place it falls back, as an arrival not.
+    harness = mount({
+      manifest: PIRATE_BUILDER_BAY_MANIFEST,
+      startCheckpointId: 'pirate-builder-bay:cove',
+      startIsPortalArrival: true,
+      worldState: NOTHING,
+    });
+    await harness.engine.ready;
+    expect(harness.engine.spawn).toMatchObject({
+      checkpoint: { id: 'pirate-builder-bay:cove' },
+      fallback: null,
+    });
+  });
+
+  it.each(SOURCE_LOCATION_MANIFESTS.map((manifest) => [manifest.regionId, manifest] as const))(
+    '%s: every portal return anchor is used with no world keys, even as a saved place',
+    async (_regionId, manifest) => {
+      const fromRegions = [HUB_REGION_ID, ...SOURCE_LOCATION_MANIFESTS.map((m) => m.regionId)];
+      for (const from of fromRegions) {
+        if (returnAnchors(manifest, from).length === 0) continue;
+        const arrival = arrivalCheckpoint(manifest, from, undefined);
+        const h = await enter(manifest, arrival.checkpoint.id, NOTHING);
+        expect(h.engine.spawn, `${manifest.regionId} from ${from}`).toMatchObject({
+          checkpoint: { id: arrival.checkpoint.id },
+          fallback: null,
+        });
+        h.engine.dispose();
+        harness = null;
+      }
+    },
+  );
+
   it.each(SOURCE_LOCATION_MANIFESTS.map((manifest) => [manifest.regionId, manifest] as const))(
     '%s: every authored checkpoint is used as saved once the world is far enough along',
     async (_regionId, manifest) => {
