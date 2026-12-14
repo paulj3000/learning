@@ -30,7 +30,7 @@ import './support/cove';
  * - BR-FIX-05 the last answer ends on "Adventure complete!", never the could-not-open alert;
  * - BR-FIX-07 the finish leads back to Welcome Harbor, and the mended deck is there;
  * - BR-FIX-08 the child walks across the deck to the far bank with no jump;
- * - BR-FIX-09 a refresh keeps the deck, and reopening the adventure is a calm replay, never an error;
+ * - BR-FIX-09 a refresh keeps the deck, and reopening the finished adventure asks calmly (Play Again);
  * - BR-FIX-11 leaving and coming back keeps the deck, and the walk-up offers the crossing;
  * - BR-FIX-12 a child who mended the bridge before this fix sees it mended on first entry;
  * - BR-FIX-13 a sibling's harbor is untouched by their brother's or sister's repair;
@@ -295,7 +295,7 @@ async function playOnScreen(page: Page, bridge: BandBridge, shot: string) {
       (r) => r.url().includes('/answers/') && r.request().method() === 'POST',
     );
     if (ui.do === 'continue') {
-      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByRole('button', { name: 'Continue', exact: true }).click();
     } else if (ui.do === 'number') {
       await page.locator('#number-input-answer').fill(String(ui.value));
       await page.getByRole('button', { name: 'Check my answer' }).click();
@@ -396,16 +396,19 @@ for (const bridge of Object.values(BRIDGES)) {
       await page.screenshot({ path: `${SHOTS}/${shot}-08-crossed.png` });
     });
 
-    await test.step('BR-FIX-09: a refresh keeps the deck; reopening is a calm replay', async () => {
+    await test.step('BR-FIX-09: a refresh keeps the deck; reopening asks calmly', async () => {
       await page.reload();
       await waitForHarbor(page);
       await expectBridge(page, 'repaired');
-      // Back to the finished adventure and refresh it: Django starts a new session (a replay,
-      // `start_or_resume_session`), which opens on the first step, never on an error.
+      // Back to the finished adventure and refresh it. Since the adventure lifecycle
+      // (LAI-ADV-LIFECYCLE-01) nothing replays by itself: the entry dialog says it is finished
+      // and offers Play Again or Go Back, never an error.
       await page.goBack();
       await expect(page).toHaveURL(new RegExp(`/${bridge.slug}\\?returnTo=`));
       await page.reload();
-      await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
+      const finished = page.getByRole('dialog', { name: /^You finished / });
+      await expect(finished.getByRole('button', { name: 'Play Again' })).toBeVisible();
+      await expect(finished.getByRole('button', { name: 'Go Back' })).toBeVisible();
       await expect(page.getByText(COULD_NOT_OPEN)).toHaveCount(0);
       await page.screenshot({ path: `${SHOTS}/${shot}-09-reopened.png` });
       // The replay changes nothing on the island.
@@ -458,7 +461,12 @@ for (const bridge of [BRIDGES.SPROUT, BRIDGES.EXPLORER]) {
     await signInAs(page, parent);
     const path = `/island/${childId}/locations/pirate-builder-bay/adventures/${bridge.slug}`;
     await page.goto(`${path}?returnTo=${encodeURIComponent(harborPath(childId))}`);
-    await page.getByRole('button', { name: 'Continue' }).click();
+    // The entry dialog (LAI-ADV-LIFECYCLE-01) asks first: continue the attempt already under way.
+    await page
+      .getByRole('dialog', { name: /^Welcome back to / })
+      .getByRole('button', { name: 'Continue Adventure' })
+      .click();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
     // Soft, so BR-FIX-07 is judged on its own even when BR-FIX-05 fails.
     await test.step('BR-FIX-05: the finish, not an error', async () => {

@@ -195,6 +195,8 @@ def seed() -> None:
     # world serves its legacy NPCs, so the suites written before the NPC Manager are unaffected.
     call_command("ensure_npc_roles", verbosity=0)
     call_command("seed_speech_voices", verbosity=0)
+    # LAI-ADV-LIFECYCLE-01d: the adventure entry dialog's narration (LAI-ADV-LIFECYCLE-01a).
+    call_command("seed_adventure_entry_speech_lines", verbosity=0)
     call_command("seed_npc_pip", verbosity=0)
     call_command("seed_npc_quill", verbosity=0)
     for name, codenames in STUDIO_GROUPS.items():
