@@ -199,55 +199,103 @@ type ManifestState =
 
 interface WorldSnapshot {
   startCheckpointId?: string;
-  /** True when the up-front read failed, so the view can say so calmly. */
+  /** True when any up-front read failed, so the view can say so calmly. */
   unavailable?: boolean;
+  /**
+   * BR20: true when the world changes themselves are unknown (never read this visit). The scene
+   * is not built then: building it with no keys would present gated scenery (a mended bridge) as
+   * definitively absent.
+   */
+  worldChangesUnknown?: boolean;
   companionName: string | null;
   questCue: string | null;
   backpackItems: readonly WorldHudBackpackItem[];
   context: WorldInteractionContext;
 }
 
-const EMPTY_SNAPSHOT: WorldSnapshot = {
-  companionName: null,
-  questCue: null,
-  backpackItems: [],
-  context: EMPTY_CONTEXT,
-};
+/** BR20: said when the world changes could not be read, with a way to try again. */
+const PROGRESS_UNKNOWN_COPY = 'We could not load your island progress just now.';
 
 /**
- * Everything the scene and HUD need before mounting, read once. Fails open
- * to an empty snapshot, as every region view does: a child whose backpack
- * read fails still gets to walk around, spawning at the first checkpoint.
- * The interaction context fails *closed* (no keys, items or discoveries),
- * so a failed read hides a gated spot rather than revealing one.
+ * BR20: whether anything in a scene depends on the child's world changes: a requirement on one
+ * (scenery, colliders, interactions, pickups, the entry gate) or a platform raised by its signal
+ * (`world:<key>`, `platformSystem.worldSignal`). Only such a scene waits for them; one that does
+ * not (the Writing Room) opens even when they cannot be read, rather than stranding the child.
  */
-async function loadWorldSnapshot(childId: string): Promise<WorldSnapshot> {
-  try {
-    const [worldState, companion, inventory, questStates, worldChanges] = await Promise.all([
-      getWorldState(childId),
-      getCompanionProfile(childId),
-      getInventory(childId),
-      listQuestStates(childId),
-      listAllWorldChanges(childId),
-    ]);
-    const activeQuest = questStates.find((state) => state.status === 'ACTIVE');
-    return {
-      startCheckpointId: worldState.lastCheckpointId,
-      companionName: companion?.displayName ?? null,
-      questCue: activeQuest ? (getQuestDefinition(activeQuest.questId)?.title ?? null) : null,
-      backpackItems: inventory.ownedItemIds.flatMap((id) => {
-        const item = ALL_ITEMS.find((candidate) => candidate.id === id);
-        return item ? [{ id: item.id, displayName: item.displayName }] : [];
-      }),
-      context: {
-        worldChangeKeys: worldChanges.map((change) => change.changeKey),
-        ownedItemIds: inventory.ownedItemIds,
-        discoveryIds: worldState.discoveredIds,
-      },
-    };
-  } catch {
-    return { ...EMPTY_SNAPSHOT, unavailable: true };
+const WORLD_CHANGE_DEPENDENCY = /"WORLD_CHANGE_(?:PRESENT|ABSENT)"|"world:/;
+const dependsOnWorldChangesCache = new WeakMap<ThreeLocationManifest, boolean>();
+function dependsOnWorldChanges(manifest: ThreeLocationManifest): boolean {
+  let depends = dependsOnWorldChangesCache.get(manifest);
+  if (depends === undefined) {
+    depends = WORLD_CHANGE_DEPENDENCY.test(JSON.stringify(manifest));
+    dependsOnWorldChangesCache.set(manifest, depends);
   }
+  return depends;
+}
+
+function settled<T>(result: PromiseSettledResult<T>): T | undefined {
+  return result.status === 'fulfilled' ? result.value : undefined;
+}
+
+/**
+ * Everything the scene and HUD need before mounting. Each read stands alone (BR20): one that fails,
+ * or one a strict parser rejects, never discards what the others read, so an unrelated failure can
+ * never drop a world change such as BRIDGE_REPAIRED. A child whose backpack read fails still gets to
+ * walk around, spawning at the first checkpoint.
+ *
+ * A failed part keeps what `previous` (this visit's last good read) knew, and otherwise fails
+ * *closed* (no keys, items or discoveries), so a failed read hides a gated spot rather than
+ * revealing one. Nothing is ever invented: every key came from the server.
+ */
+async function loadWorldSnapshot(
+  childId: string,
+  previous: WorldSnapshot | null = null,
+): Promise<WorldSnapshot> {
+  const results = await Promise.allSettled([
+    getWorldState(childId),
+    getCompanionProfile(childId),
+    getInventory(childId),
+    listQuestStates(childId),
+    listAllWorldChanges(childId),
+  ] as const);
+  const [worldStateResult, companionResult, inventoryResult, questResult, changesResult] = results;
+  const worldState = settled(worldStateResult);
+  const companion = settled(companionResult);
+  const inventory = settled(inventoryResult);
+  const questStates = settled(questResult);
+  const worldChanges = settled(changesResult);
+
+  const previousContext = previous?.context;
+  const knownKeys =
+    previous && !previous.worldChangesUnknown ? previousContext?.worldChangeKeys : undefined;
+  const worldChangeKeys = worldChanges?.map((change) => change.changeKey) ?? knownKeys;
+  const ownedItemIds = inventory?.ownedItemIds ?? previousContext?.ownedItemIds ?? [];
+  const activeQuest = questStates?.find((state) => state.status === 'ACTIVE');
+  return {
+    startCheckpointId: worldState?.lastCheckpointId,
+    unavailable: results.some((result) => result.status === 'rejected'),
+    worldChangesUnknown: worldChangeKeys === undefined,
+    companionName:
+      companionResult.status === 'fulfilled'
+        ? (companion?.displayName ?? null)
+        : (previous?.companionName ?? null),
+    questCue: questStates
+      ? activeQuest
+        ? (getQuestDefinition(activeQuest.questId)?.title ?? null)
+        : null
+      : (previous?.questCue ?? null),
+    backpackItems: inventory
+      ? ownedItemIds.flatMap((id) => {
+          const item = ALL_ITEMS.find((candidate) => candidate.id === id);
+          return item ? [{ id: item.id, displayName: item.displayName }] : [];
+        })
+      : (previous?.backpackItems ?? []),
+    context: {
+      worldChangeKeys: worldChangeKeys ?? [],
+      ownedItemIds,
+      discoveryIds: worldState?.discoveredIds ?? previousContext?.discoveryIds ?? [],
+    },
+  };
 }
 
 export function ThreeLocationWorldView({
@@ -441,10 +489,18 @@ export function ThreeLocationWorldView({
   // LAI-2104S: the guided mode offers its action prompt and Interact button, as `interactionAssist` does.
   const interactionAssist = manifest?.interactionAssist === true || isGuidedBand(ageBand);
 
+  // BR20: the last snapshot read this visit, so a refresh whose read fails keeps what was known.
+  const snapshotRef = useRef<WorldSnapshot | null>(null);
+  snapshotRef.current = snapshot;
   const refreshWorld = useCallback(async () => {
-    const loaded = await loadWorldSnapshot(childId);
+    const loaded = await loadWorldSnapshot(childId, snapshotRef.current);
     // Keep the spawn the scene was built with; only what is available changes.
     setSnapshot((previous) => ({ ...loaded, startCheckpointId: previous?.startCheckpointId }));
+  }, [childId]);
+  /** BR20: a calm second try when the world changes could not be read before the scene was built. */
+  const retrySnapshot = useCallback(async () => {
+    setSnapshot(null);
+    setSnapshot(await loadWorldSnapshot(childId));
   }, [childId]);
 
   /**
@@ -682,6 +738,30 @@ export function ThreeLocationWorldView({
     return (
       <div className={styles.wrapper}>
         <p className={styles.status}>{manifest?.copy.loading ?? 'Loading...'}</p>
+      </div>
+    );
+  }
+
+  /*
+    BR20: with the world changes unknown the scene is not built, since gated scenery (a mended
+    bridge, its collider, the adventure that mends it) would be shown as definitively absent. The
+    child is told calmly and can try again; the standard exits still lead out.
+  */
+  if (snapshot.worldChangesUnknown && dependsOnWorldChanges(manifest)) {
+    return (
+      <div className={styles.wrapper}>
+        <p className={styles.status} role="status">
+          {PROGRESS_UNKNOWN_COPY}
+        </p>
+        <button type="button" className={styles.altNavLink} onClick={() => void retrySnapshot()}>
+          Try again
+        </button>
+        {/* In child mode the top bar's standard exits lead out (D-NAV-16). */}
+        {islandExit ? null : (
+          <Link className={styles.altNavLink} to={portalPath(childId, { kind: 'island-explorer' })}>
+            {HARBOR_EXIT_LABEL}
+          </Link>
+        )}
       </div>
     );
   }

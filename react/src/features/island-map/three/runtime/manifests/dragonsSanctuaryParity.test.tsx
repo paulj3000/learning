@@ -157,7 +157,9 @@ describe("The Dragon's Sanctuary on the generic view: parity with DragonsSanctua
   it('keeps the sanctuary shut when the progress read fails (the unlock guard fails closed)', async () => {
     vi.mocked(listAllWorldChanges).mockRejectedValue(new Error('offline'));
     renderSanctuary();
-    expect(await screen.findByText(/has not been discovered yet/i)).toBeInTheDocument();
+    // BR20: unknown progress is said as unknown, with a retry, never as "not discovered".
+    expect(await screen.findByText(/could not load your island progress/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(engine.bus).toBeNull();
   });
 

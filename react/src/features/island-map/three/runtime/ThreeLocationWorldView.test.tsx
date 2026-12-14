@@ -818,7 +818,9 @@ describe('entryRequirements', () => {
   it('fails closed: a failed progress read has no keys, so a gated place stays shut', async () => {
     listAllWorldChangesMock.mockRejectedValue(new Error('offline'));
     renderGated(GATED_BY({ type: 'WORLD_CHANGE_PRESENT', changeKey: 'A_KEY' }));
-    expect(await screen.findByText('Not discovered yet.')).toBeInTheDocument();
+    // BR20: unknown progress is said as unknown (with a retry), never as "not discovered".
+    expect(await screen.findByText(/could not load your island progress/i)).toBeInTheDocument();
+    expect(screen.queryByText('Not discovered yet.')).toBeNull();
     expect(engine.bus).toBeNull();
   });
 
@@ -828,5 +830,101 @@ describe('entryRequirements', () => {
       copy: TEST_COVE.copy,
     });
     expect(await screen.findByText(/has not been discovered yet/i)).toBeInTheDocument();
+  });
+});
+
+/**
+ * BR20 (owner QA 2026-12-14): the harbor read its five progress reads all-or-nothing, so one
+ * unrelated failure dropped BRIDGE_REPAIRED and rebuilt the broken bridge, its gap collider and the
+ * broken-bridge adventure entry. Each read now stands alone, and the scene is never built on a
+ * world-change read that failed.
+ */
+describe('ThreeLocationWorldView world snapshot (BR20)', () => {
+  const REPAIRED = {
+    id: 'wc-1',
+    childProfileId: 'child-1',
+    locationSlug: 'welcome-harbor',
+    changeType: 'BRIDGE_REPAIRED',
+    changeKey: 'BRIDGE_REPAIRED',
+    sourceSessionId: 'session-1',
+    createdAt: '2026-12-14T00:00:00Z',
+  };
+  const builtKeys = () =>
+    (engine.options as { worldState?: { worldChangeKeys?: readonly string[] } } | null)?.worldState
+      ?.worldChangeKeys;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    engine.bus = null;
+    engine.options = null;
+    getWorldStateMock.mockResolvedValue({
+      discoveredIds: [],
+      metCharacterIds: [],
+      lastCheckpointId: 'welcome-harbor:shed',
+    });
+    listAllWorldChangesMock.mockResolvedValue([REPAIRED]);
+    vi.mocked(getInventory).mockResolvedValue({ ownedItemIds: [], grantedRuleIds: [] });
+    vi.mocked(listQuestStates).mockResolvedValue([]);
+    vi.mocked(getCompanionProfile).mockResolvedValue(null);
+  });
+
+  it.each([
+    ['the world state', () => getWorldStateMock.mockRejectedValue(new Error('offline'))],
+    ['the companion', () => vi.mocked(getCompanionProfile).mockRejectedValue(new Error('500'))],
+    ['the backpack', () => vi.mocked(getInventory).mockRejectedValue(new Error('500'))],
+    ['the quests', () => vi.mocked(listQuestStates).mockRejectedValue(new Error('parse'))],
+  ])('keeps BRIDGE_REPAIRED when %s cannot be read', async (_name, fail) => {
+    fail();
+    renderView();
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(builtKeys()).toEqual(['BRIDGE_REPAIRED']);
+    // The broken-bridge adventure entry is never offered again to a child who mended it.
+    await openThingsToDo();
+    expect(screen.queryByRole('button', { name: /The broken bridge/ })).toBeNull();
+  });
+
+  it('never builds the scene on a failed world-change read; it says so calmly and can retry', async () => {
+    const user = userEvent.setup();
+    listAllWorldChangesMock.mockRejectedValueOnce(new Error('offline'));
+    renderView();
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByText(/could not load your island progress/i)).toBeInTheDocument();
+    // No broken bridge presented as fact: nothing is built until the keys are known.
+    expect(engine.options).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(builtKeys()).toEqual(['BRIDGE_REPAIRED']);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('a failed refresh keeps the keys already read; it never takes the mended bridge away', async () => {
+    const user = userEvent.setup();
+    const cove: ThreeLocationManifest = {
+      ...TEST_COVE,
+      interactions: [
+        ...TEST_COVE.interactions,
+        {
+          id: 'cove-bridge',
+          type: 'LOCATION',
+          trigger: 'TAP',
+          title: 'Cross the mended bridge',
+          targetId: 'boat',
+          requirements: [{ type: 'WORLD_CHANGE_PRESENT', changeKey: 'BRIDGE_REPAIRED' }],
+          action: { kind: 'NAVIGATE', to: 'worlds' },
+        },
+      ],
+    };
+    renderView('test-cove', repositoryOf(cove));
+    await screen.findByText('Explore the cove.');
+    await openThingsToDo();
+    expect(await screen.findByRole('button', { name: 'Cross the mended bridge' })).toBeVisible();
+
+    await emit('PlayerEnteredZone', { zoneId: 'cove-cave' });
+    listAllWorldChangesMock.mockRejectedValue(new Error('offline'));
+    await user.click(screen.getByRole('button', { name: 'discover cove-secret' }));
+    await waitFor(() => expect(listAllWorldChangesMock).toHaveBeenCalledTimes(2));
+    await openThingsToDo();
+    expect(await screen.findByRole('button', { name: 'Cross the mended bridge' })).toBeVisible();
   });
 });
