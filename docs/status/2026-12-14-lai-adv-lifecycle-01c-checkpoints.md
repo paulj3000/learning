@@ -85,15 +85,22 @@ Status: Development Complete. Branch `feature/LAI-ADV-LIFECYCLE-01c-checkpoints`
   - `src/test/crossRealm/sourceCheckpoints.engine.test.ts` (LAI-14-XRV-02, LAI-14 told): mounts
     with the world fully along. `pirate-builder-bay:cove` with no keys now correctly falls back,
     which `safeSpawn.engine.test.ts` pins. This was CI run 49345634880's one failure.
+    At LAI-14's request it also mounts every saved checkpoint with no world progress. Each one
+    must place the child on itself, except an explicit, reasoned list (today only the cove), which
+    falls back to the entry with UNREACHABLE. A new unreachable checkpoint fails there.
+  - `testing/worldStates.ts` (shared `everyWorldChangeKey`, `NO_PROGRESS`, `worldWith`) and its
+    test: 4. It walks the manifest for any `*ChangeKey` and `*ChangeKeys` field, so
+    `completedChangeKey`, `forgeChangeKey` and `storyToldChangeKey` are no longer missed.
 - Mutation checks:
   - putting back the one-shot arrival save fails the view retry test;
   - removing the route check fails the cove test;
   - removing the footprint check fails BLOCKED;
   - retrying refusals fails 6 saver tests;
   - ignoring `arrivedByPortal` fails the arrival test;
-  - the view never flagging an arrival fails the castle test.
-- By path, src/test, island-map, region-play, game-engine and portal: 383 files, 4533 passed;
-  discovery and routes: 20 files, 242 passed. `tsc -b` and
+  - the view never flagging an arrival fails the castle test;
+  - dropping the cove from the allowed list fails the cross-realm no-progress case.
+- By path, src/test, island-map, region-play, game-engine, portal, discovery and routes: 404
+  files, 4811 passed. `tsc -b` and
   Prettier are clean.
 - Deferred to merge readiness: full lint and suites, browser/WebGL and Playwright (LAI-15, 01d).
 

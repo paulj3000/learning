@@ -16,18 +16,21 @@ import type { FirstPersonController } from '@lai/game-engine/movement';
 import { ALL_CHECKPOINTS, resolveSpawnCheckpoint } from '../../features/discovery/checkpoints';
 import { SOURCE_LOCATION_MANIFESTS } from '../../features/island-map/three/runtime/manifests';
 import { mount, type Harness } from '../../features/island-map/three/runtime/testing/engineHarness';
-import type { ThreeLocationManifest } from '../../features/island-map/three/runtime/locationManifest';
+import {
+  everyWorldChangeKey as everyKey,
+  NO_PROGRESS,
+} from '../../features/island-map/three/runtime/testing/worldStates';
+import { entryCheckpoint } from '../../features/island-map/three/runtime/safeSpawn';
 
-/** Every world-change key a manifest mentions: every route it can open is open. */
-const everyKey = (manifest: ThreeLocationManifest) => ({
-  worldChangeKeys: [
-    ...new Set(
-      [...JSON.stringify(manifest).matchAll(/"changeKey":"([^"]+)"/g)].map((match) => match[1]!),
-    ),
-  ],
-  ownedItemIds: [],
-  discoveryIds: [],
-});
+/**
+ * The only saved checkpoints a first visit (no world progress) may not resume at, each with its
+ * reason. A new one fails the no-progress case below, so it is decided here, on purpose.
+ */
+const UNREACHABLE_WITHOUT_PROGRESS: Readonly<Record<string, string>> = {
+  // Behind the unrepaired crossing: an Explorer reaches it through the tide trial, which opens the
+  // crossing for that visit only and records no world change (D13). It resumes at the bay's entry.
+  'pirate-builder-bay:cove': 'the crossing is unrepaired (no BRIDGE_REPAIRED)',
+};
 
 const MOUNT_TIMEOUT_MS = 60_000;
 
@@ -75,6 +78,40 @@ describe('source-location checkpoints and respawn (LAI-14-XRV-02)', () => {
     },
     MOUNT_TIMEOUT_MS,
   );
+
+  it.each(saved)(
+    '%s: with no world progress, the runtime at %s places the child on it or, if listed, at the entry',
+    async (_regionId, id, manifest) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      harness = mount({ manifest, startCheckpointId: id, worldState: NO_PROGRESS });
+      await harness.engine.ready;
+      const placed = harness.engine.childPlacement();
+      if (id in UNREACHABLE_WITHOUT_PROGRESS) {
+        const entry = entryCheckpoint(manifest.regionId);
+        expect(harness.engine.spawn, id).toMatchObject({
+          checkpoint: { id: entry.id },
+          fallback: 'UNREACHABLE',
+        });
+        expect(placed.x).toBeCloseTo(entry.x, 1);
+        expect(placed.z).toBeCloseTo(entry.z, 1);
+      } else {
+        const checkpoint = ALL_CHECKPOINTS.find((candidate) => candidate.id === id)!;
+        expect(harness.engine.spawn, id).toMatchObject({ checkpoint: { id }, fallback: null });
+        expect(placed.x).toBeCloseTo(checkpoint.x, 1);
+        expect(placed.z).toBeCloseTo(checkpoint.z, 1);
+      }
+    },
+    MOUNT_TIMEOUT_MS,
+  );
+
+  it('lists only checkpoints that exist', () => {
+    for (const id of Object.keys(UNREACHABLE_WITHOUT_PROGRESS)) {
+      expect(
+        saved.some(([, savedId]) => savedId === id),
+        id,
+      ).toBe(true);
+    }
+  });
 
   it('never resumes a child in one location at a checkpoint saved in another', () => {
     for (const manifest of SOURCE_LOCATION_MANIFESTS) {

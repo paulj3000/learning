@@ -9,6 +9,7 @@ import { PIRATE_BUILDER_BAY_MANIFEST } from './manifests/pirateBuilderBay';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
 import { solidColliders } from './sceneLayout';
 import { mount, named, type Harness } from './testing/engineHarness';
+import { everyWorldChangeKey, NO_PROGRESS, worldWith } from './testing/worldStates';
 
 /**
  * LAI-ADV-LIFECYCLE-01c, in the shared runtime: Continue spawns only where the child may safely
@@ -17,13 +18,8 @@ import { mount, named, type Harness } from './testing/engineHarness';
  * mended bridge stays mended.
  */
 
-const state = (worldChangeKeys: readonly string[]): WorldInteractionContext => ({
-  worldChangeKeys,
-  ownedItemIds: [],
-  discoveryIds: [],
-});
-const REPAIRED = state(['BRIDGE_REPAIRED']);
-const NOTHING = state([]);
+const REPAIRED = worldWith(['BRIDGE_REPAIRED']);
+const NOTHING = NO_PROGRESS;
 
 let harness: Harness | null = null;
 afterEach(() => {
@@ -43,13 +39,7 @@ async function enter(
   return harness;
 }
 
-/** Every world-change key a manifest mentions: the world as far along as it can be. */
-const everyKey = (manifest: ThreeLocationManifest) =>
-  state([
-    ...new Set(
-      [...JSON.stringify(manifest).matchAll(/"changeKey":"([^"]+)"/g)].map((match) => match[1]!),
-    ),
-  ]);
+const everyKey = everyWorldChangeKey;
 
 describe('safe spawn on Continue (LAI-ADV-LIFECYCLE-01c)', () => {
   it('a portal arrival needs a clear footing but no walking route (LAI-12 review)', async () => {
