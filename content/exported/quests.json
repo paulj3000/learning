@@ -95,8 +95,7 @@
     },
     {
       "ageBands": [
-        "PATHFINDER",
-        "EXPLORER"
+        "PATHFINDER"
       ],
       "completion": {
         "journalNote": "Your very own story sits on Keeper Quill's shelf.",
