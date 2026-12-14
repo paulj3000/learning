@@ -179,7 +179,7 @@ the Wonderwild Hive is a passage inside Wonderwild with no manifest yet.
 3. **Two orphaned generated files.** `react/public/models/forest-bush.gltf` and `forest-tree.gltf`
    carry the generator's tag but are no longer produced by `generate-world-assets.ts`, and nothing
    references them. They are candidates for removal by the file's owner, with dependency
-   protection in mind. Not removed here.
+   protection in mind. Not removed here. (Later: removed 2026-12-14 by ASSET-LIC-13, licence audit C4.)
 4. **Source-controlled realms cannot use Asset Library models** ("How assets reach each realm"). Replacing their
    primitives is blocked on runtime work, not on sourcing. Recorded for the Game Engine and Asset
    Engine initiatives; LAI 07 does not build it.

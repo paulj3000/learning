@@ -40,8 +40,8 @@ so it cannot ship.
 | KayKit source not pinned | #420: the archive is `main` at commit `b0ca9bd9…` on 2026-12-13 (`ASSET_LICENCES.md`) | Pinned |
 | C1 | #413, #419 (above) | Closed |
 | C2 | #417 (above) | Closed |
-| C3 audio dates | In part, by #444: each creek file's date obtained is right per batch (the 12 P0 files 2026-11-29, the rest 2026-11-30; approximate, `ledger-check`) | **Open, minor:** the pack-level `licence_verified_on` in `sound_packs.py` still says 2026-11-30 for all 23. The fix is a one-line provenance code change that LAI 13 can make if asked. It is not a release blocker: the date obtained is right |
-| C4 two orphaned generated files | Not resolved | `forest-bush.gltf` and `forest-tree.gltf` are still tracked and unused. **Owner:** list them in the ledger or remove them (housekeeping) |
+| C3 audio dates | #444: each creek file's date obtained. ASSET-LIC-13 (2026-12-14): each sound's own `licence_verified_on`, so the 12 P0 creek cues record 2026-11-29 and the rest 2026-11-30, the ledger's check days | Closed |
+| C4 two orphaned generated files | ASSET-LIC-13 (2026-12-14): both files removed. Nothing referenced them | Closed |
 | C5 | #416 (above) | Closed |
 | C6 declared count | `ASSET_LICENSING_REPORT.md` on `main` | Closed (64) |
 | C7 D20 text | `ASSET_OWNER_DECISIONS.md`, "Owner answers" (this PR) | Superseded by OD-7 |

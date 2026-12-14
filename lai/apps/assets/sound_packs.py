@@ -53,6 +53,9 @@ class SoundFile:
     # differs from the pack's (the creek pack's first batch was checked a day earlier).
     licence_evidence_archive: str = ""
     obtained_on: str = ""
+    # ASSET-LIC-13 (licence audit C3): the day this sound's licence page was checked, where it
+    # differs from the pack's `licence_verified_on`. Empty means the pack's date.
+    licence_verified_on: str = ""
 
     @property
     def file_name(self) -> str:
@@ -89,7 +92,7 @@ class SoundPack:
             "author": sound.author,
             "licenceId": self.licence_id,
             "licenceEvidence": self.licence_evidence,
-            "licenceVerifiedOn": self.licence_verified_on,
+            "licenceVerifiedOn": sound.licence_verified_on or self.licence_verified_on,
             "licenceStatus": "confirmed",
             "ownerConfirmation": self.owner_confirmation,
             "confirmationSource": f"Sound pack {self.pack_id}",
@@ -153,9 +156,10 @@ def _s(asset_id, cue_id, name, user, sound_id, source_sha, prepared_sha, mods, a
     )
 
 
-def _obtained_on(date: str, *files: SoundFile) -> tuple[SoundFile, ...]:
-    """`files`, obtained on `date` rather than on their pack's date."""
-    return tuple(replace(f, obtained_on=date) for f in files)
+def _checked_on(date: str, *files: SoundFile) -> tuple[SoundFile, ...]:
+    """`files`, whose licence pages were checked on `date` rather than on their pack's date.
+    The ledger records only that check, so it is also their (approximate) date obtained."""
+    return tuple(replace(f, licence_verified_on=date, obtained_on=date) for f in files)
 
 
 TR2_CREEK_SOUNDS = SoundPack(
@@ -176,7 +180,7 @@ TR2_CREEK_SOUNDS = SoundPack(
     owner_confirmation=TR2_SOUND_OWNER_APPROVAL,
     tags=("audio", "treasure-rush-2", "crocodile-creek", "cc0"),
     files=(
-        *_obtained_on(
+        *_checked_on(
             "2026-11-29",
             # P0 (sourced 2026-11-29, PR #163).
             _s(

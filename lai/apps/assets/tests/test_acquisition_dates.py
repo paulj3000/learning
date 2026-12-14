@@ -58,9 +58,29 @@ def test_the_date_obtained_is_a_true_acquisition_date(asset_id, record):
     # Obtained before the evidence was archived; never the re-verification date.
     assert obtained < archived
     assert record["obtainedOn"] != acquisition.REVERIFIED_ON
-    # A licence-check date is the day the licence was checked: the record says so.
+    # A licence-check date is the day the licence was checked, and the record says that same day
+    # (ASSET-LIC-13, licence audit C3).
     if record["obtainedOnSource"] == acquisition.LEDGER_CHECK:
-        assert record["obtainedOn"] <= record["licenceVerifiedOn"]
+        assert record["obtainedOn"] == record["licenceVerifiedOn"]
+
+
+def test_each_creek_sound_records_the_day_its_own_page_was_checked():
+    """Licence audit C3: the ledger checked the 12 P0 creek cues on 2026-11-29 and the rest on
+    2026-11-30, so each sound carries its own day, not the pack's."""
+    creek = SOUND_PACKS["tr2-creek-sounds"]
+    by_day: dict[str, list[str]] = {}
+    for sound in creek.files:
+        by_day.setdefault(creek.provenance(sound)["licenceVerifiedOn"], []).append(sound.asset_id)
+    assert {day: len(ids) for day, ids in by_day.items()} == {"2026-11-29": 12, "2026-11-30": 11}
+    assert "sfx-player-jump" in by_day["2026-11-29"]
+
+
+def test_a_sound_without_its_own_check_day_takes_the_pack_s():
+    cove = SOUND_PACKS["tr2-cove-sounds"]
+    assert all(not sound.licence_verified_on for sound in cove.files)
+    assert {cove.provenance(s)["licenceVerifiedOn"] for s in cove.files} == {
+        cove.licence_verified_on
+    }
 
 
 @pytest.mark.parametrize(("asset_id", "record"), RECORDED, ids=IDS)

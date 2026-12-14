@@ -22,7 +22,7 @@ Quaternius character models (its C1). Those models were removed by #419 (OD-22).
 | Group | What | Licence | Ledger | Shipped or served | Risk |
 |---|---|---|---|---|---|
 | Generated models | 112 `.gltf` files from `scripts/generate-world-assets.ts` | Original to the project | Blanket line (count corrected by PR #248) | Bundled in `react/public/models/` | None |
-| Orphaned generated files | `forest-bush.gltf`, `forest-tree.gltf`: generator-tagged, no longer generated, unreferenced | Original | Not counted | Bundled but unused | None (housekeeping) |
+| Orphaned generated files | `forest-bush.gltf`, `forest-tree.gltf`: generator-tagged, no longer generated, unreferenced | Original | Not counted | **Removed** (2026-12-14, ASSET-LIC-13; licence audit C4) | None |
 | Kenney models | `kenney-rock-small.glb`, `kenney-tree-large.glb`, `kenney-tree-small.glb` | CC0 1.0 (`License.txt`) | Rows | Bundled | None |
 | Quaternius character models | `npc-harbor-master`, `npc-professor-ticktock` (Ultimate Modular Men, Feb 2022) | CC0 1.0, taken before the QAL change | Rows | **Removed** (ASSET-LIC-09, OD-22, 2026-12-13); no scene used them since ASSET-LIC-04 | None |
 | Asset Library models | TR-ENV, TR-PALM, gameplay and TR2-07 slice packs (Kenney, Quaternius, Poly Pizza, KayKit) | CC0 1.0, page-checked, SHA-256 pinned | Rows | Local development only; not in shared storage | None for the files; publication waits on D10 |
