@@ -2,12 +2,13 @@
 
 Status: In Development (NAV-ENGINE-02, [card #386](https://trello.com/c/88sXI9x0), parent
 NAV-ENGINE [#380](https://trello.com/c/TQhTRsNP)). Owner: LAI 12, World Navigation and Routing.
-Slices 02a (server access), 02b (world graph) and 02c (React adoption) are Development Complete.
-Not owner-accepted.
+Slices 02a (server access), 02b (world graph) and 02c (React adoption) are merged (#359). Slice
+02d (objective ids, a contract for NAV-ENGINE-03) is In Development. Not owner-accepted.
 
 Every child-facing way into a Place or a 3D Area (the map, a card, a portal, a deep link, a
 "Back to" exit) must reach the same destination and get the same answer to "may this child open
-it?". This document is the contract for that, in three slices.
+it?". This document is the contract for that, in three slices, plus the objective ids (02d) that
+NAV-ENGINE-03 guidance joins to it.
 
 ## Contract decisions (shared with LAI-15 and the AI engine)
 
@@ -49,6 +50,75 @@ agent manager first.
 | 02a | One server access rule and `GET destinations/` | `lai/apps/game_sessions/destination_access.py`, `destination_views.py` | Development Complete |
 | 02b | A pure world graph (`DestinationId`; Realm, Place, Area and Adventure nodes; edges; per-band entries) and resolvers equivalent to `travelTo`, `enterAdventure`, `returnToHarbor`, `returnToPreviousLocation` and `getAvailableDestinations`, lifted from the #296 registry | `game/src/navigation/worldGraph.ts`; registry adapter `react/src/features/portal/destinations/worldGraph.ts` | Development Complete |
 | 02c | React adapters take entries from the graph and access from 02a; the registry's mirrored `prerequisite` fields are retired | `react/src/features/portal/destinations` (`accessApi.ts`, `useDestinationAccess.ts`, `placeEntry.ts`) | Development Complete |
+| 02d | Objective ids: the words for joining a quest objective to a destination and a scene entity (types and docs only) | `game/src/navigation/objectiveIds.ts` | In Development |
+
+## Objective ids (02d)
+
+NAV-ENGINE-03 ([card](https://trello.com/c/Wh4e8S1a), #378) guides the child to an objective with
+`{destinationId, entityId}`. A quest objective names something else: an NPC, an item, an
+adventure, a world change, a Place or a discovery. 02d fixes the words for that join, in
+`game/src/navigation/objectiveIds.ts` (exported from `@lai/game-engine/navigation`). It adds
+types and one constant, changes no behaviour, and has no caller yet. Version 1; a new subject
+kind is additive, and renaming or re-spelling one is a breaking change announced through the
+agent manager.
+
+### The words
+
+| Type | Meaning |
+|---|---|
+| `ObjectiveSubject` | What an objective points at: `npc` (`npcId`), `item` (`itemId`), `adventure` (`adventureSlug`), `world-change` (`changeKey`), `place` (`placeSlug`) or `discovery` (`discoveryKey`). |
+| `ObjectiveSubjectId` | Its string form, `<kind>:<id>` with the id exactly as authored: `npc:pip`, `item:brass-key`, `place:pirate-builder-bay`. |
+| `OBJECTIVE_SUBJECT_KIND` | The subject kind each quest primitive names. `LEARN` has none (a skill has no place). |
+| `ObjectiveLocation` | The join's answer: a `DestinationNode.id`, and the scene entity id `guide.setTarget` takes, or null when the subject is the destination itself. NAV-ENGINE-03's `ObjectiveTarget` is this shape; #378 can make it an alias. |
+| `ObjectivePlacement` | One row of the join: a subject, its location, and the age bands whose scene variant holds it. These bands select a scene variant only; how much guidance a band gets is NAV-ENGINE-03's `GUIDANCE_PROFILES` (owner OD-12). |
+| `ObjectivePlacementIndex` | Every placement, keyed by subject id. A subject may stand in more than one destination. |
+
+| Primitive | Subject | Field |
+|---|---|---|
+| `TALK_TO`, `HELP_NPC` | `npc` | `npcId` |
+| `DELIVER` | `npc`: where the child hands the item over | `npcId` |
+| `FIND`, `CRAFT` | `item` | `itemId` |
+| `COLLECT` | `item`: one per item the child does not own yet | `itemIds[]` |
+| `SOLVE` | `adventure` | `adventureSlug` |
+| `BUILD` | `world-change`: where it is built | `changeKey` |
+| `EXPLORE` | `place` | `locationSlug` |
+| `DISCOVER` | `discovery` | `discoveryKey` |
+| `LEARN` | none | |
+
+`react/src/features/quests/objectiveSubjects.test.ts` holds the table to the app's
+`QuestObjectiveKind`: a new primitive fails there until its subject is decided.
+
+### Rules for the join (slice 2)
+
+1. **The server names the subject.** The client sees an objective only as `QuestObjectiveView`
+   (id, label, optional, complete), so slice 2 adds `subject: ObjectiveSubjectId | null` to it in
+   the Django quest views, built from the authored objective by the table above. It is null for
+   `LEARN`, an unknown kind or a complete objective; for `COLLECT` it names the first listed item
+   the child does not own. It carries authored ids only, never child data. This is an additive
+   change to the play API (`PLAY_API.md`).
+2. **Placements come from authored scene content, not a new table.** NPCs from the scene's NPC
+   placements (`NpcPlacementSpec` `npcId` to `entityId`, or the Django scene's `NpcPlacement`);
+   items from the pickups and chests that give them; adventures from the graph's adventure entries
+   (`enterAdventure`); Places from the node with that `placeSlug` (`entityId` null); world changes
+   and discoveries from the scene entity whose result records that key. A subject with no
+   placement has no location.
+3. **One location, chosen the same way every time.** Prefer a placement in the child's current
+   destination (guidance marks it in place). Otherwise keep placements whose `bands` include the
+   child's band, then the first, in graph order, whose destination `canAccessDestination` says is
+   open. Locked, hidden and unknown are never a target (contract rule 2), and guidance says so
+   with #378's reasons.
+4. **Never guess.** An unknown subject, an unregistered destination or an entity the scene does
+   not hold gives no location; guidance stays quiet and the words (the Hint) remain. A subject
+   reached through a walk-in zone (an `APPROACH` or `ENTER` interaction, no entity) is still in
+   that scene: its row names the destination with `entityId` null, so guidance offers the way in
+   from elsewhere and marks nothing once the child is there. In the child's current destination,
+   a row with an entity wins over a scene-only row for the same subject.
+5. **Who supplies it.** The quest engine and authored scenes only. The AI Engine may read a
+   location but never supplies a subject or a placement. Nothing in the join is logged with a
+   child id.
+
+Slice 2 (the server field and the placement index builders) and slice 3 (host wiring) are
+NAV-ENGINE-03's; this section is the contract they implement.
 
 ## Inputs folded in
 
@@ -71,6 +141,10 @@ agent manager first.
 - A bundled scene takes its Place's decision (`placeSlug`, the destination id unless the adapter
   says otherwise). The Welcome Harbor hub has no Place and is always open.
 - No answer, a failed read or another contract version is `unknown`: nothing is offered as open.
+- Only a literal `open: true` opens (K6). A row whose `open` is anything else (`"false"`, `1`,
+  missing) gives `locked` with no reason; junk rows are skipped; a `places` or `areas` that is not
+  a list is no usable answer, so `unknown`. A malformed body never opens a destination and never
+  throws.
 - Tests keep the adapter honest: every `placeSlug` is a Place in the content export, the
   `serverArea` flags match the Django region seeds exactly, and `travelTo` returns the registry's
   own entry for every destination and band.

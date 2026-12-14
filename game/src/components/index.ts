@@ -1,5 +1,6 @@
 export * from './abilities';
 export * from './breakables';
+export * from './carry';
 export * from './checkpoints';
 export * from './chests';
 export * from './collectibles';
@@ -18,4 +19,5 @@ export * from './rollers';
 export * from './spawn';
 export * from './targetCommits';
 export * from './triggers';
+export * from './zoneEvents';
 export { Issues } from './validate';

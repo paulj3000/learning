@@ -27,12 +27,12 @@ stays until **every** box is ticked and the owner approves LAI-2304. Nothing was
 | Pirate Builder Bay | `manifests/pirateBuilderBay.ts` | `pirateBuilderBayParity.test.tsx` | 3D is first for Pathfinders and Explorers only; Sprouts get Phaser first. The 2.0 redesign (#162, #207) waits on ER-10 and PBB-1 to PBB-5 (card #270) |
 | Wonderwild Forest | `manifests/wonderwildForest.ts` | `wonderwildForestParity.test.tsx` | No Sprouts 3D route (WF-10, card #271) |
 | Fossil Ridge Camp | `manifests/fossilRidgeCamp.ts` (#131) | `fossilRidgeCampParity.test.tsx` | 3D is a preview listed second; Sprouts excluded; final models from LAI 07 pending (card #268) |
-| Bolt's Workshop | **None** | None (`phaserRetirement.test.ts` pins `replacementRegionId: null`) | No Three.js region. `metBolt` and stage 1 of `sort-the-workshop` can only be earned in Phaser (`npc/content/islandNpcs.ts`, `quests/content/islandQuests.ts`). Card #267 is on hold until MVP acceptance |
+| Bolt's Workshop | `manifests/boltsWorkshop.ts` (LAI-NAV-04B, a **server Area**: rendered only on Django's 200, D1 option B) | `boltsWorkshop.test.ts`, `serverArea.test.ts`, `IslandLocationPage.boltsWorkshop.test.tsx` | 3D only for children Django lets in (Pathfinders and Explorers who finished Robot Rescue); Sprouts keep the Phaser walk-in (ADR-008). Owner decision (b): the Phaser walk-in stays for every band until the 3D workshop passes its tests. Talking to Bolt in 3D opens the same conversation, so `metBolt` and stage 1 of `sort-the-workshop` are earnable in 3D. Bolt's model from LAI 07 pending (placeholder crate) |
 | Storykeeper Castle and Writing Room | Castle manifests | Castle parity tests | Castle gates C2 to C5 (`storykeeper_castle_phaser_retirement.md`) |
 
 **Checklist:**
 
-- [ ] Bolt's Workshop Three.js region with `metBolt` and the quest stage earnable in 3D (LAI-2208, #267; owner hold).
+- [ ] Bolt's Workshop Three.js region with `metBolt` and the quest stage earnable in 3D (LAI-2208, #267). Built as a server Area (LAI-NAV-04B); awaiting review, parity and owner playtest before the Phaser walk-in is removed for Pathfinders and Explorers in a separate change (owner decision (b)).
 - [ ] Every location defaults to Three.js for every band (gate G4): harbor, bay (Sprouts), forest, camp.
 - [ ] A Sprouts 3D route for Wonderwild Forest and Fossil Ridge Camp (WF-10; guided movement B2, terrain height, card #262).
 - [ ] Castle gates C2 to C5.

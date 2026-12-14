@@ -40,6 +40,13 @@ Derived in `protected_changes.registry()` from trusted data, never hand-listed:
   (three-planks-for-the-bridge, repair-the-moonlight-bridge, the-tide-gate-calculation). The 3D
   Beat the Tide trial's browser write is retired (LAI 04). Existing rows are kept and keep counting.
   `UNREWARDED_KEYS` (owner D15) keeps their WORLD_CHANGE reward rule (the spiral shell) unpaid.
+- by name, `PROTECTED_ADVENTURE_KEYS`: the Clockwork Harbor lighthouse's
+  `CLOCKWORK_LIGHTHOUSE_FIXED` (owner OD-41, 2026-12-14), written only by the three dark-lighthouse
+  adventures (`the-dark-lighthouse-counting`, `-groups` and `-two-step`, step
+  `the-lighthouse-turns`). light-the-harbor's stages match it, so before OD-41 a forged POST
+  finished that quest. No client flow posts it. Existing rows are kept and keep counting. It has no
+  WORLD_CHANGE reward rule, so protecting it pays nothing. Tests:
+  `progression/tests/test_lighthouse_key.py`.
 
 Region play keys are refused separately (finding 9), because they are Django content, not export
 content: `client_changes.is_region_play_key` reads the region rows. Only `game_sessions.play`
@@ -53,6 +60,30 @@ owner decision; nothing is changed or deleted.
 
 Each carries its location, change type and producers: an adventure template slug with the step that
 writes the change, a story slug, or a server-only label.
+
+## 3D Areas gated by a protected key
+
+A 3D Area's entry (`GET regions/{id}/`, a new `POST regions/{id}/session/`) is refused until its
+Place's `unlockRequirement` and any region prerequisite hold (LAI-NAV-06,
+`game_sessions.discovery.region_entry_open`). Where that key is protected, the client cannot open
+the Area by writing it:
+
+| 3D Area | Key | Producer |
+|---|---|---|
+| `firepeak-heart` | `FIREPEAK_VOLCANO_AWAKENED` | server only, quest `the-volcano-awakens` |
+| `bolts-workshop` (D1, bundled scene) | `ROBOT_RESCUE_COMPLETE` at `robot-repair-reef` | story `robot-rescue` |
+
+Tests: `game_sessions/tests/test_navigation_unlock_gates.py`, `regions/tests/test_bolts_workshop_gate.py`.
+
+The same secret Place's Place-scoped routes are gated as well (LAI-NAV-D1-F1): its NPC list,
+NPC interactions (start, choose, advance, end, hint) and Place audio manifest answer `404` until
+the child's own world changes meet the Place's `unlockRequirement` (`discovery.place_open_to`).
+A sibling's unlock does not count. This rule has no band check: the Place is open to every band
+that `islands/` shows it to.
+
+The same holds for the child-wide NPC routes (REV-05 P3-3). The NPC catalog and the
+`npcDialogueNode` speech lookup leave out a character whose every placement is in a Place or 3D
+Area the child may not enter yet (`npcs/reach.py`).
 
 ## Accepting a protected key from the client
 

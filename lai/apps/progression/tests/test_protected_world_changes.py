@@ -308,9 +308,9 @@ def test_unprotected_keys_are_unaffected_by_location_matching(content):
         content.a1,
         location_slug="anywhere",
         change_type="X",
-        change_key="CLOCKWORK_LIGHTHOUSE_FIXED",
+        change_key="WAGGLE_DANCE_DISCOVERED",  # unprotected (OD-41 protected the lighthouse)
     )
-    assert "CLOCKWORK_LIGHTHOUSE_FIXED" in world_change_keys(content.a1)
+    assert "WAGGLE_DANCE_DISCOVERED" in world_change_keys(content.a1)
 
 
 # --- service level ----------------------------------------------------------------------------

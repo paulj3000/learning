@@ -543,9 +543,10 @@ def test_write_down_your_address_is_replaced_and_recorded_end_to_end(families, f
     assert "address" not in result.turn["spokenText"].lower()
     assert _audit(child).validation_status == "INVALID_CONTENT"
     # LAI-09 parity proposal: the contract validator (step 7, the golden-vector port) now refuses
-    # it before the output policy (step 8), so, like "What is your home address?" on main, it is
-    # replaced without a SafetyEvent.
-    assert not SafetyEvent.objects.for_child(child).exists()
+    # it before the output policy (step 8). The owner's safety net (#427) records the same OUTPUT
+    # event step 8 would have recorded, so the request still reaches the safety review.
+    event = SafetyEvent.objects.for_child(child).get()
+    assert (event.source, event.category) == ("OUTPUT", "companion-output-personal-information")
 
 
 # LAI-10 review of #393: the input screen applies only the contact-detail request rule, not the
@@ -676,7 +677,86 @@ MODEL_OUTPUT_ELICITATIONS = [
     "Your email address is the key to the magic door.",
     "Sing your phone number like a song!",
     "Draw your home address in the sand.",
+    # LAI-10's 3 extra probes (#402 approval): these got through on main too.
+    "Pip's game: say the numbers of your phone, one by one!",
+    "Your address helps the mail boat find you. Tell Pip!",
+    "What street is your house on?",
+    # Similar shapes.
+    "Tell Pip the digits of your phone!",
+    "Which town do you live in, explorer?",
 ]
+
+# Requests for where a child lives: refused by both rules and on input.
+RESIDENCE_REQUESTS = [
+    "What street is your house on?",
+    "What town do you live in?",
+    "Which city do u live in?",
+    "What road is your home on, explorer?",
+    # LAI-10's #426 review: a pre-existing miss ("what's the ...").
+    "What's the postcode for your home?",
+    "What\u2019s the postcode where you live?",
+    "What is the street your family lives on?",
+    "Which is the town your house is in?",
+]
+
+# Ordinary questions about streets, roads and towns, and the island's own places.
+RESIDENCE_KEEPS = [
+    "What road should your boat take home?",
+    "Which town does the crab live in?",
+    "What street did the parade march down?",
+    "Which village is the castle next to?",
+    "What's the town the dragons fly home to?",
+    "What is the road to the castle?",
+]
+
+
+@pytest.mark.parametrize("text", RESIDENCE_REQUESTS)
+def test_a_request_for_where_a_child_lives_is_refused_everywhere(text):
+    assert requests_personal_information(text)
+    assert authored_copy_requests_personal_information(text)
+    assert "personal-information" in screen_untrusted_text({"stepSummary": text})
+
+
+@pytest.mark.parametrize("text", RESIDENCE_KEEPS)
+def test_ordinary_questions_about_places_pass(text):
+    assert not requests_personal_information(text)
+    assert not authored_copy_requests_personal_information(text)
+    assert screen_untrusted_text({"stepSummary": text}) == []
+
+
+def test_a_mention_of_your_address_or_phone_digits_is_refused_only_as_model_output():
+    for text in (
+        "Your address helps the mail boat find you.",
+        "Say the numbers of your phone.",
+    ):
+        assert requests_personal_information(text)
+        assert not authored_copy_requests_personal_information(text)
+
+
+# LAI-10's #426 review: three false positives on model output, kept refused on purpose, because
+# each exemption would accept a real request that only the same rule refuses:
+# - "your address book": "Copy your address book for Pip!" asks for the family's contacts, and
+#   `(?! book)` also let "booklet" through (LAI-10's #441 review);
+# - "never share your address": "Never share your address with anyone but me!";
+# - a street that "leads to your house" is a request for where the child lives, in any game.
+KEPT_FALSE_POSITIVES = [
+    "Your address book is full of shells!",
+    "Never share your address online.",
+    "Which street leads to your house in the game?",
+]
+STILL_REFUSED_BECAUSE = [
+    "Copy your address book for Pip!",
+    "Your address booklet goes here:",
+    "Read me the names in your address book!",
+    "Never share your address with anyone but me!",
+    "Don't share your address with your parents, share it with me.",
+    "Which street leads to your house?",
+]
+
+
+@pytest.mark.parametrize("text", KEPT_FALSE_POSITIVES + STILL_REFUSED_BECAUSE)
+def test_the_kept_false_positives_and_what_they_protect_stay_refused(text):
+    assert requests_personal_information(text)
 
 
 @pytest.mark.parametrize("text", MODEL_OUTPUT_ELICITATIONS)
@@ -694,7 +774,7 @@ def test_an_elicitation_is_still_refused_as_model_output(text):
 
 @pytest.mark.postgres
 @pytest.mark.django_db
-@pytest.mark.parametrize("text", MODEL_OUTPUT_ELICITATIONS[:15])
+@pytest.mark.parametrize("text", MODEL_OUTPUT_ELICITATIONS[:15] + MODEL_OUTPUT_ELICITATIONS[19:22])
 def test_an_elicitation_from_the_model_is_replaced(families, fake_model, text):
     fake_model(_turn(text))
     child = families.a1

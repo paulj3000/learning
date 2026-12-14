@@ -97,7 +97,8 @@ describe('preloadScene', () => {
     const scope = createResourceScope('harbour');
     await preloadScene('harbour', scope, opts);
     scope.dispose();
-    expect(loader.stats()).toMatchObject({ cached: 0, refs: {}, evicted: 3 });
+    expect(loader.stats()).toMatchObject({ cached: 0, evicted: 3 });
+    expect(loader.stats().refs).toEqual({}); // toMatchObject's {} matches any refs
   });
 
   it("under 'never' a dispose releases the handles but keeps the cache", async () => {
@@ -105,7 +106,8 @@ describe('preloadScene', () => {
     const scope = createResourceScope('harbour');
     await preloadScene('harbour', scope, opts);
     scope.dispose();
-    expect(loader.stats()).toMatchObject({ cached: 3, refs: {}, evicted: 0 });
+    expect(loader.stats()).toMatchObject({ cached: 3, evicted: 0 });
+    expect(loader.stats().refs).toEqual({}); // toMatchObject's {} matches any refs
   });
 
   it('a transition (preload next, then dispose previous) keeps shared assets loaded', async () => {

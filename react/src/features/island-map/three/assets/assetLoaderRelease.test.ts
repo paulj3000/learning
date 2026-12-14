@@ -204,7 +204,8 @@ describe('failures hold nothing', () => {
     const loader = createAssetLoader(resolver, fetchGltf, { evictUnused: 'whenUnreferenced' });
     const scope = createResourceScope('realm');
     await expect(loader.acquireAsset('rock', scope)).rejects.toThrow('missing');
-    expect(loader.stats()).toMatchObject({ cached: 0, inflight: 0, refs: {} });
+    expect(loader.stats()).toMatchObject({ cached: 0, inflight: 0 });
+    expect(loader.stats().refs).toEqual({}); // toMatchObject's {} matches any refs
     expect(scope.count()).toBe(0);
   });
 
@@ -233,7 +234,8 @@ describe('failures hold nothing', () => {
     const { gltf, spies } = texturedGltf();
     finish(gltf);
     await expect(pending).rejects.toMatchObject({ code: 'DISPOSED' });
-    expect(loader.stats()).toMatchObject({ cached: 0, refs: {}, evicted: 1 });
+    expect(loader.stats()).toMatchObject({ cached: 0, evicted: 1 });
+    expect(loader.stats().refs).toEqual({}); // toMatchObject's {} matches any refs
     expectDisposedTimes(spies, 1);
   });
 });

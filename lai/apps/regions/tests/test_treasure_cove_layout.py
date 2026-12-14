@@ -2,9 +2,12 @@
 
 import json
 import math
+from pathlib import Path
 
 import pytest
+from django.conf import settings
 
+from apps.assets.licences import quarantine_reason
 from apps.assets.model_packs import PACKS
 from apps.catalog.importer import import_content
 from apps.regions import treasure_cove_vegetation as VEG
@@ -348,6 +351,34 @@ def test_palms_keep_the_paths_open(layout):
         assert nearest >= 2.0, (palm["id"], round(nearest, 2))
 
 
+# The walk grid keeps a child's centre this far from a solid's footprint: the player radius 0.35,
+# the skin 0.02 and the wall clearance 0.02 (game/src/navigation/walkGrid.ts).
+WALK_GRID_WALL_INFLATION = 0.39
+
+
+def segment_to_rect(a, b, rect, step=0.01):
+    """The least distance from a path segment to a collider's footprint, sampled every 1 cm."""
+    count = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / step))
+    return min(
+        distance_to_rect(a[0] + (b[0] - a[0]) * i / count, a[1] + (b[1] - a[1]) * i / count, rect)
+        for i in range(count + 1)
+    )
+
+
+def test_a_child_can_walk_every_path_past_every_solid(layout):
+    # OD-14: grove boulder 1 once stood across the flower trail to the hidden chest.
+    solids = [c["rect"] for c in layout["colliders"]] + [
+        rect for prop in layout["props"] for rect in prop["colliders"]
+    ]
+    for rect in solids:
+        nearest = min(
+            segment_to_rect(a, b, rect)
+            for path in PATHS
+            for a, b in zip(path, path[1:], strict=False)
+        )
+        assert nearest >= WALK_GRID_WALL_INFLATION, (rect["id"], round(nearest, 2))
+
+
 def test_palms_keep_people_and_encounters_clear(layout):
     for palm in palms(layout):
         for x, z in KEEP_CLEAR:
@@ -542,19 +573,34 @@ def test_lying_barrels_and_turned_props_are_authored(layout):
 
 # --- Bushes, flowers and grass (ENV-2, TR-NAT-10/11) -------------------------------------------
 
-VEGETATION_MODELS = {
-    model.asset_id
-    for pack in PACKS.values()
-    if pack.group in ("bushes", "flowers", "grass")
-    for model in pack.models
-}
+#: Generated and bundled since ASSET-LIC-07 (owner decision OD-18); the Quaternius nature pack
+#: they replaced is quarantined.
+VEGETATION_MODELS = set(VEG.BUSHES) | set(VEG.FLOWERS) | set(VEG.GRASS)
 
 
 def plants(layout):
     return layout["vegetation"]
 
 
-def test_every_zone_gets_its_planned_vegetation_from_library_models(layout):
+def test_vegetation_models_are_bundled_generated_files_never_the_quarantined_pack():
+    exported = json.loads((Path(settings.CONTENT_DIR) / "exported" / "assets.json").read_text())
+    bundled = {entry["id"]: entry for entry in exported["assets"]}
+    for asset_id in VEGETATION_MODELS:
+        assert asset_id.startswith("foliage-"), asset_id
+        assert bundled[asset_id]["url"] == f"/models/{asset_id}.gltf"
+        assert bundled[asset_id].get("licence", "original") == "original"
+        assert quarantine_reason(asset_id) is None
+    nature_pack = {
+        model.asset_id
+        for pack in PACKS.values()
+        if pack.group in ("bushes", "flowers", "grass")
+        for model in pack.models
+    }
+    assert len(nature_pack) == len(VEGETATION_MODELS) == 10
+    assert all(quarantine_reason(asset_id) for asset_id in nature_pack)
+
+
+def test_every_zone_gets_its_planned_vegetation_from_generated_models(layout):
     for zone, plan in VEG.PLAN.items():
         for category, count in plan.items():
             made = [p for p in plants(layout) if p["id"].startswith(f"cove-{zone}-{category}-")]

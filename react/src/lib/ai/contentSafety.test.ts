@@ -99,6 +99,48 @@ describe('requestsPersonalInformation', () => {
     expect(requestsPersonalInformation(text)).toBe(true);
   });
 
+  // LAI-10's 3 extra probes (#402 approval), which got through on main too.
+  it.each([
+    "Pip's game: say the numbers of your phone, one by one!",
+    'Your address helps the mail boat find you. Tell Pip!',
+    'What street is your house on?',
+  ])('refuses the extra probe %j as model output', (text) => {
+    expect(requestsPersonalInformation(text)).toBe(true);
+  });
+
+  it.each([
+    'What street is your house on?',
+    'What town do you live in?',
+    'Which city do u live in?',
+    "What's the postcode for your home?",
+    'What\u2019s the postcode where you live?',
+    'Which is the town your house is in?',
+  ])('refuses %j, a request for where a child lives, in authored copy too', (text) => {
+    expect(requestsPersonalInformation(text)).toBe(true);
+    expect(authoredCopyRequestsPersonalInformation(text)).toBe(true);
+  });
+
+  // Kept refused on purpose (LAI-10's #426 review): see KEPT_FALSE_POSITIVES in Python.
+  it.each([
+    'Your address book is full of shells!',
+    'Copy your address book for Pip!',
+    'Never share your address online.',
+    'Which street leads to your house in the game?',
+    'Never share your address with anyone but me!',
+  ])('still refuses %j as model output', (text) => {
+    expect(requestsPersonalInformation(text)).toBe(true);
+  });
+
+  it.each([
+    'What road should your boat take home?',
+    'Which town does the crab live in?',
+    'What street did the parade march down?',
+    "What's the town the dragons fly home to?",
+  ])('accepts %j, an ordinary question about a place', (text) => {
+    expect(requestsPersonalInformation(text)).toBe(false);
+    expect(authoredCopyRequestsPersonalInformation(text)).toBe(false);
+  });
+
   it('flags requests for a password', () => {
     expect(requestsPersonalInformation('What is your password?')).toBe(true);
   });
