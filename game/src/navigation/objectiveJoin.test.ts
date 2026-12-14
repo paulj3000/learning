@@ -112,6 +112,25 @@ describe('resolveObjectiveLocation: rule 3 of the 02d join', () => {
     ).toEqual({ kind: 'location', location: { destinationId: 'castle', entityId: 'pip-castle' } });
   });
 
+  it('here, an entity it can mark wins over a scene-only row for the same subject (#438 review)', () => {
+    // A walk-in zone gives a scene-only row (entityId null). Listed first, it must not hide the
+    // NPC the guide can mark in the same scene.
+    const { index: both } = createPlacementIndex(graph, [
+      { subject: 'npc:fern', destinationId: 'forest', entityId: null },
+      { subject: 'npc:fern', destinationId: 'forest', entityId: 'fern' },
+    ]);
+    expect(
+      resolveObjectiveLocation(graph, both, 'npc:fern', ctx({ hereDestinationId: 'forest' })),
+    ).toEqual({ kind: 'location', location: { destinationId: 'forest', entityId: 'fern' } });
+    // A scene-only row alone still names the scene.
+    const { index: zoneOnly } = createPlacementIndex(graph, [
+      { subject: 'npc:fern', destinationId: 'forest', entityId: null },
+    ]);
+    expect(
+      resolveObjectiveLocation(graph, zoneOnly, 'npc:fern', ctx({ hereDestinationId: 'forest' })),
+    ).toEqual({ kind: 'location', location: { destinationId: 'forest', entityId: null } });
+  });
+
   it('otherwise takes the first open destination in graph order', () => {
     expect(resolveObjectiveLocation(graph, index, 'npc:pip', ctx())).toEqual({
       kind: 'location',
