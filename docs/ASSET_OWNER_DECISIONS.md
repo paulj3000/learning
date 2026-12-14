@@ -102,9 +102,9 @@ Purchases: none of LAI 07's recommendations needs a purchase. The only priced op
 
 ## Owner answers
 
-**2026-12-12, Owner Decision Directive OD-1 to OD-14**, relayed by the LAI 09–16 manager.
+**2026-12-12, Owner Decision Directive OD-1 to OD-14**, relayed by the LAI 09–16 manager. The register is `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (on the manager's branch `claude/happy-hopper-nfj7c3` until it reaches `main`).
 Recorded by LAI 13. Only the answers to this package's questions are listed here. The later
-licence decisions are recorded with the work that carried them out: OD-17 (fonts, #416), OD-18
+licence decisions are in the same register and recorded with the work that carried them out: OD-15 (feather quarantine, #412), OD-16 (generated stand-ins for the Quaternius characters, #413), OD-17 (fonts, #416), OD-18
 (nature pack, #417), OD-19 (release evidence stays report only), OD-20 and OD-21 (#421 and #420),
 OD-22 (Quaternius characters, #419) and OD-23 (Orion's model, runbook A9). Their state on
 2026-12-14 is section 0 of

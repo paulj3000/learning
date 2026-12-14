@@ -39,8 +39,9 @@
     - an AWS-authorised audit of shared libraries.
   - Still open, minor: C3's pack-level `licence_verified_on`. LAI 13 can make that code change
     if asked; it is not a blocker.
-  - Also updated: `ASSET_OWNER_DECISIONS.md` (D21 settled by #411, D15 by #381, and the
-    reference to a decisions file that is not in the repository removed);
+  - Also updated: `ASSET_OWNER_DECISIONS.md` (D21 settled by #411, D15 by #381, and the decisions
+    register cited at its real location, the manager's branch `claude/happy-hopper-nfj7c3`, with
+    OD-15 and OD-16 named);
     `DJANGO_EC2_DEPLOYMENT.md` (A8 and A11 cite the #414, #444 and #419 merges, plus A8's
     2026-12-14 result); and the ledger and report pointers.
   - Checks: `check_engineering_docs.py` and Prettier on the changed docs. Docs only, so no tests
