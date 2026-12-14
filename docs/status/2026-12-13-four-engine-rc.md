@@ -20,6 +20,7 @@
 | 7 | `main` (adds #451, #452, #342, #453, #454, #455; #398, #433, #405, #431; #388, #399; #386, #410, #432) | `93867f03` | `13503d70` (rebuild: tree is `main` plus this record; see below) |
 | 8 | `main` (adds #456, #457) | `8be15548` | `7334b713` (normal merge, no conflicts) |
 | 9 | `main` (adds #400, #435, #438, #456, #457, #458, #460) | `84a3486b` | `5b2248cc` (recompose: tree is `main` plus this record; a plain merge conflicted in portals.md only through #435's older RC merge `f2722234`) |
+| 10 | `main` (adds #461, #462, #463, #464, #466, #459, #449 K6, #450 N1, #465, #369, #408) | `4fa1fcf0` | `35870281` (normal merge, no conflicts) |
 
 ## Eligibility rule
 
@@ -48,7 +49,7 @@ conflict with `main` and are held while their authors resolve them. `13503d70` i
 `git commit-tree`, no force-push), so #435 `e7f7f2b9` and #400 `7ba736b7` are out of the RC.
 `git diff origin/main 13503d70` touches only this file.
 
-After step 9 the RC is `main` `84a3486b` with no PR on top: every PR it carried is on `main`. Held PRs go in as they clear (new head
+After step 10 the RC is `main` `4fa1fcf0` with no PR on top: every PR it carried is on `main`. Held PRs go in as they clear (new head
 approved, CI green):
 
 | PR | Was in the RC at | Now |
@@ -70,10 +71,8 @@ The earlier portals.md docs conflict (#431 and #435) now falls to #435's author,
 
 | Group | PR @ head | Reason |
 |---|---|---|
-| Game | #369 @ `4ced0e9e`, #306 @ `2747b4eb`, #315 @ `77084e9c`, #408 @ `1b641974` | Re-review pending (LAI-14) |
+| Game | #306 @ `2747b4eb`, #315 @ `77084e9c` | Conflict in `registration.test.ts` being resolved (LAI-11); #369 and #408 are on `main` |
 | Cross-realm | #384 | Parked (D-GE-4) |
-| Not in the order | #459 (realm revisit tests), K6 and N1 (LAI-12) | In review (manager, step 9) |
-| AI, not in the order | #461, #462 | CI pending at step 9 |
 
 ## Results
 
