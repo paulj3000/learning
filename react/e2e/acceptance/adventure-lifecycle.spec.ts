@@ -332,6 +332,7 @@ test('LC-08: another device restarted meanwhile; this one never plays the set-as
   request,
   problems,
 }) => {
+  void problems;
   const { parent, childId, django } = await pathfinder(request, 'lc-devices');
   const first = await django.decide('start');
   await django.answer(first, PATH.slice(0, 2));
@@ -351,12 +352,12 @@ test('LC-08: another device restarted meanwhile; this one never plays the set-as
   expect(fresh).not.toBe(first);
   await other.close();
 
-  // This device's stale Continue: the server refuses it, and the gate reads the state again.
-  problems.allowStatus(/\/entry\/continue\/$/, 409);
+  // This device's dialog still shows the set-aside attempt. Continue carries no session id, so
+  // the server continues the attempt that is open now: the fresh one, from its first step. The
+  // set-aside attempt is never played again.
   await entryDialog(page, WELCOME_BACK).getByRole('button', { name: CONTINUE }).click();
-  await expect(page.getByRole('button', { name: CONTINUE })).toBeVisible();
-  await page.getByRole('button', { name: CONTINUE }).click();
   await expectStep(page, 'inspect-bridge');
+  await expectNoAdventureDialog(page);
   const entry = await django.entry();
   expect(entry.openSession?.id).toBe(fresh);
   expect(entry.attemptCount).toBe(2);
