@@ -8,6 +8,7 @@ import { getChildProfile } from '../features/child-profile/api';
 import type { ChildProfile } from '../features/child-profile/api';
 import { returnLabel } from '../features/portal/destinations/destinations';
 import { safeReturnPath } from '../features/portal/destinations/safePath';
+import { exitPlaceForPath } from '../features/portal/destinations/standardExits';
 import { portalPath } from '../features/portal/exit/adventureRoutes';
 
 /** The finish link when the child began this Adventure from an object in a 3D Area (ADR-041). */
@@ -62,6 +63,16 @@ export function AdventurePage() {
 
   // LAI 08: built by portalPath (encoded), never by interpolating the child id.
   const placeHref = portalPath(childId, { kind: 'place', locationSlug });
+  // BR19: the finish link names the place it goes back to ("Back to Welcome Harbor"), the same
+  // words as the top bar's step back, rather than "Back to the map".
+  const placeExit = templateSlug
+    ? exitPlaceForPath(
+        childId,
+        portalPath(childId, { kind: 'adventure', locationSlug, templateSlug }),
+      ).previous
+    : null;
+  const finishLabel =
+    returnToLabel ?? (!returnTo && placeExit?.href === placeHref ? placeExit.label : undefined);
 
   // LAI-0816: the published adventure plays through the Django step runner. It may exist only in
   // Django (authored in Admin), so no local definition is needed. A co-op launch (`?coop=`, from
@@ -74,7 +85,7 @@ export function AdventurePage() {
           childId={childId}
           adventureSlug={templateSlug}
           backToMapHref={returnTo ?? placeHref}
-          backToMapLabel={returnToLabel}
+          backToMapLabel={finishLabel}
         />
       </IslandLayout>
     );
@@ -116,7 +127,7 @@ export function AdventurePage() {
         ageBand={childProfile.ageBand}
         aiEnabled={childProfile.aiEnabled ?? true}
         backToMapHref={returnTo ?? placeHref}
-        backToMapLabel={returnToLabel}
+        backToMapLabel={finishLabel}
         coopSessionId={coopSessionId}
       />
     </IslandLayout>

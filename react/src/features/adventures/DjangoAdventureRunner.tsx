@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { AdventureCompleteCard } from './AdventureCompleteCard';
 import { AdventureStepCard } from './AdventureStepCard';
 import { useDjangoAdventureSession } from './useDjangoAdventureSession';
 import type { StepRunnerApi } from '../../api/play/stepRunnerApi';
@@ -38,7 +39,20 @@ export function DjangoAdventureRunner({
   }, [state.completed, onComplete]);
 
   if (state.loadState === 'loading') return <p>Loading your adventure...</p>;
-  if (state.loadState === 'error' || !state.currentStep) {
+  if (state.loadState === 'error') {
+    return <p role="alert">We could not open this adventure right now.</p>;
+  }
+  // BR19: a finished session with no closing step is a success, never the error below.
+  if (state.completed && !state.currentStep) {
+    return (
+      <AdventureCompleteCard
+        completion={state.completion}
+        backToMapHref={backToMapHref}
+        backToMapLabel={backToMapLabel}
+      />
+    );
+  }
+  if (!state.currentStep) {
     return <p role="alert">We could not open this adventure right now.</p>;
   }
   return (
