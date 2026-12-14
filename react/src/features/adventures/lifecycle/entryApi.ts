@@ -87,13 +87,18 @@ export interface AdventureEntryApi {
   ): Promise<EntryDecisionResult>;
 }
 
+/** A field the server left out or sent as null. */
+function absent(r: Reader): boolean {
+  return r.value === undefined || r.value === null;
+}
+
 function optionalInteger(r: Reader, fallback: number): number {
-  return r.value === undefined || r.value === null ? fallback : r.integer();
+  return absent(r) ? fallback : r.integer();
 }
 
 function checkpoint(r: Reader): EntryCheckpoint {
   return {
-    stepId: r.field('stepId').value == null ? null : r.field('stepId').string(),
+    stepId: absent(r.field('stepId')) ? null : r.field('stepId').string(),
     doneStepIds:
       r.field('doneStepIds').value === undefined
         ? []
@@ -120,11 +125,11 @@ function openAttempt(r: Reader): OpenAttempt {
     id: r.field('id').string(),
     attempt: r.field('attempt').integer(),
     status: r.field('status').string(),
-    currentStepId: step.value == null ? null : step.string(),
-    checkpoint: cp.value == null ? null : checkpoint(cp),
-    checkpointId: scene.value == null ? null : scene.string(),
-    objectives: objectives.value == null ? [] : objectives.array((o) => o.string()),
-    score: score.value == null ? null : attemptScore(score),
+    currentStepId: absent(step) ? null : step.string(),
+    checkpoint: absent(cp) ? null : checkpoint(cp),
+    checkpointId: absent(scene) ? null : scene.string(),
+    objectives: absent(objectives) ? [] : objectives.array((o) => o.string()),
+    score: absent(score) ? null : attemptScore(score),
   };
 }
 
@@ -140,7 +145,7 @@ export function parseEntry(r: Reader): AdventureEntry {
       .field('actions')
       .array((a) => a.string())
       .filter((a): a is EntryAction => (ENTRY_ACTIONS as readonly string[]).includes(a)),
-    openSession: open.value == null ? null : openAttempt(open),
+    openSession: absent(open) ? null : openAttempt(open),
     completionCount: optionalInteger(r.field('completionCount'), 0),
     attemptCount: optionalInteger(r.field('attemptCount'), 0),
     mayStartNew:
