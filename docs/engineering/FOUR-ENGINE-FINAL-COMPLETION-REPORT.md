@@ -2,7 +2,7 @@
 
 - **Author:** agent manager for LAI 09–16, under the "LAI Engine Completion Directive — Final Push"
   (2026-12-13).
-- **Baseline:** `main` at `94f25937` (2026-12-14; draft, updated when #478 and #479 land). CI on that commit: see Executive summary.
+- **Baseline:** `main` at `86865e2f` (2026-12-14), after the last merge (#479). CI on that commit: see Executive summary.
 - **Status labels** follow the directive and are kept distinct. Nothing in this report is Owner
   Accepted or Complete unless an owner decision says so. No agent deployed, called AWS, changed a
   deployed database or switched on a production flag.
@@ -50,7 +50,7 @@ Work found and fixed during the push, beyond the planned slices:
 | Navigation (LAI-12, LAI-15) | Merged, Integration Validated, Ready for Owner QA | #313, #323, #325, #328, #318, #326, #327, #314, #376, #397, #378, #398, #405, #431, #433, #435, #438, #449 (K6 fail-closed), #450 (N1 unsaved-work guard), #465 | NAV-ENGINE-04c door anchors deferred after release (OD-33). Owner QA section 2 |
 | AI (LAI-09, LAI-10) | Merged, Integration Validated, Ready for Owner QA. AI-04 and AI-05 Owner Accepted (OD-32). AI-08 pilot not started (OD-5) | Safety: #393, #402, #304, #394, #426, #427, #442, #424, #425, #434, #423, #446, #457, #460, #462. Director and assembly: #354, #365, #392, #406, #418, #451, #452, #342, #453, #454, #455, #456, #458, #461. Close-out: #463, #464, #466, #468, #477 | AI-17 close-out (12-18, five steps in readiness §6), AI-18 sign-off (12-19), AI-07 acceptance, T295 and Crocodile Creek playthrough, the four AI-08 plan questions (#468 §6), OD-5 |
 | Game (LAI-11, LAI-14) | Merged, Integration Validated, Ready for Owner QA | #388, #399, #369, #306, #315, #408, #386, #410, #432, #400 (layout 12), #459, #428, #429 | Engine API version: stay at 0.2.0 (recommended). #384 after release |
-| Asset (LAI-13, LAI-16) | Merged, Integration Validated, Ready for Owner QA. Licence gate: 12 flagged assets, all quarantined; 59 entries complete | #412, #413, #416, #420, #421, #439, #417, #395, #389, #419, #415, #411, #414, #444, #381, #403, #443, #396, #445, #383, #404, #436, #447, #401, #448, #407, #422, #479 | A9 Orion fix at a deploy window (OD-34), A10, A8 at each release, npc-pip-pirate keep-or-remove, prodigy.png keep-or-delete, AWS-authorized shared-library audit, Finn creative approval (OD-26) |
+| Asset (LAI-13, LAI-16) | Merged, Integration Validated, Ready for Owner QA. Licence gate: 12 flagged assets, all quarantined; 59 entries complete | #412, #413, #416, #420, #421, #439, #417, #395, #389, #419, #415, #411, #414, #444, #381, #403, #443, #396, #445, #383, #404, #436, #447, #401, #448, #407, #422, #479 (C3 dates; removes two unused, unreferenced generated files `forest-bush.gltf` and `forest-tree.gltf`, recoverable from git history) | A9 Orion fix at a deploy window (OD-34), A10, A8 at each release, npc-pip-pirate keep-or-remove, prodigy.png keep-or-delete, AWS-authorized shared-library audit, Finn creative approval (OD-26) |
 
 Content and quest fixes (owner decisions OD-37 to OD-41): #467, #469, #470, #471, #472, #473,
 #474, #475, #476, #478.
