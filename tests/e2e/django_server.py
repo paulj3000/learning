@@ -37,7 +37,8 @@ PORT = os.environ.get("LAI_E2E_DJANGO_PORT", "8765")
 E2E_ENV = {
     "DJANGO_SETTINGS_MODULE": "config.settings.local",
     "DJANGO_DEBUG": "true",
-    "POSTGRES_DB": "lai_e2e",
+    # LAI_E2E_POSTGRES_DB lets parallel agents keep their own copy; it must still start lai_e2e.
+    "POSTGRES_DB": os.environ.get("LAI_E2E_POSTGRES_DB", "lai_e2e"),
     "COGNITO_REGION": "us-east-1",
     "COGNITO_USER_POOL_ID": "us-east-1_E2Elocal",
     "COGNITO_ALLOWED_CLIENT_IDS": "e2elocalclient",
