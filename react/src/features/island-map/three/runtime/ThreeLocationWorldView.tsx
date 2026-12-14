@@ -223,9 +223,10 @@ const PROGRESS_UNKNOWN_COPY = 'We could not load your island progress just now.'
  * not (the Writing Room) opens even when they cannot be read, rather than stranding the child.
  */
 // A requirement type anywhere (scenery, colliders, interactions, pickups, entry, a WORLD_STATE
-// platform), or a SIGNAL platform's `source` naming a world change (`platformSpec.ts`). Copy that
-// merely contains "world:" does not count.
-const WORLD_CHANGE_DEPENDENCY = /"WORLD_CHANGE_(?:PRESENT|ABSENT)"|"source":"world:/;
+// platform), or any value that names a world-change signal (`world:<key>`), under whatever key a
+// layout uses (`source`, `requiresSignalId`, `appearSignalId`, `inactiveWhenSignalId`). Copy that
+// merely contains "world:" mid-sentence does not count.
+const WORLD_CHANGE_DEPENDENCY = /"WORLD_CHANGE_(?:PRESENT|ABSENT)"|:"world:/;
 const dependsOnWorldChangesCache = new WeakMap<ThreeLocationManifest, boolean>();
 function dependsOnWorldChanges(manifest: ThreeLocationManifest): boolean {
   let depends = dependsOnWorldChangesCache.get(manifest);

@@ -13,6 +13,7 @@ import {
 } from './locationManifestRepository';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
 import { STORYKEEPER_CASTLE_MANIFEST } from './manifests/storykeeperCastle';
+import { CASTLE_WRITING_ROOM_MANIFEST } from './manifests/castleWritingRoom';
 import { ThreeLocationWorldView } from './ThreeLocationWorldView';
 
 /**
@@ -896,6 +897,33 @@ describe('ThreeLocationWorldView world snapshot (BR20)', () => {
     await waitFor(() => expect(engine.options).not.toBeNull());
     expect(builtKeys()).toEqual(['BRIDGE_REPAIRED']);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('waits for world changes a layout reads only through a signal, under any key (requiresSignalId)', async () => {
+    // No WORLD_CHANGE_* requirement anywhere: only a platform raised by a world-change signal, the
+    // way Django layouts write it (crocodile_creek_layout.py, firepeak_heart_layout.py).
+    const signalled = {
+      ...CASTLE_WRITING_ROOM_MANIFEST,
+      regionId: 'signal-room',
+      platforms: [{ id: 'signal-ledge', requiresSignalId: 'world:LEDGE_RAISED' }],
+    } as unknown as ThreeLocationManifest;
+    // Copy that merely mentions "world:" is not a dependency: that room still opens.
+    const wordy: ThreeLocationManifest = {
+      ...CASTLE_WRITING_ROOM_MANIFEST,
+      regionId: 'wordy-room',
+      copy: {
+        ...CASTLE_WRITING_ROOM_MANIFEST.copy,
+        instructions: 'Explore the world: walk around.',
+      },
+    };
+    listAllWorldChangesMock.mockRejectedValue(new Error('offline'));
+    const first = renderView('signal-room', repositoryOf(signalled, wordy));
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(engine.options).toBeNull();
+    first.unmount();
+    renderView('wordy-room', repositoryOf(signalled, wordy));
+    expect(await screen.findByText('Explore the world: walk around.')).toBeInTheDocument();
+    await waitFor(() => expect(engine.options).not.toBeNull());
   });
 
   it('a failed refresh keeps the keys already read; it never takes the mended bridge away', async () => {
