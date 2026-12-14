@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { AgeBandValue } from '../child-profile/constants';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { WonderwildForestWorldView } from './WonderwildForestWorldView';
 import { listAllWorldChanges, resumeOrStartSession } from '../adventures/api';
@@ -68,6 +68,17 @@ const getAdventureTemplateMock = vi.mocked(getAdventureTemplate);
 // Defaults to the band every world-startable adventure is authored for,
 // so existing cases keep meaning what they said; the age-gate case passes
 // a different one.
+/** The Adventure page, as far as these tests need: which adventure was opened. */
+function AdventureRoute() {
+  const { templateSlug } = useParams();
+  return (
+    <>
+      <p>Adventure route</p>
+      <p data-testid="adventure-slug">{templateSlug}</p>
+    </>
+  );
+}
+
 function renderWorldView(ageBand: AgeBandValue = 'PATHFINDER') {
   return render(
     <MemoryRouter initialEntries={['/island/child-1/world/wonderwild-forest']}>
@@ -80,7 +91,7 @@ function renderWorldView(ageBand: AgeBandValue = 'PATHFINDER') {
         />
         <Route
           path="/island/:childId/locations/:locationSlug/adventures/:templateSlug"
-          element={<p>Adventure route</p>}
+          element={<AdventureRoute />}
         />
       </Routes>
     </MemoryRouter>,
@@ -138,9 +149,11 @@ describe('WonderwildForestWorldView', () => {
     await user.click(await screen.findByText('The buzzing bee hive'));
     await user.click(screen.getByRole('button', { name: /start the adventure/i }));
 
-    await waitFor(() => {
-      expect(resumeOrStartSessionMock).toHaveBeenCalledWith('child-1', BUZZ_AND_THE_WAGGLE_DANCE);
-    });
+    // LAI-ADV-LIFECYCLE-01b: it only navigates; the Adventure page's entry gate decides.
+    expect(await screen.findByTestId('adventure-slug')).toHaveTextContent(
+      BUZZ_AND_THE_WAGGLE_DANCE.slug,
+    );
+    expect(resumeOrStartSessionMock).not.toHaveBeenCalled();
     expect(await screen.findByText('Adventure route')).toBeInTheDocument();
   });
 

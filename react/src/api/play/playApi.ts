@@ -8,7 +8,7 @@ import type {
   AnswerOutcome,
   AnswerSubmission,
   IssuedChallenge,
-  LaunchStart,
+  LaunchTarget,
   PickupOutcome,
   PlayerProgress,
   PlaySession,
@@ -74,12 +74,12 @@ export interface PlayApi {
   ): Promise<Upserted<PickupOutcome>>;
   /** Tell the server the child talked to an NPC here (TR-14). */
   talkToNpc(sessionId: string, entityId: string, signal?: AbortSignal): Promise<TalkOutcome>;
-  /** Start or resume the Adventure an object in the 3D Area offers (ADR-041). */
-  startLaunchPoint(
-    regionId: string,
-    launchId: string,
-    signal?: AbortSignal,
-  ): Promise<Upserted<LaunchStart>>;
+  /**
+   * Checks the Adventure an object in the 3D Area offers (ADR-041), with every rule the server
+   * applies to a launch, without opening a session (`validateOnly`, LAI-ADV-LIFECYCLE-01a). The
+   * Adventure page's entry gate then lets the child continue, start over or play again.
+   */
+  checkLaunchPoint(regionId: string, launchId: string, signal?: AbortSignal): Promise<LaunchTarget>;
 }
 
 const SESSION_ACTIONS: readonly SessionAction[] = ['pause', 'resume', 'complete', 'abandon'];
@@ -175,13 +175,15 @@ export function createPlayApi(client: ApiClient, childId: string): PlayApi {
       );
       return result.value;
     },
-    startLaunchPoint: async (regionId, launchId, signal) =>
-      post(
+    async checkLaunchPoint(regionId, launchId, signal) {
+      const result = await post(
         `regions/${segment(regionId)}/launch-points/${segment(launchId)}/start/`,
-        parse.launchStart,
-        {},
+        parse.launchTarget,
+        { validateOnly: true },
         signal,
-      ),
+      );
+      return result.value;
+    },
   };
 }
 

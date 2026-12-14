@@ -9,7 +9,7 @@ import type {
   IssuedChallenge,
   ItemView,
   LaunchPoint,
-  LaunchStart,
+  LaunchTarget,
   NpcPlacement,
   ObjectPlacement,
   PickupOutcome,
@@ -340,13 +340,12 @@ export function launchPoint(r: Reader): LaunchPoint {
   };
 }
 
-export function launchStart(r: Reader): LaunchStart {
+export function launchTarget(r: Reader): LaunchTarget {
   return {
     launchId: r.field('launchId').string(),
     regionId: r.field('regionId').string(),
     adventureId: r.field('adventureId').string(),
     placeSlug: r.field('placeSlug').string(),
-    sessionId: r.field('session').field('id').string(),
     returnTo: { regionId: r.field('returnTo').field('regionId').string() },
   };
 }

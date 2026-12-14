@@ -56,6 +56,16 @@ let sessionStatus: string | null = null;
 let hintLevel = 0;
 let storyChapterId: string | null = 'three-clues';
 
+// LAI-ADV-LIFECYCLE-01b: adventures open through the entry gate; here every one is NEW.
+vi.mock('../../../../../features/adventures/lifecycle/entryApi', async (importOriginal) => {
+  const { entryApiFake } = await import('../../../../../test/adventureEntryFake');
+  return {
+    ...(await importOriginal<
+      typeof import('../../../../../features/adventures/lifecycle/entryApi')
+    >()),
+    createAdventureEntryApi: () => entryApiFake.api,
+  };
+});
 vi.mock('../createLocationEngine', () => ({
   DEFAULT_LOCATION_ENGINE_DEPS: {},
   createLocationEngine: vi.fn(
@@ -213,6 +223,8 @@ async function emit(run: (bus: WorldEngineEventBus) => void) {
   act(() => {
     run(engine.bus!);
   });
+  // LAI-ADV-LIFECYCLE-01b: a tale this opened plays once its entry gate has granted it.
+  await waitFor(() => expect(screen.queryByText('Getting your adventure ready...')).toBeNull());
 }
 
 async function renderAndWait(ageBand: AgeBandValue = 'PATHFINDER') {

@@ -6,7 +6,7 @@ import { ApiError } from '../../../../../api/errors';
 import { read } from '../../../../../api/parse';
 import * as parse from '../../../../../api/play/parse';
 import type { PlayApi } from '../../../../../api/play/playApi';
-import type { AnswerOutcome, LaunchStart, Upserted } from '../../../../../api/play/types';
+import type { AnswerOutcome, LaunchTarget } from '../../../../../api/play/types';
 import { setSoundSink, type SoundCue } from '../../../../region-play/soundCues';
 import { buildRegionManifest } from '../../../../region-play/regionManifest';
 import { toRegionSceneModel } from '../../../../region-play/sceneModel';
@@ -20,7 +20,7 @@ import {
   bootstrapJson,
   challengeJson,
   launchPointJson,
-  launchStartJson,
+  launchCheckJson,
   signpostJson,
   outcomeJson,
   progressJson,
@@ -106,7 +106,7 @@ function fakeApi(overrides: Partial<PlayApi> = {}): PlayApi {
       read({ ...progressJson(), inventory: [] }, parse.playerProgress),
     ),
     solvePuzzle: vi.fn(),
-    startLaunchPoint: vi.fn(),
+    checkLaunchPoint: vi.fn(),
     collectPickup: vi.fn(),
     talkToNpc: vi.fn(async () => ({ flagsSet: [], questUpdates: [], completionRewards: [] })),
     ...overrides,
@@ -931,15 +931,12 @@ describe('beginning an adventure from the cove (ADR-041)', () => {
   function launchApi(overrides: Partial<PlayApi> = {}) {
     return fakeApi({
       getRegion: vi.fn(async () => withSignpost()),
-      startLaunchPoint: vi.fn(async () => ({
-        value: read(launchStartJson(), parse.launchStart),
-        created: true,
-      })),
+      checkLaunchPoint: vi.fn(async () => read(launchCheckJson(), parse.launchTarget)),
       ...overrides,
     });
   }
 
-  it('asks the server to start it, then goes to the adventure with a way back here', async () => {
+  it('asks the server to check it (never to start it), then goes to the adventure with a way back here', async () => {
     const api = launchApi();
     apis.set(CHILD_A, api);
     render(
@@ -950,7 +947,7 @@ describe('beginning an adventure from the cove (ADR-041)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Help Pip repair the Moonlight Bridge' }),
     );
-    expect(api.startLaunchPoint).toHaveBeenCalledWith(
+    expect(api.checkLaunchPoint).toHaveBeenCalledWith(
       REGION,
       'signpost-repair-the-moonlight-bridge',
     );
@@ -964,11 +961,10 @@ describe('beginning an adventure from the cove (ADR-041)', () => {
   it('sends one request for a double tap', async () => {
     let finish: () => void = () => undefined;
     const api = launchApi({
-      startLaunchPoint: vi.fn(
+      checkLaunchPoint: vi.fn(
         () =>
-          new Promise<Upserted<LaunchStart>>((resolve) => {
-            finish = () =>
-              resolve({ value: read(launchStartJson(), parse.launchStart), created: true });
+          new Promise<LaunchTarget>((resolve) => {
+            finish = () => resolve(read(launchCheckJson(), parse.launchTarget));
           }),
       ),
     });
@@ -983,13 +979,13 @@ describe('beginning an adventure from the cove (ADR-041)', () => {
     });
     await userEvent.click(button);
     await userEvent.click(button);
-    expect(api.startLaunchPoint).toHaveBeenCalledTimes(1);
+    expect(api.checkLaunchPoint).toHaveBeenCalledTimes(1);
     await act(async () => finish());
   });
 
   it('stays in the cove and says so calmly when the server refuses', async () => {
     const api = launchApi({
-      startLaunchPoint: vi.fn(async () => {
+      checkLaunchPoint: vi.fn(async () => {
         throw new ApiError('conflict', { code: 'content_unavailable' });
       }),
     });
@@ -1019,7 +1015,7 @@ describe('beginning an adventure from the cove (ADR-041)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Help Pip repair the Moonlight Bridge' }),
     );
-    expect(api.startLaunchPoint).toHaveBeenCalledTimes(1);
+    expect(api.checkLaunchPoint).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalled();
   });
 });

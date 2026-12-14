@@ -4,6 +4,7 @@ import { IslandLayout } from '../features/island/IslandLayout';
 import { AdventureRunner } from '../features/adventures/AdventureRunner';
 import { DjangoAdventureRunner } from '../features/adventures/DjangoAdventureRunner';
 import { getAdventureTemplate } from '../features/adventures/content';
+import { AdventureEntryGate } from '../features/adventures/lifecycle/AdventureEntryGate';
 import { getChildProfile } from '../features/child-profile/api';
 import type { ChildProfile } from '../features/child-profile/api';
 import { returnLabel } from '../features/portal/destinations/destinations';
@@ -13,6 +14,9 @@ import { portalPath } from '../features/portal/exit/adventureRoutes';
 
 /** The finish link when the child began this Adventure from an object in a 3D Area (ADR-041). */
 export const BACK_TO_AREA_LABEL = 'Back to exploring';
+
+/** The dialog's name for an adventure with no local title (authored only in Django). */
+export const ADVENTURE_FALLBACK_TITLE = 'this adventure';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -78,15 +82,27 @@ export function AdventurePage() {
   // Django (authored in Admin), so no local definition is needed. A co-op launch (`?coop=`, from
   // the co-op setup page) keeps the classic runner, which owns co-op play and calls Django's
   // co-op and session routes (AMP-03, AMP-05).
+  //
+  // LAI-ADV-LIFECYCLE-01b: every adventure opened here goes through the entry gate first (resume,
+  // start over, play again). Only a co-op join skips it: it joins the sibling's shared session.
+  const backHref = returnTo ?? placeHref;
   if (templateSlug && !coopSessionId) {
     return (
       <IslandLayout childId={childId}>
-        <DjangoAdventureRunner
+        <AdventureEntryGate
+          key={`${childId}:${templateSlug}`}
           childId={childId}
           adventureSlug={templateSlug}
-          backToMapHref={returnTo ?? placeHref}
-          backToMapLabel={finishLabel}
-        />
+          adventureTitle={getAdventureTemplate(templateSlug)?.title ?? ADVENTURE_FALLBACK_TITLE}
+          backHref={backHref}
+        >
+          <DjangoAdventureRunner
+            childId={childId}
+            adventureSlug={templateSlug}
+            backToMapHref={backHref}
+            backToMapLabel={finishLabel}
+          />
+        </AdventureEntryGate>
       </IslandLayout>
     );
   }

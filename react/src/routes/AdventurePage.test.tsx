@@ -24,6 +24,15 @@ vi.mock('../features/adventures/AdventureRunner', () => ({
   ),
 }));
 
+// LAI-ADV-LIFECYCLE-01b: the page opens every solo adventure through the entry gate.
+vi.mock('../features/adventures/lifecycle/entryApi', async (importOriginal) => {
+  const { entryApiFake } = await import('../test/adventureEntryFake');
+  return {
+    ...(await importOriginal<typeof import('../features/adventures/lifecycle/entryApi')>()),
+    createAdventureEntryApi: () => entryApiFake.api,
+  };
+});
+
 import { AdventurePage } from './AdventurePage';
 
 /** ADR-041's return flow: an Adventure begun from a 3D Area ends back in it. */
