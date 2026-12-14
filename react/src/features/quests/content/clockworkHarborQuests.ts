@@ -9,10 +9,15 @@ import type { QuestDefinition } from '../types';
  * `islandQuests.ts` states:
  *
  * 1. Every objective must be satisfiable by content that exists today. The
- *    `SOLVE` objective names all three authored lighthouse variants, because
- *    which one a child is served depends on their Learning Profile
- *    (`resolveAdventureForSkillLevel`) - naming only one would leave a child
- *    who legitimately played a different variant unable to finish the quest.
+ *    `SOLVE` objective names one adventure, `the-dark-lighthouse-groups`
+ *    (PATHFINDER and EXPLORER), and the server matches it exactly
+ *    (`lai/apps/quests/engine.py`). The island's adaptive entrance serves one
+ *    of the three lighthouse variants by Learning Profile level
+ *    (`resolveAdventureForSkillLevel`: counting 1, groups 3, two-step 5), so a
+ *    child served counting or two-step after talking to the Harbor Master
+ *    does not complete this objective, and the branch below is not checked
+ *    until it is. That gap is recorded for the owner (OD-38 follow-up,
+ *    2026-12-14); it is not fixed here.
  * 2. A branch never leads somewhere harder to leave than the path it skipped.
  *    The branch here lets a child who already lit the lighthouse - by walking
  *    into it and using the machine, before ever speaking to the Harbor Master
