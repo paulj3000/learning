@@ -6,7 +6,7 @@ docs/android/ANDROID_API_CONTRACT.md. Region progress and the play routes stay i
 `play_views.py` (TR-5), unchanged.
 """
 
-from rest_framework import exceptions
+from rest_framework import exceptions, serializers
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
@@ -15,7 +15,7 @@ from apps.users.scoping import ChildScopedAPIView
 
 from . import adventure_launch, discovery
 from .serializers import (
-    EmptyRequest,
+    ClosedSerializer,
     HomeSerializer,
     InventoryEntrySerializer,
     adventure_entry,
@@ -94,6 +94,12 @@ class AdventureUnavailable(exceptions.APIException):
     default_detail = "This is not available right now."
 
 
+class LaunchStartRequest(ClosedSerializer):
+    """Empty, or `{"validateOnly": true}` to run every check without starting (ADR-085)."""
+
+    validateOnly = serializers.BooleanField(required=False, default=False)
+
+
 class LaunchPointStartView(ChildScopedAPIView):
     """POST: start or resume the Adventure an object in the 3D Area offers (201 new, 200 resumed).
 
@@ -102,8 +108,26 @@ class LaunchPointStartView(ChildScopedAPIView):
     """
 
     def post(self, request, child_id, region_id, launch_id):
-        EmptyRequest(data=request.data or {}).is_valid(raise_exception=True)
+        body = LaunchStartRequest(data=request.data or {})
+        body.is_valid(raise_exception=True)
+        from .lifecycle_views import backstop_refusal, entry_body
+
         try:
+            point = adventure_launch.validate_launch_point(self.child, region_id, launch_id)
+            if body.validated_data.get("validateOnly"):
+                # LAI-ADV-LIFECYCLE-01a: every check, no session; the entry gate decides.
+                return Response(
+                    {
+                        "launchId": point.launch_id,
+                        "regionId": point.region.region_id,
+                        "adventureId": point.adventure.slug,
+                        "placeSlug": point.adventure.location.slug,
+                        "returnTo": {"regionId": point.region.region_id},
+                        "entry": entry_body(self.child, point.adventure),
+                    }
+                )
+            if (refused := backstop_refusal(self.child, point.adventure)) is not None:
+                return refused
             session, created, point = adventure_launch.start_from_launch_point(
                 self.child, region_id, launch_id
             )

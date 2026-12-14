@@ -472,6 +472,12 @@ LAI_AI_TURN_BUDGET_SECONDS = env_int("LAI_AI_TURN_BUDGET_SECONDS", 40)
 # administrator. The owner decides; the code never turns it on.
 LAI_CONTENT_INDEPENDENT_APPROVAL = env_bool("LAI_CONTENT_INDEPENDENT_APPROVAL", False)
 
+# Adventure attempts (LAI-ADV-LIFECYCLE-01a, ADR-085). On: the three legacy start routes stop
+# opening a new attempt for a COMPLETED adventure and answer 409 `lifecycle_choice_required`, so
+# only the entry gate's Play Again replays. Off until the client entry gate (LAI-12) has merged,
+# because about twelve client callers still pre-start through those routes.
+LAI_LIFECYCLE_START_BACKSTOP = env_bool("LAI_LIFECYCLE_START_BACKSTOP", False)
+
 # NPC narration may be limited to dialogue nodes the child is eligible for, judged from Django
 # records (relationship, memory flags, world changes, quests). Off until Django holds NPC state
 # for children (LAI-0605); NPC state written before the Amplify exit was never imported, so

@@ -50,6 +50,13 @@ class SessionStatus(models.TextChoices):
 OPEN_STATUSES = (SessionStatus.ACTIVE, SessionStatus.PAUSED)
 
 
+class EndedReason(models.TextChoices):
+    """Why an adventure attempt was ABANDONED (LAI-ADV-LIFECYCLE-01a, ADR-085). Blank otherwise."""
+
+    START_OVER = "START_OVER"
+    CHECKPOINT_INVALID = "CHECKPOINT_INVALID"
+
+
 class Correctness(models.TextChoices):
     CORRECT = "CORRECT"
     INCORRECT = "INCORRECT"
@@ -126,6 +133,25 @@ class AdventureSession(ChildOwnedModel):
     started_at = models.DateTimeField()
     last_activity_at = models.DateTimeField()
     completed_at = models.DateTimeField(null=True, blank=True)
+    # LAI-ADV-LIFECYCLE-01a (ADR-085): attempt state, never permanent progress.
+    lifecycle_request_id = models.UUIDField(
+        null=True,
+        blank=True,
+        help_text="The client request id of the lifecycle operation that opened this attempt.",
+    )
+    ended_reason = models.CharField(
+        max_length=32,
+        choices=EndedReason.choices,
+        blank=True,
+        help_text="Why the attempt was ABANDONED: the child started over, or its checkpoint "
+        "no longer matched its content. The row is kept.",
+    )
+    checkpoint_id = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="The attempt's authored scene checkpoint (<region>:<spot>), as the client saved "
+        "it. Attempt state; the place checkpoint is WorldState.last_checkpoint_id.",
+    )
     # LAI-0813 (ADR-047 acceptance requirement 1): the published content versions this session
     # started with. Dialogue, puzzle settings and grading during the session read these, so a
     # publish in Django Admin cannot change a visit already under way. Set once, never moved.
@@ -176,6 +202,15 @@ class AdventureSession(ChildOwnedModel):
                 fields=["child", "region_id"],
                 condition=Q(kind=SessionKind.REGION, status__in=OPEN_STATUSES),
                 name="session_one_open_per_child_region",
+            ),
+            models.UniqueConstraint(
+                fields=["child", "lifecycle_request_id"],
+                condition=Q(lifecycle_request_id__isnull=False),
+                name="session_lifecycle_request_once",
+            ),
+            models.CheckConstraint(
+                condition=Q(ended_reason="") | Q(status=SessionStatus.ABANDONED),
+                name="session_ended_reason_only_when_abandoned",
             ),
         ]
         indexes = [

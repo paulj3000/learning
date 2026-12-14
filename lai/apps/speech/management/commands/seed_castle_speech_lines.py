@@ -24,22 +24,28 @@ from apps.speech.models import SpeechLine, VoiceProfile
 
 class Command(BaseCommand):
     help = "Create missing Storykeeper Castle narration lines. Never changes an existing line."
+    # A sibling seed (`seed_adventure_entry_speech_lines`) reuses this with its own lines.
+    context = CONTEXT
+    voice_profile_id = VOICE_PROFILE_ID
+
+    def lines(self):
+        return castle_lines()
 
     def add_arguments(self, parser):
         parser.add_argument("--dry-run", action="store_true", help="Report only; write nothing.")
 
     def handle(self, *args, **options):
         dry = options["dry_run"]
-        profile = VoiceProfile.objects.filter(profile_id=VOICE_PROFILE_ID).first()
+        profile = VoiceProfile.objects.filter(profile_id=self.voice_profile_id).first()
         if profile is None:
             self.stdout.write(
-                f"VOICE NEEDED: create the '{VOICE_PROFILE_ID}' voice profile first "
+                f"VOICE NEEDED: create the '{self.voice_profile_id}' voice profile first "
                 "(manage.py seed_speech_voices). Nothing was created."
             )
             return
         created, existing, differs, invalid = [], [], [], []
         with transaction.atomic():
-            for spec in castle_lines():
+            for spec in self.lines():
                 current = SpeechLine.objects.filter(line_id=spec.line_id).first()
                 if current is not None:
                     existing.append(spec.line_id)
@@ -47,7 +53,10 @@ class Command(BaseCommand):
                         differs.append(spec.line_id)
                     continue
                 line = SpeechLine(
-                    line_id=spec.line_id, voice_profile=profile, text=spec.text, context=CONTEXT
+                    line_id=spec.line_id,
+                    voice_profile=profile,
+                    text=spec.text,
+                    context=self.context,
                 )
                 try:
                     line.full_clean()
