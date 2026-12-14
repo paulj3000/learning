@@ -8,10 +8,10 @@ decisions that affect QA, the deploy-window items and the owner playthroughs.
 - **Status: prepared, not executed.** This is documentation only. No agent has run these steps in
   a browser or on a tablet, and every pass mark is the owner's. Nothing here is owner acceptance,
   and nothing here authorizes a merge, a deployment or a live AWS call.
-- **Candidate: `main` `eec07fbd`.** Every PR in the directive's order is on `main` except #315.
-  The candidate (#440, `integration/four-engine-rc`, never merged) is `main` `eec07fbd` plus its
-  composition record and nothing else (step 11, `c64cac47`).
-  - Test a QA checkout of exactly `main` `eec07fbd`, and write down the SHA you run
+- **Candidate: `main` `6ad10413`.** Every PR in the directive's order is on `main`. The candidate
+  (#440, `integration/four-engine-rc`, never merged) is `main` `6ad10413` plus its composition
+  record and nothing else (step 12).
+  - Test a QA checkout of exactly `main` `6ad10413`, and write down the SHA you run
     (`git rev-parse --short HEAD`).
   - A later `main` may add changes this package doesn't cover.
   - The composition record, `docs/status/2026-12-13-four-engine-rc.md` on #440, lists every PR
@@ -183,7 +183,7 @@ sections A to H. Run those, plus these checks:
 | MOV-4 | Climb the Heart of Firepeak stairs to the caverns and the summit ledges (#399) | Reachable on foot, with no jump needed | CURRENT |
 | MOV-5 | Walk into and out of a trigger zone, such as a cue area or a hazard edge (#369) | One enter cue and one exit cue each time. No repeats while standing still | CURRENT |
 | MOV-6a | Carry an item and drop it in its deposit spot (#306) | The item is accepted only at its spot | CURRENT |
-| MOV-6b | Work a rotating or sliding mechanism (#315) | It moves once and stays moved after a reload. **#315 isn't on `eec07fbd`**: record N/A (not in candidate) until the candidate SHA above includes it | CURRENT |
+| MOV-6b | Work a rotating or sliding mechanism (#315) | It moves once and stays moved after a reload | CURRENT |
 | MOV-7 | Turn reduced motion on (the OS setting) | Platforms and movers still work. Camera moves are gentler. Nothing flashes | CURRENT |
 
 ## 4. Asset rendering and NPC interactions (LAI-13, LAI-16)
