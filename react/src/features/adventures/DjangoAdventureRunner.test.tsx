@@ -223,4 +223,116 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
     expect(await screen.findByText('Well done, builder!')).not.toBeNull();
     expect(submitAnswer).toHaveBeenCalledTimes(2);
   });
+
+  /*
+    BR19 (owner QA 2026-12-14, Explorer bridge): an adventure that ends without an authored
+    COMPLETE step (the tide gate ends on its world change) finishes on the server, and the server
+    then serves the COMPLETED session with `step: null`. That is a success, not an error.
+  */
+  describe('a finished session with no closing step (BR19)', () => {
+    const finishedView = viewJson({
+      session: sessionJson({ status: 'COMPLETED', currentStepId: 'complete' }),
+      step: null,
+      stepRevision: null,
+      created: false,
+    });
+    const worldChangeStart = viewJson({
+      step: {
+        id: 'bridge-mended',
+        type: 'WORLD_CHANGE',
+        objectiveIds: [],
+        presentation: { kind: 'world-change', text: 'The bridge is whole. The lanterns glow!' },
+        hasHints: false,
+      },
+    });
+
+    function renderAt(api: StepRunnerApi, onComplete?: () => void) {
+      return render(
+        <MemoryRouter>
+          <DjangoAdventureRunner
+            childId="c1"
+            adventureSlug="the-tide-gate-calculation"
+            backToMapHref="/play/c1/place/welcome-harbor"
+            backToMapLabel="Back to Welcome Harbor"
+            api={api}
+            onComplete={onComplete}
+          />
+        </MemoryRouter>,
+      );
+    }
+
+    async function expectCompletionCard() {
+      expect(await screen.findByRole('heading', { name: /adventure complete/i })).not.toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByText(/could not open this adventure/i)).toBeNull();
+      const back = screen.getByRole('link', { name: 'Back to Welcome Harbor' });
+      expect(back.getAttribute('href')).toBe('/play/c1/place/welcome-harbor');
+    }
+
+    it('shows a completion card, not an error, after the last answer', async () => {
+      const api = fakeApi({
+        start: vi.fn().mockResolvedValue(read(worldChangeStart, parseStepView)),
+        getStep: vi.fn().mockResolvedValue(read(finishedView, parseStepView)),
+        submitAnswer: vi.fn().mockResolvedValue(
+          read(
+            verdictJson({
+              nextStepId: 'complete',
+              session: sessionJson({ status: 'COMPLETED', currentStepId: 'complete' }),
+              worldChangeKeys: ['BRIDGE_REPAIRED'],
+            }),
+            parseVerdict,
+          ),
+        ),
+      });
+      const onComplete = vi.fn();
+      renderAt(api, onComplete);
+      await expectCompletionCard();
+      // The server's own completion: its authored reward message.
+      expect(screen.getByText('You mended the bridge!')).not.toBeNull();
+      await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    });
+
+    it('shows a completion card when the session was already finished', async () => {
+      const onComplete = vi.fn();
+      renderAt(
+        fakeApi({ start: vi.fn().mockResolvedValue(read(finishedView, parseStepView)) }),
+        onComplete,
+      );
+      await expectCompletionCard();
+      await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    });
+
+    it('keeps the success when reading the step after the finishing answer fails', async () => {
+      const api = fakeApi({
+        start: vi.fn().mockResolvedValue(read(worldChangeStart, parseStepView)),
+        getStep: vi.fn().mockRejectedValue(new Error('offline')),
+        submitAnswer: vi.fn().mockResolvedValue(
+          read(
+            verdictJson({
+              nextStepId: 'complete',
+              session: sessionJson({ status: 'COMPLETED', currentStepId: 'complete' }),
+            }),
+            parseVerdict,
+          ),
+        ),
+      });
+      const onComplete = vi.fn();
+      renderAt(api, onComplete);
+      await expectCompletionCard();
+      expect(screen.getByText('You mended the bridge!')).not.toBeNull();
+      await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+      expect(api.submitAnswer).toHaveBeenCalledTimes(1);
+    });
+
+    it('still shows the error when an active session has no step to show', async () => {
+      renderAt(
+        fakeApi({
+          start: vi.fn().mockResolvedValue(read(viewJson({ step: null }), parseStepView)),
+        }),
+      );
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /could not open this adventure/i,
+      );
+    });
+  });
 });

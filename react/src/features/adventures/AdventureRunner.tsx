@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAdventureSession } from './useAdventureSession';
+import { AdventureCompleteCard } from './AdventureCompleteCard';
 import { AdventureStepCard } from './AdventureStepCard';
 import type { AdventureDefinition } from './engine/types';
 import type { AgeBandValue } from '../child-profile/constants';
@@ -75,6 +76,16 @@ export function AdventureRunner({
 
   if (loadState === 'loading') {
     return <p>Loading your adventure...</p>;
+  }
+  // BR19: a finished session with no closing step to show is a success, not the error below.
+  if (loadState !== 'error' && session?.status === 'COMPLETED' && !currentStep) {
+    return (
+      <AdventureCompleteCard
+        completion={null}
+        backToMapHref={backToMapHref}
+        backToMapLabel={backToMapLabel}
+      />
+    );
   }
   if (loadState === 'error' || !currentStep) {
     // LAI-NAV-02: a start the server refuses (a deep link for another band, a resting adventure)

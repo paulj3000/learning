@@ -60,7 +60,7 @@ describe('the finish link', () => {
 
   it('goes back to the Place without one', async () => {
     renderAt(ADVENTURE);
-    const link = await screen.findByRole('link', { name: 'Back to the map' });
+    const link = await screen.findByRole('link', { name: 'Back to Pirate Builder Bay' });
     expect(link).toHaveAttribute('href', `/island/${CHILD}/locations/pirate-builder-bay`);
   });
 
@@ -70,7 +70,7 @@ describe('the finish link', () => {
     `/island/${CHILD}/log`,
   ])('ignores an unsafe return path (%s)', async (value) => {
     renderAt(`${ADVENTURE}?returnTo=${encodeURIComponent(value)}`);
-    const link = await screen.findByRole('link', { name: 'Back to the map' });
+    const link = await screen.findByRole('link', { name: 'Back to Pirate Builder Bay' });
     expect(link).toHaveAttribute('href', `/island/${CHILD}/locations/pirate-builder-bay`);
   });
 });
@@ -78,7 +78,7 @@ describe('the finish link', () => {
 describe('which runner plays it (Django is the only backend)', () => {
   it('plays a solo adventure through the Django step runner', async () => {
     renderAt(ADVENTURE);
-    const link = await screen.findByRole('link', { name: 'Back to the map' });
+    const link = await screen.findByRole('link', { name: 'Back to Pirate Builder Bay' });
     expect(link).toHaveAttribute('data-runner', 'django');
   });
 
