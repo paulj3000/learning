@@ -99,7 +99,7 @@
         "EXPLORER"
       ],
       "completion": {
-        "journalNote": "Your story sits on Keeper Quill's shelf, with your name on it.",
+        "journalNote": "Your very own story sits on Keeper Quill's shelf.",
         "setsNpcMemoryFlags": [
           {
             "flags": [

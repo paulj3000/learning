@@ -30,6 +30,7 @@ from apps.catalog.models import ContentRevision, Quest, RevisionStatus
 from apps.quests import assembly
 from apps.quests.plan_validator import (
     VALIDATOR_VERSION,
+    PlanIssue,
     current_catalog_version,
     reference,
     validate_band_plan,
@@ -753,3 +754,54 @@ class TestTwoTargets:
         first, second = FakeModelClient(), FakeModelClient()
         first.max_attempts = 3  # a Bedrock client carries its own max_attempts
         assert assembly.send_counts(self.routed(first, second)) == (2, 4)  # 3 - 1 retries, 3 + 1
+
+
+# --- OD-37: tell-a-story-together's journal note is reworded; the rule is unchanged ----------
+# (owner decision OD-37, 2026-12-13: "with your name on it" tripped the personal-information
+# rule.) The copy finding is gone. Assembly still has no candidate for this quest, for a second
+# reason found here and reported to the owner, not fixed: the quest is offered to PATHFINDER and
+# EXPLORER, but its SOLVE adventure, the-storykeepers-tale, serves PATHFINDER only. light-the-harbor
+# had the same kind of finding; OD-38 removed SPROUT from its bands, so assembly now accepts it
+# (`apps/quests/tests/test_od38_light_the_harbor_bands.py`).
+
+STORY = "tell-a-story-together"
+OLD_NOTE = "Your story sits on Keeper Quill's shelf, with your name on it."
+NEW_NOTE = "Your very own story sits on Keeper Quill's shelf."
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+class TestTheStoryJournalNote:
+    @pytest.fixture
+    def story(self, content):
+        return authoring.current_body(Quest.objects.get(slug=STORY))
+
+    def test_the_rule_is_unchanged_and_still_refuses_the_old_note(self):
+        from apps.quests.plan_validator import unsafe
+
+        assert unsafe(OLD_NOTE)
+        assert not unsafe(NEW_NOTE)
+
+    def test_the_imported_quest_carries_the_new_note(self, story):
+        assert story["completion"]["journalNote"] == NEW_NOTE
+        assert "\u2014" not in NEW_NOTE  # no em dash in child-facing copy
+
+    def test_every_band_passes_the_authored_copy_rule(self, story, content):
+        plan = assembly.plan_of(story, seed=SEED, catalog_version=content)
+        for band in story["ageBands"]:
+            issues = validate_band_plan(plan, band, content)
+            assert not [issue for issue in issues if issue.code == "UNSAFE_COPY"], (band, issues)
+
+    def test_the_only_finding_left_is_the_explorer_band_of_its_adventure(self, story, content):
+        """Not a copy finding: an owner content decision, reported with OD-37."""
+        plan = assembly.plan_of(story, seed=SEED, catalog_version=content)
+        assert story["ageBands"] == ["PATHFINDER", "EXPLORER"]
+        assert validate_band_plan(plan, "PATHFINDER", content) == []
+        assert validate_band_plan(plan, "EXPLORER", content) == [
+            PlanIssue("quest.stages[1].objectives[0].adventureSlug", "ADVENTURE_UNAVAILABLE")
+        ]
+        assert assembly.candidates(Quest.objects.get(slug=STORY), SEED, content) == []
+
+    def test_light_the_harbor_is_accepted_after_od38(self, content):
+        harbor = Quest.objects.get(slug="light-the-harbor")
+        assert assembly.candidates(harbor, SEED, content) != []

@@ -1,6 +1,6 @@
 ## OD-38: SPROUT removed from light-the-harbor's age bands (2026-12-14)
 
-**Status:** Held before opening the PR (manager to rule on the exception below); then LAI-09 reviews. LAI-10, branch
+**Status:** Development Complete. The PR opens after #469 merges (manager, 2026-12-14); LAI-09 reviews. LAI-10, branch
 `feature/LAI-10-od38-light-the-harbor-bands`, from `main` `4fa1fcf0`. Owner decision OD-38
 (recorded at `e76e060a`). Not owner accepted.
 
@@ -22,14 +22,13 @@
     - state writes (`QuestStateView`);
     - `refresh_active_quests`;
     - `play_state.quest_entries` (region play, child progress, accept).
-  - **One exception, held for the manager before the PR opened:** `discovery.quest_status_entries`
-    (the native region view and the place list) skips an out-of-band quest even when it is
-    started. It lists only a region's `offered_quests`. No seed on `main` offers light-the-harbor
-    in a region, but an administrator can add it in Django Admin, and deployed databases were
-    not inspected.
+  - **One exception, found before the PR opened and fixed separately in #469:**
+    `discovery.quest_status_entries` (the native region view and the place list) skipped an
+    out-of-band quest even when it was started. #469 keeps a started quest whatever its band, and
+    it merges before this PR.
   - The client journal keeps an out-of-band quest the child has started (`journal.ts`).
   - `QuestProgress.quest` is `PROTECT`, and the importer never deletes.
-  - Nothing is deleted. Nothing is hidden on the shipped content (see the exception above). A Sprout could never finish this quest, before or after,
+  - Nothing is deleted, and with #469 merged first nothing started is hidden. A Sprout could never finish this quest, before or after,
     because the SOLVE adventure has always refused Sprouts. So their progress stays where it
     was.
 - **Deploy path:** a deployed database changes only through a versioned admin revision
@@ -51,9 +50,12 @@
   - `npm run typecheck` passed. `ruff` and Prettier are clean.
   - Vacuity: with the old export, the 3 band tests fail. The 8 preservation tests pass either
     way, as they should.
-- **Merge interaction with #467:**
-  - Both PRs change the content digest, so the second to merge regenerates
-    (`content:export`, `golden:generate`) after merging `main` in.
-  - #467 adds `test_light_the_harbor_is_still_excluded`, which OD-38 makes false. It is updated
-    in whichever PR merges second.
+- **Merge interaction with #467 (merged `1870dd85`, now merged in here):**
+  - The generated files conflicted on the digest. They were resolved by regenerating
+    (`content:export`, `golden:generate`) from the merged sources, not by hand. The export
+    carries both the OD-37 note and the OD-38 bands.
+  - #467's `test_light_the_harbor_is_still_excluded` is flipped to
+    `test_light_the_harbor_is_accepted_after_od38`.
+- **Depends on #469**, which keeps a started quest in region quest status whatever its band.
+  It must merge first (manager, 2026-12-14).
 - **Deferred to merge readiness:** CI and the full gates. No AWS call.

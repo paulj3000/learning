@@ -1,5 +1,5 @@
 {
-  "contentDigest": "de968c62c0df7f82a17419a9073d41b5c95022f7adfc5bf0678fac310d99c32e",
+  "contentDigest": "f0b6d024e9f2fd833aac41cf017b638cf4bcb75b062c4b3d6809c742ba4b86a6",
   "exportTool": {
     "name": "lai-content-export",
     "version": "1.0.0"
@@ -40,7 +40,7 @@
         "quests": 24
       },
       "path": "quests.json",
-      "sha256": "27dc370ac2d9740a7fa592a6451fd1667275d33f8a7943611f96eac627ccdc7a"
+      "sha256": "6ec65d32f386bc7d1cc58c2109d0de4e31b2ff36d83e58d30852c7ecd0ccce38"
     },
     {
       "counts": {
