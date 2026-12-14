@@ -1,6 +1,6 @@
 ## OD-38: SPROUT removed from light-the-harbor's age bands (2026-12-14)
 
-**Status:** Development Complete. The PR opens after #469 merges (manager, 2026-12-14); LAI-09 reviews. LAI-10, branch
+**Status:** Development Complete, awaiting LAI-09's review. #469 merged first (`32159735`), as the manager required. LAI-10, branch
 `feature/LAI-10-od38-light-the-harbor-bands`, from `main` `4fa1fcf0`. Owner decision OD-38
 (recorded at `e76e060a`). Not owner accepted.
 
@@ -56,6 +56,12 @@
     carries both the OD-37 note and the OD-38 bands.
   - #467's `test_light_the_harbor_is_still_excluded` is flipped to
     `test_light_the_harbor_is_accepted_after_od38`.
-- **Depends on #469**, which keeps a started quest in region quest status whatever its band.
-  It must merge first (manager, 2026-12-14).
+- **Depends on #469** (merged `32159735`, merged in here), which keeps a started quest in region
+  quest status whatever its band.
+- **Docstring tweak** (LAI-09's non-blocking note on #469, put here by the manager):
+  `discovery.quest_status_entries` says the parity with `play_state.quest_entries` is for bands
+  only, and an inactive quest stays hidden there even when started.
+- **After merging `main` `32159735`:** regeneration changed nothing, so the generated files are
+  current. `apps/quests`, `catalog`, `npcs`, `game_sessions`, `regions`, quest assembly and
+  `tests/golden` gave **3730 passed**.
 - **Deferred to merge readiness:** CI and the full gates. No AWS call.
