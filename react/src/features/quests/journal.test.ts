@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { availableQuests, buildJournalEntry, buildQuestJournal } from './journal';
 import { CLOCKWORK_HARBOR_QUESTS } from './content/clockworkHarborQuests';
+import { ISLAND_QUESTS } from './content/islandQuests';
 import { startQuest } from './quest';
 import { EMPTY_QUEST_CONTEXT, type QuestContext, type QuestDefinition } from './types';
 
@@ -167,6 +168,18 @@ describe('buildQuestJournal', () => {
       buildQuestJournal([harbor], [started], context(), 'SPROUT').map((entry) => entry.questId),
     ).toEqual(['light-the-harbor']);
     expect(buildQuestJournal([harbor], [], context(), 'SPROUT')).toEqual([]);
+  });
+  // OD-40 (2026-12-14): EXPLORER left tell-a-story-together's bands. An Explorer
+  // who had already started it keeps it in their journal; one who had not, never sees it.
+  it('keeps tell-a-story-together for an Explorer who started it before OD-40', () => {
+    const tale = ISLAND_QUESTS.find((quest) => quest.id === 'tell-a-story-together');
+    if (!tale) throw new Error('tell-a-story-together is missing');
+    expect(tale.ageBands).toEqual(['PATHFINDER']);
+    const started = startQuest(tale, '2026-12-01T00:00:00.000Z');
+    expect(
+      buildQuestJournal([tale], [started], context(), 'EXPLORER').map((entry) => entry.questId),
+    ).toEqual(['tell-a-story-together']);
+    expect(buildQuestJournal([tale], [], context(), 'EXPLORER')).toEqual([]);
   });
 });
 

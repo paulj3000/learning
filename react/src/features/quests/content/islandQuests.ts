@@ -296,7 +296,16 @@ export const ISLAND_QUESTS: QuestDefinition[] = [
     title: 'A Story for the Shelf',
     summary: 'Build a story with Keeper Quill, one choice at a time.',
     giverNpcId: 'keeper-quill',
-    ageBands: ['PATHFINDER', 'EXPLORER'],
+    /*
+      PATHFINDER only: the band of the SOLVE objective's adventure,
+      `the-storykeepers-tale`. A band listed here with no playable adventure
+      would be an offer that cannot be completed. EXPLORER was removed by
+      owner decision OD-40 (2026-12-14); the adventure is unchanged, and an
+      Explorer's progress already recorded is kept and stays in their journal.
+      Keeper Quill's offer dialogue mirrors these bands
+      (`lai/apps/npcs/quill_content.py`, `QUEST_AGE_BANDS`).
+    */
+    ageBands: ['PATHFINDER'],
     prerequisites: [{ type: 'ALWAYS' }],
     entryStageId: 'meet-quill',
     stages: [

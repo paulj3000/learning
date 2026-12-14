@@ -30,7 +30,6 @@ from apps.catalog.models import ContentRevision, Quest, RevisionStatus
 from apps.quests import assembly
 from apps.quests.plan_validator import (
     VALIDATOR_VERSION,
-    PlanIssue,
     current_catalog_version,
     reference,
     validate_band_plan,
@@ -758,11 +757,11 @@ class TestTwoTargets:
 
 # --- OD-37: tell-a-story-together's journal note is reworded; the rule is unchanged ----------
 # (owner decision OD-37, 2026-12-13: "with your name on it" tripped the personal-information
-# rule.) The copy finding is gone. Assembly still has no candidate for this quest, for a second
-# reason found here and reported to the owner, not fixed: the quest is offered to PATHFINDER and
-# EXPLORER, but its SOLVE adventure, the-storykeepers-tale, serves PATHFINDER only. light-the-harbor
-# had the same kind of finding; OD-38 removed SPROUT from its bands, so assembly now accepts it
-# (`apps/quests/tests/test_od38_light_the_harbor_bands.py`).
+# rule.) The copy finding is gone. A second finding (the quest was offered to EXPLORER, but its
+# SOLVE adventure, the-storykeepers-tale, serves PATHFINDER only) was fixed by OD-40, which
+# removed EXPLORER from its bands, so assembly now accepts it
+# (`apps/quests/tests/test_od40_tell_a_story_bands.py`). light-the-harbor had the same kind of
+# finding; OD-38 removed SPROUT from its bands (`test_od38_light_the_harbor_bands.py`).
 
 STORY = "tell-a-story-together"
 OLD_NOTE = "Your story sits on Keeper Quill's shelf, with your name on it."
@@ -792,15 +791,12 @@ class TestTheStoryJournalNote:
             issues = validate_band_plan(plan, band, content)
             assert not [issue for issue in issues if issue.code == "UNSAFE_COPY"], (band, issues)
 
-    def test_the_only_finding_left_is_the_explorer_band_of_its_adventure(self, story, content):
-        """Not a copy finding: an owner content decision, reported with OD-37."""
+    def test_no_finding_is_left_after_od40(self, story, content):
+        """The band finding reported with OD-37 was fixed by OD-40 (EXPLORER removed)."""
         plan = assembly.plan_of(story, seed=SEED, catalog_version=content)
-        assert story["ageBands"] == ["PATHFINDER", "EXPLORER"]
+        assert story["ageBands"] == ["PATHFINDER"]
         assert validate_band_plan(plan, "PATHFINDER", content) == []
-        assert validate_band_plan(plan, "EXPLORER", content) == [
-            PlanIssue("quest.stages[1].objectives[0].adventureSlug", "ADVENTURE_UNAVAILABLE")
-        ]
-        assert assembly.candidates(Quest.objects.get(slug=STORY), SEED, content) == []
+        assert assembly.candidates(Quest.objects.get(slug=STORY), SEED, content) != []
 
     def test_light_the_harbor_is_accepted_after_od38(self, content):
         harbor = Quest.objects.get(slug="light-the-harbor")
