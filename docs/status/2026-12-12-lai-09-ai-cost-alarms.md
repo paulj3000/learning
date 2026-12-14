@@ -2,6 +2,10 @@
 
 **Status:** Development Complete (draft PR). Not merged, not deployed, no owner acceptance.
 
+**Superseded (2026-12-13):** #424 merged as `700b4b48`, and the owner reported releasing the
+alarms on 2026-12-13 (OD-28; not agent-verified). See `docs/engineering/ai-pilot-safety-readiness.md`
+section 6 for the remaining owner steps. The status line above records 2026-12-12 only.
+
 - **Gap closed:** `docs/AI_COST_CONTROLS.md` documented metric filters and alarms on the
   `ai.cost v1` line (cache hit rate, breaker opens, budget denials, charged tokens), but
   `infra/lib/aiGuardrailStack.ts` on `main` had none.

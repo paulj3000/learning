@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useGuardedNavigate } from '../../../../portal/exit/IslandExitContext';
 import { portalPath } from '../../../../portal/exit/adventureRoutes';
 import styles from '../../../WorldView.module.css';
 import { listAllWorldChanges, resumeOrStartSession } from '../../../../adventures/api';
@@ -51,7 +51,8 @@ export function AdaptiveAdventureEntranceOverlay({
   const parsed = tryParseAdaptiveEntranceConfig(config);
   const [state, setState] = useState<State>({ kind: 'thinking' });
   const [starting, setStarting] = useState(false);
-  const navigate = useNavigate();
+  // LAI 12 N1: through the unsaved-work warning, like the world action panel.
+  const navigate = useGuardedNavigate();
 
   useEffect(() => {
     if (!parsed) return;

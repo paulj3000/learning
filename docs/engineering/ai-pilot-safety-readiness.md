@@ -65,13 +65,15 @@ State on 2026-12-13, `main` `66d91987`. Peer reviews are by LAI-10 and are not o
 
 | Gap | PR | Head | State |
 |---|---|---|---|
-| Breaker single-probe lease, fallback privacy refusal | #394 | `3ac0e528` | approved (own changes unchanged since `4ad93ba9`; main merged in) |
-| Settings declared in `base.py` (AI-20) | #304 | `13f5a691` | open (main merged in) |
-| 3: `ai.cost` v1 alarms in CDK | #424 | `04c69f8d` | approved at `7186021e`, main merged in since; deploy is an owner approval |
-| Local load test against the fake provider | #425 | `9edad9fd` | approved at `03b8295b`, main merged in since |
+| Breaker single-probe lease, fallback privacy refusal | #394 | `3ac0e528` | **merged** `f2342005` (2026-12-13) |
+| Settings declared in `base.py` (AI-20) | #304 | `13f5a691` | **merged** `eddd99f2` (2026-12-13) |
+| 3: `ai.cost` v1 alarms in CDK | #424 | `04c69f8d` | **merged** `700b4b48` (2026-12-13); released by the owner (owner-reported, not agent-verified; OD-28) |
+| Local load test against the fake provider | #425 | `9edad9fd` | **merged** `41a2a938` (2026-12-13) |
 | 5 follow-up: three more probes refused | #426 | `f7c50dc3` | approved |
 | 5 follow-up: SafetyEvent on a contract refusal of a personal-information request | #427 | `ba60bc08` | approved |
-| 4: Lambda Studio worker privacy review and back-off | #434 | `a21d61b1` | draft, awaiting peer review |
+| 4: Lambda Studio worker privacy review and back-off | #434 | `a21d61b1` | **merged** `7abcf729` (2026-12-13); worker released by the owner (owner-reported, not agent-verified; OD-28) |
+
+The AI-17 rows above are all merged; section 6 has the close-out evidence (LAI-10, 2026-12-13).
 
 ## 4. Tests needed before pilot
 
@@ -92,13 +94,53 @@ AWS.
 
 **AI-17 close-out (cost management, `RWof2XRo`)**
 
-1. Authorize the merges of #394, #304, #424 and #425.
-2. Authorize the deployment of the #424 alarms with the next infrastructure change (a deploy step,
-   not a merge).
-3. Gate A: authorize a budgeted live run to confirm breaker thresholds, budget sizes and the alarm
-   thresholds in `DEFAULT_AI_ALARMS`.
-4. Decide whether the response cache stays off (the default) for the pilot.
-5. Accept AI-17 (move the card to Complete).
+Refreshed by LAI-10 on 2026-12-13 for the owner's close-out (12-18), coordinated with LAI-09,
+who owns AI-17. Every AI-17 code item is merged; nothing below needs an agent.
+
+Merged on `main` (no merge left to authorize):
+
+| PR | What | Merge commit | Merged (UTC) |
+|---|---|---|---|
+| #287 | LAI-AI-17 cost controls, response cache, circuit breaker | `e15fce8d` | 2026-12-07 |
+| #375 | Turn time budget | `3f71756b` | 2026-12-12 |
+| #379 | Explicit retry policy, a breaker per target | `9cd87048` | 2026-12-12 |
+| #394 | Breaker single-probe gate, fallback privacy refusal; the four #379 notes | `f2342005` | 2026-12-13 |
+| #304 | AI-20: AI engine settings declared in `base.py` | `eddd99f2` | 2026-12-13 |
+| #424 | `ai.cost` v1 metric filters and alarms in `infra/lib/aiGuardrailStack.ts` | `700b4b48` | 2026-12-13 |
+| #425 | Local load test, fake provider only | `41a2a938` | 2026-12-13 |
+| #434 | Question Studio worker: privacy review and back-off | `7abcf729` | 2026-12-13 |
+
+Tests re-run by path on `main` `84a3486b` (LAI-10, 2026-12-13, local PostgreSQL, fake provider,
+no AWS):
+
+- **176 passed:** `apps/ai/tests/` `test_cost_controls`, `test_usage_limits`,
+  `test_breaker_followups`, `test_ai_engine_settings`, `test_local_load`,
+  `test_privacy_review_vendorable`, `test_retry_policy`, `test_turn_time_budget`, and
+  `apps/jobs/tests/test_studio_backoff`.
+- **229 passed:** `tests/lambda` (the jobs worker, #434).
+- **Not run here:** `infra/lib/aiGuardrailStack.test.ts` (#424, CDK). It passed in #424's CI
+  ("Typecheck, lint, unit test, build"); this worktree has no `infra` dependencies installed, and
+  none were installed for this.
+
+Owner steps (in order; every one is the owner's, and none is a merge):
+
+1. **The owner confirms the `ai.cost` v1 alarms are deployed.** The owner reported releasing
+   #424's metric filters and alarms on 2026-12-13 (OD-28); no agent has verified it.
+   `docs/status/2026-12-12-lai-09-ai-cost-alarms.md` ("defined, not deployed") is superseded by
+   that report, which came after it.
+2. **AI-FU-1 overlaps** (LAI-CORE-T67; what they are and why AI-17's code does not depend on them
+   is in `docs/AI_COST_CONTROLS.md` section 9, from LAI-09's #463): confirm the price settings
+   (without them there is no USD estimate; tokens are counted either way), and tune the breaker,
+   budget and alarm thresholds in `DEFAULT_AI_ALARMS` at Gate A with a budgeted, authorized live
+   run.
+3. **AI-FU-2:** the AI settings are written to SSM (`/lai/<env>/django/LAI_AI_*`) at deploy
+   (`docs/AI_COST_CONTROLS.md` section 9).
+4. **Response cache:** it stays off (the default). Turning it on in any environment is an owner
+   decision.
+5. **Accept AI-17** (move `RWof2XRo` to Complete).
+
+Flagged, not edited: `docs/ai/AI_RUNTIME_AUDIT.md` G3 still says AI-FU-1 has no repository trace.
+It is LAI 05's audit; #463 gives the trace.
 
 **AI-18 sign-off (child safety, `pXCvAn86`)**
 

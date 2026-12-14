@@ -108,7 +108,11 @@ agent manager.
    open. Locked, hidden and unknown are never a target (contract rule 2), and guidance says so
    with #378's reasons.
 4. **Never guess.** An unknown subject, an unregistered destination or an entity the scene does
-   not hold gives no location; guidance stays quiet and the words (the Hint) remain.
+   not hold gives no location; guidance stays quiet and the words (the Hint) remain. A subject
+   reached through a walk-in zone (an `APPROACH` or `ENTER` interaction, no entity) is still in
+   that scene: its row names the destination with `entityId` null, so guidance offers the way in
+   from elsewhere and marks nothing once the child is there. In the child's current destination,
+   a row with an entity wins over a scene-only row for the same subject.
 5. **Who supplies it.** The quest engine and authored scenes only. The AI Engine may read a
    location but never supplies a subject or a placement. Nothing in the join is logged with a
    child id.
@@ -137,6 +141,10 @@ NAV-ENGINE-03's; this section is the contract they implement.
 - A bundled scene takes its Place's decision (`placeSlug`, the destination id unless the adapter
   says otherwise). The Welcome Harbor hub has no Place and is always open.
 - No answer, a failed read or another contract version is `unknown`: nothing is offered as open.
+- Only a literal `open: true` opens (K6). A row whose `open` is anything else (`"false"`, `1`,
+  missing) gives `locked` with no reason; junk rows are skipped; a `places` or `areas` that is not
+  a list is no usable answer, so `unknown`. A malformed body never opens a destination and never
+  throws.
 - Tests keep the adapter honest: every `placeSlug` is a Place in the content export, the
   `serverArea` flags match the Django region seeds exactly, and `travelTo` returns the registry's
   own entry for every destination and band.

@@ -18,6 +18,7 @@ import type { HazardsConfig } from './hazards';
 import type { PlatformsConfig } from './platforms';
 import type { RollersConfig } from './rollers';
 import type { SpawnConfig } from './spawn';
+import type { ZonesConfig } from './zoneEvents';
 
 /** Validated configs of one area, for the cross-checks. Keep the fields sorted, one per line. */
 export interface GameplayLayout {
@@ -31,6 +32,7 @@ export interface GameplayLayout {
   rollers?: RollersConfig;
   spawn?: SpawnConfig;
   volumes?: EnvironmentVolumesConfig;
+  zones?: ZonesConfig;
 }
 
 /**

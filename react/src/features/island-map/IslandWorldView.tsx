@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useGuardedNavigate } from '../portal/exit/IslandExitContext';
 import Phaser from 'phaser';
 import styles from './WorldView.module.css';
 import { PhaserGameContainer } from './PhaserGameContainer';
@@ -205,7 +206,8 @@ function InteractionPanelAction({
   onDiscovered,
   onDismiss,
 }: InteractionPanelActionProps) {
-  const navigate = useNavigate();
+  // LAI 12 N1: through the unsaved-work warning, like the world action panel.
+  const navigate = useGuardedNavigate();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

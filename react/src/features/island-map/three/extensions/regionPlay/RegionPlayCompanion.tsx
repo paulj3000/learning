@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useGuardedNavigate } from '../../../../portal/exit/IslandExitContext';
 import type { JsonObject } from '../../../../../api/parse';
 import type { AnswerOutcome, PickupOutcome, TalkOutcome } from '../../../../../api/play/types';
 import { prefersReducedMotion } from '../../../../../lib/motionPreference';
@@ -161,7 +161,8 @@ function RegionPlayGame(props: LocationCompanionProps) {
     talkToNpc,
   } = controls;
   const refreshProgress = progress.refresh;
-  const navigate = useNavigate();
+  // LAI 12 N1: through the unsaved-work warning, like the world action panel.
+  const navigate = useGuardedNavigate();
   const launcher = useAdventureLaunch(childId, regionId);
 
   const [backpackOpen, setBackpackOpen] = useState(false);

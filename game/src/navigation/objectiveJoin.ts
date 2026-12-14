@@ -109,7 +109,9 @@ export function resolveObjectiveLocation(
   const rows = (index.get(subject) ?? []).filter((row) => forBand(row, context.band));
   if (rows.length === 0) return { kind: 'none', reason: 'no-placement' };
 
-  const here = rows.find((row) => row.destinationId === context.hereDestinationId);
+  // Here, a row naming an entity the guide can mark wins over a scene-only row (a walk-in zone).
+  const hereRows = rows.filter((row) => row.destinationId === context.hereDestinationId);
+  const here = hereRows.find((row) => row.entityId !== null) ?? hereRows[0];
   if (here) return location(here);
 
   const order = [...graph.nodes.keys()];
