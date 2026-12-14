@@ -1,8 +1,55 @@
 # Read-only licence audit and release blockers (OD-9, OD-7; LAI 13, 2026-12-12)
 
 Status: **report, read only.** Owner decisions OD-9 (run the read-only licence audit now) and
-OD-7 (D20: archived licence evidence is mandatory before release) of 2026-12-12, recorded in
-`docs/engineering/owner-decisions-2026-12-12-four-engine.md`. Baseline `main` `59c022bd`.
+OD-7 (D20: archived licence evidence is mandatory before release) of 2026-12-12. Written on
+`main` `59c022bd`; **brought up to date on 2026-12-14 at `main` `6ad10413` (section 0)**.
+Sections 1 to 9 are the findings as recorded on 2026-12-12. Section 0 says what has happened to
+each one since.
+
+## 0. Current state (2026-12-14, `main` `6ad10413`)
+
+**Answer.** Every 2026-12-12 release blocker is now either resolved by a merged PR or quarantined,
+so it cannot ship.
+- **The audit.** `asset_licence_audit --declared --release-evidence --as-of 2026-12-14 --json`
+  on `6ad10413` (no database) gives 64 declared entries, 12 flagged and 12 without archived
+  evidence. They are the same 12, all `quarantined`: the 10 Quaternius nature models, `feather`
+  and `npc-pip-pirate`. The output's SHA-256 starts `de235847`.
+- **The cross-check.** LAI 13's field-by-field OD-7 check of all 71 third-party entries finds
+  that the other 59 meet every field: 33 sounds, 19 library models, 5 bundled Kenney and KayKit
+  models, and the 2 fonts. The 71 are 30 library models, 33 sounds and 8 bundled files.
+- **What is left is owner actions.** None of them is a code change in an open PR.
+
+### 0.1 Tier A blockers
+
+| 2026-12-12 blocker | Resolved by | State on `6ad10413` | Owner action still open |
+|---|---|---|---|
+| `npc-harbor-master`, `npc-professor-ticktock` (C1), which shipped in the bundle | #413 ASSET-LIC-04, merge `0fc9950b` (generated stand-ins); #419 ASSET-LIC-09, merge `0dcc4d5b` (files removed, OD-22) | Not in the repository or the bundle | **Deploy:** runbook A9 (OD-23) on every database seeded before #413, before or in the same window as the first site build containing #419 |
+| 10 Quaternius nature models (C2) | #417 ASSET-LIC-07, merge `7749f7c8` (OD-18): 10 original generated plants replace them in Treasure Cove, and the 10 library ids are quarantined | Quarantined; never published, delivered or shipped (#439) | None. The library rows stay quarantined |
+| `feather` (CC-BY-4.0) | #412 ASSET-LIC-03, merge `5bd5fe65` (quarantined); #439 ASSET-QUAR-01, merge `1eae96ff` (its Pirate's Leap placement is not linked while it is quarantined) | Quarantined; the procedural feather is drawn | **Deploy:** runbook A10, on databases with a feather version published before #412. A CC0 replacement is post-release |
+| `npc-pip-pirate` (no licence) | Already quarantined (#307); #439 adds the delivery guards | Quarantined; the binary stays in `content/models/` and is never delivered | **Owner:** provenance, or removal of the binary (D-LIC-2; removal needs its own authorisation) |
+| Fonts (C5) | #416 ASSET-LIC-06, merge `d90c886c` (OD-17): OFL-1.1 is permitted, the Google Fonts sources are verified, and `OFL.txt` and `METADATA.pb` are archived | Meets OD-7. The date obtained is the first commit (2026-09-05, `d468e4c`) because the download date was not recorded (`ASSET_LICENCES.md`) | None |
+
+### 0.2 Tier B, missing evidence and conflicting records
+
+| 2026-12-12 item | Resolved by | State on `6ad10413` |
+|---|---|---|
+| Tier B: no archived evidence (bundled Kenney and KayKit, 19 library models, 33 sounds) | #420 ASSET-LIC-10, merge `ff3f0173` (OD-21): Kenney and KayKit licences archived. #421 ASSET-LIC-11, merge `8e8ac5cb` (OD-20): poly.pizza and Freesound pages captured. Archive: `docs/assets/licence-evidence/` | Archived |
+| Evidence fields and the report (section 8, "Proposed") | #414 ASSET-LIC-05, merge `468d7742`: `obtainedOn`, `licenceEvidenceArchive`, `no_archived_evidence` and `--release-evidence --as-of`. #444 ASSET-LIC-12, merge `debb8bba`: each asset's true acquisition date and archive (`obtainedOnSource`, `evidenceArchivedOn`) | In code. Report only (OD-19): nothing blocks |
+| Release step (section 8, "Proposed") | #395 DEPLOY-CHECKLIST-ASSETS, merge `5a5048ae`: runbook A8, the release-approval step | **Owner, at each release:** run A8 and record the commit, date, SHA-256 and counts |
+| Quarantine never shipped (section 6) | #439 ASSET-QUAR-01, merge `1eae96ff`: no publish, no delivery and no shipped manifest reference, tested per quarantined id | Enforced |
+| KayKit source not pinned | #420: the archive is `main` at commit `b0ca9bd9…` on 2026-12-13 (`ASSET_LICENCES.md`) | Pinned |
+| C1 | #413, #419 (above) | Closed |
+| C2 | #417 (above) | Closed |
+| C3 audio dates | In part, by #444: each creek file's date obtained is right per batch (the 12 P0 files 2026-11-29, the rest 2026-11-30; approximate, `ledger-check`) | **Open, minor:** the pack-level `licence_verified_on` in `sound_packs.py` still says 2026-11-30 for all 23. The fix is a one-line provenance code change that LAI 13 can make if asked. It is not a release blocker: the date obtained is right |
+| C4 two orphaned generated files | Not resolved | `forest-bush.gltf` and `forest-tree.gltf` are still tracked and unused. **Owner:** list them in the ledger or remove them (housekeeping) |
+| C5 | #416 (above) | Closed |
+| C6 declared count | `ASSET_LICENSING_REPORT.md` on `main` | Closed (64) |
+| C7 D20 text | `ASSET_OWNER_DECISIONS.md`, "Owner answers" (this PR) | Superseded by OD-7 |
+| `docs/images/prodigy.png` (not shipped) | Not resolved | **Owner:** cite it or delete it (the ledger asks) |
+| Shared and deployed libraries not audited (section 2.3) | Not resolved | **Owner, AWS authorisation:** run `asset_licence_audit` and `image_licence_audit` there. A8 covers releases |
+
+The same check on `integration/four-engine-rc` is in
+[LICENCE-AUDIT-2026-12-13.md](LICENCE-AUDIT-2026-12-13.md), section 7.
 
 The audit changed, removed, quarantined and imported nothing. It used only the repository and data
 on this machine, with no AWS and no network. The authoritative ledger is still

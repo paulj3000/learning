@@ -15,7 +15,7 @@ Corrections to the ledger itself are in PR #248:
 **Superseded in part (2026-12-12).** The OD-9 audit
 ([assets/LICENCE-AUDIT-2026-12-12.md](assets/LICENCE-AUDIT-2026-12-12.md)) holds every asset to
 OD-7's archived-evidence bar. It corrects this report's "taken before the QAL change" for the
-Quaternius character models (its C1).
+Quaternius character models (its C1). Those models were removed by #419 (OD-22).
 
 ## 1. Summary
 
