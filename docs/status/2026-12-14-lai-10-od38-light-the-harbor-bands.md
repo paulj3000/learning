@@ -1,6 +1,6 @@
 ## OD-38: SPROUT removed from light-the-harbor's age bands (2026-12-14)
 
-**Status:** Development Complete, awaiting LAI-09's review. LAI-10, branch
+**Status:** Held before opening the PR (manager to rule on the exception below); then LAI-09 reviews. LAI-10, branch
 `feature/LAI-10-od38-light-the-harbor-bands`, from `main` `4fa1fcf0`. Owner decision OD-38
 (recorded at `e76e060a`). Not owner accepted.
 
@@ -17,14 +17,19 @@
     - `quests.services.start_quest`, for a quest not yet started. It returns existing progress
       first, so it is idempotent;
     - the catalog read `content/quests/`. No client code calls it.
-  - Bands are not checked by:
+  - Bands are not checked for a started quest by:
     - the progress list (`QuestListView`);
     - state writes (`QuestStateView`);
     - `refresh_active_quests`;
-    - region quest status.
+    - `play_state.quest_entries` (region play, child progress, accept).
+  - **One exception, held for the manager before the PR opened:** `discovery.quest_status_entries`
+    (the native region view and the place list) skips an out-of-band quest even when it is
+    started. It lists only a region's `offered_quests`. No seed on `main` offers light-the-harbor
+    in a region, but an administrator can add it in Django Admin, and deployed databases were
+    not inspected.
   - The client journal keeps an out-of-band quest the child has started (`journal.ts`).
   - `QuestProgress.quest` is `PROTECT`, and the importer never deletes.
-  - Nothing is deleted or hidden. A Sprout could never finish this quest, before or after,
+  - Nothing is deleted. Nothing is hidden on the shipped content (see the exception above). A Sprout could never finish this quest, before or after,
     because the SOLVE adventure has always refused Sprouts. So their progress stays where it
     was.
 - **Deploy path:** a deployed database changes only through a versioned admin revision
