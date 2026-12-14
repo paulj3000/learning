@@ -25,13 +25,13 @@ export const CLOCKWORK_HARBOR_QUESTS: QuestDefinition[] = [
     summary: 'Help the Harbor Master get the lighthouse turning again.',
     giverNpcId: 'harbor-master',
     /*
-      Every band, because all three difficulty variants together cover all
-      three bands: the counting variant is authored for SPROUT and PATHFINDER,
-      the grouping variant for PATHFINDER and EXPLORER, the two-step for
-      EXPLORER. A band listed here with no playable variant would be an offer
-      that cannot be completed.
+      PATHFINDER and EXPLORER: the bands of the SOLVE objective's adventure,
+      `the-dark-lighthouse-groups`. A band listed here with no playable
+      adventure would be an offer that cannot be completed. SPROUT was removed
+      by owner decision OD-38 (2026-12-14); the adventure is unchanged, and a
+      Sprout's progress already recorded is kept and stays in their journal.
     */
-    ageBands: ['SPROUT', 'PATHFINDER', 'EXPLORER'],
+    ageBands: ['PATHFINDER', 'EXPLORER'],
     prerequisites: [{ type: 'ALWAYS' }],
     entryStageId: 'hear-the-harbor-master-out',
     stages: [
