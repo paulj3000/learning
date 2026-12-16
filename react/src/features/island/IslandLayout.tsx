@@ -3,6 +3,7 @@ import styles from './IslandLayout.module.css';
 import { ChildShell } from '../portal/shell';
 import { PortalButton } from '../portal/ui';
 import { ChildSignOutButton } from '../child-auth/ChildSignOutButton';
+import { useChildSession } from '../child-auth/ChildSessionContext';
 import {
   IslandExitProvider,
   LEAVE_ISLAND_COPY,
@@ -64,9 +65,16 @@ export function IslandLayout({ childId, children, profile }: IslandLayoutProps) 
   );
 }
 
-/** The adult exit: saves like "Leave island", then opens the parent space. No check. */
+/**
+ * The adult exit: saves like "Leave island", then opens the parent space. No check.
+ * Hidden while a child is signed in on their own (ADR-075): the parent space needs the
+ * parent's sign-in, so the button would only bounce back to the child's Realms. A grown-up
+ * reaches parent sign-in through the child's Sign out.
+ */
 function ParentSpaceButton() {
   const exit = useIslandExit();
+  const { status } = useChildSession();
+  if (status === 'signedIn') return null;
   return (
     <PortalButton
       tone="quiet"

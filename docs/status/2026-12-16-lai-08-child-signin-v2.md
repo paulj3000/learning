@@ -57,6 +57,14 @@ is reset.
 Deferred to merge readiness: full pytest and Vitest suites, lint and format, build, Playwright
 (`child-sign-in.spec.ts`, smoke), docs and ADR checks. Full CI runs once, when the draft PR is pushed.
 
+## Review follow-ups
+
+- LAI-12 (entry and routing) approved at `1bf3db00`. Should-fix taken: "Adults: exit to parent space"
+  is hidden while a child is signed in on their own (it could only bounce back to the child's
+  Realms); a grown-up reaches parent sign-in through the child's Sign out. New
+  `IslandLayout.childSession.test.tsx`; Vitest island, child-auth and portal: 35 files, 463 passed;
+  typecheck clean.
+
 ## Open
 
 - Owner: `learning-profile/` for child sessions (privacy); G9 consent text (#274); pool creation, the
