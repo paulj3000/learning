@@ -1,7 +1,7 @@
 # Next-generation engines: audit, shared contract v0 and dependency map
 
 - **Status:** Accepted as contract `nge.v0` (owner decisions N1 to N9 approved 2026-12-16, relayed by
-  the manager on NGE-00; N10 pending). This page is not merged: only its ADR registry rows are, through
+  the manager on NGE-00; N10 approved the same day). This page is not merged: only its ADR registry rows are, through
   PR #534 (N2).
   Contract version `nge.v0`: the four development agents build against it; any change to a section
   marked **contract** needs LAI-14's review and a note on NGE-00.
@@ -301,8 +301,8 @@ built from the ADR-082 descriptor (`puzzles.describe`), which stays unchanged at
 `descriptorVersion` 1.0.0, so its existing readers (authoring, `quests/plan_validator.py`) are
 unaffected.
 
-**Coverage.** Every kind the server already grades is registered (subject to decision N10 for step
-and chest kinds), with no new grader: the ten
+**Coverage.** Every kind the server already grades is registered (step and chest kinds by decision N10,
+approved 2026-12-16), with no new grader: the ten
 `PuzzleKind` values, the graded step kinds and the `education.challenges` operations. A kind that
 records no skill evidence (`COLLECT_OBJECT`, `OBSERVE_FEATURES`, `RETURN_TO_NPC`) is registered with
 empty `skillCodes`. DAD's `validate_plan` refuses a plan that uses a kind missing from the registry.
@@ -457,7 +457,7 @@ or cherry-pick (section 10, N2). Until then each branch writes `ADR-NNN`.
 | N7 (**answered: No**, 2026-12-16, relayed by the manager) | G19: Start Over is offered when `mayStartNew` is false (parent page) | Owner: Start Over is hidden when `mayStartNew` is false and the server refuses it. LAI-10 fixes it as a targeted defect from `main`, separate from WSE |
 | N8 (**approved**) | Child-facing labels: the directive says Restart; the product says Start Over and Play Again | Keep the current labels; both mean the directive's Restart |
 | N9 (**approved**) | Cards LAI-AI-06 (r3I0iK5q) and LAI-AI-07 (jGSNwmiy) move from LAI-10 to LAI-12 for DAD | **Confirmed** by the manager 2026-12-16; cards updated |
-| N10 | Registering the step grader (`adventures/engine.py`) and the chest challenge grader (`education/challenges.py`) in the EML registry (5.3) amends ADR-082 decision 7, which keeps them adjacent systems until "its own decision" (owner D1) | Approve through ADR-088: the registry only describes and calls the existing graders, unchanged, behind `LAI_EML_ENABLED`; no grading, content or route changes. Until approved, those 9 entries stay behind the flag and nothing depends on them in production |
+| N10 (**approved**, 2026-12-16, relayed by the manager) | Registering the step grader (`adventures/engine.py`) and the chest challenge grader (`education/challenges.py`) in the EML registry (5.3) amends ADR-082 decision 7, which keeps them adjacent systems until "its own decision" (owner D1) | Approve through ADR-088: the registry only describes and calls the existing graders, unchanged, behind `LAI_EML_ENABLED`; no grading, content or route changes. Owner approved as recommended: recorded in ADR-088 (#530); the graders stay unchanged and behind `LAI_EML_ENABLED` |
 
 ## 11. Keeping this page current
 
