@@ -23,6 +23,7 @@ const home = (overrides: Partial<ChildHome> = {}): ChildHome => ({
   lastRegion: null,
   resume: [],
   nextRegions: [],
+  featured: null,
   progress: {
     completedSessions: 0,
     worldChanges: 0,
@@ -57,6 +58,121 @@ describe('ChildHomeDashboard (AP-02)', () => {
       'href',
       `/island/${CHILD}/explore/treasure-rush-cove`,
     );
+  });
+
+  it('features the staff-chosen adventure with a Play now button into its 3D Area (AP-05)', () => {
+    const cove = region({ status: 'NOT_STARTED', chestsOpened: 0, canResume: false });
+    renderDashboard({
+      status: 'ready',
+      home: home({
+        featured: { kind: 'AREA', headline: null, region: cove },
+        lastRegion: region({ regionId: 'last' }),
+      }),
+    });
+    const card = screen.getByRole('heading', { name: 'Featured adventure' }).closest('article')!;
+    expect(within(card).getByText('Treasure Cove')).toBeInTheDocument();
+    expect(within(card).getByText('Help Pip find the chests.')).toBeInTheDocument();
+    expect(within(card).getAllByRole('link')).toHaveLength(1);
+    expect(within(card).getByRole('link', { name: 'Play now' })).toHaveAttribute(
+      'href',
+      `/island/${CHILD}/explore/treasure-rush-cove`,
+    );
+  });
+
+  it('uses the staff headline when one is set (AP-05)', () => {
+    const cove = region({ status: 'NOT_STARTED', canResume: false });
+    renderDashboard({
+      status: 'ready',
+      home: home({ featured: { kind: 'AREA', headline: 'Pip needs your help', region: cove } }),
+    });
+    expect(screen.getByRole('heading', { name: 'Pip needs your help' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Featured adventure' })).toBeNull();
+  });
+
+  it('shows Continue, not a second Play now, while the featured adventure is open (AP-05)', () => {
+    const cove = region();
+    renderDashboard({
+      status: 'ready',
+      home: home({ featured: { kind: 'AREA', headline: null, region: cove }, resume: [cove] }),
+    });
+    expect(screen.getByRole('link', { name: 'Keep going' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull();
+  });
+
+  it('opens a Sprout’s featured Pirate Builder Bay through the Adventure entry gate (AP-05)', () => {
+    const bay = region({
+      regionId: 'pirate-builder-bay',
+      title: 'Pirate Builder Bay',
+      canResume: false,
+    });
+    render(
+      <MemoryRouter>
+        <ChildHomeDashboard
+          childId={CHILD}
+          ageBand="SPROUT"
+          state={{
+            status: 'ready',
+            home: home({ featured: { kind: 'AREA', headline: null, region: bay } }),
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Play now' })).toHaveAttribute(
+      'href',
+      `/island/${CHILD}/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge?returnTo=%2Fisland%2F${CHILD}`,
+    );
+  });
+
+  it('features a catalog Adventure with one Play now link into its entry gate (AP-05)', () => {
+    renderDashboard({
+      status: 'ready',
+      home: home({
+        featured: {
+          kind: 'ADVENTURE',
+          headline: null,
+          adventure: {
+            adventureId: 'repair-the-moonlight-bridge',
+            title: 'Repair the Moonlight Bridge',
+            locationSlug: 'pirate-builder-bay',
+            placeTitle: 'Pirate Builder Bay',
+            available: true,
+            state: 'NEW',
+          },
+        },
+        lastRegion: region({ regionId: 'last' }),
+      }),
+    });
+    const card = screen.getByRole('heading', { name: 'Featured adventure' }).closest('article')!;
+    expect(within(card).getByText('Repair the Moonlight Bridge')).toBeInTheDocument();
+    expect(within(card).getAllByRole('link')).toHaveLength(1);
+    expect(within(card).getByRole('link', { name: 'Play now' })).toHaveAttribute(
+      'href',
+      `/island/${CHILD}/locations/pirate-builder-bay/adventures/repair-the-moonlight-bridge?returnTo=%2Fisland%2F${CHILD}`,
+    );
+  });
+
+  it('shows a featured Adventure the child has open once, as Continue (AP-05)', () => {
+    renderDashboard({
+      status: 'ready',
+      home: home({
+        featured: {
+          kind: 'ADVENTURE',
+          headline: 'Fix the bridge',
+          adventure: {
+            adventureId: 'repair-the-moonlight-bridge',
+            title: 'Repair the Moonlight Bridge',
+            locationSlug: 'pirate-builder-bay',
+            placeTitle: 'Pirate Builder Bay',
+            available: true,
+            state: 'IN_PROGRESS',
+          },
+        },
+      }),
+    });
+    expect(screen.getByRole('heading', { name: 'Continue your adventure' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Fix the bridge' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Keep going' })).toHaveLength(1);
   });
 
   it('summarises quests, treasures and the island from the server’s counts', () => {
