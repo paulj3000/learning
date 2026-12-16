@@ -1229,3 +1229,27 @@ class TestSessionReadHasItsOwnBudget:
             child_auth_views.ChildSessionReadThrottle, "allow_request", lambda *a: False
         )
         assert client.get(SESSION).status_code == 429
+
+
+class TestReviewMutantGaps:
+    """LAI-09 review of #506: two mutants survived (lockout key normalization; CSRF on
+    session/end/). These tests kill them."""
+
+    def test_the_lockout_counts_every_spelling_of_a_name_together(
+        self, families, provision, child_client, settings
+    ):
+        settings.LAI_CHILD_SIGN_IN_MAX_FAILURES = 3
+        provision(families.a, families.a1, username="zinnia01")
+        client = child_client()
+        for spelling in ("Zinnia01", " zinnia01 ", "ZINNIA01"):
+            assert post_sign_in(client, spelling, "wrong-password-1").status_code == 403
+        assert post_sign_in(client, "zinnia01", "wrong-password-1").status_code == 429
+        # Paused for every spelling, the right password included.
+        assert post_sign_in(child_client(), "ZiNnIa01").status_code == 429
+
+    def test_signing_out_needs_the_csrf_header(self, families, provision, sign_in):
+        client, body = sign_in(provision(families.a, families.a1))
+        assert client.post(END).status_code == 403
+        assert client.get(SESSION).status_code == 200  # still signed in
+        assert client.post(END, HTTP_X_LAI_CHILD_CSRF=body["csrfToken"]).status_code == 204
+        assert client.get(SESSION).status_code == 401
