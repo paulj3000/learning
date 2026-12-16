@@ -233,7 +233,16 @@ Common rules for every port:
 | Function | Returns |
 |---|---|
 | `learner_state(child) -> LearnerState` | Per skill code: `status` (after decay), `errorPattern`, `recentSupport`, `repeatedMistake` (bool), `understanding` (`EMERGING`, `DEVELOPING`, `SECURE`); `gaps` (skill codes); `adaptiveEnabled` |
-| `recommend(child, request) -> Recommendation` | `request`: candidate objective codes and EML mechanic ids. Returns `objective` (a skill code), `difficulty` (`EASY`, `MEDIUM`, `HARD`, through the existing `target_for`), `startingHintLevel` (0 to 3), `reasons` (codes) |
+| `recommend(child, request) -> Recommendation` | `request`: candidate objective codes and EML mechanic ids. Returns `objective` (a skill code), `difficulty` (`EASY`, `MEDIUM`, `HARD`, through the existing `target_for`), `startingHintLevel` (`0` or `1` in v0, below), `reasons` (codes) |
+
+**Skill vocabulary.** Every skill code in every v0 contract is a curriculum objective code: the value
+`SkillProgress.learning_objective_code` and `SkillEvidence` store (for example `counting-sets`,
+`addition-within-ten`, `sequencing`). Families, domains and subjects are never used as skill codes.
+A code ALE does not know is reported (`MECHANICS_UNRESOLVED`), never mapped by guesswork.
+
+**Starting hint level.** `0` means no hint is offered first; `1` means the first hint is offered at
+once (after a repeated mistake or a stall). v0 returns only `0` or `1`; `2` and `3` are reserved, so
+a child always gets unaided attempts and independent evidence stays possible.
 
 Rules: recommends objectives and difficulty only; never controls navigation, rendering or adventure
 execution (§5). With `adaptiveEnabled` false it returns the authored default (`source`
@@ -262,7 +271,7 @@ Restart never touches `WorldChange`, `SkillProgress` or awards (ADR-085, §6).
 | `check_answer(mechanic_id, config, submission) -> MechanicOutcome` | Server only. `outcome`: `correct`, `incorrect`, `partial`, `not_applicable`. No answer and no child data in the result |
 
 `MechanicDefinition` holds the §7 fields: `mechanicId` (`<family>:<kind>`), `mechanicVersion`
-(semver), `ageBands`, `subject`, `objective`, `skillCodes`, `difficultyLevels`, `configSchema`,
+(semver), `ageBands`, `subject`, `objective`, `skillCodes` (curriculum objective codes, 5.1), `difficultyLevels`, `configSchema`,
 `requiredAssets`, `requiredInteractions` (each jump interaction names its `nonJumpEquivalent`),
 `completion`, `scoring`, `hints`, `accessibility`, `outcomeReporting`. It is a separate object
 built from the ADR-082 descriptor (`puzzles.describe`), which stays unchanged at
