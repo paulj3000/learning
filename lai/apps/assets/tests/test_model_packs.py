@@ -30,6 +30,7 @@ from apps.assets.models import AssetVersion, VersionStatus
 from apps.assets.storage import S3AssetStorage, get_storage
 from apps.catalog.models import AssetStatus, ContentAsset
 
+from .helpers import published_before_d_h1
 from .pack_files import pack_glb, rgba_png
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
@@ -43,6 +44,10 @@ TREES = ModelPack(
     licence_url="https://creativecommons.org/publicdomain/zero/1.0/",
     licence_evidence="Made for the tests.",
     licence_confirmed=True,
+    # D-H1: the licence id and OD-7 evidence a publish needs (synthetic test values).
+    licence_id="CC0-1.0",
+    obtained_on="2026-01-01",
+    licence_evidence_archive="docs/assets/licence-evidence/kenney-castle-kit/License.txt",
     kind="kit-piece",
     category="scenery",
     tags=("nature", "trees"),
@@ -342,17 +347,13 @@ def test_an_unconfirmed_licence_is_imported_but_never_published(source, local_de
     (version,) = versions("test-log")
     assert version.status == VersionStatus.VALIDATED
     assert version.metadata["provenance"]["licenceStatus"] == "unconfirmed"
-    confirmed = import_pack(
-        LOGS,
-        source,
-        publish=True,
-        licence_confirmed=True,
-        licence_confirmation="Owner, Trello #244, 2026-11-22",
-    )
-    assert confirmed.published == [{"asset": "test-log", "node": "Log", "version": 1}]
-    assert version.metadata["provenance"]["licenceStatus"] == "unconfirmed"  # stale copy
+    # D-H1: nothing the import is told confirms it (no flag exists); the owner confirms the
+    # licence in Django Admin (test_licence_publish_enforcement).
+    again = import_pack(LOGS, source, publish=True)
+    assert again.published == []
     version.refresh_from_db()
-    assert version.metadata["provenance"]["licenceStatus"] == "confirmed"
+    assert version.status == VersionStatus.VALIDATED
+    assert "confirmationSource" not in version.metadata["provenance"]
 
 
 @pytest.mark.parametrize(
@@ -704,8 +705,6 @@ def test_categories_with_no_supplied_models_are_refused_with_the_reason(category
 
 # --- LAI-07 W1: A4 (bad source), A5 (replace safely), A6 (licence record) -----------------------
 
-CONFIRMATION = "Owner, Trello #244, 2026-11-22"
-
 
 def test_one_malformed_model_is_reported_and_the_rest_of_the_pack_imports(tmp_path):
     """A4: a cyclic child graph under one node used to hang the import (or, with a bad index,
@@ -756,42 +755,13 @@ def test_a_refused_replacement_keeps_the_version_the_asset_had(source, monkeypat
     assert all(get_storage().exists(v.storage_key) for v in AssetVersion.objects.all())
 
 
-def test_an_operator_confirmation_must_say_who_confirmed_and_when(source, local_dev):
-    """A6: `licence_confirmed` alone no longer turns an unconfirmed licence into 'confirmed'."""
-    with pytest.raises(PackRefused, match="--licence-confirmation"):
-        import_pack(LOGS, source, licence_confirmed=True)
-    with pytest.raises(PackRefused, match="--licence-confirmation"):
-        import_pack(LOGS, source, licence_confirmed=True, licence_confirmation="   ")
-    assert AssetVersion.objects.count() == 0
-
-
-def test_an_operator_confirmation_is_recorded_with_its_evidence_and_date(source, local_dev):
-    from django.utils import timezone
-
-    import_pack(LOGS, source, licence_confirmed=True, licence_confirmation=CONFIRMATION)
-    (version,) = versions("test-log")
-    provenance = version.metadata["provenance"]
-    assert provenance["licenceStatus"] == "confirmed"
-    assert provenance["ownerConfirmation"] == CONFIRMATION
-    assert provenance["licenceVerifiedOn"] == timezone.localdate().isoformat()
-    assert provenance["confirmationSource"] == "import --licence-confirmed"
-    asset = ContentAsset.objects.get(asset_id="test-log")
-    assert asset.source["provenance"]["ownerConfirmation"] == CONFIRMATION
-
-
-def test_a_pack_confirmed_in_code_ignores_the_operator_flags(source, local_dev):
-    import_pack(TREES, source, licence_confirmed=True)  # no evidence needed, nothing overridden
-    provenance = versions("test-tree-tall")[0].metadata["provenance"]
-    assert provenance["licenceStatus"] == "confirmed"
-    assert "confirmationSource" not in provenance
-
-
 def test_a_published_version_with_an_older_licence_record_is_reported(source, local_dev):
     """A6: published metadata is frozen; the import says so instead of skipping silently."""
     import_pack(LOGS, source)
     (version,) = versions("test-log")
-    model_packs.services.publish_version(version)  # an administrator published it unconfirmed
-    report = import_pack(LOGS, source, licence_confirmed=True, licence_confirmation=CONFIRMATION)
+    published_before_d_h1(version)  # published unconfirmed before D-H1 made that impossible
+    # The pack's definition is later confirmed in code (a reviewed change).
+    report = import_pack(dataclasses.replace(LOGS, licence_confirmed=True), source)
     assert report.licence_record_frozen == [
         {
             "asset": "test-log",
@@ -803,32 +773,6 @@ def test_a_published_version_with_an_older_licence_record_is_reported(source, lo
     ]
     version.refresh_from_db()
     assert version.metadata["provenance"]["licenceStatus"] == "unconfirmed"  # never rewritten
-
-
-def test_the_command_refuses_one_confirmation_for_several_unconfirmed_licences(
-    source, local_dev, monkeypatch
-):
-    from apps.assets.management.commands import import_treasure_rush_environment as command
-
-    other = dataclasses.replace(LOGS, pack_id="test-logs-2")
-    monkeypatch.setattr(command, "packs_for", lambda category: [TREES, LOGS, other])
-    with pytest.raises(CommandError, match="more than one unconfirmed licence"):
-        call_command(
-            "import_treasure_rush_environment",
-            source=str(source),
-            licence_confirmed=True,
-            licence_confirmation=CONFIRMATION,
-        )
-    assert AssetVersion.objects.count() == 0
-
-
-def test_the_command_refuses_a_confirmation_without_evidence(source, local_dev, monkeypatch):
-    from apps.assets.management.commands import import_treasure_rush_environment as command
-
-    monkeypatch.setattr(command, "packs_for", lambda category: [TREES, LOGS])
-    with pytest.raises(CommandError, match="--licence-confirmation"):
-        call_command("import_treasure_rush_environment", source=str(source), licence_confirmed=True)
-    assert AssetVersion.objects.count() == 0
 
 
 # --- TR2-07: Treasure Rush 2.0 Crocodile Creek slice models ----------------------------------

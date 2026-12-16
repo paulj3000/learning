@@ -19,7 +19,7 @@ from apps.assets import services as asset_services
 from apps.assets.jobs import InlinePorts
 from apps.assets.models import IMMUTABLE_FIELDS, AssetVersion, VersionStatus
 from apps.assets.storage import get_storage
-from apps.assets.tests.helpers import make_definition, make_version
+from apps.assets.tests.helpers import TEST_PROVENANCE, make_definition, make_version
 from apps.assets.tests.media_files import mp3_bytes, wav_bytes
 from apps.assets.validation_media import max_audio_bytes
 from apps.audio import inspection
@@ -272,7 +272,7 @@ def test_a_result_for_a_stale_version_is_refused(aws):
     job.refresh_from_db()
     assert job.subject_outcome == "checksum_mismatch"
     version.refresh_from_db()
-    assert version.metadata == {} and version.sha256 == "f" * 64
+    assert version.metadata == {"provenance": TEST_PROVENANCE} and version.sha256 == "f" * 64
 
 
 def test_a_result_for_a_deleted_version_is_recorded_as_missing(aws):

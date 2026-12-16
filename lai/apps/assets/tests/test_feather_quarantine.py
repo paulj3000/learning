@@ -2,9 +2,9 @@
 
 `feather` is CC-BY-4.0, which ADR-028 bars, its licence was never confirmed, and the owner chose to
 replace it (D-LIC-1). Until now it was held only by convention: an operator could still publish
-it with `--licence-confirmed`. On `licences.QUARANTINED`, no path can publish a version, so the
-Pirate's Leap Parrot Feather is never "deliverable" and the game keeps drawing its procedural
-feather.
+it with `--licence-confirmed` (since removed). On `licences.QUARANTINED`, no path can publish a
+version, so the Pirate's Leap Parrot Feather is never "deliverable" and the game keeps drawing
+its procedural feather.
 Nothing is deleted.
 """
 
@@ -88,7 +88,16 @@ def test_an_unrelated_cc0_model_still_publishes():
         display_name="Prop",
         origin="DJANGO",
     )
-    cc0 = {"provenance": {"licenceId": "CC0-1.0", "licenceStatus": "confirmed"}}
+    cc0 = {  # D-H1: confirmed, permitted and with its OD-7 evidence (synthetic values)
+        "provenance": {
+            "licenceId": "CC0-1.0",
+            "licenceStatus": "confirmed",
+            "author": "LAI tests",
+            "sourceUrl": "https://example.org/lai-tests/prop",
+            "obtainedOn": "2026-01-01",
+            "licenceEvidenceArchive": "docs/assets/licence-evidence/kenney-castle-kit/License.txt",
+        }
+    }
     data = glb_bytes()
     version = upload_version(
         asset, io.BytesIO(data), original_filename="prop.glb", extra_metadata=cc0
