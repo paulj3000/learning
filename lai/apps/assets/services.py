@@ -19,6 +19,7 @@ from django.utils import timezone
 
 from apps.catalog.models import AssetStatus, ContentAsset
 
+from .licences import REFUSAL_CODES as LICENCE_REFUSAL_CODES
 from .models import CONTENT_TYPES, AssetVersion, DerivedArtifact, VersionStatus
 from .processing import (
     async_validation_applies,
@@ -98,8 +99,8 @@ def upload_version(
     into the version's metadata beside what validation detected; validation's own keys win. Like
     the rest of the metadata it becomes immutable once the version is published. For a model or
     audio file, a provenance record that is missing, unconfirmed, not permitted or names a
-    quarantined asset adds a `licence_*` warning to the validation report (ASSET-LIC-02, report
-    only: it refuses nothing).
+    quarantined asset adds a `licence_*` warning to the validation report (ASSET-LIC-02: the
+    upload is kept; `publish_version` refuses it until a version has complete evidence, D-H1).
 
     A file that fails validation is never stored and makes no row: the admin sees the findings
     and nothing needs cleaning up. A storage or database failure, or a refused job submission,
@@ -121,9 +122,8 @@ def upload_version(
             "invalid_file", "The file did not pass validation.", result.findings
         )
     # ASSET-LIC-02 (owner D-LIC-3): a model or audio version without a verified, permitted
-    # licence, or of a quarantined asset, gets a warning in its validation report. Report only:
-    # nothing here refuses, and publishing is unchanged (`licences.publish_refusal` still refuses
-    # every quarantined asset).
+    # licence, or of a quarantined asset, gets a warning in its validation report. The upload is
+    # never refused for it; publishing is (`licences.publish_refusal`, D-H1).
     from .licence_audit import licence_gate_findings
 
     for code, message in licence_gate_findings(asset.asset_id, result.format, extra_metadata):
@@ -290,65 +290,27 @@ def publish_version(version: AssetVersion, *, user=None) -> AssetVersion:
     file, by the processor version this build runs; without one it is refused with
     `processing_required` and left unchanged. Jobs are read, never locked. Publishing is always
     this explicit call: no job result publishes a version.
+
+    Licence gate (owner decision D-H1, 2026-12-16): every family is refused while its asset is
+    quarantined or its licence evidence is missing, incomplete, not permitted or not confirmed
+    (`licences.publish_refusal`). The version is left unchanged and the refusal is recorded on
+    it (`last_publish_refusal`). No caller, flag or user can skip it.
     """
     with transaction.atomic():
         asset = _locked(version.asset)
         version = AssetVersion.objects.select_for_update().get(pk=version.pk)
         refusal = publish_refusal(version, asset=asset)
-        if refusal is not None:
-            if refusal.code == "processing_required":
-                logger.info(
-                    "asset publish refused: %s v%s processing_required",
-                    asset.asset_id,
-                    version.number,
-                )
-            raise refusal
-        try:
-            stored = get_storage().open(version.storage_key)
-        except StorageError:
-            raise AssetActionRefused(
-                "storage_failed", "The stored file could not be read."
-            ) from None
-        with stored:
-            sha256, size = sha256_of(stored)
-            if sha256 != version.sha256 or size != version.size_bytes:
-                result = ValidationResult(format=version.format)
-                result.error("checksum_mismatch", "The stored file no longer matches its checksum.")
-            else:
-                result = validate_upload(stored, size=size, definition=asset)
-        if policy_only(result):
-            # The bytes are intact; only the extension policy (or a compression control) has
-            # changed since the version was validated. Refuse and leave the version unchanged:
-            # a later policy or control change can make it publishable again.
-            logger.info(
-                "asset publish refused: %s v%s policy %s",
-                asset.asset_id,
-                version.number,
-                _codes(result),
-            )
-            policy_refusal = AssetActionRefused(
-                "policy_refused",
-                "The file is unchanged, but the game's current model policy does not accept it "
-                "(an extension or compression setting). It was not rejected; publish it again "
-                "once the policy allows it.",
-                result.findings,
-            )
-        elif not result.passed:
-            version.status = VersionStatus.REJECTED
-            version.validation_report = result.report()
-            version.save(update_fields=["status", "validation_report"])
-            logger.info(
-                "asset publish rejected: %s v%s %s", asset.asset_id, version.number, _codes(result)
-            )
+        if refusal is None:
+            result, policy_refusal = _publish_locked(asset, version, user)
         else:
-            version.status = VersionStatus.PUBLISHED
-            version.published_at = timezone.now()
-            version.published_by = user
-            version.save(update_fields=["status", "published_at", "published_by"])
-            if asset.default_version_id is None:
-                asset.default_version = version
-                asset.save(update_fields=["default_version", "updated_at"])
-            logger.info("asset version published: %s v%s", asset.asset_id, version.number)
+            if refusal.code == "processing_required" or refusal.code in LICENCE_REFUSAL_CODES:
+                logger.info(
+                    "asset publish refused: %s v%s %s", asset.asset_id, version.number, refusal.code
+                )
+            # Recorded in this transaction, which commits: the refusal is raised after it.
+            _record_licence_refusal(version, refusal, user)
+    if refusal is not None:
+        raise refusal
     if policy_only(result):
         raise policy_refusal
     if not result.passed:
@@ -356,6 +318,76 @@ def publish_version(version: AssetVersion, *, user=None) -> AssetVersion:
             "invalid_file", "The stored file failed validation; it was rejected.", result.findings
         )
     return version
+
+
+def _publish_locked(asset: ContentAsset, version: AssetVersion, user):
+    """`publish_version`'s body once the gate has passed, under its locks: re-read and
+    re-validate the stored bytes, then publish, reject or leave the version unchanged. Returns
+    the validation result and the policy refusal to raise (or None)."""
+    try:
+        stored = get_storage().open(version.storage_key)
+    except StorageError:
+        raise AssetActionRefused("storage_failed", "The stored file could not be read.") from None
+    with stored:
+        sha256, size = sha256_of(stored)
+        if sha256 != version.sha256 or size != version.size_bytes:
+            result = ValidationResult(format=version.format)
+            result.error("checksum_mismatch", "The stored file no longer matches its checksum.")
+        else:
+            result = validate_upload(stored, size=size, definition=asset)
+    policy_refusal = None
+    if policy_only(result):
+        # The bytes are intact; only the extension policy (or a compression control) has
+        # changed since the version was validated. Refuse and leave the version unchanged:
+        # a later policy or control change can make it publishable again.
+        logger.info(
+            "asset publish refused: %s v%s policy %s",
+            asset.asset_id,
+            version.number,
+            _codes(result),
+        )
+        policy_refusal = AssetActionRefused(
+            "policy_refused",
+            "The file is unchanged, but the game's current model policy does not accept it "
+            "(an extension or compression setting). It was not rejected; publish it again "
+            "once the policy allows it.",
+            result.findings,
+        )
+    elif not result.passed:
+        version.status = VersionStatus.REJECTED
+        version.validation_report = result.report()
+        version.save(update_fields=["status", "validation_report"])
+        logger.info(
+            "asset publish rejected: %s v%s %s", asset.asset_id, version.number, _codes(result)
+        )
+    else:
+        version.status = VersionStatus.PUBLISHED
+        version.published_at = timezone.now()
+        version.published_by = user
+        version.save(update_fields=["status", "published_at", "published_by"])
+        if asset.default_version_id is None:
+            asset.default_version = version
+            asset.save(update_fields=["default_version", "updated_at"])
+        logger.info("asset version published: %s v%s", asset.asset_id, version.number)
+    return result, policy_refusal
+
+
+def _record_licence_refusal(version: AssetVersion, refusal: AssetActionRefused, user) -> None:
+    """D-H1: write a licence refusal (`LICENCE_REFUSAL_CODES`) to the version's
+    `last_publish_refusal`, so staff can see why it was refused after the message is gone.
+    Ids, codes and evidence key names only: never child data. Other refusals are not stored."""
+    if refusal.code not in LICENCE_REFUSAL_CODES:
+        return
+    record = {
+        "code": refusal.code,
+        "reason": refusal.details.get("reason", ""),
+        "missing": list(refusal.details.get("missing") or []),
+        "message": refusal.message,
+        "refusedAt": timezone.now().isoformat(),
+        "refusedBy": str(user.pk) if getattr(user, "pk", None) is not None else None,
+    }
+    AssetVersion.objects.filter(pk=version.pk).update(last_publish_refusal=record)
+    version.last_publish_refusal = record
 
 
 def publish_refusal(
@@ -378,7 +410,7 @@ def publish_refusal(
     compression = compression_refusal(version)
     if compression is not None:
         return compression
-    from .licences import publish_refusal as licence_refusal  # D-3, environmental images only
+    from .licences import publish_refusal as licence_refusal  # D-H1: every family
 
     licence = licence_refusal(version, asset)
     if licence is not None:
@@ -537,12 +569,24 @@ def republish_version(version: AssetVersion, *, user=None) -> AssetVersion:
         compression = compression_refusal(version)
         if compression is not None:
             raise compression
-        problem = _verify_bytes(version, asset, previously_published=True)
-        if problem is not None:
-            raise AssetActionRefused("verification_failed", problem)
-        version.status = VersionStatus.PUBLISHED
-        version.retired_at = None
-        version.save(update_fields=["status", "retired_at"])
+        from .licences import publish_refusal as licence_refusal
+
+        # D-H1: a rollback is a publication too, so the licence gate applies to it as well.
+        licence = licence_refusal(version, asset)
+        if licence is None:
+            problem = _verify_bytes(version, asset, previously_published=True)
+            if problem is not None:
+                raise AssetActionRefused("verification_failed", problem)
+            version.status = VersionStatus.PUBLISHED
+            version.retired_at = None
+            version.save(update_fields=["status", "retired_at"])
+        else:
+            logger.info(
+                "asset republish refused: %s v%s %s", asset.asset_id, version.number, licence.code
+            )
+            _record_licence_refusal(version, licence, user)
+    if licence is not None:
+        raise licence
     logger.info("asset version republished: %s v%s", asset.asset_id, version.number)
     return version
 

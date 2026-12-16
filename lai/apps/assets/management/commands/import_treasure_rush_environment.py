@@ -16,8 +16,8 @@ by its node name, prepared (one model per file, Y-up, grounded, sized, smaller t
 validated, and stored through the configured asset storage as a VALIDATED version. `--category`
 limits the run to `palms`, `barrels`, `logs`, `bushes`, `flowers` or `grass`, `vegetation`
 (those three), `campfire` (Kenney's Survival Kit campfire pit, with its default solid
-collision profile), or `feather` (the Pirate's Leap feather: CC-BY-4.0, so published only with
-`--licence-confirmed`, the owner's acceptance of the attribution it requires), or `tr2-creek`
+collision profile), or `feather` (the Pirate's Leap feather: CC-BY-4.0 and quarantined, D-LIC-2,
+so it is imported for review but never published, whatever the flags), or `tr2-creek`
 (the Treasure Rush 2.0 Crocodile Creek models: doubloon, stepping stone, spring lily, pattern pad,
 coconut bell, bouncing coconut, checkpoint flag and raft, all CC0 and drawn only, TR2-07);
 `rocks`, `ferns` and `coconuts` are refused because none were supplied.
@@ -25,10 +25,14 @@ coconut bell, bouncing coconut, checkpoint flag and raft, all CC0 and drawn only
 Publishing (`--publish`) is refused outside local development, and skips any pack whose licence
 the owner has not confirmed unless `--licence-confirmed` records that they now have, with
 `--licence-confirmation` saying who confirmed it, when and where. One confirmation covers exactly
-one unconfirmed pack per run (LAI-07). With S3 storage nothing is uploaded without
-`--allow-shared-storage`, and nothing is published (publish in Django Admin). Re-running is
-safe: imported models are skipped. The assets are ordinary library assets for any region. See
-apps/assets/model_packs.py and docs/ASSET_LIBRARY.md s. 22.
+one unconfirmed pack per run (LAI-07). The flag only records that confirmation in the version's
+provenance; it is not an override (owner decision D-H1, 2026-12-16). Every publish goes through
+`services.publish_version`, whose licence gate still refuses a quarantined asset, a licence that
+is not permitted (CC-BY included) and any missing OD-7 evidence (source URL, creator, licence id,
+date obtained, archived evidence), and records why on the version. With S3 storage nothing is
+uploaded without `--allow-shared-storage`, and nothing is published (publish in Django Admin).
+Re-running is safe: imported models are skipped. The assets are ordinary library assets for any
+region. See apps/assets/model_packs.py and docs/ASSET_LIBRARY.md s. 22.
 """
 
 import json
@@ -70,8 +74,10 @@ class Command(BaseCommand):
             "--licence-confirmed",
             action="store_true",
             help=(
-                "The owner has now confirmed the licence of the one pack in this run whose "
-                "definition is not confirmed; publish it too. Needs --licence-confirmation."
+                "Record that the owner has now confirmed the licence of the one pack in this "
+                "run whose definition is not confirmed. Needs --licence-confirmation. Not an "
+                "override: publishing still needs a permitted licence and complete evidence "
+                "(D-H1)."
             ),
         )
         parser.add_argument(

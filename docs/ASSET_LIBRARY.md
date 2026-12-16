@@ -810,8 +810,19 @@ rejected with a finding, never published half-working. Package it as `.glb` or e
 - Transitions: `DRAFT > VALIDATED | REJECTED`, `VALIDATED > PUBLISHED | REJECTED`,
   `PUBLISHED > RETIRED`, and `RETIRED > PUBLISHED` only through rollback, after the stored bytes
   are re-verified. Everything else is refused.
+- **Licence gate (owner decision D-H1, 2026-12-16).** A version of any family is published only
+  when its provenance is complete, permitted and confirmed (`docs/ASSET_LICENCES.md`, "Publish
+  rule"; `licence_audit.publish_problem`). `services.publish_version` and, for a rollback,
+  `services.republish_version` apply it through `licences.publish_refusal`; they are the only
+  code that writes `PUBLISHED` (a test holds that), so Django Admin, imports, seeds and commands
+  all go through it. A refusal (`licence_required`, `licence_evidence_required`,
+  `provenance_required`) leaves the version unchanged and is recorded in its
+  `last_publish_refusal` (shown read-only on the version page). There is no override for any
+  user, superusers included, and no command flag skips it. The Admin upload form records the
+  OD-7 evidence, including **Date obtained** and **Licence evidence archive**.
 - **Rollback** makes an earlier published version the default; if that version was retired it is
-  republished first. A version whose bytes are missing or changed cannot be rolled back to.
+  republished first. A version whose bytes are missing or changed, or whose licence evidence fails
+  the gate, cannot be rolled back to.
 - Retiring the default version needs a replacement; retiring an asset stops all resolution
   (versions and files are kept). Reactivating an asset republishes nothing.
 - A definition is never deleted (versions are `PROTECT`ed, and locations reference it by
@@ -966,7 +977,8 @@ nothing.
 |---|---|---|
 | Local development (`DEBUG`, loopback database, `local` or `memory` storage) | Yes | With `--publish`. The first published version becomes the default |
 | S3 storage (a shared AWS environment) | Only with `--allow-shared-storage`, after the owner approves | Never by the command. Publish in Django Admin (section 19.2) |
-| A pack whose licence the owner has not confirmed | Yes, as `VALIDATED` | Never, until a run with `--licence-confirmed --licence-confirmation "<who, when, where>"` records the owner's confirmation. One confirmation covers one unconfirmed pack per run (LAI-07) |
+| A pack whose licence the owner has not confirmed | Yes, as `VALIDATED` | Never, until a run with `--licence-confirmed --licence-confirmation "<who, when, where>"` records the owner's confirmation. One confirmation covers one unconfirmed pack per run (LAI-07). The flag only records the confirmation: the publish is still refused unless the pack declares a permitted licence and every OD-7 field (D-H1, section 21.4) |
+| Any pack, confirmed or not (D-H1) | Yes | Only when the licence gate passes: permitted, confirmed, OD-7 evidence complete, not quarantined. A refusal is listed under `unresolved` and recorded on the version |
 | A never-published version whose prepared bytes are now stale (e.g. the embedded credit changed when the licence was confirmed) | Re-prepared: the new version is stored first, then the old unpublished version and its file are deleted, so a refused upload keeps the old one (LAI-07). The new version gets the next number; numbers are never reused | As above. A published version is never re-prepared |
 
 ### 23.3 The packs (2026-11-14)

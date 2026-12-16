@@ -1,16 +1,19 @@
-"""Licence rules for new environmental assets (owner decision D-3, 2026-11-28;
-`docs/ENVIRONMENT_ASSETS.md` section 6).
+"""Licence rules for publishing asset versions.
 
-The owner's conditions:
+Owner decision D-H1 (2026-12-16) makes the licence gate global: no version of any family
+(models, images, audio, and any other family that reaches children) moves to `PUBLISHED`, by
+first publication or by a rollback's republication, unless its licence evidence is complete,
+permitted and confirmed (`licence_audit.publish_problem`; `docs/ASSET_LICENCES.md`, "Publish
+rule"). It supersedes the narrower D-3 scope (2026-11-28: only images with an image profile)
+and the report-only scope of D-LIC-3 and OD-7 for publication. What stays as it was:
 
-- Existing images with unknown licences stay backward compatible: they publish and resolve as
-  before and only warn (`licence_unknown` on the Admin upload). Nothing here applies to an image
-  without an image profile.
-- New environmental assets need a verified, permitted licence before published realm content
-  may use them. Two places enforce it, both new behaviour that no existing row reaches:
-  1. publishing a version of an image asset that has an `ImageProfile` (an environmental role);
-  2. publishing a material whose map names a texture whose default version is not licensed.
-- No global publishing restriction. Legacy remediation and enforcement are a separate task.
+- uploading, validating, drafting and quarantining are never refused for a licence; only the
+  move to `PUBLISHED` is;
+- versions already published before D-H1 are not touched: they stay published and resolve as
+  before (`asset_licence_audit` lists them for back-fill), and a new version with complete
+  provenance replaces one;
+- a material whose map names a texture whose default version is not licensed is still refused
+  (D-3, `admin_environment`).
 
 One named exception (owner decision D-LIC-2, 2026-12-07): an asset on `QUARANTINED` publishes no
 version at all, whatever its kind, until its provenance is established. It is not delivered
@@ -105,29 +108,44 @@ def is_environmental(asset) -> bool:
     return asset.pk is not None and asset.image_profiles.exists()
 
 
-def publish_refusal(version, asset):
-    """`services.publish_refusal` hook: refuse any version of a quarantined asset, and an
-    environmental image without a verified, permitted licence. Every other version is
-    unaffected."""
-    quarantined = quarantine_reason(asset.asset_id)
-    if quarantined is not None:
-        from .services import AssetActionRefused
+#: The `AssetActionRefused` codes the licence gate raises (D-LIC-2 quarantine, D-3 and D-H1
+#: licence, D-H1 evidence). `services` records each of these on the version it refused.
+REFUSAL_CODES = frozenset({"provenance_required", "licence_required", "licence_evidence_required"})
 
+
+def publish_refusal(version, asset):
+    """`services.publish_refusal` hook (owner decision D-H1, 2026-12-16): refuse publishing any
+    version, of any family, whose asset is quarantined or whose licence evidence is missing,
+    incomplete, not permitted or not confirmed (`licence_audit.publish_problem`). None when the
+    version may be published. There is no override: no flag, form, command or user (a superuser
+    included) publishes a version this refuses; the fix is a new version with complete
+    provenance."""
+    from .licence_audit import EVIDENCE_REASON, publish_problem
+    from .services import AssetActionRefused
+
+    problem = publish_problem(asset.asset_id, version)
+    if problem is None:
+        return None
+    reason, text, missing = problem
+    details = {"reason": reason, "missing": missing}
+    if reason == "quarantined":
         return AssetActionRefused(
             "provenance_required",
             f"{asset.asset_id} is not shippable until the owner supplies its provenance: "
-            f"{quarantined}.",
+            f"{quarantine_reason(asset.asset_id)}.",
+            details=details,
         )
-    if version.family != "image" or not is_environmental(asset):
-        return None
-    problem = licence_problem(version)
-    if problem is None:
-        return None
-    from .services import AssetActionRefused
-
+    if reason == EVIDENCE_REASON:
+        return AssetActionRefused(
+            "licence_evidence_required",
+            f"This version cannot be published: {text}. Upload it again with its source URL, "
+            "creator, licence, the date it was obtained and where its licence evidence is "
+            "archived (docs/ASSET_INTAKE_CHECKLIST.md).",
+            details=details,
+        )
     return AssetActionRefused(
         "licence_required",
-        f"This image has an environmental image profile, so it needs a verified, permitted "
-        f"licence before it is published: {problem}. Upload it again with its source and "
-        "licence confirmed.",
+        f"This version needs a verified, permitted licence before it is published: {text}. "
+        "Upload it again with its source and licence confirmed.",
+        details=details,
     )

@@ -27,15 +27,15 @@ Release evidence (OD-7, owner answer to D20, 2026-12-12) is a separate, report-o
   archived licence evidence is kept (`licenceEvidenceArchive`). The asset name is the asset id.
 
 It is reported beside `reason` (`evidence_reason`, `evidence_missing`), never through
-`gate_reason`: it adds no upload warning, refuses nothing, and blocks no CI job or release.
-Making it blocking is new enforcement scope that needs owner approval. The release runbook's
-manual step reads `asset_licence_audit --declared --release-evidence`.
+`gate_reason`. The release runbook's manual step reads `asset_licence_audit --declared
+--release-evidence`.
 
-The model and audio gate is report only (D-LIC-3): `licence_gate_findings` gives the warnings
-`services.upload_version` adds to a new version's validation report. A warning never refuses an
-upload or a publish; a blocking gate needs separate owner approval. Report only does not
-authorize publishing an unlicensed asset: a quarantined asset stays refused by
-`licences.publish_refusal`, and an attribution licence stays out of release under ADR-028.
+Publishing is gated (owner decision D-H1, 2026-12-16, which supersedes the report-only scope of
+D-LIC-3 and OD-7 for publication): `publish_problem` is the one rule `licences.publish_refusal`
+applies to a version of every family. It refuses a quarantined asset, any `REASONS` code, and
+incomplete evidence (`publish_evidence_missing`: the OD-7 fields for a third-party licence;
+`ORIGINAL_EVIDENCE_FIELDS` for `original`). The upload warnings (`licence_gate_findings`) and
+the reports here still refuse nothing themselves; they say in advance what the gate will refuse.
 """
 
 from __future__ import annotations
@@ -78,6 +78,51 @@ def evidence_missing(record: dict | None, as_of: datetime.date | None = None) ->
         except ValueError:
             missing.append("obtainedOn")
     return [key for key in EVIDENCE_FIELDS if key in missing]
+
+
+#: D-H1 (owner decision, 2026-12-16): what complete evidence means for a version made for this
+#: project (`licenceId` `original`). It has no third-party source page or licence text to
+#: archive, so it needs who made it (`author`) and the recorded statement of how it was made and
+#: who confirmed that (`ownerConfirmation`). An `obtainedOn` it does record must still be a past
+#: ISO date. Every other licence (third-party: CC0-1.0, OFL-1.1, proprietary) needs all of
+#: `EVIDENCE_FIELDS` (OD-7).
+ORIGINAL_LICENCE = "original"
+ORIGINAL_EVIDENCE_FIELDS = ("author", "ownerConfirmation")
+
+
+def publish_evidence_missing(record: dict | None, as_of: datetime.date | None = None) -> list[str]:
+    """The provenance keys `record` lacks before its version may be published (D-H1). A
+    third-party licence needs the OD-7 release evidence (`evidence_missing`); `original` needs
+    `ORIGINAL_EVIDENCE_FIELDS`, plus a valid `obtainedOn` when one is recorded. Licence
+    confirmation and permission are `licence_reason`'s; this is only the evidence."""
+    record = record if isinstance(record, dict) else {}
+    if str(record.get("licenceId") or "").strip() != ORIGINAL_LICENCE:
+        return evidence_missing(record, as_of)
+    missing = [key for key in ORIGINAL_EVIDENCE_FIELDS if not str(record.get(key) or "").strip()]
+    if str(record.get("obtainedOn") or "").strip() and "obtainedOn" in evidence_missing(
+        record, as_of
+    ):
+        missing.append("obtainedOn")
+    return missing
+
+
+def publish_problem(asset_id: str, version, as_of=None) -> tuple[str, str, list[str]] | None:
+    """Why `version` of `asset_id` may not be published (D-H1), or None when it may: `(reason,
+    text, missing)`. `reason` is `quarantined`, a `REASONS` code, or `EVIDENCE_REASON` with the
+    missing keys. One rule for every family (models, images, audio and any other): the publish
+    gate (`licences.publish_refusal`) and nothing else decides with it."""
+    reason = gate_reason(asset_id, version)
+    if reason is not None:
+        return reason, gate_problem(asset_id, version) or reason, []
+    record = (getattr(version, "metadata", None) or {}).get("provenance")
+    missing = publish_evidence_missing(record, as_of)
+    if missing:
+        return (
+            EVIDENCE_REASON,
+            f"its licence evidence is incomplete (missing or invalid: {', '.join(missing)})",
+            missing,
+        )
+    return None
 
 
 def evidence_reason(record: dict | None, as_of: datetime.date | None = None) -> str | None:
@@ -123,10 +168,11 @@ def gate_problem(asset_id: str, version) -> str | None:
 def licence_gate_findings(
     asset_id: str, file_format: str | None, metadata: dict | None
 ) -> list[tuple[str, str]]:
-    """The report-only licence gate (ASSET-LIC-02, D-LIC-3): `(code, message)` warnings for a
+    """The upload licence warnings (ASSET-LIC-02, D-LIC-3): `(code, message)` warnings for a
     new model or audio version whose metadata (its `provenance` record) is about to be stored.
-    Empty for every other family and for a verified, permitted licence. It never refuses: the
-    caller records each one as a validation warning, and publishing is unchanged."""
+    Empty for every other family and for a verified, permitted licence. It never refuses the
+    upload: the caller records each one as a validation warning. The publish gate
+    (`publish_problem`, D-H1) refuses publishing the same version later."""
     info = FORMATS.get(file_format or "")
     if info is None or info.family not in GATED_FAMILIES:
         return []
@@ -137,8 +183,8 @@ def licence_gate_findings(
     return [
         (
             f"licence_{reason}",
-            f"Licence report (report only; publishing is unchanged): "
-            f"{gate_problem(asset_id, probe)}.",
+            f"Licence report (the upload is kept; publishing will be refused until it is "
+            f"fixed): {gate_problem(asset_id, probe)}.",
         )
     ]
 

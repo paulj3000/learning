@@ -88,7 +88,16 @@ def test_an_unrelated_cc0_model_still_publishes():
         display_name="Prop",
         origin="DJANGO",
     )
-    cc0 = {"provenance": {"licenceId": "CC0-1.0", "licenceStatus": "confirmed"}}
+    cc0 = {  # D-H1: confirmed, permitted and with its OD-7 evidence (synthetic values)
+        "provenance": {
+            "licenceId": "CC0-1.0",
+            "licenceStatus": "confirmed",
+            "author": "LAI tests",
+            "sourceUrl": "https://example.org/lai-tests/prop",
+            "obtainedOn": "2026-01-01",
+            "licenceEvidenceArchive": "tests/licence-evidence/synthetic.txt",
+        }
+    }
     data = glb_bytes()
     version = upload_version(
         asset, io.BytesIO(data), original_filename="prop.glb", extra_metadata=cc0

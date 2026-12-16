@@ -1,10 +1,11 @@
-"""ASSET-LIC-02 (owner decision D-LIC-3, 2026-12-07): the report-only licence gate for model and
+"""ASSET-LIC-02 (owner decision D-LIC-3, 2026-12-07): the upload licence warnings for model and
 audio versions, the read-only `asset_licence_audit`, and the code-declared pack inventory.
 
-Report only means: an unlicensed model or audio version gets `licence_*` warnings in its
-validation report, and nothing is refused that was not refused before. A quarantined asset
-(ASSET-LIC-01) stays refused at publish by `licences.publish_refusal`. Files are generated in the
-test; storage is in memory; the usage registry is replaced per test."""
+An unlicensed model or audio version gets `licence_*` warnings in its validation report and the
+upload is kept. Since owner decision D-H1 (2026-12-16) publishing it is refused
+(`test_licence_publish_enforcement.py`); a quarantined asset (ASSET-LIC-01) is refused as before.
+Files are generated in the test; storage is in memory; the usage registry is replaced per test.
+Uploads here carry only the provenance each test names (`no_default_provenance`)."""
 
 import io
 import json
@@ -29,8 +30,10 @@ from apps.assets.licence_audit import (
 from apps.assets.models import AssetVersion, VersionStatus
 from apps.assets.services import AssetActionRefused
 from apps.assets.storage import get_storage
-from apps.assets.tests.helpers import glb_bytes, make_definition
+from apps.assets.tests.helpers import glb_bytes, make_definition, published_before_d_h1
 from apps.assets.tests.media_files import mp3_bytes, png_bytes
+
+pytestmark = pytest.mark.no_default_provenance
 
 CC0 = {"licenceStatus": "confirmed", "licenceId": "CC0-1.0", "ownerConfirmation": "owner"}
 CC_BY = {"licenceStatus": "confirmed", "licenceId": "CC-BY-4.0"}
@@ -121,7 +124,9 @@ def test_the_gate_ignores_other_families(file_format):
 def test_the_gate_covers_every_model_and_audio_format(file_format):
     ((code, message),) = licence_gate_findings("npc-orion", file_format, None)
     assert code == "licence_no_provenance"
-    assert message.startswith("Licence report (report only; publishing is unchanged): ")
+    assert message.startswith(
+        "Licence report (the upload is kept; publishing will be refused until it is fixed): "
+    )
     assert licence_gate_findings("npc-orion", file_format, {"provenance": CC0}) == []
 
 
@@ -168,13 +173,15 @@ def test_an_image_upload_gets_no_gate_warning():
 
 @pytest.mark.postgres
 @pytest.mark.django_db
-def test_report_only_publishing_is_unchanged():
-    """An unlicensed model still publishes, and its warning survives publication."""
+def test_the_upload_warning_is_kept_and_publishing_is_refused_since_d_h1():
+    """The upload is kept with its warning; D-H1 (2026-12-16) refuses publishing it."""
     version = upload_model(model())
-    published = services.publish_version(version)
-    assert published.status == VersionStatus.PUBLISHED
-    published.refresh_from_db()
-    assert codes(published) == ["licence_no_provenance"]
+    with pytest.raises(AssetActionRefused) as refused:
+        services.publish_version(version)
+    assert refused.value.code == "licence_required"
+    version.refresh_from_db()
+    assert version.status == VersionStatus.VALIDATED
+    assert codes(version) == ["licence_no_provenance"]
 
 
 @pytest.mark.postgres
@@ -231,8 +238,7 @@ def test_the_audit_lists_flagged_models_and_audio_with_their_family():
 @pytest.mark.django_db
 def test_the_audit_family_filter_and_usages():
     orion = model()
-    version = upload_model(orion)
-    services.publish_version(version)
+    published_before_d_h1(upload_model(orion))
     upload_audio(sound())
 
     def provider(asset, pinned):

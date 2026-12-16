@@ -30,6 +30,7 @@ from apps.assets.models import AssetVersion, VersionStatus
 from apps.assets.storage import S3AssetStorage, get_storage
 from apps.catalog.models import AssetStatus, ContentAsset
 
+from .helpers import published_before_d_h1
 from .pack_files import pack_glb, rgba_png
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
@@ -43,6 +44,10 @@ TREES = ModelPack(
     licence_url="https://creativecommons.org/publicdomain/zero/1.0/",
     licence_evidence="Made for the tests.",
     licence_confirmed=True,
+    # D-H1: the licence id and OD-7 evidence a publish needs (synthetic test values).
+    licence_id="CC0-1.0",
+    obtained_on="2026-01-01",
+    licence_evidence_archive="tests/licence-evidence/synthetic.txt",
     kind="kit-piece",
     category="scenery",
     tags=("nature", "trees"),
@@ -790,7 +795,7 @@ def test_a_published_version_with_an_older_licence_record_is_reported(source, lo
     """A6: published metadata is frozen; the import says so instead of skipping silently."""
     import_pack(LOGS, source)
     (version,) = versions("test-log")
-    model_packs.services.publish_version(version)  # an administrator published it unconfirmed
+    published_before_d_h1(version)  # published unconfirmed before D-H1 made that impossible
     report = import_pack(LOGS, source, licence_confirmed=True, licence_confirmation=CONFIRMATION)
     assert report.licence_record_frozen == [
         {

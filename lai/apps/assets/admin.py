@@ -110,6 +110,21 @@ class UploadForm(forms.Form):
         label="Licence confirmed by",
         help_text="Who checked the licence against the source, and when. Empty: unconfirmed.",
     )
+    # D-H1 (2026-12-16): the rest of the OD-7 evidence a third-party version needs before it can
+    # be published (`licence_audit.publish_evidence_missing`). Recording it confirms nothing on
+    # its own; the publish gate still checks every field.
+    obtained_on = forms.DateField(
+        required=False,
+        label="Date obtained",
+        help_text="When the file was downloaded or bought (YYYY-MM-DD). Not in the future.",
+    )
+    licence_evidence_archive = forms.CharField(
+        required=False,
+        max_length=300,
+        label="Licence evidence archive",
+        help_text="Where the archived licence evidence is kept (a repository path such as "
+        "docs/assets/licence-evidence/..., or an object key). Never a secret.",
+    )
 
     PROVENANCE_FIELDS = {
         "source_url": "sourceUrl",
@@ -119,14 +134,16 @@ class UploadForm(forms.Form):
         "source_version": "sourceVersion",
         "modifications": "modifications",
         "licence_confirmed_by": "ownerConfirmation",
+        "obtained_on": "obtainedOn",
+        "licence_evidence_archive": "licenceEvidenceArchive",
     }
 
     def provenance(self) -> dict:
         """The provenance record, or {} when nothing was entered."""
         record = {
-            key: self.cleaned_data[name].strip()
+            key: str(self.cleaned_data[name]).strip()
             for name, key in self.PROVENANCE_FIELDS.items()
-            if (self.cleaned_data.get(name) or "").strip()
+            if str(self.cleaned_data.get(name) or "").strip()
         }
         if not record:
             return {}
@@ -189,6 +206,7 @@ class AssetVersionAdmin(
         "clips",
         "dimensions",
         "findings",
+        "last_publish_refusal",
         "metadata_summary",
         "notes",
         "uploaded_by",

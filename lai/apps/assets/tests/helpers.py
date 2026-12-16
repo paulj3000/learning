@@ -10,6 +10,41 @@ from django.utils.timezone import now
 from apps.assets.models import AssetVersion, ModelFormat, VersionStatus
 from apps.catalog.models import AssetOrigin, ContentAsset
 
+#: Licence evidence for files the test suite generates (owner decision D-H1): `original` work,
+#: confirmed, with its author and how it was made. `lai/conftest.py` adds it to an upload that
+#: passes no provenance, and `make_version` to a row that names no metadata.
+TEST_PROVENANCE = {
+    "licenceId": "original",
+    "licenceStatus": "confirmed",
+    "author": "Learning Adventure Island test suite",
+    "ownerConfirmation": "Generated in code by the test suite; no source file.",
+}
+
+
+#: A stand-in for third-party provenance in a test that simulates the owner having supplied it
+#: (the pirate's is not established: D-LIC-2). Synthetic values; test only.
+STAND_IN_PROVENANCE = {
+    "licenceId": "proprietary",
+    "licenceStatus": "confirmed",
+    "author": "Test stand-in (provenance not established)",
+    "sourceUrl": "https://example.invalid/stand-in",
+    "obtainedOn": "2026-01-01",
+    "licenceEvidenceArchive": "tests/licence-evidence/stand-in.txt",
+    "ownerConfirmation": "Test stand-in only.",
+}
+
+
+def with_provenance(upload, provenance):
+    """`services.upload_version` (or a module's import of it) that records `provenance` when the
+    caller gives none (D-H1 test fixtures)."""
+
+    def wrapped(asset, file, *args, extra_metadata=None, **kwargs):
+        extra = dict(extra_metadata or {})
+        extra.setdefault("provenance", dict(provenance))
+        return upload(asset, file, *args, extra_metadata=extra, **kwargs)
+
+    return wrapped
+
 
 def make_definition(asset_id="npc-pip", *, kind="character", category="npc", **fields):
     return ContentAsset.objects.create(
@@ -41,9 +76,25 @@ def make_version(asset, number=None, *, status=VersionStatus.VALIDATED, **fields
         "validated_at": stamp if status != VersionStatus.DRAFT else None,
         "published_at": stamp if published else None,
         "retired_at": stamp if status == VersionStatus.RETIRED else None,
+        "metadata": {"provenance": dict(TEST_PROVENANCE)},
     }
     values.update(fields)
     return AssetVersion.objects.create(**values)
+
+
+def published_before_d_h1(version):
+    """Move `version` straight to PUBLISHED, as a version published before owner decision D-H1
+    (2026-12-16) was: the licence gate never unpublishes one, so reports and delivery still see
+    it. A test fixture only; nothing outside tests writes a status this way."""
+    stamp = now()
+    AssetVersion.objects.filter(pk=version.pk).update(
+        status=VersionStatus.PUBLISHED, published_at=stamp
+    )
+    asset = version.asset
+    if asset.default_version_id is None:
+        asset.default_version_id = version.pk
+        asset.save(update_fields=["default_version"])
+    return AssetVersion.objects.get(pk=version.pk)
 
 
 # --- model files -------------------------------------------------------------------------------

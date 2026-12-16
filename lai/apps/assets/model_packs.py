@@ -27,6 +27,9 @@ Publication rules (TR-PALM-04):
   validated but never published, unless the operator passes `licence_confirmed=True` with
   `licence_confirmation` (who confirmed it, when and where) to record that the owner has now
   confirmed it (TR-ENV-04: no publication without established rights; LAI-07 A6).
+- That confirmation is a record, not an override (owner decision D-H1, 2026-12-16):
+  `services.publish_version`'s licence gate still refuses a quarantined asset, a licence that is
+  not permitted and missing OD-7 evidence, whatever this tool was told.
 """
 
 import hashlib

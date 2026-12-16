@@ -40,6 +40,9 @@ def _sound(asset_id, cue_id, data):
         source_sha256="0" * 64,
         prepared_sha256=hashlib.sha256(data).hexdigest(),
         modifications="none",
+        # D-H1: the OD-7 evidence a publish needs (synthetic test values).
+        obtained_on="2026-01-01",
+        licence_evidence_archive="tests/licence-evidence/synthetic.txt",
     )
 
 

@@ -107,6 +107,11 @@ class AssetVersion(models.Model):
     metadata = models.JSONField(default=dict, blank=True, editable=False)
     validation_report = models.JSONField(default=list, blank=True, editable=False)
     notes = models.CharField(max_length=500, blank=True, help_text="Admin-only notes.")
+    # D-H1 (2026-12-16): the latest licence refusal of a publish or republish of this version
+    # (`services._record_licence_refusal`): code, reason, missing evidence keys, message, when
+    # and the staff user's id. Never child data. Not part of the frozen record, so it is written
+    # even on a retired version whose republication was refused.
+    last_publish_refusal = models.JSONField(default=dict, blank=True, editable=False)
     created_at = models.DateTimeField(default=now, editable=False)
     validated_at = models.DateTimeField(null=True, blank=True, editable=False)
     published_at = models.DateTimeField(null=True, blank=True, editable=False)
