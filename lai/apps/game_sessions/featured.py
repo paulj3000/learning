@@ -88,7 +88,7 @@ def adventure_open_to(child, adventure: Adventure) -> bool:
 def featured_destination(child, entries: list[RegionEntry], now=None) -> Featured | None:
     """The first scheduled record this child may enter now, or None (deny by default)."""
     by_region = {entry.region.pk: entry for entry in entries}
-    for slot in scheduled(now).iterator(chunk_size=20):
+    for slot in scheduled(now):
         if slot.region_id is not None:
             entry = by_region.get(slot.region_id)
             if area_open_to(child, entry):
