@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import styles from './IslandLayout.module.css';
 import { ChildShell } from '../portal/shell';
 import { PortalButton } from '../portal/ui';
+import { ChildSignOutButton } from '../child-auth/ChildSignOutButton';
 import {
   IslandExitProvider,
   LEAVE_ISLAND_COPY,
@@ -53,6 +54,7 @@ export function IslandLayout({ childId, children, profile }: IslandLayoutProps) 
             {/* D-NAV-16: the standard exits, the same on every page (StandardExitControls). */}
             <StandardExitControls />
             <ParentSpaceButton />
+            <ChildSignOutButton />
           </>
         }
       >

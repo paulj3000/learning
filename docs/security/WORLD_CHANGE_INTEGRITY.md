@@ -187,6 +187,7 @@ write an arbitrary protected key, award a rule, or complete a session.
 | Discoveries | `discoveries/` POST | Requirements recomputed from the child's own rows (misplaced keys excluded). |
 | Stories | `stories/<slug>/start`, `flags`, `chapters/<id>/complete`, `reflections` | Choices must be offered; a chapter needs its embedded adventures completed; story completion records the key and pays its rule on the server. |
 | Quests | `quests/<slug>/accept`, `quests/<slug>/` PUT | PUT proves every claimed stage (`claim_is_proven`); otherwise 409. |
+| Child sign-in management (ADR-075) | `sign-in/` POST PATCH DELETE, `sign-in/password/`, `suspend/`, `resume/`, `sign-out-everywhere/` POST, `sign-in/devices/<id>/` DELETE, `sign-in/remember-me/` PUT, `consents/child-sign-in/` POST DELETE | Parent only: never on `CHILD_SESSION_ROUTES`, so a child session gets 401. Granting actions need recent parent authentication. No progression grant, no world change; they change only the child's sign-in, devices and the parent's consent. |
 | Co-op | `coop-sessions/*` POST | Own children only; `complete` only changes the co-op session status, no world change or reward. |
 | NPC dialogue | `npc-memory/<id>/dialogue/`, region and place `interactions/*` | Authored nodes; flags set by the server. |
 
@@ -197,18 +198,22 @@ Frozen write-route list (method and path after `children/<id>`):
 
 - `DELETE /`
 - `DELETE /ai/history/`
+- `DELETE /consents/child-sign-in/`
 - `DELETE /learning-profile/preferences/` (LAI-AI-03; audited by LAI-17 on 2026-12-05)
 - `DELETE /npc-memory/`
 - `DELETE /photo/`
 - `DELETE /quests/`
 - `DELETE /rewards/`
 - `DELETE /scoring/`
+- `DELETE /sign-in/`
+- `DELETE /sign-in/devices/<uuid:device_id>/`
 - `DELETE /story-artifacts/<uuid:artifact_id>/`
 - `DELETE /world-state/`
 - `PATCH /`
 - `PATCH /audio/settings/`
 - `PATCH /gameplay-settings/`
 - `PATCH /learning-profile/preferences/` (LAI-AI-03; audited by LAI-17 on 2026-12-05)
+- `PATCH /sign-in/`
 - `PATCH /world-state/`
 - `POST /adventure/director/` (LAI-AI-02; audited by LAI-17 on 2026-12-05)
 - `POST /adventures/<slug:adventure_slug>/session/`
@@ -223,6 +228,7 @@ Frozen write-route list (method and path after `children/<id>`):
 - `POST /audio/speech/`
 - `POST /castle/director/`
 - `POST /castle/rooms/`
+- `POST /consents/child-sign-in/`
 - `POST /content/adventures/<slug:slug>/start/`
 - `POST /coop-sessions/`
 - `POST /coop-sessions/<uuid:coop_id>/complete/`
@@ -251,6 +257,11 @@ Frozen write-route list (method and path after `children/<id>`):
 - `POST /sessions/<uuid:session_id>/npcs/<slug:entity_id>/talk/`
 - `POST /sessions/<uuid:session_id>/pickups/<slug:entity_id>/`
 - `POST /sessions/<uuid:session_id>/puzzles/<slug:puzzle_id>/solve/`
+- `POST /sign-in/`
+- `POST /sign-in/password/`
+- `POST /sign-in/resume/`
+- `POST /sign-in/sign-out-everywhere/`
+- `POST /sign-in/suspend/`
 - `POST /stories/<slug:story_slug>/chapters/<slug:chapter_id>/complete/`
 - `POST /stories/<slug:story_slug>/flags/`
 - `POST /stories/<slug:story_slug>/reflections/`
@@ -261,6 +272,7 @@ Frozen write-route list (method and path after `children/<id>`):
 - `PUT /companion/`
 - `PUT /photo/`
 - `PUT /quests/<slug:quest_slug>/`
+- `PUT /sign-in/remember-me/`
 
 
 ## Residual risks (not fixed here)
