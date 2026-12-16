@@ -41,18 +41,7 @@ Bedrock** in this session (not just structurally deployed) — a real signed-in
 parent, a real child profile, and a real HINT-intent call all the way through
 to a validated `CompanionTurn` and a written `AIInteractionAudit` row.
 
-## LAI-07 LAI-ENV: environmental test fixture for browser acceptance (2026-12-04, `feature/LAI-ENV-e2e-environment-fixture`, `main` `85eb24d8`); NOT merged
-
-- `manage.py seed_environment_fixture` (`apps/assets/environment_fixture.py`) stores, through the
-  real upload, profile, publish and authoring path, the textures and materials LAI 04's browser
-  spec for #227 asserts on (ids agreed with LAI 04, `ENVIRONMENT_ASSETS.md` section 14).
-  The images are generated in code, licence `original`. The command refuses outside local
-  development.
-- Wave D (#233): `e2e-env-sky` (SKY, equirectangular 2:1) and `e2e-env-spark` (PARTICLE, additive),
-  same path; each profile is checked against its stored file before it is saved.
-- Tests: `test_environment_fixture` 9 passed on PostgreSQL 18; ruff clean.
-
-## LAI-07 TR2-07: Treasure Rush 2.0 slice asset intake rows (2026-11-28, `feature/TR2-07-slice-assets`, base `main` `622e8ada`); NOT merged
+## LAI-07 TR2-07: Treasure Rush 2.0 slice asset intake rows (2026-11-28, `feature/TR2-07-slice-assets`, base `main` `622e8ada`); merged in PR #163 (2026-11-29)
 
 GitHub #137, Trello #293. The owner's Phase 1 approval is recorded on PR #138.
 
@@ -299,7 +288,7 @@ Evidence:
 Not yet run: the Playwright acceptance specs and the owner's browser QA on `main`
 (`docs/qa/MVP_PLAYABILITY_OWNER_QA.md`). Unit tests are not acceptance.
 
-## LAI-07 environmental image assets and materials, LAI-ENV-01 to 03 (2026-11-27 to 28, `feature/environmental-image-assets`, `main` `c14392b0` merged in); Development Complete for the Django side, NOT merged
+## LAI-07 environmental image assets and materials, LAI-ENV-01 to 03 (2026-11-27 to 28, `feature/environmental-image-assets`, `main` `c14392b0` merged in); merged to `main` in PR #116 (2026-11-28); no runtime consumer yet (LAI-ENV-04, Trello #276)
 
 - 2026-11-28:
   - The owner approved D-1 to D-4. The D-3 licence gate applies to environmental images and
@@ -308,7 +297,7 @@ Not yet run: the Playwright acceptance specs and the owner's browser QA on `main
   - LAI 04 agreed the contract on Trello #273, with amendments A1 to A4 applied.
   - `region_catalog` treats published materials as deliverable.
 
-- Design, audit and capability matrix, contract `env-assets/1` (draft), LAI 04 decisions E-1 to
+- Design, audit and capability matrix, contract `env-assets/1` (agreed 2026-11-28), LAI 04 decisions E-1 to
   E-10, owner decisions D-1 to D-4, staff guide and the Treasure Rush pilot list:
   [ENVIRONMENT_ASSETS.md](ENVIRONMENT_ASSETS.md). Library changes: `ASSET_LIBRARY.md` section 29.
 - Built:
@@ -747,7 +736,7 @@ GE-L17 (`feature/GE-L17-archway-passages`, owner decision 2026-11-25).
   refusal, then publish a release that supersedes it and check the original outcome (approved).
 - No migration. Tests: `apps/audio/tests/test_dependencies.py` (11).
 
-## LAI-07 Asset Library W2-4b: NPC and avatar guards become usage providers (2026-11-24, `feature/asset-library-w2-4b-guard-switch`, stacked on W2-4, Trello #246); prepared for owner approval, NOT merged
+## LAI-07 Asset Library W2-4b: NPC and avatar guards become usage providers (2026-11-24, `feature/asset-library-w2-4b-guard-switch`, stacked on W2-4, Trello #246); merged in PR #85 (2026-11-25)
 
 - `NpcsConfig.ready()` and `AvatarsConfig.ready()` register their usage providers instead of their
   legacy retirement guards. The aggregate guard is then the only retirement guard.
@@ -757,7 +746,7 @@ GE-L17 (`feature/GE-L17-archway-passages`, owner decision 2026-11-25).
   `asset_in_use` naming every blocker, with `details.blockers`.
 - Rollback: revert the PR (two `ready()` blocks); no data.
 
-## LAI-07 Asset Library W4: shared asset-id pattern and one upload dry run (2026-11-24, `refactor/asset-library-w4-shared-helpers`, `main` `f0de1087` merged in, Trello #244); Development Complete, NOT merged
+## LAI-07 Asset Library W4: shared asset-id pattern and one upload dry run (2026-11-24, `refactor/asset-library-w4-shared-helpers`, `main` `f0de1087` merged in, Trello #244); merged in PR #83 (2026-11-25)
 
 - **One asset-id pattern:** `formats.ASSET_ID`, used by validation, the importer and storage
   instead of three copies.
@@ -772,7 +761,7 @@ GE-L17 (`feature/GE-L17-archway-passages`, owner decision 2026-11-25).
 - Local code only: no migration, no AWS call, nothing deployed, no deployed database touched.
 - Tests: `test_shared_helpers.py` (9), `test_upload_dry_run.py` (4).
 
-## LAI-07 Asset Library W3(a): collision profiles only on 3D models (2026-11-24, `feature/asset-library-w3a-collision-admin`, `main` `f0de1087` merged in, Trello #244); Development Complete, NOT merged
+## LAI-07 Asset Library W3(a): collision profiles only on 3D models (2026-11-24, `feature/asset-library-w3a-collision-admin`, `main` `f0de1087` merged in, Trello #244); merged in PR #82 (2026-11-25)
 
 - `collision.clean_profile` refuses a profile on an asset whose kind is not a 3D model (images,
   audio): "Collision profiles are for 3D models only."
@@ -783,7 +772,7 @@ GE-L17 (`feature/GE-L17-archway-passages`, owner decision 2026-11-25).
 - Tests: 5 new in `apps/assets/tests/test_collision_profiles.py`. Doc:
   `docs/ASSET_COLLISION_PROFILES.md` field table.
 
-## LAI-07 Asset Library W2-4: NPC and avatar usage providers with parity (2026-11-24, `feature/asset-library-w2-4-parity`, stacked on W2-3, Trello #246); Development Complete, NOT merged
+## LAI-07 Asset Library W2-4: NPC and avatar usage providers with parity (2026-11-24, `feature/asset-library-w2-4-parity`, stacked on W2-3, Trello #246); merged in PR #81 (2026-11-25)
 
 - `apps/npcs/dependencies.py` and `apps/avatars/dependencies.py` gain usage providers: live NPC
   releases and AVAILABLE avatars block; drafts, disabled avatars and thumbnails are listed only.
@@ -794,7 +783,7 @@ GE-L17 (`feature/GE-L17-archway-passages`, owner decision 2026-11-25).
   provider refuses the same retirements with the same code, message and details as its guard.
 - The switch (W2-4b) waits for owner approval: `docs/ASSET_LIBRARY.md` section 25.7.
 
-## LAI-07 Asset Library W2-3: regions dependency protection (2026-11-24, `feature/asset-library-w2-3-regions` from `main` `f0de1087`, Trello #246); Development Complete, NOT merged
+## LAI-07 Asset Library W2-3: regions dependency protection (2026-11-24, `feature/asset-library-w2-3-regions` from `main` `f0de1087`, Trello #246); merged in PR #80 (2026-11-25)
 
 - **Rule** (owner, 2026-11-22; confirmed by Agent 4, the region-semantics coordinator, 2026-11-23):
   retiring an asset a PUBLISHED 3D Area names, in a placement, a chest or its `scene` JSON
@@ -1884,7 +1873,7 @@ schema or infrastructure change. Baseline `main` @ 466a4972.
   conflicts found in existing documents, none edited), an owner approval checklist and worktree rollout
   steps in `docs/engineering/README.md`.
 
-## Lambda processing completion (owner approvals 2026-11-18): developer-complete on `feature/serverless-processing-completion`; NOT merged, NOT deployed, live acceptance NOT run
+## Lambda processing completion (owner approvals 2026-11-18): developer-complete; merged to `main` via PR #71 (`f0de1087`, 2026-11-24); NOT deployed, live acceptance NOT run (reconciled 2026-12-04, `docs/ASSET_ENGINE_AUDIT.md`)
 
 Provisional base: Wave 4 `486d2acc`. PR #42 and PR #43 could not be merged from the development
 session (no GitHub write credentials, and the effective repository deployment variables could
@@ -1942,7 +1931,7 @@ arm64 builds, browser and tablet acceptance of capture and compressed models.
 Every native runtime, artifact write and new queue in these branches is a proposal. The decisions
 are collected in `docs/processing/WAVE4_HANDOFF.md` section 7.
 
-## Wave 4 processing (LAI-LAMBDA-008 to 013): integrated on `feature/serverless-processing-wave4` (2026-11-17); NOT merged, NOT deployed
+## Wave 4 processing (LAI-LAMBDA-008 to 013): integrated on `feature/serverless-processing-wave4` (2026-11-17); on `main` since PR #71 (2026-11-24); NOT deployed
 
 Repository only; no AWS resource was created or changed. The branch is the reviewed canonical
 PR #42 head plus the Wave 4 workstreams (`feature/w4-npc-animation`, `feature/w4-audio-inspection`,

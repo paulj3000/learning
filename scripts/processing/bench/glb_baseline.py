@@ -88,7 +88,7 @@ def byte_breakdown(data: bytes) -> dict[str, int] | None:
             raw = read_at(handle, layout.json_offset, layout.json_length, len(data))
     except Exception:  # noqa: BLE001 - the validator already reports the reason
         return None
-    document = parse_document(raw, report, 64, _no_check)
+    document = parse_document(raw, report, 64, 1_000_000, _no_check)
     if not isinstance(document, dict):
         return None
 
