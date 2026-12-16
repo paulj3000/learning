@@ -240,6 +240,30 @@ def test_production_child_photos_never_share_the_asset_bucket(monkeypatch):
 
 
 @pytest.mark.parametrize(
+    "speech_bucket, message",
+    [
+        (PROD_ENV["LAI_ASSET_BUCKET"], "must not be the asset bucket"),
+        ("lai-child-photos-test", "must not be the child photo bucket"),
+    ],
+)
+def test_production_child_speech_never_shares_a_bucket(monkeypatch, speech_bucket, message):
+    """D10 tenant isolation: child-scoped speech clips never land in the shared asset bucket or
+    in the child photo bucket. The speech values are parsed by base, so it is reloaded too."""
+    photos = {
+        "LAI_CHILD_PHOTO_STORAGE": "s3",
+        "LAI_CHILD_PHOTOS_BUCKET": "lai-child-photos-test",
+        "LAI_CHILD_PHOTOS_REGION": "us-test-1",
+    }
+    _prod_env(monkeypatch, **photos, LAI_SPEECH_STORAGE="s3", LAI_SPEECH_BUCKET="lai-speech-test")
+    _load("config.settings.base")
+    assert _load("config.settings.production").LAI_SPEECH_BUCKET == "lai-speech-test"
+    _prod_env(monkeypatch, **photos, LAI_SPEECH_STORAGE="s3", LAI_SPEECH_BUCKET=speech_bucket)
+    _load("config.settings.base")
+    with pytest.raises(ImproperlyConfigured, match=message):
+        _load("config.settings.production")
+
+
+@pytest.mark.parametrize(
     "name, value",
     [
         ("LAI_CHILD_PHOTO_STORAGE", "public"),

@@ -60,7 +60,18 @@ def test_memory_and_local_stores_never_overwrite_and_verify_checksums(make, tmp_
     assert not store.exists(KEY)
 
 
-@pytest.mark.parametrize("key", ["../outside", "/etc/passwd", "assets/models/../../x", "other/key"])
+@pytest.mark.parametrize(
+    "key",
+    [
+        "../outside",
+        "/etc/passwd",
+        "assets/models/../../x",
+        "other/key",
+        # D10 tenant isolation: a family's data never goes through the shared asset store.
+        f"children/{VERSION}/{VERSION}",
+        "speech/child/ab/" + "a" * 64 + ".mp3",
+    ],
+)
 def test_keys_outside_the_prefix_are_refused(key, tmp_path):
     for store in (MemoryAssetStorage(), LocalAssetStorage(tmp_path)):
         with pytest.raises(StorageError):
@@ -116,7 +127,7 @@ def test_s3_reads_lists_and_deletes(s3):
     stubber.add_response(
         "get_object",
         {"Body": StreamingBody(io.BytesIO(DATA), len(DATA))},
-        {"Bucket": "lai-assets-test", "Key": KEY},
+        {"Bucket": "lai-assets-test", "Key": KEY, "ChecksumMode": "ENABLED"},
     )
     assert store.open(KEY).read() == DATA
     stubber.add_response("head_object", {}, {"Bucket": "lai-assets-test", "Key": KEY})
@@ -142,6 +153,29 @@ def test_s3_reads_lists_and_deletes(s3):
     stubber.add_response("delete_object", {}, {"Bucket": "lai-assets-test", "Key": KEY})
     store.delete(KEY)
     stubber.assert_no_pending_responses()
+
+
+def test_s3_reads_ask_s3_to_verify_the_recorded_sha256(s3):
+    """D10: every read sends `ChecksumMode=ENABLED`, so botocore checks the bytes against the
+    SHA-256 stored at `put`; a mismatch while streaming is a `StorageError`, never bad bytes."""
+    from botocore.exceptions import FlexibleChecksumError
+
+    class CorruptBody:
+        def read(self, size):
+            raise FlexibleChecksumError(error_msg="Expected checksum x did not match y")
+
+    class Client:
+        calls: list = []
+
+        def get_object(self, **params):
+            self.calls.append(params)
+            return {"Body": CorruptBody()}
+
+    client = Client()
+    with pytest.raises(StorageError) as error:
+        S3AssetStorage("lai-assets-test", "us-test-1", client=client).open(KEY)
+    assert client.calls == [{"Bucket": "lai-assets-test", "Key": KEY, "ChecksumMode": "ENABLED"}]
+    assert "FlexibleChecksumError" in str(error.value) and "Expected" not in str(error.value)
 
 
 def test_s3_presigned_urls_are_private_and_short_lived(s3):
