@@ -61,9 +61,15 @@ def test_every_read_refuses_while_the_flag_is_off(settings, call):
 
 
 def test_a_valid_new_mechanic_registers_without_touching_other_code(on):
-    fake = FakeRegistry()
-    added = fake.register(valid(), mechanics.puzzle_grader(PuzzleKind.CHOOSE_ANSWER))
-    assert fake.definition("puzzle:CHOOSE_ANSWER") is added
+    """Every graded kind is in the library already, so a bare registry stands in for a new one."""
+    registry = mechanics.Registry()
+    added = registry.register(valid(), mechanics.puzzle_grader(PuzzleKind.CHOOSE_ANSWER))
+    assert registry.definition("puzzle:CHOOSE_ANSWER") is added
+
+
+def test_a_kind_without_skill_evidence_may_have_no_skill_codes(on):
+    no_evidence = mechanics.puzzle_definition(PuzzleKind.COLLECT_OBJECT, "LOGIC", "Find it.", ())
+    mechanics.Registry().register(no_evidence, always_correct)
 
 
 @pytest.mark.parametrize(
@@ -79,18 +85,17 @@ def test_a_valid_new_mechanic_registers_without_touching_other_code(on):
         ({"age_bands": ("TEEN",)}, "ageBands"),
         ({"subject": "COOKING"}, "subject"),
         ({"objective": " "}, "objective"),
-        ({"skill_codes": ()}, "skillCodes"),
+        ({"skill_codes": ()}, "one or more codes"),
         ({"skill_codes": ("Counts well",)}, "skillCodes"),
         ({"outcomes": ("won",)}, "outcomes"),
         ({"hints": ""}, "hints"),
     ],
 )
 def test_an_invalid_definition_is_refused(on, changes, message):
-    fake = FakeRegistry()
-    before = [d.mechanic_id for d in fake.registry()]
+    registry = mechanics.Registry()
     with pytest.raises(mechanics.RegistrationError, match=message):
-        fake.register(valid(**changes), always_correct)
-    assert [d.mechanic_id for d in fake.registry()] == before
+        registry.register(valid(**changes), always_correct)
+    assert registry.registry() == []
 
 
 def test_a_duplicate_id_is_refused(on):
@@ -103,7 +108,7 @@ def test_a_duplicate_id_is_refused(on):
 
 def test_a_grader_must_be_callable(on):
     with pytest.raises(mechanics.RegistrationError, match="not callable"):
-        FakeRegistry().register(valid(), "grade")
+        mechanics.Registry().register(valid(), "grade")
 
 
 # --- jumping (owner decision 2026-12-16, PR #529) ---------------------------------------------
@@ -134,7 +139,7 @@ PANEL_ROUTE = mechanics.Interaction(mechanics.PANEL)
 )
 def test_a_jump_route_needs_a_declared_non_jump_equivalent(on, interactions):
     with pytest.raises(mechanics.RegistrationError, match="PANEL|non-jump"):
-        FakeRegistry().register(valid(required_interactions=interactions), always_correct)
+        mechanics.Registry().register(valid(required_interactions=interactions), always_correct)
 
 
 def test_jump_commits_are_the_shared_controller_target_commits():
@@ -247,3 +252,154 @@ def test_an_outcome_carries_no_answer_or_config(on):
     answer = {"kind": "number-input", "value": 4}
     outcome = mechanics.check_answer("step:number-input", count, answer)
     assert dataclasses.asdict(outcome) == {"mechanic_id": "step:number-input", "outcome": "correct"}
+
+
+# --- every graded kind is registered (contract v0 section 5.3) --------------------------------
+
+
+def test_every_kind_the_server_grades_is_registered(on):
+    ids = {d.mechanic_id for d in mechanics.registry()}
+    assert {f"puzzle:{kind}" for kind in puzzles.RULES} <= ids
+    graded_steps = {"number-input", "choice", "ordering", "matching", "short-response"}
+    assert {f"step:{kind}" for kind in graded_steps | {"creative-choice"}} <= ids
+    assert {f"challenge:{op}" for op in ("COUNT", "ADD", "SUBTRACT")} <= ids
+
+
+def test_kinds_with_no_skill_evidence_carry_no_skill_codes(on):
+    for kind in puzzles.RULES:
+        evidence = puzzles.describe(kind)["evidence"]
+        codes = mechanics.definition(f"puzzle:{kind}").skill_codes
+        if evidence != "skill":
+            assert codes == (), kind
+
+
+def _puzzle_parity_cases():
+    from apps.regions.tests import test_interactive_puzzle_kinds as interactive
+    from apps.regions.tests import test_puzzle_kinds as quiz
+    from apps.regions.tests import test_puzzles as base
+
+    malformed = {"unexpected": True}
+    yield (
+        PuzzleKind.OBSERVE_FEATURES,
+        base.OBSERVE,
+        [
+            {"observed": ["crater", "vent"]},
+            {"observed": ["crater"]},
+            malformed,
+        ],
+    )
+    yield (
+        PuzzleKind.PLACE_PLATFORMS,
+        base.PLATFORMS,
+        [
+            {"placements": {"gap-a": "middle", "gap-b": "big"}},
+            {"placements": {"gap-a": "big", "gap-b": "middle"}},
+            malformed,
+        ],
+    )
+    yield (
+        PuzzleKind.VALVE_SEQUENCE,
+        base.VALVES,
+        [
+            {"sequence": ["red", "blue", "green"]},
+            {"sequence": ["blue", "red", "green"]},
+            malformed,
+        ],
+    )
+    yield PuzzleKind.COLLECT_OBJECT, {"discoveryMessage": "Found it."}, [{}, malformed]
+    yield PuzzleKind.RETURN_TO_NPC, {"npcEntityId": "npc-pip"}, [{}, malformed]
+    yield PuzzleKind.CHOOSE_ANSWER, quiz.CHOOSE, [quiz.RIGHT_CHOOSE, quiz.WRONG_CHOOSE, malformed]
+    yield PuzzleKind.ORDER_SEQUENCE, quiz.ORDER, [quiz.RIGHT_ORDER, quiz.WRONG_ORDER, malformed]
+    yield (
+        PuzzleKind.NAVIGATE_ROUTE,
+        interactive.ROUTE,
+        [
+            interactive.RIGHT_ROUTE,
+            interactive.WRONG_ROUTE,
+            malformed,
+        ],
+    )
+    yield (
+        PuzzleKind.SORT_ITEMS,
+        interactive.SORT,
+        [
+            interactive.RIGHT_SORT,
+            interactive.WRONG_SORT,
+            malformed,
+        ],
+    )
+    yield (
+        PuzzleKind.SHARE_ITEMS,
+        interactive.SHARE,
+        [
+            interactive.RIGHT_SHARE,
+            interactive.WRONG_SHARE,
+            malformed,
+        ],
+    )
+
+
+def test_the_parity_cases_cover_every_puzzle_kind():
+    assert {kind for kind, _params, _subs in _puzzle_parity_cases()} == set(puzzles.RULES)
+
+
+@pytest.mark.parametrize(
+    ("kind", "params", "submissions"),
+    list(_puzzle_parity_cases()),
+    ids=lambda value: str(value) if isinstance(value, str) else "",
+)
+def test_puzzle_mechanics_agree_with_the_puzzle_grader(on, kind, params, submissions):
+    verdicts = set()
+    for submission in submissions:
+        try:
+            expected = mechanics.CORRECT if puzzles.grade(kind, params, submission) else "incorrect"
+        except puzzles.InvalidSubmission:
+            with pytest.raises(mechanics.InvalidAnswer):
+                mechanics.check_answer(f"puzzle:{kind}", params, submission)
+            verdicts.add("refused")
+            continue
+        assert mechanics.check_answer(f"puzzle:{kind}", params, submission).outcome == expected
+        verdicts.add(expected)
+    assert mechanics.CORRECT in verdicts  # each fixture reaches a real verdict
+
+
+CHOICE_STEP = {"kind": "choice", "correctOptionId": "b"}
+SHORT_STEP = {"kind": "short-response", "acceptedOptionIds": ["x", "y"]}
+CREATIVE_STEP = {"kind": "creative-choice", "options": []}
+
+
+@pytest.mark.parametrize(
+    ("presentation", "option", "expected"),
+    [
+        (CHOICE_STEP, "b", "correct"),
+        (CHOICE_STEP, "a", "incorrect"),
+        (SHORT_STEP, "y", "correct"),
+        (SHORT_STEP, "z", "incorrect"),
+        (CREATIVE_STEP, "dragon", "not_applicable"),
+    ],
+)
+def test_option_step_kinds(on, presentation, option, expected):
+    kind = presentation["kind"]
+    step_record = {"id": "s", "presentation": presentation}
+    answer = {"kind": kind, "optionId": option}
+    outcome = mechanics.check_answer(f"step:{kind}", step_record, answer)
+    assert outcome.outcome == expected
+    assert outcome.outcome == step_engine.validate_step_answer(step_record, answer)
+
+
+def test_every_published_skill_code_is_a_catalog_learning_objective(on):
+    """Codes are `LearningObjective` codes, the value SkillProgress stores; ALE reports an unknown
+    code as MECHANICS_UNRESOLVED."""
+    catalog = json.loads((REPO / "content" / "exported" / "adventures.json").read_text())
+    known = {objective["code"] for objective in catalog["learningObjectives"]}
+    for d in mechanics.registry():
+        assert set(d.skill_codes) <= known, (d.mechanic_id, set(d.skill_codes) - known)
+
+
+def test_only_kinds_without_evidence_have_no_skill_codes(on):
+    empty = {d.mechanic_id for d in mechanics.registry() if not d.skill_codes}
+    assert empty == {
+        "puzzle:COLLECT_OBJECT",
+        "puzzle:OBSERVE_FEATURES",
+        "puzzle:RETURN_TO_NPC",
+    }

@@ -1,9 +1,9 @@
 """The Educational Mechanics Library (EML), contract `eml.v0`: one registry over existing graders.
 
 NGE-00 (owner directive, 2026-12-16, section 7); contract v0 section 5.3
-(`docs/engineering/integration/next-generation-engines.md`, LAI-14); ADR-088 (reserved, LAI-11)
-extends ADR-082 (Accepted). Behind `LAI_EML_ENABLED`, off by default: nothing in the product calls
-this module yet, so the release does not depend on it.
+(`docs/engineering/integration/next-generation-engines.md`, LAI-14); the draft ADR-NNN (its number
+is reserved in #532) extends ADR-082 (Accepted). Behind `LAI_EML_ENABLED`, off by default:
+nothing in the product calls this module yet, so the release does not depend on it.
 
 It adds no grader, model or content. Three existing server graders become registered mechanics:
 
@@ -229,8 +229,11 @@ def definition_problems(d: MechanicDefinition) -> list[str]:
         problems.append(f"subject must be one of {sorted(puzzles.SUBJECTS)}")
     if not d.objective.strip():
         problems.append("objective is empty")
-    if not d.skill_codes or not all(_SKILL_CODE.match(c) for c in d.skill_codes):
-        problems.append("skillCodes must be one or more curriculum codes")
+    if not all(isinstance(c, str) and _SKILL_CODE.match(c) for c in d.skill_codes):
+        problems.append("skillCodes must be curriculum codes")
+    elif not d.skill_codes and records_evidence(family, kind):
+        # Empty only for a kind that records no skill evidence (contract v0 section 5.3).
+        problems.append("skillCodes must be one or more codes for a kind that records evidence")
     commits = {i.commit for i in d.required_interactions}
     panel_ok = any(i.commit == PANEL and not i.jump for i in d.required_interactions)
     if not panel_ok:
@@ -244,6 +247,16 @@ def definition_problems(d: MechanicDefinition) -> list[str]:
     if not (d.completion.strip() and d.scoring.strip() and d.hints.strip()):
         problems.append("completion, scoring and hints must be described")
     return problems
+
+
+def records_evidence(family: str, kind: str) -> bool:
+    """Whether a kind can record skill evidence: a puzzle kind in `puzzles.EVIDENCE_KINDS`, every
+    graded step kind (a creative choice is never graded), and every chest challenge."""
+    if family == FAMILY_PUZZLE:
+        return kind in puzzles.EVIDENCE_KINDS
+    if family == FAMILY_STEP:
+        return NOT_APPLICABLE not in STEP_KINDS.get(kind, {}).get("outcomes", ())
+    return True
 
 
 class Registry:
@@ -430,6 +443,22 @@ STEP_KINDS: dict[str, dict[str, Any]] = {
         "secret": ("presentation.pairs",),
         "outcomes": (CORRECT, PARTIAL, INCORRECT),
     },
+    "choice": {
+        "submission": {"kind": "choice", "optionId": "string"},
+        "secret": ("presentation.correctOptionId",),
+        "outcomes": (CORRECT, INCORRECT),
+    },
+    "short-response": {
+        "submission": {"kind": "short-response", "optionId": "string"},
+        "secret": ("presentation.acceptedOptionIds",),
+        "outcomes": (CORRECT, INCORRECT),
+    },
+    # A creative choice has no right answer: the engine records it as not_applicable.
+    "creative-choice": {
+        "submission": {"kind": "creative-choice", "optionId": "string"},
+        "secret": (),
+        "outcomes": (NOT_APPLICABLE,),
+    },
 }
 
 _PUZZLE_TEXT = {
@@ -515,7 +544,7 @@ def challenge_definition(operation: str, objective: str, skill: str) -> Mechanic
     rule = challenges.SKILL_RULES[skill]
     if str(rule.operation) != operation:
         raise RegistrationError(f"{skill} is not a {operation} skill")
-    bands = tuple(sorted(rule.age_bands))
+    bands = tuple(sorted(str(band) for band in rule.age_bands))
     return MechanicDefinition(
         mechanic_id=f"{FAMILY_CHALLENGE}:{operation}",
         mechanic_version="1.0.0",
@@ -537,63 +566,121 @@ def challenge_definition(operation: str, objective: str, skill: str) -> Mechanic
     )
 
 
+#: Skill codes are `LearningObjective` codes (`content/exported/adventures.json`), the value
+#: `SkillProgress.learning_objective_code` stores. A kind lists the codes shipped content uses it
+#: for (adventure step `objectiveIds`, puzzle band `skill`), most used first; where nothing ships
+#: yet, the code its rules are built for. Empty only for a kind that records no skill evidence.
+#: A configured puzzle or step names its own codes, and the outcome record carries those.
+
+#: Every step kind the engine grades: (kind, subject, objective, skill codes).
+STEP_LIBRARY = (
+    (
+        "number-input",
+        "MATHEMATICS",
+        "Count a set of objects and give how many there are.",
+        ("counting-sets", "addition-within-ten", "measurement"),
+    ),
+    (
+        "matching",
+        "LOGIC",
+        "Pair each thing with the one that belongs with it.",
+        ("classification",),
+    ),
+    (
+        "ordering",
+        "LOGIC",
+        "Arrange things in the right sequence.",
+        ("sequencing", "comparing-lengths", "measurement"),
+    ),
+    (
+        "choice",
+        "LOGIC",
+        "Choose the right option from a few.",
+        ("phonemic-awareness", "cause-and-effect", "counting-sets", "following-instructions"),
+    ),
+    (
+        "short-response",
+        "LITERACY",
+        "Answer a question by choosing an accepted response.",
+        ("reading-comprehension",),
+    ),
+    (
+        "creative-choice",
+        "LITERACY",
+        "Make a creative choice that shapes the story.",
+        ("creative-storytelling",),
+    ),
+)
+
+#: Every `PuzzleRules` kind: (kind, subject, objective, skill codes).
+PUZZLE_LIBRARY = (
+    (PuzzleKind.OBSERVE_FEATURES, "LOGIC", "Look closely at each feature of a place.", ()),
+    (
+        PuzzleKind.PLACE_PLATFORMS,
+        "MATHEMATICS",
+        "Compare sizes and place each stone in the gap it fits.",
+        ("comparing-lengths",),
+    ),
+    (
+        PuzzleKind.VALVE_SEQUENCE,
+        "LOGIC",
+        "Work out which valves send the steam where it needs to go.",
+        ("cause-and-effect",),
+    ),
+    (PuzzleKind.COLLECT_OBJECT, "LOGIC", "Find and collect the object that is needed.", ()),
+    (PuzzleKind.RETURN_TO_NPC, "LOGIC", "Bring what was found back to the character.", ()),
+    (
+        PuzzleKind.CHOOSE_ANSWER,
+        "LOGIC",
+        "Choose the right answer from a few.",
+        ("patterns", "comparing-and-ordering-numbers", "multiplication-facts"),
+    ),
+    (
+        PuzzleKind.ORDER_SEQUENCE,
+        "LOGIC",
+        "Arrange things in the right sequence.",
+        ("sequencing", "patterns", "subtraction-within-ten"),
+    ),
+    (
+        PuzzleKind.NAVIGATE_ROUTE,
+        "MATHEMATICS",
+        "Follow directions to find a route on a map.",
+        ("position-and-direction",),
+    ),
+    (
+        PuzzleKind.SORT_ITEMS,
+        "LOGIC",
+        "Classify objects by a shared property and place each in its group.",
+        ("classification",),
+    ),
+    (
+        PuzzleKind.SHARE_ITEMS,
+        "MATHEMATICS",
+        "Share things out so each group gets the same amount.",
+        ("equal-sharing",),
+    ),
+)
+
+#: The chest challenge operations served today: (operation, objective, curriculum skill).
+CHALLENGE_LIBRARY = (
+    ("COUNT", "Count the objects in a group.", "counting-sets"),
+    ("ADD", "Add two small numbers.", "addition-within-ten"),
+    ("SUBTRACT", "Take a small number away from another.", "subtraction-within-ten"),
+)
+
+
 def build_initial(registry: Registry) -> Registry:
-    """Register the initial library: counting, addition and subtraction, matching, ordering and
-    sorting, all graded today. Shared by the module registry and `FakeRegistry`."""
-    sequence = "Arrange things in the right sequence."
-    entries = [
-        (
-            step_definition(
-                "number-input",
-                "MATHEMATICS",
-                "Count a set of objects and give how many there are.",
-                ["counting-sets"],
-            ),
-            step_grader("number-input"),
-        ),
-        (
-            step_definition(
-                "matching",
-                "LOGIC",
-                "Pair each thing with the one that belongs with it.",
-                ["classification"],
-            ),
-            step_grader("matching"),
-        ),
-        (
-            step_definition("ordering", "LOGIC", sequence, ["sequencing"]),
-            step_grader("ordering"),
-        ),
-        (
-            puzzle_definition(PuzzleKind.ORDER_SEQUENCE, "LOGIC", sequence, ["sequencing"]),
-            puzzle_grader(PuzzleKind.ORDER_SEQUENCE),
-        ),
-        (
-            puzzle_definition(
-                PuzzleKind.SORT_ITEMS,
-                "LOGIC",
-                "Classify objects by a shared property and place each in its group.",
-                ["classification"],
-            ),
-            puzzle_grader(PuzzleKind.SORT_ITEMS),
-        ),
-        (
-            challenge_definition("COUNT", "Count the objects in a group.", "counting-sets"),
-            challenge_grader("COUNT"),
-        ),
-        (
-            challenge_definition("ADD", "Add two small numbers.", "addition-within-ten"),
-            challenge_grader("ADD"),
-        ),
-        (
-            challenge_definition(
-                "SUBTRACT", "Take a small number away from another.", "subtraction-within-ten"
-            ),
-            challenge_grader("SUBTRACT"),
-        ),
-    ]
-    for entry_definition, grader in entries:
-        registry.register(entry_definition, grader)
+    """Register every kind the server already grades (contract v0 section 5.3): every
+    `PuzzleRules` kind, every graded step kind and the served chest operations. No new grader.
+    Shared by the module registry and `FakeRegistry`."""
+    for kind, subject, objective, skills in STEP_LIBRARY:
+        registry.register(step_definition(kind, subject, objective, skills), step_grader(kind))
+    for kind, subject, objective, skills in PUZZLE_LIBRARY:
+        registry.register(puzzle_definition(kind, subject, objective, skills), puzzle_grader(kind))
+    for operation, objective, skill in CHALLENGE_LIBRARY:
+        registry.register(
+            challenge_definition(operation, objective, skill), challenge_grader(operation)
+        )
     return registry
 
 

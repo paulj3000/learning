@@ -115,12 +115,11 @@ def test_the_fake_scripts_a_verdict_and_records_no_answer(settings):
         fake.script("puzzle:BALANCE_SCALE", "correct")
 
 
-def test_a_fake_registration_never_reaches_the_real_registry(settings):
+def test_a_scripted_fake_never_changes_the_real_registry(settings):
     settings.LAI_EML_ENABLED = True
     fake = FakeRegistry()
-    extra = mechanics.puzzle_definition(
-        "CHOOSE_ANSWER", "LOGIC", "Choose the answer.", ["observation"]
-    )
-    fake.register(extra, mechanics.puzzle_grader("CHOOSE_ANSWER"))
-    assert "puzzle:CHOOSE_ANSWER" in [d.mechanic_id for d in fake.registry()]
-    assert "puzzle:CHOOSE_ANSWER" not in [d.mechanic_id for d in mechanics.registry()]
+    fake.script("step:number-input", "correct")
+    count = {"id": "s", "presentation": {"kind": "number-input", "correctValue": 4}}
+    wrong = {"kind": "number-input", "value": 5}
+    assert fake.check_answer("step:number-input", count, wrong).outcome == "correct"
+    assert mechanics.check_answer("step:number-input", count, wrong).outcome == "incorrect"

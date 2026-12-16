@@ -122,3 +122,38 @@ Mutants (each reverted):
 | M7: the support-level ceiling dropped | 1 fails |
 | M8: `occurredAt` not normalised to UTC | 1 fails |
 | M9: the fake drifts (drops a mechanic) | 8 fail |
+
+## Revision 3: every graded kind registered; skill codes pinned (#532 at `e641d1af`)
+
+- **All 19 kinds are registered:** all 10 `PuzzleRules` kinds; the step kinds `number-input`,
+  `choice`, `ordering`, `matching`, `short-response` and `creative-choice`; and the chest kinds
+  COUNT, ADD and SUBTRACT. There is still no new grader.
+- **Skill codes:**
+  - they are catalog `LearningObjective` codes, pinned by a test;
+  - they may be empty only for kinds with no skill evidence (`puzzles.EVIDENCE_KINDS`), and
+    `register` refuses an empty list for any other kind.
+- **Jumping:** `PLACE_PLATFORMS` has no jump commit in the code, so none is declared.
+  `CHOOSE_ANSWER` and `ORDER_SEQUENCE` carry the jump routes, each with `PANEL` as its non-jump
+  equivalent.
+- **Draft ADR:** appended to `docs/DECISIONS.md` as `ADR-NNN`, Proposed. #532 adds its registry
+  row as ADR-088. It records that registering the step and challenge kinds amends ADR-082
+  decision 7 in name and interface only, which is for the owner to accept.
+- **Vectors:** `tests/contracts/eml-v0.json` covers all 19 mechanics.
+
+### Tests (local, by path)
+
+| Run | Result |
+|---|---|
+| `test_mechanics_library.py` and `test_mechanics_contract.py` | 206 passed |
+| `test_mechanic_descriptors`, `test_interactive_puzzle_kinds`, `test_puzzle_kinds`, `test_puzzles`, `education/tests/test_challenges`, `tests/golden/test_adventure_engine_python` | 354 passed |
+| ruff, Prettier, and `scripts/check-adrs.ts` | clean or passed |
+
+Mutants (each reverted):
+
+| Mutant | Result |
+|---|---|
+| Empty codes allowed for evidence kinds | 1 fails |
+| Every puzzle kind treated as recording evidence | The import fails, so collection errors |
+| A puzzle answer is always correct | 16 fail |
+| The non-jump equivalent check dropped | 3 fail |
+| The chest grader bypassed | 8 fail |

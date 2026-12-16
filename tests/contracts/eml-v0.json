@@ -7,11 +7,22 @@
       "challenge:ADD",
       "challenge:COUNT",
       "challenge:SUBTRACT",
+      "puzzle:CHOOSE_ANSWER",
+      "puzzle:COLLECT_OBJECT",
+      "puzzle:NAVIGATE_ROUTE",
+      "puzzle:OBSERVE_FEATURES",
       "puzzle:ORDER_SEQUENCE",
+      "puzzle:PLACE_PLATFORMS",
+      "puzzle:RETURN_TO_NPC",
+      "puzzle:SHARE_ITEMS",
       "puzzle:SORT_ITEMS",
+      "puzzle:VALVE_SEQUENCE",
+      "step:choice",
+      "step:creative-choice",
       "step:matching",
       "step:number-input",
-      "step:ordering"
+      "step:ordering",
+      "step:short-response"
     ],
     "fields": [
       "mechanicId",
@@ -41,6 +52,7 @@
       "outcomeReporting.version": 0
     },
     "jumpRoutes": {
+      "puzzle:CHOOSE_ANSWER": ["BOUNCE", "BUMP", "LAND"],
       "puzzle:ORDER_SEQUENCE": ["BOUNCE", "BUMP", "LAND"]
     },
     "expect": {
@@ -65,18 +77,93 @@
         "outcomes": ["correct", "incorrect"],
         "jumpSupported": false
       },
-      "puzzle:ORDER_SEQUENCE": {
+      "puzzle:CHOOSE_ANSWER": {
         "subject": "LOGIC",
-        "skillCodes": ["sequencing"],
+        "skillCodes": ["patterns", "comparing-and-ordering-numbers", "multiplication-facts"],
         "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
         "outcomes": ["correct", "incorrect"],
         "jumpSupported": true
+      },
+      "puzzle:COLLECT_OBJECT": {
+        "subject": "LOGIC",
+        "skillCodes": [],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:NAVIGATE_ROUTE": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["position-and-direction"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:OBSERVE_FEATURES": {
+        "subject": "LOGIC",
+        "skillCodes": [],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:ORDER_SEQUENCE": {
+        "subject": "LOGIC",
+        "skillCodes": ["sequencing", "patterns", "subtraction-within-ten"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": true
+      },
+      "puzzle:PLACE_PLATFORMS": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["comparing-lengths"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:RETURN_TO_NPC": {
+        "subject": "LOGIC",
+        "skillCodes": [],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:SHARE_ITEMS": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["equal-sharing"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
       },
       "puzzle:SORT_ITEMS": {
         "subject": "LOGIC",
         "skillCodes": ["classification"],
         "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
         "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:VALVE_SEQUENCE": {
+        "subject": "LOGIC",
+        "skillCodes": ["cause-and-effect"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "step:choice": {
+        "subject": "LOGIC",
+        "skillCodes": [
+          "phonemic-awareness",
+          "cause-and-effect",
+          "counting-sets",
+          "following-instructions"
+        ],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "step:creative-choice": {
+        "subject": "LITERACY",
+        "skillCodes": ["creative-storytelling"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["not_applicable"],
         "jumpSupported": false
       },
       "step:matching": {
@@ -88,14 +175,21 @@
       },
       "step:number-input": {
         "subject": "MATHEMATICS",
-        "skillCodes": ["counting-sets"],
+        "skillCodes": ["counting-sets", "addition-within-ten", "measurement"],
         "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
         "outcomes": ["correct", "incorrect"],
         "jumpSupported": false
       },
       "step:ordering": {
         "subject": "LOGIC",
-        "skillCodes": ["sequencing"],
+        "skillCodes": ["sequencing", "comparing-lengths", "measurement"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "step:short-response": {
+        "subject": "LITERACY",
+        "skillCodes": ["reading-comprehension"],
         "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
         "outcomes": ["correct", "incorrect"],
         "jumpSupported": false
@@ -777,6 +871,233 @@
       "expected": {
         "error": "InvalidAnswer"
       }
+    },
+    {
+      "name": "choose puzzle right (any commit, jump or panel)",
+      "mechanicId": "puzzle:CHOOSE_ANSWER",
+      "config": {
+        "presentation": "STONES",
+        "subject": "MATHEMATICS",
+        "skill": "patterns",
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Which stone comes next?",
+            "options": [
+              {
+                "id": "a",
+                "label": "Red"
+              },
+              {
+                "id": "b",
+                "label": "Blue"
+              }
+            ],
+            "answer": "b"
+          }
+        ],
+        "hints": []
+      },
+      "submission": {
+        "variantId": "v1",
+        "choice": "b"
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "choose puzzle wrong",
+      "mechanicId": "puzzle:CHOOSE_ANSWER",
+      "config": {
+        "presentation": "STONES",
+        "subject": "MATHEMATICS",
+        "skill": "patterns",
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Which stone comes next?",
+            "options": [
+              {
+                "id": "a",
+                "label": "Red"
+              },
+              {
+                "id": "b",
+                "label": "Blue"
+              }
+            ],
+            "answer": "b"
+          }
+        ],
+        "hints": []
+      },
+      "submission": {
+        "variantId": "v1",
+        "choice": "a"
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "platforms right",
+      "mechanicId": "puzzle:PLACE_PLATFORMS",
+      "config": {
+        "stones": [
+          {
+            "id": "small",
+            "label": "Small stone",
+            "size": 1
+          },
+          {
+            "id": "big",
+            "label": "Big stone",
+            "size": 3
+          },
+          {
+            "id": "middle",
+            "label": "Middle stone",
+            "size": 2
+          }
+        ],
+        "slots": [
+          {
+            "id": "gap-a",
+            "label": "First gap",
+            "gap": 2
+          },
+          {
+            "id": "gap-b",
+            "label": "Second gap",
+            "gap": 3
+          }
+        ],
+        "showOutlines": true
+      },
+      "submission": {
+        "placements": {
+          "gap-a": "middle",
+          "gap-b": "big"
+        }
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "platforms wrong",
+      "mechanicId": "puzzle:PLACE_PLATFORMS",
+      "config": {
+        "stones": [
+          {
+            "id": "small",
+            "label": "Small stone",
+            "size": 1
+          },
+          {
+            "id": "big",
+            "label": "Big stone",
+            "size": 3
+          },
+          {
+            "id": "middle",
+            "label": "Middle stone",
+            "size": 2
+          }
+        ],
+        "slots": [
+          {
+            "id": "gap-a",
+            "label": "First gap",
+            "gap": 2
+          },
+          {
+            "id": "gap-b",
+            "label": "Second gap",
+            "gap": 3
+          }
+        ],
+        "showOutlines": true
+      },
+      "submission": {
+        "placements": {
+          "gap-a": "big",
+          "gap-b": "middle"
+        }
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "collect object",
+      "mechanicId": "puzzle:COLLECT_OBJECT",
+      "config": {
+        "discoveryMessage": "Found it."
+      },
+      "submission": {},
+      "expected": "correct"
+    },
+    {
+      "name": "choice step right",
+      "mechanicId": "step:choice",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "choice",
+          "prompt": "?",
+          "correctOptionId": "b"
+        }
+      },
+      "submission": {
+        "kind": "choice",
+        "optionId": "b"
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "choice step wrong",
+      "mechanicId": "step:choice",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "choice",
+          "prompt": "?",
+          "correctOptionId": "b"
+        }
+      },
+      "submission": {
+        "kind": "choice",
+        "optionId": "a"
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "short response accepted",
+      "mechanicId": "step:short-response",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "short-response",
+          "prompt": "?",
+          "acceptedOptionIds": ["x", "y"]
+        }
+      },
+      "submission": {
+        "kind": "short-response",
+        "optionId": "y"
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "creative choice has no right answer",
+      "mechanicId": "step:creative-choice",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "creative-choice",
+          "prompt": "?",
+          "options": []
+        }
+      },
+      "submission": {
+        "kind": "creative-choice",
+        "optionId": "dragon"
+      },
+      "expected": "not_applicable"
     },
     {
       "name": "unknown mechanic",

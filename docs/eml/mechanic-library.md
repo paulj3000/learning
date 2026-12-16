@@ -14,7 +14,7 @@
   (`docs/engineering/integration/next-generation-engines.md`, LAI-14, draft #532).
 - **Directive:** NGE-00 section 7.
 - **Decisions:**
-  - ADR-088 (reserved for LAI-11) extends ADR-082 (Accepted, OD-31): the `PuzzleRules` registry
+  - ADR-NNN (draft at the end of `docs/DECISIONS.md`; number reserved in #532) extends ADR-082 (Accepted, OD-31): the `PuzzleRules` registry
     is the library.
   - The EML-02 descriptor (`docs/eml/mechanic-descriptor.md`) is unchanged.
 
@@ -32,22 +32,50 @@ migration, API, engine or content.
 A mechanic id is `<family>:<kind>`. The kind is never renamed, so content ids and pinned
 revisions stay valid.
 
-## The initial library (mechanics that already ship)
+## The library: every kind the server already grades
 
-| Mechanic | Directive mechanic | Subject | Skill codes | Jump routes |
+Contract v0 section 5.3: every kind already graded is registered, and there is no new grader.
+
+| Mechanic | Subject | Skill codes | Outcomes | Jump routes |
 |---|---|---|---|---|
-| `step:number-input` | Counting | MATHEMATICS | `counting-sets` | None |
-| `challenge:COUNT` | Counting | MATHEMATICS | `counting-sets` | None |
-| `challenge:ADD` | Addition | MATHEMATICS | `addition-within-ten` | None |
-| `challenge:SUBTRACT` | Subtraction | MATHEMATICS | `subtraction-within-ten` | None |
-| `step:matching` | Matching | LOGIC | `classification` | None |
-| `step:ordering` | Number sequencing | LOGIC | `sequencing` | None |
-| `puzzle:ORDER_SEQUENCE` | Number sequencing | LOGIC | `sequencing` | LAND, BOUNCE, BUMP |
-| `puzzle:SORT_ITEMS` | Classification and sorting | LOGIC | `classification` | None |
+| `puzzle:OBSERVE_FEATURES` | LOGIC | None (no evidence) | correct, incorrect | None |
+| `puzzle:PLACE_PLATFORMS` | MATHEMATICS | `comparing-lengths` | correct, incorrect | None (see below) |
+| `puzzle:VALVE_SEQUENCE` | LOGIC | `cause-and-effect` | correct, incorrect | None |
+| `puzzle:COLLECT_OBJECT` | LOGIC | None (no evidence) | correct, incorrect | None |
+| `puzzle:RETURN_TO_NPC` | LOGIC | None (no evidence) | correct, incorrect | None |
+| `puzzle:CHOOSE_ANSWER` | LOGIC | `patterns`, `comparing-and-ordering-numbers`, `multiplication-facts` | correct, incorrect | LAND, BOUNCE, BUMP |
+| `puzzle:ORDER_SEQUENCE` | LOGIC | `sequencing`, `patterns`, `subtraction-within-ten` | correct, incorrect | LAND, BOUNCE, BUMP |
+| `puzzle:NAVIGATE_ROUTE` | MATHEMATICS | `position-and-direction` | correct, incorrect | None |
+| `puzzle:SORT_ITEMS` | LOGIC | `classification` | correct, incorrect | None |
+| `puzzle:SHARE_ITEMS` | MATHEMATICS | `equal-sharing` | correct, incorrect | None |
+| `step:number-input` | MATHEMATICS | `counting-sets`, `addition-within-ten`, `measurement` | correct, incorrect | None |
+| `step:choice` | LOGIC | `phonemic-awareness`, `cause-and-effect`, `counting-sets`, `following-instructions` | correct, incorrect | None |
+| `step:ordering` | LOGIC | `sequencing`, `comparing-lengths`, `measurement` | correct, incorrect | None |
+| `step:matching` | LOGIC | `classification` | correct, partial, incorrect | None |
+| `step:short-response` | LITERACY | `reading-comprehension` | correct, incorrect | None |
+| `step:creative-choice` | LITERACY | `creative-storytelling` | not_applicable | None |
+| `challenge:COUNT` | MATHEMATICS | `counting-sets` | correct, incorrect | None |
+| `challenge:ADD` | MATHEMATICS | `addition-within-ten` | correct, incorrect | None |
+| `challenge:SUBTRACT` | MATHEMATICS | `subtraction-within-ten` | correct, incorrect | None |
 
-The skill codes are the curriculum codes that shipped content records as
-`learning_objective_code`. A configured puzzle can name its own `skill`, and the outcome record
-carries the configured content's codes.
+**Skill codes**
+- They are catalog `LearningObjective` codes (`content/exported/adventures.json`), the value
+  `SkillProgress.learning_objective_code` stores; a test pins every code to that list.
+- A kind lists the codes shipped content uses it for, most used first: adventure step
+  `objectiveIds`, and puzzle band `skill`. Where nothing ships yet (`step:matching`,
+  `step:short-response`, `puzzle:PLACE_PLATFORMS`), it lists the code its rules are built for.
+- They are empty only for a kind that records no skill evidence. That is a puzzle kind outside
+  `puzzles.EVIDENCE_KINDS`: OBSERVE_FEATURES, COLLECT_OBJECT and RETURN_TO_NPC.
+- A configured puzzle or step names its own codes, and the outcome record carries those.
+
+**Jump routes**
+- Only `CHOOSE_ANSWER` and `ORDER_SEQUENCE` have jump commits in the code: `QUIZ_COMMITS`, through
+  `targetCommits.ts`.
+- `PLACE_PLATFORMS` is not a jump commit. The child carries stones with the action button and
+  submits in the crossing panel (EML-13, `AreaPuzzleLayer.tsx`). The library does not invent a
+  jump route the code does not have.
+
+`challenge:MULTIPLY` is served only from Question Studio revisions, and is not registered yet.
 
 ## The v0 functions
 
@@ -159,7 +187,6 @@ Two test-only extras:
 - **Not yet in the library:**
   - the other directive mechanics (number recognition, shapes, colours, patterns, memory,
     letters, phonics, spelling, vocabulary, comprehension, spatial reasoning);
-  - the other `PuzzleRules` kinds;
   - `challenge:MULTIPLY`, which is served only from Question Studio revisions.
   Each needs a grader that exists, or an owner-approved new one.
 - **Not wired yet:**
