@@ -3,10 +3,9 @@
  * same sequence of time steps it always lands in the same place, so a moving platform behaves
  * identically on every device and in tests.
  *
- * PORTED from react/src/features/island-map/three/platforms/platformMotion.ts. The math is
- * identical (path building, ping-pong, loop, once, pauses, return to start); only the imports
- * changed (local `Vec3` and `PlatformPathMode`), so a later migration can switch the
- * island-map runtime to this module and delete the original.
+ * Ported from the island map's `platforms/platformMotion.ts`, which was deleted (LAI-14) once
+ * the island-map `platformSystem` moved onto this module; golden-trajectory parity lives in
+ * react/src/features/island-map/three/platforms/platformEngineMotion.test.ts.
  *
  * The path starts at offset (0, 0, 0) and visits each waypoint. `PING_PONG` turns round at
  * either end, `LOOP` returns to the start and goes round again, `ONCE` stops at the end. The

@@ -4520,6 +4520,9 @@ jumping already behave.
    or squashed. A vanished platform's box is emptied (no invisible collision).
 4. **Motion is deterministic** (`platformMotion.ts`): waypoint paths, ping-pong, loop and once,
    speeds and pauses within forgiving limits; reduced motion slows platforms and turntables.
+   Note 2026-12-12 (LAI-14): the motion now lives in the engine's
+   `game/src/components/pathMotion.ts`; the island-map `platformMotion.ts` was deleted, with
+   golden-trajectory parity (`platforms/platformEngineMotion.test.ts`). The decision is unchanged.
 5. **Triggers reuse what exists**: pressure plates, interactive props as switches, manifest zones,
    world-state requirements read on entry, and named signals the React layer raises (an
    educational challenge completed). Platform motion is not persisted; persistent unlocks are

@@ -1,17 +1,27 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   advanceMotion,
   createPathMotion,
   initialMotionState,
   motionOffset,
-} from './platformMotion';
+} from '@lai/game-engine/components';
+import { movingPlatforms, trajectory } from '../../../../test/crossRealm/platformMotionTrajectory';
+
+/**
+ * The island map's platforms move on the engine's `pathMotion` (LAI-14, task 3). The island
+ * map's own copy, `platforms/platformMotion.ts`, was deleted; these are its behaviour tests,
+ * now run against the engine, plus a parity replay of golden trajectories recorded with the
+ * deleted module for every authored moving platform (and synthetic specs for every mode).
+ */
 
 const at = (
   motion: ReturnType<typeof createPathMotion>,
   state: ReturnType<typeof initialMotionState>,
 ) => motionOffset(motion, state, { x: 0, y: 0, z: 0 });
 
-describe('platform path motion', () => {
+describe('island-map platform motion on the engine pathMotion', () => {
   it('interpolates along a horizontal path at its speed', () => {
     const motion = createPathMotion([{ x: 4, y: 0, z: 0 }], 'PING_PONG');
     const state = initialMotionState();
@@ -87,5 +97,42 @@ describe('platform path motion', () => {
     expect(a.x).toBeCloseTo(b.x, 5);
     expect(a.y).toBeCloseTo(b.y, 5);
     expect(a.z).toBeCloseTo(b.z, 5);
+  });
+});
+
+const GOLDEN = resolve(process.cwd(), 'src/test/crossRealm/fixtures/platformMotion.golden.json');
+const readGolden = () => JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, number[][][]>;
+
+describe('parity with the deleted island-map platformMotion', () => {
+  /**
+   * Maintenance (opt-in, `LAI_RECORD_PLATFORM_GOLDEN=1`): when a realm adds or removes a moving
+   * platform the coverage test below fails. Run this file with the variable set to record the new
+   * platforms from the engine and drop removed ones. An existing entry is never rewritten, so the
+   * entries recorded with the deleted module stay the parity reference; a change to one of those
+   * means a behaviour change, made deliberately by editing the golden in that PR.
+   */
+  it.runIf(process.env.LAI_RECORD_PLATFORM_GOLDEN === '1')(
+    'records golden entries for new moving platforms (opt-in)',
+    async () => {
+      const golden = readGolden();
+      const next: Record<string, number[][][]> = {};
+      for (const platform of await movingPlatforms()) {
+        next[platform.key] = golden[platform.key] ?? trajectory(platform.motion);
+      }
+      writeFileSync(GOLDEN, `${JSON.stringify(next)}\n`);
+    },
+  );
+
+  it('covers every authored moving platform, and nothing stale', async () => {
+    const keys = (await movingPlatforms()).map((platform) => platform.key);
+    expect(keys.filter((key) => !key.startsWith('synthetic/')).length).toBeGreaterThan(0);
+    expect(keys.sort()).toEqual(Object.keys(readGolden()).sort());
+  });
+
+  it('replays every golden trajectory exactly (both speeds, return to start, restores)', async () => {
+    const golden = readGolden();
+    for (const platform of await movingPlatforms()) {
+      expect(trajectory(platform.motion), platform.key).toEqual(golden[platform.key]);
+    }
   });
 });
