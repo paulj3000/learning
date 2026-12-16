@@ -24,6 +24,7 @@ export const ENTRY_COPY = {
   working: 'One moment...',
   unavailable: 'This adventure is resting right now. Let us go back and find another one.',
   notFound: 'We could not find that adventure.',
+  notAllowed: 'This is not open for you right now. Please ask a grown-up.',
   failed: 'We could not open this adventure just now.',
   tryAgain: 'Try again',
   changed: 'Your adventure changed in another place. Here is where it is now.',

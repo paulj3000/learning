@@ -293,6 +293,14 @@ describe('AdventureEntryGate (LAI-ADV-LIFECYCLE-01b)', () => {
       false,
     ],
     [new ApiError('network'), /could not open this adventure just now/i, true],
+    // QA-STAB-01: a 403 that will answer the same again offers no "Try again" loop.
+    [new ApiError('forbidden', { status: 403 }), /not open for you right now/i, false],
+    // Account setup still finishing can clear, so trying again stays.
+    [
+      new ApiError('forbidden', { status: 403, code: 'account_setup_failed' }),
+      /could not open this adventure just now/i,
+      true,
+    ],
     [
       new ApiError('unauthenticated', { status: 401 }),
       /could not open this adventure just now/i,
