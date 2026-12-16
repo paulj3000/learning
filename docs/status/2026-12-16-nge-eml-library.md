@@ -161,7 +161,7 @@ Mutants (each reverted):
 ## Revision 4: `challenge:MULTIPLY` and the directive coverage map
 
 The owner decided N1 (accepted), N4 (approved) and N6 (approved for Phase 3, moved by LAI-14) on
-2026-12-16. N10 is still open.
+2026-12-16. N10 was still open at this revision; see revision 6.
 - `challenge:MULTIPLY` is registered, making 20 mechanics. Question Studio revisions already serve
   it, graded by the same `grade_answer`, so there is no new grader. Its bands follow the
   revision's grade.
@@ -186,3 +186,14 @@ passed.
 - The draft ADR is now `ADR-088`. Its heading matches the registry title, and the registry row is
   Proposed and names this branch and PR #530.
 - #531 (ADR-086) adds its own section; whichever PR merges second keeps both, in number order.
+
+## Revision 6: owner decision N10 approved (2026-12-16)
+
+- **The decision:** the owner approved N10, as relayed by the manager. The EML registry may register
+  the existing step grader and chest grader. This amends ADR-082 decision 7 through ADR-088.
+- **What changed:** the ADR-088 status, its Consequences and its registry row record this. The
+  graders are unchanged, and the rest of ADR-088 stays Proposed.
+- **The restriction is lifted:** the 10 step and chest entries are no longer held until N10. Like
+  every EML entry, they sit behind `LAI_EML_ENABLED`, off by default.
+- **No code change:** no grader, content or route changed. The registry code never had an N10-only
+  gate, so only documentation changed.
