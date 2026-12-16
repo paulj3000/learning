@@ -17,9 +17,9 @@ Deterministic for a given database state, ports and `now`. No AI (`source` is ne
 slice), no writes, no child data in the result. With `LAI_DAD_ENABLED` off nothing is selected
 (`source` `FALLBACK`, reason `DISABLED`).
 
-N7: DAD names an adventure only when the server's START rule (`mayStartNew`) allows a new attempt,
-so it never offers or plans a start or restart the server would refuse; which action the child
-takes (Continue, Start Over, Play Again) stays with the entry gate and WSE.
+DAD names an adventure only when the server's START rule (`mayStartNew`) allows a new attempt. It
+makes no lifecycle decision: which action the child takes (Continue, Start Over, Play Again) and
+when Start Over is offered (gap G19, open) stay with the entry gate and WSE.
 """
 
 from __future__ import annotations
