@@ -1,0 +1,101 @@
+"""`FakeAle`: an in-memory `ale.v0` port for consumers' tests (NGE contract v0 §5.5).
+
+DAD and other consumers develop against this until Phase 3. It implements exactly the two `ale.v0`
+functions with the same signatures, is deterministic, and keeps no state outside the instance.
+Answers are folded with the same pure mastery functions as `mastery.apply_evidence`, and decided
+by the same pure core as the real port (`ale.build_skills`, `ale.choose`), so the fake cannot
+drift from the engine: both are checked against `tests/contracts/ale-v0.json`.
+
+A child is any object with `pk` and `age_band` (a real `ChildProfile` works). Nothing touches the
+database.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime, timedelta
+
+from . import ale, mastery
+
+_DEFAULT_REALM = "fake-realm"
+
+
+class FakeAle:
+    def __init__(
+        self,
+        *,
+        enabled: bool = True,
+        subjects: Mapping[str, str] | None = None,
+        mechanics: Mapping[str, Sequence[str]] | None = None,
+    ):
+        """`subjects`: objective code -> subject. `mechanics`: mechanic id -> skill codes, as the
+        EML port would resolve them (unknown ids resolve to nothing)."""
+        self.enabled = enabled
+        self.subjects = dict(subjects or {})
+        self.mechanics = {k: list(v) for k, v in (mechanics or {}).items()}
+        self._answers: dict[object, list[tuple[str, str, int, str, datetime]]] = defaultdict(list)
+        self._adaptive: dict[object, bool] = {}
+
+    # --- setup ----------------------------------------------------------------------------------
+
+    def set_adaptive(self, child, enabled: bool) -> None:
+        self._adaptive[child.pk] = enabled
+
+    def answer(self, child, code: str, result: str, support: int = 0, *, realm=None, at=None):
+        """Record one server-graded answer (`result`: CORRECT, INCORRECT or PARTIAL)."""
+        answers = self._answers[child.pk]
+        at = at or (
+            answers[-1][4] + timedelta(minutes=1) if answers else datetime(2000, 1, 1, tzinfo=UTC)
+        )
+        answers.append((code, result, support, realm or _DEFAULT_REALM, at))
+
+    # --- the port -------------------------------------------------------------------------------
+
+    def _gate(self, child) -> str | None:
+        if not self.enabled:
+            return "DISABLED"
+        if not self._adaptive.get(child.pk, True):
+            return "ADAPTIVE_OFF"
+        return None
+
+    def _skills(self, child, now: datetime | None) -> list[dict]:
+        counts: dict[str, dict] = {}
+        results: dict[str, list[tuple[str, int]]] = defaultdict(list)
+        realms: dict[str, set[str]] = defaultdict(set)
+        latest = None
+        for code, result, support, realm, at in sorted(self._answers[child.pk], key=lambda a: a[4]):
+            counts[code] = mastery.next_skill_progress_counts(
+                counts.get(code), result.lower(), support, at.astimezone(UTC).isoformat()
+            )
+            results[code].insert(0, (result, support))
+            realms[code].add(realm)
+            latest = at
+        patterns = {code: mastery.compute_error_pattern(c) for code, c in counts.items()}
+        moment = now or latest or datetime(2000, 1, 1, tzinfo=UTC)
+        return ale.build_skills(
+            child.age_band,
+            counts=counts,
+            patterns=patterns,
+            results=results,
+            realms=realms,
+            subjects=self.subjects,
+            now_iso=moment.isoformat(),
+        )
+
+    def learner_state(self, child, *, now: datetime | None = None) -> dict:
+        reason = self._gate(child)
+        if reason is not None:
+            adaptive = False if reason == "ADAPTIVE_OFF" else None
+            return ale.without_recommendation(ale.fallback(reason, adaptive=adaptive))
+        return ale.state_body(self._skills(child, now))
+
+    def recommend(self, child, request, *, now: datetime | None = None) -> dict:
+        objectives, mechanic_ids = ale.normalize_request(request)
+        reason = self._gate(child)
+        if reason is not None:
+            adaptive = False if reason == "ADAPTIVE_OFF" else None
+            return ale.fallback(reason, objectives, adaptive=adaptive)
+        body = ale.state_body(self._skills(child, now))
+        resolved = {mid: self.mechanics.get(mid, []) for mid in mechanic_ids}
+        return {**body, "recommendation": ale.choose(body["skills"], objectives, resolved)}

@@ -5397,3 +5397,48 @@ erase answers, mastery evidence and the child's stories.
 `ended_reason`, `checkpoint_id`, a unique constraint and a check constraint). No data is changed and
 no row is deleted. It runs locally and in CI only; a deployed database needs an owner-approved
 window. Attempt counters are derived from the attempt's own actions, so no score is stored twice.
+
+## ADR-NNN: The Adaptive Learning Engine is one read-only, versioned port over the existing mastery records (`ale.v0`), behind a flag that defaults off
+
+Status: Proposed
+
+**Placeholder.** Number 086 is reserved for this ADR (LAI-14, NGE contract v0). It stays `ADR-NNN`
+on this branch until the owner merges the registry rows.
+
+**Context.** Owner directive 2026-12-16, §5, asks for a centralized Adaptive Learning Engine. On
+`f0b9f4a5` the mastery rules are authoritative and server-graded (`education.mastery`). However, at
+least five modules each map `SkillProgress` to a level in their own way:
+- the AI learner context;
+- Question Studio's target difficulty;
+- the director;
+- the learning profile;
+- the Learning Journey.
+
+Two child-facing selectors are kept as they are by D-AI-2. Nothing recognises repeated mistakes,
+and there is no single interface that EML and DAD could consume (NGE contract v0 §5.1).
+
+**Decision.**
+1. ALE is an in-process port, `apps.education.ale`, contract `ale.v0`, with `learner_state(child)`
+   and `recommend(child, request)`. It is read-only: it writes nothing, makes no model call and
+   does not read the game score.
+2. ALE adds no mastery rule. Status, need and difficulty come from `education.mastery`,
+   `education.director` (classified as ALE) and `question_studio.adaptive.target_for`. ALE adds only
+   read-time signals: recent support and history, a repeated mistake (the last 3 answers on a skill
+   all wrong), understanding, and gaps.
+3. Hints: `startingHintLevel` is 0, or 1 after a repeated mistake or a stall. A supported correct
+   answer ends the run, so unaided attempts, and with them independent evidence, always return.
+4. The flag `LAI_ALE_ENABLED` defaults to `False`. While it is off, nothing about the child is read
+   and the answer is the authored fallback. The parent's `adaptiveEnabled` setting off, or a
+   database error, also give the fallback. The production release never needs the flag on.
+5. `apps.education.ale_testing.FakeAle` and `tests/contracts/ale-v0.json` are published for
+   consumers. The fake and the real port share one pure decision core and one vector file.
+6. Layering: L2. ALE reads EML and WSE only through their v0 ports, never imports DAD, and adds no
+   edge between `education` and `game_sessions` (C1).
+
+**Consequences.**
+- No migration, no settings change (the flag is read with `getattr`), no endpoint and no new
+  dependency.
+- Consolidating the existing mappings and selectors behind the port is deferred to AI-06; D-AI-2
+  holds for the initial release.
+- Mapping EML skill families to curriculum skill codes is an open contract gap. Until it closes,
+  unresolved mechanics are reported (`MECHANICS_UNRESOLVED`) and never guessed.

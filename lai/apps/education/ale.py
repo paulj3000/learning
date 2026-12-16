@@ -1,44 +1,47 @@
-"""The Adaptive Learning Engine service interface, version `ale.v0` (NGE ALE; LAI-09).
+"""The Adaptive Learning Engine port, contract `ale.v0` (NGE ALE; LAI-09; NGE contract v0 §5.1).
 
 One read-only entry point that answers, for one child, the questions the island's systems keep
 asking the mastery data in their own ways:
 
 * `learner_state(child)`: per skill in the child's age band, the canonical mastery status, the
   error pattern, how much support recent answers needed, whether the same skill has just been
-  missed several times in a row (`repeatedMistake`), a coarse `understanding` signal, and the
-  skills that need attention (`gaps`);
-* `recommend(child, objectives)`: among the objective codes a caller offers, the one to practise
-  next, the difficulty to aim at and the hint to offer first.
+  missed several times in a row (`repeatedMistake`), a coarse `understanding` signal, the
+  subject, prerequisites, the realms with evidence and recent history; the skills that need
+  attention (`gaps`); and whether the parent allows adaptive play (`adaptiveEnabled`);
+* `recommend(child, request)`: among the objective codes and EML mechanic ids a caller offers,
+  the objective to practise next, the difficulty to aim at, the starting hint level and the
+  reasons.
 
 What it reuses rather than re-deciding (nothing here is a new mastery rule):
 
-* status: `director.mastery_summaries`, the most complete reading of `SkillProgress` on the
-  server (prerequisites resolved, review decay at read time, the same rules as `mastery.py`);
-* need: `director.need_weights`; band skills: `director.skills_for_age_band`;
-* difficulty: `question_studio.adaptive.target_for`, the status-to-difficulty ladder, with its
-  one-rung relief after a miss;
+* status: `director.mastery_summaries` (prerequisites resolved, review decay at read time, the
+  rules of `mastery.py`); need: `director.need_weights`; band skills:
+  `director.skills_for_age_band`. The contract classifies the director as ALE;
+* difficulty: `question_studio.adaptive.target_for`, with its one-rung relief after a miss;
 * the parent's switch: `learning_profile.adaptive_enabled` (fails closed).
 
-What it never does: write anything, call a model, read the game score (`apps.scoring`), drive
-navigation, rendering or adventure execution, or decide correctness. It only recommends; every
-consumer stays free to ignore it, and D-AI-2 leaves both existing selectors as they are.
+The decision rules are pure (`build_skills`, `choose`) and shared with `ale_testing.FakeAle`, so
+the fake and this port answer the same vectors (`tests/contracts/ale-v0.json`).
 
-Hints: `hintLevel` is the level of the *first* hint to show when the child asks or misses, never
-support applied before the child's own attempt. An unaided attempt therefore always stays
-possible, so independent evidence (the only kind that raises mastery) can always be earned.
+What it never does: write anything, call a model, read the game score (`apps.scoring`), import
+DAD, drive navigation, rendering or adventure execution, or decide correctness. It only
+recommends; both D-AI-2 selectors keep their behaviour.
 
-Fallback: with the flag off (`LAI_ALE_ENABLED`, default False; provisional until NGE contract
-v0), with the parent's adaptive switch off, or on a database error, the answer is a fixed,
-deterministic default marked `source: "FALLBACK"` with a closed `reason`, and (flag or switch
-off) no child evidence is read at all. Output carries objective codes and closed labels only:
-no child id, nickname, counts, timestamps or free text, so it is safe to show by skill to a
-parent and safe to log as codes.
+Hints: `startingHintLevel` is 0 unless the child has just missed the skill several times in a row
+or has stalled on it, when it is 1. A supported correct answer ends the run of misses, so the next
+recommendation starts unaided again and independent evidence (the only kind that raises mastery)
+can always be earned. Movement is never evidence, so it can never lower anything here.
+
+Fallback (`source: "FALLBACK"`, deterministic, authored here): the flag off (`LAI_ALE_ENABLED`,
+default False; nothing about the child is read), the parent's adaptive switch off, or a database
+error. Output carries objective codes and closed labels only: no child id, nickname, timestamps or
+free text.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime
 
 from django.conf import settings
@@ -50,146 +53,221 @@ from .models import SkillEvidence, SkillProgress, SkillStatus
 
 logger = logging.getLogger("lai.education")
 
-ALE_VERSION = "ale.v0"
+CONTRACT = "ale.v0"
 FLAG = "LAI_ALE_ENABLED"
 
-#: How many of a skill's most recent answers the support and mistake signals look at.
+#: How many of a skill's most recent answers the support, history and mistake signals look at.
 RECENT_EVIDENCE = 5
 #: A repeated mistake: this many most recent answers on one skill, all wrong.
 REPEATED_MISTAKE_RUN = 3
 
-SOURCE_ALE = "ALE"
+SOURCE_ENGINE = "ENGINE"
 SOURCE_FALLBACK = "FALLBACK"
 FALLBACK_REASONS = ("DISABLED", "ADAPTIVE_OFF", "UNAVAILABLE")
 
-#: Recent support, from the last `RECENT_EVIDENCE` answers (the tutor's vocabulary).
-SUPPORT_NONE, SUPPORT_INDEPENDENT, SUPPORT_MIXED, SUPPORT_NEEDED_HINTS = (
-    "NONE",
-    "INDEPENDENT",
-    "MIXED",
-    "NEEDED_HINTS",
+SUPPORT_LABELS = ("NONE", "INDEPENDENT", "MIXED", "NEEDED_HINTS")
+UNDERSTANDING = ("EMERGING", "DEVELOPING", "SECURE")
+DIFFICULTIES = ("EASY", "MEDIUM", "HARD")
+MAX_STARTING_HINT_LEVEL = 3  # the contract's range; v0 recommends 0 or 1
+
+RECOMMEND_REASONS = (
+    "NEEDS_PRACTICE",  # the highest need weight among the offered objectives
+    "REPEATED_MISTAKE",  # the skill was just missed several times: one rung easier, a hint first
+    "KEEP_PRACTISING",  # nothing offered needs attention; keep going where the child is
+    "VIA_MECHANIC",  # the objective came from an offered EML mechanic
+    "MECHANICS_UNRESOLVED",  # mechanic ids were offered but none named a known skill
+    "NO_CANDIDATE",  # no offered objective is a known, in-band, unlocked skill
 )
-#: Understanding: a coarse, explainable reading of status and recent support.
-UNDERSTANDING = ("UNKNOWN", "NOT_YET", "EMERGING", "SECURE")
 
 _SECURE_STATUSES = frozenset({SkillStatus.PROFICIENT, SkillStatus.MASTERED})
 _PRACTICE_PATTERNS = frozenset({"STALLED", "NEEDS_SUPPORT"})
 _WRONG = frozenset({"INCORRECT", "PARTIAL"})
-
-#: Hint levels ALE may recommend: 1 the usual first nudge, 2 a more concrete one.
-HINT_FIRST, HINT_CONCRETE = 1, 2
-
 FALLBACK_DIFFICULTY = "EASY"
 
-RECOMMEND_REASONS = (
-    "NEEDS_PRACTICE",  # highest need weight among the offered objectives
-    "REPEATED_MISTAKE",  # the same skill was just missed several times: aim one rung easier
-    "KEEP_PRACTISING",  # nothing needs attention; keep going where the child is
-    "NO_CANDIDATE",  # no offered objective is a known, in-band skill
-)
+#: `(result, support_level)` pairs, newest first.
+Results = Sequence[tuple[str, int]]
 
 
 def enabled() -> bool:
     return bool(getattr(settings, FLAG, False))
 
 
-# --- pure rules -------------------------------------------------------------------------------
+# --- pure rules (shared with ale_testing.FakeAle) ----------------------------------------------
 
 
-def recent_support(results: Sequence[tuple[str, int]]) -> str:
-    """`(result, support_level)` pairs, newest first -> a closed support label."""
+def recent_support(results: Results) -> str:
     if not results:
-        return SUPPORT_NONE
+        return "NONE"
     independent = [result == "CORRECT" and support == 0 for result, support in results]
     if all(independent):
-        return SUPPORT_INDEPENDENT
+        return "INDEPENDENT"
     if any(independent):
-        return SUPPORT_MIXED
-    return SUPPORT_NEEDED_HINTS
+        return "MIXED"
+    return "NEEDED_HINTS"
 
 
-def repeated_mistake(results: Sequence[tuple[str, int]]) -> bool:
+def repeated_mistake(results: Results) -> bool:
     """The newest `REPEATED_MISTAKE_RUN` answers on the skill were all wrong (hints or not)."""
     run = list(results[:REPEATED_MISTAKE_RUN])
     return len(run) == REPEATED_MISTAKE_RUN and all(result in _WRONG for result, _ in run)
 
 
-def understanding(status: str, support: str, mistake: bool) -> str:
-    if support == SUPPORT_NONE and status in (SkillStatus.LOCKED, SkillStatus.INTRODUCED):
-        return "UNKNOWN"
-    if mistake or support == SUPPORT_NEEDED_HINTS:
-        return "NOT_YET"
-    if status in _SECURE_STATUSES and support in (SUPPORT_INDEPENDENT, SUPPORT_NONE):
-        return "SECURE"
-    return "EMERGING"
-
-
-def hint_level(error_pattern: str, support: str, mistake: bool) -> dict:
-    """The first hint to show when the child asks or misses, and whether to offer it openly."""
-    concrete = mistake or error_pattern == "STALLED"
-    return {
-        "level": HINT_CONCRETE if concrete else HINT_FIRST,
-        "offerOpenly": concrete
-        or error_pattern in _PRACTICE_PATTERNS
-        or support == SUPPORT_NEEDED_HINTS,
-    }
-
-
-def is_gap(skill: dict) -> bool:
-    return (
-        skill["repeatedMistake"]
-        or skill["understanding"] == "NOT_YET"
-        or skill["errorPattern"] in _PRACTICE_PATTERNS
-    )
-
-
-# --- reads ------------------------------------------------------------------------------------
-
-
-def _fallback(reason: str, objectives: Sequence[str] = ()) -> dict:
-    if reason not in FALLBACK_REASONS:
-        raise ValueError(reason)
-    first = next((code for code in objectives if code), None)
-    return {
-        "version": ALE_VERSION,
-        "source": SOURCE_FALLBACK,
-        "reason": reason,
-        "skills": [],
-        "gaps": [],
-        "recommendation": {
-            "objective": first,
-            "difficulty": FALLBACK_DIFFICULTY,
-            "hint": {"level": HINT_FIRST, "offerOpenly": False},
-            "reason": None,
-        },
-    }
-
-
-def _gate(child) -> str | None:
-    """The fallback reason, or None when ALE may read this child's evidence."""
-    if not enabled():
-        return "DISABLED"
-    if not learning_profile.adaptive_enabled(child):
-        return "ADAPTIVE_OFF"
-    return None
-
-
-def _recent_results(child, code: str) -> list[tuple[str, int]]:
-    return list(
-        SkillEvidence.objects.for_child(child)
-        .filter(learning_objective_code=code)
-        .order_by("-observed_at", "-id")
-        .values_list("result", "support_level")[:RECENT_EVIDENCE]
-    )
-
-
-def history(results: Sequence[tuple[str, int]]) -> dict:
-    """Recent performance, by kind of answer, over the last `RECENT_EVIDENCE` answers."""
+def history(results: Results) -> dict:
     return {
         "independent": sum(1 for r, s in results if r == "CORRECT" and s == 0),
         "supported": sum(1 for r, s in results if r == "CORRECT" and s > 0),
         "missed": sum(1 for r, _ in results if r in _WRONG),
     }
+
+
+def understanding(status: str, support: str, mistake: bool) -> str:
+    if status in _SECURE_STATUSES and support in ("INDEPENDENT", "NONE") and not mistake:
+        return "SECURE"
+    if support in ("INDEPENDENT", "MIXED") and not mistake:
+        return "DEVELOPING"
+    return "EMERGING"
+
+
+def starting_hint_level(error_pattern: str, mistake: bool) -> int:
+    return 1 if mistake or error_pattern == "STALLED" else 0
+
+
+def is_gap(skill: Mapping) -> bool:
+    return (
+        skill["repeatedMistake"]
+        or skill["recentSupport"] == "NEEDED_HINTS"
+        or skill["errorPattern"] in _PRACTICE_PATTERNS
+    )
+
+
+def build_skills(
+    age_band: str,
+    *,
+    counts: Mapping[str, dict],
+    patterns: Mapping[str, str],
+    results: Mapping[str, Results],
+    realms: Mapping[str, Iterable[str]],
+    subjects: Mapping[str, str],
+    now_iso: str,
+) -> list[dict]:
+    """The `ale.v0` skill list for a band from already-scoped inputs. Pure."""
+    codes = director.skills_for_age_band(age_band)
+    skills = []
+    for code, status in director.mastery_summaries(codes, dict(counts), now_iso):
+        recent = list(results.get(code, ()))[:RECENT_EVIDENCE]
+        support = recent_support(recent)
+        mistake = repeated_mistake(recent)
+        skill = director.get_skill(code)  # authored curriculum
+        skills.append(
+            {
+                "objective": code,
+                "subject": subjects.get(code),
+                "prerequisites": list(skill.prerequisite_skill_ids) if skill else [],
+                "realms": sorted(realms.get(code, ())),
+                "status": status,
+                "errorPattern": patterns.get(code) or "NONE",
+                "recentSupport": support,
+                "repeatedMistake": mistake,
+                "understanding": understanding(status, support, mistake),
+                "history": history(recent),
+            }
+        )
+    return skills
+
+
+def choose(skills: list[dict], objectives: Sequence[str], mechanic_skills: Mapping) -> dict:
+    """Pure: the recommendation among offered objectives and the skills of offered mechanics."""
+    # Imported here: question_studio depends on education at import time, never the reverse.
+    from apps.question_studio.adaptive import target_for
+
+    by_code = {s["objective"]: s for s in skills}
+    via_mechanic = [c for codes in mechanic_skills.values() for c in codes if c in by_code]
+    offered_codes = list(dict.fromkeys([*objectives, *via_mechanic]))
+    order = {code: i for i, code in enumerate(offered_codes)}
+    offered = [by_code[c] for c in offered_codes if c in by_code]
+    weights = director.need_weights([(s["objective"], s["status"]) for s in offered])
+    reachable = [s for s in offered if s["status"] != SkillStatus.LOCKED]
+    extra = ["MECHANICS_UNRESOLVED"] if mechanic_skills and not via_mechanic else []
+    if not reachable:
+        return {
+            "objective": None,
+            "difficulty": FALLBACK_DIFFICULTY,
+            "startingHintLevel": 0,
+            "reasons": ["NO_CANDIDATE", *extra],
+        }
+    best = min(
+        reachable,
+        key=lambda s: (
+            -weights.get(s["objective"], (None, 0))[1],
+            not s["repeatedMistake"],
+            order[s["objective"]],
+        ),
+    )
+    if best["repeatedMistake"]:
+        reasons = ["REPEATED_MISTAKE"]
+    elif best["objective"] in weights:
+        reasons = ["NEEDS_PRACTICE"]
+    else:
+        reasons = ["KEEP_PRACTISING"]
+    if best["objective"] in via_mechanic and best["objective"] not in objectives:
+        reasons.append("VIA_MECHANIC")
+    target = target_for(best["status"], relieved=best["repeatedMistake"])
+    return {
+        "objective": best["objective"],
+        "difficulty": str(target.difficulty),
+        "startingHintLevel": starting_hint_level(best["errorPattern"], best["repeatedMistake"]),
+        "reasons": [*reasons, *extra],
+    }
+
+
+def normalize_request(request) -> tuple[list[str], list[str]]:
+    """`{"objectives": [...], "mechanics": [...]}` -> two clean lists of non-empty strings."""
+    request = request if isinstance(request, Mapping) else {}
+
+    def clean(values) -> list[str]:
+        if not isinstance(values, (list, tuple)):
+            return []
+        return list(dict.fromkeys(v for v in values if isinstance(v, str) and v))
+
+    return clean(request.get("objectives")), clean(request.get("mechanics"))
+
+
+def fallback(reason: str, objectives: Sequence[str] = (), *, adaptive=None) -> dict:
+    """The authored, deterministic fallback answer."""
+    if reason not in FALLBACK_REASONS:
+        raise ValueError(reason)
+    return {
+        "contract": CONTRACT,
+        "source": SOURCE_FALLBACK,
+        "reason": reason,
+        "adaptiveEnabled": adaptive,
+        "skills": [],
+        "gaps": [],
+        "recommendation": {
+            "objective": next(iter(objectives), None),
+            "difficulty": FALLBACK_DIFFICULTY,
+            "startingHintLevel": 0,
+            "reasons": [],
+        },
+    }
+
+
+def state_body(skills: list[dict]) -> dict:
+    return {
+        "contract": CONTRACT,
+        "source": SOURCE_ENGINE,
+        "reason": None,
+        "adaptiveEnabled": True,
+        "skills": skills,
+        "gaps": [s["objective"] for s in skills if is_gap(s)],
+    }
+
+
+def without_recommendation(body: dict) -> dict:
+    return {k: v for k, v in body.items() if k != "recommendation"}
+
+
+# --- the real port ----------------------------------------------------------------------------
 
 
 def _subjects(codes: Sequence[str]) -> dict[str, str]:
@@ -201,114 +279,93 @@ def _subjects(codes: Sequence[str]) -> dict[str, str]:
     )
 
 
-def _skills(child, now_iso: str) -> list[dict]:
+def _load(child, now: datetime | None) -> list[dict]:
     codes = director.skills_for_age_band(child.age_band)
-    subjects = _subjects(codes)
-    # Cross-realm progress: the realms each objective has evidence from (authored slugs only).
-    realms = learning_profile._realms_by_objective(child)  # noqa: SLF001 - same app
     rows = {
         row.learning_objective_code: row
         for row in SkillProgress.objects.for_child(child).filter(learning_objective_code__in=codes)
     }
-    counts = {code: mastery.counts_of(row) for code, row in rows.items()}
-    skills = []
-    for code, status in director.mastery_summaries(codes, counts, now_iso):
-        row = rows.get(code)
-        pattern = (row.error_pattern if row else "") or "NONE"
-        results = _recent_results(child, code) if row else []
-        support = recent_support(results)
-        mistake = repeated_mistake(results)
-        skill = director.get_skill(code)  # authored curriculum
-        skills.append(
-            {
-                "objective": code,
-                "subject": subjects.get(code),
-                "prerequisites": list(skill.prerequisite_skill_ids) if skill else [],
-                "realms": sorted(realms.get(code, ())),
-                "history": history(results),
-                "status": status,
-                "errorPattern": pattern,
-                "recentSupport": support,
-                "repeatedMistake": mistake,
-                "understanding": understanding(status, support, mistake),
-            }
+    results = {
+        code: list(
+            SkillEvidence.objects.for_child(child)
+            .filter(learning_objective_code=code)
+            .order_by("-observed_at", "-id")
+            .values_list("result", "support_level")[:RECENT_EVIDENCE]
         )
-    return skills
-
-
-def _state(child, now: datetime | None) -> dict:
-    skills = _skills(child, (now or timezone.now()).isoformat())
-    return {
-        "version": ALE_VERSION,
-        "source": SOURCE_ALE,
-        "reason": None,
-        "skills": skills,
-        "gaps": [s["objective"] for s in skills if is_gap(s)],
+        for code in rows
     }
+    return build_skills(
+        child.age_band,
+        counts={code: mastery.counts_of(row) for code, row in rows.items()},
+        patterns={code: row.error_pattern for code, row in rows.items()},
+        results=results,
+        # Cross-realm progress: the realms each objective has evidence from (authored slugs).
+        realms=learning_profile._realms_by_objective(child),  # noqa: SLF001 - same app
+        subjects=_subjects(codes),
+        now_iso=(now or timezone.now()).isoformat(),
+    )
+
+
+def resolve_mechanics(mechanic_ids: Sequence[str]) -> dict[str, list[str]]:
+    """Each offered EML mechanic id -> the curriculum skill codes its definition names, through
+    the EML v0 port only. Empty while that port is absent or off, or for an unknown id. EML lists
+    skill families today; only entries that are curriculum skill ids count (contract gap noted)."""
+    if not mechanic_ids:
+        return {}
+    try:
+        from apps.regions import mechanics  # the EML v0 port (#530); absent on older bases
+    except ImportError:
+        return {mid: [] for mid in mechanic_ids}
+    found = {}
+    for mid in mechanic_ids:
+        try:
+            skills = mechanics.describe(mid)["definition"]["requiredSkills"]
+        except (LookupError, RuntimeError, KeyError, TypeError):
+            skills = []
+        found[mid] = [code for code in skills if director.get_skill(code) is not None]
+    return found
+
+
+def _gate(child) -> str | None:
+    if not enabled():
+        return "DISABLED"
+    if not learning_profile.adaptive_enabled(child):
+        return "ADAPTIVE_OFF"
+    return None
 
 
 def learner_state(child, *, now: datetime | None = None) -> dict:
-    """The child's ALE learner state (`ale.v0`), or the fallback. Never raises on a DB error."""
+    """The child's `ale.v0` learner state, or the fallback. Never raises on a DB error."""
     reason = _gate(child)
     if reason is not None:
-        return {k: v for k, v in _fallback(reason).items() if k != "recommendation"}
+        return without_recommendation(
+            fallback(reason, adaptive=False if reason == "ADAPTIVE_OFF" else None)
+        )
     try:
-        return _state(child, now)
+        return state_body(_load(child, now))
     except DatabaseError:
         logger.warning("education.ale unavailable")  # exception type only (ADR-025)
-        return {k: v for k, v in _fallback("UNAVAILABLE").items() if k != "recommendation"}
+        return without_recommendation(fallback("UNAVAILABLE"))
 
 
-def choose(skills: list[dict], objectives: Sequence[str]) -> dict:
-    """Pure: the recommendation among `objectives` from an `ale.v0` skill list."""
-    # Imported here: question_studio depends on education, never the other way at import time.
-    from apps.question_studio.adaptive import target_for
-
-    by_code = {s["objective"]: s for s in skills}
-    offered = [by_code[code] for code in dict.fromkeys(objectives) if code in by_code]
-    weights = director.need_weights([(s["objective"], s["status"]) for s in offered])
-    reachable = [s for s in offered if s["status"] != SkillStatus.LOCKED]
-    if not reachable:
-        return {
-            "objective": None,
-            "difficulty": FALLBACK_DIFFICULTY,
-            "hint": {"level": HINT_FIRST, "offerOpenly": False},
-            "reason": "NO_CANDIDATE",
-        }
-    order = {code: index for index, code in enumerate(dict.fromkeys(objectives))}
-    best = min(
-        reachable,
-        key=lambda s: (
-            -weights.get(s["objective"], (None, 0))[1],
-            not s["repeatedMistake"],
-            order[s["objective"]],
-        ),
-    )
-    if best["repeatedMistake"]:
-        reason = "REPEATED_MISTAKE"
-    elif best["objective"] in weights:
-        reason = "NEEDS_PRACTICE"
-    else:
-        reason = "KEEP_PRACTISING"
-    target = target_for(best["status"], relieved=best["repeatedMistake"])
-    return {
-        "objective": best["objective"],
-        "difficulty": target.difficulty,
-        "hint": hint_level(best["errorPattern"], best["recentSupport"], best["repeatedMistake"]),
-        "reason": reason,
-    }
-
-
-def recommend(child, objectives: Sequence[str], *, now: datetime | None = None) -> dict:
-    """The learner state plus a recommendation among `objectives` (objective codes, in the
-    caller's preferred order; provisional candidate shape until NGE contract v0)."""
-    objectives = [code for code in objectives if isinstance(code, str) and code]
+def recommend(
+    child,
+    request,
+    *,
+    now: datetime | None = None,
+    mechanic_resolver: Callable[[Sequence[str]], Mapping] | None = None,
+) -> dict:
+    """The learner state plus `recommendation` for `request`
+    (`{"objectives": [codes], "mechanics": ["<family>:<kind>"]}`)."""
+    objectives, mechanic_ids = normalize_request(request)
     reason = _gate(child)
     if reason is not None:
-        return _fallback(reason, objectives)
+        adaptive = False if reason == "ADAPTIVE_OFF" else None
+        return fallback(reason, objectives, adaptive=adaptive)
     try:
-        state = _state(child, now)
+        body = state_body(_load(child, now))
     except DatabaseError:
         logger.warning("education.ale unavailable")
-        return _fallback("UNAVAILABLE", objectives)
-    return {**state, "recommendation": choose(state["skills"], objectives)}
+        return fallback("UNAVAILABLE", objectives)
+    resolved = (mechanic_resolver or resolve_mechanics)(mechanic_ids)
+    return {**body, "recommendation": choose(body["skills"], objectives, resolved)}
