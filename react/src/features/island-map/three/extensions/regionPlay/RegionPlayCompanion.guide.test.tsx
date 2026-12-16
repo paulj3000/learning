@@ -120,7 +120,7 @@ describe('next-activity guidance (GitHub #221)', () => {
   it("marks the next puzzle's entity, without a pulse for the first mark, and clears it on unmount", async () => {
     expect(expected).not.toBeNull();
     apis.set(CHILD, fakeApi());
-    const guide = { setTarget: vi.fn(), pulse: vi.fn() };
+    const guide = { setTarget: vi.fn(), pulse: vi.fn(), preference: 'default' as const };
     const view = render(<RegionPlayCompanion {...props({ guide })} />);
     await waitFor(() => expect(guide.setTarget).toHaveBeenCalledWith(expected));
     expect(guide.pulse).not.toHaveBeenCalled();

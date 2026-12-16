@@ -256,6 +256,37 @@ describe.each([
     expect(federated).toEqual(new Set([provider]));
   });
 
+  it('puts no private bucket behind a CDN: the site bucket is the only S3 origin (D10)', () => {
+    // Game assets are delivered by Django (`/api/v1/asset-files/`, uncached at the edge);
+    // child photos and child speech are per-family data. None of their buckets is ever an origin.
+    const privateBuckets = /lai-(assets|child-photos|speech)-/;
+    let distributions = 0;
+    for (const { template, region, name } of stacks) {
+      const buckets = template.findResources('AWS::S3::Bucket');
+      for (const resource of Object.values(
+        template.findResources('AWS::CloudFront::Distribution'),
+      )) {
+        distributions += 1;
+        const origins = resource.Properties.DistributionConfig.Origins as Array<{
+          DomainName: Json;
+        }>;
+        for (const origin of origins) {
+          const domain = resolve(origin.DomainName, region);
+          expect(JSON.stringify(domain), name).not.toMatch(privateBuckets);
+          const getAtt = (domain as { 'Fn::GetAtt'?: [string, string] })['Fn::GetAtt'];
+          if (getAtt) {
+            const bucket = buckets[getAtt[0]];
+            expect(bucket, `${name} origin ${getAtt[0]}`).toBeDefined();
+            expect(JSON.stringify(resolve(bucket.Properties?.BucketName, region))).not.toMatch(
+              privateBuckets,
+            );
+          }
+        }
+      }
+    }
+    expect(distributions).toBe(1);
+  });
+
   it('keeps every physical name unique across the app', () => {
     for (const property of Object.keys(NAMED) as Array<keyof typeof NAMED>) {
       const all = createdList(stacks, property);

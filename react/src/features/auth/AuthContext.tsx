@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { notePrincipal } from '../../api/principalCaches';
 import { cognitoAuth, isCognitoConfigured } from '../../lib/cognito';
 import { TimeoutError, withTimeout } from '../../lib/withTimeout';
 import { AUTH_CHECK_TIMEOUT_MS } from './authNoticeCopy';
 import { isReauthenticating, onReauthenticationEnd } from './recentSignIn/recentSignIn';
+import { bypassUnsavedWorkWarnings, rearmUnsavedWorkWarnings } from '../portal/exit/unsavedWork';
 import { onSessionExpired, rearmSessionExpiry } from '../../api/sessionExpiry';
 
 /**
@@ -93,11 +95,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         'Reading the Cognito session',
       );
       if (current !== generation.current) return;
+      // Another parent on this device: drop every cached answer before any screen reads it
+      // (LAI-AUTH-06, defence in depth; the server already scopes every answer).
+      notePrincipal('parent', user.userId);
       setUserId(user.userId);
       const groups = tokens?.idClaims?.['cognito:groups'];
       const access = adminAccessFromGroups(groups);
       setIsAdmin(access.isAdmin);
       setIsSuperuser(access.isSuperuser);
+      // LAI-NAV-16g: signed in, so the unsaved-work guards are on again (LAI 12 B3).
+      rearmUnsavedWorkWarnings();
       setSessionExpired(false);
       rearmSessionExpiry();
       setStatus('authenticated');
@@ -107,6 +114,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus('unavailable');
         return;
       }
+      // LAI-NAV-16g: signed out or expired: no unsaved-work warning may hold the redirect.
+      bypassUnsavedWorkWarnings();
+      notePrincipal('parent', null);
       setUserId(null);
       setIsAdmin(false);
       setIsSuperuser(false);
@@ -134,6 +144,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // does not use up the once-per-session signal, so a later real expiry is still handled.
     const stopExpiry = onSessionExpired(() => {
       if (isReauthenticating() || statusRef.current !== 'authenticated') return false;
+      // LAI-NAV-16g: first, so no unsaved-work warning or held Back can delay the expiry redirect.
+      bypassUnsavedWorkWarnings();
       setSessionExpired(true);
       void signOut();
       return true;
@@ -146,8 +158,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function signOut(): Promise<void> {
-    if (isCognitoConfigured) await cognitoAuth().signOut();
-    await refresh();
+    // Before anything else, so no unsaved-work warning can hold or delay leaving (LAI 08, B3).
+    bypassUnsavedWorkWarnings();
+    try {
+      if (isCognitoConfigured) await cognitoAuth().signOut();
+    } finally {
+      // LAI 12 B3 (b): always re-read the session. If Cognito's sign-out failed and the parent is
+      // still signed in, the read re-arms the guards, so unsaved work is never left unprotected.
+      await refresh();
+    }
   }
 
   return (

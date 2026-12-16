@@ -1,5 +1,6 @@
 """Settings common to every environment. No secrets and no environment-specific behaviour."""
 
+import json
 import os
 import re
 import sys
@@ -16,6 +17,9 @@ if PROCESSING_DIR.is_dir() and str(PROCESSING_DIR) not in sys.path:
     sys.path.append(str(PROCESSING_DIR))
 # The versioned content export and its schema (LAI-0302); the catalog imports from here.
 CONTENT_DIR = BASE_DIR.parent / "content"
+# Archived licence evidence (owner decision D-H1): `licenceEvidenceArchive` must name a file here.
+# The Django image copies it (lai/Dockerfile) so the publish gate can check it where staff publish.
+LAI_LICENCE_EVIDENCE_DIR = BASE_DIR.parent / "docs" / "assets" / "licence-evidence"
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -151,9 +155,22 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
-    # Only the game launch routes declare a throttle (LAI-ANDROID-API-001); 429 `throttled`.
-    "DEFAULT_THROTTLE_RATES": {"game_launch": os.environ.get("LAI_GAME_LAUNCH_RATE", "30/min")},
+    # Only the game launch and child sign-in routes declare a throttle; 429 `throttled`.
+    "DEFAULT_THROTTLE_RATES": {
+        "game_launch": os.environ.get("LAI_GAME_LAUNCH_RATE", "30/min"),
+        "child_sign_in": os.environ.get("LAI_CHILD_SIGN_IN_RATE", "20/min"),
+        "child_account": os.environ.get("LAI_CHILD_ACCOUNT_RATE", "30/min"),
+        # GET child-auth/session/ runs on every page load; its own scope, so reading the session
+        # never spends the sign-in budget (LAI-09 review of #506).
+        "child_session_read": os.environ.get("LAI_CHILD_SESSION_READ_RATE", "120/min"),
+    },
+    # How many trusted proxies add to `X-Forwarded-For` (DRF `get_ident`, used for per-address
+    # limits). 0 means the connection's own address, so a client cannot choose its address with
+    # a header. Set it to the load balancer chain when deployed (ADR-075 risk R8).
+    "NUM_PROXIES": int(os.environ.get("LAI_NUM_PROXIES", "0")),
 }
+if not 0 <= REST_FRAMEWORK["NUM_PROXIES"] <= 5:
+    raise ImproperlyConfigured("LAI_NUM_PROXIES must be between 0 and 5.")
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
@@ -337,6 +354,53 @@ def env_list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
 
 
+def env_int(name: str, default: int) -> int:
+    """An integer from the environment; unset or blank gives the default, anything else that is
+    not a whole number fails closed."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be an integer.") from None
+
+
+def env_model_routes(name: str) -> dict[str, list]:
+    """`LAI_AI_MODEL_ROUTES` as JSON: `{"route": ["provider:model-id", ...]}` (an entry may also
+    be `{"provider": ..., "model_id": ...}`). Unset or blank is `{}`; a value of any other shape
+    fails closed. Which providers and models a route may name is checked per turn
+    (`apps/ai/providers/routing.py`), exactly as for a value set in Python."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return {}
+    try:
+        routes = json.loads(raw)
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be a JSON object.") from None
+
+    def entry_ok(entry) -> bool:
+        if isinstance(entry, str):
+            return bool(entry.strip())
+        return (
+            isinstance(entry, dict)
+            and set(entry) <= {"provider", "model_id"}
+            and all(isinstance(value, str) for value in entry.values())
+        )
+
+    if not isinstance(routes, dict) or not all(
+        isinstance(route, str)
+        and route.strip()
+        and isinstance(entries, list)
+        and all(entry_ok(entry) for entry in entries)
+        for route, entries in routes.items()
+    ):
+        raise ImproperlyConfigured(
+            f'{name} must map route names to lists of "provider:model-id" entries.'
+        )
+    return routes
+
+
 # --- AI companion and tutor (Phase 7, LAI-0701 to 0704; docs/AI_SERVICE.md) ------------------
 # `fake` answers locally with no network; `bedrock` calls Amazon Bedrock Converse with the
 # Guardrail; `disabled` serves authored fallback content only. Credentials are never settings:
@@ -384,11 +448,51 @@ LAI_AI_PRICE_TABLE_VERSION = os.environ.get("LAI_AI_PRICE_TABLE_VERSION", "").st
 # (co-op, formerly on Amplify sessions) and story scenes (no Django story catalog yet) still
 # need it. Turning it off is an owner decision, not part of the Amplify removal (AMP-05).
 LAI_AI_ALLOW_CLIENT_AUTHORED = env_bool("LAI_AI_ALLOW_CLIENT_AUTHORED", True)
+# Per-route model routing and provider fallback (LAI-AI-16, docs/AI_PROVIDERS.md). All empty by
+# default: every route then uses LAI_AI_PROVIDER with LAI_AI_MODEL_ID, the providers a route may
+# name are [LAI_AI_PROVIDER] and the approved models are [LAI_AI_MODEL_ID]. Any other value is an
+# owner decision.
+LAI_AI_MODEL_ROUTES = env_model_routes("LAI_AI_MODEL_ROUTES")
+LAI_AI_ENABLED_PROVIDERS = env_list("LAI_AI_ENABLED_PROVIDERS")
+LAI_AI_APPROVED_MODEL_IDS = env_list("LAI_AI_APPROVED_MODEL_IDS")
+# AI Adventure Engine (LAI-AI-02, apps/ai/adventure/flags.py): off, no realm allowlisted, and no
+# model choice by default. Each realm is turned on deliberately (comma-separated realm ids).
+LAI_AI_ADVENTURE_ENGINE_ENABLED = env_bool("LAI_AI_ADVENTURE_ENGINE_ENABLED", False)
+LAI_AI_ADVENTURE_ENGINE_REALMS = env_list("LAI_AI_ADVENTURE_ENGINE_REALMS")
+LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE = env_bool("LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE", False)
+# The v2 pacing rule (LAI-AI-27, apps/ai/adventure/pacing.py). OD-11: off until it is validated
+# and separately approved by the owner.
+LAI_AI_ADVENTURE_PACING_ENABLED = env_bool("LAI_AI_ADVENTURE_PACING_ENABLED", False)
+# Director route variants in contract v3 (LAI-AI-06 slice D4, apps/game_sessions/route_variants.py).
+# OD-30: added now, behind this flag, off by default.
+LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED = env_bool("LAI_AI_ADVENTURE_ROUTE_VARIANTS_ENABLED", False)
+# Cost controls (LAI-AI-17, docs/AI_COST_CONTROLS.md, apps/ai/cost_settings.py, which holds the
+# same defaults and bounds and checks them again on every turn). Daily model-token budgets per
+# session and per child; the response cache stays OFF unless the owner turns it on; the circuit
+# breaker opens after LAI_AI_BREAKER_FAILURES provider failures (0 turns it off).
+LAI_AI_SESSION_TOKENS_PER_DAY = env_int("LAI_AI_SESSION_TOKENS_PER_DAY", 120_000)
+LAI_AI_CHILD_TOKENS_PER_DAY = env_int("LAI_AI_CHILD_TOKENS_PER_DAY", 400_000)
+LAI_AI_RESPONSE_CACHE_ENABLED = env_bool("LAI_AI_RESPONSE_CACHE_ENABLED", False)
+LAI_AI_RESPONSE_CACHE_TTL_SECONDS = env_int("LAI_AI_RESPONSE_CACHE_TTL_SECONDS", 3600)
+LAI_AI_RESPONSE_CACHE_MAX_ENTRIES = env_int("LAI_AI_RESPONSE_CACHE_MAX_ENTRIES", 2000)
+LAI_AI_BREAKER_FAILURES = env_int("LAI_AI_BREAKER_FAILURES", 5)
+LAI_AI_BREAKER_WINDOW_SECONDS = env_int("LAI_AI_BREAKER_WINDOW_SECONDS", 30)
+LAI_AI_BREAKER_OPEN_SECONDS = env_int("LAI_AI_BREAKER_OPEN_SECONDS", 30)
+# Total time budget per AI turn, in whole seconds (LAI-09, apps/ai/providers/deadline.py, which
+# holds the same default and bounds and checks them again on every turn). It bounds the SDK
+# timeouts times attempts and the fallback; it is not a hard wall-clock cancel.
+LAI_AI_TURN_BUDGET_SECONDS = env_int("LAI_AI_TURN_BUDGET_SECONDS", 40)
 
 # Content authoring (ADR-047-Q1, LAI-0818). Off: one administrator with the publish permission
 # may publish what they drafted. On: a version must be submitted and approved by a different
 # administrator. The owner decides; the code never turns it on.
 LAI_CONTENT_INDEPENDENT_APPROVAL = env_bool("LAI_CONTENT_INDEPENDENT_APPROVAL", False)
+
+# Adventure attempts (LAI-ADV-LIFECYCLE-01a, ADR-085). On: the three legacy start routes stop
+# opening a new attempt for a COMPLETED adventure and answer 409 `lifecycle_choice_required`, so
+# only the entry gate's Play Again replays. Off until the client entry gate (LAI-12) has merged,
+# because about twelve client callers still pre-start through those routes.
+LAI_LIFECYCLE_START_BACKSTOP = env_bool("LAI_LIFECYCLE_START_BACKSTOP", False)
 
 # NPC narration may be limited to dialogue nodes the child is eligible for, judged from Django
 # records (relationship, memory flags, world changes, quests). Off until Django holds NPC state
@@ -423,6 +527,16 @@ for _name, _low, _high in (
     ("LAI_AI_GLOBAL_TURNS_PER_DAY", 1, 1000000),
     ("LAI_AI_MAX_ATTEMPTS", 1, 3),
     ("LAI_AI_MAX_REQUEST_BYTES", 1024, 65536),
+    # Same bounds as apps/ai/cost_settings.BOUNDS (a test keeps the two in step).
+    ("LAI_AI_SESSION_TOKENS_PER_DAY", 1_000, 5_000_000),
+    ("LAI_AI_CHILD_TOKENS_PER_DAY", 1_000, 20_000_000),
+    ("LAI_AI_RESPONSE_CACHE_TTL_SECONDS", 1, 86_400),
+    ("LAI_AI_RESPONSE_CACHE_MAX_ENTRIES", 1, 100_000),
+    ("LAI_AI_BREAKER_FAILURES", 0, 1_000),
+    ("LAI_AI_BREAKER_WINDOW_SECONDS", 1, 3_600),
+    ("LAI_AI_BREAKER_OPEN_SECONDS", 1, 3_600),
+    # Same bounds as apps/ai/providers/deadline.BOUNDS (a test keeps the two in step).
+    ("LAI_AI_TURN_BUDGET_SECONDS", 5, 120),
 ):
     if not _low <= globals()[_name] <= _high:
         raise ImproperlyConfigured(f"{_name} must be between {_low} and {_high}.")
@@ -507,6 +621,88 @@ if not (LAI_GAME_ENTRY_URL.startswith("/") or LAI_GAME_ENTRY_URL.startswith("htt
     raise ImproperlyConfigured("LAI_GAME_ENTRY_URL must be a path or an https URL.")
 if any(not origin.startswith("https://") for origin in LAI_GAME_ALLOWED_ORIGINS):
     raise ImproperlyConfigured("LAI_GAME_ALLOWED_ORIGINS must list https origins only.")
+
+
+# --- Independent child sign-in (LAI-AUTH-02 to 07, ADR-075) ------------------------------------
+# docs/platform/FAMILY_CHILD_AUTHENTICATION.md. Read by `apps.users.child_auth` and
+# `apps.users.child_session`. Session expiry is a security control, never a play-time limit
+# (ADR-053): a remembered device reopens an expired child session without interrupting play.
+def _bounded_seconds(name: str, default: int, low: int, high: int) -> int:
+    value = int(os.environ.get(name, str(default)))
+    if not low <= value <= high:
+        raise ImproperlyConfigured(f"{name} must be between {low} and {high}.")
+    return value
+
+
+LAI_CHILD_SESSION_IDLE_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SESSION_IDLE_SECONDS", 2 * 3600, 900, 4 * 3600
+)
+LAI_CHILD_SESSION_MAX_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SESSION_MAX_SECONDS", 12 * 3600, 3600, 86400
+)
+# "Remember me": how long a remembered device may reopen a child's session without a password.
+LAI_CHILD_DEVICE_REMEMBER_SECONDS = _bounded_seconds(
+    "LAI_CHILD_DEVICE_REMEMBER_SECONDS", 30 * 86400, 86400, 90 * 86400
+)
+# A child-pool token is exchanged for a session only right after the child signed in.
+LAI_CHILD_SIGN_IN_MAX_AGE_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SIGN_IN_MAX_AGE_SECONDS", 300, 60, 900
+)
+if LAI_CHILD_SESSION_IDLE_SECONDS > LAI_CHILD_SESSION_MAX_SECONDS:
+    raise ImproperlyConfigured(
+        "LAI_CHILD_SESSION_IDLE_SECONDS must not exceed LAI_CHILD_SESSION_MAX_SECONDS."
+    )
+LAI_CHILD_SESSION_COOKIE_NAME = "lai_child_session"
+LAI_CHILD_SESSION_COOKIE_PATH = "/api/v1/"
+LAI_CHILD_DEVICE_COOKIE_NAME = "lai_child_device"
+LAI_CHILD_DEVICE_COOKIE_PATH = "/api/v1/child-auth/"
+LAI_CHILD_COOKIE_SECURE = env_bool("LAI_CHILD_COOKIE_SECURE", True)
+# The site's own origin when the API sees another host (CloudFront forwards the API host, so
+# `Origin: https://<site>` differs from `Host`). Exact https origins only; the request's own
+# scheme and host are always accepted.
+LAI_CHILD_ALLOWED_ORIGINS = env_list("LAI_CHILD_ALLOWED_ORIGINS")
+if any(not origin.startswith("https://") for origin in LAI_CHILD_ALLOWED_ORIGINS):
+    raise ImproperlyConfigured("LAI_CHILD_ALLOWED_ORIGINS must list https origins only.")
+# The child Cognito pool (ADR-075): separate from the parent pool, username-only, no public
+# sign-up. Same region as the parent pool. Children sign in through Django only (OD-10): the
+# one app client allows `ADMIN_USER_PASSWORD_AUTH` and nothing a browser can use. No defaults:
+# with the pool or client empty, child sign-in is refused (fail closed).
+COGNITO_CHILD_USER_POOL_ID = os.environ.get("COGNITO_CHILD_USER_POOL_ID", "").strip()
+COGNITO_CHILD_CLIENT_ID = os.environ.get("COGNITO_CHILD_CLIENT_ID", "").strip()
+# Shared sign-in limits (OD-10, `apps.users.rate_limits`, in PostgreSQL so every process
+# agrees). Failures per login name lock that name for the rest of the window (a parent's new
+# password lifts it); attempts per client address limit guessing across many names.
+LAI_CHILD_SIGN_IN_MAX_FAILURES = int(os.environ.get("LAI_CHILD_SIGN_IN_MAX_FAILURES", "10"))
+LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SIGN_IN_FAILURE_WINDOW_SECONDS", 900, 60, 86400
+)
+LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS = int(os.environ.get("LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS", "50"))
+LAI_CHILD_SIGN_IN_ADDRESS_WINDOW_SECONDS = _bounded_seconds(
+    "LAI_CHILD_SIGN_IN_ADDRESS_WINDOW_SECONDS", 900, 60, 86400
+)
+if not 3 <= LAI_CHILD_SIGN_IN_MAX_FAILURES <= 50:
+    raise ImproperlyConfigured("LAI_CHILD_SIGN_IN_MAX_FAILURES must be between 3 and 50.")
+if not 10 <= LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS <= 1000:
+    raise ImproperlyConfigured("LAI_CHILD_SIGN_IN_ADDRESS_ATTEMPTS must be between 10 and 1000.")
+# "That username is already taken" answers one parent may get per day: names are unique across
+# every family, so the answer says a name exists somewhere; the cap stops it being a directory.
+LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY = int(
+    os.environ.get("LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY", "20")
+)
+if not 5 <= LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY <= 100:
+    raise ImproperlyConfigured("LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY must be between 5 and 100.")
+# Who creates and manages child-pool users: `cognito` (the admin API, production), `fake`
+# (in memory, local development and tests), or `disabled` (every provisioning call refused).
+LAI_CHILD_IDENTITY_PROVIDER = os.environ.get("LAI_CHILD_IDENTITY_PROVIDER", "disabled").strip()
+if LAI_CHILD_IDENTITY_PROVIDER not in {"cognito", "fake", "disabled"}:
+    raise ImproperlyConfigured("LAI_CHILD_IDENTITY_PROVIDER must be cognito, fake or disabled.")
+# The approved consent text for independent child sign-in (gate G9, LAI-0308). Empty means no
+# text is approved: no parent can consent, so no child can sign in (fails closed).
+LAI_CHILD_SIGN_IN_CONSENT_VERSION = os.environ.get("LAI_CHILD_SIGN_IN_CONSENT_VERSION", "").strip()
+# Consent text versions the owner and legal review have approved (OD-2). Production refuses any
+# other `LAI_CHILD_SIGN_IN_CONSENT_VERSION`, so real child sign-in cannot be switched on by
+# configuration alone: adding a version here is a reviewed code change. Empty until approved.
+LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS: tuple[str, ...] = ()
 
 
 # --- AI Question Studio (Phase 28, ADR-046, docs/AI_QUESTION_STUDIO.md) -----------------------

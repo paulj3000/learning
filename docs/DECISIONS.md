@@ -59,14 +59,14 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-033 | One Django backbone: Treasure Rush runs on the canonical catalog and progress models; play-region layouts are seed-authored until LAI-0805 | Accepted | Integration (POST-MERGE-03) | Items 3 and 4 amended by ADR-047 (2026-11-01): the export is the initial and migration path, not the only one; challenge specs and region copy become admin-authorable; layout stays seed-authored |
 | ADR-034 | Django Admin is enabled with local staff sign-in, separate from Cognito; it ships as a gunicorn and WhiteNoise container | Accepted | Main line (LAI-0404) | Amends ADR-024 A4 for Django Admin only; resolves TR-D5 |
 | ADR-035 | The shared asset library versions binaries on the canonical ContentAsset identity, with private storage and signed delivery | Accepted | Feature branch (LAI-2200) | Accepted 2026-10-25. Amends ADR-034 item 3 (Django permissions and groups); builds on ADR-030 and ADR-033. Amended by AM-10 (staff-only admin preview route) |
-| ADR-036 | Native Android uses the Django API with Cognito bearer tokens; the game-only WebView uses a ticket-redeemed, child- and region-scoped game session cookie | Proposed | Feature branch (LAI-ANDROID-API-001) | Implemented 2026-10-25 at the Django API boundary; owner acceptance pending. Builds on ADR-024 and ADR-033; does not change ADR-034 |
+| ADR-036 | Native Android uses the Django API with Cognito bearer tokens; the game-only WebView uses a ticket-redeemed, child- and region-scoped game session cookie | Accepted (owner 2026-11-29, ADR-075 OD-4) | Feature branch (LAI-ANDROID-API-001) | Implemented 2026-10-25 at the Django API boundary; owner acceptance pending. Builds on ADR-024 and ADR-033; does not change ADR-034 |
 | ADR-037 | The Django backend is released to one EC2 instance per environment from GitHub Actions through ECR and SSM, with GitHub OIDC and no stored AWS keys | Accepted | Feature branch (feature/aws-ec2-auto-deployment) | Owner-directed 2026-10-30 (LAI-1003, LAI-1004, LAI-1006). Repository side only: provisioning and every deploy stay owner-approved (ADR-019 G1, G7). Prod on EC2 is the initial step; ECS Fargate (LAI-1007) stays the production candidate |
 | ADR-038 | Environment-selectable API authentication: Cognito in AWS, local Django sign-in for development, one Django user and authorization model | Superseded by ADR-040 | Main line (merged 2026-10-31, `beebb6a`) | Superseded 2026-10-31 by ADR-040 (LAI-AUTH-ROLLBACK, owner-directed). Owner-directed 2026-10-30 (LAI-AUTH-DUAL). Amends ADR-024 Accepted items 1 and 2 for `AUTH_PROVIDER=django` only; builds on ADR-034 (the admin session stays separate). AWS environments are unchanged |
 | ADR-039 | Django is the authority for parent and child profiles in every build with the Django API; read-only audited Django Admin inspection | Accepted | Main line (merged 2026-10-31) | Owner-directed 2026-10-31 (LAI-CHILD-001). Amends ADR-034 and ADR-024 A4 for read-only, permission-gated, audited profile inspection in Django Admin only. Hard deletion stays blocked by LAI-0209. No production data is moved |
 | ADR-040 | Cognito is the sole authentication provider for application users in every environment; Django authorizes, and native Django authentication serves Django Admin staff only | Accepted | Main line (LAI-AUTH-ROLLBACK) | Owner-directed 2026-10-31. Supersedes ADR-038; restores ADR-024 items 1 and 2 everywhere; keeps ADR-034 (Django Admin) and ADR-039 (Django profile authority) |
 | ADR-041 | Islands, Places and 3D Areas: one optional 3D Area per Place, and Adventures launched from objects in it | Accepted | Feature branch (LAI-0806) | Owner-approved decisions A to E, 2026-10-31. Builds on ADR-032 and ADR-033; leaves LAI-0805 (spatial layout administration) open |
 | ADR-042 | Game assets and child photos use separate private S3 buckets; Django's child profile subsystem owns the photo bucket and the asset library owns the asset bucket | Accepted | Feature branch (LAI-0904) | Owner-accepted 2026-10-31 for code and infrastructure definitions only; no deployment, migration or deletion approved. Amended 2026-11-01: Django is the control plane for both buckets; asset mutations through Django APIs, blocked until LAI-0209 (AM-14 to AM-16). Builds on ADR-035 (asset storage) and ADR-039 (Django profile authority) |
-| ADR-043 | Sensitive actions require a recent interactive Cognito sign-in, proven by the verified token's `auth_time`, a per-session anchor and a Cognito `GetUser` revocation check | Proposed | Feature branch (LAI-0209) | Asset-mutation scope retired 2026-11-02 by ADR-045 (child deletion remains). Implemented and unit-tested 2026-11-01 on `feature/lai-0209-recent-auth`; owner acceptance and the live Cognito gate pending. Specifies ADR-024 A3; lifts the `SensitiveActionBlocked` block on child deletion (LAI-0602) and asset mutations (ADR-042 item 2) |
+| ADR-043 | Sensitive actions require a recent interactive Cognito sign-in, proven by the verified token's `auth_time`, a per-session anchor and a Cognito `GetUser` revocation check | Accepted (owner 2026-11-29, ADR-075 OD-4; the live Cognito gate is still pending) | Feature branch (LAI-0209) | Asset-mutation scope retired 2026-11-02 by ADR-045 (child deletion remains). Implemented and unit-tested 2026-11-01 on `feature/lai-0209-recent-auth`; owner acceptance and the live Cognito gate pending. Specifies ADR-024 A3; lifts the `SensitiveActionBlocked` block on child deletion (LAI-0602) and asset mutations (ADR-042 item 2) |
 | ADR-044 | Django serves Chatty's companion and tutor turns through Bedrock Converse with a child-safety Guardrail | Accepted | Feature branch (features/ai) | Owner-directed 2026-11-01 (Phase 7 brief: LAI-0306, LAI-0701 to LAI-0704). Accepts ADR-019 sub-decision 9 for code and infrastructure definitions only; live Bedrock, Guardrail deployment and the React cutover stay gated (LAI-0705, LAI-0706, G7) |
 | ADR-045 | Django Admin owns staff asset authoring and lifecycle; React owns gameplay and parent screens and only consumes published assets; no React staff asset manager or administrator asset API | Accepted | Feature branch `feature/asset-manager` (AM-13, AM-17) | Owner-directed 2026-11-02 (development only; no deployment, AWS or browser acceptance). Supersedes ADR-042 amendment items 2 and 3 for assets and AM-14, AM-15; narrows ADR-043 scope; builds on ADR-035 and ADR-040 |
 | ADR-046 | AI Question Studio is a staff-only Django app that drafts questions through the ADR-044 model client and serves published questions through the existing challenge and grading path | Accepted | Feature branch (features/studio) | Owner brief 2026-11-02 (Phase 28); accepted the same day ("proceed as proposed"). Builds on ADR-019, ADR-033, ADR-034, ADR-044. Not deployed |
@@ -98,15 +98,16 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-072 | Engineering governance: CLAUDE.md and AGENTS.md are the agent entry points, docs/engineering and docs/adventures hold the standards, and multi-agent work stays owner-gated | Accepted | `feature/engineering-standards` | Accepted 2026-11-18 |
 | ADR-073 | The Heart of Firepeak is a new Place with one seven-zone 3D Area, built from generic multi-instance puzzle kinds | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/firepeak-volcano-adventure` (FPV-02), on `main` since PR #44 | Renumbered from ADR-070 by owner decision 2026-11-19 (collision with the GLB optimization policy). Heading and row on `main`, so no reservation is needed. Validated against `main` `1b0a50a3` with one amendment (hazards moved to the engine bridge). Gameplay owner acceptance is separate: FPV-24, pending |
 | ADR-074 | Environmental image assets and materials in the Asset Library (contract env-assets/1) | Accepted (architecture; owner approval D-1 2026-11-28, interface agreed with LAI 04 2026-11-28, effective when the owner merges PR #116) | `feature/environmental-image-assets` (LAI 07, PR #116; Trello #273) | Reserved by PR #117 (merged); this row replaces the `Reserved` row. Detail and contract: `docs/ENVIRONMENT_ASSETS.md` |
-| ADR-075 | Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child | Reserved | `feature/family-child-authentication` (LAI 08, Trello #97, #98) | Development direction approved by the owner on 2026-11-27; the decision text (now `ADR-NNN` on that branch) lands with its pull request. 074 went to LAI 07 (PR #117) |
+| ADR-075 | Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child | Accepted (owner 2026-11-29, OD-1 to OD-15; development only: pool creation, production and consent text need separate approval) | `feature/LAI-08-child-signin-v2` (LAI 08; replaces PR #119 on main `ec2c2198`, Trello #97, #98) | Reserved on `main` by #120 (074 went to LAI 07, #117). #119's commits merged onto current main with the lifecycle and navigation routes reconciled (2026-12-16). Not merged, not deployed; off by default (`LAI_CHILD_IDENTITY_PROVIDER=disabled`, no consent text: G9 open) |
 | ADR-076 | Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only | Proposed | `feature/TR2-06-gameplay-submissions` (LAI 06, PR #145, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-4 (2026-11-28, recorded on PR #138). Reserved by PR #142 (merged); this row replaces the `Reserved` row. Spec: `docs/scoring/INTERACTIVE_LEARNING.md` 2.4 |
 | ADR-077 | Per-child platforming setting (Relaxed, Standard, Challenge), parent-owned and independent of age band and mastery | Proposed | `feature/TR2-06-platforming-settings` (LAI 06, PR #148, GitHub #135, Trello TR2-06 #292) | Treasure Rush 2.0 Phase 1, owner decision O-3 (2026-11-28, recorded on PR #138). Engine side ER-06 (LAI 04, #134). Reserved by PR #142 (merged); this row replaces the `Reserved` row. Spec: `docs/scoring/INTERACTIVE_LEARNING.md` 2.5 |
 | ADR-078 | Scripted telegraphed movers (rolling logs, barrels) on the engine bridge without a physics library: amends ADR-059's exclusion for kinematic, deterministic movers only (swings and vines stay excluded) | Proposed | `feature/TR2-ER03-rolling-movers` (LAI 04, Treasure Rush 2.0 ER-03, GitHub #134, Trello #287) | Treasure Rush 2.0 Phase 1, owner decision O-6 (2026-11-28, recorded on PR #138) approved the direction. Reserved 2026-11-28 by LAI 04; this row replaces the `Reserved` row. ADR-076 and ADR-077 are LAI 06's. Spec: `docs/engineering/game-engine/rolling-movers.md`. Not merged here |
 | ADR-080 | North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3` with stale text corrected (amendment). Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
 | ADR-081 | Seasonal events are Django content in their own app; availability never removes progress | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3`; the amendment records the UTC date boundary (owner decision open) and server-side gating. Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
-| ADR-082 | The Educational Mechanics Library is the declared `PuzzleRules` registry: mechanic kinds are `PuzzleKind` values, descriptors sit beside the graders, and a config is an `AreaPuzzle` revision body | Proposed | `docs/EML-ADR-082-084` (LAI 01, EML epic #332; EML-02, EML-03, EML-05) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Sources: EML-01 section 10 (PR #340), EML-19 draft A (PR #339) |
+| ADR-082 | The Educational Mechanics Library is the declared `PuzzleRules` registry: mechanic kinds are `PuzzleKind` values, descriptors sit beside the graders, and a config is an `AreaPuzzle` revision body | Accepted (owner decision OD-31, 2026-12-13, `docs/engineering/owner-decisions-2026-12-12-four-engine.md` on branch `claude/happy-hopper-nfj7c3` at `7f2d8eb4`) | `docs/EML-ADR-082-084` (LAI 01, EML epic #332; EML-02, EML-03, EML-05) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Accepted by OD-31; each ADR's code still lands in its own Phase 1 pull request (OD-31 authorizes #342, EML-02, to merge once it passes peer review and CI at a recorded head). ADR-083 and ADR-084 stay Proposed. Sources: EML-01 section 10 (PR #340), EML-19 draft A (PR #339) |
 | ADR-083 | The mechanic runtime is an engine capability: a pure TypeScript adapter in `game/`, React as host only, and standard `mechanic.*` events added to `lai.gameplay-event` v1 that never carry correctness | Proposed | `docs/EML-ADR-082-084` (LAI 01 registers; LAI 04 owns the engine side, EML-20) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Sources: EML-19 drafts B and C (PR #339). Engine work deferred by the manager until Phase 1 lands |
 | ADR-084 | Puzzle submission idempotency and answer secrecy: a nullable client attempt id replays a retried submission, the server records the served variant and hint count, and each kind declares the answer fields it withholds | Proposed | `docs/EML-ADR-082-084` (LAI 01, EML-04; LAI 06 consulted) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Source: EML-19 draft D (PR #339), EML-01 Q3 to Q5. Includes a database migration (owner D4) |
+| ADR-085 | Adventure attempts: one open attempt per child and adventure; Start Over abandons and keeps the attempt, Play Again keeps every completion, and permanent progress is per child, never per attempt | Proposed | `feature/LAI-ADV-LIFECYCLE-01a-backend` (LAI-09 for LAI-ADV-LIFECYCLE-01; LAI-12 entry and navigation, LAI-11 checkpoints and scene restore, LAI-15 integration) | Owner directive 2026-12-14 (LAI-ADV-LIFECYCLE-01, Trello 6ASLHv4W). Number checked free on `main` `dfdbbb4c`, all remote branches and open pull requests. Includes one additive migration (`game_sessions` 0011). Not accepted |
 
 ## ADR-001: Parent-owned accounts
 
@@ -1273,6 +1274,10 @@ sub-decisions 1 to 3 for identity. Settled before any migration was applied, bec
    unique, non-blank, and immutable (enforced in `save()` and by a check constraint).
 3. *Child player identity*: `users.ChildProfile`, owned by exactly one parent. A child has no
    email, password, Cognito identity, or Django login. Children never authenticate.
+   *Amended by ADR-075 (accepted by the owner 2026-11-29):* a child may have their own
+   parent-managed sign-in in a separate child Cognito pool, checked by Django on the server and
+   mapped to the profile by `(issuer, sub)` in `ChildCredential`. The child is still not a Django
+   user and never a `ParentAccount`.
 
 **Option chosen: A, one model.** `ParentAccount` (an `AbstractBaseUser`) is the user model. Option B
 (a user model plus a separate `ParentAccount` one-to-one) was rejected: it adds a table and a join
@@ -2761,8 +2766,9 @@ image has no Node build step. No dependency was added. Detail: `docs/ASSET_LIBRA
 
 ## ADR-036: Native Android uses the Django API with Cognito bearer tokens; the game-only WebView uses a ticket-redeemed, child- and region-scoped game session cookie
 
-Status: Proposed 2026-10-25. Implemented on `feature/android-api-foundation` for
-LAI-ANDROID-API-001, at the Django API boundary only. Owner acceptance is pending. Detail:
+Status: **Accepted by the owner 2026-11-29** (OD-4 of ADR-075). Proposed 2026-10-25 and
+implemented on `feature/android-api-foundation` for LAI-ANDROID-API-001, at the Django API boundary
+only. Detail:
 `docs/android/ANDROID_API_CONTRACT.md`, `docs/android/ANDROID_AUTH_FLOW.md`,
 `docs/android/ANDROID_GAME_LAUNCH.md`.
 
@@ -3211,8 +3217,9 @@ fetch).
 
 ## ADR-043: Sensitive actions require a recent interactive Cognito sign-in, proven by the verified token's `auth_time`, a per-session anchor and a Cognito `GetUser` revocation check
 
-Status: **Proposed.** Implemented and unit-tested on `feature/lai-0209-recent-auth` (2026-11-01);
-owner acceptance, the live Cognito gate and browser verification are pending. Nothing deployed;
+Status: **Accepted by the owner 2026-11-29** (OD-4 of ADR-075). Implemented and unit-tested on
+`feature/lai-0209-recent-auth` (2026-11-01); the live Cognito gate and browser verification are
+still pending. Nothing deployed;
 no Cognito resource or setting changed. Specification: `docs/platform/RECENT_SIGN_IN.md`.
 
 **Context.** ADR-024 A3 required recent authentication plus a revocation-aware check, failing
@@ -4864,6 +4871,102 @@ family. Runtimes (Three.js now, possibly a Unity adapter later) read the same pl
 LAI 04 owns rendering, the scene fields and the client parser for material entries. LAI 01 owns
 the Treasure Rush pilot.
 
+## ADR-075: Independent child sign-in is the primary model: each child has their own parent-managed sign-in in a separate child Cognito pool, exchanged for a Django child session bound to one child
+
+Status: **Accepted by the owner (2026-11-29, OD-1 to OD-15)** for development (LAI 08, LAI-AUTH-01
+to 10, Trello #97 and #98 to #107, PR #119). Number reserved by the registry pull request #120,
+merged to `main` (074 went to LAI 07, #117). Not merged, not deployed; no Cognito resource created or
+changed. Creating the child pool, production provisioning and any live AWS change need separate
+owner authorization (OD-3), and real child accounts stay off in production until the consent text
+and the privacy requirements are approved (OD-2). Design, risks and the record of the owner's
+decisions: `docs/platform/FAMILY_CHILD_AUTHENTICATION.md`. Replaces this branch's earlier proposal
+(commit `5ed26189`) that made parent-led family login primary.
+
+**Context.** The owner decided (2026-11-27) that every child has their own login, created and
+controlled by their parent, and that parent-authenticated profile switching is not the primary
+mechanism. Before this decision children never authenticated (ADR-022), web gameplay ran on the
+parent's full-privilege bearer token behind an arithmetic `ParentGate`, and the only child-scoped
+credential was the Android WebView's game cookie (ADR-036). The parent pool uses email as its
+username attribute, which Cognito cannot change, and has public sign-up and email recovery.
+
+**Decision.**
+1. **Hierarchy.** `ParentAccount` owns each `ChildProfile`; a `ChildProfile` may have one live
+   `ChildCredential`. Enabling sign-in adds that row only: no profile is created, and child ids and
+   every progress record are unchanged. Parents keep administrative control; a child can never
+   change their own sign-in or grant themselves anything.
+2. **Two pools.** The parent pool is unchanged. Children are users of a separate child pool:
+   sign-in by a `preferred_username` alias (the login name), an opaque internal username, no email
+   or phone, `AllowAdminCreateUserOnly`, no self-service recovery, MFA off, token revocation on, the
+   shortest token lifetimes. Its one app client allows `ADMIN_USER_PASSWORD_AUTH` only. Only Django
+   administers it, with an IAM policy listing its nine admin actions on that pool.
+3. **Server-side sign-in (OD-10).** The child types their login name and password into the app,
+   which posts them to `POST /api/v1/child-auth/session/` (same-origin header required). Django
+   calls `AdminInitiateAuth` with its IAM role, verifies the returned access token with the ADR-024
+   checks against the child pool's issuer and client, revokes the refresh token and keeps only the
+   identity. No child-pool token ever reaches a browser, so a child cannot use Cognito's
+   self-service API to change their own password or delete their pool user (risk R1 closed).
+4. **Identity mapping.** A child is identified by `(issuer, sub)` from the verified token, plus an
+   internal `username` equal to the credential's opaque `provider_username`. Login names are never
+   identity keys and can change. A removed sign-in leaves a tombstone so a `sub` never maps to a
+   child again.
+5. **Shared rate limits (OD-10).** Attempts are counted in PostgreSQL (`AuthRateLimit`, HMAC keys),
+   shared by every process: a login name pauses after 10 failures in 15 minutes (a parent's new
+   password lifts it), a client address after 50 attempts in 15 minutes, and the child-auth and
+   management routes have shared DRF throttles (risks R2 and R3 closed). Cognito's paid threat
+   protection is not adopted; the comparison is in the design document.
+6. **The child session.** After every check (credential active, sign-in after the revocation line,
+   child and parent active, consent given) Django sets `lai_child_session` (opaque, SHA-256 stored,
+   HttpOnly, Secure, SameSite=Strict, `/api/v1/`; 12 h absolute, 2 h idle, OD-8).
+7. **Deny by default.** The child session is accepted only on a pinned allowlist of child gameplay
+   routes and methods, added by `ChildScopedMixin`, and only for its own child (a sibling or stranger
+   is the same 404). Every other route never reads it (401): account, child management, sign-in
+   management, consent, photos (OD-14), co-op (OD-15), launches, AI history, resets. Writes need an
+   HMAC CSRF header and a same-origin `Origin`, as ADR-036.
+8. **Parent control, Django as revocation authority.** The parent enables, renames, resets, pauses,
+   resumes, signs out everywhere, forgets remembered devices, turns "remember me" on or off and
+   removes the sign-in. Actions that grant or restore access need a recent parent sign-in (5
+   minutes, ADR-043, OD-5); protective ones (pause, sign out everywhere, forget a device, turn
+   "remember me" off, withdraw consent) take effect at once. Each moves `tokens_valid_after` and
+   revokes sessions and devices in PostgreSQL first; the pool follow-up is best effort, and a pool
+   deletion that could not finish is retried by `manage.py child_sign_in_maintenance`. Passwords
+   pass through Django to the pool only and are never stored, returned, logged or audited.
+9. **Remembered and shared devices (OD-8).** "Remember me" is off for every child until the parent
+   turns it on, and works only while it stays on. It sets a separate device cookie
+   (`/api/v1/child-auth/` only, 30 days, rotated on use) that reopens a session for that one child
+   after every check. Turning it off, a password reset, a pause, sign-out-everywhere, consent
+   withdrawal or removal ends every remembered device. One child per browser: a new child's sign-in
+   ends the previous child's session and device there.
+10. **Passwords and login names (OD-6, OD-7).** 8 to 64 characters, no composition rules, not
+    containing the login name, not on Django's common-password list (checked offline), password
+    managers supported. Login names: 4 to 20 of `a-z 0-9 . _ -`, not the nickname; no real name or
+    email is asked for. The minimum length is under review against NIST SP 800-63B-4 (design
+    document, section 6).
+11. **Consent fails closed (OD-2).** A narrow `ParentConsent` records consent to an approved text
+    version (`LAI_CHILD_SIGN_IN_CONSENT_VERSION`, empty by default). Production refuses any version
+    not listed in `LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS` (empty), so real child sign-in needs
+    a reviewed code change after owner and legal review. A draft text is in
+    `docs/platform/CHILD_SIGN_IN_CONSENT_DRAFT.md`; the consent design stays with LAI-0308 (G9).
+
+**Not part of this decision.** Mode A (parent-led family login, picker, PIN) stays deferred
+(OD-13). No restricted parent preview and no parent impersonation (OD-9). No public child profile,
+child messaging or contact with other adults; child photos stay parent-only with no facial
+recognition or biometric identification (OD-14).
+
+**Alternatives rejected.** Children in the parent pool (email usernames, public sign-up, and parent
+routes would have to exclude child tokens: default-allow). Child bearer tokens on every route (the
+same exclusion problem, no immediate revocation). Browser SRP sign-in followed by a token exchange
+(the first design of this ADR): the child held a pool token for minutes (R1). Cognito threat
+protection as the brute-force control (per-user cost, and a shared Django limiter does the job).
+Parent-authenticated family login with a picker and PIN as the primary mechanism (deferred).
+
+**Consequences.** Supersedes ADR-022's "children never authenticate" (amendment note there) and
+the "not decided" rows in `security-policy.md` section 5 and `architecture-rules.md` section 6.1
+(rewritten and approved, OD-11). Extends ADR-024 (a second, non-bearer credential) and reuses
+ADR-036's cookie pattern; depends on ADR-043 (both accepted 2026-11-29, OD-4). Adds one Cognito
+pool and one IAM policy (CDK defined opt-in, not deployed; G7). The arithmetic `ParentGate` is
+retired once the replacement controls are verified (OD-12; follow-up, not on this branch).
+Remaining risks: `docs/platform/FAMILY_CHILD_AUTHENTICATION.md` section 13.
+
 ## ADR-076: Gameplay-based learning submissions: only a deliberate commit builds a puzzle submission; graders unchanged; `commitMethod` is analytics metadata only
 
 Status: Proposed (LAI 06, TR2-06, GitHub #135, Trello #292). The number was reserved by PR #142
@@ -5109,9 +5212,14 @@ wants a moving collider (a log to stand on) must come back with a new ADR.
 
 ## ADR-082: The Educational Mechanics Library is the declared `PuzzleRules` registry: mechanic kinds are `PuzzleKind` values, descriptors sit beside the graders, and a config is an `AreaPuzzle` revision body
 
-Status: Proposed (LAI 01, EML epic #332). Owner decisions D1, D2 and D3 (2026-12-08) approved the
-direction and the number. Builds on ADR-033 (one Django backbone), ADR-047 (versioned content,
-session pinning) and ADR-076 (gameplay submissions). Not accepted.
+Status: Accepted (owner decision OD-31, 2026-12-13, recorded in
+`docs/engineering/owner-decisions-2026-12-12-four-engine.md`, branch
+`claude/happy-hopper-nfj7c3` at `7f2d8eb4`; LAI 01, EML epic #332). Owner
+decisions D1, D2 and D3 (2026-12-08) approved the direction and the number. Builds on ADR-033 (one
+Django backbone), ADR-047 (versioned content, session pinning) and ADR-076 (gameplay submissions).
+Acceptance covers the decision below; its code lands in Phase 1 pull requests, starting with #342
+(EML-02), which OD-31 authorizes to merge once it passes peer review and CI at a recorded head.
+ADR-083 and ADR-084 stay Proposed.
 
 **Context.** The Educational Mechanics Library (EML) needs a versioned, reusable registry of
 educational mechanics. `main` already has one for ten kinds: `PuzzleRules` in
@@ -5204,3 +5312,88 @@ client, by design today (`puzzles.py`: no kind needs a secret answer).
 **Consequences.** Retries are safe for evidence as well as rewards. Grading, rewards and existing
 records are unchanged. Turning on secret fields for a kind later moves that kind's instant
 feedback to the server, which is a per-kind change with its own tests.
+
+## ADR-085: Adventure attempts: one open attempt per child and adventure; Start Over abandons and keeps the attempt, Play Again keeps every completion, and permanent progress is per child, never per attempt
+
+Status: Proposed (LAI-09 for LAI-ADV-LIFECYCLE-01, owner directive 2026-12-14; LAI-12 and LAI-11
+contribute their sections). Not accepted.
+
+**Context.** A child who reopens an adventure had no choice: `start_or_resume_session` resumed an
+ACTIVE session, and after a completion three start routes silently opened a new one, an implicit
+Play Again. Nothing could start an adventure over. Several records cascade-delete with a session
+(`AdventureAction`, `SkillEvidence`, `StoryArtifact`), so a restart that deleted the session would
+erase answers, mastery evidence and the child's stories.
+
+**Decision.**
+
+1. *Attempt.* An attempt is one `AdventureSession` of kind ADVENTURE. The existing constraint keeps
+   one ACTIVE attempt per child and adventure. There is no second session system:
+   `game_sessions.lifecycle` extends the existing service.
+2. *Entry state*, read with no side effects: NEW, IN_PROGRESS, COMPLETED, or
+   COMPLETED_WITH_ACTIVE_REPLAY. It comes with the actions the child may take, the open attempt's
+   checkpoint, objectives and attempt score, the completion and attempt counts and the last
+   activity (`GET children/{id}/adventures/{slug}/entry/`, contract version 1).
+3. *Continue* returns the open attempt. *Start Over* (confirmed by the client first) moves the open
+   attempt to ABANDONED with `ended_reason` START_OVER and opens a new one at the entry step. *Play
+   Again* opens a new attempt after a completion. *Go Back* is client-only and changes nothing. No
+   attempt is ever deleted.
+4. *Invalid checkpoint.* If the open attempt's step no longer matches the content it pinned,
+   Continue abandons it with `ended_reason` CHECKPOINT_INVALID (kept, flagged) and opens a new
+   attempt at the entry step.
+5. *Idempotency and concurrency.* Every operation carries a client `requestId`; an operation that
+   opened an attempt stores it (`lifecycle_request_id`, unique per child), and a repeat returns that
+   attempt. Each operation runs in one transaction that row-locks the child. Start Over names the
+   attempt the child confirmed, so a stale or doubled request cannot restart a newer attempt.
+6. *Attempt fence.* Writes scoped to an attempt land only on the open attempt: an answer to an
+   ABANDONED or COMPLETED attempt is refused (`SessionNotActive`), and a scene checkpoint for any
+   other attempt is refused with 409 `stale_attempt`.
+7. *Permanent progress* is per child and never touched by an attempt operation: world changes
+   (unique per child, place and key), granted reward rules (unique per child and rule), the scoring
+   ledger (keyed by adventure and step), skill evidence and mastery, quests, discoveries, unlocks,
+   inventory and the place checkpoint `WorldState.last_checkpoint_id`. A replay adds learning
+   evidence and pays nothing twice.
+8. *Compatibility.* The three existing start routes are unchanged. With
+   `LAI_LIFECYCLE_START_BACKSTOP` on, they refuse to open a new attempt for a COMPLETED adventure
+   (409 `lifecycle_choice_required`), so only the entry gate replays. It is off until the client
+   entry gate has merged. The 3D launch point also accepts `{"validateOnly": true}`: every check, no
+   attempt.
+
+**Checkpoint and scene restore (LAI-11, LAI-ADV-LIFECYCLE-01c).**
+
+- There are two kinds of position. The step-runner checkpoint (`openSession.checkpoint`) is attempt
+  state. The 3D place checkpoint (`WorldState.last_checkpoint_id`, an authored `<region>:<spot>`
+  id) is persistent exploration position. Start Over and Play Again reset only attempt state. They
+  never reset world changes, unlocks, discoveries, owned items or the place checkpoint.
+- Continue spawns safely in the shared engine (`createLocationEngine`, `safeSpawn.ts`) for every 3D
+  location. A requested checkpoint is replaced by the region's entry checkpoint when it is unknown,
+  covered by a collider, or reachable from the region entry only through something solid (a locked
+  gate or a new wall). The host gets a `SpawnFellBack` event to flag it. The saved id is kept, never
+  deleted or rewritten by the fallback.
+- A 3D scene is built from persistent world state only. So a replayed adventure that changed
+  geometry (the Welcome Harbor bridge) never rebuilds the broken bridge or re-locks its crossing.
+- Checkpoint saves are debounced, retried after a network drop, and awaited by the AP-04 exit save.
+  Each write carries the attempt it belongs to, and the client drops queued writes from an old
+  attempt (client wiring of `POST entry/checkpoint/`: follow-up by LAI-11 and LAI-12).
+
+**Entry and navigation (LAI-12, LAI-ADV-LIFECYCLE-01b).** The working reference is
+`docs/engineering/navigation/adventure-entry.md`.
+
+- Every adventure is entered through one client gate (`AdventureEntryGate`). Nothing else starts,
+  resumes or replays an adventure session, so a new adventure inherits the choice with no wiring.
+  NEW starts at once; IN_PROGRESS and a replay in progress offer Continue, Start Over and Go Back;
+  COMPLETED offers Play Again and Go Back.
+- Start Over asks first, with "keep my place" focused. Go Back, Escape and the browser's Back send
+  nothing and change nothing.
+- Every launcher (a 3D object or NPC, a Place page, a map, a portal, a region launch point) only
+  links to the adventure page; a region launch point validates with `validateOnly` and never opens
+  an attempt first. A co-op join skips the dialog, and the server refuses entry operations on a
+  co-op attempt (`coop_attempt`).
+- Enforcement: the session hooks play only the attempt the gate granted and never start one; a
+  static guard test fails on any other use of a start route; and the server backstop above.
+- One operation at a time, one request id per choice (kept on retry), and a 409 makes the gate read
+  the state again and ask again.
+
+**Consequences.** One additive migration (`game_sessions` 0011: `lifecycle_request_id`,
+`ended_reason`, `checkpoint_id`, a unique constraint and a check constraint). No data is changed and
+no row is deleted. It runs locally and in CI only; a deployed database needs an owner-approved
+window. Attempt counters are derived from the attempt's own actions, so no score is stored twice.

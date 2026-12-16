@@ -1,4 +1,5 @@
 import type { JsonObject } from '../parse';
+import type { ObjectiveSubjectId } from '@lai/game-engine/navigation';
 
 /**
  * The play API's response shapes (TR-5), exactly as documented in
@@ -198,6 +199,12 @@ export interface QuestObjectiveView {
   label: string;
   optional: boolean;
   complete: boolean;
+  /**
+   * NAV-ENGINE-03b: what the objective points the child at, `<kind>:<id>` (02d), named by the
+   * server. Null for a complete objective, a skill goal, an unknown kind, a malformed value, or a
+   * server that does not send it yet: guidance then stays quiet rather than guess.
+   */
+  subject: ObjectiveSubjectId | null;
 }
 
 export interface QuestStageView {
@@ -302,12 +309,15 @@ export interface LaunchPoint {
 }
 
 /** `POST .../launch-points/<id>/start/`: the Adventure session the server started or resumed. */
-export interface LaunchStart {
+/**
+ * A launch point the server checked for this child (LAI-ADV-LIFECYCLE-01a `validateOnly`): which
+ * Adventure it opens and where it returns. No session exists yet; the entry gate decides.
+ */
+export interface LaunchTarget {
   launchId: string;
   regionId: string;
   adventureId: string;
   placeSlug: string;
-  sessionId: string;
   returnTo: { regionId: string };
 }
 

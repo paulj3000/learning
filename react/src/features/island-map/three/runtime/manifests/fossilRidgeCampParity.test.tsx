@@ -127,7 +127,9 @@ describe('Fossil Ridge Camp on the generic view: parity with FossilRidgeCampWorl
   it('keeps the camp closed when progress cannot be read (fails closed)', async () => {
     vi.mocked(listAllWorldChanges).mockRejectedValue(new Error('offline'));
     renderCamp();
-    expect(await screen.findByText(/has not been discovered yet/i)).toBeInTheDocument();
+    // BR20: unknown progress is said as unknown, with a retry, never as "not discovered".
+    expect(await screen.findByText(/could not load your island progress/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(engine.created).toBe(0);
   });
 

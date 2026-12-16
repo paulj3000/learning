@@ -40,6 +40,13 @@ Derived in `protected_changes.registry()` from trusted data, never hand-listed:
   (three-planks-for-the-bridge, repair-the-moonlight-bridge, the-tide-gate-calculation). The 3D
   Beat the Tide trial's browser write is retired (LAI 04). Existing rows are kept and keep counting.
   `UNREWARDED_KEYS` (owner D15) keeps their WORLD_CHANGE reward rule (the spiral shell) unpaid.
+- by name, `PROTECTED_ADVENTURE_KEYS`: the Clockwork Harbor lighthouse's
+  `CLOCKWORK_LIGHTHOUSE_FIXED` (owner OD-41, 2026-12-14), written only by the three dark-lighthouse
+  adventures (`the-dark-lighthouse-counting`, `-groups` and `-two-step`, step
+  `the-lighthouse-turns`). light-the-harbor's stages match it, so before OD-41 a forged POST
+  finished that quest. No client flow posts it. Existing rows are kept and keep counting. It has no
+  WORLD_CHANGE reward rule, so protecting it pays nothing. Tests:
+  `progression/tests/test_lighthouse_key.py`.
 
 Region play keys are refused separately (finding 9), because they are Django content, not export
 content: `client_changes.is_region_play_key` reads the region rows. Only `game_sessions.play`
@@ -53,6 +60,30 @@ owner decision; nothing is changed or deleted.
 
 Each carries its location, change type and producers: an adventure template slug with the step that
 writes the change, a story slug, or a server-only label.
+
+## 3D Areas gated by a protected key
+
+A 3D Area's entry (`GET regions/{id}/`, a new `POST regions/{id}/session/`) is refused until its
+Place's `unlockRequirement` and any region prerequisite hold (LAI-NAV-06,
+`game_sessions.discovery.region_entry_open`). Where that key is protected, the client cannot open
+the Area by writing it:
+
+| 3D Area | Key | Producer |
+|---|---|---|
+| `firepeak-heart` | `FIREPEAK_VOLCANO_AWAKENED` | server only, quest `the-volcano-awakens` |
+| `bolts-workshop` (D1, bundled scene) | `ROBOT_RESCUE_COMPLETE` at `robot-repair-reef` | story `robot-rescue` |
+
+Tests: `game_sessions/tests/test_navigation_unlock_gates.py`, `regions/tests/test_bolts_workshop_gate.py`.
+
+The same secret Place's Place-scoped routes are gated as well (LAI-NAV-D1-F1): its NPC list,
+NPC interactions (start, choose, advance, end, hint) and Place audio manifest answer `404` until
+the child's own world changes meet the Place's `unlockRequirement` (`discovery.place_open_to`).
+A sibling's unlock does not count. This rule has no band check: the Place is open to every band
+that `islands/` shows it to.
+
+The same holds for the child-wide NPC routes (REV-05 P3-3). The NPC catalog and the
+`npcDialogueNode` speech lookup leave out a character whose every placement is in a Place or 3D
+Area the child may not enter yet (`npcs/reach.py`).
 
 ## Accepting a protected key from the client
 
@@ -148,6 +179,7 @@ write an arbitrary protected key, award a rule, or complete a session.
 | World state | `world-state/` PATCH DELETE | Only a known NPC id and a checkpoint id; no world change. |
 | Scoring (GE-100) | `scoring/` DELETE | A parent's privacy erasure: removes only the child's own scoring ledger and projection (no body, no grant, no world change; idempotent). Awards have no write route; they are derived on the server (`docs/scoring/TRUST_BOUNDARY.md`). |
 | Adventure runner | `adventures/<slug>/session/`, `content/adventures/<slug>/start/`, `sessions/<id>/answers/`, `hints/` POST | Server-graded; completion, WORLD_CHANGE steps and rewards run only in the answer transaction. |
+| Adventure attempts (LAI-ADV-LIFECYCLE-01a, ADR-085) | `adventures/<slug>/entry/` `start/`, `continue/`, `start-over/`, `play-again/`, `checkpoint/` POST | Attempt state only: opens an attempt through `start_or_resume_session` or sets one ABANDONED (kept, never deleted), and the checkpoint stores an authored id on the open attempt only (`stale_attempt` otherwise). No world change, reward, ledger entry, evidence, quest or `WorldState` write; another child is 404; a repeated `requestId` replays (`game_sessions/tests/test_adventure_lifecycle.py`). |
 | Region play | `regions/<id>/session/`, `sessions/<id>/<action>/`, `chests/.../challenge/`, `attempts/<id>/answer/`, `puzzles/.../solve/`, `pickups/...`, `npcs/.../talk/`, launch points, `game-launches/` | Region sessions only (the `complete` action refuses an adventure session). Chests, puzzles and pickups are server-graded, locked and idempotent. |
 | Castle | `castle/rooms/` POST, `castle/director/` POST | A room needs its recorded discovery; the Director writes only a display counter. |
 | AI Adventure Engine (LAI-AI-02) | `adventure/director/` POST | Presentation only. The body is a closed `lai.adventure-signal` v1 (semantic ids, no text); a `sessionRef` must be one of the child's own sessions (else 404). Eligibility is computed on the server from authored components; the response is authored lines, an NPC id and a closed cue. Writes no gameplay row: only the AI pipeline's audit row, safety event and usage counters when a model is asked (`game_sessions/tests/test_adventure_director_api.py::test_a_decision_writes_no_gameplay_state`). |
@@ -155,6 +187,7 @@ write an arbitrary protected key, award a rule, or complete a session.
 | Discoveries | `discoveries/` POST | Requirements recomputed from the child's own rows (misplaced keys excluded). |
 | Stories | `stories/<slug>/start`, `flags`, `chapters/<id>/complete`, `reflections` | Choices must be offered; a chapter needs its embedded adventures completed; story completion records the key and pays its rule on the server. |
 | Quests | `quests/<slug>/accept`, `quests/<slug>/` PUT | PUT proves every claimed stage (`claim_is_proven`); otherwise 409. |
+| Child sign-in management (ADR-075) | `sign-in/` POST PATCH DELETE, `sign-in/password/`, `suspend/`, `resume/`, `sign-out-everywhere/` POST, `sign-in/devices/<id>/` DELETE, `sign-in/remember-me/` PUT, `consents/child-sign-in/` POST DELETE | Parent only: never on `CHILD_SESSION_ROUTES`, so a child session gets 401. Granting actions need recent parent authentication. No progression grant, no world change; they change only the child's sign-in, devices and the parent's consent. |
 | Co-op | `coop-sessions/*` POST | Own children only; `complete` only changes the co-op session status, no world change or reward. |
 | NPC dialogue | `npc-memory/<id>/dialogue/`, region and place `interactions/*` | Authored nodes; flags set by the server. |
 
@@ -165,27 +198,37 @@ Frozen write-route list (method and path after `children/<id>`):
 
 - `DELETE /`
 - `DELETE /ai/history/`
+- `DELETE /consents/child-sign-in/`
 - `DELETE /learning-profile/preferences/` (LAI-AI-03; audited by LAI-17 on 2026-12-05)
 - `DELETE /npc-memory/`
 - `DELETE /photo/`
 - `DELETE /quests/`
 - `DELETE /rewards/`
 - `DELETE /scoring/`
+- `DELETE /sign-in/`
+- `DELETE /sign-in/devices/<uuid:device_id>/`
 - `DELETE /story-artifacts/<uuid:artifact_id>/`
 - `DELETE /world-state/`
 - `PATCH /`
 - `PATCH /audio/settings/`
 - `PATCH /gameplay-settings/`
 - `PATCH /learning-profile/preferences/` (LAI-AI-03; audited by LAI-17 on 2026-12-05)
+- `PATCH /sign-in/`
 - `PATCH /world-state/`
 - `POST /adventure/director/` (LAI-AI-02; audited by LAI-17 on 2026-12-05)
 - `POST /adventures/<slug:adventure_slug>/session/`
+- `POST /adventures/<slug:slug>/entry/checkpoint/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
+- `POST /adventures/<slug:slug>/entry/continue/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
+- `POST /adventures/<slug:slug>/entry/play-again/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
+- `POST /adventures/<slug:slug>/entry/start-over/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
+- `POST /adventures/<slug:slug>/entry/start/` (LAI-ADV-LIFECYCLE-01a, ADR-085)
 - `POST /ai/companion-turns/`
 - `POST /ai/tutor-turns/`
 - `POST /attempts/<uuid:attempt_id>/answer/`
 - `POST /audio/speech/`
 - `POST /castle/director/`
 - `POST /castle/rooms/`
+- `POST /consents/child-sign-in/`
 - `POST /content/adventures/<slug:slug>/start/`
 - `POST /coop-sessions/`
 - `POST /coop-sessions/<uuid:coop_id>/complete/`
@@ -214,6 +257,11 @@ Frozen write-route list (method and path after `children/<id>`):
 - `POST /sessions/<uuid:session_id>/npcs/<slug:entity_id>/talk/`
 - `POST /sessions/<uuid:session_id>/pickups/<slug:entity_id>/`
 - `POST /sessions/<uuid:session_id>/puzzles/<slug:puzzle_id>/solve/`
+- `POST /sign-in/`
+- `POST /sign-in/password/`
+- `POST /sign-in/resume/`
+- `POST /sign-in/sign-out-everywhere/`
+- `POST /sign-in/suspend/`
 - `POST /stories/<slug:story_slug>/chapters/<slug:chapter_id>/complete/`
 - `POST /stories/<slug:story_slug>/flags/`
 - `POST /stories/<slug:story_slug>/reflections/`
@@ -224,6 +272,7 @@ Frozen write-route list (method and path after `children/<id>`):
 - `PUT /companion/`
 - `PUT /photo/`
 - `PUT /quests/<slug:quest_slug>/`
+- `PUT /sign-in/remember-me/`
 
 
 ## Residual risks (not fixed here)
@@ -235,10 +284,13 @@ Frozen write-route list (method and path after `children/<id>`):
 - **A forged `StoryProgress` is not possible through the API** (no route sets `completed_at` without the
   chapter gate), but a database import could write one. The backfill trusts imported `StoryProgress`.
 
-- **Adventure keys that are not page keys** (for example `BRIDGE_REPAIRED`,
-  `CLOCKWORK_LIGHTHOUSE_FIXED`) stay forgeable by the generic POST because the island's Three.js
-  runtime posts them legitimately. The quest PUT proof counts them. Moving those interactions to a
-  server-validated action is the follow-up; until then they cannot restore a page.
+- **Adventure keys that are not page keys** stay forgeable by the generic POST unless they are
+  named in `PROTECTED_ADVENTURE_KEYS`. The quest PUT proof counts them; they cannot restore a page.
+  Named so far, and no longer forgeable: `BRIDGE_REPAIRED` and `TIDE_GATE_SET` (owner D13,
+  LAI-NAV-09) and `CLOCKWORK_LIGHTHOUSE_FIXED` (owner OD-41, #474). Only their adventures record
+  them, on the server; a forged POST is refused with 400 `protected_change_key` (section
+  "Protected keys" above). An unprotected adventure key such as `WAGGLE_DANCE_DISCOVERED` is
+  still accepted from the client.
 - **Quest objectives the server cannot evaluate** (EXPLORE, HELP_NPC, DELIVER, relationship and skill
   goals) are still taken from the client PUT, as before. `helping-at-the-cove` has an EXPLORE stage.
   The server `refresh_quest` path never credits them.

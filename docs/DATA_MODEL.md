@@ -121,6 +121,13 @@ in source control under `src/features/quests/content/`, matching the
 existing preference for authored content over DB rows.
 
 ## ParentConsent
+
+Not implemented on `main` (gate G9 open). The proposed design, the child data inventory it covers
+and the open owner and legal questions are in
+[platform/PARENT_CONSENT_PRIVACY_DESIGN.md](platform/PARENT_CONSENT_PRIVACY_DESIGN.md). The
+unmerged child sign-in branch (#119) scopes consent per child and purpose, not per parent; the
+field list below is the original Amplify-era sketch and is kept until the model lands.
+
 - `id`
 - `parentProfileId`
 - `consentType`
@@ -235,6 +242,15 @@ Prefer content definitions checked into source control for MVP. If persisted:
 - `startedAt`
 - `completedAt`
 - `lastActivityAt`
+- `lifecycleRequestId` optional: the client request id of the entry-gate operation that opened this
+  attempt (unique per child; ADR-085)
+- `endedReason`: blank, or why an ABANDONED attempt ended (`START_OVER`, `CHECKPOINT_INVALID`);
+  only an ABANDONED attempt has one (check constraint)
+- `checkpointId` optional: the attempt's authored scene checkpoint (`<region>:<spot>`), attempt
+  state only; the persistent place checkpoint is `WorldState.lastCheckpointId`
+
+An adventure *attempt* is one `AdventureSession`. Attempts are never deleted: Start Over abandons the
+open attempt and Play Again opens a new one beside the completed ones (ADR-085).
 
 ## CoopSession
 
@@ -852,6 +868,33 @@ challenge slot per age band, the reward rule and the world change key). They are
 `manage.py seed_treasure_rush` from `lai/apps/regions/treasure_rush_seed.py`, which is the
 temporary source of truth for that spatial data (ADR-033); LAI-0805 decides how layouts are
 authored. Asset ids on them are checked against `ContentAsset` (`apps/catalog/asset_refs.py`).
+
+**Featured destination (AP-05, `apps/regions` `FeaturedDestination` and `FeaturedSeedMarker`,
+migration `regions.0012_featured_destination`).** Staff choose what the child Home dashboard
+features in Django Admin (catalog admin access, ADR-034). A record points at exactly one existing
+catalog row: a 3D Area (`region`, foreign key to `WorldRegion`) or a catalog Adventure
+(`adventure`, foreign key to `catalog.Adventure`), never both and never neither. Both foreign
+keys are `PROTECT`: catalog content is retired, not deleted, and deleting featured content must
+be a deliberate step (remove the featured record first); `SET_NULL` would break the one-target
+rule. Other fields: an optional child-facing `headline` (at most 60 characters, no leading or
+trailing spaces, no em, en, figure or bar dash and no spaced hyphen used as a dash, plain text
+with no markup or links, and the catalog child-safety screen `authoring.copy_problems`),
+`enabled`, an optional `starts_at`/`ends_at` window and an `order`. Database checks:
+`featured_destination_exactly_one_target` (region XOR adventure) and
+`featured_destination_window_order` (the end after the start); `clean()` gives the same rules
+as form errors. It is configuration, not a second catalog (ADR-033): the title, Place and
+progress shown come from the 3D Area or Adventure. No child data is stored.
+`game_sessions.featured.featured_destination` returns the first enabled, in-window record, by
+`order`, that this child may enter now, using the routes' own rules: for a 3D Area the home
+region list (published, active Place and Island, band, unlocked Place, seasons), playability,
+prerequisites and `region_entry_open`, or an open session there; for an Adventure the entry
+gate's START rule `lifecycle_views.may_start_new` (active adventure, Place and Island; band;
+`discovery.entry_open`: Island travel requirement and seasons, Place unlock and seasons).
+Otherwise nothing is featured. `seed_treasure_rush` features Treasure Cove, **enabled**, once
+(owner decision 2026-12-16): it writes the `FeaturedSeedMarker` `treasure-cove-featured` with the
+record, and while the marker exists it never creates or changes a featured record, so a re-seed
+never undoes staff disabling, editing or deleting it. The migration only creates the two new
+tables: no existing table or row changes.
 
 **Importer** (`apps/catalog/importer.py`, `manage.py load_content [--path] [--dry-run] [--force]`): verifies
 each file's sha256 against the manifest and recomputes the content digest, so the files are exactly what

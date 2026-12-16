@@ -9,7 +9,9 @@ import {
   type PlatformingSettingValue,
 } from './manifestForSetting';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { arrivalCheckpoint } from './arrival';
+import { readArrivalFrom } from './arrivalLink';
 import styles from '../../WorldView.module.css';
 import { ThreeGameContainer } from '../ThreeGameContainer';
 import { WorldStage } from '../WorldStage';
@@ -31,7 +33,7 @@ import { listQuestStates } from '../../../quests/api';
 import { getQuestDefinition } from '../../../quests/content';
 import { getCompanionProfile } from '../../../island/api';
 import type { AgeBandValue } from '../../../child-profile/constants';
-import { isGuidedBand } from '@lai/game-engine/navigation';
+import { ARRIVAL_FROM_PARAM, isGuidedBand } from '@lai/game-engine/navigation';
 import {
   createLocationEngine,
   DEFAULT_LOCATION_ENGINE_DEPS,
@@ -58,6 +60,7 @@ import {
   zoneEnterMessage,
 } from './manifestBindings';
 import { WorldActionPanel } from './WorldActionPanel';
+import { altNavTarget, portalHref } from './portals';
 import { signText } from './signCopy';
 import type { AnyGameplayEvent } from '@lai/game-engine/contracts';
 import {
@@ -67,6 +70,7 @@ import {
 } from './gameplayClaimSink';
 import type { LocationViewExtensionRegistry } from './viewExtensionRegistry';
 import { SOURCE_VIEW_EXTENSIONS } from '../extensions/viewExtensions';
+import { checkpointSaverFor } from './checkpointSaver';
 import { chooseRenderQuality, deviceHintsFromNavigator } from './visual/renderQuality';
 import { prefersReducedMotion } from '../../../../lib/motionPreference';
 import {
@@ -89,6 +93,11 @@ import {
   type SprintModePreference,
   type CameraMode,
 } from '@lai/game-engine/camera';
+import {
+  loadGuidancePreference,
+  saveGuidancePreference,
+  type GuidancePreference,
+} from '@lai/game-engine/navigation';
 import type { PlayerAvatarModel } from '../playerAvatarCatalog';
 import type { LoadedModel } from './extensionRegistry';
 
@@ -191,55 +200,107 @@ type ManifestState =
 
 interface WorldSnapshot {
   startCheckpointId?: string;
-  /** True when the up-front read failed, so the view can say so calmly. */
+  /** True when any up-front read failed, so the view can say so calmly. */
   unavailable?: boolean;
+  /**
+   * BR20: true when the world changes themselves are unknown (never read this visit). The scene
+   * is not built then: building it with no keys would present gated scenery (a mended bridge) as
+   * definitively absent.
+   */
+  worldChangesUnknown?: boolean;
   companionName: string | null;
   questCue: string | null;
   backpackItems: readonly WorldHudBackpackItem[];
   context: WorldInteractionContext;
 }
 
-const EMPTY_SNAPSHOT: WorldSnapshot = {
-  companionName: null,
-  questCue: null,
-  backpackItems: [],
-  context: EMPTY_CONTEXT,
-};
+/** BR20: said when the world changes could not be read, with a way to try again. */
+const PROGRESS_UNKNOWN_COPY = 'We could not load your island progress just now.';
 
 /**
- * Everything the scene and HUD need before mounting, read once. Fails open
- * to an empty snapshot, as every region view does: a child whose backpack
- * read fails still gets to walk around, spawning at the first checkpoint.
- * The interaction context fails *closed* (no keys, items or discoveries),
- * so a failed read hides a gated spot rather than revealing one.
+ * BR20: whether anything in a scene depends on the child's world changes: a requirement on one
+ * (scenery, colliders, interactions, pickups, the entry gate) or a platform raised by its signal
+ * (`world:<key>`, `platformSystem.worldSignal`). Only such a scene waits for them; one that does
+ * not (the Writing Room) opens even when they cannot be read, rather than stranding the child.
  */
-async function loadWorldSnapshot(childId: string): Promise<WorldSnapshot> {
-  try {
-    const [worldState, companion, inventory, questStates, worldChanges] = await Promise.all([
-      getWorldState(childId),
-      getCompanionProfile(childId),
-      getInventory(childId),
-      listQuestStates(childId),
-      listAllWorldChanges(childId),
-    ]);
-    const activeQuest = questStates.find((state) => state.status === 'ACTIVE');
-    return {
-      startCheckpointId: worldState.lastCheckpointId,
-      companionName: companion?.displayName ?? null,
-      questCue: activeQuest ? (getQuestDefinition(activeQuest.questId)?.title ?? null) : null,
-      backpackItems: inventory.ownedItemIds.flatMap((id) => {
-        const item = ALL_ITEMS.find((candidate) => candidate.id === id);
-        return item ? [{ id: item.id, displayName: item.displayName }] : [];
-      }),
-      context: {
-        worldChangeKeys: worldChanges.map((change) => change.changeKey),
-        ownedItemIds: inventory.ownedItemIds,
-        discoveryIds: worldState.discoveredIds,
-      },
-    };
-  } catch {
-    return { ...EMPTY_SNAPSHOT, unavailable: true };
+// A requirement type anywhere (scenery, colliders, interactions, pickups, entry, a WORLD_STATE
+// platform), or any value that names a world-change signal (`world:<key>`), under whatever key a
+// layout uses (`source`, `requiresSignalId`, `appearSignalId`, `inactiveWhenSignalId`). Copy that
+// merely contains "world:" mid-sentence does not count.
+const WORLD_CHANGE_DEPENDENCY = /"WORLD_CHANGE_(?:PRESENT|ABSENT)"|:"world:/;
+const dependsOnWorldChangesCache = new WeakMap<ThreeLocationManifest, boolean>();
+function dependsOnWorldChanges(manifest: ThreeLocationManifest): boolean {
+  let depends = dependsOnWorldChangesCache.get(manifest);
+  if (depends === undefined) {
+    depends = WORLD_CHANGE_DEPENDENCY.test(JSON.stringify(manifest));
+    dependsOnWorldChangesCache.set(manifest, depends);
   }
+  return depends;
+}
+
+function settled<T>(result: PromiseSettledResult<T>): T | undefined {
+  return result.status === 'fulfilled' ? result.value : undefined;
+}
+
+/**
+ * Everything the scene and HUD need before mounting. Each read stands alone (BR20): one that fails,
+ * or one a strict parser rejects, never discards what the others read, so an unrelated failure can
+ * never drop a world change such as BRIDGE_REPAIRED. A child whose backpack read fails still gets to
+ * walk around, spawning at the first checkpoint.
+ *
+ * A failed part keeps what `previous` (this visit's last good read) knew, and otherwise fails
+ * *closed* (no keys, items or discoveries), so a failed read hides a gated spot rather than
+ * revealing one. Nothing is ever invented: every key came from the server.
+ */
+async function loadWorldSnapshot(
+  childId: string,
+  previous: WorldSnapshot | null = null,
+): Promise<WorldSnapshot> {
+  const results = await Promise.allSettled([
+    getWorldState(childId),
+    getCompanionProfile(childId),
+    getInventory(childId),
+    listQuestStates(childId),
+    listAllWorldChanges(childId),
+  ] as const);
+  const [worldStateResult, companionResult, inventoryResult, questResult, changesResult] = results;
+  const worldState = settled(worldStateResult);
+  const companion = settled(companionResult);
+  const inventory = settled(inventoryResult);
+  const questStates = settled(questResult);
+  const worldChanges = settled(changesResult);
+
+  const previousContext = previous?.context;
+  const knownKeys =
+    previous && !previous.worldChangesUnknown ? previousContext?.worldChangeKeys : undefined;
+  const worldChangeKeys = worldChanges?.map((change) => change.changeKey) ?? knownKeys;
+  const ownedItemIds = inventory?.ownedItemIds ?? previousContext?.ownedItemIds ?? [];
+  const activeQuest = questStates?.find((state) => state.status === 'ACTIVE');
+  return {
+    startCheckpointId: worldState?.lastCheckpointId,
+    unavailable: results.some((result) => result.status === 'rejected'),
+    worldChangesUnknown: worldChangeKeys === undefined,
+    companionName:
+      companionResult.status === 'fulfilled'
+        ? (companion?.displayName ?? null)
+        : (previous?.companionName ?? null),
+    questCue: questStates
+      ? activeQuest
+        ? (getQuestDefinition(activeQuest.questId)?.title ?? null)
+        : null
+      : (previous?.questCue ?? null),
+    backpackItems: inventory
+      ? ownedItemIds.flatMap((id) => {
+          const item = ALL_ITEMS.find((candidate) => candidate.id === id);
+          return item ? [{ id: item.id, displayName: item.displayName }] : [];
+        })
+      : (previous?.backpackItems ?? []),
+    context: {
+      worldChangeKeys: worldChangeKeys ?? [],
+      ownedItemIds,
+      discoveryIds: worldState?.discoveredIds ?? previousContext?.discoveryIds ?? [],
+    },
+  };
 }
 
 export function ThreeLocationWorldView({
@@ -278,6 +339,9 @@ export function ThreeLocationWorldView({
   // ADR-077 decision 5: the latest checkpoint saved this visit, where a scene rebuilt for a new
   // visit setting puts the child (never further back than they were).
   const [visitCheckpointId, setVisitCheckpointId] = useState<string | undefined>(undefined);
+  // NAV-ENGINE-04b: `?from=<regionId>` when a portal from another scene brought the child here.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const arrivalFrom = readArrivalFrom(searchParams, regionId);
   // ADR-077 decision 5: the pick made with the in-world control, when the host does not keep one.
   const [ownVisitChoice, setOwnVisitChoice] = useState<PlatformingSettingValue | undefined>(
     undefined,
@@ -305,8 +369,27 @@ export function ThreeLocationWorldView({
     a plain "leave now?" only while an encounter is open. Never a question.
   */
   const pendingWrites = useMemo(() => createPendingWrites(), []);
+  /*
+    LAI-ADV-LIFECYCLE-01c: checkpoint saves are debounced and retried after a network drop
+    (`checkpointSaver.ts`), one saver per child so the newest checkpoint always wins. The exit
+    save sends any unsent checkpoint at once and waits for it, as before.
+  */
+  const checkpointSaver = useMemo(
+    () => checkpointSaverFor(childId, (id) => saveCheckpoint(childId, id)),
+    [childId],
+  );
+  const persistCheckpoint = useCallback(
+    (checkpointId: string) => {
+      checkpointSaver.request(checkpointId);
+      return pendingWrites.track(checkpointSaver.pending());
+    },
+    [checkpointSaver, pendingWrites],
+  );
   useExitParticipant({
-    save: () => pendingWrites.settle(),
+    save: () => {
+      checkpointSaver.flush();
+      return pendingWrites.settle();
+    },
     needsConfirm: () => openInteraction !== null || claimed !== null,
   });
 
@@ -322,6 +405,14 @@ export function ThreeLocationWorldView({
   // GitHub #221: guidance toward the next activity, only where the manifest opts in.
   const guidanceOn = readyManifest?.guidance?.nextActivity === true;
   const [guideTarget, setGuideTarget] = useState<string | null>(null);
+  // NAV-ENGINE-03c: the child's own guidance choice on this device ("default" follows the band).
+  const [guidancePreference, setGuidancePreferenceState] = useState<GuidancePreference>(() =>
+    loadGuidancePreference(childId),
+  );
+  const chooseGuidancePreference = (preference: GuidancePreference) => {
+    setGuidancePreferenceState(preference);
+    saveGuidancePreference(childId, preference);
+  };
   const guide = useMemo(
     () =>
       guidanceOn && engine
@@ -331,9 +422,10 @@ export function ThreeLocationWorldView({
               setGuideTarget(shown ? entityId : null);
             },
             pulse: (seconds?: number) => engine.guide?.pulse(seconds),
+            preference: guidancePreference,
           }
         : null,
-    [guidanceOn, engine],
+    [guidanceOn, engine, guidancePreference],
   );
   const guideBearing = useCallback(() => engineRef.current?.guide?.bearing() ?? null, []);
   /*
@@ -421,10 +513,18 @@ export function ThreeLocationWorldView({
   // LAI-2104S: the guided mode offers its action prompt and Interact button, as `interactionAssist` does.
   const interactionAssist = manifest?.interactionAssist === true || isGuidedBand(ageBand);
 
+  // BR20: the last snapshot read this visit, so a refresh whose read fails keeps what was known.
+  const snapshotRef = useRef<WorldSnapshot | null>(null);
+  snapshotRef.current = snapshot;
   const refreshWorld = useCallback(async () => {
-    const loaded = await loadWorldSnapshot(childId);
+    const loaded = await loadWorldSnapshot(childId, snapshotRef.current);
     // Keep the spawn the scene was built with; only what is available changes.
     setSnapshot((previous) => ({ ...loaded, startCheckpointId: previous?.startCheckpointId }));
+  }, [childId]);
+  /** BR20: a calm second try when the world changes could not be read before the scene was built. */
+  const retrySnapshot = useCallback(async () => {
+    setSnapshot(null);
+    setSnapshot(await loadWorldSnapshot(childId));
   }, [childId]);
 
   /**
@@ -518,7 +618,7 @@ export function ThreeLocationWorldView({
       bus.on('CourseCheckpointReached', ({ checkpointId, label }) => {
         if (savedCheckpointIds.has(checkpointId)) {
           setVisitCheckpointId(checkpointId);
-          void pendingWrites.track(saveCheckpoint(childId, checkpointId)).catch(() => undefined);
+          void persistCheckpoint(checkpointId);
           setToast(
             checkpointToast(manifest, 'found', checkpointId) ?? checkpointReachedText(label),
           );
@@ -541,7 +641,7 @@ export function ThreeLocationWorldView({
       bus.on('PlayerEnteredZone', ({ zoneId }) => {
         if (checkpointIds.has(zoneId)) {
           setVisitCheckpointId(zoneId);
-          void pendingWrites.track(saveCheckpoint(childId, zoneId)).catch(() => undefined);
+          void persistCheckpoint(zoneId);
           const found = checkpointToast(manifest, 'found', zoneId);
           if (found) setToast(found);
           return;
@@ -555,7 +655,16 @@ export function ThreeLocationWorldView({
     return () => {
       for (const unsubscribe of unsubscribes) unsubscribe();
     };
-  }, [bus, childId, interactionAssist, manifest, openInteractionFor, pendingWrites, refreshWorld]);
+  }, [
+    bus,
+    childId,
+    interactionAssist,
+    manifest,
+    openInteractionFor,
+    pendingWrites,
+    persistCheckpoint,
+    refreshWorld,
+  ]);
 
   // LAI-JMP-02/03: a world change recorded during the visit (a riddle solved) raises its platform
   // signal at once, so a bridge it unlocks appears without leaving the location.
@@ -570,7 +679,41 @@ export function ThreeLocationWorldView({
     checkpoint lands, so the first thing the region tells them is where they
     are rather than what to do.
   */
-  const returningCheckpointId = snapshot?.startCheckpointId;
+  /*
+    NAV-ENGINE-04b: a child who came through a portal arrives beside the door back to where they
+    came from, ahead of a saved checkpoint (`arrival.ts`). Once that checkpoint is saved the
+    `from` parameter is dropped; until then a refresh arrives at the same place.
+  */
+  const portalArrivalId = useMemo(() => {
+    if (!manifest || !snapshot || !arrivalFrom) return undefined;
+    const arrival = arrivalCheckpoint(manifest, arrivalFrom, snapshot.startCheckpointId);
+    return arrival.reason === 'portal' ? arrival.checkpoint.id : undefined;
+  }, [manifest, snapshot, arrivalFrom]);
+  const savedArrival = useRef<string | null>(null);
+  useEffect(() => {
+    if (!portalArrivalId) return;
+    setVisitCheckpointId(portalArrivalId);
+    const key = `${childId}:${regionId}:${portalArrivalId}`;
+    if (savedArrival.current === key) return;
+    savedArrival.current = key;
+    // `from` goes only once the arrival (or a newer checkpoint) is stored, never on a give-up.
+    void persistCheckpoint(portalArrivalId)
+      .then((stored) => {
+        if (!stored) return;
+        setSearchParams(
+          (previous) => {
+            const next = new URLSearchParams(previous);
+            next.delete(ARRIVAL_FROM_PARAM);
+            return next;
+          },
+          { replace: true },
+        );
+      })
+      .catch(() => undefined);
+  }, [childId, regionId, portalArrivalId, persistCheckpoint, setSearchParams]);
+
+  const returningCheckpointId =
+    portalArrivalId || visitCheckpointId ? undefined : snapshot?.startCheckpointId;
   useEffect(() => {
     if (!manifest || !returningCheckpointId) return;
     const message = checkpointToast(manifest, 'returning', returningCheckpointId);
@@ -634,6 +777,30 @@ export function ThreeLocationWorldView({
   }
 
   /*
+    BR20: with the world changes unknown the scene is not built, since gated scenery (a mended
+    bridge, its collider, the adventure that mends it) would be shown as definitively absent. The
+    child is told calmly and can try again; the standard exits still lead out.
+  */
+  if (snapshot.worldChangesUnknown && dependsOnWorldChanges(manifest)) {
+    return (
+      <div className={styles.wrapper}>
+        <p className={styles.status} role="status">
+          {PROGRESS_UNKNOWN_COPY}
+        </p>
+        <button type="button" className={styles.altNavLink} onClick={() => void retrySnapshot()}>
+          Try again
+        </button>
+        {/* In child mode the top bar's standard exits lead out (D-NAV-16). */}
+        {islandExit ? null : (
+          <Link className={styles.altNavLink} to={portalPath(childId, { kind: 'island-explorer' })}>
+            {HARBOR_EXIT_LABEL}
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  /*
     SC-R10-01: a secret place stays closed until its story is finished. The
     snapshot's context fails closed (a failed read has no keys), so this
     shows the calm message rather than the scene whenever progress is unknown.
@@ -660,7 +827,7 @@ export function ThreeLocationWorldView({
 
   // Read when the scene is (re)built: the first build uses the saved one; a rebuild for a new
   // visit setting uses the latest checkpoint reached this visit.
-  const startCheckpointId = visitCheckpointId ?? snapshot.startCheckpointId;
+  const startCheckpointId = visitCheckpointId ?? portalArrivalId ?? snapshot.startCheckpointId;
   const openBinding = claimed
     ? manifest.extensions.find((binding) => binding.extensionId === claimed.extensionId)
     : undefined;
@@ -755,6 +922,30 @@ export function ThreeLocationWorldView({
       ))}
     </fieldset>
   ) : null;
+  // NAV-ENGINE-03c: where the scene offers guidance, the child (or a grown-up) chooses how much.
+  const guidanceSetting = guide ? (
+    <fieldset className={styles.cameraSetting}>
+      <legend>Show the way to my next goal</legend>
+      {(
+        [
+          ['default', 'Usual for me'],
+          ['on', 'Always show'],
+          ['off', 'Do not show'],
+        ] as const
+      ).map(([preference, label]) => (
+        <label key={preference} className={styles.cameraSettingOption}>
+          <input
+            type="radio"
+            name="guidance"
+            value={preference}
+            checked={guidancePreference === preference}
+            onChange={() => chooseGuidancePreference(preference)}
+          />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  ) : null;
   const gameplayMenus: GameplayMenu[] = [
     {
       id: 'explore',
@@ -799,7 +990,7 @@ export function ThreeLocationWorldView({
         </>
       ),
     },
-    ...(cameraSetting || sprintSetting
+    ...(cameraSetting || sprintSetting || guidanceSetting
       ? [
           {
             id: 'settings',
@@ -810,6 +1001,7 @@ export function ThreeLocationWorldView({
               <>
                 {cameraSetting}
                 {sprintSetting}
+                {guidanceSetting}
               </>
             ),
           },
@@ -854,6 +1046,8 @@ export function ThreeLocationWorldView({
               manifestForBand(manifest, ageBand),
               {
                 startCheckpointId,
+                startIsPortalArrival:
+                  startCheckpointId !== undefined && startCheckpointId === portalArrivalId,
                 worldState: snapshot.context,
                 quality: chooseRenderQuality(deviceHintsFromNavigator()),
                 reducedMotion: prefersReducedMotion(),
@@ -956,6 +1150,7 @@ export function ThreeLocationWorldView({
           onDismiss={() => setOpenInteraction(null)}
           onDiscovered={() => void refreshWorld()}
           regionId={manifest.regionId}
+          preloadScene={assets?.preloadScene}
         />
       ) : null}
       {/*
@@ -1019,7 +1214,9 @@ export function sceneExit(
 ): { href: string; label: string } | null {
   const { to, label } = manifest.copy.altNav;
   if (!to || LEGACY_HARBOR_LABEL.test(label)) return null;
-  const href = safeReturnPath(childId, `${portalPath(childId, { kind: 'island-explorer' })}/${to}`);
+  // NAV-ENGINE-04: the scene's own exit leaves through its typed portal, like every other.
+  const target = altNavTarget(to);
+  const href = target ? safeReturnPath(childId, portalHref(childId, target)) : null;
   if (!href) return null;
   const scenePath = portalPath(childId, { kind: 'area', regionId: manifest.regionId });
   const covered = standardExits({ childId, pathname: scenePath }).some(

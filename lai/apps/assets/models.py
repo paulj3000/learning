@@ -68,7 +68,21 @@ IMMUTABLE_FIELDS = (
     "uploaded_by_id",
     "published_by_id",
     "created_at",
+    # D-H1 licence confirmation (`services.confirm_licence`): frozen with the rest at publish.
+    "licence_confirmed_by_id",
+    "licence_confirmed_at",
+    "licence_confirmed_via",
+    "licence_confirmation",
 )
+
+
+class LicenceConfirmationVia(models.TextChoices):
+    """How a version's licence was confirmed (D-H1). A closed vocabulary: the publish gate
+    refuses any other value (`licence_audit.confirmation_problem`)."""
+
+    ADMIN_ACTION = "admin_action", "Confirm licence (owner) in Django Admin"
+    CODE_PACK = "code_pack", "Owner-approved pack declared in code"
+
 
 ALLOWED_TRANSITIONS = {
     VersionStatus.DRAFT: {VersionStatus.VALIDATED, VersionStatus.REJECTED},
@@ -107,6 +121,30 @@ class AssetVersion(models.Model):
     metadata = models.JSONField(default=dict, blank=True, editable=False)
     validation_report = models.JSONField(default=list, blank=True, editable=False)
     notes = models.CharField(max_length=500, blank=True, help_text="Admin-only notes.")
+    # D-H1 (2026-12-16): the latest licence refusal of a publish or republish of this version
+    # (`services._record_licence_refusal`): code, reason, missing evidence keys, message, when
+    # and the staff user's id. Never child data. Not part of the frozen record, so it is written
+    # even on a retired version whose republication was refused.
+    last_publish_refusal = models.JSONField(default=dict, blank=True, editable=False)
+    # D-H1 licence confirmation, written only by `services.confirm_licence` (a user holding
+    # `assets.confirm_licence`), `services.confirm_licence_declared` (an owner-approved pack in
+    # code) or `services.carry_licence_confirmation` (a promoted derivative). Never by a form.
+    # `licence_confirmation` keeps the confirmer's id as text (`confirmer`, so the record survives
+    # the account's deletion: the foreign key is SET_NULL like `published_by`), the pack id for
+    # `code_pack`, the SHA-256 of the provenance record confirmed and of the archived evidence.
+    licence_confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        null=True,
+        blank=True,
+        editable=False,
+    )
+    licence_confirmed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    licence_confirmed_via = models.CharField(
+        max_length=16, choices=LicenceConfirmationVia.choices, blank=True, editable=False
+    )
+    licence_confirmation = models.JSONField(default=dict, blank=True, editable=False)
     created_at = models.DateTimeField(default=now, editable=False)
     validated_at = models.DateTimeField(null=True, blank=True, editable=False)
     published_at = models.DateTimeField(null=True, blank=True, editable=False)
@@ -133,6 +171,8 @@ class AssetVersion(models.Model):
         permissions = [
             ("publish_assetversion", "Can publish asset versions and choose the default"),
             ("retire_assetversion", "Can retire asset versions and assets"),
+            # D-H1: owner-assigned only; no group created by code has it by default.
+            ("confirm_licence", "Can confirm an asset version's licence evidence (owner)"),
         ]
         constraints = [
             models.UniqueConstraint(
@@ -176,6 +216,10 @@ class AssetVersion(models.Model):
                 condition=models.Q(status__in=[VersionStatus.PUBLISHED, VersionStatus.RETIRED])
                 | models.Q(published_at__isnull=True),
                 name="assets_version_unpublished_has_no_publication_time",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(licence_confirmed_via__in=["", *LicenceConfirmationVia.values]),
+                name="assets_version_licence_via_valid",
             ),
         ]
         indexes = [models.Index(fields=["asset", "status"], name="assets_version_asset_status")]

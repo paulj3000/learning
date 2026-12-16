@@ -10,27 +10,33 @@ import type { ValidationIssue } from '../core/errors';
 import type { EnvironmentVolumesConfig } from '../environment/volumes';
 import type { AbilitiesConfig } from './abilities';
 import type { BreakablesConfig } from './breakables';
+import type { CarryConfig } from './carry';
 import type { CheckpointsConfig } from './checkpoints';
 import type { CollectiblesConfig } from './collectibles';
 import type { GameplayRuntime } from './common';
 import type { DoorsConfig } from './doors';
 import type { HazardsConfig } from './hazards';
+import type { MechanismsConfig } from './mechanisms';
 import type { PlatformsConfig } from './platforms';
 import type { RollersConfig } from './rollers';
 import type { SpawnConfig } from './spawn';
+import type { ZonesConfig } from './zoneEvents';
 
 /** Validated configs of one area, for the cross-checks. Keep the fields sorted, one per line. */
 export interface GameplayLayout {
   abilities?: AbilitiesConfig;
   breakables?: BreakablesConfig;
+  carry?: CarryConfig;
   checkpoints?: CheckpointsConfig;
   collectibles?: CollectiblesConfig;
   doors?: DoorsConfig;
   hazards?: HazardsConfig;
+  mechanisms?: MechanismsConfig;
   platforms?: PlatformsConfig;
   rollers?: RollersConfig;
   spawn?: SpawnConfig;
   volumes?: EnvironmentVolumesConfig;
+  zones?: ZonesConfig;
 }
 
 /**

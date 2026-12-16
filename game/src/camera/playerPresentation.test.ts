@@ -42,8 +42,8 @@ describe('player camera and avatar configuration (LAI-JMP-01a)', () => {
   });
 
   it('resolves an avatar costume and ignores a blank one', () => {
-    expect(resolvePlayerAvatar({ assetKey: 'npc-harbor-master', scale: 0.9 })).toMatchObject({
-      assetKey: 'npc-harbor-master',
+    expect(resolvePlayerAvatar({ assetKey: 'npc-quill', scale: 0.9 })).toMatchObject({
+      assetKey: 'npc-quill',
       scale: 0.9,
     });
     expect(resolvePlayerAvatar({ assetKey: '  ' }).assetKey).toBeUndefined();

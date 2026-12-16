@@ -1,21 +1,23 @@
 import { useCallback, useMemo, useState } from 'react';
 import { isApiError, type ApiError } from '../../api/errors';
 import { playApiFor, type PlayApi } from '../../api/play/playApi';
-import type { LaunchStart } from '../../api/play/types';
+import type { LaunchTarget } from '../../api/play/types';
+import { locationWorldPath } from '../island-map/three/runtime/locationWorldPath';
+import { portalPath } from '../portal/exit/adventureRoutes';
 
 /**
  * Starts the Adventure an object in a 3D Area offers (ADR-041 decision C).
  *
- * The client only names the launch point. The server decides whether this child may start its
- * Adventure (published, same Place, active, age band) and starts or resumes the session through
- * the existing session service. On success the caller navigates to the Adventure with a way
- * back to this 3D Area (`adventureReturnPath`).
+ * The client only names the launch point. The server decides whether this child may play its
+ * Adventure (published, same Place, active, age band) and opens no session
+ * (LAI-ADV-LIFECYCLE-01b). On success the caller navigates to the Adventure page, whose entry
+ * gate lets the child choose, with a way back to this 3D Area (`adventurePath`).
  */
 export interface AdventureLaunchControls {
   /** The launch id being started, or null. One at a time, so a double tap sends one request. */
   starting: string | null;
   error: ApiError | null;
-  start: (launchId: string) => Promise<LaunchStart | null>;
+  start: (launchId: string) => Promise<LaunchTarget | null>;
 }
 
 export interface UseAdventureLaunchOptions {
@@ -39,8 +41,9 @@ export function useAdventureLaunch(
       setStarting(launchId);
       setError(null);
       try {
-        const result = await api.startLaunchPoint(regionId, launchId);
-        return result.value;
+        // LAI-ADV-LIFECYCLE-01b: checked on the server, never started here; the Adventure page's
+        // entry gate asks the child (continue, start over, play again).
+        return await api.checkLaunchPoint(regionId, launchId);
       } catch (caught) {
         if (isApiError(caught)) setError(caught);
         else throw caught;
@@ -59,14 +62,14 @@ export function useAdventureLaunch(
  * Where the Adventure page sends the child back to: this 3D Area. Only an in-app path for this
  * child's own 3D Area is ever produced, and `safeReturnPath` accepts nothing else.
  */
-export function adventurePath(childId: string, launch: LaunchStart): string {
-  const back = `/island/${encodeURIComponent(childId)}/explore/${encodeURIComponent(
-    launch.returnTo.regionId,
-  )}`;
-  return (
-    `/island/${encodeURIComponent(childId)}/locations/${encodeURIComponent(launch.placeSlug)}` +
-    `/adventures/${encodeURIComponent(launch.adventureId)}?returnTo=${encodeURIComponent(back)}`
-  );
+export function adventurePath(childId: string, launch: LaunchTarget): string {
+  const back = locationWorldPath(childId, launch.returnTo.regionId);
+  const adventure = portalPath(childId, {
+    kind: 'adventure',
+    locationSlug: launch.placeSlug,
+    templateSlug: launch.adventureId,
+  });
+  return `${adventure}?returnTo=${encodeURIComponent(back)}`;
 }
 
 /**

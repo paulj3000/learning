@@ -87,7 +87,8 @@ describe('instanced meshes on location dispose', () => {
 
     expect(clones.length).toBeGreaterThan(0);
     for (const { dispose } of clones) expect(dispose).toHaveBeenCalledTimes(1);
-    expect(loader.stats()).toMatchObject({ inflight: 0, refs: {} });
+    expect(loader.stats().refs).toEqual({}); // exact: toMatchObject accepts any refs
+    expect(loader.stats().inflight).toBe(0);
   });
 
   it('frees every mesh placed before dispose, and keeps the cached source', async () => {
@@ -103,7 +104,8 @@ describe('instanced meshes on location dispose', () => {
 
     for (const { dispose } of clones) expect(dispose).toHaveBeenCalledTimes(1);
     for (const source of sources) expect(source).not.toHaveBeenCalled(); // `evictUnused: 'never'`
-    expect(loader.stats()).toMatchObject({ refs: {}, evicted: 0, disposedGpuObjects: 0 });
+    expect(loader.stats().refs).toEqual({});
+    expect(loader.stats()).toMatchObject({ evicted: 0, disposedGpuObjects: 0 });
   });
 
   it("evicts and disposes the sources on dispose when the loader opts in ('whenUnreferenced')", async () => {
@@ -117,7 +119,8 @@ describe('instanced meshes on location dispose', () => {
     harness.engine.dispose();
 
     const after = loader.stats();
-    expect(after).toMatchObject({ cached: 0, refs: {}, evicted: cached });
+    expect(after.refs).toEqual({});
+    expect(after).toMatchObject({ cached: 0, evicted: cached });
     expect(after.disposedGpuObjects).toBeGreaterThan(0);
     for (const source of sources) expect(source).toHaveBeenCalled();
   });

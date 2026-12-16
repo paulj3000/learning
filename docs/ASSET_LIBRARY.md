@@ -557,9 +557,10 @@ account is involved.
 
 ### 19.2 Replacing a Treasure Rush model in Django Admin
 
-Roles: an **Asset editor** uploads, an **Asset publisher** publishes and makes a version the
-default (`manage.py ensure_asset_roles` creates both groups; a superuser assigns people to them
-under Users). The admin path is `DJANGO_ADMIN_URL_PATH` (default `/admin/`).
+Roles: an **Asset editor** uploads, a person the owner has given **Asset licence confirmers**
+confirms its licence evidence, and an **Asset publisher** publishes and makes a version the
+default (`manage.py ensure_asset_roles` creates the groups; a superuser assigns people to them
+under Users; section 21.1, "Licence confirmation"). The admin path is `DJANGO_ADMIN_URL_PATH` (default `/admin/`).
 
 1. **Asset library, Asset versions, Add** (the upload form). Pick the asset (`npc-pip`,
    `treasure-chest` or `ground-tile`; a new asset is created first under **Catalog, Content
@@ -567,7 +568,8 @@ under Users). The admin path is `DJANGO_ADMIN_URL_PATH` (default `/admin/`).
    runs at once: a failing file is refused with its findings and nothing is stored; a passing
    one becomes the next version, `VALIDATED`.
 2. Optional: the version's **Preview** link shows the stored model in 3D (AM-10).
-3. Select the version, action **Publish selected versions**. The first published version of an
+3. A licence confirmer checks the evidence and runs **Confirm licence (owner)** on the version
+   (D-H1). Then select the version, action **Publish selected versions**. The first published version of an
    asset becomes its default; a later one is published but not yet used.
 4. To switch the game to it: select it alone, action **Make the selected version the default**.
 5. The next time a child enters Treasure Cove, the resolver returns the new version's URL and
@@ -751,6 +753,7 @@ published assets through the read-only resolver (section 7). There is no React s
 | Find assets | Search (id, name, description, tags); filters: status, origin, category, kind | view |
 | Upload a file (a new version) | Asset versions > Add (upload form) | `assets.add_assetversion` |
 | See versions, storage metadata, validation findings, thumbnail or audio player | Content asset page (versions table) and each version page | view |
+| Confirm a version's licence evidence (D-H1): records who and when; needed before any publish | Action "Confirm licence (owner)" | `assets.confirm_licence` (owner-assigned only) |
 | Publish; make default | Asset versions > actions | `assets.publish_assetversion` |
 | Roll back to an earlier version (republishes a retired one after re-verifying it) | Action "Roll back" (select one) | `assets.publish_assetversion` |
 | Retire a version or an asset | Actions "Retire" | `assets.retire_assetversion` |
@@ -758,9 +761,37 @@ published assets through the read-only resolver (section 7). There is no React s
 | Verify stored files (present, checksum, still valid) | Action "Verify the stored files" | view |
 | Delete a never-published version and its file | Version page > Delete | `assets.delete_assetversion` |
 
-Groups come from `manage.py ensure_asset_roles` (viewers, editors, publishers). Every upload,
-publish, default change, rollback, retirement and deletion is written to Django Admin's history
-(`LogEntry`: who, when, what) and, without child data, to the `lai.assets` log.
+Groups come from `manage.py ensure_asset_roles` (editors, publishers, licence confirmers). Every
+upload, licence confirmation, publish, default change, rollback, retirement and deletion is
+written to Django Admin's history (`LogEntry`: who, when, what) and, without child data, to the
+`lai.assets` log.
+
+**Licence confirmation (owner decision D-H1; review of PR #504, 2026-12-16).** Publishing needs a
+server-recorded licence confirmation (`docs/ASSET_LICENCES.md`, "Who confirms"). The permission
+`assets.confirm_licence` ("Can confirm an asset version's licence evidence (owner)") is not in
+"Asset editors" or "Asset publishers", and no migration, seed or command gives it to anyone.
+`ensure_asset_roles` creates the group **Asset licence confirmers** holding only that permission
+and never adds or removes its members. The owner assigns it by hand, signed in to Django Admin as
+a superuser:
+
+1. Run `manage.py ensure_asset_roles` once after migrating (it creates the empty group).
+2. **Users > Admin accounts** (superusers only), open the person's account.
+3. Under **Groups**, add **Asset licence confirmers**, and save. To see the versions to confirm,
+   the person also needs view access, for example **Asset editors** as well. Removing the group
+   there takes the permission away on the account's next request.
+4. To check who holds it, look at each account's **Groups** on the same page. The Admin account
+   form has no per-user permission field, so the group is the only way the permission is given
+   there.
+
+The confirmer opens **Asset versions**, checks the version's provenance and its archived evidence
+(`docs/assets/licence-evidence/`), selects it and runs **Confirm licence (owner)**. The service
+checks the permission again, refuses incomplete evidence, an archive that is missing or does not
+match its recorded SHA-256, a quarantined asset and a published or retired version, and records
+the confirmer, the time and the hashes of what was confirmed (read-only on the version page). A
+publisher can then publish it. A publisher cannot confirm and a confirmer cannot publish, unless
+the owner grants one person both. A superuser holds every permission, but must still run the
+action: nothing confirms implicitly. Versions of an owner-approved pack declared in code are
+confirmed by their importer (`code_pack`); Django Admin cannot record that kind.
 
 ### 21.2 Kinds, families and formats
 
@@ -810,8 +841,21 @@ rejected with a finding, never published half-working. Package it as `.glb` or e
 - Transitions: `DRAFT > VALIDATED | REJECTED`, `VALIDATED > PUBLISHED | REJECTED`,
   `PUBLISHED > RETIRED`, and `RETIRED > PUBLISHED` only through rollback, after the stored bytes
   are re-verified. Everything else is refused.
+- **Licence gate (owner decision D-H1, 2026-12-16).** A version of any family is published only
+  when its provenance is complete and permitted, its archived evidence resolves, and it carries a
+  server-recorded licence confirmation (`docs/ASSET_LICENCES.md`, "Publish rule" and "Who
+  confirms"; `licence_audit.publish_problem`; section 21.1, "Licence confirmation"). `services.publish_version` and, for a rollback,
+  `services.republish_version` apply it through `licences.publish_refusal`; they are the only
+  code that writes `PUBLISHED` (a test holds that), so Django Admin, imports, seeds and commands
+  all go through it. A refusal (`licence_required`, `licence_unconfirmed`,
+  `licence_evidence_required`, `provenance_required`) leaves the version unchanged and is recorded in its
+  `last_publish_refusal` (shown read-only on the version page). There is no override for any
+  user, superusers included, and no command flag skips it. The Admin upload form records the
+  OD-7 evidence, including **Date obtained** and **Licence evidence archive**; its **Licence
+  note** is a note and confirms nothing.
 - **Rollback** makes an earlier published version the default; if that version was retired it is
-  republished first. A version whose bytes are missing or changed cannot be rolled back to.
+  republished first. A version whose bytes are missing or changed, or whose licence evidence fails
+  the gate, cannot be rolled back to.
 - Retiring the default version needs a replacement; retiring an asset stops all resolution
   (versions and files are kept). Reactivating an asset republishes nothing.
 - A definition is never deleted (versions are `PROTECT`ed, and locations reference it by
@@ -966,7 +1010,8 @@ nothing.
 |---|---|---|
 | Local development (`DEBUG`, loopback database, `local` or `memory` storage) | Yes | With `--publish`. The first published version becomes the default |
 | S3 storage (a shared AWS environment) | Only with `--allow-shared-storage`, after the owner approves | Never by the command. Publish in Django Admin (section 19.2) |
-| A pack whose licence the owner has not confirmed | Yes, as `VALIDATED` | Never, until a run with `--licence-confirmed --licence-confirmation "<who, when, where>"` records the owner's confirmation. One confirmation covers one unconfirmed pack per run (LAI-07) |
+| A pack whose licence the owner has not confirmed in code | Yes, as `VALIDATED` | Never by the command (no flag confirms a licence; `--licence-confirmed` was removed). The owner confirms the licence in Django Admin (section 21.1, "Licence confirmation") and a publisher publishes |
+| A pack registered in code with `licence_confirmed=True` and an `owner_confirmation` (D-H1) | Yes; the import records the `code_pack` confirmation, bound to the bytes it prepared from a source matching the model's `known_source_sha256` (LAI-09 H1) | Only when the licence gate passes: permitted, confirmed, OD-7 evidence complete and archived, not quarantined. A refusal is listed under `unresolved` and recorded on the version |
 | A never-published version whose prepared bytes are now stale (e.g. the embedded credit changed when the licence was confirmed) | Re-prepared: the new version is stored first, then the old unpublished version and its file are deleted, so a refused upload keeps the old one (LAI-07). The new version gets the next number; numbers are never reused | As above. A published version is never re-prepared |
 
 ### 23.3 The packs (2026-11-14)
@@ -1000,9 +1045,7 @@ python manage.py import_treasure_rush_environment --source /path/to/environment-
 python manage.py import_treasure_rush_environment --source /path/to/environment-assets --publish
 # One group at a time: palms, barrels or logs.
 python manage.py import_treasure_rush_environment --source /path/to/barrel-assets --category barrels
-# Once the owner confirms a pack's licence (one unconfirmed pack per run, with the evidence):
-python manage.py import_treasure_rush_environment --source DIR --category feather --publish \
-  --licence-confirmed --licence-confirmation "Owner, 2026-11-22, Trello #244"
+# A pack not confirmed in code is imported VALIDATED; the owner confirms it in Django Admin.
 # Kept for compatibility, the same as --category palms:
 python manage.py import_treasure_rush_palm_trees --source /path/to/palm-tree-assets --dry-run
 ```
@@ -1062,6 +1105,11 @@ owner identified the files as Quaternius' Ultimate Stylized Nature Pack
 https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr) and confirmed CC0-1.0. All ten
 are now **published locally (v1)** with that provenance.
 
+**Replaced 2026-12-12 (owner decision OD-18, ASSET-LIC-07).** The ten ids below are quarantined
+(`licences.QUARANTINED`; licence audit C2), and Treasure Cove draws generated `foliage-*`
+stand-ins of the same heights instead (`docs/ASSET_LICENCES.md`). The table is kept as the record
+of what was imported.
+
 | Asset id | Node | Prepared size | Triangles | Stored | Textures |
 |---|---|---|---|---|---|
 | `nature-bush-small` | `Bush` | 0.8 m tall | 400 | 42 KB | 256² |
@@ -1120,16 +1168,14 @@ Totals in the cove once everything is published:
 ```bash
 python manage.py import_treasure_rush_environment --source /path/to/nature-kit --category vegetation --dry-run
 python manage.py import_treasure_rush_environment --source /path/to/nature-kit --category vegetation --publish
-# Once the owner states the author and licence:
-python manage.py import_treasure_rush_environment --source /path/to/nature-kit --category vegetation --publish --licence-confirmed --licence-confirmation "<who, when, where>"
+# Once the owner states the author and licence: confirm it in Django Admin (or in code), then publish.
 ```
 
 ### 23.9 Gameplay props: the campfire and the feather (2026-11-15)
 
 Two more groups in the same importer: `campfire` (Kenney Survival Kit 2.0, CC0: asset
 `campfire`) and `feather` (dudecon, CC-BY-4.0: asset `feather`, held unpublished until the
-owner's acceptance is recorded with `--licence-confirmed --licence-confirmation "<who, when,
-where>"`, which is stored as the provenance's `ownerConfirmation` with the date). Three importer additions, for any pack:
+owner confirms its licence in Django Admin; it is quarantined meanwhile, D-LIC-2). Three importer additions, for any pack:
 
 - **Child meshes** (`PackModel.include_children`): the node's descendants are baked in through
   their own transforms (Kenney's logs are a child of the stone ring).
@@ -1797,3 +1843,83 @@ does not depend on them.
   - **Out of scope.** The scene build itself still calls `loadAsset` and the instanced-mesh path
     unchanged; LAI-16 owns the instanced-mesh disposal opt-in.
   - **Tests:** `runtime/locationScenePreload.engine.test.ts` (9 tests).
+
+## 33. Eviction policy measurement (ASSET-EVICT-01, LAI 13, 2026-12-12)
+
+This is a measurement, not a switch. The default stays `evictUnused: 'never'`, and nothing in this
+section changes it.
+
+**How it was measured.** `runtime/assetEviction.measure.engine.test.ts` walks a child's route
+through the bundled scenes: Welcome Harbor, Pirate Builder Bay, Storykeeper Castle, then Welcome
+Harbor again. It was measured on `main` `59c022bd`, which has #385 and #390.
+- It uses the real `createLocationEngine` (through `testing/engineHarness.ts`) and the real
+  `createAssetLoader`.
+- Each step does what the world view does. It disposes the previous engine, mounts the next, waits
+  for its loads to settle, and records `stats()`. The engine preloads its own scene on its
+  `location-assets` scope (section 32) and disposes that scope when it is left.
+- The fetcher returns a small textured model for every asset: one geometry, one material and one
+  texture. So asset counts and fetches are exact, but `disposedGpuObjects` is a lower bound
+  (3 per asset). Real models have more.
+- The test harness does not move the player and uses the default world state. So low-detail twins
+  and state-gated props that load later in a real visit count as "preload only" here: 2, 1, 27 and
+  2 of the four scenes' 15, 14, 57 and 15 assets.
+
+It runs three ways of wiring the engine's own model loads:
+- **Shipped.** These are `createLocationEngine`'s default deps on `main`.
+  - `loadAsset` and `instantiateWithLod` pin the asset, so it is never evicted.
+  - Instanced meshes are held by the engine's scope (#385).
+- **Scoped.** A hypothetical where models and LOD copies are also held by a per-visit scope
+  (`acquireAsset`), so nothing is pinned.
+- **Handover.** Scoped, plus the section 32 transition. The next scene is preloaded on a hand-over
+  scope before the previous engine is disposed, and that scope is released once the new scene has
+  mounted.
+
+**Results.** Each cell shows `cached` / `evicted` (total so far) / `fetched` (fetches made in that
+step). Under `never`, every wiring gives the same cache and fetches.
+
+| Step | Scene (assets) | never | whenUnreferenced, shipped | whenUnreferenced, scoped | whenUnreferenced, handover |
+|---|---|---|---|---|---|
+| 1 | Harbor (15) | 15 / 0 / 15 | 15 / 0 / 15 | 15 / 0 / 15 | 15 / 0 / 15 |
+| 2 | Bay (14) | 23 / 0 / 8 | 18 / 7 / **10** | 14 / 15 / **14** | 14 / 9 / 8 |
+| 3 | Castle (57) | 79 / 0 / 56 | 68 / 13 / 56 | 57 / 29 / 57 | 57 / 23 / 57 |
+| 4 | Harbor again (15) | 79 / 0 / **0** | 42 / 46 / **7** | 15 / 86 / **15** | 15 / 79 / **14** |
+| Route total | | **79 fetches**, peak 79 | **88** (+11%), peak 68 | **101** (+28%), peak 57 | **94** (+19%), peak 57 |
+
+GPU objects disposed by the end were 0 under `never`. Under `whenUnreferenced` they were 138
+(shipped), 258 (scoped) and 237 (handover). Every scope handle was released when the last scene
+was disposed.
+
+**Findings.**
+1. **On `main`, `whenUnreferenced` would now evict for real.** Since #385 and #390, instanced
+   meshes and the scene preload are scope-held. Leaving a scene therefore evicts its instanced kit
+   pieces and the preload-only assets: 46 evictions on the route, and a peak of 68 instead of 79.
+   Models placed through `loadAsset` stay pinned.
+2. **But the engine has no hand-over, so a flip would re-fetch shared assets straight away.** The
+   world view disposes the old engine before it mounts the next one, so an asset both scenes use
+   drops to zero handles in between and is evicted.
+   - The Bay re-fetched 2 assets it shares with Harbor (10 fetches instead of 8).
+   - Fully scoped, it re-fetched all 6 (14 instead of 8).
+   - The section 32 hand-over removes this: in the handover column the Bay fetches 8, as under
+     `never`.
+3. **Returning to the hub costs a reload.** Harbor is where children return most. Coming back
+   re-fetched 7 of its 15 assets (shipped) or 14 to 15 (scoped). Each re-fetch also means another
+   parse and GPU upload.
+4. **Under `never`, the cache is bounded by the bundled set.** On this route it holds every scene
+   visited (79 entries) and never reloads. A child who visits every bundled scene holds the whole
+   bundled library. Region play and published Django models use their own `createAssetLoader`,
+   which is not measured here.
+
+**Recommendation: keep `never` as the default.**
+- A flip today gives back 14% of the peak (79 to 68). In return it makes 11% more fetches,
+  including re-fetches between two consecutive scenes that share assets.
+- No device memory budget has been measured that justifies that trade.
+- If memory pressure is shown, on a low-end tablet `renderer.info.memory` reading or with a larger
+  library, the proposal would be, in this order:
+  1. Give the engine a hand-over: preload the next scene before the previous scope is disposed.
+     This is a world view and `createLocationEngine` change, coordinated through the manager,
+     because LAI-16 adopts the engine across realms.
+  2. Keep hub and shared kit assets resident, by pinning them or holding them on an app-level
+     scope, so a return to Harbor stays warm.
+  3. Only then turn on `whenUnreferenced`, and consider scoping the engine's `loadAsset` models.
+- Re-run this test with the real assets, and a WebGL `renderer.info.memory` reading, before
+  deciding.

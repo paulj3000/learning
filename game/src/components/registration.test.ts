@@ -9,6 +9,7 @@ import {
 } from '../core/capabilities';
 import { abilitiesCapability } from './abilities';
 import { breakablesCapability } from './breakables';
+import { carryCapability } from './carry';
 import { checkpointsCapability } from './checkpoints';
 import { chestsCapability } from './chests';
 import type { GameplayRuntime } from './common';
@@ -16,6 +17,7 @@ import { collectiblesCapability } from './collectibles';
 import { doorsCapability } from './doors';
 import { hazardsCapability } from './hazards';
 import { jumpChallengesCapability } from './jumpChallenges';
+import { mechanismsCapability } from './mechanisms';
 import { platformsCapability } from './platforms';
 import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
@@ -24,6 +26,7 @@ import { rollersCapability } from './rollers';
 import { spawnCapability } from './spawn';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
+import { zonesCapability } from './zoneEvents';
 
 /**
  * The shared registration spots stay one entry per line, sorted and unique, so two components
@@ -103,6 +106,9 @@ describe('capability install order does not depend on the array order', () => {
     environmentVolumesCapability,
     ...atmosphereCapabilities,
     spawnCapability,
+    zonesCapability,
+    carryCapability,
+    mechanismsCapability,
   ] as unknown as readonly CapabilityDefinition<never, GameplayRuntime>[];
 
   function registryOf(definitions: readonly CapabilityDefinition<never, GameplayRuntime>[]) {

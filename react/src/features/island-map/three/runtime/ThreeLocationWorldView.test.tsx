@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { IslandExitProvider, LeaveIslandButton } from '../../../portal/exit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorldEngineEventBus } from '../worldEngineEvents';
@@ -12,6 +12,8 @@ import {
   type LocationManifestRepository,
 } from './locationManifestRepository';
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
+import { STORYKEEPER_CASTLE_MANIFEST } from './manifests/storykeeperCastle';
+import { CASTLE_WRITING_ROOM_MANIFEST } from './manifests/castleWritingRoom';
 import { ThreeLocationWorldView } from './ThreeLocationWorldView';
 
 /**
@@ -21,13 +23,14 @@ import { ThreeLocationWorldView } from './ThreeLocationWorldView';
  */
 const engine = vi.hoisted(() => ({
   bus: null as WorldEngineEventBus | null,
-  options: null as { startCheckpointId?: string } | null,
+  options: null as { startCheckpointId?: string; startIsPortalArrival?: boolean } | null,
   deps: null as { assets?: unknown } | null,
   dispose: vi.fn(),
   interact: vi.fn(),
   /** LAI-JMP-01a: the perspective the fake engine is in. */
   mode: 'third-person' as 'first-person' | 'third-person',
   setSprintMode: vi.fn(),
+  guideSetTarget: vi.fn(() => true),
 }));
 
 vi.mock('./createLocationEngine', () => ({
@@ -39,6 +42,7 @@ vi.mock('./createLocationEngine', () => ({
       _manifest: ThreeLocationManifest,
       options: {
         startCheckpointId?: string;
+        startIsPortalArrival?: boolean;
         onCameraModeChange?: (mode: 'first-person' | 'third-person') => void;
       },
       deps: { assets?: unknown },
@@ -54,6 +58,7 @@ vi.mock('./createLocationEngine', () => ({
         camera: { allowModeSwitch: true },
         locomotion: { sprintEnabled: true },
         setSprintMode: engine.setSprintMode,
+        guide: { setTarget: engine.guideSetTarget, pulse: vi.fn(), bearing: () => null },
         setCameraMode: (mode: 'first-person' | 'third-person') => {
           engine.mode = mode;
           options.onCameraModeChange?.(mode);
@@ -105,6 +110,10 @@ import { getInventory } from '../../../rewards/api';
 import { listQuestStates } from '../../../quests/api';
 import { getCompanionProfile } from '../../../island/api';
 import { openThingsToDo } from '../../../../test/gameplayMenus';
+import { resetCheckpointSaversForTests } from './checkpointSaver';
+
+// LAI-ADV-LIFECYCLE-01c: savers are shared per child; each test starts with none pending.
+beforeEach(() => resetCheckpointSaversForTests());
 
 const getWorldStateMock = vi.mocked(getWorldState);
 const listAllWorldChangesMock = vi.mocked(listAllWorldChanges);
@@ -302,6 +311,92 @@ describe('ThreeLocationWorldView', () => {
     await emit('PlayerEnteredZone', { zoneId: 'pirate-builder-bay:dock' });
     expect(saveCheckpoint).toHaveBeenCalledTimes(1);
     expect(saveCheckpoint).toHaveBeenCalledWith('child-1', 'welcome-harbor:lookout');
+  });
+
+  describe('arriving through a portal (NAV-ENGINE-04b)', () => {
+    function Where() {
+      const location = useLocation();
+      return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
+    }
+    function renderCastle(path: string) {
+      return render(
+        <MemoryRouter initialEntries={[path]}>
+          <Where />
+          <ThreeLocationWorldView
+            childId="child-1"
+            regionId="storykeeper-castle"
+            ageBand="PATHFINDER"
+            // The castle's doors and checkpoints, without the extensions the fake engine lacks.
+            repository={repositoryOf({ ...STORYKEEPER_CASTLE_MANIFEST, extensions: [] })}
+          />
+        </MemoryRouter>,
+      );
+    }
+    const CASTLE = '/island/child-1/explore/storykeeper-castle';
+
+    beforeEach(() => {
+      getWorldStateMock.mockResolvedValue({
+        discoveredIds: [],
+        metCharacterIds: [],
+        lastCheckpointId: 'castle-writing-room:entry',
+      });
+    });
+
+    it('back from the Writing Room, starts in the Great Library, saves it, then drops `from`', async () => {
+      renderCastle(`${CASTLE}?from=castle-writing-room`);
+      await waitFor(() =>
+        expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library'),
+      );
+      await waitFor(() =>
+        expect(saveCheckpoint).toHaveBeenCalledWith('child-1', 'storykeeper-castle:library'),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${CASTLE}$`)),
+      );
+      expect(saveCheckpoint).toHaveBeenCalledTimes(1);
+      expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library');
+      // LAI-ADV-LIFECYCLE-01c: an arrival needs a clear footing, not a walking route.
+      expect(engine.options?.startIsPortalArrival).toBe(true);
+    });
+
+    it('keeps `from` through a failed save and drops it once the retry lands (LAI-ADV-LIFECYCLE-01c)', async () => {
+      vi.mocked(saveCheckpoint).mockRejectedValueOnce(new Error('offline'));
+      renderCastle(`${CASTLE}?from=castle-writing-room`);
+      await waitFor(() => expect(saveCheckpoint).toHaveBeenCalledTimes(1));
+      expect(screen.getByTestId('where')).toHaveTextContent('?from=castle-writing-room');
+      // The saver retries after a second; only then is `from` dropped.
+      await waitFor(() => expect(saveCheckpoint).toHaveBeenCalledTimes(2), { timeout: 3000 });
+      await waitFor(() =>
+        expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${CASTLE}$`)),
+      );
+      expect(vi.mocked(saveCheckpoint).mock.calls).toEqual([
+        ['child-1', 'storykeeper-castle:library'],
+        ['child-1', 'storykeeper-castle:library'],
+      ]);
+    });
+
+    it('keeps `from` while the save fails, so a refresh arrives at the same checkpoint', async () => {
+      vi.mocked(saveCheckpoint).mockRejectedValue(new Error('offline'));
+      renderCastle(`${CASTLE}?from=castle-writing-room`);
+      await waitFor(() => expect(saveCheckpoint).toHaveBeenCalled());
+      expect(screen.getByTestId('where')).toHaveTextContent('?from=castle-writing-room');
+      expect(engine.options?.startCheckpointId).toBe('storykeeper-castle:library');
+    });
+
+    it('without a portal, keeps the old fallback and saves nothing on arrival', async () => {
+      renderCastle(CASTLE);
+      await screen.findByTestId('where');
+      await waitFor(() => expect(engine.bus).not.toBeNull());
+      expect(engine.options?.startCheckpointId).toBe('castle-writing-room:entry');
+      expect(saveCheckpoint).not.toHaveBeenCalled();
+    });
+
+    it('ignores a `from` the castle has no door to', async () => {
+      renderCastle(`${CASTLE}?from=wonderwild-forest`);
+      await waitFor(() => expect(engine.bus).not.toBeNull());
+      expect(engine.options?.startCheckpointId).toBe('castle-writing-room:entry');
+      expect(saveCheckpoint).not.toHaveBeenCalled();
+    });
   });
 
   /** AP-04: the view inside child mode's exit, as `IslandLayout` provides it. */
@@ -626,6 +721,52 @@ describe('ThreeLocationWorldView sprint setting (running & sprinting)', () => {
   });
 });
 
+describe('ThreeLocationWorldView guidance setting (NAV-ENGINE-03c)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    getWorldStateMock.mockResolvedValue({
+      discoveredIds: [],
+      metCharacterIds: [],
+      lastCheckpointId: undefined,
+    });
+    listAllWorldChangesMock.mockResolvedValue([]);
+    vi.mocked(getInventory).mockResolvedValue({ ownedItemIds: [], grantedRuleIds: [] });
+    vi.mocked(listQuestStates).mockResolvedValue([]);
+    vi.mocked(getCompanionProfile).mockResolvedValue(null);
+  });
+
+  const GUIDED: ThreeLocationManifest = { ...TEST_COVE, guidance: { nextActivity: true } };
+
+  it('offers usual, always or never where the scene guides, and remembers the choice per child', async () => {
+    renderView(GUIDED.regionId, repositoryOf(WELCOME_HARBOR_MANIFEST, GUIDED));
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    const group = await screen.findByRole('group', { name: 'Show the way to my next goal' });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Usual for me' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Do not show' }));
+    expect(screen.getByRole('radio', { name: 'Do not show' })).toBeChecked();
+    expect(window.localStorage.getItem('lai:guidance:child-1')).toBe('off');
+    await userEvent.click(screen.getByRole('radio', { name: 'Usual for me' }));
+    // "Usual" stores nothing, so a later change to the band profiles reaches this child.
+    expect(window.localStorage.getItem('lai:guidance:child-1')).toBeNull();
+  });
+
+  it('starts from the saved choice', async () => {
+    window.localStorage.setItem('lai:guidance:child-1', 'on');
+    renderView(GUIDED.regionId, repositoryOf(WELCOME_HARBOR_MANIFEST, GUIDED));
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    expect(await screen.findByRole('radio', { name: 'Always show' })).toBeChecked();
+  });
+
+  it('shows no guidance choice where the scene does not guide', async () => {
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    await screen.findByRole('radio', { name: 'Hold Shift' });
+    expect(screen.queryByRole('group', { name: 'Show the way to my next goal' })).toBeNull();
+  });
+});
+
 /**
  * `entryRequirements` (SC-R10-01, documented in `docs/engine/03_GENERIC_3D_WORLD_RUNTIME.md`,
  * "Entry requirements"): optional, a list read as an AND, evaluated against the same world snapshot
@@ -701,7 +842,9 @@ describe('entryRequirements', () => {
   it('fails closed: a failed progress read has no keys, so a gated place stays shut', async () => {
     listAllWorldChangesMock.mockRejectedValue(new Error('offline'));
     renderGated(GATED_BY({ type: 'WORLD_CHANGE_PRESENT', changeKey: 'A_KEY' }));
-    expect(await screen.findByText('Not discovered yet.')).toBeInTheDocument();
+    // BR20: unknown progress is said as unknown (with a retry), never as "not discovered".
+    expect(await screen.findByText(/could not load your island progress/i)).toBeInTheDocument();
+    expect(screen.queryByText('Not discovered yet.')).toBeNull();
     expect(engine.bus).toBeNull();
   });
 
@@ -711,5 +854,128 @@ describe('entryRequirements', () => {
       copy: TEST_COVE.copy,
     });
     expect(await screen.findByText(/has not been discovered yet/i)).toBeInTheDocument();
+  });
+});
+
+/**
+ * BR20 (owner QA 2026-12-14): the harbor read its five progress reads all-or-nothing, so one
+ * unrelated failure dropped BRIDGE_REPAIRED and rebuilt the broken bridge, its gap collider and the
+ * broken-bridge adventure entry. Each read now stands alone, and the scene is never built on a
+ * world-change read that failed.
+ */
+describe('ThreeLocationWorldView world snapshot (BR20)', () => {
+  const REPAIRED = {
+    id: 'wc-1',
+    childProfileId: 'child-1',
+    locationSlug: 'welcome-harbor',
+    changeType: 'BRIDGE_REPAIRED',
+    changeKey: 'BRIDGE_REPAIRED',
+    sourceSessionId: 'session-1',
+    createdAt: '2026-12-14T00:00:00Z',
+  };
+  const builtKeys = () =>
+    (engine.options as { worldState?: { worldChangeKeys?: readonly string[] } } | null)?.worldState
+      ?.worldChangeKeys;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    engine.bus = null;
+    engine.options = null;
+    getWorldStateMock.mockResolvedValue({
+      discoveredIds: [],
+      metCharacterIds: [],
+      lastCheckpointId: 'welcome-harbor:shed',
+    });
+    listAllWorldChangesMock.mockResolvedValue([REPAIRED]);
+    vi.mocked(getInventory).mockResolvedValue({ ownedItemIds: [], grantedRuleIds: [] });
+    vi.mocked(listQuestStates).mockResolvedValue([]);
+    vi.mocked(getCompanionProfile).mockResolvedValue(null);
+  });
+
+  it.each([
+    ['the world state', () => getWorldStateMock.mockRejectedValue(new Error('offline'))],
+    ['the companion', () => vi.mocked(getCompanionProfile).mockRejectedValue(new Error('500'))],
+    ['the backpack', () => vi.mocked(getInventory).mockRejectedValue(new Error('500'))],
+    ['the quests', () => vi.mocked(listQuestStates).mockRejectedValue(new Error('parse'))],
+  ])('keeps BRIDGE_REPAIRED when %s cannot be read', async (_name, fail) => {
+    fail();
+    renderView();
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(builtKeys()).toEqual(['BRIDGE_REPAIRED']);
+    // The broken-bridge adventure entry is never offered again to a child who mended it.
+    await openThingsToDo();
+    expect(screen.queryByRole('button', { name: /The broken bridge/ })).toBeNull();
+  });
+
+  it('never builds the scene on a failed world-change read; it says so calmly and can retry', async () => {
+    const user = userEvent.setup();
+    listAllWorldChangesMock.mockRejectedValueOnce(new Error('offline'));
+    renderView();
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByText(/could not load your island progress/i)).toBeInTheDocument();
+    // No broken bridge presented as fact: nothing is built until the keys are known.
+    expect(engine.options).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(engine.options).not.toBeNull());
+    expect(builtKeys()).toEqual(['BRIDGE_REPAIRED']);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('waits for world changes a layout reads only through a signal, under any key (requiresSignalId)', async () => {
+    // No WORLD_CHANGE_* requirement anywhere: only a platform raised by a world-change signal, the
+    // way Django layouts write it (crocodile_creek_layout.py, firepeak_heart_layout.py).
+    const signalled = {
+      ...CASTLE_WRITING_ROOM_MANIFEST,
+      regionId: 'signal-room',
+      platforms: [{ id: 'signal-ledge', requiresSignalId: 'world:LEDGE_RAISED' }],
+    } as unknown as ThreeLocationManifest;
+    // Copy that merely mentions "world:" is not a dependency: that room still opens.
+    const wordy: ThreeLocationManifest = {
+      ...CASTLE_WRITING_ROOM_MANIFEST,
+      regionId: 'wordy-room',
+      copy: {
+        ...CASTLE_WRITING_ROOM_MANIFEST.copy,
+        instructions: 'Explore the world: walk around.',
+      },
+    };
+    listAllWorldChangesMock.mockRejectedValue(new Error('offline'));
+    const first = renderView('signal-room', repositoryOf(signalled, wordy));
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(engine.options).toBeNull();
+    first.unmount();
+    renderView('wordy-room', repositoryOf(signalled, wordy));
+    expect(await screen.findByText('Explore the world: walk around.')).toBeInTheDocument();
+    await waitFor(() => expect(engine.options).not.toBeNull());
+  });
+
+  it('a failed refresh keeps the keys already read; it never takes the mended bridge away', async () => {
+    const user = userEvent.setup();
+    const cove: ThreeLocationManifest = {
+      ...TEST_COVE,
+      interactions: [
+        ...TEST_COVE.interactions,
+        {
+          id: 'cove-bridge',
+          type: 'LOCATION',
+          trigger: 'TAP',
+          title: 'Cross the mended bridge',
+          targetId: 'boat',
+          requirements: [{ type: 'WORLD_CHANGE_PRESENT', changeKey: 'BRIDGE_REPAIRED' }],
+          action: { kind: 'NAVIGATE', to: 'worlds' },
+        },
+      ],
+    };
+    renderView('test-cove', repositoryOf(cove));
+    await screen.findByText('Explore the cove.');
+    await openThingsToDo();
+    expect(await screen.findByRole('button', { name: 'Cross the mended bridge' })).toBeVisible();
+
+    await emit('PlayerEnteredZone', { zoneId: 'cove-cave' });
+    listAllWorldChangesMock.mockRejectedValue(new Error('offline'));
+    await user.click(screen.getByRole('button', { name: 'discover cove-secret' }));
+    await waitFor(() => expect(listAllWorldChangesMock).toHaveBeenCalledTimes(2));
+    await openThingsToDo();
+    expect(await screen.findByRole('button', { name: 'Cross the mended bridge' })).toBeVisible();
   });
 });

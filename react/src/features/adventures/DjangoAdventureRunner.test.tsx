@@ -6,7 +6,8 @@ import { DjangoAdventureRunner } from './DjangoAdventureRunner';
 import type { StepRunnerApi } from '../../api/play/stepRunnerApi';
 import { parseStepView, parseVerdict } from '../../api/play/stepRunnerApi';
 import { read } from '../../api/parse';
-import { sessionJson, viewJson } from '../../test/stepRunnerFixtures';
+import { SESSION_ID, sessionJson, viewJson } from '../../test/stepRunnerFixtures';
+import { AdventureEntryContext, type AdventureEntryGrant } from './lifecycle/AdventureEntryContext';
 
 const verdictJson = (overrides: Record<string, unknown> = {}) => ({
   correctness: 'CORRECT',
@@ -35,37 +36,99 @@ const doneView = viewJson({
   created: undefined,
 });
 
-function fakeApi(overrides: Partial<StepRunnerApi> = {}): StepRunnerApi {
+/**
+ * LAI-ADV-LIFECYCLE-01b: the runner never starts a session itself. It opens the attempt the entry
+ * gate granted by reading its step (`getStep`), so `opening` is that first read; later reads (after
+ * an answer) use `getStep`. `start` must never be called.
+ */
+function fakeApi(
+  overrides: Partial<StepRunnerApi> & { opening?: StepRunnerApi['getStep'] } = {},
+): StepRunnerApi {
+  const { opening = vi.fn().mockResolvedValue(read(viewJson(), parseStepView)), ...rest } =
+    overrides;
+  const later = rest.getStep ?? vi.fn().mockResolvedValue(read(doneView, parseStepView));
+  let reads = 0;
   return {
-    start: vi.fn().mockResolvedValue(read(viewJson(), parseStepView)),
-    getStep: vi.fn().mockResolvedValue(read(doneView, parseStepView)),
+    start: vi.fn().mockRejectedValue(new Error('the runner must not start a session')),
     submitAnswer: vi.fn().mockResolvedValue(read(verdictJson(), parseVerdict)),
     requestHint: vi.fn().mockResolvedValue({ hintLevel: 1, hintText: 'Count the planks.' }),
-    ...overrides,
+    ...rest,
+    getStep: vi.fn((sessionId: string, signal?: AbortSignal) =>
+      reads++ === 0 ? opening(sessionId, signal) : later(sessionId, signal),
+    ),
   };
 }
+
+const GRANT: AdventureEntryGrant = {
+  adventureSlug: 'mend-bridge',
+  decision: 'continue',
+  sessionId: SESSION_ID,
+  attempt: 1,
+  requestId: 'req-1',
+  openSession: null,
+};
 
 function renderRunner(api: StepRunnerApi, onComplete?: () => void) {
   return render(
     <MemoryRouter>
-      <DjangoAdventureRunner
-        childId="c1"
-        adventureSlug="mend-bridge"
-        backToMapHref="/island/c1"
-        api={api}
-        onComplete={onComplete}
-      />
+      <AdventureEntryContext.Provider value={GRANT}>
+        <DjangoAdventureRunner
+          childId="c1"
+          adventureSlug="mend-bridge"
+          backToMapHref="/island/c1"
+          api={api}
+          onComplete={onComplete}
+        />
+      </AdventureEntryContext.Provider>
     </MemoryRouter>,
   );
 }
 
 describe('DjangoAdventureRunner (LAI-0816)', () => {
-  it('starts the adventure on the server and shows the first step', async () => {
+  it('opens the attempt the entry gate granted and shows its step, starting nothing', async () => {
     const api = fakeApi();
     renderRunner(api);
     expect(screen.getByText(/loading your adventure/i)).not.toBeNull();
     expect(await screen.findByText('How many planks?')).not.toBeNull();
-    expect(api.start).toHaveBeenCalledWith('mend-bridge', expect.anything());
+    expect(api.getStep).toHaveBeenCalledWith(SESSION_ID, expect.anything());
+    expect(api.start).not.toHaveBeenCalled();
+  });
+
+  it('plays nothing and requests nothing without an entry decision (LAI-ADV-LIFECYCLE-01b)', async () => {
+    const api = fakeApi();
+    render(
+      <MemoryRouter>
+        <DjangoAdventureRunner
+          childId="c1"
+          adventureSlug="mend-bridge"
+          backToMapHref="/island/c1"
+          api={api}
+        />
+      </MemoryRouter>,
+    );
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /could not open this adventure/i,
+    );
+    expect(api.start).not.toHaveBeenCalled();
+    expect(api.getStep).not.toHaveBeenCalled();
+  });
+
+  it('plays nothing under a decision for another adventure', async () => {
+    const api = fakeApi();
+    render(
+      <MemoryRouter>
+        <AdventureEntryContext.Provider value={{ ...GRANT, adventureSlug: 'another-one' }}>
+          <DjangoAdventureRunner
+            childId="c1"
+            adventureSlug="mend-bridge"
+            backToMapHref="/island/c1"
+            api={api}
+          />
+        </AdventureEntryContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('alert')).not.toBeNull();
+    expect(api.getStep).not.toHaveBeenCalled();
   });
 
   it('sends the answer, shows only what the server decides, and fires onComplete once', async () => {
@@ -100,7 +163,7 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
   });
 
   it('shows a calm message, not a stack trace, when the server cannot be reached', async () => {
-    renderRunner(fakeApi({ start: vi.fn().mockRejectedValue(new Error('boom')) }));
+    renderRunner(fakeApi({ opening: vi.fn().mockRejectedValue(new Error('boom')) }));
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /could not open this adventure/i,
     );
@@ -121,7 +184,7 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
   // LAI-NAV-01 (owner QA finding 6): the bridge step shows the bridge, and a wrong answer says so.
   it('draws the bridge a step asks about, with its missing planks marked', async () => {
     const api = fakeApi({
-      start: vi.fn().mockResolvedValue(
+      opening: vi.fn().mockResolvedValue(
         read(
           viewJson({
             step: {
@@ -184,7 +247,7 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
         hasHints: false,
       },
     });
-    const api = fakeApi({ start: vi.fn().mockResolvedValue(read(changeView, parseStepView)) });
+    const api = fakeApi({ opening: vi.fn().mockResolvedValue(read(changeView, parseStepView)) });
     const onComplete = vi.fn();
     renderRunner(api, onComplete);
     expect(await screen.findByText('Well done, builder!')).not.toBeNull();
@@ -213,7 +276,7 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValue(read(verdictJson(), parseVerdict));
     const api = fakeApi({
-      start: vi.fn().mockResolvedValue(read(changeView, parseStepView)),
+      opening: vi.fn().mockResolvedValue(read(changeView, parseStepView)),
       submitAnswer,
     });
     renderRunner(api);
@@ -222,5 +285,121 @@ describe('DjangoAdventureRunner (LAI-0816)', () => {
     await userEvent.click(retry);
     expect(await screen.findByText('Well done, builder!')).not.toBeNull();
     expect(submitAnswer).toHaveBeenCalledTimes(2);
+  });
+
+  /*
+    BR19 (owner QA 2026-12-14, Explorer bridge): an adventure that ends without an authored
+    COMPLETE step (the tide gate ends on its world change) finishes on the server, and the server
+    then serves the COMPLETED session with `step: null`. That is a success, not an error.
+  */
+  describe('a finished session with no closing step (BR19)', () => {
+    const finishedView = viewJson({
+      session: sessionJson({ status: 'COMPLETED', currentStepId: 'complete' }),
+      step: null,
+      stepRevision: null,
+      created: false,
+    });
+    const worldChangeStart = viewJson({
+      step: {
+        id: 'bridge-mended',
+        type: 'WORLD_CHANGE',
+        objectiveIds: [],
+        presentation: { kind: 'world-change', text: 'The bridge is whole. The lanterns glow!' },
+        hasHints: false,
+      },
+    });
+
+    function renderAt(api: StepRunnerApi, onComplete?: () => void) {
+      return render(
+        <MemoryRouter>
+          <AdventureEntryContext.Provider
+            value={{ ...GRANT, adventureSlug: 'the-tide-gate-calculation' }}
+          >
+            <DjangoAdventureRunner
+              childId="c1"
+              adventureSlug="the-tide-gate-calculation"
+              backToMapHref="/play/c1/place/welcome-harbor"
+              backToMapLabel="Back to Welcome Harbor"
+              api={api}
+              onComplete={onComplete}
+            />
+          </AdventureEntryContext.Provider>
+        </MemoryRouter>,
+      );
+    }
+
+    async function expectCompletionCard() {
+      expect(await screen.findByRole('heading', { name: /adventure complete/i })).not.toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByText(/could not open this adventure/i)).toBeNull();
+      const back = screen.getByRole('link', { name: 'Back to Welcome Harbor' });
+      expect(back.getAttribute('href')).toBe('/play/c1/place/welcome-harbor');
+    }
+
+    it('shows a completion card, not an error, after the last answer', async () => {
+      const api = fakeApi({
+        opening: vi.fn().mockResolvedValue(read(worldChangeStart, parseStepView)),
+        getStep: vi.fn().mockResolvedValue(read(finishedView, parseStepView)),
+        submitAnswer: vi.fn().mockResolvedValue(
+          read(
+            verdictJson({
+              nextStepId: 'complete',
+              session: sessionJson({ status: 'COMPLETED', currentStepId: 'complete' }),
+              worldChangeKeys: ['BRIDGE_REPAIRED'],
+            }),
+            parseVerdict,
+          ),
+        ),
+      });
+      const onComplete = vi.fn();
+      renderAt(api, onComplete);
+      await expectCompletionCard();
+      // The server's own completion: its authored reward message.
+      expect(screen.getByText('You mended the bridge!')).not.toBeNull();
+      await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    });
+
+    it('shows a completion card when the session was already finished', async () => {
+      const onComplete = vi.fn();
+      renderAt(
+        fakeApi({ opening: vi.fn().mockResolvedValue(read(finishedView, parseStepView)) }),
+        onComplete,
+      );
+      await expectCompletionCard();
+      await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    });
+
+    it('keeps the success when reading the step after the finishing answer fails', async () => {
+      const api = fakeApi({
+        opening: vi.fn().mockResolvedValue(read(worldChangeStart, parseStepView)),
+        getStep: vi.fn().mockRejectedValue(new Error('offline')),
+        submitAnswer: vi.fn().mockResolvedValue(
+          read(
+            verdictJson({
+              nextStepId: 'complete',
+              session: sessionJson({ status: 'COMPLETED', currentStepId: 'complete' }),
+            }),
+            parseVerdict,
+          ),
+        ),
+      });
+      const onComplete = vi.fn();
+      renderAt(api, onComplete);
+      await expectCompletionCard();
+      expect(screen.getByText('You mended the bridge!')).not.toBeNull();
+      await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+      expect(api.submitAnswer).toHaveBeenCalledTimes(1);
+    });
+
+    it('still shows the error when an active session has no step to show', async () => {
+      renderAt(
+        fakeApi({
+          opening: vi.fn().mockResolvedValue(read(viewJson({ step: null }), parseStepView)),
+        }),
+      );
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /could not open this adventure/i,
+      );
+    });
   });
 });

@@ -21,12 +21,13 @@ region's sound seed (`seed_treasure_rush_sound`), and a sound release is publish
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from apps.catalog.models import AssetOrigin, AssetStatus, ContentAsset
 
 from . import services
+from .acquisition import LEDGER_CHECK, REVERIFIED_ON, acquisition_record, freesound_capture
 from .importer import refusal_entry
 from .model_packs import PackRefused, check_environment
 from .models import AssetVersion, VersionStatus
@@ -48,6 +49,13 @@ class SoundFile:
     source_sha256: str
     prepared_sha256: str
     modifications: str
+    # ASSET-LIC-12: the sound's own archived page capture, and its acquisition date where it
+    # differs from the pack's (the creek pack's first batch was checked a day earlier).
+    licence_evidence_archive: str = ""
+    obtained_on: str = ""
+    # ASSET-LIC-13 (licence audit C3): the day this sound's licence page was checked, where it
+    # differs from the pack's `licence_verified_on`. Empty means the pack's date.
+    licence_verified_on: str = ""
 
     @property
     def file_name(self) -> str:
@@ -64,14 +72,27 @@ class SoundPack:
     owner_confirmation: str
     tags: tuple[str, ...]
     files: tuple[SoundFile, ...]
+    # OD-7 release evidence (D20, 2026-12-12; report only): see `model_packs.ModelPack`.
+    obtained_on: str = ""
+    licence_evidence_archive: str = ""
+    # ASSET-LIC-12 (`acquisition.py`): see `model_packs.ModelPack`.
+    obtained_on_source: str = ""
+    evidence_archived_on: str = ""
 
     def provenance(self, sound: SoundFile) -> dict:
+        evidence = acquisition_record(
+            sound.obtained_on or self.obtained_on,
+            self.obtained_on_source,
+            sound.licence_evidence_archive or self.licence_evidence_archive,
+            self.evidence_archived_on,
+        )
         return {
+            **evidence,
             "sourceUrl": sound.source_url,
             "author": sound.author,
             "licenceId": self.licence_id,
             "licenceEvidence": self.licence_evidence,
-            "licenceVerifiedOn": self.licence_verified_on,
+            "licenceVerifiedOn": sound.licence_verified_on or self.licence_verified_on,
             "licenceStatus": "confirmed",
             "ownerConfirmation": self.owner_confirmation,
             "confirmationSource": f"Sound pack {self.pack_id}",
@@ -131,7 +152,14 @@ def _s(asset_id, cue_id, name, user, sound_id, source_sha, prepared_sha, mods, a
         source_sha256=source_sha,
         prepared_sha256=prepared_sha,
         modifications=mods,
+        licence_evidence_archive=freesound_capture(sound_id),
     )
+
+
+def _checked_on(date: str, *files: SoundFile) -> tuple[SoundFile, ...]:
+    """`files`, whose licence pages were checked on `date` rather than on their pack's date.
+    The ledger records only that check, so it is also their (approximate) date obtained."""
+    return tuple(replace(f, licence_verified_on=date, obtained_on=date) for f in files)
 
 
 TR2_CREEK_SOUNDS = SoundPack(
@@ -144,132 +172,140 @@ TR2_CREEK_SOUNDS = SoundPack(
         "page's high-quality preview MP3. docs/ASSET_LICENCES.md, Audio (TR2-07), has every row."
     ),
     licence_verified_on="2026-11-30",
+    # ASSET-LIC-12. The ledger records only the page checks (2026-11-29 for the P0 cues,
+    # 2026-11-30 for the rest), not the downloads: approximate dates.
+    obtained_on="2026-11-30",
+    obtained_on_source=LEDGER_CHECK,
+    evidence_archived_on=REVERIFIED_ON,
     owner_confirmation=TR2_SOUND_OWNER_APPROVAL,
     tags=("audio", "treasure-rush-2", "crocodile-creek", "cc0"),
     files=(
-        # P0 (sourced 2026-11-29, PR #163).
-        _s(
-            "sfx-player-jump",
-            "sfx.player.jump",
-            "Jump",
-            "qubodup",
-            331381,
-            "ff02862116be11610e267acbebac1dbaf077c2d14d6c7da4e6997524ab1e19b0",
-            "337e6d70e7b3ed081e02e989a5d36745a7ef37bad8a9c1e418aa483b423f1df1",
-            f"Downmixed to {_MP3}",
-        ),
-        _s(
-            "sfx-player-land",
-            "sfx.player.land",
-            "Land",
-            "BenjaminNelan",
-            584442,
-            "9d5d8e1853ce1d8ddc919a327c91e565e52f16259f469dd59e93935546c42bca",
-            "bef72b4cf0dd4878876eae62d806e33ccdeb3c37a24de19a38c1e673287badcd",
-            f"Cut 0.4 s round the thud, faded, {_MP3}",
-        ),
-        _s(
-            "sfx-platform-bounce",
-            "sfx.platform.bounce",
-            "Bounce",
-            "Slanted",
-            510496,
-            "4af2d29b1e8033505f0ef9f06006347b1421220764d465ba746b63f039ecb1ea",
-            "e9052b0f99b50418a058d75026dd589139e42cd261a0323abb695f12d1085cd0",
-            f"Cut to 0.9 s, faded, {_MP3}",
-        ),
-        _s(
-            "sfx-platform-checkpoint",
-            "sfx.platform.checkpoint",
-            "Checkpoint",
-            "Qvantor",
-            879785,
-            "41faf9025e8c6208b776b4480ea2b4ff8c2790376772e27122d905a9c9e664ba",
-            "cde96d611f5c3fa3dd4cd09fb1032980d48ddb4e915559be81238a8b21cd0b94",
-            f"Cut to 1.0 s, faded, {_MP3}",
-        ),
-        _s(
-            "sfx-player-recover",
-            "sfx.player.recover",
-            "Recover",
-            "Qvantor",
-            878621,
-            "5753ee99419e736c1d20234f3c701e0b6d1f7ea00e2abe3ca3085dc81aea13f5",
-            "14b9d4865042db38974f661ce3965c7cd52a08230b24d1f9432cda129adc701a",
-            f"Cut to 1.0 s, faded, {_MP3}",
-        ),
-        _s(
-            "sfx-collect-doubloon",
-            "sfx.collect.doubloon",
-            "Doubloon",
-            "Qvantor",
-            878614,
-            "3a9a66f219575994e09af1874756fe56176d033f06a7de7213f5bd2106d2416e",
-            "6589d4c5efe8fd2d467349c4cfa9ddb7bbcc28a2212d73d89f0634dcf1239689",
-            f"Cut to 0.5 s, faded, {_MP3}",
-        ),
-        _s(
-            "sfx-water-splash",
-            "sfx.water.splash",
-            "Splash",
-            "Robo9418",
-            841834,
-            "fff26f5cbc55d426cb3f6cde0f57fbea9f9946f4284cde8f5b22ec93e0e94956",
-            "2525adc2c7884e64d3a7cba8508bea824f9c88a4f37076c07c8661a69b298275",
-            f"Downmixed to {_MP3}",
-        ),
-        _s(
-            "sfx-crate-break",
-            "sfx.crate.break",
-            "Crate break",
-            "DeltaCode",
-            667653,
-            "bade1a23fe64f7d573879e4ccfcabe6c31935c40cf0ea0cb0396001c42beb565",
-            "bb4339f25756fcf7408775791d33c0502aa20520b9607b1d48e40ad238be7a2f",
-            f"Faded, {_MP3}",
-        ),
-        _s(
-            "sfx-target-commit",
-            "sfx.target.commit",
-            "Choice made",
-            "Qvantor",
-            878249,
-            "c77cc5b681fa5ce2dbc5eb4c56294aeec2e039b1deef101c8867a11bb9b58d11",
-            "723ac05811b86f6b72b71335f2011599cfc557922030f68245deb50092dc0705",
-            f"Faded, {_MP3}",
-        ),
-        _s(
-            "sfx-bell-ring-1",
-            "sfx.bell.ring_1",
-            "Grotto bell (low)",
-            "sgossner",
-            373580,
-            "90b0b4b3fec1fda38bc151ca59da37626802ae17abb4931e09c28301967da78c",
-            "c9a525bc32ee944172483fa9760e58d3c3b9e4f6167e742ab458559d230cf0af",
-            f"Cut to 1.6 s, faded, {_MP3}",
-            author="sgossner (VSCO 2 CE)",
-        ),
-        _s(
-            "sfx-bell-ring-2",
-            "sfx.bell.ring_2",
-            "Grotto bell (middle)",
-            "sgossner",
-            373580,
-            "90b0b4b3fec1fda38bc151ca59da37626802ae17abb4931e09c28301967da78c",
-            "e519a8d08679fcbcbe9c769e64060662ae978081f77a0bc17dd6db1770a67919",
-            f"Pitched up 4 semitones (E), cut to 1.6 s, faded, {_MP3}",
-            author="sgossner (VSCO 2 CE)",
-        ),
-        _s(
-            "sfx-bell-ring-3",
-            "sfx.bell.ring_3",
-            "Grotto bell (high)",
-            "sgossner",
-            373580,
-            "90b0b4b3fec1fda38bc151ca59da37626802ae17abb4931e09c28301967da78c",
-            "c4e135a671917487ee6cd5eb98438384ee98e18879d84e145f05881a14870065",
-            f"Pitched up 7 semitones (G), cut to 1.6 s, faded, {_MP3}",
-            author="sgossner (VSCO 2 CE)",
+        *_checked_on(
+            "2026-11-29",
+            # P0 (sourced 2026-11-29, PR #163).
+            _s(
+                "sfx-player-jump",
+                "sfx.player.jump",
+                "Jump",
+                "qubodup",
+                331381,
+                "ff02862116be11610e267acbebac1dbaf077c2d14d6c7da4e6997524ab1e19b0",
+                "337e6d70e7b3ed081e02e989a5d36745a7ef37bad8a9c1e418aa483b423f1df1",
+                f"Downmixed to {_MP3}",
+            ),
+            _s(
+                "sfx-player-land",
+                "sfx.player.land",
+                "Land",
+                "BenjaminNelan",
+                584442,
+                "9d5d8e1853ce1d8ddc919a327c91e565e52f16259f469dd59e93935546c42bca",
+                "bef72b4cf0dd4878876eae62d806e33ccdeb3c37a24de19a38c1e673287badcd",
+                f"Cut 0.4 s round the thud, faded, {_MP3}",
+            ),
+            _s(
+                "sfx-platform-bounce",
+                "sfx.platform.bounce",
+                "Bounce",
+                "Slanted",
+                510496,
+                "4af2d29b1e8033505f0ef9f06006347b1421220764d465ba746b63f039ecb1ea",
+                "e9052b0f99b50418a058d75026dd589139e42cd261a0323abb695f12d1085cd0",
+                f"Cut to 0.9 s, faded, {_MP3}",
+            ),
+            _s(
+                "sfx-platform-checkpoint",
+                "sfx.platform.checkpoint",
+                "Checkpoint",
+                "Qvantor",
+                879785,
+                "41faf9025e8c6208b776b4480ea2b4ff8c2790376772e27122d905a9c9e664ba",
+                "cde96d611f5c3fa3dd4cd09fb1032980d48ddb4e915559be81238a8b21cd0b94",
+                f"Cut to 1.0 s, faded, {_MP3}",
+            ),
+            _s(
+                "sfx-player-recover",
+                "sfx.player.recover",
+                "Recover",
+                "Qvantor",
+                878621,
+                "5753ee99419e736c1d20234f3c701e0b6d1f7ea00e2abe3ca3085dc81aea13f5",
+                "14b9d4865042db38974f661ce3965c7cd52a08230b24d1f9432cda129adc701a",
+                f"Cut to 1.0 s, faded, {_MP3}",
+            ),
+            _s(
+                "sfx-collect-doubloon",
+                "sfx.collect.doubloon",
+                "Doubloon",
+                "Qvantor",
+                878614,
+                "3a9a66f219575994e09af1874756fe56176d033f06a7de7213f5bd2106d2416e",
+                "6589d4c5efe8fd2d467349c4cfa9ddb7bbcc28a2212d73d89f0634dcf1239689",
+                f"Cut to 0.5 s, faded, {_MP3}",
+            ),
+            _s(
+                "sfx-water-splash",
+                "sfx.water.splash",
+                "Splash",
+                "Robo9418",
+                841834,
+                "fff26f5cbc55d426cb3f6cde0f57fbea9f9946f4284cde8f5b22ec93e0e94956",
+                "2525adc2c7884e64d3a7cba8508bea824f9c88a4f37076c07c8661a69b298275",
+                f"Downmixed to {_MP3}",
+            ),
+            _s(
+                "sfx-crate-break",
+                "sfx.crate.break",
+                "Crate break",
+                "DeltaCode",
+                667653,
+                "bade1a23fe64f7d573879e4ccfcabe6c31935c40cf0ea0cb0396001c42beb565",
+                "bb4339f25756fcf7408775791d33c0502aa20520b9607b1d48e40ad238be7a2f",
+                f"Faded, {_MP3}",
+            ),
+            _s(
+                "sfx-target-commit",
+                "sfx.target.commit",
+                "Choice made",
+                "Qvantor",
+                878249,
+                "c77cc5b681fa5ce2dbc5eb4c56294aeec2e039b1deef101c8867a11bb9b58d11",
+                "723ac05811b86f6b72b71335f2011599cfc557922030f68245deb50092dc0705",
+                f"Faded, {_MP3}",
+            ),
+            _s(
+                "sfx-bell-ring-1",
+                "sfx.bell.ring_1",
+                "Grotto bell (low)",
+                "sgossner",
+                373580,
+                "90b0b4b3fec1fda38bc151ca59da37626802ae17abb4931e09c28301967da78c",
+                "c9a525bc32ee944172483fa9760e58d3c3b9e4f6167e742ab458559d230cf0af",
+                f"Cut to 1.6 s, faded, {_MP3}",
+                author="sgossner (VSCO 2 CE)",
+            ),
+            _s(
+                "sfx-bell-ring-2",
+                "sfx.bell.ring_2",
+                "Grotto bell (middle)",
+                "sgossner",
+                373580,
+                "90b0b4b3fec1fda38bc151ca59da37626802ae17abb4931e09c28301967da78c",
+                "e519a8d08679fcbcbe9c769e64060662ae978081f77a0bc17dd6db1770a67919",
+                f"Pitched up 4 semitones (E), cut to 1.6 s, faded, {_MP3}",
+                author="sgossner (VSCO 2 CE)",
+            ),
+            _s(
+                "sfx-bell-ring-3",
+                "sfx.bell.ring_3",
+                "Grotto bell (high)",
+                "sgossner",
+                373580,
+                "90b0b4b3fec1fda38bc151ca59da37626802ae17abb4931e09c28301967da78c",
+                "c4e135a671917487ee6cd5eb98438384ee98e18879d84e145f05881a14870065",
+                f"Pitched up 7 semitones (G), cut to 1.6 s, faded, {_MP3}",
+                author="sgossner (VSCO 2 CE)",
+            ),
         ),
         # The second batch (2026-11-30): chest, completion, ambience (cove cues tracked on
         # Trello #252), and the P1 creek cues.
@@ -405,6 +441,10 @@ TR2_COVE_SOUNDS = SoundPack(
         "docs/ASSET_LICENCES.md, Audio (TR2-07, third batch), has every row."
     ),
     licence_verified_on="2026-12-01",
+    # ASSET-LIC-12: the ledger records only the page check: an approximate date.
+    obtained_on="2026-12-01",
+    obtained_on_source=LEDGER_CHECK,
+    evidence_archived_on=REVERIFIED_ON,
     owner_confirmation=TR2_COVE_SOUND_OWNER_APPROVAL,
     tags=("audio", "treasure-rush", "treasure-rush-2", "cc0"),
     files=(
@@ -582,6 +622,12 @@ def import_sound_pack(
             report.imported.append(
                 {**entry, "sha256": digest, "version": version.number, "bytes": version.size_bytes}
             )
+        if not dry_run:
+            # D-H1: a sound pack registered in `SOUND_PACKS` with its owner approval confirms its
+            # versions (`services.confirm_licence_declared`); any other stays unconfirmed.
+            from .model_packs import confirm_declared
+
+            version = confirm_declared(version)
         if not publish or dry_run or version.status != VersionStatus.VALIDATED:
             continue
         try:

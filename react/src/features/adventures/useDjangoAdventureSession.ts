@@ -6,6 +6,7 @@ import {
   type CompletionView,
 } from '../../api/play/stepRunnerApi';
 import { servedStepToAdventureStep } from './servedStep';
+import { useAdventureEntryFor } from './lifecycle/AdventureEntryContext';
 import type { AdventureStep, Correctness } from './engine/types';
 import type { StepAnswer } from './engine/validators';
 
@@ -13,6 +14,11 @@ type LoadState = 'loading' | 'ready' | 'error';
 
 export interface DjangoAdventureSessionState {
   loadState: LoadState;
+  /**
+   * The step to show. Null with `completed` is a success: the server finished the adventure and
+   * served no closing step (BR19). Null without it, once ready, is a session the client cannot
+   * show.
+   */
   currentStep: AdventureStep | null;
   completed: boolean;
   hintLevel: number;
@@ -40,8 +46,8 @@ function newRequestId(): string {
 }
 
 /**
- * Plays one published adventure through the Django step runner (LAI-0816). It starts or resumes
- * the child's session, shows the server's current step, sends answers and hint requests, and
+ * Plays one published adventure through the Django step runner (LAI-0816). It plays the attempt
+ * the child chose at the entry gate (LAI-ADV-LIFECYCLE-01b), shows the server's current step, sends answers and hint requests, and
  * shows what the server decided. It never grades, never picks the next step and never keeps the
  * answer: all of that is Django's, so a refresh, a second tab or a lost connection can only
  * ever resume where the server says the child is.
@@ -68,11 +74,21 @@ export function useDjangoAdventureSession(
   const [completion, setCompletion] = useState<CompletionView | null>(null);
   const inFlight = useRef(false);
 
+  // LAI-ADV-LIFECYCLE-01b: the attempt the child chose at the entry gate. Without one this plays
+  // nothing: it never starts or resumes a session on its own, so an adventure can only be entered
+  // through `AdventureEntryGate`.
+  const grant = useAdventureEntryFor(adventureSlug);
+  const grantedSessionId = grant?.sessionId ?? null;
+
   useEffect(() => {
     const controller = new AbortController();
+    if (!grantedSessionId) {
+      setLoadState('error');
+      return () => controller.abort();
+    }
     setLoadState('loading');
     api
-      .start(adventureSlug, controller.signal)
+      .getStep(grantedSessionId, controller.signal)
       .then((started) => {
         setView(started);
         setHintLevel(started.hintLevel);
@@ -82,7 +98,7 @@ export function useDjangoAdventureSession(
         if (!controller.signal.aborted) setLoadState('error');
       });
     return () => controller.abort();
-  }, [api, adventureSlug]);
+  }, [api, grantedSessionId]);
 
   const currentStep = useMemo(
     () => (view?.step ? servedStepToAdventureStep(view.step) : null),
@@ -108,7 +124,17 @@ export function useDjangoAdventureSession(
           setHintText(undefined);
           setHintLevel(0);
           if (verdict.completion) setCompletion(verdict.completion);
-          setView(await api.getStep(view.session.id));
+          if (verdict.session.status === 'COMPLETED') {
+            /*
+              BR19: the server has finished the adventure. Re-reading the step shows its authored
+              closing text if it has one; if that read fails, the finish still stands (the verdict
+              is the server's own), so the child sees the completion, not an error.
+            */
+            const finished = { ...view, session: verdict.session, step: null, stepRevision: null };
+            setView(await api.getStep(view.session.id).catch(() => finished));
+          } else {
+            setView(await api.getStep(view.session.id));
+          }
         }
         return LOWER[verdict.correctness] ?? null;
       } catch {

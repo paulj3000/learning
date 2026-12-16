@@ -14,12 +14,13 @@ can add a record here (the importer creates them), and nobody can delete one bef
 """
 
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import BooleanField, Count, ExpressionWrapper, Q, Subquery
 from django.utils.html import format_html, format_html_join
 
 from apps.assets import preview as asset_preview
 from apps.assets.models import AssetVersion
-from apps.catalog import admin_access, scene_usage
+from apps.catalog import admin_access, authoring, scene_usage
 from apps.catalog.authoring_admin import AuthoredContentAdminMixin
 from apps.catalog.importer import SCENE_ASSETS_WITHOUT_PLACE
 from apps.catalog.models import (
@@ -299,6 +300,45 @@ class QuestAdmin(AuthoredContentAdminMixin, CatalogModelAdmin):
     search_fields = ("slug", "title", "giver_npc_id")
     list_select_related = ("world",)
     readonly_display = ("in_latest_release",)
+    actions = ["assemble_draft"]
+
+    def has_assemble_permission(self, request):
+        """Deny by default: active staff with the content EDIT permission (LAI-AI-07)."""
+        from apps.quests.assembly import may_assemble
+
+        return may_assemble(getattr(request, "user", None))
+
+    @admin.action(
+        description="Assemble a draft variant (AI-07; an administrator publishes it)",
+        permissions=["assemble"],
+    )
+    def assemble_draft(self, request, queryset):
+        """One draft revision per selected quest (OD-29). Never publishes."""
+        from apps.quests import assembly
+
+        quests = list(queryset.order_by("slug")[: assembly.MAX_PER_ACTION + 1])
+        if len(quests) > assembly.MAX_PER_ACTION:
+            self.message_user(
+                request,
+                f"Select at most {assembly.MAX_PER_ACTION} quests to assemble at once.",
+                messages.WARNING,
+            )
+            return
+        for quest in quests:
+            try:
+                draft = assembly.assemble(quest, user=request.user)
+            except authoring.NotPermitted:
+                raise PermissionDenied from None
+            except assembly.AssemblyRefused as refused:
+                self.message_user(
+                    request, f"{quest.slug}: no draft made ({refused.code}).", messages.WARNING
+                )
+                continue
+            self.message_user(
+                request,
+                f"{quest.slug}: draft {draft.number} made for review; it is not published.",
+                messages.SUCCESS,
+            )
 
 
 @admin.register(Story)

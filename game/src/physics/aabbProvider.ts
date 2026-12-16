@@ -6,6 +6,9 @@
  * Boxes are mutated in place on `updateCollider`, so a moving platform or opening door
  * changes what the controller sees without rebuilding anything. TRIGGER colliders are kept
  * for overlap queries only: they never enter the blocking array and never block a ray.
+ * `adoptBox` registers a box a host already owns, by reference (GE-PHYS-01): the host may keep
+ * moving it in place, and every query reads its live bounds, so a host's own colliders (manifest
+ * solids, moving platforms) and engine colliders share one list.
  * No physics dependency (jumping standard: none without an ADR).
  */
 
@@ -21,13 +24,38 @@ export interface AabbPhysicsProvider extends PhysicsProvider {
   readonly jumpableBoxes: Set<Box3>;
   /** The collider id owning a box from `boxes` (to name what the child stands on). */
   idOfBox(box: Box3): string | null;
+  /**
+   * GE-PHYS-01: registers a box the caller owns, by reference. The box is not copied: moving it
+   * in place (a moving platform) is seen by the controller and by every query without
+   * `updateCollider`, and `getCollider`/`colliders()` report its live bounds. A box can be
+   * adopted once. An empty box (a hidden platform) blocks nothing, hits no ray, overlaps
+   * nothing and is left out of `colliders()`. Same id, kind and gate rules as `addCollider`.
+   */
+  adoptBox(spec: AdoptedColliderSpec, box: Box3): void;
 }
+
+/** A collider spec without bounds: an adopted box carries its own, live. */
+export type AdoptedColliderSpec = Omit<ColliderSpec, 'min' | 'max'>;
 
 export const AABB_PROVIDER_ID = 'lai.aabb';
 
 interface Entry {
   spec: ColliderSpec;
   box: Box3;
+  /** Adopted by reference: `spec` bounds are read from `box` on demand. */
+  adopted: boolean;
+}
+
+function liveSpec(entry: Entry): ColliderSpec {
+  if (!entry.adopted) {
+    return entry.spec;
+  }
+  const { min, max } = entry.box;
+  return {
+    ...entry.spec,
+    min: { x: min.x, y: min.y, z: min.z },
+    max: { x: max.x, y: max.y, z: max.z },
+  };
 }
 
 function finiteVec(v: Readonly<Vec3Like>): boolean {
@@ -49,6 +77,8 @@ export function createAabbPhysicsProvider(): AabbPhysicsProvider {
   const boxes: Box3[] = [];
   const jumpableBoxes = new Set<Box3>();
   const owners = new Map<Box3, string>();
+  /** Every registered box, triggers included, so one box is never registered twice. */
+  const allBoxes = new Set<Box3>();
   const listeners = new Set<() => void>();
 
   const notify = () => {
@@ -57,40 +87,67 @@ export function createAabbPhysicsProvider(): AabbPhysicsProvider {
     }
   };
 
+  const assertNew = (spec: AdoptedColliderSpec): void => {
+    if (spec.gate && spec.kind === 'JUMPABLE') {
+      throw new EngineError(
+        'VALIDATION_FAILED',
+        `Gate collider "${spec.id}" cannot be jumpable (gates are never jumpable)`,
+        {
+          id: spec.id,
+        },
+      );
+    }
+    if (entries.has(spec.id)) {
+      throw new EngineError('DUPLICATE_ID', `Collider "${spec.id}" already exists`, {
+        id: spec.id,
+      });
+    }
+  };
+
+  const register = (entry: Entry): void => {
+    entries.set(entry.spec.id, entry);
+    allBoxes.add(entry.box);
+    if (entry.spec.kind !== 'TRIGGER') {
+      boxes.push(entry.box);
+      owners.set(entry.box, entry.spec.id);
+      if (entry.spec.kind === 'JUMPABLE') {
+        jumpableBoxes.add(entry.box);
+      }
+    }
+    notify();
+  };
+
   const provider: AabbPhysicsProvider = {
     id: AABB_PROVIDER_ID,
     boxes,
     jumpableBoxes,
     idOfBox: (box) => owners.get(box) ?? null,
     addCollider(spec) {
-      if (spec.gate && spec.kind === 'JUMPABLE') {
-        throw new EngineError(
-          'VALIDATION_FAILED',
-          `Gate collider "${spec.id}" cannot be jumpable (gates are never jumpable)`,
-          {
-            id: spec.id,
-          },
-        );
-      }
-      if (entries.has(spec.id)) {
-        throw new EngineError('DUPLICATE_ID', `Collider "${spec.id}" already exists`, {
-          id: spec.id,
-        });
-      }
+      assertNew(spec);
       assertBounds(spec.id, spec.min, spec.max);
       const box = new Box3(
         new Vector3(spec.min.x, spec.min.y, spec.min.z),
         new Vector3(spec.max.x, spec.max.y, spec.max.z),
       );
-      entries.set(spec.id, { spec: { ...spec, min: { ...spec.min }, max: { ...spec.max } }, box });
-      if (spec.kind !== 'TRIGGER') {
-        boxes.push(box);
-        owners.set(box, spec.id);
-        if (spec.kind === 'JUMPABLE') {
-          jumpableBoxes.add(box);
-        }
+      register({
+        spec: { ...spec, min: { ...spec.min }, max: { ...spec.max } },
+        box,
+        adopted: false,
+      });
+    },
+    adoptBox(spec, box) {
+      assertNew(spec);
+      if (allBoxes.has(box)) {
+        throw new EngineError('DUPLICATE_ID', `Collider "${spec.id}" reuses an adopted box`, {
+          id: spec.id,
+        });
       }
-      notify();
+      register({
+        // Placeholder bounds: an adopted entry's bounds are always read live from its box.
+        spec: { ...spec, min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
+        box,
+        adopted: true,
+      });
     },
     updateCollider(id, min, max) {
       const entry = entries.get(id);
@@ -109,6 +166,7 @@ export function createAabbPhysicsProvider(): AabbPhysicsProvider {
         return false;
       }
       entries.delete(id);
+      allBoxes.delete(entry.box);
       const index = boxes.indexOf(entry.box);
       if (index >= 0) {
         boxes.splice(index, 1);
@@ -119,8 +177,12 @@ export function createAabbPhysicsProvider(): AabbPhysicsProvider {
       return true;
     },
     hasCollider: (id) => entries.has(id),
-    getCollider: (id) => entries.get(id)?.spec,
-    colliders: () => [...entries.values()].map((e) => e.spec),
+    getCollider: (id) => {
+      const entry = entries.get(id);
+      return entry ? liveSpec(entry) : undefined;
+    },
+    colliders: () =>
+      [...entries.values()].filter((e) => !(e.adopted && e.box.isEmpty())).map(liveSpec),
     raycast(origin, direction, maxDistance, filter) {
       const length = Math.hypot(direction.x, direction.y, direction.z);
       if (!(length > 0) || !(maxDistance > 0) || !finiteVec(origin)) {
@@ -128,8 +190,9 @@ export function createAabbPhysicsProvider(): AabbPhysicsProvider {
       }
       const d = { x: direction.x / length, y: direction.y / length, z: direction.z / length };
       let best: RayHit | null = null;
-      for (const { spec, box } of entries.values()) {
-        if (spec.kind === 'TRIGGER' || (filter && !filter(spec))) {
+      for (const entry of entries.values()) {
+        const { spec, box } = entry;
+        if (spec.kind === 'TRIGGER' || box.isEmpty() || (filter && !filter(liveSpec(entry)))) {
           continue;
         }
         const t = slab(origin, d, box, maxDistance);

@@ -335,6 +335,221 @@ to drop the approval as well, remove the environment's required reviewers.
   Ship the code that stops using the column first, then the migration, dispatched with
   `allow_destructive_migrations=true` after reading the plan in the failed run's output.
 
+### 6.1 Asset data steps for the next release (2026-12-12, DEPLOY-CHECKLIST-ASSETS)
+
+These are data checks and fixes that the asset PRs merged on 2026-12-12 leave for a database seeded before them. No release is authorised yet, and nothing here has been run against any database.
+
+**Running anything in this section:**
+- **Checks are read-only.** They are a Django Admin view, or `python manage.py shell -c "..."` with a query that only reads. Even so, running one on a deployed database needs the owner's authorisation, like any operator access.
+- **No bootstrap task.** The bootstrap document (5.9) has no task for these checks. Each one is a manual step, or a later ticket adds a read-only task.
+- **Remediations change data.** Each one is **owner authorisation required, at an owner-selected deploy window**, following the pattern of the D14 bridge back-fill ([NAVIGATION_DESTINATION_MATRIX](../NAVIGATION_DESTINATION_MATRIX.md) D14):
+  - a dry run or read-only report first;
+  - the change, recorded with date and scope on the Trello card;
+  - nothing run by a deploy.
+- **Only affected databases.** A database that never ran the seed or import a step names is not affected, so skip that step.
+
+| # | Source | Affects | Symptom |
+|---|---|---|---|
+| A1 | #372 ASSET-SOT-01, merge commit `6588e06d` | every database | Migration `catalog.0011_content_asset_provenance` is pending |
+| A2 | #374 Crocodile Creek registry, merge commit `4630a27e` | databases that ran `seed_crocodile_creek` before `4630a27e` | The `tr2-creek` pack import refuses `tr2-doubloon` with `asset_kind_conflict` |
+| A3 | #374, the reverse order | databases that imported the `tr2-creek` packs before `4630a27e` | `publish_crocodile_creek` refuses: `tr2-bouncing-coconut` is a `collectible`, placed as SCENERY |
+| A4 | #383 Firepeak registry (**still open**; applies only once it merges) | databases that ran `seed_firepeak_heart` before `seed_firepeak` | `firepeak-volcano-main` and `firepeak-crystal-pedestal` carry the Heart's `firepeak-heart` tag and description |
+| A5 | #307 ASSET-LIC-01, merge commit `f9dd26c8` | databases with a published `npc-pip-pirate` version | No new version of it can be published, and NPC releases leave out the pirate variant. Any version published earlier is still there |
+| A6 | #350 ASSET-LIC-02, merge commit `48495717` | every database | No data change. The licence gate is report-only: unlicensed models and audio now warn on upload |
+| A7 | #396 North Pole collision defaults, merge commit `c336bbbc` | databases where `seed_north_pole` runs again after staff deleted a seeded default collision profile | The re-seed silently recreates the deleted default profile |
+| A8 | OD-7 release evidence, #414 ASSET-LIC-05, merge commit `468d7742`; #444 ASSET-LIC-12, merge commit `debb8bba` | every release | **The release-approval step**: a deterministic, read-only report of assets without archived licence evidence, recorded in the release notes. Report only; nothing blocks |
+| A9 | #413 ASSET-LIC-04, merge commit `0fc9950b` | databases where `seed_npc_orion` ran before it | Orion's NPC variant still uses `npc-professor-ticktock` (licence audit C1). Owner-run procedure, A9.1 to A9.4 (OD-23). **Run A9 before, or in the same window as, the first site build that contains #419** (which deletes the file): otherwise Orion draws the missing-model placeholder |
+| A10 | #412 ASSET-LIC-03, merge commit `5bd5fe65` | databases with a published `feather` version | That version stays published; quarantine only stops new publishes |
+| A11 | #413 ASSET-LIC-04, merge commit `0fc9950b`; removal by #419 ASSET-LIC-09, merge commit `0dcc4d5b` (OD-22) | site builds from before #419 | No scene loads the two Quaternius models, but their files stay in `react/public/models/`, so the site still serves them by URL. #419 removes them |
+
+**A1. Migration `catalog.0011` (additive).**
+- **What it is.** It adds three blank `CharField`s to `ContentAsset`: `licence`, `attribution` and `manifest_version`. It is expand-only, with no data change and nothing destructive. The deploy applies it like any other migration, and a prod release takes the pre-release snapshot (9.1).
+- **Check (read-only; the `ssm-run` form is operator access and needs the owner's authorisation).** The deploy output, or `scripts/aws/ssm-run.sh <env> bootstrap check`, lists it as pending before the release and applied after.
+- **Then.** The values arrive through the next `load-content` (5.9). The export is schema 5, which needs this release's backend: release the backend first (deployment design section 3), and an older backend refuses schema 5. `ContentAsset` rows are export-owned, so the import fills the seven declared provenance values.
+- **Remediation.** None beyond the normal release and `load-content`. Running `load-content` on a deployed database is a step the owner authorises. A rollback does not reverse the migration (section 8); the three columns are harmless to older code.
+
+**A2. Doubloon import refusal.**
+- **Check (read-only):**
+
+  ```bash
+  python manage.py shell -c "from apps.catalog.models import ContentAsset as A; print(list(A.objects.filter(asset_id__in=['tr2-doubloon','tr2-pattern-pad','tr2-coconut-bell','tr2-bouncing-coconut','tr2-nest-gem','tr2-ravine-rock']).values_list('asset_id','kind','default_version_id')))"
+  ```
+
+  The database is affected if `tr2-doubloon` has a kind other than `collectible`.
+- **Dry-run check.** `import_treasure_rush_environment --source <dir> --category tr2-creek --dry-run` writes nothing and lists `asset_kind_conflict` under unresolved.
+- **Remediation. Owner step, at an owner-authorised window.** In Django Admin, set `tr2-doubloon`'s kind to `collectible`, then run the pack import. The import keeps an existing definition whose kind matches.
+
+  The other five pack models only keep a stale "Not delivered yet" description, because their kind (`prop`) already matches. Editing those descriptions is optional.
+- **Alternative. Owner step, at an owner-authorised window.** A re-seed on a database where these rows can be recreated. This is never done on a database with published versions or placements.
+
+**A3. Bouncing Coconut kind (pack imported before `4630a27e`).**
+- **Check.** The same query as A2. The database is affected if `tr2-bouncing-coconut` has kind `collectible`.
+- **Remediation. Owner step, at an owner-authorised window.** In Django Admin, set its kind to `prop`, then publish the creek again. The owner should also confirm that `prop` is the intended kind; this was raised in the #374 review.
+
+**A4. Heart-tagged Firepeak rows (once #383 merges).**
+- **Check (read-only):**
+
+  ```bash
+  python manage.py shell -c "from apps.catalog.models import ContentAsset as A; print(list(A.objects.filter(asset_id__in=['firepeak-volcano-main','firepeak-crystal-pedestal']).values_list('asset_id','tags','description')))"
+  ```
+
+  The database is affected if the tags include `firepeak-heart`, or the description begins "Heart of Firepeak model".
+- **Remediation. Owner step, at an owner-authorised window.** In Django Admin, set the tags to `["firepeak"]` and the description to Firepeak's own text (`firepeak_seed.asset_rows()`). The kinds already match, so nothing else changes.
+
+**A5. Quarantined pirate model.**
+- **Check (read-only).** `python manage.py asset_licence_audit --status PUBLISHED`. A `quarantined` row for `npc-pip-pirate` means a published version exists.
+- **Remediation.** This is an owner decision under D-LIC-2: keep the version unused, or retire it in Django Admin. Nothing is deleted. The quarantine already stops new publishes and keeps the variant out of NPC releases.
+
+**A6. Licence gate (report-only).**
+- **Check (read-only).** `python manage.py asset_licence_audit --status PUBLISHED --in-use-only` lists published, in-use models and audio without a verified, permitted licence.
+- **Remediation.** None is required for the release. Back-filling licences is the separate, owner-authorised LAI-ENV-02b runbook (`docs/status/2026-12-05-lai-env-02b-licence-back-fill-runbook.md`).
+
+**A7. A deleted North Pole default collision profile comes back on re-seed (#396 merged `c336bbbc`).**
+- **What happens.** `seed_north_pole` creates the default `CollisionProfile` (`version` empty) for each of the 30 bounds-sized blocking specs, but only where the asset has no default. A default that staff deleted on purpose, for example to fall back to the client's built-in collision, is recreated the next time the seed runs, with no warning. A default that staff edited is kept.
+- **Seeds never run in a deploy** (5.9). So this is a risk only when an operator re-runs the seed, and it belongs in the plan for any re-seed.
+- **Check (read-only, before and after any re-seed).** It lists the North Pole assets that have no default profile. Compare the list with the specs the seed creates (`north_pole_assets.collision_profile_defaults`):
+
+  ```bash
+  python manage.py shell -c "from django.db.models import Exists, OuterRef; from apps.assets.models import CollisionProfile as P; from apps.catalog.models import ContentAsset as A; print(sorted(A.objects.filter(tags__contains=['north-pole-village']).exclude(Exists(P.objects.filter(asset=OuterRef('pk'), version__isnull=True))).values_list('asset_id', flat=True)))"
+  ```
+
+  An id that appears before the re-seed and is gone after it had its deleted default recreated.
+- **Remediation.** Before an authorised re-seed, record which defaults staff deleted on purpose (the check above). Afterwards, delete the recreated ones again in Django Admin, at the same owner-authorised window. Don't re-seed a database whose staff-deleted defaults are not recorded.
+
+**A8. OD-7 release evidence: the release-approval step (#414 merged `468d7742`, #444 merged `debb8bba`).**
+- **What it is.** OD-7 (owner answer to D20, 2026-12-12) makes archived licence evidence mandatory before release: source URL, asset name and creator, archived evidence, date obtained and a licence id. #414 reports a gap as `no_archived_evidence`. This check is **the step the release approval records**. It is report only: **no CI job, deploy or release blocks on it**. Making it block is outside OD-19's scope and needs a separate owner decision.
+- **Run it (read-only)**, naming the release date with `--as-of` so the run can be repeated:
+  - in the repository, at the release commit: `python manage.py asset_licence_audit --declared --release-evidence --as-of <release date> --json > od7-<release date>.json` (reads no database);
+  - on the release's database, with owner authorisation like any operator access: `python manage.py asset_licence_audit --status PUBLISHED --in-use-only --release-evidence --as-of <release date> --json`.
+- **Deterministic.** Rows come in declaration order (`--declared`) or creation order (database). The only input that is not code or data is `--as-of`, the date a future `obtainedOn` is judged against, and it is printed (`summary.asOf`). So the same commit, data and `--as-of` give byte-identical output: a reviewer can re-run it and compare. #414's `test_release_evidence.py` pins this.
+- **Record in the release notes:** the commit, the `--as-of` date, the SHA-256 of the JSON file, `summary.flagged` and `summary.no_archived_evidence`, and the owner's decision on each row listed.
+- **Read the result.** `flagged` rows are licence findings (for example `quarantined`): never release them. Each `no_archived_evidence` row is an OD-7 release blocker, with the missing items named. **On 2026-12-14, at `main` `6ad10413` (`--as-of 2026-12-14`):** 64 declared, `flagged` 12 and `no_archived_evidence` 12. These are the same 12 rows, all `quarantined` (`feather`, `npc-pip-pirate` and the ten Quaternius nature models), so no releasable asset lacks evidence. The JSON's SHA-256 starts `de235847`. Earlier, on 2026-12-13, at `main` `66d91987` with #414: all 64 declared entries are listed. For 52 of them the evidence is now archived (#416, #420, #421, `docs/assets/licence-evidence/`), but the packs do not yet record `obtainedOn` and `licenceEvidenceArchive`, so the check cannot see it. The other 12 are quarantined: `feather`, `npc-pip-pirate` and, with #417, the ten Quaternius nature models. Bundled files in `react/public/models/` and the fonts are not asset versions: the evidence README's hash tables and `test_pack_licence_evidence.py` cover them.
+- **Remediation.** A reviewed change records `obtained_on` and `licence_evidence_archive` for the pack, or the asset is replaced or withheld. Whether to release with blockers open is the owner's decision; record it in the release notes.
+
+**A9. Orion's model in a seeded database. Owner step: a documented procedure (OD-23).**
+
+#413 merged on 2026-12-12 (merge `0fc9950b`). Owner decision OD-23 (2026-12-13): Orion's model is
+corrected **by hand in Django Admin**, at a deployment window the owner authorises separately,
+following this procedure. Nothing here runs in a deploy, and nothing here has been run against any
+database.
+
+- **What happens.** `seed_npc_orion` is create-only. So a database seeded before #413 keeps
+  Professor Orion's variant (`stand-in`) on `npc-professor-ticktock`, a Quaternius model with no
+  verifiable licence (licence audit C1). The client's castle manifest already draws `npc-pip`;
+  the NPC release still names the old model until staff change it.
+- **Who.** An operator with Django Admin rights to change NPC model variants and to publish NPC
+  releases, with the owner (or the owner's delegate) present to approve the publish.
+- **Time.** About 15 minutes. No downtime: the active NPC release serves children throughout, and
+  the new release replaces it in one transaction.
+
+**A9.1 Pre-checks (read-only; stop if any fails).**
+1. **The window is authorised.** The owner's authorisation names this environment and the date.
+   Record it on the Trello card. **Ordering:** the window is before, or the same as, the first
+   site build that contains #419 (ASSET-LIC-09, which deletes `npc-professor-ticktock.gltf`). If
+   that build is already live, Orion currently draws the missing-model placeholder: run A9 now,
+   and note in the release record that A9.4's rollback no longer applies (see A9.4).
+2. **The database is affected.** Read Orion's variants:
+
+   ```bash
+   python manage.py shell -c "from apps.npcs.models import NpcModelVariant as V; print(list(V.objects.filter(character__definition__npc_id='professor-orion').values_list('pk','variant_key','model_asset__asset_id','pinned_version_id','animation_map','is_default')))"
+   ```
+
+   - One row, `stand-in`, on `npc-professor-ticktock`: affected, so continue. Record the whole row:
+     it is the rollback record.
+   - On `npc-pip` already: not affected. Stop; the step is done.
+   - No row, or another model: stop and report. Do not improvise.
+   - A `pinned_version_id` that is not empty: stop and report. A pinned version belongs to the old
+     asset and would fail validation once the model changes.
+3. **The new model is there and has the clips.** `npc-pip` must exist as a character asset with
+   `Idle` and `Wave`, the two clips Orion's animation map uses:
+
+   ```bash
+   python manage.py shell -c "from apps.catalog.models import ContentAsset as A; print(list(A.objects.filter(asset_id='npc-pip').values_list('asset_id','kind','bundled_path','clips','status')))"
+   ```
+
+   Expected: one row, kind `character`, a bundled path, `clips` including `Idle` and `Wave`, status
+   `ACTIVE`. Otherwise stop: the content import (`load_content`) has not run for this release.
+4. **The active NPC release is recorded.** Note its number, the rollback target:
+
+   ```bash
+   python manage.py shell -c "from apps.npcs.publishing import active_release as a; r=a(); print(r and (r.number, r.status, r.content_hash[:12]))"
+   ```
+
+5. **Nothing else is waiting to publish.** In Admin, NPC releases, run **Validate** (`/admin/npcs/npcrelease/validate/`).
+   It must report no problems, and "unchanged" against the active release. If other staff edits
+   are pending, stop: a publish would ship them too. Agree them with their author first, or wait.
+6. **A backup exists.** The environment's RDS automated backups are on (7 days in dev, 14 in
+   prod; see the stack summary at the top) and the latest restore point is within the last 24
+   hours. Record it. It is a safety net only, not the rollback (A9.4).
+
+**A9.2 Admin steps (the change).**
+1. Admin, NPC model variants. Search `professor-orion` and open the `stand-in` variant.
+2. Set **Model asset** to `npc-pip`. Leave everything else alone: animation map (`idle` Idle,
+   `wave` Wave), scale, offsets, availability, default flag and portrait. Leave **Pinned
+   version** empty. Save. The variant page's clip list and animation inspection should show `Idle`
+   and `Wave` with no warning.
+3. Admin, NPC releases, **Validate**. Expect no problems, and a single change: Orion's model.
+4. **Publish**, with the note "A9 / OD-23: Orion model to npc-pip (licence audit C1)". The owner
+   approves before the click.
+
+**A9.3 Post-checks.**
+1. The variant reads `npc-pip` (the check in A9.1 step 2).
+2. The new release is active, one number above the recorded one, and names `npc-pip` for Orion:
+
+   ```bash
+   python manage.py shell -c "from apps.npcs.publishing import active_release as a; r=a(); print(r.number, r.validation_report, [v['model'] for v in r.snapshot['characters']['professor-orion']['variants']])"
+   ```
+
+   Expected: the new number, a report with `'problems': []`, and `[{'assetId': 'npc-pip', 'version': None}]`.
+3. Smoke test in a browser: Storykeeper Castle shows Orion, who idles and waves, and his Place
+   route works. The other castle NPCs are unchanged.
+4. Record on the Trello card: the date, the environment, the old and new release numbers, the
+   backup identifier, and who approved.
+
+**A9.4 Rollback** (if a post-check fails, or the owner asks).
+
+**Only while the site still serves `npc-professor-ticktock.gltf`,** that is, before a site build
+containing #419 is live. After that build, rolling back restores a release that names a file the
+site no longer serves: Orion would draw the missing-model placeholder. Then do not roll back; fix
+forward (keep or correct the `npc-pip` release) and report to the owner.
+
+1. Admin, NPC releases. Open the release recorded in A9.1 step 4 and choose **Roll back**. It
+   becomes active again in one transaction; children are served it at once.
+   - Rollback refuses a release that names a quarantined asset. `npc-professor-ticktock` is not
+     on `licences.QUARANTINED` (bundled files are not library versions), so rollback works today.
+     If it is ever quarantined, the rollback is refused by design: leave the new release active and
+     report.
+2. Put the variant back the way A9.1 step 2 recorded it: Model asset `npc-professor-ticktock`.
+   Otherwise the next publish would ship `npc-pip` again without anyone deciding it.
+3. Re-run the A9.1 step 2 query and record the rollback on the Trello card.
+4. Rolling back brings back a model with no verifiable licence (C1). That needs the owner's
+   decision, recorded in the release notes.
+- **Not a rollback:** a database restore. A9 changes one variant row and adds one release; restoring
+  the backup would also undo every child's progress since it was taken.
+
+**A10. A feather published before its quarantine (#412, merged `5bd5fe65`).**
+- **Check (read-only).** `python manage.py asset_licence_audit --status PUBLISHED`. A `quarantined` row for `feather` means a published version exists (the ledger says none was ever published).
+- **Remediation.** As A5: the owner decides whether to keep the version unused or retire it in Django Admin. Nothing is deleted. Pirate's Leap draws its procedural feather whenever the model is not delivered.
+
+**A11. The Quaternius files were served until #419 (merged `0dcc4d5b`; #413 merged `0fc9950b`).**
+- **What it is.** #413 stops every scene using `npc-harbor-master` and `npc-professor-ticktock` (licence audit C1). It keeps their files and manifest entries so the change is reversible, so `react/public/models/npc-harbor-master.gltf` and `npc-professor-ticktock.gltf` are still in the site build and served at their URLs. Licence-wise that is still distribution.
+- **Check (read-only, in the repository):** `ls react/public/models/npc-harbor-master.gltf react/public/models/npc-professor-ticktock.gltf`. If either is present, the next site build ships it.
+- **Owner decision before the release:**
+  - archive CC0 evidence under OD-7 (from before 2026-08-28) and keep them; or
+  - take them out of the bundle in a reviewed change. That is a removal: it needs the owner's approval, and `cloneAsset.test.ts` and `characterImports.test.ts` must move to another skinned fixture in the same change.
+- **Decided: OD-22 (2026-12-12) chose removal.** #419 (ASSET-LIC-09, merged `0dcc4d5b`) deletes both files and moves the rig tests to an original 17-joint test fixture. Once #419 is in the site build, the check above finds neither file. Run A9 before, or in the same window as, that build.
+- Record the decision in the release notes. Nothing in a deploy changes this.
+
+**No data steps.** The other asset PRs merged that day are code- or test-only:
+- #300: navigation metadata validator, read-only;
+- #351 and #355: loader release and the placeholder, client;
+- #356: tests;
+- #361: parity tests;
+- #364: upload warnings only;
+- #366: scene preload, client.
+
+Record each step that runs in the release notes, under Database Migrations, or Assets and Content Published ([templates/release-notes.md](../engineering/templates/release-notes.md)).
+
 ## 7. Status and logs
 
 ```bash

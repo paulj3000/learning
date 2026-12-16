@@ -28,6 +28,7 @@ testpaths = ["tests", "lai"]
 markers = [
     "postgres: needs the docker-compose PostgreSQL (skipped when unreachable)",
     "without_module_content: runs with the module's content baseline closed (lai/conftest.py)",
+    "no_default_provenance: uploads get no default licence evidence (lai/conftest.py, D-H1)",
 ]
 python_files = ["test_*.py"]
 addopts = "-p no:cacheprovider"

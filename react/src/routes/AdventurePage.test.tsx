@@ -24,6 +24,15 @@ vi.mock('../features/adventures/AdventureRunner', () => ({
   ),
 }));
 
+// LAI-ADV-LIFECYCLE-01b: the page opens every solo adventure through the entry gate.
+vi.mock('../features/adventures/lifecycle/entryApi', async (importOriginal) => {
+  const { entryApiFake } = await import('../test/adventureEntryFake');
+  return {
+    ...(await importOriginal<typeof import('../features/adventures/lifecycle/entryApi')>()),
+    createAdventureEntryApi: () => entryApiFake.api,
+  };
+});
+
 import { AdventurePage } from './AdventurePage';
 
 /** ADR-041's return flow: an Adventure begun from a 3D Area ends back in it. */
@@ -60,7 +69,7 @@ describe('the finish link', () => {
 
   it('goes back to the Place without one', async () => {
     renderAt(ADVENTURE);
-    const link = await screen.findByRole('link', { name: 'Back to the map' });
+    const link = await screen.findByRole('link', { name: 'Back to Pirate Builder Bay' });
     expect(link).toHaveAttribute('href', `/island/${CHILD}/locations/pirate-builder-bay`);
   });
 
@@ -70,7 +79,7 @@ describe('the finish link', () => {
     `/island/${CHILD}/log`,
   ])('ignores an unsafe return path (%s)', async (value) => {
     renderAt(`${ADVENTURE}?returnTo=${encodeURIComponent(value)}`);
-    const link = await screen.findByRole('link', { name: 'Back to the map' });
+    const link = await screen.findByRole('link', { name: 'Back to Pirate Builder Bay' });
     expect(link).toHaveAttribute('href', `/island/${CHILD}/locations/pirate-builder-bay`);
   });
 });
@@ -78,7 +87,7 @@ describe('the finish link', () => {
 describe('which runner plays it (Django is the only backend)', () => {
   it('plays a solo adventure through the Django step runner', async () => {
     renderAt(ADVENTURE);
-    const link = await screen.findByRole('link', { name: 'Back to the map' });
+    const link = await screen.findByRole('link', { name: 'Back to Pirate Builder Bay' });
     expect(link).toHaveAttribute('data-runner', 'django');
   });
 

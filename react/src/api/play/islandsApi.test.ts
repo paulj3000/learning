@@ -212,3 +212,40 @@ describe('islandsView (ADR-041, AP-03)', () => {
     ).toThrow();
   });
 });
+
+describe('islandsView Area lock reason (QA-STAB-01, 9AxxeyUm E07)', () => {
+  const readArea = (area: object) =>
+    islandsView(
+      new Reader({
+        islands: [
+          {
+            islandId: 'i',
+            title: 'I',
+            tagline: '',
+            isHome: true,
+            description: '',
+            places: [{ ...place, area }],
+          },
+        ],
+        autoSelectIslandId: null,
+      }),
+    ).islands[0]!.places[0]!.area!;
+  const heart = { regionId: 'firepeak-heart', title: 'Heart of Firepeak' };
+
+  it('reads the reason Django gives for a locked Area', () => {
+    expect(
+      readArea({ ...heart, available: false, lockedReason: 'PREREQUISITES_NOT_MET' }),
+    ).toMatchObject({ available: false, lockedReason: 'PREREQUISITES_NOT_MET' });
+  });
+
+  it('leaves an open Area, or an older server’s Area, exactly as it was', () => {
+    expect(readArea({ ...heart, available: true, lockedReason: null })).not.toHaveProperty(
+      'lockedReason',
+    );
+    expect(readArea({ ...heart, available: true })).not.toHaveProperty('lockedReason');
+  });
+
+  it('rejects a malformed lock reason rather than guessing', () => {
+    expect(() => readArea({ ...heart, available: false, lockedReason: 7 })).toThrow();
+  });
+});

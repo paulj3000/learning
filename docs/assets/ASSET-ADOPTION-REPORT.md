@@ -48,7 +48,7 @@ repository root; `three/` means `react/src/features/island-map/three/`.
 |---|---|---|
 | React and engine code | `three/assets/noHardCodedAssetUrls.test.ts:27-53` guards `react/src`; a scan of the 74 literal asset ids in `react/src` and `game/src` (`assetId:`, `loadAsset(`, `withLod(`, ...) finds every one in `manifest.ts`, apart from fixture ids in `react/src/test/firepeakFixtures.ts` | Clean. The guard does not scan `game/src`: add it in queue item 2 |
 | Pip's pirate variant | `lai/apps/npcs/pip_content.py:53-55` (`PIRATE_MODEL_FILE = "content/models/npc-pip-pirate.glb"`), used by `lai/apps/npcs/management/commands/add_pip_pirate_variant.py:7-9` | A repository file path used as an upload source. Bound to D12 (licence unknown) |
-| Bundled files that no manifest entry points to | `react/public/models/` `ceiling-tile.gltf`, `foliage-tree.gltf`, `foliage-tree-lod1.gltf`, `forest-bush.gltf`, `forest-tree.gltf`, `ground-tile-stone.gltf`, `rock.gltf` | Shipped but unreachable. `manifest.ts:33-41` and `:189-196` say `rock`, `ground-tile-stone` and `ceiling-tile` are kept on purpose so a swap can be reverted. The other four have no stated reason |
+| Bundled files that no manifest entry points to | `react/public/models/` `ceiling-tile.gltf`, `foliage-tree.gltf`, `foliage-tree-lod1.gltf`, `forest-bush.gltf` and `forest-tree.gltf` (removed 2026-12-14 by ASSET-LIC-13), `ground-tile-stone.gltf`, `rock.gltf` | Shipped but unreachable. `manifest.ts:33-41` and `:189-196` say `rock`, `ground-tile-stone` and `ceiling-tile` are kept on purpose so a swap can be reverted. The other four have no stated reason |
 
 ## 2. Broken or missing assets
 

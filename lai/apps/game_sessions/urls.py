@@ -19,6 +19,7 @@ from . import (
     discovery_views,
     gameplay_settings,
     launch_views,
+    lifecycle_views,
     native_views,
     play_views,
 )
@@ -37,6 +38,37 @@ urlpatterns = [
         f"{CHILD}adventures/<slug:adventure_slug>/session/",
         adventure_views.AdventureSessionView.as_view(),
         name="adventure-session",
+    ),
+    # LAI-ADV-LIFECYCLE-01a (ADR-085): the entry gate's state and its choices.
+    path(
+        f"{CHILD}adventures/<slug:slug>/entry/",
+        lifecycle_views.EntryView.as_view(),
+        name="adventure-entry",
+    ),
+    path(
+        f"{CHILD}adventures/<slug:slug>/entry/start/",
+        lifecycle_views.EntryStartView.as_view(),
+        name="adventure-entry-start",
+    ),
+    path(
+        f"{CHILD}adventures/<slug:slug>/entry/continue/",
+        lifecycle_views.EntryContinueView.as_view(),
+        name="adventure-entry-continue",
+    ),
+    path(
+        f"{CHILD}adventures/<slug:slug>/entry/start-over/",
+        lifecycle_views.EntryStartOverView.as_view(),
+        name="adventure-entry-start-over",
+    ),
+    path(
+        f"{CHILD}adventures/<slug:slug>/entry/play-again/",
+        lifecycle_views.EntryPlayAgainView.as_view(),
+        name="adventure-entry-play-again",
+    ),
+    path(
+        f"{CHILD}adventures/<slug:slug>/entry/checkpoint/",
+        lifecycle_views.EntryCheckpointView.as_view(),
+        name="adventure-entry-checkpoint",
     ),
     path(
         f"{CHILD}adventure-actions/",

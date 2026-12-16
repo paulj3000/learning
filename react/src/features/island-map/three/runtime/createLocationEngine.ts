@@ -49,12 +49,14 @@ import {
 } from '../assets/assetLoader';
 import { cloneAssetScene } from '../assets/cloneAsset';
 import { preloadScene } from '../assets/scenePreload';
+import { settleSceneHandoff } from './sceneHandoff';
 import {
   createMissingModelPlaceholder,
   MISSING_MODEL_COLOR,
   MISSING_MODEL_SIZE,
 } from '../assets/missingAsset';
 import { ALL_CHECKPOINTS, resolveSpawnCheckpoint } from '../../../discovery/checkpoints';
+import { chooseSafeSpawn, type SpawnDecision } from './safeSpawn';
 import { areRequirementsMet, type WorldInteractionContext } from '../../worldObjects';
 import {
   DEFAULT_BODY_HEIGHT,
@@ -71,6 +73,7 @@ import {
   type PointerControlsOptions,
 } from '@lai/game-engine/input';
 import { isGuidedBand, type WalkCollider, type WalkPlatform } from '@lai/game-engine/navigation';
+import { createAabbPhysicsProvider } from '@lai/game-engine/physics';
 import type { AgeBandValue } from '../../../child-profile/constants';
 import { manifestForSetting, type PlatformingSettingValue } from './manifestForSetting';
 import { createGuidedWalk, type GuidedWalk } from './guidedWalk';
@@ -110,6 +113,7 @@ import type { WorldEngineEventBus } from '../worldEngineEvents';
 import { SOURCE_WORLD_EXTENSIONS } from '../extensions';
 import type {
   ChildPlacement,
+  HostPhysicsView,
   LoadedModel,
   WorldExtensionMount,
   WorldExtensionRegistry,
@@ -404,6 +408,11 @@ export interface LocationEngine extends ThreeEngineHandle {
    * unknown id hides the marker. Decorative: never raycast, no collider.
    */
   readonly guide: LocationGuide;
+  /**
+   * LAI-ADV-LIFECYCLE-01c: where the child started, and whether the requested checkpoint was
+   * replaced by the entry because it was unknown, covered or behind a locked route.
+   */
+  readonly spawn: SpawnDecision;
   /** Settles once every asynchronously loaded piece has been placed or has failed. Never rejects. */
   readonly ready: Promise<void>;
 }
@@ -420,6 +429,11 @@ export interface LocationGuide {
 export interface LocationEngineOptions {
   /** The child's last saved checkpoint (`ChildWorldState.lastCheckpointId`), if any. */
   startCheckpointId?: string;
+  /**
+   * LAI-ADV-LIFECYCLE-01c: `startCheckpointId` is a portal arrival. It is checked only for a clear
+   * footing, not for a walking route from the entry (`safeSpawn.ts`).
+   */
+  startIsPortalArrival?: boolean;
   /** What `requirements` on scenery and colliders are checked against. Defaults to no world state. */
   worldState?: WorldInteractionContext;
   /**
@@ -610,11 +624,19 @@ export function createLocationEngine<R extends RendererLike>(
   // ASSET-ADOPT-01: preload the scene's assets into the scene's asset scope, disposed when the
   // child leaves. The scene id is opaque: the `IslandLocation` slug, or the region id for a
   // region that is not a location (the keys `getLocationAssets` matches).
+  // NAV-ENGINE-PRELOAD-01: once this scene holds its own handles, a portal's handoff scope
+  // (`sceneHandoff.ts`) is freed, so assets both scenes use never dropped to zero in between.
+  const handoffSceneId = manifest.locationSlug ?? manifest.regionId;
   if (deps.assets.preloadScene) {
-    const sceneId = manifest.locationSlug ?? manifest.regionId;
-    void deps.assets.preloadScene(sceneId, assetScope).catch((error: unknown) => {
-      if (!disposed) console.warn(`[location ${manifest.regionId}] preload failed`, error);
-    });
+    const sceneId = handoffSceneId;
+    void deps.assets
+      .preloadScene(sceneId, assetScope)
+      .catch((error: unknown) => {
+        if (!disposed) console.warn(`[location ${manifest.regionId}] preload failed`, error);
+      })
+      .finally(() => settleSceneHandoff(handoffSceneId));
+  } else {
+    settleSceneHandoff(handoffSceneId);
   }
 
   /** D24: a sign's words, drawn in code; disposed with the scene. Null without a 2D canvas. */
@@ -736,22 +758,75 @@ export function createLocationEngine<R extends RendererLike>(
 
   // Movement: colliders (gated ones only while their requirements hold),
   // controller, spawn at an authored checkpoint.
-  const solids = solidColliders(manifest, worldState).map((solid) => ({
-    id: solid.id,
-    box: toBox3(solid.box),
-    jumpable: solid.jumpable === true,
-    boundary: solid.boundary === true,
-  }));
-  const colliders = solids.map((solid) => solid.box);
+  //
+  // GE-PHYS-01: one collider truth. Every box the child can bump into (authored, derived,
+  // boundary, extension and platform boxes) is adopted by reference into one engine
+  // `PhysicsProvider`; the controller walks the provider's live `boxes`/`jumpableBoxes`, and the
+  // engine bridge queries the same provider (`physics` on the extension context), so engine
+  // components see the whole world. Boxes keep their order, so collision is unchanged.
+  const physics = createAabbPhysicsProvider();
+  /** Provider ids are unique; authored ids may be missing (walls) or repeated, so each gets a key. */
+  let physicsKeyCount = 0;
+  const physicsKey = (id: string | undefined): string => {
+    const base = id ?? 'host';
+    if (id !== undefined && !physics.hasCollider(id)) return id;
+    let key: string;
+    do {
+      key = `${base}~${(physicsKeyCount += 1)}`;
+    } while (physics.hasCollider(key));
+    return key;
+  };
+  interface Solid {
+    id?: string;
+    box: Box3;
+    jumpable: boolean;
+    boundary: boolean;
+    /** The solid's id in `physics`. */
+    key: string;
+  }
+  const attachSolid = (solid: Omit<Solid, 'key'>): Solid => {
+    // The same box added twice (an extension re-adding it under a new id) shares one entry.
+    const existing = physics.idOfBox(solid.box);
+    if (existing !== null) return { ...solid, key: existing };
+    const key = physicsKey(solid.id);
+    physics.adoptBox(
+      {
+        id: key,
+        kind: solid.jumpable ? 'JUMPABLE' : 'SOLID',
+        ...(solid.boundary ? { cameraIgnores: true } : {}),
+      },
+      solid.box,
+    );
+    return { ...solid, key };
+  };
+  const detachSolid = (solid: Solid): void => {
+    const shared = solids.filter((other) => other.key === solid.key).length > 1;
+    if (!shared) physics.removeCollider(solid.key);
+  };
+  const solids: Solid[] = solidColliders(manifest, worldState).map((solid) =>
+    attachSolid({
+      ...(solid.id === undefined ? {} : { id: solid.id }),
+      box: toBox3(solid.box),
+      jumpable: solid.jumpable === true,
+      boundary: solid.boundary === true,
+    }),
+  );
+  const colliders = physics.boxes;
   // The world's edge stops the child, not the camera (owner QA 2026-11-15: no zoom up at the edge).
   const boundaryBoxes: ReadonlySet<Box3> = new Set(
     solids.filter((solid) => solid.boundary).map((solid) => solid.box),
   );
   // LAI-JMP-01: only authored low obstacles are jumpable; walls, gates, the
   // world's edge and anything an extension adds stay solid at every height.
-  const jumpableColliders = new Set(
-    solids.filter((solid) => solid.jumpable).map((solid) => solid.box),
-  );
+  const jumpableColliders = physics.jumpableBoxes;
+  /** What extensions may ask (never change) about the collision world. */
+  const physicsView: HostPhysicsView = Object.freeze({
+    hasCollider: (id: string) => physics.hasCollider(id),
+    getCollider: (id: string) => physics.getCollider(id),
+    colliders: () => physics.colliders(),
+    raycast: (...args: Parameters<HostPhysicsView['raycast']>) => physics.raycast(...args),
+    overlaps: (...args: Parameters<HostPhysicsView['overlaps']>) => physics.overlaps(...args),
+  });
   const playableMargin = manifest.bounds.wallThickness + 1;
   // LAI-JMP-02 / LAI-JMP-04: platforms are jumpable boxes in the same live collider list,
   // moved in place each frame; the controller stays authoritative for the child.
@@ -759,6 +834,13 @@ export function createLocationEngine<R extends RendererLike>(
     ? new PlatformSystem(manifest.platforming, {
         colliders,
         jumpable: jumpableColliders,
+        register: (box, platformId) => {
+          physics.adoptBox({ id: physicsKey(`platform:${platformId}`), kind: 'JUMPABLE' }, box);
+        },
+        unregister: (box) => {
+          const key = physics.idOfBox(box);
+          if (key !== null) physics.removeCollider(key);
+        },
         worldState,
         zones: new Map(manifest.zones.map((zone) => [zone.rect.id, zone.rect] as const)),
         reducedMotion: options.reducedMotion === true,
@@ -917,9 +999,7 @@ export function createLocationEngine<R extends RendererLike>(
       for (let index = solids.length - 1; index >= 0; index -= 1) {
         const solid = solids[index]!;
         if (!isSuppressed(solid.id)) continue;
-        const at = colliders.indexOf(solid.box);
-        if (at >= 0) colliders.splice(at, 1);
-        jumpableColliders.delete(solid.box);
+        detachSolid(solid);
         solids.splice(index, 1);
         removed = true;
       }
@@ -930,9 +1010,7 @@ export function createLocationEngine<R extends RendererLike>(
     const index = solids.findIndex((candidate) => candidate.id === id);
     if (index < 0) return false;
     const solid = solids[index]!;
-    const at = colliders.indexOf(solid.box);
-    if (at >= 0) colliders.splice(at, 1);
-    jumpableColliders.delete(solid.box);
+    detachSolid(solid);
     solids.splice(index, 1);
     return true;
   }
@@ -957,9 +1035,7 @@ export function createLocationEngine<R extends RendererLike>(
         : `extension:${extensionId}:${(extensionColliderCount += 1)}`;
     if (id === requested) removeCollider(id);
     const jumpable = colliderOptions?.jumpable === true && colliderOptions.gate !== true;
-    solids.push({ id, box, jumpable, boundary: false });
-    colliders.push(box);
-    if (jumpable) jumpableColliders.add(box);
+    solids.push(attachSolid({ id, box, jumpable, boundary: false }));
     return id;
   }
 
@@ -1051,9 +1127,7 @@ export function createLocationEngine<R extends RendererLike>(
     for (let index = solids.length - 1; index >= 0; index -= 1) {
       const solid = solids[index]!;
       if (!isDerived(solid)) continue;
-      const at = colliders.indexOf(solid.box);
-      if (at >= 0) colliders.splice(at, 1);
-      jumpableColliders.delete(solid.box);
+      detachSolid(solid);
       solids.splice(index, 1);
     }
     const here = controller.position;
@@ -1069,9 +1143,14 @@ export function createLocationEngine<R extends RendererLike>(
         continue;
       }
       const jumpable = solid.jumpable === true;
-      solids.push({ id: solid.id, box, jumpable, boundary: false });
-      colliders.push(box);
-      if (jumpable) jumpableColliders.add(box);
+      solids.push(
+        attachSolid({
+          ...(solid.id === undefined ? {} : { id: solid.id }),
+          box,
+          jumpable,
+          boundary: false,
+        }),
+      );
     }
   }
   const platformPresentation =
@@ -1928,6 +2007,26 @@ export function createLocationEngine<R extends RendererLike>(
       },
     };
   };
+  /*
+    LAI-ADV-LIFECYCLE-01c: continue only from a safe spot. The requested checkpoint (a saved one,
+    or an attempt's) is checked against the scene as built for this world state. It must not be
+    inside a collider, and the entry must reach it without passing a wall or a closed gate. If it
+    fails either test, or is unknown, the child starts at the entry. Every region gets this; no
+    region code is involved.
+  */
+  const spawnDecision = chooseSafeSpawn(manifest.regionId, options.startCheckpointId, {
+    canStandAt: (x, z) => controller.canStandAt(x, z),
+    walkability: liveWalkability,
+    arrivedByPortal: options.startIsPortalArrival === true,
+  });
+  if (
+    spawnDecision.checkpoint.id !== spawn.id ||
+    spawnDecision.position.x !== spawn.x ||
+    spawnDecision.position.z !== spawn.z
+  ) {
+    controller.position.set(spawnDecision.position.x, 0, spawnDecision.position.z);
+    controller.yaw = spawnDecision.checkpoint.yaw;
+  }
   const guidedWalk: GuidedWalk | null = guided
     ? createGuidedWalk({
         walkability: liveWalkability,
@@ -2042,6 +2141,7 @@ export function createLocationEngine<R extends RendererLike>(
         addCollider: (box, colliderOptions) =>
           addExtensionCollider(binding.extensionId, box, colliderOptions),
         removeCollider,
+        physics: physicsView,
         playerState,
         setEnvironment: (query) => controller.setEnvironment(query),
         carryPlayer: (dx, dy, dz) => controller.carry(dx, dy, dz),
@@ -2444,9 +2544,18 @@ export function createLocationEngine<R extends RendererLike>(
   const ready = Promise.all(pending).then(() => {
     assetsSettled = true;
     diagnostics?.mark('assetsSettled', deps.now());
+    // After the host's listeners are attached (they subscribe once the engine exists).
+    if (!disposed && spawnDecision.fallback && spawnDecision.requestedCheckpointId) {
+      bus.emit('SpawnFellBack', {
+        requestedCheckpointId: spawnDecision.requestedCheckpointId,
+        checkpointId: spawnDecision.checkpoint.id,
+        reason: spawnDecision.fallback,
+      });
+    }
   });
 
   return {
+    spawn: spawnDecision,
     dispose,
     interact,
     placeChild,

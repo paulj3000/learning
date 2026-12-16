@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, adminAccessFromGroups, useAuth } from './AuthContext';
 import { AUTH_CHECK_TIMEOUT_MS } from './authNoticeCopy';
 import { endReauthentication, verifyRecentSignIn } from './recentSignIn/recentSignIn';
+import { rearmUnsavedWorkWarnings, unsavedWorkBypassed } from '../portal/exit/unsavedWork';
 import { reportSessionExpired, resetSessionExpiryForTests } from '../../api/sessionExpiry';
+import { registerPrincipalCache, resetPrincipalsForTests } from '../../api/principalCaches';
 
 const fake = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -140,6 +142,87 @@ describe('AuthContext bounds the session read (P0)', () => {
   });
 });
 
+describe('AuthContext and the unsaved-work guards (LAI-NAV-16g, LAI 12 B3)', () => {
+  it('sign-out turns the guards off before leaving; signing in turns them back on', async () => {
+    let signOutNow: () => Promise<void> = async () => undefined;
+    function SignOutProbe() {
+      const { status, signOut } = useAuth();
+      signOutNow = signOut;
+      return <p>status:{status}</p>;
+    }
+    fake.signOut.mockImplementation(async () => {
+      // The guards are already off when the session is cleared.
+      expect(unsavedWorkBypassed()).toBe(true);
+    });
+    render(
+      <AuthProvider>
+        <SignOutProbe />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    expect(unsavedWorkBypassed()).toBe(false);
+    getCurrentUser.mockRejectedValue(new Error('signed out'));
+    await act(() => signOutNow());
+    expect(await screen.findByText('status:unauthenticated')).toBeInTheDocument();
+    expect(unsavedWorkBypassed()).toBe(true);
+    expect(fake.signOut).toHaveBeenCalledOnce();
+  });
+
+  it('a Cognito sign-out that fails still re-reads the session and re-arms the guards (LAI 12 B3 b)', async () => {
+    let signOutNow: () => Promise<void> = async () => undefined;
+    function SignOutProbe() {
+      const { status, signOut } = useAuth();
+      signOutNow = signOut;
+      return <p>status:{status}</p>;
+    }
+    fake.signOut.mockRejectedValue(new Error('network'));
+    render(
+      <AuthProvider>
+        <SignOutProbe />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    await act(async () => {
+      await expect(signOutNow()).rejects.toThrow('network');
+    });
+    // Still signed in, so the unsaved-work guards are on again.
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    expect(getCurrentUser).toHaveBeenCalledTimes(2);
+    expect(unsavedWorkBypassed()).toBe(false);
+  });
+
+  it('an expired session (the read fails) turns the guards off too', async () => {
+    rearmUnsavedWorkWarnings();
+    getCurrentUser.mockRejectedValue(new Error('expired'));
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:unauthenticated')).toBeInTheDocument();
+    expect(unsavedWorkBypassed()).toBe(true);
+  });
+
+  it('a session Django refused (LAI-NAV-08) turns the guards off before the redirect', async () => {
+    resetSessionExpiryForTests();
+    rearmUnsavedWorkWarnings();
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    expect(unsavedWorkBypassed()).toBe(false);
+    fake.signOut.mockImplementation(async () => {
+      expect(unsavedWorkBypassed()).toBe(true);
+    });
+    getCurrentUser.mockRejectedValue(new Error('expired'));
+    act(() => reportSessionExpired());
+    expect(unsavedWorkBypassed()).toBe(true);
+    expect(await screen.findByText('status:unauthenticated')).toBeInTheDocument();
+  });
+});
+
 describe('AuthContext ends a session Django refused (LAI-NAV-08, D-NAV-08-A)', () => {
   function Expired() {
     const { status, sessionExpired } = useAuth();
@@ -247,5 +330,38 @@ describe('AuthContext ends a session Django refused (LAI-NAV-08, D-NAV-08-A)', (
     resolveSignIn();
     await verification;
     act(() => endReauthentication());
+  });
+});
+
+describe('AuthContext and per-person client caches on a shared device (LAI-AUTH-06)', () => {
+  beforeEach(() => resetPrincipalsForTests());
+
+  it('clears every cached answer on sign-out and again when another parent signs in', async () => {
+    const clear = vi.fn();
+    const stop = registerPrincipalCache(clear);
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    const afterFirstSignIn = clear.mock.calls.length;
+    expect(afterFirstSignIn).toBeGreaterThanOrEqual(1);
+
+    // Reading the session again for the same parent keeps the caches.
+    act(() => hubCallback({ payload: { event: 'signedIn' } }));
+    await waitFor(() => expect(getCurrentUser).toHaveBeenCalledTimes(2));
+    expect(clear).toHaveBeenCalledTimes(afterFirstSignIn);
+
+    getCurrentUser.mockRejectedValue(new Error('signed out'));
+    act(() => hubCallback({ payload: { event: 'signedOut' } }));
+    expect(await screen.findByText('status:unauthenticated')).toBeInTheDocument();
+    expect(clear).toHaveBeenCalledTimes(afterFirstSignIn + 1);
+
+    getCurrentUser.mockResolvedValue({ userId: 'u2', username: 'u2' });
+    act(() => hubCallback({ payload: { event: 'signedIn' } }));
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    expect(clear).toHaveBeenCalledTimes(afterFirstSignIn + 2);
+    stop();
   });
 });

@@ -2,6 +2,14 @@
   "generatedBy": "react/src/features/island-map/three/runtime/sceneAssetIndex.test.ts",
   "regions": [
     {
+      "regionSlug": "bolts-workshop",
+      "assetIds": [
+        "signpost",
+        "crate",
+        "toolbox"
+      ]
+    },
+    {
       "regionSlug": "castle-writing-room",
       "assetIds": [
         "bookshelf",
@@ -20,8 +28,8 @@
         "door",
         "ground-tile",
         "rock",
-        "npc-harbor-master",
-        "npc-professor-ticktock"
+        "npc-pip",
+        "npc-quill"
       ]
     },
     {
@@ -82,7 +90,7 @@
         "star-carving",
         "moon-carving",
         "npc-quill",
-        "npc-professor-ticktock",
+        "npc-pip",
         "story-plate-choice",
         "story-plate-ending",
         "story-plate-problem",

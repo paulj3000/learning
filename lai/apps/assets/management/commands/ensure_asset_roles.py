@@ -11,6 +11,14 @@ accounts page (superusers only). Superusers need no group.
 - Asset publishers: everything editors can, plus publish, choose the default, retire, and promote
   a derived artifact into a new unpublished version (`assets.promote_derivedartifact`).
 
+- Asset licence confirmers (owner decision D-H1, review of PR #504): only
+  `assets.confirm_licence`, which records that a person checked a version's licence evidence
+  (`services.confirm_licence`, the "Confirm licence (owner)" action). This command creates the
+  group with that one permission and never adds or removes a member: it is empty until the owner
+  adds an account on the Admin accounts page (or grants the permission to one account directly).
+  It is not in "Asset editors" or "Asset publishers": a publisher can publish only a version
+  someone else with this permission has confirmed, and cannot confirm.
+
 Player avatars (LAI-JMP-01c) are asset configuration: editors may view and configure them
 (model, scale, facing, animation map, customization) as drafts; publishers may also make one
 available to children, or disable it.
@@ -22,6 +30,7 @@ from django.db import transaction
 
 EDITORS = "Asset editors"
 PUBLISHERS = "Asset publishers"
+LICENCE_CONFIRMERS = "Asset licence confirmers"
 
 EDITOR_PERMISSIONS = (
     "catalog.view_contentasset",
@@ -60,7 +69,13 @@ PUBLISHER_PERMISSIONS = (
     "assets.delete_imageprofile",
     "assets.change_materialdefinition",
 )
-ROLES = {EDITORS: EDITOR_PERMISSIONS, PUBLISHERS: PUBLISHER_PERMISSIONS}
+#: D-H1: owner-assigned only. Never add it to the tuples above.
+LICENCE_CONFIRMER_PERMISSIONS = ("assets.confirm_licence",)
+ROLES = {
+    EDITORS: EDITOR_PERMISSIONS,
+    PUBLISHERS: PUBLISHER_PERMISSIONS,
+    LICENCE_CONFIRMERS: LICENCE_CONFIRMER_PERMISSIONS,
+}
 
 
 def _permission(name: str) -> Permission:
@@ -82,7 +97,10 @@ def ensure_asset_roles() -> dict[str, int]:
 
 
 class Command(BaseCommand):
-    help = "Create or reset the Asset editors and Asset publishers groups."
+    help = (
+        "Create or reset the Asset editors, Asset publishers and Asset licence confirmers groups "
+        "(permissions only; members are never changed)."
+    )
 
     def handle(self, *args, **options):
         for group, count in ensure_asset_roles().items():

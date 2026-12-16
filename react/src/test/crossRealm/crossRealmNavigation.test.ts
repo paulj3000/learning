@@ -6,9 +6,10 @@
  * from the spawn, in the start or the progressed world state (`navigationScene.ts`).
  *
  * Findings that exist today are in {@link KNOWN_FINDINGS}, each with its card and a note. A real
- * defect has its own card; a finding the flat-ground validator cannot judge points at ENG-V1-00
- * until the engine owner (LAI-11) raises the validator card. Recorded 2026-12-12 against #302's
- * head `e17ce289` (main `8c888709`).
+ * defect has its own card; an optional route the walk validator cannot judge (a jump, a ride)
+ * points at ENG-V1-00. Recorded 2026-12-12 against #302's head `e17ce289` (main `8c888709`).
+ * GE-NAV-VAL-01 (LAI-11) taught the validator stairs, ramps of steps and raised floors, and reach
+ * to the edge of a large solid object; the 66 entries that were only those are removed.
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import {
@@ -24,12 +25,10 @@ import {
 import { crossRealmScene } from './navigationScene';
 import { SERVER_REALMS, type ServerRealm } from './serverRealms';
 
-/** LAI-14-XRV-01: Treasure Cove's hidden grove chest has no 1 m way in (real defect). */
-const LAI_14_XRV_01 = 'https://trello.com/c/KUKP3z3S';
-/** ENG-V1-00, until LAI-11 raises the validator card for stairs, rides and solid targets. */
+/** ENG-V1-00: optional jump and ride routes, which a walk validator never takes. */
 const ENG_V1_00 = 'https://trello.com/c/m0zje5c0';
 
-type FindingKind = 'defect' | 'raised' | 'optional' | 'target-model';
+type FindingKind = 'defect' | 'optional';
 
 interface KnownFinding {
   key: string;
@@ -39,9 +38,6 @@ interface KnownFinding {
   note: string;
 }
 
-const RAISED =
-  'On a raised surface reached by authored stairs or a ramp; the validator is flat-ground ' +
-  '(0.25 m step) and cannot climb them, so it reports the target unreachable.';
 const OPTIONAL = 'Optional pickup on a jump or ride route; no adventure step requires it.';
 
 const unreachable = (scene: string, subject: string) =>
@@ -63,91 +59,13 @@ function entries(
   }));
 }
 
-const NORTH_POLE = (band: string): KnownFinding[] => {
-  const scene = `north-pole-village@${band}`;
-  const region = 'north-pole-village';
-  return [
-    ...entries(
-      scene,
-      region,
-      'target-model',
-      ['puzzle:np-landmark-cottage'],
-      'Look target at the cottage centre with the 2.5 m approach range; the 6 x 5 m solid ' +
-        'footprint keeps the centre over 3 m from free ground. The runtime ray (4 m to the ' +
-        'mesh) reaches the wall, so the child can look at it.',
-    ),
-    ...entries(
-      scene,
-      region,
-      'raised',
-      [
-        'pickup:np-fragment-workshop', // crate shelf, np-stair-shelf
-        'pickup:np-fragment-gingerbread', // gingerbread roof, np-ramp-ginger
-        'puzzle:np-summit-weather-station', // mountain tiers, np-mt-s1..s4
-        'pickup:np-fragment-mountain',
-        'chest:np-mountain-lever-1',
-        'chest:np-mountain-lever-2',
-        'puzzle:np-socket-village', // observatory terrace, np-stair-obs
-        'puzzle:np-socket-workshop',
-        'puzzle:np-socket-forest',
-        'puzzle:np-socket-lake',
-        'puzzle:np-socket-stables',
-        'puzzle:np-socket-gingerbread',
-        'puzzle:np-socket-mountain',
-        'puzzle:np-obs-final-console',
-      ],
-      RAISED,
-    ),
-    ...entries(
-      scene,
-      region,
-      'optional',
-      ['pickup:np-snowflake-08', 'pickup:np-snowflake-09', 'pickup:np-snowflake-10'],
-      `${OPTIONAL} (Snowflakes on the mountain tiers, also stair-reached.)`,
-    ),
-  ];
-};
-
 const KNOWN_FINDINGS: readonly KnownFinding[] = [
-  ...entries(
-    'treasure-rush-cove',
-    'treasure-rush-cove',
-    'defect',
-    ['chest:cove-grove-chest'],
-    'Required stage-2 chest. The hiding bushes (derived colliders) and grove boulders 0 and 1 ' +
-      'leave exits of 0.82 m and 0.70 m, under the 1 m authored minimum.',
-    LAI_14_XRV_01,
-  ),
-  ...entries(
-    'firepeak-heart',
-    'firepeak-heart',
-    'raised',
-    [
-      'pickup:fh-shard-caverns', // cavern ledge, fh-cavern-step stairs
-      'puzzle:fh-rock-sample-a', // summit plateau, fh-summit-up stairs
-      'puzzle:fh-rock-sample-b',
-      'puzzle:fh-rock-sample-c',
-      'puzzle:fh-island-step-a',
-      'puzzle:fh-island-step-b',
-      'puzzle:fh-island-step-c',
-      'puzzle:fh-island-step-d',
-      'puzzle:fh-island-step-e',
-    ],
-    RAISED,
-  ),
   ...entries(
     'firepeak-heart',
     'firepeak-heart',
     'optional',
     ['pickup:fh-shard-lava-jumper'],
     `${OPTIONAL} (The lava stepping stones, OPTIONAL_ROUTES in firepeak_heart_layout.py.)`,
-  ),
-  ...entries(
-    'crocodile-creek',
-    'crocodile-creek',
-    'raised',
-    ['puzzle:cc-pad-a', 'puzzle:cc-pad-b', 'puzzle:cc-pad-c'],
-    `${RAISED} (The waterfall ledge, cc-ravine-up stairs.)`,
   ),
   ...entries(
     'crocodile-creek',
@@ -161,9 +79,6 @@ const KNOWN_FINDINGS: readonly KnownFinding[] = [
     ],
     `${OPTIONAL} (The raft islet, reached by the moving rafts.)`,
   ),
-  ...NORTH_POLE('SPROUT'),
-  ...NORTH_POLE('PATHFINDER'),
-  ...NORTH_POLE('EXPLORER'),
 ];
 
 interface Checked {
@@ -284,6 +199,27 @@ describe('cross-realm navigation over every server-built realm (LAI-14, NAV-ENGI
       const base = await sceneOf('firepeak-heart');
       const startOnly = keysOf({ ...base, states: [base.states[0]!] });
       expect(startOnly.length).toBeGreaterThan(keysOf(base).length);
+    },
+    REALM_TIMEOUT_MS,
+  );
+
+  it(
+    'climbs authored stairs only: without the observatory stairs the console is unreachable (control)',
+    async () => {
+      const base = await sceneOf('north-pole-village@EXPLORER');
+      const console_ = unreachable(base.id, 'north-pole-village:puzzle:np-obs-final-console');
+      expect(keysOf(base)).not.toContain(console_);
+      const withoutStairs: NavigationGraphScene = {
+        ...base,
+        states: base.states.map((state) => ({
+          ...state,
+          input: {
+            ...state.input,
+            colliders: state.input.colliders.filter((c) => !c.id?.startsWith('np-stair-obs-')),
+          },
+        })),
+      };
+      expect(keysOf(withoutStairs)).toContain(console_);
     },
     REALM_TIMEOUT_MS,
   );

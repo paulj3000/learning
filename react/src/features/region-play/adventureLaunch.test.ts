@@ -11,7 +11,7 @@ import {
   CHILD_B,
   bootstrapJson,
   launchPointJson,
-  launchStartJson,
+  launchCheckJson,
   signpostJson,
 } from '../../test/playFixtures';
 import { buildRegionManifest } from './regionManifest';
@@ -123,31 +123,27 @@ describe('the play API contract', () => {
     ).toThrow();
   });
 
-  it('starts a launch point with an empty body on the child-scoped route', async () => {
-    const request = vi.fn(async () => ({ status: 201, data: launchStartJson() }));
+  it('checks a launch point without starting it, on the child-scoped route (LAI-ADV-LIFECYCLE-01)', async () => {
+    const request = vi.fn(async () => ({ status: 200, data: launchCheckJson() }));
     const api = createPlayApi({ request } as unknown as ApiClient, CHILD_A);
-    const result = await api.startLaunchPoint(REGION, 'signpost-repair-the-moonlight-bridge');
+    const result = await api.checkLaunchPoint(REGION, 'signpost-repair-the-moonlight-bridge');
     expect(request).toHaveBeenCalledWith(
       'POST',
       `children/${CHILD_A}/regions/${REGION}/launch-points/signpost-repair-the-moonlight-bridge/start/`,
-      { body: {}, signal: undefined },
+      { body: { validateOnly: true }, signal: undefined },
     );
     expect(result).toEqual({
-      created: true,
-      value: {
-        launchId: 'signpost-repair-the-moonlight-bridge',
-        regionId: REGION,
-        adventureId: 'repair-the-moonlight-bridge',
-        placeSlug: 'pirate-builder-bay',
-        sessionId: '6b1d2c84-1b7e-4a52-9b0e-2f5d9c3e7a10',
-        returnTo: { regionId: REGION },
-      },
+      launchId: 'signpost-repair-the-moonlight-bridge',
+      regionId: REGION,
+      adventureId: 'repair-the-moonlight-bridge',
+      placeSlug: 'pirate-builder-bay',
+      returnTo: { regionId: REGION },
     });
   });
 });
 
 describe('the way back to the 3D Area', () => {
-  const start = read(launchStartJson(), parse.launchStart);
+  const start = read(launchCheckJson(), parse.launchTarget);
 
   it('opens the Place’s adventure with a return path to this 3D Area', () => {
     const path = adventurePath(CHILD_A, start);

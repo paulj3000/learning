@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useGuardedNavigate } from '../portal/exit/IslandExitContext';
 import Phaser from 'phaser';
 import styles from './WorldView.module.css';
 import { PhaserGameContainer } from './PhaserGameContainer';
@@ -12,8 +13,7 @@ import {
   type WorldAction,
   type WorldInteractionContext,
 } from './worldObjects';
-import { resumeOrStartSession } from '../adventures/api';
-import { adventureStartErrorMessage } from '../catalog/availabilityApi';
+import { adventureEntryHref } from '../adventures/lifecycle/adventureEntryHref';
 import { resolveAdventureForAgeBand } from '../adventures/content';
 import { useExplorableWorld } from './useExplorableWorld';
 import { DiscoveryAction } from './DiscoveryAction';
@@ -217,8 +217,8 @@ function InteractionPanelAction({
   onDiscovered,
   onDismiss,
 }: InteractionPanelActionProps) {
-  const navigate = useNavigate();
-  const [starting, setStarting] = useState(false);
+  // LAI 12 N1: through the unsaved-work warning, like the world action panel.
+  const navigate = useGuardedNavigate();
   const [error, setError] = useState<string | null>(null);
 
   if (action.kind === 'NAVIGATE') {
@@ -286,23 +286,21 @@ function InteractionPanelAction({
     return <p>This adventure is not available for your age yet.</p>;
   }
 
-  async function handleStart() {
+  function handleStart() {
     const definition = startTemplate;
     if (!definition) {
       setError('This adventure is not available right now.');
       return;
     }
-    setStarting(true);
     setError(null);
-    try {
-      await resumeOrStartSession(childId, definition);
-      navigate(
-        `/island/${childId}/locations/${startAdventureAction.locationSlug}/adventures/${definition.slug}`,
-      );
-    } catch (startError) {
-      setError(adventureStartErrorMessage(startError));
-      setStarting(false);
-    }
+    // LAI-ADV-LIFECYCLE-01b: only navigates; the Adventure page's entry gate decides with the
+    // child (continue, start over, play again). Nothing starts before that.
+    navigate(
+      adventureEntryHref(childId, {
+        locationSlug: startAdventureAction.locationSlug,
+        templateSlug: definition.slug,
+      }),
+    );
   }
 
   return (
@@ -312,13 +310,8 @@ function InteractionPanelAction({
           {error}
         </p>
       ) : null}
-      <button
-        type="button"
-        className={styles.goLink}
-        onClick={() => void handleStart()}
-        disabled={starting}
-      >
-        {starting ? 'Starting...' : 'Start the adventure'}
+      <button type="button" className={styles.goLink} onClick={handleStart}>
+        Start the adventure
       </button>
     </>
   );

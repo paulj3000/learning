@@ -43,6 +43,11 @@ export interface RegionManifestRepositoryOptions {
   registries: LocationManifestRegistries;
   /** Which world a location slug belongs to, from the island's location registry. */
   worldSlugFor: (locationSlug: string) => string | undefined;
+  /**
+   * LAI-NAV-04B: bundled layouts whose entry Django decides (`ThreeLocationManifest.serverArea`).
+   * Each is served only after the server's 200 for this child.
+   */
+  serverAreas?: readonly ThreeLocationManifest[];
 }
 
 /**
@@ -89,17 +94,50 @@ export function createRegionManifestRepository(
   const { source, api, worldSlugFor } = options;
   /** TR2 ER-06: the platforming range each region's bootstrap carried, for the engine. */
   const platformingRanges = new Map<string, PlatformingRange>();
+  const serverAreas = new Map(
+    (options.serverAreas ?? [])
+      .filter((manifest) => manifest.serverArea === true)
+      .map((manifest) => [manifest.regionId, manifest] as const),
+  );
 
-  async function fromServer(regionId: string): Promise<ThreeLocationManifest> {
-    let bootstrap;
+  async function bootstrapFor(regionId: string): Promise<RegionBootstrap> {
     try {
-      bootstrap = await api.getRegion(regionId);
+      return await api.getRegion(regionId);
     } catch (error) {
       if (isApiError(error) && error.kind === 'not_found') {
         throw new LocationManifestNotFoundError(regionId);
       }
       throw error;
     }
+  }
+
+  /**
+   * LAI-NAV-04B (owner decision D1 option B): a bundled layout, entered only on the server's 200
+   * for this child. Read on every visit, never cached, so a refresh or a direct address asks
+   * again. A 404 is "not open yet"; any other failure rejects as it is ("couldn't be loaded").
+   * The answer must name this Area and this bundled manifest, or the place stays closed.
+   */
+  async function fromServerArea(manifest: ThreeLocationManifest): Promise<ThreeLocationManifest> {
+    const { regionId } = manifest;
+    const bootstrap = await bootstrapFor(regionId);
+    const scene: unknown = bootstrap.region.scene;
+    const names =
+      typeof scene === 'object' &&
+      scene !== null &&
+      (scene as Record<string, unknown>).bundledManifest === regionId;
+    if (bootstrap.region.regionId !== regionId || !names) {
+      throw new InvalidLocationManifestError(regionId, [
+        { kind: 'INVALID_VALUE', path: 'scene.bundledManifest', detail: 'not this Area' },
+      ]);
+    }
+    platformingRanges.set(regionId, normalizePlatformingRange(bootstrap.platforming));
+    const issues = validateLocationManifest(manifest, options.registries);
+    if (issues.length > 0) throw new InvalidLocationManifestError(regionId, issues);
+    return manifest;
+  }
+
+  async function fromServer(regionId: string): Promise<ThreeLocationManifest> {
+    const bootstrap = await bootstrapFor(regionId);
     platformingRanges.set(regionId, normalizePlatformingRange(bootstrap.platforming));
     const registries = withServerCatalog(options.registries, bootstrap);
     const clipsFor = (assetId: string) =>
@@ -135,6 +173,8 @@ export function createRegionManifestRepository(
 
   return {
     getPublished(regionId) {
+      const serverArea = serverAreas.get(regionId);
+      if (serverArea) return fromServerArea(serverArea);
       if (source.listRegionIds().includes(regionId)) return source.getPublished(regionId);
       return fromServer(regionId);
     },

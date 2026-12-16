@@ -1,9 +1,11 @@
 # Personalized parent learning reports: preparatory design (LAI-AI-15)
 
-- **Status:** Proposed design, docs only. There is no code, and none starts until LAI-AI-08
-  clears, the card's other open dependency. LAI-AI-03 is merged (#280), but owner acceptance is
-  unverified. This is not an ADR, and it changes no accepted decision.
-- **Last reviewed:** 2026-12-12 by LAI-10 (Trello `iUTihD3n`)
+- **Status:** Design, docs only. The owner decided its open questions on 2026-12-12 (OD-10a to
+  OD-10d, owner decisions, `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (commit `75fe1209`, not yet on `main`); section 9).
+  There is no code, and none starts until LAI-AI-08 clears, the card's other open dependency.
+  LAI-AI-03 is Complete. Parent reporting does **not** block the first production release
+  (OD-10d). This is not an ADR.
+- **Last reviewed:** 2026-12-12 by LAI-10 (Trello `iUTihD3n`), after the owner decisions
 - **Builds on:** `docs/PARENT_LEARNING_INSIGHTS.md` (AP-09, on `main`), `docs/AI_AND_CHILD_SAFETY.md`
   ("Parent transparency") and CLAUDE.md sections 4.6, 10 and 11, item 10.
 
@@ -51,6 +53,12 @@ statement has exactly one kind.
 There is no third kind. In particular, a statement can never be a judgement, a cause ("because
 they find it hard"), a prediction ("will master it soon") or a comparison.
 
+**Learning statements need evidence (OD-10a).** Any statement about learning on one skill (its
+level, such as "Counting sets: Proficient", or any `SUGGESTION` about it) appears only after at
+least `MIN_EVIDENCE` = 5 relevant graded attempts on that skill. Below that, the report states
+observed activity only, such as how many questions were answered. Five is a minimum evidence
+threshold, not proof of mastery, and the report never presents it as one.
+
 **Proposed wire shape** (`lai.parent-report`, version 1; illustrative, fixed only in R1):
 
 ```json
@@ -87,13 +95,16 @@ they find it hard"), a prediction ("will master it soon") or a comparison.
    - a long-unpractised skill that has decayed → `revisit.skill`.
 
    The rule names the facts it used in `basis`.
-3. **Minimum evidence.** A per-skill `SUGGESTION` needs at least `MIN_EVIDENCE` graded attempts
-   on that skill (proposed 5, matching the mastery minimums). Below that the report says only what
-   was observed. No rates or percentages are computed, as in AP-09.
+3. **Minimum evidence (approved, OD-10a).** Every per-skill learning statement, an `OBSERVED`
+   level or a `SUGGESTION`, needs at least `MIN_EVIDENCE` = 5 relevant graded attempts on that
+   skill. Below that the report describes observed activity only. Five is a minimum, not mastery:
+   no template may say or imply that 5 attempts mean a skill is learned. **No rates or
+   percentages** are computed or shown, as in AP-09. Counts only.
 4. **Inference is labelled.** "Suggestion" appears on every `SUGGESTION`, with "Why we suggest
    this", which lists only observed facts.
-5. **Banned claims.** A shared validator, run on every rendered sentence and on any AI output,
-   rejects:
+5. **Banned claims (approved, OD-10b).** Reports describe observed activity and never judge the
+   child. No diagnostic, comparative, predictive, emotional, personality or pressure statement is
+   allowed. A shared validator, run on every rendered sentence and on any AI output, rejects:
    - **diagnostic or clinical words:** for example dyslexia, ADHD, autism, delay, disorder,
      deficit, disability, diagnosis, assess, gifted, talented;
    - **comparative or normative wording:** behind, ahead, below or above grade, for their age,
@@ -104,8 +115,8 @@ they find it hard"), a prediction ("will master it soon") or a comparison.
    - **pressure:** streak, don't miss, every day, come back, hurry;
    - **em dashes.**
 
-   The authored templates are checked in tests. The list lives in one place and grows with
-   owner review.
+   The authored templates are checked in tests. The list lives in one place. The owner approved
+   it on 2026-12-12, and any addition goes through owner review.
 6. **Nothing is stored.** The report is computed on read, as AP-09 is. Erasing the child or its
    history removes everything a report could be built from.
 
@@ -131,8 +142,12 @@ The endpoint is `GET /api/v1/children/{childId}/learning-report/?days=7|30|90`, 
 **Default: no AI.** The deterministic report (sections 3 and 4) is complete on its own and is
 what every parent sees first.
 
-**An optional phrasing layer**, which needs owner approval and a flag that defaults off, follows
-the ADR-065 "choose, don't author" pattern through `run_turn`:
+**An optional ordering layer: approved architecturally, disabled for v1.0 (OD-10c).** It ships
+in no release until it is separately enabled, behind a flag that defaults off. It is post-release
+(v1.1) work in the owner's execution priority. AI may only order approved statements and pick
+authored intro text. It never generates claims, grades, statistics or conclusions. The
+deterministic report works without AI. The layer follows the ADR-065 "choose, don't author"
+pattern through `run_turn`:
 - **Input:** the model receives only the statement list: template ids, closed labels, counts and
   authored skill titles. No nickname, no interests and no history beyond the window.
 - **Output:** the model returns an **ordering** of statement ids plus one opening line chosen
@@ -165,15 +180,23 @@ first. A report never mentions a skill outside the band, unless the child has ev
 
 | Slice | What | Gate | Tests (by path) |
 |---|---|---|---|
-| R1 | `lai.parent-report` v1 contract and a deterministic builder over AP-09 figures, the mastery rules and the director, plus the endpoint (section 5) | LAI-AI-08; owner confirms section 4's rule table and the banned list | `lai/apps/scoring/tests/test_learning_report.py`: grounding equals AP-09, the rule table, minimum evidence, banned-claims scan of every template, isolation and authorization |
-| R2 | Parent dashboard panel rendering statements from authored templates, with empty, error and "Suggestion" labelling | R1 | `react/src/features/parent-dashboard/learningReport.test.ts(x)` |
-| R3 | Optional AI ordering layer through `run_turn`, flag off | R1, owner approval of section 6, LAI-AI-18 before rollout | Fake-provider tests: every failure mode gives the deterministic set; no new text accepted |
+| R1 | `lai.parent-report` v1 contract and a deterministic builder over AP-09 figures, the mastery rules and the director, plus the endpoint (section 5) | LAI-AI-08; the banned list and `MIN_EVIDENCE` are approved (OD-10a, OD-10b); the owner confirms the section 4 rule table before any `SUGGESTION` ships | `lai/apps/scoring/tests/test_learning_report.py`: grounding equals AP-09, the rule table, minimum evidence, banned-claims scan of every template, isolation and authorization |
+| R2 | Parent dashboard panel rendering statements from authored templates, with empty, error and "Suggestion" labelling. It sits beside `weeklySummary.ts`, which stays (OD-10d) | R1 | `react/src/features/parent-dashboard/learningReport.test.ts(x)` |
+| R3 | Optional AI ordering layer through `run_turn`, flag off. **Post-release (v1.1); disabled for v1.0 (OD-10c)** | R1, LAI-AI-18 before rollout, and a separate owner decision to enable | Fake-provider tests: every failure mode gives the deterministic set; no new text accepted |
 | R4 | Owner QA of the copy and a browser pass | R2 | Owner gate, not run by agents |
 
-## 9. Open questions for the owner
+## 9. Owner decisions (2026-12-12)
 
-1. Approve the suggestion rule table and the `MIN_EVIDENCE` threshold (section 4)?
-2. Approve the banned-claims list, and who reviews additions?
-3. Is the AI ordering layer (section 6) wanted at all, or is the deterministic report enough for
-   the initial release?
-4. Should the report replace `weeklySummary.ts` in the dashboard, or sit beside it until owner QA?
+The four questions this section asked were decided in the Owner Decision Directive
+(owner decisions, `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (commit `75fe1209`, not yet on `main`)):
+
+| # | Question | Decision |
+|---|---|---|
+| OD-10a | The `MIN_EVIDENCE` threshold | **Approved.** At least 5 relevant attempts before a learning statement. No rates or percentages. Five is a minimum evidence threshold, not proof of mastery (sections 3 and 4) |
+| OD-10b | The banned-claims list | **Approved.** No diagnostic, comparative, predictive, emotional, personality or pressure statements. Reports describe observed activity and never judge the child. Additions go through owner review (section 4) |
+| OD-10c | The AI ordering layer | **Approved architecturally, disabled for v1.0.** AI may only order approved statements and pick authored intro text. It never generates claims, grades, statistics or conclusions. The deterministic report works without AI (section 6; R3 is post-release) |
+| OD-10d | The report and `weeklySummary.ts` | **Both are kept** until validation supports consolidating them. Parent reporting does not block the first release |
+
+**Still open:** the owner has not ruled on the suggestion rule table itself (section 4, rule 2).
+R1 confirms it with the owner before any `SUGGESTION` ships. Until then, R1 may ship `OBSERVED`
+statements only.

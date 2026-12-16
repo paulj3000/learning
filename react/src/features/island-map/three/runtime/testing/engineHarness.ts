@@ -83,9 +83,12 @@ export function mount(
   options: {
     manifest?: ThreeLocationManifest;
     startCheckpointId?: string;
+    startIsPortalArrival?: boolean;
     loadModel?: (assetId: string) => Promise<LoadedModel>;
     /** Overrides the instanced-mesh loader (tiled ground, clusters, building pieces). */
     instanced?: LocationEngineDeps<FakeRenderer>['assets']['instanced'];
+    /** Overrides the LOD-aware model loader (ASSET-EVICT-01 measures it on a real loader). */
+    withLod?: LocationEngineDeps<FakeRenderer>['assets']['withLod'];
     /** The assets' renderer hook (KTX2 support, ADR-070). */
     attachRenderer?: LocationEngineDeps<FakeRenderer>['assets']['attachRenderer'];
     extensions?: readonly WorldExtension[];
@@ -156,7 +159,7 @@ export function mount(
           scope.track(() => mesh.geometry.dispose());
           return mesh;
         }),
-      withLod: vi.fn(async () => new Group()),
+      withLod: options.withLod ?? vi.fn(async () => new Group()),
       ...(options.collisionProfiles ? { collisionProfiles: options.collisionProfiles } : {}),
       ...(options.attachRenderer ? { attachRenderer: options.attachRenderer } : {}),
       ...(options.envMaterials ? { envMaterials: options.envMaterials } : {}),
@@ -206,6 +209,7 @@ export function mount(
     'PlatformSwitchToggled',
     'CourseCheckpointReached',
     'PlatformGoalReached',
+    'SpawnFellBack',
   ] as const) {
     bus.on(name, (detail) => events.push({ name, detail }));
   }
@@ -216,6 +220,7 @@ export function mount(
     options.manifest ?? WELCOME_HARBOR_MANIFEST,
     {
       startCheckpointId: options.startCheckpointId,
+      startIsPortalArrival: options.startIsPortalArrival,
       worldState: options.worldState,
       quality: options.quality,
       reducedMotion: options.reducedMotion,

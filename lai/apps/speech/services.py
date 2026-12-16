@@ -35,7 +35,11 @@ from django.db import DatabaseError, connection, transaction
 from django.db.models import F
 from django.utils.timezone import now
 
-from apps.ai.content_safety import boundary_violations, contains_url, requests_personal_information
+from apps.ai.content_safety import (
+    authored_copy_requests_personal_information,
+    boundary_violations,
+    contains_url,
+)
 
 from . import voices
 from .models import (
@@ -81,7 +85,8 @@ def speech_enabled() -> bool:
 
 
 def text_problem(text: str) -> str | None:
-    """Why this text may not be spoken, or None. The same rules the AI output passes."""
+    """Why this text may not be spoken, or None. The authored-copy rules (OD-3): the text was
+    already checked as model output or authored content before it reached the client."""
     body = (text or "").strip()
     if not body:
         return "The text is empty."
@@ -89,7 +94,7 @@ def text_problem(text: str) -> str | None:
         return f"The text is longer than {settings.LAI_SPEECH_MAX_CHARS} characters."
     if contains_url(body):
         return "The text contains a web address."
-    if requests_personal_information(body):
+    if authored_copy_requests_personal_information(body):
         return "The text asks for personal information."
     if boundary_violations(body):
         return "The text breaks a companion boundary."
@@ -154,7 +159,7 @@ def resolve(child, reference: dict) -> Resolved:
 
 
 def _resolve_npc_dialogue_node(child, reference: dict, missing: SpeechError) -> Resolved:
-    from apps.npcs.speech import published_node
+    from apps.npcs.speech import npc_reachable, published_node
 
     try:
         release = int(reference.get("release"))
@@ -166,8 +171,9 @@ def _resolve_npc_dialogue_node(child, reference: dict, missing: SpeechError) -> 
         str(reference.get("dialogueKey", "")),
         str(reference.get("nodeKey", "")),
     )
-    # A node this child's age band does not see is the same 404 as one that does not exist.
-    if node is None or not node.admits(child.age_band):
+    # A node this child's age band does not see is the same 404 as one that does not exist, and
+    # so is a line of a character placed only where the child may not go yet (REV-05 P3-3).
+    if node is None or not node.admits(child.age_band) or not npc_reachable(child, node.npc_id):
         raise missing
     profile = _profile(node.voice_profile)
     if profile is None:

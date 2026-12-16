@@ -1,0 +1,33 @@
+{
+  "source": "freesound",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://freesound.org/people/OrangeMcMuffin/sounds/422538/",
+  "soundId": 422538,
+  "retrievedAt": "2026-12-16T00:45:17Z",
+  "pageSha256": "02fec4555531983458e025062693996e12890f7a4e706217b4def4b20c51b77a",
+  "page": {
+    "title": "Puzzle Loop.wav",
+    "author": "OrangeMcMuffin",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false,
+    "durationSeconds": 32.1754
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Puzzle Loop.wav by OrangeMcMuffin\" />",
+    "<meta property=\"og:audio:artist\" content=\"OrangeMcMuffin\" />",
+    "<meta property=\"og:audio:title\" content=\"Puzzle Loop.wav\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/OrangeMcMuffin/sounds/422538/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>",
+    "remix-group=\"false\"",
+    "data-duration=\"32.1754\"",
+    "<p>Looping music for a puzzle game.</p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags, the licence link, the remix-group flag, the duration and the description.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/422/422538_6613456-hq.mp3",
+    "retrievedAt": "2026-12-16T00:42:23Z",
+    "sha256": "b5c8c144f9a105ddd051a5871fb9cfa0d0773148cd262eb0540f34bf5112005b",
+    "bytes": 729270
+  }
+}

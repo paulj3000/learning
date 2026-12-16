@@ -1,6 +1,6 @@
 # Asset decision package for the owner (LAI 07, updated 2026-12-05)
 
-Status: **waiting for the owner.** This is the one consolidated package that the Wave 2 brief
+Status: **waiting for the owner, except where answered** (see "Owner answers": D15, D20 and D21 on 2026-12-12). This is the one consolidated package that the Wave 2 brief
 (2026-12-04) asks for: D1 to D21 from 2026-12-04, plus D22 and D23, which were found by the audio
 readiness report. It can be answered in one reply, for example "D1 A, D2 yes, D3 yes, …".
 Nothing listed here has been bought, imported to shared storage, published to children or
@@ -99,6 +99,22 @@ Purchases: none of LAI 07's recommendations needs a purchase. The only priced op
 | D21 | **Retarget animations onto CC0 NPC models** (Talk, Point and Wave from Quaternius's CC0 Universal Animation Library; rigging the two Santas) | Yes: LAI 07 does the retargeting in Blender as sourcing work, local only, own PRs. No: LAI 03 makes Talk optional, and NPCs stand still while talking | **Yes** (a frozen talking NPC reads worse than a stand-in, per LAI 03) | $0 (authored work) | The 15 Firepeak and North Pole NPCs; Orion |
 | D22 | **Firepeak audio sourcing** (19 cues: 2 music, 7 ambience, 9 effects, 1 optional greeting; `docs/firepeak/FIREPEAK_AUDIO_INVENTORY.md`) | A: LAI 07 writes a CC0 sourcing sheet for approval, local only, with the same intake as the Treasure Rush packs. B: commission. C: Firepeak stays silent for 2027-01-15 | **A** (sheet first; nothing is imported until you approve it) | $0 (A) | Firepeak audio acceptance; Trello #331 |
 | D23 | **North Pole audio sourcing** (about 25 cues; seasonal rules: no carol recordings unless the recording is licensed, no vocals, secular) | Same options as D22 | **A** for effects and ambience. For music, A with original or CC0 instrumental only, or B | $0 (A) | North Pole audio acceptance |
+
+## Owner answers
+
+**2026-12-12, Owner Decision Directive OD-1 to OD-14**, relayed by the LAI 09–16 manager. The register is `docs/engineering/owner-decisions-2026-12-12-four-engine.md` (on the manager's branch `claude/happy-hopper-nfj7c3` until it reaches `main`).
+Recorded by LAI 13. Only the answers to this package's questions are listed here. The later
+licence decisions are in the same register and recorded with the work that carried them out: OD-15 (feather quarantine, #412), OD-16 (generated stand-ins for the Quaternius characters, #413), OD-17 (fonts, #416), OD-18
+(nature pack, #417), OD-19 (release evidence stays report only), OD-20 and OD-21 (#421 and #420),
+OD-22 (Quaternius characters, #419) and OD-23 (Orion's model, runbook A9). Their state on
+2026-12-14 is section 0 of
+[assets/LICENCE-AUDIT-2026-12-12.md](assets/LICENCE-AUDIT-2026-12-12.md).
+
+| # | Answer | What it changes |
+|---|---|---|
+| D20 | **OD-7: archived licence evidence is mandatory before release.** Each third-party asset needs its source URL, asset name and creator, archived licence evidence, the date obtained and a licence identifier. An asset without verifiable licensing does not ship to production. This keeps option A's rule for Quaternius (proof it was CC0 when taken), and it applies the evidence bar to every third-party asset, not only Quaternius | The recommendation's note "existing imports already meet it" no longer holds. The OD-9 audit ([assets/LICENCE-AUDIT-2026-12-12.md](assets/LICENCE-AUDIT-2026-12-12.md)) found no asset with archived evidence on 2026-12-12. **By 2026-12-14** every non-quarantined declared asset has its evidence archived, and the two that shipped are resolved: the Quaternius NPCs were removed (#419) and the fonts are verified (#416). See its section 0 |
+| D21 | **OD-8: a shared humanoid skeleton and animation standard.** It covers skeleton requirements, clip naming, semantic role mapping, retargeting requirements, compatibility validation and non-humanoid exceptions, and it must support future characters, Finn included. Existing characters are not converted before the first release unless that is needed for function. Advanced retargeting and conversion of existing characters are post-release (v1.1) | Option "Yes" (retarget now) is narrowed to what function needs. The standard is `docs/adventures/character-animation-standard.md` (#411, merge `810d3ba0`). It finds that a missing Talk clip is not needed for function: the NPC falls back to idle and stays talkable (`test_talk_clip_not_needed_for_function.py`) |
+| D15 | **OD-1: budgets are advisory.** 2 MB per model, 10,000 triangles per prop and 15,000 per character warn and never refuse. Asset standard section 15 is unchanged, and the quarantined `npc-pip-pirate` exception stays. Enforceable budgets come after release, from real tablet and mobile testing | #381 (merge `19eef6f9`) applies them as warnings only |
 
 ## Purchases
 

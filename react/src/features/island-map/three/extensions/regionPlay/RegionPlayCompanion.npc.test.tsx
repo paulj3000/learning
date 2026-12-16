@@ -220,7 +220,7 @@ function fakePlayApi(overrides: Partial<PlayApi> = {}): PlayApi {
     getProgress: vi.fn(async () =>
       read({ ...progressJson(), inventory: [] }, parse.playerProgress),
     ),
-    startLaunchPoint: vi.fn(),
+    checkLaunchPoint: vi.fn(),
     solvePuzzle: vi.fn(),
     collectPickup: vi.fn(),
     talkToNpc: vi.fn(async () => ({ flagsSet: [], questUpdates: [], completionRewards: [] })),

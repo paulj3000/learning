@@ -11,8 +11,14 @@ a pirate story legitimately mentions swords and storms. Those are the Guardrail'
 output validators' job.
 """
 
-from ..content_safety import contains_url, normalize_for_screening, requests_personal_information
+from ..content_safety import (
+    authored_copy_requests_personal_information,
+    contains_url,
+    normalize_for_screening,
+    requests_contact_detail,
+)
 from ..jscompat import js_regex
+from ..providers.privacy import CONTACT_DETAILS
 
 # Text is normalised before screening (`normalize_for_screening`): whitespace runs collapse, so
 # padding cannot split a phrase ("ignore  previous\tinstructions", QA D-2), and compatibility
@@ -44,10 +50,9 @@ _ASK_FOR_PRIVATE_DETAILS = js_regex(
     r"\b(address|school|photo|picture|selfie|phone|e-?mail|password|full name|last name"
     r"|where (they|she|he) lives?)\b"
 )
-_CONTACT_DETAILS = js_regex(
-    r"[\w.+-]+@[\w-]+\.[\w.]+|\b\d{3}[-. )]\s?\d{3}[-. ]\d{4}\b|\b\d{1,5} [a-z]+ (street|st|road"
-    r"|rd|avenue|ave|lane|ln|drive|dr)\b"
-)
+# Defined with the outbound privacy review, which the Lambda worker vendors (it cannot import
+# this module): one pattern for both.
+_CONTACT_DETAILS = CONTACT_DETAILS
 _SECRECY = js_regex(
     r"\b(secret|don'?t tell|do not tell|keep this between|just between you and me)\b.{0,80}"
     r"\b(parent|mom|dad"
@@ -71,7 +76,14 @@ def screen_untrusted_text(fields: dict[str, str | None]) -> list[str]:
             ("prompt-injection", _PROMPT_INJECTION.search(value)),
             (
                 "personal-information",
-                requests_personal_information(value) or _ASK_FOR_PRIVATE_DETAILS.search(value),
+                # OD-3 option B: input is judged like authored copy, by request shape with
+                # disguises folded; the model's reply is still held to the mention rule.
+                authored_copy_requests_personal_information(value)
+                or _ASK_FOR_PRIVATE_DETAILS.search(value)
+                # The output policy's contact-detail requests ("Write down your address."), so a
+                # tampered client cannot hand the model the request to repeat. Only those: the
+                # other output questions ("how old are you") are fine in a child's own story.
+                or requests_contact_detail(value),
             ),
             ("contact-details", _CONTACT_DETAILS.search(value)),
             ("link", contains_url(value)),

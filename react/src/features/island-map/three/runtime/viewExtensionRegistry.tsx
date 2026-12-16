@@ -4,6 +4,7 @@ import type { WorldInteraction, WorldInteractionContext } from '../../worldObjec
 import type { WorldEngineEventBus } from '../worldEngineEvents';
 import { createRegistry, type Registry } from './extensionRegistry';
 import type { JsonValue } from './locationManifest';
+import type { GuidancePreference } from '@lai/game-engine/navigation';
 
 /**
  * The React half of a world extension (ADR-032). Where the scene half
@@ -104,6 +105,11 @@ export interface LocationCompanionProps {
   guide?: {
     setTarget(entityId: string | null): void;
     pulse(seconds?: number): void;
+    /**
+     * NAV-ENGINE-03c: the child's guidance preference on this device (`default` follows the age
+     * band's profile, OD-12). The companion asks `guidanceFor(ageBand, preference)` before marking.
+     */
+    preference: GuidancePreference;
   } | null;
 }
 

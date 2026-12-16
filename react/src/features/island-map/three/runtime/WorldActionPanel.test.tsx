@@ -10,6 +10,7 @@ const { resumeOrStartSession } = vi.hoisted(() => ({
 vi.mock('../../../adventures/api', () => ({ resumeOrStartSession }));
 
 import { WorldActionPanel } from './WorldActionPanel';
+import { pendingSceneHandoff, settleSceneHandoff, type ScenePreload } from './sceneHandoff';
 
 /**
  * ADR-041 return flow for the source-authored launch objects: an Adventure begun from a thing
@@ -67,7 +68,8 @@ describe('starting an adventure from a 3D Area', () => {
       '/island/child-1/locations/pirate-builder-bay/adventures/repair-the-moonlight-bridge',
     );
     expect(url.searchParams.get('returnTo')).toBe('/island/child-1/explore/pirate-builder-bay');
-    expect(resumeOrStartSession).toHaveBeenCalledTimes(1);
+    // LAI-ADV-LIFECYCLE-01b: it only navigates; the Adventure page's entry gate decides.
+    expect(resumeOrStartSession).not.toHaveBeenCalled();
   });
 
   it('opens it as before when no 3D Area is named', async () => {
@@ -81,7 +83,12 @@ describe('starting an adventure from a 3D Area', () => {
 });
 
 describe('a path to a Place inside a 3D scene (LAI-NAV-04, M-WH-3)', () => {
-  function navigate(to: string, ageBand: 'SPROUT' | 'PATHFINDER', regionId?: string) {
+  function navigate(
+    to: string,
+    ageBand: 'SPROUT' | 'PATHFINDER',
+    regionId?: string,
+    preloadScene?: ScenePreload,
+  ) {
     const interaction: WorldInteraction = {
       id: 'path',
       type: 'LOCATION',
@@ -99,17 +106,37 @@ describe('a path to a Place inside a 3D scene (LAI-NAV-04, M-WH-3)', () => {
           onDismiss={vi.fn()}
           onDiscovered={vi.fn()}
           regionId={regionId}
+          preloadScene={preloadScene}
         />
       </MemoryRouter>,
     );
   }
 
+  it('warms the 3D scene the portal opens when the child follows it (NAV-ENGINE-PRELOAD-01)', async () => {
+    const preload = vi.fn<ScenePreload>(async () => undefined);
+    navigate('locations/pirate-builder-bay', 'PATHFINDER', 'welcome-harbor', preload);
+    expect(preload).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('link', { name: 'Go there' }));
+    expect(preload).toHaveBeenCalledTimes(1);
+    expect(preload.mock.calls[0]![0]).toBe('pirate-builder-bay');
+    expect(pendingSceneHandoff()).toBe('pirate-builder-bay');
+    settleSceneHandoff();
+  });
+
+  it('warms nothing for a portal that opens a page', async () => {
+    const preload = vi.fn<ScenePreload>(async () => undefined);
+    navigate('locations/lantern-tide-pools', 'PATHFINDER', 'welcome-harbor', preload);
+    await userEvent.click(screen.getByRole('link', { name: 'Go there' }));
+    expect(preload).not.toHaveBeenCalled();
+  });
+
   it('opens Pirate Builder Bay in 3D for a Pathfinder, coming back to the harbor walk', () => {
     navigate('locations/pirate-builder-bay', 'PATHFINDER', 'welcome-harbor');
     const back = encodeURIComponent('/island/child-1/explore/welcome-harbor');
+    // BR20: scene to scene, so the bay seats the child beside the way back (NAV-ENGINE-04b).
     expect(screen.getByRole('link', { name: 'Go there' })).toHaveAttribute(
       'href',
-      `/island/child-1/explore/pirate-builder-bay?returnTo=${back}`,
+      `/island/child-1/explore/pirate-builder-bay?returnTo=${back}&from=welcome-harbor`,
     );
   });
 

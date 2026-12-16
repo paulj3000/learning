@@ -450,3 +450,31 @@ class QuestionPool(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class StaffModelSpend(models.Model):
+    """Model tokens spent by a staff action outside a `GenerationBatch` (LAI-AI-07 quest
+    assembly), charged to the same daily staff cap (`StudioLimits.max_tokens_per_day`): Studio's
+    `tokens_today` sums batches and these rows, so neither spends outside the cap that limits
+    both. Holds counts and ids only: no prompt and no model output."""
+
+    class Purpose(models.TextChoices):
+        QUEST_ASSEMBLY = "QUEST_ASSEMBLY", "Quest assembly (AI-07)"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    purpose = models.CharField(max_length=20, choices=Purpose.choices)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    record_key = models.CharField(max_length=100, blank=True, help_text="What it was for.")
+    model_id = models.CharField(max_length=200, blank=True)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(default=now)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["created_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.purpose} {self.record_key} ({self.input_tokens + self.output_tokens} tokens)"

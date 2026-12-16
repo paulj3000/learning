@@ -14,6 +14,7 @@ from apps.catalog.models import Adventure, ContentRelease, Location, World
 from apps.core.content_status import ContentStatus
 from apps.education.models import ChallengeSpec
 from apps.game_sessions.models import AdventureSession, ChallengeAttempt, SessionStatus
+from apps.quests.models import QuestProgress, QuestStatus
 from apps.regions.models import WorldRegion
 from apps.users.models import ChildProfile
 
@@ -163,6 +164,67 @@ def test_a_quest_whose_prerequisites_fail_is_locked(a, treasure):
     ]
     assert entry["status"] == "LOCKED" and entry["lockedReason"] == "PREREQUISITES_NOT_MET"
     assert entry["prerequisites"] == [{"type": "WORLD_CHANGE", "changeKey": "X"}]
+
+
+# A quest the child has started stays in the region's quest status whatever its age bands, as in
+# region play and the journal; an unstarted out-of-band quest stays hidden (before OD-38).
+
+
+def region_quest_ids(client, child):
+    body = client.get(f"{base(child)}regions/{REGION}/adventures/").json()
+    return {q["questId"]: q["status"] for q in body["quests"]}
+
+
+def out_of_band(quest):
+    quest.age_bands = ["SPROUT"]  # the families' children are PATHFINDER
+    quest.save(update_fields=["age_bands"])
+    return quest
+
+
+def started(child, quest):
+    at = timezone.now()
+    return QuestProgress.objects.create(
+        child=child,
+        quest=quest,
+        status=QuestStatus.ACTIVE,
+        current_stage_id=quest.source["entryStageId"],
+        started_at=at,
+        last_updated_at=at,
+    )
+
+
+def test_a_started_quest_outside_the_childs_band_is_still_shown(a, treasure):
+    client, child = a
+    quest = out_of_band(treasure.quest)
+    started(child, quest)
+    assert region_quest_ids(client, child).get(quest.slug) == "ACTIVE"
+
+
+def test_an_unstarted_quest_outside_the_childs_band_stays_hidden(a, treasure):
+    client, child = a
+    quest = out_of_band(treasure.quest)
+    assert quest.slug not in region_quest_ids(client, child)
+
+
+def test_another_childs_progress_never_shows_an_out_of_band_quest(a, treasure, api):
+    client, child = a
+    quest = out_of_band(treasure.quest)
+    started(treasure.families.a2, quest)  # a sibling
+    started(treasure.families.b1, quest)  # another family
+    assert quest.slug not in region_quest_ids(client, child)
+    assert region_quest_ids(client, treasure.families.a2).get(quest.slug) == "ACTIVE"
+    assert (
+        client.get(f"{base(treasure.families.b1)}regions/{REGION}/adventures/").status_code == 404
+    )
+
+
+def test_an_inactive_quest_is_hidden_even_when_started(a, treasure):
+    client, child = a
+    quest = treasure.quest
+    started(child, quest)
+    quest.active = False
+    quest.save(update_fields=["active"])
+    assert quest.slug not in region_quest_ids(client, child)
 
 
 # --- home ---------------------------------------------------------------------------------------

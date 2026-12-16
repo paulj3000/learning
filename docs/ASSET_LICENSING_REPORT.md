@@ -12,14 +12,19 @@ Corrections to the ledger itself are in PR #248:
 - "where used" additions;
 - the campfire and feather pins.
 
+**Superseded in part (2026-12-12).** The OD-9 audit
+([assets/LICENCE-AUDIT-2026-12-12.md](assets/LICENCE-AUDIT-2026-12-12.md)) holds every asset to
+OD-7's archived-evidence bar. It corrects this report's "taken before the QAL change" for the
+Quaternius character models (its C1). Those models were removed by #419 (OD-22).
+
 ## 1. Summary
 
 | Group | What | Licence | Ledger | Shipped or served | Risk |
 |---|---|---|---|---|---|
 | Generated models | 112 `.gltf` files from `scripts/generate-world-assets.ts` | Original to the project | Blanket line (count corrected by PR #248) | Bundled in `react/public/models/` | None |
-| Orphaned generated files | `forest-bush.gltf`, `forest-tree.gltf`: generator-tagged, no longer generated, unreferenced | Original | Not counted | Bundled but unused | None (housekeeping) |
+| Orphaned generated files | `forest-bush.gltf`, `forest-tree.gltf`: generator-tagged, no longer generated, unreferenced | Original | Not counted | **Removed** (2026-12-14, ASSET-LIC-13; licence audit C4) | None |
 | Kenney models | `kenney-rock-small.glb`, `kenney-tree-large.glb`, `kenney-tree-small.glb` | CC0 1.0 (`License.txt`) | Rows | Bundled | None |
-| Quaternius character models | `npc-harbor-master`, `npc-professor-ticktock` (Ultimate Modular Men, Feb 2022) | CC0 1.0, taken before the QAL change | Rows | Bundled (Clockwork Harbor; Ticktock stands in for Orion) | None, if D20 A is accepted |
+| Quaternius character models | `npc-harbor-master`, `npc-professor-ticktock` (Ultimate Modular Men, Feb 2022) | CC0 1.0, taken before the QAL change | Rows | **Removed** (ASSET-LIC-09, OD-22, 2026-12-13); no scene used them since ASSET-LIC-04 | None |
 | Asset Library models | TR-ENV, TR-PALM, gameplay and TR2-07 slice packs (Kenney, Quaternius, Poly Pizza, KayKit) | CC0 1.0, page-checked, SHA-256 pinned | Rows | Local development only; not in shared storage | None for the files; publication waits on D10 |
 | Audio | 33 Freesound files in `tr2-creek-sounds` and `tr2-cove-sounds` | CC0 1.0, each page checked 2026-11-29 to 2026-12-01, pinned | Rows | Local development only | None for the files; a listening pass is still due (gentleness, no franchise likeness) |
 | Fonts, favicon, reference images | See the ledger | As recorded | Rows | Fonts shipped; references not shipped | None |
@@ -80,19 +85,30 @@ not merged:
 - **Read-only report:** `python manage.py asset_licence_audit` lists flagged versions in a
   database, with where each is used. `--declared` reports the packs declared in code and reads no
   database.
+- **OD-7 release evidence (ASSET-LIC-05, 2026-12-12, report only):**
+  - `--release-evidence` adds the `no_archived_evidence` reason. A row gets it when its provenance
+    lacks any OD-7 item: `sourceUrl`, `author` (the creator), `licenceId`, `obtainedOn` (an ISO
+    date, not in the future) or `licenceEvidenceArchive` (where the archived evidence is kept). The
+    asset name is the asset id.
+  - Model and sound packs declare the last two as `obtained_on` and `licence_evidence_archive`.
+  - It adds no upload warning, refuses nothing, and blocks no CI job or release. It is the release
+    runbook's manual check. A blocking gate needs owner approval.
+  - On 2026-12-12 all 64 declared entries report `no_archived_evidence`, matching the OD-9 audit.
 
 **Inventory of flagged assets.** This table is the output of `asset_licence_audit --declared` on
 2026-12-12:
-- It covers 63 declared entries: every model in `model_packs.PACKS`, every sound in
+- It covers 64 declared entries: every model in `model_packs.PACKS`, every sound in
   `sound_packs.SOUND_PACKS`, and every quarantined asset.
-- 61 entries pass; 2 are flagged.
+- 52 entries pass; 12 are flagged (re-run 2026-12-12 for ASSET-LIC-07, after the nature pack was
+  quarantined).
 - A test (`test_the_declared_inventory_matches_the_documented_findings`) holds this table and the
   code together.
 
 | Asset | Family | Pack | Reason | Licence recorded | Used for | Release status |
 |---|---|---|---|---|---|---|
-| `feather` | Model | `dudecon-light-princess-feather` | `unconfirmed`. It is also CC-BY-4.0, which ADR-028 bars | CC-BY-4.0, not confirmed in code | Pirate's Leap Parrot Feather collectible (`cove-leap-feather`) | Held; never published. Replacement with CC0 approved (D-LIC-1, L2) |
+| `feather` | Model | `dudecon-light-princess-feather` | `quarantined` (ASSET-LIC-03, 2026-12-12; before that `unconfirmed`). It is also CC-BY-4.0, which ADR-028 bars | CC-BY-4.0, not confirmed in code | Pirate's Leap Parrot Feather collectible (`cove-leap-feather`) | Held; never published. Replacement with CC0 approved (D-LIC-1, L2) |
 | `npc-pip-pirate` | Any (asset-level) | None (a committed binary) | `quarantined` | Not recorded | Pip's pirate variant only | Quarantined (ASSET-LIC-01, D-LIC-2, L1): no path publishes it |
+| `nature-bush-small`, `-medium`, `-large`; `nature-flower-tropical-yellow`, `-blue`, `-pink`, `-purple`; `nature-grass-short`, `-medium`, `-tall` | Model | `nature-kit-bushes`, `nature-kit-flowers`, `nature-kit-grass` | `quarantined` (ASSET-LIC-07, owner decision OD-18, 2026-12-12) | CC0-1.0 in code, but not verifiable (licence audit C2) | Formerly Treasure Cove's vegetation; the cove now draws generated `foliage-*` models | Quarantined: no path publishes them. Replaced, nothing deleted |
 
 **Not covered by this inventory:**
 - Versions uploaded through Django Admin into an environment's database. Run

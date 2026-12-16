@@ -25,12 +25,25 @@ from apps.catalog.models import ContentAsset
 from apps.npcs import pip_content as pip
 from apps.npcs.management.commands.add_pip_pirate_variant import ensure_asset, repo_root
 from apps.npcs.models import NpcModelVariant, NpcPlacement, NpcRelease
-from apps.npcs.publishing import PublishError, active_release, rollback
+from apps.npcs.publishing import PublishError, active_release, preview, rollback
 from apps.npcs.publishing import publish as publish_release
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
 NAMES = ("npc-pip-pirate", "PIRATE_ASSET_ID", "PIRATE_MODEL_FILE", "PIRATE_VARIANT_KEY")
+
+
+@pytest.fixture(autouse=True)
+def pirate_provenance(monkeypatch):
+    """D-H1: the command uploads the pirate with no provenance (none is recorded), so it can
+    never be published. These tests simulate the owner having supplied it with a stand-in
+    record; quarantine still refuses wherever it applies."""
+    from apps.assets.tests.helpers import STAND_IN_PROVENANCE, with_provenance
+    from apps.npcs.management.commands import add_pip_pirate_variant as command
+
+    monkeypatch.setattr(
+        command, "upload_version", with_provenance(command.upload_version, STAND_IN_PROVENANCE)
+    )
 
 
 def run(command: str, *args) -> str:
@@ -117,6 +130,65 @@ def test_a_pirate_added_before_the_quarantine_falls_back_to_npc_pip(treasure, ap
     assert NpcModelVariant.objects.filter(variant_key=pip.PIRATE_VARIANT_KEY).exists()
 
 
+def _pirate_made_default_before_the_quarantine(monkeypatch):
+    """An environment where staff made the pirate Pip's default before D-LIC-2 and published."""
+    run("seed_npc_pip", "--publish")
+    quarantined = licences.QUARANTINED
+    monkeypatch.setattr(licences, "QUARANTINED", {})
+    run("add_pip_pirate_variant", "--use-in-cove", "--publish")
+    variants = NpcModelVariant.objects.filter(character__definition__npc_id=pip.NPC_ID)
+    variants.update(is_default=False)
+    variants.filter(variant_key=pip.PIRATE_VARIANT_KEY).update(is_default=True)
+    earlier = publish_release(None, notes="pirate default")
+    assert earlier.snapshot["characters"][pip.NPC_ID]["defaultVariant"] == pip.PIRATE_VARIANT_KEY
+    monkeypatch.setattr(licences, "QUARANTINED", quarantined)
+    return earlier
+
+
+def test_a_quarantined_default_variant_refuses_the_release_by_name(treasure, monkeypatch):
+    """LAI-14's #439 review: a quarantined default would leave players a generic placeholder. The
+    release is refused with a message naming the variant, the model and the fix; nothing is
+    substituted and the earlier release stays active."""
+    earlier = _pirate_made_default_before_the_quarantine(monkeypatch)
+    expected = (
+        f"{pip.NPC_ID} default variant {pip.PIRATE_VARIANT_KEY} uses {pip.PIRATE_ASSET_ID}, "
+        "which is quarantined ("
+    )
+    problems = preview().problems
+    [problem] = [p for p in problems if p.startswith(expected)]
+    assert "Make a variant with a shippable model the default" in problem
+    assert "—" not in problem
+    assert f"{pip.NPC_ID} has no default model variant" not in problems  # one clear message
+    # Deterministic, no silent substitution: the build names no default rather than picking one.
+    assert preview().built.snapshot["characters"][pip.NPC_ID]["defaultVariant"] is None
+    with pytest.raises(PublishError) as refused:
+        publish_release(None, notes="should be refused")
+    assert refused.value.code == "invalid" and problem in refused.value.problems
+    assert active_release().pk == earlier.pk
+
+
+def test_once_staff_make_a_shippable_variant_the_default_the_release_publishes(
+    treasure, monkeypatch
+):
+    _pirate_made_default_before_the_quarantine(monkeypatch)
+    variants = NpcModelVariant.objects.filter(character__definition__npc_id=pip.NPC_ID)
+    variants.update(is_default=False)
+    variants.filter(variant_key=pip.VARIANT_KEY).update(is_default=True)  # the Admin edit
+    release = publish_release(None, notes="classic default")
+    character = release.snapshot["characters"][pip.NPC_ID]
+    assert character["defaultVariant"] == pip.VARIANT_KEY
+    assert pip.PIRATE_ASSET_ID not in json.dumps(release.snapshot)
+
+
+def test_no_npc_seeded_on_main_has_a_quarantined_default(treasure):
+    """Pip, the only NPC with a quarantined model (`npc-pip-pirate`), defaults to the classic
+    `npc-pip`; its seed publishes with no problem."""
+    run("seed_npc_pip", "--publish")
+    for variant in NpcModelVariant.objects.filter(is_default=True).select_related("model_asset"):
+        assert licences.quarantine_reason(variant.model_asset.asset_id) is None, variant
+    assert not [p for p in preview().problems if "quarantined" in p]
+
+
 def _text_files(root: Path, suffixes: tuple[str, ...]):
     if root.is_file():
         yield root
@@ -133,6 +205,9 @@ def test_no_seed_export_release_or_default_path_names_the_pirate():
         root / "lai/apps/npcs/management/commands/add_pip_pirate_variant.py",
         root / "lai/apps/npcs/pip_content.py",
         root / "lai/apps/assets/licences.py",
+        # ASSET-BUDGET-01: the budget allowlist names it to track its known size and triangle
+        # breach on a Trello card (ASSET-BUDGET-EX-01). It never ships or seeds the model.
+        root / "lai/apps/assets/budgets.py",
     }
     scanned = (
         (root / "lai", (".py", ".json", ".yaml", ".yml")),

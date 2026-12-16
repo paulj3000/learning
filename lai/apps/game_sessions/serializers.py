@@ -11,6 +11,7 @@ from apps.catalog.models import LearningObjective
 from apps.education.challenges import public_challenge
 from apps.education.models import SkillEvidence
 from apps.question_studio.selection import bank_hints
+from apps.quests.engine import objective_subject
 from apps.regions.puzzles import MAX_HINTS as MAX_PUZZLE_HINTS
 from apps.users.serializers import ChildProfileSerializer
 
@@ -253,6 +254,11 @@ class QuestEntrySerializer(serializers.Serializer):
                             "label": objective.get("label", ""),
                             "optional": bool(objective.get("optional", False)),
                             "complete": objective.get("id") in done,
+                            "subject": objective_subject(
+                                objective,
+                                getattr(entry, "owned_item_ids", frozenset()),
+                                complete=objective.get("id") in done,
+                            ),
                         }
                         for objective in stage.get("objectives", [])
                     ],
@@ -539,6 +545,45 @@ def quest_status_entry(entry) -> dict:
     return data
 
 
+def featured_adventure_entry(featured) -> dict:
+    """AP-05: a featured catalog Adventure. `location.slug` is the Adventure's own Place slug as
+    Django stores it (`location_slug`), so the client builds the entry-gate URL from the server's
+    value, never a guess. `available` is always true here: Django sends an Adventure only when
+    the entry gate would let this child start it (`featured.adventure_open_to`)."""
+    adventure = featured.adventure
+    location = adventure.location
+    return {
+        "adventureId": adventure.slug,
+        "title": adventure.title,
+        "ageBands": list(adventure.age_bands),
+        "location": {
+            "slug": adventure.location_slug,
+            "title": location.title if location is not None else "",
+        },
+        "available": True,
+        # The entry gate's state: NEW, IN_PROGRESS, COMPLETED, COMPLETED_WITH_ACTIVE_REPLAY.
+        "state": featured.state,
+    }
+
+
+def featured_entry(featured) -> dict | None:
+    """AP-05: the staff-featured destination, or None.
+
+    `{kind, headline, region, adventure}`: `kind` is AREA (then `region` has the same shape as
+    every home region and `adventure` is null) or ADVENTURE (then `adventure` is set and
+    `region` is null). `headline` is the staff line, or null for the client's default."""
+    if featured is None:
+        return None
+    return {
+        "kind": featured.slot.kind,
+        "headline": featured.slot.headline or None,
+        "region": region_entry(featured.region) if featured.region is not None else None,
+        "adventure": (
+            featured_adventure_entry(featured.adventure) if featured.adventure is not None else None
+        ),
+    }
+
+
 class HomeSerializer(serializers.Serializer):
     def to_representation(self, state):
         child = state["child"]
@@ -547,6 +592,8 @@ class HomeSerializer(serializers.Serializer):
             "lastRegion": region_entry(state["last_region"]) if state["last_region"] else None,
             "resume": [region_entry(e) for e in state["resume"]],
             "nextRegions": [region_entry(e) for e in state["next_regions"]],
+            # AP-05: the staff-featured 3D Area or Adventure this child may enter, or null.
+            "featured": featured_entry(state["featured"]),
             "progress": {
                 "completedSessions": state["summary"]["completed_sessions"],
                 "worldChanges": state["summary"]["world_changes"],
