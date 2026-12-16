@@ -8,7 +8,8 @@ through the entry contract v1 over HTTP on real content ("Repair the Moonlight B
 - Start Over on an unfinished *replay* (COMPLETED_WITH_ACTIVE_REPLAY) keeps the first completion,
   its count and the state, and sets only the replay aside.
 - Mastery (SkillProgress) never goes backwards because of a Start Over.
-- Points, totals and quest progress after a restart and a finish equal one clean play.
+- Points (with the scoring engine on and the development policy active), totals, items and world
+  changes after a restart and a finish equal one clean play.
 - What the parent dashboard reads (scoring summary, learning insights) does not change when an
   attempt is set aside, apart from the activity count of sessions started (a Start Over begins
   one).
@@ -127,6 +128,17 @@ def dashboard(client, child) -> dict:
 
 
 @pytest.fixture
+def scoring_on(settings, db):
+    """The scoring engine on with the development fixture policy, so a play earns ledger entries
+    (the treasure fixture alone awards nothing, which would make a points check vacuous)."""
+    from apps.scoring import fixtures, policies
+
+    settings.LAI_SCORING_ENABLED = True
+    settings.LAI_SCORING_ALLOW_UNAPPROVED = True
+    return policies.activate(fixtures.create_dev_policy())
+
+
+@pytest.fixture
 def family(treasure, api):
     return api(treasure.families.a), treasure.families.a1, treasure.families.a2
 
@@ -168,18 +180,29 @@ def test_start_over_never_lowers_mastery(family):
     assert mastery(child) == before
 
 
-def test_a_restart_then_a_finish_is_worth_exactly_one_clean_play(family):
+def test_a_restart_then_a_finish_is_worth_exactly_one_clean_play(family, scoring_on):
+    from apps.scoring.reconcile import reconcile_child
+
     client, child, sibling = family
-    # Child: part way, Start Over, then finish.
+    # The live hook reconciles after each gameplay commit; tests never commit, so settle by hand
+    # after every phase, exactly where the live hook would have run.
+    # Child: part way (points for the steps answered so far), Start Over, then finish.
     old = decide(client, child, "start")
     answer(client, child, old, PATH[:5])
+    reconcile_child(child)
     fresh = decide(client, child, "start-over", sessionId=old)
+    reconcile_child(child)
     answer(client, child, fresh, PATH)
+    reconcile_child(child)
     # Sibling (same family, same band): one clean play.
     clean = decide(client, sibling, "start")
     answer(client, sibling, clean, PATH)
+    reconcile_child(sibling)
 
     restarted, once = rewards(child), rewards(sibling)
+    # Guards against a vacuous comparison (LAI-11 review of #507): one play must pay something.
+    assert once["ledger"], "a clean play earns ledger entries"
+    assert once["projection"], "a clean play updates the totals"
     assert once["world_changes"], "a clean play changes the world"
     assert restarted == once
 

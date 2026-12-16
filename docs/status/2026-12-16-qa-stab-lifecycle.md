@@ -27,7 +27,7 @@ committed); with it gone, 17 passed.
 |---|---|
 | Start Over on COMPLETED_WITH_ACTIVE_REPLAY | keeps the first completion, `completionCount` 1, the state, and rewards; the replay is ABANDONED |
 | Mastery after Start Over (only pinned after Play Again before) | SkillProgress unchanged |
-| Rewards after a restart | ledger, projection totals, items, world changes and quest progress equal a sibling's one clean play |
+| Rewards after a restart | with scoring on (development policy) and a reconcile after each phase: ledger, projection totals, items and world changes equal a sibling's one clean play; a guard asserts the clean play earned ledger entries and totals, so the comparison is never empty against empty (LAI-11 review) |
 | Parent dashboard | scoring summary and learning insights unchanged by a Start Over, except `activity.sessionsStarted` +1 (a new attempt is counted as started; completions unchanged) |
 
 ## Checks (by path, `POSTGRES_DB=lai_lai13`)
