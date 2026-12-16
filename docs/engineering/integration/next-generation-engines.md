@@ -191,7 +191,11 @@ Rules:
    (DJ2).
 4. The Game Engine never validates answers or awards progress (CLAUDE.md section 19; AI8). EML's
    client side presents mechanics and emits claims; the server grades.
-5. The AI Engine is reached only through its public surface (`run_turn` and the entry points in the
+5. **Vocabulary modules** are the one exception to rule 1. A module that holds only constants and
+   pure functions and imports nothing from the project (for example `apps.education.ale_levels`,
+   ALE's single status table, and the neutral `Correctness` module of decision N6) may be imported
+   from any layer. It must stay import-free; a test pins that.
+6. The AI Engine is reached only through its public surface (`run_turn` and the entry points in the
    parent page, section 4). No NGE system adds a provider integration (§5).
 
 ### 4.2 Corrections to the manager's proposed direction
@@ -236,6 +240,20 @@ Common rules for every port:
 |---|---|
 | `learner_state(child) -> LearnerState` | Per skill code: `status` (after decay), `errorPattern`, `recentSupport`, `repeatedMistake` (bool), `understanding` (`EMERGING`, `DEVELOPING`, `SECURE`); `gaps` (skill codes); `adaptiveEnabled` |
 | `recommend(child, request) -> Recommendation` | `request`: candidate objective codes and EML mechanic ids. Returns `objective` (a skill code), `difficulty` (`EASY`, `MEDIUM`, `HARD`, through the existing `target_for`), `startingHintLevel` (`0` or `1` in v0, below), `reasons` (codes) |
+
+**Additive fields (v0.1, LAI-09, #531).** Per skill, `curriculum` (`bands`, `realms`, `inBand`: where
+active authored adventures practise the objective, content only) and `progression` (`ready`, false
+while `LOCKED`; `next`, the objectives in the response that build on this one); top level, `realms`
+(read-only progress per realm; `[]` in the fallback). All three are **information only**: no consumer,
+DAD included, uses `ready`, `inBand` or `realms` to lock, hide or refuse an adventure, a realm or a
+band. Access stays with the existing unlock rules (NV3, NV4), and the Learning Journey stays
+informational (#497).
+
+**Status table.** `apps.education.ale_levels` is ALE's one mapping from mastery status to "known",
+need weight, difficulty target, tutor level, milestones and parent order. Mastery, the director,
+Question Studio, the AI tutor, the learning profile and scoring read it, with values identical to
+`f0b9f4a5` (behaviour unchanged, so it needs no flag). It closes the "five status mappings"
+duplication in 3.1.
 
 **Skill vocabulary.** Every skill code in every v0 contract is a catalog `LearningObjective.code`
 (`apps.catalog`, loaded from `adventures.json` `learningObjectives`): the value
