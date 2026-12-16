@@ -4,14 +4,16 @@ The directive lists what a restart or a replay must never erase: mastery and AI 
 profiles, completion history, achievements, permanent world changes, unlocks, permanent rewards
 and parent dashboard history. The existing lifecycle tests pin the tables each of them names
 (world changes, granted rules, inventory, the award ledger, skill evidence and progress, story
-artifacts). This file pins the rest, without naming them: it snapshots EVERY child-owned table
-(`ChildOwnedModel`) for the child, drives the real entry contract (`entry/start-over/` and
+artifacts). This file pins the rest, without naming them: it snapshots EVERY table that holds
+this child's rows, found from the model graph (a foreign key to `ChildProfile`, or one hop
+through a model that has one, such as `AdventureAction` through its session; not only
+`ChildOwnedModel`), drives the real entry contract (`entry/start-over/` and
 `entry/play-again/`, ADR-085), and checks that
 
-1. no row of any child-owned table is deleted, and
-2. no row outside the attempt's own tables is changed.
+1. no row of any of those tables is deleted, and
+2. no row outside the attempt's own table is changed or added.
 
-A child-owned model added later is covered the moment it exists; one that a new attempt must
+A child table added later is covered the moment it exists; one that a new attempt must
 legitimately write has to be added to `ATTEMPT_TABLES` here, with its reason.
 """
 
@@ -19,12 +21,13 @@ import datetime as dt
 
 import pytest
 from django.apps import apps as django_apps
+from django.db.models import Q
 from django.utils import timezone
 
-from apps.core.models import ChildOwnedModel
 from apps.education.models import LearningPreferences
 from apps.game_sessions.models import AdventureSession, SessionStatus
 from apps.progression.models import NpcRelationship, RelationshipLevel, StoryProgress
+from apps.users.models import ChildProfile
 
 from .test_adventure_lifecycle import act, completed_once, play_from, started
 
@@ -45,30 +48,63 @@ MUST_HAVE_ROWS = {
     "education.LearningPreferences",
     "progression.StoryProgress",
     "progression.NpcRelationship",
+    "game_sessions.AdventureAction",  # the answer history, reached only through its session
+}
+
+#: Tables that hold child rows without being `ChildOwnedModel` (LAI-12's review of #505): the
+#: model-graph walk must keep finding them.
+NOT_CHILD_OWNED = {
+    "game_sessions.AdventureAction",
+    "game_sessions.CoopParticipant",
+    "ai.AIUsageCounter",
 }
 
 
-def child_tables():
+def _to_child(model) -> list[str]:
+    """The names of `model`'s foreign keys (and one-to-ones) that point at a child profile."""
     return [
-        model
-        for model in django_apps.get_models()
-        if issubclass(model, ChildOwnedModel) and not model._meta.abstract
+        field.name
+        for field in model._meta.concrete_fields
+        if field.is_relation and field.related_model is ChildProfile
     ]
 
 
+def child_paths() -> dict[type, list[str]]:
+    """Every concrete model with this child's rows, and the lookups that reach the child: a key
+    to `ChildProfile` itself, or one hop through a model that has one."""
+    paths: dict[type, list[str]] = {}
+    for model in django_apps.get_models():
+        if model._meta.abstract or model is ChildProfile:
+            continue
+        found = list(_to_child(model))
+        for field in model._meta.concrete_fields:
+            if field.is_relation and field.related_model not in (None, ChildProfile):
+                found += [f"{field.name}__{hop}" for hop in _to_child(field.related_model)]
+        if found:
+            paths[model] = found
+    return paths
+
+
+def child_tables():
+    return list(child_paths())
+
+
 def snapshot(child) -> dict[str, dict]:
-    """Every child-owned row of this child, by table and primary key, with all its values."""
+    """Every row that belongs to this child, by table and primary key, with all its values."""
     return {
-        model._meta.label: {row["pk"]: row for row in _rows(model, child)}
-        for model in child_tables()
+        model._meta.label: {row["pk"]: row for row in _rows(model, lookups, child)}
+        for model, lookups in child_paths().items()
     }
 
 
-def _rows(model, child):
+def _rows(model, lookups, child):
     fields = [field.attname for field in model._meta.concrete_fields]
+    belongs = Q()
+    for lookup in lookups:
+        belongs |= Q(**{lookup: child})
     return [
         {"pk": values[model._meta.pk.attname], **values}
-        for values in model.objects.filter(child=child).values(*fields)
+        for values in model.objects.filter(belongs).distinct().values(*fields)
     ]
 
 
@@ -174,5 +210,5 @@ def test_an_unfinished_attempts_start_over_keeps_every_child_row(a):
 def test_the_snapshot_sees_every_child_table():
     """Guards the guard: the walk finds the child tables, so a new one is covered at once."""
     labels = {model._meta.label for model in child_tables()}
-    assert MUST_HAVE_ROWS | ATTEMPT_TABLES <= labels
+    assert MUST_HAVE_ROWS | ATTEMPT_TABLES | NOT_CHILD_OWNED <= labels
     assert len(labels) > 20

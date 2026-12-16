@@ -101,3 +101,27 @@ posted on the card, which was not moved.
 ## Deferred
 
 The full suites, lint over the whole tree, and browser checks run at merge readiness.
+
+## Revision after LAI-12's review (REQUEST CHANGES at `1ceb8eb4`)
+
+LAI-12 found three child tables that are not `ChildOwnedModel`, so the first version skipped
+them:
+- `AdventureAction`, an attempt's answer history, reached through its session;
+- `CoopParticipant`;
+- `AIUsageCounter`.
+
+A mutant deleting the child's `AdventureAction` rows passed all 4 tests.
+
+**Fix.** The table list now comes from the model graph: every model with a foreign key to
+`ChildProfile`, or one hop through a model that has one. That is 32 tables. A guard test pins
+that the walk finds those three. `AdventureAction` must also hold rows, so the snapshot is not
+vacuous.
+
+**Re-run (by path, `lai_lai11`): 4 passed.** Mutants in `lifecycle.py`, all reverted:
+
+| Mutant | New tests |
+|---|---|
+| LAI-12's: Play Again deletes `AdventureAction` | 1 fails (the only test that snapshots before Play Again) |
+| Start Over clears the place checkpoint | 2 fail |
+| Play Again deletes `StoryProgress` | 2 fail |
+
