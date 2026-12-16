@@ -78,6 +78,7 @@ vi.mock('../api/assets/djangoAssetResolver', () => ({
 import { RealmExplorerPage } from './RealmExplorerPage';
 import { RealmDetailPage } from './RealmDetailPage';
 import { clearRealmCatalogCache } from '../features/realms/useRealmCatalog';
+import { notePrincipal, resetPrincipalsForTests } from '../api/principalCaches';
 
 /** A link's path without its query (the registry may add `?returnTo=`). */
 function pathOf(link: HTMLElement): string {
@@ -128,6 +129,26 @@ beforeEach(() => {
 });
 
 describe('RealmExplorerPage (AP-03)', () => {
+  it('never serves a cached catalog to the next person on a shared device (LAI-AUTH-06)', async () => {
+    resetPrincipalsForTests();
+    notePrincipal('parent', 'parent-1');
+    const first = renderAt('/island/child-1/realms');
+    expect(await screen.findByRole('article', { name: 'Treasure Cove' })).toBeVisible();
+    first.unmount();
+    // Still fresh, so the same person coming back is served from the cache.
+    const again = renderAt('/island/child-1/realms');
+    expect(await screen.findByRole('article', { name: 'Treasure Cove' })).toBeVisible();
+    again.unmount();
+    expect(mocks.getIslandsFor).toHaveBeenCalledTimes(1);
+
+    // Parent 1 signs out and parent 2 signs in, within the freshness window. Opening the old URL
+    // (browser history) must ask the server, which scopes the answer, not reuse the cache.
+    notePrincipal('parent', null);
+    notePrincipal('parent', 'parent-2');
+    renderAt('/island/child-1/realms');
+    await waitFor(() => expect(mocks.getIslandsFor).toHaveBeenCalledTimes(2));
+  });
+
   it('shows the hero, the child, and cards for the published destinations', async () => {
     renderAt('/island/child-1/realms');
     expect(

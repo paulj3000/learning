@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { notePrincipal } from '../../api/principalCaches';
 import { cognitoAuth, isCognitoConfigured } from '../../lib/cognito';
 import { TimeoutError, withTimeout } from '../../lib/withTimeout';
 import { AUTH_CHECK_TIMEOUT_MS } from './authNoticeCopy';
@@ -94,6 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         'Reading the Cognito session',
       );
       if (current !== generation.current) return;
+      // Another parent on this device: drop every cached answer before any screen reads it
+      // (LAI-AUTH-06, defence in depth; the server already scopes every answer).
+      notePrincipal('parent', user.userId);
       setUserId(user.userId);
       const groups = tokens?.idClaims?.['cognito:groups'];
       const access = adminAccessFromGroups(groups);
@@ -112,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // LAI-NAV-16g: signed out or expired: no unsaved-work warning may hold the redirect.
       bypassUnsavedWorkWarnings();
+      notePrincipal('parent', null);
       setUserId(null);
       setIsAdmin(false);
       setIsSuperuser(false);
