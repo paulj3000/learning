@@ -123,9 +123,20 @@ def test_skill_progress_is_derived_from_server_graded_answers(content, api):
     skills = client.get(url(content.a1, "skill-progress/")).json()["skills"]
     assert [s["learningObjectiveCode"] for s in skills] == ["counting-sets"]
     assert skills[0]["independentSuccessCount"] == 1
-    assert client.get(url(content.a2, "skill-progress/")).json() == {"skills": []}
+    assert client.get(url(content.a2, "skill-progress/")).json()["skills"] == []
     assert client.get(url(content.b1, "skill-progress/")).status_code == 404
     # There is no way to write mastery numbers.
     assert (
         client.post(url(content.a1, "skill-progress/"), {}, "application/json").status_code == 405
     )
+
+
+def test_skill_progress_reports_the_childs_own_adaptive_setting(content, api):
+    """N3: the client's variant selector reads the child's own setting here (fails closed)."""
+    from apps.education.models import LearningPreferences
+
+    client = api(content.a)
+    assert client.get(url(content.a1, "skill-progress/")).json()["adaptiveEnabled"] is True
+    LearningPreferences.objects.create(child=content.a2, adaptive_enabled=False)
+    assert client.get(url(content.a2, "skill-progress/")).json()["adaptiveEnabled"] is False
+    assert client.get(url(content.a1, "skill-progress/")).json()["adaptiveEnabled"] is True

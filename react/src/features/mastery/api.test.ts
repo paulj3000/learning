@@ -48,6 +48,16 @@ describe('mastery on Django (AMP-03)', () => {
     ]);
   });
 
+  it('reads the parent adaptive setting with the rows (N3) and requires it', async () => {
+    api.on('GET', SKILLS, { skills: [], adaptiveEnabled: false });
+    expect(await masteryApi.readSkillProgress('child-1')).toEqual({
+      skills: [],
+      adaptiveEnabled: false,
+    });
+    api.on('GET', SKILLS, { skills: [] });
+    await expect(masteryApi.readSkillProgress('child-1')).rejects.toThrow();
+  });
+
   it('rejects a level the client does not know', async () => {
     api.on('GET', SKILLS, {
       skills: [
@@ -69,6 +79,6 @@ describe('mastery on Django (AMP-03)', () => {
   });
 
   it('has no client write: mastery is derived on the server from graded evidence', () => {
-    expect(Object.keys(masteryApi)).toEqual(['listSkillProgress']);
+    expect(Object.keys(masteryApi).sort()).toEqual(['listSkillProgress', 'readSkillProgress']);
   });
 });

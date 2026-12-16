@@ -39,6 +39,29 @@ function readSkill(r: Reader, childProfileId: string): SkillProgress {
   };
 }
 
+/** The skill rows plus whether the parent allows adaptive play for this child (N3). */
+export interface SkillProgressReading {
+  skills: SkillProgress[];
+  /** The parent's adaptive setting (`LearningPreferences.adaptive_enabled`, fails closed). */
+  adaptiveEnabled: boolean;
+}
+
+/**
+ * The same rows as `listSkillProgress`, with the child's adaptive setting. A selector that
+ * levels content by demonstrated skill reads this, and serves its fixed level when the parent
+ * has turned adaptive play off (N3, owner decision 2026-12-16).
+ */
+export async function readSkillProgress(childProfileId: string): Promise<SkillProgressReading> {
+  const response = await djangoClient().request(
+    'GET',
+    childPath(childProfileId, 'skill-progress/'),
+  );
+  return read(response.data, (r) => ({
+    skills: r.field('skills').array((skill) => readSkill(skill, childProfileId)),
+    adaptiveEnabled: r.field('adaptiveEnabled').boolean(),
+  }));
+}
+
 /** One row per (child, skill) the child has ever practiced (parent dashboard), newest first. */
 export async function listSkillProgress(childProfileId: string): Promise<SkillProgress[]> {
   const response = await djangoClient().request(
