@@ -74,11 +74,22 @@ def promote_artifact(artifact: DerivedArtifact, user) -> AssetVersion:
             raise refusal
         data = _verified_bytes(artifact)
         source = artifact.source_version
+        # D-H1: a derivative (an optimisation or conversion) carries its source's licence, so the
+        # source's licence evidence (`metadata["provenance"]`, the record the publish gate reads)
+        # goes with it; `derivedFrom` below records how it was derived. Without it every promoted
+        # version would be refused at publish. A source with no evidence gives none, and the
+        # promoted version is then refused at publish exactly as its source is.
+        source_provenance = (source.metadata or {}).get("provenance")
         version = services.upload_version(
             asset,
             io.BytesIO(data),
             original_filename=f"{artifact.role}-{artifact.logical_id}.{_extension(artifact)}"[:255],
             user=user,
+            extra_metadata=(
+                {"provenance": dict(source_provenance)}
+                if isinstance(source_provenance, dict)
+                else None
+            ),
         )
         stored_key = version.storage_key
         try:

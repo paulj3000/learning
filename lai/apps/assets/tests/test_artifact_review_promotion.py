@@ -224,6 +224,45 @@ def test_the_promoted_version_is_published_only_by_the_existing_explicit_action(
     assert published.status == VersionStatus.PUBLISHED
 
 
+THIRD_PARTY_EVIDENCE = {
+    "licenceId": "CC0-1.0",
+    "licenceStatus": "confirmed",
+    "author": "Test author",
+    "sourceUrl": "https://example.invalid/source",
+    "obtainedOn": "2026-01-01",
+    "licenceEvidenceArchive": "tests/licence-evidence/source.txt",
+}
+
+
+@pytest.mark.no_default_provenance
+def test_a_promoted_version_carries_its_sources_licence_evidence_and_publishes():
+    """D-H1 (LAI-13 review of #504): promotion copies the source's provenance, so a derivative of
+    a fully evidenced source publishes. Runs without the suite's default provenance."""
+    source = real_audio_source()
+    AssetVersion.objects.filter(pk=source.pk).update(
+        metadata={**(source.metadata or {}), "provenance": THIRD_PARTY_EVIDENCE}
+    )
+    source.refresh_from_db()
+    _source, artifact = real_artifact(source, seconds=2)
+    version = artifact_promotion.promote_artifact(artifact, user_with(*PROMOTE))
+    assert version.metadata["provenance"] == THIRD_PARTY_EVIDENCE
+    assert version.metadata["derivedFrom"]["sourceVersion"] == str(source.version_id)
+    assert services.publish_version(version, user=None).status == VersionStatus.PUBLISHED
+
+
+@pytest.mark.no_default_provenance
+def test_a_promoted_version_of_a_source_without_evidence_is_refused_at_publish():
+    _source, artifact = real_artifact(seconds=2)
+    version = artifact_promotion.promote_artifact(artifact, user_with(*PROMOTE))
+    assert "provenance" not in version.metadata
+    with pytest.raises(AssetActionRefused) as refused:
+        services.publish_version(version, user=None)
+    assert refused.value.code in {"licence_required", "licence_evidence_required"}
+    version.refresh_from_db()
+    assert version.status != VersionStatus.PUBLISHED
+    assert version.last_publish_refusal["code"] == refused.value.code
+
+
 def test_unauthorized_promotion_changes_nothing():
     _source, artifact = real_artifact(seconds=2)
     for user in (user_with("view_derivedartifact"), user_with(*REVIEW), None):
