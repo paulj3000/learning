@@ -74,8 +74,11 @@ nothing deployed). The rest of this entry is a review with no code change.
   (`ThreeLocationWorldView.tsx`) still leaves out world keys, so #484's gap is real.
 - #484 only adds `buildRequirementKeys` and `buildStateDigest`. It has no caller and changes no
   behaviour. CI is green and it is approved.
-- **Recommendation:** keep it open and merge it with LAI-12's view follow-up that uses it, not
-  alone and not now. It is not release-critical: the BR20 bridge path remounts the scene on return.
+- **Recommendation: merge, do not close.** It merges cleanly onto 5d1653fa, with green CI and
+  LAI-12's approval. LAI-12 opens the view follow-up (rebuild when a build key arrives
+  mid-visit) only once #484 merges (KEcFgIgI, 2026-12-14). It is not release-critical: the BR20
+  bridge path remounts the scene on return. The owner may therefore merge it now (no behaviour
+  change) or defer it, with that follow-up, until after the release.
 
 ## 5. Engine regressions since the four-engine merge (ty0bjwmu, 4BOzkIVz)
 
