@@ -36,10 +36,22 @@ export interface HomeItem {
   displayName: string;
 }
 
+/**
+ * AP-05: the 3D Area staff feature in Django Admin (`FeaturedArea`). Django sends it only when
+ * this child may enter that Area now (published, their band, unlocked); otherwise null.
+ */
+export interface HomeFeatured {
+  /** The staff's child-facing line, or null for the dashboard's default heading. */
+  headline: string | null;
+  region: HomeRegion;
+}
+
 export interface ChildHome {
   lastRegion: HomeRegion | null;
   resume: HomeRegion[];
   nextRegions: HomeRegion[];
+  /** AP-05: the staff-chosen featured adventure, or null. */
+  featured: HomeFeatured | null;
   progress: HomeProgress;
   recentItems: HomeItem[];
 }
@@ -60,10 +72,19 @@ function region(r: Reader): HomeRegion {
 
 export function childHome(r: Reader): ChildHome {
   const progress = r.field('progress');
+  const featured = r.field('featured');
   return {
     lastRegion: r.field('lastRegion').nullable(region),
     resume: r.field('resume').array(region),
     nextRegions: r.field('nextRegions').array(region),
+    // Additive (AP-05): a server without the field features nothing.
+    featured:
+      featured.value === undefined
+        ? null
+        : featured.nullable((f) => ({
+            headline: f.field('headline').nullable((h) => h.string()),
+            region: region(f.field('region')),
+          })),
     progress: {
       completedSessions: progress.field('completedSessions').integer(),
       worldChanges: progress.field('worldChanges').integer(),

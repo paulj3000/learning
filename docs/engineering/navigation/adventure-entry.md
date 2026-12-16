@@ -35,6 +35,10 @@ session. A new adventure inherits the choice with no wiring of its own.
   object or NPC, an adaptive entrance, a world view, a Place page, a realm map, a portal, a region
   launch point) only links here through `adventureEntryHref` or `portalPath`. None of them starts
   a session first.
+- The child Home dashboard's featured card (AP-05, `features/child-home/featured.ts`
+  `featuredHref`) resolves through the destination registry (`resolveDestination`) for the child's
+  band, so a band whose entry is an Adventure opens this page; Continue opens the 3D Area the child
+  left open. It never starts a session.
 - `features/story/StoryChapterRunner.tsx`: a story chapter's adventure scene (StoryPage and the
   castle's secret-door story).
 - `features/island-map/three/extensions/castleTale/CastleTaleCompanion.tsx`: the castle's inline

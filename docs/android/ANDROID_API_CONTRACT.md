@@ -279,6 +279,7 @@ but the photo was not.") and retry the photo against the saved child, never `POS
   "lastRegion": { "...region entry or null..." },
   "resume": [ { "...region entries with an open session..." } ],
   "nextRegions": [ { "...playable regions with unopened chests and no open session..." } ],
+  "featured": {"headline": "Pip needs your help", "region": { "...region entry..." }},
   "progress": {"completedSessions": 1, "worldChanges": 1, "items": 1,
                "questsCompleted": 0, "questsActive": 1},
   "recentItems": [{"item": {"itemId": "golden-doubloon", "displayName": "Golden Doubloon",
@@ -294,6 +295,14 @@ but the photo was not.") and retry the photo against the saved child, never `POS
                    "readingMode": "READ_ALONG"}
 }
 ```
+
+`featured` (AP-05, additive) is the 3D Area staff feature in Django Admin (`FeaturedArea`), or
+`null`. It is present only when this child may enter that Area now (published, active Place and
+Island, the child's age band, an unlocked Place and Island, prerequisites met, a challenge or
+puzzle for the band, not hidden by a season, or an open session there); otherwise it is `null`,
+never a locked entry. `headline` is the staff's optional child-facing line, or `null` for the
+client's default heading. Dashboard order (owner, AP-05): an open adventure (`resume`) first, then
+`featured`, then `lastRegion`, then `nextRegions`.
 
 Everything here comes from the existing sessions, world changes, inventory and quest progress.
 There is no XP, coin or achievement system, and none was added. `restrictions` is every parental
