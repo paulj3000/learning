@@ -15,6 +15,12 @@ export interface PlaceArea {
   regionId: string;
   title: string;
   available: boolean;
+  /**
+   * Why `available` is false: `PREREQUISITES_NOT_MET` (LAI-NAV-06, the Heart of Firepeak before
+   * Firepeak Volcano is finished) or `NO_CHALLENGE_FOR_AGE_BAND`; null when available or when an
+   * older server left it out.
+   */
+  lockedReason?: string | null;
   /** AP-03: NOT_STARTED, IN_PROGRESS (an open session) or VISITED. */
   status: AreaStatus;
   /** AP-03: the open session this child can continue here, if any. */
@@ -98,6 +104,7 @@ function area(r: Reader): PlaceArea {
     regionId: r.field('regionId').string(),
     title: r.field('title').string(),
     available: r.field('available').boolean(),
+    lockedReason: added(r, 'lockedReason', (f) => f.nullable((v) => v.string()), null),
     status: (AREA_STATUSES as readonly string[]).includes(status)
       ? (status as AreaStatus)
       : 'NOT_STARTED',
