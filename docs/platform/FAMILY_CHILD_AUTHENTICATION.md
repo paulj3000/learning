@@ -103,8 +103,13 @@ which never left the branch (LAI 05 confirmed no `users/0009` on `main` or the i
 | `AuthRateLimit` | Shared sign-in and throttle counters (OD-10) | HMAC key, window start, count; no identifier of any person; purged a day after the window |
 
 Retention: credentials, devices, sessions, consents and events are child-owned and cascade when
-the child is deleted. Deletion deletes the pool user first (like photo objects) and keeps the
-child if the pool cannot be reached (`503 child_deletion_incomplete`, safe to retry).
+the child is deleted. Deletion deletes the pool user first (like photo objects). A family's right
+to delete never waits on the child pool (LAI-09 review of #506): cleanup reaches a configured
+child pool even with sign-in switched off (a rollback), and a pool user it cannot delete now
+(pool unreachable, or no pool configured) moves to `ChildPoolDeletion`, which holds only the
+opaque pool username and issuer, with no link to the child or parent. The child and account are
+deleted at once; Django already refuses that pool user (its identity maps to no child), and
+`child_sign_in_maintenance` (`retry_provider_cleanup`) deletes it later.
 
 ## 4. Sign-in and sessions
 
@@ -147,7 +152,8 @@ count as a failure.
 | `LAI_CHILD_SIGN_IN_CONSENT_VERSION` | empty | must be in `LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS` in production | The approved consent text; empty closes child sign-in |
 | `LAI_CHILD_ALLOWED_ORIGINS` | empty | `https://` origins only | The site's origin when the API sees another host (CloudFront forwards the API host); the request's own origin is always accepted |
 | `LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY` | 20 | 5 to 100 | "Username already taken" answers one parent may get per day (risk R14); then `429 login_name_checks_paused` |
-| `LAI_NUM_PROXIES` | 0 | 0 to 5 | Proxies trusted in `X-Forwarded-For` (risk R8) |
+| `LAI_NUM_PROXIES` | 0 | 0 to 5 | Proxies trusted in `X-Forwarded-For` (risk R8). Production refuses to start with `LAI_CHILD_IDENTITY_PROVIDER=cognito` unless it is set explicitly (even to 0) |
+| `LAI_CHILD_SESSION_READ_RATE` | 120/min | DRF rate | `GET child-auth/session/` (every app load) has its own budget, separate from the sign-in one |
 
 Expiry is a security control, never a play-time limit (ADR-053): with "remember me", an expired
 session is reopened from the remembered device without interrupting the child.
@@ -394,8 +400,9 @@ Still open:
   `NUM_PROXIES`) defaults to 0, so a client cannot choose its address with `X-Forwarded-For`
   (tested); when deployed behind a load balancer it must be set to the proxy chain, or every
   child shares the balancer's address (too strict). This setting also applies to the game launch
-  throttle and to the child-auth route throttle (20 a minute), which also covers the session read
-  on every app load: left at 0 behind a proxy, every family would share one bucket. It is a
+  throttle and to the child-auth route throttle (20 a minute); the session read on every app load
+  has its own scope (`child_session_read`). Left at 0 behind a proxy, every family would share one
+  bucket, so production refuses to start with child sign-in on unless `LAI_NUM_PROXIES` is stated. It is a
   required deployment setting.
 - **R9.** The password minimum (8) is below NIST SP 800-63B-4's 15 for a password used as the only
   factor (section 14). An owner decision is needed.

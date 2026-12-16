@@ -65,6 +65,23 @@ Deferred to merge readiness: full pytest and Vitest suites, lint and format, bui
   `IslandLayout.childSession.test.tsx`; Vitest island, child-auth and portal: 35 files, 463 passed;
   typecheck clean.
 
+- LAI-09 (security) reviewed `1bf3db00` and `6d4185f4`: no blocker while sign-in is off. Both
+  pre-enablement items fixed (manager-directed), with tests and mutants:
+  - Deletion after a rollback no longer 503s: cleanup reaches a configured child pool even when
+    sign-in is off, and anything it cannot delete moves to `ChildPoolDeletion` (no link to the
+    child; additive migration `users/0010_child_pool_deletion`), so child and account deletion
+    always complete; `retry_provider_cleanup` drains it. Mutants: no queue (3 fail), cleanup
+    provider equal to the sign-in provider (1 fails).
+  - Production refuses `cognito` without an explicit `LAI_NUM_PROXIES` (mutant: 1 fails); `GET
+    session/` has its own throttle scope `child_session_read`, 120/min (mutant: 2 fail).
+  - The two surviving mutants from the review now fail: lockout key without `.strip().lower()`,
+    and sign-out without CSRF.
+  - Not changed (nits, recorded): the password-reset cut-off taken before the pool call; non-ASCII
+    look-alike names get their own lockout counter; `_digest` ascii/ignore; lockout-as-denial is an
+    owner trade-off.
+  - Checks: users child-auth, deletion, settings, session, tenant isolation and core settings
+    tests, 324 passed (plus 2 new); `makemigrations --check` clean; ruff clean.
+
 ## Open
 
 - Owner: `learning-profile/` for child sessions (privacy); G9 consent text (#274); pool creation, the
