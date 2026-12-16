@@ -57,6 +57,7 @@ Contract v0 section 5.3: every kind already graded is registered, and there is n
 | `challenge:COUNT` | MATHEMATICS | `counting-sets` | correct, incorrect | None |
 | `challenge:ADD` | MATHEMATICS | `addition-within-ten` | correct, incorrect | None |
 | `challenge:SUBTRACT` | MATHEMATICS | `subtraction-within-ten` | correct, incorrect | None |
+| `challenge:MULTIPLY` | MATHEMATICS | `multiplication-facts` | correct, incorrect | None |
 
 **Skill codes**
 - They are catalog `LearningObjective` codes (`content/exported/adventures.json`), the value
@@ -75,7 +76,52 @@ Contract v0 section 5.3: every kind already graded is registered, and there is n
   submits in the crossing panel (EML-13, `AreaPuzzleLayer.tsx`). The library does not invent a
   jump route the code does not have.
 
-`challenge:MULTIPLY` is served only from Question Studio revisions, and is not registered yet.
+`challenge:MULTIPLY` is served only from published Question Studio revisions. Each revision becomes the
+same `MathChallenge` and is graded by the same `grade_answer`. The revision's grade decides the
+band (`question_studio.taxonomy.GRADE_BANDS`), so the definition declares every band.
+
+## Coverage of the directive (section 7)
+
+This maps each directive item to the registered mechanics that serve it today, through their
+existing graders. A gap needs a grader that does not exist yet, which means an owner-approved
+new mechanic. The library adds none.
+
+**Required educational mechanics**
+
+| Directive mechanic | Registered mechanics | Status |
+|---|---|---|
+| Counting | `step:number-input`, `challenge:COUNT` | Served |
+| Number recognition | `step:choice`, `puzzle:CHOOSE_ANSWER`, configured with `number-recognition` | Served through a configured choice |
+| Addition and subtraction | `challenge:ADD`, `challenge:SUBTRACT`, `step:number-input` | Served |
+| Number sequencing | `puzzle:ORDER_SEQUENCE`, `step:ordering` | Served |
+| Shape recognition | `puzzle:CHOOSE_ANSWER`, configured with `shapes-and-geometry` | Served through a configured choice |
+| Colour recognition | `puzzle:CHOOSE_ANSWER`, `step:choice` could carry it | Gap: no catalog objective code |
+| Object classification and sorting | `puzzle:SORT_ITEMS`, `step:matching` | Served |
+| Pattern recognition | `puzzle:CHOOSE_ANSWER`, `puzzle:ORDER_SEQUENCE` (`patterns`) | Served |
+| Memory challenges | None | Gap: no grader |
+| Matching activities | `step:matching` | Served (no shipped content yet) |
+| Letter recognition | `step:choice` (`phonemic-awareness`) | Partial: no letter objective code |
+| Phonics | `step:choice` (`phonemic-awareness`) | Served |
+| Spelling | None | Gap: no grader, and no free text by design |
+| Vocabulary | `step:choice`, `step:creative-choice` (`vocabulary`) | Served through a configured choice |
+| Reading comprehension | `step:short-response`, `puzzle:CHOOSE_ANSWER` (`reading-comprehension`) | Served |
+| Spatial reasoning | `puzzle:NAVIGATE_ROUTE` (`position-and-direction`), `puzzle:PLACE_PLATFORMS` | Served |
+| Basic problem-solving | `puzzle:VALVE_SEQUENCE`, `puzzle:SHARE_ITEMS` | Served |
+
+**Required gameplay integrations**
+
+| Directive integration | Registered mechanics | Route |
+|---|---|---|
+| Jumping between platforms | `puzzle:CHOOSE_ANSWER`, `puzzle:ORDER_SEQUENCE` | `LAND`, `BOUNCE` or `BUMP`, each optional with `PANEL` |
+| Collecting appropriate objects | `puzzle:COLLECT_OBJECT` | `PANEL` (the discovery pick-up) |
+| Selecting correct paths | `puzzle:NAVIGATE_ROUTE` | `PANEL` (no client yet, #112) |
+| Opening treasure chests | `challenge:*` | `PANEL` |
+| Repairing structures | `puzzle:PLACE_PLATFORMS` | Carry and place, then submit with `PANEL` |
+| Activating switches | `puzzle:ORDER_SEQUENCE` (`SWITCHES`), `puzzle:VALVE_SEQUENCE` | Jump optional on ORDER_SEQUENCE; otherwise `PANEL` |
+| Navigating obstacle courses | None graded | Gap: `course.*` events are movement, not graded learning |
+| Interacting with NPCs | `puzzle:RETURN_TO_NPC` | `PANEL` (the return action) |
+| Solving environmental puzzles | `puzzle:OBSERVE_FEATURES`, `puzzle:VALVE_SEQUENCE` | `PANEL` |
+| Completing multi-stage challenges | The `step:*` sequence of an adventure; puzzles chained by `requiresChangeKeys` | Per stage |
 
 ## The v0 functions
 
@@ -187,7 +233,6 @@ Two test-only extras:
 - **Not yet in the library:**
   - the other directive mechanics (number recognition, shapes, colours, patterns, memory,
     letters, phonics, spelling, vocabulary, comprehension, spatial reasoning);
-  - `challenge:MULTIPLY`, which is served only from Question Studio revisions.
   Each needs a grader that exists, or an owner-approved new one.
 - **Not wired yet:**
   - the outcome record into the play orchestrator;

@@ -540,11 +540,17 @@ def step_definition(
     )
 
 
-def challenge_definition(operation: str, objective: str, skill: str) -> MechanicDefinition:
-    rule = challenges.SKILL_RULES[skill]
-    if str(rule.operation) != operation:
-        raise RegistrationError(f"{skill} is not a {operation} skill")
-    bands = tuple(sorted(str(band) for band in rule.age_bands))
+def challenge_definition(
+    operation: str, objective: str, skill: str, bands: Iterable[str] | None = None
+) -> MechanicDefinition:
+    """A chest operation. Its bands are the generator's `SKILL_RULES` bands, or `bands` for an
+    operation served only from Question Studio revisions, whose grade sets the band."""
+    if bands is None:
+        rule = challenges.SKILL_RULES[skill]
+        if str(rule.operation) != operation:
+            raise RegistrationError(f"{skill} is not a {operation} skill")
+        bands = rule.age_bands
+    bands = tuple(sorted(str(band) for band in bands))
     return MechanicDefinition(
         mechanic_id=f"{FAMILY_CHALLENGE}:{operation}",
         mechanic_version="1.0.0",
@@ -662,10 +668,14 @@ PUZZLE_LIBRARY = (
 )
 
 #: The chest challenge operations served today: (operation, objective, curriculum skill).
+#: MULTIPLY is served only from published Question Studio revisions (ADR-046), turned into the
+#: same `MathChallenge` and graded by the same `grade_answer`; the revision's grade decides the band
+#: (`question_studio.taxonomy.GRADE_BANDS`), so every band is declared.
 CHALLENGE_LIBRARY = (
-    ("COUNT", "Count the objects in a group.", "counting-sets"),
-    ("ADD", "Add two small numbers.", "addition-within-ten"),
-    ("SUBTRACT", "Take a small number away from another.", "subtraction-within-ten"),
+    ("COUNT", "Count the objects in a group.", "counting-sets", None),
+    ("ADD", "Add two small numbers.", "addition-within-ten", None),
+    ("SUBTRACT", "Take a small number away from another.", "subtraction-within-ten", None),
+    ("MULTIPLY", "Multiply two numbers.", "multiplication-facts", ALL_BANDS),
 )
 
 
@@ -677,9 +687,9 @@ def build_initial(registry: Registry) -> Registry:
         registry.register(step_definition(kind, subject, objective, skills), step_grader(kind))
     for kind, subject, objective, skills in PUZZLE_LIBRARY:
         registry.register(puzzle_definition(kind, subject, objective, skills), puzzle_grader(kind))
-    for operation, objective, skill in CHALLENGE_LIBRARY:
+    for operation, objective, skill, bands in CHALLENGE_LIBRARY:
         registry.register(
-            challenge_definition(operation, objective, skill), challenge_grader(operation)
+            challenge_definition(operation, objective, skill, bands), challenge_grader(operation)
         )
     return registry
 

@@ -6,6 +6,7 @@
     "mechanicIds": [
       "challenge:ADD",
       "challenge:COUNT",
+      "challenge:MULTIPLY",
       "challenge:SUBTRACT",
       "puzzle:CHOOSE_ANSWER",
       "puzzle:COLLECT_OBJECT",
@@ -190,6 +191,13 @@
       "step:short-response": {
         "subject": "LITERACY",
         "skillCodes": ["reading-comprehension"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "challenge:MULTIPLY": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["multiplication-facts"],
         "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
         "outcomes": ["correct", "incorrect"],
         "jumpSupported": false
@@ -1098,6 +1106,50 @@
         "optionId": "dragon"
       },
       "expected": "not_applicable"
+    },
+    {
+      "name": "multiply chest right",
+      "mechanicId": "challenge:MULTIPLY",
+      "config": {
+        "skillId": "multiplication-facts",
+        "operation": "MULTIPLY",
+        "operands": [3, 4],
+        "answer": 12,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 12,
+      "expected": "correct"
+    },
+    {
+      "name": "multiply chest wrong",
+      "mechanicId": "challenge:MULTIPLY",
+      "config": {
+        "skillId": "multiplication-facts",
+        "operation": "MULTIPLY",
+        "operands": [3, 4],
+        "answer": 12,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 7,
+      "expected": "incorrect"
+    },
+    {
+      "name": "multiply chest out of range",
+      "mechanicId": "challenge:MULTIPLY",
+      "config": {
+        "skillId": "multiplication-facts",
+        "operation": "MULTIPLY",
+        "operands": [3, 4],
+        "answer": 12,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 101,
+      "expected": {
+        "error": "InvalidAnswer"
+      }
     },
     {
       "name": "unknown mechanic",

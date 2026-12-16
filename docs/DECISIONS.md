@@ -5403,7 +5403,11 @@ window. Attempt counters are derived from the attempt's own actions, so no score
 Status: Proposed (LAI-11, 2026-12-16; NGE-00 EML, contract `eml.v0`). Its number is reserved in the
 NGE contract v0 (#532), which also adds its registry row; this
 entry keeps the `ADR-NNN` placeholder until that row is on `main`. Extends ADR-082 (Accepted,
-OD-31). Not accepted.
+OD-31). Not accepted. Owner decisions of 2026-12-16 (NGE contract v0, #532), as relayed by the manager:
+- N1 accepted `nge.v0`;
+- N4 approved decision 5 below;
+- N10 (decision 2, for the step and chest kinds) is still with the owner, so those entries stay
+  flag-only and nothing outside the registry uses them.
 
 **Context.** The owner directive of 2026-12-16 (NGE-00, section 7) asks for one Educational
 Mechanics Library:

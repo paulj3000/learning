@@ -136,7 +136,7 @@ Mutants (each reverted):
   `CHOOSE_ANSWER` and `ORDER_SEQUENCE` carry the jump routes, each with `PANEL` as its non-jump
   equivalent.
 - **Draft ADR:** appended to `docs/DECISIONS.md` as `ADR-NNN`, Proposed. #532 adds its registry
-  row as ADR-088. It records that registering the step and challenge kinds amends ADR-082
+  row as its reserved number (on `main` through #534). It records that registering the step and challenge kinds amends ADR-082
   decision 7 in name and interface only, which is for the owner to accept.
 - **Vectors:** `tests/contracts/eml-v0.json` covers all 19 mechanics.
 
@@ -157,3 +157,24 @@ Mutants (each reverted):
 | A puzzle answer is always correct | 16 fail |
 | The non-jump equivalent check dropped | 3 fail |
 | The chest grader bypassed | 8 fail |
+
+## Revision 4: `challenge:MULTIPLY` and the directive coverage map
+
+The owner decided N1 (accepted), N4 (approved) and N6 (approved for Phase 3, moved by LAI-14) on
+2026-12-16. N10 is still open.
+- `challenge:MULTIPLY` is registered, making 20 mechanics. Question Studio revisions already serve
+  it, graded by the same `grade_answer`, so there is no new grader. Its bands follow the
+  revision's grade.
+- `docs/eml/mechanic-library.md` maps the directive's 17 mechanics and 10 gameplay integrations to
+  the registered mechanics. Gaps that need an owner-approved new grader:
+  - memory;
+  - spelling;
+  - colour recognition, which has no objective code;
+  - letter recognition, which is partial;
+  - obstacle courses, which are not graded.
+- The draft ADR status records N1, N4 and the pending N10.
+- The 9 step and chest entries (10 with MULTIPLY) stay flag-only until N10. Nothing outside the
+  registry imports the library.
+
+Tests (local, by path): `test_mechanics_library.py` and `test_mechanics_contract.py`, 215
+passed.

@@ -262,7 +262,8 @@ def test_every_kind_the_server_grades_is_registered(on):
     assert {f"puzzle:{kind}" for kind in puzzles.RULES} <= ids
     graded_steps = {"number-input", "choice", "ordering", "matching", "short-response"}
     assert {f"step:{kind}" for kind in graded_steps | {"creative-choice"}} <= ids
-    assert {f"challenge:{op}" for op in ("COUNT", "ADD", "SUBTRACT")} <= ids
+    served = {str(op) for op in challenges.Operation}
+    assert {f"challenge:{op}" for op in served} <= ids
 
 
 def test_kinds_with_no_skill_evidence_carry_no_skill_codes(on):
@@ -403,3 +404,22 @@ def test_only_kinds_without_evidence_have_no_skill_codes(on):
         "puzzle:OBSERVE_FEATURES",
         "puzzle:RETURN_TO_NPC",
     }
+
+
+def test_a_question_studio_multiplication_is_graded_by_the_chest_grader(on):
+    """MULTIPLY reaches a child only through a published Question Studio revision, which becomes
+    the same `MathChallenge`; the mechanic agrees with `grade_answer` on it."""
+    challenge = challenges.MathChallenge(
+        "multiplication-facts",
+        challenges.Operation.MULTIPLY,
+        (3, 4),
+        12,
+        challenges.ResponseMode.CHOICE,
+        (8, 12, 16),
+    )
+    config = mechanics.challenge_config(challenge)
+    for answer in (8, 12, 16):
+        expected = str(challenges.grade_answer(challenge, answer))
+        assert mechanics.check_answer("challenge:MULTIPLY", config, answer).outcome == expected
+    with pytest.raises(mechanics.InvalidAnswer):
+        mechanics.check_answer("challenge:MULTIPLY", config, 13)  # not an offered choice
