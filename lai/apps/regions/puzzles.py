@@ -35,6 +35,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from apps.core import content_schema
 from apps.users.models import AgeBand
 
 from .models import PuzzleKind
@@ -683,13 +684,136 @@ def _share_grade(params: dict, submission: object) -> bool:
     return all(counts.get(cid, 0) == target for cid, target in targets.items())
 
 
+# --- Declarative band schemas (ADR-082 decision 4, EML-03) ----------------------------------------
+#
+# Each kind publishes the shape of one band's parameters in the `apps.core.content_schema` subset:
+# types, enums, whole-number ranges, text lengths, required and closed settings. The subset has no
+# list lengths or patterns, so those, and every cross-field rule (solvability, answers that must be
+# options, sums), stay in the kind's `band_problems`, which remains the authority. A schema must
+# never refuse what `band_problems` accepts: the shipped-content test pins that.
+
+_TEXT = {"type": "string", "minLength": 1}
+_BOOL = {"type": "boolean"}
+
+
+def _whole(low: int, high: int) -> dict:
+    return {"type": "integer", "minimum": low, "maximum": high}
+
+
+def _bounded_text(limit: int) -> dict:
+    return {"type": "string", "minLength": 1, "maxLength": limit}
+
+
+def _list(item: dict) -> dict:
+    return {"type": "array", "items": item}
+
+
+def _object(required: dict, optional: dict | None = None, *, closed: bool = True) -> dict:
+    schema = {
+        "type": "object",
+        "properties": {**required, **(optional or {})},
+        "required": sorted(required),
+    }
+    if closed:
+        schema["additionalProperties"] = False
+    return schema
+
+
+def _entry(**extra: dict) -> dict:
+    """One `_items` entry: an id and a label, plus the kind's own fields. Entries stay open, as
+    `_items` leaves them."""
+    return _object({"id": _TEXT, "label": _TEXT, **extra}, closed=False)
+
+
+def _quiz_entry(**extra: dict) -> dict:
+    """A quiz entry: `_items` plus `_symbols` (a bounded label and an optional symbol)."""
+    symbol = {"enum": [*sorted(SYMBOLS), None]}
+    return _object(
+        {"id": _TEXT, "label": _bounded_text(MAX_LABEL), **extra}, {"symbol": symbol}, closed=False
+    )
+
+
+def _band(required: dict, optional: dict | None = None) -> dict:
+    """A band's settings, closed like `_common`: the kind's own plus hints."""
+    common = {"hints": _list(_TEXT), "hintAfterAttempts": _whole(1, 5)}
+    return _object(required, {**common, **(optional or {})})
+
+
+def _quiz_band(presentations: frozenset[str], variant: dict, entity_maps: tuple) -> dict:
+    """`_quiz_common`: presentation, subject, a required skill and the variants."""
+    return _band(
+        {
+            "presentation": {"enum": sorted(presentations)},
+            "subject": {"enum": sorted(SUBJECTS)},
+            "skill": _TEXT,
+            "variants": _list(variant),
+        },
+        # id -> placement id; the subset cannot type a map's values, `_entity_map` does.
+        {key: {"type": "object"} for key in entity_maps},
+    )
+
+
+def _variant_shape(required: dict, optional: dict | None = None) -> dict:
+    return _object({"id": _TEXT, "prompt": _bounded_text(MAX_PROMPT), **required}, optional)
+
+
+_CELL = _list({"type": "integer", "minimum": 0})
+_EXPLANATION = {"explanation": _bounded_text(MAX_EXPLANATION)}
+_VARIANT_SKILL = {"skill": _TEXT}
+
+OBSERVE_BAND_SCHEMA = _band({"features": _list(_entry(explanation=_TEXT))})
+PLATFORM_BAND_SCHEMA = _band(
+    {"stones": _list(_entry(size=_whole(1, 4))), "slots": _list(_entry(gap=_whole(1, 4)))},
+    {"showOutlines": _BOOL, "skill": _TEXT},
+)
+VALVE_BAND_SCHEMA = _band(
+    {
+        "channels": _list(_entry()),
+        "start": _TEXT,
+        "goal": _TEXT,
+        "valves": _list(_entry(**{"from": _TEXT, "to": _TEXT})),
+    },
+    {"showSteamPath": _BOOL, "skill": _TEXT},
+)
+COLLECT_BAND_SCHEMA = _band({"discoveryMessage": _TEXT})
+RETURN_BAND_SCHEMA = _band({"npcEntityId": _TEXT})
+CHOOSE_VARIANT_SCHEMA = _variant_shape(
+    {**_EXPLANATION, "options": _list(_quiz_entry()), "answer": _TEXT}, _VARIANT_SKILL
+)
+ORDER_VARIANT_SCHEMA = _variant_shape(
+    {**_EXPLANATION, "items": _list(_quiz_entry()), "answer": _list({"type": "string"})},
+    _VARIANT_SKILL,
+)
+ROUTE_VARIANT_SCHEMA = _variant_shape(
+    {
+        "columns": _whole(2, MAX_GRID),
+        "rows": _whole(2, MAX_GRID),
+        "start": _CELL,
+        "goal": _CELL,
+        "maxMoves": _whole(1, MAX_MOVES),
+    },
+    {**_EXPLANATION, "blocked": _list(_CELL), **_VARIANT_SKILL},
+)
+SORT_VARIANT_SCHEMA = _variant_shape(
+    {"bins": _list(_quiz_entry()), "items": _list(_quiz_entry(bin=_TEXT))},
+    {**_EXPLANATION, **_VARIANT_SKILL},
+)
+SHARE_VARIANT_SCHEMA = _variant_shape(
+    {
+        "total": _whole(2, MAX_SHARE_TOTAL),
+        "containers": _list(_quiz_entry(target=_whole(0, MAX_SHARE_TOTAL))),
+    },
+    {**_EXPLANATION, **_VARIANT_SKILL},
+)
+
+
 #: Every kind's band parameters are at version 1 today. Future rule, not built yet: a change of
 #: shape bumps that kind's `config_schema_version` and adds a pure upgrade, so a pinned older
 #: revision still grades.
 CONFIG_SCHEMA_VERSION = 1
 #: The version of the descriptor format itself (semver): a new optional field is a minor bump; a
 #: renamed or removed field is a major one.
-DESCRIPTOR_VERSION = "1.0.0"
+DESCRIPTOR_VERSION = "1.1.0"  # 1.1.0: configSchema (EML-03)
 SKILL_REQUIRED, SKILL_OPTIONAL, SKILL_NONE = "required", "optional", "none"
 #: The panel route: every kind can be completed with the large buttons, for equal credit (ADR-076).
 PANEL = "PANEL"
@@ -730,13 +854,26 @@ class PuzzleRules:
     config_schema_version: int = CONFIG_SCHEMA_VERSION
     #: "skill" records skill evidence (a graded concept); "accomplishment" never does.
     evidence: str = "accomplishment"
+    #: One band's parameters, declared (ADR-082 decision 4, EML-03): `band_schema_problems`.
+    band_schema: dict = field(default_factory=lambda: _band({}))
 
     @property
     def submission_keys(self) -> frozenset[str]:
         return _keys(self.submission_schema)
 
 
-def _quiz(band_problems, grade, submission_schema, presentations, **entities) -> PuzzleRules:
+def _quiz(
+    band_problems,
+    grade,
+    submission_schema: dict,
+    presentations: set[str],
+    variant_schema: dict,
+    entity_maps: tuple[str, ...],
+    *,
+    gameplay: bool = True,
+) -> PuzzleRules:
+    """A quiz-style kind: a required skill, variants and presentations. `gameplay` is whether the
+    client can commit it by landing, bouncing or bumping (`AreaPuzzleLayer`)."""
     return PuzzleRules(
         band_problems,
         grade,
@@ -744,16 +881,20 @@ def _quiz(band_problems, grade, submission_schema, presentations, **entities) ->
         skill_rule=SKILL_REQUIRED,
         variants=True,
         presentations=frozenset(presentations),
-        commit_methods=QUIZ_COMMITS,
-        engine_capabilities=frozenset({TARGETS_CAPABILITY}),
+        commit_methods=QUIZ_COMMITS if gameplay else frozenset({PANEL}),
+        engine_capabilities=frozenset({TARGETS_CAPABILITY}) if gameplay else frozenset(),
+        entity_maps=entity_maps,
         evidence="skill",
-        **entities,
+        band_schema=_quiz_band(frozenset(presentations), variant_schema, entity_maps),
     )
 
 
 RULES: dict[str, PuzzleRules] = {
     PuzzleKind.OBSERVE_FEATURES: PuzzleRules(
-        _observe_problems, _observe_grade, submission_schema=OBSERVE_SUBMISSION_SCHEMA
+        _observe_problems,
+        _observe_grade,
+        submission_schema=OBSERVE_SUBMISSION_SCHEMA,
+        band_schema=OBSERVE_BAND_SCHEMA,
     ),
     PuzzleKind.PLACE_PLATFORMS: PuzzleRules(
         _platform_problems,
@@ -762,6 +903,7 @@ RULES: dict[str, PuzzleRules] = {
         skill_rule=SKILL_OPTIONAL,
         entity_lists=("stones", "slots"),
         evidence="skill",
+        band_schema=PLATFORM_BAND_SCHEMA,
     ),
     PuzzleKind.VALVE_SEQUENCE: PuzzleRules(
         _valve_problems,
@@ -770,56 +912,63 @@ RULES: dict[str, PuzzleRules] = {
         skill_rule=SKILL_OPTIONAL,
         entity_lists=("valves",),
         evidence="skill",
+        band_schema=VALVE_BAND_SCHEMA,
     ),
     PuzzleKind.COLLECT_OBJECT: PuzzleRules(
-        _collect_problems, _no_answer, submission_schema=NO_SUBMISSION_SCHEMA
+        _collect_problems,
+        _no_answer,
+        submission_schema=NO_SUBMISSION_SCHEMA,
+        band_schema=COLLECT_BAND_SCHEMA,
     ),
     PuzzleKind.RETURN_TO_NPC: PuzzleRules(
-        _return_problems, _no_answer, submission_schema=NO_SUBMISSION_SCHEMA
+        _return_problems,
+        _no_answer,
+        submission_schema=NO_SUBMISSION_SCHEMA,
+        band_schema=RETURN_BAND_SCHEMA,
     ),
     PuzzleKind.CHOOSE_ANSWER: _quiz(
         _choose_problems,
         _choose_grade,
         CHOOSE_SUBMISSION_SCHEMA,
         {"PLATFORMS", "SAMPLES", "SHAPES", "PATHS", "CRYSTALS", "CARDS"},
-        entity_maps=("optionEntities",),
+        CHOOSE_VARIANT_SCHEMA,
+        ("optionEntities",),
     ),
     PuzzleKind.ORDER_SEQUENCE: _quiz(
         _order_problems,
         _order_grade,
         ORDER_SUBMISSION_SCHEMA,
         {"SWITCHES", "CRYSTALS", "STORY", "PATH", "MAP_PIECES"},
-        entity_maps=("itemEntities",),
+        ORDER_VARIANT_SCHEMA,
+        ("itemEntities",),
     ),
     # Issue #102: graded on the server; no client renders them yet (#112), so no gameplay commit.
-    PuzzleKind.NAVIGATE_ROUTE: PuzzleRules(
+    PuzzleKind.NAVIGATE_ROUTE: _quiz(
         _route_problems,
         _route_grade,
-        submission_schema=ROUTE_SUBMISSION_SCHEMA,
-        skill_rule=SKILL_REQUIRED,
-        variants=True,
-        presentations=frozenset({"MAP", "GRID", "TRAIL"}),
-        evidence="skill",
+        ROUTE_SUBMISSION_SCHEMA,
+        {"MAP", "GRID", "TRAIL"},
+        ROUTE_VARIANT_SCHEMA,
+        (),
+        gameplay=False,
     ),
-    PuzzleKind.SORT_ITEMS: PuzzleRules(
+    PuzzleKind.SORT_ITEMS: _quiz(
         _sort_problems,
         _sort_grade,
-        submission_schema=SORT_SUBMISSION_SCHEMA,
-        skill_rule=SKILL_REQUIRED,
-        variants=True,
-        presentations=frozenset({"BINS", "SHELVES", "NESTS"}),
-        entity_maps=("itemEntities", "binEntities"),
-        evidence="skill",
+        SORT_SUBMISSION_SCHEMA,
+        {"BINS", "SHELVES", "NESTS"},
+        SORT_VARIANT_SCHEMA,
+        ("itemEntities", "binEntities"),
+        gameplay=False,
     ),
-    PuzzleKind.SHARE_ITEMS: PuzzleRules(
+    PuzzleKind.SHARE_ITEMS: _quiz(
         _share_problems,
         _share_grade,
-        submission_schema=SHARE_SUBMISSION_SCHEMA,
-        skill_rule=SKILL_REQUIRED,
-        variants=True,
-        presentations=frozenset({"CHESTS", "BASKETS", "BARRELS"}),
-        entity_maps=("containerEntities",),
-        evidence="skill",
+        SHARE_SUBMISSION_SCHEMA,
+        {"CHESTS", "BASKETS", "BARRELS"},
+        SHARE_VARIANT_SCHEMA,
+        ("containerEntities",),
+        gameplay=False,
     ),
 }
 #: Derived from the descriptors (EML-02); the quiz validator reads it.
@@ -876,8 +1025,34 @@ def body_problems(kind: str, body: Any) -> list[str]:
         elif not isinstance(params, dict):
             problems.append(f"$.ageBands.{band}: must be an object")
         elif rules is not None:
-            problems.extend(rules.band_problems(params, f"$.ageBands.{band}"))
+            where = f"$.ageBands.{band}"
+            # The rules first, so their messages stay as they were; then the declared shape,
+            # which a body must also pass (ADR-082 decision 4). It never refuses what the rules
+            # accept for shipped content (test_mechanic_config_schemas).
+            found = rules.band_problems(params, where)
+            problems.extend(found or band_schema_problems(kind, params, where))
     return problems
+
+
+def band_schema_problems(kind: str, params: object, where: str) -> list[str]:
+    """`params` checked against the kind's declared band schema, at `where` (EML-03)."""
+    root = {"$defs": {"band": RULES[kind].band_schema}}
+    try:
+        content_schema.validate_record("band", params, schema=root)
+    except content_schema.ContentSchemaError as error:
+        return [where + message[1:] for message in error.errors]
+    return []
+
+
+def config_schema(kind: str) -> dict[str, Any]:
+    """The kind's declarative config schema, `{kind, version, bands}` (EML-01 section 9.2). Every
+    band reads the same shape today; the bands are listed so one can differ later."""
+    rules = RULES[kind]
+    return {
+        "kind": str(kind),
+        "version": rules.config_schema_version,
+        "bands": {band: copy.deepcopy(rules.band_schema) for band in AgeBand.values},
+    }
 
 
 def grade(kind: str, params: dict, submission: object) -> bool:
@@ -921,6 +1096,7 @@ def describe(kind: str) -> dict[str, Any]:
         "assetSlots": {role: {"count": count} for role, count in rules.asset_slots},
         "secretFields": list(rules.secret_fields),
         "ageBands": sorted(AgeBand.values),
+        "configSchema": config_schema(kind),
     }
 
 

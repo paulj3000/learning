@@ -53,10 +53,12 @@ def test_the_old_entity_key_lists_still_cover_what_they_did():
 
 
 def test_the_descriptors_are_json_data_without_graders_or_answers():
-    text = json.dumps(puzzles.describe_all())
+    # `configSchema` names the authored `answer` field's shape (EML-03); it never holds a value.
+    rest = [{k: v for k, v in d.items() if k != "configSchema"} for d in puzzles.describe_all()]
+    text = json.dumps(rest)
     assert "answer" not in text and "function" not in text
     for descriptor in puzzles.describe_all():
-        assert descriptor["descriptorVersion"] == puzzles.DESCRIPTOR_VERSION == "1.0.0"
+        assert descriptor["descriptorVersion"] == puzzles.DESCRIPTOR_VERSION
         assert descriptor["configSchemaVersion"] == 1
         assert descriptor["secretFields"] == [] and descriptor["assetSlots"] == {}
         assert "PANEL" in descriptor["commitMethods"]
