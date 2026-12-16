@@ -135,7 +135,7 @@ Mutants (each reverted):
 - **Jumping:** `PLACE_PLATFORMS` has no jump commit in the code, so none is declared.
   `CHOOSE_ANSWER` and `ORDER_SEQUENCE` carry the jump routes, each with `PANEL` as its non-jump
   equivalent.
-- **Draft ADR:** appended to `docs/DECISIONS.md` as `ADR-NNN`, Proposed. #532 adds its registry
+- **Draft ADR:** appended to `docs/DECISIONS.md` as a placeholder, Proposed (now ADR-088, revision 5). #532 adds its registry
   row as its reserved number (on `main` through #534). It records that registering the step and challenge kinds amends ADR-082
   decision 7 in name and interface only, which is for the owner to accept.
 - **Vectors:** `tests/contracts/eml-v0.json` covers all 19 mechanics.
@@ -178,3 +178,11 @@ The owner decided N1 (accepted), N4 (approved) and N6 (approved for Phase 3, mov
 
 Tests (local, by path): `test_mechanics_library.py` and `test_mechanics_contract.py`, 215
 passed.
+
+## Revision 5: `main` merged; the ADR is numbered ADR-088
+
+- `origin/main` at `6282817f` (#534, which reserves ADR-086 to ADR-090) is merged in. The merge was
+  clean.
+- The draft ADR is now `ADR-088`. Its heading matches the registry title, and the registry row is
+  Proposed and names this branch and PR #530.
+- #531 (ADR-086) adds its own section; whichever PR merges second keeps both, in number order.

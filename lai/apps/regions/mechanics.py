@@ -1,8 +1,8 @@
 """The Educational Mechanics Library (EML), contract `eml.v0`: one registry over existing graders.
 
 NGE-00 (owner directive, 2026-12-16, section 7); contract v0 section 5.3
-(`docs/engineering/integration/next-generation-engines.md`, LAI-14); the draft ADR-NNN (its number
-is reserved in #532) extends ADR-082 (Accepted). Behind `LAI_EML_ENABLED`, off by default:
+(`docs/engineering/integration/next-generation-engines.md`, LAI-14); ADR-088 (Proposed)
+extends ADR-082 (Accepted). Behind `LAI_EML_ENABLED`, off by default:
 nothing in the product calls this module yet, so the release does not depend on it.
 
 It adds no grader, model or content. Three existing server graders become registered mechanics:

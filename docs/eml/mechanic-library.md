@@ -14,7 +14,7 @@
   (`docs/engineering/integration/next-generation-engines.md`, LAI-14, draft #532).
 - **Directive:** NGE-00 section 7.
 - **Decisions:**
-  - ADR-NNN (draft at the end of `docs/DECISIONS.md`; number reserved in #532) extends ADR-082 (Accepted, OD-31): the `PuzzleRules` registry
+  - ADR-088 (Proposed, `docs/DECISIONS.md`) extends ADR-082 (Accepted, OD-31): the `PuzzleRules` registry
     is the library.
   - The EML-02 descriptor (`docs/eml/mechanic-descriptor.md`) is unchanged.
 
