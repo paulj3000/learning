@@ -13,7 +13,7 @@ Status: Development Complete (draft PR, docs only). Not merged, not owner-accept
   - the six engines and their ownership: Game, Navigation, AI, Asset (with the NPC and Sound
     Managers), the Adventure Lifecycle and Django;
   - 69 boundary rows, each with path, export, test and mark (existing, partial or missing);
-  - nine reach-ins (R1 to R9);
+  - reach-ins R1 to R8 and R10 (the former R9 is sanctioned under the proposed `apps.ai` public surface, from LAI-09's review);
   - the integration path of one child entering a 3D adventure;
   - obsolete assumptions removed. Amplify is retired; Phaser is still on `main` pending
     LAI-2303 and LAI-2304; the retired `core/*` branches are still named in two engine docs;
@@ -29,3 +29,9 @@ Status: Development Complete (draft PR, docs only). Not merged, not owner-accept
 - **Reviews requested:** LAI-12 (Navigation and Lifecycle), LAI-09 (AI).
 - **Not done here:** fixing the stale documents named in section 6 (G17); closing #301, which waits
   until this PR is reviewed.
+- **LAI-09 review (APPROVE at `4a240eb1`), four notes applied:**
+  - R9 sanctioned under a proposed `apps.ai` public surface;
+  - the safety-vocabulary importers listed, and `ContentPart` added as R10;
+  - G11 and G12 linked to LAI-09's QA-STAB-01 AI defects D1 to D4;
+  - the outage integration tests added to AI11;
+  - G9 F3 (#496) cited in AI13.

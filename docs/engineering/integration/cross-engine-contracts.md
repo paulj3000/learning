@@ -126,9 +126,9 @@ for new work (ADR-020). Legacy Phaser worlds still on `main` are listed in secti
 | AI8 | Game must not call AI | `game/src/boundary.test.ts`; `react/src/test/engineBoundary.ts` | same, plus `engineBoundary.test.ts` | existing | Deny-by-default import guards |
 | AI9 | AI to Asset | none | none | missing, not needed | No AI-generated assets (CLAUDE.md section 12) **(inferred)** |
 | AI10 | Director contract v2 (pacing, hint offer) | `game/src/contracts/adventureDirectorV2.ts`; `contracts_v2.py`; `ai/adventure/pacing.py`, `services/director_pacing.py` | `adventureDirectorV2.test.ts`, `test_adventure_contracts_v2.py`, `test_director_pacing.py` | partial | Behind `LAI_AI_ADVENTURE_PACING_ENABLED` (off, OD-11); not served yet |
-| AI11 | Turn pipeline | `pipeline.py` : `run_turn`, `TurnSpec`, `TurnResult` (parent switch, input screen, kill switch, provider, cache, breaker, limits, model call, guardrail, contract, output policy, disposition) | `test_safety_policy.py`, `test_malformed_output.py`, `test_turn_time_budget.py`, `test_adversarial_safety.py` | existing | Every response has an authored fallback (`lai/apps/ai/fallbacks.py`) |
+| AI11 | Turn pipeline | `pipeline.py` : `run_turn`, `TurnSpec`, `TurnResult` (parent switch, input screen, kill switch, provider, cache, breaker, limits, model call, guardrail, contract, output policy, disposition) | `test_safety_policy.py`, `test_malformed_output.py`, `test_turn_time_budget.py`, `test_adversarial_safety.py`; outage: `game_sessions/tests/test_ai_outage_integration.py` (every AI route serves authored content on each outage), `npcs/tests/test_ai_outage_npc.py` | existing | Every response has an authored fallback (`lai/apps/ai/fallbacks.py`) |
 | AI12 | Providers | `lai/apps/ai/providers/__init__.py` : `get_model_client`, `get_routed_client`; `registry.py` (`fake`, `bedrock`; `disabled`) | `test_providers.py`, `test_provider_routing.py`, `test_bedrock_reliability.py`, `test_ai_settings.py` | existing | Production refuses the fake provider |
-| AI13 | Audit and safety | `models.py` : `AIInteractionAudit`, `SafetyEvent`; `services/auditing.py`; `services/safety.py` : `screen_untrusted_text` | `test_admin_and_retention.py`, `test_failure_logs_privacy.py` | existing | No approved retention period yet (gate G9) |
+| AI13 | Audit and safety | `models.py` : `AIInteractionAudit`, `SafetyEvent`; `services/auditing.py`; `services/safety.py` : `screen_untrusted_text` | `test_admin_and_retention.py`, `test_failure_logs_privacy.py` | existing | No approved retention period yet: gate G9, finding F3 of the consent design in draft PR #496 |
 | AI14 | Cost controls and per-route kill switch | `AIServiceControl.disabled_routes`, `AIUsageCounter`; `services/usage.py` : `admit`, `charge`, `switch_denial`; `services/circuit.py` | `test_cost_controls.py`, `test_usage_limits.py` | existing | LAI-AI-17 |
 | AI15 | Parent AI controls | `ai/safety-events/`, `ai/history/` | `test_parent_ai_api.py` | existing | |
 
@@ -165,7 +165,32 @@ document as an entry point.
 | R6 | Django `regions` | Game Engine capability ids | `regions/engine_bridge.py` `HOST_OWNED_PREFIXES`; `regions/platforming.py` `engine_platform_ids` | Mirror with no shared vector file (`tests/contracts/` has none) |
 | R7 | `game/` package | Exposure, not a use | `game/package.json` `"./*": "./src/*.ts"` | No deep import found; React uses the root and 12 named subpaths |
 | R8 | Django `quests` (LAI-AI-07 assembly) | AI provider routing, circuit and breaker | `lai/apps/quests/assembly.py` | Provider layer below `run_turn` |
-| R9 | `npcs`, `game_sessions`, `education` | AI service internals `npc_hint`, `castle_director`, `screen_untrusted_text`, `ai.adventure.flags` | `npcs/castle_flavour.py`, `game_sessions/castle_views.py`, `education/written_story.py`, `game_sessions/route_variants.py` | Internal imports; whether these count as entry points is undecided **(inferred)** |
+| R10 | Django `question_studio` | AI provider type `ContentPart` | `lai/apps/question_studio/prompts.py` (`apps.ai.providers.base`) | Provider layer below `run_turn` (staff-only) |
+
+**Proposed `apps.ai` public surface** (LAI-09's review of this page). Once the owner or the AI
+Engine owner records it (in `lai/apps/ai/__init__.py` or [AI_SERVICE.md](../../AI_SERVICE.md)),
+imports of these are entry points, not reach-ins:
+
+- turn entry points, each through `run_turn` with its fallbacks, audit and limits:
+  `services.companion`, `services.tutor`, `services.npc_hint.request_npc_hint` and
+  `services.castle_director.request_castle_choice`;
+- the shared safety vocabulary, as pure functions: `content_safety`, `limits`, `jscompat` and
+  `services.safety.screen_untrusted_text`;
+- read-only switches: `adventure.flags` and `services.usage.model_calls_enabled`.
+
+Under that list, these imports are sanctioned (the former R9, and modules #301 left out):
+
+| Importer | Uses |
+|---|---|
+| `npcs/castle_flavour.py` (no production caller) | `services.npc_hint` |
+| `game_sessions/castle_views.py` | `services.castle_director` |
+| `education/written_story.py` | `services.safety.screen_untrusted_text` |
+| `game_sessions/route_variants.py` | `adventure.flags` |
+| `catalog/authoring.py`, `npcs/validation/dialogue.py`, `education/views.py`, `quests/plan_validator.py`, `question_studio/validation.py` | `content_safety` |
+| `regions/castle_events.py`, `npcs/ai.py` | `limits` |
+| `question_studio/management/commands/studio_run_batch.py` | `services.usage.model_calls_enabled` |
+
+R1 to R5, R8 and R10 stay reach-ins.
 
 No reach-in into `game/`: it imports only itself and `three` (`game/src/boundary.test.ts`).
 
@@ -216,8 +241,8 @@ The order each engine acts in on the main path today (a reading of the code, not
 | G8 | Objective guidance slices 2 and 3 | N4 | NAV-ENGINE-03 (Wh4e8S1a) | Not release-relevant |
 | G9 | Lifecycle start backstop is off | LC5 | 1XbRPYaa (owner step) | Owner decision |
 | G10 | Director client has no caller or test; v2 and v3 decisions are flagged off and not served | AI3, AI7, AI10 | LAI-AI-02; LAI-AI-06, AI-08 (first consumer), OD-11, OD-30 | Not release-relevant (flags off) |
-| G11 | AI reads domain models directly, and several modules import AI internals | AI6, R1 to R5, R8, R9 | No card found | Not release-relevant |
-| G12 | No structural guard that AI writes nothing outside `apps.ai` | section 3.5 | No card found | Not release-relevant (pinned per route) |
+| G11 | AI reads domain models directly, and several modules import AI internals; the `apps.ai` public surface is not yet recorded | AI6, R1 to R5, R8, R10 | LAI-09's QA-STAB-01 AI review (`docs/status/2026-12-16-qa-stab-lai09-ai.md`, branch `qa/LAI09-ai-stab`): D1 and D2 sit at R8 (an assembly database error gives the editor a 500; the per-route kill switch cannot target assembly), D4 at R4 (speech `npcNode` skips age-band gating), D3 at AI10 (pacing shares the `ADVENTURE_DIRECTOR` route name) | See that review for each defect's release class |
+| G12 | No structural guard that AI writes nothing outside `apps.ai` | section 3.5 | No card found; LAI-09's QA-STAB-01 AI review covers the AI boundary | Not release-relevant (pinned per route) |
 | G13 | No asset set per destination; navigation metadata not wired; licence gate for models and audio is report-only; budgets advisory | GA5, GA7, GA4, GA8 | LAI 07 / #300; ASSET-NAV-01; ASSET-LIC-02; ASSET-BUDGET-01 | Owner decisions |
 | G14 | No shared vector file for refused capability ids between Django and TypeScript | GD5, R6 | No card found | Not release-relevant |
 | G15 | Claim intake stores nothing; `DEFERRED` claims earn nothing | GD2 | GE-100 to GE-110 | By design until the scoring ADR |
