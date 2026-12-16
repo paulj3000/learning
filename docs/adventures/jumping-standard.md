@@ -28,13 +28,35 @@
 owner. It never re-implements jumping, gravity, platforms, checkpoints or recovery on `main` or
 in an adventure.**
 
-## Jumping is optional per adventure
+## Owner decision 2026-12-16: standard capability, required where it fits
+
+The owner refined the 2026-11-18 direction on 2026-12-16 (NGE-00,
+`docs/engineering/NGE-00-owner-directive-2026-12-16.md`). It overrides anything below that
+conflicts with it:
+
+- Jumping is a standardized gameplay capability. It is not mandatory in every adventure.
+- Every appropriate platforming and exploration adventure should introduce or include jumping.
+- Educational, storytelling, reading and other non-platforming adventures do not have to
+  introduce jumping.
+- An adventure that uses jumping provides an accessible alternative route or interaction where
+  needed.
+- No child may be prevented from completing an educational objective because they find the
+  movement controls difficult.
+- Storykeeper Castle and the Storybook adventures are not modified only to add jumping.
+- The Educational Mechanics Library (EML) supports reusable jumping-based educational challenges
+  and non-jumping alternatives.
+- Every jumping mechanic uses the centralized Game Engine (the shared controller). Independent
+  implementations are not allowed.
+
+## Jumping is decided per adventure
 
 1. **Jumping is a shared game-engine capability** that will be implemented by the shared
-   controller work above (reserved ADR-063, ADR-056 to ADR-060). An adventure **may** enable it;
-   no adventure is required to (owner direction, 2026-11-18). Storykeeper Castle and the Storybook
-   adventures do not need jumping. The adventure specification states whether the adventure uses
-   jumping.
+   controller work above (reserved ADR-063, ADR-056 to ADR-060).
+   - Platforming and exploration adventures should use it where appropriate (owner, 2026-12-16).
+   - Educational, storytelling, reading and other non-platforming adventures are not required to.
+   - Storykeeper Castle and the Storybook adventures do not need jumping.
+   - The adventure specification states whether the adventure uses jumping. A platforming or
+     exploration adventure that does not use it gives the reason.
 2. **Where an adventure uses jumping, make it meaningful:** jumping changes what the child can
    reach or do (a shortcut, an optional collectible, an elevated view, a stepping-stone crossing,
    an answer chosen by jumping).
