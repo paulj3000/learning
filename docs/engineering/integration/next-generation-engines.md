@@ -1,6 +1,8 @@
 # Next-generation engines: audit, shared contract v0 and dependency map
 
-- **Status:** Proposed (NGE-00 Phase 1, LAI-14, 2026-12-16). Documentation only. Not owner-accepted.
+- **Status:** Accepted as contract `nge.v0` (owner decisions N1 to N9 approved 2026-12-16, relayed by
+  the manager on NGE-00; N10 pending). This page is not merged: only its ADR registry rows are, through
+  PR #534 (N2).
   Contract version `nge.v0`: the four development agents build against it; any change to a section
   marked **contract** needs LAI-14's review and a note on NGE-00.
 - **Owner:** Project owner
@@ -428,15 +430,15 @@ or cherry-pick (section 10, N2). Until then each branch writes `ADR-NNN`.
 
 | # | Decision | Recommendation |
 |---|---|---|
-| N1 | Accept contract `nge.v0`: the layers (4.1), ports (5), flags (6) and migration owners (7) | Accept; changes go through LAI-14 |
-| N2 | Register ADR-086 to ADR-090 as `Reserved` on `main` (registry-only merge from this pull request) | Approve |
-| N3 | Parent control: `adaptive_enabled` is not honoured by the chest question pick, the next-activity director or the React variant selector (finding A1). Should "adaptation off" cover them? | Yes, in ALE behind `LAI_ALE_ENABLED`; D-AI-2 keeps the selectors, and only their input changes |
-| N4 | `lai.mechanic-outcome` as a server record separate from ADR-083's client `mechanic.*` events | Accept (ADR-088); ADR-083 stays Proposed |
-| N5 | Phase 4 reference: Treasure Cove, with lifecycle and a place checkpoint for its region session (8.2) | Approve |
-| N6 | Break cycle C1 by moving the `Correctness` vocabulary (no schema change) | Allow in Phase 3, coordinated by LAI-14 |
-| N7 | G19: Start Over is offered when `mayStartNew` is false (parent page) | Decide before WSE ships Restart |
-| N8 | Child-facing labels: the directive says Restart; the product says Start Over and Play Again | Keep the current labels; both mean the directive's Restart |
-| N9 | Cards LAI-AI-06 (r3I0iK5q) and LAI-AI-07 (jGSNwmiy) move from LAI-10 to LAI-12 for DAD | **Confirmed** by the manager 2026-12-16; cards updated |
+| N1 (**approved**) | Accept contract `nge.v0`: the layers (4.1), ports (5), flags (6) and migration owners (7) | Accept; changes go through LAI-14 |
+| N2 (**approved**) | Register ADR-086 to ADR-090 as `Reserved` on `main` (registry-only merge from this pull request) | Approve |
+| N3 (**approved**) | Parent control: `adaptive_enabled` is not honoured by the chest question pick, the next-activity director or the React variant selector (finding A1). Should "adaptation off" cover them? | Yes, in ALE behind `LAI_ALE_ENABLED`; D-AI-2 keeps the selectors, and only their input changes |
+| N4 (**approved**) | `lai.mechanic-outcome` as a server record separate from ADR-083's client `mechanic.*` events | Accept (ADR-088); ADR-083 stays Proposed |
+| N5 (**approved**) | Phase 4 reference: Treasure Cove, with lifecycle and a place checkpoint for its region session (8.2) | Approve |
+| N6 (**approved**) | Break cycle C1 by moving the `Correctness` vocabulary (no schema change) | Allow in Phase 3, coordinated by LAI-14 |
+| N7 (approved as timing; **G19 answer still open**) | G19: Start Over is offered when `mayStartNew` is false (parent page) | Decide before WSE ships Restart |
+| N8 (**approved**) | Child-facing labels: the directive says Restart; the product says Start Over and Play Again | Keep the current labels; both mean the directive's Restart |
+| N9 (**approved**) | Cards LAI-AI-06 (r3I0iK5q) and LAI-AI-07 (jGSNwmiy) move from LAI-10 to LAI-12 for DAD | **Confirmed** by the manager 2026-12-16; cards updated |
 | N10 | Registering the step grader (`adventures/engine.py`) and the chest challenge grader (`education/challenges.py`) in the EML registry (5.3) amends ADR-082 decision 7, which keeps them adjacent systems until "its own decision" (owner D1) | Approve through ADR-088: the registry only describes and calls the existing graders, unchanged, behind `LAI_EML_ENABLED`; no grading, content or route changes. Until approved, those 9 entries stay behind the flag and nothing depends on them in production |
 
 ## 11. Keeping this page current
