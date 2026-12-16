@@ -220,7 +220,7 @@ records (section 3.1) need their own purpose.
 ## 6. G9 closure checklist (owner actions; none done)
 
 - [ ] Legal review of sections 3 to 5 and of `CHILD_SIGN_IN_CONSENT_DRAFT.md` (#119 OD-2).
-- [ ] Owner decides the consent purposes in section 4.2 and findings F1 to F9.
+- [ ] Owner decides the consent purposes in section 4.2 and findings F1 to F12.
 - [ ] Owner approves retention periods (F3, LAI-0711) and photo encryption and erasure (F5).
 - [ ] Approved consent texts and privacy notice written and reviewed.
 - [ ] Code change (after #119 merges): approved purposes, enforcement, tests (section 7).
@@ -255,7 +255,7 @@ None is resolved. Every finding still needs an owner or legal decision, and none
 | F1 | **Open** | `ChildProfile.ai_enabled` still `default=True` (`lai/apps/users/models.py:209`). Enforced server-side in the shared AI turn pipeline and in speech (`ai/services/pipeline.py`, `speech/integration.py`); the open question is consent and default |
 | F2 | **Open** | Depends on #119, which is still unmerged; the LAI-13 replacement inherits the question |
 | F3 | **Open** | `LAI_AI_AUDIT_RETENTION_DAYS` still unset by default (`config/settings/base.py:489`); `ai_retention` still refuses without it. The parent can clear a child's AI history at any time (`DELETE .../ai/history/`) |
-| F4 | **Open** | `delete_child_profile` still purges speech best effort (`users/deletion.py:54`). No production timer for `speech_cleanup` or `ai_retention` (`docs/processing/LAI-LAMBDA-012-production-rollout.md` P4). Speech is off by default (`LAI_SPEECH_PROVIDER=disabled`), and clips expire after `LAI_SPEECH_CLIP_TTL_HOURS` (24) |
+| F4 | **Open** | `delete_child_profile` still purges speech best effort (`users/deletion.py:57`). No production timer for `speech_cleanup` or `ai_retention` (`docs/processing/LAI-LAMBDA-012-production-rollout.md` D4 and P4). Speech is off by default (`LAI_SPEECH_PROVIDER=disabled`), and clips expire after `LAI_SPEECH_CLIP_TTL_HOURS` (24) |
 | F5 | **Open** | Child photo bucket still SSE-S3 (`infra/lib/childPhotoStorageStack.ts:76`) with 7-day noncurrent expiry |
 | F6 | **Open** | Processors unchanged (Cognito, Bedrock, Polly, S3, RDS) |
 | F7 | **Open** | `DATA_MODEL.md` updated in this PR to point here; the model is decided with #119's replacement |
@@ -275,7 +275,7 @@ None is resolved. Every finding still needs an owner or legal decision, and none
 | Account deletion | F4, F10; `users/deletion.py` | Child and parent deletion with a recent sign-in; photos block deletion until removed; speech best effort; Cognito user deleted by the client |
 | Speech and audio data (Polly) | 4.2 `SPOKEN_AUDIO`, F4, F6, F12 | Text-to-speech only, of approved text. No child audio is ever recorded or stored. Off unless `LAI_SPEECH_PROVIDER` is set |
 | Consent withdrawal | 4.1 principle 4, 4.2 "Effect of withdrawal" column | Nothing to withdraw on `main`. The nearest controls are the AI switch, adaptive play off, clearing AI history, photo deletion and child deletion |
-| Tenant isolation | 4.1 principle 3, section 7 step 4 | Every child route resolves the child through the signed-in parent (deny by default, 404). Swept across every route and method by `lai/apps/users/tests/test_route_isolation_sweep.py` (draft PR #494). Any consent route must follow the same pattern and join that sweep |
+| Tenant isolation | 4.1 principle 3, section 7 step 4 | Every child route resolves the child through the signed-in parent (deny by default, 404). Existing coverage: `test_tenant_isolation.py` and the per-feature cross-family tests. Once draft PR #494 merges, `lai/apps/users/tests/test_route_isolation_sweep.py` also sweeps every route and method. Any consent route must follow the same pattern and join that sweep |
 
 G9 stays **open**. This document turns on no consent feature and approves no text; only the owner
 and legal review can do either.
