@@ -31,7 +31,7 @@ from apps.game_sessions.models import AdventureSession, SessionKind
 from apps.game_sessions.serializers import ClosedSerializer
 from apps.users.scoping import ChildScopedAPIView
 
-from . import written_story
+from . import learning_profile, written_story
 from .director import next_learning_activity
 from .journey import learning_journey
 from .models import SkillProgress, StoryArtifact
@@ -65,7 +65,14 @@ class SkillProgressView(ChildScopedAPIView):
         rows = self.scoped(SkillProgress.objects.all()).order_by(
             "-last_practiced_at", "learning_objective_code"
         )
-        return Response({"skills": [skill_progress_body(row) for row in rows]})
+        return Response(
+            {
+                "skills": [skill_progress_body(row) for row in rows],
+                # N3: whether the parent allows adaptive play, so the client's variant selector
+                # serves its fixed level when it is off. The child's own setting (fails closed).
+                "adaptiveEnabled": learning_profile.adaptive_enabled(self.child),
+            }
+        )
 
 
 class SceneWrite(serializers.Serializer):
