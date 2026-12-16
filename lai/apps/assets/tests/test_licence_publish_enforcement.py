@@ -62,6 +62,8 @@ ORIGINAL = {
     "licenceStatus": "confirmed",
     "author": "Learning Adventure Island",
     "creationRecord": "Made in code for the project; no source file.",
+    # The ownership or rights record (owner decision 2026-12-15): a real archived file in tests.
+    "licenceEvidenceArchive": TEST_EVIDENCE_ARCHIVE,
 }
 
 FAMILIES = {
@@ -295,7 +297,7 @@ def test_the_admin_confirm_action_records_the_confirmation_for_a_confirmer_with_
     version.refresh_from_db()
     assert version.licence_confirmed_via == "admin_action"
     assert version.licence_confirmed_by_id == confirmer.pk
-    assert "evidenceSha256" not in version.licence_confirmation  # original: nothing archived
+    assert version.licence_confirmation["evidenceSha256"]  # original: its ownership record
     from django.contrib.admin.models import LogEntry
 
     assert LogEntry.objects.filter(object_id=str(version.pk), user=confirmer).exists()
@@ -714,6 +716,30 @@ def test_complete_third_party_evidence_publishes_in_every_family(storage, family
     assert services.publish_version(confirm(version)).status == VersionStatus.PUBLISHED
 
 
+def test_original_without_an_ownership_archive_is_refused_at_confirm(storage):
+    """Owner decision 2026-12-15 (LAI-13's review of #504): choosing `original` alone never
+    satisfies the evidence rule; an Admin-path `original` version needs its ownership or rights
+    record archived like any other."""
+    refusal = refused_confirm(upload(provenance=without(ORIGINAL, "licenceEvidenceArchive")))
+    assert refusal.code == "licence_evidence_required"
+    assert refusal.details["missing"] == ["licenceEvidenceArchive"]
+
+
+def test_original_without_an_ownership_archive_is_refused_at_publish_even_if_confirmed(storage):
+    version = upload(provenance=without(ORIGINAL, "licenceEvidenceArchive"))
+    record_test_confirmation(version)  # stands for a confirmation recorded before the rule
+    refusal = refused_publish(version)
+    assert refusal.code == "licence_evidence_required"
+    assert refusal.details["missing"] == ["licenceEvidenceArchive"]
+
+
+def test_original_with_an_archive_that_does_not_resolve_is_refused(storage):
+    record = {**ORIGINAL, "licenceEvidenceArchive": "docs/assets/licence-evidence/no-such.txt"}
+    refusal = refused_confirm(upload(provenance=record))
+    assert refusal.code == "licence_evidence_required"
+    assert refusal.details["missing"] == ["licenceEvidenceArchive"]
+
+
 @pytest.mark.parametrize("family", sorted(FAMILIES))
 def test_complete_original_evidence_publishes_in_every_family(storage, family):
     version = upload(f"o-{family}", ORIGINAL, family=family)
@@ -1013,8 +1039,10 @@ def test_lai09_h1_arbitrary_bytes_with_a_typed_pack_approval_are_not_confirmed(s
 
 
 def _code_pack_confirmation(version, **record):
-    """Rewrite an owner's confirmation as a code-pack one (as a forged or stale row would be)."""
-    version = confirm(version)
+    """Rewrite a confirmation as a code-pack one (as a forged or stale row would be). Written
+    straight to the row: the Admin path would refuse a fixture record with no ownership archive."""
+    record_test_confirmation(version)
+    version = AssetVersion.objects.get(pk=version.pk)
     AssetVersion.objects.filter(pk=version.pk).update(
         licence_confirmed_via="code_pack",
         licence_confirmation={**version.licence_confirmation, **record},

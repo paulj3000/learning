@@ -1061,7 +1061,11 @@ def test_a_permitted_confirmed_licence_publishes(storage, licence):
     profile(sand, "SURFACE")
     provenance = {"licenceId": licence, "licenceStatus": "confirmed"}
     if licence == "original":  # D-H1: who made it and the statement of how
-        provenance |= {"author": "LAI tests", "creationRecord": "made for the project"}
+        provenance |= {
+            "author": "LAI tests",
+            "creationRecord": "made for the project",
+            "licenceEvidenceArchive": CC0_EVIDENCE["licenceEvidenceArchive"],
+        }
     else:  # D-H1: the OD-7 evidence a third-party licence needs
         provenance = {**CC0_EVIDENCE, **provenance}
     version = put(sand, png(16, 16), extra_metadata={"provenance": provenance})

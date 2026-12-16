@@ -18,6 +18,9 @@ TEST_PROVENANCE = {
     "licenceStatus": "confirmed",
     "author": "Learning Adventure Island test suite",
     "creationRecord": "Generated in code by the test suite; no source file.",
+    # The ownership record an Admin-path `original` version needs (owner decision 2026-12-15): a
+    # real archived file stands in for it (test only; see `TEST_EVIDENCE_ARCHIVE`).
+    "licenceEvidenceArchive": "docs/assets/licence-evidence/kenney-castle-kit/License.txt",
 }
 #: A real archived licence file (`docs/assets/licence-evidence/`, listed in its README's hash
 #: table) for synthetic third-party provenance: the publish gate checks that the archive exists.

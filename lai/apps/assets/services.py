@@ -399,7 +399,9 @@ CONFIRM_LICENCE_PERMISSION = "assets.confirm_licence"
 _CONFIRMABLE = (VersionStatus.DRAFT, VersionStatus.VALIDATED)
 
 
-def _confirmable_locked(version: AssetVersion) -> tuple[ContentAsset, AssetVersion, str | None]:
+def _confirmable_locked(
+    version: AssetVersion, *, code_pack: bool = False
+) -> tuple[ContentAsset, AssetVersion, str | None]:
     """Lock and re-read; refuse a version or asset that cannot take a confirmation, or whose
     evidence is not complete and archived. Returns the asset, the version and the archive's
     SHA-256 (None for `original` work)."""
@@ -430,7 +432,7 @@ def _confirmable_locked(version: AssetVersion) -> tuple[ContentAsset, AssetVersi
             f"This version's licence cannot be confirmed ({reason}).",
             details={"reason": reason, "missing": []},
         )
-    problem = evidence_problem(record)
+    problem = evidence_problem(record, code_pack=code_pack)
     if problem is not None and problem[0] is not None:
         reason, text, missing, _digest = problem
         raise AssetActionRefused(
@@ -538,7 +540,7 @@ def _confirm_declared(version: AssetVersion, *, binding: dict) -> AssetVersion:
     from .models import LicenceConfirmationVia
 
     with transaction.atomic():
-        asset, version, digest = _confirmable_locked(version)
+        asset, version, digest = _confirmable_locked(version, code_pack=True)
         pack_id = declared_pack_for(asset.asset_id, (version.metadata or {}).get("provenance"))
         if pack_id is None or declared_approval(pack_id, asset.asset_id) is None:
             raise AssetActionRefused(
@@ -570,12 +572,15 @@ def carry_licence_confirmation(version: AssetVersion, source: AssetVersion) -> A
     copied unless the source's confirmation is valid for its own record and the derivative's
     record is identical; the copy names the source (`carriedFrom`). Code-only."""
     from .licence_audit import confirmation_problem
+    from .models import LicenceConfirmationVia
 
     source = AssetVersion.objects.select_related("asset").get(pk=source.pk)
     if confirmation_problem(source.asset.asset_id, source) is not None:
         return None
     with transaction.atomic():
-        _asset, version, digest = _confirmable_locked(version)
+        _asset, version, digest = _confirmable_locked(
+            version, code_pack=source.licence_confirmed_via == LicenceConfirmationVia.CODE_PACK
+        )
         if (version.metadata or {}).get("provenance") != (source.metadata or {}).get("provenance"):
             return None
         record = {

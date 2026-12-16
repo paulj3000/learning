@@ -12,7 +12,9 @@ Not merge-ready until full CI and an independent peer review. Not owner accepted
   - **Third-party licences** (`CC0-1.0`, `OFL-1.1`, `proprietary`): a confirmed, permitted
     licence plus every OD-7 field, with `licenceEvidenceArchive` resolving to an archived file. That is `sourceUrl`, `author`, `licenceId`, `obtainedOn` (a
     past ISO date) and `licenceEvidenceArchive`.
-  - **`original`** (made for the project): `author` and `creationRecord` (how it was made). An
+  - **`original`** (made for the project): `author`, `creationRecord` (how it was made) and a
+    resolving `licenceEvidenceArchive` holding the ownership or rights record. Only a code pack
+    bound to in-repository generator bytes (the environment fixture) needs no archive. An
     `obtainedOn` it records must still be valid.
   - **Every class** also needs a server-recorded licence confirmation (see "Review findings"
     below); typed `licenceStatus` and `ownerConfirmation` confirm nothing.
@@ -143,6 +145,14 @@ Not merge-ready until full CI and an independent peer review. Not owner accepted
   input reaches the pack path. Tests reproduce the probe for a fixture, a sound and a model asset
   (refused at confirm and publish), a forged or stale code-pack record at publish, and a model
   pack import from an unpinned source; mutation: removing the byte check fails 10 tests.
+- **LAI-13 re-review at `8afaf80b`, `original` evidenced nothing on record:** owner decision
+  2026-12-15 (relayed by LAI-13): choosing `original` must not by itself satisfy the evidence
+  rule. An Admin-path `original` version now needs a hash-checked `licenceEvidenceArchive` (the
+  ownership or rights record), at confirm and at publish (`licence_audit.publish_evidence_missing`
+  and `needs_archive`, `code_pack` parameter). A code-pack `original` (the environment fixture,
+  bound to its generator's bytes) keeps needing none. Tests: no archive refused at confirm and at
+  publish, an archive that does not resolve refused, complete evidence publishes in every family,
+  the fixture still publishes. Mutation: dropping the archive requirement fails 4 tests.
 - **LAI-11, the inert `--licence-confirmed` flag:** removed from
   `import_treasure_rush_environment` (and so `import_treasure_rush_palm_trees`) with its
   `--licence-confirmation` text and the `import_pack` / `ModelPack.provenance` plumbing;

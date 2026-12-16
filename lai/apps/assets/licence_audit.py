@@ -87,9 +87,13 @@ def evidence_missing(record: dict | None, as_of: datetime.date | None = None) ->
 
 
 #: D-H1 (owner decision, 2026-12-16): what complete evidence means for a version made for this
-#: project (`licenceId` `original`). It has no third-party source page or licence text to
-#: archive, so it needs who made it (`author`) and how it was made (`creationRecord`). An
-#: `obtainedOn` it does record must still be a past ISO date. Every other licence (third-party:
+#: project (`licenceId` `original`): who made it (`author`), how it was made (`creationRecord`)
+#: and, unless a pack declared in code confirms it (`code_pack`, bound to the generator's bytes),
+#: an archived record of ownership or usage rights (`licenceEvidenceArchive`: an assignment or
+#: commission, or a snapshot of the creating tool's commercial terms) that resolves like any
+#: other archive. Choosing `original` alone never satisfies the evidence rule (owner decision,
+#: 2026-12-15, relayed by LAI-13's review of #504). An `obtainedOn` it does record must still be
+#: a past ISO date. Every other licence (third-party:
 #: CC0-1.0, OFL-1.1, proprietary) needs all of `EVIDENCE_FIELDS` (OD-7) and an archive that
 #: resolves (`licence_evidence.archive_check`). None of these confirms anything: a typed
 #: `licenceStatus` or `ownerConfirmation` is a note, and only the server-recorded confirmation
@@ -107,15 +111,19 @@ UNCONFIRMED_REASONS = (
 )
 
 
-def publish_evidence_missing(record: dict | None, as_of: datetime.date | None = None) -> list[str]:
+def publish_evidence_missing(
+    record: dict | None, as_of: datetime.date | None = None, *, code_pack: bool = False
+) -> list[str]:
     """The provenance keys `record` lacks before its version may be published (D-H1). A
     third-party licence needs the OD-7 release evidence (`evidence_missing`); `original` needs
-    `ORIGINAL_EVIDENCE_FIELDS`, plus a valid `obtainedOn` when one is recorded. Licence
-    permission is `licence_id_reason`'s and confirmation `confirmation_problem`'s."""
+    `ORIGINAL_EVIDENCE_FIELDS` and, unless confirmed by a code pack (`code_pack`), the
+    `licenceEvidenceArchive` ownership record; plus a valid `obtainedOn` when one is recorded.
+    Licence permission is `licence_id_reason`'s and confirmation `confirmation_problem`'s."""
     record = record if isinstance(record, dict) else {}
     if str(record.get("licenceId") or "").strip() != ORIGINAL_LICENCE:
         return evidence_missing(record, as_of)
-    missing = [key for key in ORIGINAL_EVIDENCE_FIELDS if not str(record.get(key) or "").strip()]
+    required = ORIGINAL_EVIDENCE_FIELDS + (() if code_pack else ("licenceEvidenceArchive",))
+    missing = [key for key in required if not str(record.get(key) or "").strip()]
     if str(record.get("obtainedOn") or "").strip() and "obtainedOn" in evidence_missing(
         record, as_of
     ):
@@ -123,10 +131,11 @@ def publish_evidence_missing(record: dict | None, as_of: datetime.date | None = 
     return missing
 
 
-def needs_archive(record: dict | None) -> bool:
-    """A third-party licence keeps archived evidence; `original` work has none to keep."""
+def needs_archive(record: dict | None, *, code_pack: bool = False) -> bool:
+    """Every version needs a resolving archive, except `original` work confirmed by a pack
+    declared in code (`code_pack`), whose evidence is the reviewed generator bound to its bytes."""
     record = record if isinstance(record, dict) else {}
-    return str(record.get("licenceId") or "").strip() != ORIGINAL_LICENCE
+    return not (code_pack and str(record.get("licenceId") or "").strip() == ORIGINAL_LICENCE)
 
 
 def provenance_digest(record: dict | None) -> str:
@@ -309,14 +318,14 @@ LICENCE_ID_TEXT = {
 }
 
 
-def evidence_problem(record: dict | None, as_of=None, recorded_sha256=None):
+def evidence_problem(record: dict | None, as_of=None, recorded_sha256=None, *, code_pack=False):
     """`(reason, text, missing, sha256)` for incomplete evidence or an archive that does not
     resolve (`licence_evidence.archive_check`), or None. `sha256` is the archive's digest."""
-    missing = publish_evidence_missing(record, as_of)
+    missing = publish_evidence_missing(record, as_of, code_pack=code_pack)
     if missing:
         text = f"its licence evidence is incomplete (missing or invalid: {', '.join(missing)})"
         return EVIDENCE_REASON, text, missing, None
-    if not needs_archive(record):
+    if not needs_archive(record, code_pack=code_pack):
         return None
     archive = str((record or {}).get("licenceEvidenceArchive") or "")
     problem, digest = archive_check(archive, recorded_sha256)
@@ -341,8 +350,9 @@ def publish_problem(asset_id: str, version, as_of=None) -> tuple[str, str, list[
     unconfirmed = confirmation_problem(asset_id, version)
     if unconfirmed is not None:
         return unconfirmed, CONFIRMATION_TEXT[unconfirmed], publish_evidence_missing(record, as_of)
+    code_pack = getattr(version, "licence_confirmed_via", "") == LicenceConfirmationVia.CODE_PACK
     recorded = (getattr(version, "licence_confirmation", None) or {}).get("evidenceSha256")
-    problem = evidence_problem(record, as_of, recorded_sha256=recorded or None)
+    problem = evidence_problem(record, as_of, recorded_sha256=recorded or None, code_pack=code_pack)
     if problem is not None and problem[0] is not None:
         reason, text, missing, _digest = problem
         return reason, text, missing
