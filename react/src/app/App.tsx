@@ -9,17 +9,23 @@ import { AppRoutes } from './AppRoutes';
 import { AppErrorPage, ErrorBoundary } from './ErrorBoundary';
 import { AuthProvider } from '../features/auth/AuthContext';
 import { ChildAudioPreferencesSync } from '../audio/preferences';
+import { ChildSessionProvider } from '../features/child-auth/ChildSessionContext';
 import { DjangoAccountProvider } from '../features/auth/DjangoAccountContext';
 
-/** Everything under the router: unchanged from the `BrowserRouter` days. */
+/**
+ * Everything under the router: unchanged from the `BrowserRouter` days, plus the child's own
+ * sign-in session (ADR-075), which the audio preferences and the routes' guards read.
+ */
 function AppRoot() {
   return (
     <>
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
-      <ChildAudioPreferencesSync />
-      <AppRoutes />
+      <ChildSessionProvider>
+        <ChildAudioPreferencesSync />
+        <AppRoutes />
+      </ChildSessionProvider>
     </>
   );
 }

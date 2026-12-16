@@ -43,9 +43,13 @@ export interface Parent {
 }
 
 /** A synthetic Cognito parent: access and ID tokens signed by the local e2e key. */
-export function mintParent(label: string, options: { groups?: string[] } = {}): Parent {
+export function mintParent(
+  label: string,
+  options: { groups?: string[]; sub?: string } = {},
+): Parent {
   const state = e2eState();
-  const sub = `e2e-${label}-${randomUUID()}`;
+  // `sub` re-mints tokens for an existing parent (a fresh sign-in, so a new `auth_time`).
+  const sub = options.sub ?? `e2e-${label}-${randomUUID()}`;
   const username = sub;
   const email = `${label}@example.invalid`;
   const now = Math.floor(Date.now() / 1000);
