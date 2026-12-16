@@ -33,7 +33,7 @@ from apps.catalog.models import Adventure, World
 from apps.game_sessions.models import AdventureSession, SessionKind, SessionStatus
 from apps.progression.services import world_change_keys
 
-from . import ale_levels, mastery
+from . import ale_levels, learning_profile, mastery
 from .models import SkillProgress, SkillStatus
 
 # ALE's one mapping (`ale_levels`, ADR-NNN); mirrored by `react/src/features/director/types.ts`
@@ -268,14 +268,20 @@ def next_learning_activity(child, *, now: datetime | None = None) -> dict:
     completed = {slug for slug, status in sessions if status == SessionStatus.COMPLETED}
     recent = [slug for slug, _ in sessions]
 
-    skill_ids = skills_for_age_band(child.age_band)
-    counts_by_skill = {
-        row.learning_objective_code: mastery.counts_of(row)
-        for row in SkillProgress.objects.for_child(child).filter(
-            learning_objective_code__in=skill_ids
-        )
-    }
-    needs = need_weights(mastery_summaries(skill_ids, counts_by_skill, now_iso))
+    if learning_profile.adaptive_enabled(child):
+        skill_ids = skills_for_age_band(child.age_band)
+        counts_by_skill = {
+            row.learning_objective_code: mastery.counts_of(row)
+            for row in SkillProgress.objects.for_child(child).filter(
+                learning_objective_code__in=skill_ids
+            )
+        }
+        needs = need_weights(mastery_summaries(skill_ids, counts_by_skill, now_iso))
+    else:
+        # N3 (owner decision 2026-12-16): the parent turned adaptive play off, so no skill
+        # evidence is read and no suggestion is weighted by it. The ranking is the fixed,
+        # deterministic one a child with no practice gets (play history still applies).
+        needs = {}
     ranking = rank(candidate_adventures(child.age_band, change_keys), needs, completed, recent)
     return {
         "suggestions": [

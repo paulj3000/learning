@@ -27,7 +27,7 @@ from dataclasses import dataclass
 
 from django.utils import timezone
 
-from apps.education import ale_levels, mastery
+from apps.education import ale_levels, learning_profile, mastery
 from apps.education.models import SkillProgress, SkillStatus
 
 from .taxonomy import Difficulty
@@ -61,9 +61,15 @@ def skill_statuses(child, skill_codes, *, now=None) -> dict[str, str]:
     A skill with no progress row is INTRODUCED: an absence of evidence aims at the easiest
     questions rather than inventing an assessment. Prerequisites are not consulted; a chest's
     pool has already chosen the skill, and the status only sets difficulty within it.
+
+    N3 (owner decision 2026-12-16): when the parent has turned adaptive play off
+    (`LearningPreferences.adaptive_enabled`, fails closed), no evidence is read and every skill
+    reads as INTRODUCED, exactly as for a child with no evidence: fixed and deterministic.
     """
     now_iso = (now or timezone.now()).isoformat()
     codes = sorted({code for code in skill_codes if code})
+    if not learning_profile.adaptive_enabled(child):
+        return {code: str(SkillStatus.INTRODUCED) for code in codes}
     rows = {
         row.learning_objective_code: row
         for row in SkillProgress.objects.for_child(child).filter(learning_objective_code__in=codes)
