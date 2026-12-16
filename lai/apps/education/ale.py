@@ -41,12 +41,15 @@ free text.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 
 from django.conf import settings
 from django.db import DatabaseError
 from django.utils import timezone
+
+from apps.adventures import engine as step_engine
 
 from . import ale_levels, director, learning_profile, mastery
 from .models import SkillEvidence, SkillProgress, SkillStatus
@@ -358,6 +361,111 @@ def state_body(skills: list[dict]) -> dict:
 
 def without_recommendation(body: dict) -> dict:
     return {k: v for k, v in body.items() if k != "recommendation"}
+
+
+# --- the lai.mechanic-outcome v0 record (nge.v0 §5.3), read only ------------------------------
+
+OUTCOME_CONTRACT, OUTCOME_VERSION = "lai.mechanic-outcome", 0
+OUTCOME_KEYS = frozenset(
+    {
+        "contract",
+        "version",
+        "mechanicId",
+        "mechanicVersion",
+        "outcome",
+        "skillCodes",
+        "supportLevel",
+        "attemptRef",
+        "occurredAt",
+    }
+)
+#: A graded outcome (the step engine's values, which EML reports) -> the evidence result it is.
+OUTCOME_RESULTS = {
+    step_engine.CORRECT: "CORRECT",
+    step_engine.INCORRECT: "INCORRECT",
+    step_engine.PARTIAL: "PARTIAL",
+    step_engine.NOT_APPLICABLE: "NOT_APPLICABLE",
+}
+#: The step engine's hint ceiling, the same one EML reports against.
+MAX_SUPPORT_LEVEL = step_engine.MAX_HINT_LEVEL
+_SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+_SKILL_CODE = re.compile(r"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$")
+_MECHANIC_ID = re.compile(r"^[a-z]+:[A-Za-z0-9_-]+$")
+_ATTEMPT_REF = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+class InvalidOutcome(ValueError):
+    """A record that is not a `lai.mechanic-outcome` v0 server record. The message names the
+    field only, never its value (a value could be free text)."""
+
+
+def read_outcome(record: object, *, known: Iterable[str] | None = None) -> dict:
+    """Read one `lai.mechanic-outcome` v0 record, as EML builds it after the server grades.
+
+    Read only: it writes nothing and reads no child data (the record carries none). It checks
+    the record is exactly the v0 shape, then returns the evidence it stands for, one entry per
+    skill code: `{mechanicId, attemptRef, observedAt, evidence: [{objective, result,
+    supportLevel}], unresolved}`. With `known` (catalog objective codes, `catalog_codes()`), a
+    code outside it is listed in `unresolved` instead of `evidence`, never guessed. Writing the
+    evidence stays with the evidence services."""
+    if not isinstance(record, Mapping):
+        raise InvalidOutcome("record")
+    if set(record) != OUTCOME_KEYS:
+        raise InvalidOutcome("keys")
+    if record["contract"] != OUTCOME_CONTRACT:
+        raise InvalidOutcome("contract")
+    version = record["version"]
+    if isinstance(version, bool) or version != OUTCOME_VERSION:
+        raise InvalidOutcome("version")
+    mechanic_id = record["mechanicId"]
+    if not isinstance(mechanic_id, str) or not _MECHANIC_ID.match(mechanic_id):
+        raise InvalidOutcome("mechanicId")
+    if not isinstance(record["mechanicVersion"], str) or not _SEMVER.match(
+        record["mechanicVersion"]
+    ):
+        raise InvalidOutcome("mechanicVersion")
+    outcome = record["outcome"]
+    if not isinstance(outcome, str) or outcome not in OUTCOME_RESULTS:
+        raise InvalidOutcome("outcome")
+    codes = record["skillCodes"]
+    if not isinstance(codes, list) or not all(
+        isinstance(c, str) and _SKILL_CODE.match(c) for c in codes
+    ):
+        raise InvalidOutcome("skillCodes")
+    support = record["supportLevel"]
+    if isinstance(support, bool) or not isinstance(support, int):
+        raise InvalidOutcome("supportLevel")
+    if not 0 <= support <= MAX_SUPPORT_LEVEL:
+        raise InvalidOutcome("supportLevel")
+    attempt = record["attemptRef"]
+    if not isinstance(attempt, str) or not _ATTEMPT_REF.match(attempt):
+        raise InvalidOutcome("attemptRef")
+    observed = _aware(record["occurredAt"])
+    allowed = None if known is None else frozenset(known)
+    codes = list(dict.fromkeys(codes))
+    kept = [c for c in codes if allowed is None or c in allowed]
+    return {
+        "mechanicId": mechanic_id,
+        "attemptRef": attempt,
+        "observedAt": observed.isoformat().replace("+00:00", "Z"),
+        "evidence": [
+            {"objective": code, "result": OUTCOME_RESULTS[outcome], "supportLevel": support}
+            for code in kept
+        ],
+        "unresolved": [c for c in codes if c not in kept],
+    }
+
+
+def _aware(value: object) -> datetime:
+    if not isinstance(value, str):
+        raise InvalidOutcome("occurredAt")
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        raise InvalidOutcome("occurredAt") from None
+    if moment.tzinfo is None:
+        raise InvalidOutcome("occurredAt")
+    return moment.astimezone(UTC)
 
 
 # --- the real port ----------------------------------------------------------------------------

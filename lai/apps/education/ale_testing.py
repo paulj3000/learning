@@ -55,6 +55,23 @@ class FakeAle:
     def set_adaptive(self, child, enabled: bool) -> None:
         self._adaptive[child.pk] = enabled
 
+    def record_outcome(self, child, record, *, realm: str | None = None) -> dict:
+        """Feed one `lai.mechanic-outcome` v0 record, read by the real `ale.read_outcome`, as
+        the evidence it stands for (codes outside the catalog are left out). Returns the
+        reading. In memory only."""
+        reading = ale.read_outcome(record, known=self.catalog)
+        at = datetime.fromisoformat(reading["observedAt"])
+        for entry in reading["evidence"]:
+            self.answer(
+                child,
+                entry["objective"],
+                entry["result"],
+                entry["supportLevel"],
+                realm=realm,
+                at=at,
+            )
+        return reading
+
     def answer(self, child, code: str, result: str, support: int = 0, *, realm=None, at=None):
         """Record one server-graded answer (`result`: CORRECT, INCORRECT or PARTIAL)."""
         answers = self._answers[child.pk]
