@@ -392,8 +392,26 @@ The ultimate objective is to deliver eight coordinated, centralized core systems
 ## Manager notes (not part of the directive)
 
 - **Development baseline:** `main` `f0b9f4a5`.
-- **Owner QA baseline:** last recorded as `5d1653fa` (`docs/engineering/integration/cross-engine-contracts.md`). Main has since advanced through `b7215aa9` and `04b20084` to `f0b9f4a5`. The owner has been asked to confirm the current baseline.
-- **Conflict reported to the owner (section 7, jumping).** The directive says the gameplay standards require adventures to introduce jumping. CLAUDE.md and `docs/adventures/` say jumping is an optional shared capability: Storykeeper Castle and the Storybook adventures do not need it, and where it is used there must be an accessible non-jump route. Until the owner rules, EML supports the jumping integrations and keeps the non-jump route.
+- **Owner QA baseline (owner decision, 2026-12-16):**
+  - The target is `main` `f0b9f4a5`. All required CI checks passed on it: Typecheck, lint, unit
+    test, build; Python, Django, PostgreSQL; End-to-end tests; Django tests and checks. Deploy
+    jobs were skipped.
+  - The owner updates their own QA environment and records the commit actually checked out
+    before Owner QA starts.
+  - Agents never touch the owner's QA checkout or database. All four initiatives stay isolated
+    from this baseline.
+- **Jumping (owner decision, 2026-12-16; this replaces the section 7 sentence "the requirement
+  that adventures introduce jumping"):**
+  - Jumping is a standardized capability, not mandatory in every adventure.
+  - Appropriate platforming and exploration adventures should introduce or include it.
+  - Educational, storytelling, reading and other non-platforming adventures need not.
+  - Where jumping is used, an accessible alternative route or interaction is provided. Movement
+    difficulty never blocks an educational objective.
+  - Storykeeper Castle and the Storybook adventures are not changed only to add it.
+  - EML supports reusable jumping-based challenges and non-jumping alternatives.
+  - All jumping uses the centralized Game Engine.
+  - Recorded in `docs/adventures/jumping-standard.md`, `docs/adventures/adventure-standard.md`
+    and `CLAUDE.md`.
 - **Existing owner decisions that still bind:**
   - D-AI-2: both adaptive selectors stay for the initial release.
   - #497: the Learning Journey is informational only, with no cross-age-band locks and no change to mastery.
