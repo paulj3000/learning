@@ -1,5 +1,5 @@
 {
-  "description": "Golden vectors for the ALE port, contract ale.v0 (NGE contract v0 section 5.1). Shared by the real port lai/apps/education/ale.py and the fake lai/apps/education/ale_testing.FakeAle; both are checked by lai/apps/education/tests/test_ale_contract.py. Answers are server-graded results, oldest first, one minute apart, ending two hours before now. `mechanics` is what the EML port resolves each mechanic id to. `expect` is a subset: only the listed keys and skills are compared. Change only together with docs/ai/ADAPTIVE_LEARNING_ENGINE.md.",
+  "description": "Golden vectors for the ALE port, contract ale.v0 (NGE contract v0 section 5.1). Shared by the real port lai/apps/education/ale.py and the fake lai/apps/education/ale_testing.FakeAle; both are checked by lai/apps/education/tests/test_ale_contract.py. Answers are server-graded results, oldest first, one minute apart, ending two hours before now. `mechanics` is what the EML port resolves each mechanic id to. Every code under `subjects` is a catalog LearningObjective (codes outside the catalog and the curriculum are unknown). `expect` is a subset: only the listed keys and skills are compared. Change only together with docs/ai/ADAPTIVE_LEARNING_ENGINE.md.",
   "contract": "ale.v0",
   "now": "2026-12-16T12:00:00+00:00",
   "cases": [
@@ -7,8 +7,19 @@
       "name": "the flag off answers the authored fallback and reads nothing",
       "flag": false,
       "ageBand": "PATHFINDER",
-      "answers": [["counting-sets", "INCORRECT", 0]],
-      "request": {"objectives": ["patterns", "counting-sets"]},
+      "answers": [
+        [
+          "counting-sets",
+          "INCORRECT",
+          0
+        ]
+      ],
+      "request": {
+        "objectives": [
+          "patterns",
+          "counting-sets"
+        ]
+      },
       "expect": {
         "contract": "ale.v0",
         "source": "FALLBACK",
@@ -16,28 +27,53 @@
         "adaptiveEnabled": null,
         "skills": {},
         "gaps": [],
-        "recommendation": {"objective": "patterns", "difficulty": "EASY", "startingHintLevel": 0, "reasons": []}
+        "recommendation": {
+          "objective": "patterns",
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": []
+        }
       }
     },
     {
       "name": "the parent's adaptive switch off answers the authored fallback",
       "adaptiveEnabled": false,
       "ageBand": "PATHFINDER",
-      "answers": [["counting-sets", "INCORRECT", 0]],
-      "request": {"objectives": ["counting-sets"]},
+      "answers": [
+        [
+          "counting-sets",
+          "INCORRECT",
+          0
+        ]
+      ],
+      "request": {
+        "objectives": [
+          "counting-sets"
+        ]
+      },
       "expect": {
         "source": "FALLBACK",
         "reason": "ADAPTIVE_OFF",
         "adaptiveEnabled": false,
         "gaps": [],
-        "recommendation": {"objective": "counting-sets", "difficulty": "EASY", "startingHintLevel": 0, "reasons": []}
+        "recommendation": {
+          "objective": "counting-sets",
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": []
+        }
       }
     },
     {
       "name": "a new child: an unlocked skill, never a locked one",
       "ageBand": "PATHFINDER",
       "answers": [],
-      "request": {"objectives": ["addition-within-ten", "counting-sets"]},
+      "request": {
+        "objectives": [
+          "addition-within-ten",
+          "counting-sets"
+        ]
+      },
       "expect": {
         "contract": "ale.v0",
         "source": "ENGINE",
@@ -45,83 +81,229 @@
         "adaptiveEnabled": true,
         "gaps": [],
         "skills": {
-          "counting-sets": {"status": "INTRODUCED", "understanding": "EMERGING", "recentSupport": "NONE", "prerequisites": []},
-          "addition-within-ten": {"status": "LOCKED", "prerequisites": ["counting-sets"]}
+          "counting-sets": {
+            "status": "INTRODUCED",
+            "understanding": "EMERGING",
+            "recentSupport": "NONE",
+            "prerequisites": []
+          },
+          "addition-within-ten": {
+            "status": "LOCKED",
+            "prerequisites": [
+              "counting-sets"
+            ]
+          }
         },
-        "recommendation": {"objective": "counting-sets", "difficulty": "EASY", "startingHintLevel": 0, "reasons": ["NEEDS_PRACTICE"]}
+        "recommendation": {
+          "objective": "counting-sets",
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": [
+            "NEEDS_PRACTICE"
+          ]
+        }
       }
     },
     {
       "name": "only locked objectives offered: no candidate",
       "ageBand": "PATHFINDER",
       "answers": [],
-      "request": {"objectives": ["addition-within-ten", "subtraction-within-ten"]},
+      "request": {
+        "objectives": [
+          "addition-within-ten",
+          "subtraction-within-ten"
+        ]
+      },
       "expect": {
-        "recommendation": {"objective": null, "difficulty": "EASY", "startingHintLevel": 0, "reasons": ["NO_CANDIDATE"]}
+        "recommendation": {
+          "objective": null,
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": [
+            "NO_CANDIDATE"
+          ]
+        }
       }
     },
     {
       "name": "the band decides the skills",
       "ageBand": "SPROUT",
       "answers": [],
-      "request": {"objectives": ["comparing-lengths", "observation"]},
+      "request": {
+        "objectives": [
+          "comparing-lengths",
+          "observation"
+        ]
+      },
       "expect": {
-        "skillCodes": ["counting-sets", "observation", "classification", "cause-and-effect", "animal-science"],
-        "recommendation": {"objective": "observation", "difficulty": "EASY", "startingHintLevel": 0, "reasons": ["NEEDS_PRACTICE"]}
+        "skillCodes": [
+          "counting-sets",
+          "observation",
+          "classification",
+          "cause-and-effect",
+          "animal-science"
+        ],
+        "recommendation": {
+          "objective": "observation",
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": [
+            "NEEDS_PRACTICE"
+          ]
+        }
       }
     },
     {
       "name": "three misses in a row: a gap, one rung easier, a hint first",
       "ageBand": "PATHFINDER",
       "answers": [
-        ["counting-sets", "CORRECT", 0],
-        ["counting-sets", "INCORRECT", 0],
-        ["counting-sets", "INCORRECT", 1],
-        ["counting-sets", "PARTIAL", 0]
+        [
+          "counting-sets",
+          "CORRECT",
+          0
+        ],
+        [
+          "counting-sets",
+          "INCORRECT",
+          0
+        ],
+        [
+          "counting-sets",
+          "INCORRECT",
+          1
+        ],
+        [
+          "counting-sets",
+          "PARTIAL",
+          0
+        ]
       ],
-      "request": {"objectives": ["counting-sets"]},
+      "request": {
+        "objectives": [
+          "counting-sets"
+        ]
+      },
       "expect": {
-        "gaps": ["counting-sets"],
+        "gaps": [
+          "counting-sets"
+        ],
         "skills": {
           "counting-sets": {
             "status": "DEVELOPING",
             "repeatedMistake": true,
             "recentSupport": "MIXED",
             "understanding": "EMERGING",
-            "history": {"independent": 1, "supported": 0, "missed": 3}
+            "history": {
+              "independent": 1,
+              "supported": 0,
+              "missed": 3
+            }
           }
         },
-        "recommendation": {"objective": "counting-sets", "difficulty": "EASY", "startingHintLevel": 1, "reasons": ["REPEATED_MISTAKE"]}
+        "recommendation": {
+          "objective": "counting-sets",
+          "difficulty": "EASY",
+          "startingHintLevel": 1,
+          "reasons": [
+            "REPEATED_MISTAKE"
+          ]
+        }
       }
     },
     {
       "name": "a supported success ends the run, and the next start is unaided",
       "ageBand": "PATHFINDER",
       "answers": [
-        ["counting-sets", "INCORRECT", 0],
-        ["counting-sets", "INCORRECT", 0],
-        ["counting-sets", "INCORRECT", 0],
-        ["counting-sets", "CORRECT", 1]
+        [
+          "counting-sets",
+          "INCORRECT",
+          0
+        ],
+        [
+          "counting-sets",
+          "INCORRECT",
+          0
+        ],
+        [
+          "counting-sets",
+          "INCORRECT",
+          0
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          1
+        ]
       ],
-      "request": {"objectives": ["counting-sets"]},
+      "request": {
+        "objectives": [
+          "counting-sets"
+        ]
+      },
       "expect": {
-        "skills": {"counting-sets": {"repeatedMistake": false, "recentSupport": "NEEDED_HINTS", "errorPattern": "STALLED"}},
-        "gaps": ["counting-sets"],
-        "recommendation": {"objective": "counting-sets", "difficulty": "EASY", "startingHintLevel": 1, "reasons": ["NEEDS_PRACTICE"]}
+        "skills": {
+          "counting-sets": {
+            "repeatedMistake": false,
+            "recentSupport": "NEEDED_HINTS",
+            "errorPattern": "STALLED"
+          }
+        },
+        "gaps": [
+          "counting-sets"
+        ],
+        "recommendation": {
+          "objective": "counting-sets",
+          "difficulty": "EASY",
+          "startingHintLevel": 1,
+          "reasons": [
+            "NEEDS_PRACTICE"
+          ]
+        }
       }
     },
     {
       "name": "independent mastery is secure, aims hard and unlocks the next skill",
       "ageBand": "PATHFINDER",
-      "subjects": {"counting-sets": "math"},
+      "subjects": {
+        "counting-sets": "math"
+      },
       "answers": [
-        ["counting-sets", "CORRECT", 0, "pips-treasure"],
-        ["counting-sets", "CORRECT", 0, "pips-treasure"],
-        ["counting-sets", "CORRECT", 0, "wonderwild-hive"],
-        ["counting-sets", "CORRECT", 0, "wonderwild-hive"],
-        ["counting-sets", "CORRECT", 0, "wonderwild-hive"]
+        [
+          "counting-sets",
+          "CORRECT",
+          0,
+          "pips-treasure"
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          0,
+          "pips-treasure"
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          0,
+          "wonderwild-hive"
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          0,
+          "wonderwild-hive"
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          0,
+          "wonderwild-hive"
+        ]
       ],
-      "request": {"objectives": ["counting-sets"]},
+      "request": {
+        "objectives": [
+          "counting-sets"
+        ]
+      },
       "expect": {
         "gaps": [],
         "skills": {
@@ -129,37 +311,235 @@
             "status": "MASTERED",
             "understanding": "SECURE",
             "subject": "math",
-            "realms": ["pips-treasure", "wonderwild-hive"],
-            "history": {"independent": 5, "supported": 0, "missed": 0}
+            "realms": [
+              "pips-treasure",
+              "wonderwild-hive"
+            ],
+            "history": {
+              "independent": 5,
+              "supported": 0,
+              "missed": 0
+            }
           },
-          "addition-within-ten": {"status": "INTRODUCED", "subject": null}
+          "addition-within-ten": {
+            "status": "INTRODUCED",
+            "subject": null
+          }
         },
-        "recommendation": {"objective": "counting-sets", "difficulty": "HARD", "startingHintLevel": 0, "reasons": ["KEEP_PRACTISING"]}
+        "recommendation": {
+          "objective": "counting-sets",
+          "difficulty": "HARD",
+          "startingHintLevel": 0,
+          "reasons": [
+            "KEEP_PRACTISING"
+          ]
+        }
       }
     },
     {
       "name": "an offered mechanic contributes its skills",
       "ageBand": "PATHFINDER",
-      "mechanics": {"puzzle:ORDER_SEQUENCE": ["patterns"]},
+      "mechanics": {
+        "puzzle:ORDER_SEQUENCE": [
+          "patterns"
+        ]
+      },
       "answers": [
-        ["counting-sets", "CORRECT", 0],
-        ["counting-sets", "CORRECT", 0],
-        ["counting-sets", "CORRECT", 0]
+        [
+          "counting-sets",
+          "CORRECT",
+          0
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          0
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          0
+        ]
       ],
-      "request": {"objectives": ["counting-sets"], "mechanics": ["puzzle:ORDER_SEQUENCE"]},
+      "request": {
+        "objectives": [
+          "counting-sets"
+        ],
+        "mechanics": [
+          "puzzle:ORDER_SEQUENCE"
+        ]
+      },
       "expect": {
-        "skills": {"counting-sets": {"status": "PROFICIENT"}, "patterns": {"status": "INTRODUCED"}},
-        "recommendation": {"objective": "patterns", "difficulty": "EASY", "startingHintLevel": 0, "reasons": ["NEEDS_PRACTICE", "VIA_MECHANIC"]}
+        "skills": {
+          "counting-sets": {
+            "status": "PROFICIENT"
+          },
+          "patterns": {
+            "status": "INTRODUCED"
+          }
+        },
+        "recommendation": {
+          "objective": "patterns",
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": [
+            "NEEDS_PRACTICE",
+            "VIA_MECHANIC"
+          ]
+        }
       }
     },
     {
       "name": "mechanics that name no known skill are reported, never guessed",
       "ageBand": "PATHFINDER",
-      "mechanics": {"puzzle:CHOOSE_ANSWER": ["math"]},
+      "mechanics": {
+        "puzzle:CHOOSE_ANSWER": [
+          "math"
+        ]
+      },
       "answers": [],
-      "request": {"mechanics": ["puzzle:CHOOSE_ANSWER", "puzzle:NO_SUCH"]},
+      "request": {
+        "mechanics": [
+          "puzzle:CHOOSE_ANSWER",
+          "puzzle:NO_SUCH"
+        ]
+      },
       "expect": {
-        "recommendation": {"objective": null, "difficulty": "EASY", "startingHintLevel": 0, "reasons": ["NO_CANDIDATE", "MECHANICS_UNRESOLVED"]}
+        "recommendation": {
+          "objective": null,
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": [
+            "NO_CANDIDATE",
+            "MECHANICS_UNRESOLVED"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a mechanic naming a catalog objective outside the curriculum resolves",
+      "ageBand": "PATHFINDER",
+      "subjects": {
+        "sequencing": "math"
+      },
+      "mechanics": {
+        "puzzle:ORDER_SEQUENCE": [
+          "sequencing"
+        ]
+      },
+      "answers": [],
+      "request": {
+        "mechanics": [
+          "puzzle:ORDER_SEQUENCE"
+        ]
+      },
+      "expect": {
+        "skills": {
+          "sequencing": {
+            "status": "INTRODUCED",
+            "prerequisites": [],
+            "subject": "math"
+          }
+        },
+        "recommendation": {
+          "objective": "sequencing",
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": [
+            "NEEDS_PRACTICE",
+            "VIA_MECHANIC"
+          ]
+        }
+      }
+    },
+    {
+      "name": "practice on a catalog objective outside the curriculum is tracked",
+      "ageBand": "PATHFINDER",
+      "subjects": {
+        "sequencing": "math"
+      },
+      "answers": [
+        [
+          "sequencing",
+          "INCORRECT",
+          0,
+          "north-pole"
+        ],
+        [
+          "sequencing",
+          "INCORRECT",
+          0,
+          "north-pole"
+        ],
+        [
+          "sequencing",
+          "INCORRECT",
+          0,
+          "firepeak"
+        ]
+      ],
+      "request": {
+        "objectives": [
+          "sequencing"
+        ]
+      },
+      "expect": {
+        "gaps": [
+          "sequencing"
+        ],
+        "skills": {
+          "sequencing": {
+            "repeatedMistake": true,
+            "errorPattern": "STALLED",
+            "realms": [
+              "firepeak",
+              "north-pole"
+            ],
+            "understanding": "EMERGING"
+          }
+        },
+        "recommendation": {
+          "objective": "sequencing",
+          "difficulty": "EASY",
+          "startingHintLevel": 1,
+          "reasons": [
+            "REPEATED_MISTAKE"
+          ]
+        }
+      }
+    },
+    {
+      "name": "evidence under a code outside the catalog is ignored, never guessed",
+      "ageBand": "SPROUT",
+      "answers": [
+        [
+          "math.add.within-10",
+          "INCORRECT",
+          0
+        ]
+      ],
+      "request": {
+        "objectives": [
+          "math.add.within-10"
+        ]
+      },
+      "expect": {
+        "gaps": [],
+        "skillCodes": [
+          "counting-sets",
+          "observation",
+          "classification",
+          "cause-and-effect",
+          "animal-science"
+        ],
+        "recommendation": {
+          "objective": null,
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": [
+            "NO_CANDIDATE"
+          ]
+        }
       }
     }
   ]

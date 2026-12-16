@@ -64,16 +64,19 @@ Returns `{contract, source, reason, adaptiveEnabled, skills, gaps}`. There is on
 preferred order. The result is the learner state plus
 `recommendation: {objective, difficulty, startingHintLevel, reasons}`.
 
-- **Candidates:** the offered objectives, plus the curriculum skill codes of each offered mechanic,
-  read through the EML v0 port (`apps.regions.mechanics.definition(id).skill_codes`, contract
-  §5.3).
-  - Every skill code is a curriculum objective code (contract §5.1).
-  - A code that is not a curriculum skill, an unknown mechanic, or an EML port that is off or
-    absent contributes nothing, and the reason is `MECHANICS_UNRESOLVED`. ALE never guesses.
-  - **Probed against #530 at `b80a48eb`:** 6 of 8 registered mechanics resolve. `puzzle:ORDER_SEQUENCE`
-    and `step:ordering` name `sequencing`, which region puzzle content uses as an objective code
-    but `content/exported/curriculum.json` does not list. This is an open vocabulary question
-    for LAI-14.
+- **Known objective codes** (contract §5.1): the catalog's `LearningObjective` codes, which are the
+  codes evidence is written under, plus the curriculum's skills.
+  - Curriculum skills keep their age bands: one outside the child's band is never added.
+  - Any other catalog objective the child has practised, or a caller offers, gets its own entry.
+    The catalog records no prerequisites for it, so its status is the mastery rule on the child's
+    own counters, with review decay.
+  - Evidence under a code outside the catalog is ignored, never guessed.
+- **Candidates:** the offered objectives, plus the objective codes of each offered mechanic, read
+  through the EML v0 port (`apps.regions.mechanics.definition(id).skill_codes`, contract §5.3).
+  An unknown mechanic, an EML port that is off or absent, or a code outside the catalog
+  contributes nothing, and the reason is `MECHANICS_UNRESOLVED`.
+  - **Probed locally against #530 at `b80a48eb`,** with the 33 exported catalog codes loaded:
+    8 of 8 registered mechanics resolve.
 - **Objective:** among the in-band candidates that are not `LOCKED`, the one with the highest need
   weight (`director.need_weights`). A repeated mistake wins a tie, and after that the caller's
   order decides.

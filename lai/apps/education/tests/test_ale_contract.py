@@ -52,6 +52,24 @@ def check(case, result):
             assert skills[code][key] == value, (code, key)
 
 
+def check_state(case, state):
+    """`learner_state` has no request: an objective that is only offered is not in it, but every
+    practised catalog objective is."""
+    assert "recommendation" not in state
+    present = {s["objective"] for s in state["skills"]}
+    expect = {k: v for k, v in case["expect"].items() if k != "recommendation"}
+    if "skills" in expect and expect["skills"]:
+        kept = {c: f for c, f in expect["skills"].items() if c in present}
+        if kept:
+            expect["skills"] = kept
+        else:
+            del expect["skills"]
+    check({"expect": expect}, state)
+    known = set(case.get("subjects") or {}) | ale.CURRICULUM
+    if state["source"] == "ENGINE":
+        assert {_unpack(row)[0] for row in case["answers"]} & known <= present
+
+
 def test_the_vectors_cover_every_reason_and_both_sources():
     reasons = set()
     sources = set()
@@ -81,8 +99,7 @@ def test_the_fake_answers_every_vector(case):
         fake.answer(child, code, result, support, realm=realm, at=at)
     check(case, fake.recommend(child, case["request"], now=NOW))
     state = fake.learner_state(child, now=NOW)
-    assert "recommendation" not in state
-    check({"expect": {k: v for k, v in case["expect"].items() if k != "recommendation"}}, state)
+    check_state(case, state)
 
 
 @pytest.mark.postgres
@@ -140,5 +157,4 @@ def test_the_real_port_answers_every_vector(case, settings):
 
     check(case, ale.recommend(child, case["request"], now=NOW, mechanic_resolver=resolver))
     state = ale.learner_state(child, now=NOW)
-    assert "recommendation" not in state
-    check({"expect": {k: v for k, v in case["expect"].items() if k != "recommendation"}}, state)
+    check_state(case, state)

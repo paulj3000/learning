@@ -149,11 +149,24 @@ def build_skills(
     realms: Mapping[str, Iterable[str]],
     subjects: Mapping[str, str],
     now_iso: str,
+    extra: Sequence[str] = (),
 ) -> list[dict]:
-    """The `ale.v0` skill list for a band from already-scoped inputs. Pure."""
+    """The `ale.v0` skill list from already-scoped inputs. Pure.
+
+    First the band's curriculum skills, in curriculum order, with prerequisites (the director's
+    rules). Then every other catalog objective in `extra` (practised or offered), in that order:
+    the catalog records no prerequisites for them, so their status is the mastery rule on the
+    child's own counters with review decay, as Question Studio reads a skill."""
     codes = director.skills_for_age_band(age_band)
+    statuses = list(director.mastery_summaries(codes, dict(counts), now_iso))
+    for code in dict.fromkeys(extra):
+        if code in codes:
+            continue
+        c = counts.get(code) or mastery.ZERO_COUNTS
+        raw = mastery.compute_skill_status(c, True)
+        statuses.append((code, str(mastery.apply_review_decay(raw, c["lastPracticedAt"], now_iso))))
     skills = []
-    for code, status in director.mastery_summaries(codes, dict(counts), now_iso):
+    for code, status in statuses:
         recent = list(results.get(code, ()))[:RECENT_EVIDENCE]
         support = recent_support(recent)
         mistake = repeated_mistake(recent)
@@ -232,6 +245,16 @@ def normalize_request(request) -> tuple[list[str], list[str]]:
     return clean(request.get("objectives")), clean(request.get("mechanics"))
 
 
+def known_only(mechanic_skills: Mapping, known: Iterable[str]) -> dict[str, list[str]]:
+    """Keep only the catalog objective codes each mechanic names (never guess the others)."""
+    known = frozenset(known)
+    return {mid: [c for c in codes if c in known] for mid, codes in mechanic_skills.items()}
+
+
+def flatten(mechanic_skills: Mapping) -> list[str]:
+    return list(dict.fromkeys(c for codes in mechanic_skills.values() for c in codes))
+
+
 def fallback(reason: str, objectives: Sequence[str] = (), *, adaptive=None) -> dict:
     """The authored, deterministic fallback answer."""
     if reason not in FALLBACK_REASONS:
@@ -279,12 +302,32 @@ def _subjects(codes: Sequence[str]) -> dict[str, str]:
     )
 
 
-def _load(child, now: datetime | None) -> list[dict]:
-    codes = director.skills_for_age_band(child.age_band)
+#: The curriculum's skills carry their own age bands (`director.SKILL_AGE_BANDS`): one outside the
+#: child's band is never added. Catalog objectives outside the curriculum have no band and are
+#: added when practised or offered.
+CURRICULUM = frozenset(skill.id for skill in director.SKILLS)
+_CURRICULUM = CURRICULUM
+
+
+def catalog_codes() -> frozenset[str]:
+    """Every objective code ALE knows: the catalog's `LearningObjective` codes (the codes evidence
+    is written under, contract §5.1) plus the curriculum's skills."""
+    from apps.catalog.models import LearningObjective
+
+    known = set(LearningObjective.objects.values_list("code", flat=True))
+    return frozenset(known | CURRICULUM)
+
+
+def _load(child, now: datetime | None, offered: Sequence[str] = ()) -> list[dict]:
+    known = catalog_codes()
+    band = director.skills_for_age_band(child.age_band)
     rows = {
         row.learning_objective_code: row
-        for row in SkillProgress.objects.for_child(child).filter(learning_objective_code__in=codes)
+        for row in SkillProgress.objects.for_child(child)
+        .filter(learning_objective_code__in=sorted(known))
+        .order_by("learning_objective_code")
     }
+    extra = [c for c in [*rows, *offered] if c in known and c not in _CURRICULUM]
     results = {
         code: list(
             SkillEvidence.objects.for_child(child)
@@ -301,16 +344,17 @@ def _load(child, now: datetime | None) -> list[dict]:
         results=results,
         # Cross-realm progress: the realms each objective has evidence from (authored slugs).
         realms=learning_profile._realms_by_objective(child),  # noqa: SLF001 - same app
-        subjects=_subjects(codes),
+        subjects=_subjects([*band, *extra]),
         now_iso=(now or timezone.now()).isoformat(),
+        extra=extra,
     )
 
 
 def resolve_mechanics(mechanic_ids: Sequence[str]) -> dict[str, list[str]]:
     """Each offered EML mechanic id -> its curriculum skill codes, through the EML v0 port only
     (`apps.regions.mechanics.definition(id).skill_codes`, contract §5.3). Empty while that port is
-    absent or off, for an unknown id, and for any code that is not a curriculum objective: those
-    are reported by `choose` (`MECHANICS_UNRESOLVED`), never guessed."""
+    absent or off, and for an unknown id. Codes that are not catalog objectives are dropped by
+    `known_only` and reported by `choose` (`MECHANICS_UNRESOLVED`), never guessed."""
     if not mechanic_ids:
         return {}
     try:
@@ -323,7 +367,7 @@ def resolve_mechanics(mechanic_ids: Sequence[str]) -> dict[str, list[str]]:
             codes = list(getattr(mechanics.definition(mid), "skill_codes", ()) or ())
         except (LookupError, RuntimeError):  # UnknownMechanic, MechanicsDisabled
             codes = []
-        found[mid] = [code for code in codes if director.get_skill(code) is not None]
+        found[mid] = codes
     return found
 
 
@@ -364,9 +408,11 @@ def recommend(
         adaptive = False if reason == "ADAPTIVE_OFF" else None
         return fallback(reason, objectives, adaptive=adaptive)
     try:
-        body = state_body(_load(child, now))
+        known = catalog_codes()
+        resolved = known_only((mechanic_resolver or resolve_mechanics)(mechanic_ids), known)
+        offered = [c for c in [*objectives, *flatten(resolved)] if c in known]
+        body = state_body(_load(child, now, offered))
     except DatabaseError:
         logger.warning("education.ale unavailable")
         return fallback("UNAVAILABLE", objectives)
-    resolved = (mechanic_resolver or resolve_mechanics)(mechanic_ids)
     return {**body, "recommendation": choose(body["skills"], objectives, resolved)}

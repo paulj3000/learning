@@ -154,7 +154,7 @@ def test_mechanics_resolve_through_the_eml_port_only_to_curriculum_codes(familie
 
     port = ModuleType("apps.regions.mechanics")
     known = {
-        "puzzle:ORDER_SEQUENCE": ("patterns", "sequencing"),  # sequencing: not in the curriculum
+        "puzzle:ORDER_SEQUENCE": ("patterns", "sequencing"),  # sequencing: no catalog row here
         "puzzle:SORT": ("no-such-code",),
     }
 
@@ -171,12 +171,16 @@ def test_mechanics_resolve_through_the_eml_port_only_to_curriculum_codes(familie
 
     monkeypatch.setattr(apps.regions, "mechanics", port, raising=False)
     ids = ["puzzle:ORDER_SEQUENCE", "puzzle:SORT", "puzzle:OFF", "puzzle:NONE"]
-    assert ale.resolve_mechanics(ids) == {
-        "puzzle:ORDER_SEQUENCE": ["patterns"],
-        "puzzle:SORT": [],
+    raw = ale.resolve_mechanics(ids)
+    assert raw == {
+        "puzzle:ORDER_SEQUENCE": ["patterns", "sequencing"],
+        "puzzle:SORT": ["no-such-code"],
         "puzzle:OFF": [],
         "puzzle:NONE": [],
     }
+    # Only catalog objective codes survive (no catalog rows here: the curriculum only).
+    assert ale.known_only(raw, ale.catalog_codes())["puzzle:ORDER_SEQUENCE"] == ["patterns"]
+    assert ale.known_only(raw, ale.catalog_codes())["puzzle:SORT"] == []
     rec = ale.recommend(families.a1, {"mechanics": ["puzzle:SORT"]}, now=NOW)
     assert rec["recommendation"]["reasons"] == ["NO_CANDIDATE", "MECHANICS_UNRESOLVED"]
 

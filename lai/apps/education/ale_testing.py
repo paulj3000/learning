@@ -13,10 +13,10 @@ database.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 
-from . import ale, mastery
+from . import ale, director, mastery
 
 _DEFAULT_REALM = "fake-realm"
 
@@ -28,12 +28,18 @@ class FakeAle:
         enabled: bool = True,
         subjects: Mapping[str, str] | None = None,
         mechanics: Mapping[str, Sequence[str]] | None = None,
+        catalog: Iterable[str] = (),
     ):
         """`subjects`: objective code -> subject. `mechanics`: mechanic id -> skill codes, as the
-        EML port would resolve them (unknown ids resolve to nothing)."""
+        EML port would resolve them (unknown ids resolve to nothing). `catalog`: the catalog's
+        `LearningObjective` codes beyond the curriculum (the curriculum and `subjects` are
+        always known)."""
         self.enabled = enabled
         self.subjects = dict(subjects or {})
         self.mechanics = {k: list(v) for k, v in (mechanics or {}).items()}
+        self.catalog = frozenset(
+            {*catalog, *self.subjects, *(skill.id for skill in director.SKILLS)}
+        )
         self._answers: dict[object, list[tuple[str, str, int, str, datetime]]] = defaultdict(list)
         self._adaptive: dict[object, bool] = {}
 
@@ -59,12 +65,13 @@ class FakeAle:
             return "ADAPTIVE_OFF"
         return None
 
-    def _skills(self, child, now: datetime | None) -> list[dict]:
+    def _skills(self, child, now: datetime | None, offered: Sequence[str] = ()) -> list[dict]:
         counts: dict[str, dict] = {}
         results: dict[str, list[tuple[str, int]]] = defaultdict(list)
         realms: dict[str, set[str]] = defaultdict(set)
         latest = None
-        for code, result, support, realm, at in sorted(self._answers[child.pk], key=lambda a: a[4]):
+        answers = [a for a in self._answers[child.pk] if a[0] in self.catalog]
+        for code, result, support, realm, at in sorted(answers, key=lambda a: a[4]):
             counts[code] = mastery.next_skill_progress_counts(
                 counts.get(code), result.lower(), support, at.astimezone(UTC).isoformat()
             )
@@ -73,6 +80,9 @@ class FakeAle:
             latest = at
         patterns = {code: mastery.compute_error_pattern(c) for code, c in counts.items()}
         moment = now or latest or datetime(2000, 1, 1, tzinfo=UTC)
+        extra = [
+            c for c in [*sorted(counts), *offered] if c in self.catalog and c not in ale.CURRICULUM
+        ]
         return ale.build_skills(
             child.age_band,
             counts=counts,
@@ -81,6 +91,7 @@ class FakeAle:
             realms=realms,
             subjects=self.subjects,
             now_iso=moment.isoformat(),
+            extra=extra,
         )
 
     def learner_state(self, child, *, now: datetime | None = None) -> dict:
@@ -96,6 +107,8 @@ class FakeAle:
         if reason is not None:
             adaptive = False if reason == "ADAPTIVE_OFF" else None
             return ale.fallback(reason, objectives, adaptive=adaptive)
-        body = ale.state_body(self._skills(child, now))
-        resolved = {mid: self.mechanics.get(mid, []) for mid in mechanic_ids}
+        raw = {mid: self.mechanics.get(mid, []) for mid in mechanic_ids}
+        resolved = ale.known_only(raw, self.catalog)
+        offered = [c for c in [*objectives, *ale.flatten(resolved)] if c in self.catalog]
+        body = ale.state_body(self._skills(child, now, offered))
         return {**body, "recommendation": ale.choose(body["skills"], objectives, resolved)}
