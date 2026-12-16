@@ -41,10 +41,12 @@ Mandatory rules in brief:
   owner acceptance or Complete.
 - **Security**: no secrets in source, docs, fixtures or Trello; no child names, free text, audio or
   identifiers in logs; deny-by-default authorization, tested.
-- **Adventures**: Realm, Adventure, Quest, Challenge hierarchy; jumping is a shared engine
-  capability an adventure may enable (not required; Storykeeper Castle and the Storybook adventures
-  do not need it), and where used it reuses the shared controller with an accessible non-jump
-  route; reuse the shared engine and managers; no time limits, no manipulative rewards, no
+- **Adventures**: Realm, Adventure, Quest, Challenge hierarchy; jumping is a standardized
+  shared engine capability (owner, 2026-12-16): appropriate platforming and exploration adventures
+  should include it; educational, storytelling and reading adventures need not (Storykeeper Castle
+  and the Storybook adventures are not changed to add it); where used it reuses the shared
+  controller with an accessible non-jump route, and movement difficulty never blocks an
+  educational objective; reuse the shared engine and managers; no time limits, no manipulative rewards, no
   arithmetic exit gates.
 - **Done**: an agent reaches Development Complete only; integration, owner acceptance, merge and
   deployment are separate gates. Finish with the completion report
