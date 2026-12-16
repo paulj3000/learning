@@ -19,12 +19,6 @@ export interface PlaceArea {
   status: AreaStatus;
   /** AP-03: the open session this child can continue here, if any. */
   resumeSessionId: string | null;
-  /**
-   * Why an Area is not available (LAI-NAV-06): `PREREQUISITES_NOT_MET` (shown, locked: the Heart
-   * of Firepeak before the volcano is finished), `NO_CHALLENGE_FOR_AGE_BAND`, or null when open.
-   * Null from an older server that does not send it.
-   */
-  lockedReason?: string | null;
 }
 
 /** AP-03 Realm Explorer filter values, in display order (Django `discovery.SUBJECT_AREAS`). */
@@ -113,7 +107,6 @@ function area(r: Reader): PlaceArea {
       (f) => f.nullable((resume) => resume.field('sessionId').string()),
       null,
     ),
-    lockedReason: added(r, 'lockedReason', (f) => f.nullable((v) => v.string()), null),
   };
 }
 

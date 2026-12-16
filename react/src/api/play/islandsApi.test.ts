@@ -165,42 +165,7 @@ describe('islandsView (ADR-041, AP-03)', () => {
       skills: [],
       subjectAreas: [],
       thumbnailAssetId: null,
-      area: { status: 'NOT_STARTED', resumeSessionId: null, lockedReason: null },
-    });
-  });
-
-  it('reads why an Area is locked (QA-STAB-01, owner E07: the Heart before the volcano)', () => {
-    const view = islandsView(
-      new Reader({
-        islands: [
-          {
-            islandId: 'i',
-            title: 'I',
-            tagline: '',
-            isHome: true,
-            places: [
-              {
-                ...place,
-                area: {
-                  regionId: 'firepeak-heart',
-                  title: 'Heart of Firepeak',
-                  available: false,
-                  lockedReason: 'PREREQUISITES_NOT_MET',
-                  status: 'NOT_STARTED',
-                  prerequisites: [
-                    { type: 'WORLD_CHANGE_PRESENT', changeKey: 'FIREPEAK_VOLCANO_AWAKENED' },
-                  ],
-                },
-              },
-            ],
-          },
-        ],
-        autoSelectIslandId: null,
-      }),
-    );
-    expect(view.islands[0].places[0].area).toMatchObject({
-      available: false,
-      lockedReason: 'PREREQUISITES_NOT_MET',
+      area: { status: 'NOT_STARTED', resumeSessionId: null },
     });
   });
 

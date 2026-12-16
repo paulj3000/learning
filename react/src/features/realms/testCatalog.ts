@@ -33,7 +33,6 @@ export function testArea(regionId: string, title: string, resumeSessionId: strin
     available: true,
     status: resumeSessionId ? ('IN_PROGRESS' as const) : ('NOT_STARTED' as const),
     resumeSessionId,
-    lockedReason: null as string | null,
   };
 }
 

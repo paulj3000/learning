@@ -17,23 +17,23 @@ Status: Development Complete (draft PR). Not merged, not Owner Accepted, nothing
 | qJve9jj9 LAI-2202 bay direct entry | Fixed on main (#286). | placeEntry, destinations, IslandLocationPage, phaserParity. |
 | A8XgTg9R LAI-NAV-01 cove and bay entry and exits | Fixed on main (#286, #311). | Same, plus `standardExitsInScenes`. |
 | KUKP3z3S grove chest walking way in | Fixed on main (#400). | Cross-realm allowlist has no defect entries; cove layout pytest. |
-| 9AxxeyUm Heart of Firepeak entry (owner E07) | **Real defect, fixed here.** | Below. |
-| sicxnDVb LAI-NAV-00 parent | All child cards in this scope verified; one defect fixed here. | This file. |
+| 9AxxeyUm Heart of Firepeak entry (owner E07) | **Real defect.** Fixed in LAI-11's #493, which LAI-12 approved at `a7d9c022`. | Below. |
+| sicxnDVb LAI-NAV-00 parent | All child cards in this scope verified; one defect, fixed in #493. | This file. |
 
 ## Changes in this branch
 
-1. **Heart of Firepeak card missing before unlock (owner E07, P0 discoverability).**
+1. **Heart of Firepeak card missing before unlock (owner E07): withdrawn from this branch; #493 is
+   the fix.**
    - Cause: Django lists the Heart's Area before the volcano is finished as `available: false`,
-     `lockedReason: PREREQUISITES_NOT_MET` (LAI-NAV-06). `islandsApi` discarded `lockedReason`, and
-     `realmCatalog.toPlace` dropped any home Place with no page and no available Area, so the card
-     and its Professor Ember hint never rendered. The page test passed because its fixture gave
-     the Heart an available Area, which the server never sends before unlock.
-   - Fix: the reader keeps `lockedReason`; a prerequisite-locked Place stays with no way in
-     (`lockedOnPrerequisite`); "Start exploring" never goes to it; the card shows Django's hint,
-     or the calm generic locked note while access loads or fails. A Place locked for
-     `NO_CHALLENGE_FOR_AGE_BAND` is still dropped.
-   - Unchanged: Django's entry guard (`discovery.region_entry_open`); Sprouts never receive the
-     Heart (`discovery._sees` band filter), so owner S07 and S08 hold.
+     `lockedReason: PREREQUISITES_NOT_MET`. `islandsApi` discarded the reason, and
+     `realmCatalog.toPlace` dropped the Place, so the card and its Professor Ember hint never
+     rendered. The page test passed only because its fixture gave the Heart an available Area.
+   - LAI-12 fixed this independently, then found LAI-11's earlier draft PR #493 with the same fix,
+     which is more complete: the registry hint shows while access loads, and a locked Place is
+     never used for resume or direct entry. LAI-12 removed its version from this branch and
+     approved #493 at `a7d9c022`.
+   - LAI-12's check of #493 at that head: Vitest 36 files, 535 passed. Restoring the original
+     Place drop fails 5 of 65 tests.
 2. **Entry gate showed a 403 as "Try again"** (lifecycle follow-up, #489, client gate). A 403
    answers the same every time, so retrying never worked. It now says "This is not open for you
    right now. Please ask a grown-up." with Go Back only. An account still being set up
@@ -68,8 +68,11 @@ changes. Each read stands alone (#483).
 
 ## Tests (by path; nothing else run)
 
-- Vitest at `08b99de5`: routes, realms, api/play, adventures, portal, story, the gate guard,
-  ThreeLocationWorldView, WorldActionPanel and castleTale: 104 files, 1378 passed.
+- Vitest on this branch, after the E07 files were withdrawn: lifecycle, routes, realms, api/play
+  and the gate guard: 34 files, 354 passed. Typecheck clean.
+- Vitest at `08b99de5`, before the E07 part was withdrawn: routes, realms, api/play, adventures,
+  portal, story, the gate guard, ThreeLocationWorldView, WorldActionPanel and castleTale:
+  104 files, 1378 passed.
 - On `5d1653fa` before any change:
   - bridge set (runner, lifecycle, AdventurePage, ThreeLocationWorldView, WorldActionPanel,
     bridgeTraversal, harbor and bay manifests, arrival, portals, exits, guard): 18 files,
@@ -80,7 +83,7 @@ changes. Each read stands alone (#483).
   - engine `game/src/navigation`: 9 files, 103 passed.
 - Mutation checks, each reverted:
   - restoring the pre-#480 runner branch fails 6 of 9 new bridge tests;
-  - restoring the Place drop fails 5 realm tests.
+  - restoring the Place drop fails 5 realm tests (the E07 part, since withdrawn for #493).
 - pytest (`POSTGRES_DB=lai_lai12_qa`):
   - bridge and lifecycle (`test_br_fix_bridge_progression`, `test_tide_gate_bridge`,
     `test_adventure_lifecycle`, `test_adv_lifecycle_protection`, `test_runner_world_changes`,
@@ -100,4 +103,4 @@ changes. Each read stands alone (#483).
 
 - Playwright, browser and full suites: at merge readiness (`br-fix-harbor-bridge.spec.ts`,
   `adventure-lifecycle.spec.ts`, Realm Explorer).
-- Desktop and tablet look at the locked Heart card.
+- Desktop and tablet look at the locked Heart card (#493).

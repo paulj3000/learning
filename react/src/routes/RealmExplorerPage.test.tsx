@@ -656,59 +656,6 @@ describe('entering North Pole and Firepeak from Realms (#98, #100)', () => {
       ).toHaveAttribute('href', '/island/child-1/explore/firepeak-heart');
       expect(within(heart).queryByText(/way into the mountain/)).not.toBeInTheDocument();
     });
-
-    /*
-      QA-STAB-01 (owner E07, fae774bd): the tests above give the Heart an available Area, as Django
-      does after the volcano is finished. Before that, Django sends it `available: false` with
-      `lockedReason: PREREQUISITES_NOT_MET`, and the card was dropped. This catalog is that shape.
-    */
-    describe('as Django really sends it before the volcano is finished', () => {
-      const lockedCatalog = () => {
-        const view = catalogWith();
-        const home = view.islands.find((island) => island.isHome);
-        const heart = home?.places.find((place) => place.placeId === 'firepeak-heart');
-        if (!heart?.area) throw new Error('no Heart Area in the fixture');
-        heart.area = { ...heart.area, available: false, lockedReason: 'PREREQUISITES_NOT_MET' };
-        return view;
-      };
-      const lockedHeartCard = async () => {
-        mocks.getIslandsFor.mockResolvedValue(lockedCatalog());
-        renderAt('/island/child-1/realms');
-        return screen.findByRole('article', { name: 'Heart of Firepeak' });
-      };
-
-      it("shows the card with Professor Ember's hint and no way in", async () => {
-        const heart = await lockedHeartCard();
-        expect(
-          await within(heart).findByText(
-            'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
-          ),
-        ).toBeInTheDocument();
-        expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
-        expect(within(heart).queryByText(/Sail to/)).not.toBeInTheDocument();
-      });
-
-      it("shows a calm locked note while Django's access is still loading", async () => {
-        mocks.getDestinationAccess.mockReturnValue(new Promise(() => undefined));
-        const heart = await lockedHeartCard();
-        expect(within(heart).getByText(/This place is not open yet/)).toBeInTheDocument();
-        expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
-      });
-
-      it("shows the calm locked note when Django's access fails to load", async () => {
-        mocks.getDestinationAccess.mockRejectedValue(new Error('offline'));
-        const heart = await lockedHeartCard();
-        await waitFor(() => expect(mocks.getDestinationAccess).toHaveBeenCalledWith('child-1'));
-        expect(within(heart).getByText(/This place is not open yet/)).toBeInTheDocument();
-        expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
-      });
-
-      it('keeps Firepeak Volcano open beside it', async () => {
-        await lockedHeartCard();
-        const volcano = screen.getByRole('article', { name: 'Firepeak Volcano' });
-        expect(within(volcano).getAllByRole('link').length).toBeGreaterThan(0);
-      });
-    });
   });
 });
 
