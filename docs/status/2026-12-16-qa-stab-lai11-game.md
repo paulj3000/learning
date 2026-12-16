@@ -15,7 +15,7 @@ nothing deployed). The rest of this entry is a review with no code change.
   Professor Ember's hint, then entry after the unlock.
 - **Root cause (client only):**
   - Django lists the Heart's Area before the unlock with `available: false`,
-    `lockedReason: PREREQUISITES_NOT_MET` (`game_sessions/serializers.py` `area_entry`). This is
+    `lockedReason: PREREQUISITES_NOT_MET` (`game_sessions/serializers.py` `region_entry`). This is
     pinned by `test_navigation_unlock_gates.py::test_islands_reports_the_heart_locked_with_what_it_needs`.
   - `realmCatalog.ts` `toPlace` dropped every linked Place with no client page and no *available*
     Area, so the locked Heart vanished before `placeCardEntry` could render the lock note from
@@ -74,11 +74,12 @@ nothing deployed). The rest of this entry is a review with no code change.
   (`ThreeLocationWorldView.tsx`) still leaves out world keys, so #484's gap is real.
 - #484 only adds `buildRequirementKeys` and `buildStateDigest`. It has no caller and changes no
   behaviour. CI is green and it is approved.
-- **Recommendation: merge, do not close.** It merges cleanly onto 5d1653fa, with green CI and
-  LAI-12's approval. LAI-12 opens the view follow-up (rebuild when a build key arrives
-  mid-visit) only once #484 merges (KEcFgIgI, 2026-12-14). It is not release-critical: the BR20
-  bridge path remounts the scene on return. The owner may therefore merge it now (no behaviour
-  change) or defer it, with that follow-up, until after the release.
+- **Recommendation was: merge, do not close.** It merged cleanly onto 5d1653fa, with green CI and
+  LAI-12's approval, and LAI-12 opens the view follow-up (rebuild when a build key arrives
+  mid-visit) only after it. Not release-critical: the BR20 bridge path remounts the scene.
+- **Outcome:** the manager merged #484 with owner authorization (head `9be210df`, merge
+  `ec2c2198`), after a scratch merge with main passed the 3D runtime suite (129 files, 1,490
+  tests) and tsc. The owner QA baseline stays `5d1653fa`.
 
 ## 5. Engine regressions since the four-engine merge (ty0bjwmu, 4BOzkIVz)
 

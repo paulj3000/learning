@@ -697,7 +697,7 @@ describe('RealmExplorerPage: Storykeeper Castle direct entry (LAI-NAV-02)', () =
 /**
  * QA-STAB-01, Trello 9AxxeyUm (owner QA 02.01 E07 on fae774bd): before the unlock, Django's catalog
  * serves the Heart of Firepeak's Area with `available: false` and `lockedReason:
- * PREREQUISITES_NOT_MET` (serializers `area_entry`). The tests above serve it available and let
+ * PREREQUISITES_NOT_MET` (serializers `region_entry`). The tests above serve it available and let
  * only `destinations/` lock it, so they passed while a real Explorer saw no Heart card at all.
  */
 describe('the Heart of Firepeak card as Django really serves it before the unlock (9AxxeyUm E07)', () => {
