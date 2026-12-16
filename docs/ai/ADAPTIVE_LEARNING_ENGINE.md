@@ -82,7 +82,7 @@ preferred order. The result is the learner state plus
   order decides.
 - **Difficulty:** `EASY`, `MEDIUM` or `HARD` through `question_studio.adaptive.target_for`. After a
   repeated mistake it aims one rung easier.
-- **`startingHintLevel`** (contract range 0 to 3):
+- **`startingHintLevel`** (nge.v0, owner decision N1: 0 or 1):
   - 0 normally;
   - 1 after a repeated mistake or a stall.
 
@@ -102,9 +102,9 @@ starting hint level 0, and empty reasons, skills and gaps.
 | `ADAPTIVE_OFF` | The parent turned adaptive play off | The preference only. `adaptiveEnabled` is false |
 | `UNAVAILABLE` | A database error | Logged by exception type only (ADR-025) |
 
-On N3 (owner decision pending): ALE honours the parent's `adaptiveEnabled` behind its own flag.
-The existing selectors that ignore it (Question Studio, the director, the React selector) are
-unchanged.
+On N3 (approved by the owner 2026-12-16): ALE honours the parent's `adaptiveEnabled` behind its own
+flag (`ADAPTIVE_OFF`). The production selectors (the Question Studio chest pick, the director and
+the React variant selector) honour it too, with no flag: that fix is the separate draft PR #535.
 
 ### Fake and vectors
 

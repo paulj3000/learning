@@ -68,7 +68,7 @@ FALLBACK_REASONS = ("DISABLED", "ADAPTIVE_OFF", "UNAVAILABLE")
 SUPPORT_LABELS = ("NONE", "INDEPENDENT", "MIXED", "NEEDED_HINTS")
 UNDERSTANDING = ("EMERGING", "DEVELOPING", "SECURE")
 DIFFICULTIES = ("EASY", "MEDIUM", "HARD")
-MAX_STARTING_HINT_LEVEL = 3  # the contract's range; v0 recommends 0 or 1
+MAX_STARTING_HINT_LEVEL = 1  # nge.v0 (owner N1): 0 or 1
 
 RECOMMEND_REASONS = (
     "NEEDS_PRACTICE",  # the highest need weight among the offered objectives
