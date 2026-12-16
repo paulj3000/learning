@@ -29,14 +29,21 @@ class FakeAle:
         subjects: Mapping[str, str] | None = None,
         mechanics: Mapping[str, Sequence[str]] | None = None,
         catalog: Iterable[str] = (),
+        adventures: Iterable[Mapping] = (),
     ):
         """`subjects`: objective code -> subject. `mechanics`: mechanic id -> skill codes, as the
         EML port would resolve them (unknown ids resolve to nothing). `catalog`: the catalog's
         `LearningObjective` codes beyond the curriculum (the curriculum and `subjects` are
-        always known)."""
+        always known). `adventures`: authored adventures as `{"world", "ageBands",
+        "objectives", "active"}` (the objective codes their steps practise)."""
         self.enabled = enabled
         self.subjects = dict(subjects or {})
         self.mechanics = {k: list(v) for k, v in (mechanics or {}).items()}
+        self.steps = [
+            (list(a.get("objectives", ())), list(a.get("ageBands", ())), a.get("world"))
+            for a in adventures
+            if a.get("active", True)
+        ]
         self.catalog = frozenset(
             {*catalog, *self.subjects, *(skill.id for skill in director.SKILLS)}
         )
@@ -92,6 +99,9 @@ class FakeAle:
             subjects=self.subjects,
             now_iso=moment.isoformat(),
             extra=extra,
+            curriculum=ale.curriculum_from(
+                self.steps, [*director.skills_for_age_band(child.age_band), *extra]
+            ),
         )
 
     def learner_state(self, child, *, now: datetime | None = None) -> dict:

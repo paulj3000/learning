@@ -1,5 +1,5 @@
 {
-  "description": "Golden vectors for the ALE port, contract ale.v0 (NGE contract v0 section 5.1). Shared by the real port lai/apps/education/ale.py and the fake lai/apps/education/ale_testing.FakeAle; both are checked by lai/apps/education/tests/test_ale_contract.py. Answers are server-graded results, oldest first, one minute apart, ending two hours before now. `mechanics` is what the EML port resolves each mechanic id to. Every code under `subjects` is a catalog LearningObjective (codes outside the catalog and the curriculum are unknown). `expect` is a subset: only the listed keys and skills are compared. Change only together with docs/ai/ADAPTIVE_LEARNING_ENGINE.md.",
+  "description": "Golden vectors for the ALE port, contract ale.v0 (NGE contract v0 section 5.1). Shared by the real port lai/apps/education/ale.py and the fake lai/apps/education/ale_testing.FakeAle; both are checked by lai/apps/education/tests/test_ale_contract.py. Answers are server-graded results, oldest first, one minute apart, ending two hours before now. `mechanics` is what the EML port resolves each mechanic id to. Every code under `subjects` is a catalog LearningObjective (codes outside the catalog and the curriculum are unknown). `adventures` are authored catalog adventures (island, age bands, the objectives their steps practise, active). `expect` is a subset: only the listed keys and skills are compared. Change only together with docs/ai/ADAPTIVE_LEARNING_ENGINE.md.",
   "contract": "ale.v0",
   "now": "2026-12-16T12:00:00+00:00",
   "cases": [
@@ -32,7 +32,8 @@
           "difficulty": "EASY",
           "startingHintLevel": 0,
           "reasons": []
-        }
+        },
+        "realms": []
       }
     },
     {
@@ -538,6 +539,217 @@
           "startingHintLevel": 0,
           "reasons": [
             "NO_CANDIDATE"
+          ]
+        }
+      }
+    },
+    {
+      "name": "curriculum alignment and objective progression come from authored content",
+      "ageBand": "PATHFINDER",
+      "adventures": [
+        {
+          "world": "pirate-bay",
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "objectives": [
+            "counting-sets"
+          ]
+        },
+        {
+          "world": "wonderwild",
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "objectives": [
+            "counting-sets",
+            "multiplication-facts"
+          ]
+        },
+        {
+          "world": "storykeeper",
+          "ageBands": [
+            "PATHFINDER"
+          ],
+          "objectives": [
+            "observation"
+          ],
+          "active": false
+        },
+        {
+          "world": null,
+          "ageBands": [
+            "EXPLORER"
+          ],
+          "objectives": [
+            "comparing-lengths"
+          ]
+        }
+      ],
+      "answers": [],
+      "request": {
+        "objectives": [
+          "counting-sets"
+        ]
+      },
+      "expect": {
+        "realms": [],
+        "skills": {
+          "counting-sets": {
+            "curriculum": {
+              "bands": [
+                "EXPLORER",
+                "PATHFINDER"
+              ],
+              "realms": [
+                "pirate-bay",
+                "wonderwild"
+              ],
+              "inBand": true
+            },
+            "progression": {
+              "ready": true,
+              "next": [
+                "addition-within-ten",
+                "patterns"
+              ]
+            }
+          },
+          "addition-within-ten": {
+            "status": "LOCKED",
+            "progression": {
+              "ready": false,
+              "next": [
+                "subtraction-within-ten"
+              ]
+            }
+          },
+          "observation": {
+            "curriculum": {
+              "bands": [],
+              "realms": [],
+              "inBand": false
+            },
+            "progression": {
+              "ready": true,
+              "next": [
+                "classification",
+                "cause-and-effect",
+                "animal-science"
+              ]
+            }
+          },
+          "comparing-lengths": {
+            "curriculum": {
+              "bands": [
+                "EXPLORER"
+              ],
+              "realms": [],
+              "inBand": false
+            },
+            "progression": {
+              "ready": true,
+              "next": [
+                "measurement"
+              ]
+            }
+          }
+        },
+        "recommendation": {
+          "objective": "counting-sets",
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": [
+            "NEEDS_PRACTICE"
+          ]
+        }
+      }
+    },
+    {
+      "name": "cross-realm progress is read from where evidence was earned",
+      "ageBand": "PATHFINDER",
+      "answers": [
+        [
+          "counting-sets",
+          "CORRECT",
+          0,
+          "firepeak"
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          0,
+          "firepeak"
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          0,
+          "firepeak"
+        ],
+        [
+          "patterns",
+          "CORRECT",
+          0,
+          "north-pole"
+        ],
+        [
+          "counting-sets",
+          "CORRECT",
+          0,
+          "north-pole"
+        ]
+      ],
+      "request": {
+        "objectives": [
+          "addition-within-ten"
+        ]
+      },
+      "expect": {
+        "realms": [
+          {
+            "realm": "firepeak",
+            "objectives": [
+              "counting-sets"
+            ],
+            "known": 1
+          },
+          {
+            "realm": "north-pole",
+            "objectives": [
+              "counting-sets",
+              "patterns"
+            ],
+            "known": 1
+          }
+        ],
+        "skills": {
+          "counting-sets": {
+            "status": "PROFICIENT",
+            "realms": [
+              "firepeak",
+              "north-pole"
+            ]
+          },
+          "addition-within-ten": {
+            "status": "INTRODUCED",
+            "progression": {
+              "ready": true,
+              "next": [
+                "subtraction-within-ten"
+              ]
+            }
+          },
+          "patterns": {
+            "status": "DEVELOPING"
+          }
+        },
+        "recommendation": {
+          "objective": "addition-within-ten",
+          "difficulty": "EASY",
+          "startingHintLevel": 0,
+          "reasons": [
+            "NEEDS_PRACTICE"
           ]
         }
       }

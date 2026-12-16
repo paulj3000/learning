@@ -14,7 +14,7 @@ from django.db import DatabaseError, connection
 from django.test.utils import CaptureQueriesContext
 
 from apps.catalog.models import ContentRelease
-from apps.education import ale, ale_testing, mastery
+from apps.education import ale, ale_levels, ale_testing, mastery
 from apps.education.models import LearningPreferences, SkillEvidence, SkillProgress
 from apps.game_sessions.models import AdventureSession, SessionKind, SessionStatus
 
@@ -248,7 +248,7 @@ def test_ale_never_reads_the_game_score_calls_a_model_or_imports_dad():
     """Mastery stays separate from score (no `apps.scoring`); no AI pipeline or provider; no
     DAD (`apps.ai.adventure`, `apps.quests`); EML only through its v0 port
     (`apps.regions.mechanics`)."""
-    for module in (ale, ale_testing):
+    for module in (ale, ale_levels, ale_testing):
         found = _imports(module)
         assert not any("scoring" in m for m in found), found
         assert not any(

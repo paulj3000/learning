@@ -48,7 +48,7 @@ from django.conf import settings
 from django.db import DatabaseError
 from django.utils import timezone
 
-from . import director, learning_profile, mastery
+from . import ale_levels, director, learning_profile, mastery
 from .models import SkillEvidence, SkillProgress, SkillStatus
 
 logger = logging.getLogger("lai.education")
@@ -79,7 +79,7 @@ RECOMMEND_REASONS = (
     "NO_CANDIDATE",  # no offered objective is a known, in-band, unlocked skill
 )
 
-_SECURE_STATUSES = frozenset({SkillStatus.PROFICIENT, SkillStatus.MASTERED})
+_SECURE_STATUSES = ale_levels.KNOWN
 _PRACTICE_PATTERNS = frozenset({"STALLED", "NEEDS_SUPPORT"})
 _WRONG = frozenset({"INCORRECT", "PARTIAL"})
 FALLBACK_DIFFICULTY = "EASY"
@@ -150,13 +150,18 @@ def build_skills(
     subjects: Mapping[str, str],
     now_iso: str,
     extra: Sequence[str] = (),
+    curriculum: Mapping[str, Mapping[str, Iterable[str]]] | None = None,
 ) -> list[dict]:
     """The `ale.v0` skill list from already-scoped inputs. Pure.
 
     First the band's curriculum skills, in curriculum order, with prerequisites (the director's
     rules). Then every other catalog objective in `extra` (practised or offered), in that order:
     the catalog records no prerequisites for them, so their status is the mastery rule on the
-    child's own counters with review decay, as Question Studio reads a skill."""
+    child's own counters with review decay, as Question Studio reads a skill.
+
+    `curriculum` (code -> {"bands", "realms"}) is authored content only: the age bands and
+    islands of the active adventures whose steps practise the objective. Each skill carries its
+    alignment (`curriculum`) and its place in the objective progression (`progression`)."""
     codes = director.skills_for_age_band(age_band)
     statuses = list(director.mastery_summaries(codes, dict(counts), now_iso))
     for code in dict.fromkeys(extra):
@@ -165,6 +170,8 @@ def build_skills(
         c = counts.get(code) or mastery.ZERO_COUNTS
         raw = mastery.compute_skill_status(c, True)
         statuses.append((code, str(mastery.apply_review_decay(raw, c["lastPracticedAt"], now_iso))))
+    present = [code for code, _ in statuses]
+    authored = curriculum or {}
     skills = []
     for code, status in statuses:
         recent = list(results.get(code, ()))[:RECENT_EVIDENCE]
@@ -183,9 +190,70 @@ def build_skills(
                 "repeatedMistake": mistake,
                 "understanding": understanding(status, support, mistake),
                 "history": history(recent),
+                "curriculum": alignment(age_band, authored.get(code)),
+                "progression": progression(code, status, present),
             }
         )
     return skills
+
+
+def alignment(age_band: str, authored: Mapping[str, Iterable[str]] | None) -> dict:
+    """Curriculum alignment from authored content: where the objective is taught, and whether
+    any of it is authored for this child's band. No child data."""
+    bands = sorted(set((authored or {}).get("bands", ())))
+    return {
+        "bands": bands,
+        "realms": sorted(set((authored or {}).get("realms", ()))),
+        "inBand": age_band in bands,
+    }
+
+
+def progression(code: str, status: str, present: Sequence[str]) -> dict:
+    """Objective progression. `ready`: the prerequisites are known, so the objective is open
+    (LOCKED means they are not). `next`: the objectives in this list that build on it, in list
+    order (the curriculum's prerequisites; a catalog-only objective has none)."""
+    return {
+        "ready": status != SkillStatus.LOCKED,
+        "next": [
+            other
+            for other in present
+            if (skill := director.get_skill(other)) is not None
+            and code in skill.prerequisite_skill_ids
+        ],
+    }
+
+
+def curriculum_from(
+    steps: Iterable[tuple[Iterable[str], Iterable[str], str | None]], codes: Iterable[str]
+) -> dict[str, dict[str, set[str]]]:
+    """Fold authored steps of active adventures, `(objective codes, age bands, island slug)`,
+    into each wanted objective's bands and islands. Pure; the real port and the fake share it."""
+    wanted = set(codes)
+    found: dict[str, dict[str, set[str]]] = {}
+    for objective_ids, bands, world in steps:
+        for code in set(objective_ids) & wanted:
+            entry = found.setdefault(code, {"bands": set(), "realms": set()})
+            entry["bands"].update(bands or ())
+            if world:
+                entry["realms"].add(world)
+    return found
+
+
+def realm_progress(skills: Sequence[dict]) -> list[dict]:
+    """Cross-realm progress, read-only: per realm the child has evidence from, the objectives
+    practised there and how many of them are known. Realms in name order."""
+    by_realm: dict[str, list[dict]] = {}
+    for skill in skills:
+        for realm in skill["realms"]:
+            by_realm.setdefault(realm, []).append(skill)
+    return [
+        {
+            "realm": realm,
+            "objectives": [s["objective"] for s in found],
+            "known": sum(1 for s in found if ale_levels.is_known(s["status"])),
+        }
+        for realm, found in sorted(by_realm.items())
+    ]
 
 
 def choose(skills: list[dict], objectives: Sequence[str], mechanic_skills: Mapping) -> dict:
@@ -266,6 +334,7 @@ def fallback(reason: str, objectives: Sequence[str] = (), *, adaptive=None) -> d
         "adaptiveEnabled": adaptive,
         "skills": [],
         "gaps": [],
+        "realms": [],
         "recommendation": {
             "objective": next(iter(objectives), None),
             "difficulty": FALLBACK_DIFFICULTY,
@@ -283,6 +352,7 @@ def state_body(skills: list[dict]) -> dict:
         "adaptiveEnabled": True,
         "skills": skills,
         "gaps": [s["objective"] for s in skills if is_gap(s)],
+        "realms": realm_progress(skills),
     }
 
 
@@ -347,7 +417,19 @@ def _load(child, now: datetime | None, offered: Sequence[str] = ()) -> list[dict
         subjects=_subjects([*band, *extra]),
         now_iso=(now or timezone.now()).isoformat(),
         extra=extra,
+        curriculum=_curriculum([*band, *extra]),
     )
+
+
+def _curriculum(codes: Sequence[str]) -> dict[str, dict[str, set[str]]]:
+    """Authored alignment per objective: the age bands and island slugs of the active adventures
+    whose steps practise it. Content only, no child data."""
+    from apps.catalog.models import AdventureStep
+
+    rows = AdventureStep.objects.filter(
+        adventure__active=True, objective_ids__overlap=sorted(set(codes))
+    ).values_list("objective_ids", "adventure__age_bands", "adventure__world__slug")
+    return curriculum_from(rows, codes)
 
 
 def resolve_mechanics(mechanic_ids: Sequence[str]) -> dict[str, list[str]]:

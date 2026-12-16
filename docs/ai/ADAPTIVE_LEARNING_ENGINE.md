@@ -39,12 +39,13 @@ is read). Additive fields are a minor change.
 
 ### `learner_state(child, *, now=None)`
 
-Returns `{contract, source, reason, adaptiveEnabled, skills, gaps}`. There is one entry in
-`skills` for each skill in the child's age band, in curriculum order:
+Returns `{contract, source, reason, adaptiveEnabled, skills, gaps, realms}`. There is one entry
+in `skills` for each curriculum skill in the child's age band, in curriculum order, then one for
+each other catalog objective the child has practised or a caller offers:
 
 | Field | Meaning | Reused from |
 |---|---|---|
-| `objective` | The curriculum skill id | `director.skills_for_age_band` |
+| `objective` | The catalog `LearningObjective` code | `director.skills_for_age_band`, then the catalog |
 | `subject` | The objective's subject, or null when not in the catalog | `catalog.LearningObjective.domain` |
 | `prerequisites` | Skill ids, for objective progression | authored curriculum |
 | `realms` | Realms or regions the evidence came from, for cross-realm progress | `learning_profile._realms_by_objective` |
@@ -54,9 +55,21 @@ Returns `{contract, source, reason, adaptiveEnabled, skills, gaps}`. There is on
 | `repeatedMistake` | True when the last 3 answers on this skill were all wrong | new |
 | `understanding` | `EMERGING`, `DEVELOPING` or `SECURE` | new, from status and recent support |
 | `history` | Over the last 5 answers: `{independent, supported, missed}` | new, `SkillEvidence` |
+| `curriculum` | Curriculum alignment: `{bands, realms, inBand}`, the age bands and islands of the active authored adventures whose steps practise the objective | `catalog.AdventureStep.objective_ids` |
+| `progression` | Objective progression: `{ready, next}`. `ready` is false while the prerequisites are not known (`LOCKED`); `next` lists the objectives in `skills` that build on this one | authored curriculum prerequisites |
 
 `gaps` lists the skills with a repeated mistake, `NEEDED_HINTS` support, or a `STALLED` or
 `NEEDS_SUPPORT` pattern.
+
+`realms` is cross-realm progress, read-only: one `{realm, objectives, known}` per realm the child
+has evidence from, in name order, where `known` counts the objectives there that are `PROFICIENT`
+or `MASTERED`.
+
+**One status mapping.** How a status is read ("known", the need weight, the difficulty target,
+the tutor level, the milestones and the parent-facing order) lives once, in
+`apps.education.ale_levels`. Mastery's review decay, the director, Question Studio, the AI tutor,
+the learning profile, scoring and ALE all read it (ADR-NNN, decision 6). `test_ale_levels.py`
+pins each caller's outputs and refuses a new copy of "known".
 
 ### `recommend(child, request, *, now=None)`
 
@@ -129,11 +142,11 @@ the React variant selector) honour it too, with no flag: that fix is the separat
 | Hint recommendations | `recommendation.hint` |
 | Repeated mistakes | `repeatedMistake` |
 | Demonstrated understanding | `understanding` |
-| Curriculum alignment and objective progression | `prerequisites`, plus `LOCKED` status from unmet prerequisites |
+| Curriculum alignment and objective progression | `curriculum` (authored bands and islands per catalog objective, `inBand`) and `progression` (`ready`, `next`), plus `prerequisites` |
 | Parent-facing progress data | Per skill, codes and labels only, no transcripts. A parent view is not added yet: existing views stay unchanged until the owner approves a route |
-| Cross-realm progress | `realms` |
+| Cross-realm progress | Per skill `realms`, and the top-level `realms` summary (objectives and known count per realm), read-only |
 | Deterministic, non-AI fallback | `source: "FALLBACK"` |
 | AI through the AI Engine only | No AI used. Any later use goes through `lai/apps/ai` |
 | Question Studio and scoring integration | Reuses Question Studio's difficulty ladder. Scoring is read-only from mastery, and ALE does not read scoring |
-| Centralize existing logic | **Deferred:** consolidating the five status mappings and the two selectors is AI-06 work, held by D-AI-2 for the initial release |
+| Centralize existing logic | **Done for the mappings:** six copies of "known" and four per-caller tables are one ALE-owned table, `ale_levels`, with behaviour pinned. The two selectors stay (D-AI-2) |
 | Interfaces for EML and DAD | `ale.v0` port, `FakeAle` and vectors (contract §5.1 and §5.5). DAD consumes it. EML mechanic ids are accepted, and the skill-family mapping is a gap. No HTTP endpoint (contract §5: in-process ports) |

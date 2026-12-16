@@ -34,7 +34,7 @@ from datetime import UTC, datetime, timedelta
 
 from django.utils import timezone
 
-from apps.education import mastery
+from apps.education import ale_levels, mastery
 from apps.education.models import SkillEvidence, SkillProgress, SkillStatus
 from apps.game_sessions.models import AdventureSession, Correctness, SessionKind, SessionStatus
 
@@ -44,12 +44,7 @@ DEFAULT_WINDOW_DAYS = 7
 SESSION_MINUTES_CAP = 120
 
 # Parent-facing order: the order the dashboard lists levels in.
-MASTERY_LEVELS = (
-    SkillStatus.INTRODUCED,
-    SkillStatus.DEVELOPING,
-    SkillStatus.PROFICIENT,
-    SkillStatus.MASTERED,
-)
+MASTERY_LEVELS = tuple(SkillStatus(s) for s in ale_levels.PARENT_LEVELS)  # ADR-NNN
 
 
 class InvalidWindow(ValueError):

@@ -11,7 +11,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from apps.catalog.models import ContentRelease, LearningObjective
+from apps.catalog.models import (
+    Adventure,
+    AdventureStep,
+    ContentRelease,
+    LearningObjective,
+    World,
+)
 from apps.education import ale, mastery
 from apps.education.ale_testing import FakeAle
 from apps.education.models import LearningPreferences, SkillEvidence
@@ -39,7 +45,15 @@ def _unpack(row):
 
 def check(case, result):
     expect = case["expect"]
-    for key in ("contract", "source", "reason", "adaptiveEnabled", "gaps", "recommendation"):
+    for key in (
+        "contract",
+        "source",
+        "reason",
+        "adaptiveEnabled",
+        "gaps",
+        "realms",
+        "recommendation",
+    ):
         if key in expect:
             assert result[key] == expect[key], key
     skills = {s["objective"]: s for s in result["skills"]}
@@ -91,6 +105,7 @@ def test_the_fake_answers_every_vector(case):
         enabled=case.get("flag", True),
         subjects=case.get("subjects"),
         mechanics=case.get("mechanics"),
+        adventures=case.get("adventures", ()),
     )
     child = SimpleNamespace(pk="vector-child", age_band=case["ageBand"])
     fake.set_adaptive(child, case.get("adaptiveEnabled", True))
@@ -100,6 +115,44 @@ def test_the_fake_answers_every_vector(case):
     check(case, fake.recommend(child, case["request"], now=NOW))
     state = fake.learner_state(child, now=NOW)
     check_state(case, state)
+
+
+def _author_adventures(adventures, release):
+    """The case's authored adventures as catalog rows: one step practising its objectives."""
+    for index, authored in enumerate(adventures):
+        world = None
+        if authored.get("world"):
+            world, _ = World.objects.get_or_create(
+                slug=authored["world"],
+                defaults=dict(
+                    title=authored["world"],
+                    supported_age_bands=["SPROUT", "PATHFINDER", "EXPLORER"],
+                    pack_version=1,
+                    source={},
+                    last_seen_release=release,
+                ),
+            )
+        adventure = Adventure.objects.create(
+            slug=f"vector-adventure-{index}",
+            title=f"Vector adventure {index}",
+            version=1,
+            world=world,
+            location_slug="vector-place",
+            age_bands=list(authored.get("ageBands", ())),
+            entry_step_id="s1",
+            active=authored.get("active", True),
+            source={},
+            last_seen_release=release,
+        )
+        AdventureStep.objects.create(
+            adventure=adventure,
+            step_id="s1",
+            position=0,
+            step_type="choice",
+            objective_ids=list(authored.get("objectives", ())),
+            source={},
+            last_seen_release=release,
+        )
 
 
 @pytest.mark.postgres
@@ -114,6 +167,7 @@ def test_the_real_port_answers_every_vector(case, settings):
         LearningObjective.objects.create(
             code=code, domain=subject, title=code, source={}, last_seen_release=release
         )
+    _author_adventures(case.get("adventures", ()), release)
     parent = ParentAccount.objects.get_or_create_for_cognito("sub-ale-vectors")
     child = services.create_child_profile(
         parent,
