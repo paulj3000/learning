@@ -560,7 +560,11 @@ def to_markdown(report: dict) -> str:
         f"({report['audio_bytes_in_repo']:,} bytes). Realm audio resolves through the Django "
         "Asset Library at run time and is not measurable statically.",
         "",
-        "Unreferenced bundled models (in `react/public/models` but named by no realm above): "
+        "Bundled models not found in this script's data sources (`react/public/models` files "
+        "that `content/derived/scene-asset-index.json` and the Django scene data do not name). "
+        "NOT evidence of disuse: region code can place models directly (for example "
+        "`wonderwildHiveRegion.ts`, `storykeeperCastleRegion.ts`), so the realms that do so may "
+        "be under-counted: "
         + (", ".join(f"`{u}`" for u in report["unreferenced_bundled_models"]) or "none")
         + ".",
         "",

@@ -57,7 +57,7 @@ region ids in `react/src/features/region-play/audio/regionAudio.ts`.
 Not covered, with the reason:
 - **Pip's Treasure, Pirate's Leap**: adventures inside `treasure-rush-cove`, measured there
   (Pirate's Leap course as its own walk route).
-- **Wonderwild Hive** (`wonderwild-hive`): a checkpoint id with no manifest on `main`.
+- **Wonderwild Hive** (`wonderwild-hive`): it has region code (`wonderwildHiveRegion.ts`) and checkpoints, but no entry in `content/derived/scene-asset-index.json`, so the script cannot measure it statically. Its device rows follow the Wonderwild Forest procedure if the owner adds it.
 - **Creature Care Cove, `cove-care-beach`, `lantern-tide-pools`**: locations in
   `content/exported/locations.json` with no 3D manifest and no region seed.
 - **Phaser twins** of the source realms: being retired (ADR-020); no new performance work.
@@ -203,7 +203,7 @@ Method: triangles: apps.assets.budgets.triangle_count: default scene, each mesh 
 
 Audio files found in the repository: 0 (0 bytes). Realm audio resolves through the Django Asset Library at run time and is not measurable statically.
 
-Unreferenced bundled models (in `react/public/models` but named by no realm above): `/models/ceiling-tile.gltf`, `/models/comb-cell-capped.gltf`, `/models/comb-cell.gltf`, `/models/costume-rack.gltf`, `/models/foliage-tree-lod1.gltf`, `/models/foliage-tree.gltf`, `/models/glowworm-ceiling.gltf`, `/models/ground-tile-comb.gltf`, `/models/ground-tile-stone.gltf`, `/models/hive-mouth.gltf`, `/models/npc-buzz.gltf`, `/models/rock.gltf`, `/models/wall-sconce-lit.gltf`, `/models/wall-sconce.gltf`.
+Bundled models not found in this script's data sources (`react/public/models` files that `content/derived/scene-asset-index.json` and the Django scene data do not name). NOT evidence of disuse: region code can place models directly (for example `wonderwildHiveRegion.ts`, `storykeeperCastleRegion.ts`), so the realms that do so may be under-counted: `/models/ceiling-tile.gltf`, `/models/comb-cell-capped.gltf`, `/models/comb-cell.gltf`, `/models/costume-rack.gltf`, `/models/foliage-tree-lod1.gltf`, `/models/foliage-tree.gltf`, `/models/glowworm-ceiling.gltf`, `/models/ground-tile-comb.gltf`, `/models/ground-tile-stone.gltf`, `/models/hive-mouth.gltf`, `/models/npc-buzz.gltf`, `/models/rock.gltf`, `/models/wall-sconce-lit.gltf`, `/models/wall-sconce.gltf`.
 
 #### Library-only asset ids per Django Area (bytes not in the repository)
 
@@ -461,6 +461,10 @@ Served by: Django Area (Asset Library). Stress spot: The village square with the
    load times.
 5. Schedule the Django Area device runs after AM-16, so they measure published assets rather than
    the bundled fallback and stand-in boxes.
-6. Note from the script: 14 files in `react/public/models` are named by no realm (section 8),
-   including generated stand-ins whose ids now point at Kenney or KayKit files. A cleanup
-   candidate for the file owner, not part of this matrix.
+6. Note from the script: 14 files in `react/public/models` are not named by its data sources
+   (section 8). That is not evidence of disuse. Some are placed by region code: `npc-buzz` and
+   `hive-mouth` by `wonderwildHiveRegion.ts`, and `costume-rack` by the castle costume room.
+   LAI-14's review identified five as unused revert paths: `rock`, `foliage-tree`,
+   `foliage-tree-lod1`, `ground-tile-stone` and `ceiling-tile`. The Storykeeper Castle static
+   figures may be under-counted by the models its region code places. A follow-up should read the
+   region and entity mappings too. Device `renderer.info` readings are the authority.
