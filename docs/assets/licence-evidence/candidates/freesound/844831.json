@@ -1,0 +1,33 @@
+{
+  "source": "freesound",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://freesound.org/people/JoanStar/sounds/844831/",
+  "soundId": 844831,
+  "retrievedAt": "2026-12-16T00:45:23Z",
+  "pageSha256": "9235237f51d3830b29548c54a08f19e8bba915179b25a3451474c6aa1c007eb4",
+  "page": {
+    "title": "Victory Jingle",
+    "author": "JoanStar",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false,
+    "durationSeconds": 4.0
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Victory Jingle by JoanStar\" />",
+    "<meta property=\"og:audio:artist\" content=\"JoanStar\" />",
+    "<meta property=\"og:audio:title\" content=\"Victory Jingle\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/JoanStar/sounds/844831/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>",
+    "remix-group=\"false\"",
+    "data-duration=\"4.0\"",
+    "<p>A little victory jingle made in ultrabox! Anyone Can use this for free!</p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags, the licence link, the remix-group flag, the duration and the description.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/844/844831_12440152-hq.mp3",
+    "retrievedAt": "2026-12-16T00:42:28Z",
+    "sha256": "c779fdabf64304102c0b5d491a3e4c8eb7359237aaa7720450d9a308e4f29982",
+    "bytes": 74736
+  }
+}

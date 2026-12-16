@@ -1,0 +1,33 @@
+{
+  "source": "freesound",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://freesound.org/people/xkeril/sounds/706753/",
+  "soundId": 706753,
+  "retrievedAt": "2026-12-16T00:45:20Z",
+  "pageSha256": "150b6d144678134ee691d6cd3602d7a8634b1742c49ada45a6eb98ffb72fce2c",
+  "page": {
+    "title": "Victory (short sting)",
+    "author": "xkeril",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false,
+    "durationSeconds": 6.0
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Victory (short sting) by xkeril\" />",
+    "<meta property=\"og:audio:artist\" content=\"xkeril\" />",
+    "<meta property=\"og:audio:title\" content=\"Victory (short sting)\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/xkeril/sounds/706753/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>",
+    "remix-group=\"false\"",
+    "data-duration=\"6.0\"",
+    "<p>Short musical phrase that evokes victory and success. This bumper is made with bells and piano type sound and some home made sfx. Light and bright sound in major. Sounder for movie, podcast or videogame, good for transition or to indicate end of a scene.</p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags, the licence link, the remix-group flag, the duration and the description.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/706/706753_13504080-hq.mp3",
+    "retrievedAt": "2026-12-16T00:42:26Z",
+    "sha256": "79786f211537efbf528a541c5db96712f794c475caae3aff411ca2891715d8b5",
+    "bytes": 134160
+  }
+}
