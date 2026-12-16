@@ -64,11 +64,16 @@ Returns `{contract, source, reason, adaptiveEnabled, skills, gaps}`. There is on
 preferred order. The result is the learner state plus
 `recommendation: {objective, difficulty, startingHintLevel, reasons}`.
 
-- **Candidates:** the offered objectives, plus the curriculum skills each offered mechanic names
-  through the EML v0 port (`apps.regions.mechanics`, #530).
-  - EML currently lists skill *families*, so only entries that are curriculum skill ids count.
-  - Otherwise the reason is `MECHANICS_UNRESOLVED`, and ALE never guesses.
-  - **This mapping is a contract gap for LAI-11 and LAI-14.**
+- **Candidates:** the offered objectives, plus the curriculum skill codes of each offered mechanic,
+  read through the EML v0 port (`apps.regions.mechanics.definition(id).skill_codes`, contract
+  §5.3).
+  - Every skill code is a curriculum objective code (contract §5.1).
+  - A code that is not a curriculum skill, an unknown mechanic, or an EML port that is off or
+    absent contributes nothing, and the reason is `MECHANICS_UNRESOLVED`. ALE never guesses.
+  - **Probed against #530 at `b80a48eb`:** 6 of 8 registered mechanics resolve. `puzzle:ORDER_SEQUENCE`
+    and `step:ordering` name `sequencing`, which region puzzle content uses as an objective code
+    but `content/exported/curriculum.json` does not list. This is an open vocabulary question
+    for LAI-14.
 - **Objective:** among the in-band candidates that are not `LOCKED`, the one with the highest need
   weight (`director.need_weights`). A repeated mistake wins a tie, and after that the caller's
   order decides.

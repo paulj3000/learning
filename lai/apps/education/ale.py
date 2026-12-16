@@ -307,9 +307,10 @@ def _load(child, now: datetime | None) -> list[dict]:
 
 
 def resolve_mechanics(mechanic_ids: Sequence[str]) -> dict[str, list[str]]:
-    """Each offered EML mechanic id -> the curriculum skill codes its definition names, through
-    the EML v0 port only. Empty while that port is absent or off, or for an unknown id. EML lists
-    skill families today; only entries that are curriculum skill ids count (contract gap noted)."""
+    """Each offered EML mechanic id -> its curriculum skill codes, through the EML v0 port only
+    (`apps.regions.mechanics.definition(id).skill_codes`, contract §5.3). Empty while that port is
+    absent or off, for an unknown id, and for any code that is not a curriculum objective: those
+    are reported by `choose` (`MECHANICS_UNRESOLVED`), never guessed."""
     if not mechanic_ids:
         return {}
     try:
@@ -319,10 +320,10 @@ def resolve_mechanics(mechanic_ids: Sequence[str]) -> dict[str, list[str]]:
     found = {}
     for mid in mechanic_ids:
         try:
-            skills = mechanics.describe(mid)["definition"]["requiredSkills"]
-        except (LookupError, RuntimeError, KeyError, TypeError):
-            skills = []
-        found[mid] = [code for code in skills if director.get_skill(code) is not None]
+            codes = list(getattr(mechanics.definition(mid), "skill_codes", ()) or ())
+        except (LookupError, RuntimeError):  # UnknownMechanic, MechanicsDisabled
+            codes = []
+        found[mid] = [code for code in codes if director.get_skill(code) is not None]
     return found
 
 

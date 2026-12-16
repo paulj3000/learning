@@ -147,6 +147,40 @@ def test_without_the_eml_port_offered_mechanics_resolve_to_nothing(families):
     assert rec["recommendation"]["reasons"] == ["NO_CANDIDATE", "MECHANICS_UNRESOLVED"]
 
 
+def test_mechanics_resolve_through_the_eml_port_only_to_curriculum_codes(families, monkeypatch):
+    """Against a stand-in for the EML v0 port (`definition(id).skill_codes`, #530 at b80a48eb)."""
+    import sys
+    from types import ModuleType, SimpleNamespace
+
+    port = ModuleType("apps.regions.mechanics")
+    known = {
+        "puzzle:ORDER_SEQUENCE": ("patterns", "sequencing"),  # sequencing: not in the curriculum
+        "puzzle:SORT": ("no-such-code",),
+    }
+
+    def definition(mechanic_id):
+        if mechanic_id == "puzzle:OFF":
+            raise RuntimeError("off")  # MechanicsDisabled
+        if mechanic_id not in known:
+            raise LookupError(mechanic_id)  # UnknownMechanic
+        return SimpleNamespace(skill_codes=known[mechanic_id])
+
+    port.definition = definition
+    monkeypatch.setitem(sys.modules, "apps.regions.mechanics", port)
+    import apps.regions
+
+    monkeypatch.setattr(apps.regions, "mechanics", port, raising=False)
+    ids = ["puzzle:ORDER_SEQUENCE", "puzzle:SORT", "puzzle:OFF", "puzzle:NONE"]
+    assert ale.resolve_mechanics(ids) == {
+        "puzzle:ORDER_SEQUENCE": ["patterns"],
+        "puzzle:SORT": [],
+        "puzzle:OFF": [],
+        "puzzle:NONE": [],
+    }
+    rec = ale.recommend(families.a1, {"mechanics": ["puzzle:SORT"]}, now=NOW)
+    assert rec["recommendation"]["reasons"] == ["NO_CANDIDATE", "MECHANICS_UNRESOLVED"]
+
+
 # --- read-only, isolation, separation ---------------------------------------------------------
 
 
