@@ -15,6 +15,12 @@ export interface PlaceArea {
   regionId: string;
   title: string;
   available: boolean;
+  /**
+   * Why `available` is false: `PREREQUISITES_NOT_MET` (LAI-NAV-06, the Heart of Firepeak before
+   * Firepeak Volcano is finished) or `NO_CHALLENGE_FOR_AGE_BAND`; null when available or when an
+   * older server left it out.
+   */
+  lockedReason?: string | null;
   /** AP-03: NOT_STARTED, IN_PROGRESS (an open session) or VISITED. */
   status: AreaStatus;
   /** AP-03: the open session this child can continue here, if any. */
@@ -94,6 +100,7 @@ const AREA_STATUSES: readonly AreaStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'VIS
 
 function area(r: Reader): PlaceArea {
   const status = added(r, 'status', (f) => f.string(), 'NOT_STARTED');
+  const lockedReason = added(r, 'lockedReason', (f) => f.nullable((v) => v.string()), null);
   return {
     regionId: r.field('regionId').string(),
     title: r.field('title').string(),
@@ -107,6 +114,8 @@ function area(r: Reader): PlaceArea {
       (f) => f.nullable((resume) => resume.field('sessionId').string()),
       null,
     ),
+    // Only when Django sends a reason, so an open Area keeps the shape it always had.
+    ...(lockedReason !== null ? { lockedReason } : {}),
   };
 }
 

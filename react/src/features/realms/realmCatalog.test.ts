@@ -184,5 +184,59 @@ describe('buildRealms (AP-03)', () => {
       ]);
       expect(realm.startHref).toBe('/island/child-1/explore/firepeak-volcano');
     });
+
+    // QA-STAB-01, 9AxxeyUm E07: the Heart before FIREPEAK_VOLCANO_AWAKENED, as Django serves it.
+    const lockedHeart = () => {
+      const [volcano, heart] = firepeakTestPlaces();
+      return [
+        volcano!,
+        {
+          ...heart!,
+          area: { ...heart!.area!, available: false, lockedReason: 'PREREQUISITES_NOT_MET' },
+        },
+      ];
+    };
+
+    it('keeps a Place whose Area is locked on a prerequisite, locked and with no way in', () => {
+      const home = testIsland('learning-adventure-island', { isHome: true, places: lockedHeart() });
+      const realm = bySlug(buildRealms(CHILD, view(home)), 'learning-adventure-island');
+      expect(realm.places.map((place) => place.slug)).toEqual([
+        'firepeak-volcano',
+        'firepeak-heart',
+      ]);
+      expect(realm.places[1]).toMatchObject({ locked: true, href: null, area: null });
+      expect(realm.places[0]!.locked).toBeUndefined();
+      expect(realm).toMatchObject({
+        state: 'AVAILABLE',
+        startHref: '/island/child-1/explore/firepeak-volcano',
+      });
+    });
+
+    it('never starts, continues or directly enters a Realm through a locked Place', () => {
+      const [, heart] = lockedHeart();
+      const island = testIsland('elsewhere', { places: [heart!] });
+      const realm = bySlug(buildRealms(CHILD, view(island)), 'elsewhere');
+      expect(realm).toMatchObject({
+        state: 'UNAVAILABLE',
+        startHref: null,
+        continueHref: null,
+        directHref: null,
+      });
+    });
+
+    it('still drops an Area unavailable for another reason (no challenge for the band)', () => {
+      const [, heart] = firepeakTestPlaces();
+      const home = testIsland('learning-adventure-island', {
+        isHome: true,
+        places: [
+          {
+            ...heart!,
+            area: { ...heart!.area!, available: false, lockedReason: 'NO_CHALLENGE_FOR_AGE_BAND' },
+          },
+        ],
+      });
+      const realm = bySlug(buildRealms(CHILD, view(home)), 'learning-adventure-island');
+      expect(realm.places).toEqual([]);
+    });
   });
 });
