@@ -85,7 +85,13 @@ class EntryGateWorldState:
 
 
 class CatalogAssets:
-    """Active (not retired) catalog assets of a kind that the Area's Place uses."""
+    """Active (not retired) catalog assets of a kind that the Area's Place uses.
+
+    Scope: Place-level links only (`LocationAsset`, the content export's first-use list). Per-Area
+    placements stay in the TypeScript manifests until LAI-0805, so an asset used only by a 3D Area
+    and not linked to its Place is not counted (the check can refuse, never wrongly approve). The
+    role is the catalog `kind`. Licence and approval beyond `ACTIVE` are the Asset Engine's.
+    """
 
     def approved_count(self, region_id: str, role: str) -> int:
         return ContentAsset.objects.filter(

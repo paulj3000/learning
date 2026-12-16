@@ -2,11 +2,13 @@
 
 Composes what exists; adds no selector (D-AI-2):
 
-1. **Adventure.** The ALE-classified ranking in `apps.education.director` (need weight per skill,
-   completed and recent penalties, stable ties), best first. Its candidate filter checks only the
-   Island's travel lock, so each candidate is then put through the Adventure entry gate's START
-   rule (`WorldState.adventure_state(...)["mayStartNew"]`: Island, Place, seasons, band, unlock
-   requirement). The first one the child may start is selected, so DAD never bypasses an unlock.
+1. **Adventure.** The ALE-classified ranking in `apps.education.director`, read whole through its
+   one function `ranked_candidates` (need weight per skill unless the parent turned adaptive play
+   off, N3; completed and recent penalties; stable ties), best first. Its candidate filter checks
+   only the Island's travel lock, so each candidate is then put through the Adventure entry gate's
+   START rule (`WorldState.adventure_state(...)["mayStartNew"]`: Island, Place, seasons, band,
+   unlock requirement). The first one the child may start is selected, so DAD never bypasses an
+   unlock.
 2. **Objective.** ALE's recommendation among the adventure's objectives when ALE answered
    (`source` `ENGINE`); otherwise the adventure's first authored objective.
 3. **Mechanic.** The first registered EML puzzle mechanic (by id) that practises that objective,
@@ -28,13 +30,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from django.utils import timezone
-
 from apps.catalog.models import Adventure
-from apps.education import director, mastery
-from apps.education.models import SkillProgress
-from apps.game_sessions.models import AdventureSession, SessionKind, SessionStatus
-from apps.progression.services import world_change_keys
+from apps.education import director
 
 from . import ports
 from .flags import dad_enabled
@@ -126,30 +123,8 @@ def select_next(
 
 
 def _ranking(child, now: datetime | None) -> list[tuple[director.Candidate, int]]:
-    """The director's full ranking (not cut to its three suggestions), from its own functions."""
-    now_iso = (now or timezone.now()).isoformat()
-    sessions = list(
-        AdventureSession.objects.for_child(child)
-        .filter(kind=SessionKind.ADVENTURE, adventure__isnull=False)
-        .order_by("-last_activity_at", "-started_at")
-        .values_list("adventure__slug", "status")
-    )
-    completed = {slug for slug, status in sessions if status == SessionStatus.COMPLETED}
-    recent = [slug for slug, _ in sessions]
-    skill_ids = director.skills_for_age_band(child.age_band)
-    counts = {
-        row.learning_objective_code: mastery.counts_of(row)
-        for row in SkillProgress.objects.for_child(child).filter(
-            learning_objective_code__in=skill_ids
-        )
-    }
-    needs = director.need_weights(director.mastery_summaries(skill_ids, counts, now_iso))
-    candidates = director.candidate_adventures(child.age_band, world_change_keys(child))
-    by_slug = {c.slug: c for c in candidates}
-    return [
-        (by_slug[s.adventure_slug], s.score)
-        for s in director.rank(candidates, needs, completed, recent)
-    ]
+    """The director's single full ranking (`director.ranked_candidates`, with its N3 guard)."""
+    return [(c, s.score) for c, s in director.ranked_candidates(child, now=now)]
 
 
 def _first_startable(child, ranking, context: Mapping, world: ports.WorldState):
@@ -183,10 +158,13 @@ def _objective(child, objective_ids, learning, reasons: list[str]):
         return None, None
     if learning is not None:
         answer = learning.recommend(child, {"objectives": list(objective_ids), "mechanics": []})
-        recommended = (answer.get("recommendation") or {}) if isinstance(answer, Mapping) else {}
-        if answer.get("source") == "ENGINE" and recommended.get("objective") in objective_ids:
+        answer = answer if isinstance(answer, Mapping) else {}
+        recommended = answer.get("recommendation")
+        recommended = recommended if isinstance(recommended, Mapping) else {}
+        objective, difficulty = recommended.get("objective"), recommended.get("difficulty")
+        if answer.get("source") == "ENGINE" and objective in objective_ids:
             reasons.append("ALE_OBJECTIVE")
-            return recommended["objective"], recommended.get("difficulty")
+            return objective, difficulty if isinstance(difficulty, str) else None
     reasons.append("AUTHORED_OBJECTIVE")
     return objective_ids[0], None
 
