@@ -17,7 +17,7 @@ Status: Development Complete (draft PR, docs only). Not merged, not owner-accept
   - the integration path of one child entering a 3D adventure;
   - obsolete assumptions removed. Amplify is retired; Phaser is still on `main` pending
     LAI-2303 and LAI-2304; the retired `core/*` branches are still named in two engine docs;
-  - 18 architectural gaps (G1 to G18), each with its card or "no card found" and a release
+  - 20 architectural gaps (G1 to G20), each with its card or "no card found" and a release
     classification.
 - **`docs/engineering/integration/reference-adventure.md`:** the 13 steps mapped to the new rows
   and gaps.
@@ -35,3 +35,10 @@ Status: Development Complete (draft PR, docs only). Not merged, not owner-accept
   - G11 and G12 linked to LAI-09's QA-STAB-01 AI defects D1 to D4;
   - the outage integration tests added to AI11;
   - G9 F3 (#496) cited in AI13.
+- **LAI-12 review (APPROVE at `4a240eb1`), corrections applied:**
+  - NV6 is partial on `main` until #493 merges;
+  - NAV-ENGINE-02 and NAV-ENGINE-04 are in Backlog on Trello, and 04c is post-release (OD-33);
+  - NV4 and GD4 name `region_entry_open`, which `play.py` and `play_views.py` use;
+  - NV2 allows optional jump or ride routes;
+  - 1XbRPYaa is the 01a backend card.
+  - Added: the Writing Room break under G9, and gaps G19 (Start Over out of band) and G20 (the 403 loop, fixed in #495).
