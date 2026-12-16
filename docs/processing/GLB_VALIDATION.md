@@ -461,3 +461,55 @@ material references, mesh attribute counts and index types, primitive modes, nod
 shapes, nodes with two parents or unreachable cycles outside the default scene, a parented
 scene root, `asset.minVersion`, non-string extension entries, and a top-level property that is
 not an array (Django treats it as empty).
+
+## 8. Rig and clip checks (D-H3, Django upload validation only)
+
+`lai/apps/assets/rig_validation.py` adds the automated rig checks of the character animation
+standard (`docs/adventures/character-animation-standard.md` section 6). `validate_model` runs them
+only when it has an asset definition and the structural checks found no error, exactly like the
+advisory budgets, so the shared parity corpus (validated without a definition) and the background
+processor are unchanged. The processor does not run them: an upload is refused synchronously by
+Django before any background job is queued, so a file with a blocking rig error never reaches it.
+The checks never fetch anything; vertex weights and keyframes are decoded through a bounded reader
+(`MAX_DECODED_COMPONENTS`), and past that bound a check is skipped with one `rig_check_skipped`
+warning rather than reading more. Findings name counts and clip names, never joint or mesh names.
+
+**Blocking errors**, for any model with a skin or animation, whatever its kind (the file breaks
+glTF skinning or animation, so three.js would deform it wrongly or fail to bind a track):
+
+| Code | Meaning |
+|---|---|
+| `skin_joint_invalid` | A skin lists no joints or a missing node, or a node names a missing skin |
+| `skin_joint_duplicate` | A skin lists the same joint twice |
+| `skin_skeleton_invalid` | A skin's `skeleton` is not a node |
+| `skin_inverse_bind_invalid` | Inverse bind matrices are not float `MAT4`, one per joint |
+| `skin_missing_for_weights` | A mesh with `JOINTS_n` sits on a node with no skin |
+| `skin_attribute_invalid` | A skinned primitive lacks `JOINTS_0`/`WEIGHTS_0`, or their types or counts are wrong |
+| `skin_joint_index_out_of_range` | A vertex has a non-zero weight on a joint index past the skin's joint list |
+| `skin_weights_invalid` | A weight is negative or not a finite number |
+| `clip_target_missing` | An animation channel targets a node that does not exist |
+
+**Warnings** (report-only until the owner decides otherwise, D21 section 6):
+
+| Code | Kinds | Meaning |
+|---|---|---|
+| `skin_weights_not_normalized` | any skinned | A vertex's weights do not sum to 1 (tolerance 0.01) |
+| `rig_too_many_influences` | any skinned | More than one `JOINTS_n`/`WEIGHTS_n` set (more than 4 weights per vertex) |
+| `clip_target_outside_scene` | any animated | Tracks for nodes outside the default scene |
+| `rig_missing` | `character` | No skin |
+| `rig_joint_count` | `character` | More than 60 joints |
+| `rig_joint_unmapped` | `character` | Some of the 17 semantic joints do not resolve through a known profile (`d21-test-rig`, matching `RIGGED_TEST_CHARACTER_JOINT_MAP`, or `mixamo`); names compare case- and punctuation-insensitively |
+| `rig_joint_name_collision` | `character` | A joint name is not unique after three.js's `sanitizeNodeName` across node, mesh, camera and scene names |
+| `clip_root_motion` | `character` | The hips (or the root joints) travel 0.1 m or more horizontally in a clip (proposed value) |
+| `clip_loop_seam` | `character` | A looping clip (`Idle`, `Walk`, `Run`, `Talk`, `Fall`) ends more than 5 degrees, 0.01 m or 0.01 scale from its first keyframe on some channel (proposed tolerances) |
+| `clip_minimum_missing` | `character` | Neither the talkable-NPC set (`Idle`, `Talk`) nor the player-avatar set (`Idle`, `Walk`, `Jump`) is complete |
+| `texture_budget` | `character`, `prop` | An embedded PNG or JPEG is larger than 2048 px on a side (proposed, advisory; OD-1 device testing sets the real value) |
+| `rig_check_skipped` | any | Sparse, non-embedded or over-bound data: review by hand |
+
+A static prop or environment piece is never told it lacks a skeleton. There is no "humanoid" flag
+on an asset yet, so a non-humanoid `character` (D21 section 7) sees `rig_joint_unmapped` and may
+ignore it. The result's `metadata["rig"]` records `skins`, `joints` and, for a character,
+`semanticJoints` (`profile`, `resolved`, `missing`). Manual review still covers deformation, how
+the clips look, clipping, facing +Z (`orientation_suspect` catches only Z-up) and rest height
+(`rig_height`). Tests: `lai/apps/assets/tests/test_rig_validation.py`, on synthetic rigs built in
+the test.
