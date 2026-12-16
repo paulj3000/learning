@@ -1,0 +1,37 @@
+{
+  "source": "opengameart",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://opengameart.org/content/seaside-village",
+  "retrievedAt": "2026-12-16T00:45:25Z",
+  "pageSha256": "ef658378d0bcee9049f1c4baa28d40ed2a4fdee29d40883b6d654a0379e1277c",
+  "page": {
+    "title": "Seaside Village",
+    "author": "KarateStudios",
+    "postedOn": "Saturday, March 9, 2019 - 01:56",
+    "licences": [
+      "CC0"
+    ],
+    "licenceUrls": [
+      "http://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "copyrightAttributionNotice": "Karate Studios",
+    "attributionInstructions": null,
+    "files": [
+      "Sea side Village.flac"
+    ]
+  },
+  "pageExcerpt": [
+    "<div class=\"field field-name-author-submitter field-type-ds field-label-above\"><div class=\"field-label\">Author:&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class='username'><a href=\"/users/karatestudios\">KarateStudios</a></span></div></div></div>",
+    "<div class=\"field field-name-field-art-licenses field-type-taxonomy-term-reference field-label-above\"><div class=\"field-label\">License(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><div class='license-icon'><a href='http://creativecommons.org/publicdomain/zero/1.0/' target='_blank'><img src='https://opengameart.org/sites/default/files/license_images/cc0.png' alt='' title=''><div class='license-name'>CC0</div></a></div></div></div>",
+    "<div class=\"field field-name-field-copyright-notice field-type-text-long field-label-above\"><div class=\"field-label\">Copyright/Attribution Notice:&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\">Karate Studios</div></div></div>",
+    "<div class=\"field field-name-field-art-files field-type-file field-label-above\"><div class=\"field-label\">File(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class=\"file\"><img class=\"file-icon\" alt=\"Sea side Village.flac\" title=\"application/x-flac\" src=\"/modules/file/icons/application-octet-stream.png\" /> <a href=\"https://opengameart.org/sites/default/files/Sea%20side%20Village.flac\" type=\"application/x-flac; length=11984951\" data-fid=\"133100\" target=\"_blank\" download=\"Sea side Village.flac\">Sea side Village.flac</a> 12 Mb <span class=\"dlcount\">[<span class=\"dlcount-number\" id=\"dlcount-133100\">266</span> download(s)]</span></span></div></div></div>",
+    "<p>A beautiful village basked in the glow of the sun reflecting off the ocean.</p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the Author, License(s), File(s) and any attribution fields, and the description body.",
+  "download": {
+    "url": "https://opengameart.org/sites/default/files/Sea%20side%20Village.flac",
+    "retrievedAt": "2026-12-16T00:38:09Z",
+    "sha256": "378b391fa848e298b247aa495391b066a0fced8198eaa6666c95c08723a15745",
+    "bytes": 11984951
+  }
+}

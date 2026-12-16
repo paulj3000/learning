@@ -1,0 +1,42 @@
+{
+  "source": "opengameart",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://opengameart.org/content/cozy-puzzle-jingle-result",
+  "retrievedAt": "2026-12-16T00:45:32Z",
+  "pageSha256": "2f39527ba87bd259192d283779af72ec2ab63620a8d9e1b1a13a70d769c4af99",
+  "page": {
+    "title": "Cozy Puzzle Jingle & Result",
+    "author": "MintoDog",
+    "postedOn": "Thursday, May 7, 2026 - 07:50",
+    "licences": [
+      "CC0"
+    ],
+    "licenceUrls": [
+      "http://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "copyrightAttributionNotice": null,
+    "attributionInstructions": null,
+    "files": [
+      "mp3_cozy_puzzle_jingle_result.zip",
+      "ogg_cozy_puzzle_jingle_result.zip"
+    ]
+  },
+  "pageExcerpt": [
+    "<div class=\"field field-name-author-submitter field-type-ds field-label-above\"><div class=\"field-label\">Author:&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class='username'><a href=\"/users/mintodog\">MintoDog</a></span></div></div></div>",
+    "<div class=\"field field-name-field-art-licenses field-type-taxonomy-term-reference field-label-above\"><div class=\"field-label\">License(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><div class='license-icon'><a href='http://creativecommons.org/publicdomain/zero/1.0/' target='_blank'><img src='https://opengameart.org/sites/default/files/license_images/cc0.png' alt='' title=''><div class='license-name'>CC0</div></a></div></div></div>",
+    "<div class=\"field field-name-field-art-files field-type-file field-label-above\"><div class=\"field-label\">File(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class=\"file\"><img class=\"file-icon\" alt=\"mp3_cozy_puzzle_jingle_result.zip\" title=\"application/zip\" src=\"/modules/file/icons/package-x-generic.png\" /> <a href=\"https://opengameart.org/sites/default/files/mp3_cozy_puzzle_jingle_result.zip\" type=\"application/zip; length=5566234\" data-fid=\"255104\" target=\"_blank\" download=\"mp3_cozy_puzzle_jingle_result.zip\">mp3_cozy_puzzle_jingle_result.zip</a> 5.6 Mb <span class=\"dlcount\">[<span class=\"dlcount-number\" id=\"dlcount-255104\">196</span> download(s)]</span></span></div><div class=\"field-item odd\"><span class=\"file\"><img class=\"file-icon\" alt=\"ogg_cozy_puzzle_jingle_result.zip\" title=\"application/zip\" src=\"/modules/file/icons/package-x-generic.png\" /> <a href=\"https://opengameart.org/sites/default/files/ogg_cozy_puzzle_jingle_result.zip\" type=\"application/zip; length=4858337\" data-fid=\"255105\" target=\"_blank\" download=\"ogg_cozy_puzzle_jingle_result.zip\">ogg_cozy_puzzle_jingle_result.zip</a> 4.9 Mb <span class=\"dlcount\">[<span class=\"dlcount-number\" id=\"dlcount-255105\">131</span> download(s)]</span></span></div></div></div>",
+    "<p><strong>1st preview:Clear -&gt; Failure</strong></p>\n<p> </p>\n<p>Jingle &amp; Result music for puzzle game.</p>\n<p> </p>\n<p>File formats are mp3 and ogg.</p>\n<p><strong>--Track list--</strong></p>\n<p>Cozy Puzzle Clear (Jingle)</p>\n<p>Cozy Puzzle Clear (Loop)</p>\n<p>Cozy Puzzle Failure (Jingle)</p>\n<p>Cozy Puzzle Failure (Loop)</p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the Author, License(s), File(s) and any attribution fields, and the description body.",
+  "download": {
+    "url": "https://opengameart.org/sites/default/files/ogg_cozy_puzzle_jingle_result.zip",
+    "retrievedAt": "2026-12-16T00:41:10Z",
+    "sha256": "2c5a49953cf59f57de47233b2aee676dc81730bc32b3991cf48e9138efd07da2",
+    "bytes": 4858337,
+    "member": {
+      "name": "ogg_Cozy Puzzle Jingle & Result/Cozy Puzzle Clear (Jingle).ogg",
+      "sha256": "681d73bf4a57f96aafa7da125a5f2229949dd8e25ac3fdcfb439b335dc3ddc68",
+      "bytes": 166083
+    }
+  }
+}

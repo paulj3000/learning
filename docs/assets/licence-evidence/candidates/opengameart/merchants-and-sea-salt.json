@@ -1,0 +1,36 @@
+{
+  "source": "opengameart",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://opengameart.org/content/merchants-and-sea-salt",
+  "retrievedAt": "2026-12-16T00:45:27Z",
+  "pageSha256": "462f0f806eb738a0861543fbba54bfbc1e9f8466703ed016b4ebc4c7904c7518",
+  "page": {
+    "title": "Merchants and Sea Salt",
+    "author": "NBJDLukasAbsolute",
+    "postedOn": "Thursday, July 18, 2024 - 10:45",
+    "licences": [
+      "CC0"
+    ],
+    "licenceUrls": [
+      "http://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "copyrightAttributionNotice": null,
+    "attributionInstructions": null,
+    "files": [
+      "merchants_and_sea_salt.wav"
+    ]
+  },
+  "pageExcerpt": [
+    "<div class=\"field field-name-author-submitter field-type-ds field-label-above\"><div class=\"field-label\">Author:&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class='username'><a href=\"/users/nbjdlukasabsolute\">NBJDLukasAbsolute</a></span></div></div></div>",
+    "<div class=\"field field-name-field-art-licenses field-type-taxonomy-term-reference field-label-above\"><div class=\"field-label\">License(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><div class='license-icon'><a href='http://creativecommons.org/publicdomain/zero/1.0/' target='_blank'><img src='https://opengameart.org/sites/default/files/license_images/cc0.png' alt='' title=''><div class='license-name'>CC0</div></a></div></div></div>",
+    "<div class=\"field field-name-field-art-files field-type-file field-label-above\"><div class=\"field-label\">File(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class=\"file\"><img class=\"file-icon\" alt=\"merchants_and_sea_salt.wav\" title=\"audio/x-wav\" src=\"/modules/file/icons/audio-x-generic.png\" /> <a href=\"https://opengameart.org/sites/default/files/merchants_and_sea_salt.wav\" type=\"audio/x-wav; length=19748612\" data-fid=\"230062\" target=\"_blank\" download=\"merchants_and_sea_salt.wav\">merchants_and_sea_salt.wav</a> 19.7 Mb <span class=\"dlcount\">[<span class=\"dlcount-number\" id=\"dlcount-230062\">120</span> download(s)]</span></span></div></div></div>",
+    "<p>A theme that sounds similar to a port-town.</p>\n<p>Feel free to use in your own projects!</p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the Author, License(s), File(s) and any attribution fields, and the description body.",
+  "download": {
+    "url": "https://opengameart.org/sites/default/files/merchants_and_sea_salt.wav",
+    "retrievedAt": "2026-12-16T00:38:47Z",
+    "sha256": "71357c7a3296c942372ee21fd449212abe82e3e89022a386f6e9d442bc616ac1",
+    "bytes": 19748612
+  }
+}

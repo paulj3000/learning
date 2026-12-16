@@ -1,0 +1,38 @@
+{
+  "source": "opengameart",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://opengameart.org/content/happy-lullaby-song17",
+  "retrievedAt": "2026-12-16T00:45:29Z",
+  "pageSha256": "6cbf539b78f661ec9df68d3b05cacfefb5372b60e39da874aa9227160e673ca0",
+  "page": {
+    "title": "Happy Lullaby (song17)",
+    "author": "cynicmusic",
+    "postedOn": "Sunday, December 15, 2013 - 13:23",
+    "licences": [
+      "CC0"
+    ],
+    "licenceUrls": [
+      "http://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "copyrightAttributionNotice": "The Cynic Project / cynicmusic.com / pixelsphere.org",
+    "attributionInstructions": "cynicmusic.com pixelsphere.org",
+    "files": [
+      "song17.mp3"
+    ]
+  },
+  "pageExcerpt": [
+    "<div class=\"field field-name-author-submitter field-type-ds field-label-above\"><div class=\"field-label\">Author:&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class='username'><a href=\"/users/cynicmusic\">cynicmusic</a></span></div></div></div>",
+    "<div class=\"field field-name-field-art-licenses field-type-taxonomy-term-reference field-label-above\"><div class=\"field-label\">License(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><div class='license-icon'><a href='http://creativecommons.org/publicdomain/zero/1.0/' target='_blank'><img src='https://opengameart.org/sites/default/files/license_images/cc0.png' alt='' title=''><div class='license-name'>CC0</div></a></div></div></div>",
+    "<div class=\"field field-name-field-art-attribution field-type-text-long field-label-above\"><div class=\"field-label\">Attribution Instructions:&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\">cynicmusic.com \r\npixelsphere.org\r\n</div></div></div>",
+    "<div class=\"field field-name-field-copyright-notice field-type-text-long field-label-above\"><div class=\"field-label\">Copyright/Attribution Notice:&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\">The Cynic Project / cynicmusic.com / pixelsphere.org</div></div></div>",
+    "<div class=\"field field-name-field-art-files field-type-file field-label-above\"><div class=\"field-label\">File(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class=\"file\"><img class=\"file-icon\" alt=\"song17.mp3\" title=\"audio/mpeg\" src=\"/modules/file/icons/audio-x-generic.png\" /> <a href=\"https://opengameart.org/sites/default/files/song17.mp3\" type=\"audio/mpeg; length=442152\" data-fid=\"35123\" target=\"_blank\" download=\"song17.mp3\">song17.mp3</a> 442.2 Kb <span class=\"dlcount\">[<span class=\"dlcount-number\" id=\"dlcount-35123\">2715</span> download(s)]</span></span></div></div></div>",
+    "<p>Beautiful bells and arpeggios. Suitable for rpg, exploration or puzzle game. Easy for perfect loop. I have precompressed this to be optimal for web distribution with VBR, I assure you the quality is 100% and better than 128kbps even if it looks like the sample rate is 32kHz and bitrate are lower.</p>\n<p>This is for my upcoming game Pixelsphere (pixelsphere.org) also on Kickstarter until January 5, 2014. I'm sharing some of my assets (art, sound effects and music) with the community to thank you for all the great content you have contributed. Let me know which works you find useful and I will share more similar content.</p>\n<p>Please contact me if you use my music, I'd really like to keep track of who's using it and give you a shoutout on my website!</p>\n<p>Please join my mailing list if you are able, I appreciate it! I haven't sent any mailers yet, but this will be the first source if I release new public domain music for your games, and new music on my site. <a href=\"http://cynicmusic.com/email.html\">http://cynicmusic.com/email.html</a></p>\n<p> </p>\n<p> </p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the Author, License(s), File(s) and any attribution fields, and the description body.",
+  "download": {
+    "url": "https://opengameart.org/sites/default/files/song17.mp3",
+    "retrievedAt": "2026-12-16T00:41:01Z",
+    "sha256": "9fa0b0e96860eace536fa36f4e9c2c1284db894a8df3cdaa19ddae429b1bfd42",
+    "bytes": 442152
+  }
+}
