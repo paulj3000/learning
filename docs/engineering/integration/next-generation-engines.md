@@ -235,10 +235,13 @@ Common rules for every port:
 | `learner_state(child) -> LearnerState` | Per skill code: `status` (after decay), `errorPattern`, `recentSupport`, `repeatedMistake` (bool), `understanding` (`EMERGING`, `DEVELOPING`, `SECURE`); `gaps` (skill codes); `adaptiveEnabled` |
 | `recommend(child, request) -> Recommendation` | `request`: candidate objective codes and EML mechanic ids. Returns `objective` (a skill code), `difficulty` (`EASY`, `MEDIUM`, `HARD`, through the existing `target_for`), `startingHintLevel` (`0` or `1` in v0, below), `reasons` (codes) |
 
-**Skill vocabulary.** Every skill code in every v0 contract is a curriculum objective code: the value
-`SkillProgress.learning_objective_code` and `SkillEvidence` store (for example `counting-sets`,
-`addition-within-ten`, `sequencing`). Families, domains and subjects are never used as skill codes.
-A code ALE does not know is reported (`MECHANICS_UNRESOLVED`), never mapped by guesswork.
+**Skill vocabulary.** Every skill code in every v0 contract is a catalog `LearningObjective.code`
+(`apps.catalog`, loaded from `adventures.json` `learningObjectives`): the value
+`SkillProgress.learning_objective_code` stores and the only codes the evidence writers accept
+(`education/services.py` skips any other). On `f0b9f4a5` that is 33 codes; `curriculum.json`'s 11
+skills are a subset, so a list built only from `curriculum.json` misses codes with real evidence (for
+example `sequencing`). Families, domains and subjects are never used as skill codes. A code outside
+the catalog is reported (`MECHANICS_UNRESOLVED`), never mapped by guesswork.
 
 **Starting hint level.** `0` means no hint is offered first; `1` means the first hint is offered at
 once (after a repeated mistake or a stall). v0 returns only `0` or `1`; `2` and `3` are reserved, so
