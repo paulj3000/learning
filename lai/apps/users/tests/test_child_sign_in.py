@@ -19,6 +19,7 @@ from apps.users.models import (
     ChildCredentialStatus,
     ChildDevice,
     ChildPlaySession,
+    ChildPoolDeletion,
     ChildProfile,
     ParentConsent,
 )
@@ -636,6 +637,28 @@ class TestChildSession:
         assert response.status_code == 200
         assert WorldChange.objects.filter(child=families.a1).count() == before
 
+    def test_learning_journey_is_read_only_and_scoped_to_the_child(
+        self, families, provision, sign_in, api
+    ):
+        client, body = sign_in(provision(families.a, families.a1))
+        url = child_url(families.a1, "learning-journey/")
+        response = client.get(url)
+        assert response.status_code == 200, response.content
+        parent_response = api(families.a).get(url)
+        assert parent_response.status_code == 200
+        assert response.json() == parent_response.json()
+
+        for other in (families.a2, families.b1):
+            assert client.get(child_url(other, "learning-journey/")).status_code == 404
+        unknown = "/api/v1/children/00000000-0000-4000-8000-0000000000ff/learning-journey/"
+        assert client.get(unknown).status_code == 404
+
+        for method in ("post", "put", "patch", "delete"):
+            denied = getattr(client, method)(
+                url, {}, content_type="application/json", HTTP_X_LAI_CHILD_CSRF=body["csrfToken"]
+            )
+            assert denied.status_code == 401, method
+
     @pytest.mark.parametrize("who", ["a2", "b1"])
     def test_a_sibling_or_another_family_is_404(self, families, provision, sign_in, who):
         client, _ = sign_in(provision(families.a, families.a1))
@@ -1012,12 +1035,29 @@ class TestParentControls:
         self, families, provision, api, child_pool
     ):
         credential = provision(families.a, families.a1)
-        child_pool.provider.fail_next = "network"
-        assert api(families.a).delete(child_url(families.a1)).status_code == 503
-        assert ChildProfile.objects.filter(pk=families.a1.pk).exists()
         assert api(families.a).delete(child_url(families.a1)).status_code == 204
         assert credential.provider_username not in child_pool.provider.users
         assert not ChildCredential.objects.filter(pk=credential.pk).exists()
+        assert not ChildPoolDeletion.objects.exists()
+
+    def test_an_unreachable_pool_never_blocks_deleting_the_child(
+        self, families, provision, api, child_pool, child_client
+    ):
+        """Right to delete (G9; LAI-09 review of #506): the child is deleted now, the pool user is
+        queued with no link to the child, Django already refuses it, and a retry deletes it."""
+        credential = provision(families.a, families.a1)
+        child_pool.provider.fail_next = "network"
+        assert api(families.a).delete(child_url(families.a1)).status_code == 204
+        assert not ChildProfile.objects.filter(pk=families.a1.pk).exists()
+        assert not ChildCredential.objects.filter(pk=credential.pk).exists()
+        queued = ChildPoolDeletion.objects.get()
+        assert queued.provider_username == credential.provider_username
+        assert credential.provider_username in child_pool.provider.users
+        assert post_sign_in(child_client(), credential.login_name).status_code == 403
+
+        assert child_auth.retry_provider_cleanup() == (1, 0)
+        assert credential.provider_username not in child_pool.provider.users
+        assert not ChildPoolDeletion.objects.exists()
 
     def test_deleting_the_parent_account_removes_every_child_sign_in(
         self, families, provision, sign_in, api, child_pool, child_client
@@ -1137,3 +1177,101 @@ class TestMaintenance:
         assert result["sessions"] == 1
         assert not ChildPlaySession.objects.exists()
         assert not AuthRateLimit.objects.exists()
+
+
+class TestRollbackNeverBlocksDeletion:
+    """LAI-09 review of #506, item 1: switching child sign-in off (a rollback) must never stop a
+    family deleting a child or the account (right to delete, G9)."""
+
+    def test_deleting_a_child_after_the_provider_is_switched_off(
+        self, families, provision, api, child_pool, settings
+    ):
+        credential = provision(families.a, families.a1)
+        settings.LAI_CHILD_IDENTITY_PROVIDER = "disabled"  # rollback; no child pool configured
+        settings.COGNITO_CHILD_USER_POOL_ID = ""
+        assert api(families.a).delete(child_url(families.a1)).status_code == 204
+        assert not ChildProfile.objects.filter(pk=families.a1.pk).exists()
+        assert ChildPoolDeletion.objects.get().provider_username == credential.provider_username
+
+        # Turned back on later: the retry deletes the pool user and the queue row.
+        settings.LAI_CHILD_IDENTITY_PROVIDER = "fake"
+        assert child_auth.retry_provider_cleanup() == (1, 0)
+        assert credential.provider_username not in child_pool.provider.users
+        assert not ChildPoolDeletion.objects.exists()
+
+    def test_while_off_the_retry_keeps_the_queue(
+        self, families, provision, api, child_pool, settings
+    ):
+        provision(families.a, families.a1)
+        settings.LAI_CHILD_IDENTITY_PROVIDER = "disabled"
+        settings.COGNITO_CHILD_USER_POOL_ID = ""
+        api(families.a).delete(child_url(families.a1))
+        assert child_auth.retry_provider_cleanup() == (0, 1)
+        assert ChildPoolDeletion.objects.count() == 1
+
+    def test_cleanup_still_reaches_a_configured_pool_when_sign_in_is_off(self, settings):
+        from apps.users import child_identity
+
+        settings.LAI_CHILD_IDENTITY_PROVIDER = "disabled"
+        settings.COGNITO_REGION = "us-test-1"
+        settings.COGNITO_CHILD_USER_POOL_ID = "us-test-1_CHILDPOOL1"
+        provider = child_identity.get_child_identity_cleanup_provider()
+        assert isinstance(provider, child_identity.CognitoChildIdentityProvider)
+        # Sign-in itself stays off.
+        assert isinstance(
+            child_identity.get_child_identity_provider(),
+            child_identity.DisabledChildIdentityProvider,
+        )
+        settings.COGNITO_CHILD_USER_POOL_ID = ""
+        assert isinstance(
+            child_identity.get_child_identity_cleanup_provider(),
+            child_identity.DisabledChildIdentityProvider,
+        )
+
+
+class TestSessionReadHasItsOwnBudget:
+    """LAI-09 review of #506, item 2: GET session/ runs on every page load, so it must not spend
+    (or be stopped by) the sign-in budget."""
+
+    def test_reading_the_session_works_while_sign_in_is_throttled(
+        self, families, provision, sign_in, monkeypatch
+    ):
+        from apps.users import child_auth_views
+
+        client, _body = sign_in(provision(families.a, families.a1))
+        monkeypatch.setattr(child_auth_views.ChildSignInThrottle, "allow_request", lambda *a: False)
+        assert client.get(SESSION).status_code == 200
+        assert post_sign_in(client, "zinnia01").status_code == 429
+
+    def test_reading_the_session_has_its_own_limit(self, families, provision, sign_in, monkeypatch):
+        from apps.users import child_auth_views
+
+        client, _body = sign_in(provision(families.a, families.a1))
+        monkeypatch.setattr(
+            child_auth_views.ChildSessionReadThrottle, "allow_request", lambda *a: False
+        )
+        assert client.get(SESSION).status_code == 429
+
+
+class TestReviewMutantGaps:
+    """LAI-09 review of #506: two mutants survived (lockout key normalization; CSRF on
+    session/end/). These tests kill them."""
+
+    def test_the_lockout_counts_every_spelling_of_a_name_together(
+        self, families, provision, child_client, settings
+    ):
+        settings.LAI_CHILD_SIGN_IN_MAX_FAILURES = 3
+        provision(families.a, families.a1, username="zinnia01")
+        client = child_client()
+        for spelling in ("Zinnia01", " zinnia01 ", "ZINNIA01"):
+            assert post_sign_in(client, spelling, "wrong-password-1").status_code == 403
+        assert post_sign_in(client, "zinnia01", "wrong-password-1").status_code == 429
+        # Paused for every spelling, the right password included.
+        assert post_sign_in(child_client(), "ZiNnIa01").status_code == 429
+
+    def test_signing_out_needs_the_csrf_header(self, families, provision, sign_in):
+        client, body = sign_in(provision(families.a, families.a1))
+        assert client.post(END).status_code == 403
+        assert client.get(SESSION).status_code == 200  # still signed in
+        assert client.post(END, HTTP_X_LAI_CHILD_CSRF=body["csrfToken"]).status_code == 204
+        assert client.get(SESSION).status_code == 401

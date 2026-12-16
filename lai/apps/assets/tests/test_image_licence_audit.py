@@ -16,12 +16,28 @@ from apps.assets.licences import licence_problem
 from apps.assets.models import AssetVersion, ImageProfile, VersionStatus
 from apps.assets.services import AssetActionRefused
 from apps.assets.storage import get_storage
-from apps.assets.tests.helpers import make_definition, make_version
+from apps.assets.tests.helpers import (
+    licence_confirmer,
+    make_definition,
+    make_version,
+    published_before_d_h1,
+)
 from apps.assets.tests.media_files import png_bytes
 
-pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
+#: Uploads carry only the provenance each test names; unlicensed versions that a test needs
+#: published are fixtures published before D-H1 (`published_before_d_h1`).
+pytestmark = [pytest.mark.postgres, pytest.mark.django_db, pytest.mark.no_default_provenance]
 
-CC0 = {"licenceStatus": "confirmed", "licenceId": "CC0-1.0", "ownerConfirmation": "owner"}
+#: Confirmed, permitted, and with the OD-7 evidence a publish needs (D-H1; synthetic values).
+CC0 = {
+    "licenceStatus": "confirmed",
+    "licenceId": "CC0-1.0",
+    "ownerConfirmation": "owner",
+    "author": "LAI tests",
+    "sourceUrl": "https://example.org/lai-tests/sign",
+    "obtainedOn": "2026-01-01",
+    "licenceEvidenceArchive": "docs/assets/licence-evidence/kenney-castle-kit/License.txt",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -92,7 +108,7 @@ def test_only_unverified_images_are_listed_with_their_licence_facts():
 def test_usages_come_from_the_registry_and_the_default_carries_the_asset_usages():
     asset = texture()
     old = upload(asset, 4)
-    services.publish_version(old)  # first publish becomes the default
+    published_before_d_h1(old)  # first publish becomes the default
     pinned = upload(asset, 5)
 
     def provider(a, version):
@@ -137,8 +153,7 @@ def test_environmental_images_are_flagged():
 
 def test_the_status_filter():
     asset = texture()
-    published = upload(asset, 4)
-    services.publish_version(published)
+    published = published_before_d_h1(upload(asset, 4))
     upload(asset, 5)
     rows = list(audit_image_licences(statuses=[VersionStatus.PUBLISHED]))
     assert [(r["version"], r["status"]) for r in rows] == [(published.number, "PUBLISHED")]
@@ -146,7 +161,7 @@ def test_the_status_filter():
 
 def test_the_report_changes_nothing():
     asset = texture()
-    services.publish_version(upload(asset, 4))
+    published_before_d_h1(upload(asset, 4))
     upload(asset, 5, {"licenceId": "CC-BY-4.0"})
     register_usage_provider("regions", lambda a, v: [Usage("regions", "", "Region harbor")])
     before = list(AssetVersion.objects.order_by("pk").values())
@@ -162,7 +177,7 @@ def test_the_report_changes_nothing():
 
 def test_the_command_prints_a_summary_and_usages(capsys):
     asset = texture()
-    services.publish_version(upload(asset, 4))
+    published_before_d_h1(upload(asset, 4))
     upload(asset, 5, {"licenceStatus": "confirmed", "licenceId": "CC-BY-4.0"})
     upload(asset, 6, CC0)
     register_usage_provider(
@@ -180,7 +195,7 @@ def test_the_command_prints_a_summary_and_usages(capsys):
 
 def test_json_and_in_use_only(capsys):
     asset = texture()
-    services.publish_version(upload(asset, 4))
+    published_before_d_h1(upload(asset, 4))
     upload(asset, 5)
     register_usage_provider(
         "regions", lambda a, v: [Usage("regions", "", "Region harbor")] if v is None else []
@@ -197,8 +212,7 @@ def test_the_runbook_back_fill_clears_the_in_use_list_and_keeps_the_original():
     uploaded again, so the back-fill is a byte-different file (re-exported or sanitized) with
     confirmed provenance, published and made the default. The original stays for rollback."""
     asset = texture()
-    original = upload(asset, 4)
-    services.publish_version(original)
+    original = published_before_d_h1(upload(asset, 4))
     register_usage_provider(
         "regions", lambda a, v: [Usage("regions", "", "Region harbor")] if v is None else []
     )
@@ -209,6 +223,7 @@ def test_the_runbook_back_fill_clears_the_in_use_list_and_keeps_the_original():
     assert refused.value.code == "duplicate_version"
 
     replacement = upload(asset, 8, {**CC0, "sourceUrl": "https://example.org/sign"})
+    services.confirm_licence(replacement, licence_confirmer())  # D-H1: the owner confirms it
     services.publish_version(replacement)
     services.set_default_version(replacement)
 

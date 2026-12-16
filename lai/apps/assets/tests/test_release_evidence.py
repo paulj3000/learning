@@ -3,8 +3,9 @@
 OD-7 makes archived licence evidence mandatory before release: source URL, asset name and creator,
 archived evidence, date obtained and a licence id. This adds the two missing provenance fields
 (`obtainedOn`, `licenceEvidenceArchive`) and the `no_archived_evidence` reason, reported by
-`asset_licence_audit --release-evidence`. Nothing blocks: no upload warning, no publish refusal,
-exit status 0. A blocking gate is new enforcement scope for the owner to approve.
+`asset_licence_audit --release-evidence`. The report blocks nothing: no upload warning, exit
+status 0. Owner decision D-H1 (2026-12-16) since makes the same evidence a publish condition
+(`licences.publish_refusal`, `test_licence_publish_enforcement.py`).
 """
 
 import dataclasses
@@ -25,7 +26,7 @@ from apps.assets.licence_audit import (
     licence_gate_findings,
 )
 from apps.assets.models import VersionStatus
-from apps.assets.services import publish_version, upload_version
+from apps.assets.services import AssetActionRefused, publish_version, upload_version
 from apps.assets.tests.helpers import glb_bytes
 from apps.catalog.models import ContentAsset
 
@@ -177,7 +178,7 @@ def test_missing_evidence_adds_no_upload_warning():
 
 @pytest.mark.postgres
 @pytest.mark.django_db
-def test_a_version_without_evidence_still_publishes_and_is_reported():
+def test_a_version_without_evidence_is_refused_at_publish_and_is_reported():
     asset = ContentAsset.objects.create(
         asset_id="prop-no-evidence", kind="prop", category="prop", display_name="P", origin="DJANGO"
     )
@@ -190,7 +191,12 @@ def test_a_version_without_evidence_still_publishes_and_is_reported():
         original_filename="p.glb",
         extra_metadata={"provenance": partial},
     )
-    assert publish_version(version).status == VersionStatus.PUBLISHED
+    # D-H1: incomplete evidence is refused at publish; the version stays validated.
+    with pytest.raises(AssetActionRefused) as refused:
+        publish_version(version)
+    assert refused.value.code == "licence_evidence_required"
+    version.refresh_from_db()
+    assert version.status == VersionStatus.VALIDATED
 
     rows = {r["asset_id"]: r for r in licence_audit.audit_licences(include_evidence=True)}
     row = rows["prop-no-evidence"]

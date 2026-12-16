@@ -449,6 +449,28 @@ class ChildCredential(ChildOwnedModel):
         return f"<ChildCredential {self.id}>"
 
 
+class ChildPoolDeletion(models.Model):
+    """A child-pool user still to delete after its child is gone (ADR-075; LAI-09 review of #506).
+
+    Deleting a child or an account must always succeed (right to delete, G9). When the pool cannot
+    delete the user at that moment (the pool is unreachable, or child sign-in was switched off),
+    the pool's opaque username moves here and the child is deleted anyway. Django already refuses
+    the user: with the credential gone, its (issuer, sub) maps to no child. A retry
+    (`child_sign_in_maintenance`, `child_auth.retry_provider_cleanup`) deletes it and the row.
+
+    Deliberately no foreign key to the child or the parent: it holds only the random pool
+    username (`c-<hex>`, never shown, never a name) and the pool it lives in.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    provider_username = models.CharField(max_length=64, unique=True, editable=False)
+    issuer = models.CharField(max_length=200, blank=True, editable=False)
+    queued_at = models.DateTimeField(default=now, editable=False)
+
+    def __str__(self) -> str:
+        return f"ChildPoolDeletion({self.pk})"
+
+
 class ChildDevice(ChildOwnedModel):
     """A device on which a child chose "remember me" (a remembered sign-in).
 

@@ -33,7 +33,14 @@ from apps.assets.processing import (
 )
 from apps.assets.services import publish_version
 from apps.assets.storage import get_storage
-from apps.assets.tests.helpers import glb_bytes, gltf_document, make_definition, make_version
+from apps.assets.tests.helpers import (
+    TEST_PROVENANCE,
+    glb_bytes,
+    gltf_document,
+    make_definition,
+    make_version,
+    record_test_confirmation,
+)
 from apps.jobs import services
 from apps.jobs.core import contract, envelope
 from apps.jobs.models import JobStatus, ProcessingJob
@@ -608,6 +615,11 @@ def test_a_result_and_publishing_another_version_of_the_asset_do_not_deadlock(aw
 
     asset = make_definition("npc-locks")
     ready = stored_version(valid_model(), asset=asset, status=VersionStatus.VALIDATED)
+    # D-H1: the version being published carries complete licence evidence.
+    AssetVersion.objects.filter(pk=ready.pk).update(
+        metadata={"uploaded": True, "provenance": dict(TEST_PROVENANCE)}
+    )
+    record_test_confirmation(ready)  # and a licence confirmation bound to that record
     draft = stored_version(glb_bytes(*gltf_document(clips=("Idle", "Wave"))), asset=asset)
     job = submit_model_validation(draft, user=None)
     body = message(job, "succeeded", result=worker_result(job))

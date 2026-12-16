@@ -51,6 +51,7 @@ from .child_identity import (
     InvalidCredentials,
     LoginNameTaken,
     PasswordRejected,
+    get_child_identity_cleanup_provider,
     get_child_identity_provider,
     new_provider_username,
 )
@@ -63,6 +64,7 @@ from .models import (
     ChildCredentialStatus,
     ChildDevice,
     ChildPlaySession,
+    ChildPoolDeletion,
     ChildProfile,
     ConsentPurpose,
     ParentAccount,
@@ -585,7 +587,7 @@ def finish_provider_cleanup(child: ChildProfile) -> int | None:
     )
     if not pending:
         return None
-    provider = get_child_identity_provider()
+    provider = get_child_identity_cleanup_provider()
     remaining = 0
     for credential in pending:
         if _best_effort(provider.delete_user, credential.provider_username):
@@ -613,7 +615,37 @@ def retry_provider_cleanup() -> tuple[int, int]:
         left = finish_provider_cleanup(child) or 0
         finished += before - left
         remaining += left
+    # Pool users whose child is already deleted (`ChildPoolDeletion`).
+    queued = list(ChildPoolDeletion.objects.all())
+    if queued:
+        provider = get_child_identity_cleanup_provider()
+        for row in queued:
+            if _best_effort(provider.delete_user, row.provider_username):
+                row.delete()
+                finished += 1
+            else:
+                remaining += 1
     return finished, remaining
+
+
+def queue_pool_deletions(child: ChildProfile) -> int:
+    """Move the child's still-pending pool deletions to `ChildPoolDeletion`, which has no link to
+    the child, so the child (and the account) can be deleted now and a retry finishes the pool.
+    Returns how many were queued."""
+    with transaction.atomic():
+        pending = list(
+            ChildCredential.objects.select_for_update().filter(
+                child=child, provider_cleanup_pending=True
+            )
+        )
+        for credential in pending:
+            ChildPoolDeletion.objects.get_or_create(
+                provider_username=credential.provider_username,
+                defaults={"issuer": credential.issuer},
+            )
+            credential.provider_cleanup_pending = False
+            credential.save(update_fields=["provider_cleanup_pending"])
+    return len(pending)
 
 
 def purge_expired(*, now=None) -> dict[str, int]:

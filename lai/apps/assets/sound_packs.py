@@ -622,6 +622,12 @@ def import_sound_pack(
             report.imported.append(
                 {**entry, "sha256": digest, "version": version.number, "bytes": version.size_bytes}
             )
+        if not dry_run:
+            # D-H1: a sound pack registered in `SOUND_PACKS` with its owner approval confirms its
+            # versions (`services.confirm_licence_declared`); any other stays unconfirmed.
+            from .model_packs import confirm_declared
+
+            version = confirm_declared(version)
         if not publish or dry_run or version.status != VersionStatus.VALIDATED:
             continue
         try:

@@ -248,20 +248,19 @@ def test_the_feather_is_imported_and_validated_but_not_published_by_default(tmp_
 def test_the_quarantined_feather_never_publishes_even_with_a_licence_confirmation(
     tmp_path, local_dev
 ):
-    """ASSET-LIC-03: `feather` is on `licences.QUARANTINED` (CC-BY, replaced per D-LIC-1), so a
-    confirmed import imports it but refuses to publish it. Before, this test showed the publish."""
+    """ASSET-LIC-03: `feather` is on `licences.QUARANTINED` (CC-BY, replaced per D-LIC-1), so an
+    import stores it but never publishes it. Before, this test showed the publish (through the
+    `--licence-confirmed` flag, removed in the D-H1 review: no import argument confirms a
+    licence, and an owner's confirmation of a quarantined asset is refused,
+    test_licence_publish_enforcement)."""
     archive = sketchfab_style_zip(tmp_path)
     import_pack(model_packs.DUDECON_FEATHER, archive, publish=True)
-    report = import_pack(
-        model_packs.DUDECON_FEATHER,
-        archive,
-        publish=True,
-        licence_confirmed=True,
-        licence_confirmation="Owner accepted CC-BY-4.0 with the dudecon credit, Trello #244",
-    )
+    report = import_pack(model_packs.DUDECON_FEATHER, archive, publish=True)
     assert report.published == []
-    assert [(item["asset"], item["reason"]) for item in report.unresolved] == [
-        ("feather", "publish_provenance_required")
+    # Not confirmed in code, so the import does not even try to publish; the gate would refuse
+    # the quarantined asset anyway (test_quarantine_invariants).
+    assert [(item["asset"], item["reason"]) for item in report.unpublished] == [
+        ("feather", "licence_unconfirmed")
     ]
     asset = ContentAsset.objects.get(asset_id="feather")
     assert asset.versions.count() == 1  # the same version, not a second one

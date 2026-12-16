@@ -288,7 +288,13 @@ class S3AssetStorage:
 
         _check_key(key)
         try:
-            body = self.client.get_object(Bucket=self.bucket, Key=key)["Body"]
+            # `ChecksumMode=ENABLED` (D10): S3 returns the SHA-256 recorded at `put`, and botocore
+            # checks the streamed bytes against it, so a corrupted read fails here (a
+            # `StorageError`, 503 to the loader) instead of reaching a child. Every read goes
+            # through this: django delivery, publish, republish, rollback and `verify_version`.
+            body = self.client.get_object(Bucket=self.bucket, Key=key, ChecksumMode="ENABLED")[
+                "Body"
+            ]
         except (ClientError, BotoCoreError) as error:
             raise self._error(error, key) from None
         spool = tempfile.SpooledTemporaryFile(max_size=8 * CHUNK)

@@ -80,6 +80,15 @@ export function placeCardEntry(
 }
 
 /**
+ * The locked card entry for a Place whose Area the catalog reports locked on a prerequisite
+ * (QA-STAB-01, 9AxxeyUm), used until Django's destination answer arrives: the registry's
+ * child-facing hint, or the card's generic calm note.
+ */
+export function catalogLockedEntry(placeSlug: string): PlaceCardEntry {
+  return { status: 'locked', hint: getDestination(placeSlug)?.lockedHint ?? null };
+}
+
+/**
  * True when a Place's linked Django Area is a different destination from the Place itself, so
  * the Place's own page and card must not offer it (contract R2). The Area keeps its own card.
  */

@@ -54,6 +54,12 @@ class ChildAccountThrottle(CentralUserRateThrottle):
     scope = "child_account"
 
 
+class ChildSessionReadThrottle(CentralAnonRateThrottle):
+    """GET session/ (every page load): its own budget, never the sign-in one."""
+
+    scope = "child_session_read"
+
+
 def _coded(status: int, code: str) -> type[exceptions.APIException]:
     """An API error class with its own stable code (apps.core.exceptions._CODED has the text)."""
     return type(
@@ -175,6 +181,11 @@ ChildIdentityUnavailable = _coded(503, "child_identity_unavailable")
 
 @method_decorator(sensitive_post_parameters("password"), name="dispatch")
 class ChildSessionView(_ChildAuthView):
+    def get_throttles(self):
+        if self.request.method == "GET":
+            return [ChildSessionReadThrottle()]
+        return super().get_throttles()
+
     def post(self, request):
         # A login form is a CSRF target too (login CSRF): the custom header forces a preflight.
         _require_same_origin_post(request)

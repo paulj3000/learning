@@ -1139,7 +1139,7 @@ baseline code and to pass with the fix. No migration and no API or resolver cont
 - **A5** `model_packs.import_pack`: a stale unpublished version is deleted only after its
   replacement is stored. A refused upload keeps the old version (`keptVersion` in the report).
   The replacement now gets the next number (v2), not the reused v1.
-- **A6** `--licence-confirmed`:
+- **A6** `--licence-confirmed` (removed since, D-H1 review LAI-11; history below):
   - It now needs `--licence-confirmation "<who, when, where>"`, stored as `ownerConfirmation`
     with `licenceVerifiedOn` and `confirmationSource`.
   - It covers exactly one licence-unconfirmed pack per run.

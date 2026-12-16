@@ -22,6 +22,7 @@ CHILD_POOL = {
     "LAI_CHILD_IDENTITY_PROVIDER": "cognito",
     "COGNITO_CHILD_USER_POOL_ID": "us-test-1_CHILDPOOL1",
     "COGNITO_CHILD_CLIENT_ID": "child-client-1",
+    "LAI_NUM_PROXIES": "1",
 }
 
 
@@ -61,6 +62,24 @@ def test_production_refuses_an_unsafe_child_pool(monkeypatch, overrides):
     _prod_env(monkeypatch, **{**CHILD_POOL, **overrides})
     with pytest.raises(ImproperlyConfigured):
         _load_prod()
+
+
+def test_child_sign_in_needs_the_proxy_count_stated(monkeypatch):
+    """LAI-09 review of #506, item 2: behind the load balancer an unset NUM_PROXIES makes every
+    request look like one address, so ~50 failures would pause child sign-in for everyone."""
+    _prod_env(monkeypatch, **CHILD_POOL)
+    monkeypatch.delenv("LAI_NUM_PROXIES", raising=False)
+    with pytest.raises(ImproperlyConfigured, match="LAI_NUM_PROXIES"):
+        _load_prod()
+    _prod_env(monkeypatch, **{**CHILD_POOL, "LAI_NUM_PROXIES": "0"})  # stated, even if 0
+    _load_prod()
+
+
+def test_with_child_sign_in_off_the_proxy_count_is_not_required(monkeypatch):
+    _prod_env(monkeypatch)
+    for name in [*CHILD_POOL]:
+        monkeypatch.delenv(name, raising=False)
+    assert _load_prod().LAI_CHILD_IDENTITY_PROVIDER == "disabled"
 
 
 def test_production_refuses_a_consent_text_nobody_approved(monkeypatch):

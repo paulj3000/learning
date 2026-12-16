@@ -269,6 +269,9 @@ def region_quests(child, region: WorldRegion) -> list[QuestStatusEntry]:
 
 def child_home(child) -> dict:
     """The home screen summary. Bounded lists; nothing here is a new progress measure."""
+    # Local: `featured` reuses the entry gate's rule (`lifecycle_views`), which imports this module.
+    from .featured import featured_destination
+
     regions = region_entries(child, visible_regions(child))
     sessions = AdventureSession.objects.for_child(child).select_related("adventure")
     last_session = sessions.order_by("-last_activity_at").first()
@@ -290,6 +293,8 @@ def child_home(child) -> dict:
         "last_region": last_region,
         "resume": [e for e in regions if e.open_session is not None][:HOME_NEXT],
         "next_regions": next_regions,
+        # AP-05: the staff-chosen featured 3D Area or Adventure this child may enter now, or None.
+        "featured": featured_destination(child, regions),
         "summary": {
             "completed_sessions": completed.count(),
             "world_changes": WorldChange.objects.for_child(child).count(),

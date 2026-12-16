@@ -17,6 +17,9 @@ if PROCESSING_DIR.is_dir() and str(PROCESSING_DIR) not in sys.path:
     sys.path.append(str(PROCESSING_DIR))
 # The versioned content export and its schema (LAI-0302); the catalog imports from here.
 CONTENT_DIR = BASE_DIR.parent / "content"
+# Archived licence evidence (owner decision D-H1): `licenceEvidenceArchive` must name a file here.
+# The Django image copies it (lai/Dockerfile) so the publish gate can check it where staff publish.
+LAI_LICENCE_EVIDENCE_DIR = BASE_DIR.parent / "docs" / "assets" / "licence-evidence"
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -157,6 +160,9 @@ REST_FRAMEWORK = {
         "game_launch": os.environ.get("LAI_GAME_LAUNCH_RATE", "30/min"),
         "child_sign_in": os.environ.get("LAI_CHILD_SIGN_IN_RATE", "20/min"),
         "child_account": os.environ.get("LAI_CHILD_ACCOUNT_RATE", "30/min"),
+        # GET child-auth/session/ runs on every page load; its own scope, so reading the session
+        # never spends the sign-in budget (LAI-09 review of #506).
+        "child_session_read": os.environ.get("LAI_CHILD_SESSION_READ_RATE", "120/min"),
     },
     # How many trusted proxies add to `X-Forwarded-For` (DRF `get_ident`, used for per-address
     # limits). 0 means the connection's own address, so a client cannot choose its address with

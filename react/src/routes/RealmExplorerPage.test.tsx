@@ -78,6 +78,7 @@ vi.mock('../api/assets/djangoAssetResolver', () => ({
 import { RealmExplorerPage } from './RealmExplorerPage';
 import { RealmDetailPage } from './RealmDetailPage';
 import { clearRealmCatalogCache } from '../features/realms/useRealmCatalog';
+import { notePrincipal, resetPrincipalsForTests } from '../api/principalCaches';
 
 /** A link's path without its query (the registry may add `?returnTo=`). */
 function pathOf(link: HTMLElement): string {
@@ -128,6 +129,26 @@ beforeEach(() => {
 });
 
 describe('RealmExplorerPage (AP-03)', () => {
+  it('never serves a cached catalog to the next person on a shared device (LAI-AUTH-06)', async () => {
+    resetPrincipalsForTests();
+    notePrincipal('parent', 'parent-1');
+    const first = renderAt('/island/child-1/realms');
+    expect(await screen.findByRole('article', { name: 'Treasure Cove' })).toBeVisible();
+    first.unmount();
+    // Still fresh, so the same person coming back is served from the cache.
+    const again = renderAt('/island/child-1/realms');
+    expect(await screen.findByRole('article', { name: 'Treasure Cove' })).toBeVisible();
+    again.unmount();
+    expect(mocks.getIslandsFor).toHaveBeenCalledTimes(1);
+
+    // Parent 1 signs out and parent 2 signs in, within the freshness window. Opening the old URL
+    // (browser history) must ask the server, which scopes the answer, not reuse the cache.
+    notePrincipal('parent', null);
+    notePrincipal('parent', 'parent-2');
+    renderAt('/island/child-1/realms');
+    await waitFor(() => expect(mocks.getIslandsFor).toHaveBeenCalledTimes(2));
+  });
+
   it('shows the hero, the child, and cards for the published destinations', async () => {
     renderAt('/island/child-1/realms');
     expect(
@@ -691,5 +712,105 @@ describe('RealmExplorerPage: Storykeeper Castle direct entry (LAI-NAV-02)', () =
       /^\/island\/child-1\/locations\/storykeeper-castle\/adventures\/quills-picture-story\?returnTo=/,
     );
     expect(href).not.toMatch(/\/locations\/storykeeper-castle(\?|$)/);
+  });
+});
+
+/**
+ * QA-STAB-01, Trello 9AxxeyUm (owner QA 02.01 E07 on fae774bd): before the unlock, Django's catalog
+ * serves the Heart of Firepeak's Area with `available: false` and `lockedReason:
+ * PREREQUISITES_NOT_MET` (serializers `region_entry`). The tests above serve it available and let
+ * only `destinations/` lock it, so they passed while a real Explorer saw no Heart card at all.
+ */
+describe('the Heart of Firepeak card as Django really serves it before the unlock (9AxxeyUm E07)', () => {
+  function serverCatalog({ heartUnlocked = false }: { heartUnlocked?: boolean } = {}) {
+    const view = testCatalog();
+    const home = view.islands.find((island) => island.isHome);
+    if (!home) throw new Error('no home Realm');
+    const heart = firepeakTestPlaces()[1];
+    home.places = [
+      ...home.places,
+      {
+        ...heart!,
+        area: heartUnlocked
+          ? heart!.area
+          : { ...heart!.area!, available: false, lockedReason: 'PREREQUISITES_NOT_MET' },
+      },
+    ];
+    return view;
+  }
+
+  it('shows the Heart card, locked, with the Professor Ember hint and no way in', async () => {
+    mocks.getIslandsFor.mockResolvedValue(serverCatalog());
+    renderAt('/island/child-1/realms');
+    const heart = await screen.findByRole('article', { name: 'Heart of Firepeak' });
+    expect(
+      await within(heart).findByText(
+        'The way into the mountain opens after you help Professor Ember at Firepeak Volcano.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('keeps the card locked, with no way in, while Django’s access is still loading', async () => {
+    mocks.getDestinationAccess.mockReturnValue(new Promise(() => undefined));
+    mocks.getIslandsFor.mockResolvedValue(serverCatalog());
+    renderAt('/island/child-1/realms');
+    const heart = await screen.findByRole('article', { name: 'Heart of Firepeak' });
+    expect(within(heart).getByText(/way into the mountain opens/)).toBeInTheDocument();
+    expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(heart).queryByText(/Sail to/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the card locked when Django’s access fails to load', async () => {
+    mocks.getDestinationAccess.mockRejectedValue(new Error('offline'));
+    mocks.getIslandsFor.mockResolvedValue(serverCatalog());
+    renderAt('/island/child-1/realms');
+    const heart = await screen.findByRole('article', { name: 'Heart of Firepeak' });
+    await waitFor(() => expect(mocks.getDestinationAccess).toHaveBeenCalledWith('child-1'));
+    expect(within(heart).getByText(/way into the mountain opens/)).toBeInTheDocument();
+    expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('opens the Heart from its card once the volcano is finished', async () => {
+    mocks.getDestinationAccess.mockResolvedValue(accessAnswer({ heartOpen: true }));
+    mocks.getIslandsFor.mockResolvedValue(serverCatalog({ heartUnlocked: true }));
+    renderAt('/island/child-1/realms');
+    const heart = await screen.findByRole('article', { name: 'Heart of Firepeak' });
+    await userEvent.click(
+      await within(heart).findByRole('link', { name: 'Visit Heart of Firepeak' }),
+    );
+    expect(screen.getByTestId('where')).toHaveTextContent('/island/child-1/explore/firepeak-heart');
+  });
+
+  it('shows the locked Heart in the home Realm preview too', async () => {
+    mocks.getIslandsFor.mockResolvedValue(serverCatalog());
+    renderAt('/island/child-1/realms/learning-adventure-island');
+    const places = await screen.findByRole('region', {
+      name: 'Places in Learning Adventure Island',
+    });
+    const heart = within(places).getByRole('article', { name: 'Heart of Firepeak' });
+    expect(within(heart).getByText(/way into the mountain opens/)).toBeInTheDocument();
+    expect(within(heart).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('still shows a Sprout no Heart card: Django sends a Sprout no Firepeak Area', async () => {
+    mocks.getChildProfile.mockResolvedValue({
+      id: 'child-1',
+      nickname: 'Robin',
+      ageBand: 'SPROUT',
+      avatarKey: 'fox',
+      avatarPhotoKey: null,
+    });
+    const view = testCatalog();
+    const home = view.islands.find((island) => island.isHome)!;
+    // Django's `visible_regions` filters Firepeak's Areas out by band, for both Places.
+    home.places = [...home.places, firepeakTestPlaces()[1]!].map((place) =>
+      place.placeId.startsWith('firepeak-') ? { ...place, area: null } : place,
+    );
+    mocks.getIslandsFor.mockResolvedValue(view);
+    renderAt('/island/child-1/realms');
+    await screen.findByRole('article', { name: 'Treasure Cove' });
+    expect(screen.queryByRole('article', { name: 'Heart of Firepeak' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Firepeak Volcano' })).not.toBeInTheDocument();
   });
 });

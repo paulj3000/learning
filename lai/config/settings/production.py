@@ -94,6 +94,14 @@ if LAI_CHILD_PHOTO_STORAGE == "s3":
     if LAI_CHILD_PHOTOS_BUCKET == LAI_ASSET_BUCKET:
         raise ImproperlyConfigured("LAI_CHILD_PHOTOS_BUCKET must not be the asset bucket.")
 
+# Generated speech (SM-P8-05) keeps a child's own clips under `speech/child/`: per-family data,
+# so its bucket is never the shared asset bucket nor the child photo bucket (D10 isolation).
+if LAI_SPEECH_STORAGE == "s3":  # noqa: F405
+    if LAI_SPEECH_BUCKET == LAI_ASSET_BUCKET:  # noqa: F405
+        raise ImproperlyConfigured("LAI_SPEECH_BUCKET must not be the asset bucket.")
+    if LAI_CHILD_PHOTO_STORAGE == "s3" and LAI_SPEECH_BUCKET == LAI_CHILD_PHOTOS_BUCKET:  # noqa: F405
+        raise ImproperlyConfigured("LAI_SPEECH_BUCKET must not be the child photo bucket.")
+
 # Cognito (ADR-024): all three are mandatory. Without them every request would be rejected, so
 # refuse to start rather than run an API nobody can use. Values come only from the environment.
 COGNITO_REGION = _required("COGNITO_REGION")
@@ -110,6 +118,14 @@ if LAI_CHILD_IDENTITY_PROVIDER == "fake":
 if LAI_CHILD_IDENTITY_PROVIDER == "cognito":
     COGNITO_CHILD_USER_POOL_ID = _required("COGNITO_CHILD_USER_POOL_ID")
     COGNITO_CHILD_CLIENT_ID = _required("COGNITO_CHILD_CLIENT_ID")
+    # The per-address sign-in limits key on the client address (DRF `get_ident`). Behind the load
+    # balancer with NUM_PROXIES left at its default 0, every request carries the balancer's
+    # address, so one shared bucket would pause child sign-in for everyone (LAI-09 review of
+    # #506). The deployment must say how many proxies it has, even when the answer is 0.
+    if "LAI_NUM_PROXIES" not in os.environ:
+        raise ImproperlyConfigured(
+            "LAI_NUM_PROXIES must be set (the trusted proxy count) when child sign-in is on."
+        )
 if COGNITO_CHILD_USER_POOL_ID:
     if COGNITO_CHILD_USER_POOL_ID == COGNITO_USER_POOL_ID:
         raise ImproperlyConfigured("COGNITO_CHILD_USER_POOL_ID must not be the parent pool.")

@@ -86,6 +86,16 @@ def preferences_body(row: LearningPreferences) -> dict:
     }
 
 
+def current_level(row: SkillProgress, now: str) -> str:
+    """A practised skill's level as the parent sees it: the stored level, review decay at read
+    time, and INTRODUCED while no level is stored yet. Read-only; the one reading the profile
+    and the Learning Journey (`journey.py`) share."""
+    if not row.recent_level:
+        return SkillStatus.INTRODUCED
+    counts = mastery.counts_of(row)
+    return mastery.apply_review_decay(row.recent_level, counts["lastPracticedAt"], now)
+
+
 def _realms_by_objective(child) -> dict[str, set[str]]:
     """Authored realm or region slugs each objective has evidence from. No child data."""
     found: dict[str, set[str]] = defaultdict(set)
@@ -116,12 +126,7 @@ def _skills(child, now: str) -> list[dict]:
     skills = []
     rows = SkillProgress.objects.for_child(child).order_by("learning_objective_code")
     for row in rows:
-        counts = mastery.counts_of(row)
-        status = (
-            mastery.apply_review_decay(row.recent_level, counts["lastPracticedAt"], now)
-            if row.recent_level
-            else SkillStatus.INTRODUCED
-        )
+        status = current_level(row, now)
         skills.append(
             {
                 "objective": row.learning_objective_code,
