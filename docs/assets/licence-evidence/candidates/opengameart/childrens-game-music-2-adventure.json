@@ -1,0 +1,36 @@
+{
+  "source": "opengameart",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://opengameart.org/content/childrens-game-music-2-adventure",
+  "retrievedAt": "2026-12-16T00:45:28Z",
+  "pageSha256": "83940a34627eea5084856731c921eee6f6e5ed7e6cf6ab87fbae993b1e205d75",
+  "page": {
+    "title": "Children's Game Music 2 - Adventure",
+    "author": "heartade",
+    "postedOn": "Monday, May 31, 2021 - 02:14",
+    "licences": [
+      "CC0"
+    ],
+    "licenceUrls": [
+      "http://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "copyrightAttributionNotice": null,
+    "attributionInstructions": null,
+    "files": [
+      "children_soundtrack_2.wav"
+    ]
+  },
+  "pageExcerpt": [
+    "<div class=\"field field-name-author-submitter field-type-ds field-label-above\"><div class=\"field-label\">Author:&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class='username'><a href=\"/users/heartade\">heartade</a></span></div></div></div>",
+    "<div class=\"field field-name-field-art-licenses field-type-taxonomy-term-reference field-label-above\"><div class=\"field-label\">License(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><div class='license-icon'><a href='http://creativecommons.org/publicdomain/zero/1.0/' target='_blank'><img src='https://opengameart.org/sites/default/files/license_images/cc0.png' alt='' title=''><div class='license-name'>CC0</div></a></div></div></div>",
+    "<div class=\"field field-name-field-art-files field-type-file field-label-above\"><div class=\"field-label\">File(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class=\"file\"><img class=\"file-icon\" alt=\"children_soundtrack_2.wav\" title=\"audio/x-wav\" src=\"/modules/file/icons/audio-x-generic.png\" /> <a href=\"https://opengameart.org/sites/default/files/children_soundtrack_2.wav\" type=\"audio/x-wav; length=24370622\" data-fid=\"176591\" target=\"_blank\" download=\"children_soundtrack_2.wav\">children_soundtrack_2.wav</a> 24.4 Mb <span class=\"dlcount\">[<span class=\"dlcount-number\" id=\"dlcount-176591\">148</span> download(s)]</span></span></div></div></div>",
+    "<p>An adventurous theme for intro or adventure scenes, consisting of various electronic synth instruments. Created for an interactive educational game for children.</p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the Author, License(s), File(s) and any attribution fields, and the description body.",
+  "download": {
+    "url": "https://opengameart.org/sites/default/files/children_soundtrack_2.wav",
+    "retrievedAt": "2026-12-16T00:39:34Z",
+    "sha256": "9209aa407a76e10e519978e1fdf0d59047d8cf24a492219bc20b92ce3bfd7f61",
+    "bytes": 24370622
+  }
+}

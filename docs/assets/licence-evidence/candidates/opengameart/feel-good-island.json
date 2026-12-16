@@ -1,0 +1,39 @@
+{
+  "source": "opengameart",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://opengameart.org/content/feel-good-island",
+  "retrievedAt": "2026-12-16T00:45:33Z",
+  "pageSha256": "91db274f1184644639708e47810b062d5442f4ebc53f9994efd667c98d1ddb09",
+  "page": {
+    "title": "Feel good island",
+    "author": "Brandon75689 (Submitted by HaelDB )",
+    "postedOn": "Thursday, January 27, 2011 - 00:06",
+    "licences": [
+      "OGA-BY 3.0",
+      "CC0"
+    ],
+    "licenceUrls": [
+      "http://opengameart.org/content/oga-by-30-faq",
+      "http://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "copyrightAttributionNotice": null,
+    "attributionInstructions": null,
+    "files": [
+      "island_0.flac",
+      "island_0.ogg"
+    ]
+  },
+  "pageExcerpt": [
+    "<div class=\"field field-name-author-submitter field-type-ds field-label-above\"><div class=\"field-label\">Author:&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class='username'>Brandon75689</span><br/>(Submitted by <strong><a href=\"/users/haeldb\">HaelDB</a></strong>)</div></div></div>",
+    "<div class=\"field field-name-field-art-licenses field-type-taxonomy-term-reference field-label-above\"><div class=\"field-label\">License(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><div class='license-icon'><a href='http://opengameart.org/content/oga-by-30-faq' target='_blank'><img src='https://opengameart.org/sites/default/files/license_images/oga-by.png' alt='' title=''><div class='license-name'>OGA-BY 3.0</div></a></div></div><div class=\"field-item odd\"><div class='license-icon'><a href='http://creativecommons.org/publicdomain/zero/1.0/' target='_blank'><img src='https://opengameart.org/sites/default/files/license_images/cc0.png' alt='' title=''><div class='license-name'>CC0</div></a></div></div></div>",
+    "<div class=\"field field-name-field-art-files field-type-file field-label-above\"><div class=\"field-label\">File(s):&nbsp;</div><div class=\"field-items\"><div class=\"field-item even\"><span class=\"file\"><img class=\"file-icon\" alt=\"island_0.flac\" title=\"application/x-flac\" src=\"/modules/file/icons/application-octet-stream.png\" /> <a href=\"https://opengameart.org/sites/default/files/island_0.flac\" type=\"application/x-flac; length=4615900\" data-fid=\"5873\" target=\"_blank\" download=\"island_0.flac\">island_0.flac</a> 4.6 Mb <span class=\"dlcount\">[<span class=\"dlcount-number\" id=\"dlcount-5873\">581</span> download(s)]</span></span></div><div class=\"field-item odd\"><span class=\"file\"><img class=\"file-icon\" alt=\"island_0.ogg\" title=\"application/ogg\" src=\"/modules/file/icons/application-octet-stream.png\" /> <a href=\"https://opengameart.org/sites/default/files/island_0.ogg\" type=\"application/ogg; length=1648129\" data-fid=\"5874\" target=\"_blank\" download=\"island_0.ogg\">island_0.ogg</a> 1.6 Mb <span class=\"dlcount\">[<span class=\"dlcount-number\" id=\"dlcount-5874\">730</span> download(s)]</span></span></div></div></div>",
+    "<p>I wanted to break from my norm and make something more comical then my serious stuff. Its not too complex but its soothing.</p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the Author, License(s), File(s) and any attribution fields, and the description body.",
+  "download": {
+    "url": "https://opengameart.org/sites/default/files/island_0.ogg",
+    "retrievedAt": "2026-12-16T00:41:50Z",
+    "sha256": "e8e5a246faa95cdb7bb86fa7c62edfc4636749cabe83d158f43bd62c366cdc9d",
+    "bytes": 1648129
+  }
+}

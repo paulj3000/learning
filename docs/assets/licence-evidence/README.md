@@ -42,6 +42,17 @@ into the repository.
 | `kenney-fantasy-town-kit/License.txt` | `fb8e4817197ef9f62215e95b4451a0f09c769c8e03e416e3a2ce108dfa6117e4` |
 | `kenney-food-kit/License.txt` | `32a081c2035dd4db47d850c83244da048165f0e53d71c076b76c1afc0590bc7f` |
 | `kaykit-dungeon-remastered/LICENSE.txt` | `c5f17abf619731f57f6bbff450f6484214605c13aa96bb75bbcfc70930941ff7` |
+| `candidates/freesound/422538.json` | `c33d1b4facc17b428877b2a855a3c79be3e67e66933213b88c1a5af06f3d6c01` |
+| `candidates/freesound/706753.json` | `bdd43e0a36c3576f9504d22be436a52cc6a3652ae23b6c861c865c23f5d2032b` |
+| `candidates/freesound/840648.json` | `7ccd55432f3063b773b87a2a9fdc6c35fb9c08c09c170d91f3ee1e9d369c08bb` |
+| `candidates/freesound/844831.json` | `c48dff4cb0be2dc8be160ba3191a02f466c8c3a07b2e1e5b283dbb70d7e690d0` |
+| `candidates/opengameart/childrens-game-music-2-adventure.json` | `789baf38068a74ed5da088309af101f67b69d420212a15da34117baabf439976` |
+| `candidates/opengameart/childrens-game-music-3-home.json` | `a05d37ce20e12267c18897e2de520d803b4e0939d30cf679ce46bf72ec91af7f` |
+| `candidates/opengameart/cozy-puzzle-jingle-result.json` | `b3071f4427f27b931a0c584b2b49b3329c590fbe8ce1225a48ce2f1c04f74567` |
+| `candidates/opengameart/feel-good-island.json` | `c0a9d7a8f69ef3fac0b8595be09efca13b551e99d40fe04e608301efc44f9cb0` |
+| `candidates/opengameart/happy-lullaby-song17.json` | `9db68b199e3429f4d5eb3ad6f291fb530210d06b36bca38f69707bb68b2f9b95` |
+| `candidates/opengameart/merchants-and-sea-salt.json` | `8cd68f84d088eb40c55d01b22e47b51f2e2ec977892ac30eccfb4eba4f524941` |
+| `candidates/opengameart/seaside-village.json` | `8e2d0ad683f7262be6006bc9d0ac2380078efaa2b4a07f2a03ead69c389d4329` |
 
 ## Pack re-verification (OD-21, 2026-12-13)
 
@@ -131,6 +142,24 @@ The rules come from the manager's OD-20 ruling, and `lai/apps/assets/acquisition
 Git history gives no better date: each pack was first committed on or after its check date, and
 no commit records a download. The 2026-12-13 re-verification is never an `obtainedOn`.
 `lai/apps/assets/tests/test_acquisition_dates.py` holds every record to its capture or licence file.
+
+## Candidate captures, not shipped (owner decision D1, 2026-12-16)
+
+`candidates/` holds page captures for **candidate** music for Treasure Rush's three music cues
+(D1). Nothing here is declared in a pack, imported, published or shipped, and no audio file is in
+the repository. The candidate sheet is
+[`docs/audio/TREASURE_RUSH_MUSIC_CANDIDATES.md`](../../audio/TREASURE_RUSH_MUSIC_CANDIDATES.md).
+
+- `candidates/freesound/<sound id>.json`: the OD-20 Freesound format (og tags, licence link,
+  remix-group flag), plus the page's duration and description, verbatim.
+- `candidates/opengameart/<slug>.json`: the page's Author, License(s), File(s) and attribution
+  fields, and its description, verbatim.
+
+Each records the page URL, retrieval time and page SHA-256, and the downloaded file's URL,
+retrieval time, SHA-256 and size (for a zip, also the chosen track's). The files were downloaded
+to a scratch folder only to hash them. These captures are kept apart from `freesound/` because
+`test_source_page_captures.py` requires every capture there to belong to a declared sound. If the
+owner approves a candidate, the integration PR moves its capture next to its declaration.
 
 ## What is not archived yet (needs the owner)
 

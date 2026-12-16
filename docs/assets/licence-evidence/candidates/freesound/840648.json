@@ -1,0 +1,33 @@
+{
+  "source": "freesound",
+  "purpose": "D1 music candidate (not declared, not shipped)",
+  "pageUrl": "https://freesound.org/people/Venus17/sounds/840648/",
+  "soundId": 840648,
+  "retrievedAt": "2026-12-16T00:45:15Z",
+  "pageSha256": "0427422c46be0aef29595d1fd9a9935f2b8df5f2816e24a75cb92cde35873e0b",
+  "page": {
+    "title": "Joyful Game Loop - Kitty Yarn Play",
+    "author": "Venus17",
+    "licence": "Creative Commons 0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "remixGroup": false,
+    "durationSeconds": 72.0
+  },
+  "pageExcerpt": [
+    "<meta property=\"og:title\" content=\"Joyful Game Loop - Kitty Yarn Play by Venus17\" />",
+    "<meta property=\"og:audio:artist\" content=\"Venus17\" />",
+    "<meta property=\"og:audio:title\" content=\"Joyful Game Loop - Kitty Yarn Play\" />",
+    "<meta property=\"og:url\" content=\"https://freesound.org/people/Venus17/sounds/840648/\" />",
+    "<a title=\"Go to the full license text\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\">Creative Commons 0</a>",
+    "remix-group=\"false\"",
+    "data-duration=\"72.0\"",
+    "<p>C major | 120bpm | 4/4<br> <br>Officially a simple game soundtrack, but I think it’s quite universal.<br>If you find any other way to use this music, feel free to share it in the comments. I’d love to hear your ideas!</p>\n\n<p>Feel free to message me if you’d like any of my loops in a different key or at a slightly different BPM. I’ll be happy to adjust them for you whenever I have time!</p>"
+  ],
+  "pageExcerptNote": "Verbatim from the page: the og meta tags, the licence link, the remix-group flag, the duration and the description.",
+  "download": {
+    "url": "https://cdn.freesound.org/previews/840/840648_18297633-hq.mp3",
+    "retrievedAt": "2026-12-16T00:42:12Z",
+    "sha256": "8f3bfa345acc6a3e429f97b11b2c8717ab70ad588b23bbbd629cda24b79a662a",
+    "bytes": 1699606
+  }
+}
