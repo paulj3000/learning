@@ -3,12 +3,10 @@
     python manage.py import_treasure_rush_environment --source /path/to/environment-assets --dry-run
     python manage.py import_treasure_rush_environment --source /path/to/environment-assets
     python manage.py import_treasure_rush_environment --source DIR --category barrels --publish
-    python manage.py import_treasure_rush_environment --source DIR --category feather --publish \
-        --licence-confirmed --licence-confirmation "Owner, 2026-11-22, Trello #244"
     python manage.py import_treasure_rush_environment --source kenney_survival-kit.zip \
         --category campfire --publish
     python manage.py import_treasure_rush_environment --source light_princess_feather_lowpoly.zip \
-        --category feather --publish [--licence-confirmed --licence-confirmation TEXT]
+        --category feather --publish
 
 `--source` is a downloaded GLB, a ZIP, or a directory holding them (palms, barrels, logs, mixed);
 it is read, never written, and should live outside the repository. Each declared model is found
@@ -24,12 +22,11 @@ coconut bell, bouncing coconut, checkpoint flag and raft, all CC0 and drawn only
 
 Publishing (`--publish`) is refused outside local development. A pack registered in code with
 `licence_confirmed=True` and a recorded owner approval has its versions' licence confirmed by
-that declaration (`services.confirm_licence_declared`); every other pack's versions stay
-unconfirmed and unpublished until a person holding `assets.confirm_licence` confirms them in
-Django Admin (owner decision D-H1 and its review, 2026-12-16). `--licence-confirmed` with
-`--licence-confirmation` only records an operator's statement in the provenance as a note: it
-confirms nothing and publishes nothing. One statement covers exactly one unconfirmed pack per
-run (LAI-07). Every publish goes through
+that declaration, bound to the bytes this run prepared from a source whose digest the code
+pins (LAI-09 H1); every other pack's versions stay unconfirmed and unpublished until a person
+holding `assets.confirm_licence` confirms them in Django Admin (owner decision D-H1 and its
+review, 2026-12-16). No flag confirms a licence (`--licence-confirmed` was removed). Every
+publish goes through
 `services.publish_version`, whose licence gate still refuses a quarantined asset, a licence that
 is not permitted (CC-BY included) and any missing OD-7 evidence (source URL, creator, licence id,
 date obtained, archived evidence), and records why on the version. With S3 storage nothing is
@@ -74,24 +71,6 @@ class Command(BaseCommand):
             help="Publish the validated versions (local development only).",
         )
         parser.add_argument(
-            "--licence-confirmed",
-            action="store_true",
-            help=(
-                "Record an operator's statement about the licence of the one pack in this run "
-                "whose definition is not confirmed, as a provenance note. Needs "
-                "--licence-confirmation. It confirms nothing and publishes nothing: the owner "
-                "confirms the licence in Django Admin (D-H1)."
-            ),
-        )
-        parser.add_argument(
-            "--licence-confirmation",
-            default="",
-            help=(
-                "Who confirmed the licence, when and where (for example 'Owner, 2026-11-22, "
-                "Trello #244'). Recorded in the provenance as a note; never a confirmation."
-            ),
-        )
-        parser.add_argument(
             "--allow-shared-storage",
             action="store_true",
             help="Permit uploading when asset storage is S3 (an approved shared environment).",
@@ -109,24 +88,6 @@ class Command(BaseCommand):
             check_environment(
                 dry_run=dry_run, publish=publish, allow_shared_storage=allow_shared_storage
             )
-            licence_confirmed = options.get("licence_confirmed", False)
-            unconfirmed = [pack.pack_id for pack in packs if not pack.licence_confirmed]
-            if licence_confirmed and len(unconfirmed) > 1:
-                # One confirmation must never cover several licences at once (LAI-07 A6).
-                raise CommandError(
-                    "--licence-confirmed would cover more than one unconfirmed licence ("
-                    + ", ".join(unconfirmed)
-                    + "). Run each of those packs on its own with --category."
-                )
-            if (
-                licence_confirmed
-                and unconfirmed
-                and not (options.get("licence_confirmation") or "").strip()
-            ):
-                raise CommandError(
-                    "--licence-confirmed needs --licence-confirmation: who confirmed the "
-                    f"{unconfirmed[0]} licence, when and where."
-                )
             path = Path(source).expanduser()
             reports = []
             for pack in packs:
@@ -138,8 +99,6 @@ class Command(BaseCommand):
                             dry_run=dry_run,
                             publish=publish,
                             allow_shared_storage=allow_shared_storage,
-                            licence_confirmed=licence_confirmed,
-                            licence_confirmation=options.get("licence_confirmation", ""),
                         )
                     )
                 except PackRefused as refused:

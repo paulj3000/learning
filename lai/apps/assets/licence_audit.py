@@ -102,6 +102,7 @@ UNCONFIRMED_REASONS = (
     "unknown_confirmation_source",
     "no_confirmer",
     "pack_not_approved",
+    "pack_bytes_mismatch",
     "confirmation_stale",
 )
 
@@ -193,6 +194,60 @@ def declared_pack_for(asset_id: str, record: dict | None) -> str | None:
     return candidates[0]
 
 
+def declared_bytes_problem(
+    pack_id: str, asset_id: str, sha256: str, confirmation: dict | None
+) -> str | None:
+    """`pack_bytes_mismatch` unless `sha256` (a version's stored bytes) is the file the code
+    declares for `asset_id` in `pack_id`, else None (LAI-09 H1). A code-pack confirmation is bound
+    to bytes, never to the approval text alone: that text is public in code, so an upload form
+    could type it next to any file.
+
+    - A sound pack: the declared `prepared_sha256` (the bytes its importer uploads).
+    - The environment fixture: the SHA-256 of the image this module generates for `asset_id`.
+    - A model pack: its prepared bytes are made at import time and are not pinned in code, so the
+      binding is the one the importer recorded in `confirmation` after uploading the bytes it
+      prepared (`services._confirm_model_pack_import`): `sha256` must be the version's, and
+      `sourceSha256` the model's `known_source_sha256` (the owner-downloaded source). Nothing
+      else writes those two keys, so a version without them is refused."""
+    from . import environment_fixture
+    from .model_packs import PACKS
+    from .sound_packs import SOUND_PACKS
+
+    sha256 = str(sha256 or "")
+    confirmation = confirmation if isinstance(confirmation, dict) else {}
+    if not sha256:
+        return "pack_bytes_mismatch"
+    model_pack = PACKS.get(pack_id)
+    if model_pack is not None:
+        known = {m.known_source_sha256 for m in model_pack.models if m.asset_id == asset_id}
+        recorded_source = str(confirmation.get("sourceSha256") or "")
+        if confirmation.get("sha256") != sha256 or not recorded_source:
+            return "pack_bytes_mismatch"
+        return None if recorded_source in known else "pack_bytes_mismatch"
+    sound_pack = SOUND_PACKS.get(pack_id)
+    if sound_pack is not None:
+        declared = {s.prepared_sha256 for s in sound_pack.files if s.asset_id == asset_id}
+        return None if sha256 in declared else "pack_bytes_mismatch"
+    if pack_id == environment_fixture.PACK_ID:
+        declared = {
+            hashlib.sha256(image.data()).hexdigest()
+            for image in environment_fixture.IMAGES
+            if image.asset_id == asset_id
+        }
+        return None if sha256 in declared else "pack_bytes_mismatch"
+    return "pack_bytes_mismatch"
+
+
+def _bound_sha256(version, record: dict) -> str:
+    """The bytes a code-pack confirmation is bound to: the version's own, or for a confirmation
+    carried to a promoted derivative (`carriedFrom`), its source version's."""
+    carried = str(record.get("carriedFrom") or "")
+    if not carried:
+        return str(getattr(version, "sha256", "") or "")
+    source = AssetVersion.objects.filter(version_id=carried).values_list("sha256", flat=True)
+    return str(source.first() or "")
+
+
 def confirmation_problem(asset_id: str, version) -> str | None:
     """Why `version`'s server-recorded licence confirmation does not count (an
     `UNCONFIRMED_REASONS` code), or None when it does. Only the fields `services` writes are read:
@@ -206,8 +261,11 @@ def confirmation_problem(asset_id: str, version) -> str | None:
         if not str(record.get("confirmer") or "").strip():
             return "no_confirmer"
     elif via == LicenceConfirmationVia.CODE_PACK:
-        if declared_approval(str(record.get("pack") or ""), asset_id) is None:
+        pack_id = str(record.get("pack") or "")
+        if declared_approval(pack_id, asset_id) is None:
             return "pack_not_approved"
+        if declared_bytes_problem(pack_id, asset_id, _bound_sha256(version, record), record):
+            return "pack_bytes_mismatch"
     else:
         return "unknown_confirmation_source"
     provenance = (getattr(version, "metadata", None) or {}).get("provenance")
@@ -221,6 +279,7 @@ CONFIRMATION_TEXT = {
     "unknown_confirmation_source": "its licence confirmation has an unknown source",
     "no_confirmer": "its licence confirmation does not record who confirmed it",
     "pack_not_approved": "its pack is not owner-approved in code for this asset",
+    "pack_bytes_mismatch": "its file is not the one its pack declares in code",
     "confirmation_stale": "its provenance changed after its licence was confirmed",
 }
 
@@ -468,9 +527,9 @@ def count_versions(
 def declared_pack_rows(as_of: datetime.date | None = None) -> Iterator[dict[str, Any]]:
     """One row per model and sound declared in code (`model_packs.PACKS`, `sound_packs.
     SOUND_PACKS`), with the gate's verdict on the provenance an import would record from the
-    declaration alone. Reads no database: this is the inventory the docs keep. An operator's
-    `--licence-confirmed` at import time (LAI-07 A6) can confirm a pack whose declaration is
-    not confirmed, so `unconfirmed` here means "not confirmed in code".
+    declaration alone. Reads no database: this is the inventory the docs keep. `unconfirmed`
+    here means "not confirmed in code": the owner confirms such a pack's versions in Django
+    Admin (D-H1).
 
     A row: `family`, `pack`, `asset_id`, `licence_id`, `licence_status`, `reason` (None when
     the declaration passes), `problem` and `used_for` (the pack's usage or the sound's cue).

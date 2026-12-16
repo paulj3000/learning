@@ -45,7 +45,13 @@ nothing. A version publishes only with a server-recorded confirmation (`licence_
   local environment fixture) with `licence_confirmed=True` and the owner's recorded approval,
   reviewed in a PR. Its importer records the confirmation (`services.confirm_licence_declared`);
   no flag, form or argument chooses the pack or the approval text, and Django Admin cannot reach
-  it. `--licence-confirmed` records an operator's statement as a note and confirms nothing.
+  it. The confirmation is bound to the bytes (LAI-09 H1), because the approval text is public in
+  code and could be typed next to any upload: a sound must be its declared `prepared_sha256`, a
+  fixture image the one the fixture generates, and a model pack version is confirmed only by
+  `model_packs.import_pack` straight after it uploaded the bytes it prepared from a source whose
+  digest is the model's `known_source_sha256` (both digests are recorded). Any other file is
+  refused (`pack_bytes_mismatch`), at confirmation and again at publish. No command-line flag
+  confirms a licence (the inert `--licence-confirmed` note was removed).
 - a promotion (ADR-066) carries its source's confirmation to the derivative, which has the same
   licence and provenance record (`carriedFrom` names the source).
 

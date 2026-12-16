@@ -127,6 +127,27 @@ Not merge-ready until full CI and an independent peer review. Not owner accepted
     versions stay `VALIDATED` until the owner confirms them in Admin. No evidence was changed.
   - Versions published before D-H1 are untouched and stay served. A retired one without a
     confirmation cannot be rolled back (its record is frozen); a new version replaces it.
+- **LAI-09 H1, a code-pack confirmation was bound to text, not bytes:** `declared_pack_for`
+  matched a version to a pack by asset id and the recorded `ownerConfirmation` /
+  `creationRecord`, which the Admin upload form can type (the texts are public in code), so a
+  probe confirmed arbitrary uploaded bytes through `confirm_licence_declared`. Fixed:
+  `licence_audit.declared_bytes_problem` binds the confirmation to the declared file. Sound
+  packs: the version's SHA-256 must be the declared `prepared_sha256`. Environment fixture: the
+  SHA-256 of the image the module generates. Model packs (prepared bytes are not pinned in code):
+  `confirm_licence_declared` refuses them; only `model_packs.import_pack` confirms, through
+  `services._confirm_model_pack_import` with the bytes it just prepared and uploaded, recording
+  `sha256` (must equal the version's) and `sourceSha256` (must equal the model's
+  `known_source_sha256`). The publish gate (`confirmation_problem`) re-checks the binding
+  (`pack_bytes_mismatch`; a carried confirmation is checked against its source version).
+  Residual: Python code with database access can write any row; no Admin form, view or command
+  input reaches the pack path. Tests reproduce the probe for a fixture, a sound and a model asset
+  (refused at confirm and publish), a forged or stale code-pack record at publish, and a model
+  pack import from an unpinned source; mutation: removing the byte check fails 10 tests.
+- **LAI-11, the inert `--licence-confirmed` flag:** removed from
+  `import_treasure_rush_environment` (and so `import_treasure_rush_palm_trees`) with its
+  `--licence-confirmation` text and the `import_pack` / `ModelPack.provenance` plumbing;
+  `ModelPack.licence_confirmed` (the in-code field) is unchanged. A test asserts the
+  options are gone.
 - **LAI-13 nit 3, the static PUBLISHED guard:** widened to catch a `"PUBLISHED"` literal,
   `.create(... status=...PUBLISHED`, multi-line `update(`, `setattr(..., "status", ...)` and
   `bulk_update`, with a test of each form and of reads that must not match. Still only

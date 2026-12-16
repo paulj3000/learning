@@ -7,6 +7,7 @@ belong to the caller (the admin); these functions enforce the lifecycle and stor
 Logs carry asset ids, version numbers and outcome codes only (ADR-025).
 """
 
+import hashlib
 import logging
 import uuid
 from collections.abc import Callable
@@ -506,13 +507,34 @@ def confirm_licence(version: AssetVersion, user) -> AssetVersion:
 def confirm_licence_declared(version: AssetVersion) -> AssetVersion:
     """Record the licence of a version imported from a pack the owner approved in code (D-H1).
 
-    Code-only: called by the pack importers, never by Django Admin. It takes no pack, flag or
-    approval text: the pack is the one the code registries (`model_packs.PACKS`,
-    `sound_packs.SOUND_PACKS`, `environment_fixture`) declare for this asset, and it must be
-    confirmed there with a recorded owner approval (`licence_audit.declared_approval`). The
-    version's provenance must name that pack and its evidence must be complete, as for
-    `confirm_licence`. Records `code_pack`, the pack id and no user."""
-    from .licence_audit import declared_approval, declared_pack_for
+    Code-only: called by the sound pack importer and the environment fixture, never by Django
+    Admin. It takes no pack, flag or approval text: the pack is the one the code registries
+    (`model_packs.PACKS`, `sound_packs.SOUND_PACKS`, `environment_fixture`) declare for this
+    asset, and it must be confirmed there with a recorded owner approval
+    (`licence_audit.declared_approval`). The version's stored bytes must be the file the code
+    declares (`licence_audit.declared_bytes_problem`, LAI-09 H1): typing a pack's public approval
+    text next to any other upload confirms nothing. A model pack's prepared bytes are not pinned in
+    code, so its versions are refused here: only `model_packs.import_pack` confirms them, through
+    `_confirm_model_pack_import`. The evidence must be complete, as for `confirm_licence`. Records
+    `code_pack`, the pack id and no user."""
+    return _confirm_declared(version, binding={})
+
+
+def _confirm_model_pack_import(
+    version: AssetVersion, *, prepared: bytes, source_sha256: str
+) -> AssetVersion:
+    """`confirm_licence_declared` for a model pack, called only by `model_packs.import_pack`
+    straight after it uploaded `prepared`, the bytes it made in that same call from a source whose
+    digest is `source_sha256` (LAI-09 H1). Records both digests in the confirmation, and refuses
+    unless `prepared` is the version's stored file and `source_sha256` the model's
+    `known_source_sha256` in code; the publish gate re-checks both. No Admin form, view or
+    command reaches it. Residual: Python code with database access can always write any row."""
+    binding = {"sha256": hashlib.sha256(prepared).hexdigest(), "sourceSha256": source_sha256}
+    return _confirm_declared(version, binding=binding)
+
+
+def _confirm_declared(version: AssetVersion, *, binding: dict) -> AssetVersion:
+    from .licence_audit import declared_approval, declared_bytes_problem, declared_pack_for
     from .models import LicenceConfirmationVia
 
     with transaction.atomic():
@@ -525,11 +547,18 @@ def confirm_licence_declared(version: AssetVersion) -> AssetVersion:
                 "confirms it in Django Admin (Confirm licence (owner)).",
                 details={"reason": "pack_not_approved", "missing": []},
             )
+        if declared_bytes_problem(pack_id, asset.asset_id, version.sha256, binding) is not None:
+            raise AssetActionRefused(
+                "licence_unconfirmed",
+                "This file is not the one its pack declares in code, so the pack's approval does "
+                "not cover it; the owner confirms it in Django Admin (Confirm licence (owner)).",
+                details={"reason": "pack_bytes_mismatch", "missing": []},
+            )
         _write_confirmation(
             version,
             user=None,
             via=LicenceConfirmationVia.CODE_PACK,
-            record=_confirmation_record(version, digest, pack=pack_id),
+            record=_confirmation_record(version, digest, pack=pack_id, **binding),
         )
     logger.info("asset licence confirmed: %s v%s code_pack", asset.asset_id, version.number)
     return version

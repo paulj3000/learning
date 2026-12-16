@@ -332,8 +332,16 @@ def test_the_confirmation_is_server_set_and_the_upload_form_cannot_set_it():
 def test_no_admin_path_records_a_code_pack_confirmation():
     source = (Path(__file__).resolve().parents[1] / "admin.py").read_text()
     assert "confirm_licence_declared" not in source and "CODE_PACK" not in source
-    assert "code_pack" not in source
+    assert "code_pack" not in source and "_confirm_model_pack_import" not in source
     assert list(inspect.signature(services.confirm_licence_declared).parameters) == ["version"]
+    # LAI-09 H1: the model-pack path is reached only from `model_packs.import_pack`.
+    apps_dir = Path(__file__).resolve().parents[3] / "apps"
+    callers = {
+        str(path.relative_to(apps_dir))
+        for path in apps_dir.rglob("*.py")
+        if "/tests/" not in str(path) and "_confirm_model_pack_import(" in path.read_text()
+    }
+    assert callers == {"assets/services.py", "assets/model_packs.py"}  # its definition, one call
 
 
 # -- what confirming needs -----------------------------------------------------------------------
@@ -743,6 +751,10 @@ def local_dev(settings):
     return settings
 
 
+#: The downloaded source of the test pack, and its digest (what a pack pins in code).
+LOG_GLB = pack_glb({"Log": (0.5, 3.0, 0.5)})
+LOG_SOURCE_SHA256 = hashlib.sha256(LOG_GLB).hexdigest()
+
 #: A model pack whose definition is not confirmed and which lacks the OD-7 date and archive.
 UNEVIDENCED_PACK = model_packs.ModelPack(
     pack_id="test-unevidenced",
@@ -764,7 +776,7 @@ UNEVIDENCED_PACK = model_packs.ModelPack(
             "Log",
             "A log.",
             source_url="https://example.invalid/log",
-            known_source_sha256="0" * 64,
+            known_source_sha256=LOG_SOURCE_SHA256,
             fit=("x", 2.0),
         ),
     ),
@@ -782,36 +794,27 @@ APPROVED_PACK = dataclasses.replace(
 
 @pytest.fixture
 def pack_source(tmp_path) -> Path:
-    (tmp_path / "log.glb").write_bytes(pack_glb({"Log": (0.5, 3.0, 0.5)}))
+    (tmp_path / "log.glb").write_bytes(LOG_GLB)
     return tmp_path
 
 
-def test_the_licence_confirmed_flag_confirms_nothing_and_publishes_nothing(
-    storage, local_dev, pack_source, monkeypatch
-):
-    """(1) A CLI value tries to confirm a pack that is not owner-approved in code: refused."""
-    from apps.assets.management.commands import import_treasure_rush_environment as command
+@pytest.mark.parametrize(
+    "command", ["import_treasure_rush_environment", "import_treasure_rush_palm_trees"]
+)
+def test_the_licence_confirmed_flag_is_gone(command):
+    """LAI-11: the `--licence-confirmed` note was inert under D-H1, so it was removed: no flag or
+    free text on the command line touches a licence."""
+    from django.core.management import get_commands, load_command_class
 
-    complete = dataclasses.replace(
-        UNEVIDENCED_PACK, obtained_on="2026-01-01", licence_evidence_archive=TEST_EVIDENCE_ARCHIVE
+    parser = load_command_class(get_commands()[command], command).create_parser(
+        "manage.py", command
     )
-    monkeypatch.setattr(command, "packs_for", lambda category: [complete])
-    call_command(
-        "import_treasure_rush_environment",
-        source=str(pack_source),
-        publish=True,
-        licence_confirmed=True,
-        licence_confirmation="Owner, 2026-12-16, test",
-        stdout=io.StringIO(),
-    )
-    (version,) = AssetVersion.objects.filter(asset__asset_id="test-unevidenced-log")
-    assert version.metadata["provenance"]["ownerConfirmation"] == "Owner, 2026-12-16, test"
-    assert version.licence_confirmed_at is None and version.licence_confirmed_via == ""
-    assert version.status == VersionStatus.VALIDATED
-    with pytest.raises(AssetActionRefused) as refused:
-        services.confirm_licence_declared(version)
-    assert refused.value.code == "licence_unconfirmed"
-    assert refused_publish(version).code == "licence_unconfirmed"
+    options = {o for action in parser._actions for o in action.option_strings}
+    assert not {o for o in options if "licence" in o or "confirm" in o}
+    with pytest.raises(TypeError, match="Unknown option"):
+        call_command(command, source="unused", licence_confirmed=True)
+    assert "licence_confirmed" not in inspect.signature(model_packs.import_pack).parameters
+    assert "licence_confirmation" not in inspect.signature(model_packs.import_pack).parameters
 
 
 def test_a_pack_object_not_registered_in_code_is_not_confirmed(storage, local_dev, pack_source):
@@ -833,6 +836,26 @@ def test_an_owner_approved_pack_registered_in_code_confirms_and_publishes(
     assert version.licence_confirmed_via == "code_pack"
     assert version.licence_confirmation["pack"] == APPROVED_PACK.pack_id
     assert version.licence_confirmed_by is None and version.licence_confirmed_at is not None
+    # LAI-09 H1: bound to the bytes this import prepared and to the source digest pinned in code.
+    assert version.licence_confirmation["sha256"] == version.sha256
+    assert version.licence_confirmation["sourceSha256"] == LOG_SOURCE_SHA256
+
+
+def test_a_registered_pack_from_a_source_other_than_the_pinned_one_is_not_confirmed(
+    storage, local_dev, tmp_path, monkeypatch
+):
+    """LAI-09 H1: the pack's approval covers the owner-downloaded source the code pins, not any
+    file that holds a node of the same name."""
+    monkeypatch.setitem(model_packs.PACKS, APPROVED_PACK.pack_id, APPROVED_PACK)
+    (tmp_path / "log.glb").write_bytes(pack_glb({"Log": (0.6, 2.5, 0.6)}))
+    report = model_packs.import_pack(APPROVED_PACK, tmp_path, publish=True)
+    assert report.published == []
+    assert [u["reason"] for u in report.unpublished] == ["licence_unconfirmed"]
+    (version,) = AssetVersion.objects.filter(asset__asset_id="test-unevidenced-log")
+    assert version.licence_confirmed_at is None
+    with pytest.raises(AssetActionRefused) as refused:
+        services.confirm_licence_declared(version)
+    assert refused.value.details["reason"] == "pack_bytes_mismatch"
 
 
 def test_a_registered_pack_without_an_owner_confirmation_is_not_confirmed(
@@ -901,6 +924,136 @@ def test_the_environment_fixture_still_publishes_its_original_images(storage, lo
     version = AssetVersion.objects.get(asset__asset_id=environment_fixture.CHECKER)
     assert version.licence_confirmed_via == "code_pack"
     assert version.licence_confirmation["pack"] == environment_fixture.PACK_ID
+    assert version.sha256 == hashlib.sha256(environment_fixture.checker_png()).hexdigest()
+
+
+def test_an_approved_sound_pack_confirms_and_publishes_its_declared_bytes(
+    storage, local_dev, tmp_path, monkeypatch
+):
+    data = mp3_bytes(10)
+    (tmp_path / "test-chime.mp3").write_bytes(data)
+    pack = dataclasses.replace(
+        sound_packs.TR2_CREEK_SOUNDS,
+        pack_id="test-approved-sounds",
+        obtained_on="2026-08-01",
+        licence_evidence_archive=TEST_EVIDENCE_ARCHIVE,
+        files=(
+            sound_packs.SoundFile(
+                asset_id="test-chime",
+                cue_id="sfx.test.chime",
+                display_name="test-chime",
+                source_url="https://freesound.org/people/test/sounds/1/",
+                author="test",
+                source_sha256="0" * 64,
+                prepared_sha256=hashlib.sha256(data).hexdigest(),
+                modifications="none",
+            ),
+        ),
+    )
+    monkeypatch.setitem(sound_packs.SOUND_PACKS, pack.pack_id, pack)
+    report = sound_packs.import_sound_pack(pack, tmp_path, publish=True)
+    assert [p["asset"] for p in report.published] == ["test-chime"]
+    (version,) = AssetVersion.objects.filter(asset__asset_id="test-chime")
+    assert version.licence_confirmed_via == "code_pack"
+    assert version.licence_confirmation["pack"] == pack.pack_id
+
+
+# -- LAI-09 H1: a code-pack confirmation is bound to the declared bytes --------------------------
+#
+# The approval text a pack records is public in code, so a staff upload can type it into the
+# provenance next to any file. These reproduce LAI-09's probe: such an upload is never confirmed
+# through the pack path, and is refused at publish.
+
+
+def _fixture_probe():
+    from apps.assets import environment_fixture
+
+    asset_id = environment_fixture.CHECKER
+    return asset_id, dict(environment_fixture.PROVENANCE), "image", png_bytes(4, 4)
+
+
+def _sound_probe():
+    pack = sound_packs.TR2_CREEK_SOUNDS
+    sound = pack.files[0]
+    return sound.asset_id, pack.provenance(sound), "audio", wav_bytes()
+
+
+def _model_probe():
+    pack = model_packs.QUATERNIUS_PALM_TREES
+    model = pack.models[0]
+    # Everything an uploader can type: the approval and even the pinned source digest.
+    record = pack.provenance(model, model.known_source_sha256, confirmed=True)
+    return model.asset_id, record, "model", glb_bytes()
+
+
+PROBES = {
+    "environment_fixture": _fixture_probe,
+    "sound_pack": _sound_probe,
+    "model_pack": _model_probe,
+}
+
+
+def _probe_upload(family_name):
+    asset_id, record, family, data = PROBES[family_name]()
+    assert licence_audit.declared_pack_for(asset_id, record) is not None  # the typed approval
+    return upload(asset_id, record, family=family, data=data)
+
+
+@pytest.mark.parametrize("probe", sorted(PROBES))
+def test_lai09_h1_arbitrary_bytes_with_a_typed_pack_approval_are_not_confirmed(storage, probe):
+    version = _probe_upload(probe)
+    with pytest.raises(AssetActionRefused) as refused:
+        services.confirm_licence_declared(version)
+    assert refused.value.code == "licence_unconfirmed"
+    assert refused.value.details["reason"] == "pack_bytes_mismatch"
+    version.refresh_from_db()
+    assert version.licence_confirmed_at is None and version.licence_confirmed_via == ""
+    assert model_packs.confirm_declared(version).licence_confirmed_at is None  # importer wrapper
+    assert refused_publish(version).code == "licence_unconfirmed"
+
+
+def _code_pack_confirmation(version, **record):
+    """Rewrite an owner's confirmation as a code-pack one (as a forged or stale row would be)."""
+    version = confirm(version)
+    AssetVersion.objects.filter(pk=version.pk).update(
+        licence_confirmed_via="code_pack",
+        licence_confirmation={**version.licence_confirmation, **record},
+    )
+    return AssetVersion.objects.get(pk=version.pk)
+
+
+@pytest.mark.parametrize("probe", ["environment_fixture", "sound_pack"])
+def test_a_code_pack_confirmation_on_bytes_other_than_the_pinned_ones_is_refused_at_publish(
+    storage, probe
+):
+    asset_id, record, _family, _data = PROBES[probe]()
+    version = _code_pack_confirmation(
+        _probe_upload(probe), pack=licence_audit.declared_pack_for(asset_id, record)
+    )
+    refusal = refused_publish(version)
+    assert refusal.code == "licence_unconfirmed"
+    assert refusal.details["reason"] == "pack_bytes_mismatch"
+
+
+@pytest.mark.parametrize(
+    ("recorded", "verdict"),
+    [
+        ({"sha256": "0" * 64, "sourceSha256": "known"}, "pack_bytes_mismatch"),
+        ({"sha256": "version", "sourceSha256": "1" * 64}, "pack_bytes_mismatch"),
+        ({"sha256": "version"}, "pack_bytes_mismatch"),
+        ({}, "pack_bytes_mismatch"),
+        ({"sha256": "version", "sourceSha256": "known"}, None),
+    ],
+)
+def test_a_model_pack_confirmation_must_record_this_files_digest_and_the_pinned_source(
+    storage, recorded, verdict
+):
+    pack = model_packs.QUATERNIUS_PALM_TREES
+    version = _probe_upload("model_pack")
+    values = {"version": version.sha256, "known": pack.models[0].known_source_sha256}
+    record = {key: values.get(value, value) for key, value in recorded.items()}
+    version = _code_pack_confirmation(version, pack=pack.pack_id, **record)
+    assert licence_audit.confirmation_problem(version.asset.asset_id, version) == verdict
 
 
 # -- one choke point -----------------------------------------------------------------------------

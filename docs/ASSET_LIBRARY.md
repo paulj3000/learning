@@ -1010,8 +1010,8 @@ nothing.
 |---|---|---|
 | Local development (`DEBUG`, loopback database, `local` or `memory` storage) | Yes | With `--publish`. The first published version becomes the default |
 | S3 storage (a shared AWS environment) | Only with `--allow-shared-storage`, after the owner approves | Never by the command. Publish in Django Admin (section 19.2) |
-| A pack whose licence the owner has not confirmed in code | Yes, as `VALIDATED` | Never by the command. `--licence-confirmed --licence-confirmation "<who, when, where>"` only records that statement in the provenance as a note (one unconfirmed pack per run, LAI-07); the owner confirms the licence in Django Admin (section 21.1, "Licence confirmation") and a publisher publishes |
-| A pack registered in code with `licence_confirmed=True` and an `owner_confirmation` (D-H1) | Yes; the import records the `code_pack` confirmation | Only when the licence gate passes: permitted, confirmed, OD-7 evidence complete and archived, not quarantined. A refusal is listed under `unresolved` and recorded on the version |
+| A pack whose licence the owner has not confirmed in code | Yes, as `VALIDATED` | Never by the command (no flag confirms a licence; `--licence-confirmed` was removed). The owner confirms the licence in Django Admin (section 21.1, "Licence confirmation") and a publisher publishes |
+| A pack registered in code with `licence_confirmed=True` and an `owner_confirmation` (D-H1) | Yes; the import records the `code_pack` confirmation, bound to the bytes it prepared from a source matching the model's `known_source_sha256` (LAI-09 H1) | Only when the licence gate passes: permitted, confirmed, OD-7 evidence complete and archived, not quarantined. A refusal is listed under `unresolved` and recorded on the version |
 | A never-published version whose prepared bytes are now stale (e.g. the embedded credit changed when the licence was confirmed) | Re-prepared: the new version is stored first, then the old unpublished version and its file are deleted, so a refused upload keeps the old one (LAI-07). The new version gets the next number; numbers are never reused | As above. A published version is never re-prepared |
 
 ### 23.3 The packs (2026-11-14)
@@ -1045,9 +1045,7 @@ python manage.py import_treasure_rush_environment --source /path/to/environment-
 python manage.py import_treasure_rush_environment --source /path/to/environment-assets --publish
 # One group at a time: palms, barrels or logs.
 python manage.py import_treasure_rush_environment --source /path/to/barrel-assets --category barrels
-# Once the owner confirms a pack's licence (one unconfirmed pack per run, with the evidence):
-python manage.py import_treasure_rush_environment --source DIR --category feather --publish \
-  --licence-confirmed --licence-confirmation "Owner, 2026-11-22, Trello #244"
+# A pack not confirmed in code is imported VALIDATED; the owner confirms it in Django Admin.
 # Kept for compatibility, the same as --category palms:
 python manage.py import_treasure_rush_palm_trees --source /path/to/palm-tree-assets --dry-run
 ```
@@ -1170,16 +1168,14 @@ Totals in the cove once everything is published:
 ```bash
 python manage.py import_treasure_rush_environment --source /path/to/nature-kit --category vegetation --dry-run
 python manage.py import_treasure_rush_environment --source /path/to/nature-kit --category vegetation --publish
-# Once the owner states the author and licence:
-python manage.py import_treasure_rush_environment --source /path/to/nature-kit --category vegetation --publish --licence-confirmed --licence-confirmation "<who, when, where>"
+# Once the owner states the author and licence: confirm it in Django Admin (or in code), then publish.
 ```
 
 ### 23.9 Gameplay props: the campfire and the feather (2026-11-15)
 
 Two more groups in the same importer: `campfire` (Kenney Survival Kit 2.0, CC0: asset
 `campfire`) and `feather` (dudecon, CC-BY-4.0: asset `feather`, held unpublished until the
-owner's acceptance is recorded with `--licence-confirmed --licence-confirmation "<who, when,
-where>"`, which is stored as the provenance's `ownerConfirmation` with the date). Three importer additions, for any pack:
+owner confirms its licence in Django Admin; it is quarantined meanwhile, D-LIC-2). Three importer additions, for any pack:
 
 - **Child meshes** (`PackModel.include_children`): the node's descendants are baked in through
   their own transforms (Kenney's logs are a child of the stone ring).

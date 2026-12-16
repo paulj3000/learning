@@ -2,9 +2,9 @@
 
 `feather` is CC-BY-4.0, which ADR-028 bars, its licence was never confirmed, and the owner chose to
 replace it (D-LIC-1). Until now it was held only by convention: an operator could still publish
-it with `--licence-confirmed`. On `licences.QUARANTINED`, no path can publish a version, so the
-Pirate's Leap Parrot Feather is never "deliverable" and the game keeps drawing its procedural
-feather.
+it with `--licence-confirmed` (since removed). On `licences.QUARANTINED`, no path can publish a
+version, so the Pirate's Leap Parrot Feather is never "deliverable" and the game keeps drawing
+its procedural feather.
 Nothing is deleted.
 """
 
