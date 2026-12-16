@@ -1,7 +1,8 @@
 """AP-05: the staff-chosen featured 3D Area on the child Home dashboard (`home/` `featured`).
 
 Built on the real content export and the Treasure Cove seed (`treasure` fixture), which creates
-the cove's featured record. The families' children are Pathfinders.
+the cove's featured record disabled (an owner decision whether to feature it by default). The `a`
+fixture enables it, as staff would in Django Admin. The families' children are Pathfinders.
 """
 
 import json
@@ -33,6 +34,7 @@ def base(child) -> str:
 
 @pytest.fixture
 def a(treasure, api):
+    FeaturedArea.objects.filter(region__region_id=REGION).update(enabled=True)
     return api(treasure.families.a), treasure.families.a1
 
 
@@ -55,7 +57,13 @@ def lock_the_bay(change_key: str = "AP05_TEST_OPEN") -> None:
 # --- the seed ----------------------------------------------------------------------------------
 
 
-def test_the_seed_features_treasure_cove_for_an_eligible_child(a):
+def test_the_seed_creates_the_cove_record_disabled_so_nothing_is_featured(treasure, api):
+    assert cove_slot().enabled is False
+    client, child = api(treasure.families.a), treasure.families.a1
+    assert featured(client, child) is None
+
+
+def test_once_staff_enable_it_the_cove_is_featured_for_an_eligible_child(a):
     client, child = a
     body = featured(client, child)
     assert body["headline"] is None

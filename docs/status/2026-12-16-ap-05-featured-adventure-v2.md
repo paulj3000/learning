@@ -20,7 +20,8 @@ PRs only; no merge, no deploy, no live or shared database change). Original card
   by default: only an enabled, in-window record whose Area this child may enter now (published,
   band, unlocked Place and Island, seasons, prerequisites, a challenge or puzzle for the band, or
   an open session). The route stays child-scoped (a parent sees only their own children).
-- **Seed:** `seed_treasure_rush` creates one enabled record for Treasure Cove, create-only.
+- **Seed:** `seed_treasure_rush` creates one **disabled** record for Treasure Cove, create-only.
+  Enabling it by default is an owner decision (QA-STAB-01, 2026-12-16); staff enable it in Admin.
 - **Dashboard order (pure, `react/src/features/child-home/featured.ts`):** `pickFeatured`: (1)
   Continue an unfinished adventure, (2) the staff-featured adventure, (3) return to the previous
   adventure, (4) start a new one; `dashboardCard` adds loading, error and empty.

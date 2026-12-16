@@ -190,8 +190,8 @@ describe('featuredHref (AP-05): through the Navigation Engine only', () => {
   });
 
   it('continues an open adventure in its 3D Area, where its session is', () => {
-    expect(featuredHref('c-1', at('RESUME', 'pirate-builder-bay'), 'SPROUT')).toBe(
-      '/island/c-1/explore/pirate-builder-bay',
+    expect(featuredHref('c-1', at('RESUME', 'treasure-rush-cove'), 'SPROUT')).toBe(
+      '/island/c-1/explore/treasure-rush-cove',
     );
   });
 

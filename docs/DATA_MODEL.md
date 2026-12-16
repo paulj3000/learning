@@ -871,7 +871,8 @@ a second catalog (ADR-033): the title, description and progress shown come from 
 `child_home` returns the first enabled, in-window record, by `order`, whose Area this child may
 enter now (published, active, their band, an unlocked Place and Island, not hidden by a season,
 its prerequisites met, a challenge or puzzle for the band, or an open session), else nothing. No
-child data is stored. `seed_treasure_rush` creates one record for Treasure Cove, create-only.
+child data is stored. `seed_treasure_rush` creates one record for Treasure Cove, **disabled** and create-only: featuring it by
+default is an owner decision, and staff enable it in Django Admin.
 The migration only creates the new table: no existing table or row changes.
 
 **Importer** (`apps/catalog/importer.py`, `manage.py load_content [--path] [--dry-run] [--force]`): verifies
