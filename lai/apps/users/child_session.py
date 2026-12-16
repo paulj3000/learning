@@ -119,6 +119,8 @@ CHILD_SESSION_ROUTES: dict[str, frozenset[str]] = {
     f"{_CHILD}story-artifacts/": _PLAY,
     f"{_CHILD}story-artifacts/written/": _PLAY,
     f"{_CHILD}skill-progress/": _READ,
+    # AP-05 reads only this child\'s progress, quests and adventure sessions.
+    f"{_CHILD}learning-journey/": _READ,
     f"{_CHILD}next-learning-activity/": _READ,
     f"{_CHILD}rewards/": _READ,
     f"{_CHILD}scoring/": _READ,

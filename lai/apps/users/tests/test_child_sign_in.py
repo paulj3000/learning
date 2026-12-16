@@ -637,6 +637,28 @@ class TestChildSession:
         assert response.status_code == 200
         assert WorldChange.objects.filter(child=families.a1).count() == before
 
+    def test_learning_journey_is_read_only_and_scoped_to_the_child(
+        self, families, provision, sign_in, api
+    ):
+        client, body = sign_in(provision(families.a, families.a1))
+        url = child_url(families.a1, "learning-journey/")
+        response = client.get(url)
+        assert response.status_code == 200, response.content
+        parent_response = api(families.a).get(url)
+        assert parent_response.status_code == 200
+        assert response.json() == parent_response.json()
+
+        for other in (families.a2, families.b1):
+            assert client.get(child_url(other, "learning-journey/")).status_code == 404
+        unknown = "/api/v1/children/00000000-0000-4000-8000-0000000000ff/learning-journey/"
+        assert client.get(unknown).status_code == 404
+
+        for method in ("post", "put", "patch", "delete"):
+            denied = getattr(client, method)(
+                url, {}, content_type="application/json", HTTP_X_LAI_CHILD_CSRF=body["csrfToken"]
+            )
+            assert denied.status_code == 401, method
+
     @pytest.mark.parametrize("who", ["a2", "b1"])
     def test_a_sibling_or_another_family_is_404(self, families, provision, sign_in, who):
         client, _ = sign_in(provision(families.a, families.a1))
