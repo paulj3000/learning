@@ -713,35 +713,56 @@ class CastleEvent(Authorable, models.Model):
         return self.event_id
 
 
-# AP-05: a featured headline is child-facing copy: short, readable aloud, no em or en dashes.
+# AP-05: a featured headline is child-facing copy: short, readable aloud, no dashes (CLAUDE.md
+# section 13). Em, en, figure and horizontal-bar dashes, and a spaced hyphen used as a dash, are
+# refused; a hyphenated word ("tree-house") is fine.
 FEATURED_HEADLINE_MAX = 60
-_FEATURED_DASHES = ("—", "–")
+_FEATURED_DASHES = ("\u2014", "\u2013", "\u2012", "\u2015", " - ")
 
 
-class FeaturedArea(models.Model):
-    """The 3D Area staff feature on the child Home dashboard (AP-05).
+class FeaturedDestination(models.Model):
+    """What staff feature on the child Home dashboard (AP-05): a 3D Area OR a catalog Adventure.
 
     Staff choose it in Django Admin, so changing the featured adventure needs no React release.
-    The home API shows the first enabled record, in `order`, whose window covers now and whose
-    3D Area this child may enter now (published, active, their age band, an unlocked Place and
-    Island, not hidden by a season, its prerequisites met, a challenge or puzzle for their band).
-    Otherwise there is no featured card, so locked or unpublished content is never offered. It
-    is a pointer to a catalog row, not a second catalog (ADR-033): the title, description and
-    progress shown come from the 3D Area itself. It stores no child data.
+    Exactly one destination per record (`region` XOR `adventure`), checked by `clean()` and by
+    the database (`featured_destination_exactly_one_target`). The home API
+    (`game_sessions.featured`) shows the first enabled record, in `order`, whose window covers
+    now and whose destination this child may enter now, by the same rules the routes apply (a 3D
+    Area: `region_entry_open` and the region list's band, publication and playability rules; an
+    Adventure: the entry gate's `may_start_new`, or an open attempt of an in-play adventure).
+    Otherwise there is no featured card, so locked or unpublished content is never offered.
+
+    A pointer to catalog rows, never a second catalog (ADR-033): the title, description and
+    progress shown come from the 3D Area or Adventure itself. It stores no child data.
+
+    Both foreign keys PROTECT: catalog content is retired (status or `active`), not deleted, and
+    deleting content that is being advertised must be a deliberate step (remove the featured
+    record first), never a silent cascade. SET_NULL is impossible under the XOR constraint.
     """
 
     region = models.ForeignKey(
         WorldRegion,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="featured_slots",
         verbose_name="3D Area",
+        help_text="Feature a 3D Area. Leave empty when featuring an Adventure.",
+    )
+    adventure = models.ForeignKey(
+        "catalog.Adventure",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="featured_slots",
+        help_text="Feature a catalog Adventure. Leave empty when featuring a 3D Area.",
     )
     headline = models.CharField(
         max_length=FEATURED_HEADLINE_MAX,
         blank=True,
         help_text=(
-            "Optional child-facing line shown above the 3D Area's title, read aloud. Short; no "
-            "dashes. Leave blank for the default."
+            "Optional child-facing line shown above the title, read aloud. Short; no dashes. "
+            "Leave blank for the default."
         ),
     )
     enabled = models.BooleanField(default=True)
@@ -759,23 +780,62 @@ class FeaturedArea(models.Model):
 
     class Meta:
         ordering = ["order", "pk"]
-        verbose_name = "featured 3D Area"
-        verbose_name_plural = "featured 3D Areas"
+        verbose_name = "featured destination"
+        verbose_name_plural = "featured destinations"
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(region__isnull=False, adventure__isnull=True)
+                | models.Q(region__isnull=True, adventure__isnull=False),
+                name="featured_destination_exactly_one_target",
+            ),
             models.CheckConstraint(
                 condition=models.Q(starts_at__isnull=True)
                 | models.Q(ends_at__isnull=True)
                 | models.Q(ends_at__gt=models.F("starts_at")),
-                name="featured_area_window_order",
+                name="featured_destination_window_order",
             ),
         ]
 
+    @property
+    def kind(self) -> str:
+        return "ADVENTURE" if self.adventure_id else "AREA"
+
     def clean(self) -> None:
+        from apps.catalog.authoring import copy_problems
+
         super().clean()
+        errors: dict[str, str] = {}
+        if self.region_id and self.adventure_id:
+            errors["adventure"] = "Choose a 3D Area or an Adventure, not both."
+        elif not self.region_id and not self.adventure_id:
+            errors["region"] = "Choose a 3D Area or an Adventure to feature."
         if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
-            raise ValidationError({"ends_at": "The end must be after the start."})
-        if any(dash in self.headline for dash in _FEATURED_DASHES):
-            raise ValidationError({"headline": "Use a full stop or comma instead of a dash."})
+            errors["ends_at"] = "The end must be after the start."
+        if self.headline != self.headline.strip():
+            errors["headline"] = "Remove the spaces at the start or end."
+        elif any(dash in self.headline for dash in _FEATURED_DASHES):
+            errors["headline"] = "Use a full stop or comma instead of a dash."
+        elif problems := copy_problems({"headline": self.headline}, ("headline",)):
+            errors["headline"] = "; ".join(p.split(": ", 1)[-1] for p in problems)
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self) -> str:
-        return f"{self.region.region_id} (order {self.order})"
+        target = self.region.region_id if self.region_id else self.adventure.slug
+        return f"{self.kind.lower()} {target} (order {self.order})"
+
+
+class FeaturedSeedMarker(models.Model):
+    """AP-05: a code seed featured something once; never feature it again from code.
+
+    The seed writes this marker in the same transaction as the featured record it creates. On
+    every later run the marker alone decides: the seed leaves featuring to staff, so disabling,
+    editing, reordering or DELETING the seeded record in Django Admin is never undone by a
+    re-seed. Holds no child data and no content; not shown in Django Admin.
+    """
+
+    key = models.SlugField(max_length=80, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return self.key

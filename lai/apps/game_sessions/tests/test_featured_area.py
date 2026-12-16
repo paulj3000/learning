@@ -1,8 +1,7 @@
-"""AP-05: the staff-chosen featured 3D Area on the child Home dashboard (`home/` `featured`).
+"""AP-05: the staff-featured 3D Area or Adventure on the child Home dashboard (`home/` `featured`).
 
-Built on the real content export and the Treasure Cove seed (`treasure` fixture), which creates
-the cove's featured record disabled (an owner decision whether to feature it by default). The `a`
-fixture enables it, as staff would in Django Admin. The families' children are Pathfinders.
+Built on the real content export and the Treasure Cove seed (`treasure` fixture), which features
+the cove, enabled (owner decision 2026-12-16), once. The families' children are Pathfinders.
 """
 
 import json
@@ -13,15 +12,16 @@ import pytest
 from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.test import RequestFactory
 from django.utils import timezone
 
-from apps.catalog.models import Location, World
+from apps.catalog.models import Adventure, Location, World
 from apps.core.content_status import ContentStatus
 from apps.progression.models import WorldChange
-from apps.regions.admin import FeaturedAreaAdmin
-from apps.regions.models import FeaturedArea, WorldRegion
-from apps.regions.treasure_rush_seed import seed_treasure_rush
+from apps.regions.admin import FeaturedDestinationAdmin
+from apps.regions.models import FeaturedDestination, FeaturedSeedMarker, WorldRegion
+from apps.regions.treasure_rush_seed import FEATURED_SEED_KEY, seed_treasure_rush
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
@@ -34,7 +34,6 @@ def base(child) -> str:
 
 @pytest.fixture
 def a(treasure, api):
-    FeaturedArea.objects.filter(region__region_id=REGION).update(enabled=True)
     return api(treasure.families.a), treasure.families.a1
 
 
@@ -44,8 +43,8 @@ def featured(client, child):
     return response.json()["featured"]
 
 
-def cove_slot() -> FeaturedArea:
-    return FeaturedArea.objects.get(region__region_id=REGION)
+def cove_slot() -> FeaturedDestination:
+    return FeaturedDestination.objects.get(region__region_id=REGION)
 
 
 def lock_the_bay(change_key: str = "AP05_TEST_OPEN") -> None:
@@ -57,13 +56,17 @@ def lock_the_bay(change_key: str = "AP05_TEST_OPEN") -> None:
 # --- the seed ----------------------------------------------------------------------------------
 
 
-def test_the_seed_creates_the_cove_record_disabled_so_nothing_is_featured(treasure, api):
-    assert cove_slot().enabled is False
+def test_the_seed_features_the_cove_enabled_once(treasure, api):
+    slot = cove_slot()
+    assert slot.enabled is True and slot.adventure is None and slot.headline == ""
+    assert FeaturedSeedMarker.objects.filter(key=FEATURED_SEED_KEY).exists()
     client, child = api(treasure.families.a), treasure.families.a1
-    assert featured(client, child) is None
+    body = featured(client, child)
+    assert body["kind"] == "AREA" and body["adventure"] is None
+    assert body["region"]["regionId"] == REGION
 
 
-def test_once_staff_enable_it_the_cove_is_featured_for_an_eligible_child(a):
+def test_once_featured_the_cove_is_offered_to_an_eligible_child(a):
     client, child = a
     body = featured(client, child)
     assert body["headline"] is None
@@ -73,15 +76,47 @@ def test_once_staff_enable_it_the_cove_is_featured_for_an_eligible_child(a):
     assert region["available"] is True and region["resume"] is None
 
 
-def test_the_seed_is_create_only_and_keeps_what_staff_changed(a):
+def test_a_reseed_keeps_what_staff_changed(a):
     slot = cove_slot()
     slot.enabled = False
     slot.headline = "Pip needs you"
+    slot.order = 7
     slot.save()
     seed_treasure_rush()
-    assert FeaturedArea.objects.filter(region__region_id=REGION).count() == 1
+    seed_treasure_rush()
+    assert FeaturedDestination.objects.filter(region__region_id=REGION).count() == 1
     slot.refresh_from_db()
-    assert slot.enabled is False and slot.headline == "Pip needs you"
+    assert slot.enabled is False and slot.headline == "Pip needs you" and slot.order == 7
+
+
+def test_a_reseed_never_recreates_a_record_staff_deleted(a):
+    client, child = a
+    FeaturedDestination.objects.all().delete()
+    seed_treasure_rush()
+    assert not FeaturedDestination.objects.exists()
+    assert featured(client, child) is None
+
+
+def test_a_reseed_keeps_a_record_staff_deleted_and_recreated(a, treasure):
+    FeaturedDestination.objects.all().delete()
+    mine = FeaturedDestination.objects.create(
+        region=treasure.region, enabled=False, order=3, headline="Mine"
+    )
+    seed_treasure_rush()
+    assert list(FeaturedDestination.objects.values_list("pk", "enabled", "order", "headline")) == [
+        (mine.pk, False, 3, "Mine")
+    ]
+
+
+def test_without_the_marker_a_record_staff_already_made_is_kept_and_marked(a, treasure):
+    # A database where staff featured the cove before the seed's marker existed.
+    FeaturedSeedMarker.objects.all().delete()
+    FeaturedDestination.objects.update(enabled=False, headline="Theirs")
+    seed_treasure_rush()
+    assert list(FeaturedDestination.objects.values_list("enabled", "headline")) == [
+        (False, "Theirs")
+    ]
+    assert FeaturedSeedMarker.objects.filter(key=FEATURED_SEED_KEY).exists()
 
 
 # --- what staff set in Django Admin ------------------------------------------------------------
@@ -89,19 +124,19 @@ def test_the_seed_is_create_only_and_keeps_what_staff_changed(a):
 
 def test_the_staff_headline_is_shown(a):
     client, child = a
-    FeaturedArea.objects.filter(pk=cove_slot().pk).update(headline="Find Pip's treasure")
+    FeaturedDestination.objects.filter(pk=cove_slot().pk).update(headline="Find Pip's treasure")
     assert featured(client, child)["headline"] == "Find Pip's treasure"
 
 
 def test_a_disabled_record_features_nothing(a):
     client, child = a
-    FeaturedArea.objects.update(enabled=False)
+    FeaturedDestination.objects.update(enabled=False)
     assert featured(client, child) is None
 
 
 def test_no_record_features_nothing(a):
     client, child = a
-    FeaturedArea.objects.all().delete()
+    FeaturedDestination.objects.all().delete()
     assert featured(client, child) is None
 
 
@@ -118,7 +153,7 @@ def test_no_record_features_nothing(a):
 def test_the_window_decides_when_it_is_shown(a, starts, ends, shown):
     client, child = a
     now = timezone.now()
-    FeaturedArea.objects.filter(pk=cove_slot().pk).update(
+    FeaturedDestination.objects.filter(pk=cove_slot().pk).update(
         starts_at=None if starts is None else now + timedelta(days=starts),
         ends_at=None if ends is None else now + timedelta(days=ends),
     )
@@ -128,11 +163,11 @@ def test_the_window_decides_when_it_is_shown(a, starts, ends, shown):
 def test_the_lowest_order_eligible_record_wins(a):
     client, child = a
     slot = cove_slot()
-    FeaturedArea.objects.filter(pk=slot.pk).update(order=5, headline="Second")
-    FeaturedArea.objects.create(region=slot.region, order=1, headline="First")
+    FeaturedDestination.objects.filter(pk=slot.pk).update(order=5, headline="Second")
+    FeaturedDestination.objects.create(region=slot.region, order=1, headline="First")
     assert featured(client, child)["headline"] == "First"
     # An ended record is skipped and the next eligible one is shown.
-    FeaturedArea.objects.filter(headline="First").update(
+    FeaturedDestination.objects.filter(headline="First").update(
         ends_at=timezone.now() - timedelta(hours=1)
     )
     assert featured(client, child)["headline"] == "Second"
@@ -202,7 +237,7 @@ def test_another_childs_unlock_does_not_feature_a_locked_place(a, treasure):
 
 def test_another_familys_child_home_is_refused_with_no_featured_leak(treasure, api):
     families = treasure.families
-    FeaturedArea.objects.filter(pk=cove_slot().pk).update(headline="Only for family A")
+    FeaturedDestination.objects.filter(pk=cove_slot().pk).update(headline="Only for family A")
     response = api(families.a).get(f"{base(families.b1)}home/")
     assert response.status_code == 404
     body = response.content.decode()
@@ -230,7 +265,7 @@ def test_an_open_session_is_reported_so_the_dashboard_says_continue(a):
 
 
 def test_a_headline_with_a_dash_is_rejected(treasure):
-    slot = FeaturedArea(region=treasure.region, headline="Treasure — now")
+    slot = FeaturedDestination(region=treasure.region, headline="Treasure — now")
     with pytest.raises(ValidationError) as error:
         slot.full_clean()
     assert "headline" in error.value.message_dict
@@ -238,7 +273,9 @@ def test_a_headline_with_a_dash_is_rejected(treasure):
 
 def test_the_window_must_end_after_it_starts(treasure):
     now = timezone.now()
-    slot = FeaturedArea(region=treasure.region, starts_at=now, ends_at=now - timedelta(days=1))
+    slot = FeaturedDestination(
+        region=treasure.region, starts_at=now, ends_at=now - timedelta(days=1)
+    )
     with pytest.raises(ValidationError) as error:
         slot.full_clean()
     assert "ends_at" in error.value.message_dict
@@ -247,9 +284,61 @@ def test_the_window_must_end_after_it_starts(treasure):
 def test_the_database_refuses_a_window_that_ends_before_it_starts(treasure):
     now = timezone.now()
     with pytest.raises(IntegrityError), transaction.atomic():
-        FeaturedArea.objects.create(
+        FeaturedDestination.objects.create(
             region=treasure.region, starts_at=now, ends_at=now - timedelta(days=1)
         )
+
+
+@pytest.mark.parametrize(
+    "headline",
+    [
+        "Treasure \u2013 now",
+        "Treasure - now",
+        " Treasure",
+        "Visit https://example.com",
+        "<b>Hi</b>",
+    ],
+)
+def test_a_headline_that_is_not_plain_readable_copy_is_rejected(treasure, headline):
+    slot = FeaturedDestination(region=treasure.region, headline=headline)
+    with pytest.raises(ValidationError) as error:
+        slot.full_clean()
+    assert "headline" in error.value.message_dict
+
+
+def test_a_hyphenated_word_is_fine(treasure):
+    FeaturedDestination(region=treasure.region, headline="A tree-house adventure").full_clean()
+
+
+def bridge():
+    return Adventure.objects.get(slug="repair-the-moonlight-bridge")
+
+
+def test_a_record_must_point_at_exactly_one_destination(treasure):
+    with pytest.raises(ValidationError) as error:
+        FeaturedDestination(region=treasure.region, adventure=bridge()).full_clean()
+    assert "adventure" in error.value.message_dict
+    with pytest.raises(ValidationError) as error:
+        FeaturedDestination().full_clean()
+    assert "region" in error.value.message_dict
+    FeaturedDestination(region=treasure.region).full_clean()
+    FeaturedDestination(adventure=bridge()).full_clean()
+
+
+@pytest.mark.parametrize("both", [True, False])
+def test_the_database_refuses_both_or_neither_destination(treasure, both):
+    values = {"region": treasure.region, "adventure": bridge()} if both else {}
+    with pytest.raises(IntegrityError) as error, transaction.atomic():
+        FeaturedDestination.objects.create(**values)
+    assert "featured_destination_exactly_one_target" in str(error.value)
+
+
+def test_featured_content_cannot_be_deleted_from_under_the_record(treasure):
+    FeaturedDestination.objects.create(adventure=bridge())
+    with pytest.raises(ProtectedError), transaction.atomic():
+        bridge().delete()
+    with pytest.raises(ProtectedError), transaction.atomic():
+        WorldRegion.objects.get(region_id=REGION).delete()
 
 
 def _request(**user):
@@ -262,8 +351,8 @@ def _request(**user):
 
 
 def test_staff_author_it_in_django_admin_and_nobody_else_can():
-    assert isinstance(admin.site._registry[FeaturedArea], FeaturedAreaAdmin)
-    model_admin = admin.site._registry[FeaturedArea]
+    assert isinstance(admin.site._registry[FeaturedDestination], FeaturedDestinationAdmin)
+    model_admin = admin.site._registry[FeaturedDestination]
     staff = _request(is_staff=True)
     assert model_admin.has_view_permission(staff)
     assert model_admin.has_add_permission(staff)

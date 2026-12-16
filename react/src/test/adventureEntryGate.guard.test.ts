@@ -154,4 +154,26 @@ describe('every adventure goes through the entry gate (LAI-ADV-LIFECYCLE-01b)', 
       expect(readFileSync(join(SRC, path), 'utf8'), path).toMatch(/useAdventureEntryFor\(/);
     }
   });
+
+  it('the Home dashboard opens a featured catalog Adventure only through the entry gate (AP-05)', () => {
+    expect(files).toContain('features/child-home/featured.ts');
+    expect(files).toContain('features/child-home/ChildHomeDashboard.tsx');
+    const featured = code('features/child-home/featured.ts');
+    // The adventure kinds link through `adventureEntryHref`, with Django's Place slug.
+    expect(featured).toMatch(
+      /adventureEntryHref\(childId, \{\s*locationSlug: featured\.adventure\.locationSlug,\s*templateSlug: featured\.adventure\.adventureId,/,
+    );
+    for (const path of [
+      'features/child-home/featured.ts',
+      'features/child-home/ChildHomeDashboard.tsx',
+    ]) {
+      const source = code(path);
+      // No session call, no hand-written adventure route, no URL of its own.
+      expect(source, path).not.toMatch(/resumeOrStartSession|startLaunchPoint|\.decide\s*\(/);
+      expect(source, path).not.toMatch(/adventures\/[^'"`\n]*\/(session|entry|start)\//);
+    }
+    // The card's URL comes from the Navigation Engine only (the dashboard's other links are not
+    // adventures).
+    expect(featured).not.toMatch(/['"`]\/island\//);
+  });
 });

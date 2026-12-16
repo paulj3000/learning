@@ -7,6 +7,7 @@ import {
   FEATURED_ICON,
   featuredHeading,
   featuredHref,
+  featuredSummary,
   type ChildHomeState,
 } from './featured';
 
@@ -22,8 +23,9 @@ interface ChildHomeDashboardProps {
 const RECENT_ITEMS_SHOWN = 3;
 
 /**
- * The child home dashboard (AP-02): one featured card (continue an open adventure, the adventure
- * staff feature in Django Admin (AP-05), go back, or start; the order is `pickFeatured`'s), then
+ * The child home dashboard (AP-02): one featured card (continue an open adventure, the 3D Area or
+ * catalog Adventure staff feature in Django Admin (AP-05), go back, or start; the order is
+ * `pickFeatured`'s), then
  * short summaries of quests, treasures and how the island has changed, all from the Django home
  * API. The card's link comes from the Navigation Engine (`featuredHref`); an Adventure entry
  * opens the Adventure page's entry gate, never a session of its own.
@@ -54,6 +56,7 @@ export function ChildHomeDashboard({ childId, state, ageBand = null }: ChildHome
 
   const { home } = state;
   const featured = card.status === 'ready' ? card.featured : null;
+  const summary = featured ? featuredSummary(featured) : null;
   const { progress } = home;
   const recent = home.recentItems.slice(0, RECENT_ITEMS_SHOWN);
 
@@ -67,7 +70,7 @@ export function ChildHomeDashboard({ childId, state, ageBand = null }: ChildHome
         Your adventures
       </h2>
 
-      {featured ? (
+      {featured && summary ? (
         <PortalCard as="article" tone="treasure" className="gap-3 p-6 md:flex-row md:items-center">
           <span aria-hidden="true" className="text-5xl">
             {FEATURED_ICON[featured.kind]}
@@ -75,18 +78,18 @@ export function ChildHomeDashboard({ childId, state, ageBand = null }: ChildHome
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <h3 className="m-0 font-display text-2xl text-ink">{featuredHeading(featured)}</h3>
             <p className="m-0 text-lg font-semibold">
-              {featured.region.title}
-              <span className="font-normal"> at {featured.region.placeTitle}</span>
+              {summary.title}
+              {summary.placeTitle ? (
+                <span className="font-normal"> at {summary.placeTitle}</span>
+              ) : null}
             </p>
-            {featured.region.description ? (
-              <p className="m-0">{featured.region.description}</p>
-            ) : null}
-            {featured.region.chestsTotal > 0 ? (
+            {summary.description ? <p className="m-0">{summary.description}</p> : null}
+            {summary.chestsTotal > 0 ? (
               <ProgressIndicator
                 label="Treasure chests"
                 unit="chests opened"
-                value={featured.region.chestsOpened}
-                max={featured.region.chestsTotal}
+                value={summary.chestsOpened}
+                max={summary.chestsTotal}
                 tone="treasure"
                 className="max-w-sm"
               />

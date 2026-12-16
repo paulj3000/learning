@@ -279,7 +279,8 @@ but the photo was not.") and retry the photo against the saved child, never `POS
   "lastRegion": { "...region entry or null..." },
   "resume": [ { "...region entries with an open session..." } ],
   "nextRegions": [ { "...playable regions with unopened chests and no open session..." } ],
-  "featured": {"headline": "Pip needs your help", "region": { "...region entry..." }},
+  "featured": {"kind": "AREA", "headline": "Pip needs your help",
+               "region": { "...region entry..." }, "adventure": null},
   "progress": {"completedSessions": 1, "worldChanges": 1, "items": 1,
                "questsCompleted": 0, "questsActive": 1},
   "recentItems": [{"item": {"itemId": "golden-doubloon", "displayName": "Golden Doubloon",
@@ -296,13 +297,32 @@ but the photo was not.") and retry the photo against the saved child, never `POS
 }
 ```
 
-`featured` (AP-05, additive) is the 3D Area staff feature in Django Admin (`FeaturedArea`), or
-`null`. It is present only when this child may enter that Area now (published, active Place and
-Island, the child's age band, an unlocked Place and Island, prerequisites met, a challenge or
-puzzle for the band, not hidden by a season, or an open session there); otherwise it is `null`,
-never a locked entry. `headline` is the staff's optional child-facing line, or `null` for the
-client's default heading. Dashboard order (owner, AP-05): an open adventure (`resume`) first, then
-`featured`, then `lastRegion`, then `nextRegions`.
+`featured` (AP-05, additive) is what staff feature in Django Admin (`FeaturedDestination`), or
+`null`: `{kind, headline, region, adventure}`. `kind` is `AREA` (then `region` is a region entry,
+the same shape as above, and `adventure` is `null`) or `ADVENTURE` (then `region` is `null` and
+`adventure` is set). `headline` is the staff's optional child-facing line, or `null` for the
+client's default heading. A featured Adventure:
+
+```json
+{"kind": "ADVENTURE", "headline": null, "region": null,
+ "adventure": {"adventureId": "repair-the-moonlight-bridge", "title": "Repair the Moonlight Bridge",
+               "ageBands": ["PATHFINDER"],
+               "location": {"slug": "pirate-builder-bay", "title": "Pirate Builder Bay"},
+               "available": true, "state": "NEW"}}
+```
+
+`location.slug` is the Adventure's own Place slug as Django stores it: open it with
+`GET adventures/<adventureId>/entry/` (entry contract v1) and the Place-scoped Adventure page,
+never a guessed slug. `state` is the entry gate's state (`NEW`, `IN_PROGRESS`, `COMPLETED`,
+`COMPLETED_WITH_ACTIVE_REPLAY`); a client shows an open attempt as Continue, once, not again as
+Featured. `featured` is present only when this child may enter the destination now: a 3D Area by
+the region rules (published, active Place and Island, the child's age band, unlocked Place and
+Island, prerequisites met, a challenge or puzzle for the band, not hidden by a season, or an open
+session there); an Adventure exactly when the entry gate would offer START (`mayStartNew`: active
+adventure, Place and Island, the child's band, unlocked and in-season Island and Place). Otherwise
+it is `null`, never a locked entry; `available` is always `true` and a client re-checks it.
+Dashboard order (owner, AP-05): an open adventure (`resume`, or a featured Adventure in progress)
+first, then `featured`, then `lastRegion`, then `nextRegions`.
 
 Everything here comes from the existing sessions, world changes, inventory and quest progress.
 There is no XP, coin or achievement system, and none was added. `restrictions` is every parental

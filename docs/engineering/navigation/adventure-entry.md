@@ -36,9 +36,13 @@ session. A new adventure inherits the choice with no wiring of its own.
   launch point) only links here through `adventureEntryHref` or `portalPath`. None of them starts
   a session first.
 - The child Home dashboard's featured card (AP-05, `features/child-home/featured.ts`
-  `featuredHref`) resolves through the destination registry (`resolveDestination`) for the child's
-  band, so a band whose entry is an Adventure opens this page; Continue opens the 3D Area the child
-  left open. It never starts a session.
+  `featuredHref`): a staff-featured catalog Adventure (and Continue for one the child has open)
+  links here through `adventureEntryHref`, with the Place slug Django sent in the home payload and
+  `returnTo` the child's homepage; Django features an Adventure only when this gate would offer
+  START (`may_start_new`). A featured 3D Area resolves through the destination registry
+  (`resolveDestination`) for the child's band, so a band whose entry is an Adventure opens this
+  page; Continue opens the 3D Area the child left open. It never starts a session
+  (`adventureEntryGate.guard.test.ts` pins it).
 - `features/story/StoryChapterRunner.tsx`: a story chapter's adventure scene (StoryPage and the
   castle's secret-door story).
 - `features/island-map/three/extensions/castleTale/CastleTaleCompanion.tsx`: the castle's inline

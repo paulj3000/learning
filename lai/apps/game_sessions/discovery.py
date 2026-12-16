@@ -17,9 +17,6 @@ because it exists). Draft and retired content is indistinguishable from absent c
 
 from dataclasses import dataclass
 
-from django.db.models import Q
-from django.utils import timezone
-
 from apps.assets.models import VersionStatus
 from apps.catalog import authoring
 from apps.catalog.models import (
@@ -39,7 +36,7 @@ from apps.progression.services import world_change_keys
 from apps.quests import engine
 from apps.quests.models import QuestProgress, QuestStatus
 from apps.quests.services import build_context
-from apps.regions.models import ChestPresentation, FeaturedArea, WorldRegion
+from apps.regions.models import ChestPresentation, WorldRegion
 from apps.seasons.availability import SeasonalIndex
 
 from .models import OPEN_STATUSES, AdventureSession, SessionKind, SessionStatus
@@ -272,6 +269,9 @@ def region_quests(child, region: WorldRegion) -> list[QuestStatusEntry]:
 
 def child_home(child) -> dict:
     """The home screen summary. Bounded lists; nothing here is a new progress measure."""
+    # Local: `featured` reuses the entry gate's rule (`lifecycle_views`), which imports this module.
+    from .featured import featured_destination
+
     regions = region_entries(child, visible_regions(child))
     sessions = AdventureSession.objects.for_child(child).select_related("adventure")
     last_session = sessions.order_by("-last_activity_at").first()
@@ -293,8 +293,8 @@ def child_home(child) -> dict:
         "last_region": last_region,
         "resume": [e for e in regions if e.open_session is not None][:HOME_NEXT],
         "next_regions": next_regions,
-        # AP-05: the staff-chosen featured 3D Area this child may enter now, or None.
-        "featured": featured_area(child, regions),
+        # AP-05: the staff-chosen featured 3D Area or Adventure this child may enter now, or None.
+        "featured": featured_destination(child, regions),
         "summary": {
             "completed_sessions": completed.count(),
             "world_changes": WorldChange.objects.for_child(child).count(),
@@ -308,45 +308,6 @@ def child_home(child) -> dict:
             WorldChange.objects.for_child(child).order_by("-created_at")[:HOME_RECENT]
         ),
     }
-
-
-#: At most this many enabled, in-window records are considered (staff rarely keep more than one).
-MAX_FEATURED = 10
-
-
-def featured_area(child, entries: list[RegionEntry], now=None):
-    """The staff-chosen featured 3D Area for this child, as `(FeaturedArea, RegionEntry)`, or None
-    (AP-05).
-
-    The first enabled record, in `order`, whose window covers `now` and whose 3D Area this child
-    may enter now. Deny by default: the Area must be in `entries` (published, active Place and
-    Island, the child's band, an unlocked Place, `visible_regions`), have a challenge or puzzle
-    for the band (`playable`), have its prerequisites met, and pass `region_entry_open` (Island
-    unlock, seasons), the same rule the region routes apply. An Area the child already has open
-    is offered too (a save is never taken away; the dashboard says Continue for it first).
-    Anything else is skipped, so locked or unpublished content is never offered.
-    """
-    now = now or timezone.now()
-    by_region = {entry.region.pk: entry for entry in entries}
-    slots = (
-        FeaturedArea.objects.filter(enabled=True)
-        .filter(Q(starts_at__isnull=True) | Q(starts_at__lte=now))
-        .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
-        .order_by("order", "pk")[:MAX_FEATURED]
-    )
-    for slot in slots:
-        entry = by_region.get(slot.region_id)
-        if entry is None:
-            continue
-        if entry.open_session is not None:
-            return slot, entry
-        if (
-            entry.playable
-            and not entry.missing_prerequisites
-            and region_entry_open(child, entry.region)
-        ):
-            return slot, entry
-    return None
 
 
 MAX_ISLANDS = 20

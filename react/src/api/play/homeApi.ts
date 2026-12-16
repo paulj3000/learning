@@ -37,14 +37,33 @@ export interface HomeItem {
 }
 
 /**
- * AP-05: the 3D Area staff feature in Django Admin (`FeaturedArea`). Django sends it only when
- * this child may enter that Area now (published, their band, unlocked); otherwise null.
+ * AP-05: a catalog Adventure staff feature in Django Admin. Django sends it only when the
+ * Adventure entry gate would let this child start it (`mayStartNew`); `available` is re-checked
+ * here anyway. `locationSlug` is Django's own Place slug for it, never a client guess, so the
+ * entry URL matches the Place.
  */
-export interface HomeFeatured {
-  /** The staff's child-facing line, or null for the dashboard's default heading. */
-  headline: string | null;
-  region: HomeRegion;
+export interface HomeFeaturedAdventure {
+  adventureId: string;
+  title: string;
+  locationSlug: string;
+  placeTitle: string;
+  available: boolean;
+  /** The entry gate's state: NEW, IN_PROGRESS, COMPLETED or COMPLETED_WITH_ACTIVE_REPLAY. */
+  state: string;
 }
+
+/**
+ * AP-05: what staff feature in Django Admin (`FeaturedDestination`): a 3D Area or a catalog
+ * Adventure. Django sends it only when this child may enter it now; otherwise null.
+ */
+export type HomeFeatured =
+  | {
+      kind: 'AREA';
+      /** The staff's child-facing line, or null for the dashboard's default heading. */
+      headline: string | null;
+      region: HomeRegion;
+    }
+  | { kind: 'ADVENTURE'; headline: string | null; adventure: HomeFeaturedAdventure };
 
 export interface ChildHome {
   lastRegion: HomeRegion | null;
@@ -70,6 +89,24 @@ function region(r: Reader): HomeRegion {
   };
 }
 
+function featuredAdventure(r: Reader): HomeFeaturedAdventure {
+  return {
+    adventureId: r.field('adventureId').string(),
+    title: r.field('title').string(),
+    locationSlug: r.field('location').field('slug').string(),
+    placeTitle: r.field('location').field('title').string(),
+    available: r.field('available').boolean(),
+    state: r.field('state').string(),
+  };
+}
+
+function featuredDestination(r: Reader): HomeFeatured {
+  const headline = r.field('headline').nullable((h) => h.string());
+  return r.field('kind').oneOf(['AREA', 'ADVENTURE'] as const) === 'AREA'
+    ? { kind: 'AREA', headline, region: region(r.field('region')) }
+    : { kind: 'ADVENTURE', headline, adventure: featuredAdventure(r.field('adventure')) };
+}
+
 export function childHome(r: Reader): ChildHome {
   const progress = r.field('progress');
   const featured = r.field('featured');
@@ -78,13 +115,7 @@ export function childHome(r: Reader): ChildHome {
     resume: r.field('resume').array(region),
     nextRegions: r.field('nextRegions').array(region),
     // Additive (AP-05): a server without the field features nothing.
-    featured:
-      featured.value === undefined
-        ? null
-        : featured.nullable((f) => ({
-            headline: f.field('headline').nullable((h) => h.string()),
-            region: region(f.field('region')),
-          })),
+    featured: featured.value === undefined ? null : featured.nullable(featuredDestination),
     progress: {
       completedSessions: progress.field('completedSessions').integer(),
       worldChanges: progress.field('worldChanges').integer(),
