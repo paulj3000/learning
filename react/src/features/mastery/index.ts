@@ -4,3 +4,4 @@ export * from './counters';
 export * from './errorPattern';
 export * from './summary';
 export * from './api';
+export * from './journey';
