@@ -35,9 +35,6 @@ from . import lifecycle
 from .discovery import RegionEntry, region_entry_open
 from .lifecycle_views import may_start_new
 
-#: At most this many enabled, in-window records are considered (staff rarely keep more than one).
-MAX_FEATURED = 10
-
 
 @dataclass(frozen=True)
 class FeaturedAdventure:
@@ -55,14 +52,19 @@ class Featured:
 
 
 def scheduled(now=None):
-    """Enabled records whose window covers `now`, lowest `order` first."""
+    """Enabled records whose window covers `now`, lowest `order` first.
+
+    Not capped: eligibility is per child (`featured_destination`), so a fixed slice taken before
+    it could let ineligible records crowd out an eligible one. Staff keep a handful at most, and
+    `featured_destination` stops at the first eligible record.
+    """
     now = now or timezone.now()
     return (
         FeaturedDestination.objects.filter(enabled=True)
         .filter(Q(starts_at__isnull=True) | Q(starts_at__lte=now))
         .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
         .select_related("adventure__location__world", "adventure__world")
-        .order_by("order", "pk")[:MAX_FEATURED]
+        .order_by("order", "pk")
     )
 
 
@@ -86,7 +88,7 @@ def adventure_open_to(child, adventure: Adventure) -> bool:
 def featured_destination(child, entries: list[RegionEntry], now=None) -> Featured | None:
     """The first scheduled record this child may enter now, or None (deny by default)."""
     by_region = {entry.region.pk: entry for entry in entries}
-    for slot in scheduled(now):
+    for slot in scheduled(now).iterator(chunk_size=20):
         if slot.region_id is not None:
             entry = by_region.get(slot.region_id)
             if area_open_to(child, entry):

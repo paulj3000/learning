@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from apps.catalog.models import Adventure, Location, World
 from apps.core.content_status import ContentStatus
+from apps.game_sessions.discovery import region_entries, visible_regions
 from apps.progression.models import WorldChange
 from apps.regions.admin import FeaturedDestinationAdmin
 from apps.regions.models import FeaturedDestination, FeaturedSeedMarker, WorldRegion
@@ -187,6 +188,44 @@ def test_an_area_outside_the_childs_age_band_is_never_featured(a):
     client, child = a
     WorldRegion.objects.filter(region_id=REGION).update(age_bands=["EXPLORER"])
     assert featured(client, child) is None
+
+
+def make_the_cove_unplayable_for(band: str) -> None:
+    """Keep the cove visible but give `band` nothing to play: no published chest challenge or
+    puzzle for that band (`discovery.region_entries` then reports it not playable)."""
+    region = WorldRegion.objects.get(region_id=REGION)
+    for chest in region.chests.all():
+        spec = chest.challenge_for(band)
+        if spec is not None:
+            type(spec).objects.filter(pk=spec.pk).update(status=ContentStatus.DRAFT)
+    region.puzzles.update(status=ContentStatus.DRAFT)
+
+
+def test_an_area_the_child_can_see_but_cannot_play_is_never_featured_by_the_server(a):
+    """LAI-11 (#498): the server itself withholds it; the client's re-check is not relied on."""
+    client, child = a
+    make_the_cove_unplayable_for(child.age_band)
+    entries = region_entries(child, visible_regions(child))
+    cove = next(e for e in entries if e.region.region_id == REGION)
+    assert cove.playable is False and cove.open_session is None  # visible, but not playable
+    assert featured(client, child) is None
+
+
+def test_ineligible_records_never_crowd_out_an_eligible_one(a, treasure):
+    """The per-child filter runs before any cap: many earlier ineligible records still leave the
+    eligible one featured."""
+    client, child = a
+    slot = cove_slot()
+    slot.order = 1000
+    slot.save(update_fields=["order"])
+    blocked = list(Adventure.objects.order_by("pk")[:15])
+    assert len(blocked) == 15
+    Adventure.objects.filter(pk__in=[b.pk for b in blocked]).update(active=False)  # not startable
+    FeaturedDestination.objects.bulk_create(
+        FeaturedDestination(adventure=b, enabled=True, order=i) for i, b in enumerate(blocked)
+    )
+    body = featured(client, child)
+    assert body is not None and body["region"]["regionId"] == REGION
 
 
 def test_an_inactive_place_is_never_featured(a):

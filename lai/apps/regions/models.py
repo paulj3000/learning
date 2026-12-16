@@ -729,7 +729,8 @@ class FeaturedDestination(models.Model):
     (`game_sessions.featured`) shows the first enabled record, in `order`, whose window covers
     now and whose destination this child may enter now, by the same rules the routes apply (a 3D
     Area: `region_entry_open` and the region list's band, publication and playability rules; an
-    Adventure: the entry gate's `may_start_new`, or an open attempt of an in-play adventure).
+    Adventure: exactly the entry gate's `may_start_new`; an open attempt the child may not start
+    over is not featured, pending owner decision G19, and is offered by Continue instead).
     Otherwise there is no featured card, so locked or unpublished content is never offered.
 
     A pointer to catalog rows, never a second catalog (ADR-033): the title, description and
