@@ -93,6 +93,14 @@ if LAI_CHILD_PHOTO_STORAGE == "s3":
     if LAI_CHILD_PHOTOS_BUCKET == LAI_ASSET_BUCKET:
         raise ImproperlyConfigured("LAI_CHILD_PHOTOS_BUCKET must not be the asset bucket.")
 
+# Generated speech (SM-P8-05) keeps a child's own clips under `speech/child/`: per-family data,
+# so its bucket is never the shared asset bucket nor the child photo bucket (D10 isolation).
+if LAI_SPEECH_STORAGE == "s3":  # noqa: F405
+    if LAI_SPEECH_BUCKET == LAI_ASSET_BUCKET:  # noqa: F405
+        raise ImproperlyConfigured("LAI_SPEECH_BUCKET must not be the asset bucket.")
+    if LAI_CHILD_PHOTO_STORAGE == "s3" and LAI_SPEECH_BUCKET == LAI_CHILD_PHOTOS_BUCKET:  # noqa: F405
+        raise ImproperlyConfigured("LAI_SPEECH_BUCKET must not be the child photo bucket.")
+
 # Cognito (ADR-024): all three are mandatory. Without them every request would be rejected, so
 # refuse to start rather than run an API nobody can use. Values come only from the environment.
 COGNITO_REGION = _required("COGNITO_REGION")
