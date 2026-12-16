@@ -260,8 +260,10 @@ def test_the_quarantined_feather_never_publishes_even_with_a_licence_confirmatio
         licence_confirmation="Owner accepted CC-BY-4.0 with the dudecon credit, Trello #244",
     )
     assert report.published == []
-    assert [(item["asset"], item["reason"]) for item in report.unresolved] == [
-        ("feather", "publish_provenance_required")
+    # D-H1 review: the operator's statement confirms nothing, so the import does not even try
+    # to publish; the gate would refuse the quarantined asset anyway (test_quarantine_invariants).
+    assert [(item["asset"], item["reason"]) for item in report.unpublished] == [
+        ("feather", "licence_unconfirmed")
     ]
     asset = ContentAsset.objects.get(asset_id="feather")
     assert asset.versions.count() == 1  # the same version, not a second one

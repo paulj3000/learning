@@ -16,7 +16,12 @@ from apps.assets.licences import licence_problem
 from apps.assets.models import AssetVersion, ImageProfile, VersionStatus
 from apps.assets.services import AssetActionRefused
 from apps.assets.storage import get_storage
-from apps.assets.tests.helpers import make_definition, make_version, published_before_d_h1
+from apps.assets.tests.helpers import (
+    licence_confirmer,
+    make_definition,
+    make_version,
+    published_before_d_h1,
+)
 from apps.assets.tests.media_files import png_bytes
 
 #: Uploads carry only the provenance each test names; unlicensed versions that a test needs
@@ -31,7 +36,7 @@ CC0 = {
     "author": "LAI tests",
     "sourceUrl": "https://example.org/lai-tests/sign",
     "obtainedOn": "2026-01-01",
-    "licenceEvidenceArchive": "tests/licence-evidence/synthetic.txt",
+    "licenceEvidenceArchive": "docs/assets/licence-evidence/kenney-castle-kit/License.txt",
 }
 
 
@@ -218,6 +223,7 @@ def test_the_runbook_back_fill_clears_the_in_use_list_and_keeps_the_original():
     assert refused.value.code == "duplicate_version"
 
     replacement = upload(asset, 8, {**CC0, "sourceUrl": "https://example.org/sign"})
+    services.confirm_licence(replacement, licence_confirmer())  # D-H1: the owner confirms it
     services.publish_version(replacement)
     services.set_default_version(replacement)
 

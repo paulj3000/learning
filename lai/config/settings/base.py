@@ -17,6 +17,9 @@ if PROCESSING_DIR.is_dir() and str(PROCESSING_DIR) not in sys.path:
     sys.path.append(str(PROCESSING_DIR))
 # The versioned content export and its schema (LAI-0302); the catalog imports from here.
 CONTENT_DIR = BASE_DIR.parent / "content"
+# Archived licence evidence (owner decision D-H1): `licenceEvidenceArchive` must name a file here.
+# The Django image copies it (lai/Dockerfile) so the publish gate can check it where staff publish.
+LAI_LICENCE_EVIDENCE_DIR = BASE_DIR.parent / "docs" / "assets" / "licence-evidence"
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"

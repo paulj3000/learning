@@ -52,8 +52,8 @@ same for audio and models.
   surface exists (the `feather` precedent). Avoid NC, ND and SA terms and "free" libraries that
   forbid redistributing the file. No files ripped from games or marketplaces. AI-generated audio
   or models only with the owner's agreement and terms that grant redistribution.
-- **L3 (all rows).** Before publishing (the backend refuses a publish without it, D-H1), record
-  each file in `docs/ASSET_LICENCES.md`: asset id,
+- **L3 (all rows).** Before publishing (the backend refuses a publish without it and without the
+  owner-assigned confirmation, D-H1), record each file in `docs/ASSET_LICENCES.md`: asset id,
   source URL, author, licence, licence evidence, retrieval date, SHA-256, attribution owed and
   any modification. Put the same in the asset's licence and provenance fields in Django Admin.
   `ASSET_LICENCES.md` has sections for models but **none for audio yet**: the first audio intake
@@ -107,12 +107,16 @@ staging only: deploying, and any step against AWS, needs the owner's authorizati
    the default; for a later one, also run **Make the selected version the default**.
 6. Record the licence (L3) before step 5. Since owner decision D-H1 (2026-12-16) the publish in
    step 5 is **refused** unless the upload in step 3 recorded complete evidence: Source URL,
-   Creator or publisher, Licence (on the permitted list), Licence confirmed by, **Date obtained**
-   and **Licence evidence archive**. For a file made for the project (licence `original`), the
-   creator and "Licence confirmed by" (how it was made) are enough. A refused version stays
-   validated; its page shows why (`last_publish_refusal`). Fix it by uploading a byte-different
-   version with the evidence; nothing overrides the refusal (`docs/ASSET_LICENCES.md`, "Publish
-   rule").
+   Creator or publisher, Licence (on the permitted list), **Date obtained** and **Licence
+   evidence archive** (a file under `docs/assets/licence-evidence/`, committed and listed with
+   its SHA-256 in that folder's README). For a file made for the project (licence `original`),
+   the creator and **How it was made** are enough. **Licence note** is a note only.
+7. Before step 5, a person the owner has given the licence confirmation permission
+   (`assets.confirm_licence`, group "Asset licence confirmers"; never an ordinary publisher)
+   checks the evidence and runs **Confirm licence (owner)** on the version. Typed fields confirm
+   nothing. A refused version stays validated; its page shows why (`last_publish_refusal`). Fix
+   it by uploading a byte-different version with the evidence and confirming that; nothing
+   overrides the refusal (`docs/ASSET_LICENCES.md`, "Publish rule" and "Who confirms").
 
 **Audio recipes** (after U):
 

@@ -390,6 +390,183 @@ def _record_licence_refusal(version: AssetVersion, refusal: AssetActionRefused, 
     version.last_publish_refusal = record
 
 
+# --- licence confirmation (owner decision D-H1; review of PR #504, 2026-12-16) -----------------
+
+#: The permission `confirm_licence` requires. No group made by code holds it by default; the owner
+#: assigns it by hand (`ensure_asset_roles`, "Asset licence confirmers"; docs/ASSET_LIBRARY.md).
+CONFIRM_LICENCE_PERMISSION = "assets.confirm_licence"
+_CONFIRMABLE = (VersionStatus.DRAFT, VersionStatus.VALIDATED)
+
+
+def _confirmable_locked(version: AssetVersion) -> tuple[ContentAsset, AssetVersion, str | None]:
+    """Lock and re-read; refuse a version or asset that cannot take a confirmation, or whose
+    evidence is not complete and archived. Returns the asset, the version and the archive's
+    SHA-256 (None for `original` work)."""
+    from .licence_audit import evidence_problem, licence_id_reason
+    from .licences import quarantine_reason
+
+    asset = _locked(version.asset)
+    version = AssetVersion.objects.select_for_update().get(pk=version.pk)
+    if asset.status != AssetStatus.ACTIVE:
+        raise AssetActionRefused("asset_retired", "This asset is retired.")
+    if version.status not in _CONFIRMABLE:
+        raise AssetActionRefused(
+            "not_confirmable",
+            f"A {version.status} version's licence record is frozen; only a draft or validated "
+            "version can be confirmed. Upload a new version instead.",
+        )
+    if quarantine_reason(asset.asset_id) is not None:
+        raise AssetActionRefused(
+            "provenance_required",
+            f"{asset.asset_id} is quarantined, so no version of it can be confirmed: "
+            f"{quarantine_reason(asset.asset_id)}.",
+        )
+    record = (version.metadata or {}).get("provenance")
+    reason = licence_id_reason(record)
+    if reason is not None:
+        raise AssetActionRefused(
+            "licence_required",
+            f"This version's licence cannot be confirmed ({reason}).",
+            details={"reason": reason, "missing": []},
+        )
+    problem = evidence_problem(record)
+    if problem is not None and problem[0] is not None:
+        reason, text, missing, _digest = problem
+        raise AssetActionRefused(
+            "licence_evidence_required",
+            f"This version's licence cannot be confirmed: {text}.",
+            details={"reason": reason, "missing": missing},
+        )
+    return asset, version, (problem[3] if problem is not None else None)
+
+
+def _write_confirmation(version: AssetVersion, *, user, via: str, record: dict) -> AssetVersion:
+    """Through `save()`, so the model's transition and immutability checks apply: a published or
+    retired version's confirmation never changes."""
+    version.licence_confirmed_by = user
+    version.licence_confirmed_at = timezone.now()
+    version.licence_confirmed_via = via
+    version.licence_confirmation = record
+    version.save(
+        update_fields=[
+            "licence_confirmed_by",
+            "licence_confirmed_at",
+            "licence_confirmed_via",
+            "licence_confirmation",
+        ]
+    )
+    return version
+
+
+def _confirmation_record(version: AssetVersion, evidence_sha256: str | None, **extra) -> dict:
+    from .licence_audit import provenance_digest
+
+    return {
+        **extra,
+        "provenanceSha256": provenance_digest((version.metadata or {}).get("provenance")),
+        **({"evidenceSha256": evidence_sha256} if evidence_sha256 else {}),
+    }
+
+
+def confirm_licence(version: AssetVersion, user) -> AssetVersion:
+    """Record that `user` checked `version`'s licence evidence (D-H1): the one way a version
+    uploaded by staff becomes publishable.
+
+    The permission is checked here, on the server, whoever calls: `user` must hold
+    `assets.confirm_licence` (a superuser does; the act is still explicit and recorded). Refused
+    for a quarantined or retired asset, a published, retired or rejected version, a licence that
+    is not permitted, incomplete evidence, and a `licenceEvidenceArchive` that does not resolve to
+    an archived file matching its recorded SHA-256. Records who (`licence_confirmed_by`, and the
+    id in `licence_confirmation.confirmer`), when, `admin_action`, and the SHA-256 of the
+    provenance record and the archive confirmed. Logs ids only (ADR-025)."""
+    from .models import LicenceConfirmationVia
+
+    if (
+        user is None
+        or not getattr(user, "is_active", False)
+        or not user.has_perm(CONFIRM_LICENCE_PERMISSION)
+    ):
+        raise AssetActionRefused(
+            "permission_denied",
+            "Only a person the owner has given the licence confirmation permission can confirm a "
+            "licence.",
+        )
+    with transaction.atomic():
+        _asset, version, digest = _confirmable_locked(version)
+        _write_confirmation(
+            version,
+            user=user,
+            via=LicenceConfirmationVia.ADMIN_ACTION,
+            record=_confirmation_record(version, digest, confirmer=str(user.pk)),
+        )
+    logger.info("asset licence confirmed: %s v%s admin", version.asset.asset_id, version.number)
+    return version
+
+
+def confirm_licence_declared(version: AssetVersion) -> AssetVersion:
+    """Record the licence of a version imported from a pack the owner approved in code (D-H1).
+
+    Code-only: called by the pack importers, never by Django Admin. It takes no pack, flag or
+    approval text: the pack is the one the code registries (`model_packs.PACKS`,
+    `sound_packs.SOUND_PACKS`, `environment_fixture`) declare for this asset, and it must be
+    confirmed there with a recorded owner approval (`licence_audit.declared_approval`). The
+    version's provenance must name that pack and its evidence must be complete, as for
+    `confirm_licence`. Records `code_pack`, the pack id and no user."""
+    from .licence_audit import declared_approval, declared_pack_for
+    from .models import LicenceConfirmationVia
+
+    with transaction.atomic():
+        asset, version, digest = _confirmable_locked(version)
+        pack_id = declared_pack_for(asset.asset_id, (version.metadata or {}).get("provenance"))
+        if pack_id is None or declared_approval(pack_id, asset.asset_id) is None:
+            raise AssetActionRefused(
+                "licence_unconfirmed",
+                "No pack declared in code with an owner approval covers this version; the owner "
+                "confirms it in Django Admin (Confirm licence (owner)).",
+                details={"reason": "pack_not_approved", "missing": []},
+            )
+        _write_confirmation(
+            version,
+            user=None,
+            via=LicenceConfirmationVia.CODE_PACK,
+            record=_confirmation_record(version, digest, pack=pack_id),
+        )
+    logger.info("asset licence confirmed: %s v%s code_pack", asset.asset_id, version.number)
+    return version
+
+
+def carry_licence_confirmation(version: AssetVersion, source: AssetVersion) -> AssetVersion | None:
+    """Copy `source`'s confirmation to `version`, a derivative promoted from it with the same
+    provenance record (`artifact_promotion`; same licence, `derivedFrom` recorded). Nothing is
+    copied unless the source's confirmation is valid for its own record and the derivative's
+    record is identical; the copy names the source (`carriedFrom`). Code-only."""
+    from .licence_audit import confirmation_problem
+
+    source = AssetVersion.objects.select_related("asset").get(pk=source.pk)
+    if confirmation_problem(source.asset.asset_id, source) is not None:
+        return None
+    with transaction.atomic():
+        _asset, version, digest = _confirmable_locked(version)
+        if (version.metadata or {}).get("provenance") != (source.metadata or {}).get("provenance"):
+            return None
+        record = {
+            **source.licence_confirmation,
+            **_confirmation_record(version, digest),
+            "carriedFrom": str(source.version_id),
+            "sourceConfirmedAt": source.licence_confirmed_at.isoformat(),
+        }
+        _write_confirmation(
+            version,
+            user=source.licence_confirmed_by,
+            via=source.licence_confirmed_via,
+            record=record,
+        )
+    logger.info(
+        "asset licence confirmation carried: %s v%s", version.asset.asset_id, version.number
+    )
+    return version
+
+
 def publish_refusal(
     version: AssetVersion, *, asset: ContentAsset | None = None
 ) -> AssetActionRefused | None:

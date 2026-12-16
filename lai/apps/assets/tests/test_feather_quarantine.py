@@ -95,7 +95,7 @@ def test_an_unrelated_cc0_model_still_publishes():
             "author": "LAI tests",
             "sourceUrl": "https://example.org/lai-tests/prop",
             "obtainedOn": "2026-01-01",
-            "licenceEvidenceArchive": "tests/licence-evidence/synthetic.txt",
+            "licenceEvidenceArchive": "docs/assets/licence-evidence/kenney-castle-kit/License.txt",
         }
     }
     data = glb_bytes()

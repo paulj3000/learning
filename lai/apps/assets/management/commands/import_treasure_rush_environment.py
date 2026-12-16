@@ -22,11 +22,14 @@ so it is imported for review but never published, whatever the flags), or `tr2-c
 coconut bell, bouncing coconut, checkpoint flag and raft, all CC0 and drawn only, TR2-07);
 `rocks`, `ferns` and `coconuts` are refused because none were supplied.
 
-Publishing (`--publish`) is refused outside local development, and skips any pack whose licence
-the owner has not confirmed unless `--licence-confirmed` records that they now have, with
-`--licence-confirmation` saying who confirmed it, when and where. One confirmation covers exactly
-one unconfirmed pack per run (LAI-07). The flag only records that confirmation in the version's
-provenance; it is not an override (owner decision D-H1, 2026-12-16). Every publish goes through
+Publishing (`--publish`) is refused outside local development. A pack registered in code with
+`licence_confirmed=True` and a recorded owner approval has its versions' licence confirmed by
+that declaration (`services.confirm_licence_declared`); every other pack's versions stay
+unconfirmed and unpublished until a person holding `assets.confirm_licence` confirms them in
+Django Admin (owner decision D-H1 and its review, 2026-12-16). `--licence-confirmed` with
+`--licence-confirmation` only records an operator's statement in the provenance as a note: it
+confirms nothing and publishes nothing. One statement covers exactly one unconfirmed pack per
+run (LAI-07). Every publish goes through
 `services.publish_version`, whose licence gate still refuses a quarantined asset, a licence that
 is not permitted (CC-BY included) and any missing OD-7 evidence (source URL, creator, licence id,
 date obtained, archived evidence), and records why on the version. With S3 storage nothing is
@@ -74,10 +77,10 @@ class Command(BaseCommand):
             "--licence-confirmed",
             action="store_true",
             help=(
-                "Record that the owner has now confirmed the licence of the one pack in this "
-                "run whose definition is not confirmed. Needs --licence-confirmation. Not an "
-                "override: publishing still needs a permitted licence and complete evidence "
-                "(D-H1)."
+                "Record an operator's statement about the licence of the one pack in this run "
+                "whose definition is not confirmed, as a provenance note. Needs "
+                "--licence-confirmation. It confirms nothing and publishes nothing: the owner "
+                "confirms the licence in Django Admin (D-H1)."
             ),
         )
         parser.add_argument(
@@ -85,7 +88,7 @@ class Command(BaseCommand):
             default="",
             help=(
                 "Who confirmed the licence, when and where (for example 'Owner, 2026-11-22, "
-                "Trello #244'). Recorded in the provenance as the owner confirmation."
+                "Trello #244'). Recorded in the provenance as a note; never a confirmation."
             ),
         )
         parser.add_argument(
@@ -206,7 +209,7 @@ class Command(BaseCommand):
             for item in report.unpublished:
                 self.stdout.write(
                     f"  not published: {item['asset']} v{item['version']} ({item['reason']}; "
-                    "rerun with --licence-confirmed once the owner confirms the licence)"
+                    "the owner confirms its licence in Django Admin, Confirm licence (owner))"
                 )
         self.stdout.write(f"Unresolved: {len(report.unresolved)}.")
         for item in report.unresolved:

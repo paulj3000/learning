@@ -22,10 +22,13 @@ False, even for a version published before the quarantine or a bundled file.
 `tests/test_quarantine_invariants.py` holds every entry to that and to "no shipped manifest
 names it".
 
-A licence is *verified* when the version's `metadata.provenance.licenceStatus` is `confirmed`
-(an Admin upload with "Licence confirmed by", a pack import whose licence the owner confirmed, or
-a promotion that copied either). It is *permitted* when its id is on `PERMITTED`. CC-BY and other
-attribution licences are barred until an in-product attribution surface exists (ADR-028).
+A licence is *verified* for publication only by the server-recorded confirmation on the version
+(`licence_confirmed_at`, `licence_confirmed_via`, `licence_confirmation`): a person holding
+`assets.confirm_licence` ran Confirm licence (owner) on complete evidence, or an importer
+recorded an owner-approved pack declared in code, or a promotion carried its source's. The typed
+`licenceStatus` and `ownerConfirmation` are notes and confirm nothing (D-H1 review, 2026-12-16).
+It is *permitted* when its id is on `PERMITTED`. CC-BY and other attribution licences are barred
+until an in-product attribution surface exists (ADR-028).
 """
 
 from __future__ import annotations
@@ -110,17 +113,21 @@ def is_environmental(asset) -> bool:
 
 #: The `AssetActionRefused` codes the licence gate raises (D-LIC-2 quarantine, D-3 and D-H1
 #: licence, D-H1 evidence). `services` records each of these on the version it refused.
-REFUSAL_CODES = frozenset({"provenance_required", "licence_required", "licence_evidence_required"})
+REFUSAL_CODES = frozenset(
+    {"provenance_required", "licence_required", "licence_evidence_required", "licence_unconfirmed"}
+)
 
 
 def publish_refusal(version, asset):
     """`services.publish_refusal` hook (owner decision D-H1, 2026-12-16): refuse publishing any
-    version, of any family, whose asset is quarantined or whose licence evidence is missing,
-    incomplete, not permitted or not confirmed (`licence_audit.publish_problem`). None when the
+    version, of any family, whose asset is quarantined, whose licence is not permitted, whose
+    licence has no valid server-recorded confirmation (`services.confirm_licence`), or whose
+    evidence is incomplete or not archived (`licence_audit.publish_problem`). None when the
     version may be published. There is no override: no flag, form, command or user (a superuser
     included) publishes a version this refuses; the fix is a new version with complete
     provenance."""
-    from .licence_audit import EVIDENCE_REASON, publish_problem
+    from .licence_audit import EVIDENCE_REASON, UNCONFIRMED_REASONS, publish_problem
+    from .licence_evidence import ARCHIVE_REASONS
     from .services import AssetActionRefused
 
     problem = publish_problem(asset.asset_id, version)
@@ -133,6 +140,24 @@ def publish_refusal(version, asset):
             "provenance_required",
             f"{asset.asset_id} is not shippable until the owner supplies its provenance: "
             f"{quarantine_reason(asset.asset_id)}.",
+            details=details,
+        )
+    if reason in UNCONFIRMED_REASONS:
+        extra = f" Its evidence also lacks: {', '.join(missing)}." if missing else ""
+        return AssetActionRefused(
+            "licence_unconfirmed",
+            f"This version cannot be published: {text}. A person the owner has given the "
+            "'Can confirm an asset version's licence evidence' permission must check its "
+            "evidence and run Confirm licence (owner) first; typed licence fields confirm "
+            f"nothing (docs/ASSET_LICENCES.md, Publish rule).{extra}",
+            details=details,
+        )
+    if reason in ARCHIVE_REASONS:
+        return AssetActionRefused(
+            "licence_evidence_required",
+            f"This version cannot be published: {text}. Its licenceEvidenceArchive must name a "
+            "file under docs/assets/licence-evidence/ that matches the archive's recorded "
+            "SHA-256 (docs/assets/licence-evidence/README.md).",
             details=details,
         )
     if reason == EVIDENCE_REASON:

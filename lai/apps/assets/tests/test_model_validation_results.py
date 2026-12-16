@@ -39,6 +39,7 @@ from apps.assets.tests.helpers import (
     gltf_document,
     make_definition,
     make_version,
+    record_test_confirmation,
 )
 from apps.jobs import services
 from apps.jobs.core import contract, envelope
@@ -618,6 +619,7 @@ def test_a_result_and_publishing_another_version_of_the_asset_do_not_deadlock(aw
     AssetVersion.objects.filter(pk=ready.pk).update(
         metadata={"uploaded": True, "provenance": dict(TEST_PROVENANCE)}
     )
+    record_test_confirmation(ready)  # and a licence confirmation bound to that record
     draft = stored_version(glb_bytes(*gltf_document(clips=("Idle", "Wave"))), asset=asset)
     job = submit_model_validation(draft, user=None)
     body = message(job, "succeeded", result=worker_result(job))

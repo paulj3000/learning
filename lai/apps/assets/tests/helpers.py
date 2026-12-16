@@ -11,14 +11,19 @@ from apps.assets.models import AssetVersion, ModelFormat, VersionStatus
 from apps.catalog.models import AssetOrigin, ContentAsset
 
 #: Licence evidence for files the test suite generates (owner decision D-H1): `original` work,
-#: confirmed, with its author and how it was made. `lai/conftest.py` adds it to an upload that
-#: passes no provenance, and `make_version` to a row that names no metadata.
+#: with its author and how it was made. `lai/conftest.py` adds it to an upload that passes no
+#: provenance, and `make_version` to a row that names no metadata.
 TEST_PROVENANCE = {
     "licenceId": "original",
     "licenceStatus": "confirmed",
     "author": "Learning Adventure Island test suite",
-    "ownerConfirmation": "Generated in code by the test suite; no source file.",
+    "creationRecord": "Generated in code by the test suite; no source file.",
 }
+#: A real archived licence file (`docs/assets/licence-evidence/`, listed in its README's hash
+#: table) for synthetic third-party provenance: the publish gate checks that the archive exists.
+TEST_EVIDENCE_ARCHIVE = "docs/assets/licence-evidence/kenney-castle-kit/License.txt"
+#: The confirmer id the suite's test confirmations record (no account: like a deleted one).
+TEST_CONFIRMER = "test-suite"
 
 
 #: A stand-in for third-party provenance in a test that simulates the owner having supplied it
@@ -29,7 +34,7 @@ STAND_IN_PROVENANCE = {
     "author": "Test stand-in (provenance not established)",
     "sourceUrl": "https://example.invalid/stand-in",
     "obtainedOn": "2026-01-01",
-    "licenceEvidenceArchive": "tests/licence-evidence/stand-in.txt",
+    "licenceEvidenceArchive": TEST_EVIDENCE_ARCHIVE,
     "ownerConfirmation": "Test stand-in only.",
 }
 
@@ -44,6 +49,56 @@ def with_provenance(upload, provenance):
         return upload(asset, file, *args, extra_metadata=extra, **kwargs)
 
     return wrapped
+
+
+def test_confirmation_fields(metadata: dict | None) -> dict:
+    """The server-recorded licence confirmation (D-H1) a test row carries: `admin_action` by the
+    suite (`TEST_CONFIRMER`), bound to `metadata`'s provenance record and archive. TEST ONLY:
+    production writes these fields only through `services.confirm_licence`,
+    `confirm_licence_declared` and `carry_licence_confirmation`."""
+    from apps.assets.licence_audit import needs_archive, provenance_digest
+    from apps.assets.licence_evidence import archive_check
+
+    record = (metadata or {}).get("provenance")
+    confirmation = {"confirmer": TEST_CONFIRMER, "provenanceSha256": provenance_digest(record)}
+    if isinstance(record, dict) and needs_archive(record):
+        _problem, digest = archive_check(str(record.get("licenceEvidenceArchive") or ""))
+        if digest:
+            confirmation["evidenceSha256"] = digest
+    return {
+        "licence_confirmed_at": now(),
+        "licence_confirmed_via": "admin_action",
+        "licence_confirmation": confirmation,
+    }
+
+
+def record_test_confirmation(version):
+    """Write `test_confirmation_fields` straight to `version`'s row and object (a test fixture:
+    it stands for an owner having confirmed the record, so the gate's other checks run)."""
+    fields = test_confirmation_fields(
+        AssetVersion.objects.filter(pk=version.pk).values_list("metadata", flat=True).first()
+    )
+    AssetVersion.objects.filter(pk=version.pk).update(**fields)
+    for name, value in fields.items():
+        setattr(version, name, value)
+    if getattr(version, "_loaded", None) is not None:
+        version._loaded.update({k: v for k, v in fields.items() if k in version._loaded})
+    return version
+
+
+def licence_confirmer(username="licence-confirmer", *, groups=()):
+    """An active staff account holding only `assets.confirm_licence` (what the owner assigns by
+    hand, D-H1), plus any named groups."""
+    from django.contrib.auth.models import Group, Permission
+
+    from apps.users.models import ADMIN_ONLY_SUB_PREFIX, ParentAccount
+
+    account = ParentAccount.objects.create(
+        cognito_sub=f"{ADMIN_ONLY_SUB_PREFIX}{username}", admin_username=username, is_staff=True
+    )
+    account.user_permissions.set(Permission.objects.filter(codename="confirm_licence"))
+    account.groups.set(Group.objects.filter(name__in=groups))
+    return ParentAccount.objects.get(pk=account.pk)  # no cached permissions
 
 
 def make_definition(asset_id="npc-pip", *, kind="character", category="npc", **fields):
@@ -79,6 +134,8 @@ def make_version(asset, number=None, *, status=VersionStatus.VALIDATED, **fields
         "metadata": {"provenance": dict(TEST_PROVENANCE)},
     }
     values.update(fields)
+    if "licence_confirmed_at" not in fields:
+        values.update(test_confirmation_fields(values.get("metadata")))
     return AssetVersion.objects.create(**values)
 
 

@@ -557,9 +557,10 @@ account is involved.
 
 ### 19.2 Replacing a Treasure Rush model in Django Admin
 
-Roles: an **Asset editor** uploads, an **Asset publisher** publishes and makes a version the
-default (`manage.py ensure_asset_roles` creates both groups; a superuser assigns people to them
-under Users). The admin path is `DJANGO_ADMIN_URL_PATH` (default `/admin/`).
+Roles: an **Asset editor** uploads, a person the owner has given **Asset licence confirmers**
+confirms its licence evidence, and an **Asset publisher** publishes and makes a version the
+default (`manage.py ensure_asset_roles` creates the groups; a superuser assigns people to them
+under Users; section 21.1, "Licence confirmation"). The admin path is `DJANGO_ADMIN_URL_PATH` (default `/admin/`).
 
 1. **Asset library, Asset versions, Add** (the upload form). Pick the asset (`npc-pip`,
    `treasure-chest` or `ground-tile`; a new asset is created first under **Catalog, Content
@@ -567,7 +568,8 @@ under Users). The admin path is `DJANGO_ADMIN_URL_PATH` (default `/admin/`).
    runs at once: a failing file is refused with its findings and nothing is stored; a passing
    one becomes the next version, `VALIDATED`.
 2. Optional: the version's **Preview** link shows the stored model in 3D (AM-10).
-3. Select the version, action **Publish selected versions**. The first published version of an
+3. A licence confirmer checks the evidence and runs **Confirm licence (owner)** on the version
+   (D-H1). Then select the version, action **Publish selected versions**. The first published version of an
    asset becomes its default; a later one is published but not yet used.
 4. To switch the game to it: select it alone, action **Make the selected version the default**.
 5. The next time a child enters Treasure Cove, the resolver returns the new version's URL and
@@ -751,6 +753,7 @@ published assets through the read-only resolver (section 7). There is no React s
 | Find assets | Search (id, name, description, tags); filters: status, origin, category, kind | view |
 | Upload a file (a new version) | Asset versions > Add (upload form) | `assets.add_assetversion` |
 | See versions, storage metadata, validation findings, thumbnail or audio player | Content asset page (versions table) and each version page | view |
+| Confirm a version's licence evidence (D-H1): records who and when; needed before any publish | Action "Confirm licence (owner)" | `assets.confirm_licence` (owner-assigned only) |
 | Publish; make default | Asset versions > actions | `assets.publish_assetversion` |
 | Roll back to an earlier version (republishes a retired one after re-verifying it) | Action "Roll back" (select one) | `assets.publish_assetversion` |
 | Retire a version or an asset | Actions "Retire" | `assets.retire_assetversion` |
@@ -758,9 +761,37 @@ published assets through the read-only resolver (section 7). There is no React s
 | Verify stored files (present, checksum, still valid) | Action "Verify the stored files" | view |
 | Delete a never-published version and its file | Version page > Delete | `assets.delete_assetversion` |
 
-Groups come from `manage.py ensure_asset_roles` (viewers, editors, publishers). Every upload,
-publish, default change, rollback, retirement and deletion is written to Django Admin's history
-(`LogEntry`: who, when, what) and, without child data, to the `lai.assets` log.
+Groups come from `manage.py ensure_asset_roles` (editors, publishers, licence confirmers). Every
+upload, licence confirmation, publish, default change, rollback, retirement and deletion is
+written to Django Admin's history (`LogEntry`: who, when, what) and, without child data, to the
+`lai.assets` log.
+
+**Licence confirmation (owner decision D-H1; review of PR #504, 2026-12-16).** Publishing needs a
+server-recorded licence confirmation (`docs/ASSET_LICENCES.md`, "Who confirms"). The permission
+`assets.confirm_licence` ("Can confirm an asset version's licence evidence (owner)") is not in
+"Asset editors" or "Asset publishers", and no migration, seed or command gives it to anyone.
+`ensure_asset_roles` creates the group **Asset licence confirmers** holding only that permission
+and never adds or removes its members. The owner assigns it by hand, signed in to Django Admin as
+a superuser:
+
+1. Run `manage.py ensure_asset_roles` once after migrating (it creates the empty group).
+2. **Users > Admin accounts** (superusers only), open the person's account.
+3. Under **Groups**, add **Asset licence confirmers**, and save. To see the versions to confirm,
+   the person also needs view access, for example **Asset editors** as well. Removing the group
+   there takes the permission away on the account's next request.
+4. To check who holds it, look at each account's **Groups** on the same page. The Admin account
+   form has no per-user permission field, so the group is the only way the permission is given
+   there.
+
+The confirmer opens **Asset versions**, checks the version's provenance and its archived evidence
+(`docs/assets/licence-evidence/`), selects it and runs **Confirm licence (owner)**. The service
+checks the permission again, refuses incomplete evidence, an archive that is missing or does not
+match its recorded SHA-256, a quarantined asset and a published or retired version, and records
+the confirmer, the time and the hashes of what was confirmed (read-only on the version page). A
+publisher can then publish it. A publisher cannot confirm and a confirmer cannot publish, unless
+the owner grants one person both. A superuser holds every permission, but must still run the
+action: nothing confirms implicitly. Versions of an owner-approved pack declared in code are
+confirmed by their importer (`code_pack`); Django Admin cannot record that kind.
 
 ### 21.2 Kinds, families and formats
 
@@ -811,15 +842,17 @@ rejected with a finding, never published half-working. Package it as `.glb` or e
   `PUBLISHED > RETIRED`, and `RETIRED > PUBLISHED` only through rollback, after the stored bytes
   are re-verified. Everything else is refused.
 - **Licence gate (owner decision D-H1, 2026-12-16).** A version of any family is published only
-  when its provenance is complete, permitted and confirmed (`docs/ASSET_LICENCES.md`, "Publish
-  rule"; `licence_audit.publish_problem`). `services.publish_version` and, for a rollback,
+  when its provenance is complete and permitted, its archived evidence resolves, and it carries a
+  server-recorded licence confirmation (`docs/ASSET_LICENCES.md`, "Publish rule" and "Who
+  confirms"; `licence_audit.publish_problem`; section 21.1, "Licence confirmation"). `services.publish_version` and, for a rollback,
   `services.republish_version` apply it through `licences.publish_refusal`; they are the only
   code that writes `PUBLISHED` (a test holds that), so Django Admin, imports, seeds and commands
-  all go through it. A refusal (`licence_required`, `licence_evidence_required`,
-  `provenance_required`) leaves the version unchanged and is recorded in its
+  all go through it. A refusal (`licence_required`, `licence_unconfirmed`,
+  `licence_evidence_required`, `provenance_required`) leaves the version unchanged and is recorded in its
   `last_publish_refusal` (shown read-only on the version page). There is no override for any
   user, superusers included, and no command flag skips it. The Admin upload form records the
-  OD-7 evidence, including **Date obtained** and **Licence evidence archive**.
+  OD-7 evidence, including **Date obtained** and **Licence evidence archive**; its **Licence
+  note** is a note and confirms nothing.
 - **Rollback** makes an earlier published version the default; if that version was retired it is
   republished first. A version whose bytes are missing or changed, or whose licence evidence fails
   the gate, cannot be rolled back to.
@@ -977,8 +1010,8 @@ nothing.
 |---|---|---|
 | Local development (`DEBUG`, loopback database, `local` or `memory` storage) | Yes | With `--publish`. The first published version becomes the default |
 | S3 storage (a shared AWS environment) | Only with `--allow-shared-storage`, after the owner approves | Never by the command. Publish in Django Admin (section 19.2) |
-| A pack whose licence the owner has not confirmed | Yes, as `VALIDATED` | Never, until a run with `--licence-confirmed --licence-confirmation "<who, when, where>"` records the owner's confirmation. One confirmation covers one unconfirmed pack per run (LAI-07). The flag only records the confirmation: the publish is still refused unless the pack declares a permitted licence and every OD-7 field (D-H1, section 21.4) |
-| Any pack, confirmed or not (D-H1) | Yes | Only when the licence gate passes: permitted, confirmed, OD-7 evidence complete, not quarantined. A refusal is listed under `unresolved` and recorded on the version |
+| A pack whose licence the owner has not confirmed in code | Yes, as `VALIDATED` | Never by the command. `--licence-confirmed --licence-confirmation "<who, when, where>"` only records that statement in the provenance as a note (one unconfirmed pack per run, LAI-07); the owner confirms the licence in Django Admin (section 21.1, "Licence confirmation") and a publisher publishes |
+| A pack registered in code with `licence_confirmed=True` and an `owner_confirmation` (D-H1) | Yes; the import records the `code_pack` confirmation | Only when the licence gate passes: permitted, confirmed, OD-7 evidence complete and archived, not quarantined. A refusal is listed under `unresolved` and recorded on the version |
 | A never-published version whose prepared bytes are now stale (e.g. the embedded credit changed when the licence was confirmed) | Re-prepared: the new version is stored first, then the old unpublished version and its file are deleted, so a refused upload keeps the old one (LAI-07). The new version gets the next number; numbers are never reused | As above. A published version is never re-prepared |
 
 ### 23.3 The packs (2026-11-14)

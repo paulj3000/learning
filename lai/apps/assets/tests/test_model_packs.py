@@ -47,7 +47,7 @@ TREES = ModelPack(
     # D-H1: the licence id and OD-7 evidence a publish needs (synthetic test values).
     licence_id="CC0-1.0",
     obtained_on="2026-01-01",
-    licence_evidence_archive="tests/licence-evidence/synthetic.txt",
+    licence_evidence_archive="docs/assets/licence-evidence/kenney-castle-kit/License.txt",
     kind="kit-piece",
     category="scenery",
     tags=("nature", "trees"),
@@ -354,10 +354,13 @@ def test_an_unconfirmed_licence_is_imported_but_never_published(source, local_de
         licence_confirmed=True,
         licence_confirmation="Owner, Trello #244, 2026-11-22",
     )
-    assert confirmed.published == [{"asset": "test-log", "node": "Log", "version": 1}]
-    assert version.metadata["provenance"]["licenceStatus"] == "unconfirmed"  # stale copy
+    # D-H1 review: the operator's statement is recorded as a note and publishes nothing; the
+    # owner confirms the licence in Django Admin (test_licence_publish_enforcement).
+    assert confirmed.published == []
+    assert [item["reason"] for item in confirmed.unpublished] == ["licence_unconfirmed"]
     version.refresh_from_db()
-    assert version.metadata["provenance"]["licenceStatus"] == "confirmed"
+    assert version.status == VersionStatus.VALIDATED
+    assert version.metadata["provenance"]["confirmationSource"] == "import --licence-confirmed"
 
 
 @pytest.mark.parametrize(

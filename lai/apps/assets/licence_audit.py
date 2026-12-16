@@ -32,23 +32,29 @@ It is reported beside `reason` (`evidence_reason`, `evidence_missing`), never th
 
 Publishing is gated (owner decision D-H1, 2026-12-16, which supersedes the report-only scope of
 D-LIC-3 and OD-7 for publication): `publish_problem` is the one rule `licences.publish_refusal`
-applies to a version of every family. It refuses a quarantined asset, any `REASONS` code, and
-incomplete evidence (`publish_evidence_missing`: the OD-7 fields for a third-party licence;
-`ORIGINAL_EVIDENCE_FIELDS` for `original`). The upload warnings (`licence_gate_findings`) and
+applies to a version of every family. It refuses a quarantined asset, a licence id that is
+missing or not permitted, a version without a valid server-recorded licence confirmation
+(`confirmation_problem`, `UNCONFIRMED_REASONS`: the typed `licenceStatus` is never read by the
+gate), incomplete evidence (`publish_evidence_missing`: the OD-7 fields for a third-party licence;
+`ORIGINAL_EVIDENCE_FIELDS` for `original`) and an archive that does not resolve or match
+(`licence_evidence.ARCHIVE_REASONS`). The upload warnings (`licence_gate_findings`) and
 the reports here still refuse nothing themselves; they say in advance what the gate will refuse.
 """
 
 from __future__ import annotations
 
 import datetime
+import hashlib
+import json
 from collections.abc import Iterable, Iterator
 from types import SimpleNamespace
 from typing import Any
 
 from .dependencies import usages_by_source
 from .formats import AUDIO, FORMATS, IMAGE, MODEL
+from .licence_evidence import ARCHIVE_TEXT, archive_check
 from .licences import ATTRIBUTION_PREFIXES, PERMITTED, licence_problem, quarantine_reason
-from .models import AssetVersion
+from .models import AssetVersion, LicenceConfirmationVia
 
 IMAGE_FORMATS = tuple(name for name, info in FORMATS.items() if info.family == IMAGE)
 REASONS = ("no_provenance", "unconfirmed", "no_licence_id", "attribution", "not_permitted")
@@ -82,19 +88,29 @@ def evidence_missing(record: dict | None, as_of: datetime.date | None = None) ->
 
 #: D-H1 (owner decision, 2026-12-16): what complete evidence means for a version made for this
 #: project (`licenceId` `original`). It has no third-party source page or licence text to
-#: archive, so it needs who made it (`author`) and the recorded statement of how it was made and
-#: who confirmed that (`ownerConfirmation`). An `obtainedOn` it does record must still be a past
-#: ISO date. Every other licence (third-party: CC0-1.0, OFL-1.1, proprietary) needs all of
-#: `EVIDENCE_FIELDS` (OD-7).
+#: archive, so it needs who made it (`author`) and how it was made (`creationRecord`). An
+#: `obtainedOn` it does record must still be a past ISO date. Every other licence (third-party:
+#: CC0-1.0, OFL-1.1, proprietary) needs all of `EVIDENCE_FIELDS` (OD-7) and an archive that
+#: resolves (`licence_evidence.archive_check`). None of these confirms anything: a typed
+#: `licenceStatus` or `ownerConfirmation` is a note, and only the server-recorded confirmation
+#: (`confirmation_problem`) lets a version publish.
 ORIGINAL_LICENCE = "original"
-ORIGINAL_EVIDENCE_FIELDS = ("author", "ownerConfirmation")
+ORIGINAL_EVIDENCE_FIELDS = ("author", "creationRecord")
+#: `publish_problem` reasons for a missing or invalid server-recorded confirmation.
+UNCONFIRMED_REASONS = (
+    "not_confirmed",
+    "unknown_confirmation_source",
+    "no_confirmer",
+    "pack_not_approved",
+    "confirmation_stale",
+)
 
 
 def publish_evidence_missing(record: dict | None, as_of: datetime.date | None = None) -> list[str]:
     """The provenance keys `record` lacks before its version may be published (D-H1). A
     third-party licence needs the OD-7 release evidence (`evidence_missing`); `original` needs
     `ORIGINAL_EVIDENCE_FIELDS`, plus a valid `obtainedOn` when one is recorded. Licence
-    confirmation and permission are `licence_reason`'s; this is only the evidence."""
+    permission is `licence_id_reason`'s and confirmation `confirmation_problem`'s."""
     record = record if isinstance(record, dict) else {}
     if str(record.get("licenceId") or "").strip() != ORIGINAL_LICENCE:
         return evidence_missing(record, as_of)
@@ -106,22 +122,171 @@ def publish_evidence_missing(record: dict | None, as_of: datetime.date | None = 
     return missing
 
 
-def publish_problem(asset_id: str, version, as_of=None) -> tuple[str, str, list[str]] | None:
-    """Why `version` of `asset_id` may not be published (D-H1), or None when it may: `(reason,
-    text, missing)`. `reason` is `quarantined`, a `REASONS` code, or `EVIDENCE_REASON` with the
-    missing keys. One rule for every family (models, images, audio and any other): the publish
-    gate (`licences.publish_refusal`) and nothing else decides with it."""
-    reason = gate_reason(asset_id, version)
-    if reason is not None:
-        return reason, gate_problem(asset_id, version) or reason, []
-    record = (getattr(version, "metadata", None) or {}).get("provenance")
+def needs_archive(record: dict | None) -> bool:
+    """A third-party licence keeps archived evidence; `original` work has none to keep."""
+    record = record if isinstance(record, dict) else {}
+    return str(record.get("licenceId") or "").strip() != ORIGINAL_LICENCE
+
+
+def provenance_digest(record: dict | None) -> str:
+    """The SHA-256 of a provenance record (canonical JSON). A confirmation names the digest of the
+    record it confirmed, so editing the record afterwards (a never-published version's metadata
+    can still change) makes the confirmation stale."""
+    record = record if isinstance(record, dict) else {}
+    canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def declared_approval(pack_id: str, asset_id: str) -> str | None:
+    """The owner approval recorded in code for `pack_id` when that pack is declared in code
+    (`model_packs.PACKS`, `sound_packs.SOUND_PACKS`, `environment_fixture`), is confirmed there
+    with a non-empty owner confirmation, and declares `asset_id`; else None. The registries are
+    the only input: no caller can supply a pack definition or approval text."""
+    from . import environment_fixture
+    from .model_packs import PACKS
+    from .sound_packs import SOUND_PACKS
+
+    model_pack = PACKS.get(pack_id)
+    if model_pack is not None:
+        if not (model_pack.licence_confirmed and model_pack.owner_confirmation.strip()):
+            return None
+        if asset_id not in {model.asset_id for model in model_pack.models}:
+            return None
+        return model_pack.owner_confirmation
+    sound_pack = SOUND_PACKS.get(pack_id)
+    if sound_pack is not None:
+        if not sound_pack.owner_confirmation.strip():
+            return None
+        if asset_id not in {sound.asset_id for sound in sound_pack.files}:
+            return None
+        return sound_pack.owner_confirmation
+    if pack_id == environment_fixture.PACK_ID and asset_id in environment_fixture.ASSET_IDS:
+        return environment_fixture.PROVENANCE["creationRecord"]
+    return None
+
+
+def declared_pack_for(asset_id: str, record: dict | None) -> str | None:
+    """The one pack declared in code for `asset_id` whose owner approval is the version's
+    recorded one (`ownerConfirmation`, or `creationRecord` for the environment fixture), or None.
+    Read from the code registries only."""
+    from . import environment_fixture
+    from .model_packs import PACKS
+    from .sound_packs import SOUND_PACKS
+
+    record = record if isinstance(record, dict) else {}
+    candidates = [
+        pack.pack_id for pack in PACKS.values() if asset_id in {m.asset_id for m in pack.models}
+    ]
+    candidates += [
+        pack.pack_id
+        for pack in SOUND_PACKS.values()
+        if asset_id in {sound.asset_id for sound in pack.files}
+    ]
+    if asset_id in environment_fixture.ASSET_IDS:
+        candidates.append(environment_fixture.PACK_ID)
+    if len(candidates) != 1:
+        return None
+    approval = declared_approval(candidates[0], asset_id)
+    recorded = record.get("ownerConfirmation") or record.get("creationRecord")
+    if approval is None or recorded != approval:
+        return None
+    return candidates[0]
+
+
+def confirmation_problem(asset_id: str, version) -> str | None:
+    """Why `version`'s server-recorded licence confirmation does not count (an
+    `UNCONFIRMED_REASONS` code), or None when it does. Only the fields `services` writes are read:
+    `licenceStatus`, `ownerConfirmation` and every other typed value in the provenance record are
+    never a confirmation."""
+    via = getattr(version, "licence_confirmed_via", "") or ""
+    if getattr(version, "licence_confirmed_at", None) is None or not via:
+        return "not_confirmed"
+    record = getattr(version, "licence_confirmation", None) or {}
+    if via == LicenceConfirmationVia.ADMIN_ACTION:
+        if not str(record.get("confirmer") or "").strip():
+            return "no_confirmer"
+    elif via == LicenceConfirmationVia.CODE_PACK:
+        if declared_approval(str(record.get("pack") or ""), asset_id) is None:
+            return "pack_not_approved"
+    else:
+        return "unknown_confirmation_source"
+    provenance = (getattr(version, "metadata", None) or {}).get("provenance")
+    if record.get("provenanceSha256") != provenance_digest(provenance):
+        return "confirmation_stale"
+    return None
+
+
+CONFIRMATION_TEXT = {
+    "not_confirmed": "its licence has not been confirmed by the owner (Confirm licence (owner))",
+    "unknown_confirmation_source": "its licence confirmation has an unknown source",
+    "no_confirmer": "its licence confirmation does not record who confirmed it",
+    "pack_not_approved": "its pack is not owner-approved in code for this asset",
+    "confirmation_stale": "its provenance changed after its licence was confirmed",
+}
+
+
+def licence_id_reason(record: dict | None) -> str | None:
+    """`no_provenance`, `no_licence_id`, `attribution` or `not_permitted` for a provenance record,
+    or None. Unlike `licence_reason` it ignores the typed `licenceStatus` (D-H1)."""
+    if not isinstance(record, dict) or not record:
+        return "no_provenance"
+    licence = str(record.get("licenceId") or "").strip()
+    if not licence:
+        return "no_licence_id"
+    if licence.upper().startswith(ATTRIBUTION_PREFIXES):
+        return "attribution"
+    if licence not in PERMITTED:
+        return "not_permitted"
+    return None
+
+
+LICENCE_ID_TEXT = {
+    "no_provenance": "no provenance record is stored",
+    "no_licence_id": "no licence id is recorded",
+    "attribution": (
+        "an attribution licence needs in-product credit, which ADR-028 does not allow yet"
+    ),
+    "not_permitted": f"its licence is not a permitted licence ({', '.join(sorted(PERMITTED))})",
+}
+
+
+def evidence_problem(record: dict | None, as_of=None, recorded_sha256=None):
+    """`(reason, text, missing, sha256)` for incomplete evidence or an archive that does not
+    resolve (`licence_evidence.archive_check`), or None. `sha256` is the archive's digest."""
     missing = publish_evidence_missing(record, as_of)
     if missing:
-        return (
-            EVIDENCE_REASON,
-            f"its licence evidence is incomplete (missing or invalid: {', '.join(missing)})",
-            missing,
-        )
+        text = f"its licence evidence is incomplete (missing or invalid: {', '.join(missing)})"
+        return EVIDENCE_REASON, text, missing, None
+    if not needs_archive(record):
+        return None
+    archive = str((record or {}).get("licenceEvidenceArchive") or "")
+    problem, digest = archive_check(archive, recorded_sha256)
+    if problem is not None:
+        return problem, ARCHIVE_TEXT[problem], ["licenceEvidenceArchive"], digest
+    return None, None, [], digest
+
+
+def publish_problem(asset_id: str, version, as_of=None) -> tuple[str, str, list[str]] | None:
+    """Why `version` of `asset_id` may not be published (D-H1), or None when it may: `(reason,
+    text, missing)`. In order: `quarantined`; a licence id problem (`licence_id_reason`); no valid
+    server-recorded confirmation (`UNCONFIRMED_REASONS`, with any missing evidence keys named);
+    incomplete evidence (`EVIDENCE_REASON`); an archive that is not there, does not match the
+    archive's hash table or changed since confirmation (`licence_evidence.ARCHIVE_REASONS`). One
+    rule for every family: the publish gate (`licences.publish_refusal`) decides with it."""
+    if quarantine_reason(asset_id) is not None:
+        return "quarantined", gate_problem(asset_id, version) or "quarantined", []
+    record = (getattr(version, "metadata", None) or {}).get("provenance")
+    reason = licence_id_reason(record)
+    if reason is not None:
+        return reason, LICENCE_ID_TEXT[reason], []
+    unconfirmed = confirmation_problem(asset_id, version)
+    if unconfirmed is not None:
+        return unconfirmed, CONFIRMATION_TEXT[unconfirmed], publish_evidence_missing(record, as_of)
+    recorded = (getattr(version, "licence_confirmation", None) or {}).get("evidenceSha256")
+    problem = evidence_problem(record, as_of, recorded_sha256=recorded or None)
+    if problem is not None and problem[0] is not None:
+        reason, text, missing, _digest = problem
+        return reason, text, missing
     return None
 
 
@@ -138,7 +303,12 @@ def licence_reason(version) -> str | None:
     if not isinstance(record, dict) or not record:
         return "no_provenance"
     licence = str(record.get("licenceId") or "").strip()
-    if record.get("licenceStatus") != "confirmed":
+    # Reports read the declared status or the server-recorded confirmation (D-H1); the publish
+    # gate reads only the latter (`publish_problem`).
+    if (
+        record.get("licenceStatus") != "confirmed"
+        and getattr(version, "licence_confirmed_at", None) is None
+    ):
         return "unconfirmed"
     if not licence:
         return "no_licence_id"

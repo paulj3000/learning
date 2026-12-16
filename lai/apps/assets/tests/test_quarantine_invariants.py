@@ -48,7 +48,7 @@ CC0_CONFIRMED = {
         "author": "LAI tests",
         "sourceUrl": "https://example.org/lai-tests/model",
         "obtainedOn": "2026-01-01",
-        "licenceEvidenceArchive": "tests/licence-evidence/synthetic.txt",
+        "licenceEvidenceArchive": "docs/assets/licence-evidence/kenney-castle-kit/License.txt",
     }
 }
 

@@ -10,10 +10,12 @@ Not merge-ready until full CI and an independent peer review. Not owner accepted
   reuses the existing checks: `gate_reason` (quarantine, then the licence reasons) and
   `evidence_missing` (OD-7).
   - **Third-party licences** (`CC0-1.0`, `OFL-1.1`, `proprietary`): a confirmed, permitted
-    licence plus every OD-7 field. That is `sourceUrl`, `author`, `licenceId`, `obtainedOn` (a
+    licence plus every OD-7 field, with `licenceEvidenceArchive` resolving to an archived file. That is `sourceUrl`, `author`, `licenceId`, `obtainedOn` (a
     past ISO date) and `licenceEvidenceArchive`.
-  - **`original`** (made for the project): a confirmed licence, plus `author` and
-    `ownerConfirmation`. An `obtainedOn` it records must still be valid.
+  - **`original`** (made for the project): `author` and `creationRecord` (how it was made). An
+    `obtainedOn` it records must still be valid.
+  - **Every class** also needs a server-recorded licence confirmation (see "Review findings"
+    below); typed `licenceStatus` and `ownerConfirmation` confirm nothing.
   - **Always refused:** CC-BY and anything else not on `PERMITTED`, and quarantined assets.
 - **Choke point:** `licences.publish_refusal`, reached from `services.publish_refusal` inside
   `services.publish_version`, and now from `services.republish_version` too (a rollback of a
@@ -37,11 +39,11 @@ Not merge-ready until full CI and an independent peer review. Not owner accepted
   - A model or audio version without evidence used to publish (D-LIC-3, OD-7 report-only). It is
     refused now.
   - Rollback used to republish without any licence check. It is checked now.
-  - `--licence-confirmed` still records the owner's confirmation and nothing more. Publishing
-    with it needs complete evidence; only its help text and docstrings changed.
+  - `--licence-confirmed` records an operator's statement as a provenance note and confirms
+    nothing (review finding below).
   - No form field, command flag or user role (superuser included) skips the gate.
 - **Admin upload form:** adds **Date obtained** and **Licence evidence archive**, so an Admin
-  upload can record the full OD-7 evidence.
+  upload can record the full OD-7 evidence. "Licence confirmed by" is gone (review finding).
 - **Seeds and fixtures:**
   - Every declared, non-quarantined model and sound pack already has complete evidence
     (checked with `declared_pack_rows`).
@@ -49,7 +51,8 @@ Not merge-ready until full CI and an independent peer review. Not owner accepted
     publishes.
   - Nothing was weakened. No seed data was changed.
 - **Tests:**
-  - New `apps/assets/tests/test_licence_publish_enforcement.py` (49 tests). It covers:
+  - New `apps/assets/tests/test_licence_publish_enforcement.py` (87 tests after the review
+    fix). It covers:
     - each failure class;
     - the recorded reason;
     - drafts, uploads and quarantined assets, which stay allowed;
@@ -60,7 +63,9 @@ Not merge-ready until full CI and an independent peer review. Not owner accepted
     - the single writer of `PUBLISHED`.
   - Existing tests that relied on publishing without evidence now give synthetic test evidence.
     An autouse fixture in `lai/conftest.py` gives an upload that names no provenance the
-    `original` test-suite record, and `make_version` does the same for the rows it writes. The
+    `original` test-suite record and, through a `post_save` receiver connected for the test,
+    gives every new version row a test confirmation (`admin_action` by `test-suite`, bound to its
+    stored record). `make_version` does the same for the rows it writes. Test only. The
     gate itself is never patched. Tests of missing evidence opt out with
     `no_default_provenance`, and legacy published rows use `published_before_d_h1`.
 - **Checks:** run by path on database `lai_lai14_c`, with the counts in the PR:
@@ -71,6 +76,62 @@ Not merge-ready until full CI and an independent peer review. Not owner accepted
   - `check_engineering_docs.py`.
 
   No Playwright, no full suite and no AWS.
+
+  After the review fix (one serial run of every path above): **2644 passed**, of which
+  `test_licence_publish_enforcement.py` is 87. Mutation checks: removing the confirmation
+  requirement from `publish_problem` fails 19 tests (the self-attestation, LAI-09, stale,
+  unknown-source and flag tests among them); removing the permission check in
+  `services.confirm_licence` fails 4 (publisher, editor, inactive and no user). Both restored.
+## Review findings and how each is resolved
+
+- **LAI-13 F1, promotion dropped the evidence:** fixed at `c2a4b14b` (a promoted derivative
+  carries its source's provenance). Since the F2 fix it also carries the source's confirmation,
+  when the source's is valid and the provenance record is identical (`carriedFrom` names the
+  source): same licence, `derivedFrom` recorded. A derivative of an unconfirmed source gets none.
+- **LAI-13 F2 / LAI-09 F1, licence confirmation was self-attestation:** an "Asset publishers"
+  member could type anything in "Licence confirmed by" and publish. Fixed:
+  - Permission `assets.confirm_licence` on `AssetVersion` (migration `assets/0008`, additive).
+    `ensure_asset_roles` creates **Asset licence confirmers** holding only it, with no members;
+    it is in neither ordinary group, and no migration or command grants it. The owner adds a
+    person under **Users > Admin accounts > Groups** (`docs/ASSET_LIBRARY.md` 21.1).
+  - Server-recorded confirmation fields: `licence_confirmed_by` (FK, `SET_NULL` like
+    `published_by`, with the id kept as text in `licence_confirmation.confirmer` so the record
+    survives the account's deletion), `licence_confirmed_at`, `licence_confirmed_via` (closed
+    vocabulary `admin_action` | `code_pack`, with a database check constraint and a gate check)
+    and `licence_confirmation` (confirmer or pack, SHA-256 of the provenance record and of the
+    archive). All four are frozen at publish (`IMMUTABLE_FIELDS`).
+  - Writers: `services.confirm_licence(version, user)` (checks the permission itself, refuses
+    quarantined, published, retired or rejected versions, non-permitted licences, incomplete
+    evidence and an unresolved archive), `services.confirm_licence_declared(version)` (code
+    only, no pack or text argument: the pack comes from the code registries and must have an
+    owner approval and declare the asset) and `services.carry_licence_confirmation` (promotion).
+  - Gate: `licence_audit.publish_problem` requires a valid confirmation (`confirmation_problem`)
+    for every licence class; refusal code `licence_unconfirmed`, recorded in
+    `last_publish_refusal`. Editing the provenance after confirming makes it stale.
+  - Archive: `licence_evidence.archive_check` requires `licenceEvidenceArchive` to be a file
+    under `docs/assets/licence-evidence/`, matching the README `### Hashes` table where listed
+    (the parser `test_pack_licence_evidence.py` now reuses), and, at publish, the SHA-256
+    recorded at confirmation. The Django image now copies that directory (`lai/Dockerfile`,
+    `settings.LAI_LICENCE_EVIDENCE_DIR`), so the check runs where staff publish. Limitation: an
+    archive outside that directory (an object key) is refused; there is no object-store evidence
+    yet. The poly.pizza and Freesound captures are not in the hash table, so for them only
+    existence and the confirmation-time SHA-256 are checked.
+  - Admin: "Licence confirmed by" is replaced by **Licence note** (stored as `licenceNote`,
+    confirms nothing) and **How it was made** (`creationRecord`, `original` evidence); the upload
+    no longer writes `licenceStatus`. New action **Confirm licence (owner)**, shown only with the
+    permission; the four fields are read-only on the version page.
+  - Packs: an owner-approved pack registered in code confirms its versions on import
+    (`code_pack`). `--licence-confirmed` no longer confirms or publishes. Declared packs without
+    an in-code owner approval: `kenney-survival-campfire` (`campfire`; confirmed in code but no
+    `owner_confirmation` recorded) and `dudecon-light-princess-feather` (quarantined). Their
+    versions stay `VALIDATED` until the owner confirms them in Admin. No evidence was changed.
+  - Versions published before D-H1 are untouched and stay served. A retired one without a
+    confirmation cannot be rolled back (its record is frozen); a new version replaces it.
+- **LAI-13 nit 3, the static PUBLISHED guard:** widened to catch a `"PUBLISHED"` literal,
+  `.create(... status=...PUBLISHED`, multi-line `update(`, `setattr(..., "status", ...)` and
+  `bulk_update`, with a test of each form and of reads that must not match. Still only
+  `assets/services.py` matches (2).
+
 - **Open:**
   - Whether a file made with an external generator counts as `original`. The documented answer
     is no: record the tool's terms as a third-party licence. That needs owner confirmation.

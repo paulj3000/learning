@@ -103,6 +103,11 @@ def promote_artifact(artifact: DerivedArtifact, user) -> AssetVersion:
                 "derivedFrom": derived_from(artifact, source),
             }
             version.save(update_fields=["metadata"])
+            # D-H1: the derivative has the source's licence and provenance record, so the
+            # source's server-recorded licence confirmation is carried (named `carriedFrom`).
+            # A source without a valid confirmation gives none: the owner confirms the
+            # derivative in Django Admin like any other version.
+            version = services.carry_licence_confirmation(version, source) or version
             artifact.state = ArtifactState.PROMOTED
             artifact.promoted_version = version
             artifact.promoted_by, artifact.promoted_at = user, now()

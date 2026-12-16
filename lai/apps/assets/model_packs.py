@@ -23,13 +23,17 @@ Publication rules (TR-PALM-04):
 - `s3` storage (a shared AWS environment): nothing is uploaded unless the operator passes
   `allow_shared_storage=True`, and nothing is ever published by this tool. Publishing there is an
   administrator's decision in Django Admin (docs/ASSET_LIBRARY.md section 19.2).
-- A pack whose licence the owner has not confirmed (`licence_confirmed=False`) is imported and
-  validated but never published, unless the operator passes `licence_confirmed=True` with
-  `licence_confirmation` (who confirmed it, when and where) to record that the owner has now
-  confirmed it (TR-ENV-04: no publication without established rights; LAI-07 A6).
-- That confirmation is a record, not an override (owner decision D-H1, 2026-12-16):
-  `services.publish_version`'s licence gate still refuses a quarantined asset, a licence that is
-  not permitted and missing OD-7 evidence, whatever this tool was told.
+- Licence confirmation (owner decision D-H1, 2026-12-16, and its review): a pack registered in
+  `PACKS` with `licence_confirmed=True` and a recorded `owner_confirmation` confirms its versions
+  through `services.confirm_licence_declared` (`code_pack`, the pack id, no user). Any other pack
+  is imported and validated, and its versions stay unconfirmed and unpublished until a person
+  holding `assets.confirm_licence` confirms them in Django Admin.
+- `licence_confirmed=True` with `licence_confirmation` (the `--licence-confirmed` flag, LAI-07 A6)
+  only records the operator's statement in the provenance record as a note. It confirms nothing
+  and publishes nothing (D-H1 review: free text is not a confirmation).
+- `services.publish_version`'s licence gate still refuses a quarantined asset, a licence that is
+  not permitted, a version without a server-recorded confirmation and missing or unarchived
+  evidence, whatever this tool was told.
 """
 
 import hashlib
@@ -1320,10 +1324,11 @@ def import_pack(
     licence_confirmation: str = "",
     user=None,
 ) -> PackReport:
-    """Import one pack. `licence_confirmed` records that the owner has now confirmed the licence
-    of a pack whose definition does not; it must come with `licence_confirmation`, a statement of
-    who confirmed it, when and where (LAI-07 A6), which is stored as the pack's owner
-    confirmation. A pack already confirmed in code ignores both."""
+    """Import one pack. `licence_confirmed` with `licence_confirmation` (LAI-07 A6) records an
+    operator's statement for a pack whose definition is not confirmed; it must name who, when and
+    where, and it is a note only: it never confirms the licence on the server or publishes (D-H1).
+    A pack already confirmed in code ignores both. Versions of an owner-approved pack registered
+    in code are confirmed by `confirm_declared`."""
     check_environment(dry_run=dry_run, publish=publish, allow_shared_storage=allow_shared_storage)
     operator_confirmed = licence_confirmed and not pack.licence_confirmed
     licence_confirmation = (licence_confirmation or "").strip()
@@ -1491,9 +1496,14 @@ def import_pack(
             report.imported.append(
                 {**entry, **stats, "version": version.number, "storageKey": version.storage_key}
             )
+        if not dry_run:
+            # D-H1: an owner-approved pack declared in code confirms its own versions' licence;
+            # any other pack (the `--licence-confirmed` statement included) leaves them for the
+            # owner to confirm in Django Admin.
+            version = confirm_declared(version)
         if not publish or dry_run or version.status != VersionStatus.VALIDATED:
             continue
-        if not confirmed:
+        if not pack.licence_confirmed or not licence_confirmed_on_server(version):
             report.unpublished.append(
                 {**entry, "version": version.number, "reason": "licence_unconfirmed"}
             )
@@ -1505,6 +1515,26 @@ def import_pack(
             continue
         report.published.append({**entry, "version": version.number})
     return report
+
+
+def licence_confirmed_on_server(version: AssetVersion) -> bool:
+    """Whether `version` carries a valid server-recorded licence confirmation (D-H1)."""
+    from .licence_audit import confirmation_problem
+
+    return confirmation_problem(version.asset.asset_id, version) is None
+
+
+def confirm_declared(version: AssetVersion) -> AssetVersion:
+    """`services.confirm_licence_declared` for an importer: a version already confirmed, or one
+    no owner-approved pack in code covers, is returned unchanged (it stays unconfirmed)."""
+    if version.status not in (VersionStatus.DRAFT, VersionStatus.VALIDATED):
+        return version
+    if licence_confirmed_on_server(version):
+        return version
+    try:
+        return services.confirm_licence_declared(version)
+    except services.AssetActionRefused:
+        return version
 
 
 def _credit(pack: ModelPack, confirmed: bool) -> str:
