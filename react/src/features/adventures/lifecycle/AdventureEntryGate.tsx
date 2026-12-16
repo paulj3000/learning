@@ -126,7 +126,9 @@ export function AdventureEntryGate(props: AdventureEntryGateProps) {
         ? ENTRY_COPY.unavailable
         : phase.reason === 'not-found'
           ? ENTRY_COPY.notFound
-          : ENTRY_COPY.failed;
+          : phase.reason === 'not-allowed'
+            ? ENTRY_COPY.notAllowed
+            : ENTRY_COPY.failed;
     return (
       <div className="flex flex-col items-start gap-3">
         <p role="status" className="m-0 text-lg">
