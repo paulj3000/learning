@@ -49,8 +49,6 @@ from django.conf import settings
 from django.db import DatabaseError
 from django.utils import timezone
 
-from apps.adventures import engine as step_engine
-
 from . import ale_levels, director, learning_profile, mastery
 from .models import SkillEvidence, SkillProgress, SkillStatus
 
@@ -379,15 +377,18 @@ OUTCOME_KEYS = frozenset(
         "occurredAt",
     }
 )
-#: A graded outcome (the step engine's values, which EML reports) -> the evidence result it is.
+#: The record's outcomes (the step engine's values, which EML reports) -> the evidence result.
+#: Defined here so ALE imports no engine; `test_ale_outcome.py` pins them to the step engine.
 OUTCOME_RESULTS = {
-    step_engine.CORRECT: "CORRECT",
-    step_engine.INCORRECT: "INCORRECT",
-    step_engine.PARTIAL: "PARTIAL",
-    step_engine.NOT_APPLICABLE: "NOT_APPLICABLE",
+    "correct": "CORRECT",
+    "incorrect": "INCORRECT",
+    "partial": "PARTIAL",
+    "not_applicable": "NOT_APPLICABLE",
 }
-#: The step engine's hint ceiling, the same one EML reports against.
-MAX_SUPPORT_LEVEL = step_engine.MAX_HINT_LEVEL
+#: An outcome that is not evidence: the evidence services write none for it (`services.py`).
+NOT_EVIDENCE = frozenset({"not_applicable"})
+#: The step engine's hint ceiling, the one EML reports against (pinned by the same test).
+MAX_SUPPORT_LEVEL = 5
 _SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 _SKILL_CODE = re.compile(r"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$")
 _MECHANIC_ID = re.compile(r"^[a-z]+:[A-Za-z0-9_-]+$")
@@ -405,7 +406,8 @@ def read_outcome(record: object, *, known: Iterable[str] | None = None) -> dict:
     Read only: it writes nothing and reads no child data (the record carries none). It checks
     the record is exactly the v0 shape, then returns the evidence it stands for, one entry per
     skill code: `{mechanicId, attemptRef, observedAt, evidence: [{objective, result,
-    supportLevel}], unresolved}`. With `known` (catalog objective codes, `catalog_codes()`), a
+    supportLevel}], unresolved}`. A `not_applicable` outcome stands for no evidence, as the
+    evidence services treat it. With `known` (catalog objective codes, `catalog_codes()`), a
     code outside it is listed in `unresolved` instead of `evidence`, never guessed. Writing the
     evidence stays with the evidence services."""
     if not isinstance(record, Mapping):
@@ -448,7 +450,9 @@ def read_outcome(record: object, *, known: Iterable[str] | None = None) -> dict:
         "mechanicId": mechanic_id,
         "attemptRef": attempt,
         "observedAt": observed.isoformat().replace("+00:00", "Z"),
-        "evidence": [
+        "evidence": []
+        if outcome in NOT_EVIDENCE
+        else [
             {"objective": code, "result": OUTCOME_RESULTS[outcome], "supportLevel": support}
             for code in kept
         ],

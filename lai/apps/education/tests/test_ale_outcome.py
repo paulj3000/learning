@@ -92,7 +92,8 @@ def test_every_record_eml_builds_is_read():
     for case in _eml()["valid"]:
         record = case["expected"]
         reading = ale.read_outcome(record)
-        assert [e["objective"] for e in reading["evidence"]] == record["skillCodes"]
+        codes = [] if record["outcome"] == "not_applicable" else record["skillCodes"]
+        assert [e["objective"] for e in reading["evidence"]] == codes
         assert {e["result"] for e in reading["evidence"]} <= {
             ale.OUTCOME_RESULTS[record["outcome"]]
         }
@@ -141,3 +142,26 @@ def test_the_fake_refuses_what_the_port_refuses():
         FakeAle().record_outcome(
             SimpleNamespace(pk="c", age_band="SPROUT"), {**OUTCOMES["base"], "childId": "1"}
         )
+
+
+def test_the_outcome_values_and_ceiling_match_the_step_engine():
+    """ALE defines them locally (it imports no engine); they must stay the step engine's, which
+    is what EML reports and the evidence services grade against."""
+    from apps.adventures import engine as step_engine
+    from apps.game_sessions.models import Correctness
+
+    assert set(ale.OUTCOME_RESULTS) == {
+        step_engine.CORRECT,
+        step_engine.INCORRECT,
+        step_engine.PARTIAL,
+        step_engine.NOT_APPLICABLE,
+    }
+    assert set(ale.OUTCOME_RESULTS.values()) == set(Correctness.values)
+    assert ale.NOT_EVIDENCE == {step_engine.NOT_APPLICABLE}
+    assert ale.MAX_SUPPORT_LEVEL == step_engine.MAX_HINT_LEVEL
+
+
+def test_a_not_applicable_outcome_is_no_evidence_even_with_skill_codes():
+    record = {**OUTCOMES["base"], "outcome": "not_applicable"}
+    reading = ale.read_outcome(record, known=OUTCOMES["known"])
+    assert reading["evidence"] == [] and reading["unresolved"] == []

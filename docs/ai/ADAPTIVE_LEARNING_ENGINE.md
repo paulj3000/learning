@@ -128,8 +128,11 @@ child data. Writing the evidence stays with the evidence services; ALE does not 
   - a time with a zone.
 - It returns `{mechanicId, attemptRef, observedAt (UTC), evidence, unresolved}`. `evidence` has one
   `{objective, result, supportLevel}` per skill code, with the outcome as the evidence result
-  (`correct` becomes `CORRECT`, and so on). With `known` (the catalog codes), a code outside the
-  catalog goes to `unresolved` instead and is never guessed.
+  (`correct` becomes `CORRECT`, and so on). A `not_applicable` outcome stands for no evidence, as
+  the evidence services treat it. With `known` (the catalog codes), a code outside the catalog
+  goes to `unresolved` instead and is never guessed.
+- The outcome values and the support ceiling are defined in ALE, so it imports no engine. A test
+  pins them to the step engine's values (`apps.adventures.engine`), which EML reports.
 - `FakeAle.record_outcome(child, record)` feeds a record through the same reader, so DAD can drive
   the fake with outcome records.
 - Vectors: `ale-v0.json` `outcomes`. The tests also run EML's `eml-v0.json` `outcomeRecord`

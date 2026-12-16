@@ -256,3 +256,5 @@ def test_ale_never_reads_the_game_score_calls_a_model_or_imports_dad():
         )
         assert not any(m.startswith("apps.regions") and m != "apps.regions" for m in found), found
         assert not any("game_sessions" in m for m in found), found  # no new C1 edge
+        # Outcome values are ALE's own (pinned to the step engine in test_ale_outcome.py).
+        assert not any(m.startswith("apps.adventures") for m in found), found
