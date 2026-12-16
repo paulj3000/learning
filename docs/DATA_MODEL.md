@@ -121,6 +121,13 @@ in source control under `src/features/quests/content/`, matching the
 existing preference for authored content over DB rows.
 
 ## ParentConsent
+
+Not implemented on `main` (gate G9 open). The proposed design, the child data inventory it covers
+and the open owner and legal questions are in
+[platform/PARENT_CONSENT_PRIVACY_DESIGN.md](platform/PARENT_CONSENT_PRIVACY_DESIGN.md). The
+unmerged child sign-in branch (#119) scopes consent per child and purpose, not per parent; the
+field list below is the original Amplify-era sketch and is kept until the model lands.
+
 - `id`
 - `parentProfileId`
 - `consentType`
