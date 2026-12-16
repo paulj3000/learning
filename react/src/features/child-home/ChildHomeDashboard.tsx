@@ -1,22 +1,34 @@
 import { Link } from 'react-router-dom';
-import type { ChildHome } from '../../api/play/homeApi';
-import { locationWorldPath } from '../island-map/three/runtime/locationWorldPath';
+import type { AgeBand } from '../../api/play/types';
 import { PortalButton, PortalCard, ProgressIndicator } from '../portal/ui';
-import { FEATURED_COPY, pickFeatured } from './featured';
+import {
+  dashboardCard,
+  FEATURED_COPY,
+  FEATURED_ICON,
+  featuredHeading,
+  featuredHref,
+  featuredSummary,
+  type ChildHomeState,
+} from './featured';
 
-export type ChildHomeState =
-  { status: 'loading' } | { status: 'error' } | { status: 'ready'; home: ChildHome };
+export type { ChildHomeState } from './featured';
 
 interface ChildHomeDashboardProps {
   childId: string;
   state: ChildHomeState;
+  /** The child's band, so the featured card opens the band's own entry (Navigation Engine). */
+  ageBand?: AgeBand | null;
 }
 
 const RECENT_ITEMS_SHOWN = 3;
 
 /**
- * The child home dashboard (AP-02): a featured "Continue your adventure", then short summaries
- * of quests, treasures and how the island has changed, all from the Django home API.
+ * The child home dashboard (AP-02): one featured card (continue an open adventure, the 3D Area or
+ * catalog Adventure staff feature in Django Admin (AP-05), go back, or start; the order is
+ * `pickFeatured`'s), then
+ * short summaries of quests, treasures and how the island has changed, all from the Django home
+ * API. The card's link comes from the Navigation Engine (`featuredHref`); an Adventure entry
+ * opens the Adventure page's entry gate, never a session of its own.
  *
  * Every number is a count the server keeps (adventures finished, quests, items, world changes);
  * there is no XP, level, score or streak, because no real source for one exists yet (Trello
@@ -25,15 +37,16 @@ const RECENT_ITEMS_SHOWN = 3;
  * It loads on its own: while loading, or if the summary fails, the rest of the homepage (the
  * Island Explorer and the links) still works.
  */
-export function ChildHomeDashboard({ childId, state }: ChildHomeDashboardProps) {
-  if (state.status === 'loading') {
+export function ChildHomeDashboard({ childId, state, ageBand = null }: ChildHomeDashboardProps) {
+  const card = dashboardCard(state);
+  if (card.status === 'loading') {
     return (
       <p className="m-0 w-full max-w-5xl text-ink" role="status">
         Getting your adventures ready...
       </p>
     );
   }
-  if (state.status === 'error') {
+  if (card.status === 'error' || state.status !== 'ready') {
     return (
       <p className="m-0 w-full max-w-5xl rounded-2xl bg-coral-50 px-4 py-3 text-ink" role="alert">
         We could not load your adventure summary right now. You can still explore the Realms below.
@@ -42,7 +55,8 @@ export function ChildHomeDashboard({ childId, state }: ChildHomeDashboardProps) 
   }
 
   const { home } = state;
-  const featured = pickFeatured(home);
+  const featured = card.status === 'ready' ? card.featured : null;
+  const summary = featured ? featuredSummary(featured) : null;
   const { progress } = home;
   const recent = home.recentItems.slice(0, RECENT_ITEMS_SHOWN);
 
@@ -56,35 +70,33 @@ export function ChildHomeDashboard({ childId, state }: ChildHomeDashboardProps) 
         Your adventures
       </h2>
 
-      {featured ? (
+      {featured && summary ? (
         <PortalCard as="article" tone="treasure" className="gap-3 p-6 md:flex-row md:items-center">
           <span aria-hidden="true" className="text-5xl">
-            {featured.kind === 'START' ? '🗺️' : '🧭'}
+            {FEATURED_ICON[featured.kind]}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h3 className="m-0 font-display text-2xl text-ink">
-              {FEATURED_COPY[featured.kind].heading}
-            </h3>
+            <h3 className="m-0 font-display text-2xl text-ink">{featuredHeading(featured)}</h3>
             <p className="m-0 text-lg font-semibold">
-              {featured.region.title}
-              <span className="font-normal"> at {featured.region.placeTitle}</span>
+              {summary.title}
+              {summary.placeTitle ? (
+                <span className="font-normal"> at {summary.placeTitle}</span>
+              ) : null}
             </p>
-            {featured.region.description ? (
-              <p className="m-0">{featured.region.description}</p>
-            ) : null}
-            {featured.region.chestsTotal > 0 ? (
+            {summary.description ? <p className="m-0">{summary.description}</p> : null}
+            {summary.chestsTotal > 0 ? (
               <ProgressIndicator
                 label="Treasure chests"
                 unit="chests opened"
-                value={featured.region.chestsOpened}
-                max={featured.region.chestsTotal}
+                value={summary.chestsOpened}
+                max={summary.chestsTotal}
                 tone="treasure"
                 className="max-w-sm"
               />
             ) : null}
           </div>
           <PortalButton asChild tone="ocean" size="lg">
-            <Link to={locationWorldPath(childId, featured.region.regionId)}>
+            <Link to={featuredHref(childId, featured, ageBand)}>
               {FEATURED_COPY[featured.kind].action}
             </Link>
           </PortalButton>

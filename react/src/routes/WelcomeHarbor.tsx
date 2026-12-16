@@ -194,7 +194,7 @@ export function WelcomeHarbor() {
       ) : null}
 
       {/* AP-02 dashboard, then the way to the Realms (the Realm Explorer, AP-03). */}
-      <ChildHomeDashboard childId={childId} state={home} />
+      <ChildHomeDashboard childId={childId} state={home} ageBand={childProfile.ageBand} />
       <section
         aria-labelledby="realms-teaser-heading"
         data-portal="realms-teaser"

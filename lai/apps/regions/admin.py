@@ -24,7 +24,7 @@ from apps.catalog.models import Adventure
 from apps.core.content_status import ContentStatus
 
 from .activity import encounter_activity
-from .models import AdventureLaunchPoint, AreaPuzzle, CastleEvent, WorldRegion
+from .models import AdventureLaunchPoint, AreaPuzzle, CastleEvent, FeaturedDestination, WorldRegion
 from .publishing import area_problems, launch_point_problems
 
 
@@ -457,3 +457,50 @@ class CastleEventAdmin(AuthoredContentAdminMixin, admin.ModelAdmin):
                 continue  # castle events are never pinned by a session
             changed += 1
         self.message_user(request, f"{changed} event(s) updated.", messages.SUCCESS)
+
+
+@admin.register(FeaturedDestination)
+class FeaturedDestinationAdmin(admin.ModelAdmin):
+    """AP-05: what the child Home dashboard features, a 3D Area or a catalog Adventure (exactly
+    one; the model and the database both refuse anything else). Staff change it here, with no
+    React release. The home API skips a record whose destination the child may not enter now,
+    so pointing at an unpublished, locked, out-of-season or out-of-band one never offers it to a
+    child. Staff only: the same catalog access rules as every other 3D Area page (ADR-034)."""
+
+    list_display = (
+        "__str__",
+        "region",
+        "adventure",
+        "headline",
+        "enabled",
+        "starts_at",
+        "ends_at",
+        "order",
+    )
+    list_editable = ("enabled", "order")
+    list_filter = ("enabled",)
+    list_select_related = ("region", "adventure")
+    autocomplete_fields = ("region", "adventure")
+    fields = (
+        "region",
+        "adventure",
+        "headline",
+        "enabled",
+        "starts_at",
+        "ends_at",
+        "order",
+        "updated_at",
+    )
+    readonly_fields = ("updated_at",)
+
+    def has_view_permission(self, request, obj=None):
+        return admin_access.can_view(request)
+
+    def has_add_permission(self, request):
+        return admin_access.can_edit_catalog_fields(request)
+
+    def has_change_permission(self, request, obj=None):
+        return admin_access.can_edit_catalog_fields(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return admin_access.can_delete(request)

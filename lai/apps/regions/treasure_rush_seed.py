@@ -41,6 +41,8 @@ from apps.users.models import AgeBand
 
 from .models import (
     AdventureLaunchPoint,
+    FeaturedDestination,
+    FeaturedSeedMarker,
     LaunchObjectKind,
     PlacementKind,
     SpawnPoint,
@@ -101,6 +103,10 @@ def upgrade_cove_layout(region: WorldRegion) -> bool:
         yaw=LANDING_YAW
     )
     return True
+
+
+#: AP-05: the marker that records the cove was featured once by this seed.
+FEATURED_SEED_KEY = "treasure-cove-featured"
 
 
 @transaction.atomic
@@ -266,6 +272,16 @@ def seed_treasure_rush() -> list[str]:
         region.offered_quests.add(quest)
     # LAI-JMP-03: Pirate's Leap, in its own versioned scene block (never the cove layout).
     created.extend(seed_pirates_leap(region, get_or_create))
+    # AP-05 (owner approved 2026-12-16): Treasure Cove is the initial featured experience.
+    # Featured once, from code, then staff own it: the marker (`FeaturedSeedMarker`) is written
+    # with the record, and while it exists this seed never creates, edits or re-enables a
+    # featured record, so staff disabling, editing or DELETING it in Django Admin is never undone.
+    # A cove record staff made before the marker existed is kept as theirs.
+    if not FeaturedSeedMarker.objects.filter(key=FEATURED_SEED_KEY).exists():
+        if not FeaturedDestination.objects.filter(region=region).exists():
+            featured = FeaturedDestination.objects.create(region=region, order=0, enabled=True)
+            created.append(f"FeaturedDestination {featured}")
+        FeaturedSeedMarker.objects.create(key=FEATURED_SEED_KEY)
     # ADR-047: seed-authored content rows get their first published version.
     for row in [region, *specs.values()]:
         record_seed_revision(row)

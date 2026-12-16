@@ -97,6 +97,7 @@ const HOME = {
     },
   ],
   nextRegions: [],
+  featured: null,
   progress: {
     completedSessions: 1,
     worldChanges: 1,
