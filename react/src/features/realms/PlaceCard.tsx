@@ -5,7 +5,7 @@ import type { RealmPlace } from './realmCatalog';
 import { SubjectBadges } from './RealmParts';
 import { RealmPicture } from './RealmPicture';
 import { themeFor } from './realmThemes';
-import type { PlaceCardEntry } from '../portal/destinations/placeEntry';
+import { catalogLockedEntry, type PlaceCardEntry } from '../portal/destinations/placeEntry';
 
 /**
  * A Place in a Realm's preview (AP-03), with its own look: Treasure Cove's ship and treasure,
@@ -19,7 +19,7 @@ export function PlaceCard({
   displayTitle = place.title,
   displayTagline = place.tagline,
   eager = false,
-  entry,
+  entry: givenEntry,
 }: {
   place: RealmPlace;
   realmTitle: string;
@@ -35,6 +35,9 @@ export function PlaceCard({
    */
   entry?: PlaceCardEntry;
 }) {
+  // Django's destination answer wins; until it arrives (or if it fails), a Place the catalog
+  // reports locked shows the calm locked note, never "Sail to" copy or a way in (9AxxeyUm).
+  const entry = givenEntry ?? (place.locked ? catalogLockedEntry(place.slug) : undefined);
   const theme = themeFor(place.slug);
   const adventureTotal = place.adventureCount + place.questCount;
   // useId, not the slug: one Place can show as two cards (LAI-NAV-01), each with its own label.
