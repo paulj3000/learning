@@ -465,6 +465,21 @@ def get_child_identity_provider() -> ChildIdentityProvider:
     return DisabledChildIdentityProvider()
 
 
+def get_child_identity_cleanup_provider() -> ChildIdentityProvider:
+    """The provider that deletes child-pool users (removal, child and account deletion).
+
+    Unlike sign-in, cleanup never stops at `disabled`: after a rollback (provider switched off)
+    the pool users made while it was on still exist, and a family's right to delete must not
+    depend on the sign-in switch (LAI-09 review of #506). So with `disabled` and a child pool still
+    configured, cleanup talks to that pool; with no pool configured it refuses, and the caller
+    queues the deletion (`ChildPoolDeletion`) instead of blocking.
+    """
+    mode = settings.LAI_CHILD_IDENTITY_PROVIDER
+    if mode == "disabled" and child_pool_issuer():
+        return CognitoChildIdentityProvider()
+    return get_child_identity_provider()
+
+
 def reset_fake_provider() -> FakeChildIdentityProvider:
     """Tests: a clean fake pool."""
     global _FAKE

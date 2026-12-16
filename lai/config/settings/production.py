@@ -110,6 +110,14 @@ if LAI_CHILD_IDENTITY_PROVIDER == "fake":
 if LAI_CHILD_IDENTITY_PROVIDER == "cognito":
     COGNITO_CHILD_USER_POOL_ID = _required("COGNITO_CHILD_USER_POOL_ID")
     COGNITO_CHILD_CLIENT_ID = _required("COGNITO_CHILD_CLIENT_ID")
+    # The per-address sign-in limits key on the client address (DRF `get_ident`). Behind the load
+    # balancer with NUM_PROXIES left at its default 0, every request carries the balancer's
+    # address, so one shared bucket would pause child sign-in for everyone (LAI-09 review of
+    # #506). The deployment must say how many proxies it has, even when the answer is 0.
+    if "LAI_NUM_PROXIES" not in os.environ:
+        raise ImproperlyConfigured(
+            "LAI_NUM_PROXIES must be set (the trusted proxy count) when child sign-in is on."
+        )
 if COGNITO_CHILD_USER_POOL_ID:
     if COGNITO_CHILD_USER_POOL_ID == COGNITO_USER_POOL_ID:
         raise ImproperlyConfigured("COGNITO_CHILD_USER_POOL_ID must not be the parent pool.")

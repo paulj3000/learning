@@ -66,18 +66,23 @@ def delete_child_profile(parent: ParentAccount, child_id) -> None:
 def _remove_child_sign_in(parent: ParentAccount, child) -> bool:
     """The child's own sign-in (ADR-075) goes first, pool user included, like photo objects.
 
-    Django's refusal takes effect at once; if the child pool cannot delete the user, the child
-    is kept (a credential row records the pending cleanup) and a retry finishes the job.
+    Django's refusal takes effect at once. If the child pool cannot delete the user now (it is
+    unreachable, or child sign-in was switched off after a rollback), the pool username moves to
+    `ChildPoolDeletion` (no link to the child) and the deletion goes on: a family's right to
+    delete never waits on the child pool (LAI-09 review of #506). A retry deletes the pool user.
     """
     from . import child_auth
 
     try:
         child_auth.remove_sign_in(parent, child.pk)
     except child_auth.CredentialUnavailable:
-        return True  # no sign-in and nothing pending
+        pass  # no sign-in and nothing pending
     except child_auth.ProfileUnavailable:
         return True  # deleted concurrently; the caller's own lookup decides
-    return not ChildCredential.objects.filter(child=child, provider_cleanup_pending=True).exists()
+    if ChildCredential.objects.filter(child=child, provider_cleanup_pending=True).exists():
+        queued = child_auth.queue_pool_deletions(child)
+        logger.warning("child deletion: %d child-pool deletion(s) queued for retry", queued)
+    return True
 
 
 class StaffAccountNotDeletable(Exception):

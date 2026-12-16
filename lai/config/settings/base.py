@@ -157,6 +157,9 @@ REST_FRAMEWORK = {
         "game_launch": os.environ.get("LAI_GAME_LAUNCH_RATE", "30/min"),
         "child_sign_in": os.environ.get("LAI_CHILD_SIGN_IN_RATE", "20/min"),
         "child_account": os.environ.get("LAI_CHILD_ACCOUNT_RATE", "30/min"),
+        # GET child-auth/session/ runs on every page load; its own scope, so reading the session
+        # never spends the sign-in budget (LAI-09 review of #506).
+        "child_session_read": os.environ.get("LAI_CHILD_SESSION_READ_RATE", "120/min"),
     },
     # How many trusted proxies add to `X-Forwarded-For` (DRF `get_ident`, used for per-address
     # limits). 0 means the connection's own address, so a client cannot choose its address with
