@@ -1,0 +1,82 @@
+# NGE-00 EML (LAI-11): mechanic registry and standard definition
+
+Status: **Implementation complete for this slice.** Not reviewed, integrated or owner-accepted.
+Status levels are kept separate (NGE-00).
+- Coordination: NGE-00 (https://trello.com/c/NPrs5uVP).
+- Epic: LAI-EML (https://trello.com/c/jDa4MPEm, GitHub #332).
+
+**Setup**
+- Baseline: `main` `f0b9f4a5`.
+- Branch: `feature/educational-mechanics-library`.
+- Worktree: `lai-11-eml`.
+- Database: `lai_lai11_nge` (these tests use no database).
+- Flag: `LAI_EML_ENABLED`, off by default. It is read with `getattr`, so the shared settings
+  file is not changed before contract v0.
+
+## What changed
+
+- `lai/apps/regions/mechanics.py` (new): the registry, the registration interface, the standard
+  definition (all 15 fields of directive section 7) and server-side `check_answer` through the
+  existing graders. Initial set: counting, matching, ordering (adventure step kinds), plus
+  ORDER_SEQUENCE and SORT_ITEMS (puzzle kinds).
+- `lai/apps/regions/tests/test_mechanics_library.py` (new).
+- `docs/eml/mechanic-library.md` (new).
+
+No existing file is changed: no grader, model, migration, API, engine or content.
+
+## Self-audit (Step 1, at `f0b9f4a5`)
+
+- **Real:**
+  - ADR-082 is Accepted (OD-31).
+  - The EML-02 descriptor is merged (#342).
+  - 10 `PuzzleRules` kinds have server graders.
+  - The EML-19 and EML-13 audits are merged (#339, #338).
+- **Approved but unfinished** (Phase 1 approved by the owner on 2026-12-08; paused on 12-11 by
+  ENG-V1-00):
+  - #343 (EML-03, configSchema);
+  - #344 (EML-04, idempotency).
+  - #340 and #337 are docs drafts. All four stay open.
+- **Duplicated:** three server graders.
+  - `PuzzleRules`;
+  - `adventures.engine.validate_step_answer`;
+  - `education.challenges.grade_answer`.
+  The registry describes them instead of adding a fourth.
+- **Missing:**
+  - outcome events (they wait for contract v0 and ADR-083);
+  - secretFields enforcement;
+  - asset slots;
+  - a client registry;
+  - most of the directive's mechanic list.
+
+## Tests (local, by path)
+
+| Run | Result |
+|---|---|
+| `apps/regions/tests/test_mechanics_library.py` | 72 passed |
+| `test_mechanic_descriptors.py`, `test_interactive_puzzle_kinds.py`, `tests/golden/test_adventure_engine_python.py` | 212 passed |
+| ruff check and ruff format | clean |
+
+The library tests include parity with every `validateStepAnswer` golden vector for the three step
+kinds.
+
+Mutants (each reverted):
+
+| Mutant | Result |
+|---|---|
+| M1: the `PANEL` rule dropped | 5 fail |
+| M2: the step answer shape check dropped | 2 fail |
+| M3: a puzzle answer is always correct | 1 fails |
+| M4: the flag ignored | 4 fail |
+| M5: every route marked optional, `PANEL` included | 5 fail |
+
+**Deferred to CI or merge readiness:** full suites, lint over the whole repository, the build.
+
+## Open
+
+- **Waiting for contract v0 (LAI-14):** the outcome event shape, and the flag's entry in settings.
+- **Jumping:** done, following the owner's ruling of 2026-12-16 (PR #529). Jump routes are
+  declared optional, with `PANEL` as the non-jump equivalent.
+- **Next slices:**
+  - the chest challenge family;
+  - number recognition and addition (the chest graders exist);
+  - more `PuzzleRules` kinds.
