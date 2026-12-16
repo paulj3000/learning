@@ -264,8 +264,15 @@ Restart never touches `WorldChange`, `SkillProgress` or awards (ADR-085, §6).
 `MechanicDefinition` holds the §7 fields: `mechanicId` (`<family>:<kind>`), `mechanicVersion`
 (semver), `ageBands`, `subject`, `objective`, `skillCodes`, `difficultyLevels`, `configSchema`,
 `requiredAssets`, `requiredInteractions` (each jump interaction names its `nonJumpEquivalent`),
-`completion`, `scoring`, `hints`, `accessibility`, `outcomeReporting`. It extends the ADR-082
-descriptor; `descriptorVersion` gets a minor bump.
+`completion`, `scoring`, `hints`, `accessibility`, `outcomeReporting`. It is a separate object
+built from the ADR-082 descriptor (`puzzles.describe`), which stays unchanged at
+`descriptorVersion` 1.0.0, so its existing readers (authoring, `quests/plan_validator.py`) are
+unaffected.
+
+**Coverage.** Every kind the server already grades is registered, with no new grader: the ten
+`PuzzleKind` values, the graded step kinds and the `education.challenges` operations. A kind that
+records no skill evidence (`COLLECT_OBJECT`, `OBSERVE_FEATURES`, `RETURN_TO_NPC`) is registered with
+empty `skillCodes`. DAD's `validate_plan` refuses a plan that uses a kind missing from the registry.
 
 **Outcome record `lai.mechanic-outcome` v0.** Built by the play orchestrator after the server grades;
 handed in process to ALE's evidence services:
