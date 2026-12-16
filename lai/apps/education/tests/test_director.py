@@ -15,7 +15,7 @@ from apps.catalog.importer import import_content
 from apps.catalog.models import ContentRelease
 from apps.catalog.tests.helpers import base_collections, write_export
 from apps.education import director
-from apps.education.models import SkillProgress
+from apps.education.models import LearningPreferences, SkillProgress
 from apps.game_sessions.models import AdventureSession, SessionStatus
 from apps.progression.models import WorldChange
 
@@ -218,6 +218,33 @@ def test_mastery_moves_the_need_and_unlocks_dependent_skills(catalog, families):
     # counting-sets is PROFICIENT (1), so addition-within-ten unlocks as INTRODUCED (3).
     assert slugs(result) == ["add-shells", "measure-masts", "count-crates"]
     assert result["suggestions"][2]["reasons"][0]["status"] == "PROFICIENT"
+
+
+def test_with_adaptive_play_off_no_mastery_shapes_the_suggestions(catalog, families):
+    """N3 (owner, 2026-12-16): the parent's switch off reads no skill evidence; every child gets
+    the same fixed, title-ordered ranking, whatever their mastery. Play history still applies."""
+    progress(families.a1, "counting-sets", exposure=3, independent=3, streak=3)
+    LearningPreferences.objects.create(child=families.a1, adaptive_enabled=False)
+    result = director.next_learning_activity(families.a1, now=NOW)
+    assert slugs(result) == ["add-shells", "count-crates", "measure-masts"]
+    assert result["hasPersonalizedSignal"] is False
+    assert {r["kind"] for s in result["suggestions"] for r in s["reasons"]} == {"NO_SKILLS_NEEDED"}
+    SkillProgress.objects.filter(child=families.a1).delete()
+    assert director.next_learning_activity(families.a1, now=NOW) == result
+
+
+def test_with_adaptive_play_on_mastery_still_shapes_the_suggestions(catalog, families):
+    progress(families.a1, "counting-sets", exposure=3, independent=3, streak=3)
+    LearningPreferences.objects.create(child=families.a1, adaptive_enabled=True)
+    result = director.next_learning_activity(families.a1, now=NOW)
+    assert slugs(result) == ["add-shells", "measure-masts", "count-crates"]
+    assert result["hasPersonalizedSignal"] is True
+
+
+def test_a_siblings_adaptive_setting_never_changes_this_childs_suggestions(catalog, families):
+    before = director.next_learning_activity(families.a1, now=NOW)
+    LearningPreferences.objects.create(child=families.a2, adaptive_enabled=False)
+    assert director.next_learning_activity(families.a1, now=NOW) == before
 
 
 def test_review_decay_applies_at_read_time_without_relocking(catalog, families):

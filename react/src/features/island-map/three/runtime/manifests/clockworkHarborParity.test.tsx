@@ -60,7 +60,10 @@ vi.mock('../../../../discovery/api', () => ({
 vi.mock('../../../../rewards/api', () => ({ getInventory: vi.fn() }));
 vi.mock('../../../../quests/api', () => ({ listQuestStates: vi.fn() }));
 vi.mock('../../../../island/api', () => ({ getCompanionProfile: vi.fn() }));
-vi.mock('../../../../mastery/api', () => ({ listSkillProgress: vi.fn() }));
+vi.mock('../../../../mastery/api', () => ({
+  listSkillProgress: vi.fn(),
+  readSkillProgress: vi.fn(),
+}));
 
 import {
   listAllWorldChanges,
@@ -71,7 +74,7 @@ import { getWorldState, recordCharacterMet, saveCheckpoint } from '../../../../d
 import { getInventory } from '../../../../rewards/api';
 import { listQuestStates } from '../../../../quests/api';
 import { getCompanionProfile } from '../../../../island/api';
-import { listSkillProgress } from '../../../../mastery/api';
+import { listSkillProgress, readSkillProgress } from '../../../../mastery/api';
 import { openThingsToDo } from '../../../../../test/gameplayMenus';
 
 /** The Adventure page, as far as these tests need: which adventure was opened, and where. */
@@ -137,6 +140,7 @@ describe('Clockwork Harbor on the generic view', () => {
     vi.mocked(listQuestStates).mockResolvedValue([]);
     vi.mocked(getCompanionProfile).mockResolvedValue(null);
     vi.mocked(listSkillProgress).mockResolvedValue([]);
+    vi.mocked(readSkillProgress).mockResolvedValue({ skills: [], adaptiveEnabled: true });
   });
 
   it('shows the dark harbor’s status line, and the lit one once it is fixed', async () => {
