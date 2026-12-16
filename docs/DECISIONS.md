@@ -5442,11 +5442,16 @@ owner as N1).
    authored adventures whose steps practise it, and whether its band is among them) and
    `progression` (`ready`, and the objectives that build on it). `realms` lists, for each realm the
    child has evidence from, the objectives practised there and how many are known. All of it is
-   authored content plus the child's own evidence; nothing new is stored.
+   authored content plus the child's own evidence; nothing new is stored. These fields are
+   information only (`nge.v0` §4.1 rule 5): no consumer, DAD included, may use `ready`, `inBand`
+   or `realms` to lock, hide or refuse access. Access stays with NV3 and NV4, and the Journey stays
+   informational (#497).
 6. **One status mapping.** `apps.education.ale_levels` is the single, ALE-owned table: the status
    order, "known", the milestones, the parent-facing levels, the need weights, the difficulty
    ladder and target, and the tutor level. Every caller above reads it instead of keeping its own
-   copy. It is pure data with no imports, so any app may read it, and it is not behind the flag:
+   copy. It is the one vocabulary module (`nge.v0` §4.1 rule 5): importable from any layer because
+   it imports nothing from the project, only the standard library, which a test pins. It is not
+   behind the flag:
    it is shared constants, not ALE behaviour. Behaviour is unchanged: each caller's outputs were
    pinned by tests before the switch, and a test refuses a new copy of "known". Both selectors stay
    (D-AI-2); only where they read the table from changes. The React mirrors are outside it.

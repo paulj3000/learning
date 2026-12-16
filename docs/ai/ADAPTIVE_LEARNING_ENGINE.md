@@ -65,11 +65,17 @@ each other catalog objective the child has practised or a caller offers:
 has evidence from, in name order, where `known` counts the objectives there that are `PROFICIENT`
 or `MASTERED`.
 
+`curriculum`, `progression` and `realms` are information only (`nge.v0` §4.1 rule 5). No
+consumer, DAD included, may use `ready`, `inBand` or `realms` to lock, hide or refuse access:
+access stays with NV3 and NV4, and the Journey stays informational (#497).
+
 **One status mapping.** How a status is read ("known", the need weight, the difficulty target,
 the tutor level, the milestones and the parent-facing order) lives once, in
 `apps.education.ale_levels`. Mastery's review decay, the director, Question Studio, the AI tutor,
 the learning profile, scoring and ALE all read it (ADR-NNN, decision 6). `test_ale_levels.py`
-pins each caller's outputs and refuses a new copy of "known".
+pins each caller's outputs and refuses a new copy of "known". `ale_levels` is the vocabulary
+module of `nge.v0` §4.1 rule 5: any layer may import it because it imports only the standard
+library, and a test parses it to keep it that way.
 
 ### `recommend(child, request, *, now=None)`
 

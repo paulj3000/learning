@@ -264,3 +264,25 @@ def test_no_caller_keeps_its_own_copy_of_known():
         and literal.search(path.read_text())
     )
     assert copies == []
+
+
+def test_the_vocabulary_module_imports_nothing_from_the_project():
+    """`nge.v0` §4.1 rule 5: `ale_levels` is importable from any layer only because it imports
+    nothing from the project. Only the standard library (for example `types`, `__future__`)."""
+    import ast
+    import sys
+    from pathlib import Path
+
+    from apps.education import ale_levels
+
+    tree = ast.parse(Path(ale_levels.__file__).read_text())
+    imported = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            assert node.level == 0, "relative import"
+            imported.append(node.module or "")
+        elif isinstance(node, ast.Import):
+            imported.extend(alias.name for alias in node.names)
+    roots = {name.split(".")[0] for name in imported}
+    assert roots <= set(sys.stdlib_module_names) | {"__future__"}, roots
+    assert not any(name == "apps" or name.startswith("apps.") for name in imported)
