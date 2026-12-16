@@ -32,7 +32,7 @@ from apps.education.models import SkillProgress, SkillStatus
 
 from .taxonomy import Difficulty
 
-# The ladder and the status -> difficulty table are ALE's one mapping (`ale_levels`, ADR-NNN).
+# The ladder and the status -> difficulty table are ALE's one mapping (`ale_levels`, ADR-086).
 DIFFICULTY_RUNGS: tuple[str, ...] = tuple(Difficulty(d) for d in ale_levels.DIFFICULTY_RUNGS)
 
 TARGET_DIFFICULTY: dict[str, str] = {

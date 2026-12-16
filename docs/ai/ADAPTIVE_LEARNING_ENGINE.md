@@ -1,7 +1,7 @@
 # Adaptive Learning Engine (ALE), port `ale.v0`
 
 Status: **Proposed, implementation in progress** (NGE owner directive 2026-12-16, §5; owner LAI-09;
-ADR-NNN, number 086 reserved). This conforms to NGE contract v0 §5.1
+ADR-086). This conforms to NGE contract v0 §5.1
 ([next-generation-engines.md](../engineering/integration/next-generation-engines.md), draft #532,
 LAI-14). It sits behind `LAI_ALE_ENABLED`, which defaults to off. Nothing on the island calls it
 yet, and the production release does not depend on it (directive §16).
@@ -72,7 +72,7 @@ access stays with NV3 and NV4, and the Journey stays informational (#497).
 **One status mapping.** How a status is read ("known", the need weight, the difficulty target,
 the tutor level, the milestones and the parent-facing order) lives once, in
 `apps.education.ale_levels`. Mastery's review decay, the director, Question Studio, the AI tutor,
-the learning profile, scoring and ALE all read it (ADR-NNN, decision 6). `test_ale_levels.py`
+the learning profile, scoring and ALE all read it (ADR-086, decision 6). `test_ale_levels.py`
 pins each caller's outputs and refuses a new copy of "known". `ale_levels` is the vocabulary
 module of `nge.v0` §4.1 rule 5: any layer may import it because it imports only the standard
 library, and a test parses it to keep it that way.
@@ -109,6 +109,32 @@ preferred order. The result is the learner state plus
   Independent evidence, the only kind that raises mastery, can always be earned.
 - **`reasons`:** `NEEDS_PRACTICE`, `REPEATED_MISTAKE`, `KEEP_PRACTISING`, `VIA_MECHANIC`,
   `MECHANICS_UNRESOLVED` or `NO_CANDIDATE`.
+
+### Reading a `lai.mechanic-outcome` v0 record (contract §5.3)
+
+`ale.read_outcome(record, *, known=None)` reads one record as EML builds it after the server
+grades. It is read-only: it writes nothing and makes no database query, and the record carries no
+child data. Writing the evidence stays with the evidence services; ALE does not do it.
+
+- It refuses (`InvalidOutcome`, which names the field and never the value) anything that is not
+  exactly the v0 shape:
+  - the nine keys, and no others (a child id, answer, submission, config or text is refused);
+  - `contract` `lai.mechanic-outcome`, `version` 0;
+  - a `<family>:<kind>` id and a semver version;
+  - one of the step engine's four outcomes;
+  - skill codes in code form;
+  - `supportLevel` an integer from 0 to the step engine's hint ceiling (5);
+  - a server attempt id;
+  - a time with a zone.
+- It returns `{mechanicId, attemptRef, observedAt (UTC), evidence, unresolved}`. `evidence` has one
+  `{objective, result, supportLevel}` per skill code, with the outcome as the evidence result
+  (`correct` becomes `CORRECT`, and so on). With `known` (the catalog codes), a code outside the
+  catalog goes to `unresolved` instead and is never guessed.
+- `FakeAle.record_outcome(child, record)` feeds a record through the same reader, so DAD can drive
+  the fake with outcome records.
+- Vectors: `ale-v0.json` `outcomes`. The tests also run EML's `eml-v0.json` `outcomeRecord`
+  vectors once #530 is on the branch; locally against `4f8041f6` they all pass, as do records
+  built by EML's own `outcome_record`.
 
 ### Deterministic fallback
 

@@ -1,4 +1,4 @@
-"""The one mapping from a skill status to what each reader does with it (ALE, ADR-NNN).
+"""The one mapping from a skill status to what each reader does with it (ALE, ADR-086).
 
 ALE owns this table. Question Studio, the director, the AI tutor, the learning profile, scoring
 and ALE itself read it instead of keeping their own copies (there were five copies of "known"

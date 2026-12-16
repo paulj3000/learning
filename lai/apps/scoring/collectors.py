@@ -66,7 +66,7 @@ Collector = Callable[[object], Iterable[ScoringFact]]
 UNGRADED_PUZZLE_KINDS = {PuzzleKind.COLLECT_OBJECT, PuzzleKind.RETURN_TO_NPC}
 GRADED_PUZZLE_KINDS = set(PuzzleKind.values) - UNGRADED_PUZZLE_KINDS
 PICKUP_CHANGE_TYPE = "COLLECTIBLE_FOUND"
-MILESTONE_STATUSES = tuple(SkillStatus(s) for s in ale_levels.MILESTONES)  # ADR-NNN
+MILESTONE_STATUSES = tuple(SkillStatus(s) for s in ale_levels.MILESTONES)  # ADR-086
 DEFAULT_EXCLUDED_PREFIXES = ("playground", "dev-", "test-", "engine-playground")
 
 

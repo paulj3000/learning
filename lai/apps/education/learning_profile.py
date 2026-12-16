@@ -55,7 +55,7 @@ SETTLED_CONFIDENCE = 0.6
 SOURCE_EVIDENCE = "EVIDENCE"
 SOURCE_AGE_BAND = "AGE_BAND"
 
-_KNOWN = ale_levels.KNOWN  # ALE's one mapping (ADR-NNN)
+_KNOWN = ale_levels.KNOWN  # ALE's one mapping (ADR-086)
 
 
 def confidence(attempts: int, successes: int) -> float:

@@ -36,7 +36,7 @@ from apps.progression.services import world_change_keys
 from . import ale_levels, learning_profile, mastery
 from .models import SkillProgress, SkillStatus
 
-# ALE's one mapping (`ale_levels`, ADR-NNN); mirrored by `react/src/features/director/types.ts`
+# ALE's one mapping (`ale_levels`, ADR-086); mirrored by `react/src/features/director/types.ts`
 # SKILL_NEED_WEIGHT.
 SKILL_NEED_WEIGHT = ale_levels.NEED_WEIGHT
 # `react/src/features/director/select.ts`.

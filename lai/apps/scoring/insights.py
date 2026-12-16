@@ -44,7 +44,7 @@ DEFAULT_WINDOW_DAYS = 7
 SESSION_MINUTES_CAP = 120
 
 # Parent-facing order: the order the dashboard lists levels in.
-MASTERY_LEVELS = tuple(SkillStatus(s) for s in ale_levels.PARENT_LEVELS)  # ADR-NNN
+MASTERY_LEVELS = tuple(SkillStatus(s) for s in ale_levels.PARENT_LEVELS)  # ADR-086
 
 
 class InvalidWindow(ValueError):

@@ -93,7 +93,7 @@ def _recent_support(child, skill_id: str) -> str:
 
 
 def _level(status: str | None) -> str:
-    return ale_levels.tutor_level(status)  # ALE's one mapping (ADR-NNN)
+    return ale_levels.tutor_level(status)  # ALE's one mapping (ADR-086)
 
 
 def build_learner_context(child, skill_id: str, *, now: str | None = None) -> dict | None:

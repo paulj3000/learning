@@ -5403,12 +5403,13 @@ erase answers, mastery evidence and the child's stories.
 no row is deleted. It runs locally and in CI only; a deployed database needs an owner-approved
 window. Attempt counters are derived from the attempt's own actions, so no score is stored twice.
 
-## ADR-NNN: The Adaptive Learning Engine is one read-only, versioned port over the existing mastery records (`ale.v0`), behind a flag that defaults off
+## ADR-086: ALE service boundary (ale.v0) and the consolidation of skill-status mappings
 
 Status: Proposed
 
-**Placeholder.** Number 086 is reserved for this ADR (owner decision N2). It stays `ADR-NNN` on this
-branch until #534 merges the registry row on `main`; this branch never edits the registry table.
+The Adaptive Learning Engine is one read-only, versioned port over the existing mastery records
+(`ale.v0`), behind a flag that defaults off. Number 086 was reserved by the owner (N2) and its
+registry row merged through #534; this branch does not edit the registry table.
 
 **Context.** Owner directive 2026-12-16, §5, asks for a centralized Adaptive Learning Engine. On
 `f0b9f4a5` the mastery rules are authoritative and server-graded (`education.mastery`). But how a

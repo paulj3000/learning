@@ -351,7 +351,7 @@ TUTOR_STRATEGY_BY_HINT_LEVEL: tuple[str, ...] = (
     "EXPLAIN",
 )
 
-KNOWN_STATUSES = ale_levels.KNOWN  # ALE's one mapping (ADR-NNN)
+KNOWN_STATUSES = ale_levels.KNOWN  # ALE's one mapping (ADR-086)
 
 
 def get_skill(skill_id: str) -> Skill | None:
