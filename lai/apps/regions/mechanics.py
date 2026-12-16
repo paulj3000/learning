@@ -1,45 +1,46 @@
-"""The Educational Mechanics Library (EML) registry: one read-only view over the existing graders.
+"""The Educational Mechanics Library (EML), contract `eml.v0`: one registry over existing graders.
 
-NGE-00 (owner directive, 2026-12-16), behind `LAI_EML_ENABLED` (default off; nothing in the
-product calls this module yet, so the release does not depend on it). ADR-082 (Accepted) makes
-the `PuzzleRules` registry the library. This module adds the documented registration interface
-and describes, beside it, the adventure step kinds that already grade counting, matching and
-ordering in `apps.adventures.engine`. It adds no grader, model or content: each mechanic checks
-an answer by calling the grader that already exists, on the server (the engine never grades).
+NGE-00 (owner directive, 2026-12-16, section 7); contract v0 section 5.3
+(`docs/engineering/integration/next-generation-engines.md`, LAI-14); ADR-088 (reserved, LAI-11)
+extends ADR-082 (Accepted). Behind `LAI_EML_ENABLED`, off by default: nothing in the product calls
+this module yet, so the release does not depend on it.
 
-Design notes (docs/eml/mechanic-library.md):
+It adds no grader, model or content. Three existing server graders become registered mechanics:
 
-- A mechanic id is `<family>:<kind>`, for example `puzzle:SORT_ITEMS` or `step:matching`.
-  The kind is never renamed, so stored content ids and revisions stay valid.
-- `describe` is JSON-safe and never carries a grader, an answer or authored content.
-- `check_answer` returns a typed `MechanicOutcome`. It is not an event: the outcome event shape
-  waits for the NGE shared contract v0 and ADR-083 (Proposed), and this module emits nothing.
-- Every mechanic declares the `PANEL` commit, the accessible route with equal credit (ADR-076).
-  Jumping and other gameplay commits are optional extras, never the only route.
+| Family | Kinds | Grader |
+|---|---|---|
+| `puzzle` | `PuzzleKind` (`puzzles.RULES`) | `puzzles.grade` |
+| `step` | adventure step presentation kinds | `adventures.engine.validate_step_answer` |
+| `challenge` | chest math operations | `education.challenges.grade_answer` |
+
+The v0 functions are `registry`, `definition`, `register(definition, grader)` and `check_answer`;
+`outcome_record` builds the `lai.mechanic-outcome` v0 server record. `Registry` holds the state, so
+`mechanics_testing.FakeRegistry` is the same code without the flag or the global instance, and
+cannot drift from it. Docs: `docs/eml/mechanic-library.md`.
 """
 
+import datetime
+import re
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from django.conf import settings
 
 from apps.adventures import engine as step_engine
+from apps.education import challenges
 from apps.users.models import AgeBand
 
 from . import puzzles
 from .models import PuzzleKind
 
-#: The library's own version: a new mechanic or optional field is a minor bump.
-LIBRARY_VERSION = "0.1.0"
+CONTRACT = "eml.v0"
 FLAG = "LAI_EML_ENABLED"
+OUTCOME_CONTRACT, OUTCOME_VERSION = "lai.mechanic-outcome", 0
 
-FAMILY_PUZZLE = "puzzle"
-FAMILY_STEP = "step"
-FAMILIES = (FAMILY_PUZZLE, FAMILY_STEP)
+FAMILY_PUZZLE, FAMILY_STEP, FAMILY_CHALLENGE = "puzzle", "step", "challenge"
+FAMILIES = (FAMILY_PUZZLE, FAMILY_STEP, FAMILY_CHALLENGE)
 
-#: Outcomes, the same words the step engine uses. A puzzle grader is boolean, so it gives only
-#: `correct` or `incorrect`.
 CORRECT, INCORRECT, PARTIAL, NOT_APPLICABLE = (
     step_engine.CORRECT,
     step_engine.INCORRECT,
@@ -48,17 +49,41 @@ CORRECT, INCORRECT, PARTIAL, NOT_APPLICABLE = (
 )
 OUTCOMES = frozenset({CORRECT, INCORRECT, PARTIAL, NOT_APPLICABLE})
 
-#: Gameplay commits that need a jump, all through the shared Game Engine controller (ADR-063;
-#: `game/src/components/targetCommits.ts`, capability `gameplay.targets`): landing on a target,
-#: bouncing on it, or bumping it from below. Owner decision, 2026-12-16 (PR #529): jumping is
-#: optional, with a declared non-jump equivalent, and never blocks an educational objective.
+#: The panel buttons: the route every mechanic has, for equal credit (ADR-076).
+PANEL = puzzles.PANEL
+#: Gameplay commits that need a jump, all from the shared Game Engine controller (ADR-063;
+#: `game/src/components/targetCommits.ts`, capability `gameplay.targets`). Owner decision,
+#: 2026-12-16 (PR #529): jumping is optional, with a declared non-jump equivalent, and never
+#: blocks an educational objective.
 JUMP_COMMITS = frozenset({"LAND", "BOUNCE", "BUMP"})
-#: The non-jump equivalent every jump commit declares: the panel buttons, for equal credit.
-NON_JUMP_EQUIVALENT = puzzles.PANEL
+#: Highest support (hint) level an outcome reports: the step engine's ceiling.
+MAX_SUPPORT_LEVEL = step_engine.MAX_HINT_LEVEL
 
-#: Learning families a mechanic serves (what the child practises), for selection by the
-#: director and the adaptive engine. Deliberately small; grows with the library.
-SKILL_FAMILIES = frozenset({"counting", "matching", "sorting", "ordering"})
+_SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+_SKILL_CODE = re.compile(r"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$")
+_ID = re.compile(r"^(?P<family>[a-z]+):(?P<kind>[A-Za-z0-9_-]+)$")
+_ATTEMPT_REF = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+#: The §7 fields of a definition, in the directive's order, as `as_dict` names them.
+DEFINITION_FIELDS = (
+    "mechanicId",
+    "mechanicVersion",
+    "ageBands",
+    "subject",
+    "objective",
+    "skillCodes",
+    "difficultyLevels",
+    "configSchema",
+    "requiredAssets",
+    "requiredInteractions",
+    "completion",
+    "scoring",
+    "hints",
+    "accessibility",
+    "outcomeReporting",
+)
+
+Grader = Callable[[dict, object], str]
 
 
 class MechanicsDisabled(RuntimeError):
@@ -66,15 +91,109 @@ class MechanicsDisabled(RuntimeError):
 
 
 class UnknownMechanic(LookupError):
-    pass
+    """The typed not-found error of `definition` and `check_answer`."""
 
 
 class RegistrationError(ValueError):
-    """A mechanic definition breaks a library rule (see `register`)."""
+    """`register` refused a duplicate id or an invalid definition."""
 
 
 class InvalidAnswer(ValueError):
-    """The submission does not fit the mechanic's shape: refused, never graded as wrong."""
+    """The submission does not fit the mechanic: refused, never graded as wrong."""
+
+
+@dataclass(frozen=True)
+class Interaction:
+    """One way a child can commit an answer. A jump route is optional and names its non-jump
+    equivalent; every route earns equal credit."""
+
+    commit: str
+    jump: bool = False
+    non_jump_equivalent: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "commit": self.commit,
+            "jump": self.jump,
+            "optional": self.jump,
+            "nonJumpEquivalent": self.non_jump_equivalent,
+            "equalCredit": True,
+        }
+
+
+def interactions_for(commits: Iterable[str]) -> tuple[Interaction, ...]:
+    """Declared interactions for commit methods: a jump commit gets `PANEL` as its equivalent."""
+    return tuple(
+        Interaction(c, True, PANEL) if c in JUMP_COMMITS else Interaction(c)
+        for c in sorted(commits)
+    )
+
+
+@dataclass(frozen=True)
+class MechanicDefinition:
+    """The standard definition (directive section 7, contract v0 section 5.3). JSON-safe through
+    `as_dict`; it never carries a grader, an answer or authored content."""
+
+    mechanic_id: str
+    mechanic_version: str
+    age_bands: tuple[str, ...]
+    subject: str
+    objective: str
+    skill_codes: tuple[str, ...]
+    difficulty_levels: dict[str, Any]
+    config_schema: dict[str, Any]
+    required_assets: dict[str, Any]
+    required_interactions: tuple[Interaction, ...]
+    completion: str
+    scoring: str
+    hints: str
+    outcomes: tuple[str, ...] = (CORRECT, INCORRECT)
+    engine_capabilities: tuple[str, ...] = ()
+    #: Config paths that hold the answer: a client view of the config must withhold them.
+    secret_fields: tuple[str, ...] = ()
+
+    @property
+    def family(self) -> str:
+        return self.mechanic_id.split(":", 1)[0]
+
+    @property
+    def kind(self) -> str:
+        return self.mechanic_id.split(":", 1)[1]
+
+    def as_dict(self) -> dict[str, Any]:
+        interactions = [i.as_dict() for i in self.required_interactions]
+        return {
+            "mechanicId": self.mechanic_id,
+            "mechanicVersion": self.mechanic_version,
+            "ageBands": list(self.age_bands),
+            "subject": self.subject,
+            "objective": self.objective,
+            "skillCodes": list(self.skill_codes),
+            "difficultyLevels": dict(self.difficulty_levels),
+            "configSchema": {**self.config_schema, "secretFields": list(self.secret_fields)},
+            "requiredAssets": dict(self.required_assets),
+            "requiredInteractions": {
+                "routes": interactions,
+                "required": [i["commit"] for i in interactions if not i["optional"]],
+                "jumpSupported": any(i["jump"] for i in interactions),
+                # Gameplay runs in the shared Game Engine only; the library has no physics.
+                "engine": "game engine shared controller (ADR-063)",
+                "engineCapabilities": list(self.engine_capabilities),
+            },
+            "completion": self.completion,
+            "scoring": self.scoring,
+            "hints": self.hints,
+            "accessibility": {
+                "equalCreditRoute": PANEL,
+                "timeLimit": None,
+                "motorSkillDecidesMastery": False,
+            },
+            "outcomeReporting": {
+                "contract": OUTCOME_CONTRACT,
+                "version": OUTCOME_VERSION,
+                "outcomes": list(self.outcomes),
+            },
+        }
 
 
 @dataclass(frozen=True)
@@ -89,221 +208,148 @@ class MechanicOutcome:
         return self.outcome == CORRECT
 
 
-@dataclass(frozen=True)
-class Mechanic:
-    """One registered mechanic. `check` is the server-side grader; it is never exported."""
+def definition_problems(d: MechanicDefinition) -> list[str]:
+    """Why `d` is not a valid definition; empty when it is."""
+    match = _ID.match(d.mechanic_id)
+    if not match or match["family"] not in FAMILIES:
+        return [f"mechanicId {d.mechanic_id!r} is not '<family>:<kind>' with a known family"]
+    problems = []
+    family, kind = match["family"], match["kind"]
+    if family == FAMILY_PUZZLE and kind not in puzzles.RULES:
+        problems.append(f"{kind} has no PuzzleRules entry")
+    if family == FAMILY_STEP and kind not in STEP_KINDS:
+        problems.append(f"the step engine does not grade {kind!r}")
+    if family == FAMILY_CHALLENGE and kind not in challenges.Operation.__members__:
+        problems.append(f"{kind} is not a challenge operation")
+    if not _SEMVER.match(d.mechanic_version):
+        problems.append("mechanicVersion must be MAJOR.MINOR.PATCH")
+    if not d.age_bands or not set(d.age_bands) <= set(AgeBand.values):
+        problems.append("ageBands must be known age bands")
+    if d.subject not in puzzles.SUBJECTS:
+        problems.append(f"subject must be one of {sorted(puzzles.SUBJECTS)}")
+    if not d.objective.strip():
+        problems.append("objective is empty")
+    if not d.skill_codes or not all(_SKILL_CODE.match(c) for c in d.skill_codes):
+        problems.append("skillCodes must be one or more curriculum codes")
+    commits = {i.commit for i in d.required_interactions}
+    panel_ok = any(i.commit == PANEL and not i.jump for i in d.required_interactions)
+    if not panel_ok:
+        problems.append("requiredInteractions must include the non-jump PANEL route (ADR-076)")
+    for i in d.required_interactions:
+        equivalent = i.non_jump_equivalent
+        if i.jump and (equivalent not in commits or equivalent in JUMP_COMMITS):
+            problems.append(f"jump route {i.commit} must name a declared non-jump equivalent")
+    if not d.outcomes or not set(d.outcomes) <= OUTCOMES:
+        problems.append("outcomes must be library outcomes")
+    if not (d.completion.strip() and d.scoring.strip() and d.hints.strip()):
+        problems.append("completion, scoring and hints must be described")
+    return problems
 
-    family: str
-    kind: str
-    title: str
-    skill_families: frozenset[str]
-    check: Callable[[dict, object], str]
-    descriptor: Callable[[], dict[str, Any]]
-    #: Directive section 7 fields the existing descriptors do not hold (see `definition`).
-    subject: str
-    objective: str
-    version: str = "1.0.0"
-    commit_methods: frozenset[str] = field(default_factory=lambda: frozenset({puzzles.PANEL}))
 
-    @property
-    def mechanic_id(self) -> str:
-        return f"{self.family}:{self.kind}"
+class Registry:
+    """The registry state and the v0 functions. The module's instance is flag-gated."""
+
+    def __init__(self) -> None:
+        self._entries: dict[str, tuple[MechanicDefinition, Grader]] = {}
+
+    def _check_enabled(self) -> None:
+        return None
+
+    def register(self, definition: MechanicDefinition, grader: Grader) -> MechanicDefinition:
+        """The registration interface (§7). A new mechanic is a grader in its own module plus
+        one call; no engine, movement, collision, NPC, scoring or asset code changes. Refuses a
+        duplicate id (a kind is registered once and never replaced) or an invalid definition."""
+        if definition.mechanic_id in self._entries:
+            raise RegistrationError(f"{definition.mechanic_id} is already registered.")
+        problems = definition_problems(definition)
+        if problems:
+            raise RegistrationError(f"{definition.mechanic_id}: " + "; ".join(problems))
+        if not callable(grader):
+            raise RegistrationError(f"{definition.mechanic_id}: the grader is not callable")
+        self._entries[definition.mechanic_id] = (definition, grader)
+        return definition
+
+    def registry(self) -> list[MechanicDefinition]:
+        self._check_enabled()
+        return [self._entries[mid][0] for mid in sorted(self._entries)]
+
+    def definition(self, mechanic_id: str) -> MechanicDefinition:
+        self._check_enabled()
+        try:
+            return self._entries[mechanic_id][0]
+        except KeyError:
+            raise UnknownMechanic(mechanic_id) from None
+
+    def check_answer(self, mechanic_id: str, config: dict, submission: object) -> MechanicOutcome:
+        """Grade one answer on the server with the mechanic's existing grader. `config` is the
+        authored, validated configuration: a puzzle band's parameters, a step record, or a
+        served chest challenge (`challenge_config`)."""
+        self._check_enabled()
+        if mechanic_id not in self._entries:
+            raise UnknownMechanic(mechanic_id)
+        definition, grader = self._entries[mechanic_id]
+        outcome = grader(config, submission)
+        if outcome not in definition.outcomes:  # a grader contract break, never a child's mistake
+            raise RuntimeError(f"{mechanic_id} returned {outcome!r}.")
+        return MechanicOutcome(mechanic_id, outcome)
 
 
-_REGISTRY: dict[str, Mechanic] = {}
+class _FlaggedRegistry(Registry):
+    def _check_enabled(self) -> None:
+        if not enabled():
+            raise MechanicsDisabled(f"{FLAG} is off.")
 
 
 def enabled() -> bool:
     return bool(getattr(settings, FLAG, False))
 
 
-def _require_enabled() -> None:
-    if not enabled():
-        raise MechanicsDisabled(f"{FLAG} is off.")
-
-
-def register(mechanic: Mechanic) -> Mechanic:
-    """Add a mechanic to the library. Refuses, with `RegistrationError`:
-
-    - an unknown family, or a duplicate id (a kind is registered once and never replaced);
-    - a puzzle kind with no `PuzzleRules` entry, or a step kind the step engine does not grade;
-    - a mechanic without the `PANEL` commit (the accessible route, ADR-076);
-    - a skill family outside `SKILL_FAMILIES`, or none.
-
-    Registration happens at import time, in this module. A new mechanic is a new grader in its
-    own module first (`puzzles.RULES` or the step engine) and then one `register` call here.
-    """
-    if mechanic.family not in FAMILIES:
-        raise RegistrationError(f"Unknown family {mechanic.family!r}.")
-    if mechanic.mechanic_id in _REGISTRY:
-        raise RegistrationError(f"{mechanic.mechanic_id} is already registered.")
-    if mechanic.family == FAMILY_PUZZLE and mechanic.kind not in puzzles.RULES:
-        raise RegistrationError(f"{mechanic.kind} has no PuzzleRules entry.")
-    if mechanic.family == FAMILY_STEP and mechanic.kind not in STEP_KINDS:
-        raise RegistrationError(f"The step engine does not grade {mechanic.kind!r}.")
-    if puzzles.PANEL not in mechanic.commit_methods:
-        raise RegistrationError(f"{mechanic.mechanic_id} has no PANEL commit (ADR-076).")
-    if not mechanic.skill_families or not mechanic.skill_families <= SKILL_FAMILIES:
-        raise RegistrationError(f"{mechanic.mechanic_id} has unknown or no skill families.")
-    if mechanic.subject not in puzzles.SUBJECTS or not mechanic.objective.strip():
-        raise RegistrationError(f"{mechanic.mechanic_id} needs a known subject and an objective.")
-    _REGISTRY[mechanic.mechanic_id] = mechanic
-    return mechanic
-
-
-def mechanic_ids() -> list[str]:
-    _require_enabled()
-    return sorted(_REGISTRY)
-
-
-def get(mechanic_id: str) -> Mechanic:
-    _require_enabled()
-    try:
-        return _REGISTRY[mechanic_id]
-    except KeyError:
-        raise UnknownMechanic(mechanic_id) from None
-
-
-def describe(mechanic_id: str) -> dict[str, Any]:
-    """The family's own descriptor, plus `definition`: the directive's standard definition."""
-    mechanic = get(mechanic_id)
-    descriptor = mechanic.descriptor()
+def outcome_record(
+    outcome: MechanicOutcome,
+    *,
+    mechanic_version: str,
+    skill_codes: Iterable[str],
+    support_level: int,
+    attempt_ref: str,
+    occurred_at: datetime.datetime,
+) -> dict[str, Any]:
+    """The `lai.mechanic-outcome` v0 server record, built by the play orchestrator after the
+    server grades and handed in process to ALE. No child id (the attempt is child-scoped), no
+    answer and no free text: `attempt_ref` is the server's attempt id, and `skill_codes` the
+    configured content's curriculum codes."""
+    codes = list(skill_codes)
+    if outcome.outcome not in OUTCOMES:
+        raise ValueError("unknown outcome")
+    if not _SEMVER.match(mechanic_version):
+        raise ValueError("mechanicVersion must be MAJOR.MINOR.PATCH")
+    if not all(isinstance(c, str) and _SKILL_CODE.match(c) for c in codes):
+        raise ValueError("skillCodes must be curriculum codes")
+    if isinstance(support_level, bool) or not isinstance(support_level, int):
+        raise ValueError("supportLevel must be an integer")
+    if not 0 <= support_level <= MAX_SUPPORT_LEVEL:
+        raise ValueError(f"supportLevel must be 0 to {MAX_SUPPORT_LEVEL}")
+    if not isinstance(attempt_ref, str) or not _ATTEMPT_REF.match(attempt_ref):
+        raise ValueError("attemptRef must be a server attempt id")
+    if occurred_at.tzinfo is None:
+        raise ValueError("occurredAt must be timezone-aware")
+    when = occurred_at.astimezone(datetime.UTC).replace(microsecond=0)
     return {
-        "mechanicId": mechanic.mechanic_id,
-        "libraryVersion": LIBRARY_VERSION,
-        "family": mechanic.family,
-        "title": mechanic.title,
-        "skillFamilies": sorted(mechanic.skill_families),
-        **descriptor,
-        "definition": _definition(mechanic, descriptor),
+        "contract": OUTCOME_CONTRACT,
+        "version": OUTCOME_VERSION,
+        "mechanicId": outcome.mechanic_id,
+        "mechanicVersion": mechanic_version,
+        "outcome": outcome.outcome,
+        "skillCodes": codes,
+        "supportLevel": support_level,
+        "attemptRef": attempt_ref,
+        "occurredAt": when.isoformat().replace("+00:00", "Z"),
     }
 
 
-#: The standard definition (directive section 7): the fifteen fields, in the directive's order.
-DEFINITION_FIELDS = (
-    "id",
-    "version",
-    "ageRanges",
-    "subject",
-    "objective",
-    "requiredSkills",
-    "difficultyLevels",
-    "parameters",
-    "requiredAssets",
-    "requiredInteractions",
-    "completionConditions",
-    "scoringIntegration",
-    "hintSupport",
-    "accessibility",
-    "outcomeReporting",
-)
-
-_FAMILY_DEFINITION: dict[str, dict[str, Any]] = {
-    FAMILY_PUZZLE: {
-        # One AreaPuzzle revision holds parameters per age band: the band sets the difficulty.
-        "difficulty": "band parameters (AreaPuzzle revision body, one per age band)",
-        "completion": "the server grader marks the submission correct (PuzzleAttempt solved)",
-        "scoring": "PuzzleAttempt, then SkillEvidence when evidence is 'skill', then the "
-        "scoring collector PUZZLE_SOLVED (apps.scoring.collectors)",
-        "hints": "band 'hints' (0 to 4), shown on request and offered after hintAfterAttempts",
-    },
-    FAMILY_STEP: {
-        "difficulty": "the adventure's age band (one authored adventure per band)",
-        "completion": "the step is answered correct, or guided completion at the highest hint "
-        "level (apps.adventures.engine.decide_submission)",
-        "scoring": "AdventureAction, then the scoring collector ANSWER_CORRECT "
-        "(apps.scoring.collectors)",
-        "hints": "step 'hintPolicy', hint levels 0 to 5 (apps.adventures.engine)",
-    },
-}
+# --- graders: thin wrappers over the existing ones -----------------------------------------------
 
 
-def _interactions(descriptor: dict[str, Any]) -> dict[str, Any]:
-    """Every route a child can use, so a non-jump route can be selected (owner, 2026-12-16)."""
-    commits = descriptor["commitMethods"]
-    routes = [
-        {
-            "commit": commit,
-            "jump": commit in JUMP_COMMITS,
-            "optional": commit in JUMP_COMMITS,
-            "nonJumpEquivalent": NON_JUMP_EQUIVALENT if commit in JUMP_COMMITS else None,
-            "equalCredit": True,
-        }
-        for commit in commits
-    ]
-    return {
-        "routes": routes,
-        "required": [r["commit"] for r in routes if not r["optional"]],
-        "jumpSupported": any(r["jump"] for r in routes),
-        # Gameplay runs in the shared Game Engine only; the library has no physics of its own.
-        "engine": "game engine shared controller (ADR-063)",
-        "engineCapabilities": descriptor.get("engineCapabilities", []),
-    }
-
-
-def _definition(mechanic: Mechanic, descriptor: dict[str, Any]) -> dict[str, Any]:
-    family = _FAMILY_DEFINITION[mechanic.family]
-    definition = {
-        "id": mechanic.mechanic_id,
-        "version": mechanic.version,
-        "ageRanges": descriptor["ageBands"],
-        "subject": mechanic.subject,
-        "objective": mechanic.objective,
-        "requiredSkills": sorted(mechanic.skill_families),
-        "difficultyLevels": {"by": family["difficulty"], "levels": descriptor["ageBands"]},
-        "parameters": {
-            "submissionSchema": descriptor["submissionSchema"],
-            "entitySlots": descriptor.get("entitySlots", []),
-            "variants": descriptor.get("variants", False),
-            # The declarative per-kind config schema is EML-03 (draft #343), not merged.
-            "configSchema": None,
-        },
-        "requiredAssets": descriptor.get("assetSlots", {}),
-        "requiredInteractions": _interactions(descriptor),
-        "completionConditions": family["completion"],
-        "scoringIntegration": family["scoring"],
-        "hintSupport": family["hints"],
-        "accessibility": {
-            # Every mechanic can be finished with the large panel buttons, for equal credit; a
-            # gameplay commit (jumping included) is an extra route, never the only one.
-            "equalCreditRoute": puzzles.PANEL,
-            "timeLimit": None,
-            "motorSkillDecidesMastery": False,
-        },
-        "outcomeReporting": {
-            "outcomes": descriptor.get("outcomes", [CORRECT, INCORRECT]),
-            "carries": ["mechanicId", "outcome"],
-            # The outcome event waits for the NGE shared contract v0 and ADR-083 (Proposed).
-            "event": None,
-        },
-    }
-    if tuple(definition) != DEFINITION_FIELDS:  # a library bug, caught by the tests
-        raise RuntimeError("The mechanic definition does not match DEFINITION_FIELDS.")
-    return definition
-
-
-def describe_all(skill_family: str | None = None) -> list[dict[str, Any]]:
-    return [
-        describe(mid)
-        for mid in mechanic_ids()
-        if skill_family is None or skill_family in _REGISTRY[mid].skill_families
-    ]
-
-
-def check_answer(mechanic_id: str, config: dict, submission: object) -> MechanicOutcome:
-    """Grade one answer on the server with the mechanic's existing grader. `config` is the
-    authored, validated configuration (a puzzle band's parameters, or a step record)."""
-    mechanic = get(mechanic_id)
-    outcome = mechanic.check(config, submission)
-    if outcome not in OUTCOMES:  # a grader contract break, never a child's mistake
-        raise RuntimeError(f"{mechanic_id} returned {outcome!r}.")
-    return MechanicOutcome(mechanic_id, outcome)
-
-
-# --- puzzle family: `PuzzleRules` kinds -----------------------------------------------------------
-
-
-def _puzzle_check(kind: str) -> Callable[[dict, object], str]:
+def puzzle_grader(kind: str) -> Grader:
     def check(params: dict, submission: object) -> str:
         try:
             return CORRECT if puzzles.grade(kind, params, submission) else INCORRECT
@@ -313,57 +359,7 @@ def _puzzle_check(kind: str) -> Callable[[dict, object], str]:
     return check
 
 
-def _puzzle(kind: str, title: str, skills: Iterable[str], subject: str, objective: str) -> Mechanic:
-    """A `PuzzleRules` kind; its descriptor is EML-02's, unchanged."""
-    return Mechanic(
-        FAMILY_PUZZLE,
-        str(kind),
-        title,
-        frozenset(skills),
-        _puzzle_check(kind),
-        lambda: puzzles.describe(kind),
-        subject,
-        objective,
-        commit_methods=frozenset(puzzles.RULES[kind].commit_methods),
-    )
-
-
-# --- step family: `apps.adventures.engine` presentation kinds ------------------------------------
-
-#: Step presentation kinds the engine grades, with the answer shape `is_step_answer` accepts and
-#: the step fields that hold the answer (withheld from any client view of the step).
-STEP_KINDS: dict[str, dict[str, Any]] = {
-    "number-input": {
-        "submissionSchema": {
-            "type": "object",
-            "properties": {"kind": {"const": "number-input"}, "value": {"type": "number"}},
-            "required": ["kind", "value"],
-        },
-        "secretFields": ["presentation.correctValue"],
-        "outcomes": [CORRECT, INCORRECT],
-    },
-    "ordering": {
-        "submissionSchema": {
-            "type": "object",
-            "properties": {"kind": {"const": "ordering"}, "order": {"type": "array"}},
-            "required": ["kind", "order"],
-        },
-        "secretFields": ["presentation.correctOrder"],
-        "outcomes": [CORRECT, INCORRECT],
-    },
-    "matching": {
-        "submissionSchema": {
-            "type": "object",
-            "properties": {"kind": {"const": "matching"}, "pairs": {"type": "array"}},
-            "required": ["kind", "pairs"],
-        },
-        "secretFields": ["presentation.pairs"],
-        "outcomes": [CORRECT, PARTIAL, INCORRECT],
-    },
-}
-
-
-def _step_check(kind: str) -> Callable[[dict, object], str]:
+def step_grader(kind: str) -> Grader:
     def check(step: dict, submission: object) -> str:
         presentation = step.get("presentation") if isinstance(step, dict) else None
         if not isinstance(presentation, dict) or presentation.get("kind") != kind:
@@ -378,70 +374,247 @@ def _step_check(kind: str) -> Callable[[dict, object], str]:
     return check
 
 
-def _step_descriptor(kind: str) -> dict[str, Any]:
-    spec = STEP_KINDS[kind]
+def challenge_config(challenge: challenges.MathChallenge) -> dict[str, Any]:
+    """A served chest challenge as a config (server only: it holds the answer)."""
     return {
-        "kind": kind,
-        "submissionSchema": dict(spec["submissionSchema"]),
-        "grading": "server",
-        "outcomes": list(spec["outcomes"]),
-        "hints": "step.hintPolicy",
-        "commitMethods": [puzzles.PANEL],
-        "secretFields": list(spec["secretFields"]),
-        "ageBands": sorted(AgeBand.values),
+        "skillId": challenge.skill_id,
+        "operation": str(challenge.operation),
+        "operands": list(challenge.operands),
+        "answer": challenge.answer,
+        "responseMode": str(challenge.response_mode),
+        "choices": list(challenge.choices),
     }
 
 
-def _step(kind: str, title: str, skills: Iterable[str], subject: str, objective: str) -> Mechanic:
-    return Mechanic(
-        FAMILY_STEP,
-        kind,
-        title,
-        frozenset(skills),
-        _step_check(kind),
-        lambda: _step_descriptor(kind),
-        subject,
-        objective,
+def challenge_grader(operation: str) -> Grader:
+    def check(config: dict, submission: object) -> str:
+        if not isinstance(config, dict) or config.get("operation") != operation:
+            raise InvalidAnswer(f"The challenge is not a {operation} challenge.")
+        try:
+            challenge = challenges.MathChallenge(
+                skill_id=str(config["skillId"]),
+                operation=challenges.Operation(config["operation"]),
+                operands=tuple(config["operands"]),
+                answer=config["answer"],
+                response_mode=challenges.ResponseMode(config["responseMode"]),
+                choices=tuple(config.get("choices", ())),
+            )
+        except (KeyError, TypeError, ValueError) as error:
+            raise InvalidAnswer(f"The {operation} challenge cannot be checked.") from error
+        try:
+            return str(challenges.grade_answer(challenge, submission))
+        except challenges.InvalidAnswer as error:
+            raise InvalidAnswer(str(error)) from None
+
+    return check
+
+
+# --- the initial library: mechanics that already ship -------------------------------------------
+
+ALL_BANDS = tuple(sorted(AgeBand.values))
+
+#: Step presentation kinds the engine grades: answer shape, answer fields, possible outcomes.
+STEP_KINDS: dict[str, dict[str, Any]] = {
+    "number-input": {
+        "submission": {"kind": "number-input", "value": "number"},
+        "secret": ("presentation.correctValue",),
+        "outcomes": (CORRECT, INCORRECT),
+    },
+    "ordering": {
+        "submission": {"kind": "ordering", "order": "array"},
+        "secret": ("presentation.correctOrder",),
+        "outcomes": (CORRECT, INCORRECT),
+    },
+    "matching": {
+        "submission": {"kind": "matching", "pairs": "array"},
+        "secret": ("presentation.pairs",),
+        "outcomes": (CORRECT, PARTIAL, INCORRECT),
+    },
+}
+
+_PUZZLE_TEXT = {
+    "difficulty": "band parameters (AreaPuzzle revision body, one per age band)",
+    "completion": "the server grader marks the submission correct (PuzzleAttempt solved)",
+    "scoring": "PuzzleAttempt, then SkillEvidence when evidence is 'skill', then the scoring "
+    "collector PUZZLE_SOLVED (apps.scoring.collectors)",
+    "hints": "band 'hints' (0 to 4), shown on request and offered after hintAfterAttempts",
+}
+_STEP_TEXT = {
+    "difficulty": "the adventure's age band (one authored adventure per band)",
+    "completion": "the step is answered correct, or guided completion at the highest hint "
+    "level (apps.adventures.engine.decide_submission)",
+    "scoring": "AdventureAction, then the scoring collector ANSWER_CORRECT "
+    "(apps.scoring.collectors)",
+    "hints": "step 'hintPolicy', hint levels 0 to 5 (apps.adventures.engine)",
+}
+_CHALLENGE_TEXT = {
+    "difficulty": "BAND_LIMITS and the admin-set value range (apps.education.challenges)",
+    "completion": "the chest challenge is answered correct (protected claim)",
+    "scoring": "the chest challenge attempt, then the scoring collector LEARNING_CHALLENGE "
+    "(apps.scoring.collectors)",
+    "hints": "none in the grader; the chest offers its authored support",
+}
+
+
+def puzzle_definition(
+    kind: str, subject: str, objective: str, skills: Iterable[str]
+) -> MechanicDefinition:
+    eml02 = puzzles.describe(kind)
+    return MechanicDefinition(
+        mechanic_id=f"{FAMILY_PUZZLE}:{kind}",
+        mechanic_version="1.0.0",
+        age_bands=tuple(eml02["ageBands"]),
+        subject=subject,
+        objective=objective,
+        skill_codes=tuple(skills),
+        difficulty_levels={"by": _PUZZLE_TEXT["difficulty"], "levels": eml02["ageBands"]},
+        config_schema={
+            "descriptorVersion": eml02["descriptorVersion"],
+            "configSchemaVersion": eml02["configSchemaVersion"],
+            "submissionSchema": eml02["submissionSchema"],
+            "entitySlots": eml02["entitySlots"],
+            "variants": eml02["variants"],
+            "presentations": eml02["presentations"],
+            # The declarative per-kind band schema is EML-03 (draft #343), not merged.
+            "bandSchema": None,
+        },
+        required_assets=eml02["assetSlots"],
+        required_interactions=interactions_for(eml02["commitMethods"]),
+        completion=_PUZZLE_TEXT["completion"],
+        scoring=_PUZZLE_TEXT["scoring"],
+        hints=_PUZZLE_TEXT["hints"],
+        engine_capabilities=tuple(eml02["engineCapabilities"]),
+        secret_fields=tuple(eml02["secretFields"]),
     )
 
 
-# --- the initial library (small on purpose: mechanics that already ship) --------------------------
+def step_definition(
+    kind: str, subject: str, objective: str, skills: Iterable[str]
+) -> MechanicDefinition:
+    spec = STEP_KINDS[kind]
+    return MechanicDefinition(
+        mechanic_id=f"{FAMILY_STEP}:{kind}",
+        mechanic_version="1.0.0",
+        age_bands=ALL_BANDS,
+        subject=subject,
+        objective=objective,
+        skill_codes=tuple(skills),
+        difficulty_levels={"by": _STEP_TEXT["difficulty"], "levels": list(ALL_BANDS)},
+        config_schema={"step": "adventure step record", "submission": dict(spec["submission"])},
+        required_assets={},
+        required_interactions=interactions_for({PANEL}),
+        completion=_STEP_TEXT["completion"],
+        scoring=_STEP_TEXT["scoring"],
+        hints=_STEP_TEXT["hints"],
+        outcomes=spec["outcomes"],
+        secret_fields=spec["secret"],
+    )
 
-for _mechanic in (
-    _step(
-        "number-input",
-        "Count and enter a number",
-        {"counting"},
-        "MATHEMATICS",
-        "Count a set of objects and give how many there are.",
-    ),
-    _step(
-        "matching",
-        "Match each pair",
-        {"matching"},
-        "LOGIC",
-        "Pair each thing with the one that belongs with it.",
-    ),
-    _step(
-        "ordering",
-        "Put things in order",
-        {"ordering"},
-        "LOGIC",
-        "Arrange things in the right sequence.",
-    ),
-    _puzzle(
-        PuzzleKind.ORDER_SEQUENCE,
-        "Put in order (puzzle)",
-        {"ordering"},
-        "LOGIC",
-        "Arrange things in the right sequence.",
-    ),
-    _puzzle(
-        PuzzleKind.SORT_ITEMS,
-        "Sort items into groups",
-        {"sorting"},
-        "LOGIC",
-        "Classify objects by a shared property and place each in its group.",
-    ),
-):
-    register(_mechanic)
+
+def challenge_definition(operation: str, objective: str, skill: str) -> MechanicDefinition:
+    rule = challenges.SKILL_RULES[skill]
+    if str(rule.operation) != operation:
+        raise RegistrationError(f"{skill} is not a {operation} skill")
+    bands = tuple(sorted(rule.age_bands))
+    return MechanicDefinition(
+        mechanic_id=f"{FAMILY_CHALLENGE}:{operation}",
+        mechanic_version="1.0.0",
+        age_bands=bands,
+        subject="MATHEMATICS",
+        objective=objective,
+        skill_codes=(skill,),
+        difficulty_levels={"by": _CHALLENGE_TEXT["difficulty"], "levels": list(bands)},
+        config_schema={
+            "challenge": ["skillId", "operation", "operands", "answer", "responseMode", "choices"],
+            "submission": "integer",
+        },
+        required_assets={},
+        required_interactions=interactions_for({PANEL}),
+        completion=_CHALLENGE_TEXT["completion"],
+        scoring=_CHALLENGE_TEXT["scoring"],
+        hints=_CHALLENGE_TEXT["hints"],
+        secret_fields=("answer",),
+    )
+
+
+def build_initial(registry: Registry) -> Registry:
+    """Register the initial library: counting, addition and subtraction, matching, ordering and
+    sorting, all graded today. Shared by the module registry and `FakeRegistry`."""
+    sequence = "Arrange things in the right sequence."
+    entries = [
+        (
+            step_definition(
+                "number-input",
+                "MATHEMATICS",
+                "Count a set of objects and give how many there are.",
+                ["counting-sets"],
+            ),
+            step_grader("number-input"),
+        ),
+        (
+            step_definition(
+                "matching",
+                "LOGIC",
+                "Pair each thing with the one that belongs with it.",
+                ["classification"],
+            ),
+            step_grader("matching"),
+        ),
+        (
+            step_definition("ordering", "LOGIC", sequence, ["sequencing"]),
+            step_grader("ordering"),
+        ),
+        (
+            puzzle_definition(PuzzleKind.ORDER_SEQUENCE, "LOGIC", sequence, ["sequencing"]),
+            puzzle_grader(PuzzleKind.ORDER_SEQUENCE),
+        ),
+        (
+            puzzle_definition(
+                PuzzleKind.SORT_ITEMS,
+                "LOGIC",
+                "Classify objects by a shared property and place each in its group.",
+                ["classification"],
+            ),
+            puzzle_grader(PuzzleKind.SORT_ITEMS),
+        ),
+        (
+            challenge_definition("COUNT", "Count the objects in a group.", "counting-sets"),
+            challenge_grader("COUNT"),
+        ),
+        (
+            challenge_definition("ADD", "Add two small numbers.", "addition-within-ten"),
+            challenge_grader("ADD"),
+        ),
+        (
+            challenge_definition(
+                "SUBTRACT", "Take a small number away from another.", "subtraction-within-ten"
+            ),
+            challenge_grader("SUBTRACT"),
+        ),
+    ]
+    for entry_definition, grader in entries:
+        registry.register(entry_definition, grader)
+    return registry
+
+
+_REGISTRY = build_initial(_FlaggedRegistry())
+
+
+# --- the v0 functions over the module registry ---------------------------------------------------
+
+
+def registry() -> list[MechanicDefinition]:
+    return _REGISTRY.registry()
+
+
+def definition(mechanic_id: str) -> MechanicDefinition:
+    return _REGISTRY.definition(mechanic_id)
+
+
+def register(definition: MechanicDefinition, grader: Grader) -> MechanicDefinition:
+    """Registration needs no flag: it happens at import time, before settings are read."""
+    return _REGISTRY.register(definition, grader)
+
+
+def check_answer(mechanic_id: str, config: dict, submission: object) -> MechanicOutcome:
+    return _REGISTRY.check_answer(mechanic_id, config, submission)

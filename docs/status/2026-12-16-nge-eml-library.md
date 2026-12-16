@@ -1,4 +1,4 @@
-# NGE-00 EML (LAI-11): mechanic registry and standard definition
+# NGE-00 EML (LAI-11): mechanic registry, contract `eml.v0`
 
 Status: **Implementation complete for this slice.** Not reviewed, integrated or owner-accepted.
 Status levels are kept separate (NGE-00).
@@ -80,3 +80,45 @@ Mutants (each reverted):
   - the chest challenge family;
   - number recognition and addition (the chest graders exist);
   - more `PuzzleRules` kinds.
+
+## Revision 2: contract v0 (LAI-14, draft #532, head `535bd848`)
+
+The module now follows contract v0 section 5.3:
+- **Functions:** `registry()`, `definition(id)`, `register(definition, grader)` and
+  `check_answer`.
+- **Definition:** `MechanicDefinition` holds the §7 fields under the contract's names.
+- **Outcome record:** `outcome_record` builds the `lai.mechanic-outcome` v0 server record. No
+  production code calls it yet.
+- **Graders:** all three are wrapped, now including `education.challenges.grade_answer` (COUNT,
+  ADD, SUBTRACT). Ordering uses the skill code `sequencing`, which is what shipped content
+  records.
+- **Fake:** `mechanics_testing.FakeRegistry`, checked with the real registry against
+  `tests/contracts/eml-v0.json`.
+- **Docs fixed** (LAI-14's notes):
+  - `EML-19-engine-audit.md`: ten graded kinds, not nine;
+  - `mechanic-descriptor.md`: names the quest plan validator as a second reader.
+- **Not changed:** `puzzles.describe` and its `descriptorVersion` (1.0.0). The definition is a
+  separate object built from it, so the EML-02 descriptor needs no bump. If contract v0 wants the
+  §7 fields inside `describe()`, that is a minor bump to 1.1.0 in a later commit.
+
+### Tests (local, by path)
+
+| Run | Result |
+|---|---|
+| `test_mechanics_library.py` and `test_mechanics_contract.py` | 145 passed |
+| `test_mechanic_descriptors.py`, `test_interactive_puzzle_kinds.py`, `test_puzzle_kinds.py`, `apps/education/tests/test_challenges.py`, `tests/golden/test_adventure_engine_python.py` | 324 passed |
+| ruff check and ruff format; Prettier on the docs and the vector file | clean |
+
+Mutants (each reverted):
+
+| Mutant | Result |
+|---|---|
+| M1: the `PANEL` rule dropped | 1 fails |
+| M2: the step answer shape check dropped | 3 fail |
+| M3: a puzzle answer is always correct | 4 fail |
+| M4: the flag ignored | 3 fail |
+| M5: the chest grader bypassed (answer compared directly) | 8 fail |
+| M6: the non-jump equivalent check dropped | 3 fail |
+| M7: the support-level ceiling dropped | 1 fails |
+| M8: `occurredAt` not normalised to UTC | 1 fails |
+| M9: the fake drifts (drops a mechanic) | 8 fail |

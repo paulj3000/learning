@@ -1,24 +1,22 @@
-"""EML registry (NGE-00, `apps.regions.mechanics`): flag, registration rules, read-only
-descriptors and server-side answer checking through the existing graders. No database."""
+"""EML registry (`apps.regions.mechanics`): the flag, the registration rules, the §7 definition,
+jumping, and parity with the three graders it wraps. The shared vectors are in
+`test_mechanics_contract.py`. No database."""
 
+import dataclasses
 import json
 from pathlib import Path
 
 import pytest
 
 from apps.adventures import engine as step_engine
+from apps.education import challenges
 from apps.regions import mechanics, puzzles
+from apps.regions.mechanics_testing import FakeRegistry
 from apps.regions.models import PuzzleKind
-from apps.regions.tests.test_interactive_puzzle_kinds import RIGHT_SORT, SORT, WRONG_SORT
 
-GOLDEN = Path(__file__).resolve().parents[4] / "tests" / "golden" / "adventure-engine.json"
-INITIAL = {
-    "puzzle:ORDER_SEQUENCE",
-    "puzzle:SORT_ITEMS",
-    "step:matching",
-    "step:number-input",
-    "step:ordering",
-}
+REPO = Path(__file__).resolve().parents[4]
+GOLDEN = REPO / "tests" / "golden" / "adventure-engine.json"
+STEP_IDS = {"step:number-input", "step:matching", "step:ordering"}
 
 
 @pytest.fixture
@@ -26,251 +24,162 @@ def on(settings):
     settings.LAI_EML_ENABLED = True
 
 
-def step(kind, **presentation):
-    return {"id": "s", "presentation": {"kind": kind, "prompt": "?", **presentation}}
+def valid(**changes):
+    base = mechanics.puzzle_definition(
+        PuzzleKind.CHOOSE_ANSWER, "LOGIC", "Choose the answer.", ["observation"]
+    )
+    return dataclasses.replace(base, **changes)
 
 
-COUNT = step("number-input", correctValue=4)
-ORDER = step("ordering", items=[], correctOrder=["a", "b", "c"])
-MATCH = step("matching", pairs=[{"leftId": "a", "rightId": "1"}, {"leftId": "b", "rightId": "2"}])
+def always_correct(config, submission):
+    return mechanics.CORRECT
 
 
 # --- the flag ---------------------------------------------------------------------------------
 
 
 def test_the_library_is_off_by_default(settings):
-    assert not hasattr(settings, "LAI_EML_ENABLED") or settings.LAI_EML_ENABLED is False
+    assert getattr(settings, "LAI_EML_ENABLED", False) is False
     assert mechanics.enabled() is False
 
 
 @pytest.mark.parametrize(
     "call",
     [
-        lambda: mechanics.mechanic_ids(),
-        lambda: mechanics.describe("step:matching"),
-        lambda: mechanics.describe_all(),
-        lambda: mechanics.check_answer("step:number-input", COUNT, {"kind": "number-input"}),
+        mechanics.registry,
+        lambda: mechanics.definition("step:matching"),
+        lambda: mechanics.check_answer("step:number-input", {}, {}),
     ],
 )
-def test_every_entry_point_refuses_while_the_flag_is_off(settings, call):
+def test_every_read_refuses_while_the_flag_is_off(settings, call):
     settings.LAI_EML_ENABLED = False
     with pytest.raises(mechanics.MechanicsDisabled):
         call()
 
 
-# --- the registry -----------------------------------------------------------------------------
+# --- registration (§7 registration interface) ---------------------------------------------------
 
 
-def test_the_initial_library_is_the_small_set_that_already_ships(on):
-    assert set(mechanics.mechanic_ids()) == INITIAL
-
-
-def test_every_mechanic_keeps_the_accessible_panel_route(on):
-    for mid in mechanics.mechanic_ids():
-        assert puzzles.PANEL in mechanics.describe(mid)["commitMethods"], mid
-
-
-def test_filter_by_skill_family(on):
-    ids = {d["mechanicId"] for d in mechanics.describe_all("ordering")}
-    assert ids == {"step:ordering", "puzzle:ORDER_SEQUENCE"}
-    assert {d["mechanicId"] for d in mechanics.describe_all("counting")} == {"step:number-input"}
-
-
-def test_unknown_mechanic(on):
-    with pytest.raises(mechanics.UnknownMechanic):
-        mechanics.describe("puzzle:NOT_A_KIND")
-
-
-#: A kind with a grader that the initial library does not register.
-FREE = {"family": mechanics.FAMILY_PUZZLE, "kind": "CHOOSE_ANSWER"}
-
-
-def _mechanic(**changes):
-    base = {
-        "family": mechanics.FAMILY_STEP,
-        "kind": "matching",
-        "title": "t",
-        "skill_families": frozenset({"matching"}),
-        "check": lambda config, submission: mechanics.CORRECT,
-        "descriptor": dict,
-        "subject": "LOGIC",
-        "objective": "o",
-    }
-    return mechanics.Mechanic(**{**base, **changes})
+def test_a_valid_new_mechanic_registers_without_touching_other_code(on):
+    fake = FakeRegistry()
+    added = fake.register(valid(), mechanics.puzzle_grader(PuzzleKind.CHOOSE_ANSWER))
+    assert fake.definition("puzzle:CHOOSE_ANSWER") is added
 
 
 @pytest.mark.parametrize(
     ("changes", "message"),
     [
-        ({}, "already registered"),
-        ({"family": "racing"}, "Unknown family"),
-        ({"family": mechanics.FAMILY_PUZZLE, "kind": "BALANCE_SCALE"}, "no PuzzleRules"),
-        ({"kind": "short-essay"}, "does not grade"),
-        ({**FREE, "commit_methods": frozenset({"LAND"})}, "no PANEL"),
-        ({**FREE, "skill_families": frozenset()}, "skill families"),
-        ({**FREE, "skill_families": frozenset({"racing"})}, "skill families"),
-        ({**FREE, "subject": "COOKING"}, "known subject"),
-        ({**FREE, "objective": " "}, "objective"),
+        ({"mechanic_id": "racing:CAR"}, "known family"),
+        ({"mechanic_id": "CHOOSE_ANSWER"}, "known family"),
+        ({"mechanic_id": "puzzle:BALANCE_SCALE"}, "no PuzzleRules"),
+        ({"mechanic_id": "step:short-essay"}, "does not grade"),
+        ({"mechanic_id": "challenge:DIVIDE"}, "challenge operation"),
+        ({"mechanic_version": "1.0"}, "MAJOR.MINOR.PATCH"),
+        ({"age_bands": ()}, "ageBands"),
+        ({"age_bands": ("TEEN",)}, "ageBands"),
+        ({"subject": "COOKING"}, "subject"),
+        ({"objective": " "}, "objective"),
+        ({"skill_codes": ()}, "skillCodes"),
+        ({"skill_codes": ("Counts well",)}, "skillCodes"),
+        ({"outcomes": ("won",)}, "outcomes"),
+        ({"hints": ""}, "hints"),
     ],
 )
-def test_registration_rules(on, changes, message):
-    before = set(mechanics.mechanic_ids())
+def test_an_invalid_definition_is_refused(on, changes, message):
+    fake = FakeRegistry()
+    before = [d.mechanic_id for d in fake.registry()]
     with pytest.raises(mechanics.RegistrationError, match=message):
-        mechanics.register(_mechanic(**changes))
-    assert set(mechanics.mechanic_ids()) == before
+        fake.register(valid(**changes), always_correct)
+    assert [d.mechanic_id for d in fake.registry()] == before
 
 
-# --- descriptors: read-only, never an answer ----------------------------------------------------
+def test_a_duplicate_id_is_refused(on):
+    with pytest.raises(mechanics.RegistrationError, match="already registered"):
+        FakeRegistry().register(
+            mechanics.step_definition("matching", "LOGIC", "o", ["classification"]),
+            mechanics.step_grader("matching"),
+        )
 
 
-def test_a_puzzle_descriptor_is_the_eml02_descriptor_unchanged(on):
-    described = mechanics.describe("puzzle:SORT_ITEMS")
-    eml02 = puzzles.describe(PuzzleKind.SORT_ITEMS)
-    assert {k: described[k] for k in eml02} == eml02
-    assert described["family"] == "puzzle" and described["skillFamilies"] == ["sorting"]
+def test_a_grader_must_be_callable(on):
+    with pytest.raises(mechanics.RegistrationError, match="not callable"):
+        FakeRegistry().register(valid(), "grade")
 
 
-@pytest.mark.parametrize("mid", sorted(INITIAL))
-def test_a_descriptor_is_json_and_carries_no_grader_or_answer(on, mid):
-    described = mechanics.describe(mid)
-    text = json.dumps(described)  # JSON-safe: no callables
-    for secret in ("correctValue", "correctOrder", '"answer"', "rightId"):
-        assert secret not in text.replace("presentation.correctValue", "").replace(
-            "presentation.correctOrder", ""
-        ), (mid, secret)
-    assert described["grading"] == "server"
+# --- jumping (owner decision 2026-12-16, PR #529) ---------------------------------------------
 
 
-def test_step_descriptors_name_the_fields_a_client_must_not_see(on):
-    assert mechanics.describe("step:number-input")["secretFields"] == ["presentation.correctValue"]
-    assert mechanics.describe("step:ordering")["secretFields"] == ["presentation.correctOrder"]
-    assert mechanics.describe("step:matching")["secretFields"] == ["presentation.pairs"]
+def test_every_mechanic_keeps_the_non_jump_panel_route(on):
+    for d in mechanics.registry():
+        interactions = d.as_dict()["requiredInteractions"]
+        assert interactions["required"] == [mechanics.PANEL], d.mechanic_id
+        for route in interactions["routes"]:
+            assert route["equalCredit"] is True
+            if route["jump"]:
+                assert route["optional"] and route["nonJumpEquivalent"] == mechanics.PANEL
 
 
-# --- the standard definition (directive section 7) ------------------------------------------------
-
-
-@pytest.mark.parametrize("mid", sorted(INITIAL))
-def test_every_mechanic_has_the_fifteen_definition_fields(on, mid):
-    definition = mechanics.describe(mid)["definition"]
-    assert tuple(definition) == mechanics.DEFINITION_FIELDS
-    assert len(mechanics.DEFINITION_FIELDS) == 15
-    assert definition["id"] == mid
-    assert definition["ageRanges"] == ["EXPLORER", "PATHFINDER", "SPROUT"]
-    assert definition["subject"] in puzzles.SUBJECTS and definition["objective"]
-    assert definition["requiredSkills"]
-    assert definition["completionConditions"] and definition["scoringIntegration"]
-    assert definition["hintSupport"]
-
-
-@pytest.mark.parametrize("mid", sorted(INITIAL))
-def test_the_definition_keeps_the_accessible_route_and_no_time_limit(on, mid):
-    definition = mechanics.describe(mid)["definition"]
-    assert definition["accessibility"] == {
-        "equalCreditRoute": puzzles.PANEL,
-        "timeLimit": None,
-        "motorSkillDecidesMastery": False,
-    }
-    interactions = definition["requiredInteractions"]
-    assert interactions["required"] == [puzzles.PANEL]
-    for route in interactions["routes"]:
-        assert route["equalCredit"] is True
-        if route["jump"]:
-            assert route["optional"] is True
-            assert route["nonJumpEquivalent"] == puzzles.PANEL
-
-
-def test_jump_routes_are_declared_optional_with_a_non_jump_equivalent(on):
-    """Owner decision 2026-12-16 (PR #529): jump-based challenges and non-jump alternatives."""
-    ordering = mechanics.describe("puzzle:ORDER_SEQUENCE")["definition"]["requiredInteractions"]
-    assert ordering["jumpSupported"] is True
-    jumps = {r["commit"] for r in ordering["routes"] if r["jump"]}
-    assert jumps == {"LAND", "BOUNCE", "BUMP"} == set(mechanics.JUMP_COMMITS)
-    assert "gameplay.targets" in ordering["engineCapabilities"]
-    counting = mechanics.describe("step:number-input")["definition"]["requiredInteractions"]
-    assert counting["jumpSupported"] is False
-    assert [r["commit"] for r in counting["routes"]] == [puzzles.PANEL]
-
-
-def test_outcome_reporting_names_only_what_an_outcome_carries(on):
-    reporting = mechanics.describe("step:matching")["definition"]["outcomeReporting"]
-    assert reporting == {
-        "outcomes": ["correct", "partial", "incorrect"],
-        "carries": ["mechanicId", "outcome"],
-        "event": None,
-    }
-    sort = mechanics.describe("puzzle:SORT_ITEMS")["definition"]
-    assert sort["outcomeReporting"]["outcomes"] == ["correct", "incorrect"]
-    assert (
-        sort["parameters"]["entitySlots"] == puzzles.describe(PuzzleKind.SORT_ITEMS)["entitySlots"]
-    )
-
-
-# --- answer checking: the existing graders, on the server ---------------------------------------
-
-
-def test_counting(on):
-    check = mechanics.check_answer
-    assert check("step:number-input", COUNT, {"kind": "number-input", "value": 4}).solved
-    wrong = check("step:number-input", COUNT, {"kind": "number-input", "value": 5})
-    assert wrong.outcome == mechanics.INCORRECT and not wrong.solved
-
-
-def test_matching_can_be_partly_right(on):
-    pairs = [{"leftId": "a", "rightId": "1"}, {"leftId": "b", "rightId": "1"}]
-    outcome = mechanics.check_answer("step:matching", MATCH, {"kind": "matching", "pairs": pairs})
-    assert outcome.outcome == mechanics.PARTIAL
-
-
-def test_ordering(on):
-    right = {"kind": "ordering", "order": ["a", "b", "c"]}
-    assert mechanics.check_answer("step:ordering", ORDER, right).solved
-    wrong = {"kind": "ordering", "order": ["b", "a", "c"]}
-    assert mechanics.check_answer("step:ordering", ORDER, wrong).outcome == mechanics.INCORRECT
-
-
-def test_sorting_uses_the_puzzle_grader(on):
-    check = mechanics.check_answer
-    assert check("puzzle:SORT_ITEMS", SORT, RIGHT_SORT).solved
-    assert check("puzzle:SORT_ITEMS", SORT, WRONG_SORT).outcome == mechanics.INCORRECT
+PANEL_ROUTE = mechanics.Interaction(mechanics.PANEL)
 
 
 @pytest.mark.parametrize(
-    ("mid", "config", "submission"),
+    "interactions",
     [
-        ("puzzle:SORT_ITEMS", SORT, {"variantId": "v1", "placements": {"crab": "bucket"}}),
-        ("puzzle:SORT_ITEMS", SORT, {"variantId": "v1", "placements": ["conch"]}),
-        ("step:number-input", COUNT, {"kind": "number-input", "value": "4"}),
-        ("step:number-input", COUNT, {**FREE, "optionId": "x"}),
-        ("step:number-input", ORDER, {"kind": "number-input", "value": 4}),
-        ("step:matching", MATCH, {"kind": "matching", "pairs": [None]}),
-        ("step:ordering", ORDER, "not an answer"),
+        (mechanics.Interaction("LAND", True, mechanics.PANEL),),  # no PANEL route at all
+        (mechanics.Interaction(mechanics.PANEL, True, mechanics.PANEL),),  # PANEL as a jump
+        (PANEL_ROUTE, mechanics.Interaction("LAND", True, None)),
+        (PANEL_ROUTE, mechanics.Interaction("LAND", True, "BOUNCE")),
+        (PANEL_ROUTE, mechanics.Interaction("LAND", True, "WALK")),
     ],
 )
-def test_a_malformed_answer_is_refused_not_marked_wrong(on, mid, config, submission):
-    with pytest.raises(mechanics.InvalidAnswer):
-        mechanics.check_answer(mid, config, submission)
+def test_a_jump_route_needs_a_declared_non_jump_equivalent(on, interactions):
+    with pytest.raises(mechanics.RegistrationError, match="PANEL|non-jump"):
+        FakeRegistry().register(valid(required_interactions=interactions), always_correct)
 
 
-def test_an_outcome_carries_no_answer_or_config(on):
-    outcome = mechanics.check_answer(
-        "step:number-input", COUNT, {"kind": "number-input", "value": 4}
-    )
-    assert vars(outcome) == {"mechanic_id": "step:number-input", "outcome": "correct"}
+def test_jump_commits_are_the_shared_controller_target_commits():
+    """`TargetCommitVia` in the shared controller's target commits is the jump commit set."""
+    source = (REPO / "game" / "src" / "components" / "targetCommits.ts").read_text()
+    assert "export type TargetCommitVia = 'LAND' | 'BOUNCE' | 'BUMP';" in source
+    assert mechanics.JUMP_COMMITS == {"LAND", "BOUNCE", "BUMP"}
 
 
-def _golden_cases():
+# --- definitions carry no answer ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("mid", "secrets"),
+    [
+        ("step:number-input", ["presentation.correctValue"]),
+        ("step:ordering", ["presentation.correctOrder"]),
+        ("step:matching", ["presentation.pairs"]),
+        ("challenge:ADD", ["answer"]),
+    ],
+)
+def test_a_definition_names_its_answer_fields(on, mid, secrets):
+    assert mechanics.definition(mid).as_dict()["configSchema"]["secretFields"] == secrets
+
+
+def test_a_puzzle_definition_keeps_the_eml02_descriptor(on):
+    eml02 = puzzles.describe(PuzzleKind.SORT_ITEMS)
+    schema = mechanics.definition("puzzle:SORT_ITEMS").as_dict()["configSchema"]
+    for key in ("descriptorVersion", "submissionSchema", "entitySlots", "variants"):
+        assert schema[key] == eml02[key]
+
+
+# --- parity with the wrapped graders: no grading of its own -----------------------------------
+
+
+def _golden_step_cases():
     suite = json.loads(GOLDEN.read_text())
     for case in suite["functions"]["validateStepAnswer"]["cases"]:
         kind = case["input"]["step"]["presentation"]["kind"]
-        if f"step:{kind}" in INITIAL:
+        if f"step:{kind}" in STEP_IDS:
             yield pytest.param(kind, case, id=case["name"])
 
 
-@pytest.mark.parametrize(("kind", "case"), list(_golden_cases()))
+@pytest.mark.parametrize(("kind", "case"), list(_golden_step_cases()))
 def test_step_mechanics_agree_with_the_engine_golden_vectors(on, kind, case):
-    """The library adds no grading of its own: where the engine accepts the answer shape, the
-    outcome is the TypeScript engine's recorded result; anything else is refused."""
     step_record, answer = case["input"]["step"], case["input"]["answer"]
     accepted = (
         step_engine.is_step_answer(answer)
@@ -283,3 +192,58 @@ def test_step_mechanics_agree_with_the_engine_golden_vectors(on, kind, case):
     else:
         with pytest.raises(mechanics.InvalidAnswer):
             mechanics.check_answer(f"step:{kind}", step_record, answer)
+
+
+@pytest.mark.parametrize(
+    ("skill", "band", "mode"),
+    [
+        ("counting-sets", "SPROUT", "CHOICE"),
+        ("counting-sets", "PATHFINDER", "NUMBER_INPUT"),
+        ("addition-within-ten", "PATHFINDER", "CHOICE"),
+        ("subtraction-within-ten", "EXPLORER", "NUMBER_INPUT"),
+    ],
+)
+def test_challenge_mechanics_agree_with_grade_answer(on, skill, band, mode):
+    """Challenges from the real generator: every answer 0 to 11 gets the grader's own verdict."""
+    rule = challenges.SKILL_RULES[skill]
+    mid = f"challenge:{rule.operation}"
+    params = challenges.ChallengeParameters(
+        skill, 1, 5, challenges.ResponseMode(mode), 3 if mode == "CHOICE" else 0
+    )
+    for seed in range(20):
+        challenge = challenges.generate_challenge(params, band, seed)
+        config = mechanics.challenge_config(challenge)
+        for answer in [*range(12), True, "3"]:
+            try:
+                expected = str(challenges.grade_answer(challenge, answer))
+            except challenges.InvalidAnswer:
+                with pytest.raises(mechanics.InvalidAnswer):
+                    mechanics.check_answer(mid, config, answer)
+                continue
+            assert mechanics.check_answer(mid, config, answer).outcome == expected
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        "not a config",
+        {"operation": "COUNT"},
+        {
+            "operation": "COUNT",
+            "skillId": "x",
+            "operands": [1],
+            "answer": 1,
+            "responseMode": "VOICE",
+        },
+    ],
+)
+def test_a_broken_challenge_config_is_refused(on, config):
+    with pytest.raises(mechanics.InvalidAnswer):
+        mechanics.check_answer("challenge:COUNT", config, 1)
+
+
+def test_an_outcome_carries_no_answer_or_config(on):
+    count = {"id": "s", "presentation": {"kind": "number-input", "correctValue": 4}}
+    answer = {"kind": "number-input", "value": 4}
+    outcome = mechanics.check_answer("step:number-input", count, answer)
+    assert dataclasses.asdict(outcome) == {"mechanic_id": "step:number-input", "outcome": "correct"}
