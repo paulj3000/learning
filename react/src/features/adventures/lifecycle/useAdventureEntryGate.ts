@@ -25,7 +25,7 @@ export type GatePhase =
   | { kind: 'granted'; grant: AdventureEntryGrant }
   | {
       kind: 'failed';
-      reason: 'unavailable' | 'not-found' | 'signed-out' | 'retry';
+      reason: EntryFailureReason;
       retry: () => void;
     };
 
@@ -48,9 +48,20 @@ function defaultRequestId(): string {
   return globalThis.crypto.randomUUID();
 }
 
-function failureReason(error: unknown): 'unavailable' | 'not-found' | 'signed-out' | 'retry' {
+export type EntryFailureReason =
+  'unavailable' | 'not-found' | 'not-allowed' | 'signed-out' | 'retry';
+
+/** Account setup still finishing: a 403 that can clear by itself, so trying again can succeed. */
+const SETUP_CODES = new Set(['account_setup_failed', 'account_not_provisioned']);
+
+function failureReason(error: unknown): EntryFailureReason {
   if (isApiError(error)) {
     if (error.kind === 'unauthenticated') return 'signed-out';
+    // QA-STAB-01: any other 403 (a deactivated account) answers the same every time, so "Try
+    // again" could never succeed. Calm words and Go Back only, as region play says it.
+    if (error.kind === 'forbidden' && !(error.code && SETUP_CODES.has(error.code))) {
+      return 'not-allowed';
+    }
     // Not startable for this child now (band, unlock, a retired adventure): calm, not "missing".
     if (error.code === 'content_unavailable' || error.code === 'adventure_unavailable') {
       return 'unavailable';

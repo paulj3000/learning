@@ -99,7 +99,14 @@ export function PlaceCard({
           </p>
         ) : null}
         <div className="mt-auto flex flex-col gap-2 pt-1">
-          {!place.area && !place.href && !entry ? (
+          {/* QA-STAB-01 (E07): locked on a prerequisite, before Django's own hint has loaded. */}
+          {place.lockedOnPrerequisite && !entry ? (
+            <p className="m-0 rounded-2xl bg-sand px-4 py-2 text-ink">
+              <span aria-hidden="true">🔒 </span>
+              This place is not open yet. Keep exploring to find the way in.
+            </p>
+          ) : null}
+          {!place.area && !place.href && !entry && !place.lockedOnPrerequisite ? (
             <p className="m-0 rounded-2xl bg-sand px-4 py-2 text-ink">
               <span aria-hidden="true">⛵ </span>Sail to {realmTitle} to visit.
             </p>

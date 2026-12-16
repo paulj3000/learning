@@ -3,6 +3,7 @@ import { DEFAULT_LOCKED_HINT, buildRealms, type Realm } from './realmCatalog';
 import {
   firepeakTestPlaces,
   northPoleTestIsland,
+  testArea,
   testCatalog,
   testIsland,
   testPlace,
@@ -111,6 +112,71 @@ describe('buildRealms (AP-03)', () => {
     };
     const [realm] = buildRealms(CHILD, view);
     expect(realm).toMatchObject({ state: 'UNAVAILABLE', startHref: null, continueHref: null });
+  });
+
+  /*
+    QA-STAB-01 (owner E07, fae774bd): Django lists the Heart of Firepeak's Area before the volcano
+    is finished as `available: false, lockedReason: PREREQUISITES_NOT_MET` (LAI-NAV-06). The card
+    must stay, locked and with no way in, instead of being dropped as "nothing to open".
+  */
+  describe('a home Place whose Area is locked on a prerequisite', () => {
+    const lockedHeart = () =>
+      testPlace('firepeak-heart', {
+        title: 'Heart of Firepeak',
+        area: {
+          ...testArea('firepeak-heart', 'Heart of Firepeak'),
+          available: false,
+          lockedReason: 'PREREQUISITES_NOT_MET',
+        },
+      });
+    const homeWith = (...places: ReturnType<typeof testPlace>[]) => ({
+      autoSelectIslandId: null,
+      islands: [testIsland('learning-adventure-island', { isHome: true, places })],
+    });
+
+    it('keeps the Place, locked, with no way in', () => {
+      const [home] = buildRealms(CHILD, homeWith(lockedHeart()));
+      const heart = home.places.find((place) => place.slug === 'firepeak-heart');
+      expect(heart).toMatchObject({ href: null, area: null, lockedOnPrerequisite: true });
+    });
+
+    it('still drops a Place whose Area has no challenge for this age band', () => {
+      const noChallenge = testPlace('firepeak-heart', {
+        area: {
+          ...testArea('firepeak-heart', 'Heart of Firepeak'),
+          available: false,
+          lockedReason: 'NO_CHALLENGE_FOR_AGE_BAND',
+        },
+      });
+      const [home] = buildRealms(CHILD, homeWith(noChallenge));
+      expect(home.places).toEqual([]);
+    });
+
+    it('never makes the locked Place where Start exploring goes', () => {
+      const [home] = buildRealms(
+        CHILD,
+        homeWith(lockedHeart(), testPlace('pirate-builder-bay', { title: 'Pirate Builder Bay' })),
+      );
+      expect(home.state).toBe('AVAILABLE');
+      expect(home.startHref).toBe(`/island/${CHILD}/locations/pirate-builder-bay`);
+    });
+
+    it('calls a Realm whose only Place is locked unavailable, with no start link', () => {
+      const [home] = buildRealms(CHILD, homeWith(lockedHeart()));
+      expect(home).toMatchObject({ state: 'UNAVAILABLE', startHref: null });
+    });
+
+    it('opens normally once Django reports the Area available', () => {
+      const [home] = buildRealms(
+        CHILD,
+        homeWith(
+          testPlace('firepeak-heart', { area: testArea('firepeak-heart', 'Heart of Firepeak') }),
+        ),
+      );
+      const [heart] = home.places;
+      expect(heart.area?.href).toBe(`/island/${CHILD}/explore/firepeak-heart`);
+      expect(heart.lockedOnPrerequisite).toBeUndefined();
+    });
   });
 
   it('encodes the child id in every link', () => {

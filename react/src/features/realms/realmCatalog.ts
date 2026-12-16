@@ -47,6 +47,12 @@ export interface RealmPlace {
   href: string | null;
   /** Its published 3D Area, such as Treasure Cove, when there is one for this child. */
   area: { title: string; href: string; inProgress: boolean } | null;
+  /**
+   * QA-STAB-01 (owner E07): its Area is listed but locked on a prerequisite the child has not met
+   * yet (the Heart of Firepeak before the volcano). The card stays, with no way in, and shows the
+   * calm locked note; Django still refuses entry (`region_entry_open`).
+   */
+  lockedOnPrerequisite?: boolean;
 }
 
 export interface Realm {
@@ -120,8 +126,12 @@ function toPlace(childId: string, place: PlaceSummary, linkable: boolean): Realm
     linkable && SOURCE_PAGES.has(place.placeId)
       ? portalPath(childId, { kind: 'place', locationSlug: place.placeId })
       : null;
+  // QA-STAB-01 (owner E07): an Area Django lists as locked on a prerequisite is shown, locked, so
+  // the child can see what comes next (LAI-NAV-06). It has no way in until the server opens it.
+  const lockedOnPrerequisite =
+    linkable && !area && place.area?.lockedReason === 'PREREQUISITES_NOT_MET';
   // A linked Place with neither a page nor an available 3D Area has nothing to open yet.
-  if (linkable && !href && !area) return null;
+  if (linkable && !href && !area && !lockedOnPrerequisite) return null;
   return {
     slug: place.placeId,
     title: place.title,
@@ -137,7 +147,13 @@ function toPlace(childId: string, place: PlaceSummary, linkable: boolean): Realm
     completed: place.completed,
     href,
     area,
+    ...(lockedOnPrerequisite ? { lockedOnPrerequisite: true } : {}),
   };
+}
+
+/** A home Place with a way in: its page or an available 3D Area (not a prerequisite-locked one). */
+function enterable(place: RealmPlace): boolean {
+  return place.href !== null || place.area !== null;
 }
 
 function toRealm(childId: string, island: IslandSummary): Realm {
@@ -147,11 +163,13 @@ function toRealm(childId: string, island: IslandSummary): Realm {
     .filter((place): place is RealmPlace => place !== null);
   const state: RealmState = !island.unlocked
     ? 'LOCKED'
-    : places.length === 0
+    : places.length === 0 || (!viaHub && !places.some(enterable))
       ? 'UNAVAILABLE'
       : 'AVAILABLE';
   const resume = places.find((place) => place.area?.inProgress);
-  const firstNew = places.find((place) => !place.explored) ?? places[0];
+  // Only a Place with a way in can be where "Start exploring" goes (a locked Heart has none).
+  const ways = places.filter(enterable);
+  const firstNew = ways.find((place) => !place.explored) ?? ways[0];
   // A Realm with a client hub is entered through it, which records the arrival (Phase 29). The
   // home Realm and a Realm Django alone serves have none, so "Start exploring" opens the first
   // Place not yet explored. Their Places without a page or an available Area were dropped
