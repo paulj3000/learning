@@ -22,6 +22,10 @@ COPY lai/ ./lai/
 # /app/lai) on sys.path; the contract job kinds and the Asset Library import it.
 COPY processing/lai_processing/ ./processing/lai_processing/
 COPY content/ ./content/
+# The archived licence evidence (about 300 KB): the asset publish gate and "Confirm licence
+# (owner)" check that a version's licenceEvidenceArchive is one of these files with its recorded
+# SHA-256 (owner decision D-H1; settings.LAI_LICENCE_EVIDENCE_DIR, apps/assets/licence_evidence.py).
+COPY docs/assets/licence-evidence/ ./docs/assets/licence-evidence/
 # The bundled models (about 3 MB), so `manage.py import_assets --from-bundled` can run as a one-off
 # task in this image (docs/ASSET_LIBRARY.md section 19). Read only by that command; gameplay gets
 # models from the asset store (S3 in production), never from the image.

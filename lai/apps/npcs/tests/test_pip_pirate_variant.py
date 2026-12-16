@@ -29,6 +29,19 @@ def provenance_confirmed(monkeypatch):
     monkeypatch.setattr(licences, "QUARANTINED", {})
 
 
+@pytest.fixture(autouse=True)
+def pirate_provenance(monkeypatch):
+    """D-H1: the command uploads the pirate with no provenance (none is recorded), so it can
+    never be published. These tests simulate the owner having supplied it with a stand-in
+    record; quarantine still refuses wherever it applies."""
+    from apps.assets.tests.helpers import STAND_IN_PROVENANCE, with_provenance
+    from apps.npcs.management.commands import add_pip_pirate_variant as command
+
+    monkeypatch.setattr(
+        command, "upload_version", with_provenance(command.upload_version, STAND_IN_PROVENANCE)
+    )
+
+
 def run(command: str, *args) -> str:
     out = StringIO()
     call_command(command, *args, stdout=out)

@@ -20,7 +20,12 @@ from apps.assets import dependencies, image_profiles, material_usage, materials,
 from apps.assets.admin_image import _initial_settings
 from apps.assets.models import ImageProfile, MaterialDefinition, VersionStatus
 from apps.assets.services import AssetActionRefused
-from apps.assets.tests.helpers import make_definition, make_version
+from apps.assets.tests.helpers import (
+    TEST_EVIDENCE_ARCHIVE,
+    make_definition,
+    make_version,
+    published_before_d_h1,
+)
 from apps.assets.tests.media_files import jpeg_bytes, png_bytes, webp_bytes
 from apps.catalog import authoring
 from apps.catalog.models import AssetStatus, ContentRelease, Location, RevisionStatus, World
@@ -88,15 +93,18 @@ def webp_extended(width=16, height=16, alpha=True) -> bytes:
     return b"RIFF" + struct.pack("<I", 4 + len(chunk)) + b"WEBP" + chunk
 
 
-#: A confirmed, permitted licence (D-3). Environmental images need one to publish.
-CC0 = {
-    "provenance": {
-        "licenceId": "CC0-1.0",
-        "licenceStatus": "confirmed",
-        "author": "LAI tests",
-        "ownerConfirmation": "synthetic test image",
-    }
+#: A confirmed, permitted licence with complete OD-7 evidence (synthetic test values). Every
+#: version needs one to publish (D-3 for environmental images, D-H1 for all).
+CC0_EVIDENCE = {
+    "licenceId": "CC0-1.0",
+    "licenceStatus": "confirmed",
+    "author": "LAI tests",
+    "ownerConfirmation": "synthetic test image",
+    "sourceUrl": "https://example.org/lai-tests/image",
+    "obtainedOn": "2026-01-01",
+    "licenceEvidenceArchive": "docs/assets/licence-evidence/kenney-castle-kit/License.txt",
 }
+CC0 = {"provenance": CC0_EVIDENCE}
 
 
 def put(asset, data, name="file.png", **options):
@@ -588,7 +596,7 @@ def test_an_older_image_reports_unknown_alpha(api, families, cognito, storage):
     legacy = make_definition("legacy-art", kind="image", category="image")
     put_version = put(legacy, png())
     # Simulate a version uploaded before the facts existed (metadata frozen at publish).
-    put_version.metadata = {"width": 4, "height": 4}
+    put_version.metadata = {"width": 4, "height": 4, "provenance": CC0_EVIDENCE}
     put_version.save(update_fields=["metadata"])
     services.publish_version(put_version)
     entry = resolve(api, families, "legacy-art")["legacy-art"]
@@ -845,7 +853,10 @@ def test_provenance_is_kept_in_the_version_metadata(storage):
     assert version.metadata["provenance"] == provenance
 
 
-def test_the_admin_upload_records_provenance_and_warns_without_a_licence(roles, storage):
+@pytest.mark.no_default_provenance
+def test_the_admin_upload_records_provenance_and_warns_until_the_licence_is_confirmed(
+    roles, storage
+):
     from django.core.files.uploadedfile import SimpleUploadedFile
 
     asset = make_definition("tr-upload-sand", kind="texture", category="texture")
@@ -858,15 +869,25 @@ def test_the_admin_upload_records_provenance_and_warns_without_a_licence(roles, 
             "source_url": "https://example.org/sand",
             "author": "Example Studio",
             "licence_id": "CC0-1.0",
-            "licence_confirmed_by": "owner, 2026-11-27",
+            "licence_note": "owner, 2026-11-27",
+            "obtained_on": "2026-11-20",
+            "licence_evidence_archive": TEST_EVIDENCE_ARCHIVE,
         },
         follow=True,
     )
     assert response.status_code == 200
     version = asset.versions.get()
-    assert version.metadata["provenance"]["licenceId"] == "CC0-1.0"
-    assert version.metadata["provenance"]["licenceStatus"] == "confirmed"
-    assert "licence_unknown" not in response.content.decode()
+    provenance = version.metadata["provenance"]
+    assert provenance["licenceId"] == "CC0-1.0"
+    # D-H1 review: the typed note is recorded as a note and confirms nothing.
+    assert provenance["licenceNote"] == "owner, 2026-11-27"
+    assert "licenceStatus" not in provenance and "ownerConfirmation" not in provenance
+    assert provenance["obtainedOn"] == "2026-11-20"
+    assert provenance["licenceEvidenceArchive"].endswith("License.txt")
+    assert version.licence_confirmed_at is None
+    assert services.publish_refusal(version).code == "licence_unconfirmed"
+    shown = [str(m) for m in response.context["messages"]]
+    assert any("licence_unconfirmed" in m for m in shown), shown
     response = editor.post(
         "/admin/assets/assetversion/upload/",
         {
@@ -876,7 +897,7 @@ def test_the_admin_upload_records_provenance_and_warns_without_a_licence(roles, 
         follow=True,
     )
     shown = [str(m) for m in response.context["messages"]] if response.context else []
-    assert any("licence_unknown" in m for m in shown), (shown, response.redirect_chain)
+    assert any("licence_unconfirmed" in m for m in shown), (shown, response.redirect_chain)
     assert "provenance" not in asset.versions.get(number=2).metadata
 
 
@@ -990,18 +1011,33 @@ def test_a_material_asset_with_no_definition_row_is_not_deliverable(storage):
 UNLICENSED = {"provenance": {}}
 
 
-def test_an_existing_image_without_a_licence_still_publishes(storage):
-    """Backward compatible: no image profile, so no new rule applies."""
+@pytest.mark.no_default_provenance
+def test_an_image_without_a_profile_or_a_licence_is_refused_since_d_h1(storage):
+    """D-3 let an image without a profile publish unlicensed; D-H1 (2026-12-16) gates every
+    family, so it is refused now and stays validated."""
     art = make_definition("legacy-island-art", kind="image", category="image")
-    version = services.publish_version(put(art, png(), extra_metadata=None))
-    assert version.status == VersionStatus.PUBLISHED
+    version = put(art, png(), extra_metadata=None)
+    with pytest.raises(AssetActionRefused) as refused:
+        services.publish_version(version)
+    assert refused.value.code == "licence_required"
+    version.refresh_from_db()
+    assert version.status == VersionStatus.VALIDATED
+
+
+def legacy_published(asset, data):
+    """An unlicensed version published before D-H1 (the gate never unpublishes one), so the
+    rules that read published versions still see it."""
+    version = published_before_d_h1(put(asset, data, extra_metadata=UNLICENSED))
+    asset.refresh_from_db()
+    return version
 
 
 @pytest.mark.parametrize(
     ("provenance", "problem"),
     [
-        ({}, "not confirmed"),
-        ({"licenceId": "CC0-1.0", "licenceStatus": "unconfirmed"}, "not confirmed"),
+        # D-H1 review: a typed `licenceStatus` is not read by the gate; confirmation is the
+        # server record (test_licence_publish_enforcement.py).
+        ({}, "no provenance"),
         ({"licenceStatus": "confirmed"}, "no licence id"),
         ({"licenceId": "CC-BY-4.0", "licenceStatus": "confirmed"}, "ADR-028"),
         ({"licenceId": "MIT", "licenceStatus": "confirmed"}, "not a permitted licence"),
@@ -1024,20 +1060,28 @@ def test_a_permitted_confirmed_licence_publishes(storage, licence):
     sand = texture("tr-env-ok")
     profile(sand, "SURFACE")
     provenance = {"licenceId": licence, "licenceStatus": "confirmed"}
+    if licence == "original":  # D-H1: who made it and the statement of how
+        provenance |= {
+            "author": "LAI tests",
+            "creationRecord": "made for the project",
+            "licenceEvidenceArchive": CC0_EVIDENCE["licenceEvidenceArchive"],
+        }
+    else:  # D-H1: the OD-7 evidence a third-party licence needs
+        provenance = {**CC0_EVIDENCE, **provenance}
     version = put(sand, png(16, 16), extra_metadata={"provenance": provenance})
     assert services.publish_version(version).status == VersionStatus.PUBLISHED
 
 
 def test_a_material_cannot_use_an_unlicensed_texture(storage):
     legacy = make_definition("tr-legacy-planks", kind="texture", category="texture")
-    services.publish_version(put(legacy, png(), extra_metadata=UNLICENSED))
+    legacy_published(legacy, png())
     problems = materials.body_problems(body_with(baseColor="tr-legacy-planks"))
     assert problems and "cannot be used yet: its licence is not confirmed" in problems[0]
 
 
 def test_the_profile_admin_warns_about_an_unlicensed_default(roles, storage):
     legacy = make_definition("tr-legacy-rock", kind="texture", category="texture")
-    services.publish_version(put(legacy, png(), extra_metadata=UNLICENSED))
+    legacy_published(legacy, png())
     publisher = staff_client("pub", "Asset publishers")
     response = publisher.post(
         f"{PROFILES}add/",

@@ -20,7 +20,7 @@ import hashlib
 import re
 from pathlib import Path
 
-from apps.assets import model_packs
+from apps.assets import licence_evidence, model_packs
 
 REPO = Path(__file__).resolve().parents[4]
 ARCHIVE = REPO / "docs/assets/licence-evidence"
@@ -43,26 +43,14 @@ def _sha256(path: Path) -> str:
 
 
 def _rows(heading: str) -> list[list[str]]:
-    """The first table's rows under a README heading, as cells."""
-    section = README.read_text().split(heading, 1)[1]
-    rows: list[list[str]] = []
-    for line in section.splitlines():
-        if line.startswith("#") or (rows and not line.startswith("|")):
-            break
-        if line.startswith("| ") and not line.startswith("|---"):
-            rows.append([cell.strip() for cell in line.strip().strip("|").split("|")])
-    return rows
+    """The first table's rows under a README heading (the parser the publish gate uses)."""
+    return licence_evidence.readme_rows(heading, README.read_text())
 
 
 def _hash_table() -> dict[str, str]:
-    """`### Hashes`: first-cell path (in backticks) -> SHA-256."""
-    table = {}
-    for cells in _rows("### Hashes")[1:]:
-        path = re.match(r"`([^`]+)`", cells[0])
-        digest = SHA.search(cells[-1])
-        if path and digest:
-            table[path.group(1)] = digest.group(1)
-    return table
+    """`### Hashes`: first-cell path (in backticks) -> SHA-256 (`licence_evidence.hash_table`,
+    which `services.confirm_licence` and the publish gate check archives against)."""
+    return licence_evidence.hash_table(README.read_text())
 
 
 def _shipped_table() -> dict[str, str]:

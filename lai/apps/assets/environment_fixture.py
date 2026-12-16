@@ -44,8 +44,12 @@ PROVENANCE = {
     "licenceId": "original",
     "licenceStatus": "confirmed",
     "author": "Learning Adventure Island (generated test fixture)",
-    "ownerConfirmation": "Generated in code by apps/assets/environment_fixture.py; no source file.",
+    # D-H1: how it was made (the `original` evidence). The declaration in this reviewed module is
+    # what `services.confirm_licence_declared` records (`PACK_ID`); local development only.
+    "creationRecord": "Generated in code by apps/assets/environment_fixture.py; no source file.",
 }
+#: The code declaration `licence_audit.declared_approval` knows this fixture by (D-H1).
+PACK_ID = "environment-fixture"
 
 CHECKER = "e2e-env-checker"
 FLAT_NORMAL = "e2e-env-flat-normal"
@@ -170,6 +174,9 @@ IMAGES = (
     ),
 )
 
+#: The assets this module declares (`licence_audit.declared_approval`).
+ASSET_IDS = frozenset(image.asset_id for image in IMAGES)
+
 
 def material_bodies() -> dict[str, dict]:
     checker = materials.empty_body(MATERIAL)
@@ -267,6 +274,9 @@ def _image(image: FixtureImage, user) -> dict:
         row.full_clean()
         row.save()
     if image.publish and version.status == VersionStatus.VALIDATED:
+        # D-H1: generated here and declared in this module, so its licence is confirmed by the
+        # declaration (code-only; Django Admin cannot reach it).
+        version = services.confirm_licence_declared(version)
         version = services.publish_version(version, user=user)
     return {
         "asset": image.asset_id,

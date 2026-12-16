@@ -216,12 +216,81 @@ def test_provenance_is_copied_from_the_source():
     assert "secret" not in version.metadata
 
 
+@pytest.mark.no_default_provenance
 def test_the_promoted_version_is_published_only_by_the_existing_explicit_action():
-    _source, artifact = real_artifact(seconds=2)
+    """Explicit evidence and an explicit owner confirmation on the source (LAI-13, #504): no
+    reliance on the suite's default provenance."""
+    source = real_audio_source()
+    AssetVersion.objects.filter(pk=source.pk).update(
+        metadata={**(source.metadata or {}), "provenance": THIRD_PARTY_EVIDENCE}
+    )
+    source = services.confirm_licence(source, user_with("confirm_licence"))
+    _source, artifact = real_artifact(source, seconds=2)
     version = artifact_promotion.promote_artifact(artifact, user_with(*PROMOTE))
     assert version.status != VersionStatus.PUBLISHED
     published = services.publish_version(version, user=None)
     assert published.status == VersionStatus.PUBLISHED
+
+
+THIRD_PARTY_EVIDENCE = {
+    "licenceId": "CC0-1.0",
+    "licenceStatus": "confirmed",
+    "author": "Test author",
+    "sourceUrl": "https://example.invalid/source",
+    "obtainedOn": "2026-01-01",
+    "licenceEvidenceArchive": "docs/assets/licence-evidence/kenney-castle-kit/License.txt",
+}
+
+
+@pytest.mark.no_default_provenance
+def test_a_promoted_version_carries_its_sources_licence_evidence_and_publishes():
+    """D-H1 (LAI-13 review of #504): promotion copies the source's provenance, so a derivative of
+    a fully evidenced source publishes. Runs without the suite's default provenance."""
+    source = real_audio_source()
+    AssetVersion.objects.filter(pk=source.pk).update(
+        metadata={**(source.metadata or {}), "provenance": THIRD_PARTY_EVIDENCE}
+    )
+    source.refresh_from_db()
+    confirmer = user_with("confirm_licence")
+    source = services.confirm_licence(source, confirmer)  # the owner's confirmation
+    _source, artifact = real_artifact(source, seconds=2)
+    version = artifact_promotion.promote_artifact(artifact, user_with(*PROMOTE))
+    assert version.metadata["provenance"] == THIRD_PARTY_EVIDENCE
+    assert version.metadata["derivedFrom"]["sourceVersion"] == str(source.version_id)
+    # The confirmation is carried: same licence and provenance record, source named.
+    assert version.licence_confirmed_via == "admin_action"
+    assert version.licence_confirmed_by_id == confirmer.pk
+    assert version.licence_confirmation["carriedFrom"] == str(source.version_id)
+    assert services.publish_version(version, user=None).status == VersionStatus.PUBLISHED
+
+
+@pytest.mark.no_default_provenance
+def test_a_promoted_version_of_an_unconfirmed_source_carries_no_confirmation():
+    """D-H1 review: evidence alone is not a confirmation, so a derivative of an unconfirmed
+    source must be confirmed by the owner like any other version."""
+    source = real_audio_source()
+    AssetVersion.objects.filter(pk=source.pk).update(
+        metadata={**(source.metadata or {}), "provenance": THIRD_PARTY_EVIDENCE}
+    )
+    _source, artifact = real_artifact(source, seconds=2)
+    version = artifact_promotion.promote_artifact(artifact, user_with(*PROMOTE))
+    assert version.licence_confirmed_at is None
+    with pytest.raises(AssetActionRefused) as refused:
+        services.publish_version(version, user=None)
+    assert refused.value.code == "licence_unconfirmed"
+
+
+@pytest.mark.no_default_provenance
+def test_a_promoted_version_of_a_source_without_evidence_is_refused_at_publish():
+    _source, artifact = real_artifact(seconds=2)
+    version = artifact_promotion.promote_artifact(artifact, user_with(*PROMOTE))
+    assert "provenance" not in version.metadata
+    with pytest.raises(AssetActionRefused) as refused:
+        services.publish_version(version, user=None)
+    assert refused.value.code in {"licence_required", "licence_evidence_required"}
+    version.refresh_from_db()
+    assert version.status != VersionStatus.PUBLISHED
+    assert version.last_publish_refusal["code"] == refused.value.code
 
 
 def test_unauthorized_promotion_changes_nothing():

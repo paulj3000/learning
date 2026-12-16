@@ -92,6 +92,7 @@ def test_the_store_refuses_keys_outside_the_family_directories():
 # --- upload through the service --------------------------------------------------------------
 
 
+@pytest.mark.no_default_provenance
 def test_a_texture_upload_is_stored_validated_and_described(texture, storage):
     version = put(texture, png_bytes(8, 4), "brick.png")
     assert version.status == VersionStatus.VALIDATED and version.family == "image"

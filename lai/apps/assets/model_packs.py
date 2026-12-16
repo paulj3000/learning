@@ -23,10 +23,17 @@ Publication rules (TR-PALM-04):
 - `s3` storage (a shared AWS environment): nothing is uploaded unless the operator passes
   `allow_shared_storage=True`, and nothing is ever published by this tool. Publishing there is an
   administrator's decision in Django Admin (docs/ASSET_LIBRARY.md section 19.2).
-- A pack whose licence the owner has not confirmed (`licence_confirmed=False`) is imported and
-  validated but never published, unless the operator passes `licence_confirmed=True` with
-  `licence_confirmation` (who confirmed it, when and where) to record that the owner has now
-  confirmed it (TR-ENV-04: no publication without established rights; LAI-07 A6).
+- Licence confirmation (owner decision D-H1, 2026-12-16, and its review): a pack registered in
+  `PACKS` with `licence_confirmed=True` and a recorded `owner_confirmation` confirms its versions
+  (`code_pack`, the pack id, no user), bound to their bytes (LAI-09 H1): only the version this
+  import just uploaded, prepared from a source whose digest is the model's `known_source_sha256`,
+  is confirmed (`services._confirm_model_pack_import`). Any other pack, or any other file, is
+  imported and validated, and its versions stay unconfirmed and unpublished until a person
+  holding `assets.confirm_licence` confirms them in Django Admin. No command-line flag or
+  free text confirms a licence (the LAI-07 A6 `--licence-confirmed` note was removed).
+- `services.publish_version`'s licence gate still refuses a quarantined asset, a licence that is
+  not permitted, a version without a server-recorded confirmation and missing or unarchived
+  evidence, whatever this tool was told.
 """
 
 import hashlib
@@ -37,7 +44,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from django.conf import settings
-from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.catalog.models import AssetCategory, AssetOrigin, AssetStatus, ContentAsset
@@ -186,21 +192,8 @@ class ModelPack:
         source_sha256: str,
         *,
         confirmed: bool,
-        operator_confirmation: str = "",
-        confirmed_on: str = "",
     ) -> dict:
-        """The provenance record. `operator_confirmation` is the owner confirmation an operator
-        recorded at import time for a pack whose definition is not confirmed in code (LAI-07 A6);
-        it replaces the pack's own `ownerConfirmation` and dates the confirmation."""
-        operator = (
-            {
-                "ownerConfirmation": operator_confirmation,
-                "licenceVerifiedOn": confirmed_on,
-                "confirmationSource": "import --licence-confirmed",
-            }
-            if confirmed and operator_confirmation
-            else {}
-        )
+        """The provenance record."""
         return {
             "pack": self.pack_id,
             "title": self.title,
@@ -223,7 +216,6 @@ class ModelPack:
                 self.evidence_archive(model),
                 self.evidence_archived_on,
             ),
-            **operator,
             "sourceSha256": source_sha256,
             "pipelineVersion": PIPELINE_VERSION,
         }
@@ -645,8 +637,9 @@ KENNEY_CAMPFIRE = ModelPack(
 # The brief named Pixor's CC0 feather, but this file is a different model: its own license.txt
 # and glTF `asset.extras` say "Light Princess Feather LowPoly" by dudecon on Sketchfab,
 # CC-BY-4.0 (attribution required, commercial use allowed). So it is imported and validated but
-# NOT published unless the owner accepts CC-BY-4.0 with the credit below
-# (`--licence-confirmed`). Until then the game draws its procedural feather, never a key.
+# NOT published unless the owner accepts CC-BY-4.0 with the credit below (and confirms it in
+# Django Admin once the quarantine is lifted). Until then the game draws its procedural feather,
+# never a key.
 DUDECON_FEATHER_ATTRIBUTION = (
     'This work is based on "Light Princess Feather LowPoly" '
     "(https://sketchfab.com/3d-models/"
@@ -1313,23 +1306,11 @@ def import_pack(
     dry_run: bool = False,
     publish: bool = False,
     allow_shared_storage: bool = False,
-    licence_confirmed: bool = False,
-    licence_confirmation: str = "",
     user=None,
 ) -> PackReport:
-    """Import one pack. `licence_confirmed` records that the owner has now confirmed the licence
-    of a pack whose definition does not; it must come with `licence_confirmation`, a statement of
-    who confirmed it, when and where (LAI-07 A6), which is stored as the pack's owner
-    confirmation. A pack already confirmed in code ignores both."""
+    """Import one pack. Versions of an owner-approved pack registered in code are confirmed by
+    `confirm_declared`, bound to the bytes prepared here (LAI-09 H1)."""
     check_environment(dry_run=dry_run, publish=publish, allow_shared_storage=allow_shared_storage)
-    operator_confirmed = licence_confirmed and not pack.licence_confirmed
-    licence_confirmation = (licence_confirmation or "").strip()
-    if operator_confirmed and not licence_confirmation:
-        raise PackRefused(
-            f"The {pack.title} licence ({pack.licence}) is not confirmed in its pack definition. "
-            "Record who confirmed it, when and where with --licence-confirmation."
-        )
-    confirmed_on = timezone.localdate().isoformat() if operator_confirmed else ""
     report = PackReport(pack=pack.pack_id, dry_run=dry_run, storage=storage_backend())
     by_node = _index_sources(Path(source), report)
     if not any(model.node in by_node for model in pack.models):
@@ -1337,7 +1318,7 @@ def import_pack(
             f"No GLB under the source contains the {pack.title} models "
             f"({', '.join(sorted(model.node for model in pack.models))})."
         )
-    confirmed = pack.licence_confirmed or licence_confirmed
+    confirmed = pack.licence_confirmed
     texture_cache: dict = {}
     described: set[str] = set()
 
@@ -1398,8 +1379,6 @@ def import_pack(
             model,
             source_sha256,
             confirmed=confirmed,
-            operator_confirmation=licence_confirmation if operator_confirmed else "",
-            confirmed_on=confirmed_on,
         )
         asset = _definition(pack, model, provenance, report, dry_run=dry_run)
         if asset is None:
@@ -1488,9 +1467,14 @@ def import_pack(
             report.imported.append(
                 {**entry, **stats, "version": version.number, "storageKey": version.storage_key}
             )
+        if not dry_run:
+            # D-H1: an owner-approved pack declared in code confirms its own versions' licence,
+            # bound to the bytes prepared in this call from a source whose digest the code pins
+            # (LAI-09 H1); any other pack, or file, is left for the owner in Django Admin.
+            version = confirm_declared(version, prepared=prepared.data, source_sha256=source_sha256)
         if not publish or dry_run or version.status != VersionStatus.VALIDATED:
             continue
-        if not confirmed:
+        if not pack.licence_confirmed or not licence_confirmed_on_server(version):
             report.unpublished.append(
                 {**entry, "version": version.number, "reason": "licence_unconfirmed"}
             )
@@ -1502,6 +1486,37 @@ def import_pack(
             continue
         report.published.append({**entry, "version": version.number})
     return report
+
+
+def licence_confirmed_on_server(version: AssetVersion) -> bool:
+    """Whether `version` carries a valid server-recorded licence confirmation (D-H1)."""
+    from .licence_audit import confirmation_problem
+
+    return confirmation_problem(version.asset.asset_id, version) is None
+
+
+def confirm_declared(
+    version: AssetVersion, *, prepared: bytes | None = None, source_sha256: str = ""
+) -> AssetVersion:
+    """`services.confirm_licence_declared` for an importer: a version already confirmed, or one
+    no owner-approved pack in code covers, or whose bytes are not the declared ones, is returned
+    unchanged (it stays unconfirmed). `import_pack` passes the model bytes it prepared and the
+    digest of their source (`services._confirm_model_pack_import`); the sound importer passes
+    neither (its bytes are pinned in code)."""
+    if version.status not in (VersionStatus.DRAFT, VersionStatus.VALIDATED):
+        return version
+    if licence_confirmed_on_server(version):
+        return version
+    try:
+        if prepared is not None:
+            # The one caller of this private service path: the bytes were made and uploaded by
+            # `import_pack` in this same call (LAI-09 H1).
+            return services._confirm_model_pack_import(
+                version, prepared=prepared, source_sha256=source_sha256
+            )
+        return services.confirm_licence_declared(version)
+    except services.AssetActionRefused:
+        return version
 
 
 def _credit(pack: ModelPack, confirmed: bool) -> str:

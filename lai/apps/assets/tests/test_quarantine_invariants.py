@@ -40,7 +40,17 @@ from apps.game_sessions.play_state import _deliverable
 ROOT = Path(__file__).resolve().parents[4]
 QUARANTINED_IDS = sorted(licences.QUARANTINED)
 #: The strongest provenance an operator can give: confirmed and permitted. Quarantine still wins.
-CC0_CONFIRMED = {"provenance": {"licenceId": "CC0-1.0", "licenceStatus": "confirmed"}}
+#: It carries the OD-7 evidence a publish needs (D-H1; synthetic values).
+CC0_CONFIRMED = {
+    "provenance": {
+        "licenceId": "CC0-1.0",
+        "licenceStatus": "confirmed",
+        "author": "LAI tests",
+        "sourceUrl": "https://example.org/lai-tests/model",
+        "obtainedOn": "2026-01-01",
+        "licenceEvidenceArchive": "docs/assets/licence-evidence/kenney-castle-kit/License.txt",
+    }
+}
 
 
 def _asset(asset_id: str) -> ContentAsset:

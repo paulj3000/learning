@@ -7,6 +7,8 @@ Every action is a Django permission (grant them with the groups from `ensure_ass
 - edit admin notes: `assets.change_assetversion`
 - publish and make default: `assets.publish_assetversion`
 - retire: `assets.retire_assetversion`
+- confirm a version's licence evidence (D-H1): `assets.confirm_licence`, which the owner assigns
+  by hand ("Asset licence confirmers"); no ordinary staff group holds it
 - delete a never-published version and its file: `assets.delete_assetversion`
 - preview a model in 3D (AM-10, read-only): staff with view access (`apps.assets.preview`)
 - preview an image or play a sound (AM-13, read-only): the same view access; served through
@@ -104,11 +106,38 @@ class UploadForm(forms.Form):
         label="Modifications made",
         widget=forms.Textarea(attrs={"rows": 2}),
     )
-    licence_confirmed_by = forms.CharField(
+    # D-H1 review (2026-12-16): typed text never confirms a licence. This is a note for staff;
+    # the licence is confirmed only by "Confirm licence (owner)" (`services.confirm_licence`).
+    licence_note = forms.CharField(
         required=False,
         max_length=200,
-        label="Licence confirmed by",
-        help_text="Who checked the licence against the source, and when. Empty: unconfirmed.",
+        label="Licence note",
+        help_text="A note for staff, such as where the licence was checked. It confirms "
+        "nothing: a person the owner has given the licence confirmation permission confirms "
+        "the licence afterwards with the 'Confirm licence (owner)' action.",
+    )
+    creation_record = forms.CharField(
+        required=False,
+        max_length=500,
+        label="How it was made (original work)",
+        help_text="For licence 'original' only: how and by whom the file was made for the "
+        "project. Required evidence for original work.",
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+    # D-H1 (2026-12-16): the rest of the OD-7 evidence a third-party version needs before it can
+    # be published (`licence_audit.publish_evidence_missing`). Recording it confirms nothing on
+    # its own; the publish gate still checks every field.
+    obtained_on = forms.DateField(
+        required=False,
+        label="Date obtained",
+        help_text="When the file was downloaded or bought (YYYY-MM-DD). Not in the future.",
+    )
+    licence_evidence_archive = forms.CharField(
+        required=False,
+        max_length=300,
+        label="Licence evidence archive",
+        help_text="Where the archived licence evidence is kept (a repository path such as "
+        "docs/assets/licence-evidence/..., or an object key). Never a secret.",
     )
 
     PROVENANCE_FIELDS = {
@@ -118,20 +147,23 @@ class UploadForm(forms.Form):
         "attribution": "attribution",
         "source_version": "sourceVersion",
         "modifications": "modifications",
-        "licence_confirmed_by": "ownerConfirmation",
+        "licence_note": "licenceNote",
+        "creation_record": "creationRecord",
+        "obtained_on": "obtainedOn",
+        "licence_evidence_archive": "licenceEvidenceArchive",
     }
 
     def provenance(self) -> dict:
         """The provenance record, or {} when nothing was entered."""
         record = {
-            key: self.cleaned_data[name].strip()
+            key: str(self.cleaned_data[name]).strip()
             for name, key in self.PROVENANCE_FIELDS.items()
-            if (self.cleaned_data.get(name) or "").strip()
+            if str(self.cleaned_data.get(name) or "").strip()
         }
         if not record:
             return {}
-        record["licenceStatus"] = "confirmed" if record.get("ownerConfirmation") else "unconfirmed"
-        record["confirmationSource"] = "admin upload"
+        # No `licenceStatus`: what staff type is a declaration, never a confirmation (D-H1).
+        record["recordSource"] = "admin upload"
         return record
 
     def clean_file(self):
@@ -168,6 +200,7 @@ class AssetVersionAdmin(
         "make_default",
         "rollback_to_versions",
         "retire_versions",
+        "confirm_licences",
         "verify_versions",
         "validate_in_background",
         "inspect_in_background",
@@ -189,6 +222,11 @@ class AssetVersionAdmin(
         "clips",
         "dimensions",
         "findings",
+        "last_publish_refusal",
+        "licence_confirmed_by",
+        "licence_confirmed_at",
+        "licence_confirmed_via",
+        "licence_confirmation",
         "metadata_summary",
         "notes",
         "uploaded_by",
@@ -223,6 +261,10 @@ class AssetVersionAdmin(
 
     def has_retire_permission(self, request):
         return self._perm(request, "retire")
+
+    def has_confirm_licence_permission(self, request):
+        """D-H1: only a holder of `assets.confirm_licence` (owner-assigned) sees the action."""
+        return request.user.has_perm(services.CONFIRM_LICENCE_PERMISSION)
 
     def has_validate_permission(self, request):
         """Validate in background: staff who may upload and view versions."""
@@ -330,16 +372,14 @@ class AssetVersionAdmin(
                         + state,
                         messages.SUCCESS,
                     )
-                    if version.family == "image" and (
-                        provenance.get("licenceStatus") != "confirmed"
-                    ):
-                        # licence_unknown (LAI-ENV-02): a warning, never a refusal (owner D-3).
-                        self.message_user(
-                            request,
-                            "licence_unknown: no confirmed licence is recorded for this image. "
-                            "Do not publish it until its source and licence are confirmed.",
-                            messages.WARNING,
-                        )
+                    # D-H1: every upload starts unconfirmed; say who confirms it.
+                    self.message_user(
+                        request,
+                        "licence_unconfirmed: this version cannot be published until a person "
+                        "the owner has given the licence confirmation permission checks its "
+                        "evidence and runs 'Confirm licence (owner)'.",
+                        messages.WARNING,
+                    )
                     return redirect(reverse("admin:assets_assetversion_change", args=[version.pk]))
         else:
             form = UploadForm(initial={"asset": request.GET.get("asset")})
@@ -510,6 +550,20 @@ class AssetVersionAdmin(
             self._run(request, queryset, services.retire_version, "Retired")
         if unverified:
             self.message_user(request, unverified_message(unverified), messages.WARNING)
+
+    @admin.action(
+        description="Confirm licence (owner): I checked the evidence of the selected versions",
+        permissions=["confirm_licence"],
+    )
+    def confirm_licences(self, request, queryset):
+        """D-H1: record a licence confirmation per version (`services.confirm_licence`, which
+        checks the permission again and refuses incomplete or unarchived evidence)."""
+        self._run(
+            request,
+            queryset,
+            lambda v: services.confirm_licence(v, request.user),
+            "Licence confirmed for",
+        )
 
     @admin.action(description="Verify the stored files (checksum and format)", permissions=["view"])
     def verify_versions(self, request, queryset):

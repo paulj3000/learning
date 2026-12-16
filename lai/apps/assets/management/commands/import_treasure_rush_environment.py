@@ -3,12 +3,10 @@
     python manage.py import_treasure_rush_environment --source /path/to/environment-assets --dry-run
     python manage.py import_treasure_rush_environment --source /path/to/environment-assets
     python manage.py import_treasure_rush_environment --source DIR --category barrels --publish
-    python manage.py import_treasure_rush_environment --source DIR --category feather --publish \
-        --licence-confirmed --licence-confirmation "Owner, 2026-11-22, Trello #244"
     python manage.py import_treasure_rush_environment --source kenney_survival-kit.zip \
         --category campfire --publish
     python manage.py import_treasure_rush_environment --source light_princess_feather_lowpoly.zip \
-        --category feather --publish [--licence-confirmed --licence-confirmation TEXT]
+        --category feather --publish
 
 `--source` is a downloaded GLB, a ZIP, or a directory holding them (palms, barrels, logs, mixed);
 it is read, never written, and should live outside the repository. Each declared model is found
@@ -16,19 +14,25 @@ by its node name, prepared (one model per file, Y-up, grounded, sized, smaller t
 validated, and stored through the configured asset storage as a VALIDATED version. `--category`
 limits the run to `palms`, `barrels`, `logs`, `bushes`, `flowers` or `grass`, `vegetation`
 (those three), `campfire` (Kenney's Survival Kit campfire pit, with its default solid
-collision profile), or `feather` (the Pirate's Leap feather: CC-BY-4.0, so published only with
-`--licence-confirmed`, the owner's acceptance of the attribution it requires), or `tr2-creek`
+collision profile), or `feather` (the Pirate's Leap feather: CC-BY-4.0 and quarantined, D-LIC-2,
+so it is imported for review but never published, whatever the flags), or `tr2-creek`
 (the Treasure Rush 2.0 Crocodile Creek models: doubloon, stepping stone, spring lily, pattern pad,
 coconut bell, bouncing coconut, checkpoint flag and raft, all CC0 and drawn only, TR2-07);
 `rocks`, `ferns` and `coconuts` are refused because none were supplied.
 
-Publishing (`--publish`) is refused outside local development, and skips any pack whose licence
-the owner has not confirmed unless `--licence-confirmed` records that they now have, with
-`--licence-confirmation` saying who confirmed it, when and where. One confirmation covers exactly
-one unconfirmed pack per run (LAI-07). With S3 storage nothing is uploaded without
-`--allow-shared-storage`, and nothing is published (publish in Django Admin). Re-running is
-safe: imported models are skipped. The assets are ordinary library assets for any region. See
-apps/assets/model_packs.py and docs/ASSET_LIBRARY.md s. 22.
+Publishing (`--publish`) is refused outside local development. A pack registered in code with
+`licence_confirmed=True` and a recorded owner approval has its versions' licence confirmed by
+that declaration, bound to the bytes this run prepared from a source whose digest the code
+pins (LAI-09 H1); every other pack's versions stay unconfirmed and unpublished until a person
+holding `assets.confirm_licence` confirms them in Django Admin (owner decision D-H1 and its
+review, 2026-12-16). No flag confirms a licence (`--licence-confirmed` was removed). Every
+publish goes through
+`services.publish_version`, whose licence gate still refuses a quarantined asset, a licence that
+is not permitted (CC-BY included) and any missing OD-7 evidence (source URL, creator, licence id,
+date obtained, archived evidence), and records why on the version. With S3 storage nothing is
+uploaded without `--allow-shared-storage`, and nothing is published (publish in Django Admin).
+Re-running is safe: imported models are skipped. The assets are ordinary library assets for any
+region. See apps/assets/model_packs.py and docs/ASSET_LIBRARY.md s. 22.
 """
 
 import json
@@ -67,22 +71,6 @@ class Command(BaseCommand):
             help="Publish the validated versions (local development only).",
         )
         parser.add_argument(
-            "--licence-confirmed",
-            action="store_true",
-            help=(
-                "The owner has now confirmed the licence of the one pack in this run whose "
-                "definition is not confirmed; publish it too. Needs --licence-confirmation."
-            ),
-        )
-        parser.add_argument(
-            "--licence-confirmation",
-            default="",
-            help=(
-                "Who confirmed the licence, when and where (for example 'Owner, 2026-11-22, "
-                "Trello #244'). Recorded in the provenance as the owner confirmation."
-            ),
-        )
-        parser.add_argument(
             "--allow-shared-storage",
             action="store_true",
             help="Permit uploading when asset storage is S3 (an approved shared environment).",
@@ -100,24 +88,6 @@ class Command(BaseCommand):
             check_environment(
                 dry_run=dry_run, publish=publish, allow_shared_storage=allow_shared_storage
             )
-            licence_confirmed = options.get("licence_confirmed", False)
-            unconfirmed = [pack.pack_id for pack in packs if not pack.licence_confirmed]
-            if licence_confirmed and len(unconfirmed) > 1:
-                # One confirmation must never cover several licences at once (LAI-07 A6).
-                raise CommandError(
-                    "--licence-confirmed would cover more than one unconfirmed licence ("
-                    + ", ".join(unconfirmed)
-                    + "). Run each of those packs on its own with --category."
-                )
-            if (
-                licence_confirmed
-                and unconfirmed
-                and not (options.get("licence_confirmation") or "").strip()
-            ):
-                raise CommandError(
-                    "--licence-confirmed needs --licence-confirmation: who confirmed the "
-                    f"{unconfirmed[0]} licence, when and where."
-                )
             path = Path(source).expanduser()
             reports = []
             for pack in packs:
@@ -129,8 +99,6 @@ class Command(BaseCommand):
                             dry_run=dry_run,
                             publish=publish,
                             allow_shared_storage=allow_shared_storage,
-                            licence_confirmed=licence_confirmed,
-                            licence_confirmation=options.get("licence_confirmation", ""),
                         )
                     )
                 except PackRefused as refused:
@@ -200,7 +168,7 @@ class Command(BaseCommand):
             for item in report.unpublished:
                 self.stdout.write(
                     f"  not published: {item['asset']} v{item['version']} ({item['reason']}; "
-                    "rerun with --licence-confirmed once the owner confirms the licence)"
+                    "the owner confirms its licence in Django Admin, Confirm licence (owner))"
                 )
         self.stdout.write(f"Unresolved: {len(report.unresolved)}.")
         for item in report.unresolved:
