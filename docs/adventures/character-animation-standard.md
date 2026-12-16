@@ -207,8 +207,13 @@ Wave from a CC0 animation library could go onto a CC0 NPC model (D21).
 
 ## 6. Compatibility validation (Proposed)
 
-This is not implemented. It is a separate ticket, and it reports only until the owner decides
-otherwise (like OD-1's advisory budgets).
+Implemented in part by D-H3 (`lai/apps/assets/rig_validation.py`; codes and severities in
+`docs/processing/GLB_VALIDATION.md` section 8). The convention checks below report only until
+the owner decides otherwise (like OD-1's advisory budgets). Two differences from this table:
+`clip_target_missing` (a track for a node that does not exist) is a blocking error, because the
+file is invalid glTF; and the checks run for every `character`, since no asset is marked humanoid
+yet. `rig_missing` covers the skin and `rig_joint_count` the joint count; more than 4 weights per
+vertex is `rig_too_many_influences`. `rig_height` is not automated (manual review).
 
 When a model version is uploaded for an asset whose kind is `character` and that is marked
 humanoid, the existing model validation and the animation inspector (`asset.analyze_animation`,
