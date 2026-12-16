@@ -281,7 +281,8 @@ built from the ADR-082 descriptor (`puzzles.describe`), which stays unchanged at
 `descriptorVersion` 1.0.0, so its existing readers (authoring, `quests/plan_validator.py`) are
 unaffected.
 
-**Coverage.** Every kind the server already grades is registered, with no new grader: the ten
+**Coverage.** Every kind the server already grades is registered (subject to decision N10 for step
+and chest kinds), with no new grader: the ten
 `PuzzleKind` values, the graded step kinds and the `education.challenges` operations. A kind that
 records no skill evidence (`COLLECT_OBJECT`, `OBSERVE_FEATURES`, `RETURN_TO_NPC`) is registered with
 empty `skillCodes`. DAD's `validate_plan` refuses a plan that uses a kind missing from the registry.
@@ -435,7 +436,8 @@ or cherry-pick (section 10, N2). Until then each branch writes `ADR-NNN`.
 | N6 | Break cycle C1 by moving the `Correctness` vocabulary (no schema change) | Allow in Phase 3, coordinated by LAI-14 |
 | N7 | G19: Start Over is offered when `mayStartNew` is false (parent page) | Decide before WSE ships Restart |
 | N8 | Child-facing labels: the directive says Restart; the product says Start Over and Play Again | Keep the current labels; both mean the directive's Restart |
-| N9 | Cards LAI-AI-06 (r3I0iK5q) and LAI-AI-07 (jGSNwmiy) move from LAI-10 to LAI-12 for DAD | Confirm (manager) |
+| N9 | Cards LAI-AI-06 (r3I0iK5q) and LAI-AI-07 (jGSNwmiy) move from LAI-10 to LAI-12 for DAD | **Confirmed** by the manager 2026-12-16; cards updated |
+| N10 | Registering the step grader (`adventures/engine.py`) and the chest challenge grader (`education/challenges.py`) in the EML registry (5.3) amends ADR-082 decision 7, which keeps them adjacent systems until "its own decision" (owner D1) | Approve through ADR-088: the registry only describes and calls the existing graders, unchanged, behind `LAI_EML_ENABLED`; no grading, content or route changes. Until approved, those 9 entries stay behind the flag and nothing depends on them in production |
 
 ## 11. Keeping this page current
 
