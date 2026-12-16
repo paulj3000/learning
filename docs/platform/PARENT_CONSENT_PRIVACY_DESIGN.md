@@ -3,7 +3,7 @@
 - **Status:** Proposed. Draft for owner and legal review, **not approved**. Gate G9 stays open
   until the owner closes it; nothing in this document closes it or approves any consent text.
 - **Owner:** Project owner (approval); legal reviewer (requirements and wording)
-- **Last reviewed:** 2026-12-05
+- **Last reviewed:** 2026-12-16 (re-reconciled against `main` `5d1653fa`, section 2.1)
 - **Related ADRs:** ADR-019 (gate G9), ADR-022, ADR-039, ADR-042, ADR-075 (Reserved, on
   `feature/family-child-authentication`)
 - **Related tickets:** LAI-0308 (Trello #29), LAI-0301, LAI-0602, LAI-0707, LAI-0711, LAI-1103c,
@@ -54,6 +54,28 @@ consent for anything. Production use with real family data stays blocked.
 with it and restart work already in progress. The design below extends #119's shape; the code
 lands after #119 merges and after the owner approves this design (section 7).
 
+### 2.1 Re-reconciliation against `main` `5d1653fa` (2026-12-16, LAI-09, QA Stabilization Sprint)
+
+This is the original 2026-12-05 design (PR #274, `e9d70022`), replayed onto `5d1653fa` and
+re-checked line by line. Nothing in the table above has changed on `main`:
+
+- `ParentConsent` and `ConsentPurpose` are still absent.
+- No route checks consent.
+- #119 is still open and unmerged (head `1d737a23`). LAI-13 is rebuilding it on a replacement
+  branch, which will own `users.ParentConsent` and the next users migration. The rule in section 2
+  still holds: this branch adds no model and no migration.
+
+**Verdict: still not superseded.** G9 stays open.
+
+Since 2026-12-05, `main` has gained:
+
+- one child-linked model, `education.LearningPreferences` (LAI-AI-03), now in section 3.1;
+- the parent's adaptive-learning switch, which also gates the AI learner summary;
+- AI cost controls and per-route kill switches (LAI-AI-17);
+- independent parent account deletion (AMP-03, `users.deletion.delete_parent_account`).
+
+Each one is taken into account in sections 5 and 8.
+
 ## 3. Child data inventory
 
 Every product model that holds a row about one child, directly or one hop away. "Content" means
@@ -80,6 +102,7 @@ added without a row here, so this list cannot silently fall behind the schema.
 | `game_sessions.CoopParticipant` | Which child took part in a co-op session | Metadata | Lifetime of the child |
 | `education.SkillEvidence` | Evidence of a skill from an attempt | Learning record | Lifetime of the child |
 | `education.SkillProgress` | Mastery per learning objective | Learning record | Lifetime of the child |
+| `education.LearningPreferences` | The parent's learning-profile settings for one child: adaptive play on or off, preferred modality and session pace (closed choices, no free text). Off withholds the child's evidence from the AI learner summary | Settings | Lifetime of the child |
 | `education.StoryArtifact` | A story the child made (title, scenes from curated choices); parent-viewable and parent-deletable | **Content** | Until the parent deletes it or the child |
 | `scoring.AwardLedgerEntry` | Points and awards earned | Game state | Lifetime of the child |
 | `scoring.ProgressionProjection` | Derived progression totals | Game state | Lifetime of the child |
@@ -183,6 +206,9 @@ Each is a question or a risk found on `main`. None is decided here.
 | F7 | `DATA_MODEL.md` field list for `ParentConsent` is parent-scoped (`parentProfileId`, `consentType`, `granted`); #119 is child-scoped | [DATA_MODEL.md](../DATA_MODEL.md) "ParentConsent" | Confirm per-child consent; update `DATA_MODEL.md` when the model lands on `main` |
 | F8 | No automated inactivity retention for child profiles | [PRIVACY_AND_SAFETY_REVIEW.md](../PRIVACY_AND_SAFETY_REVIEW.md) section 7 | Accept for a time-bounded pilot only, or set a period |
 | F9 | The child's nickname is the one free-text field about a child, and the child sign-in login name (#119) is a second; both are parent-chosen and copy says not to use the real name, but nothing enforces it | `ChildProfile.nickname`; `CHILD_SIGN_IN_CONSENT_DRAFT.md` | Whether guidance is enough |
+| F10 | Deleting a parent account removes every Django row, but the Cognito user is deleted by the client afterwards: Django has no Cognito administrator right. If that client call fails, the parent's Cognito identity (sign-in email) outlives the account | `lai/apps/users/deletion.py` `delete_parent_account` docstring | Accept, or add a server-side or scheduled Cognito clean-up (an IAM change, gate G7) |
+| F11 | The AI learner summary sends coarse mastery labels for the child's skills to the model. The parent can switch it off (`LearningPreferences.adaptive_enabled`), but no consent is recorded, and it is on by default | `lai/apps/ai/services/learner.py`; `education.LearningPreferences` | Whether `AI_COMPANION` consent covers the learner summary, or it needs a purpose of its own |
+| F12 | A speech file URL is a short-lived bearer link (a signed token, 15 minutes by default), because an `<audio>` element cannot send a bearer header. Anyone holding the link can fetch the clip until it expires. Clips made from a child's own text are keyed per child and never shared between children | `lai/apps/speech/services.py`; `LAI_SPEECH_URL_TTL_SECONDS` | Whether this is acceptable for audio addressed to a named child |
 
 Questions for legal review only, as listed in `CHILD_SIGN_IN_CONSENT_DRAFT.md` and extended:
 which laws apply where the product is offered (for example COPPA, GDPR Article 8 and national
@@ -219,3 +245,37 @@ production, and Phase 11 migration stays blocked.
 
 No AWS change, data migration or deployment is part of this plan; each would need its own
 approval (gate G7).
+
+## 8. Status of each finding on `main` `5d1653fa` (2026-12-16)
+
+None is resolved. Every finding still needs an owner or legal decision, and none is superseded.
+
+| # | Status | Evidence on `5d1653fa` |
+|---|---|---|
+| F1 | **Open** | `ChildProfile.ai_enabled` still `default=True` (`lai/apps/users/models.py:209`). Enforced server-side in the shared AI turn pipeline and in speech (`ai/services/pipeline.py`, `speech/integration.py`); the open question is consent and default |
+| F2 | **Open** | Depends on #119, which is still unmerged; the LAI-13 replacement inherits the question |
+| F3 | **Open** | `LAI_AI_AUDIT_RETENTION_DAYS` still unset by default (`config/settings/base.py:489`); `ai_retention` still refuses without it. The parent can clear a child's AI history at any time (`DELETE .../ai/history/`) |
+| F4 | **Open** | `delete_child_profile` still purges speech best effort (`users/deletion.py:54`). No production timer for `speech_cleanup` or `ai_retention` (`docs/processing/LAI-LAMBDA-012-production-rollout.md` P4). Speech is off by default (`LAI_SPEECH_PROVIDER=disabled`), and clips expire after `LAI_SPEECH_CLIP_TTL_HOURS` (24) |
+| F5 | **Open** | Child photo bucket still SSE-S3 (`infra/lib/childPhotoStorageStack.ts:76`) with 7-day noncurrent expiry |
+| F6 | **Open** | Processors unchanged (Cognito, Bedrock, Polly, S3, RDS) |
+| F7 | **Open** | `DATA_MODEL.md` updated in this PR to point here; the model is decided with #119's replacement |
+| F8 | **Open** | No inactivity retention job exists |
+| F9 | **Open** | Unchanged |
+| F10 | **Open (new)** | See section 5 |
+| F11 | **Open (new)** | See section 5 |
+| F12 | **Open (new)** | See section 5 |
+
+## 9. Coverage of the areas the design must address
+
+| Area | Where it is addressed | Today on `main` |
+|---|---|---|
+| AI consent | 4.2 `AI_COMPANION`, F1, F3, F11 | Parent switch only, on by default, enforced server-side; no consent record |
+| Child authentication (#119) | 3.2, 4.2 `CHILD_INDEPENDENT_SIGN_IN`, F2, F9 | Not on `main`; the replacement branch inherits this design |
+| Data retention | 3.1 "Retention today", F3, F4, F5, F8 | AI audit and safety rows have no approved period; usage counters pruned after 2 days; speech clips 24 h, utterances 60 min |
+| Account deletion | F4, F10; `users/deletion.py` | Child and parent deletion with a recent sign-in; photos block deletion until removed; speech best effort; Cognito user deleted by the client |
+| Speech and audio data (Polly) | 4.2 `SPOKEN_AUDIO`, F4, F6, F12 | Text-to-speech only, of approved text. No child audio is ever recorded or stored. Off unless `LAI_SPEECH_PROVIDER` is set |
+| Consent withdrawal | 4.1 principle 4, 4.2 "Effect of withdrawal" column | Nothing to withdraw on `main`. The nearest controls are the AI switch, adaptive play off, clearing AI history, photo deletion and child deletion |
+| Tenant isolation | 4.1 principle 3, section 7 step 4 | Every child route resolves the child through the signed-in parent (deny by default, 404). Swept across every route and method by `lai/apps/users/tests/test_route_isolation_sweep.py` (draft PR #494). Any consent route must follow the same pattern and join that sweep |
+
+G9 stays **open**. This document turns on no consent feature and approves no text; only the owner
+and legal review can do either.
