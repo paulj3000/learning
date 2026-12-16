@@ -432,7 +432,7 @@ or cherry-pick (section 10, N2). Until then each branch writes `ADR-NNN`.
 |---|---|---|
 | N1 (**approved**) | Accept contract `nge.v0`: the layers (4.1), ports (5), flags (6) and migration owners (7) | Accept; changes go through LAI-14 |
 | N2 (**approved**) | Register ADR-086 to ADR-090 as `Reserved` on `main` (registry-only merge from this pull request) | Approve |
-| N3 (**approved**) | Parent control: `adaptive_enabled` is not honoured by the chest question pick, the next-activity director or the React variant selector (finding A1). Should "adaptation off" cover them? | Yes, in ALE behind `LAI_ALE_ENABLED`; D-AI-2 keeps the selectors, and only their input changes |
+| N3 (**approved**) | Parent control: `adaptive_enabled` is not honoured by the chest question pick, the next-activity director or the React variant selector (finding A1). Should "adaptation off" cover them? | Yes, in ALE behind `LAI_ALE_ENABLED`; D-AI-2 keeps the selectors, and only their input changes. **Owner (2026-12-16):** the preference is also respected in the production baseline, as a separate targeted defect fix with no flag: draft #535 (LAI-09; LAI-14 review APPROVE at `579b9190`; merge is the owner's call) |
 | N4 (**approved**) | `lai.mechanic-outcome` as a server record separate from ADR-083's client `mechanic.*` events | Accept (ADR-088); ADR-083 stays Proposed |
 | N5 (**approved**) | Phase 4 reference: Treasure Cove, with lifecycle and a place checkpoint for its region session (8.2) | Approve |
 | N6 (**approved**) | Break cycle C1 by moving the `Correctness` vocabulary (no schema change) | Allow in Phase 3, coordinated by LAI-14 |
