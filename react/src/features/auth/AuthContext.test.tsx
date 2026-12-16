@@ -5,6 +5,7 @@ import { AUTH_CHECK_TIMEOUT_MS } from './authNoticeCopy';
 import { endReauthentication, verifyRecentSignIn } from './recentSignIn/recentSignIn';
 import { rearmUnsavedWorkWarnings, unsavedWorkBypassed } from '../portal/exit/unsavedWork';
 import { reportSessionExpired, resetSessionExpiryForTests } from '../../api/sessionExpiry';
+import { registerPrincipalCache, resetPrincipalsForTests } from '../../api/principalCaches';
 
 const fake = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -329,5 +330,38 @@ describe('AuthContext ends a session Django refused (LAI-NAV-08, D-NAV-08-A)', (
     resolveSignIn();
     await verification;
     act(() => endReauthentication());
+  });
+});
+
+describe('AuthContext and per-person client caches on a shared device (LAI-AUTH-06)', () => {
+  beforeEach(() => resetPrincipalsForTests());
+
+  it('clears every cached answer on sign-out and again when another parent signs in', async () => {
+    const clear = vi.fn();
+    const stop = registerPrincipalCache(clear);
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    const afterFirstSignIn = clear.mock.calls.length;
+    expect(afterFirstSignIn).toBeGreaterThanOrEqual(1);
+
+    // Reading the session again for the same parent keeps the caches.
+    act(() => hubCallback({ payload: { event: 'signedIn' } }));
+    await waitFor(() => expect(getCurrentUser).toHaveBeenCalledTimes(2));
+    expect(clear).toHaveBeenCalledTimes(afterFirstSignIn);
+
+    getCurrentUser.mockRejectedValue(new Error('signed out'));
+    act(() => hubCallback({ payload: { event: 'signedOut' } }));
+    expect(await screen.findByText('status:unauthenticated')).toBeInTheDocument();
+    expect(clear).toHaveBeenCalledTimes(afterFirstSignIn + 1);
+
+    getCurrentUser.mockResolvedValue({ userId: 'u2', username: 'u2' });
+    act(() => hubCallback({ payload: { event: 'signedIn' } }));
+    expect(await screen.findByText('status:authenticated')).toBeInTheDocument();
+    expect(clear).toHaveBeenCalledTimes(afterFirstSignIn + 2);
+    stop();
   });
 });
