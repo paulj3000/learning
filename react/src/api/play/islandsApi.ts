@@ -100,11 +100,11 @@ const AREA_STATUSES: readonly AreaStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'VIS
 
 function area(r: Reader): PlaceArea {
   const status = added(r, 'status', (f) => f.string(), 'NOT_STARTED');
+  const lockedReason = added(r, 'lockedReason', (f) => f.nullable((v) => v.string()), null);
   return {
     regionId: r.field('regionId').string(),
     title: r.field('title').string(),
     available: r.field('available').boolean(),
-    lockedReason: added(r, 'lockedReason', (f) => f.nullable((v) => v.string()), null),
     status: (AREA_STATUSES as readonly string[]).includes(status)
       ? (status as AreaStatus)
       : 'NOT_STARTED',
@@ -114,6 +114,8 @@ function area(r: Reader): PlaceArea {
       (f) => f.nullable((resume) => resume.field('sessionId').string()),
       null,
     ),
+    // Only when Django sends a reason, so an open Area keeps the shape it always had.
+    ...(lockedReason !== null ? { lockedReason } : {}),
   };
 }
 
