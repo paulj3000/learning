@@ -5,8 +5,10 @@
   once the owner accepts it.
 - **Owner:** Project owner
 - **Last reviewed:** 2026-12-16
-- **Baseline:** `main` at `5d1653fa` (the owner QA baseline). Every path, export and test named here
-  was checked on that commit. Open pull requests and branches are named only as gaps.
+- **Baseline:** `main` at `f0b9f4a5`, the owner QA baseline (owner decision 2026-12-16; re-baselined
+  by LAI-14 under NGE-00). The rows were first checked on `5d1653fa`; the merges between the two
+  commits (#484 to #508) were re-read, and the rows they changed are GA4, NV6, AI2, G13 and G20.
+  Open pull requests and branches are named only as gaps.
 - **Replaces:** PR #301 (`347b5c78`, baseline `5c53ef9a`), which this page rewrites. The rows that
   were still true keep their ids.
 - **Related ADRs:** ADR-012, ADR-019, ADR-020, ADR-032, ADR-033, ADR-045, ADR-046, ADR-047, ADR-082
@@ -14,6 +16,8 @@
 - **Related cards:** ENG-QA-01 (Z4jzDxOL); NAV-ENGINE parent TQhTRsNP; LAI-ADV-LIFECYCLE-01
   (6ASLHv4W); GE-001 (ty0bjwmu); QA-STAB-01 (bwI55pUN)
 - **Companion:** [reference-adventure.md](reference-adventure.md)
+- **Next-generation engines:** [next-generation-engines.md](next-generation-engines.md) (ALE, WSE,
+  EML and DAD: audit, shared contract `nge.v0` and dependency map; NGE-00)
 
 ## 1. How to read this page
 
@@ -65,7 +69,7 @@ for new work (ADR-020). Legacy Phaser worlds still on `main` are listed in secti
 | GA1 | Engine asset port | `game/src/services/assetManager.ts` : `ASSET_MANAGER`, `AssetManagerPort`, `createFakeAssetManager` | `game/src/services/services.test.ts` | partial | Fake only, like GD7. Seven location definitions list it in `requiredServices` (`runtime/locations/*.location.ts`) |
 | GA2 | Host asset loading | `react/src/api/assets/djangoAssetResolver.ts` : `createDjangoAssetResolver`, `djangoAssetResolverFor`; `react/src/features/island-map/three/assets/assetLoader.ts` : `createAssetLoader`; `react/src/features/region-play/regionAssets.ts` : `regionAssetsFor` | `djangoAssetResolver.test.ts`, `assetResolutionContract.test.ts`, `regionAssets.test.ts` | existing | In the React host, outside `game/`. Also used by the NPC model loader, the player avatar, Realm images and audio manifests |
 | GA3 | Asset delivery from Django | `children/<id>/assets/` (`AssetResolveView`, `GameRuntimeAccessMixin` and `ChildScopedAPIView`); `resolver.py` : `parse_references`, `resolve`; `asset-files/<token>/<filename>` (`delivery.py` : `deliver`, `read_token`) | `assets/tests/test_resolver_api.py`, `test_delivery_identity.py` | existing | The resolver attaches collision data and material maps. No asset mutation route (ADR-045) |
-| GA4 | Publication gate | `lai/apps/assets/services.py` : `publish_refusal` (retired, not validated, compression, licence, async validation); `licences.py` : `publish_refusal` | `test_publication_gate.py`, `test_publication_gate_latest.py`, `test_asset_licence_gate.py`, `test_quarantine_invariants.py` | partial | The licence gate blocks profiled environmental images and quarantined assets. Models and audio get report-only licence warnings (ASSET-LIC-02, D-LIC-3) |
+| GA4 | Publication gate | `lai/apps/assets/services.py` : `publish_refusal` (retired, not validated, compression, licence, async validation); `licences.py` : `publish_refusal` | `test_publication_gate.py`, `test_publication_gate_latest.py`, `test_asset_licence_gate.py`, `test_quarantine_invariants.py` | existing | Since #504 (D-H1) every family is refused at publish without complete licence evidence, a resolving archive and a server-recorded licence confirmation by the owner-assigned `assets.confirm_licence` permission; `test_licence_publish_enforcement.py`. Quarantined assets are always refused |
 | GA5 | Named asset set per destination | none | none | missing | No `AssetSet` model or API. [ASSET_REALM_MANIFESTS.md](../../ASSET_REALM_MANIFESTS.md) is documents only; `catalog.LocationAsset` is the only per-location link |
 | GA6 | Collision profiles | `lai/apps/assets/collision.py` : `profile_for`, `runtime_collision`, `profile_boxes`; model `assets.CollisionProfile`; host `runtime/collisionProfile.ts`, `derivedColliders.ts` | `assets/tests/test_collision_profiles.py`; `derivedColliders.test.ts`, `collisionProfiles.engine.test.ts` | existing | Axis-aligned boxes only |
 | GA7 | Navigation metadata (ASSET-NAV-01) | `lai/apps/assets/navigation_metadata.py` : `version_findings`, `validate` | `assets/tests/test_navigation_metadata.py` | partial | No caller outside tests: not in upload, Admin or the resolver |
@@ -91,7 +95,7 @@ for new work (ADR-020). Legacy Phaser worlds still on `main` are listed in secti
 | NV3 | Django destination access | `children/<id>/destinations/` (`destination_views.DestinationAccessView`); `destination_access.py` : `child_destinations`, `region_access`, `place_access` | `test_destination_access.py`, `test_destination_access_negative_paths.py` | existing | |
 | NV4 | Area prerequisites | `discovery.py` : `REGION_PREREQUISITES`, `region_entry_open`, `visible_region` (`play.py` and `play_views.py` gate on `region_entry_open`; `adventure_launch.py` uses `visible_region` and `region_entry_open`) | `test_destination_access.py`, `test_navigation_unlock_gates.py` | existing | The Heart of Firepeak waits on `FIREPEAK_VOLCANO_AWAKENED` |
 | NV5 | Client access read | `destinations/accessApi.ts` : `getDestinationAccess` (version check, fails closed); `useDestinationAccess.ts`; `placeEntry.ts` : `placeCardEntry` | `accessApi.test.ts`, `destinationsV1NegativePaths.test.ts`, `placeEntry.test.ts`, `RealmExplorerPage.test.tsx` | existing | Used by `RealmExplorerPage.tsx` and `RealmDetailPage.tsx` |
-| NV6 | Realm catalog (Django to client) | `children/<id>/islands/` (`IslandListView`; `serializers.py` : `region_entry` with `available` and `lockedReason`, `island_entry`); `react/src/api/play/islandsApi.ts`; `react/src/features/realms/realmCatalog.ts` : `buildRealms` | `test_native_api.py`, `test_navigation_unlock_gates.py`; `islandsApi.test.ts`, `realmCatalog.test.ts` | partial | On `main` the client drops a Place whose Area is locked on a prerequisite, so the Heart of Firepeak has no card before its unlock (9AxxeyUm, E07). Existing once draft PR #493 merges |
+| NV6 | Realm catalog (Django to client) | `children/<id>/islands/` (`IslandListView`; `serializers.py` : `region_entry` with `available` and `lockedReason`, `island_entry`); `react/src/api/play/islandsApi.ts`; `react/src/features/realms/realmCatalog.ts` : `buildRealms` | `test_native_api.py`, `test_navigation_unlock_gates.py`; `islandsApi.test.ts`, `realmCatalog.test.ts` | existing | Since #493 a Place whose Area is locked on a prerequisite shows a locked card (the Heart of Firepeak before its unlock; 9AxxeyUm, E07) |
 | NV7 | Typed portals | `game/src/navigation/portals.ts` : `definePortal`, `validatePortalTable`, `validateExitAnchors`; host `runtime/portals.ts` : `portalHref`, `portalTable`, `navigateTarget`; `destinations/portalRegistry.ts` | `game/src/navigation/portals.test.ts`, `runtime/portalGate.test.ts` | partial | NAV-ENGINE-04 (j1KPzXEV), in Backlog on Trello; 04a, 04b and scene preload merged; 04c (named door anchors) deferred until after the first release (OD-33) ([portals.md](../navigation/portals.md)) |
 | NV8 | Arrival | `game/src/navigation/arrival.ts` : `resolveArrival`, `ARRIVAL_FROM_PARAM`; `runtime/arrival.ts` : `arrivalCheckpoint` | `arrival.test.ts` (engine and host) | existing | A portal arrival carries `?from=`: the anchor, then the saved checkpoint, then the first |
 | NV9 | Launch points | `children/<id>/regions/<region_id>/launch-points/<launch_id>/start/` (`native_views.LaunchPointStartView`, `validateOnly`); `react/src/api/play/playApi.ts` : `checkLaunchPoint`; `region-play/useAdventureLaunch.ts` | `adventureLaunch.test.ts`; `test_adventure_launch.py` | existing | |
@@ -117,7 +121,7 @@ for new work (ADR-020). Legacy Phaser worlds still on `main` are listed in secti
 | # | Boundary | Interface | Test | Mark | Notes |
 |---|---|---|---|---|---|
 | AI1 | Adventure director contract v1 | `game/src/contracts/adventureDirector.ts` : `createAdventureSignal`, `validateAdventureSignal`, `validateAdventureDecision`; vectors `tests/contracts/adventure-director-v1.json`; mirror `lai/apps/ai/adventure/contracts.py` | `adventureDirector.test.ts`; `ai/tests/test_adventure_contracts.py` | existing | `game/src/contracts/index.ts` also exports v2 and v3 |
-| AI2 | Director route | `children/<id>/adventure/director/` (`adventure_ai_views.AdventureDirectorView`; `apps.ai.services.adventure_director.decide`) | `game_sessions/tests/test_adventure_director_api.py` (includes `test_a_decision_writes_no_gameplay_state`) | existing | Serves v1 decisions only |
+| AI2 | Director route | `children/<id>/adventure/director/` (`adventure_ai_views.AdventureDirectorView`; `apps.ai.services.adventure_director.decide`) | `game_sessions/tests/test_adventure_director_api.py` (includes `test_a_decision_writes_no_gameplay_state`) | existing | Serves v1 decisions only. On the child-session allowlist (`users/child_session.py`, #506) |
 | AI3 | Director client | `react/src/features/director/adventureEngine.ts` : `sendAdventureSignal`, `requestAdventureDecision` | none | partial | No test and no caller (only the golden-vector builder imports it); not exported from `features/director/index.ts` (LAI-AI-02) |
 | AI4 | NPC hint | `.../interactions/<conversation>/hint/` (`npcs/views_ai.py` `InteractionHintView`; `apps.ai.services.npc_hint`); `npcHintApi.ts` : `createNpcHintApi`; `useNpcSceneHost.tsx` | `npcs/tests/test_ai_hint_api.py`, `test_ai_outage_npc.py`; `ai/tests/test_npc_hint_contract.py`; `npcHintApi.test.ts` | existing | |
 | AI5 | Companion and tutor turns | `ai/companion-turns/`, `ai/tutor-turns/` (`lai/apps/ai/views.py`); `react/src/api/ai/djangoAi.ts` : `createDjangoAiApi` | `test_companion_api.py`, `test_tutor_api.py`; `djangoAi.test.ts` | existing | |
@@ -243,14 +247,14 @@ The order each engine acts in on the main path today (a reading of the code, not
 | G10 | Director client has no caller or test; v2 and v3 decisions are flagged off and not served | AI3, AI7, AI10 | LAI-AI-02; LAI-AI-06, AI-08 (first consumer), OD-11, OD-30 | Not release-relevant (flags off) |
 | G11 | AI reads domain models directly, and several modules import AI internals; the `apps.ai` public surface is not yet recorded | AI6, R1 to R5, R8, R10 | LAI-09's QA-STAB-01 AI review (`docs/status/2026-12-16-qa-stab-lai09-ai.md`, branch `qa/LAI09-ai-stab`): D1 and D2 sit at R8 (an assembly database error gives the editor a 500; the per-route kill switch cannot target assembly), D4 at R4 (speech `npcNode` skips age-band gating), D3 at AI10 (pacing shares the `ADVENTURE_DIRECTOR` route name) | See that review for each defect's release class |
 | G12 | No structural guard that AI writes nothing outside `apps.ai` | section 3.5 | No card found; LAI-09's QA-STAB-01 AI review covers the AI boundary | Not release-relevant (pinned per route) |
-| G13 | No asset set per destination; navigation metadata not wired; licence gate for models and audio is report-only; budgets advisory | GA5, GA7, GA4, GA8 | LAI 07 / #300; ASSET-NAV-01; ASSET-LIC-02; ASSET-BUDGET-01 | Owner decisions |
+| G13 | No asset set per destination; navigation metadata not wired; budgets advisory. (The licence gate is enforced for every family since #504) | GA5, GA7, GA8 | LAI 07 / #300; ASSET-NAV-01; ASSET-BUDGET-01 | Owner decisions |
 | G14 | No shared vector file for refused capability ids between Django and TypeScript | GD5, R6 | No card found | Not release-relevant |
 | G15 | Claim intake stores nothing; `DEFERRED` claims earn nothing | GD2 | GE-100 to GE-110 | By design until the scoring ADR |
 | G16 | Phaser not yet retired | section 6 | LAI-2303, LAI-2304 | Not release-relevant |
 | G17 | Stale docs: the DJ1 backbone table, the engine README header and agent ownership, the broken owner-decisions link, the `reachability.ts` header | DJ1, section 6 | GE-STAB-01 (4BOzkIVz) or a docs follow-up | Docs only |
 | G18 | Nothing in the NAV-ENGINE series is owner-accepted; ADR-085 is Proposed | sections 3.3, 3.4 | TQhTRsNP, 6ASLHv4W | Owner acceptance |
 | G19 | Start Over is offered, and works, when `mayStartNew` is false (a band change or a lost unlock), so a saved attempt can restart out of band | LC2 | LAI-12's QA-STAB-01 sweep (`docs/status/2026-12-16-qa-stab-lai12-nav.md` on draft #495) | Owner decision; not release-critical |
-| G20 | A 403 at entry showed an endless "Try again" | LC4 | Fixed in draft PR #495 (LAI-12), not merged | Fix pending merge |
+| G20 | A 403 at entry showed an endless "Try again" | LC4 | Fixed by #495 (LAI-12), merged | Closed |
 
 "No card found" means no card is named near the code or in its documents. The owner assigns one.
 
