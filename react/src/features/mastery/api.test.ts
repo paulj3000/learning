@@ -48,13 +48,16 @@ describe('mastery on Django (AMP-03)', () => {
     ]);
   });
 
-  it('reads the parent adaptive setting with the rows (N3) and requires it', async () => {
+  it("reads the parent adaptive setting with the rows (N3); absent keeps today's behaviour", async () => {
     api.on('GET', SKILLS, { skills: [], adaptiveEnabled: false });
     expect(await masteryApi.readSkillProgress('child-1')).toEqual({
       skills: [],
       adaptiveEnabled: false,
     });
+    // An older API without the field (rollout): adaptive on, as today, never an error.
     api.on('GET', SKILLS, { skills: [] });
+    expect((await masteryApi.readSkillProgress('child-1')).adaptiveEnabled).toBe(true);
+    api.on('GET', SKILLS, { skills: [], adaptiveEnabled: 'yes' });
     await expect(masteryApi.readSkillProgress('child-1')).rejects.toThrow();
   });
 

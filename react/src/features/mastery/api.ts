@@ -42,7 +42,7 @@ function readSkill(r: Reader, childProfileId: string): SkillProgress {
 /** The skill rows plus whether the parent allows adaptive play for this child (N3). */
 export interface SkillProgressReading {
   skills: SkillProgress[];
-  /** The parent's adaptive setting (`LearningPreferences.adaptive_enabled`, fails closed). */
+  /** The parent's adaptive setting (`LearningPreferences.adaptive_enabled`, fails closed; absent, from an older API, is on: today's behaviour). */
   adaptiveEnabled: boolean;
 }
 
@@ -58,7 +58,10 @@ export async function readSkillProgress(childProfileId: string): Promise<SkillPr
   );
   return read(response.data, (r) => ({
     skills: r.field('skills').array((skill) => readSkill(skill, childProfileId)),
-    adaptiveEnabled: r.field('adaptiveEnabled').boolean(),
+    // Absent means an API older than this client (deploy order during a rollout). That API
+    // cannot apply the setting, so the client keeps today's behaviour (adaptive on) and never
+    // fails: Clockwork Harbor is never shown as unavailable. Present, it must be a boolean.
+    adaptiveEnabled: 'adaptiveEnabled' in r.object() ? r.field('adaptiveEnabled').boolean() : true,
   }));
 }
 
