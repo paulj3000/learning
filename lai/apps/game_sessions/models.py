@@ -24,7 +24,7 @@ from django.utils.timezone import now
 from apps.core.models import ChildOwnedModel
 from apps.education.challenges import Correctness as ChallengeCorrectness
 from apps.education.challenges import MathChallenge, Operation, ResponseMode
-from apps.education.evidence_vocabulary import Correctness  # noqa: F401 - re-export (N6, W-1)
+from apps.education.evidence_vocabulary import Correctness  # also re-exported (N6, W-1)
 from apps.users.models import AgeBand
 
 MAX_HINT_LEVEL = 5  # react/src/features/adventures/engine/hints.ts: MAX_HINT_LEVEL
