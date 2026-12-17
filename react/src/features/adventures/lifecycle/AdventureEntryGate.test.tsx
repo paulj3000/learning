@@ -405,6 +405,61 @@ describe('AdventureEntryGate (LAI-ADV-LIFECYCLE-01b)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Go Back' })).toHaveFocus());
   });
 
+  it('G19: an adventure in progress the child may not start again hides Start Over', async () => {
+    const api = fakeApi({
+      ...entryFor(SLUG, 'IN_PROGRESS', OPEN),
+      actions: ['CONTINUE', 'GO_BACK'],
+      mayStartNew: false,
+    });
+    renderGate(api);
+    await screen.findByRole('dialog', { name: 'Welcome back to The Moonlight Bridge!' });
+    expect(screen.queryByRole('button', { name: 'Start Over' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continue Adventure' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go Back' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue Adventure' }));
+    expect(await screen.findByTestId('played')).toHaveTextContent(`continue:${OPEN}`);
+    expect(api.decide).toHaveBeenCalledTimes(1);
+    expect(api.decide).not.toHaveBeenCalledWith(SLUG, 'start-over', expect.anything(), undefined);
+  });
+
+  it('G19: an unfinished replay the child may not start again hides Start Over', async () => {
+    renderGate(
+      fakeApi({
+        ...entryFor(SLUG, 'COMPLETED_WITH_ACTIVE_REPLAY', OPEN),
+        actions: ['CONTINUE', 'GO_BACK'],
+        mayStartNew: false,
+      }),
+    );
+    await screen.findByRole('dialog');
+    expect(screen.queryByRole('button', { name: 'Start Over' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continue Adventure' })).toBeInTheDocument();
+  });
+
+  it('G19: a server refusal of Start Over asks again, now without Start Over', async () => {
+    // Offered when read, then the server says no (a band change in between): nothing is played,
+    // the state is read again, and the new question no longer offers Start Over.
+    const get = vi
+      .fn<AdventureEntryApi['get']>()
+      .mockResolvedValueOnce(entryFor(SLUG, 'IN_PROGRESS', OPEN))
+      .mockResolvedValueOnce({
+        ...entryFor(SLUG, 'IN_PROGRESS', OPEN),
+        actions: ['CONTINUE', 'GO_BACK'],
+        mayStartNew: false,
+      });
+    const decide = vi
+      .fn<AdventureEntryApi['decide']>()
+      .mockRejectedValue(new ApiError('conflict', { status: 409, code: 'start_over_not_allowed' }));
+    renderGate(fakeApi(entryFor(SLUG, 'NEW'), { get, decide }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Start Over' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, start over' }));
+    expect(await screen.findByText(/changed in another place/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start Over' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continue Adventure' })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(decide).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('played')).toBeNull();
+  });
+
   it('a new adventure the child may not start now is calm, with no dead end', async () => {
     const api = fakeApi({ ...entryFor(SLUG, 'NEW'), actions: [], mayStartNew: false });
     renderGate(api);
