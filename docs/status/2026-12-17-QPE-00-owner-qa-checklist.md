@@ -145,12 +145,44 @@ Blockers on NGE engines are pre-marked BLOCKED; mark them when their dependencie
 
 ---
 
+## Section 11: Runtime Integration Verification (Phase 3)
+
+For each realm, verify that completing an adventure in that realm writes quest progress
+through a server-authoritative path (either `save_quest_state` proven-claim path or the
+new `POST .../objectives/{id}/complete/` QPE endpoint).
+
+| # | Item | Expected Result | Status |
+|---|---|---|---|
+| 11.1 | Welcome Harbor bridge repair | WorldChange key recorded; `build_context()` reflects it | |
+| 11.2 | Treasure Rush chest objectives | QuestProgress updated via `save_quest_state` | |
+| 11.3 | Storykeeper's Castle story | StoryArtifact saved; discovery_ids in WorldState | |
+| 11.4 | Firepeak zone objectives | QuestProgress updated; `the-volcano-awakens` completable | |
+| 11.5 | Firepeak Heart | Prerequisite check blocks entry until Firepeak done | |
+| 11.6 | North Pole quest chain | np-q01 → np-q09 sequential progression respected | |
+| 11.7 | Bolt's Workshop unlock | `ROBOT_RESCUE_COMPLETE` key gates 3D Area entry | |
+| 11.8 | New QPE endpoint: `POST .../complete/` | Returns 200 with objective result JSON | |
+| 11.9 | Duplicate POST to `complete/` | Returns same result without duplicating progress | |
+
+## Section 12: DB Regression Tests (CI gate)
+
+| # | Item | Expected Result | Status |
+|---|---|---|---|
+| 12.1 | `python3 scripts/ci/aws_ci.py run` on branch | EC2 CI gate passes (MERGE-OK) for `lai/apps/quests/tests/` | |
+| 12.2 | No new test failures vs main baseline | Test delta shows only QPE additions, no regressions | |
+| 12.3 | `test_qpe_db_regression.py` all pass with DB | 8 DB-backed tests pass with PostgreSQL | |
+| 12.4 | UniqueConstraint test: duplicate progress rejected | IntegrityError raised | |
+| 12.5 | CheckConstraint: COMPLETED without completed_at rejected | IntegrityError raised | |
+| 12.6 | Child isolation: Child A cannot see Child B's progress | Queryset returns None for wrong child | |
+
+---
+
 ## Acceptance threshold
 
 QPE-00 may proceed to Owner QA with:
-- All of Sections 1-8, 10 passed or documented as N/A
+- All of Sections 1-8, 10, 11 passed or documented as N/A
 - Section 9 items BLOCKED (documented; accepted as dependency on NGE)
+- Section 12 passed via EC2 CI gate
 - No P0 regressions in existing realm progression
 
 **Current phase:** Integration Pending (QPE-08 blocked on NGE)  
-**QPE status:** Realm Migration In Progress → pending Owner QA schedule
+**QPE status:** Realm Migration In Progress → pending DB regression CI run and Owner QA schedule

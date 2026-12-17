@@ -502,3 +502,141 @@ class QuestProgressionEngine:
                 )
 
         return PrerequisiteGraphValidation(valid=len(issues) == 0, issues=issues)
+
+    # --- scoring coordination (QPE-06) ----------------------------------------
+
+    def notify_quest_completed(self, child, quest_progress: QuestProgress) -> dict:
+        """Coordinate with the scoring app after quest completion.
+
+        QPE supplies the context; apps.scoring issues the actual awards.
+        The scoring ledger's idempotency key (source_kind=QUEST_COMPLETED,
+        source_ref=<quest-slug>) ensures replay grants nothing a second time.
+
+        Returns a summary dict for caller logging. Does not raise on scoring
+        errors — a scoring failure must never roll back a valid quest completion.
+        """
+        from apps.quests.services import QuestUpdate, grant_quest_completion_rewards
+
+        if quest_progress.status != QuestStatus.COMPLETED:
+            return {"quest_slug": quest_progress.quest.slug, "rewards_attempted": False}
+
+        # Build a minimal QuestUpdate so grant_quest_completion_rewards can fire.
+        # just_completed=True triggers reward issuance; the engine result is
+        # reconstructed from the saved state since the quest is already done.
+        fake_update = QuestUpdate(
+            progress=quest_progress,
+            result=engine.AdvanceResult(
+                state=engine.QuestState(
+                    status=quest_progress.status,
+                    current_stage_id=quest_progress.current_stage_id,
+                    completed_stage_ids=tuple(quest_progress.completed_stage_ids),
+                    completed_objective_ids=tuple(quest_progress.completed_objective_ids),
+                ),
+                changed=False,
+                just_completed=True,
+            ),
+        )
+        try:
+            rewards = grant_quest_completion_rewards(child, [fake_update])
+            return {
+                "quest_slug": quest_progress.quest.slug,
+                "rewards_attempted": True,
+                "rewards_granted": sum(1 for r in rewards if r.grant.granted),
+            }
+        except Exception:  # noqa: BLE001
+            import logging
+            logging.getLogger("apps.quests.qpe").exception(
+                "QPE: scoring notification failed for quest %s (child %s) — "
+                "quest completion is unaffected",
+                quest_progress.quest.slug,
+                child.pk,
+            )
+            return {
+                "quest_slug": quest_progress.quest.slug,
+                "rewards_attempted": True,
+                "rewards_granted": 0,
+                "scoring_error": True,
+            }
+
+
+# ---------------------------------------------------------------------------
+# NGE adapter stubs — wired when ADR-086 to ADR-089 land on main
+# ---------------------------------------------------------------------------
+
+
+class QPEALEAdapter:
+    """ALE integration: educational prerequisite evaluation. (ADR-086 pending)
+
+    When ADR-086 (branch docs/NGE-00-audit-contracts) merges, replace the
+    permissive stub with calls to the ale.v0 service contract.
+
+    QPE integration points:
+    - QuestProgressionEngine.get_quest_availability() will consult this for
+      LEARN-kind objective prerequisites.
+    - complete_objective() will accept EvidenceRecord from ALE when the
+      objective type is EDUCATIONAL_SKILL.
+    """
+
+    def check_skill_prerequisites(self, child, skill_ids: list[str]) -> bool:
+        # Permissive until ALE is available; quest becomes available based on
+        # authored quest prerequisites only. When ALE lands, replace with:
+        #   from ale.v0 import ALEService
+        #   return ALEService().child_has_skills(child, skill_ids)
+        return True
+
+
+class QPEWSEAdapter:
+    """WSE integration: world-state prerequisites and consequences. (ADR-087 pending)
+
+    Currently wired to apps.progression.services directly (which WSE will wrap).
+    When ADR-087 merges, replace the progression calls with wse.v0 contracts.
+
+    QPE integration points:
+    - check_world_state_prerequisites(): already functional via progression app.
+    - apply_quest_consequences(): no-op until WSE provides a stable contract.
+    """
+
+    def check_world_state_prerequisites(self, child, keys: list[str]) -> bool:
+        """Check world-state keys — currently uses progression app directly."""
+        from apps.progression.services import world_change_keys as _wck
+        held = _wck(child)
+        return all(k in held for k in keys)
+
+    def apply_quest_consequences(self, child, quest: Quest) -> None:
+        """Apply quest-completion world consequences. No-op until ADR-087."""
+        # TODO: route through WSE when ADR-087 merges.
+        pass
+
+
+class QPEEMLAdapter:
+    """EML integration: mechanic-based objective completion. (ADR-088 pending)
+
+    When ADR-088 (branch docs/NGE-00-audit-contracts) merges, implement
+    the mechanic_outcome_to_objective_id mapping from the EML registration
+    contract.
+    """
+
+    def mechanic_outcome_to_objective_id(
+        self, mechanic_kind: str, result: dict
+    ) -> str | None:
+        # TODO: implement against eml registration contract when ADR-088 merges.
+        # Pattern will be: look up mechanic_kind in EML registry, map result
+        # fields to the quest objective id the mechanic satisfies.
+        return None
+
+
+class QPEDADAdapter:
+    """DAD integration: eligible quest/adventure recommendations. (ADR-089 pending)
+
+    DAD can already call QuestProgressionEngine.get_quest_journal() and
+    get_all_quest_availabilities() — these are stable QPE contracts.
+    No adapter method is needed from this side: DAD is a consumer of QPE,
+    not a provider. This stub documents the integration point.
+
+    When ADR-089 merges, QPE may optionally notify DAD of quest state changes
+    so the Director's recommendation cache stays fresh.
+    """
+
+    def notify_quest_state_changed(self, child, quest_slug: str) -> None:
+        # TODO: invalidate DAD recommendation cache when ADR-089 is available.
+        pass

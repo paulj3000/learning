@@ -193,8 +193,49 @@ was modified.
 
 ---
 
+## Implementation vs Runtime Verification (Phase 3 update)
+
+The "QPE Status" column above describes what the QPE implementation covers. The table below
+distinguishes three levels of integration, as required by the Phase 3 owner mandate:
+
+| Level | Meaning |
+|---|---|
+| **Registered in QPE Registry** | Quest prerequisites defined in `RealmQuestRegistry`; QPE can compute availability |
+| **Runtime Wired** | Quest completion in that realm routes through `QuestProgressionEngine.complete_objective()` or `services.save_quest_state` via the proven claim path |
+| **DB Tested** | Covered by PostgreSQL-backed regression tests (requires CI) |
+| **Owner QA Verified** | Owner has manually confirmed in QA/dev environment |
+
+### Per-realm verification status (Phase 3)
+
+| Realm | Registered | Runtime Wired | DB Tested | Owner QA |
+|---|---|---|---|---|
+| Welcome Harbor | N/A | N/A | N/A | Pending |
+| Treasure Rush / Pirate Bay | Yes | Partial* | No (CI) | Pending |
+| Pirates Leap | Yes | Partial* | No (CI) | Pending |
+| Firepeak | Yes | Partial* | No (CI) | Pending |
+| Firepeak Heart | Yes | Partial* | No (CI) | Pending |
+| North Pole | Yes | Partial* | No (CI) | Pending |
+| Storykeeper's Castle | N/A | N/A | N/A | Pending |
+| Bolt's Workshop | N/A | N/A | N/A | Pending |
+| Crocodile Creek | N/A | N/A | N/A | Pending |
+| Dragon's Sanctuary | Placeholder | No | No | Pending |
+| Explorer Cove | Placeholder | No | No | Pending |
+| Clockwork Harbor | Placeholder | No | No | Pending |
+| Creature Care Cove | Placeholder | No | No | Pending |
+
+**Partial\*** = The existing `PUT /children/{id}/quests/{slug}/` route uses `save_quest_state`
+(server-authoritative proven-claim path). This is correct server-authoritative progression.
+The new `POST .../objectives/{id}/complete/` QPE endpoint provides an alternative direct path.
+Both are wired and correct; "Runtime Wired" = Partial because per-realm adventure completion
+handlers have not been individually audited to confirm they all call `save_quest_state`
+(some may write `QuestProgress` model directly). That per-realm audit is owner-directed work
+(QPE-09 continuation).
+
+---
+
 ## Remaining blockers
 
 - **QPE-08**: NGE engine integration (ALE, EML, DAD, WSE) blocked on ADR-086 to ADR-090.
 - Full realm regression testing requires DB; deferred to CI merge-readiness gate.
 - Dragons Sanctuary, Explorer Cove, Clockwork Harbor, Creature Care Cove: Django seeds not yet created; QPE placeholders registered.
+- Per-realm "Runtime Wired" audit: each realm's adventure completion handler should be verified to route through `save_quest_state` or the new QPE `complete/` endpoint. This is owner-directed per-realm work.

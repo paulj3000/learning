@@ -16,7 +16,7 @@ Sending the same state again changes nothing and grants nothing.
 
 from django.db import transaction
 from rest_framework import serializers
-from rest_framework.exceptions import APIException, NotFound
+from rest_framework.exceptions import APIException, NotFound, PermissionDenied
 from rest_framework.response import Response
 
 from apps.game_sessions.serializers import ClosedSerializer
@@ -183,6 +183,43 @@ class QuestStateView(ChildScopedAPIView):
                         new_items.extend(reward.grant.new_item_ids)
         return Response(
             {"quest": quest_body(saved), "rewardMessages": messages, "newItemIds": new_items}
+        )
+
+
+class CompleteObjectiveView(ChildScopedAPIView):
+    """QPE runtime endpoint: server-authoritative objective completion (QPE-04).
+
+    POST children/{id}/quests/{slug}/objectives/{objective_id}/complete/
+
+    Records an objective as complete and advances the quest via
+    QuestProgressionEngine.complete_objective(). Idempotent: posting the
+    same objective twice returns the same result without side effects.
+
+    The client must NOT be trusted to declare objectives complete: this
+    endpoint evaluates server-side state via apps.quests.engine. The
+    client posts as a signal that it believes the objective is done;
+    the server decides if that is true based on world state.
+    """
+
+    def post(self, request, child_id, quest_slug, objective_id):
+        from apps.catalog.models import Quest
+        from apps.quests.qpe_service import QuestProgressionEngine
+
+        try:
+            quest = Quest.objects.get(slug=quest_slug, active=True)
+        except Quest.DoesNotExist:
+            raise NotFound
+
+        qpe = QuestProgressionEngine()
+        result = qpe.complete_objective(self.child, quest, objective_id)
+        return Response(
+            {
+                "objectiveId": result.objective_id,
+                "alreadyComplete": result.already_complete,
+                "nowComplete": result.now_complete,
+                "questAdvanced": result.quest_advanced,
+                "questJustCompleted": result.quest_just_completed,
+            }
         )
 
 
