@@ -153,7 +153,11 @@ class EntryStartOverView(_EntryAction):
 
     def run(self, adventure, data):
         return lifecycle.start_over(
-            self.child, adventure, request_id=data["requestId"], session_id=data["sessionId"]
+            self.child,
+            adventure,
+            request_id=data["requestId"],
+            session_id=data["sessionId"],
+            may_start_new=may_start_new(self.child, adventure),
         )
 
 
