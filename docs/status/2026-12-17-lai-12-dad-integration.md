@@ -78,3 +78,33 @@ Tests actually run on this branch (`lai_lai12_nge`): `test_dad.py`, `test_dad_ad
 
 Open for W-3 (LAI-14, non-blocking): `ai.choose` reads `learning_profile.adaptive_enabled`
 directly; move it to the `ale.v0` port.
+
+## W-3 and the stricter W-2 (on #539, `ac04b1fe`)
+
+- DAD's defaults are the published modules only (`apps.game_sessions.wse`, `apps.education.ale`,
+  `apps.regions.mechanics`); the interim `EntryGateWorldState` and its views import are gone.
+- The AI choice reads adaptive play from ALE (`learner_state()["adaptiveEnabled"] is True`),
+  only when a model call could run; ALE off or unavailable counts as not on (mutant caught).
+- `test_dad_ale.py`, against the real ALE (LAI-09's list): M1 repeated misses give ALE's
+  objective and hint level 1; M2, ALE off and an ALE `DatabaseError` give the authored objective;
+  a sibling's evidence changes nothing.
+
+## W-6: the child route (`feature/dad-w6-child-route`, stacked on #539)
+
+- `GET api/v1/children/<id>/dad/next/` (`quests/dad/views.py`): 404 while `LAI_DAD_ENABLED` is off
+  (as `main`, where it does not exist); on, the `dad.v0` body. GET only; an optional `world=<slug>`
+  and nothing else (400). Child-scoped: another family's or an unknown child is 404, no
+  credential 401. Writes nothing.
+- Classified read-only in `users/child_session.py` (LAI-14 reviews). Mutant: without the line,
+  `test_every_child_scoped_route_is_either_allowed_or_explicitly_denied` fails.
+- Section 12 modes through the route: M0 404; M1 a model pick from the eligible set (fake
+  provider); M2 the fixed ranking, no call; M3 (`LAI_AI_PROVIDER=disabled`) `DETERMINISTIC`.
+- `tests/contracts/dad-v0.json` (7 cases) and `test_dad_contract.py`.
+- Not run here: a call through a real child session cookie (the users-test sign-in fixtures);
+  the route is covered by the allowlist drift test and the isolation sweeps.
+
+Tests actually run on `feature/dad-w6-child-route` (`lai_lai12_nge`): all seven `test_dad*` files,
+`test_quest_plan_validator.py`, `education/tests/test_director.py`, `education/tests/test_ale.py`,
+`ai/tests/test_prompts.py`, `ai/tests/test_director_model_choice.py`, and
+`users/tests/test_child_session_isolation_sweep.py`, `test_route_isolation_sweep.py`,
+`test_tenant_isolation.py`, `test_child_session_routes.py`: **424 passed**. ruff clean.
