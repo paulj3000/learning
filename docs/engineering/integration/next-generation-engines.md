@@ -291,7 +291,7 @@ D-AI-2 selectors keep their behaviour; ALE wraps them.
 | `world_state(child) -> WorldStateView` | `changeKeys` (set), `placeCheckpoints` (at most one entry from `WorldState`, plus one per open published-region visit, W1), `unlocks` (from `destination_access`, W5) |
 | `adventure_state(child, adventure) -> AdventureStateView` | The entry contract v1 shape (LC1: state, open attempt, `mayStartNew`, actions) |
 | `checkpoint_for(child, scene, *, decision, adventure) -> CheckpointView` | The checkpoint to resume from, with precedence (the attempt's on Continue, then the place's or region visit's, then the entry, `null`) as `chooseStartCheckpoint` defines (CP3). Served read-only at `scenes/<scene>/checkpoint/`; FALLBACK (today's saved place checkpoint) with the flag off |
-| `region_state(child, region_id) -> RegionStateView` (v0 minor addition, agreed 2026-12-17; LAI-10 for DAD) | `regionId` and `chests`: `[{entityId, open, lockReason: null \| PROGRESS \| ITEM \| PUZZLE}]`, from the play orchestrator's own rule (`play.chest_is_open`, `chest_lock`). Read-only. No answers, challenge parameters or child data. Flag off: FALLBACK with the same values. An unknown region, or one the child may not see, gives an empty list, never an error, so the answer does not reveal that a region exists. Information only: DAD uses it to choose, never to open, unlock or write. Vectors and `FakeWse` change in the same pull request |
+| `region_state(child, region_id) -> RegionStateView` (v0 minor addition, agreed 2026-12-17; LAI-10 for DAD) | `regionId`, `chests` (`[{entityId, open, lockReason: null \| PROGRESS \| ITEM \| PUZZLE}]`, from `play.chest_is_open` and `chest_lock`; a REPLAY activity is never open) and `puzzles` (`[{puzzleId, solved, locked}]`, published puzzles in authored order, from `play.puzzle_is_solved` and `puzzle_is_locked`; ids and booleans only, no answers or parameters). Both lists come from the play orchestrator's own rules (#546). Read-only. No answers, challenge parameters or child data. Flag off: FALLBACK with the same values. An unknown region, or one the child may not see, gives an empty list, never an error, so the answer does not reveal that a region exists. Information only: DAD uses it to choose, never to open, unlock or write. Vectors and `FakeWse` change in the same pull request |
 
 Writes stay on the existing routes: `world-changes/`, the entry actions (LC2), `entry/checkpoint/`
 (LC6), `world-state/` (S1), plus two region-visit actions on the existing
@@ -519,7 +519,7 @@ If in doubt, ask LAI-14 before editing.
 - **Keeping up with main:** when `main` moves, LAI-14 merges it into the integration branch, never by rebase. Feature branches keep merging `main`, never the integration branch.
 - **Reaching main:** nothing from the integration branch reaches `main` without the owner. The owner decides whether it lands as one integration pull request or as the four engine pull requests.
 
-**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `7b6ec676`, with W-1 #540 `f3480a77`; LAI-14 updates this
+**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `145e50a0`, with W-1 #540 `f3480a77`; LAI-14 updates this
 table on every merge). Verified there, by path: 1255 server tests across the four engines and their
 neighbours, the gameplay suites with every NGE flag on and with every flag off, 1073 client tests, and
 `tsc`.
