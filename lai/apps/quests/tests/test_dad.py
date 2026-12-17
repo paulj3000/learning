@@ -447,7 +447,15 @@ def with_wse(monkeypatch):
 
 
 class TestWsePorts:
-    def test_without_wse_the_entry_gate_answers_and_there_is_no_navigation(self, families):
+    def test_without_wse_the_entry_gate_answers_and_there_is_no_navigation(
+        self, families, monkeypatch
+    ):
+        real = ports._optional_module
+        monkeypatch.setattr(
+            ports,
+            "_optional_module",
+            lambda path: None if path == "apps.game_sessions.wse" else real(path),
+        )
         assert isinstance(ports.default_world_state(), ports.EntryGateWorldState)
         assert ports.default_navigation(families.a1) is None
 
