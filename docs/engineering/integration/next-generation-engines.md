@@ -532,7 +532,7 @@ If in doubt, ask LAI-14 before editing.
    tests were collected": no `uuid4()`, time or random values in parametrize ids or other
    import-time test data. Added after CI on `bf56db4d`.
 
-**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `59782b31`, with W-1 #540 `f3480a77`; LAI-14 updates this
+**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `da9a5a19`, with W-1 #540 `f3480a77`; LAI-14 updates this
 table on every merge). Verified there, by path: 1255 server tests across the four engines and their
 neighbours, the gameplay suites with every NGE flag on and with every flag off, 1073 client tests, and
 `tsc`.
@@ -677,6 +677,12 @@ for the run, exactly as a parent's switch). Not run: Playwright, browser or WebG
   In both modes every gameplay test in `game_sessions` passed except the AI routes', and the
   section 12.2 mode tests written for M2 and M3 (`test_ale_treasure_cove`, `test_dad_route`,
   `test_ale`) pass under their own settings.
+
+**Resolved on the integration branch (tip `da9a5a19`):** F3 by #552 (LAI-11; flipping `enabled()`'s
+default is caught) and F1 and F2 by #553 (LAI-09). The F1 polluter is
+`regions/tests/test_bolts_workshop_gate.py` (its fake Polly call, "Ahoy there, friend!"): with it run
+first, the old speech test fails and the fixed one passes. Each fix passes in M0, in M1 and under
+`pytest -n 2`.
 
 After the CI fixes #550 and #551 (tip `59782b31`, only `test_outcome_evidence.py` and the
 formatting of `dad-v0.json` changed), the touched tests were rerun: 30 passed in each of M0, M1, M2
