@@ -178,6 +178,44 @@ def test_an_unavailable_ai_provider_changes_nothing_m3(families, answer, setting
     assert ale.learner_state(families.a1, now=NOW)["source"] == "ENGINE"
 
 
+@pytest.mark.parametrize("case", ["on", "adaptive_off", "disabled", "unavailable"])
+def test_adaptive_enabled_is_learner_states_answer_from_the_gate_alone(
+    families, answer, settings, monkeypatch, case
+):
+    """`adaptive_enabled` equals `learner_state()["adaptiveEnabled"]` in every case, reads no
+    evidence, and the fake agrees."""
+    answer(families.a1, "counting-sets", "INCORRECT")
+    fake = ale_testing.FakeAle()
+    if case == "adaptive_off":
+        LearningPreferences.objects.create(child=families.a1, adaptive_enabled=False)
+        fake.set_adaptive(families.a1, False)
+    elif case == "disabled":
+        settings.LAI_ALE_ENABLED = False
+        fake = ale_testing.FakeAle(enabled=False)
+    expected = {"on": True, "adaptive_off": False, "disabled": None, "unavailable": None}[case]
+    if case == "unavailable":
+
+        def broken(child):
+            raise DatabaseError("boom")
+
+        monkeypatch.setattr(ale.learning_profile, "adaptive_enabled", broken)
+    else:
+        assert ale.learner_state(families.a1, now=NOW)["adaptiveEnabled"] is expected
+        assert fake.adaptive_enabled(families.a1) is expected
+    with CaptureQueriesContext(connection) as queries:
+        assert ale.adaptive_enabled(families.a1) is expected
+    assert len(queries) <= 1
+    sql = " ".join(q["sql"] for q in queries)
+    assert "education_skillprogress" not in sql and "education_skillevidence" not in sql
+
+
+def test_adaptive_enabled_follows_only_this_childs_parent_switch(families):
+    LearningPreferences.objects.create(child=families.a2, adaptive_enabled=False)
+    LearningPreferences.objects.create(child=families.b1, adaptive_enabled=False)
+    assert ale.adaptive_enabled(families.a1) is True
+    assert ale.adaptive_enabled(families.a2) is False
+
+
 def test_a_malformed_request_is_an_empty_one(families):
     for request in (None, "counting-sets", {"objectives": "counting-sets"}, {"objectives": [1]}):
         rec = ale.recommend(families.a1, request, now=NOW)["recommendation"]

@@ -77,6 +77,15 @@ pins each caller's outputs and refuses a new copy of "known". `ale_levels` is th
 module of `nge.v0` §4.1 rule 5: any layer may import it because it imports only the standard
 library, and a test parses it to keep it that way.
 
+### `adaptive_enabled(child)` (additive, minor)
+
+`learner_state(child)["adaptiveEnabled"]`, read from the gate alone: the flag and the parent's
+switch (N3), at most one query, never the evidence. `True` means ALE adapts. `False` means the
+parent switched adaptive play off. `None` means ALE cannot say: its flag is off, or the database
+is unavailable. A caller treats only `True` as on. DAD uses it to decide whether its bounded AI
+selection may run (W-3, #539), so a selection never pays for a full evidence load just to read
+one switch. `FakeAle.adaptive_enabled` gives the same answers.
+
 ### `recommend(child, request, *, now=None)`
 
 `request` is `{"objectives": [skill codes], "mechanics": ["<family>:<kind>"]}`, in the caller's
