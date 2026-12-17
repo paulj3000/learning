@@ -291,7 +291,10 @@ export function validateWeatherConfig(input: unknown) {
       }
     });
   } else if (root.kinds !== undefined) {
-    issues.add('kinds', 'must be a list');
+    // An empty object {} is treated as "no custom kinds" (same as omitting).
+    if (!(isRecord(root.kinds) && Object.keys(root.kinds).length === 0)) {
+      issues.add('kinds', 'must be a list');
+    }
   }
   const initial = typeof root.initial === 'string' ? root.initial : 'CLEAR';
   if (!kinds[initial]) {
