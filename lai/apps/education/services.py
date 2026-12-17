@@ -159,6 +159,37 @@ def record_puzzle_evidence(
         return PuzzleEvidence.RECORDED
 
 
+def write_outcome_evidence(
+    child,
+    *,
+    objective: str,
+    kind: str,
+    result: str,
+    support_level: int,
+    observed_at,
+    difficulty=None,
+    duration_ms=None,
+    **source,
+) -> SkillEvidence:
+    """One evidence row ALE's outcome consumer found missing (`outcome_evidence`), and its
+    mastery update. The caller has already checked the attempt holds no such row, under the
+    attempt's lock; `source` is the one source link (`challenge_attempt=`, `puzzle_attempt=` or
+    `adventure_session=`). Every evidence write stays in this module."""
+    evidence = SkillEvidence.objects.create(
+        child=child,
+        learning_objective_code=objective,
+        evidence_type=kind,
+        difficulty=difficulty,
+        duration_ms=duration_ms,
+        result=result,
+        support_level=support_level,
+        observed_at=observed_at,
+        **source,
+    )
+    apply_evidence(evidence)
+    return evidence
+
+
 def puzzle_skill_report() -> list[dict]:
     """Every skill a published Area puzzle names that is not a catalog objective (FPV-D10).
 
