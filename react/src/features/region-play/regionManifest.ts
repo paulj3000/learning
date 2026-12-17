@@ -137,6 +137,19 @@ export function buildRegionManifest(model: RegionSceneModel, options: BuildOptio
     z: model.spawn.z,
     yaw: model.spawn.yaw,
   };
+  // WSE G2 (ADR-087): the Area's other authored checkpoints, after the default spawn, which stays
+  // first so it is still the region's entry (`entryCheckpoint`).
+  const others: RegionCheckpoint[] = (model.checkpoints ?? [])
+    .filter((point) => point.checkpointId !== model.spawn?.checkpointId)
+    .map((point) => ({
+      id: checkpointId(regionId, point.checkpointId),
+      regionId,
+      label: point.label,
+      x: point.x,
+      z: point.z,
+      yaw: point.yaw,
+    }));
+  const checkpoints = [spawn, ...others];
 
   const bounds = readBounds(model.scene.bounds);
   let layout: RegionLayout;
@@ -417,7 +430,10 @@ export function buildRegionManifest(model: RegionSceneModel, options: BuildOptio
     version: model.version,
     bounds,
     environment: readEnvironment(model.scene.environment),
-    checkpoints: { ids: [spawn.id], triggerHalfSize: CHECKPOINT_TRIGGER_HALF_SIZE },
+    checkpoints: {
+      ids: checkpoints.map((point) => point.id),
+      triggerHalfSize: CHECKPOINT_TRIGGER_HALF_SIZE,
+    },
     colliders: [...layout.colliders, ...readColliders(model.scene.colliders)],
     buildings: [],
     scenery,
@@ -494,7 +510,7 @@ export function buildRegionManifest(model: RegionSceneModel, options: BuildOptio
     ],
     copy: readCopy(model.scene.copy),
   };
-  return { manifest, checkpoints: [spawn] };
+  return { manifest, checkpoints };
 }
 
 function drawnProp(entity: SceneEntity, interactionId?: string, action?: string): PropSpec {
