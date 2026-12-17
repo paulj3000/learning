@@ -131,3 +131,18 @@ class CatalogAssets:
             kind=role,
             location_links__location__regions__region_id=region_id,
         ).count()
+
+
+class RegionState(Protocol):
+    """`wse.v0` `region_state(child, region_id)` (proposed by LAI-10, agreed through LAI-14):
+    `{"chests": [{entityId, open, lockReason}], "puzzles": [{puzzleId, solved, locked}], ...}`,
+    built from the play orchestrator's own rules. Read only."""
+
+    def region_state(self, child, region_id: str) -> Mapping: ...
+
+
+def default_region_state() -> RegionState | None:
+    """The `wse.v0` module when it offers `region_state`; else None, and DAD names no Area
+    challenge (it never reads the play orchestrator's write module, `game_sessions.play`)."""
+    module = default_world_state()
+    return module if callable(getattr(module, "region_state", None)) else None
