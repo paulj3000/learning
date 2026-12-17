@@ -532,7 +532,7 @@ If in doubt, ask LAI-14 before editing.
    tests were collected": no `uuid4()`, time or random values in parametrize ids or other
    import-time test data. Added after CI on `bf56db4d`.
 
-**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `bf56db4d`, with W-1 #540 `f3480a77`; LAI-14 updates this
+**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `59782b31`, with W-1 #540 `f3480a77`; LAI-14 updates this
 table on every merge). Verified there, by path: 1255 server tests across the four engines and their
 neighbours, the gameplay suites with every NGE flag on and with every flag off, 1073 client tests, and
 `tsc`.
@@ -631,6 +631,56 @@ baseline or its database: first with every NGE flag off (M0), then with the flag
 | M2 | Adaptive off for one child, not the sibling | LAI-09 | Only that child gets the fixed order | M2, 12.3 |
 | M3 | AI unavailable | LAI-12 | Nothing breaks; selection is deterministic | M3 |
 | S | Another family's child links | LAI-14 | Not found, everywhere | 12.3 |
+
+**Content note for the owner checklist.** Pip's stage puzzles in Treasure Cove are authored as
+DRAFT. Until a content designer publishes them in Django Admin on the QA database (the owner's or
+LAI-13's decision; never a development agent's), the seeded Cove lists no puzzles and DAD names
+only chests there. Items 7 and 8 can be shown with chests alone; publishing the puzzles shows them
+with puzzles too.
+
+### 12.6 Consolidated run, 2026-12-17 (LAI-14)
+
+Frozen tip `bf56db4d` (`integration/nge-phase3`), by path, each mode on its own database. Server:
+`game_sessions`, `education`, `quests`, `regions`, `users`, `ai`, `progression`, `scoring`, `catalog`,
+`question_studio` and the core unique-routes test. M1 is a `--ds` settings module with all four
+NGE flags on and the fake AI provider; M3 is M1 with `LAI_AI_PROVIDER = "disabled"`; M2 is M1 with
+every child's adaptive play off (the `LearningPreferences.adaptive_enabled` default set to False
+for the run, exactly as a parent's switch). Not run: Playwright, browser or WebGL, live AWS
+(merge-readiness gates that need owner authorization).
+
+| Mode | Passed | Failed | Skipped | Failures |
+|---|---|---|---|---|
+| M0 | 6477 | 1 | 4 | F1 |
+| M1 | 6475 | 3 | 4 | F1, F2, F3 |
+| M2 | 6371 | 107 | 4 | E2: expected |
+| M3 | 6112 | 366 | 4 | E3: expected |
+| Client (vitest, region-play, lifecycle, play API, portal, discovery, runtime) | 2998 | 0 | 0 | |
+| `tsc` (app) | clean | | | |
+
+- **F1** `ai/tests/test_speech_integration.py::test_a_validated_turn_carries_a_speech_reference_the_child_can_play`:
+  pre-existing and order dependent, not an integration regression (neither the test nor
+  `apps/speech` changed since `main` `5f871cec`). `get_polly_client()` keeps one module-level
+  `FakePollyClient` whose `calls` accumulate across a multi-app run, so `calls[0]` is an earlier
+  test's. It passes alone (19) and with all of `apps/ai` (1592). Fix: reset the client per test or
+  read `calls[-1]` (LAI-09, `apps/ai`).
+- **F2** `education/tests/test_ale.py::test_without_the_eml_port_offered_mechanics_resolve_to_nothing`
+  and **F3** `regions/tests/test_mechanics_library.py::test_the_library_is_off_by_default`: test
+  only. Each relies on a flag's default while M1 forces the flags on; pin the flag (as #547 did).
+  LAI-09 and LAI-11.
+- **E2 and E3** (expected, no product defect): every M2 failure, and all but six M3 failures, are
+  raised in test code by tests that assert the default configuration (adaptive play on, or the
+  fake AI provider answering): for example an `AIInteractionAudit` the test expects but that a
+  disabled provider or an adaptive-off child rightly never writes. The six M3 failures raised in
+  application code are correct behaviour with AI disabled: `ai_live_check` reports "Live AI check
+  failed" (4), and Question Studio refuses to cancel a batch that already finished (2). One M2
+  failure (`test_no_migration_is_needed`) is an artefact of the run changing a field default.
+  In both modes every gameplay test in `game_sessions` passed except the AI routes', and the
+  section 12.2 mode tests written for M2 and M3 (`test_ale_treasure_cove`, `test_dad_route`,
+  `test_ale`) pass under their own settings.
+
+After the CI fixes #550 and #551 (tip `59782b31`, only `test_outcome_evidence.py` and the
+formatting of `dad-v0.json` changed), the touched tests were rerun: 30 passed in each of M0, M1, M2
+and M3; 30 passed under `pytest -n 2`; `prettier --check tests/contracts/` clean.
 
 ## 13. Keeping this page current
 
