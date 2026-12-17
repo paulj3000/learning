@@ -1,8 +1,9 @@
 """Quest state outside region play (AMP-03). Child-scoped, bearer-only (LAI-0403).
 
-GET    children/{id}/quests/          every quest this child has started or finished
-PUT    children/{id}/quests/{slug}/   save the state the client's quest engine projected
-DELETE children/{id}/quests/          a parent clears the child's quest progress
+GET    children/{id}/quests/              every quest this child has started or finished
+PUT    children/{id}/quests/{slug}/       save the state the client's quest engine projected
+DELETE children/{id}/quests/              a parent clears the child's quest progress
+GET    children/{id}/quest-journal/       QPE-12 centralized journal (availability + progress)
 
 Starting a quest stays `quests/{slug}/accept/` (TR-5), which checks the age band and the
 prerequisites. PUT is a validated write (`services.save_quest_state`): only the quest's own
@@ -182,4 +183,38 @@ class QuestStateView(ChildScopedAPIView):
                         new_items.extend(reward.grant.new_item_ids)
         return Response(
             {"quest": quest_body(saved), "rewardMessages": messages, "newItemIds": new_items}
+        )
+
+
+class QuestJournalView(ChildScopedAPIView):
+    """QPE-12: centralized quest journal (GET only, child-scoped).
+
+    Returns every quest that is not LOCKED for this child: active, available
+    and completed quests with their current progress and objective status.
+    The response is built server-side by the QuestProgressionEngine so the
+    client does not need to hold quest definitions locally.
+    """
+
+    def get(self, request, child_id):
+        from apps.quests.qpe_service import QuestProgressionEngine
+
+        qpe = QuestProgressionEngine()
+        journal = qpe.get_quest_journal(self.child)
+        return Response(
+            {
+                "journal": [
+                    {
+                        "questId": entry.quest_id,
+                        "title": entry.title,
+                        "summary": entry.summary,
+                        "availability": entry.availability.value,
+                        "stageCount": entry.stage_count,
+                        "stagesCompleted": entry.stages_completed,
+                        "currentStageTitle": entry.current_stage_title,
+                        "completedObjectiveIds": entry.completed_objective_ids,
+                        "giverNpcId": entry.giver_npc_id,
+                    }
+                    for entry in journal.entries
+                ]
+            }
         )
