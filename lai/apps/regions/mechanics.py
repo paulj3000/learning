@@ -968,11 +968,19 @@ def _report(build: Callable[[], dict[str, Any] | None]) -> None:
     if not enabled():
         return
     try:
-        record = build()
+        # A savepoint: on Postgres a failed query aborts the whole transaction even when the
+        # error is caught, so a failing build must roll back only itself, never the answer.
+        with transaction.atomic():
+            record = build()
         if record is not None:
             transaction.on_commit(lambda: _deliver(record))
     except Exception:
         logger.warning("eml.outcome.build_failed")
+
+
+def _version_of(mechanic_id: str) -> str:
+    """The registered version, read without the flag check (`_report` has already made it)."""
+    return _REGISTRY._entries[mechanic_id][0].mechanic_version
 
 
 def _support(level: object) -> int:
@@ -992,7 +1000,7 @@ def puzzle_attempt_record(attempt: Any, kind: str, skill: str | None) -> dict[st
     mechanic_id = f"{FAMILY_PUZZLE}:{kind}"
     return outcome_record(
         MechanicOutcome(mechanic_id, CORRECT if attempt.correct else INCORRECT),
-        mechanic_version=_REGISTRY._entries[mechanic_id][0].mechanic_version,
+        mechanic_version=_version_of(mechanic_id),
         skill_codes=_codes([skill]),
         support_level=_support(attempt.hints_used),
         attempt_ref=f"{ATTEMPT_PREFIX_PUZZLE}-{attempt.pk}",
@@ -1007,7 +1015,7 @@ def chest_attempt_record(attempt: Any) -> dict[str, Any]:
     mechanic_id = f"{FAMILY_CHALLENGE}:{challenge.operation}"
     return outcome_record(
         MechanicOutcome(mechanic_id, str(attempt.correctness).lower()),
-        mechanic_version=_REGISTRY._entries[mechanic_id][0].mechanic_version,
+        mechanic_version=_version_of(mechanic_id),
         skill_codes=_codes([challenge.skill_id]),
         support_level=_support(attempt.hint_level),
         attempt_ref=f"{ATTEMPT_PREFIX_CHEST}-{attempt.pk}",
@@ -1037,7 +1045,7 @@ def step_action_record(action: Any, step: dict, support_level: object) -> dict[s
         return None
     return outcome_record(
         MechanicOutcome(mechanic_id, str(action.correctness).lower()),
-        mechanic_version=_REGISTRY._entries[mechanic_id][0].mechanic_version,
+        mechanic_version=_version_of(mechanic_id),
         skill_codes=_step_evidence_codes(step, str(action.correctness).lower()),
         support_level=_support(support_level),
         attempt_ref=f"{ATTEMPT_PREFIX_STEP}-{action.pk}",

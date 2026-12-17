@@ -279,7 +279,8 @@ One call per server grading path, in slots agreed with LAI-10 (owner of `game_se
 - **Exactly once:** the replay paths (solved puzzle, answered chest, repeated `request_id`)
   return before the slot. Delivery runs after commit, so a rolled-back attempt emits nothing, and
   it drops an `attemptRef` it has already delivered. Consumers dedupe on `attemptRef`.
-- **Never in the way:** the flag is checked first. A build or consumer failure is logged as a
+- **Never in the way:** the flag is checked first. The build runs in a savepoint, so even a
+  failed database query in it rolls back only itself, never the answer (LAI-10 review R1). A build or consumer failure is logged as a
   code (`eml.outcome.build_failed`, `eml.outcome.consumer_failed`), with no child id or answer,
   and never reaches gameplay. With the flag off, responses and rows are unchanged (tested per
   path).

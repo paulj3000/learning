@@ -9,7 +9,7 @@ The slots (agreed with LAI-10, owner of `game_sessions`) sit after each evidence
 import uuid
 
 import pytest
-from django.db import transaction
+from django.db import connection, transaction
 
 from apps.core.content_status import ContentStatus
 from apps.education.models import SkillEvidence
@@ -293,3 +293,24 @@ def test_subscribing_twice_delivers_once(records):
     mechanics.subscribe(records.append)
     mechanics._deliver({"attemptRef": "chest-1", "mechanicId": "challenge:ADD"})
     assert len(records) == 1
+
+
+def test_a_failed_query_in_the_build_never_aborts_the_answer(
+    families, content_catalog, settings, records, monkeypatch, django_capture_on_commit_callbacks
+):
+    """LAI-10 R1: on Postgres a failed query poisons the transaction even when caught. The build
+    runs in a savepoint, so the answer and every write after the slot still commit."""
+    settings.LAI_EML_ENABLED = True
+
+    def failing_lookup(step, outcome):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1 / 0")  # a real database error, not a Python one
+
+    monkeypatch.setattr(mechanics, "_step_evidence_codes", failing_lookup)
+    child = families.a1
+    with django_capture_on_commit_callbacks(execute=True):
+        outcome = answer_step(content_catalog, child)
+    assert outcome.correctness == "CORRECT"
+    assert outcome.completion is not None  # the writes after the slot ran
+    assert AdventureAction.objects.filter(session__child=child).count() == 1
+    assert records == []

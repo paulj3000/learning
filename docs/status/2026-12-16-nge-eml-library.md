@@ -248,3 +248,16 @@ Mutants (each reverted):
 | Unapproved alternative allowed | 1 fails |
 | A build failure escapes | 1 fails |
 | `MechanicsDisabled` not a `LookupError` | 3 fail |
+
+## Revision 8: LAI-10 slot review (R1)
+
+LAI-10 approved the slots at `773dea0a`, with one required change. A failed query in the record
+build, such as the step path's `LearningObjective` lookup, aborted Postgres's gameplay transaction
+even though it was caught, so the child's answer failed.
+- **Fix:** the build now runs in a savepoint (`transaction.atomic()`).
+- **Test:** a real database error (`SELECT 1 / 0`) in the build still commits the answer and the
+  writes after the slot. Without the savepoint, that test fails.
+- **Nit:** a `_version_of()` helper.
+
+Tests (local, by path): the EML tests, `test_answers_api` and `test_chest_play`, 347 passed and 2
+skipped.
