@@ -208,7 +208,7 @@ Rules:
 |---|---|---|
 | WSE depends on none of the other three | `lifecycle.py` and `progression/*` import none of them. But `game_sessions/models.py:25-26` imports `education.challenges`, and `game_sessions/play.py` imports EML and ALE: that is the play orchestrator, not WSE | WSE's port lives in modules with no NGE imports. The orchestrator is a separate composer |
 | ALE depends on none of the other three | `education/services.py:170` reads EML (`EVIDENCE_KINDS`, lazily); `education/journey.py:36-38` reads WSE (`AdventureSession`, `world_change_keys`, `QuestProgress`) | ALE may read EML and WSE through their ports (downward). It never imports DAD |
-| EML emits outcome events and does not call ALE | `regions/puzzles.py` imports no NGE system; EML is a sink today | Confirmed. The outcome record (5.3) is handed to ALE by the orchestrator |
+| EML emits outcome events and does not call ALE | `regions/puzzles.py` imports no NGE system; EML is a sink today | Confirmed. EML builds the outcome record (5.3) in the orchestrator's slots and delivers it after commit to in-process subscribers (`mechanics.subscribe`); ALE subscribes. EML never imports ALE |
 | DAD reads ALE, WSE and the EML registry and writes only through existing endpoints | `education/director.py` and `ai/adventure/pacing.py` read `education` models directly | Confirmed, through the ports. `education/director.py` is classified as **ALE** (a recommender, §5 "adaptive challenge recommendations"), so DAD consumes it and does not copy it |
 
 ### 4.3 Existing cycles (debt, no new edges)
@@ -253,6 +253,13 @@ DAD included, uses `ready`, `inBand` or `realms` to lock, hide or refuse an adve
 band. Access stays with the existing unlock rules (NV3, NV4), and the Learning Journey stays
 informational (#497).
 
+**Evidence writes.** The `ale.v0` port writes nothing. Evidence is written by the play orchestrator,
+inside the grading transaction, through `education/services.py` (as on `main`). ALE's outcome
+consumer (`education/outcome_evidence.py`, #531, behind `LAI_ALE_ENABLED`) receives each
+`lai.mechanic-outcome` record after commit and writes, through `services.write_outcome_evidence`,
+only a row the attempt is missing; keyed by `attemptRef` under the attempt's row lock, it never
+writes a second row. LAI-14 verified this end to end on `integration/nge-phase3` (12.2 row 8).
+
 **Status table.** `apps.education.ale_levels` is ALE's one mapping from mastery status to "known",
 need weight, difficulty target, tutor level, milestones and parent order. Mastery, the director,
 Question Studio, the AI tutor, the learning profile and scoring read it, with values identical to
@@ -288,7 +295,11 @@ Writes stay on the existing routes: `world-changes/`, the entry actions (LC2), `
 (LC6), `world-state/` (S1), plus two region-visit actions on the existing
 `sessions/<id>/<action>/` route, served only with `LAI_WSE_ENABLED` on: `checkpoint` (an authored
 `SpawnPoint` of that region, G2) and `start-over` (refused with `start_over_not_allowed` when no new
-visit may open, G19). Both go through the play orchestrator (`play.py`), the single write path. New state schemas carry a `schemaVersion`; old records read as version 1.
+visit may open, G19). Both go through the play orchestrator (`play.py`), the single write path.
+With the flag on, two existing bodies gain fields (route additions, not port changes; `FakeWse` and
+the vectors are unchanged): the region bootstrap gains `checkpoints` (every authored `SpawnPoint`),
+and a region session body gains `checkpointId` and, while open, `actions` (`CONTINUE`, `START_OVER`
+only when a new visit may open, `GO_BACK`). Off, both bodies are as on `main`. New state schemas carry a `schemaVersion`; old records read as version 1.
 Restart never touches `WorldChange`, `SkillProgress` or awards (ADR-085, §6).
 
 ### 5.3 EML: `apps.regions.mechanics` (contract `eml.v0`, owner LAI-11; draft #530)
@@ -506,6 +517,18 @@ If in doubt, ask LAI-14 before editing.
 - **Keeping up with main:** when `main` moves, LAI-14 merges it into the integration branch, never by rebase. Feature branches keep merging `main`, never the integration branch.
 - **Reaching main:** nothing from the integration branch reaches `main` without the owner. The owner decides whether it lands as one integration pull request or as the four engine pull requests.
 
+**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `a45c1b0b`; LAI-14 updates this
+table on every merge). Verified there, by path: 1255 server tests across the four engines and their
+neighbours, the gameplay suites with every NGE flag on and with every flag off, 1073 client tests, and
+`tsc`.
+
+| Engine | Pull request | Head merged | Next |
+|---|---|---|---|
+| ALE | #531 | `138d0113` | |
+| EML | #530 | `205213b6` | |
+| DAD | #533 | `4041b88d` | One known failure on this branch only: `test_dad.py::TestWsePorts::test_without_wse_…` assumes WSE is absent (test-only fix, LAI-12). W-2, W-3 and W-6 target this branch |
+| WSE | #538 | `fab7ad55` (server and region-visit client, W-5 in part) | G1 client wiring |
+
 ### 11.3 Wiring order
 
 | # | Wiring | Owner, with reviewers | Done when |
@@ -513,7 +536,7 @@ If in doubt, ask LAI-14 before editing.
 | W-1 | Break cycle C1 (N6): move the `Correctness` evidence vocabulary into a neutral vocabulary module (section 4.1 rule 5, plus `django.db.models` for `TextChoices`). `game_sessions.models.Correctness` stays as a re-export | LAI-09, with LAI-10 and LAI-14 | `education` no longer imports `game_sessions.models`; `makemigrations --check` reports no changes; an import-boundary test pins it |
 | W-2 | WSE port into DAD: `wse.v0` replaces the interim `EntryGateWorldState` (and its views import) | LAI-12, with LAI-10 | DAD imports only `game_sessions.wse` |
 | W-3 | Real ALE port into DAD, replacing `FakeAle` at runtime | LAI-12, with LAI-09 | `select_next` reads `ale.recommend` |
-| W-4 | Outcome hook: after the server grade, the orchestrator builds `lai.mechanic-outcome` (EML) and writes evidence from it through the existing evidence services (ALE `read_outcome`), instead of next to them. With `LAI_EML_ENABLED` off, the existing path runs unchanged | LAI-11 in LAI-10's slots, with LAI-09 | Exactly one `SkillEvidence` row per graded attempt, flag on or off |
+| W-4 | Outcome hook: after each server grade and its existing evidence write, the orchestrator calls EML (`report_puzzle_attempt`, `report_chest_attempt`, `report_step_action`), which builds `lai.mechanic-outcome` in a savepoint and delivers it after commit; ALE's consumer fills only a missing evidence row. With `LAI_EML_ENABLED` off, nothing is built | LAI-11 in LAI-10's slots, with LAI-09. **Done** in #530 `205213b6` and #531 `138d0113` | Exactly one `SkillEvidence` row per graded attempt, flag on or off: verified by LAI-14 on the integration branch |
 | W-5 | Client wiring for G1, G2 and region Start Over | LAI-10, with LAI-11 and LAI-12 acknowledging | The attempt checkpoint reaches spawn; Treasure Cove resumes at its saved `SpawnPoint` |
 | W-6 | DAD selection served on a child route behind `LAI_DAD_ENABLED`, classified in `child_session.py` | LAI-12 | The route is listed, and the isolation sweep passes |
 | W-7 | Bounded AI selection (AI-06 and AI-07, D3 pattern: one id from the server-computed eligible set, falling back to the deterministic choice on an unknown id) | LAI-12, with LAI-09 | 12.2 row 4 holds with AI unavailable |
