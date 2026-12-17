@@ -518,7 +518,7 @@ If in doubt, ask LAI-14 before editing.
 - **Keeping up with main:** when `main` moves, LAI-14 merges it into the integration branch, never by rebase. Feature branches keep merging `main`, never the integration branch.
 - **Reaching main:** nothing from the integration branch reaches `main` without the owner. The owner decides whether it lands as one integration pull request or as the four engine pull requests.
 
-**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `b5e67505`, with W-1 #540 `f3480a77`; LAI-14 updates this
+**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `0a379938`, with W-1 #540 `f3480a77`; LAI-14 updates this
 table on every merge). Verified there, by path: 1255 server tests across the four engines and their
 neighbours, the gameplay suites with every NGE flag on and with every flag off, 1073 client tests, and
 `tsc`.
@@ -527,7 +527,7 @@ neighbours, the gameplay suites with every NGE flag on and with every flag off, 
 |---|---|---|---|
 | ALE | #531 | `067a52a1` | |
 | EML | #530 | `205213b6` | Standby (new graders approved, deferred) |
-| DAD | #533, #539 (W-2, W-3), #541 (W-6) | `85ef2d72`, `ac04b1fe`, `61286d22` | |
+| DAD | #533, #539 (W-2, W-3), #541 (W-6), #542 | `85ef2d72`, `ac04b1fe`, `61286d22`, `c5291f64` | |
 | WSE | #538 | `fab7ad55` (server and region-visit client) | G1 client: deferred by trigger (W-5) |
 
 ### 11.3 Wiring order
@@ -588,29 +588,35 @@ in every mode of 12.1.
 - **Data types.** Times are ISO 8601 UTC with a `Z` suffix. Ids are strings, and enums are the documented strings. Everything is plain JSON, with no Python- or JavaScript-specific types.
 - **Native client.** A native client (LAI-ANDROID-API-001) can use every NGE route with the same contracts. Runtime routes keep `GameRuntimeAccessMixin`.
 
-### 12.5 Owner QA checklist (draft, for the manager and LAI-13)
+### 12.5 Phase 4 Treasure Cove items and the Owner QA checklist (draft)
 
-Plain-language checks for the owner on a QA build of `integration/nge-phase3`, never on the Owner QA
-baseline or its database. Each check names the §12 row it confirms. Run it once with every NGE flag
-off (M0), then with the flags on (M1), then with one child's adaptive play off (M2), and with AI
-switched off for the family (M3).
+The owner's 13 Phase 4 items (continuation directive 2026-12-17, section 8), each demonstrated on
+Treasure Cove (`treasure-rush-cove` and its signpost adventures), plus two extra checks from 12.1.
+Owners as agreed with the manager: LAI-10 for lifecycle, checkpoints, world changes and navigation;
+LAI-12 for selection and mechanic execution; LAI-09 for evidence and parental adaptive play. LAI-14
+verifies item 13 and runs the consolidated M0 to M3 run once the items have landed.
 
-| # | Check | Expected | §12 |
-|---|---|---|---|
-| 1 | M0: play Treasure Cove as on today's build | Nothing looks or behaves differently from the baseline | M0 |
-| 2 | Open Treasure Cove from Home, then a signpost adventure | It starts; a second visit offers Continue, not a new start | 12.2 row 1 |
-| 3 | Walk to a second checkpoint in the Cove, leave, come back | You return at that checkpoint, not at the entry | row 2, row 9 |
-| 4 | Start Over the Cove visit | A new visit opens at the entry; chests opened, items, quests and stars are kept | row 1, row 9 |
-| 5 | Make an adventure unavailable for the child (band or unlock), then look for Start Over | Start Over is not offered, and nothing changes | row 1 (G19) |
-| 6 | Answer chest and puzzle challenges, some wrong | Graded as today; a wrong answer gives a gentle retry, no timer | rows 5 to 7 |
-| 7 | Solve a puzzle with a jump, then the same kind with the panel | Both count the same; the non-jump way is always offered | rows 5, 6 |
-| 8 | Check the parent learning profile after play | The practised skills moved once per answer; no transcript shown | row 8 |
-| 9 | Ask for the next adventure (DAD) after finishing one | An adventure the child can start; never one locked behind an unlock or another band | rows 4, 10 |
-| 10 | M2: turn adaptive play off for one child | The next suggestion and the chest questions follow the fixed order; evidence still recorded | M2 |
-| 11 | M3: turn AI off for the family | Everything plays; hints and suggestions use the authored text and order | M3 |
-| 12 | Sign in as another family and try the first family's child links | Not found, everywhere | 12.3 |
-| 13 | Child sign-in session (not the parent) | Plays as above; parent pages stay closed | 12.3 |
+The owner runs these checks on a QA build of `integration/nge-phase3`, never on the Owner QA
+baseline or its database: first with every NGE flag off (M0), then with the flags on (M1).
 
+| # | Item | Owner | What the owner sees | §12 |
+|---|---|---|---|---|
+| 1 | Starting an adventure | LAI-10 | From Home or a Cove signpost, a new adventure starts | 12.2 row 1 |
+| 2 | Continuing an unfinished adventure | LAI-10 | Leaving mid-way and coming back offers Continue, at the same step | rows 1, 2 |
+| 3 | Restarting an adventure | LAI-10 | Start Over opens a fresh attempt; chests, items, quests and stars are kept. It is not offered, and is refused, when the child may not start it now (G19) | rows 1, 9 |
+| 4 | Replaying a completed adventure | LAI-10 | Play Again opens a new attempt; earlier completions and rewards stay | rows 1, 9 |
+| 5 | Restoring a checkpoint | LAI-10 | After reaching a second Cove checkpoint, leaving and returning, the child is there, not at the entry | row 2 |
+| 6 | Persisting permanent world changes | LAI-10 | Opened chests and solved puzzles stay solved after leaving, Start Over and Play Again | row 9 |
+| 7 | Selecting an educational challenge | LAI-12 | The suggested next adventure and its challenge suit the child's band and skills | rows 3, 4 |
+| 8 | Completing an educational mechanic | LAI-12 | Chest and puzzle challenges play as today; the jump way and the panel way count the same; no timer | rows 5 to 7 |
+| 9 | Updating learning evidence | LAI-09 | The parent learning profile shows the practised skills moved once per answer; no transcripts | row 8 |
+| 10 | Selecting the next appropriate challenge | LAI-12 | After finishing, the next suggestion is one the child can start; never locked or from another band | row 10 |
+| 11 | Respecting parental controls | LAI-09 | With adaptive play off, suggestions and chest questions follow the fixed order, and evidence is still kept; with AI off, everything plays with authored text | M2, M3 |
+| 12 | Preserving progress across sessions and clients | LAI-10 | Progress is the same after signing out and in, and from another device or the child sign-in session | rows 2, 9; 12.4 |
+| 13 | Correct behaviour with the flags disabled | Shared; LAI-14 verifies | With every NGE flag off, Treasure Cove and Home behave exactly as on the baseline | M0 |
+| M2 | Adaptive off for one child, not the sibling | LAI-09 | Only that child gets the fixed order | M2, 12.3 |
+| M3 | AI unavailable | LAI-12 | Nothing breaks; selection is deterministic | M3 |
+| S | Another family's child links | LAI-14 | Not found, everywhere | 12.3 |
 
 ## 13. Keeping this page current
 
