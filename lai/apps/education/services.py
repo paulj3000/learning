@@ -12,9 +12,9 @@ from enum import StrEnum
 from django.db import transaction
 
 from apps.catalog.models import LearningObjective
-from apps.game_sessions.models import Correctness as EvidenceResult
 
 from .challenges import Correctness
+from .evidence_vocabulary import Correctness as EvidenceResult
 from .mastery import apply_evidence
 from .models import SkillEvidence
 

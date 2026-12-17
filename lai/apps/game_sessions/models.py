@@ -24,6 +24,7 @@ from django.utils.timezone import now
 from apps.core.models import ChildOwnedModel
 from apps.education.challenges import Correctness as ChallengeCorrectness
 from apps.education.challenges import MathChallenge, Operation, ResponseMode
+from apps.education.evidence_vocabulary import Correctness  # also re-exported (N6, W-1)
 from apps.users.models import AgeBand
 
 MAX_HINT_LEVEL = 5  # react/src/features/adventures/engine/hints.ts: MAX_HINT_LEVEL
@@ -56,13 +57,6 @@ class EndedReason(models.TextChoices):
 
     START_OVER = "START_OVER"
     CHECKPOINT_INVALID = "CHECKPOINT_INVALID"
-
-
-class Correctness(models.TextChoices):
-    CORRECT = "CORRECT"
-    INCORRECT = "INCORRECT"
-    PARTIAL = "PARTIAL"
-    NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
 class CommitMethod(models.TextChoices):
