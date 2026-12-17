@@ -5,7 +5,7 @@
 **Branch:** `feature/NBDE-00-npc-behavior-dialogue-engine`
 **Baseline SHA:** `5f871cec`
 **Date:** 2026-12-17
-**Status:** Core Implementation Complete — Integration Pending
+**Status:** Core Development Complete — Integration Pending
 
 ---
 
@@ -124,14 +124,43 @@ Per testing policy, the following run at merge readiness, not during development
 
 ---
 
-## Remaining work before Development Complete
+## Standalone acceptance audit result (2026-12-17)
+
+All 8 NBDE requirements verified against source files. See
+`docs/nbde/NBDE-00-architecture-audit.md` section 10 for exact file and line evidence.
+
+| Requirement | Verdict |
+|---|---|
+| Runtime behavior state machines | PASS (`behaviorMachine.ts`) |
+| NPC movement and waypoint patrols | PASS (`createBehaviorController.ts`) |
+| Contextual dialogue | PASS (`dialogueController.ts`, `dialogue.py`, `state.py`) |
+| Character personalities | PASS (`models.py`, `pip_content.py`) |
+| Bounded contextual memory | PASS (`models.py`, `state.py`, `conditions.py`) |
+| Animation transitions | PASS (`npcAnimator.ts`) |
+| AI-assisted dialogue and child safety | PASS (`ai.py`) |
+| Existing realm runtime adoption | PASS (`createNpcRuntime.ts`, 6 realm seeds) |
+
+## Island map and Clockwork Harbor migration status
+
+TypeScript content (dialogue, conditions, quest offers) for all 7 NPCs (Pip, Quill, Orion, Bolt,
+Ember, Harbor Master, Ticktock) is fully authored in `islandNpcs.ts` and `clockworkHarborNpcs.ts`
+using the NPC Manager's condition types.
+
+Django seed files are missing for Bolt, Harbor Master, and Professor Ticktock.
+
+**Genuine blocker:** The island map is a 2D tilemap system; these NPCs use 2D tile positions, not
+the 3D `NpcPlacement` schema. A design decision on 2D placement seeding is required before the
+seed files can be authored. This is outside NBDE scope and does not block the adapter work.
+
+## Remaining integration dependencies
 
 1. Owner review of ADR-092 (must transition from Reserved to Proposed/Accepted).
 2. Full test suite run on CI with PostgreSQL.
-3. Deferred: QPE adapter wiring (when QPE merges to main).
-4. Deferred: NGE adapter wiring (when each NGE merges to main).
-5. Deferred: LWE hook wiring (when LWE is built).
-6. Island map and Clockwork Harbor legacy NPC migration (requires realm audit).
+3. QPE adapter wiring (when QPE merges to main).
+4. NGE adapter wiring (when each NGE merges to main).
+5. LWE hook wiring (when LWE is built).
+6. 2D NPC placement design decision (outside NBDE scope) before Bolt/Harbor NPC seeds can be authored.
 
-**This status represents Development Complete for all items that can safely proceed before
-QPE, NGE, and LWE dependencies integrate.**
+**This status is Core Development Complete — Integration Pending.**
+All independently executable development is complete. Integration work is blocked on
+unmerged dependencies (QPE, NGE, LWE) and one out-of-scope design decision (2D placement).

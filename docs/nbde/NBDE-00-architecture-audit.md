@@ -259,3 +259,232 @@ correct approach (NBDE spec section 1: "extend the existing NPC Manager").
 
 Actual elapsed time is less since the existing system is comprehensive and most tickets are
 verification and documentation rather than new implementation.
+
+---
+
+## 10. Standalone Development Acceptance Audit
+
+**Date:** 2026-12-17
+**Auditor:** AWS-02
+**Method:** Source-file verification. Each requirement is confirmed by exact file and line
+reference; no claim is based on documentation alone.
+
+### 10.1 Runtime behavior state machines — PASS
+
+**Source:** `react/src/features/npc-manager/behavior/behaviorMachine.ts`
+
+8 machine states: `idle`, `moving`, `paused`, `following`, `waiting_for_player`, `reacting`,
+`interrupted`, `returning`. Legal transition table `BEHAVIOR_TRANSITIONS` enforces only valid
+transitions (line 15–65). `createBehaviorMachine()` returns the machine (line 67–127).
+`interrupt(reason, progress)` saves a progress snapshot; `resume()` restores it. Event queue
+with `drain()` for one-shot events. The machine is pure (no Three.js, no React, no I/O).
+
+**Test coverage:** `react/src/features/npc-manager/behavior/behaviorMachine.test.ts` (existing).
+
+---
+
+### 10.2 NPC movement and waypoint patrols — PASS
+
+**Source:** `react/src/features/npc-manager/behavior/createBehaviorController.ts`
+
+7 behavior types fully implemented (lines 1–639):
+
+- `stationary` — facePlayer mode; turns to player without moving.
+- `wander` — random targets sampled in radius disc (uniform, bias-free); `pauseSeconds` rest.
+- `patrol` — ordered waypoints with `loop` or ping-pong reversal; emits `npc.waypoint_reached`.
+- `follow` — `stopDistance` target; `giveUpDistance` returns home; `returning` state.
+- `guide` — advance waypoints only when player is within `waitForPlayerDistance`; sets `done`.
+- `reactive` — stationary; reacts to events via `behavior.react(event)`.
+- `scripted` — step list of `moveTo`, `play`, `wait`, `face` instructions.
+
+Reduced-motion support: `REDUCED_MOTION_STILL` skips wander and patrol movement.
+`boundsRadius` clamping keeps NPCs within placement area.
+`Progress` snapshot for interrupt/resume preserves waypoint index and step.
+
+**Test coverage:** `createBehaviorController.test.ts` (existing).
+
+---
+
+### 10.3 Contextual dialogue — PASS
+
+**Sources:**
+- `react/src/features/npc-manager/dialogue/dialogueController.ts` (TypeScript client controller)
+- `lai/apps/npcs/dialogue.py` (server-side selection and traversal)
+- `lai/apps/npcs/state.py` (conversation lifecycle)
+
+`createDialogueController()` is a framework-free state machine (`idle→loading→showing→ended/error`,
+lines 100–302) over the interaction API. Server picks every line and every visible choice; the
+controller holds no copy and decides nothing. One in-flight request at a time (generation counter
+prevents double-submit). Interruption: local end + best-effort server `end`. Stale-conversation
+codes (`conversation_ended`, `conversation_not_found`) end quietly without an error screen.
+`questOffer` state maintained across advances. `restore()` (line 141) brings back a replaced line
+when a play trigger has nothing to say.
+
+Server-side: `dialogue.select()` runs all conditions and returns the highest-priority matching
+dialogue; `dialogue.node_by_key()` traverses; `state.start()`, `state.act()`, `state._apply()`,
+`state._close()` manage the lifecycle and write `NpcConversationState`.
+
+**Test coverage:** `lai/apps/npcs/tests/test_dialogue_engine.py`, `test_dialogue_state.py`.
+
+---
+
+### 10.4 Character personalities — PASS
+
+**Sources:**
+- `lai/apps/npcs/models.py` — `NpcPersona` (personalityPrompt, ageBands, maxResponseChars,
+  fallbackLines, voiceId); `NpcCharacter.personality` JSON (warmth, curiosity, energy, humor,
+  patience).
+- `lai/apps/npcs/pip_content.py` — PERSONALITY dict (traits, tone, catchphrases; line 65–70),
+  PERSONA dict (personalityPrompt, permittedTopics, maxResponseChars, fallbackLines; line 94–107).
+- `react/src/features/npc/content/islandNpcs.ts` — per-NPC authored `role` and `displayName`.
+
+Characters have distinct authored personalities enforced by persona bounds. AI hints use the
+persona's `personalityPrompt` and `fallbackLines`; authored copy is always the fallback.
+
+---
+
+### 10.5 Bounded contextual memory — PASS
+
+**Sources:**
+- `lai/apps/npcs/models.py` — `NpcConversationState` (child FK, npc_id, conversation_id,
+  release_number, dialogue_key, node_key, local_flags JSONB, seen_dialogues array,
+  relationship_points, last_seen_at).
+- `lai/apps/npcs/state.py` — `start()` creates or resets the cursor; `_apply()` increments
+  `relationship_points`, sets `local_flags`, appends `seen_dialogues`; `_close()` clears the
+  conversation cursor while preserving flags and relationship.
+- `lai/apps/npcs/conditions.py` — `ConditionContext` carries all flag state; `LOCAL_FLAG`,
+  `RELATIONSHIP_AT_LEAST`, `FIRST_VISIT`, `RETURN_VISIT` conditions evaluated from it.
+
+Isolation: `NpcConversationState.objects.filter(child=child, npc_id=npc_id)` — one row per
+child-NPC pair. No child can read another child's flags. `NpcRelease` immutable snapshots ensure
+children only read ACTIVE release content (not drafts).
+
+**Test coverage:** `test_dialogue_state.py`, `test_npc_isolation.py` (existing).
+
+---
+
+### 10.6 Animation transitions — PASS
+
+**Source:** `react/src/features/npc-manager/animation/npcAnimator.ts`
+
+Two-layer Three.js animation system (lines 1–311):
+- Base layer: locomotion state (`idle`, `walk`, `run`, `talk`, etc.) — driven by behavior controller.
+- Overlay layer: one-shot or looping reaction/dialogue overlays — driven by `animator.play()`.
+  Priority ordering: `scripted > reaction > dialogue > base`.
+
+`ANIMATION_FALLBACKS` chain (from `vocabulary.ts`): e.g. `celebrate→wave→idle`. Every model's
+missing clips fall back gracefully. Crossfade at 0.2 s via Three.js `AnimationMixer`. Procedural
+bobbing for models with no clips. Reduced-motion support: overlay plays once and stops without
+the bobbing. `onFinished` callback emits `npc.animation_finished` for one-shot completions.
+Animator snapshot preserves base + overlay state through model swaps (placeholder → real model).
+
+**Test coverage:** `npcAnimator.test.ts` (existing).
+
+---
+
+### 10.7 AI-assisted dialogue and child safety — PASS
+
+**Source:** `lai/apps/npcs/ai.py`
+
+- Closed-set asks only: `HINT`, `NEXT_STEP`, `ABOUT_HERE`. No free text box. No open conversation.
+- Every AI call is bounded: `allowedTopic` (node-authored), persona `personalityPrompt`,
+  `maxResponseChars`, `fallbackLines`, age band, `approvedHints`. No client text accepted.
+- Pipeline ownership: `request_npc_hint` delegates to `apps.ai.services.npc_hint`, which owns
+  parent AI switch, `LAI_AI_PROVIDER=disabled` kill switch, Guardrail, audit row (never text),
+  output validation, usage limits, boundary violations, and static fallbacks.
+- `HintUnavailable` raised when: node has `allowAiHint=False`, character is not `HYBRID`/`AI`
+  mode, `allowedTopic` is blank, persona is missing.
+- `ai.py` reads `NpcConversationState` and writes nothing else: no progress, no quest, no
+  inventory, no world change, no relationship row. A hint is words only.
+- Authored `grounded_fallback()` renders when AI is off, refused, slow, or rate-limited.
+- `place_context()` and `quest_context()` extract only published titles and authored objective
+  labels — no IDs, counts, timestamps or child-written content reach the model.
+
+**Test coverage:** `lai/apps/npcs/tests/test_npc_ai_hints.py` (existing).
+
+---
+
+### 10.8 Existing realm runtime adoption — PASS
+
+**Source:** `react/src/features/npc-manager/engine/createNpcRuntime.ts`
+
+Full Three.js rendering runtime (lines 1–648):
+- `mount(spawns)` — incremental: unchanged placements keep root/model/animation/behavior; changed
+  or removed placements are disposed; fresh ones get placeholder then async model load.
+- `update(dt, player)` — per-frame; proximity hysteresis (`hysteresisFor`); behavior at full or
+  reduced rate for far NPCs (beyond `farDistance=30`); animation mixer at reduced rate for far,
+  hidden, or off-screen NPCs.
+- `send(command)` — `animate`, `stop_animation`, `face`, `interrupt_behavior`, `resume_behavior`,
+  `set_visible`, `react` (broadcasts to all placements).
+- Placeholder mesh shown immediately (warm orange box); model loaded async with 20 s timeout;
+  on failure `npc.load_failed` + `npc.loaded{placeholder:true}` so `on_spawn` fires once per spawn.
+- `NpcDiagnostics` written to `userData[NPC_DIAGNOSTICS]` for the browser acceptance probe.
+- Existing realm adoption: Treasure Cove (`pip_content.py`), Storykeeper Castle (Quill, Orion,
+  Ember via their content files), Firepeak (`firepeak_content.py`), North Pole
+  (`north_pole_content.py`). All 6 realm seeds confirmed present in `lai/apps/npcs/`.
+
+**Test coverage:** `createNpcRuntime.test.ts` (existing).
+
+---
+
+### 10.9 Summary
+
+| Requirement | Verdict | Primary Source |
+|---|---|---|
+| Runtime behavior state machines | **PASS** | `behaviorMachine.ts` |
+| NPC movement and waypoint patrols | **PASS** | `createBehaviorController.ts` |
+| Contextual dialogue | **PASS** | `dialogueController.ts`, `dialogue.py`, `state.py` |
+| Character personalities | **PASS** | `models.py`, `pip_content.py`, `islandNpcs.ts` |
+| Bounded contextual memory | **PASS** | `models.py`, `state.py`, `conditions.py` |
+| Animation transitions | **PASS** | `npcAnimator.ts` |
+| AI-assisted dialogue and child safety | **PASS** | `ai.py` |
+| Existing realm runtime adoption | **PASS** | `createNpcRuntime.ts`, 6 realm seed files |
+
+**All 8 NBDE requirements are satisfied by the existing NPC Manager.** No competing engine was
+built. The NBDE work is governance, adapter interfaces, and documentation of the production-grade
+existing system.
+
+---
+
+### 10.10 Island map and Clockwork Harbor legacy NPC migration
+
+**TypeScript catalog status (complete):**
+
+| NPC | TypeScript file | NpcDefinition type | Dialogue authored |
+|---|---|---|---|
+| Pirate Pip | `islandNpcs.ts` | `NpcDefinition` | Yes (5 nodes) |
+| Keeper Quill | `islandNpcs.ts` | `NpcDefinition` | Yes (8 nodes) |
+| Professor Orion | `islandNpcs.ts` | `NpcDefinition` | Yes (6 nodes) |
+| Bolt | `islandNpcs.ts` | `NpcDefinition` | Yes (2 nodes) |
+| Ember | `islandNpcs.ts` | `NpcDefinition` | Yes (5 nodes + follow-up) |
+| Harbor Master | `clockworkHarborNpcs.ts` | `NpcDefinition` | Yes (4 nodes) |
+| Professor Ticktock | `clockworkHarborNpcs.ts` | `NpcDefinition` | Yes (2 nodes) |
+
+All 7 NPCs use the NPC Manager's condition types (`MEMORY_FLAG`, `RELATIONSHIP_AT_LEAST`,
+`WORLD_CHANGE`, `ALWAYS`). Their dialogue, conditions, and quest offers are fully authored.
+
+**Django seed status:**
+
+| NPC | Django seed file | Status |
+|---|---|---|
+| Pirate Pip (Treasure Cove) | `pip_content.py` | Complete |
+| Keeper Quill | `quill_content.py` | Complete |
+| Professor Orion | `orion_content.py` | Complete |
+| Ember (castle visit) | `ember_content.py` | Complete |
+| Bolt | — | Missing |
+| Harbor Master | — | Missing |
+| Professor Ticktock | — | Missing |
+
+**Genuine blocker for the missing three:** The island map uses a 2D tilemap system (not the 3D
+`NpcPlacement` model used in Treasure Cove and Storykeeper Castle). `BoltsWorkshopWorldView.tsx`,
+`boltsWorkshopDecor.ts`, and `worldObjects.ts` show that Bolt, Harbor Master, and Professor
+Ticktock are placed as 2D `worldObjects` entries — tile-pixel positions, not 3D XYZ coordinates.
+
+The 3D `NpcPlacement` schema (`x`, `y`, `z`, `rotation_y`, `interaction_radius`) does not map
+directly to 2D tile positions. A design decision is required for how 2D-map NPCs are seeded in
+Django (a separate placement type, a tile-to-world transform, or a different mechanism) before
+`bolt_content.py` and `clockwork_harbor_content.py` can be authored correctly.
+
+**Unblocked remaining work:** once the 2D placement question is resolved (outside NBDE scope),
+the dialogue, conditions, quest offers, and personality sections for all three NPCs are fully
+authored in the TypeScript files and can be directly transcribed into seed content files.
