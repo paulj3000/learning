@@ -378,8 +378,119 @@ def test_unknown_and_out_of_band_adventures_are_not_found_but_a_save_is_never_ta
     ChildProfile.objects.filter(pk=child.pk).update(age_band="SPROUT")
     body = entry(client, child)
     assert body["state"] == "IN_PROGRESS" and body["mayStartNew"] is False
-    assert body["actions"] == ["CONTINUE", "START_OVER", "GO_BACK"]
+    # G19 = NO: Start Over opens a new attempt, so it is not offered; Continue always is.
+    assert body["actions"] == ["CONTINUE", "GO_BACK"]
     assert act(client, child, "continue").json()["session"]["session"]["id"] == session_id
+
+
+# --- G19: Start Over never bypasses server eligibility (owner decision G19 = NO, N7) ------------
+
+
+def _snapshot(child) -> dict:
+    """Every row a refused Start Over must leave exactly as it was."""
+    return {
+        "sessions": sorted(
+            AdventureSession.objects.filter(child=child).values_list(
+                "pk", "status", "ended_reason", "current_step_id", "last_activity_at"
+            )
+        ),
+        "actions": AdventureAction.objects.filter(session__child=child).count(),
+        "permanent": permanent(child),
+    }
+
+
+def test_g19_start_over_is_refused_when_no_new_attempt_may_open_and_nothing_changes(a):
+    client, child = a
+    session_id, step_id = started(client, child)
+    answer(client, child, session_id, step_id, SLUG)
+    ChildProfile.objects.filter(pk=child.pk).update(age_band="SPROUT")
+    before = _snapshot(child)
+
+    refused = act(client, child, "start-over", sessionId=session_id)
+
+    assert refused.status_code == 409
+    body = refused.json()
+    assert body["code"] == "start_over_not_allowed"
+    # The typed refusal carries the current entry state, which now offers no Start Over.
+    assert body["entry"]["mayStartNew"] is False
+    assert body["entry"]["actions"] == ["CONTINUE", "GO_BACK"]
+    assert body["entry"]["openSession"]["id"] == session_id
+    assert set(body) == {"code", "entry"}  # no stack trace, no child data beyond the entry
+    assert _snapshot(child) == before
+    assert AdventureSession.objects.get(pk=session_id).status == SessionStatus.ACTIVE
+    # The saved attempt is never taken away: Continue still works.
+    resumed = act(client, child, "continue", sessionId=session_id)
+    assert resumed.status_code == 200
+    assert resumed.json()["session"]["session"]["id"] == session_id
+
+
+def test_g19_a_replay_while_ineligible_is_refused_too_and_changes_nothing(a):
+    """The same refused request sent again (a retry) is refused again; nothing opens."""
+    client, child = a
+    session_id, _ = started(client, child)
+    ChildProfile.objects.filter(pk=child.pk).update(age_band="SPROUT")
+    before = _snapshot(child)
+    request_id = str(uuid.uuid4())
+    for _ in range(2):
+        refused = act(client, child, "start-over", sessionId=session_id, requestId=request_id)
+        assert refused.status_code == 409
+        assert refused.json()["code"] == "start_over_not_allowed"
+    assert _snapshot(child) == before
+
+
+def test_g19_an_unfinished_replay_offers_no_start_over_when_ineligible(a):
+    client, child = a
+    completed_once(client, child)
+    replay = act(client, child, "play-again")
+    assert replay.status_code == 201
+    replay_id = replay.json()["session"]["session"]["id"]
+    ChildProfile.objects.filter(pk=child.pk).update(age_band="SPROUT")
+    body = entry(client, child)
+    assert body["state"] == "COMPLETED_WITH_ACTIVE_REPLAY" and body["mayStartNew"] is False
+    assert body["actions"] == ["CONTINUE", "GO_BACK"]
+    before = _snapshot(child)
+    refused = act(client, child, "start-over", sessionId=replay_id)
+    assert refused.status_code == 409 and refused.json()["code"] == "start_over_not_allowed"
+    assert _snapshot(child) == before
+
+
+def test_g19_when_eligible_start_over_is_still_offered_and_works(a):
+    client, child = a
+    session_id, _ = started(client, child)
+    body = entry(client, child)
+    assert body["mayStartNew"] is True
+    assert body["actions"] == ["CONTINUE", "START_OVER", "GO_BACK"]
+    fresh = act(client, child, "start-over", sessionId=session_id)
+    assert fresh.status_code == 201
+    assert AdventureSession.objects.get(pk=session_id).status == SessionStatus.ABANDONED
+
+
+def test_g19_one_childs_ineligibility_neither_leaks_to_nor_is_bypassed_by_another(treasure, api):
+    """Parent and child isolation: eligibility is decided per child, and another family can
+    neither restart the ineligible child's attempt nor learn that it exists."""
+    owner, stranger = api(treasure.families.a), api(treasure.families.b)
+    child, sibling = treasure.families.a1, treasure.families.a2
+    child_session, _ = started(owner, child)
+    sibling_session, _ = started(owner, sibling)
+    ChildProfile.objects.filter(pk=child.pk).update(age_band="SPROUT")
+    before = _snapshot(child)
+
+    # Another family: not found, before any eligibility is considered. Nothing changes.
+    assert stranger.get(entry_url(child)).status_code == 404
+    assert act(stranger, child, "start-over", sessionId=child_session).status_code == 404
+    # The ineligible child's own parent is refused with the typed error.
+    refused = act(owner, child, "start-over", sessionId=child_session)
+    assert refused.status_code == 409 and refused.json()["code"] == "start_over_not_allowed"
+    # Naming the ineligible child's attempt through the sibling does not reach it.
+    crossed = act(owner, sibling, "start-over", sessionId=child_session)
+    assert crossed.status_code == 409 and crossed.json()["code"] == "stale_session"
+    assert _snapshot(child) == before
+
+    # The eligible sibling is unaffected: still offered, and it works for the sibling only.
+    assert entry(owner, sibling)["actions"] == ["CONTINUE", "START_OVER", "GO_BACK"]
+    assert act(owner, sibling, "start-over", sessionId=sibling_session).status_code == 201
+    assert AdventureSession.objects.get(pk=sibling_session).status == SessionStatus.ABANDONED
+    assert _snapshot(child) == before
 
 
 def test_requests_need_a_request_id_and_nothing_else(a):
