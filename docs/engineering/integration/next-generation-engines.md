@@ -466,7 +466,105 @@ or cherry-pick (section 10, N2). Until then each branch writes `ADR-NNN`.
 | N9 (**approved**) | Cards LAI-AI-06 (r3I0iK5q) and LAI-AI-07 (jGSNwmiy) move from LAI-10 to LAI-12 for DAD | **Confirmed** by the manager 2026-12-16; cards updated |
 | N10 (**approved**, 2026-12-16, relayed by the manager) | Registering the step grader (`adventures/engine.py`) and the chest challenge grader (`education/challenges.py`) in the EML registry (5.3) amends ADR-082 decision 7, which keeps them adjacent systems until "its own decision" (owner D1) | Approve through ADR-088: the registry only describes and calls the existing graders, unchanged, behind `LAI_EML_ENABLED`; no grading, content or route changes. Owner approved as recommended: recorded in ADR-088 (#530); the graders stay unchanged and behind `LAI_EML_ENABLED` |
 
-## 11. Keeping this page current
+## 11. Phase 3 integration plan (contract)
+
+Owner continuation directive, 2026-12-17: the goal is integrated Owner QA readiness through Phase 3 integration
+and Phase 4 Treasure Cove. LAI-14 is architecture coordinator, independent reviewer and integration
+validator.
+
+### 11.1 File ownership
+
+One owner per file. Anyone else edits it only in a slot the owner agrees to, recorded on the pull
+request before the edit. For a file not listed, the owner is the engine whose app it is (section 7).
+If in doubt, ask LAI-14 before editing.
+
+| Files | Owner | Others |
+|---|---|---|
+| `game_sessions/play.py`, `game_sessions/services.py` (the play orchestrator, the single gameplay write path) | LAI-10 | LAI-11 adds the `lai.mechanic-outcome` hook only in slots LAI-10 agrees to: one per grading path, after the server grade, next to `record_puzzle_evidence` (`solve_puzzle`), `record_attempt_evidence` (chest answer) and `record_step_evidence` (`submit_answer`) |
+| `game_sessions/lifecycle*.py`, `wse*.py`, `destination_access.py`, `progression/*` | LAI-10 | None |
+| `education/ale*.py`, `education/services.py` (evidence writers), `education/learning_profile.py`, `question_studio/adaptive.py` | LAI-09 | None |
+| `education/director.py` (`ranked_candidates`, the one ranking) | LAI-09 | LAI-12 consumes it. A change to its signature or ordering needs LAI-12's acknowledgement |
+| `regions/mechanics*.py`, `regions/puzzles.py` (graders) | LAI-11 | Grading semantics do not change in Phase 3 (ADR-012) |
+| `adventures/engine.py` (step grader), `education/challenges.py` (chest grader) | Unchanged in Phase 3 | EML wraps them (N10); a change needs its own review |
+| `quests/dad/*`, `quests/plan_validator.py`, `quests/assembly.py` | LAI-12 | None |
+| `apps/ai/*` (AI Engine: prompts, providers, routes, audit, contracts, migrations) | LAI-09 | LAI-12 may add, in its own pull request and additive only, a DAD selection persona in `ai/prompts` and a fake-provider branch beside `pacingOptions`. LAI-09 acknowledges on the pull request. No new `RouteName` and no `ai` migration. DAD's schema, validator and service live in `quests/dad/ai.py` |
+| `users/child_session.py` (child-session route classification) | Each route's owner adds its own line | LAI-14 reviews every change (security) |
+| `lai/config/settings/base.py`, "Next-generation engines" block | Each owner adds only its own flag line | None |
+| Client: `island-map/three/runtime/{ThreeLocationWorldView.tsx,checkpointSaver.ts,safeSpawn.ts,sceneHandoff.ts}`, `discovery/checkpoints.ts`, `adventures/lifecycle/*`, `island-map/three/extensions/regionPlay/regionPlayViewExtension.tsx` | LAI-10 (G1, G2 and Start Over wiring) | LAI-11 and LAI-12 acknowledge on the pull request before LAI-10 edits a file they also use |
+| Client: `region-play/areaPuzzle*.ts`, `regionPlay/AreaPuzzleLayer.tsx`, `regionPlay/ui/AreaPuzzlePanels.tsx` | LAI-11 | None |
+| Client: `features/director/*` | LAI-12 | None |
+| Client: `features/{adaptive,learning-profile,mastery}/*` | LAI-09 | D-AI-2 still applies |
+| `tests/contracts/<engine>-v0.json` and `<engine>_testing.py` fakes | The engine's owner | None |
+| `docs/DECISIONS.md` | Each agent edits only its own ADR row and text: ADR-086 LAI-09, ADR-087 LAI-10, ADR-088 and the ADR-082 "amended by N10" pointer LAI-11, ADR-089 LAI-12, ADR-090 LAI-14 | None |
+| `docs/engineering/integration/next-generation-engines.md`, `cross-engine-contracts.md`, and the Phase 3 integration test module | LAI-14 | None |
+
+### 11.2 Integration branch
+
+- **Creation:** LAI-14 creates `integration/nge-phase3` from `main`.
+- **Engine heads:** LAI-14 merges each engine's feature branch in only at the SHA that LAI-14 approved, as a merge commit (no squash, no force push). A later head is merged again only after a delta review.
+- **Wiring changes:** cross-engine wiring pull requests target `integration/nge-phase3`, one per wiring item, each in its owner's files (11.1). LAI-14 reviews them and merges them into the integration branch.
+- **Keeping up with main:** when `main` moves, LAI-14 merges it into the integration branch, never by rebase. Feature branches keep merging `main`, never the integration branch.
+- **Reaching main:** nothing from the integration branch reaches `main` without the owner. The owner decides whether it lands as one integration pull request or as the four engine pull requests.
+
+### 11.3 Wiring order
+
+| # | Wiring | Owner, with reviewers | Done when |
+|---|---|---|---|
+| W-1 | Break cycle C1 (N6): move the `Correctness` evidence vocabulary into a neutral vocabulary module (section 4.1 rule 5, plus `django.db.models` for `TextChoices`). `game_sessions.models.Correctness` stays as a re-export | LAI-09, with LAI-10 and LAI-14 | `education` no longer imports `game_sessions.models`; `makemigrations --check` reports no changes; an import-boundary test pins it |
+| W-2 | WSE port into DAD: `wse.v0` replaces the interim `EntryGateWorldState` (and its views import) | LAI-12, with LAI-10 | DAD imports only `game_sessions.wse` |
+| W-3 | Real ALE port into DAD, replacing `FakeAle` at runtime | LAI-12, with LAI-09 | `select_next` reads `ale.recommend` |
+| W-4 | Outcome hook: after the server grade, the orchestrator builds `lai.mechanic-outcome` (EML) and writes evidence from it through the existing evidence services (ALE `read_outcome`), instead of next to them. With `LAI_EML_ENABLED` off, the existing path runs unchanged | LAI-11 in LAI-10's slots, with LAI-09 | Exactly one `SkillEvidence` row per graded attempt, flag on or off |
+| W-5 | Client wiring for G1, G2 and region Start Over | LAI-10, with LAI-11 and LAI-12 acknowledging | The attempt checkpoint reaches spawn; Treasure Cove resumes at its saved `SpawnPoint` |
+| W-6 | DAD selection served on a child route behind `LAI_DAD_ENABLED`, classified in `child_session.py` | LAI-12 | The route is listed, and the isolation sweep passes |
+| W-7 | Bounded AI selection (AI-06 and AI-07, D3 pattern: one id from the server-computed eligible set, falling back to the deterministic choice on an unknown id) | LAI-12, with LAI-09 | 12.2 row 4 holds with AI unavailable |
+
+## 12. Phase 3 integration acceptance criteria (contract)
+
+LAI-14 runs these on `integration/nge-phase3`, as one integration test module that LAI-14 owns, plus
+each engine's own tests, by path, each agent on its own database. A criterion holds only when it holds
+in every mode of 12.1.
+
+### 12.1 Modes
+
+| Mode | Flags | Child | AI |
+|---|---|---|---|
+| M1 | `LAI_{ALE,WSE,EML,DAD}_ENABLED` on | `adaptive_enabled` on | Fake provider |
+| M2 | As M1 | `adaptive_enabled` off | Fake provider |
+| M3 | As M1 | `adaptive_enabled` on | Unavailable (`LAI_AI_PROVIDER=disabled`, or a provider that raises) |
+| M0 | All four off | Either | Either: every touched route answers as on `main`, compared with recorded responses |
+
+### 12.2 The ten-step lifecycle (Treasure Cove, N5)
+
+| # | Step | Criterion (every mode) | M2 (adaptive off) | M3 (AI unavailable) |
+|---|---|---|---|---|
+| 1 | Start or resume | The entry contract v1 for a Treasure Cove adventure and the `treasure-rush-cove` region visit give the right state and actions. When `mayStartNew` is false there is no `START_OVER`, and the request is refused with no state change (G19) | Same | Same |
+| 2 | WSE restore | `checkpoint_for` gives the attempt's checkpoint on Continue, then the region visit's, then the place's, then the entry (`null`). An unknown or stale checkpoint falls back to the entry (`chooseSafeSpawn`) and never crashes | Same | Same |
+| 3 | ALE needs | `recommend` gives `source` `ENGINE`, an objective and a difficulty, and `startingHintLevel` 0 or 1 | `FALLBACK` with `ADAPTIVE_OFF`, fixed difficulty, and no evidence read | Same as every mode (ALE calls no model) |
+| 4 | DAD select | `select_next` names an adventure from the eligible set (`mayStartNew` true and destination open, NV3 and NV4), with reasons | The director's fixed ranking (`ranked_candidates` with no need weights) | `DETERMINISTIC`. An AI answer outside the eligible set is never used |
+| 5 | EML mechanic | The chosen mechanic is registered. Its `requiredInteractions` include PANEL, and every jump route names a non-jump equivalent | Same | Same |
+| 6 | Game Engine | The client presents it through the existing panels. A jump commit and a PANEL commit build the same submission. `game/` validates no answers (boundary test) | Same | Same |
+| 7 | Server-validated outcome | The server grades. The `lai.mechanic-outcome` v0 record has no answer, child id or free text. A repeated submission is idempotent | Same | Same |
+| 8 | ALE evidence | Exactly one `SkillEvidence` row per graded attempt; `not_applicable` writes none. Evidence is recorded as on `main` | Evidence is still recorded, and only its use is switched off (N3) | Same |
+| 9 | WSE checkpoint and world changes | Only an authored `SpawnPoint` is saved. A world change (`PUZZLE_SOLVED` and similar) is recorded once. Start Over and Play Again keep world changes, items, quests, mastery and scoring (never erase) | Same | Same |
+| 10 | DAD next | After a completion, the next selection applies the completed and recent penalties and respects unlocks (NV3, NV4; for example Firepeak behind `FIREPEAK_VOLCANO_AWAKENED`) | Fixed ranking | `DETERMINISTIC` |
+
+### 12.3 Across every step
+
+- **Isolation:** another family's child gets a 404 on every NGE route. A sibling's setting never crosses over. `test_child_session_isolation_sweep.py` and `test_every_child_scoped_route_is_either_allowed_or_explicitly_denied` pass.
+- **Logs:** no child name, free text, answer or identifier in any log line (`caplog` assertions on the integration path).
+- **Migrations:** none beyond those approved in section 7; `makemigrations --check` is clean.
+- **Cycles:** no new import cycle. Layering (4.1) is pinned by a test that LAI-14 adds.
+
+### 12.4 Cross-platform contract checks
+
+- **Versioned contracts.** Every cross-engine payload names its contract and version: `ale.v0`, `wse.v0` with entry v1, `eml.v0` with `lai.mechanic-outcome` v0, and `dad.v0`. Each has a vector file in `tests/contracts/`, checked against the real port and its fake. Where a client consumes a contract, the TypeScript parser reads the same vectors. A breaking change gets a new major version, with its vectors updated in the same pull request.
+- **No browser-specific dependencies in server contracts.** No DOM or Three.js types, pixel or screen coordinates, CSS units, user-agent strings or storage keys.
+- **Platform-independent checkpoint records.** A checkpoint is an authored id of the form `<scene>:<spot>`, never a coordinate or a camera pose.
+- **Platform-independent mechanic records.** These name commit kinds (`PANEL`, `LAND`, `BOUNCE`, `BUMP`), never input devices (keyboard, touch, gamepad).
+- **Data types.** Times are ISO 8601 UTC with a `Z` suffix. Ids are strings, and enums are the documented strings. Everything is plain JSON, with no Python- or JavaScript-specific types.
+- **Native client.** A native client (LAI-ANDROID-API-001) can use every NGE route with the same contracts. Runtime routes keep `GameRuntimeAccessMixin`.
+
+## 13. Keeping this page current
 
 - A pull request that changes a v0 port, flag, layer or migration owner updates this page in the same
   branch and notes it on NGE-00.
