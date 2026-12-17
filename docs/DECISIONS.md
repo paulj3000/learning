@@ -5454,11 +5454,17 @@ sessions have no Start Over (directive section 6; Treasure Cove is the Phase 4 r
 **Routes.** `POST children/{id}/sessions/{id}/checkpoint/` `{checkpointId}` and
 `POST children/{id}/sessions/{id}/start-over/` `{requestId}` (flag on), and the read route
 `GET children/{id}/scenes/{scene}/checkpoint/?decision=&adventure=` (FALLBACK when off). All are
-child-scoped and deny by default (`ChildScopedAPIView`): another family's child, session or
-adventure is 404.
+child-scoped and deny by default (`ChildScopedAPIView`); the read route is open to a child
+sign-in as a read (`users/child_session.py`). Another family's child, session or adventure is 404.
+With the flag on, the region session body adds `checkpointId` and, for an open visit, `actions`
+(CONTINUE, START_OVER only when a new visit may open now, GO_BACK). The region bootstrap adds
+`checkpoints` (every authored `SpawnPoint`).
 
-**Consequences.** No migration and no data change. Region visits gain Continue and Start Over on
-the server. The client wiring of G1 and G2 (the scene host asks `scenes/{scene}/checkpoint/` and
-the published-region view saves through `sessions/{id}/checkpoint/`) is a separate change to the
-shared scene host, a coordination hotspot, recorded on the WSE epic. The G19 fix for adventures is
+**Consequences.** No migration and no data change. Region visits gain Continue and Start Over. The
+published-region view (`useRegionVisit`) acts only on fields the server sends with the flag on:
+- it saves authored checkpoints into the visit;
+- it restores the visit's checkpoint on Continue;
+- it offers Start Over only when the server does.
+The scene host's G1 wiring (`scenes/{scene}/checkpoint/` with the grant's decision) waits for the
+first 3D scene that runs under an entry grant; none does today. The G19 fix for adventures is
 a separate defect fix, merged to `main` in #537 (`5f871cec`); `adventure_state` reports that rule.

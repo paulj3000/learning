@@ -37,6 +37,7 @@ export type PlayActionName =
   | 'solvePuzzle'
   | 'collectPickup'
   | 'talkToNpc'
+  | 'startOver'
   | 'refresh';
 
 export interface RegionPlayState {
