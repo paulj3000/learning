@@ -260,7 +260,16 @@ def ranked_slugs(child):
 
 
 class TestSelectNext:
-    def test_off_by_default_selects_nothing_and_reads_nothing(self, families):
+    def test_the_flag_is_off_by_default(self, settings):
+        """The code default, whatever the environment sets (LAI_DAD_ENABLED absent)."""
+        from apps.quests.dad.flags import dad_enabled
+
+        if hasattr(settings, "LAI_DAD_ENABLED"):
+            del settings.LAI_DAD_ENABLED
+        assert dad_enabled() is False
+
+    def test_off_selects_nothing_and_reads_nothing(self, families, settings):
+        settings.LAI_DAD_ENABLED = False  # pinned, so it holds in every section 12 mode
         with CaptureQueriesContext(connection) as queries:
             selection = select_next(families.a1)
         assert selection.as_dict() == {
