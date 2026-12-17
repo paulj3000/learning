@@ -286,14 +286,22 @@ def test_the_parents_adaptive_setting_does_not_stop_evidence(treasure, monkeypat
 # --- subscription -------------------------------------------------------------------------------
 
 
+def _port(monkeypatch, port):
+    """Stand `port` in for EML's module, whether or not the real one is already imported."""
+    import apps.regions
+
+    monkeypatch.setitem(sys.modules, "apps.regions.mechanics", port)
+    monkeypatch.setattr(apps.regions, "mechanics", port, raising=False)
+
+
 def test_ale_subscribes_itself_to_eml_when_the_port_offers_it(monkeypatch):
     got = []
     port = types.ModuleType("apps.regions.mechanics")
     port.subscribe = got.append
-    monkeypatch.setitem(sys.modules, "apps.regions.mechanics", port)
+    _port(monkeypatch, port)
     assert outcome_evidence.subscribe() is True and got == [consume]
 
 
 def test_without_an_eml_subscribe_nothing_is_registered(monkeypatch):
-    monkeypatch.setitem(sys.modules, "apps.regions.mechanics", types.ModuleType("m"))
+    _port(monkeypatch, types.ModuleType("apps.regions.mechanics"))
     assert outcome_evidence.subscribe() is False

@@ -114,7 +114,7 @@ preferred order. The result is the learner state plus
 
 `ale.read_outcome(record, *, known=None)` reads one record as EML builds it after the server
 grades. It is read-only: it writes nothing and makes no database query, and the record carries no
-child data. Writing the evidence stays with the evidence services; ALE does not do it.
+child data. Writing evidence is the consumer's job, described below.
 
 - It refuses (`InvalidOutcome`, which names the field and never the value) anything that is not
   exactly the v0 shape:
@@ -138,6 +138,39 @@ child data. Writing the evidence stays with the evidence services; ALE does not 
 - Vectors: `ale-v0.json` `outcomes`. The tests also run EML's `eml-v0.json` `outcomeRecord`
   vectors once #530 is on the branch; locally against `4f8041f6` they all pass, as do records
   built by EML's own `outcome_record`.
+
+### Consuming delivered records: idempotent evidence (`education.outcome_evidence`)
+
+EML delivers each record after the grading transaction commits, through
+`apps.regions.mechanics.subscribe`. Records come from puzzle attempts, chest attempts and
+adventure step answers; replays never emit. ALE subscribes `outcome_evidence.consume` itself in
+education's `AppConfig.ready`, and only when EML's port is installed. Shape agreed with LAI-11 at
+#530 `773dea0a`; LAI-10 confirmed that #538 leaves the three evidence writers unchanged.
+
+- The existing writers (`record_puzzle_evidence`, `record_attempt_evidence`,
+  `record_step_evidence`) stay authoritative and run inside the grading transaction. A delivered
+  record therefore usually finds its evidence already written.
+- `attemptRef` (`puzzle-`, `chest-` or `step-` followed by the attempt's UUID) is the idempotency
+  key. The consumer locks that attempt row and writes only what is missing, never a second row:
+  - a puzzle or chest attempt holds one row (its one-to-one link);
+  - a step answer (`AdventureAction`) holds one row per objective, matched on its session, the
+    objective and the time the answer was recorded.
+  A second delivery of the same record writes nothing.
+- A record that names a different objective from the attempt's existing row is a `MISMATCH`. It
+  writes nothing and is logged without data. The rules that also apply:
+  - only catalog codes are written;
+  - `not_applicable` is no evidence;
+  - an unknown or malformed `attemptRef` is refused before the database.
+- Every row is written by `services.write_outcome_evidence`, so all evidence writes stay in
+  `services.py`, as the guard test in `game_sessions` requires. Mastery moves through
+  `apply_evidence` on that new row only.
+- The child comes from the attempt row, never from the record, so a record can only write to its
+  attempt's own child (tested across families).
+- Behind `LAI_ALE_ENABLED`, which is off: while it is off, the consumer reads and writes nothing
+  (zero queries).
+- The parent's adaptive setting (N3) does not stop evidence. Recording what a child did is not
+  adaptation, and the existing writers ignore N3 the same way.
+- `consume` never raises. A database failure is logged with no child data.
 
 ### Deterministic fallback
 
