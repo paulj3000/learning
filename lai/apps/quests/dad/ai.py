@@ -5,8 +5,10 @@ N3 included) and keeps only those the entry gate's START rule lets the child sta
 may let a model pick one of the first `MAX_OPTIONS` of them, and nothing else:
 
 1. **When.** `LAI_DAD_ENABLED` and `LAI_DAD_AI_SELECTION_ENABLED` are on, ALE reports that the
-   parent left adaptive play on (`ale.v0` `learner_state()["adaptiveEnabled"] is True`, N3; `None`,
-   when ALE is off or cannot say, counts as not on), and there is more than one option.
+   parent left adaptive play on (`ale.v0` `adaptive_enabled(child) is True`, N3), and there is
+   more than one option. `None` (ALE off or unavailable) counts as not on, so **the AI selection
+   runs only with `LAI_ALE_ENABLED` on too (mode M1)**; with ALE off it fails closed to the
+   deterministic choice (section 12), and production never depends on ALE.
    Otherwise no call is made and the deterministic first option stands.
 2. **How.** One `TurnSpec` through the one shared pipeline (`run_turn`), the D3 pattern of
    `apps.ai.services.director_pacing`: the parent's AI switch, provider and kill switches, usage
@@ -25,7 +27,7 @@ scores or awards anything.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
 
@@ -136,8 +138,7 @@ def adaptive_from(learning) -> Callable[[object], bool]:
     def adaptive(child) -> bool:
         if learning is None:
             return False
-        state = learning.learner_state(child)
-        return isinstance(state, Mapping) and state.get("adaptiveEnabled") is True
+        return learning.adaptive_enabled(child) is True
 
     return adaptive
 
