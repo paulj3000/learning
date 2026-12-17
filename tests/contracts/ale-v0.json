@@ -7,18 +7,9 @@
       "name": "the flag off answers the authored fallback and reads nothing",
       "flag": false,
       "ageBand": "PATHFINDER",
-      "answers": [
-        [
-          "counting-sets",
-          "INCORRECT",
-          0
-        ]
-      ],
+      "answers": [["counting-sets", "INCORRECT", 0]],
       "request": {
-        "objectives": [
-          "patterns",
-          "counting-sets"
-        ]
+        "objectives": ["patterns", "counting-sets"]
       },
       "expect": {
         "contract": "ale.v0",
@@ -40,17 +31,9 @@
       "name": "the parent's adaptive switch off answers the authored fallback",
       "adaptiveEnabled": false,
       "ageBand": "PATHFINDER",
-      "answers": [
-        [
-          "counting-sets",
-          "INCORRECT",
-          0
-        ]
-      ],
+      "answers": [["counting-sets", "INCORRECT", 0]],
       "request": {
-        "objectives": [
-          "counting-sets"
-        ]
+        "objectives": ["counting-sets"]
       },
       "expect": {
         "source": "FALLBACK",
@@ -70,10 +53,7 @@
       "ageBand": "PATHFINDER",
       "answers": [],
       "request": {
-        "objectives": [
-          "addition-within-ten",
-          "counting-sets"
-        ]
+        "objectives": ["addition-within-ten", "counting-sets"]
       },
       "expect": {
         "contract": "ale.v0",
@@ -90,18 +70,14 @@
           },
           "addition-within-ten": {
             "status": "LOCKED",
-            "prerequisites": [
-              "counting-sets"
-            ]
+            "prerequisites": ["counting-sets"]
           }
         },
         "recommendation": {
           "objective": "counting-sets",
           "difficulty": "EASY",
           "startingHintLevel": 0,
-          "reasons": [
-            "NEEDS_PRACTICE"
-          ]
+          "reasons": ["NEEDS_PRACTICE"]
         }
       }
     },
@@ -110,19 +86,14 @@
       "ageBand": "PATHFINDER",
       "answers": [],
       "request": {
-        "objectives": [
-          "addition-within-ten",
-          "subtraction-within-ten"
-        ]
+        "objectives": ["addition-within-ten", "subtraction-within-ten"]
       },
       "expect": {
         "recommendation": {
           "objective": null,
           "difficulty": "EASY",
           "startingHintLevel": 0,
-          "reasons": [
-            "NO_CANDIDATE"
-          ]
+          "reasons": ["NO_CANDIDATE"]
         }
       }
     },
@@ -131,10 +102,7 @@
       "ageBand": "SPROUT",
       "answers": [],
       "request": {
-        "objectives": [
-          "comparing-lengths",
-          "observation"
-        ]
+        "objectives": ["comparing-lengths", "observation"]
       },
       "expect": {
         "skillCodes": [
@@ -148,9 +116,7 @@
           "objective": "observation",
           "difficulty": "EASY",
           "startingHintLevel": 0,
-          "reasons": [
-            "NEEDS_PRACTICE"
-          ]
+          "reasons": ["NEEDS_PRACTICE"]
         }
       }
     },
@@ -158,36 +124,16 @@
       "name": "three misses in a row: a gap, one rung easier, a hint first",
       "ageBand": "PATHFINDER",
       "answers": [
-        [
-          "counting-sets",
-          "CORRECT",
-          0
-        ],
-        [
-          "counting-sets",
-          "INCORRECT",
-          0
-        ],
-        [
-          "counting-sets",
-          "INCORRECT",
-          1
-        ],
-        [
-          "counting-sets",
-          "PARTIAL",
-          0
-        ]
+        ["counting-sets", "CORRECT", 0],
+        ["counting-sets", "INCORRECT", 0],
+        ["counting-sets", "INCORRECT", 1],
+        ["counting-sets", "PARTIAL", 0]
       ],
       "request": {
-        "objectives": [
-          "counting-sets"
-        ]
+        "objectives": ["counting-sets"]
       },
       "expect": {
-        "gaps": [
-          "counting-sets"
-        ],
+        "gaps": ["counting-sets"],
         "skills": {
           "counting-sets": {
             "status": "DEVELOPING",
@@ -205,9 +151,7 @@
           "objective": "counting-sets",
           "difficulty": "EASY",
           "startingHintLevel": 1,
-          "reasons": [
-            "REPEATED_MISTAKE"
-          ]
+          "reasons": ["REPEATED_MISTAKE"]
         }
       }
     },
@@ -215,31 +159,13 @@
       "name": "a supported success ends the run, and the next start is unaided",
       "ageBand": "PATHFINDER",
       "answers": [
-        [
-          "counting-sets",
-          "INCORRECT",
-          0
-        ],
-        [
-          "counting-sets",
-          "INCORRECT",
-          0
-        ],
-        [
-          "counting-sets",
-          "INCORRECT",
-          0
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          1
-        ]
+        ["counting-sets", "INCORRECT", 0],
+        ["counting-sets", "INCORRECT", 0],
+        ["counting-sets", "INCORRECT", 0],
+        ["counting-sets", "CORRECT", 1]
       ],
       "request": {
-        "objectives": [
-          "counting-sets"
-        ]
+        "objectives": ["counting-sets"]
       },
       "expect": {
         "skills": {
@@ -249,16 +175,12 @@
             "errorPattern": "STALLED"
           }
         },
-        "gaps": [
-          "counting-sets"
-        ],
+        "gaps": ["counting-sets"],
         "recommendation": {
           "objective": "counting-sets",
           "difficulty": "EASY",
           "startingHintLevel": 1,
-          "reasons": [
-            "NEEDS_PRACTICE"
-          ]
+          "reasons": ["NEEDS_PRACTICE"]
         }
       }
     },
@@ -269,41 +191,14 @@
         "counting-sets": "math"
       },
       "answers": [
-        [
-          "counting-sets",
-          "CORRECT",
-          0,
-          "pips-treasure"
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          0,
-          "pips-treasure"
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          0,
-          "wonderwild-hive"
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          0,
-          "wonderwild-hive"
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          0,
-          "wonderwild-hive"
-        ]
+        ["counting-sets", "CORRECT", 0, "pips-treasure"],
+        ["counting-sets", "CORRECT", 0, "pips-treasure"],
+        ["counting-sets", "CORRECT", 0, "wonderwild-hive"],
+        ["counting-sets", "CORRECT", 0, "wonderwild-hive"],
+        ["counting-sets", "CORRECT", 0, "wonderwild-hive"]
       ],
       "request": {
-        "objectives": [
-          "counting-sets"
-        ]
+        "objectives": ["counting-sets"]
       },
       "expect": {
         "gaps": [],
@@ -312,10 +207,7 @@
             "status": "MASTERED",
             "understanding": "SECURE",
             "subject": "math",
-            "realms": [
-              "pips-treasure",
-              "wonderwild-hive"
-            ],
+            "realms": ["pips-treasure", "wonderwild-hive"],
             "history": {
               "independent": 5,
               "supported": 0,
@@ -331,9 +223,7 @@
           "objective": "counting-sets",
           "difficulty": "HARD",
           "startingHintLevel": 0,
-          "reasons": [
-            "KEEP_PRACTISING"
-          ]
+          "reasons": ["KEEP_PRACTISING"]
         }
       }
     },
@@ -341,34 +231,16 @@
       "name": "an offered mechanic contributes its skills",
       "ageBand": "PATHFINDER",
       "mechanics": {
-        "puzzle:ORDER_SEQUENCE": [
-          "patterns"
-        ]
+        "puzzle:ORDER_SEQUENCE": ["patterns"]
       },
       "answers": [
-        [
-          "counting-sets",
-          "CORRECT",
-          0
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          0
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          0
-        ]
+        ["counting-sets", "CORRECT", 0],
+        ["counting-sets", "CORRECT", 0],
+        ["counting-sets", "CORRECT", 0]
       ],
       "request": {
-        "objectives": [
-          "counting-sets"
-        ],
-        "mechanics": [
-          "puzzle:ORDER_SEQUENCE"
-        ]
+        "objectives": ["counting-sets"],
+        "mechanics": ["puzzle:ORDER_SEQUENCE"]
       },
       "expect": {
         "skills": {
@@ -383,10 +255,7 @@
           "objective": "patterns",
           "difficulty": "EASY",
           "startingHintLevel": 0,
-          "reasons": [
-            "NEEDS_PRACTICE",
-            "VIA_MECHANIC"
-          ]
+          "reasons": ["NEEDS_PRACTICE", "VIA_MECHANIC"]
         }
       }
     },
@@ -394,26 +263,18 @@
       "name": "mechanics that name no known skill are reported, never guessed",
       "ageBand": "PATHFINDER",
       "mechanics": {
-        "puzzle:CHOOSE_ANSWER": [
-          "math"
-        ]
+        "puzzle:CHOOSE_ANSWER": ["math"]
       },
       "answers": [],
       "request": {
-        "mechanics": [
-          "puzzle:CHOOSE_ANSWER",
-          "puzzle:NO_SUCH"
-        ]
+        "mechanics": ["puzzle:CHOOSE_ANSWER", "puzzle:NO_SUCH"]
       },
       "expect": {
         "recommendation": {
           "objective": null,
           "difficulty": "EASY",
           "startingHintLevel": 0,
-          "reasons": [
-            "NO_CANDIDATE",
-            "MECHANICS_UNRESOLVED"
-          ]
+          "reasons": ["NO_CANDIDATE", "MECHANICS_UNRESOLVED"]
         }
       }
     },
@@ -424,15 +285,11 @@
         "sequencing": "math"
       },
       "mechanics": {
-        "puzzle:ORDER_SEQUENCE": [
-          "sequencing"
-        ]
+        "puzzle:ORDER_SEQUENCE": ["sequencing"]
       },
       "answers": [],
       "request": {
-        "mechanics": [
-          "puzzle:ORDER_SEQUENCE"
-        ]
+        "mechanics": ["puzzle:ORDER_SEQUENCE"]
       },
       "expect": {
         "skills": {
@@ -446,10 +303,7 @@
           "objective": "sequencing",
           "difficulty": "EASY",
           "startingHintLevel": 0,
-          "reasons": [
-            "NEEDS_PRACTICE",
-            "VIA_MECHANIC"
-          ]
+          "reasons": ["NEEDS_PRACTICE", "VIA_MECHANIC"]
         }
       }
     },
@@ -460,42 +314,20 @@
         "sequencing": "math"
       },
       "answers": [
-        [
-          "sequencing",
-          "INCORRECT",
-          0,
-          "north-pole"
-        ],
-        [
-          "sequencing",
-          "INCORRECT",
-          0,
-          "north-pole"
-        ],
-        [
-          "sequencing",
-          "INCORRECT",
-          0,
-          "firepeak"
-        ]
+        ["sequencing", "INCORRECT", 0, "north-pole"],
+        ["sequencing", "INCORRECT", 0, "north-pole"],
+        ["sequencing", "INCORRECT", 0, "firepeak"]
       ],
       "request": {
-        "objectives": [
-          "sequencing"
-        ]
+        "objectives": ["sequencing"]
       },
       "expect": {
-        "gaps": [
-          "sequencing"
-        ],
+        "gaps": ["sequencing"],
         "skills": {
           "sequencing": {
             "repeatedMistake": true,
             "errorPattern": "STALLED",
-            "realms": [
-              "firepeak",
-              "north-pole"
-            ],
+            "realms": ["firepeak", "north-pole"],
             "understanding": "EMERGING"
           }
         },
@@ -503,26 +335,16 @@
           "objective": "sequencing",
           "difficulty": "EASY",
           "startingHintLevel": 1,
-          "reasons": [
-            "REPEATED_MISTAKE"
-          ]
+          "reasons": ["REPEATED_MISTAKE"]
         }
       }
     },
     {
       "name": "evidence under a code outside the catalog is ignored, never guessed",
       "ageBand": "SPROUT",
-      "answers": [
-        [
-          "math.add.within-10",
-          "INCORRECT",
-          0
-        ]
-      ],
+      "answers": [["math.add.within-10", "INCORRECT", 0]],
       "request": {
-        "objectives": [
-          "math.add.within-10"
-        ]
+        "objectives": ["math.add.within-10"]
       },
       "expect": {
         "gaps": [],
@@ -537,9 +359,7 @@
           "objective": null,
           "difficulty": "EASY",
           "startingHintLevel": 0,
-          "reasons": [
-            "NO_CANDIDATE"
-          ]
+          "reasons": ["NO_CANDIDATE"]
         }
       }
     },
@@ -549,79 +369,49 @@
       "adventures": [
         {
           "world": "pirate-bay",
-          "ageBands": [
-            "PATHFINDER"
-          ],
-          "objectives": [
-            "counting-sets"
-          ]
+          "ageBands": ["PATHFINDER"],
+          "objectives": ["counting-sets"]
         },
         {
           "world": "wonderwild",
-          "ageBands": [
-            "EXPLORER"
-          ],
-          "objectives": [
-            "counting-sets",
-            "multiplication-facts"
-          ]
+          "ageBands": ["EXPLORER"],
+          "objectives": ["counting-sets", "multiplication-facts"]
         },
         {
           "world": "storykeeper",
-          "ageBands": [
-            "PATHFINDER"
-          ],
-          "objectives": [
-            "observation"
-          ],
+          "ageBands": ["PATHFINDER"],
+          "objectives": ["observation"],
           "active": false
         },
         {
           "world": null,
-          "ageBands": [
-            "EXPLORER"
-          ],
-          "objectives": [
-            "comparing-lengths"
-          ]
+          "ageBands": ["EXPLORER"],
+          "objectives": ["comparing-lengths"]
         }
       ],
       "answers": [],
       "request": {
-        "objectives": [
-          "counting-sets"
-        ]
+        "objectives": ["counting-sets"]
       },
       "expect": {
         "realms": [],
         "skills": {
           "counting-sets": {
             "curriculum": {
-              "bands": [
-                "EXPLORER",
-                "PATHFINDER"
-              ],
-              "realms": [
-                "pirate-bay",
-                "wonderwild"
-              ],
+              "bands": ["EXPLORER", "PATHFINDER"],
+              "realms": ["pirate-bay", "wonderwild"],
               "inBand": true
             },
             "progression": {
               "ready": true,
-              "next": [
-                "addition-within-ten",
-                "patterns"
-              ]
+              "next": ["addition-within-ten", "patterns"]
             }
           },
           "addition-within-ten": {
             "status": "LOCKED",
             "progression": {
               "ready": false,
-              "next": [
-                "subtraction-within-ten"
-              ]
+              "next": ["subtraction-within-ten"]
             }
           },
           "observation": {
@@ -632,26 +422,18 @@
             },
             "progression": {
               "ready": true,
-              "next": [
-                "classification",
-                "cause-and-effect",
-                "animal-science"
-              ]
+              "next": ["classification", "cause-and-effect", "animal-science"]
             }
           },
           "comparing-lengths": {
             "curriculum": {
-              "bands": [
-                "EXPLORER"
-              ],
+              "bands": ["EXPLORER"],
               "realms": [],
               "inBand": false
             },
             "progression": {
               "ready": true,
-              "next": [
-                "measurement"
-              ]
+              "next": ["measurement"]
             }
           }
         },
@@ -659,9 +441,7 @@
           "objective": "counting-sets",
           "difficulty": "EASY",
           "startingHintLevel": 0,
-          "reasons": [
-            "NEEDS_PRACTICE"
-          ]
+          "reasons": ["NEEDS_PRACTICE"]
         }
       }
     },
@@ -669,75 +449,38 @@
       "name": "cross-realm progress is read from where evidence was earned",
       "ageBand": "PATHFINDER",
       "answers": [
-        [
-          "counting-sets",
-          "CORRECT",
-          0,
-          "firepeak"
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          0,
-          "firepeak"
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          0,
-          "firepeak"
-        ],
-        [
-          "patterns",
-          "CORRECT",
-          0,
-          "north-pole"
-        ],
-        [
-          "counting-sets",
-          "CORRECT",
-          0,
-          "north-pole"
-        ]
+        ["counting-sets", "CORRECT", 0, "firepeak"],
+        ["counting-sets", "CORRECT", 0, "firepeak"],
+        ["counting-sets", "CORRECT", 0, "firepeak"],
+        ["patterns", "CORRECT", 0, "north-pole"],
+        ["counting-sets", "CORRECT", 0, "north-pole"]
       ],
       "request": {
-        "objectives": [
-          "addition-within-ten"
-        ]
+        "objectives": ["addition-within-ten"]
       },
       "expect": {
         "realms": [
           {
             "realm": "firepeak",
-            "objectives": [
-              "counting-sets"
-            ],
+            "objectives": ["counting-sets"],
             "known": 1
           },
           {
             "realm": "north-pole",
-            "objectives": [
-              "counting-sets",
-              "patterns"
-            ],
+            "objectives": ["counting-sets", "patterns"],
             "known": 1
           }
         ],
         "skills": {
           "counting-sets": {
             "status": "PROFICIENT",
-            "realms": [
-              "firepeak",
-              "north-pole"
-            ]
+            "realms": ["firepeak", "north-pole"]
           },
           "addition-within-ten": {
             "status": "INTRODUCED",
             "progression": {
               "ready": true,
-              "next": [
-                "subtraction-within-ten"
-              ]
+              "next": ["subtraction-within-ten"]
             }
           },
           "patterns": {
@@ -748,29 +491,21 @@
           "objective": "addition-within-ten",
           "difficulty": "EASY",
           "startingHintLevel": 0,
-          "reasons": [
-            "NEEDS_PRACTICE"
-          ]
+          "reasons": ["NEEDS_PRACTICE"]
         }
       }
     }
   ],
   "outcomes": {
     "description": "lai.mechanic-outcome v0 records as EML builds them (eml-v0.json outcomeRecord), read by ale.read_outcome with `known` the catalog codes listed here. `invalid` changes are applied to `base`; `forbiddenKeys` are added to it.",
-    "known": [
-      "sequencing",
-      "classification",
-      "counting-sets"
-    ],
+    "known": ["sequencing", "classification", "counting-sets"],
     "base": {
       "contract": "lai.mechanic-outcome",
       "version": 0,
       "mechanicId": "puzzle:ORDER_SEQUENCE",
       "mechanicVersion": "1.0.0",
       "outcome": "correct",
-      "skillCodes": [
-        "sequencing"
-      ],
+      "skillCodes": ["sequencing"],
       "supportLevel": 1,
       "attemptRef": "4821",
       "occurredAt": "2026-12-16T12:00:00Z"
@@ -784,9 +519,7 @@
           "mechanicId": "puzzle:ORDER_SEQUENCE",
           "mechanicVersion": "1.0.0",
           "outcome": "correct",
-          "skillCodes": [
-            "sequencing"
-          ],
+          "skillCodes": ["sequencing"],
           "supportLevel": 1,
           "attemptRef": "4821",
           "occurredAt": "2026-12-16T12:00:00Z"
@@ -813,9 +546,7 @@
           "mechanicId": "step:matching",
           "mechanicVersion": "1.0.0",
           "outcome": "partial",
-          "skillCodes": [
-            "classification"
-          ],
+          "skillCodes": ["classification"],
           "supportLevel": 0,
           "attemptRef": "0b7c-91",
           "occurredAt": "2026-12-16T14:30:00+02:00"
@@ -842,10 +573,7 @@
           "mechanicId": "puzzle:ORDER_SEQUENCE",
           "mechanicVersion": "1.0.0",
           "outcome": "incorrect",
-          "skillCodes": [
-            "counting-sets",
-            "math.sequence"
-          ],
+          "skillCodes": ["counting-sets", "math.sequence"],
           "supportLevel": 0,
           "attemptRef": "4821",
           "occurredAt": "2026-12-16T12:00:00Z"
@@ -861,9 +589,7 @@
               "supportLevel": 0
             }
           ],
-          "unresolved": [
-            "math.sequence"
-          ]
+          "unresolved": ["math.sequence"]
         }
       },
       {
@@ -916,9 +642,7 @@
       {
         "name": "free text as a skill code",
         "change": {
-          "skillCodes": [
-            "Counts well"
-          ]
+          "skillCodes": ["Counts well"]
         }
       },
       {
@@ -970,14 +694,6 @@
         }
       }
     ],
-    "forbiddenKeys": [
-      "childId",
-      "child",
-      "answer",
-      "submission",
-      "config",
-      "text",
-      "name"
-    ]
+    "forbiddenKeys": ["childId", "child", "answer", "submission", "config", "text", "name"]
   }
 }
