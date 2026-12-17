@@ -27,19 +27,17 @@ from dataclasses import dataclass
 
 from django.utils import timezone
 
-from apps.education import learning_profile, mastery
+from apps.education import ale_levels, learning_profile, mastery
 from apps.education.models import SkillProgress, SkillStatus
 
 from .taxonomy import Difficulty
 
-DIFFICULTY_RUNGS: tuple[str, ...] = (Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD)
+# The ladder and the status -> difficulty table are ALE's one mapping (`ale_levels`, ADR-086).
+DIFFICULTY_RUNGS: tuple[str, ...] = tuple(Difficulty(d) for d in ale_levels.DIFFICULTY_RUNGS)
 
 TARGET_DIFFICULTY: dict[str, str] = {
-    SkillStatus.LOCKED: Difficulty.EASY,
-    SkillStatus.INTRODUCED: Difficulty.EASY,
-    SkillStatus.DEVELOPING: Difficulty.MEDIUM,
-    SkillStatus.PROFICIENT: Difficulty.MEDIUM,
-    SkillStatus.MASTERED: Difficulty.HARD,
+    SkillStatus(status): Difficulty(difficulty)
+    for status, difficulty in ale_levels.TARGET_DIFFICULTY.items()
 }
 
 # A revision whose difficulty is not on the ladder ranks after every one that is.
@@ -85,7 +83,7 @@ def skill_statuses(child, skill_codes, *, now=None) -> dict[str, str]:
 
 
 def target_for(skill_status: str, *, relieved: bool = False) -> Target:
-    difficulty = TARGET_DIFFICULTY.get(skill_status, Difficulty.EASY)
+    difficulty = TARGET_DIFFICULTY.get(skill_status, Difficulty(ale_levels.DEFAULT_DIFFICULTY))
     if relieved:
         difficulty = DIFFICULTY_RUNGS[max(DIFFICULTY_RUNGS.index(difficulty) - 1, 0)]
     return Target(skill_status, str(difficulty), relieved)
