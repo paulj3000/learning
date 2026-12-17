@@ -40,7 +40,11 @@ def always_correct(config, submission):
 
 
 def test_the_library_is_off_by_default(settings):
-    assert getattr(settings, "LAI_EML_ENABLED", False) is False
+    """The code default, whatever the run's own flags (the consolidated run turns every NGE flag
+    on): with the setting absent, the library is off."""
+    if hasattr(settings, "LAI_EML_ENABLED"):
+        del settings.LAI_EML_ENABLED
+    assert not hasattr(settings, "LAI_EML_ENABLED")
     assert mechanics.enabled() is False
 
 
