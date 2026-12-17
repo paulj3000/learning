@@ -248,7 +248,9 @@ def test_the_starting_hint_level_stays_in_the_contract_range():
             assert 0 <= ale.starting_hint_level(pattern, mistake) <= ale.MAX_STARTING_HINT_LEVEL
 
 
-def test_without_the_eml_port_offered_mechanics_resolve_to_nothing(families):
+def test_without_the_eml_port_offered_mechanics_resolve_to_nothing(families, settings):
+    # Pinned off, so this holds in every mode (§12.6 F2: M1 turns EML on).
+    settings.LAI_EML_ENABLED = False
     rec = ale.recommend(families.a1, {"mechanics": ["puzzle:ORDER_SEQUENCE"]}, now=NOW)
     assert rec["recommendation"]["reasons"] == ["NO_CANDIDATE", "MECHANICS_UNRESOLVED"]
 
