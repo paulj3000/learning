@@ -18,9 +18,7 @@
         "difficulty": null,
         "mechanicId": null,
         "startingHintLevel": null,
-        "reasons": [
-          "DISABLED"
-        ]
+        "reasons": ["DISABLED"]
       }
     },
     {
@@ -38,18 +36,14 @@
         "difficulty": null,
         "mechanicId": null,
         "startingHintLevel": null,
-        "reasons": [
-          "NO_ELIGIBLE_ADVENTURE"
-        ]
+        "reasons": ["NO_ELIGIBLE_ADVENTURE"]
       }
     },
     {
       "name": "no learning engine: the first authored objective",
       "given": {
         "dadEnabled": true,
-        "startable": [
-          "measure-masts"
-        ],
+        "startable": ["measure-masts"],
         "ale": null
       },
       "expect": {
@@ -63,20 +57,14 @@
         "difficulty": null,
         "mechanicId": null,
         "startingHintLevel": null,
-        "reasons": [
-          "RANKED_BY_NEED",
-          "AUTHORED_OBJECTIVE",
-          "NO_MECHANIC"
-        ]
+        "reasons": ["RANKED_BY_NEED", "AUTHORED_OBJECTIVE", "NO_MECHANIC"]
       }
     },
     {
       "name": "ALE ENGINE: its offered objective, difficulty and hint level",
       "given": {
         "dadEnabled": true,
-        "startable": [
-          "measure-masts"
-        ],
+        "startable": ["measure-masts"],
         "ale": {
           "source": "ENGINE",
           "objective": "measurement",
@@ -95,20 +83,14 @@
         "difficulty": "EASY",
         "mechanicId": null,
         "startingHintLevel": 1,
-        "reasons": [
-          "RANKED_BY_NEED",
-          "ALE_OBJECTIVE",
-          "NO_MECHANIC"
-        ]
+        "reasons": ["RANKED_BY_NEED", "ALE_OBJECTIVE", "NO_MECHANIC"]
       }
     },
     {
       "name": "ALE FALLBACK: the authored objective, nothing from ALE",
       "given": {
         "dadEnabled": true,
-        "startable": [
-          "measure-masts"
-        ],
+        "startable": ["measure-masts"],
         "ale": {
           "source": "FALLBACK",
           "objective": "measurement",
@@ -127,20 +109,14 @@
         "difficulty": null,
         "mechanicId": null,
         "startingHintLevel": null,
-        "reasons": [
-          "RANKED_BY_NEED",
-          "AUTHORED_OBJECTIVE",
-          "NO_MECHANIC"
-        ]
+        "reasons": ["RANKED_BY_NEED", "AUTHORED_OBJECTIVE", "NO_MECHANIC"]
       }
     },
     {
       "name": "ALE ENGINE with an objective the adventure lacks: authored",
       "given": {
         "dadEnabled": true,
-        "startable": [
-          "measure-masts"
-        ],
+        "startable": ["measure-masts"],
         "ale": {
           "source": "ENGINE",
           "objective": "counting-sets",
@@ -159,20 +135,14 @@
         "difficulty": null,
         "mechanicId": null,
         "startingHintLevel": null,
-        "reasons": [
-          "RANKED_BY_NEED",
-          "AUTHORED_OBJECTIVE",
-          "NO_MECHANIC"
-        ]
+        "reasons": ["RANKED_BY_NEED", "AUTHORED_OBJECTIVE", "NO_MECHANIC"]
       }
     },
     {
       "name": "ALE ENGINE hint level outside 0 or 1: dropped, never raised",
       "given": {
         "dadEnabled": true,
-        "startable": [
-          "measure-masts"
-        ],
+        "startable": ["measure-masts"],
         "ale": {
           "source": "ENGINE",
           "objective": "measurement",
@@ -191,11 +161,7 @@
         "difficulty": "EASY",
         "mechanicId": null,
         "startingHintLevel": null,
-        "reasons": [
-          "RANKED_BY_NEED",
-          "ALE_OBJECTIVE",
-          "NO_MECHANIC"
-        ]
+        "reasons": ["RANKED_BY_NEED", "ALE_OBJECTIVE", "NO_MECHANIC"]
       }
     }
   ]
