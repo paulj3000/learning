@@ -254,3 +254,22 @@ class TestEveryFailureIsDeterministic:
         del settings.LAI_DAD_AI_SELECTION_ENABLED
         settings.LAI_DAD_ENABLED = True
         assert ai.ai_selection_enabled() is False
+
+
+class _Gate:
+    """An ale.v0 double whose full load must never be used for the switch."""
+
+    def __init__(self, answer):
+        self.answer = answer
+
+    def adaptive_enabled(self, child):
+        return self.answer
+
+    def learner_state(self, child):
+        raise AssertionError("the full learner state is not read for the switch")
+
+
+@pytest.mark.parametrize("answer, on", [(True, True), (False, False), (None, False), (1, False)])
+def test_the_adaptive_switch_reads_only_ales_gate(families, answer, on):
+    assert ai.adaptive_from(_Gate(answer))(families.a1) is on
+    assert ai.adaptive_from(None)(families.a1) is False
