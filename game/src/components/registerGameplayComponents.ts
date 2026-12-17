@@ -30,6 +30,7 @@ import { spawnCapability } from './spawn';
 import { targetCommitsCapability } from './targetCommits';
 import { triggersCapability } from './triggers';
 import { zonesCapability } from './zoneEvents';
+import { interactableRegistryCapability } from '../interaction/interactableRegistry';
 
 /**
  * Every capability this package provides. One entry per line, sorted by identifier (a test
@@ -47,6 +48,7 @@ export const GAMEPLAY_CAPABILITIES: readonly GameplayCapabilityDefinition<never>
   doorsCapability,
   environmentVolumesCapability,
   hazardsCapability,
+  interactableRegistryCapability,
   jumpChallengesCapability,
   mechanismsCapability,
   platformsCapability,
