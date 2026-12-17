@@ -5428,11 +5428,21 @@ owner as N1).
 
 **Decision.**
 1. **Service boundary.** ALE is an in-process port, `apps.education.ale`, contract `ale.v0`, with
-   `learner_state(child)` and `recommend(child, request)`. It is read-only: it writes nothing, makes
-   no model call and does not read the game score. It recommends only and never drives navigation,
-   rendering or adventure execution. It is layer L2: it reads EML (`apps.regions.mechanics`) and WSE
-   only through their v0 ports, never imports DAD, and adds no edge between `education` and
-   `game_sessions` (C1). There is no endpoint; consumers call the port in process.
+   `learner_state(child)` and `recommend(child, request)`. The port is read-only: it writes
+   nothing, makes no model call and does not read the game score. It recommends only and never
+   drives navigation, rendering or adventure execution. It is layer L2: it reads EML
+   (`apps.regions.mechanics`) and WSE only through their v0 ports and never imports DAD. The port
+   adds no edge between `education` and `game_sessions` (C1). There is no endpoint; consumers call
+   the port in process.
+   **Evidence backfill (the one ALE write).** Separately from the port, ALE's outcome consumer
+   (`education.outcome_evidence`, behind the same flag) receives each `lai.mechanic-outcome` record
+   after commit, through EML's `mechanics.subscribe`. It writes a row only when the attempt is
+   missing one, through `services.write_outcome_evidence`. Keyed by `attemptRef` under the
+   attempt's row lock, it never writes a second row. The play orchestrator's existing writers stay
+   authoritative (`nge.v0` §5.1). To resolve an `attemptRef`, the consumer reads the attempt
+   models in `game_sessions`. That `education` to `game_sessions` import already exists on `main`
+   in `education.services`, and the consumer reuses it rather than adding a new edge; breaking
+   cycle C1 is W-1.
 2. **No new mastery rule.** Status, need and difficulty come from `education.mastery`,
    `education.director` and `question_studio.adaptive.target_for`. ALE adds read-time signals only:
    recent support and history, a repeated mistake (the last 3 answers on a skill all wrong),
