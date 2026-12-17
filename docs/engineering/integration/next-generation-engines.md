@@ -519,17 +519,17 @@ If in doubt, ask LAI-14 before editing.
 - **Keeping up with main:** when `main` moves, LAI-14 merges it into the integration branch, never by rebase. Feature branches keep merging `main`, never the integration branch.
 - **Reaching main:** nothing from the integration branch reaches `main` without the owner. The owner decides whether it lands as one integration pull request or as the four engine pull requests.
 
-**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `145e50a0`, with W-1 #540 `f3480a77`; LAI-14 updates this
+**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `bf56db4d`, with W-1 #540 `f3480a77`; LAI-14 updates this
 table on every merge). Verified there, by path: 1255 server tests across the four engines and their
 neighbours, the gameplay suites with every NGE flag on and with every flag off, 1073 client tests, and
 `tsc`.
 
 | Engine | Pull request | Head merged | Next |
 |---|---|---|---|
-| ALE | #531 | `067a52a1` | |
+| ALE | #531, #543 (Phase 4) | `067a52a1`, `0c07f282` | |
 | EML | #530 | `205213b6` | Standby (new graders approved, deferred) |
-| DAD | #533, #539 (W-2, W-3), #541 (W-6), #542 | `85ef2d72`, `ac04b1fe`, `61286d22`, `c5291f64` | |
-| WSE | #538 | `fab7ad55` (server and region-visit client) | G1 client: deferred by trigger (W-5) |
+| DAD | #533, #539, #541, #542, #545 (Phase 4), #547, #548 | `85ef2d72`, `ac04b1fe`, `61286d22`, `c5291f64`, `ac55c392`, `57bdfe84`, `423f7cb5` | |
+| WSE | #538, #544 (Phase 4), #546 (`region_state`) | `fab7ad55`, `2009c246`, `ec8f3dec` | G1 client: deferred by trigger (W-5) |
 
 ### 11.3 Wiring order
 
