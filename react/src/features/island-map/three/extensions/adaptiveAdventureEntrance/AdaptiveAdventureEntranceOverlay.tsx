@@ -10,7 +10,7 @@ import {
 } from '../../../../adaptive/selection';
 import { computeLearningProfile, domainProfile } from '../../../../learning-profile/profile';
 import { LEARNING_DOMAINS, type LearningDomain } from '../../../../learning-profile/types';
-import { listSkillProgress } from '../../../../mastery/api';
+import { readSkillProgress } from '../../../../mastery/api';
 import type { LocationViewExtensionOverlayProps } from '../../runtime/viewExtensionRegistry';
 import { tryParseAdaptiveEntranceConfig } from './adaptiveAdventureEntranceConfig';
 
@@ -27,6 +27,10 @@ import { tryParseAdaptiveEntranceConfig } from './adaptiveAdventureEntranceConfi
  * authored variant nearest that level. Nothing here decides whether an
  * answer is right, which stays with the Adventure Engine, and nothing here
  * writes progress.
+ *
+ * N3 (owner decision 2026-12-16): when the parent has turned adaptive play off, no evidence
+ * levels the choice. The child gets the fixed level 1 a child with no evidence gets, so the
+ * variant is the gentlest one authored for their age band: fixed and deterministic.
  *
  * Moved from `ClockworkHarborWorldView.tsx`, which did the same three steps
  * up front for one hard-coded machine.
@@ -58,9 +62,9 @@ export function AdaptiveAdventureEntranceOverlay({
     async function choose() {
       if (!parsed) return;
       try {
-        const [changes, skillProgress] = await Promise.all([
+        const [changes, reading] = await Promise.all([
           listAllWorldChanges(childId),
-          listSkillProgress(childId),
+          readSkillProgress(childId),
         ]);
         if (cancelled) return;
         if (changes.some((change) => change.changeKey === parsed.completedChangeKey)) {
@@ -68,7 +72,7 @@ export function AdaptiveAdventureEntranceOverlay({
           return;
         }
         const profile = computeLearningProfile(
-          skillProgress.map((row) => ({
+          (reading.adaptiveEnabled ? reading.skills : []).map((row) => ({
             skillId: row.learningObjectiveCode,
             counts: {
               exposureCount: row.exposureCount,

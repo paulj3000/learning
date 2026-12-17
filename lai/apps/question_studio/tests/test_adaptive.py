@@ -8,7 +8,7 @@ import pytest
 from django.utils import timezone
 
 from apps.ai.providers import override_model_client
-from apps.education.models import SkillProgress, SkillStatus
+from apps.education.models import LearningPreferences, SkillProgress, SkillStatus
 from apps.game_sessions.play import (
     change_session_status,
     issue_chest_challenge,
@@ -168,6 +168,43 @@ def test_difficulty_follows_mastery(treasure, reviewer, publisher, counts, expec
         progress(child, **counts)
     _, attempt = issue(treasure, child)
     assert attempt.source == "BANK" and difficulty_of(attempt) == expected
+
+
+@pytest.mark.parametrize("counts", [None, DEVELOPING, MASTERED])
+@pytest.mark.usefixtures("objective")
+def test_with_adaptive_play_off_every_child_gets_the_fixed_easiest_target(
+    treasure, reviewer, publisher, counts
+):
+    """N3 (owner, 2026-12-16): the parent's switch off reads no evidence; the pick is the one a
+    child with no practice gets, whatever the mastery (fixed and deterministic)."""
+    ladder(reviewer, publisher)
+    child = explorer(treasure)
+    if counts:
+        progress(child, **counts)
+    LearningPreferences.objects.create(child=child, adaptive_enabled=False)
+    _, attempt = issue(treasure, child)
+    assert attempt.source == "BANK" and difficulty_of(attempt) == "EASY"
+    assert adaptive.skill_statuses(child, [SKILL]) == {SKILL: "INTRODUCED"}
+
+
+@pytest.mark.usefixtures("objective")
+def test_switching_adaptive_play_back_on_restores_mastery_targets(treasure, reviewer, publisher):
+    ladder(reviewer, publisher)
+    child = explorer(treasure)
+    progress(child, **MASTERED)
+    LearningPreferences.objects.create(child=child, adaptive_enabled=True)
+    _, attempt = issue(treasure, child)
+    assert difficulty_of(attempt) == "HARD"
+
+
+@pytest.mark.usefixtures("objective")
+def test_a_siblings_adaptive_setting_never_changes_this_childs_pick(treasure, reviewer, publisher):
+    ladder(reviewer, publisher)
+    child = explorer(treasure)
+    progress(child, **MASTERED)
+    LearningPreferences.objects.create(child=treasure.families.a2, adaptive_enabled=False)
+    _, attempt = issue(treasure, child)
+    assert difficulty_of(attempt) == "HARD"
 
 
 @pytest.mark.usefixtures("objective")
