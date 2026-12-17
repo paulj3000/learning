@@ -38,9 +38,7 @@ class TestRealWse:
     def test_selection_matches_the_entry_gate_rule(self, families, dad_on, settings, wse_on):
         settings.LAI_WSE_ENABLED = wse_on
         via_wse = select_next(families.a1, learning=None, registry=None)
-        via_gate = select_next(
-            families.a1, learning=None, registry=None, world=ports.EntryGateWorldState()
-        )
+        via_gate = select_next(families.a1, learning=None, registry=None, world=_EntryGate())
         assert via_wse == via_gate
 
     @pytest.mark.parametrize("wse_on", [False, True])
@@ -59,6 +57,15 @@ class TestRealWse:
         plan["mechanics"][0]["regionId"] = "not-an-open-area"
         findings = check(plan, families.a1, registry=_Only(mid), assets=Assets(99))
         assert PlanFinding("mechanics[0].regionId", "DESTINATION_UNREACHABLE") in findings
+
+
+class _EntryGate:
+    """The entry gate's own START rule, called directly (the rule WSE must answer by)."""
+
+    def adventure_state(self, child, adventure):
+        from apps.game_sessions.lifecycle import may_start_new
+
+        return {"mayStartNew": may_start_new(child, adventure)}
 
 
 class _Only:

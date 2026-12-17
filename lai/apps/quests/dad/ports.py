@@ -1,22 +1,24 @@
 """The ports DAD reads (contract v0 sections 5.1 to 5.3), as the consumer sees them.
 
 DAD imports no other engine's internals: it is handed an object with exactly the v0 functions.
-Tests pass deterministic doubles; production passes the real ports (`default_*`). Each default is
-`None` when its engine is not present or is switched off, and every caller treats `None` as
-"unavailable" and fails closed (a plan that needs it is refused; a selection leaves it out).
+Tests pass deterministic doubles; production uses the real ports (`default_*`), each imported only
+through its published module (`apps.regions.mechanics`, `apps.education.ale`,
+`apps.game_sessions.wse`; W-2 and W-3). The registry default is `None` while EML is switched off,
+and every caller treats `None` as "unavailable" and fails closed (a plan that needs it is
+refused; a selection leaves it out). ALE and WSE answer FALLBACK themselves while off.
 
 - `MechanicRegistry` is `eml.v0` (`apps.regions.mechanics`, LAI-11, draft #530): `definition`
   returns a `MechanicDefinition` (`age_bands`, `difficulty_levels`, `required_assets`,
   `required_interactions` of `commit`, `jump`, `non_jump_equivalent`, `skill_codes`) or raises a
   `LookupError` for an unknown id; `registry` lists every definition.
-- `LearningEngine` is `ale.v0` (`apps.education.ale`, LAI-09, draft #531): `recommend` returns the
-  body with `source` and a `recommendation` (`objective`, `difficulty`, ...).
+- `LearningEngine` is `ale.v0` (`apps.education.ale`, LAI-09): `recommend` returns the body with
+  `source` and a `recommendation` (`objective`, `difficulty`, ...); `learner_state` returns the
+  body with `adaptiveEnabled` (True, False for ADAPTIVE_OFF, None when ALE cannot say).
 - `WorldState` is the slice of `wse.v0` DAD needs (LAI-10): `adventure_state` returns at least
-  `mayStartNew`. Until LAI-10 publishes the port, `EntryGateWorldState` answers it from the
-  Adventure entry gate's own START rule.
-- `Navigation` answers whether a destination is reachable for the child. With `wse.v0` present,
-  `default_navigation` reads WSE's `world_state(child)["unlocks"]` (`WseNavigation`); otherwise
-  there is no default. The server has no walkable route graph yet:
+  `mayStartNew`, by the entry gate's own START rule.
+- `Navigation` answers whether a destination is reachable for the child: `default_navigation`
+  reads WSE's `world_state(child)["unlocks"]` (`WseNavigation`). The server has no walkable route
+  graph yet:
   access (open, locked, hidden) is already Q1's `DESTINATION_NOT_OPEN` and `MECHANIC_NOT_APPROVED`
   on `destination_access`, and walkable routes inside every shipped scene are the client
   validators' job (NV2, empty allowlist). So there is no default: a caller passes a route-graph
@@ -42,6 +44,8 @@ class MechanicRegistry(Protocol):
 class LearningEngine(Protocol):
     def recommend(self, child, request: Mapping) -> Mapping: ...
 
+    def learner_state(self, child) -> Mapping: ...
+
 
 class WorldState(Protocol):
     def adventure_state(self, child, adventure) -> Mapping: ...
@@ -57,31 +61,26 @@ class Assets(Protocol):
     def approved_count(self, region_id: str, role: str) -> int: ...
 
 
-def _optional_module(path: str):
-    try:
-        return importlib.import_module(path)
-    except ImportError:
-        return None
+def _port(path: str):
+    """A published engine module (imported by name so tests can stand one in)."""
+    return importlib.import_module(path)
 
 
 def default_registry() -> MechanicRegistry | None:
-    """The real `eml.v0` port when it is installed and switched on; else None."""
-    module = _optional_module("apps.regions.mechanics")
-    if module is None or not getattr(module, "enabled", lambda: False)():
-        return None
-    return module
+    """The real `eml.v0` port when switched on; else None."""
+    module = _port("apps.regions.mechanics")
+    return module if module.enabled() else None
 
 
-def default_learning_engine() -> LearningEngine | None:
-    """The real `ale.v0` port when installed (it answers FALLBACK itself while off); else None."""
-    return _optional_module("apps.education.ale")
+def default_learning_engine() -> LearningEngine:
+    """The real `ale.v0` port (it answers FALLBACK itself while off)."""
+    return _port("apps.education.ale")
 
 
 def default_world_state() -> WorldState:
-    """The real `wse.v0` port (`apps.game_sessions.wse`, LAI-10, #538) when installed; until
-    then the entry gate's own START rule. Both answer `mayStartNew` by `may_start_new`."""
-    module = _optional_module("apps.game_sessions.wse")
-    return module if module is not None else EntryGateWorldState()
+    """The real `wse.v0` port (`apps.game_sessions.wse`, LAI-10): `mayStartNew` by the entry
+    gate's own START rule, FALLBACK-labelled while off."""
+    return _port("apps.game_sessions.wse")
 
 
 class WseNavigation:
@@ -110,23 +109,11 @@ def _slugs(values) -> frozenset[str]:
 
 
 def default_navigation(child) -> Navigation | None:
-    """`WseNavigation` over the real `wse.v0` view for `child`; None without WSE or a child."""
-    module = _optional_module("apps.game_sessions.wse")
-    if module is None or child is None:
+    """`WseNavigation` over the real `wse.v0` view for `child`; None without a child (a band-start
+    plan has no child to ask about)."""
+    if child is None:
         return None
-    return WseNavigation(module.world_state(child))
-
-
-class EntryGateWorldState:
-    """`adventure_state` from the Adventure entry gate (entry contract v1), until `wse.v0`."""
-
-    def adventure_state(self, child, adventure) -> Mapping:
-        try:  # `lifecycle` once LAI-10's #538 lands; the views module on main today
-            from apps.game_sessions.lifecycle import may_start_new
-        except ImportError:
-            from apps.game_sessions.lifecycle_views import may_start_new
-
-        return {"mayStartNew": may_start_new(child, adventure)}
+    return WseNavigation(default_world_state().world_state(child))
 
 
 class CatalogAssets:

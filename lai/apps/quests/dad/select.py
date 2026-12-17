@@ -111,7 +111,11 @@ def select_next(
     startable = _startable(child, _ranking(child, now), context, world, ai.MAX_OPTIONS)
     if not startable:
         return Selection(DETERMINISTIC, reasons=("NO_ELIGIBLE_ADVENTURE",))
-    choice = ai.choose(child, [ai.Option(c.slug, tuple(c.objective_ids)) for c, _ in startable])
+    choice = ai.choose(
+        child,
+        [ai.Option(c.slug, tuple(c.objective_ids)) for c, _ in startable],
+        adaptive=ai.adaptive_from(learning),
+    )
     candidate, adventure = next((c, a) for c, a in startable if c.slug == choice.slug)
     source = AI if choice.source == AI else DETERMINISTIC
     reasons = ["RANKED_BY_NEED"] + (["AI_CHOICE"] if source == AI else [])
