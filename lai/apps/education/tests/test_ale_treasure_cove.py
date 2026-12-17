@@ -78,7 +78,9 @@ def cove_rows(child):
 def test_m1_a_new_child_gets_no_candidate_so_the_authored_chest_objective_stands(treasure, m1):
     """For a new Pathfinder, addition is LOCKED behind its curriculum prerequisite (counting), so
     ALE offers no candidate and DAD keeps the chest's authored objective (its only-ENGINE-and-
-    offered rule). ALE never blocks the chest: rule 5, progression is information only."""
+    offered rule). ALE never blocks the chest: rule 5, progression is information only.
+    Kept by decision (manager, 2026-12-17): ALE does not recommend past a curriculum prerequisite;
+    recommending an offered locked objective is listed for the owner as a later change."""
     answer = ask(treasure.families.a1)
     assert answer["source"] == "ENGINE"
     rec = answer["recommendation"]

@@ -25,9 +25,10 @@ Owner: LAI-09.
 - **Isolation:** a sibling's or another family's Cove misses never reach this child.
 - **Logs:** none of these values appear in any log line on the path: the child id, nickname,
   attempt id or answer.
-- **Found and not changed (decision needed):** for a new Pathfinder, the Cove objective is LOCKED
-  behind its curriculum prerequisite, counting. ALE therefore returns `NO_CANDIDATE`, and DAD keeps
-  the chest's authored objective. ALE never blocks the chest (rule 5). Once the child has Cove
-  evidence, ALE picks the objective. The test pins this behaviour. Recommending an offered but
-  locked objective would change the `ale.v0` vectors, so it is raised with LAI-14 and the manager
-  rather than changed here.
+- **Locked objective, decided (manager, 2026-12-17): keep the current behaviour.** For a new
+  Pathfinder, the Cove objective is LOCKED behind its curriculum prerequisite, counting. ALE
+  returns `NO_CANDIDATE`, and DAD uses the chest's authored objective. Nothing is blocked (rule
+  5), no contract changes, and once the child has Cove evidence ALE picks the objective.
+  `test_m1_a_new_child_gets_no_candidate_so_the_authored_chest_objective_stands` pins this. The
+  manager has listed recommending an offered but locked objective for the owner as a possible
+  later change.
