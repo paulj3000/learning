@@ -37,6 +37,7 @@ from apps.quests.services import (
     grant_quest_completion_rewards,
     start_quest,
 )
+from apps.quests.realm_integration import RealmQuestRegistry
 
 
 # ---------------------------------------------------------------------------
@@ -104,6 +105,29 @@ class QuestJournalData:
     child_id: str
 
 
+@dataclass(frozen=True)
+class RewardEligibility:
+    """A reward the child is eligible for upon quest completion.
+
+    QPE supplies eligibility context; the scoring app owns issuance.
+    """
+
+    quest_slug: str
+    reward_rule_id: str
+    currency: str
+    amount: int
+
+
+@dataclass(frozen=True)
+class CrossRealmQuestState:
+    """Consolidated quest progression view across all realms."""
+
+    child_id: str
+    quest_availabilities: dict[str, QuestAvailability]
+    active_chain_ids: list[str]
+    next_suggested_quest_slug: str | None
+
+
 # ---------------------------------------------------------------------------
 # Main engine
 # ---------------------------------------------------------------------------
@@ -145,6 +169,17 @@ class QuestProgressionEngine:
         if not engine.conditions_hold(quest.source.get("prerequisites", []), context):
             return QuestAvailability.LOCKED
 
+        # Also check the in-process registry for realm-defined prerequisites
+        # that may not appear in the quest's authored source JSON.
+        spec = RealmQuestRegistry.get_prerequisites(quest.slug)
+        if spec is not None:
+            for required_slug in spec.required_quest_slugs:
+                if required_slug not in context.completed_quest_ids:
+                    return QuestAvailability.LOCKED
+            for required_key in spec.required_world_change_keys:
+                if required_key not in context.world_change_keys:
+                    return QuestAvailability.LOCKED
+
         return QuestAvailability.AVAILABLE
 
     def _is_repeatable(self, quest: Quest) -> bool:
@@ -181,7 +216,20 @@ class QuestProgressionEngine:
             ):
                 av = QuestAvailability.LOCKED
             else:
-                av = QuestAvailability.AVAILABLE
+                # Check realm-registry prerequisites
+                spec = RealmQuestRegistry.get_prerequisites(quest.slug)
+                registry_locked = False
+                if spec is not None:
+                    for required_slug in spec.required_quest_slugs:
+                        if required_slug not in context.completed_quest_ids:
+                            registry_locked = True
+                            break
+                    if not registry_locked:
+                        for required_key in spec.required_world_change_keys:
+                            if required_key not in context.world_change_keys:
+                                registry_locked = True
+                                break
+                av = QuestAvailability.LOCKED if registry_locked else QuestAvailability.AVAILABLE
             result[quest.slug] = av
         return result
 
@@ -307,6 +355,91 @@ class QuestProgressionEngine:
                 )
             )
         return QuestJournalData(entries=entries, child_id=str(child.pk))
+
+    # --- scoring integration (QPE-06) ----------------------------------------
+
+    def get_quest_completion_rewards(
+        self, child, quest: Quest
+    ) -> list[RewardEligibility]:
+        """Return what rewards the child is eligible for upon quest completion.
+
+        Delegates actual award issuance to apps.scoring — QPE only supplies
+        eligibility context. The scoring ledger's idempotency key ensures
+        a replay grants nothing a second time.
+        """
+        from apps.catalog.models import RewardRule
+
+        progress = (
+            QuestProgress.objects.for_child(child).filter(quest=quest).first()
+        )
+        if progress is None or progress.status != QuestStatus.COMPLETED:
+            return []
+
+        rules = RewardRule.objects.filter(
+            trigger__type="QUEST_COMPLETED",
+            trigger__questId=quest.slug,
+        ).order_by("rule_id")
+
+        result: list[RewardEligibility] = []
+        for rule in rules:
+            body = rule.body or {}
+            result.append(
+                RewardEligibility(
+                    quest_slug=quest.slug,
+                    reward_rule_id=str(rule.rule_id),
+                    currency=body.get("currency", "XP"),
+                    amount=body.get("amount", 0),
+                )
+            )
+        return result
+
+    # --- cross-realm progression (QPE-13) ------------------------------------
+
+    def get_cross_realm_quest_state(self, child) -> CrossRealmQuestState:
+        """Return a consolidated quest progression view across all realms.
+
+        Shows progress chains and suggests the next eligible activity. Used
+        by the Dynamic Adventure Director and the Quest Journal.
+        """
+        availabilities = self.get_all_quest_availabilities(child)
+
+        # Find active chains: a chain is active if at least one of its quests
+        # is ACTIVE or AVAILABLE (not all LOCKED, not all COMPLETED).
+        active_chain_ids: list[str] = []
+        for chain in RealmQuestRegistry.get_all_chains():
+            statuses = [
+                availabilities.get(slug, QuestAvailability.LOCKED)
+                for slug in chain.quest_slugs
+            ]
+            has_active_or_available = any(
+                s in (QuestAvailability.ACTIVE, QuestAvailability.AVAILABLE)
+                for s in statuses
+            )
+            if has_active_or_available:
+                active_chain_ids.append(chain.chain_id)
+
+        # Suggest the first ACTIVE quest; if none, the first AVAILABLE one.
+        suggested: str | None = None
+        active_quests = [
+            slug for slug, av in availabilities.items()
+            if av == QuestAvailability.ACTIVE
+        ]
+        if active_quests:
+            suggested = active_quests[0]
+        else:
+            available_quests = [
+                slug for slug, av in availabilities.items()
+                if av == QuestAvailability.AVAILABLE
+            ]
+            if available_quests:
+                suggested = available_quests[0]
+
+        return CrossRealmQuestState(
+            child_id=str(child.pk),
+            quest_availabilities=availabilities,
+            active_chain_ids=active_chain_ids,
+            next_suggested_quest_slug=suggested,
+        )
 
     # --- prerequisite graph validation --------------------------------------
 
