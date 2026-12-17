@@ -31,5 +31,5 @@ This matrix records which existing realms/areas should adopt the OIE capability 
 ## Notes
 
 - Storykeeper Castle (ADR-001 educational/storytelling) is Tier 4; jumping and 3D object interaction are explicitly not required there per CLAUDE.md section 1.
-- Each Tier 1 migration ticket also updates the adventure's `requiredCapabilities` to list `'oie.interactable-registry'` before the existing capabilities.
+- Each Tier 1 migration ticket also updates the adventure's `requiredCapabilities` to list `'oie.interactableRegistry'` before the existing capabilities.
 - The migration does NOT break existing behaviour; OIE registration is strictly additive.

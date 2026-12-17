@@ -76,7 +76,7 @@ type InteractionLifecycleState =
 
 ### 3.2 Capability
 
-**ID:** `'oie.interactable-registry'`
+**ID:** `'oie.interactableRegistry'`
 
 The capability installs the `InteractableRegistryService` and a simulation-phase focus system. Config options: `maxFocusRadius` (default 10 m), `movementThreshold` (default 0.05 m), `idleRecheckInterval` (default 0.5 s).
 

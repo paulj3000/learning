@@ -5,7 +5,7 @@ Development Complete. Opens pull request on `main`.
 ### What was built
 
 Introduces the Object Interaction Engine (OIE-00), an opt-in engine capability
-(`oie.interactable-registry`) that centralises focus detection, prompt rendering, and interaction
+(`oie.interactableRegistry`) that centralises focus detection, prompt rendering, and interaction
 dispatch for all interactable 3D objects. ADR-094 reserved in `docs/DECISIONS.md`.
 
 **New game engine files:**
@@ -43,11 +43,18 @@ dispatch for all interactable 3D objects. ADR-094 reserved in `docs/DECISIONS.md
 
 ### Tests
 
-Tests are written and ready for CI. Local `vitest` / `tsc` not installed in this environment;
-typecheck and test run deferred to CI merge-readiness gate per `docs/TESTING_STRATEGY.md`.
+**All development-phase checks pass.**
 
-**Deferred to merge readiness:** full test suites, `npm run typecheck`, lint/format gates, build,
-browser/WebGL checks, Playwright E2E (OIE-28).
+| Check | Result |
+|---|---|
+| `npm run typecheck --workspace=game` | 0 errors |
+| `npm run typecheck --workspace=react` | 0 errors (6 TS errors fixed: NaN-init focus bug, unused import, implicit any in `playgroundScene.ts`, missing index signature in `InteractionPromptMessages`, jsdom environment annotation) |
+| `npm run test --workspace=game` | **1216/1216 pass** (94 test files) |
+| OIE registry tests (`interactableRegistry.test.ts`) | **19/19 pass** |
+| `npm run test --workspace=react -- "interaction"` | **101/101 pass** (13 test files, includes OIE overlay, hook, region-play, and existing interaction suites) |
+
+**Deferred to merge readiness:** lint/format gates, full build, browser/WebGL visual checks,
+Playwright E2E (OIE-28 ticket), Demo E (blocked on NBDE-00).
 
 ### Security
 

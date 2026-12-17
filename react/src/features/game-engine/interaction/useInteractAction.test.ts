@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useInteractAction } from './useInteractAction';
 import type { EngineRuntime } from '@lai/game-engine/core';
-import { InteractableRegistryService, type InteractionType } from '@lai/game-engine/interaction';
+import { InteractableRegistryService } from '@lai/game-engine/interaction';
 import { ChestsService, DoorsService, TriggersService } from '@lai/game-engine';
 
 function makeMockRuntime(): EngineRuntime & { services: { registry: Map<string, unknown> } } {

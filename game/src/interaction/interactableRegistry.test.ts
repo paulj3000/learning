@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { registerGameplayComponents } from '../components/registerGameplayComponents';
-import { CollectiblesService } from '../components/collectibles';
 import { ChestsService } from '../components/chests';
-import { DoorsService } from '../components/doors';
 import { createHarness } from '../components/testHarness';
+import type { InteractableSpec } from './interactableRegistry';
 import { InteractableRegistryService } from './interactableRegistry';
+
+/** Cast helper: eventsNamed() returns unknown[]; use this to access typed OIE event fields. */
+const asFocusedPayload = (v: unknown): Partial<InteractableSpec> => v as Partial<InteractableSpec>;
 
 const harness = () => createHarness(registerGameplayComponents);
 
 describe('InteractableRegistry — focus system', () => {
   it('provides InteractableRegistryService when installed', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     expect(api).toBeTruthy();
     expect(api.focusedId()).toBeNull();
@@ -21,7 +23,7 @@ describe('InteractableRegistry — focus system', () => {
 
   it('focuses the nearest registered interactable when in range', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({
       id: 'chest.a',
@@ -50,7 +52,7 @@ describe('InteractableRegistry — focus system', () => {
 
   it('unfocuses when the player moves away', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({
       id: 'door.b',
@@ -72,7 +74,7 @@ describe('InteractableRegistry — focus system', () => {
 
   it('switches focus to the nearest when multiple objects are registered', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({
       id: 'chest.far',
@@ -98,7 +100,7 @@ describe('InteractableRegistry — focus system', () => {
 
   it('shows locked state and reason key in the focused event', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({
       id: 'chest.gated',
@@ -112,7 +114,7 @@ describe('InteractableRegistry — focus system', () => {
     });
     h.setPlayer({ x: 1, y: 0, z: 0 });
     h.advance(0.1);
-    const focused = h.eventsNamed('InteractableFocused')[0];
+    const focused = asFocusedPayload(h.eventsNamed('InteractableFocused')[0]);
     expect(focused?.locked).toBe(true);
     expect(focused?.lockedReasonKey).toBe('prompt.chest.solve_puzzle_first');
     h.dispose();
@@ -120,7 +122,7 @@ describe('InteractableRegistry — focus system', () => {
 
   it('update() re-emits focused event with new data for the currently focused object', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({
       id: 'chest.c',
@@ -133,15 +135,15 @@ describe('InteractableRegistry — focus system', () => {
     });
     h.setPlayer({ x: 0.5, y: 0, z: 0 });
     h.advance(0.1);
-    expect(h.eventsNamed('InteractableFocused').at(-1)?.locked).toBe(true);
+    expect(asFocusedPayload(h.eventsNamed('InteractableFocused').at(-1))?.locked).toBe(true);
     api.update('chest.c', { locked: false });
-    expect(h.eventsNamed('InteractableFocused').at(-1)?.locked).toBe(false);
+    expect(asFocusedPayload(h.eventsNamed('InteractableFocused').at(-1))?.locked).toBe(false);
     h.dispose();
   });
 
   it('unregister() removes the object and unfocuses it', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({
       id: 'feather.1',
@@ -163,7 +165,7 @@ describe('InteractableRegistry — focus system', () => {
 
   it('snapshot() returns all registered specs', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({ id: 'a', type: 'CHEST', position: { x: 0, y: 0, z: 0 }, focusRadius: 3, verb: 'Open', label: 'A' });
     api.register({ id: 'b', type: 'DOOR', position: { x: 5, y: 0, z: 0 }, focusRadius: 2, verb: 'Open', label: 'B' });
@@ -174,7 +176,7 @@ describe('InteractableRegistry — focus system', () => {
 
   it('findNearest() returns null when nothing is in range', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({ id: 'x', type: 'CHEST', position: { x: 0, y: 0, z: 0 }, focusRadius: 1, verb: 'Open', label: 'X' });
     const result = api.findNearest({ x: 10, y: 0, z: 0 });
@@ -184,7 +186,7 @@ describe('InteractableRegistry — focus system', () => {
 
   it('reportResult() emits InteractableActionResult', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.reportResult('chest.d', 'OPENING', 'INTERACTING');
     expect(h.eventsNamed('InteractableActionResult')).toHaveLength(1);
@@ -198,7 +200,7 @@ describe('InteractableRegistry — focus system', () => {
 
   it('disposes cleanly and unfocuses on teardown', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({ id: 'z', type: 'CHEST', position: { x: 0, y: 0, z: 0 }, focusRadius: 3, verb: 'Open', label: 'Z' });
     h.setPlayer({ x: 0.5, y: 0, z: 0 });
@@ -213,7 +215,7 @@ describe('InteractableRegistry — integration with chests', () => {
   it('chests auto-register with the OIE when the registry is installed first', async () => {
     const h = harness();
     await h.start([
-      { id: 'oie.interactable-registry', config: {} },
+      { id: 'oie.interactableRegistry', config: {} },
       {
         id: 'gameplay.chests',
         config: {
@@ -249,7 +251,7 @@ describe('InteractableRegistry — integration with collectibles', () => {
   it('collectibles auto-register with the OIE when the registry is installed first', async () => {
     const h = harness();
     await h.start([
-      { id: 'oie.interactable-registry', config: {} },
+      { id: 'oie.interactableRegistry', config: {} },
       {
         id: 'gameplay.collectibles',
         config: {
@@ -265,7 +267,7 @@ describe('InteractableRegistry — integration with collectibles', () => {
   it('collectibles unregister after collection', async () => {
     const h = harness();
     await h.start([
-      { id: 'oie.interactable-registry', config: {} },
+      { id: 'oie.interactableRegistry', config: {} },
       {
         id: 'gameplay.collectibles',
         config: {
@@ -287,7 +289,7 @@ describe('InteractableRegistry — integration with doors', () => {
   it('doors auto-register with the OIE when the registry is installed first', async () => {
     const h = harness();
     await h.start([
-      { id: 'oie.interactable-registry', config: {} },
+      { id: 'oie.interactableRegistry', config: {} },
       {
         id: 'gameplay.doors',
         config: {
@@ -309,7 +311,7 @@ describe('InteractableRegistry — interaction lifecycle', () => {
   it('tracks lifecycle through AVAILABLE -> FOCUSED -> INTERACTING -> COMPLETED', async () => {
     const h = harness();
     await h.start([
-      { id: 'oie.interactable-registry', config: {} },
+      { id: 'oie.interactableRegistry', config: {} },
       {
         id: 'gameplay.chests',
         config: {
@@ -332,7 +334,7 @@ describe('InteractableRegistry — interaction lifecycle', () => {
 describe('InteractableRegistry — idempotency and concurrent safety', () => {
   it('re-registration updates spec without duplicate entities', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     api.register({ id: 'x', type: 'CHEST', position: { x: 0, y: 0, z: 0 }, focusRadius: 2, verb: 'Open', label: 'X' });
     api.register({ id: 'x', type: 'CHEST', position: { x: 1, y: 0, z: 0 }, focusRadius: 2, verb: 'Open', label: 'X2' });
@@ -344,7 +346,7 @@ describe('InteractableRegistry — idempotency and concurrent safety', () => {
 
   it('unregistering a non-existent id is a no-op', async () => {
     const h = harness();
-    await h.start([{ id: 'oie.interactable-registry', config: {} }]);
+    await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
     expect(() => api.unregister('nonexistent')).not.toThrow();
     h.dispose();

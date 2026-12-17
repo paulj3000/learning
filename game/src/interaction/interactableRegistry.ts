@@ -254,7 +254,7 @@ export function validateInteractableRegistryConfig(input: unknown) {
   });
 }
 
-export const INTERACTABLE_REGISTRY_CAPABILITY_ID = 'oie.interactable-registry';
+export const INTERACTABLE_REGISTRY_CAPABILITY_ID = 'oie.interactableRegistry';
 
 export const interactableRegistryCapability: CapabilityDefinition<
   InteractableRegistryConfig,
@@ -382,7 +382,7 @@ export const interactableRegistryCapability: CapabilityDefinition<
     const removeService = runtime.services.provide(InteractableRegistryService, api);
 
     runtime.systems.add({
-      id: 'oie.interactable-registry',
+      id: 'oie.interactableRegistry',
       phase: 'simulation',
       update(context) {
         const player = playerPosition(runtime);
@@ -395,7 +395,8 @@ export const interactableRegistryCapability: CapabilityDefinition<
 
         const dx = player.x - lastPlayerXZ.x;
         const dz = player.z - lastPlayerXZ.z;
-        const moved = Math.hypot(dx, dz) >= config.movementThreshold;
+        // NaN on first tick (lastPlayerXZ starts at NaN) → treat as moved so position is seeded.
+        const moved = !isFinite(lastPlayerXZ.x) || Math.hypot(dx, dz) >= config.movementThreshold;
 
         idleTimer -= context.dt;
         const shouldRecheck = moved || idleTimer <= 0;
@@ -424,7 +425,7 @@ export const interactableRegistryCapability: CapabilityDefinition<
     });
 
     return () => {
-      runtime.systems.remove('oie.interactable-registry');
+      runtime.systems.remove('oie.interactableRegistry');
       if (focused !== null) {
         emitPresentation(runtime, 'InteractableUnfocused', { id: focused });
         focused = null;

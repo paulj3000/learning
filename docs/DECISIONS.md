@@ -5415,7 +5415,7 @@ Status: Reserved
 
 **Context.** The game engine has grown five independent interaction patterns: `ChestsService.requestOpen`, `CollectiblesService.collect`, `DoorsService.requestOpen`, `TriggersService.toggle`, and `CarryService.pickUp`. The React host cannot know which service to call for a focused object without coupling to every component type. Each component also independently determines focus range and prompt text, with no shared lifecycle. The upcoming QPE, NBDE and LWE engines need a stable contract for triggering interactions from quest events, NPC dialogue, and world-event signals, without importing every individual service.
 
-**Decision.** Introduce the Object Interaction Engine (`gameplay.oie.interactable-registry`) as an opt-in engine capability:
+**Decision.** Introduce the Object Interaction Engine (`gameplay.oie.interactableRegistry`) as an opt-in engine capability:
 
 1. **InteractableRegistryService** (`oie.interactableRegistry`) provides a single registry of all focus-eligible objects in the current area. Each entry carries an `InteractableSpec` (id, type, position, focusRadius, verb, label, questRef, educationalRef, locked, lockedReasonKey).
 

@@ -79,6 +79,8 @@ export interface InteractionPromptMessages {
   'prompt.sr.locked': string;
   /** Default locked reason shown when no lockedReasonKey is provided. */
   'prompt.locked.default': string;
+  /** Arbitrary locked reason keys provided by the adventure (e.g. 'prompt.chest.solve_challenge_first'). */
+  [lockedReasonKey: string]: string;
 }
 
 const DEFAULT_MESSAGES: InteractionPromptMessages = {
