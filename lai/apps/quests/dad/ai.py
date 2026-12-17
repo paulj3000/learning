@@ -140,6 +140,7 @@ def choose(child, options: Sequence[Option]) -> Choice:
         return Choice("DETERMINISTIC", default)
     result = run_turn(child, build_spec(child, options))
     picked = result.turn.get("adventureSlug")
-    if result.source == "AI" and picked in {o.slug for o in options}:
+    allowed = result.turn.get("safetyDisposition") == "ALLOW"
+    if result.source == "AI" and allowed and picked in {o.slug for o in options}:
         return Choice("AI", picked)
     return Choice("DETERMINISTIC", default)
