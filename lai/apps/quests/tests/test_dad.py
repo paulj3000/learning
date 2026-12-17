@@ -12,7 +12,6 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from apps.catalog.models import Adventure
-from apps.game_sessions.lifecycle_views import may_start_new
 from apps.quests.dad import DAD_CODES, PlanFinding, ports, select_next, validate_plan
 from apps.quests.dad import select as dad_select
 from apps.quests.plan_validator import CODES as Q1_CODES
@@ -20,6 +19,11 @@ from apps.regions.models import AreaPuzzle
 
 from . import test_quest_plan_validator as q1
 from .test_quest_plan_validator import AREA, plan_from
+
+try:  # LAI-10 (#538) moves the START rule into `lifecycle`; main still has it in the views.
+    from apps.game_sessions.lifecycle import may_start_new
+except ImportError:
+    from apps.game_sessions.lifecycle_views import may_start_new
 
 content = q1.content  # the Q1 module's content fixture, applied to every test below
 
@@ -481,3 +485,21 @@ class TestWsePorts:
         assert wse.calls and all(kind == "adventure_state" for kind, _ in wse.calls)
         wse.may_start = True
         assert select_next(families.a1, learning=None, registry=None).adventure_slug
+
+
+class DisabledRegistry:
+    """eml.v0 with `LAI_EML_ENABLED` off: every call raises `MechanicsDisabled` (a LookupError)."""
+
+    def registry(self):
+        raise LookupError("MechanicsDisabled")
+
+    def definition(self, mechanic_id):
+        raise LookupError("MechanicsDisabled")
+
+
+def test_a_disabled_registry_gives_no_mechanic_and_refuses_plan_mechanics(families, dad_on):
+    selection = select_next(families.a1, learning=None, registry=DisabledRegistry(), world=World())
+    assert selection.mechanic_id is None and "NO_MECHANIC" in selection.reasons
+    plan, _mid = mechanic_plan()
+    findings = check(plan, families.a1, registry=DisabledRegistry())
+    assert PlanFinding("mechanics[0].kind", "MECHANIC_NOT_APPROVED") in findings

@@ -121,7 +121,10 @@ class EntryGateWorldState:
     """`adventure_state` from the Adventure entry gate (entry contract v1), until `wse.v0`."""
 
     def adventure_state(self, child, adventure) -> Mapping:
-        from apps.game_sessions.lifecycle_views import may_start_new
+        try:  # `lifecycle` once LAI-10's #538 lands; the views module on main today
+            from apps.game_sessions.lifecycle import may_start_new
+        except ImportError:
+            from apps.game_sessions.lifecycle_views import may_start_new
 
         return {"mayStartNew": may_start_new(child, adventure)}
 
