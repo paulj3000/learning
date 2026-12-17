@@ -527,9 +527,10 @@ If in doubt, ask LAI-14 before editing.
 3. `makemigrations --check --dry-run`, and `scripts/check-adrs.ts` when `DECISIONS.md` changed.
 4. Formatting as CI checks it: `prettier --check` on every changed file Prettier covers, JSON
    vectors in `tests/contracts/` included (CI `format:check`). Added after CI on `bf56db4d`.
-5. Collection under xdist as CI runs it: `pytest -n 2 --collect-only -q <changed test paths>` must
-   collect the same tests in every worker (no `uuid4()`, time or random values in parametrize ids
-   or other import-time test data). Added after CI on `bf56db4d`.
+5. Collection under xdist as CI runs it: a real `pytest -n 2 -q <changed test paths>` run, with
+   no `-k` filter (`--collect-only` and `-k` both hide the mismatch), must not report "Different
+   tests were collected": no `uuid4()`, time or random values in parametrize ids or other
+   import-time test data. Added after CI on `bf56db4d`.
 
 **Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `bf56db4d`, with W-1 #540 `f3480a77`; LAI-14 updates this
 table on every merge). Verified there, by path: 1255 server tests across the four engines and their
