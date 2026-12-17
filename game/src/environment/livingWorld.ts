@@ -18,7 +18,7 @@
  */
 
 import { Issues } from '../components/validate';
-import type { CapabilityDefinition, CapabilityRequest } from '../core/capabilities';
+import type { CapabilityDefinition } from '../core/capabilities';
 import type { GameplayRuntime } from '../components/common';
 import { LightingService, WeatherService } from './atmosphere';
 import { SOUND_MANAGER } from '../services/soundManager';
@@ -33,7 +33,6 @@ import {
   type WorldClockConfig,
 } from './worldClock';
 import {
-  applyTodTransition,
   createDayNightCycleState,
   disposeDayNightCycle,
   tickDayNightCycle,
@@ -51,6 +50,20 @@ import {
   type LweNpcContextPort,
   type LweQpeAdapter,
 } from './lweContracts';
+
+// ---------------------------------------------------------------------------
+// Season computation (mirrors react/src/features/island/seasons.ts without
+// the React dependency — the game engine must stay framework-free).
+// ---------------------------------------------------------------------------
+
+/** Meteorological seasons (Northern Hemisphere) derived from the UTC month. */
+export function seasonFrom(date: Date): string {
+  const m = date.getUTCMonth(); // 0 = January
+  if (m === 11 || m <= 1) return 'WINTER';
+  if (m <= 4) return 'SPRING';
+  if (m <= 7) return 'SUMMER';
+  return 'AUTUMN';
+}
 
 // ---------------------------------------------------------------------------
 // Config
@@ -124,7 +137,7 @@ export const livingWorldCapability: CapabilityDefinition<LivingWorldConfig, Game
       return {
         realmHours: clockState.hours,
         timeOfDay: timeOfDayFrom(clockState.hours),
-        currentSeason: null,
+        currentSeason: seasonFrom(new Date()),
         weatherKind: weather?.targetId() ?? 'CLEAR',
         activeEventIds: scheduler.activeEvents().map((e) => e.def.id),
         conditions: [],

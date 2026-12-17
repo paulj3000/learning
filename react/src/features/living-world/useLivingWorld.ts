@@ -5,7 +5,7 @@
  * the EngineRuntimeContext (see GameHost).
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { WorldClockApi, LweNpcContext } from '@lai/game-engine';
 import { WorldClockService, LweNpcContextService } from '@lai/game-engine';
 import type { EngineRuntime } from '@lai/game-engine/core';
