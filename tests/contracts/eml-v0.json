@@ -1,0 +1,1253 @@
+{
+  "description": "Golden vectors for the EML contract eml.v0 and the lai.mechanic-outcome v0 server record (NGE-00 contract v0 section 5.3). Checked against both the real registry (apps.regions.mechanics) and the fake (apps.regions.mechanics_testing.FakeRegistry) by lai/apps/regions/tests/test_mechanics_contract.py. Change only together, with a note in docs/eml/mechanic-library.md.",
+  "contract": "eml.v0",
+  "version": 0,
+  "definitions": {
+    "mechanicIds": [
+      "challenge:ADD",
+      "challenge:COUNT",
+      "challenge:MULTIPLY",
+      "challenge:SUBTRACT",
+      "puzzle:CHOOSE_ANSWER",
+      "puzzle:COLLECT_OBJECT",
+      "puzzle:NAVIGATE_ROUTE",
+      "puzzle:OBSERVE_FEATURES",
+      "puzzle:ORDER_SEQUENCE",
+      "puzzle:PLACE_PLATFORMS",
+      "puzzle:RETURN_TO_NPC",
+      "puzzle:SHARE_ITEMS",
+      "puzzle:SORT_ITEMS",
+      "puzzle:VALVE_SEQUENCE",
+      "step:choice",
+      "step:creative-choice",
+      "step:matching",
+      "step:number-input",
+      "step:ordering",
+      "step:short-response"
+    ],
+    "fields": [
+      "mechanicId",
+      "mechanicVersion",
+      "ageBands",
+      "subject",
+      "objective",
+      "skillCodes",
+      "difficultyLevels",
+      "configSchema",
+      "requiredAssets",
+      "requiredInteractions",
+      "completion",
+      "scoring",
+      "hints",
+      "accessibility",
+      "outcomeReporting"
+    ],
+    "every": {
+      "requiredInteractions.required": ["PANEL"],
+      "accessibility": {
+        "equalCreditRoute": "PANEL",
+        "timeLimit": null,
+        "motorSkillDecidesMastery": false
+      },
+      "outcomeReporting.contract": "lai.mechanic-outcome",
+      "outcomeReporting.version": 0
+    },
+    "jumpRoutes": {
+      "puzzle:CHOOSE_ANSWER": ["BOUNCE", "BUMP", "LAND"],
+      "puzzle:ORDER_SEQUENCE": ["BOUNCE", "BUMP", "LAND"]
+    },
+    "expect": {
+      "challenge:ADD": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["addition-within-ten"],
+        "ageBands": ["EXPLORER", "PATHFINDER"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "challenge:COUNT": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["counting-sets"],
+        "ageBands": ["PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "challenge:SUBTRACT": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["subtraction-within-ten"],
+        "ageBands": ["EXPLORER", "PATHFINDER"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:CHOOSE_ANSWER": {
+        "subject": "LOGIC",
+        "skillCodes": ["patterns", "comparing-and-ordering-numbers", "multiplication-facts"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": true
+      },
+      "puzzle:COLLECT_OBJECT": {
+        "subject": "LOGIC",
+        "skillCodes": [],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:NAVIGATE_ROUTE": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["position-and-direction"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:OBSERVE_FEATURES": {
+        "subject": "LOGIC",
+        "skillCodes": [],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:ORDER_SEQUENCE": {
+        "subject": "LOGIC",
+        "skillCodes": ["sequencing", "patterns", "subtraction-within-ten"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": true
+      },
+      "puzzle:PLACE_PLATFORMS": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["comparing-lengths"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:RETURN_TO_NPC": {
+        "subject": "LOGIC",
+        "skillCodes": [],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:SHARE_ITEMS": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["equal-sharing"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:SORT_ITEMS": {
+        "subject": "LOGIC",
+        "skillCodes": ["classification"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "puzzle:VALVE_SEQUENCE": {
+        "subject": "LOGIC",
+        "skillCodes": ["cause-and-effect"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "step:choice": {
+        "subject": "LOGIC",
+        "skillCodes": [
+          "phonemic-awareness",
+          "cause-and-effect",
+          "counting-sets",
+          "following-instructions"
+        ],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "step:creative-choice": {
+        "subject": "LITERACY",
+        "skillCodes": ["creative-storytelling"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["not_applicable"],
+        "jumpSupported": false
+      },
+      "step:matching": {
+        "subject": "LOGIC",
+        "skillCodes": ["classification"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "partial", "incorrect"],
+        "jumpSupported": false
+      },
+      "step:number-input": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["counting-sets", "addition-within-ten", "measurement"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "step:ordering": {
+        "subject": "LOGIC",
+        "skillCodes": ["sequencing", "comparing-lengths", "measurement"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "step:short-response": {
+        "subject": "LITERACY",
+        "skillCodes": ["reading-comprehension"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      },
+      "challenge:MULTIPLY": {
+        "subject": "MATHEMATICS",
+        "skillCodes": ["multiplication-facts"],
+        "ageBands": ["EXPLORER", "PATHFINDER", "SPROUT"],
+        "outcomes": ["correct", "incorrect"],
+        "jumpSupported": false
+      }
+    }
+  },
+  "checkAnswer": [
+    {
+      "name": "count step right",
+      "mechanicId": "step:number-input",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "number-input",
+          "prompt": "?",
+          "correctValue": 4
+        }
+      },
+      "submission": {
+        "kind": "number-input",
+        "value": 4
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "count step wrong",
+      "mechanicId": "step:number-input",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "number-input",
+          "prompt": "?",
+          "correctValue": 4
+        }
+      },
+      "submission": {
+        "kind": "number-input",
+        "value": 5
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "count step text value refused",
+      "mechanicId": "step:number-input",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "number-input",
+          "prompt": "?",
+          "correctValue": 4
+        }
+      },
+      "submission": {
+        "kind": "number-input",
+        "value": "4"
+      },
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "count step other answer kind refused",
+      "mechanicId": "step:number-input",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "number-input",
+          "prompt": "?",
+          "correctValue": 4
+        }
+      },
+      "submission": {
+        "kind": "choice",
+        "optionId": "x"
+      },
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "count mechanic on an ordering step refused",
+      "mechanicId": "step:number-input",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "ordering",
+          "prompt": "?",
+          "items": [],
+          "correctOrder": ["a", "b", "c"]
+        }
+      },
+      "submission": {
+        "kind": "number-input",
+        "value": 4
+      },
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "matching all pairs",
+      "mechanicId": "step:matching",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "matching",
+          "prompt": "?",
+          "pairs": [
+            {
+              "leftId": "a",
+              "rightId": "1"
+            },
+            {
+              "leftId": "b",
+              "rightId": "2"
+            }
+          ]
+        }
+      },
+      "submission": {
+        "kind": "matching",
+        "pairs": [
+          {
+            "leftId": "a",
+            "rightId": "1"
+          },
+          {
+            "leftId": "b",
+            "rightId": "2"
+          }
+        ]
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "matching one pair right",
+      "mechanicId": "step:matching",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "matching",
+          "prompt": "?",
+          "pairs": [
+            {
+              "leftId": "a",
+              "rightId": "1"
+            },
+            {
+              "leftId": "b",
+              "rightId": "2"
+            }
+          ]
+        }
+      },
+      "submission": {
+        "kind": "matching",
+        "pairs": [
+          {
+            "leftId": "a",
+            "rightId": "1"
+          },
+          {
+            "leftId": "b",
+            "rightId": "1"
+          }
+        ]
+      },
+      "expected": "partial"
+    },
+    {
+      "name": "matching none right",
+      "mechanicId": "step:matching",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "matching",
+          "prompt": "?",
+          "pairs": [
+            {
+              "leftId": "a",
+              "rightId": "1"
+            },
+            {
+              "leftId": "b",
+              "rightId": "2"
+            }
+          ]
+        }
+      },
+      "submission": {
+        "kind": "matching",
+        "pairs": [
+          {
+            "leftId": "a",
+            "rightId": "2"
+          },
+          {
+            "leftId": "b",
+            "rightId": "1"
+          }
+        ]
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "matching null pair refused",
+      "mechanicId": "step:matching",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "matching",
+          "prompt": "?",
+          "pairs": [
+            {
+              "leftId": "a",
+              "rightId": "1"
+            },
+            {
+              "leftId": "b",
+              "rightId": "2"
+            }
+          ]
+        }
+      },
+      "submission": {
+        "kind": "matching",
+        "pairs": [null]
+      },
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "ordering step right",
+      "mechanicId": "step:ordering",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "ordering",
+          "prompt": "?",
+          "items": [],
+          "correctOrder": ["a", "b", "c"]
+        }
+      },
+      "submission": {
+        "kind": "ordering",
+        "order": ["a", "b", "c"]
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "ordering step wrong",
+      "mechanicId": "step:ordering",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "ordering",
+          "prompt": "?",
+          "items": [],
+          "correctOrder": ["a", "b", "c"]
+        }
+      },
+      "submission": {
+        "kind": "ordering",
+        "order": ["b", "a", "c"]
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "ordering step not an answer",
+      "mechanicId": "step:ordering",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "ordering",
+          "prompt": "?",
+          "items": [],
+          "correctOrder": ["a", "b", "c"]
+        }
+      },
+      "submission": "not an answer",
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "order puzzle right",
+      "mechanicId": "puzzle:ORDER_SEQUENCE",
+      "config": {
+        "presentation": "SWITCHES",
+        "subject": "LOGIC",
+        "skill": "sequencing",
+        "itemEntities": {
+          "red": "fh-switch-red",
+          "blue": "fh-switch-blue",
+          "gold": "fh-switch-gold"
+        },
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Press the switches in order.",
+            "items": [
+              {
+                "id": "red",
+                "label": "Fire switch",
+                "symbol": "triangle"
+              },
+              {
+                "id": "blue",
+                "label": "Water switch"
+              },
+              {
+                "id": "gold",
+                "label": "Sun switch"
+              }
+            ],
+            "answer": ["red", "blue", "gold"],
+            "explanation": "Fire, then water, then sun."
+          }
+        ],
+        "hints": []
+      },
+      "submission": {
+        "variantId": "v1",
+        "order": ["red", "blue", "gold"]
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "order puzzle wrong",
+      "mechanicId": "puzzle:ORDER_SEQUENCE",
+      "config": {
+        "presentation": "SWITCHES",
+        "subject": "LOGIC",
+        "skill": "sequencing",
+        "itemEntities": {
+          "red": "fh-switch-red",
+          "blue": "fh-switch-blue",
+          "gold": "fh-switch-gold"
+        },
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Press the switches in order.",
+            "items": [
+              {
+                "id": "red",
+                "label": "Fire switch",
+                "symbol": "triangle"
+              },
+              {
+                "id": "blue",
+                "label": "Water switch"
+              },
+              {
+                "id": "gold",
+                "label": "Sun switch"
+              }
+            ],
+            "answer": ["red", "blue", "gold"],
+            "explanation": "Fire, then water, then sun."
+          }
+        ],
+        "hints": []
+      },
+      "submission": {
+        "variantId": "v1",
+        "order": ["blue", "red", "gold"]
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "order puzzle unknown item refused",
+      "mechanicId": "puzzle:ORDER_SEQUENCE",
+      "config": {
+        "presentation": "SWITCHES",
+        "subject": "LOGIC",
+        "skill": "sequencing",
+        "itemEntities": {
+          "red": "fh-switch-red",
+          "blue": "fh-switch-blue",
+          "gold": "fh-switch-gold"
+        },
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Press the switches in order.",
+            "items": [
+              {
+                "id": "red",
+                "label": "Fire switch",
+                "symbol": "triangle"
+              },
+              {
+                "id": "blue",
+                "label": "Water switch"
+              },
+              {
+                "id": "gold",
+                "label": "Sun switch"
+              }
+            ],
+            "answer": ["red", "blue", "gold"],
+            "explanation": "Fire, then water, then sun."
+          }
+        ],
+        "hints": []
+      },
+      "submission": {
+        "variantId": "v1",
+        "order": ["red", "blue", "green"]
+      },
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "sort puzzle right",
+      "mechanicId": "puzzle:SORT_ITEMS",
+      "config": {
+        "presentation": "BINS",
+        "subject": "LOGIC",
+        "skill": "classification",
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Shells in the bucket, stones in the crate.",
+            "bins": [
+              {
+                "id": "bucket",
+                "label": "Shells",
+                "symbol": "moon"
+              },
+              {
+                "id": "crate",
+                "label": "Stones",
+                "symbol": "square"
+              }
+            ],
+            "items": [
+              {
+                "id": "conch",
+                "label": "Conch",
+                "bin": "bucket"
+              },
+              {
+                "id": "scallop",
+                "label": "Scallop",
+                "bin": "bucket"
+              },
+              {
+                "id": "pebble",
+                "label": "Pebble",
+                "bin": "crate"
+              }
+            ]
+          }
+        ],
+        "hints": ["Shells come from the sea."]
+      },
+      "submission": {
+        "variantId": "v1",
+        "placements": {
+          "conch": "bucket",
+          "scallop": "bucket",
+          "pebble": "crate"
+        }
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "sort puzzle wrong",
+      "mechanicId": "puzzle:SORT_ITEMS",
+      "config": {
+        "presentation": "BINS",
+        "subject": "LOGIC",
+        "skill": "classification",
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Shells in the bucket, stones in the crate.",
+            "bins": [
+              {
+                "id": "bucket",
+                "label": "Shells",
+                "symbol": "moon"
+              },
+              {
+                "id": "crate",
+                "label": "Stones",
+                "symbol": "square"
+              }
+            ],
+            "items": [
+              {
+                "id": "conch",
+                "label": "Conch",
+                "bin": "bucket"
+              },
+              {
+                "id": "scallop",
+                "label": "Scallop",
+                "bin": "bucket"
+              },
+              {
+                "id": "pebble",
+                "label": "Pebble",
+                "bin": "crate"
+              }
+            ]
+          }
+        ],
+        "hints": ["Shells come from the sea."]
+      },
+      "submission": {
+        "variantId": "v1",
+        "placements": {
+          "conch": "bucket",
+          "scallop": "crate",
+          "pebble": "crate"
+        }
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "sort puzzle unknown bin refused",
+      "mechanicId": "puzzle:SORT_ITEMS",
+      "config": {
+        "presentation": "BINS",
+        "subject": "LOGIC",
+        "skill": "classification",
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Shells in the bucket, stones in the crate.",
+            "bins": [
+              {
+                "id": "bucket",
+                "label": "Shells",
+                "symbol": "moon"
+              },
+              {
+                "id": "crate",
+                "label": "Stones",
+                "symbol": "square"
+              }
+            ],
+            "items": [
+              {
+                "id": "conch",
+                "label": "Conch",
+                "bin": "bucket"
+              },
+              {
+                "id": "scallop",
+                "label": "Scallop",
+                "bin": "bucket"
+              },
+              {
+                "id": "pebble",
+                "label": "Pebble",
+                "bin": "crate"
+              }
+            ]
+          }
+        ],
+        "hints": ["Shells come from the sea."]
+      },
+      "submission": {
+        "variantId": "v1",
+        "placements": {
+          "conch": "shelf"
+        }
+      },
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "count chest right",
+      "mechanicId": "challenge:COUNT",
+      "config": {
+        "skillId": "counting-sets",
+        "operation": "COUNT",
+        "operands": [3],
+        "answer": 3,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 3,
+      "expected": "correct"
+    },
+    {
+      "name": "count chest wrong",
+      "mechanicId": "challenge:COUNT",
+      "config": {
+        "skillId": "counting-sets",
+        "operation": "COUNT",
+        "operands": [3],
+        "answer": 3,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 4,
+      "expected": "incorrect"
+    },
+    {
+      "name": "count chest true is not 1",
+      "mechanicId": "challenge:COUNT",
+      "config": {
+        "skillId": "counting-sets",
+        "operation": "COUNT",
+        "operands": [1],
+        "answer": 1,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": true,
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "add chest choice right",
+      "mechanicId": "challenge:ADD",
+      "config": {
+        "skillId": "addition-within-ten",
+        "operation": "ADD",
+        "operands": [2, 3],
+        "answer": 5,
+        "responseMode": "CHOICE",
+        "choices": [4, 5, 6]
+      },
+      "submission": 5,
+      "expected": "correct"
+    },
+    {
+      "name": "add chest choice not offered",
+      "mechanicId": "challenge:ADD",
+      "config": {
+        "skillId": "addition-within-ten",
+        "operation": "ADD",
+        "operands": [2, 3],
+        "answer": 5,
+        "responseMode": "CHOICE",
+        "choices": [4, 5, 6]
+      },
+      "submission": 7,
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "subtract chest wrong",
+      "mechanicId": "challenge:SUBTRACT",
+      "config": {
+        "skillId": "subtraction-within-ten",
+        "operation": "SUBTRACT",
+        "operands": [7, 2],
+        "answer": 5,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 4,
+      "expected": "incorrect"
+    },
+    {
+      "name": "subtract mechanic on an add challenge refused",
+      "mechanicId": "challenge:SUBTRACT",
+      "config": {
+        "skillId": "addition-within-ten",
+        "operation": "ADD",
+        "operands": [2, 3],
+        "answer": 5,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 5,
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "choose puzzle right (any commit, jump or panel)",
+      "mechanicId": "puzzle:CHOOSE_ANSWER",
+      "config": {
+        "presentation": "STONES",
+        "subject": "MATHEMATICS",
+        "skill": "patterns",
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Which stone comes next?",
+            "options": [
+              {
+                "id": "a",
+                "label": "Red"
+              },
+              {
+                "id": "b",
+                "label": "Blue"
+              }
+            ],
+            "answer": "b"
+          }
+        ],
+        "hints": []
+      },
+      "submission": {
+        "variantId": "v1",
+        "choice": "b"
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "choose puzzle wrong",
+      "mechanicId": "puzzle:CHOOSE_ANSWER",
+      "config": {
+        "presentation": "STONES",
+        "subject": "MATHEMATICS",
+        "skill": "patterns",
+        "variants": [
+          {
+            "id": "v1",
+            "prompt": "Which stone comes next?",
+            "options": [
+              {
+                "id": "a",
+                "label": "Red"
+              },
+              {
+                "id": "b",
+                "label": "Blue"
+              }
+            ],
+            "answer": "b"
+          }
+        ],
+        "hints": []
+      },
+      "submission": {
+        "variantId": "v1",
+        "choice": "a"
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "platforms right",
+      "mechanicId": "puzzle:PLACE_PLATFORMS",
+      "config": {
+        "stones": [
+          {
+            "id": "small",
+            "label": "Small stone",
+            "size": 1
+          },
+          {
+            "id": "big",
+            "label": "Big stone",
+            "size": 3
+          },
+          {
+            "id": "middle",
+            "label": "Middle stone",
+            "size": 2
+          }
+        ],
+        "slots": [
+          {
+            "id": "gap-a",
+            "label": "First gap",
+            "gap": 2
+          },
+          {
+            "id": "gap-b",
+            "label": "Second gap",
+            "gap": 3
+          }
+        ],
+        "showOutlines": true
+      },
+      "submission": {
+        "placements": {
+          "gap-a": "middle",
+          "gap-b": "big"
+        }
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "platforms wrong",
+      "mechanicId": "puzzle:PLACE_PLATFORMS",
+      "config": {
+        "stones": [
+          {
+            "id": "small",
+            "label": "Small stone",
+            "size": 1
+          },
+          {
+            "id": "big",
+            "label": "Big stone",
+            "size": 3
+          },
+          {
+            "id": "middle",
+            "label": "Middle stone",
+            "size": 2
+          }
+        ],
+        "slots": [
+          {
+            "id": "gap-a",
+            "label": "First gap",
+            "gap": 2
+          },
+          {
+            "id": "gap-b",
+            "label": "Second gap",
+            "gap": 3
+          }
+        ],
+        "showOutlines": true
+      },
+      "submission": {
+        "placements": {
+          "gap-a": "big",
+          "gap-b": "middle"
+        }
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "collect object",
+      "mechanicId": "puzzle:COLLECT_OBJECT",
+      "config": {
+        "discoveryMessage": "Found it."
+      },
+      "submission": {},
+      "expected": "correct"
+    },
+    {
+      "name": "choice step right",
+      "mechanicId": "step:choice",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "choice",
+          "prompt": "?",
+          "correctOptionId": "b"
+        }
+      },
+      "submission": {
+        "kind": "choice",
+        "optionId": "b"
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "choice step wrong",
+      "mechanicId": "step:choice",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "choice",
+          "prompt": "?",
+          "correctOptionId": "b"
+        }
+      },
+      "submission": {
+        "kind": "choice",
+        "optionId": "a"
+      },
+      "expected": "incorrect"
+    },
+    {
+      "name": "short response accepted",
+      "mechanicId": "step:short-response",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "short-response",
+          "prompt": "?",
+          "acceptedOptionIds": ["x", "y"]
+        }
+      },
+      "submission": {
+        "kind": "short-response",
+        "optionId": "y"
+      },
+      "expected": "correct"
+    },
+    {
+      "name": "creative choice has no right answer",
+      "mechanicId": "step:creative-choice",
+      "config": {
+        "id": "s",
+        "presentation": {
+          "kind": "creative-choice",
+          "prompt": "?",
+          "options": []
+        }
+      },
+      "submission": {
+        "kind": "creative-choice",
+        "optionId": "dragon"
+      },
+      "expected": "not_applicable"
+    },
+    {
+      "name": "multiply chest right",
+      "mechanicId": "challenge:MULTIPLY",
+      "config": {
+        "skillId": "multiplication-facts",
+        "operation": "MULTIPLY",
+        "operands": [3, 4],
+        "answer": 12,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 12,
+      "expected": "correct"
+    },
+    {
+      "name": "multiply chest wrong",
+      "mechanicId": "challenge:MULTIPLY",
+      "config": {
+        "skillId": "multiplication-facts",
+        "operation": "MULTIPLY",
+        "operands": [3, 4],
+        "answer": 12,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 7,
+      "expected": "incorrect"
+    },
+    {
+      "name": "multiply chest out of range",
+      "mechanicId": "challenge:MULTIPLY",
+      "config": {
+        "skillId": "multiplication-facts",
+        "operation": "MULTIPLY",
+        "operands": [3, 4],
+        "answer": 12,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "submission": 101,
+      "expected": {
+        "error": "InvalidAnswer"
+      }
+    },
+    {
+      "name": "unknown mechanic",
+      "mechanicId": "puzzle:BALANCE_SCALE",
+      "config": {},
+      "submission": {},
+      "expected": {
+        "error": "UnknownMechanic"
+      }
+    }
+  ],
+  "outcomeRecord": {
+    "valid": [
+      {
+        "name": "a correct ordering puzzle after one hint",
+        "input": {
+          "mechanicId": "puzzle:ORDER_SEQUENCE",
+          "outcome": "correct",
+          "mechanicVersion": "1.0.0",
+          "skillCodes": ["sequencing"],
+          "supportLevel": 1,
+          "attemptRef": "4821",
+          "occurredAt": "2026-12-16T12:00:00.123456+00:00"
+        },
+        "expected": {
+          "contract": "lai.mechanic-outcome",
+          "version": 0,
+          "mechanicId": "puzzle:ORDER_SEQUENCE",
+          "mechanicVersion": "1.0.0",
+          "outcome": "correct",
+          "skillCodes": ["sequencing"],
+          "supportLevel": 1,
+          "attemptRef": "4821",
+          "occurredAt": "2026-12-16T12:00:00Z"
+        }
+      },
+      {
+        "name": "a partial match, another time zone",
+        "input": {
+          "mechanicId": "step:matching",
+          "outcome": "partial",
+          "mechanicVersion": "1.0.0",
+          "skillCodes": ["classification"],
+          "supportLevel": 0,
+          "attemptRef": "0b7c-91",
+          "occurredAt": "2026-12-16T14:30:00+02:00"
+        },
+        "expected": {
+          "contract": "lai.mechanic-outcome",
+          "version": 0,
+          "mechanicId": "step:matching",
+          "mechanicVersion": "1.0.0",
+          "outcome": "partial",
+          "skillCodes": ["classification"],
+          "supportLevel": 0,
+          "attemptRef": "0b7c-91",
+          "occurredAt": "2026-12-16T12:30:00Z"
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "name": "support level above the hint ceiling",
+        "change": {
+          "supportLevel": 6
+        }
+      },
+      {
+        "name": "support level as a boolean",
+        "change": {
+          "supportLevel": true
+        }
+      },
+      {
+        "name": "free text as an attempt reference",
+        "change": {
+          "attemptRef": "Ava's first try"
+        }
+      },
+      {
+        "name": "free text as a skill code",
+        "change": {
+          "skillCodes": ["Counts well"]
+        }
+      },
+      {
+        "name": "a time without a zone",
+        "change": {
+          "occurredAt": "2026-12-16T12:00:00"
+        }
+      },
+      {
+        "name": "a version that is not semver",
+        "change": {
+          "mechanicVersion": "1"
+        }
+      }
+    ],
+    "forbiddenKeys": ["childId", "child", "answer", "submission", "config", "text", "name"]
+  }
+}
