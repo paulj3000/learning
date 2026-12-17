@@ -43,6 +43,8 @@ class FakeWse:
         attempt_checkpoints: Mapping[str, str] | None = None,
         adventures: Mapping[str, dict] | None = None,
         unlocks: Mapping[str, Iterable[str]] | None = None,
+        region_chests: Mapping[str, Iterable[Mapping]] | None = None,
+        region_puzzles: Mapping[str, Iterable[Mapping]] | None = None,
     ):
         self.enabled = enabled
         self.change_keys = set(change_keys)
@@ -50,6 +52,30 @@ class FakeWse:
         self.region_visit_checkpoints = dict(region_visit_checkpoints or {})
         self.attempt_checkpoints = dict(attempt_checkpoints or {})
         self.adventures = dict(adventures or {})
+        # region id -> its chests, as `region_state` reports them; an absent region gives [].
+        self.region_chests = {
+            region: [
+                {
+                    "entityId": c["entityId"],
+                    "open": bool(c["open"]),
+                    "lockReason": None if c["open"] else c.get("lockReason"),
+                }
+                for c in chests
+            ]
+            for region, chests in (region_chests or {}).items()
+        }
+        # region id -> its published puzzles, as `region_state` reports them.
+        self.region_puzzles = {
+            region: [
+                {
+                    "puzzleId": p["puzzleId"],
+                    "solved": bool(p["solved"]),
+                    "locked": bool(p["locked"]),
+                }
+                for p in puzzles
+            ]
+            for region, puzzles in (region_puzzles or {}).items()
+        }
         unlocks = unlocks or {}
         self.unlocks: wse.Unlocks = {
             "places": sorted(set(unlocks.get("places", ()))),
@@ -80,6 +106,16 @@ class FakeWse:
                 "places": list(self.unlocks["places"]),
                 "regions": list(self.unlocks["regions"]),
             },
+        }
+
+    def region_state(self, child, region_id: str) -> wse.RegionStateView:
+        return {
+            "contract": wse.CONTRACT,
+            "source": self._source(),
+            "schemaVersion": wse.SCHEMA_VERSION,
+            "regionId": region_id,
+            "chests": [dict(c) for c in self.region_chests.get(region_id, [])],  # type: ignore[misc]
+            "puzzles": [dict(p) for p in self.region_puzzles.get(region_id, [])],  # type: ignore[misc]
         }
 
     def adventure_state(self, child, adventure) -> dict:

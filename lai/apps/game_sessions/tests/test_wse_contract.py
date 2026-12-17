@@ -13,11 +13,13 @@ from django.test import override_settings
 from django.utils import timezone
 
 from apps.catalog.models import Adventure
+from apps.core.content_status import ContentStatus
 from apps.game_sessions import lifecycle, play, wse
 from apps.game_sessions.models import AdventureSession
 from apps.game_sessions.wse_testing import FakeWse
 from apps.progression.models import WorldState
 from apps.progression.services import record_world_change
+from apps.regions.models import AreaPuzzle
 
 VECTORS = json.loads(
     (Path(__file__).resolve().parents[4] / "tests/contracts/wse-v0.json").read_text()
@@ -36,6 +38,8 @@ def _call(port, child, call, adventure_for):
     fn = call["fn"]
     if fn == "world_state":
         return port.world_state(child)
+    if fn == "region_state":
+        return port.region_state(child, call["region"])
     if fn == "adventure_state":
         return port.adventure_state(child, adventure_for(call["adventure"]))
     kwargs = {}
@@ -55,7 +59,12 @@ def test_the_vector_file_is_the_v0_contract():
     assert VECTORS["contract"] == "wse.v0" and VECTORS["version"] == 0
     assert len({case["name"] for case in CASES}) == len(CASES)
     for case in CASES:
-        assert case["call"]["fn"] in {"world_state", "adventure_state", "checkpoint_for"}
+        assert case["call"]["fn"] in {
+            "world_state",
+            "adventure_state",
+            "checkpoint_for",
+            "region_state",
+        }
 
 
 # --- the fake (no database) --------------------------------------------------------------------
@@ -70,6 +79,8 @@ def _fake(given) -> FakeWse:
         saved_place_checkpoint=given.get("savedPlaceCheckpoint"),
         region_visit_checkpoints={REGION: visit} if visit else None,
         attempt_checkpoints={ATTEMPT_ADVENTURE: attempt} if attempt else None,
+        region_chests=given.get("regionChests"),
+        region_puzzles=given.get("regionPuzzles"),
     )
 
 
@@ -89,6 +100,8 @@ def test_the_fake_refuses_every_invalid_vector(case):
 
 
 def _build(treasure, child, given) -> None:
+    if given.get("publishStages"):  # Pip's stage puzzles, published as an administrator would
+        AreaPuzzle.objects.filter(region=treasure.region).update(status=ContentStatus.PUBLISHED)
     for key in given.get("changeKeys", ()):
         record_world_change(
             child, location_slug="pirate-builder-bay", change_type="CREATE", change_key=key
