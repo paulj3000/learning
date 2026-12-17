@@ -579,3 +579,139 @@ def test_g19_a_visit_offers_no_start_over_when_a_new_visit_may_not_open(a):
     resumed = visit(client, child)
     assert resumed.status_code == 200
     assert resumed.json()["actions"] == ["CONTINUE", "GO_BACK"]
+
+
+# --- region_state (wse.v0 §5.2 minor, LAI-14 approved): chests open or locked, read only -------
+
+ALL_CHESTS = [
+    "cove-chest",
+    "cove-grove-chest",
+    "cove-beach-chest",
+    "cove-ruins-pedestal",
+    "cove-final-chest",
+    "cove-lookout-spyglass",
+    "cove-leap-riddle",
+    "cove-leap-chest",
+]
+FIRST_CHEST_KEY = "TREASURE_RUSH_COVE_CHEST_OPENED"
+
+
+def chests_of(child, region_id=REGION) -> dict:
+    return {c["entityId"]: c for c in wse.region_state(child, region_id)["chests"]}
+
+
+@on
+def test_region_state_lists_the_coves_chests_in_authored_order(cove):
+    view = wse.region_state(cove.families.a1, REGION)
+    assert (view["contract"], view["source"], view["schemaVersion"], view["regionId"]) == (
+        "wse.v0",
+        wse.ENGINE,
+        1,
+        REGION,
+    )
+    assert [c["entityId"] for c in view["chests"]] == ALL_CHESTS
+    assert all(set(c) == {"entityId", "open", "lockReason"} for c in view["chests"])
+
+
+@on
+def test_region_state_follows_progress_and_agrees_with_the_bootstrap(a):
+    """One rule: the port and the region route the client reads give the same answer."""
+    client, child = a
+    record_world_change(
+        child, location_slug="pirate-builder-bay", change_type="CREATE", change_key=FIRST_CHEST_KEY
+    )
+    mine = chests_of(child)
+    assert mine["cove-chest"] == {"entityId": "cove-chest", "open": True, "lockReason": None}
+    assert mine["cove-grove-chest"]["lockReason"] is None  # unlocked by the first chest
+    assert mine["cove-beach-chest"]["lockReason"] == "PROGRESS"
+    body = client.get(f"{base(child)}regions/{REGION}/").json()
+    for chest in body["chests"]:
+        if chest["presentation"] == "REPLAY":
+            continue  # the bootstrap draws a played replay; the port says it can be played again
+        assert (mine[chest["entityId"]]["open"], mine[chest["entityId"]]["lockReason"]) == (
+            chest["isOpen"],
+            chest["lockReason"],
+        )
+
+
+@on
+def test_region_state_a_replay_activity_is_never_open(cove):
+    child = cove.families.a1
+    record_world_change(
+        child,
+        location_slug="pirate-builder-bay",
+        change_type="CREATE",
+        change_key="TREASURE_COVE_LOOKOUT_REPLAY",
+    )
+    assert chests_of(child)["cove-lookout-spyglass"]["open"] is False
+
+
+def test_region_state_flag_off_is_the_same_values_labelled_fallback(cove):
+    child = cove.families.a1
+    record_world_change(
+        child, location_slug="pirate-builder-bay", change_type="CREATE", change_key=FIRST_CHEST_KEY
+    )
+    with override_settings(LAI_WSE_ENABLED=True):
+        engine = wse.region_state(child, REGION)
+    with override_settings(LAI_WSE_ENABLED=False):
+        fallback = wse.region_state(child, REGION)
+    assert (engine["source"], fallback["source"]) == (wse.ENGINE, wse.FALLBACK)
+    assert fallback["chests"] == engine["chests"] and fallback["chests"]
+
+
+@on
+@pytest.mark.parametrize("why", ["unknown", "unpublished", "another band", "locked place"])
+def test_region_state_a_region_the_child_cannot_see_is_an_empty_list(cove, why):
+    child = cove.families.a1
+    region_id = REGION
+    if why == "unknown":
+        region_id = "no-such-region"
+    elif why == "unpublished":
+        WorldRegion.objects.filter(region_id=REGION).update(status=ContentStatus.DRAFT)
+    elif why == "another band":
+        WorldRegion.objects.filter(region_id=REGION).update(age_bands=["EXPLORER"])
+    else:
+        location = Location.objects.get(slug="pirate-builder-bay")
+        location.source = {**(location.source or {}), "unlockRequirement": {"changeKey": LOCK_KEY}}
+        location.save(update_fields=["source"])
+    view = wse.region_state(child, region_id)
+    assert view["chests"] == [] and view["regionId"] == region_id  # never an error
+
+
+@on
+def test_region_state_an_open_visit_keeps_a_locked_place_readable(a):
+    """As the region route: a child already in the cove still sees it after the map closes."""
+    client, child = a
+    opened(client, child)
+    location = Location.objects.get(slug="pirate-builder-bay")
+    location.source = {**(location.source or {}), "unlockRequirement": {"changeKey": LOCK_KEY}}
+    location.save(update_fields=["source"])
+    assert list(chests_of(child)) == ALL_CHESTS
+
+
+@on
+def test_region_state_another_familys_child_gets_nothing_of_this_child(cove):
+    mine, theirs, sibling = cove.families.a1, cove.families.b1, cove.families.a2
+    record_world_change(
+        mine, location_slug="pirate-builder-bay", change_type="CREATE", change_key=FIRST_CHEST_KEY
+    )
+    assert chests_of(mine)["cove-chest"]["open"] is True
+    for other in (theirs, sibling):
+        assert chests_of(other)["cove-chest"]["open"] is False
+        assert chests_of(other)["cove-grove-chest"]["lockReason"] == "PROGRESS"
+
+
+@on
+def test_region_state_is_read_only_and_carries_no_child_data(cove):
+    child = cove.families.a1
+    with CaptureQueriesContext(connection) as queries:
+        view = wse.region_state(child, REGION)
+    writes = [
+        q["sql"]
+        for q in queries.captured_queries
+        if q["sql"].lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE"))
+    ]
+    assert writes == []
+    text = json.dumps(view)
+    assert str(child.pk) not in text and child.nickname not in text
+    assert "answer" not in text.lower() and "challenge" not in text.lower()

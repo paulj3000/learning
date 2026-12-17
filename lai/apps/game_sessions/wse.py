@@ -12,6 +12,10 @@ LAI-10. One read interface over the stores that already exist; no second progres
 - an adventure attempt and its scene checkpoint: `AdventureSession` of kind ADVENTURE, read
   through `lifecycle` (ADR-085, the entry contract v1);
 - what is open: `destination_access`, the one server rule for navigation access.
+- a published region's chests, open or locked for the child: `play.chest_is_open` and
+  `play.chest_lock`, the play orchestrator's own rule (`region_state`, a wse.v0 §5.2 minor
+  addition, LAI-14 approved). Information only: a caller chooses with it, never opens, unlocks
+  or writes.
 
 Rules (nge.v0 section 5):
 
@@ -94,6 +98,23 @@ class CheckpointView(TypedDict):
     scene: str
     checkpointId: str | None
     origin: Origin
+
+
+LockReason = Literal["PROGRESS", "ITEM", "PUZZLE"]
+
+
+class ChestView(TypedDict):
+    entityId: str
+    open: bool
+    lockReason: LockReason | None
+
+
+class RegionStateView(TypedDict):
+    contract: str
+    source: Source
+    schemaVersion: int
+    regionId: str
+    chests: list[ChestView]
 
 
 class InvalidScene(ValueError):
@@ -193,6 +214,70 @@ def world_state(child) -> WorldStateView:
             "places": sorted({d.place.slug for d in places if d.access.open}),
             "regions": sorted({d.region.region_id for d in areas if d.access.open}),
         },
+    }
+
+
+def _visible_region(child, region_id: str):
+    """The published region this child may see now, by the region route's own rule
+    (`RegionView`): published in an active Place, for the child's age band, and either an open
+    visit or an open map entry. None otherwise, so an answer never reveals that a region exists."""
+    from . import discovery, play, play_state
+
+    try:
+        region = play_state.published_region(region_id)
+    except play_state.RegionNotFound:
+        return None
+    if not region.supports_band(child.age_band):
+        return None
+    if not play.has_open_region_session(child, region) and not discovery.region_entry_open(
+        child, region
+    ):
+        return None
+    return region
+
+
+def region_state(child, region_id: str) -> RegionStateView:
+    """Which of a region's chests are open or locked for this child (wse.v0 §5.2 minor).
+
+    Built from the play orchestrator's own rule: `open` is `play.chest_is_open` (a REPLAY
+    activity is never open: it can always be played again), and a closed chest's `lockReason`
+    is `play.chest_lock` (PROGRESS, ITEM or PUZZLE; null when it may be opened). Chests are in
+    authored order (`sort_order`, then `entityId`). No answers, challenge parameters or child
+    data. A region that is unknown, unpublished, for another age band, or not open to this child
+    gives an empty list and never an error. Read only: information for choosing, never for
+    opening, unlocking or writing. With the flag off it is `FALLBACK` with the same values,
+    because it is today's server rule.
+    """
+    from apps.inventory.services import owned_item_ids
+
+    from .play import chest_is_open, chest_lock, puzzle_opened_keys
+    from .play_state import world_change_keys_by_location
+
+    chests: list[ChestView] = []
+    region = _visible_region(child, region_id)
+    if region is not None:
+        keys = world_change_keys_by_location(child)
+        items = owned_item_ids(child)
+        puzzle_keys = puzzle_opened_keys(region)
+        for chest in region.chests.select_related("region__location").order_by(
+            "sort_order", "entity_id"
+        ):
+            is_open = chest_is_open(child, chest)
+            chests.append(
+                {
+                    "entityId": chest.entity_id,
+                    "open": is_open,
+                    "lockReason": None
+                    if is_open
+                    else chest_lock(child, chest, keys=keys, items=items, puzzle_keys=puzzle_keys),
+                }
+            )
+    return {
+        "contract": CONTRACT,
+        "source": _source(),
+        "schemaVersion": SCHEMA_VERSION,
+        "regionId": region_id,
+        "chests": chests,
     }
 
 
