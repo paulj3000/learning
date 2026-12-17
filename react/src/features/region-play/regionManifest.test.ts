@@ -479,3 +479,17 @@ describe('WSE G2: every authored checkpoint is a checkpoint (ADR-087)', () => {
     expect(built.checkpoints[1]).toMatchObject({ x: 4, z: -6, yaw: 1, regionId: REGION });
   });
 });
+
+describe('WSE Phase 4 reference: Treasure Cove with two authored checkpoints (ADR-087)', () => {
+  it('builds a manifest the engine accepts, the landing still the entry', () => {
+    const landing = { checkpointId: 'cove-landing', label: 'the landing', x: 0, z: 10, yaw: 0 };
+    const lookout = { checkpointId: 'cove-lookout', label: 'the lookout', x: 4, z: 2, yaw: 0 };
+    const built = build({ checkpoints: [landing, lookout] });
+    expect(issues(built)).toEqual([]);
+    expect(built.checkpoints[0].id).toBe(`${REGION}:cove-landing`);
+    expect(built.manifest.checkpoints?.ids).toEqual([
+      `${REGION}:cove-landing`,
+      `${REGION}:cove-lookout`,
+    ]);
+  });
+});
