@@ -133,23 +133,16 @@ class CatalogAssets:
         ).count()
 
 
-class ChestRules(Protocol):
-    def chest_is_open(self, child, chest) -> bool: ...
+class RegionState(Protocol):
+    """`wse.v0` `region_state(child, region_id)` (proposed by LAI-10, agreed through LAI-14):
+    `{"chests": [{entityId, open, lockReason}], "puzzles": [{puzzleId, solved, locked}], ...}`,
+    built from the play orchestrator's own rules. Read only."""
 
-    def chest_lock(self, child, chest) -> str | None: ...
+    def region_state(self, child, region_id: str) -> Mapping: ...
 
 
-class PlayChestRules:
-    """The server's own chest rules (`game_sessions.play`: `chest_is_open`; `chest_lock` with
-    PROGRESS, ITEM and PUZZLE). One adapter, so DAD never restates them; it moves to a `wse.v0`
-    read if LAI-10 publishes one (Phase 4 hand-off)."""
-
-    def chest_is_open(self, child, chest) -> bool:
-        from apps.game_sessions import play
-
-        return play.chest_is_open(child, chest)
-
-    def chest_lock(self, child, chest) -> str | None:
-        from apps.game_sessions import play
-
-        return play.chest_lock(child, chest)
+def default_region_state() -> RegionState | None:
+    """The `wse.v0` module when it offers `region_state`; else None, and DAD names no Area
+    challenge (it never reads the play orchestrator's write module, `game_sessions.play`)."""
+    module = default_world_state()
+    return module if callable(getattr(module, "region_state", None)) else None
