@@ -573,6 +573,22 @@ def _gate(child) -> str | None:
     return None
 
 
+def adaptive_enabled(child) -> bool | None:
+    """Whether ALE adapts for this child: `learner_state(child)["adaptiveEnabled"]`, reading only
+    the gate (the flag and the parent's switch, N3; at most one query), never the evidence.
+
+    True: adapting. False: the parent switched adaptive play off. None: ALE cannot say (its flag
+    is off, or the database is unavailable). A caller treats only True as on.
+    """
+    if not enabled():
+        return None
+    try:
+        return learning_profile.adaptive_enabled(child) is True
+    except DatabaseError:
+        logger.warning("education.ale unavailable")  # exception type only (ADR-025)
+        return None
+
+
 def learner_state(child, *, now: datetime | None = None) -> dict:
     """The child's `ale.v0` learner state, or the fallback. Never raises on a DB error."""
     reason = _gate(child)

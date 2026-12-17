@@ -89,6 +89,11 @@ class FakeAle:
             return "ADAPTIVE_OFF"
         return None
 
+    def adaptive_enabled(self, child) -> bool | None:
+        """As `ale.adaptive_enabled`: True, False (ADAPTIVE_OFF) or None (disabled)."""
+        reason = self._gate(child)
+        return {None: True, "ADAPTIVE_OFF": False}.get(reason)
+
     def _skills(self, child, now: datetime | None, offered: Sequence[str] = ()) -> list[dict]:
         counts: dict[str, dict] = {}
         results: dict[str, list[tuple[str, int]]] = defaultdict(list)
