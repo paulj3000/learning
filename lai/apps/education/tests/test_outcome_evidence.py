@@ -232,15 +232,19 @@ def test_codes_outside_the_catalog_are_never_written(treasure):
     assert consume(sent) is Processed.NO_KNOWN_SKILL
 
 
+# Fixed literals, never uuid4() at import: the ids must be the same in every xdist worker.
+MISSING = "00000000-0000-4000-8000-000000000001"
+
+
 @pytest.mark.parametrize(
     "ref",
     [
-        f"chest-{uuid.uuid4()}",
-        f"puzzle-{uuid.uuid4()}",
-        f"step-{uuid.uuid4()}",
+        f"chest-{MISSING}",
+        f"puzzle-{MISSING}",
+        f"step-{MISSING}",
         "chest-123",
         "step-x",
-        f"quiz-{uuid.uuid4()}",
+        f"quiz-{MISSING}",
         "chest",
     ],
 )
