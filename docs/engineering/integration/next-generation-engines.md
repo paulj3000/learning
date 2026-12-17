@@ -519,6 +519,18 @@ If in doubt, ask LAI-14 before editing.
 - **Keeping up with main:** when `main` moves, LAI-14 merges it into the integration branch, never by rebase. Feature branches keep merging `main`, never the integration branch.
 - **Reaching main:** nothing from the integration branch reaches `main` without the owner. The owner decides whether it lands as one integration pull request or as the four engine pull requests.
 
+**LAI-14 merge review checklist** (every pull request into the integration branch, before the merge):
+
+1. Owner of every changed file (11.1); `DECISIONS.md` changes only inside the author's own ADR.
+2. Targeted tests by path in M0 and M1 (a `--ds` settings override with every NGE flag on), plus at
+   least one mutant of the change's key guard.
+3. `makemigrations --check --dry-run`, and `scripts/check-adrs.ts` when `DECISIONS.md` changed.
+4. Formatting as CI checks it: `prettier --check` on every changed file Prettier covers, JSON
+   vectors in `tests/contracts/` included (CI `format:check`). Added after CI on `bf56db4d`.
+5. Collection under xdist as CI runs it: `pytest -n 2 --collect-only -q <changed test paths>` must
+   collect the same tests in every worker (no `uuid4()`, time or random values in parametrize ids
+   or other import-time test data). Added after CI on `bf56db4d`.
+
 **Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `bf56db4d`, with W-1 #540 `f3480a77`; LAI-14 updates this
 table on every merge). Verified there, by path: 1255 server tests across the four engines and their
 neighbours, the gameplay suites with every NGE flag on and with every flag off, 1073 client tests, and
