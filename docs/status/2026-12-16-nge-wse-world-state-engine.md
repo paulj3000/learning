@@ -36,7 +36,7 @@ I checked every citation in section 3.2 on `6772c5f3`. None of the cited files c
 | W4 | Two checkpoint stores | Three readers: `WorldState.last_checkpoint_id`, the attempt's `checkpoint_id`, and (new here) the region visit's `checkpoint_id`. The last two are the same column, on different session kinds | One port reads all three (`checkpoint_for`) |
 | W5 | (not listed) | `game_sessions/destination_access.py` (NAV-ENGINE-02a) is already the one server rule for what is open | `unlocks` reuses it; no second unlock rule |
 | W6 | Migration table: `progression` NGE owner LAI-10 | Correct, but WSE v0 needs no migration in `progression` or `game_sessions` | No slot used. NGE-00 was told |
-| W7 | G19 is listed as missing | The fix is separate, from `main`: draft #537 (`fix/G19-start-over-eligibility`, `b120eac3`) | `adventure_state` reports whichever entry rule is merged |
+| W7 | G19 is listed as missing | Fixed separately: #537, merged to `main` as `5f871cec` and merged into this branch | `adventure_state` offers Start Over only when `mayStartNew` is true |
 
 **Stale document, found while checking:** the `EndedReason` docstring says "Why an adventure
 attempt was ABANDONED". It now also covers a region visit's Start Over. I corrected it in this
@@ -71,9 +71,12 @@ branch.
   - ADR-087 text, and its registry row moved from Reserved to Proposed.
 - **No migration, no data change, no new dependency.**
 
+`main` `5f871cec` (G19) is merged into this branch (a merge commit, no rebase of pushed work).
+
 ### 3. Tests run (by path, development cadence, own database `POSTGRES_DB=lai_lai10`)
 
-- `apps/game_sessions/tests/test_wse_contract.py` and `test_wse.py`: 66 passed. They cover:
+- `apps/game_sessions/tests/test_wse_contract.py` and `test_wse.py`: 67 passed after the merge of
+  `5f871cec` (66 before it; the new one checks that `adventure_state` reports the G19 rule). They cover:
   - with the flag off, the region session body, the two action paths (400 and 409
     `invalid_transition`, nothing changed) and the scene route (FALLBACK) answer as before;
   - G2: a save, resuming at it, a retry, only authored checkpoints, ids never coordinates, a
@@ -86,7 +89,9 @@ branch.
   - the port: it never writes, carries no child data, and drops a misplaced protected key;
   - the bridge and Firepeak regression scenarios;
   - another family gets 404 everywhere, and a sibling cannot reach the child's visit.
-- Regression, by path: 545 passed. Files: `test_play_api.py`, `test_sessions.py`, the five
+- After the merge of `5f871cec`: 176 passed (the WSE files, the five lifecycle files,
+  `test_featured_adventure.py` and `test_play_api.py`).
+- Regression before the merge, by path: 545 passed. Files: `test_play_api.py`, `test_sessions.py`, the five
   lifecycle files, `test_destination_access.py`, `test_featured_adventure.py`,
   `test_featured_area.py`, `test_concurrency.py`, `test_native_api.py`, `apps/core` (route
   uniqueness, API conventions, privacy logging, settings) and `apps/progression`.

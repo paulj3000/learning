@@ -495,3 +495,16 @@ def test_a_sibling_cannot_reach_the_childs_visit_or_checkpoint(cove, api):
     assert scene_checkpoint(client, sibling).json()["origin"] == "ENTRY"
     assert wse.world_state(sibling)["placeCheckpoints"] == {}
     assert sessions(child) == before
+
+
+def test_g19_the_port_offers_no_start_over_when_a_new_attempt_may_not_open(a):
+    """With #537 merged, `adventure_state` reports the entry gate's G19 rule."""
+    client, child = a
+    entry = f"{base(child)}adventures/{BRIDGE_ADVENTURE}/entry/"
+    assert post(client, f"{entry}start/", {"requestId": str(uuid.uuid4())}).status_code == 201
+    adventure = Adventure.objects.get(slug=BRIDGE_ADVENTURE)
+    assert "START_OVER" in wse.adventure_state(child, adventure)["actions"]
+    type(child).objects.filter(pk=child.pk).update(age_band="SPROUT")
+    child.refresh_from_db()
+    state = wse.adventure_state(child, adventure)
+    assert state["mayStartNew"] is False and state["actions"] == ["CONTINUE", "GO_BACK"]

@@ -5461,4 +5461,4 @@ adventure is 404.
 the server. The client wiring of G1 and G2 (the scene host asks `scenes/{scene}/checkpoint/` and
 the published-region view saves through `sessions/{id}/checkpoint/`) is a separate change to the
 shared scene host, a coordination hotspot, recorded on the WSE epic. The G19 fix for adventures is
-a separate defect fix on `main` (#537); `adventure_state` reports whichever entry rule is merged.
+a separate defect fix, merged to `main` in #537 (`5f871cec`); `adventure_state` reports that rule.

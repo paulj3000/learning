@@ -201,8 +201,8 @@ def adventure_state(child, adventure: Adventure) -> dict:
     """The entry contract v1 (LC1): state, open attempt, `mayStartNew` and the offered actions.
 
     The same body `adventures/<slug>/entry/` returns, computed by the entry gate's own rule
-    (`may_start_new`, not a copy), plus the port's `contract`, `source` and version. On `main` the
-    actions still offer Start Over when `mayStartNew` is false; the G19 fix (#537) removes it.
+    (`may_start_new`, not a copy), plus the port's `contract`, `source` and version. Its actions
+    offer Start, Start Over and Play Again only when `mayStartNew` is true (G19 = NO, #537).
     """
     entry = lifecycle.entry_state(child, adventure, may_start_new=may_start_new(child, adventure))
     return {
