@@ -131,3 +131,25 @@ class CatalogAssets:
             kind=role,
             location_links__location__regions__region_id=region_id,
         ).count()
+
+
+class ChestRules(Protocol):
+    def chest_is_open(self, child, chest) -> bool: ...
+
+    def chest_lock(self, child, chest) -> str | None: ...
+
+
+class PlayChestRules:
+    """The server's own chest rules (`game_sessions.play`: `chest_is_open`; `chest_lock` with
+    PROGRESS, ITEM and PUZZLE). One adapter, so DAD never restates them; it moves to a `wse.v0`
+    read if LAI-10 publishes one (Phase 4 hand-off)."""
+
+    def chest_is_open(self, child, chest) -> bool:
+        from apps.game_sessions import play
+
+        return play.chest_is_open(child, chest)
+
+    def chest_lock(self, child, chest) -> str | None:
+        from apps.game_sessions import play
+
+        return play.chest_lock(child, chest)
