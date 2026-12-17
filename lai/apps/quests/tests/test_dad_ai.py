@@ -188,6 +188,18 @@ class TestEveryFailureIsDeterministic:
         assert_deterministic(select(families.a1))
         assert SafetyEvent.objects.get().category == "adventure-director-selection"
 
+    @pytest.mark.parametrize("disposition", ["REDIRECT", "STOP"])
+    def test_a_redirect_or_stop_is_never_labelled_ai(self, families, disposition):
+        """Even if the pipeline reported AI for a REDIRECT or STOP turn, the default is not."""
+        from apps.ai.services.pipeline import TurnResult
+
+        options = [ai.Option("a", ()), ai.Option("b", ())]
+        turn = ai.selection_turn("a", disposition)
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(ai, "ai_selection_enabled", lambda: True)
+            mp.setattr(ai, "run_turn", lambda child, spec: TurnResult(turn, "AI"))
+            assert ai.choose(families.a1, options) == ai.Choice("DETERMINISTIC", "a")
+
     def test_the_parents_ai_switch_off(self, families, ai_on, fake_model):  # noqa: F811
         fake = fake_model()
         families.a1.ai_enabled = False
