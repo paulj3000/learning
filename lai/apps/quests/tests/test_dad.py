@@ -13,7 +13,7 @@ from django.test.utils import CaptureQueriesContext
 
 from apps.catalog.models import Adventure
 from apps.game_sessions.lifecycle_views import may_start_new
-from apps.quests.dad import DAD_CODES, PlanFinding, select_next, validate_plan
+from apps.quests.dad import DAD_CODES, PlanFinding, ports, select_next, validate_plan
 from apps.quests.dad import select as dad_select
 from apps.quests.plan_validator import CODES as Q1_CODES
 from apps.regions.models import AreaPuzzle
@@ -88,8 +88,13 @@ class Navigation:
 
 
 class Learning:
-    def __init__(self, source, objective=None, difficulty="EASY"):
-        self.source, self.objective, self.difficulty = source, objective, difficulty
+    def __init__(self, source, objective=None, difficulty="EASY", hint=0):
+        self.source, self.objective, self.difficulty, self.hint = (
+            source,
+            objective,
+            difficulty,
+            hint,
+        )
         self.requests = []
 
     def recommend(self, child, request):
@@ -98,7 +103,11 @@ class Learning:
         return {
             "contract": "ale.v0",
             "source": self.source,
-            "recommendation": {"objective": objective, "difficulty": self.difficulty},
+            "recommendation": {
+                "objective": objective,
+                "difficulty": self.difficulty,
+                "startingHintLevel": self.hint,
+            },
         }
 
 
@@ -257,6 +266,7 @@ class TestSelectNext:
             "objective": None,
             "difficulty": None,
             "mechanicId": None,
+            "startingHintLevel": None,
             "reasons": ["DISABLED"],
         }
         assert len(queries) == 0
@@ -334,7 +344,20 @@ class TestSelectNext:
         first = dad_select._ranking(child, None)[0][0].objective_ids
         assert selection.objective == (first[0] if first else None)
         assert selection.difficulty is None
+        assert selection.starting_hint_level is None
         assert "ALE_OBJECTIVE" not in selection.reasons
+
+    @pytest.mark.parametrize(
+        "hint, carried", [(0, 0), (1, 1), (2, None), ("1", None), (True, None)]
+    )
+    def test_ales_starting_hint_level_is_carried_never_raised(
+        self, families, dad_on, hint, carried
+    ):
+        learning = Learning("ENGINE", hint=hint)
+        selection = select_next(families.a1, learning=learning, registry=None, world=World())
+        assert "ALE_OBJECTIVE" in selection.reasons
+        assert selection.starting_hint_level == carried
+        assert selection.as_dict()["startingHintLevel"] == carried
 
     def test_a_registered_mechanic_for_the_objective(self, families, dad_on):
         child = families.a1
@@ -371,3 +394,90 @@ class TestSelectNext:
             if q["sql"].lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE"))
         ]
         assert writes == []
+
+
+# --- wse.v0 wiring --------------------------------------------------------------------------------
+
+
+def wse_view(places=(), regions=()):
+    """A `wse.v0` `world_state` view (contract section 5.2; `tests/contracts/wse-v0.json` shape)."""
+    return {
+        "contract": "wse.v0",
+        "source": "FALLBACK",
+        "schemaVersion": 1,
+        "changeKeys": [],
+        "placeCheckpoints": {},
+        "unlocks": {"places": list(places), "regions": list(regions)},
+    }
+
+
+class FakeWseModule:
+    """Stands in for the `apps.game_sessions.wse` module: `world_state` and `adventure_state`."""
+
+    def __init__(self, view, may_start=True):
+        self.view, self.may_start, self.calls = view, may_start, []
+
+    def world_state(self, child):
+        self.calls.append(("world_state", child.pk))
+        return self.view
+
+    def adventure_state(self, child, adventure):
+        self.calls.append(("adventure_state", adventure.slug))
+        return {"contract": "wse.v0", "mayStartNew": self.may_start}
+
+
+@pytest.fixture
+def with_wse(monkeypatch):
+    def install(module):
+        real = ports.importlib.import_module
+
+        def fake(path):
+            if path == "apps.game_sessions.wse":
+                return module
+            return real(path)
+
+        monkeypatch.setattr(ports.importlib, "import_module", fake)
+        return module
+
+    return install
+
+
+class TestWsePorts:
+    def test_without_wse_the_entry_gate_answers_and_there_is_no_navigation(self, families):
+        assert isinstance(ports.default_world_state(), ports.EntryGateWorldState)
+        assert ports.default_navigation(families.a1) is None
+
+    def test_wse_navigation_reads_the_unlocks(self):
+        nav = ports.WseNavigation(wse_view(places=["harbor"], regions=["cove"]))
+        assert nav.place_reachable("harbor") and not nav.place_reachable("castle")
+        assert nav.area_reachable("cove") and not nav.area_reachable("firepeak-volcano")
+        junk = ports.WseNavigation({"unlocks": {"places": [3, None], "regions": "x"}})
+        assert not junk.place_reachable("3") and not junk.area_reachable("x")
+
+    def test_with_wse_a_child_plan_is_checked_against_its_unlocks(self, families, with_wse):
+        plan, mid = mechanic_plan()
+        places = {
+            o["locationSlug"]
+            for s in plan["quest"]["stages"]
+            for o in s["objectives"]
+            if "locationSlug" in o
+        }
+        wse = with_wse(FakeWseModule(wse_view(places=places, regions=[])))
+        findings = check(plan, families.a1, registry=Registry(Definition(mid)))
+        assert findings == [PlanFinding("mechanics[0].regionId", "DESTINATION_UNREACHABLE")]
+        assert wse.calls == [("world_state", families.a1.pk)]  # read once per plan
+        wse.view = wse_view(places=places, regions=[AREA])
+        assert check(plan, families.a1, registry=Registry(Definition(mid))) == []
+
+    def test_a_band_start_plan_never_reads_wse(self, with_wse):
+        wse = with_wse(FakeWseModule(wse_view()))
+        assert validate_plan(plan_from(), band="PATHFINDER", registry=None, assets=Assets(0)) == []
+        assert wse.calls == []
+
+    def test_select_next_asks_wse_for_may_start_new(self, families, dad_on, with_wse):
+        wse = with_wse(FakeWseModule(wse_view(), may_start=False))
+        selection = select_next(families.a1, learning=None, registry=None)
+        assert selection.reasons == ("NO_ELIGIBLE_ADVENTURE",)
+        assert wse.calls and all(kind == "adventure_state" for kind, _ in wse.calls)
+        wse.may_start = True
+        assert select_next(families.a1, learning=None, registry=None).adventure_slug

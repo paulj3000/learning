@@ -63,6 +63,7 @@ class Selection:
     objective: str | None = None
     difficulty: str | None = None
     mechanic_id: str | None = None
+    starting_hint_level: int | None = None
     reasons: tuple[str, ...] = field(default_factory=tuple)
 
     def as_dict(self) -> dict:
@@ -77,6 +78,7 @@ class Selection:
             "objective": self.objective,
             "difficulty": self.difficulty,
             "mechanicId": self.mechanic_id,
+            "startingHintLevel": self.starting_hint_level,
             "reasons": list(self.reasons),
         }
 
@@ -98,7 +100,7 @@ def select_next(
     if not dad_enabled():
         return Selection(FALLBACK, reasons=("DISABLED",))
     context = context if isinstance(context, Mapping) else {}
-    world = world or ports.EntryGateWorldState()
+    world = world or ports.default_world_state()
     learning = ports.default_learning_engine() if learning is DEFAULT else learning
     registry = ports.default_registry() if registry is DEFAULT else registry
 
@@ -108,7 +110,9 @@ def select_next(
     candidate, adventure = chosen
     reasons = ["RANKED_BY_NEED"]
 
-    objective, difficulty = _objective(child, candidate.objective_ids, learning, reasons)
+    objective, difficulty, hint_level = _objective(
+        child, candidate.objective_ids, learning, reasons
+    )
     mechanic_id = _mechanic(child.age_band, objective, registry)
     reasons.append("MECHANIC_REGISTERED" if mechanic_id else "NO_MECHANIC")
     return Selection(
@@ -118,6 +122,7 @@ def select_next(
         objective=objective,
         difficulty=difficulty,
         mechanic_id=mechanic_id,
+        starting_hint_level=hint_level,
         reasons=tuple(reasons),
     )
 
@@ -152,10 +157,17 @@ def _world_slug(adventure) -> str | None:
     return adventure.world.slug if getattr(adventure, "world_id", None) else None
 
 
+#: ALE's `startingHintLevel` values DAD passes on (ale.v0): never raised, anything else dropped.
+HINT_LEVELS = (0, 1)
+
+
 def _objective(child, objective_ids, learning, reasons: list[str]):
+    """(objective, difficulty, startingHintLevel). ALE's answer is used only from the ENGINE and
+    for an offered objective; its information-only fields (curriculum, progression, realms, gaps)
+    are not read, so they can never lock or refuse (nge.v0 section 4.1 rule 5)."""
     if not objective_ids:
         reasons.append("NO_OBJECTIVE")
-        return None, None
+        return None, None, None
     if learning is not None:
         answer = learning.recommend(child, {"objectives": list(objective_ids), "mechanics": []})
         answer = answer if isinstance(answer, Mapping) else {}
@@ -164,9 +176,11 @@ def _objective(child, objective_ids, learning, reasons: list[str]):
         objective, difficulty = recommended.get("objective"), recommended.get("difficulty")
         if answer.get("source") == "ENGINE" and objective in objective_ids:
             reasons.append("ALE_OBJECTIVE")
-            return objective, difficulty if isinstance(difficulty, str) else None
+            hint = recommended.get("startingHintLevel")
+            hint = hint if type(hint) is int and hint in HINT_LEVELS else None
+            return objective, difficulty if isinstance(difficulty, str) else None, hint
     reasons.append("AUTHORED_OBJECTIVE")
-    return objective_ids[0], None
+    return objective_ids[0], None, None
 
 
 def _mechanic(band: str, objective: str | None, registry) -> str | None:

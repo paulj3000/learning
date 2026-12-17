@@ -13,8 +13,9 @@ destinations not open). DAD then checks each plan mechanic against the registere
   interaction at all (owner decision 2026-12-16: jumping is never required for an educational
   objective; every route earns equal credit).
 * `ASSET_MISSING`: the mechanic needs more active assets of a role than the Area's Place has.
-* `DESTINATION_UNREACHABLE`: a route-graph port says a Place or Area cannot be walked to (only
-  when such a port is passed; see `ports.Navigation`).
+* `DESTINATION_UNREACHABLE`: the navigation port says a Place or Area is not reachable for the
+  child: by default WSE's `world_state` unlocks when `wse.v0` is installed (a child plan only);
+  none for a band-start plan or without WSE (see `ports.Navigation`).
 """
 
 from __future__ import annotations
@@ -62,7 +63,7 @@ def validate_plan(
     catalog_version: str | None = None,
     registry=DEFAULT,
     assets=DEFAULT,
-    navigation: ports.Navigation | None = None,
+    navigation=DEFAULT,
 ) -> list[PlanFinding]:
     """Every finding for `plan`, for one child or for any child of `band` at the start of play."""
     version = current_catalog_version() if catalog_version is None else catalog_version
@@ -75,6 +76,8 @@ def validate_plan(
     if not isinstance(plan, dict) or not isinstance(band, str):
         return findings
 
+    if navigation is DEFAULT:
+        navigation = ports.default_navigation(child)
     check = _Check(
         band,
         findings,
