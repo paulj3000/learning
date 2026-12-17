@@ -12,8 +12,8 @@ refused; a selection leaves it out). ALE and WSE answer FALLBACK themselves whil
   `required_interactions` of `commit`, `jump`, `non_jump_equivalent`, `skill_codes`) or raises a
   `LookupError` for an unknown id; `registry` lists every definition.
 - `LearningEngine` is `ale.v0` (`apps.education.ale`, LAI-09): `recommend` returns the body with
-  `source` and a `recommendation` (`objective`, `difficulty`, ...); `learner_state` returns the
-  body with `adaptiveEnabled` (True, False for ADAPTIVE_OFF, None when ALE cannot say).
+  `source` and a `recommendation` (`objective`, `difficulty`, ...); `adaptive_enabled` reads only
+  ALE's gate: True, False (ADAPTIVE_OFF) or None (ALE off or unavailable; #531 `067a52a1`).
 - `WorldState` is the slice of `wse.v0` DAD needs (LAI-10): `adventure_state` returns at least
   `mayStartNew`, by the entry gate's own START rule.
 - `Navigation` answers whether a destination is reachable for the child: `default_navigation`
@@ -44,7 +44,7 @@ class MechanicRegistry(Protocol):
 class LearningEngine(Protocol):
     def recommend(self, child, request: Mapping) -> Mapping: ...
 
-    def learner_state(self, child) -> Mapping: ...
+    def adaptive_enabled(self, child) -> bool | None: ...
 
 
 class WorldState(Protocol):

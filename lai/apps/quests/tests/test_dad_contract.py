@@ -37,8 +37,8 @@ class Learning:
             "recommendation": {k: r[k] for k in ("objective", "difficulty", "startingHintLevel")},
         }
 
-    def learner_state(self, child):
-        return {"contract": "ale.v0", "adaptiveEnabled": True}
+    def adaptive_enabled(self, child):
+        return True
 
 
 def test_the_vectors_name_the_contract():
