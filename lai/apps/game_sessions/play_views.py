@@ -11,7 +11,7 @@ LAI-ANDROID-API-001), only for that session's child and region. `ProgressView` d
 """
 
 from django.db import transaction
-from rest_framework import exceptions
+from rest_framework import exceptions, serializers
 from rest_framework.response import Response
 
 from apps.education.challenges import InvalidAnswer
@@ -22,16 +22,18 @@ from apps.quests.services import (
     refresh_quest,
     start_quest,
 )
-from apps.regions.models import PlacementKind, TreasureChest, WorldObjectPlacement
+from apps.regions.models import PlacementKind, TreasureChest, WorldObjectPlacement, WorldRegion
 from apps.users.scoping import ChildScopedAPIView
 
 from . import discovery, play_state
 from . import play as services
+from .models import SessionKind
 from .runtime_auth import GameRuntimeAccessMixin
 from .serializers import (
     AnswerRequest,
     BootstrapSerializer,
     ChallengeResponseSerializer,
+    ClosedSerializer,
     EmptyRequest,
     ItemSerializer,
     OutcomeSerializer,
@@ -76,6 +78,15 @@ def _status(created: bool) -> int:
     return 201 if created else 200
 
 
+def region_session_body(session) -> dict:
+    """The session body. With `LAI_WSE_ENABLED` on, a region session also carries its saved
+    checkpoint (`checkpointId`, G2); off, the body is exactly as before."""
+    data = dict(SessionSerializer(session).data)
+    if services.wse_enabled():
+        data["checkpointId"] = session.checkpoint_id or None
+    return data
+
+
 class RegionView(GameRuntimeAccessMixin, ChildScopedAPIView):
     """GET: everything the client needs to build the region for this child."""
 
@@ -104,7 +115,7 @@ class RegionSessionView(GameRuntimeAccessMixin, ChildScopedAPIView):
             session, created = services.start_or_resume_region_session(self.child, region)
         except (play_state.RegionNotFound, services.PlayError) as error:
             raise api_error(error) from None
-        return Response(SessionSerializer(session).data, status=_status(created))
+        return Response(region_session_body(session), status=_status(created))
 
 
 class SessionView(GameRuntimeAccessMixin, ChildScopedAPIView):
@@ -116,16 +127,73 @@ class SessionView(GameRuntimeAccessMixin, ChildScopedAPIView):
         return Response(SessionSerializer(session).data)
 
 
+class RegionCheckpointRequest(ClosedSerializer):
+    checkpointId = serializers.RegexField(r"^[a-z0-9][a-z0-9-]{0,48}:[a-z0-9][a-z0-9-]{0,48}$")
+
+
+class RegionStartOverRequest(ClosedSerializer):
+    requestId = serializers.UUIDField()
+
+
+#: The WSE region-session operations (ADR-087), served only with `LAI_WSE_ENABLED` on. Off, their
+#: paths reach the lifecycle actions below exactly as before (409 `invalid_transition`).
+WSE_ACTIONS = ("checkpoint", "start-over")
+
+
 class SessionActionView(GameRuntimeAccessMixin, ChildScopedAPIView):
-    """POST pause | resume | complete | abandon. Repeating the current state is a no-op."""
+    """POST pause | resume | complete | abandon. Repeating the current state is a no-op.
+
+    With `LAI_WSE_ENABLED` on, also `checkpoint` ({checkpointId}: the authored checkpoint the
+    child reached in their open region session, G2) and `start-over` ({requestId}: end this
+    open visit and open a new one at the entry, only when a new visit may open, G19)."""
 
     def post(self, request, child_id, session_id, action):
+        if action in WSE_ACTIONS and services.wse_enabled():
+            return self._wse(request, session_id, action)
         _empty_body(request)
         try:
             session = services.change_session_status(self.child, session_id, action)
         except services.PlayError as error:
             raise api_error(error) from None
         return Response(SessionSerializer(session).data)
+
+    def _wse(self, request, session_id, action):
+        if action == "checkpoint":
+            body = RegionCheckpointRequest(data=request.data)
+            body.is_valid(raise_exception=True)
+            try:
+                session = services.save_region_checkpoint(
+                    self.child, session_id, body.validated_data["checkpointId"]
+                )
+            except services.PlayError as error:
+                raise api_error(error) from None
+            return Response(region_session_body(session))
+        body = RegionStartOverRequest(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            current = services.get_child_session(self.child, session_id)
+            if current.kind != SessionKind.REGION:
+                raise services.InvalidTransition
+            region = WorldRegion.objects.select_related("location").get(region_id=current.region_id)
+            outcome = services.start_over_region_session(
+                self.child,
+                region,
+                session_id=session_id,
+                request_id=body.validated_data["requestId"],
+            )
+        except WorldRegion.DoesNotExist:
+            raise api_error(services.StartOverNotAllowed()) from None
+        except services.PlayError as error:
+            raise api_error(error) from None
+        return Response(
+            {
+                "session": region_session_body(outcome.session),
+                "created": outcome.created,
+                "replayed": not outcome.created,
+                "abandonedSessionId": outcome.abandoned_session_id,
+            },
+            status=_status(outcome.created),
+        )
 
 
 class ChestChallengeView(GameRuntimeAccessMixin, ChildScopedAPIView):

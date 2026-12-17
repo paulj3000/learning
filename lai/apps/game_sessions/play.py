@@ -23,6 +23,7 @@ defines them for adventures yet.
 import secrets
 from dataclasses import dataclass
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils.timezone import now
@@ -57,6 +58,7 @@ from apps.regions.models import (
     WorldObjectPlacement,
     WorldRegion,
 )
+from apps.users.services import lock_child_profile_for_system
 
 from . import discovery
 from .models import (
@@ -64,6 +66,7 @@ from .models import (
     AdventureSession,
     AttemptStatus,
     ChallengeAttempt,
+    EndedReason,
     PuzzleAttempt,
     SessionKind,
     SessionStatus,
@@ -657,6 +660,133 @@ def change_session_status(child, session_id, action: str) -> AdventureSession:
         )
         session.save(update_fields=["status", "last_activity_at", "completed_at"])
         return session
+
+
+# --- World State Engine: region checkpoints and Start Over (ADR-087, LAI_WSE_ENABLED) -----------
+#
+# The play orchestrator stays the single gameplay write path (nge.v0 section 4.1): the WSE read
+# port (`wse.py`) never writes, and these are the only WSE writes for region sessions. Both are
+# refused as not found while `LAI_WSE_ENABLED` is off, so with the flag off nothing changes.
+#
+# A region session's place checkpoint is its own `checkpoint_id` (migration 0011, no new column):
+# one per open visit, so a Treasure Cove checkpoint never overwrites the island's
+# `WorldState.last_checkpoint_id` and the reverse (G2). Start Over ends the open visit, kept as
+# ABANDONED with `ended_reason` START_OVER, and opens a new one at the entry. Like an adventure
+# attempt's, it is allowed only when a NEW session may open now (owner decision G19 = NO, N7), and
+# it never touches world changes, items, quests, mastery or scoring (ADR-085, directive 6).
+
+
+class WseDisabled(PlayError):
+    """The WSE write routes do not exist while `LAI_WSE_ENABLED` is off (answered as 404)."""
+
+    code = "not_found"
+
+
+class UnknownCheckpoint(PlayError):
+    code = "unknown_checkpoint"
+
+
+class StaleSession(PlayError):
+    code = "stale_session"
+
+
+class StartOverNotAllowed(PlayError):
+    code = "start_over_not_allowed"
+
+
+def wse_enabled() -> bool:
+    return bool(getattr(settings, "LAI_WSE_ENABLED", False))
+
+
+def _require_wse() -> None:
+    if not wse_enabled():
+        raise WseDisabled
+
+
+def region_checkpoint_ids(region: WorldRegion) -> set[str]:
+    """The authored checkpoints of a region (`SpawnPoint`), as `<region>:<spot>` ids."""
+    return {
+        f"{region.region_id}:{spot}"
+        for spot in region.spawn_points.values_list("checkpoint_id", flat=True)
+    }
+
+
+def save_region_checkpoint(child, session_id, checkpoint_id: str) -> AdventureSession:
+    """Record the authored checkpoint the child reached in their open region session (G2).
+
+    Only an authored checkpoint of that region is stored, never coordinates. Saving the same value
+    again is a no-op, so a retried save is safe. A closed session, or another child's, is refused.
+    """
+    _require_wse()
+    with transaction.atomic():
+        session = get_child_session(child, session_id, lock=True)
+        if session.kind != SessionKind.REGION or session.status not in OPEN_STATUSES:
+            raise SessionNotOpen
+        region = WorldRegion.objects.filter(region_id=session.region_id).first()
+        if region is None or checkpoint_id not in region_checkpoint_ids(region):
+            raise UnknownCheckpoint
+        if session.checkpoint_id != checkpoint_id:
+            session.checkpoint_id = checkpoint_id
+            session.last_activity_at = max(now(), session.last_activity_at)
+            session.save(update_fields=["checkpoint_id", "last_activity_at"])
+        return session
+
+
+def may_start_new_region_session(child, region: WorldRegion) -> bool:
+    """The rules a NEW region session must meet (`start_or_resume_region_session`)."""
+    if not child.active or not region.supports_band(child.age_band):
+        return False
+    if region.status != ContentStatus.PUBLISHED or not region.location.active:
+        return False
+    return discovery.region_entry_open(child, region)
+
+
+@dataclass(frozen=True)
+class RegionStartOver:
+    session: AdventureSession
+    created: bool
+    abandoned_session_id: str | None
+
+
+def start_over_region_session(
+    child, region: WorldRegion, *, session_id, request_id
+) -> RegionStartOver:
+    """End the open visit the child confirmed and open a new one at the region's entry.
+
+    `session_id` is the visit the child was shown: a newer one opened elsewhere is
+    `stale_session`. `request_id` makes it idempotent: a repeat returns the visit it opened.
+    Refused, with nothing changed, when a new session may not open now (G19 = NO).
+    """
+    _require_wse()
+    lookup = {"child": child, "kind": SessionKind.REGION, "region_id": region.region_id}
+    with transaction.atomic():
+        lock_child_profile_for_system(child.pk)
+        replayed = AdventureSession.objects.filter(
+            lifecycle_request_id=request_id, **lookup
+        ).first()
+        if replayed is not None:
+            return RegionStartOver(replayed, created=False, abandoned_session_id=None)
+        if not may_start_new_region_session(child, region):
+            raise StartOverNotAllowed
+        session = (
+            AdventureSession.objects.select_for_update()
+            .filter(status__in=OPEN_STATUSES, **lookup)
+            .first()
+        )
+        if session is None:
+            raise SessionNotOpen
+        if str(session.pk) != str(session_id):
+            raise StaleSession
+        session.status = SessionStatus.ABANDONED
+        session.ended_reason = EndedReason.START_OVER
+        session.last_activity_at = max(now(), session.last_activity_at)
+        session.save(update_fields=["status", "ended_reason", "last_activity_at"])
+        fresh, created = start_or_resume_region_session(child, region)
+        if not created:  # the child lock makes this unreachable; never reuse a visit silently
+            raise StaleSession
+        fresh.lifecycle_request_id = request_id
+        fresh.save(update_fields=["lifecycle_request_id"])
+        return RegionStartOver(fresh, created=True, abandoned_session_id=str(session.pk))
 
 
 # --- 3D Area puzzles (ADR-047 F, LAI-0812) -------------------------------------------------------

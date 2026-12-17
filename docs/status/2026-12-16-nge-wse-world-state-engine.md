@@ -1,0 +1,118 @@
+## NGE-WSE: World State and Checkpoint Engine, `wse.v0` (2026-12-16, `feature/world-state-engine`, base main `6772c5f3`), NOT merged
+
+Status: in progress on a draft PR (LAI-10, NGE-WSE epic ZIWCNcs0, parent NGE-00). The server side
+of Phase 2 steps 1 and 2 is done. The client wiring of G1 and G2 is not started (see "Remaining").
+Behind `LAI_WSE_ENABLED`, off by default. Nothing is merged or deployed. Owner QA (`f0b9f4a5`) is
+unchanged. ADR-087 is Proposed, not accepted.
+
+### 1. WSE self-audit (confirms or corrects nge.v0 section 3.2, for LAI-14)
+
+I checked every citation in section 3.2 on `6772c5f3`. None of the cited files changed between
+`f0b9f4a5` and `6772c5f3`.
+
+**Confirmed as written:**
+- the line numbers in `progression/models.py`: `WorldChange` :27, `WorldState` :59,
+  `last_checkpoint_id` :64, `StoryProgress` :71, `NpcRelationship` :86;
+- `record_world_change` and `world_change_keys`, and the files `protected_changes.py` and
+  `client_changes.py`;
+- that `lifecycle.py` covers `SessionKind.ADVENTURE` only (`_attempts`, :116-119);
+- `save_checkpoint` at `lifecycle.py:344`, and the place checkpoint write at
+  `progression/views.py:155`;
+- `QuestProgress` at `quests/models.py:21`;
+- the client paths `features/discovery/checkpoints.ts`, `game/src/navigation/arrival.ts` and
+  `game/src/services/saveRestore.ts` (fake only);
+- the never-erases tests from #505 and #507;
+- the directive 6 mapping: Restart means Start Over or Play Again (N8);
+- "no versioned state schemas";
+- the regression scenarios: the bridge (BR19, BR20) and Firepeak (NV4).
+
+**Corrections:**
+
+| # | Section 3.2 says | On `6772c5f3` | Effect on `wse.v0` |
+|---|---|---|---|
+| W1 | `world_state` returns `placeCheckpoints` "by place" | `WorldState` is one row per child (`world_state_one_per_child`) with one `last_checkpoint_id`: the last place saved, not one per place | `placeCheckpoints` has at most one entry from `WorldState`, plus one per open published-region visit (W3) |
+| W2 | Region sessions have "no Continue, Restart or Go Back choice" | Continue exists in effect: `start_or_resume_region_session` resumes an open visit, and `sessions/{id}/{pause,resume,complete,abandon}/` exist (`play.change_session_status`). What is missing is Start Over, plus a checkpoint to continue from | WSE adds region Start Over and the checkpoint. Go Back stays client-only |
+| W3 | G2: published regions "save no place checkpoint" | True, but they do have authored checkpoints (`regions.SpawnPoint`; Treasure Cove has `cove-landing`). `AdventureSession.checkpoint_id` (migration 0011) exists on every session kind, REGION included. Saving into `WorldState.last_checkpoint_id` would overwrite the island's place checkpoint | G2 needs no migration. The region visit stores its own checkpoint, through `play.py` |
+| W4 | Two checkpoint stores | Three readers: `WorldState.last_checkpoint_id`, the attempt's `checkpoint_id`, and (new here) the region visit's `checkpoint_id`. The last two are the same column, on different session kinds | One port reads all three (`checkpoint_for`) |
+| W5 | (not listed) | `game_sessions/destination_access.py` (NAV-ENGINE-02a) is already the one server rule for what is open | `unlocks` reuses it; no second unlock rule |
+| W6 | Migration table: `progression` NGE owner LAI-10 | Correct, but WSE v0 needs no migration in `progression` or `game_sessions` | No slot used. NGE-00 was told |
+| W7 | G19 is listed as missing | The fix is separate, from `main`: draft #537 (`fix/G19-start-over-eligibility`, `b120eac3`) | `adventure_state` reports whichever entry rule is merged |
+
+**Stale document, found while checking:** the `EndedReason` docstring says "Why an adventure
+attempt was ABANDONED". It now also covers a region visit's Start Over. I corrected it in this
+branch.
+
+### 2. What this branch adds (server, behind `LAI_WSE_ENABLED`)
+
+- **Port** `lai/apps/game_sessions/wse.py` (`wse.v0`): `world_state`, `adventure_state`,
+  `checkpoint_for`, and the pure precedence rule `choose_checkpoint` (CP3 on the server).
+  - It is read only and imports no NGE module.
+  - Each view carries `contract`, `source` and `schemaVersion`.
+  - Off: `source` is FALLBACK, with today's behaviour exactly (the saved place checkpoint, whatever
+    the entry decision).
+- **Fake** `wse_testing.FakeWse` and **vectors** `tests/contracts/wse-v0.json`: 14 cases and 3
+  invalid ones, run against both the fake and the real port.
+- **Writes in the play orchestrator** (`play.py`):
+  - `save_region_checkpoint` (G2): an authored `SpawnPoint` of that region only, into the open
+    visit's `checkpoint_id`;
+  - `start_over_region_session`: the visit is ABANDONED with `ended_reason` START_OVER and kept, a
+    new visit opens at the entry, it is idempotent by `requestId`, and a stale visit gets
+    `stale_session`. It is refused with `start_over_not_allowed`, and nothing changes, when a new
+    visit may not open (G19 = NO, N7).
+- **Routes** (all child-scoped and deny by default):
+  - `POST sessions/{id}/checkpoint/` and `POST sessions/{id}/start-over/`, served by the existing
+    `SessionActionView` only when the flag is on;
+  - `GET scenes/{scene}/checkpoint/` (`wse_views.py`; FALLBACK when off);
+  - with the flag on, the region session body adds `checkpointId`.
+- **Other changes:**
+  - three error codes in `core/exceptions.py`: `unknown_checkpoint`, `stale_session` and
+    `start_over_not_allowed`;
+  - the flag line in a new "Next-generation engines" block of `config/settings/base.py`;
+  - ADR-087 text, and its registry row moved from Reserved to Proposed.
+- **No migration, no data change, no new dependency.**
+
+### 3. Tests run (by path, development cadence, own database `POSTGRES_DB=lai_lai10`)
+
+- `apps/game_sessions/tests/test_wse_contract.py` and `test_wse.py`: 66 passed. They cover:
+  - with the flag off, the region session body, the two action paths (400 and 409
+    `invalid_transition`, nothing changed) and the scene route (FALLBACK) answer as before;
+  - G2: a save, resuming at it, a retry, only authored checkpoints, ids never coordinates, a
+    closed visit refused, and the island checkpoint untouched;
+  - region Start Over: kept and reopened at the entry, permanent progress unchanged, a replay, a
+    stale visit, the G19 refusal with nothing changed while resume still works, and refusal for an
+    adventure attempt;
+  - G1 through the route: ATTEMPT with the flag on, PLACE with it off;
+  - bad input to the scene route;
+  - the port: it never writes, carries no child data, and drops a misplaced protected key;
+  - the bridge and Firepeak regression scenarios;
+  - another family gets 404 everywhere, and a sibling cannot reach the child's visit.
+- Regression, by path: 545 passed. Files: `test_play_api.py`, `test_sessions.py`, the five
+  lifecycle files, `test_destination_access.py`, `test_featured_adventure.py`,
+  `test_featured_area.py`, `test_concurrency.py`, `test_native_api.py`, `apps/core` (route
+  uniqueness, API conventions, privacy logging, settings) and `apps/progression`.
+- `manage.py check`: no issues. `makemigrations --check`: no changes. `npm run adr:check`: passed.
+  ruff (check and format) on the changed files: clean.
+- **Deferred to merge readiness:** the full pytest and Vitest suites, lint and format gates, the
+  build, Playwright and E2E, and the EC2 gate.
+
+### 4. Remaining (not done in this branch yet)
+
+- **G1 client:** the scene host (`ThreeLocationWorldView.tsx`) asks `scenes/{scene}/checkpoint/`
+  with the gate's decision instead of passing `worldState.lastCheckpointId` through, and the
+  attempt's checkpoint is saved through `entry/checkpoint/`. This touches the shared scene host
+  and spawn, a coordination hotspot, so it needs LAI-12's and LAI-11's acknowledgement first.
+- **G2 client:** the published-region view saves through `sessions/{id}/checkpoint/` and spawns at
+  the session's `checkpointId`.
+- **Region Start Over in the UI:** a Continue / Start Over / Go Back choice on re-entering an Area
+  with an open visit (N8 labels).
+- **Phase 3:** DAD (#533) and EML's `lai.mechanic-outcome` wiring (#530) read through `wse.v0`.
+  LAI-14 adds the layer test.
+
+### 5. Risks
+
+- Treasure Cove has one authored checkpoint (`cove-landing`), so G2 only helps once more
+  `SpawnPoint`s are authored. That is a content step.
+- The region Start Over error codes are new strings in the shared error-code table
+  (`core/exceptions.py`).
+- With the flag on, the region session body gains `checkpointId`, an additive field. An old client
+  ignores it.
