@@ -54,3 +54,27 @@ dropping the adaptive check fails 1.
 - No walkable route graph exists on the server: navigation is "open for this child" per WSE.
 - No HTTP endpoint serves a DAD selection yet (no consumer requested; flag-off by design).
 - Heavy suites, browser and live AWS are deferred to LAI-14 and CI.
+
+## W-2: real ports on `integration/nge-phase3` (`a45c1b0b`)
+
+Branch `feature/dad-w2-wse-wiring` (from `integration/nge-phase3` `a45c1b0b`, plus #533 at
+`85ef2d72`, which also carries LAI-14's test-only fix and the REDIRECT/STOP labelling guard). New
+`apps/quests/tests/test_dad_integration.py` runs DAD with its defaults against the installed
+modules, no stand-ins:
+
+- WSE: the default world state is `apps.game_sessions.wse`; with `LAI_WSE_ENABLED` off and on,
+  selection equals the entry gate's rule; a mechanic in an Area WSE lists as open passes, and one
+  in an Area it does not list is refused `DESTINATION_UNREACHABLE`.
+- EML: off, no mechanic is chosen or approved; on, every ground-routed puzzle mechanic is chosen
+  for its own skill in a band it serves, a registered Firepeak kind passes, an unknown kind is
+  refused.
+- ALE: off, the authored objective; on (ENGINE answered), ALE's objective with a hint level of 0
+  or 1.
+
+Tests actually run on this branch (`lai_lai12_nge`): `test_dad.py`, `test_dad_adaptive.py`,
+`test_dad_ai.py`, `test_dad_integration.py`, `test_quest_plan_validator.py`,
+`education/tests/test_director.py`, `ai/tests/test_prompts.py`,
+`ai/tests/test_director_model_choice.py`: **323 passed**.
+
+Open for W-3 (LAI-14, non-blocking): `ai.choose` reads `learning_profile.adaptive_enabled`
+directly; move it to the `ale.v0` port.
