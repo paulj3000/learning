@@ -47,6 +47,7 @@ from typing import Literal, TypedDict
 from django.conf import settings
 
 from apps.catalog.models import Adventure
+from apps.core.content_status import ContentStatus
 from apps.progression.models import WorldState
 from apps.progression.services import world_change_keys
 
@@ -109,12 +110,19 @@ class ChestView(TypedDict):
     lockReason: LockReason | None
 
 
+class PuzzleView(TypedDict):
+    puzzleId: str
+    solved: bool
+    locked: bool
+
+
 class RegionStateView(TypedDict):
     contract: str
     source: Source
     schemaVersion: int
     regionId: str
     chests: list[ChestView]
+    puzzles: list[PuzzleView]
 
 
 class InvalidScene(ValueError):
@@ -237,23 +245,37 @@ def _visible_region(child, region_id: str):
 
 
 def region_state(child, region_id: str) -> RegionStateView:
-    """Which of a region's chests are open or locked for this child (wse.v0 §5.2 minor).
+    """Which of a region's chests and puzzles are open, solved or locked for this child
+    (wse.v0 §5.2 minor; puzzles added with LAI-14's approval, #532 `c436b6e5`).
 
-    Built from the play orchestrator's own rule: `open` is `play.chest_is_open` (a REPLAY
-    activity is never open: it can always be played again), and a closed chest's `lockReason`
-    is `play.chest_lock` (PROGRESS, ITEM or PUZZLE; null when it may be opened). Chests are in
-    authored order (`sort_order`, then `entityId`). No answers, challenge parameters or child
-    data. A region that is unknown, unpublished, for another age band, or not open to this child
-    gives an empty list and never an error. Read only: information for choosing, never for
-    opening, unlocking or writing. With the flag off it is `FALLBACK` with the same values,
-    because it is today's server rule.
+    Built from the play orchestrator's own rules:
+    - chests, in authored order (`sort_order`, then `entityId`): `open` is `play.chest_is_open`
+      (a REPLAY activity is never open: it can always be played again), and a closed chest's
+      `lockReason` is `play.chest_lock` (PROGRESS, ITEM or PUZZLE; null when it may be opened);
+    - puzzles, the published ones only, in authored order (`sort_order`, then `puzzleId`):
+      `solved` is `play.puzzle_is_solved` and `locked` is `play.puzzle_is_locked`, on the
+      published body.
+
+    Ids and booleans only: no answers, challenge or puzzle parameters, or child data. A region
+    that is unknown, unpublished, for another age band, or not open to this child gives empty
+    lists and never an error. Read only: information for choosing, never for opening, unlocking
+    or writing. With the flag off it is `FALLBACK` with the same values, because it is today's
+    server rule.
     """
     from apps.inventory.services import owned_item_ids
 
-    from .play import chest_is_open, chest_lock, puzzle_opened_keys
+    from .play import (
+        chest_is_open,
+        chest_lock,
+        puzzle_body,
+        puzzle_is_locked,
+        puzzle_is_solved,
+        puzzle_opened_keys,
+    )
     from .play_state import world_change_keys_by_location
 
     chests: list[ChestView] = []
+    puzzles: list[PuzzleView] = []
     region = _visible_region(child, region_id)
     if region is not None:
         keys = world_change_keys_by_location(child)
@@ -272,12 +294,24 @@ def region_state(child, region_id: str) -> RegionStateView:
                     else chest_lock(child, chest, keys=keys, items=items, puzzle_keys=puzzle_keys),
                 }
             )
+        for puzzle in region.puzzles.filter(status=ContentStatus.PUBLISHED).order_by(
+            "sort_order", "puzzle_id"
+        ):
+            body = puzzle_body(None, puzzle)  # as published
+            puzzles.append(
+                {
+                    "puzzleId": puzzle.puzzle_id,
+                    "solved": puzzle_is_solved(child, puzzle, body),
+                    "locked": puzzle_is_locked(child, puzzle, body),
+                }
+            )
     return {
         "contract": CONTRACT,
         "source": _source(),
         "schemaVersion": SCHEMA_VERSION,
         "regionId": region_id,
         "chests": chests,
+        "puzzles": puzzles,
     }
 
 

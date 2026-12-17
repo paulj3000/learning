@@ -351,7 +351,8 @@
             "open": false,
             "lockReason": null
           }
-        ]
+        ],
+        "puzzles": []
       }
     },
     {
@@ -454,7 +455,8 @@
             "open": false,
             "lockReason": null
           }
-        ]
+        ],
+        "puzzles": []
       }
     },
     {
@@ -471,7 +473,279 @@
         "schemaVersion": 1,
         "source": "ENGINE",
         "regionId": "no-such-region",
-        "chests": []
+        "chests": [],
+        "puzzles": []
+      }
+    },
+    {
+      "name": "region state: Pip's published stage puzzles in story order, the map pieces playable and the rest locked",
+      "given": {
+        "enabled": true,
+        "publishStages": true,
+        "regionPuzzles": {
+          "treasure-rush-cove": [
+            {
+              "puzzleId": "cove-map-piece-1",
+              "solved": false,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-map-piece-2",
+              "solved": false,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-map-piece-3",
+              "solved": false,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-treasure-map",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-crocodile-creek",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-supply-dock",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-1",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-2",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-3",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-forgotten-cave",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-lost-treasure",
+              "solved": false,
+              "locked": true
+            }
+          ]
+        }
+      },
+      "call": {
+        "fn": "region_state",
+        "region": "treasure-rush-cove"
+      },
+      "expect": {
+        "contract": "wse.v0",
+        "schemaVersion": 1,
+        "regionId": "treasure-rush-cove",
+        "source": "ENGINE",
+        "puzzles": [
+          {
+            "puzzleId": "cove-map-piece-1",
+            "solved": false,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-map-piece-2",
+            "solved": false,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-map-piece-3",
+            "solved": false,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-treasure-map",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-crocodile-creek",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-supply-dock",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-1",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-2",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-3",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-forgotten-cave",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-lost-treasure",
+            "solved": false,
+            "locked": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "region state, flag off: after the three map pieces they are solved and the treasure map unlocks, labelled FALLBACK",
+      "given": {
+        "enabled": false,
+        "publishStages": true,
+        "changeKeys": [
+          "TREASURE_COVE_MAP_PIECE_1",
+          "TREASURE_COVE_MAP_PIECE_2",
+          "TREASURE_COVE_MAP_PIECE_3"
+        ],
+        "regionPuzzles": {
+          "treasure-rush-cove": [
+            {
+              "puzzleId": "cove-map-piece-1",
+              "solved": true,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-map-piece-2",
+              "solved": true,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-map-piece-3",
+              "solved": true,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-treasure-map",
+              "solved": false,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-crocodile-creek",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-supply-dock",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-1",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-2",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-3",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-forgotten-cave",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-lost-treasure",
+              "solved": false,
+              "locked": true
+            }
+          ]
+        }
+      },
+      "call": {
+        "fn": "region_state",
+        "region": "treasure-rush-cove"
+      },
+      "expect": {
+        "contract": "wse.v0",
+        "schemaVersion": 1,
+        "regionId": "treasure-rush-cove",
+        "source": "FALLBACK",
+        "puzzles": [
+          {
+            "puzzleId": "cove-map-piece-1",
+            "solved": true,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-map-piece-2",
+            "solved": true,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-map-piece-3",
+            "solved": true,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-treasure-map",
+            "solved": false,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-crocodile-creek",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-supply-dock",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-1",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-2",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-3",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-forgotten-cave",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-lost-treasure",
+            "solved": false,
+            "locked": true
+          }
+        ]
       }
     }
   ],

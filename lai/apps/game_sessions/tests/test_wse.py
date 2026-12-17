@@ -715,3 +715,96 @@ def test_region_state_is_read_only_and_carries_no_child_data(cove):
     text = json.dumps(view)
     assert str(child.pk) not in text and child.nickname not in text
     assert "answer" not in text.lower() and "challenge" not in text.lower()
+
+
+# --- region_state puzzles (#532 c436b6e5): Pip's published stage puzzles, ids and booleans only --
+
+
+def publish_cove_puzzles() -> None:
+    from apps.regions.models import AreaPuzzle
+
+    AreaPuzzle.objects.filter(region__region_id=REGION).update(status=ContentStatus.PUBLISHED)
+
+
+@on
+def test_region_state_lists_only_published_puzzles(cove):
+    child = cove.families.a1
+    assert wse.region_state(child, REGION)["puzzles"] == []  # the seed authors them as drafts
+    publish_cove_puzzles()
+    puzzles = wse.region_state(child, REGION)["puzzles"]
+    assert [p["puzzleId"] for p in puzzles][:3] == [
+        "cove-map-piece-1",
+        "cove-map-piece-2",
+        "cove-map-piece-3",
+    ]
+    assert all(set(p) == {"puzzleId", "solved", "locked"} for p in puzzles)
+
+
+@on
+def test_region_state_puzzles_follow_progress_and_agree_with_the_bootstrap(a):
+    client, child = a
+    publish_cove_puzzles()
+    for n in (1, 2, 3):
+        record_world_change(
+            child,
+            location_slug="pirate-builder-bay",
+            change_type="CREATE",
+            change_key=f"TREASURE_COVE_MAP_PIECE_{n}",
+        )
+    mine = {p["puzzleId"]: p for p in wse.region_state(child, REGION)["puzzles"]}
+    assert mine["cove-map-piece-1"] == {
+        "puzzleId": "cove-map-piece-1",
+        "solved": True,
+        "locked": False,
+    }
+    assert (
+        mine["cove-treasure-map"]["locked"] is False and mine["cove-supply-dock"]["locked"] is True
+    )
+    body = client.get(f"{base(child)}regions/{REGION}/").json()
+    assert body["puzzles"]
+    for puzzle in body["puzzles"]:
+        assert (mine[puzzle["puzzleId"]]["solved"], mine[puzzle["puzzleId"]]["locked"]) == (
+            puzzle["solved"],
+            puzzle["locked"],
+        )
+
+
+def test_region_state_puzzles_flag_off_are_the_same_values(cove):
+    child = cove.families.a1
+    publish_cove_puzzles()
+    with override_settings(LAI_WSE_ENABLED=True):
+        engine = wse.region_state(child, REGION)
+    with override_settings(LAI_WSE_ENABLED=False):
+        fallback = wse.region_state(child, REGION)
+    assert fallback["source"] == wse.FALLBACK and fallback["puzzles"] == engine["puzzles"]
+    assert fallback["puzzles"]
+
+
+@on
+def test_region_state_an_invisible_region_gives_no_puzzles_either(cove):
+    publish_cove_puzzles()
+    WorldRegion.objects.filter(region_id=REGION).update(age_bands=["EXPLORER"])
+    view = wse.region_state(cove.families.a1, REGION)
+    assert view["chests"] == [] and view["puzzles"] == []
+
+
+@on
+def test_region_state_never_carries_a_puzzles_answer_or_parameters(cove):
+    """Only ids and booleans: nothing from a puzzle's body beyond its id reaches the view."""
+    from apps.game_sessions.play import puzzle_body
+    from apps.regions.models import AreaPuzzle
+
+    publish_cove_puzzles()
+    view = wse.region_state(cove.families.a1, REGION)
+    text = json.dumps(view)
+    for puzzle in AreaPuzzle.objects.filter(region__region_id=REGION):
+        body = puzzle_body(None, puzzle)
+        for field in ("ageBands", "worldChangeKey", "requiresChangeKeys", "rewardRuleId", "title"):
+            assert f'"{field}"' not in text
+        for params in (body.get("ageBands") or {}).values():
+            for key in ("answer", "correct", "solution", "skill", "choices", "target"):
+                if key in params:
+                    assert json.dumps(params[key]) not in text or params[key] in (True, False)
+        if body.get("title"):
+            assert body["title"] not in text
+    assert set(view) == {"contract", "source", "schemaVersion", "regionId", "chests", "puzzles"}

@@ -5556,8 +5556,10 @@ first 3D scene that runs under an entry grant; none does today.
 
 **Addition (2026-12-17, wse.v0 §5.2 minor, LAI-14 approved in #532 `942b752b`).**
 `region_state(child, region_id)` gives, for each of a published region's chests in authored order,
-`open` and `lockReason`. It is built from the play orchestrator's own rule (`chest_is_open`,
-`chest_lock`). It is read only and carries no answers, challenge parameters or child data. With the
+`open` and `lockReason`, and for each published puzzle `solved` and `locked` (puzzles approved in
+#532 `c436b6e5`). It is built from the play orchestrator's own rules (`chest_is_open`,
+`chest_lock`, `puzzle_is_solved`, `puzzle_is_locked`). It is read only and carries ids and
+booleans only: no answers, challenge or puzzle parameters, or child data. With the
 flag off it is FALLBACK with the same values. A region the child may not see gives an empty list,
 never an error. It is information for choosing (DAD), never for opening, unlocking or writing. DAD
 reads it only through `game_sessions.wse`. The G19 fix for adventures is

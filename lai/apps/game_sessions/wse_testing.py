@@ -44,6 +44,7 @@ class FakeWse:
         adventures: Mapping[str, dict] | None = None,
         unlocks: Mapping[str, Iterable[str]] | None = None,
         region_chests: Mapping[str, Iterable[Mapping]] | None = None,
+        region_puzzles: Mapping[str, Iterable[Mapping]] | None = None,
     ):
         self.enabled = enabled
         self.change_keys = set(change_keys)
@@ -62,6 +63,18 @@ class FakeWse:
                 for c in chests
             ]
             for region, chests in (region_chests or {}).items()
+        }
+        # region id -> its published puzzles, as `region_state` reports them.
+        self.region_puzzles = {
+            region: [
+                {
+                    "puzzleId": p["puzzleId"],
+                    "solved": bool(p["solved"]),
+                    "locked": bool(p["locked"]),
+                }
+                for p in puzzles
+            ]
+            for region, puzzles in (region_puzzles or {}).items()
         }
         unlocks = unlocks or {}
         self.unlocks: wse.Unlocks = {
@@ -102,6 +115,7 @@ class FakeWse:
             "schemaVersion": wse.SCHEMA_VERSION,
             "regionId": region_id,
             "chests": [dict(c) for c in self.region_chests.get(region_id, [])],  # type: ignore[misc]
+            "puzzles": [dict(p) for p in self.region_puzzles.get(region_id, [])],  # type: ignore[misc]
         }
 
     def adventure_state(self, child, adventure) -> dict:

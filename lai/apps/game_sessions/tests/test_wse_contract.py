@@ -13,11 +13,13 @@ from django.test import override_settings
 from django.utils import timezone
 
 from apps.catalog.models import Adventure
+from apps.core.content_status import ContentStatus
 from apps.game_sessions import lifecycle, play, wse
 from apps.game_sessions.models import AdventureSession
 from apps.game_sessions.wse_testing import FakeWse
 from apps.progression.models import WorldState
 from apps.progression.services import record_world_change
+from apps.regions.models import AreaPuzzle
 
 VECTORS = json.loads(
     (Path(__file__).resolve().parents[4] / "tests/contracts/wse-v0.json").read_text()
@@ -78,6 +80,7 @@ def _fake(given) -> FakeWse:
         region_visit_checkpoints={REGION: visit} if visit else None,
         attempt_checkpoints={ATTEMPT_ADVENTURE: attempt} if attempt else None,
         region_chests=given.get("regionChests"),
+        region_puzzles=given.get("regionPuzzles"),
     )
 
 
@@ -97,6 +100,8 @@ def test_the_fake_refuses_every_invalid_vector(case):
 
 
 def _build(treasure, child, given) -> None:
+    if given.get("publishStages"):  # Pip's stage puzzles, published as an administrator would
+        AreaPuzzle.objects.filter(region=treasure.region).update(status=ContentStatus.PUBLISHED)
     for key in given.get("changeKeys", ()):
         record_world_change(
             child, location_slug="pirate-builder-bay", change_type="CREATE", change_key=key

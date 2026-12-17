@@ -9,11 +9,15 @@
 ### What it adds
 
 `wse.region_state(child, region_id)` gives `{contract, source, schemaVersion, regionId, chests:
-[{entityId, open, lockReason}]}` for a published region's chests, in authored order.
+[{entityId, open, lockReason}], puzzles: [{puzzleId, solved, locked}]}`, both in authored order.
+The puzzles were added at LAI-12's request, with LAI-14's approval (#532 `c436b6e5`).
 - `open` is `play.chest_is_open`: a REPLAY activity is never open, because it can always be played
   again.
 - `lockReason` is `play.chest_lock`, one of PROGRESS, ITEM or PUZZLE, or null when the chest may be
   opened.
+- Puzzles are the published ones only. `solved` is `play.puzzle_is_solved` and `locked` is
+  `play.puzzle_is_locked`, on the published body. Pip's stage puzzles are authored as drafts, so
+  the seeded cove lists none until an administrator publishes them.
 - It is read only and carries no answers, challenge parameters or child data.
 - Flag off: FALLBACK with the same values.
 - A region that is unknown, unpublished, for another age band, or behind a closed map gives an
@@ -22,10 +26,14 @@
 - It is information for choosing; it never opens, unlocks or writes. DAD imports it only through
   `game_sessions.wse`.
 
-`FakeWse` gains `region_chests`. The vectors (`tests/contracts/wse-v0.json`) gain three cases:
+`FakeWse` gains `region_chests` and `region_puzzles`. The vectors (`tests/contracts/wse-v0.json`)
+gain five cases:
 - a new child on the real cove (8 chests);
 - the flag off after the first chest opened (FALLBACK);
-- an unknown region (an empty list).
+- an unknown region (empty lists);
+- Pip's published stage puzzles (11) for a new child;
+- the flag off after the three map pieces (FALLBACK).
+The contract runner can publish the stages (`publishStages`).
 
 ADR-087 gains an addition paragraph.
 
