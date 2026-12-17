@@ -678,6 +678,11 @@ for the run, exactly as a parent's switch). Not run: Playwright, browser or WebG
   section 12.2 mode tests written for M2 and M3 (`test_ale_treasure_cove`, `test_dad_route`,
   `test_ale`) pass under their own settings.
 
+**Status at the final tip `da9a5a19`: M0 and M1 clean.** Every M0 and M1 failure of the frozen run
+(F1, F2, F3) is fixed and passes in M0, M1 and under `pytest -n 2`, and every change since `bf56db4d`
+(#550 to #553) is test-only or formatting-only. The full ten-app M0 and M1 run was not repeated on
+`da9a5a19`; GitHub CI (#549) runs the whole suite there. M2 and M3 stay as classified (E2, E3).
+
 **Resolved on the integration branch (tip `da9a5a19`):** F3 by #552 (LAI-11; flipping `enabled()`'s
 default is caught) and F1 and F2 by #553 (LAI-09). The F1 polluter is
 `regions/tests/test_bolts_workshop_gate.py` (its fake Polly call, "Ahoy there, friend!"): with it run
