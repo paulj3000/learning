@@ -244,6 +244,7 @@ Common rules for every port:
 |---|---|
 | `learner_state(child) -> LearnerState` | Per skill code: `status` (after decay), `errorPattern`, `recentSupport`, `repeatedMistake` (bool), `understanding` (`EMERGING`, `DEVELOPING`, `SECURE`); `gaps` (skill codes); `adaptiveEnabled` |
 | `recommend(child, request) -> Recommendation` | `request`: candidate objective codes and EML mechanic ids. Returns `objective` (a skill code), `difficulty` (`EASY`, `MEDIUM`, `HARD`, through the existing `target_for`), `startingHintLevel` (`0` or `1` in v0, below), `reasons` (codes) |
+| `adaptive_enabled(child) -> True \| False \| None` (v0 minor addition, #531 `067a52a1`) | Equals `learner_state(child)["adaptiveEnabled"]` but reads only the gate (the flag and the parent's switch, at most one query, no evidence). None: ALE cannot say. Callers treat only True as on. `FakeAle` has it; the vectors are unchanged |
 
 **Additive fields (v0.1, LAI-09, #531).** Per skill, `curriculum` (`bands`, `realms`, `inBand`: where
 active authored adventures practise the objective, content only) and `progression` (`ready`, false
@@ -517,29 +518,29 @@ If in doubt, ask LAI-14 before editing.
 - **Keeping up with main:** when `main` moves, LAI-14 merges it into the integration branch, never by rebase. Feature branches keep merging `main`, never the integration branch.
 - **Reaching main:** nothing from the integration branch reaches `main` without the owner. The owner decides whether it lands as one integration pull request or as the four engine pull requests.
 
-**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `a45c1b0b`; LAI-14 updates this
+**Heads on `integration/nge-phase3`** (from `main` `5f871cec`, tip `b5e67505`, with W-1 #540 `f3480a77`; LAI-14 updates this
 table on every merge). Verified there, by path: 1255 server tests across the four engines and their
 neighbours, the gameplay suites with every NGE flag on and with every flag off, 1073 client tests, and
 `tsc`.
 
 | Engine | Pull request | Head merged | Next |
 |---|---|---|---|
-| ALE | #531 | `138d0113` | |
-| EML | #530 | `205213b6` | |
-| DAD | #533 | `4041b88d` | One known failure on this branch only: `test_dad.py::TestWsePorts::test_without_wse_…` assumes WSE is absent (test-only fix, LAI-12). W-2, W-3 and W-6 target this branch |
+| ALE | #531 | `067a52a1` | |
+| EML | #530 | `205213b6` | Standby (new graders approved, deferred) |
+| DAD | #533, #539 (W-2, W-3), #541 (W-6) | `85ef2d72`, `ac04b1fe`, `61286d22` | |
 | WSE | #538 | `fab7ad55` (server and region-visit client) | G1 client: deferred by trigger (W-5) |
 
 ### 11.3 Wiring order
 
 | # | Wiring | Owner, with reviewers | Done when |
 |---|---|---|---|
-| W-1 | Break cycle C1 (N6): move `Correctness` into a neutral vocabulary module, `education/evidence_vocabulary.py`, which holds only `TextChoices` with identical names and values and imports only `django.db.models` (section 4.1 rule 5). `game_sessions.models.Correctness` stays as a re-export | LAI-09, with LAI-10 (the one-line re-export in its file) and LAI-14. In progress: `fix/W-1-correctness-vocabulary` | `education/models.py` and `education/services.py` no longer import `game_sessions` (C1 and C2). One-way reads of session models by `director`, `journey`, `views` and `outcome_evidence` stay: they are downward reads, not a cycle, and moving them would need a session read port (out of scope). `makemigrations --check` is clean, and a boundary test pins both the two modules' imports and the vocabulary module's own imports |
-| W-2 | WSE port into DAD: `wse.v0` replaces the interim `EntryGateWorldState` (and its views import) | LAI-12, with LAI-10 | DAD imports only `game_sessions.wse` |
-| W-3 | Real ALE port into DAD, replacing `FakeAle` at runtime | LAI-12, with LAI-09 | `select_next` reads `ale.recommend` |
+| W-1 | Break cycle C1 (N6): move `Correctness` into a neutral vocabulary module, `education/evidence_vocabulary.py`, which holds only `TextChoices` with identical names and values and imports only `django.db.models` (section 4.1 rule 5). `game_sessions.models.Correctness` stays as a re-export | LAI-09, with LAI-10 (the one-line re-export in its file) and LAI-14. In progress: `fix/W-1-correctness-vocabulary`. **Done** (#540 `f3480a77`). | `education/models.py` and `education/services.py` no longer import `game_sessions` (C1 and C2). One-way reads of session models by `director`, `journey`, `views` and `outcome_evidence` stay: they are downward reads, not a cycle, and moving them would need a session read port (out of scope). `makemigrations --check` is clean, and a boundary test pins both the two modules' imports and the vocabulary module's own imports |
+| W-2 | WSE port into DAD: `wse.v0` replaces the interim `EntryGateWorldState` (and its views import) | LAI-12, with LAI-10. **Done** (#539). | DAD imports only `game_sessions.wse` |
+| W-3 | Real ALE port into DAD, replacing `FakeAle` at runtime | LAI-12, with LAI-09. **Done** (#539 `ac04b1fe`). | `select_next` reads `ale.recommend` |
 | W-4 | Outcome hook: after each server grade and its existing evidence write, the orchestrator calls EML (`report_puzzle_attempt`, `report_chest_attempt`, `report_step_action`), which builds `lai.mechanic-outcome` in a savepoint and delivers it after commit; ALE's consumer fills only a missing evidence row. With `LAI_EML_ENABLED` off, nothing is built | LAI-11 in LAI-10's slots, with LAI-09. **Done** in #530 `205213b6` and #531 `138d0113` | Exactly one `SkillEvidence` row per graded attempt, flag on or off: verified by LAI-14 on the integration branch |
 | W-5 | Client wiring for G1, G2 and region Start Over | LAI-10, with LAI-11 and LAI-12 acknowledging. G2 and region Start Over **done** (#538 `fab7ad55`). **G1 client deferred by trigger** (LAI-10's W8): no 3D scene renders under an adventure entry grant today (only the 2D step runner and the Castle tale use `AdventureEntryGate`), so the bug cannot occur. The server side is done (`checkpoint_for` with `decision=continue`, ATTEMPT then PLACE). The epic that first puts a 3D scene under a grant tells LAI-10, who then changes the scene host: ask `scenes/{scene}/checkpoint/`, use the id only when `source` is ENGINE, save through `entry/checkpoint/` | G2: Treasure Cove resumes at its saved `SpawnPoint`. G1: when triggered, the attempt checkpoint reaches spawn |
-| W-6 | DAD selection served on a child route behind `LAI_DAD_ENABLED`, classified in `child_session.py` | LAI-12 | The route is listed, and the isolation sweep passes |
-| W-7 | Bounded AI selection (AI-06 and AI-07, D3 pattern: one id from the server-computed eligible set, falling back to the deterministic choice on an unknown id) | LAI-12, with LAI-09 | 12.2 row 4 holds with AI unavailable |
+| W-6 | DAD selection served on a child route behind `LAI_DAD_ENABLED`, classified in `child_session.py` | LAI-12. **Done** (#541 `61286d22`). | The route is listed, and the isolation sweep passes |
+| W-7 | Bounded AI selection (AI-06 and AI-07, D3 pattern: one id from the server-computed eligible set, falling back to the deterministic choice on an unknown id) | LAI-12, with LAI-09. **Built** (#533; off by default). | 12.2 row 4 holds with AI unavailable |
 
 ## 12. Phase 3 integration acceptance criteria (contract)
 
@@ -586,6 +587,30 @@ in every mode of 12.1.
 - **Platform-independent mechanic records.** These name commit kinds (`PANEL`, `LAND`, `BOUNCE`, `BUMP`), never input devices (keyboard, touch, gamepad).
 - **Data types.** Times are ISO 8601 UTC with a `Z` suffix. Ids are strings, and enums are the documented strings. Everything is plain JSON, with no Python- or JavaScript-specific types.
 - **Native client.** A native client (LAI-ANDROID-API-001) can use every NGE route with the same contracts. Runtime routes keep `GameRuntimeAccessMixin`.
+
+### 12.5 Owner QA checklist (draft, for the manager and LAI-13)
+
+Plain-language checks for the owner on a QA build of `integration/nge-phase3`, never on the Owner QA
+baseline or its database. Each check names the §12 row it confirms. Run it once with every NGE flag
+off (M0), then with the flags on (M1), then with one child's adaptive play off (M2), and with AI
+switched off for the family (M3).
+
+| # | Check | Expected | §12 |
+|---|---|---|---|
+| 1 | M0: play Treasure Cove as on today's build | Nothing looks or behaves differently from the baseline | M0 |
+| 2 | Open Treasure Cove from Home, then a signpost adventure | It starts; a second visit offers Continue, not a new start | 12.2 row 1 |
+| 3 | Walk to a second checkpoint in the Cove, leave, come back | You return at that checkpoint, not at the entry | row 2, row 9 |
+| 4 | Start Over the Cove visit | A new visit opens at the entry; chests opened, items, quests and stars are kept | row 1, row 9 |
+| 5 | Make an adventure unavailable for the child (band or unlock), then look for Start Over | Start Over is not offered, and nothing changes | row 1 (G19) |
+| 6 | Answer chest and puzzle challenges, some wrong | Graded as today; a wrong answer gives a gentle retry, no timer | rows 5 to 7 |
+| 7 | Solve a puzzle with a jump, then the same kind with the panel | Both count the same; the non-jump way is always offered | rows 5, 6 |
+| 8 | Check the parent learning profile after play | The practised skills moved once per answer; no transcript shown | row 8 |
+| 9 | Ask for the next adventure (DAD) after finishing one | An adventure the child can start; never one locked behind an unlock or another band | rows 4, 10 |
+| 10 | M2: turn adaptive play off for one child | The next suggestion and the chest questions follow the fixed order; evidence still recorded | M2 |
+| 11 | M3: turn AI off for the family | Everything plays; hints and suggestions use the authored text and order | M3 |
+| 12 | Sign in as another family and try the first family's child links | Not found, everywhere | 12.3 |
+| 13 | Child sign-in session (not the parent) | Plays as above; parent pages stay closed | 12.3 |
+
 
 ## 13. Keeping this page current
 
