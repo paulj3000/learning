@@ -527,7 +527,7 @@ neighbours, the gameplay suites with every NGE flag on and with every flag off, 
 | ALE | #531 | `138d0113` | |
 | EML | #530 | `205213b6` | |
 | DAD | #533 | `4041b88d` | One known failure on this branch only: `test_dad.py::TestWsePorts::test_without_wse_…` assumes WSE is absent (test-only fix, LAI-12). W-2, W-3 and W-6 target this branch |
-| WSE | #538 | `fab7ad55` (server and region-visit client, W-5 in part) | G1 client wiring |
+| WSE | #538 | `fab7ad55` (server and region-visit client) | G1 client: deferred by trigger (W-5) |
 
 ### 11.3 Wiring order
 
@@ -537,7 +537,7 @@ neighbours, the gameplay suites with every NGE flag on and with every flag off, 
 | W-2 | WSE port into DAD: `wse.v0` replaces the interim `EntryGateWorldState` (and its views import) | LAI-12, with LAI-10 | DAD imports only `game_sessions.wse` |
 | W-3 | Real ALE port into DAD, replacing `FakeAle` at runtime | LAI-12, with LAI-09 | `select_next` reads `ale.recommend` |
 | W-4 | Outcome hook: after each server grade and its existing evidence write, the orchestrator calls EML (`report_puzzle_attempt`, `report_chest_attempt`, `report_step_action`), which builds `lai.mechanic-outcome` in a savepoint and delivers it after commit; ALE's consumer fills only a missing evidence row. With `LAI_EML_ENABLED` off, nothing is built | LAI-11 in LAI-10's slots, with LAI-09. **Done** in #530 `205213b6` and #531 `138d0113` | Exactly one `SkillEvidence` row per graded attempt, flag on or off: verified by LAI-14 on the integration branch |
-| W-5 | Client wiring for G1, G2 and region Start Over | LAI-10, with LAI-11 and LAI-12 acknowledging | The attempt checkpoint reaches spawn; Treasure Cove resumes at its saved `SpawnPoint` |
+| W-5 | Client wiring for G1, G2 and region Start Over | LAI-10, with LAI-11 and LAI-12 acknowledging. G2 and region Start Over **done** (#538 `fab7ad55`). **G1 client deferred by trigger** (LAI-10's W8): no 3D scene renders under an adventure entry grant today (only the 2D step runner and the Castle tale use `AdventureEntryGate`), so the bug cannot occur. The server side is done (`checkpoint_for` with `decision=continue`, ATTEMPT then PLACE). The epic that first puts a 3D scene under a grant tells LAI-10, who then changes the scene host: ask `scenes/{scene}/checkpoint/`, use the id only when `source` is ENGINE, save through `entry/checkpoint/` | G2: Treasure Cove resumes at its saved `SpawnPoint`. G1: when triggered, the attempt checkpoint reaches spawn |
 | W-6 | DAD selection served on a child route behind `LAI_DAD_ENABLED`, classified in `child_session.py` | LAI-12 | The route is listed, and the isolation sweep passes |
 | W-7 | Bounded AI selection (AI-06 and AI-07, D3 pattern: one id from the server-computed eligible set, falling back to the deterministic choice on an unknown id) | LAI-12, with LAI-09 | 12.2 row 4 holds with AI unavailable |
 
