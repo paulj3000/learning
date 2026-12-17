@@ -197,3 +197,54 @@ passed.
   every EML entry, they sit behind `LAI_EML_ENABLED`, off by default.
 - **No code change:** no grader, content or route changed. The registry code never had an N10-only
   gate, so only documentation changed.
+
+## Revision 7: continuation directive (2026-12-17)
+
+`main` at `5f871cec` is merged in (`6874b4b1`, clean).
+
+- **ADR-082:** its registry row and Status line say "amended by ADR-088" (decision 7, owner
+  decision N10), in the ADR-061 style. LAI-14 confirmed the row is LAI-11's to edit.
+- **ADR-088:** now records the jumping-standard enforcement, the standard config schema and
+  checks, the delivery slots, and that refused reads are `LookupError`s.
+- **Outcome reporting (wiring item W-4):**
+  - one report call per server grading path, in the slots LAI-10 agreed: after
+    `record_puzzle_evidence` (`play.solve_puzzle`), after `record_attempt_evidence`
+    (`play.submit_chest_answer`) and after `record_step_evidence` (`services.submit_answer`);
+  - each slot is one line plus the import, and changes nothing else in `game_sessions`;
+  - the flag is checked first, delivery is `on_commit`, failures are swallowed and logged as
+    codes, and `attemptRef` is the idempotency key.
+- **Jumping standard:** `register` refuses a jump route without an approved, declared non-jump
+  alternative, and a puzzle whose routes differ from the engine's commits. `audit()` re-checks
+  the registry.
+- **Standard config schema:** every definition publishes `configSchemaVersion`, `config`,
+  `configCheck`, `submissionSchema` and `secretFields`. `config_problems` and
+  `submission_problems` reuse the existing validators.
+- **DAD (LAI-12):** DAD uses `registry()` and `definition()` only, and asked for nothing more.
+  `MechanicsDisabled` is now a `LookupError` (and still a `RuntimeError`), so with the flag off DAD
+  refuses a plan's mechanic instead of failing.
+- **Vectors:** `eml-v0.json` adds `lookup`, `configCheck` and `submissionSchema`.
+- **LAI-14's two non-blocking items:**
+  - the `step_grader` errors are documented;
+  - runtime registration is documented as needing a flag gate when something first calls it.
+  Nothing calls it at runtime yet.
+
+### Tests (local, by path, run on this revision)
+
+| Run | Result |
+|---|---|
+| `test_mechanics_library.py`, `test_mechanics_contract.py` and `test_mechanics_outcomes.py` | Passed; the 2 skips are the flag-off lookup cases, which FakeRegistry has no flag for |
+| `scripts/check-adrs.ts` | Passed |
+| ruff and Prettier | Clean |
+| Gameplay neighbours: `test_chest_play`, `test_answers_api`, `test_concurrency`, `test_puzzle_evidence`, `test_evidence`, `test_interactive_learning`, `test_collectors_and_reconcile`, `test_crocodile_creek_learning`, the puzzle and descriptor suites, `test_challenges` and the step-engine golden vectors | 545 passed, 2 skipped |
+
+Mutants (each reverted):
+
+| Mutant | Result |
+|---|---|
+| Flag check dropped | 1 fails |
+| Delivered before commit | 3 fail |
+| No dedupe | 1 fails |
+| Undeclared jump allowed | 2 fail |
+| Unapproved alternative allowed | 1 fails |
+| A build failure escapes | 1 fails |
+| `MechanicsDisabled` not a `LookupError` | 3 fail |

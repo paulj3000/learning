@@ -13,6 +13,7 @@ from apps.education import challenges
 from apps.regions import mechanics, puzzles
 from apps.regions.mechanics_testing import FakeRegistry
 from apps.regions.models import PuzzleKind
+from apps.regions.tests.test_interactive_puzzle_kinds import SORT
 
 REPO = Path(__file__).resolve().parents[4]
 GOLDEN = REPO / "tests" / "golden" / "adventure-engine.json"
@@ -423,3 +424,182 @@ def test_a_question_studio_multiplication_is_graded_by_the_chest_grader(on):
         assert mechanics.check_answer("challenge:MULTIPLY", config, answer).outcome == expected
     with pytest.raises(mechanics.InvalidAnswer):
         mechanics.check_answer("challenge:MULTIPLY", config, 13)  # not an offered choice
+
+
+# --- the jumping standard, enforced at registration and by the registry audit -------------------
+
+ALL_QUIZ_ROUTES = (
+    PANEL_ROUTE,
+    mechanics.Interaction("LAND", True, mechanics.PANEL),
+    mechanics.Interaction("BOUNCE", True, mechanics.PANEL),
+    mechanics.Interaction("BUMP", True, mechanics.PANEL),
+)
+
+
+@pytest.mark.parametrize(
+    ("interactions", "message"),
+    [
+        # A jump commit declared as if it needed no jump.
+        (
+            (PANEL_ROUTE, mechanics.Interaction("LAND"), *ALL_QUIZ_ROUTES[2:]),
+            "LAND needs a jump",
+        ),
+        # A "jump" that is not a shared-controller commit (no independent physics).
+        ((*ALL_QUIZ_ROUTES, mechanics.Interaction("DOUBLE_JUMP", True, "PANEL")), "shared"),
+        # A jump route whose alternative is declared but not an approved non-jump route.
+        (
+            (
+                PANEL_ROUTE,
+                mechanics.Interaction("WALK"),
+                mechanics.Interaction("LAND", True, "WALK"),
+                *ALL_QUIZ_ROUTES[2:],
+            ),
+            "approved non-jump",
+        ),
+        # Fewer routes than the engine offers for the kind (a hidden jump route).
+        ((PANEL_ROUTE,), "commits the engine offers"),
+    ],
+)
+def test_the_jumping_standard_is_enforced_at_registration(on, interactions, message):
+    with pytest.raises(mechanics.RegistrationError, match=message):
+        mechanics.Registry().register(valid(required_interactions=interactions), always_correct)
+
+
+def test_the_library_meets_the_jumping_standard(on):
+    """Every jump-based mechanic has an approved, declared, equal-credit non-jump alternative."""
+    assert mechanics.audit() == []
+    jump_based = [
+        d.mechanic_id for d in mechanics.registry() if any(i.jump for i in d.required_interactions)
+    ]
+    assert jump_based == ["puzzle:CHOOSE_ANSWER", "puzzle:ORDER_SEQUENCE"]
+    for mechanic_id in jump_based:
+        d = mechanics.definition(mechanic_id)
+        assert mechanics.jump_standard_problems(d) == []
+        assert {i.commit for i in d.required_interactions} == set(
+            puzzles.RULES[d.kind].commit_methods
+        )
+
+
+def test_the_audit_reports_a_definition_that_breaks_the_standard(on):
+    registry = mechanics.Registry()
+    registry.register(valid(), always_correct)
+    broken = dataclasses.replace(
+        valid(), required_interactions=(PANEL_ROUTE, mechanics.Interaction("LAND"))
+    )
+    registry._entries["puzzle:CHOOSE_ANSWER"] = (broken, always_correct)
+    assert any("LAND needs a jump" in p for p in registry.audit())
+
+
+# --- disabled reads are LookupErrors (DAD reads them as "not registered") ------------------------
+
+
+def test_disabled_and_unknown_reads_are_lookup_errors(settings):
+    settings.LAI_EML_ENABLED = False
+    with pytest.raises(LookupError):
+        mechanics.definition("puzzle:CHOOSE_ANSWER")
+    with pytest.raises(LookupError):
+        mechanics.registry()
+    settings.LAI_EML_ENABLED = True
+    with pytest.raises(LookupError):
+        mechanics.definition("puzzle:BALANCE_SCALE")
+    assert issubclass(mechanics.MechanicsDisabled, RuntimeError)  # earlier callers still match
+
+
+# --- standard configuration schemas and validation --------------------------------------------
+
+STANDARD_CONFIG_KEYS = {"configSchemaVersion", "config", "configCheck", "submissionSchema"}
+
+
+def test_every_mechanic_publishes_the_standard_config_schema(on):
+    for d in mechanics.registry():
+        schema = d.as_dict()["configSchema"]
+        assert STANDARD_CONFIG_KEYS | {"secretFields"} <= set(schema), d.mechanic_id
+        assert type(schema["configSchemaVersion"]) is int
+
+
+def test_a_puzzle_config_is_checked_by_its_band_problems(on):
+    params = SORT
+    assert mechanics.config_problems("puzzle:SORT_ITEMS", params, "PATHFINDER") == []
+    assert mechanics.config_problems("puzzle:SORT_ITEMS", params, "PATHFINDER") == puzzles.RULES[
+        PuzzleKind.SORT_ITEMS
+    ].band_problems(params, "$.ageBands.PATHFINDER")
+    assert mechanics.config_problems("puzzle:SORT_ITEMS", {"variants": []}, "PATHFINDER")
+    assert mechanics.config_problems("puzzle:SORT_ITEMS", "not a dict")
+
+
+def test_a_config_for_a_band_the_mechanic_does_not_serve_is_refused(on):
+    [problem] = mechanics.config_problems("challenge:COUNT", {}, "EXPLORER")
+    assert "does not serve the EXPLORER age band" in problem
+
+
+def shipped_step(kind):
+    catalog = json.loads((REPO / "content" / "exported" / "adventures.json").read_text())
+    return next(
+        step
+        for adventure in catalog["adventures"]
+        for step in adventure["steps"]
+        if step["presentation"]["kind"] == kind
+    )
+
+
+@pytest.mark.parametrize("kind", ["number-input", "choice", "ordering", "creative-choice"])
+def test_a_shipped_step_passes_its_config_check(on, kind):
+    assert mechanics.config_problems(f"step:{kind}", shipped_step(kind)) == []
+
+
+def test_a_step_config_is_checked_by_the_content_schema(on):
+    step = shipped_step("number-input")
+    assert mechanics.config_problems("step:number-input", {"id": "s"})
+    assert mechanics.config_problems("step:choice", step) == ["$.presentation.kind: must be choice"]
+
+
+def test_a_chest_config_must_be_exact_arithmetic(on):
+    challenge = challenges.MathChallenge(
+        "addition-within-ten",
+        challenges.Operation.ADD,
+        (2, 3),
+        5,
+        challenges.ResponseMode.CHOICE,
+        (4, 5, 6),
+    )
+    config = mechanics.challenge_config(challenge)
+    assert mechanics.config_problems("challenge:ADD", config) == []
+    assert mechanics.config_problems("challenge:ADD", {**config, "answer": 6}) == [
+        "$.answer: does not match the operands"
+    ]
+    assert "$.choices: must offer the answer" in mechanics.config_problems(
+        "challenge:ADD", {**config, "choices": [4, 6]}
+    )
+    assert mechanics.config_problems("challenge:SUBTRACT", config) == [
+        "$.operation: must be SUBTRACT"
+    ]
+
+
+@pytest.mark.parametrize("mode", ["CHOICE", "NUMBER_INPUT"])
+@pytest.mark.parametrize("skill", sorted(challenges.SKILL_RULES))
+def test_every_generated_chest_challenge_passes_its_config_check(on, skill, mode):
+    rule = challenges.SKILL_RULES[skill]
+    band = str(sorted(rule.age_bands)[0])
+    params = challenges.ChallengeParameters(
+        skill, 1, 5, challenges.ResponseMode(mode), 3 if mode == "CHOICE" else 0
+    )
+    for seed in range(20):
+        config = mechanics.challenge_config(challenges.generate_challenge(params, band, seed))
+        assert mechanics.config_problems(f"challenge:{rule.operation}", config, band) == []
+
+
+@pytest.mark.parametrize(
+    ("mechanic_id", "submission", "fits"),
+    [
+        ("step:number-input", {"kind": "number-input", "value": 3}, True),
+        ("step:number-input", {"kind": "number-input", "value": "3"}, False),
+        ("step:choice", {"kind": "choice", "optionId": "a"}, True),
+        ("step:choice", {"kind": "ordering", "optionId": "a"}, False),
+        ("challenge:ADD", 5, True),
+        ("challenge:ADD", True, False),
+        ("puzzle:CHOOSE_ANSWER", {"variantId": "v1", "choice": "a"}, True),
+        ("puzzle:CHOOSE_ANSWER", {"variantId": "v1", "choice": "a", "extra": 1}, False),
+    ],
+)
+def test_submissions_are_checked_against_the_published_schema(on, mechanic_id, submission, fits):
+    assert (mechanics.submission_problems(mechanic_id, submission) == []) is fits

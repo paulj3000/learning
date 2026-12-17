@@ -20,14 +20,18 @@ cannot drift from it. Docs: `docs/eml/mechanic-library.md`.
 """
 
 import datetime
+import logging
 import re
+from collections import OrderedDict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
 from django.conf import settings
+from django.db import transaction
 
 from apps.adventures import engine as step_engine
+from apps.core import content_schema
 from apps.education import challenges
 from apps.users.models import AgeBand
 
@@ -56,6 +60,9 @@ PANEL = puzzles.PANEL
 #: 2026-12-16 (PR #529): jumping is optional, with a declared non-jump equivalent, and never
 #: blocks an educational objective.
 JUMP_COMMITS = frozenset({"LAND", "BOUNCE", "BUMP"})
+#: The approved non-jump alternatives a jump route may name (jumping standard, owner decision
+#: 2026-12-16): the panel, which earns equal credit and needs no movement skill.
+APPROVED_NON_JUMP_ROUTES = frozenset({PANEL})
 #: Highest support (hint) level an outcome reports: the step engine's ceiling.
 MAX_SUPPORT_LEVEL = step_engine.MAX_HINT_LEVEL
 
@@ -84,10 +91,15 @@ DEFINITION_FIELDS = (
 )
 
 Grader = Callable[[dict, object], str]
+#: `(config, band) -> problems`: an authored config's problems, empty when it is valid.
+ConfigCheck = Callable[[Any, "str | None"], list[str]]
+
+logger = logging.getLogger(__name__)
 
 
-class MechanicsDisabled(RuntimeError):
-    """`LAI_EML_ENABLED` is off: the library is not part of the running product."""
+class MechanicsDisabled(LookupError, RuntimeError):
+    """`LAI_EML_ENABLED` is off: the library is not part of the running product. A LookupError,
+    so a caller (DAD's plan validator) reads it as "not registered" and refuses the mechanic."""
 
 
 class UnknownMechanic(LookupError):
@@ -238,14 +250,40 @@ def definition_problems(d: MechanicDefinition) -> list[str]:
     panel_ok = any(i.commit == PANEL and not i.jump for i in d.required_interactions)
     if not panel_ok:
         problems.append("requiredInteractions must include the non-jump PANEL route (ADR-076)")
-    for i in d.required_interactions:
-        equivalent = i.non_jump_equivalent
-        if i.jump and (equivalent not in commits or equivalent in JUMP_COMMITS):
-            problems.append(f"jump route {i.commit} must name a declared non-jump equivalent")
+    problems += jump_standard_problems(d)
+    if family == FAMILY_PUZZLE and kind in puzzles.RULES:
+        offered = set(puzzles.RULES[kind].commit_methods)
+        if commits != offered:
+            problems.append(
+                f"requiredInteractions must be the commits the engine offers for {kind}: "
+                f"{sorted(offered)}"
+            )
     if not d.outcomes or not set(d.outcomes) <= OUTCOMES:
         problems.append("outcomes must be library outcomes")
     if not (d.completion.strip() and d.scoring.strip() and d.hints.strip()):
         problems.append("completion, scoring and hints must be described")
+    return problems
+
+
+def jump_standard_problems(d: MechanicDefinition) -> list[str]:
+    """The jumping standard (owner decision 2026-12-16): a jump is never required. Every jump
+    route is a shared-controller jump commit (ADR-063), is optional, and names an approved
+    non-jump alternative that the mechanic also declares, for equal credit."""
+    problems = []
+    commits = {i.commit for i in d.required_interactions}
+    for i in d.required_interactions:
+        if i.commit in JUMP_COMMITS and not i.jump:
+            problems.append(f"{i.commit} needs a jump: declare it as an optional jump route")
+        if not i.jump:
+            continue
+        if i.commit not in JUMP_COMMITS:
+            problems.append(f"{i.commit} is not a shared-controller jump commit")
+        equivalent = i.non_jump_equivalent
+        if equivalent not in APPROVED_NON_JUMP_ROUTES or equivalent not in commits:
+            problems.append(
+                f"jump route {i.commit} must name a declared, approved non-jump alternative "
+                f"({', '.join(sorted(APPROVED_NON_JUMP_ROUTES))})"
+            )
     return problems
 
 
@@ -264,11 +302,17 @@ class Registry:
 
     def __init__(self) -> None:
         self._entries: dict[str, tuple[MechanicDefinition, Grader]] = {}
+        self._config_checks: dict[str, ConfigCheck] = {}
 
     def _check_enabled(self) -> None:
         return None
 
-    def register(self, definition: MechanicDefinition, grader: Grader) -> MechanicDefinition:
+    def register(
+        self,
+        definition: MechanicDefinition,
+        grader: Grader,
+        config_check: ConfigCheck | None = None,
+    ) -> MechanicDefinition:
         """The registration interface (§7). A new mechanic is a grader in its own module plus
         one call; no engine, movement, collision, NPC, scoring or asset code changes. Refuses a
         duplicate id (a kind is registered once and never replaced) or an invalid definition."""
@@ -279,7 +323,11 @@ class Registry:
             raise RegistrationError(f"{definition.mechanic_id}: " + "; ".join(problems))
         if not callable(grader):
             raise RegistrationError(f"{definition.mechanic_id}: the grader is not callable")
+        if config_check is not None and not callable(config_check):
+            raise RegistrationError(f"{definition.mechanic_id}: the config check is not callable")
         self._entries[definition.mechanic_id] = (definition, grader)
+        if config_check is not None:
+            self._config_checks[definition.mechanic_id] = config_check
         return definition
 
     def registry(self) -> list[MechanicDefinition]:
@@ -305,6 +353,40 @@ class Registry:
         if outcome not in definition.outcomes:  # a grader contract break, never a child's mistake
             raise RuntimeError(f"{mechanic_id} returned {outcome!r}.")
         return MechanicOutcome(mechanic_id, outcome)
+
+    def config_problems(self, mechanic_id: str, config: Any, band: str | None = None) -> list[str]:
+        """Why an authored config cannot be served; empty when it is valid. The mechanic's own
+        existing validator decides (a puzzle band's `band_problems`, the content schema's
+        `adventureStep`, the chest challenge's arithmetic), never a second copy of it."""
+        definition = self.definition(mechanic_id)
+        if band is not None and band not in definition.age_bands:
+            return [f"{mechanic_id} does not serve the {band} age band"]
+        check = self._config_checks.get(mechanic_id)
+        if check is None:
+            return [f"{mechanic_id} declares no config check"]
+        return check(config, band)
+
+    def submission_problems(self, mechanic_id: str, submission: object) -> list[str]:
+        """Why a submission does not fit the mechanic's published `submissionSchema` (shape only;
+        the grader still decides validity against the config)."""
+        schema = self.definition(mechanic_id).config_schema["submissionSchema"]
+        try:
+            content_schema.validate_record(
+                "submission", submission, schema={"$defs": {"submission": schema}}
+            )
+        except content_schema.ContentSchemaError as error:
+            return list(error.errors)
+        return []
+
+    def audit(self) -> list[str]:
+        """Every registered definition re-checked against the library rules, the jumping
+        standard included; empty when the registry is sound."""
+        problems = []
+        for mechanic_id in sorted(self._entries):
+            problems += [
+                f"{mechanic_id}: {p}" for p in definition_problems(self._entries[mechanic_id][0])
+            ]
+        return problems
 
 
 class _FlaggedRegistry(Registry):
@@ -422,6 +504,86 @@ def challenge_grader(operation: str) -> Grader:
     return check
 
 
+# --- config checks: the existing validators, one per family ---------------------------------------
+
+
+def puzzle_config_check(kind: str) -> ConfigCheck:
+    """A puzzle config is one age band's parameters, checked by the kind's `band_problems`."""
+
+    def check(params: Any, band: str | None) -> list[str]:
+        if not isinstance(params, dict):
+            return ["$: a puzzle band config must be a JSON object"]
+        return puzzles.RULES[kind].band_problems(params, f"$.ageBands.{band or 'band'}")
+
+    return check
+
+
+def step_config_check(kind: str) -> ConfigCheck:
+    """A step config is one adventure step record, checked by the content schema's
+    `adventureStep` (the definition the export and Django Admin revisions already use)."""
+
+    def check(step: Any, band: str | None) -> list[str]:
+        try:
+            content_schema.validate_record("adventureStep", step)
+        except content_schema.ContentSchemaError as error:
+            return list(error.errors)
+        if step["presentation"].get("kind") != kind:
+            return [f"$.presentation.kind: must be {kind}"]
+        return []
+
+    return check
+
+
+def challenge_config_check(operation: str) -> ConfigCheck:
+    """A chest config is a served challenge (`challenge_config`): its operation, its exact
+    arithmetic (the Question Studio `compute`), and its offered choices."""
+
+    def check(config: Any, band: str | None) -> list[str]:
+        if not isinstance(config, dict):
+            return ["$: a chest challenge config must be a JSON object"]
+        missing = sorted(
+            {"skillId", "operation", "operands", "answer", "responseMode"} - set(config)
+        )
+        if missing:
+            return [f"$: missing {', '.join(missing)}"]
+        if config["operation"] != operation:
+            return [f"$.operation: must be {operation}"]
+        operands, answer = config["operands"], config["answer"]
+        if not isinstance(operands, list) or not all(type(n) is int for n in operands):
+            return ["$.operands: must be a list of whole numbers"]
+        if type(answer) is not int:
+            return ["$.answer: must be a whole number"]
+        if operation == "COUNT":
+            exact = operands[:1] == [answer] and len(operands) == 1
+        else:
+            from apps.question_studio.validation import compute  # the Question Studio arithmetic
+
+            exact = len(operands) == 2 and compute(operation, *operands) == answer
+        problems = [] if exact else ["$.answer: does not match the operands"]
+        mode, choices = config["responseMode"], config.get("choices", [])
+        if mode not in challenges.ResponseMode.__members__:
+            problems.append("$.responseMode: unknown response mode")
+        elif mode == challenges.ResponseMode.CHOICE and answer not in choices:
+            problems.append("$.choices: must offer the answer")
+        return problems
+
+    return check
+
+
+def _step_submission_schema(kind: str) -> dict:
+    """The step answer shape `is_step_answer` accepts, in the `content_schema` subset. Open, like
+    the engine: extra keys are ignored, never graded."""
+    fields = {
+        name: {"const": kind} if name == "kind" else {"type": value}
+        for name, value in STEP_KINDS[kind]["submission"].items()
+    }
+    return {"type": "object", "properties": fields, "required": sorted(fields)}
+
+
+#: A chest answer is one whole number (`grade_answer` refuses a bool or a string).
+CHALLENGE_SUBMISSION_SCHEMA = {"type": "integer"}
+
+
 # --- the initial library: mechanics that already ship -------------------------------------------
 
 ALL_BANDS = tuple(sorted(AgeBand.values))
@@ -498,9 +660,11 @@ def puzzle_definition(
         skill_codes=tuple(skills),
         difficulty_levels={"by": _PUZZLE_TEXT["difficulty"], "levels": eml02["ageBands"]},
         config_schema={
-            "descriptorVersion": eml02["descriptorVersion"],
             "configSchemaVersion": eml02["configSchemaVersion"],
+            "config": "one age band's parameters of an AreaPuzzle revision body (ADR-082)",
+            "configCheck": "the kind's PuzzleRules.band_problems",
             "submissionSchema": eml02["submissionSchema"],
+            "descriptorVersion": eml02["descriptorVersion"],
             "entitySlots": eml02["entitySlots"],
             "variants": eml02["variants"],
             "presentations": eml02["presentations"],
@@ -529,7 +693,12 @@ def step_definition(
         objective=objective,
         skill_codes=tuple(skills),
         difficulty_levels={"by": _STEP_TEXT["difficulty"], "levels": list(ALL_BANDS)},
-        config_schema={"step": "adventure step record", "submission": dict(spec["submission"])},
+        config_schema={
+            "configSchemaVersion": 1,
+            "config": "one adventure step record of an adventure revision (ADR-047)",
+            "configCheck": "content schema $defs/adventureStep",
+            "submissionSchema": _step_submission_schema(kind),
+        },
         required_assets={},
         required_interactions=interactions_for({PANEL}),
         completion=_STEP_TEXT["completion"],
@@ -560,8 +729,11 @@ def challenge_definition(
         skill_codes=(skill,),
         difficulty_levels={"by": _CHALLENGE_TEXT["difficulty"], "levels": list(bands)},
         config_schema={
-            "challenge": ["skillId", "operation", "operands", "answer", "responseMode", "choices"],
-            "submission": "integer",
+            "configSchemaVersion": 1,
+            "config": "a served chest challenge (challenge_config): skillId, operation, operands, "
+            "answer, responseMode, choices",
+            "configCheck": "the operation and its exact arithmetic (question_studio compute)",
+            "submissionSchema": CHALLENGE_SUBMISSION_SCHEMA,
         },
         required_assets={},
         required_interactions=interactions_for({PANEL}),
@@ -684,12 +856,22 @@ def build_initial(registry: Registry) -> Registry:
     `PuzzleRules` kind, every graded step kind and the served chest operations. No new grader.
     Shared by the module registry and `FakeRegistry`."""
     for kind, subject, objective, skills in STEP_LIBRARY:
-        registry.register(step_definition(kind, subject, objective, skills), step_grader(kind))
+        registry.register(
+            step_definition(kind, subject, objective, skills),
+            step_grader(kind),
+            step_config_check(kind),
+        )
     for kind, subject, objective, skills in PUZZLE_LIBRARY:
-        registry.register(puzzle_definition(kind, subject, objective, skills), puzzle_grader(kind))
+        registry.register(
+            puzzle_definition(kind, subject, objective, skills),
+            puzzle_grader(kind),
+            puzzle_config_check(kind),
+        )
     for operation, objective, skill, bands in CHALLENGE_LIBRARY:
         registry.register(
-            challenge_definition(operation, objective, skill, bands), challenge_grader(operation)
+            challenge_definition(operation, objective, skill, bands),
+            challenge_grader(operation),
+            challenge_config_check(operation),
         )
     return registry
 
@@ -708,10 +890,171 @@ def definition(mechanic_id: str) -> MechanicDefinition:
     return _REGISTRY.definition(mechanic_id)
 
 
-def register(definition: MechanicDefinition, grader: Grader) -> MechanicDefinition:
+def register(
+    definition: MechanicDefinition, grader: Grader, config_check: ConfigCheck | None = None
+) -> MechanicDefinition:
     """Registration needs no flag: it happens at import time, before settings are read."""
-    return _REGISTRY.register(definition, grader)
+    return _REGISTRY.register(definition, grader, config_check)
 
 
 def check_answer(mechanic_id: str, config: dict, submission: object) -> MechanicOutcome:
     return _REGISTRY.check_answer(mechanic_id, config, submission)
+
+
+def config_problems(mechanic_id: str, config: Any, band: str | None = None) -> list[str]:
+    return _REGISTRY.config_problems(mechanic_id, config, band)
+
+
+def submission_problems(mechanic_id: str, submission: object) -> list[str]:
+    return _REGISTRY.submission_problems(mechanic_id, submission)
+
+
+def audit() -> list[str]:
+    return _REGISTRY.audit()
+
+
+# --- outcome reporting: lai.mechanic-outcome v0 from the play orchestrator ----------------------
+# One call per server grading path (owner decision N4; slots agreed with LAI-10, the owner of
+# `game_sessions`), right after the existing evidence write and inside its transaction. Each call:
+# - does nothing unless `LAI_EML_ENABLED` (checked first);
+# - builds the record from the persisted row only, so the record carries exactly what the
+#   evidence got;
+# - delivers it after commit (`transaction.on_commit`): a rolled-back attempt emits nothing;
+# - never raises into gameplay: a failure is logged as a code, with no child id or answer.
+# Idempotency: one graded row gives one record. The orchestrator's replay paths return before the
+# slot, `attemptRef` ("<family>-<row id>") is the consumer's idempotency key, and delivery drops a
+# reference it has already delivered in this process.
+
+ATTEMPT_PREFIX_PUZZLE, ATTEMPT_PREFIX_CHEST, ATTEMPT_PREFIX_STEP = "puzzle", "chest", "step"
+_DELIVERED_MEMORY = 4096
+
+Consumer = Callable[[dict[str, Any]], None]
+_consumers: list[Consumer] = []
+_delivered: OrderedDict[str, None] = OrderedDict()
+
+
+def subscribe(consumer: Consumer) -> None:
+    """Add an in-process consumer of outcome records (ALE). Safe at import or `ready()` time
+    whatever the flag: records are only emitted while `LAI_EML_ENABLED` is on. Subscribing the
+    same consumer twice has no effect."""
+    if not callable(consumer):
+        raise TypeError("an outcome consumer must be callable")
+    if consumer not in _consumers:
+        _consumers.append(consumer)
+
+
+def unsubscribe(consumer: Consumer) -> None:
+    if consumer in _consumers:
+        _consumers.remove(consumer)
+
+
+def _deliver(record: dict[str, Any]) -> None:
+    ref = record["attemptRef"]
+    if ref in _delivered:
+        return
+    _delivered[ref] = None
+    while len(_delivered) > _DELIVERED_MEMORY:
+        _delivered.popitem(last=False)
+    for consumer in list(_consumers):
+        try:
+            consumer(record)
+        except Exception:
+            logger.warning(
+                "eml.outcome.consumer_failed", extra={"mechanicId": record["mechanicId"]}
+            )
+
+
+def _report(build: Callable[[], dict[str, Any] | None]) -> None:
+    if not enabled():
+        return
+    try:
+        record = build()
+        if record is not None:
+            transaction.on_commit(lambda: _deliver(record))
+    except Exception:
+        logger.warning("eml.outcome.build_failed")
+
+
+def _support(level: object) -> int:
+    value = int(level or 0)
+    if value != level and level is not None:
+        raise ValueError("supportLevel must be a whole number")
+    return min(max(value, 0), MAX_SUPPORT_LEVEL)
+
+
+def _codes(codes: Iterable[object]) -> list[str]:
+    """The configured codes that are curriculum codes, once each, in order."""
+    return list(dict.fromkeys(c for c in codes if isinstance(c, str) and _SKILL_CODE.match(c)))
+
+
+def puzzle_attempt_record(attempt: Any, kind: str, skill: str | None) -> dict[str, Any]:
+    """The record of one graded `PuzzleAttempt`: the code is the one its evidence recorded."""
+    mechanic_id = f"{FAMILY_PUZZLE}:{kind}"
+    return outcome_record(
+        MechanicOutcome(mechanic_id, CORRECT if attempt.correct else INCORRECT),
+        mechanic_version=_REGISTRY._entries[mechanic_id][0].mechanic_version,
+        skill_codes=_codes([skill]),
+        support_level=_support(attempt.hints_used),
+        attempt_ref=f"{ATTEMPT_PREFIX_PUZZLE}-{attempt.pk}",
+        occurred_at=attempt.submitted_at,
+    )
+
+
+def chest_attempt_record(attempt: Any) -> dict[str, Any]:
+    """The record of one graded `ChallengeAttempt`, practice (REPLAY) chests included, matching
+    the evidence they already record."""
+    challenge = attempt.challenge()
+    mechanic_id = f"{FAMILY_CHALLENGE}:{challenge.operation}"
+    return outcome_record(
+        MechanicOutcome(mechanic_id, str(attempt.correctness).lower()),
+        mechanic_version=_REGISTRY._entries[mechanic_id][0].mechanic_version,
+        skill_codes=_codes([challenge.skill_id]),
+        support_level=_support(attempt.hint_level),
+        attempt_ref=f"{ATTEMPT_PREFIX_CHEST}-{attempt.pk}",
+        occurred_at=attempt.answered_at,
+    )
+
+
+def _step_evidence_codes(step: dict, outcome: str) -> list[str]:
+    """The codes `record_step_evidence` writes for this answer: the step's objectives that are
+    catalog `LearningObjective` codes, none for a not_applicable answer."""
+    from apps.catalog.models import LearningObjective
+
+    codes = _codes(step.get("objectiveIds") or [])
+    if outcome == NOT_APPLICABLE or not codes:
+        return []
+    known = set(LearningObjective.objects.filter(code__in=codes).values_list("code", flat=True))
+    return [code for code in codes if code in known]
+
+
+def step_action_record(action: Any, step: dict, support_level: object) -> dict[str, Any] | None:
+    """The record of one graded adventure step answer (`AdventureAction`), or None for a step
+    kind the library does not register (a narrative or world-change step). `support_level` is
+    the grader's own value, the one the evidence got."""
+    kind = (step.get("presentation") or {}).get("kind")
+    mechanic_id = f"{FAMILY_STEP}:{kind}"
+    if mechanic_id not in _REGISTRY._entries:
+        return None
+    return outcome_record(
+        MechanicOutcome(mechanic_id, str(action.correctness).lower()),
+        mechanic_version=_REGISTRY._entries[mechanic_id][0].mechanic_version,
+        skill_codes=_step_evidence_codes(step, str(action.correctness).lower()),
+        support_level=_support(support_level),
+        attempt_ref=f"{ATTEMPT_PREFIX_STEP}-{action.pk}",
+        occurred_at=action.created_at,
+    )
+
+
+def report_puzzle_attempt(attempt: Any, kind: str, skill: str | None) -> None:
+    """Slot in `play.solve_puzzle`, after `record_puzzle_evidence`."""
+    _report(lambda: puzzle_attempt_record(attempt, kind, skill))
+
+
+def report_chest_attempt(attempt: Any) -> None:
+    """Slot in `play.submit_chest_answer`, after `record_attempt_evidence`."""
+    _report(lambda: chest_attempt_record(attempt))
+
+
+def report_step_action(action: Any, step: dict, support_level: object) -> None:
+    """Slot in `services.submit_answer`, after `record_step_evidence`."""
+    _report(lambda: step_action_record(action, step, support_level))
