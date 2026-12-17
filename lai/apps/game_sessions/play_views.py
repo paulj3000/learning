@@ -43,6 +43,7 @@ from .serializers import (
     PuzzleSubmissionRequest,
     QuestEntrySerializer,
     SessionSerializer,
+    SpawnSerializer,
     TalkSerializer,
 )
 
@@ -78,12 +79,26 @@ def _status(created: bool) -> int:
     return 201 if created else 200
 
 
-def region_session_body(session) -> dict:
+def region_session_body(session, child=None) -> dict:
     """The session body. With `LAI_WSE_ENABLED` on, a region session also carries its saved
-    checkpoint (`checkpointId`, G2); off, the body is exactly as before."""
+    checkpoint (`checkpointId`, G2) and, while open, the visit's choices (`actions`, N8): Continue
+    and Go Back always, Start Over only when a new visit may open now (G19 = NO, N7). Off, the
+    body is exactly as before."""
     data = dict(SessionSerializer(session).data)
     if services.wse_enabled():
         data["checkpointId"] = session.checkpoint_id or None
+        if session.kind == SessionKind.REGION and session.is_open and child is not None:
+            region = (
+                WorldRegion.objects.select_related("location")
+                .filter(region_id=session.region_id)
+                .first()
+            )
+            may_restart = region is not None and services.may_start_new_region_session(
+                child, region
+            )
+            data["actions"] = (
+                ["CONTINUE", "START_OVER", "GO_BACK"] if may_restart else ["CONTINUE", "GO_BACK"]
+            )
     return data
 
 
@@ -102,7 +117,15 @@ class RegionView(GameRuntimeAccessMixin, ChildScopedAPIView):
         except play_state.RegionNotFound as error:
             raise api_error(error) from None
         state = play_state.region_bootstrap(self.child, region)
-        return Response(BootstrapSerializer().to_representation(state))
+        data = BootstrapSerializer().to_representation(state)
+        if services.wse_enabled():
+            # G2 (ADR-087): every authored checkpoint of the Area, so the client can trigger and
+            # resume at each one. Off, only the default `spawn` is sent, as before.
+            data["checkpoints"] = SpawnSerializer(region.spawn_points.all(), many=True).data
+            # The open visit, as the session route answers it (its checkpoint and choices).
+            if state["session"] is not None:
+                data["session"] = region_session_body(state["session"], self.child)
+        return Response(data)
 
 
 class RegionSessionView(GameRuntimeAccessMixin, ChildScopedAPIView):
@@ -115,7 +138,7 @@ class RegionSessionView(GameRuntimeAccessMixin, ChildScopedAPIView):
             session, created = services.start_or_resume_region_session(self.child, region)
         except (play_state.RegionNotFound, services.PlayError) as error:
             raise api_error(error) from None
-        return Response(region_session_body(session), status=_status(created))
+        return Response(region_session_body(session, self.child), status=_status(created))
 
 
 class SessionView(GameRuntimeAccessMixin, ChildScopedAPIView):
@@ -167,7 +190,7 @@ class SessionActionView(GameRuntimeAccessMixin, ChildScopedAPIView):
                 )
             except services.PlayError as error:
                 raise api_error(error) from None
-            return Response(region_session_body(session))
+            return Response(region_session_body(session, self.child))
         body = RegionStartOverRequest(data=request.data)
         body.is_valid(raise_exception=True)
         try:
@@ -187,7 +210,7 @@ class SessionActionView(GameRuntimeAccessMixin, ChildScopedAPIView):
             raise api_error(error) from None
         return Response(
             {
-                "session": region_session_body(outcome.session),
+                "session": region_session_body(outcome.session, self.child),
                 "created": outcome.created,
                 "replayed": not outcome.created,
                 "abandonedSessionId": outcome.abandoned_session_id,

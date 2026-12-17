@@ -82,6 +82,8 @@ CHILD_SESSION_ROUTES: dict[str, frozenset[str]] = {
     f"{_CHILD}adventures/<slug:slug>/entry/play-again/": _PLAY,
     f"{_CHILD}adventures/<slug:slug>/entry/checkpoint/": _PLAY,
     f"{_CHILD}destinations/": _READ,  # the Navigation Engine's places this child may reach
+    # WSE (ADR-087): where a scene resumes for this child (read only; FALLBACK with the flag off)
+    f"{_CHILD}scenes/<slug:scene>/checkpoint/": _READ,
     # LAI-AI-02's adventure director: an AI turn, like the companion and tutor turns below, and
     # bound by the same per-child AI settings and limits.
     f"{_CHILD}adventure/director/": _PLAY,

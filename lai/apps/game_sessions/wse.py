@@ -48,7 +48,6 @@ from apps.progression.services import world_change_keys
 
 from . import lifecycle
 from .destination_access import child_destinations
-from .lifecycle_views import may_start_new
 from .models import OPEN_STATUSES, AdventureSession, SessionKind
 
 CONTRACT = "wse.v0"
@@ -204,7 +203,9 @@ def adventure_state(child, adventure: Adventure) -> dict:
     (`may_start_new`, not a copy), plus the port's `contract`, `source` and version. Its actions
     offer Start, Start Over and Play Again only when `mayStartNew` is true (G19 = NO, #537).
     """
-    entry = lifecycle.entry_state(child, adventure, may_start_new=may_start_new(child, adventure))
+    entry = lifecycle.entry_state(
+        child, adventure, may_start_new=lifecycle.may_start_new(child, adventure)
+    )
     return {
         "contract": CONTRACT,
         "source": _source(),

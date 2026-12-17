@@ -127,6 +127,17 @@ def _require_published_region(region: WorldRegion) -> None:
         raise ContentUnavailable
 
 
+def may_visit_region(child, region: WorldRegion) -> bool:
+    """The rules every region visit meets, new or resumed: an active child, the Area's age band,
+    and a published Area in an active Place (`_require_published_region`)."""
+    return (
+        child.active
+        and region.supports_band(child.age_band)
+        and region.status == ContentStatus.PUBLISHED
+        and region.location.active
+    )
+
+
 def has_open_region_session(child, region: WorldRegion) -> bool:
     """Whether the child already has an open (ACTIVE or PAUSED) session in `region`."""
     return AdventureSession.objects.filter(
@@ -143,9 +154,8 @@ def start_or_resume_region_session(child, region: WorldRegion) -> tuple[Adventur
     At most one open session per child and region (a partial unique constraint), so two
     concurrent starts end with one session. A paused session is resumed.
     """
-    if not child.active or not region.supports_band(child.age_band):
+    if not may_visit_region(child, region):
         raise ContentUnavailable
-    _require_published_region(region)
     lookup = {"child": child, "kind": SessionKind.REGION, "region_id": region.region_id}
     with transaction.atomic():
         session = (
@@ -733,12 +743,9 @@ def save_region_checkpoint(child, session_id, checkpoint_id: str) -> AdventureSe
 
 
 def may_start_new_region_session(child, region: WorldRegion) -> bool:
-    """The rules a NEW region session must meet (`start_or_resume_region_session`)."""
-    if not child.active or not region.supports_band(child.age_band):
-        return False
-    if region.status != ContentStatus.PUBLISHED or not region.location.active:
-        return False
-    return discovery.region_entry_open(child, region)
+    """The rules a NEW region session must meet: every visit's (`may_visit_region`) plus the
+    map's (`region_entry_open`), exactly as `start_or_resume_region_session` applies them."""
+    return may_visit_region(child, region) and discovery.region_entry_open(child, region)
 
 
 @dataclass(frozen=True)

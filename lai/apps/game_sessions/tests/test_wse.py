@@ -508,3 +508,74 @@ def test_g19_the_port_offers_no_start_over_when_a_new_attempt_may_not_open(a):
     child.refresh_from_db()
     state = wse.adventure_state(child, adventure)
     assert state["mayStartNew"] is False and state["actions"] == ["CONTINUE", "GO_BACK"]
+
+
+# --- the service writes refuse on their own with the flag off (not only behind the view) -------
+
+
+@off
+def test_flag_off_the_play_orchestrator_refuses_both_wse_writes(cove):
+    from apps.game_sessions import play
+
+    child = cove.families.a1
+    session, _ = play.start_or_resume_region_session(child, cove.region)
+    before = sessions(child)
+    with pytest.raises(play.WseDisabled):
+        play.save_region_checkpoint(child, session.pk, LOOKOUT)
+    with pytest.raises(play.WseDisabled):
+        play.start_over_region_session(
+            child, cove.region, session_id=session.pk, request_id=uuid.uuid4()
+        )
+    assert sessions(child) == before
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_one_rule_decides_a_new_visit_and_a_start_over(cove, enabled):
+    """`may_start_new_region_session` is `start_or_resume`'s own rule for a NEW visit."""
+    from apps.game_sessions import play
+
+    child = cove.families.a1
+    assert play.may_start_new_region_session(child, cove.region) is True
+    location = cove.region.location
+    location.source = {**(location.source or {}), "unlockRequirement": {"changeKey": LOCK_KEY}}
+    location.save(update_fields=["source"])
+    cove.region.refresh_from_db()
+    assert play.may_start_new_region_session(child, cove.region) is False
+    with pytest.raises(play.ContentUnavailable), override_settings(LAI_WSE_ENABLED=enabled):
+        play.start_or_resume_region_session(child, cove.region)
+
+
+# --- what the client needs: every authored checkpoint, and the visit's choices ---------------
+
+
+def region_body(client, child):
+    response = client.get(f"{base(child)}regions/{REGION}/")
+    assert response.status_code == 200
+    return response.json()
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_the_bootstrap_lists_every_authored_checkpoint_only_with_the_engine(a, enabled):
+    client, child = a
+    opened(client, child)
+    with override_settings(LAI_WSE_ENABLED=enabled):
+        body = region_body(client, child)
+    if enabled:
+        assert {c["checkpointId"] for c in body["checkpoints"]} == {"cove-landing", "cove-lookout"}
+        assert body["session"]["actions"] == ["CONTINUE", "START_OVER", "GO_BACK"]
+        assert body["session"]["checkpointId"] is None
+    else:
+        assert "checkpoints" not in body
+        assert "actions" not in body["session"] and "checkpointId" not in body["session"]
+
+
+@on
+def test_g19_a_visit_offers_no_start_over_when_a_new_visit_may_not_open(a):
+    client, child = a
+    opened(client, child)
+    location = WorldRegion.objects.get(region_id=REGION).location
+    location.source = {**(location.source or {}), "unlockRequirement": {"changeKey": LOCK_KEY}}
+    location.save(update_fields=["source"])
+    resumed = visit(client, child)
+    assert resumed.status_code == 200
+    assert resumed.json()["actions"] == ["CONTINUE", "GO_BACK"]
