@@ -447,17 +447,20 @@ def with_wse(monkeypatch):
 
 
 class TestWsePorts:
-    def test_without_wse_the_entry_gate_answers_and_there_is_no_navigation(
-        self, families, monkeypatch
-    ):
-        real = ports._optional_module
-        monkeypatch.setattr(
-            ports,
-            "_optional_module",
-            lambda path: None if path == "apps.game_sessions.wse" else real(path),
-        )
-        assert isinstance(ports.default_world_state(), ports.EntryGateWorldState)
-        assert ports.default_navigation(families.a1) is None
+    def test_the_defaults_are_the_published_modules(self, families, settings):
+        """W-2 and W-3: DAD imports only the engines' published modules."""
+        from apps.education import ale
+        from apps.game_sessions import wse
+        from apps.regions import mechanics
+
+        assert ports.default_world_state() is wse
+        assert ports.default_learning_engine() is ale
+        settings.LAI_EML_ENABLED = True
+        assert ports.default_registry() is mechanics
+        settings.LAI_EML_ENABLED = False
+        assert ports.default_registry() is None
+        assert isinstance(ports.default_navigation(families.a1), ports.WseNavigation)
+        assert ports.default_navigation(None) is None
 
     def test_wse_navigation_reads_the_unlocks(self):
         nav = ports.WseNavigation(wse_view(places=["harbor"], regions=["cove"]))

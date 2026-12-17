@@ -4,8 +4,9 @@ The deterministic path (`select.select_next`) ranks the adventures (the director
 N3 included) and keeps only those the entry gate's START rule lets the child start. This module
 may let a model pick one of the first `MAX_OPTIONS` of them, and nothing else:
 
-1. **When.** `LAI_DAD_ENABLED` and `LAI_DAD_AI_SELECTION_ENABLED` are on, the parent left adaptive
-   play on (`learning_profile.adaptive_enabled`, N3), and there is more than one option.
+1. **When.** `LAI_DAD_ENABLED` and `LAI_DAD_AI_SELECTION_ENABLED` are on, ALE reports that the
+   parent left adaptive play on (`ale.v0` `learner_state()["adaptiveEnabled"] is True`, N3; `None`,
+   when ALE is off or cannot say, counts as not on), and there is more than one option.
    Otherwise no call is made and the deterministic first option stands.
 2. **How.** One `TurnSpec` through the one shared pipeline (`run_turn`), the D3 pattern of
    `apps.ai.services.director_pacing`: the parent's AI switch, provider and kill switches, usage
@@ -24,7 +25,7 @@ scores or awards anything.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 
@@ -32,7 +33,6 @@ from apps.ai.contracts import DISPOSITIONS, Invalid, Valid
 from apps.ai.models import ContextSource, RouteName
 from apps.ai.prompts import ADVENTURE_SELECTION_PERSONA
 from apps.ai.services.pipeline import TurnSpec, run_turn
-from apps.education import learning_profile
 
 from .flags import ai_selection_enabled
 
@@ -130,13 +130,26 @@ def build_spec(child, options: Sequence[Option]) -> TurnSpec:
     )
 
 
-def choose(child, options: Sequence[Option]) -> Choice:
-    """The adventure among `options` (eligible, best first; at least one)."""
+def adaptive_from(learning) -> Callable[[object], bool]:
+    """Whether ALE says adaptive play is on for a child; False without ALE or a clear True."""
+
+    def adaptive(child) -> bool:
+        if learning is None:
+            return False
+        state = learning.learner_state(child)
+        return isinstance(state, Mapping) and state.get("adaptiveEnabled") is True
+
+    return adaptive
+
+
+def choose(child, options: Sequence[Option], *, adaptive: Callable[[object], bool]) -> Choice:
+    """The adventure among `options` (eligible, best first; at least one). `adaptive` is asked
+    only when a model call could otherwise run, so a deterministic choice reads nothing more."""
     options = tuple(options)[:MAX_OPTIONS]
     default = options[0].slug
     if len(options) < 2 or not ai_selection_enabled():
         return Choice("DETERMINISTIC", default)
-    if not learning_profile.adaptive_enabled(child):
+    if not adaptive(child):
         return Choice("DETERMINISTIC", default)
     result = run_turn(child, build_spec(child, options))
     picked = result.turn.get("adventureSlug")

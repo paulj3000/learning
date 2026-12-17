@@ -15,10 +15,15 @@ from apps.ai.prompts import ADVENTURE_SELECTION_PERSONA, PERSONAS
 from apps.ai.providers.base import InvalidModelResponse, ProviderError, ProviderTimeout
 from apps.ai.providers.fake import GUARDRAIL_BLOCK
 from apps.ai.services import usage
-from apps.ai.tests.conftest import _fresh_rate_limit_counters, fake_model  # noqa: F401
+from apps.ai.tests import conftest as ai_conftest
 from apps.education.models import LearningPreferences
-from apps.education.tests.test_director import NOW, catalog, progress  # noqa: F401
+from apps.education.tests import test_director
 from apps.quests.dad import ai, select_next
+
+_fresh_rate_limit_counters = ai_conftest._fresh_rate_limit_counters
+fake_model = ai_conftest.fake_model
+NOW, progress = test_director.NOW, test_director.progress
+catalog = test_director.catalog  # fixtures and helpers shared with their home modules
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
@@ -38,14 +43,15 @@ def pick(slug, disposition="ALLOW"):
 
 
 @pytest.fixture
-def ai_on(settings, catalog, families):  # noqa: F811
+def ai_on(settings, catalog, families):
     settings.LAI_DAD_ENABLED = True
     settings.LAI_DAD_AI_SELECTION_ENABLED = True
+    settings.LAI_ALE_ENABLED = True  # W-3: adaptive play is read from ALE's answer
     progress(families.a1, "counting-sets", exposure=3, independent=3, streak=3)
 
 
 def select(child, startable=None):
-    return select_next(child, learning=None, registry=None, world=World(startable), now=NOW)
+    return select_next(child, registry=None, world=World(startable), now=NOW)
 
 
 def assert_deterministic(selection, slug="add-shells"):
@@ -109,7 +115,7 @@ class TestValidateSelection:
 
 
 class TestTheModelChoice:
-    def test_an_eligible_pick_is_used(self, families, ai_on, fake_model):  # noqa: F811
+    def test_an_eligible_pick_is_used(self, families, ai_on, fake_model):
         fake = fake_model(pick("count-crates"))
         selection = select(families.a1)
         assert (selection.source, selection.adventure_slug) == ("AI", "count-crates")
@@ -122,7 +128,7 @@ class TestTheModelChoice:
         )
         assert len(fake.requests) == 1
 
-    def test_the_model_sees_only_closed_values(self, families, ai_on, fake_model):  # noqa: F811
+    def test_the_model_sees_only_closed_values(self, families, ai_on, fake_model):
         fake = fake_model(pick("measure-masts"))
         select(families.a1)
         sent = json.dumps([part.text for part in fake.requests[0].content])
@@ -132,7 +138,7 @@ class TestTheModelChoice:
         for private in (str(families.a1.pk), families.a1.nickname):
             assert private not in sent
 
-    def test_the_default_fake_model_works(self, families, ai_on, fake_model):  # noqa: F811
+    def test_the_default_fake_model_works(self, families, ai_on, fake_model):
         fake_model()
         selection = select(families.a1)
         assert (selection.source, selection.adventure_slug) == ("AI", "add-shells")
@@ -142,7 +148,7 @@ class TestTheModelChoice:
         self,
         families,
         ai_on,
-        fake_model,  # noqa: F811
+        fake_model,
         slug,
     ):
         fake_model(pick(slug))
@@ -153,14 +159,14 @@ class TestTheModelChoice:
         self,
         families,
         ai_on,
-        fake_model,  # noqa: F811
+        fake_model,
     ):
         fake_model(pick("measure-masts"))
         selection = select(families.a1, startable={"add-shells", "count-crates"})
         assert_deterministic(selection)
         assert audit(families.a1).validation_status == "INVALID_CONTENT"
 
-    def test_one_option_makes_no_call(self, families, ai_on, fake_model):  # noqa: F811
+    def test_one_option_makes_no_call(self, families, ai_on, fake_model):
         fake = fake_model()
         assert_deterministic(select(families.a1, startable={"count-crates"}), "count-crates")
         assert fake.requests == []
@@ -172,18 +178,18 @@ class TestEveryFailureIsDeterministic:
         [ProviderTimeout(), ProviderError(), InvalidModelResponse(), RuntimeError()],
         ids=["timeout", "provider", "malformed", "unexpected"],
     )
-    def test_provider_failures(self, families, ai_on, fake_model, failure):  # noqa: F811
+    def test_provider_failures(self, families, ai_on, fake_model, failure):
         fake_model(failure)
         assert_deterministic(select(families.a1))
         assert audit(families.a1).fallback_used is True
 
-    def test_the_guardrail(self, families, ai_on, fake_model):  # noqa: F811
+    def test_the_guardrail(self, families, ai_on, fake_model):
         fake_model(GUARDRAIL_BLOCK)
         assert_deterministic(select(families.a1))
         assert SafetyEvent.objects.exists()
 
     @pytest.mark.parametrize("disposition", ["REDIRECT", "STOP"])
-    def test_a_redirect_or_stop(self, families, ai_on, fake_model, disposition):  # noqa: F811
+    def test_a_redirect_or_stop(self, families, ai_on, fake_model, disposition):
         fake_model(pick("count-crates", disposition))
         assert_deterministic(select(families.a1))
         assert SafetyEvent.objects.get().category == "adventure-director-selection"
@@ -198,36 +204,46 @@ class TestEveryFailureIsDeterministic:
         with pytest.MonkeyPatch.context() as mp:
             mp.setattr(ai, "ai_selection_enabled", lambda: True)
             mp.setattr(ai, "run_turn", lambda child, spec: TurnResult(turn, "AI"))
-            assert ai.choose(families.a1, options) == ai.Choice("DETERMINISTIC", "a")
+            assert ai.choose(families.a1, options, adaptive=lambda child: True) == ai.Choice(
+                "DETERMINISTIC", "a"
+            )
 
-    def test_the_parents_ai_switch_off(self, families, ai_on, fake_model):  # noqa: F811
+    def test_the_parents_ai_switch_off(self, families, ai_on, fake_model):
         fake = fake_model()
         families.a1.ai_enabled = False
         families.a1.save()
         assert_deterministic(select(families.a1))
         assert fake.requests == [] and not AIInteractionAudit.objects.exists()
 
-    def test_adaptive_play_off_makes_no_call(self, families, ai_on, fake_model):  # noqa: F811
+    def test_adaptive_play_off_makes_no_call(self, families, ai_on, fake_model):
         fake = fake_model()
         LearningPreferences.objects.create(child=families.a1, adaptive_enabled=False)
         assert_deterministic(select(families.a1))
         assert fake.requests == [] and not AIInteractionAudit.objects.exists()
 
-    def test_the_disabled_provider(self, families, ai_on, fake_model, settings):  # noqa: F811
+    def test_the_disabled_provider(self, families, ai_on, fake_model, settings):
         fake = fake_model()
         settings.LAI_AI_PROVIDER = "disabled"
         assert_deterministic(select(families.a1))
         assert fake.requests == []
 
-    def test_the_kill_switch(self, families, ai_on, fake_model):  # noqa: F811
+    def test_the_kill_switch(self, families, ai_on, fake_model):
         AIServiceControl.objects.create(pk=1, model_calls_enabled=False)
         usage.clear_control_cache()
         fake = fake_model()
         assert_deterministic(select(families.a1))
         assert fake.requests == []
 
+    def test_ale_off_means_adaptive_unknown_and_no_call(
+        self, families, ai_on, fake_model, settings
+    ):
+        fake = fake_model()
+        settings.LAI_ALE_ENABLED = False
+        assert_deterministic(select(families.a1))
+        assert fake.requests == [] and not AIInteractionAudit.objects.exists()
+
     @pytest.mark.parametrize("flag", ["LAI_DAD_AI_SELECTION_ENABLED", "LAI_DAD_ENABLED"])
-    def test_either_flag_off_makes_no_call(self, families, ai_on, fake_model, settings, flag):  # noqa: F811
+    def test_either_flag_off_makes_no_call(self, families, ai_on, fake_model, settings, flag):
         fake = fake_model()
         setattr(settings, flag, False)
         selection = select(families.a1)
