@@ -13,7 +13,11 @@ from apps.regions.mechanics_testing import FakeRegistry
 VECTORS = json.loads(
     (Path(__file__).resolve().parents[4] / "tests" / "contracts" / "eml-v0.json").read_text()
 )
-ERRORS = {"InvalidAnswer": mechanics.InvalidAnswer, "UnknownMechanic": mechanics.UnknownMechanic}
+ERRORS = {
+    "InvalidAnswer": mechanics.InvalidAnswer,
+    "UnknownMechanic": mechanics.UnknownMechanic,
+    "MechanicsDisabled": mechanics.MechanicsDisabled,
+}
 
 
 class _Real:
@@ -22,6 +26,8 @@ class _Real:
     registry = staticmethod(mechanics.registry)
     definition = staticmethod(mechanics.definition)
     check_answer = staticmethod(mechanics.check_answer)
+    config_problems = staticmethod(mechanics.config_problems)
+    submission_problems = staticmethod(mechanics.submission_problems)
 
 
 @pytest.fixture(params=["real", "fake"])
@@ -123,3 +129,28 @@ def test_a_scripted_fake_never_changes_the_real_registry(settings):
     wrong = {"kind": "number-input", "value": 5}
     assert fake.check_answer("step:number-input", count, wrong).outcome == "correct"
     assert mechanics.check_answer("step:number-input", count, wrong).outcome == "incorrect"
+
+
+@pytest.mark.parametrize("case", VECTORS["lookup"]["cases"], ids=lambda c: c["name"])
+def test_refused_reads_are_lookup_errors(port, settings, case):
+    if not case["flag"]:
+        if isinstance(port, FakeRegistry):
+            pytest.skip("FakeRegistry has no flag")
+        settings.LAI_EML_ENABLED = False
+    call = getattr(port, case["call"])
+    args = (case["mechanicId"],) if "mechanicId" in case else ()
+    with pytest.raises(ERRORS[case["error"]]) as raised:
+        call(*args)
+    assert isinstance(raised.value, LookupError) is case["lookupError"]
+
+
+@pytest.mark.parametrize("case", VECTORS["configCheck"], ids=lambda c: c["name"])
+def test_config_check_vectors(port, case):
+    problems = port.config_problems(case["mechanicId"], case["config"], case.get("band"))
+    assert problems == case["problems"]
+
+
+@pytest.mark.parametrize("case", VECTORS["submissionSchema"], ids=lambda c: str(c["submission"]))
+def test_submission_schema_vectors(port, case):
+    problems = port.submission_problems(case["mechanicId"], case["submission"])
+    assert (problems == []) is case["fits"]

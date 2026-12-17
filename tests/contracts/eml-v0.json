@@ -1249,5 +1249,111 @@
       }
     ],
     "forbiddenKeys": ["childId", "child", "answer", "submission", "config", "text", "name"]
-  }
+  },
+  "lookup": {
+    "note": "Every refusal of a read is a LookupError, so a caller treats it as 'not registered'. disabled applies to the real registry only (FakeRegistry has no flag).",
+    "cases": [
+      {
+        "name": "unknown id",
+        "flag": true,
+        "call": "definition",
+        "mechanicId": "puzzle:BALANCE_SCALE",
+        "error": "UnknownMechanic",
+        "lookupError": true
+      },
+      {
+        "name": "flag off, definition",
+        "flag": false,
+        "call": "definition",
+        "mechanicId": "puzzle:CHOOSE_ANSWER",
+        "error": "MechanicsDisabled",
+        "lookupError": true
+      },
+      {
+        "name": "flag off, registry",
+        "flag": false,
+        "call": "registry",
+        "error": "MechanicsDisabled",
+        "lookupError": true
+      }
+    ]
+  },
+  "configCheck": [
+    {
+      "name": "exact chest addition",
+      "mechanicId": "challenge:ADD",
+      "config": {
+        "skillId": "addition-within-ten",
+        "operation": "ADD",
+        "operands": [2, 3],
+        "answer": 5,
+        "responseMode": "CHOICE",
+        "choices": [4, 5, 6]
+      },
+      "problems": []
+    },
+    {
+      "name": "chest answer that does not match",
+      "mechanicId": "challenge:ADD",
+      "config": {
+        "skillId": "addition-within-ten",
+        "operation": "ADD",
+        "operands": [2, 3],
+        "answer": 6,
+        "responseMode": "NUMBER_INPUT",
+        "choices": []
+      },
+      "problems": ["$.answer: does not match the operands"]
+    },
+    {
+      "name": "band the mechanic does not serve",
+      "mechanicId": "challenge:COUNT",
+      "band": "EXPLORER",
+      "config": {},
+      "problems": ["challenge:COUNT does not serve the EXPLORER age band"]
+    }
+  ],
+  "submissionSchema": [
+    {
+      "mechanicId": "step:number-input",
+      "submission": {
+        "kind": "number-input",
+        "value": 3
+      },
+      "fits": true
+    },
+    {
+      "mechanicId": "step:number-input",
+      "submission": {
+        "kind": "number-input",
+        "value": "3"
+      },
+      "fits": false
+    },
+    {
+      "mechanicId": "challenge:MULTIPLY",
+      "submission": 12,
+      "fits": true
+    },
+    {
+      "mechanicId": "challenge:MULTIPLY",
+      "submission": true,
+      "fits": false
+    },
+    {
+      "mechanicId": "puzzle:ORDER_SEQUENCE",
+      "submission": {
+        "variantId": "v1",
+        "order": ["a", "b"]
+      },
+      "fits": true
+    },
+    {
+      "mechanicId": "puzzle:ORDER_SEQUENCE",
+      "submission": {
+        "variantId": "v1"
+      },
+      "fits": false
+    }
+  ]
 }

@@ -50,7 +50,7 @@ from apps.quests.services import (
     grant_quest_completion_rewards,
     refresh_active_quests,
 )
-from apps.regions import puzzles
+from apps.regions import mechanics, puzzles
 from apps.regions.models import (
     AreaPuzzle,
     ChestPresentation,
@@ -440,6 +440,7 @@ def submit_chest_answer(
         attempt.answered_at = now()
         attempt.save()
         record_attempt_evidence(attempt)
+        mechanics.report_chest_attempt(attempt)
         session.last_activity_at = attempt.answered_at
         session.save(update_fields=["last_activity_at"])
 
@@ -944,11 +945,9 @@ def solve_puzzle(
             submitted_at=at,
         )
         # FPV-D10: the learning evidence for this attempt, right or wrong (parent by-skill view).
-        record_puzzle_evidence(
-            attempt,
-            puzzles.skill_for(puzzle.kind, params, submission),
-            failed_before=failed_before,
-        )
+        skill = puzzles.skill_for(puzzle.kind, params, submission)
+        record_puzzle_evidence(attempt, skill, failed_before=failed_before)
+        mechanics.report_puzzle_attempt(attempt, puzzle.kind, skill)
         session.last_activity_at = at
         session.save(update_fields=["last_activity_at"])
         if not correct:

@@ -129,20 +129,56 @@ new mechanic. The library adds none.
 |---|---|
 | `registry()` | Every `MechanicDefinition`, sorted by id |
 | `definition(mechanic_id)` | One definition, or `UnknownMechanic` |
-| `register(definition, grader)` | The registration interface (below) |
+| `register(definition, grader, config_check=None)` | The registration interface (below) |
 | `check_answer(mechanic_id, config, submission)` | `MechanicOutcome(mechanic_id, outcome)` |
+| `config_problems(mechanic_id, config, band=None)` | Why an authored config cannot be served; `[]` when valid |
+| `submission_problems(mechanic_id, submission)` | Why a submission does not fit `submissionSchema`; `[]` when it fits |
+| `audit()` | Every registered definition re-checked, the jumping standard included; `[]` when sound |
+| `subscribe(consumer)` | Adds an in-process consumer of outcome records (below) |
 | `outcome_record(outcome, …)` | The `lai.mechanic-outcome` v0 server record (below) |
 
 **Rules:**
-- **Flag:** `registry`, `definition` and `check_answer` raise `MechanicsDisabled` while the flag
-  is off. Registration does not, because it happens at import time.
+- **Flag:** every read raises `MechanicsDisabled` while the flag is off. Registration does not,
+  because it happens at import time; nothing registers at runtime yet, and a runtime caller would
+  first gate it on the flag.
+- **Refused reads are `LookupError`s:** `MechanicsDisabled` and `UnknownMechanic` both are, so a
+  caller (DAD's plan validator) reads either as "not registered" and refuses the mechanic.
 - **Checking answers:** `check_answer` grades on the server with the existing grader. `outcome` is
   one of `correct`, `incorrect`, `partial` or `not_applicable`, and only the outcomes the
   definition declares. A malformed answer or config raises `InvalidAnswer`: it is refused, never
-  graded as wrong.
+  graded as wrong. For a step, that includes the engine's own `EngineError`, and the `KeyError`
+  or `TypeError` it raises on a step record missing its answer fields: `step_grader` turns all
+  three into `InvalidAnswer`, so a broken config never reaches the caller as a crash.
 - **What leaves the registry:** an outcome carries no answer, config or child data. A definition is
   JSON-safe through `as_dict()`. It never holds a grader or an answer; it names the config paths
   that do (`configSchema.secretFields`), so a client view can withhold them.
+
+## Standard configuration, inputs and outputs
+
+Every definition's `configSchema` has the same keys:
+
+| Key | Meaning |
+|---|---|
+| `configSchemaVersion` | The config shape's version (puzzles: the ADR-082 `configSchemaVersion`) |
+| `config` | What a config is: a puzzle band's parameters, an adventure step record, or a served chest challenge |
+| `configCheck` | Which existing validator decides |
+| `submissionSchema` | The submission's shape, in the `apps.core.content_schema` subset |
+| `secretFields` | Config paths a client view must withhold |
+
+The checks reuse the existing validators; none is copied:
+- **Puzzle:** the kind's `PuzzleRules.band_problems`.
+- **Step:** the content schema's `$defs/adventureStep`, which the export and the Django Admin
+  revisions already use, plus the step's kind.
+- **Chest challenge:** the operation, the exact arithmetic (the Question Studio `compute`; COUNT's
+  answer is its one operand), and that a choice challenge offers its answer.
+
+The inputs and outputs:
+- **In:** a config and a submission.
+- **Out:** a `MechanicOutcome`, or `InvalidAnswer` for a refused submission, never a wrong grade.
+
+Grading stays on the server with the existing graders. Authoring stays in Django Admin and the
+existing revision model (ADR-047); the library adds no authoring surface. DAD reads only
+`registry()` and `definition()`; assembly validates configs (LAI-12, 2026-12-17).
 
 ## The standard definition (directive section 7)
 
@@ -196,6 +232,14 @@ supports jump-based challenges and non-jump alternatives:
 - Each jump route is `optional` and declares `nonJumpEquivalent: "PANEL"`. `PANEL` is the one
   required route, with equal credit. So a selector can always choose a non-jump route, and
   movement difficulty never blocks an objective.
+- **Enforced at registration** (`jump_standard_problems`, and `audit()` for the whole registry):
+  - a jump commit must be declared as an optional jump route;
+  - a jump route must be a shared-controller commit;
+  - a jump route must name a declared, approved non-jump alternative
+    (`APPROVED_NON_JUMP_ROUTES`, today `PANEL`);
+  - a puzzle's routes must be exactly the commits the engine offers for its kind, so a jump
+    route cannot be hidden.
+- Today the jump-based mechanics are `puzzle:CHOOSE_ANSWER` and `puzzle:ORDER_SEQUENCE`.
 
 ## Outcome record `lai.mechanic-outcome` v0
 
@@ -214,8 +258,36 @@ and does not need ADR-083.
 | `occurredAt` | UTC, whole seconds, ending in `Z` |
 
 There is no child id (the attempt is already child-scoped), no answer and no free text. The
-builder refuses anything else. No production code calls it yet: wiring it into the play
-orchestrator touches `game_sessions` and comes in a later slice, with LAI-10.
+builder refuses anything else.
+
+### Delivery from the play orchestrator
+
+One call per server grading path, in slots agreed with LAI-10 (owner of `game_sessions`):
+
+| Path | Slot | `attemptRef` |
+|---|---|---|
+| `play.solve_puzzle` | `report_puzzle_attempt`, after `record_puzzle_evidence` | `puzzle-<PuzzleAttempt id>` |
+| `play.submit_chest_answer` | `report_chest_attempt`, after `record_attempt_evidence` | `chest-<ChallengeAttempt id>` |
+| `services.submit_answer` | `report_step_action`, after `record_step_evidence` | `step-<AdventureAction id>` |
+
+- **Same as the evidence:** each record is built from the persisted row and carries what the
+  evidence got.
+  - The skill codes are the codes the evidence wrote:
+    - for a puzzle, the evidence row's own code and support level, read back from the row;
+    - for a chest, the challenge's skill;
+    - for a step, the objectives that are catalog codes (none for `not_applicable`).
+  - The support level is the grader's own value.
+  - Practice (REPLAY) chests emit a record, as they record evidence.
+- **Exactly once:** the replay paths (solved puzzle, answered chest, repeated `request_id`)
+  return before the slot. Delivery runs after commit, so a rolled-back attempt emits nothing, and
+  it drops an `attemptRef` it has already delivered. Consumers dedupe on `attemptRef`.
+- **Never in the way:** the flag is checked first. The build runs in a savepoint, so even a
+  failed database query in it rolls back only itself, never the answer (LAI-10 review R1). A build or consumer failure is logged as a
+  code (`eml.outcome.build_failed`, `eml.outcome.consumer_failed`), with no child id or answer,
+  and never reaches gameplay. With the flag off, responses and rows are unchanged (tested per
+  path).
+- **Consumers:** ALE subscribes itself (`subscribe`, in its `AppConfig.ready`) and reads the
+  record read-only. A step kind the library does not register (a narrative step) emits nothing.
 
 ## `FakeRegistry` (contract v0 section 6)
 
@@ -234,8 +306,6 @@ Two test-only extras:
   - the other directive mechanics (number recognition, shapes, colours, patterns, memory,
     letters, phonics, spelling, vocabulary, comprehension, spatial reasoning);
   Each needs a grader that exists, or an owner-approved new one.
-- **Not wired yet:**
-  - the outcome record into the play orchestrator;
-  - the `secretFields` enforcement in client views.
+- **Not wired yet:** the `secretFields` enforcement in client views.
 - **Earlier EML drafts:** #340 (EML-01), #337 (EML-07), #343 (EML-03) and #344 (EML-04) stay
   open. This registry supersedes none of them.
