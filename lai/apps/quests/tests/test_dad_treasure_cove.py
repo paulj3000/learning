@@ -31,55 +31,6 @@ def post(client, url, body=None):
     return client.post(url, json.dumps(body or {}), content_type="application/json")
 
 
-class PlayRegionState:
-    """Test-only stand-in for the proposed `wse.v0` `region_state` (LAI-10): the same values,
-    from the play orchestrator's own rules. DAD itself never imports `game_sessions.play`."""
-
-    def region_state(self, child, region_id):
-        from apps.catalog import authoring
-        from apps.core.content_status import ContentStatus
-        from apps.game_sessions import play
-        from apps.regions.models import AreaPuzzle, TreasureChest
-
-        chests = TreasureChest.objects.filter(region__region_id=region_id).select_related(
-            "region__location", "required_item"
-        )
-        puzzles = AreaPuzzle.objects.filter(
-            region__region_id=region_id, status=ContentStatus.PUBLISHED
-        ).select_related("region__location")
-        states = []
-        for p in puzzles:
-            body = authoring.body_for(None, p)
-            states.append(
-                {
-                    "puzzleId": p.puzzle_id,
-                    "solved": play.puzzle_is_solved(child, p, body),
-                    "locked": play.puzzle_is_locked(child, p, body),
-                }
-            )
-        return {
-            "contract": "wse.v0",
-            "regionId": region_id,
-            "chests": [
-                {
-                    "entityId": c.entity_id,
-                    "open": play.chest_is_open(child, c),
-                    "lockReason": play.chest_lock(child, c),
-                }
-                for c in chests
-            ],
-            "puzzles": states,
-        }
-
-
-@pytest.fixture(autouse=True)
-def region_state(monkeypatch):
-    """Until LAI-10's `region_state` lands in `wse.v0`, DAD's default reads this stand-in."""
-    from apps.quests.dad import ports
-
-    monkeypatch.setattr(ports, "default_region_state", lambda: PlayRegionState())
-
-
 @pytest.fixture
 def mode(settings, treasure):
     """mode("M1" | "M2" | "M3" | "M0"): the section 12 configurations, AI selection included."""
@@ -172,6 +123,12 @@ class TestSelection:
 
         chosen = select_challenge(treasure.families.a1, REGION_ID, world=Closed())
         assert chosen.reasons == ("AREA_NOT_OPEN",) and chosen.entity_id is None
+
+    def test_the_default_region_state_is_the_wse_module(self):
+        from apps.game_sessions import wse
+        from apps.quests.dad import ports
+
+        assert ports.default_region_state() is wse
 
     def test_without_wse_region_state_nothing_is_named_and_the_next_adventure_is(
         self, treasure, mode

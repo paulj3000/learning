@@ -134,7 +134,7 @@ class CatalogAssets:
 
 
 class RegionState(Protocol):
-    """`wse.v0` `region_state(child, region_id)` (proposed by LAI-10, agreed through LAI-14):
+    """`wse.v0` `region_state(child, region_id)` (LAI-10, #546; puzzles approved by LAI-14):
     `{"chests": [{entityId, open, lockReason}], "puzzles": [{puzzleId, solved, locked}], ...}`,
     built from the play orchestrator's own rules. Read only."""
 
