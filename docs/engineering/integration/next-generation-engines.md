@@ -32,9 +32,9 @@ has duplicates to consolidate rather than rebuild (§1).
 | EML | LAI-11 | `PuzzleRules` registry with 10 server-graded kinds and descriptors (ADR-082, EML-02) | Registry real; one of three graders | Three graders for one concept; no registration interface; no outcome record |
 | DAD | LAI-12 | Director v1 served (flag off); v2 pacing and v3 route variants built but not called; AI-07 plan validator | Contracts real; runtime mostly unwired | Plan validator gaps (unsolvable plans, keys, assets, difficulty, reachability) |
 
-The self-audits of LAI-09 (ALE), LAI-11 (EML) and LAI-12 (DAD) are merged into section 3. **LAI-10's
-WSE self-audit is pending** (its session was disconnected); section 3.2 is LAI-14's own reading and
-LAI-10 confirms or corrects it.
+The self-audits of all four owners are merged into section 3: LAI-09 (ALE), LAI-10 (WSE, corrections
+W1 to W7 from `docs/status/2026-12-16-nge-wse-world-state-engine.md` on #538), LAI-11 (EML) and
+LAI-12 (DAD).
 
 ## 2. Owner decisions that bind this work
 
@@ -87,14 +87,16 @@ question pick and adaptive variant selection. Section 10, decision N3.
 
 ### 3.2 WSE: World State and Checkpoint Engine (§6)
 
-LAI-14's reading; LAI-10's self-audit is pending.
+LAI-14's reading, corrected by LAI-10's self-audit (W1 to W7 below; #538, verified against the code
+by LAI-14).
 
 | Area | Existing implementation | Notes |
 |---|---|---|
 | Permanent world state | `progression/models.py` `WorldChange` :27, `WorldState` :59 (`last_checkpoint_id` :64), `StoryProgress` :71, `NpcRelationship` :86; `progression/services.py` `record_world_change`, `world_change_keys`; `protected_changes.py`, `client_changes.py` | Per child; S1 in the parent page |
 | Attempt lifecycle | `game_sessions/lifecycle.py`, `lifecycle_views.py`; `AdventureSession` lifecycle fields (migration `0011`) | LC1 to LC6; ADR-085; covers `SessionKind.ADVENTURE` only (`lifecycle.py:116-119`) |
-| Region sessions | `game_sessions/play.py` `start_or_resume_region_session`; `play_state.py` | GD8; no Continue, Restart or Go Back choice |
-| Checkpoints | Place: `WorldState.last_checkpoint_id` (`progression/views.py:155`). Attempt: `AdventureSession.checkpoint_id` (`lifecycle.py:344` `save_checkpoint`) | Two stores. CP1 to CP3; G1 to G3 in the parent page |
+| Region sessions | `game_sessions/play.py` `start_or_resume_region_session`; `play_state.py` | GD8. Continue exists in effect: an open visit resumes, and `sessions/{id}/{pause,resume,complete,abandon}/` exist (W2). Missing: Start Over and a checkpoint to continue from |
+| Checkpoints | Place: `WorldState.last_checkpoint_id` (`progression/views.py:155`). Attempt: `AdventureSession.checkpoint_id` (`lifecycle.py:344` `save_checkpoint`) | Three readers over two columns (W4): the place's `WorldState.last_checkpoint_id` (one row per child, so the last place saved, not one per place, W1), the attempt's `checkpoint_id`, and a region visit's `checkpoint_id` (the same column on a REGION session). Authored region checkpoints exist (`regions.SpawnPoint`; Treasure Cove has `cove-landing`, W3). CP1 to CP3; G1 to G3 in the parent page |
+| Open destinations | `game_sessions/destination_access.py` (NAV-ENGINE-02a) | The one server rule for what is open (W5); WSE `unlocks` reuses it |
 | Quests | `quests/models.py` `QuestProgress` :21 | Read by WSE consumers and DAD |
 | Client | `react/src/features/adventures/lifecycle/` (entry gate), `react/src/features/discovery/checkpoints.ts`; `game/src/navigation/arrival.ts`; `game/src/services/saveRestore.ts` (fake only) | LC3, LC4, NV8, S2 |
 | Never-erases guarantee | Tests from #505 and #507 (QA-STAB-01) | Start Over and Play Again never reset world changes or mastery |
@@ -104,10 +106,12 @@ Back. Completed: Restart (= Play Again) and Go Back. Go Back changes nothing. Bo
 permanent world changes, mastery and achievements (ADR-085). The child-facing labels are a copy
 decision (section 10, N8).
 
-**Missing.** One WSE read interface over both stores; lifecycle for region sessions; a place
-checkpoint for published regions (G2); versioned state schemas (none today: the entry contract is v1,
-but `WorldState` and `WorldChange` have no schema version); G19 (Start Over when `mayStartNew` is
-false). Regression scenarios from §6: Welcome Harbor bridge state, Firepeak progression (NV4,
+**Missing.** One WSE read interface over the three checkpoint readers; Start Over for region
+sessions; a place checkpoint for published regions (G2: needs **no migration**, because a visit
+stores its own authored checkpoint in `AdventureSession.checkpoint_id` from migration 0011, and
+writing `WorldState.last_checkpoint_id` instead would overwrite the island's place checkpoint, W3 and
+W6); versioned state schemas (none today: the entry contract is v1, but `WorldState` and
+`WorldChange` have no schema version). G19 is fixed separately (#537, merged as `5f871cec`, W7). Regression scenarios from §6: Welcome Harbor bridge state, Firepeak progression (NV4,
 `FIREPEAK_VOLCANO_AWAKENED`).
 
 ### 3.3 EML: Educational Mechanics Library (§7)
@@ -276,12 +280,15 @@ D-AI-2 selectors keep their behaviour; ALE wraps them.
 
 | Function | Returns |
 |---|---|
-| `world_state(child) -> WorldStateView` | `changeKeys` (set), `placeCheckpoints` (by place), `unlocks` (region and place ids open by world change) |
+| `world_state(child) -> WorldStateView` | `changeKeys` (set), `placeCheckpoints` (at most one entry from `WorldState`, plus one per open published-region visit, W1), `unlocks` (from `destination_access`, W5) |
 | `adventure_state(child, adventure) -> AdventureStateView` | The entry contract v1 shape (LC1: state, open attempt, `mayStartNew`, actions) |
-| `checkpoint_for(child, scene) -> CheckpointView` | The checkpoint to resume from, with precedence (attempt, then place, then entry) as `chooseStartCheckpoint` defines (CP3) |
+| `checkpoint_for(child, scene, *, decision, adventure) -> CheckpointView` | The checkpoint to resume from, with precedence (the attempt's on Continue, then the place's or region visit's, then the entry, `null`) as `chooseStartCheckpoint` defines (CP3). Served read-only at `scenes/<scene>/checkpoint/`; FALLBACK (today's saved place checkpoint) with the flag off |
 
 Writes stay on the existing routes: `world-changes/`, the entry actions (LC2), `entry/checkpoint/`
-(LC6), `world-state/` (S1). New state schemas carry a `schemaVersion`; old records read as version 1.
+(LC6), `world-state/` (S1), plus two region-visit actions on the existing
+`sessions/<id>/<action>/` route, served only with `LAI_WSE_ENABLED` on: `checkpoint` (an authored
+`SpawnPoint` of that region, G2) and `start-over` (refused with `start_over_not_allowed` when no new
+visit may open, G19). Both go through the play orchestrator (`play.py`), the single write path. New state schemas carry a `schemaVersion`; old records read as version 1.
 Restart never touches `WorldChange`, `SkillProgress` or awards (ADR-085, §6).
 
 ### 5.3 EML: `apps.regions.mechanics` (contract `eml.v0`, owner LAI-11; draft #530)
@@ -454,7 +461,7 @@ or cherry-pick (section 10, N2). Until then each branch writes `ADR-NNN`.
 | N4 (**approved**) | `lai.mechanic-outcome` as a server record separate from ADR-083's client `mechanic.*` events | Accept (ADR-088); ADR-083 stays Proposed |
 | N5 (**approved**) | Phase 4 reference: Treasure Cove, with lifecycle and a place checkpoint for its region session (8.2) | Approve |
 | N6 (**approved**) | Break cycle C1 by moving the `Correctness` vocabulary (no schema change) | Allow in Phase 3, coordinated by LAI-14 |
-| N7 (**answered: No**, 2026-12-16, relayed by the manager) | G19: Start Over is offered when `mayStartNew` is false (parent page) | Owner: Start Over is hidden when `mayStartNew` is false and the server refuses it. Fixed by LAI-10 in draft #537 (LAI-14 APPROVE at `b120eac3`), separate from WSE |
+| N7 (**answered: No**, 2026-12-16, relayed by the manager) | G19: Start Over is offered when `mayStartNew` is false (parent page) | Owner: Start Over is hidden when `mayStartNew` is false and the server refuses it. Fixed by LAI-10 in #537 (LAI-14 APPROVE at `b120eac3`), merged to `main` as `5f871cec`; region visits follow the same rule in #538 |
 | N8 (**approved**) | Child-facing labels: the directive says Restart; the product says Start Over and Play Again | Keep the current labels; both mean the directive's Restart |
 | N9 (**approved**) | Cards LAI-AI-06 (r3I0iK5q) and LAI-AI-07 (jGSNwmiy) move from LAI-10 to LAI-12 for DAD | **Confirmed** by the manager 2026-12-16; cards updated |
 | N10 (**approved**, 2026-12-16, relayed by the manager) | Registering the step grader (`adventures/engine.py`) and the chest challenge grader (`education/challenges.py`) in the EML registry (5.3) amends ADR-082 decision 7, which keeps them adjacent systems until "its own decision" (owner D1) | Approve through ADR-088: the registry only describes and calls the existing graders, unchanged, behind `LAI_EML_ENABLED`; no grading, content or route changes. Owner approved as recommended: recorded in ADR-088 (#530); the graders stay unchanged and behind `LAI_EML_ENABLED` |

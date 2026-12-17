@@ -253,7 +253,7 @@ The order each engine acts in on the main path today (a reading of the code, not
 | G16 | Phaser not yet retired | section 6 | LAI-2303, LAI-2304 | Not release-relevant |
 | G17 | Stale docs: the DJ1 backbone table, the engine README header and agent ownership, the broken owner-decisions link, the `reachability.ts` header | DJ1, section 6 | GE-STAB-01 (4BOzkIVz) or a docs follow-up | Docs only |
 | G18 | Nothing in the NAV-ENGINE series is owner-accepted; ADR-085 is Proposed | sections 3.3, 3.4 | TQhTRsNP, 6ASLHv4W | Owner acceptance |
-| G19 | Start Over is offered, and works, when `mayStartNew` is false (a band change or a lost unlock), so a saved attempt can restart out of band | LC2 | LAI-12's QA-STAB-01 sweep (`docs/status/2026-12-16-qa-stab-lai12-nav.md` on draft #495) | Owner decided 2026-12-16 (NGE-00 N7): No. Fixed in draft #537 (LAI-10; LAI-14 review APPROVE at `b120eac3`): Start Over is hidden and refused (409 `start_over_not_allowed`, no state change) when `mayStartNew` is false. Closed when #537 merges |
+| G19 | Start Over is offered, and works, when `mayStartNew` is false (a band change or a lost unlock), so a saved attempt can restart out of band | LC2 | LAI-12's QA-STAB-01 sweep (`docs/status/2026-12-16-qa-stab-lai12-nav.md` on draft #495) | Owner decided 2026-12-16 (NGE-00 N7): No. Fixed by #537 (LAI-10; LAI-14 review APPROVE at `b120eac3`), merged to `main` as `5f871cec`: Start Over is hidden and refused (409 `start_over_not_allowed`, no state change) when `mayStartNew` is false. **Closed** |
 | G20 | A 403 at entry showed an endless "Try again" | LC4 | Fixed by #495 (LAI-12), merged | Closed |
 
 "No card found" means no card is named near the code or in its documents. The owner assigns one.
