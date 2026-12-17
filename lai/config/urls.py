@@ -38,6 +38,7 @@ urlpatterns = [
     path("api/v1/", include("apps.ai.urls")),
     path("api/v1/", include("apps.npcs.urls")),
     path("api/v1/", include("apps.avatars.urls")),
+    path("api/v1/living-world/", include("apps.living_world.urls", namespace="living_world")),
     path(settings.ADMIN_URL_PATH, admin.site.urls),
     path("favicon.ico", favicon, name="favicon"),
 ]
