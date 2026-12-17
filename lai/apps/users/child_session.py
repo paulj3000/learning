@@ -92,6 +92,9 @@ CHILD_SESSION_ROUTES: dict[str, frozenset[str]] = {
     f"{_CHILD}regions/<slug:region_id>/adventures/": _READ,
     f"{_CHILD}regions/<slug:region_id>/launch-points/<slug:launch_id>/start/": _PLAY,
     f"{_CHILD}quests/": _READ,
+    # DAD (LAI-12, W-6): the child's own next-adventure selection; read only, 404 while
+    # LAI_DAD_ENABLED is off. A model call inside it is bound by the child's AI settings.
+    f"{_CHILD}dad/next/": _READ,
     f"{_CHILD}quests/<slug:quest_slug>/": _READ | {"PUT"},
     f"{_CHILD}quests/<slug:quest_id>/accept/": _PLAY,
     f"{_CHILD}castle/rooms/": _PLAY,
