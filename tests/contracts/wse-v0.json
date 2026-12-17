@@ -11,13 +11,17 @@
         "savedPlaceCheckpoint": "welcome-harbor:dock",
         "regionVisit": "treasure-rush-cove:cove-landing"
       },
-      "call": { "fn": "world_state" },
+      "call": {
+        "fn": "world_state"
+      },
       "expect": {
         "contract": "wse.v0",
         "source": "FALLBACK",
         "schemaVersion": 1,
         "changeKeys": ["WSE_VECTOR_KEY_A", "WSE_VECTOR_KEY_B"],
-        "placeCheckpoints": { "welcome-harbor": "welcome-harbor:dock" }
+        "placeCheckpoints": {
+          "welcome-harbor": "welcome-harbor:dock"
+        }
       }
     },
     {
@@ -28,7 +32,9 @@
         "savedPlaceCheckpoint": "welcome-harbor:dock",
         "regionVisit": "treasure-rush-cove:cove-landing"
       },
-      "call": { "fn": "world_state" },
+      "call": {
+        "fn": "world_state"
+      },
       "expect": {
         "contract": "wse.v0",
         "source": "ENGINE",
@@ -42,8 +48,13 @@
     },
     {
       "name": "nothing saved: the entry",
-      "given": { "enabled": true },
-      "call": { "fn": "checkpoint_for", "scene": "welcome-harbor" },
+      "given": {
+        "enabled": true
+      },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": "welcome-harbor"
+      },
       "expect": {
         "source": "ENGINE",
         "scene": "welcome-harbor",
@@ -53,15 +64,33 @@
     },
     {
       "name": "an ordinary visit resumes at the saved place",
-      "given": { "enabled": true, "savedPlaceCheckpoint": "welcome-harbor:shed" },
-      "call": { "fn": "checkpoint_for", "scene": "welcome-harbor" },
-      "expect": { "checkpointId": "welcome-harbor:shed", "origin": "PLACE" }
+      "given": {
+        "enabled": true,
+        "savedPlaceCheckpoint": "welcome-harbor:shed"
+      },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": "welcome-harbor"
+      },
+      "expect": {
+        "checkpointId": "welcome-harbor:shed",
+        "origin": "PLACE"
+      }
     },
     {
       "name": "a saved place in another scene is never used",
-      "given": { "enabled": true, "savedPlaceCheckpoint": "pirate-builder-bay:dock" },
-      "call": { "fn": "checkpoint_for", "scene": "welcome-harbor" },
-      "expect": { "checkpointId": null, "origin": "ENTRY" }
+      "given": {
+        "enabled": true,
+        "savedPlaceCheckpoint": "pirate-builder-bay:dock"
+      },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": "welcome-harbor"
+      },
+      "expect": {
+        "checkpointId": null,
+        "origin": "ENTRY"
+      }
     },
     {
       "name": "flag on, Continue: the attempt's checkpoint wins over the saved place (G1)",
@@ -76,7 +105,10 @@
         "decision": "continue",
         "adventure": "repair-the-moonlight-bridge"
       },
-      "expect": { "checkpointId": "welcome-harbor:lookout", "origin": "ATTEMPT" }
+      "expect": {
+        "checkpointId": "welcome-harbor:lookout",
+        "origin": "ATTEMPT"
+      }
     },
     {
       "name": "flag off, Continue: today's behaviour, the saved place (G1 unchanged)",
@@ -91,7 +123,11 @@
         "decision": "continue",
         "adventure": "repair-the-moonlight-bridge"
       },
-      "expect": { "source": "FALLBACK", "checkpointId": "welcome-harbor:dock", "origin": "PLACE" }
+      "expect": {
+        "source": "FALLBACK",
+        "checkpointId": "welcome-harbor:dock",
+        "origin": "PLACE"
+      }
     },
     {
       "name": "flag on, Start Over: the entry, whatever was saved",
@@ -106,19 +142,43 @@
         "decision": "start-over",
         "adventure": "repair-the-moonlight-bridge"
       },
-      "expect": { "checkpointId": null, "origin": "ENTRY" }
+      "expect": {
+        "checkpointId": null,
+        "origin": "ENTRY"
+      }
     },
     {
       "name": "flag on, Play Again: the entry",
-      "given": { "enabled": true, "savedPlaceCheckpoint": "welcome-harbor:dock" },
-      "call": { "fn": "checkpoint_for", "scene": "welcome-harbor", "decision": "play-again" },
-      "expect": { "checkpointId": null, "origin": "ENTRY" }
+      "given": {
+        "enabled": true,
+        "savedPlaceCheckpoint": "welcome-harbor:dock"
+      },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": "welcome-harbor",
+        "decision": "play-again"
+      },
+      "expect": {
+        "checkpointId": null,
+        "origin": "ENTRY"
+      }
     },
     {
       "name": "flag off, Start Over: today's behaviour, the saved place",
-      "given": { "enabled": false, "savedPlaceCheckpoint": "welcome-harbor:dock" },
-      "call": { "fn": "checkpoint_for", "scene": "welcome-harbor", "decision": "start-over" },
-      "expect": { "source": "FALLBACK", "checkpointId": "welcome-harbor:dock", "origin": "PLACE" }
+      "given": {
+        "enabled": false,
+        "savedPlaceCheckpoint": "welcome-harbor:dock"
+      },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": "welcome-harbor",
+        "decision": "start-over"
+      },
+      "expect": {
+        "source": "FALLBACK",
+        "checkpointId": "welcome-harbor:dock",
+        "origin": "PLACE"
+      }
     },
     {
       "name": "flag on, Continue with an attempt checkpoint of another scene: the saved place",
@@ -133,7 +193,10 @@
         "decision": "continue",
         "adventure": "repair-the-moonlight-bridge"
       },
-      "expect": { "checkpointId": "welcome-harbor:dock", "origin": "PLACE" }
+      "expect": {
+        "checkpointId": "welcome-harbor:dock",
+        "origin": "PLACE"
+      }
     },
     {
       "name": "flag on: a published region resumes at its visit checkpoint (G2)",
@@ -142,7 +205,10 @@
         "savedPlaceCheckpoint": "welcome-harbor:dock",
         "regionVisit": "treasure-rush-cove:cove-landing"
       },
-      "call": { "fn": "checkpoint_for", "scene": "treasure-rush-cove" },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": "treasure-rush-cove"
+      },
       "expect": {
         "scene": "treasure-rush-cove",
         "checkpointId": "treasure-rush-cove:cove-landing",
@@ -151,14 +217,29 @@
     },
     {
       "name": "flag off: a published region has no checkpoint (G2 unchanged)",
-      "given": { "enabled": false, "regionVisit": "treasure-rush-cove:cove-landing" },
-      "call": { "fn": "checkpoint_for", "scene": "treasure-rush-cove" },
-      "expect": { "source": "FALLBACK", "checkpointId": null, "origin": "ENTRY" }
+      "given": {
+        "enabled": false,
+        "regionVisit": "treasure-rush-cove:cove-landing"
+      },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": "treasure-rush-cove"
+      },
+      "expect": {
+        "source": "FALLBACK",
+        "checkpointId": null,
+        "origin": "ENTRY"
+      }
     },
     {
       "name": "a NEW adventure offers Start",
-      "given": { "enabled": true },
-      "call": { "fn": "adventure_state", "adventure": "repair-the-moonlight-bridge" },
+      "given": {
+        "enabled": true
+      },
+      "call": {
+        "fn": "adventure_state",
+        "adventure": "repair-the-moonlight-bridge"
+      },
       "expect": {
         "contract": "wse.v0",
         "source": "ENGINE",
@@ -170,22 +251,528 @@
         "openSession": null,
         "mayStartNew": true
       }
+    },
+    {
+      "name": "region state: a new child sees the cove's chests in authored order, the first one playable",
+      "given": {
+        "enabled": true,
+        "regionChests": {
+          "treasure-rush-cove": [
+            {
+              "entityId": "cove-chest",
+              "open": false,
+              "lockReason": null
+            },
+            {
+              "entityId": "cove-grove-chest",
+              "open": false,
+              "lockReason": "PROGRESS"
+            },
+            {
+              "entityId": "cove-beach-chest",
+              "open": false,
+              "lockReason": "PROGRESS"
+            },
+            {
+              "entityId": "cove-ruins-pedestal",
+              "open": false,
+              "lockReason": "PROGRESS"
+            },
+            {
+              "entityId": "cove-final-chest",
+              "open": false,
+              "lockReason": "PROGRESS"
+            },
+            {
+              "entityId": "cove-lookout-spyglass",
+              "open": false,
+              "lockReason": "PROGRESS"
+            },
+            {
+              "entityId": "cove-leap-riddle",
+              "open": false,
+              "lockReason": null
+            },
+            {
+              "entityId": "cove-leap-chest",
+              "open": false,
+              "lockReason": null
+            }
+          ]
+        }
+      },
+      "call": {
+        "fn": "region_state",
+        "region": "treasure-rush-cove"
+      },
+      "expect": {
+        "contract": "wse.v0",
+        "schemaVersion": 1,
+        "source": "ENGINE",
+        "regionId": "treasure-rush-cove",
+        "chests": [
+          {
+            "entityId": "cove-chest",
+            "open": false,
+            "lockReason": null
+          },
+          {
+            "entityId": "cove-grove-chest",
+            "open": false,
+            "lockReason": "PROGRESS"
+          },
+          {
+            "entityId": "cove-beach-chest",
+            "open": false,
+            "lockReason": "PROGRESS"
+          },
+          {
+            "entityId": "cove-ruins-pedestal",
+            "open": false,
+            "lockReason": "PROGRESS"
+          },
+          {
+            "entityId": "cove-final-chest",
+            "open": false,
+            "lockReason": "PROGRESS"
+          },
+          {
+            "entityId": "cove-lookout-spyglass",
+            "open": false,
+            "lockReason": "PROGRESS"
+          },
+          {
+            "entityId": "cove-leap-riddle",
+            "open": false,
+            "lockReason": null
+          },
+          {
+            "entityId": "cove-leap-chest",
+            "open": false,
+            "lockReason": null
+          }
+        ],
+        "puzzles": []
+      }
+    },
+    {
+      "name": "region state, flag off: the same values labelled FALLBACK, the first chest open and the next unlocked",
+      "given": {
+        "enabled": false,
+        "changeKeys": ["TREASURE_RUSH_COVE_CHEST_OPENED"],
+        "regionChests": {
+          "treasure-rush-cove": [
+            {
+              "entityId": "cove-chest",
+              "open": true,
+              "lockReason": null
+            },
+            {
+              "entityId": "cove-grove-chest",
+              "open": false,
+              "lockReason": null
+            },
+            {
+              "entityId": "cove-beach-chest",
+              "open": false,
+              "lockReason": "PROGRESS"
+            },
+            {
+              "entityId": "cove-ruins-pedestal",
+              "open": false,
+              "lockReason": "PROGRESS"
+            },
+            {
+              "entityId": "cove-final-chest",
+              "open": false,
+              "lockReason": "PROGRESS"
+            },
+            {
+              "entityId": "cove-lookout-spyglass",
+              "open": false,
+              "lockReason": "PROGRESS"
+            },
+            {
+              "entityId": "cove-leap-riddle",
+              "open": false,
+              "lockReason": null
+            },
+            {
+              "entityId": "cove-leap-chest",
+              "open": false,
+              "lockReason": null
+            }
+          ]
+        }
+      },
+      "call": {
+        "fn": "region_state",
+        "region": "treasure-rush-cove"
+      },
+      "expect": {
+        "contract": "wse.v0",
+        "schemaVersion": 1,
+        "source": "FALLBACK",
+        "regionId": "treasure-rush-cove",
+        "chests": [
+          {
+            "entityId": "cove-chest",
+            "open": true,
+            "lockReason": null
+          },
+          {
+            "entityId": "cove-grove-chest",
+            "open": false,
+            "lockReason": null
+          },
+          {
+            "entityId": "cove-beach-chest",
+            "open": false,
+            "lockReason": "PROGRESS"
+          },
+          {
+            "entityId": "cove-ruins-pedestal",
+            "open": false,
+            "lockReason": "PROGRESS"
+          },
+          {
+            "entityId": "cove-final-chest",
+            "open": false,
+            "lockReason": "PROGRESS"
+          },
+          {
+            "entityId": "cove-lookout-spyglass",
+            "open": false,
+            "lockReason": "PROGRESS"
+          },
+          {
+            "entityId": "cove-leap-riddle",
+            "open": false,
+            "lockReason": null
+          },
+          {
+            "entityId": "cove-leap-chest",
+            "open": false,
+            "lockReason": null
+          }
+        ],
+        "puzzles": []
+      }
+    },
+    {
+      "name": "region state: an unknown region is an empty list, never an error",
+      "given": {
+        "enabled": true
+      },
+      "call": {
+        "fn": "region_state",
+        "region": "no-such-region"
+      },
+      "expect": {
+        "contract": "wse.v0",
+        "schemaVersion": 1,
+        "source": "ENGINE",
+        "regionId": "no-such-region",
+        "chests": [],
+        "puzzles": []
+      }
+    },
+    {
+      "name": "region state: Pip's published stage puzzles in story order, the map pieces playable and the rest locked",
+      "given": {
+        "enabled": true,
+        "publishStages": true,
+        "regionPuzzles": {
+          "treasure-rush-cove": [
+            {
+              "puzzleId": "cove-map-piece-1",
+              "solved": false,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-map-piece-2",
+              "solved": false,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-map-piece-3",
+              "solved": false,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-treasure-map",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-crocodile-creek",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-supply-dock",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-1",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-2",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-3",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-forgotten-cave",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-lost-treasure",
+              "solved": false,
+              "locked": true
+            }
+          ]
+        }
+      },
+      "call": {
+        "fn": "region_state",
+        "region": "treasure-rush-cove"
+      },
+      "expect": {
+        "contract": "wse.v0",
+        "schemaVersion": 1,
+        "regionId": "treasure-rush-cove",
+        "source": "ENGINE",
+        "puzzles": [
+          {
+            "puzzleId": "cove-map-piece-1",
+            "solved": false,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-map-piece-2",
+            "solved": false,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-map-piece-3",
+            "solved": false,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-treasure-map",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-crocodile-creek",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-supply-dock",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-1",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-2",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-3",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-forgotten-cave",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-lost-treasure",
+            "solved": false,
+            "locked": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "region state, flag off: after the three map pieces they are solved and the treasure map unlocks, labelled FALLBACK",
+      "given": {
+        "enabled": false,
+        "publishStages": true,
+        "changeKeys": [
+          "TREASURE_COVE_MAP_PIECE_1",
+          "TREASURE_COVE_MAP_PIECE_2",
+          "TREASURE_COVE_MAP_PIECE_3"
+        ],
+        "regionPuzzles": {
+          "treasure-rush-cove": [
+            {
+              "puzzleId": "cove-map-piece-1",
+              "solved": true,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-map-piece-2",
+              "solved": true,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-map-piece-3",
+              "solved": true,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-treasure-map",
+              "solved": false,
+              "locked": false
+            },
+            {
+              "puzzleId": "cove-crocodile-creek",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-supply-dock",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-1",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-2",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-cave-carving-3",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-forgotten-cave",
+              "solved": false,
+              "locked": true
+            },
+            {
+              "puzzleId": "cove-lost-treasure",
+              "solved": false,
+              "locked": true
+            }
+          ]
+        }
+      },
+      "call": {
+        "fn": "region_state",
+        "region": "treasure-rush-cove"
+      },
+      "expect": {
+        "contract": "wse.v0",
+        "schemaVersion": 1,
+        "regionId": "treasure-rush-cove",
+        "source": "FALLBACK",
+        "puzzles": [
+          {
+            "puzzleId": "cove-map-piece-1",
+            "solved": true,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-map-piece-2",
+            "solved": true,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-map-piece-3",
+            "solved": true,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-treasure-map",
+            "solved": false,
+            "locked": false
+          },
+          {
+            "puzzleId": "cove-crocodile-creek",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-supply-dock",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-1",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-2",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-cave-carving-3",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-forgotten-cave",
+            "solved": false,
+            "locked": true
+          },
+          {
+            "puzzleId": "cove-lost-treasure",
+            "solved": false,
+            "locked": true
+          }
+        ]
+      }
     }
   ],
   "invalid": [
     {
       "name": "a scene with a colon",
-      "call": { "fn": "checkpoint_for", "scene": "welcome-harbor:dock" },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": "welcome-harbor:dock"
+      },
       "error": "InvalidScene"
     },
     {
       "name": "an empty scene",
-      "call": { "fn": "checkpoint_for", "scene": "" },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": ""
+      },
       "error": "InvalidScene"
     },
     {
       "name": "an unknown decision",
-      "call": { "fn": "checkpoint_for", "scene": "welcome-harbor", "decision": "restart" },
+      "call": {
+        "fn": "checkpoint_for",
+        "scene": "welcome-harbor",
+        "decision": "restart"
+      },
       "error": "InvalidDecision"
     }
   ]
