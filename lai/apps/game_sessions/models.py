@@ -51,7 +51,8 @@ OPEN_STATUSES = (SessionStatus.ACTIVE, SessionStatus.PAUSED)
 
 
 class EndedReason(models.TextChoices):
-    """Why an adventure attempt was ABANDONED (LAI-ADV-LIFECYCLE-01a, ADR-085). Blank otherwise."""
+    """Why an adventure attempt (ADR-085) or a region visit (ADR-087) was ABANDONED. Blank
+    otherwise."""
 
     START_OVER = "START_OVER"
     CHECKPOINT_INVALID = "CHECKPOINT_INVALID"

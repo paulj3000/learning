@@ -109,7 +109,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-084 | Puzzle submission idempotency and answer secrecy: a nullable client attempt id replays a retried submission, the server records the served variant and hint count, and each kind declares the answer fields it withholds | Proposed | `docs/EML-ADR-082-084` (LAI 01, EML-04; LAI 06 consulted) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Source: EML-19 draft D (PR #339), EML-01 Q3 to Q5. Includes a database migration (owner D4) |
 | ADR-085 | Adventure attempts: one open attempt per child and adventure; Start Over abandons and keeps the attempt, Play Again keeps every completion, and permanent progress is per child, never per attempt | Proposed | `feature/LAI-ADV-LIFECYCLE-01a-backend` (LAI-09 for LAI-ADV-LIFECYCLE-01; LAI-12 entry and navigation, LAI-11 checkpoints and scene restore, LAI-15 integration) | Owner directive 2026-12-14 (LAI-ADV-LIFECYCLE-01, Trello 6ASLHv4W). Number checked free on `main` `dfdbbb4c`, all remote branches and open pull requests. Includes one additive migration (`game_sessions` 0011). Not accepted |
 | ADR-086 | ALE service boundary (ale.v0) and the consolidation of skill-status mappings | Proposed | `feature/adaptive-learning-engine` (LAI-09, PR #531); reserved on `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP) | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text lands with PR #531; N1 accepted its contract (`ale.v0`) and N3 its handling of the parent's adaptive setting |
-| ADR-087 | WSE consolidation: one read port over the checkpoint stores, state schema versions and region-session lifecycle | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-10 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
+| ADR-087 | WSE consolidation: one read port over the checkpoint stores, state schema versions and region-session lifecycle | Proposed | `feature/world-state-engine` (LAI-10, NGE-WSE epic ZIWCNcs0; NGE-00 NPrs5uVP) | Reserved 2026-12-16 by LAI-14 (N2, PR #534); decision text written by LAI-10 on `feature/world-state-engine`. No migration. Behind `LAI_WSE_ENABLED` (off). Not accepted |
 | ADR-088 | EML registration interface and the lai.mechanic-outcome server record (extends ADR-082) | Proposed | `feature/educational-mechanics-library` (LAI-11, PR #530); reserved on `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP) | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text lands with PR #530; N4 approved its outcome record; N10 (owner, 2026-12-16) approved registering the step and chest graders, amending ADR-082 decision 7 |
 | ADR-089 | DAD orchestration and plan validation (dad.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-12 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-090 | Next-generation engine layering, feature flags and production independence (nge.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-14 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
@@ -5478,6 +5478,66 @@ owner as N1).
   caller it affects.
 - Merging the two selectors stays deferred (D-AI-2). A parent-facing view of ALE's signals is not
   part of `ale.v0`.
+## ADR-087: WSE consolidation: one read port over the checkpoint stores, state schema versions and region-session lifecycle
+
+Status: Proposed (LAI-10, NGE-00 directive section 6, owner 2026-12-16; contract `wse.v0` in
+`docs/engineering/integration/next-generation-engines.md` section 5.2, PR #532). Not accepted.
+Builds on ADR-085 (adventure attempts), ADR-033 (one Django backbone) and ADR-012 (the server
+decides).
+
+**Context.** World state and checkpoints already exist, split across stores: permanent world
+changes (`progression.WorldChange`), one place checkpoint per child
+(`WorldState.last_checkpoint_id`), and one scene checkpoint per adventure attempt
+(`AdventureSession.checkpoint_id`, ADR-085). Nothing reads them as one, so the Dynamic Adventure
+Director (LAI-12) and the EML outcome wiring (LAI-11) would each read model internals. Two gaps
+remain from the foundational engines: an attempt's checkpoint never reaches spawn (G1), and
+published regions (Treasure Cove, Firepeak, North Pole) save no checkpoint at all (G2). Region
+sessions have no Start Over (directive section 6; Treasure Cove is the Phase 4 reference, N5).
+
+**Decision.**
+
+1. *One read port, `wse.v0`* (`lai/apps/game_sessions/wse.py`): `world_state(child)`,
+   `adventure_state(child, adventure)` and `checkpoint_for(child, scene, decision, adventure)`. It
+   reads the existing stores and writes nothing. It imports no ALE, EML or DAD module. Every view
+   carries `contract`, `source` (ENGINE or FALLBACK) and `schemaVersion`. A fake (`wse_testing.FakeWse`)
+   and golden vectors (`tests/contracts/wse-v0.json`) are checked against the same file.
+2. *No new store.* A published region's place checkpoint is the open region session's own
+   `checkpoint_id` (the column ADR-085 added). It is one per open visit, so a region checkpoint
+   never overwrites the island's `WorldState.last_checkpoint_id`, and the reverse. Only an authored
+   checkpoint of that region (`regions.SpawnPoint`) is stored, never coordinates.
+3. *Precedence* is CP3 (`chooseStartCheckpoint`), on the server: Start Over and Play Again begin at
+   the entry; Continue uses the attempt's checkpoint, then the saved place; a visit uses the saved
+   place. A checkpoint of another scene is never used. The client still checks the answer
+   (`chooseSafeSpawn`).
+4. *Writes go through the play orchestrator* (`play.py`), the single gameplay write path:
+   `save_region_checkpoint` (G2) and `start_over_region_session`. A region Start Over ends the open
+   visit as ABANDONED with `ended_reason` START_OVER (kept, never deleted) and opens a new one at
+   the entry. It is idempotent by request id, names the visit the child confirmed
+   (`stale_session` otherwise), and is refused with nothing changed when a new visit may not open
+   now (`start_over_not_allowed`; owner decision G19 = NO, N7). Continue (resume) is never
+   refused. The child-facing labels stay Continue, Start Over, Play Again and Go Back (N8).
+5. *Permanent progress is per child.* No WSE operation touches world changes, items, granted
+   rules, quests, skill evidence, mastery or scoring.
+6. *Schema versions.* Every port view is `schemaVersion` 1. The stored rows have no version
+   column, so a stored record reads as version 1. An incompatible shape is a new major contract.
+7. *Flag and production independence.* `LAI_WSE_ENABLED`, off by default. Off, the port answers
+   FALLBACK with today's behaviour exactly (the saved place checkpoint, whatever the entry
+   decision), the region session body has no `checkpointId`, and `sessions/{id}/checkpoint/` and
+   `sessions/{id}/start-over/` reach the lifecycle action route as before (409
+   `invalid_transition`). The production release needs neither the flag nor a migration.
+
+**Routes.** `POST children/{id}/sessions/{id}/checkpoint/` `{checkpointId}` and
+`POST children/{id}/sessions/{id}/start-over/` `{requestId}` (flag on), and the read route
+`GET children/{id}/scenes/{scene}/checkpoint/?decision=&adventure=` (FALLBACK when off). All are
+child-scoped and deny by default (`ChildScopedAPIView`): another family's child, session or
+adventure is 404.
+
+**Consequences.** No migration and no data change. Region visits gain Continue and Start Over on
+the server. The client wiring of G1 and G2 (the scene host asks `scenes/{scene}/checkpoint/` and
+the published-region view saves through `sessions/{id}/checkpoint/`) is a separate change to the
+shared scene host, a coordination hotspot, recorded on the WSE epic. The G19 fix for adventures is
+a separate defect fix, merged to `main` in #537 (`5f871cec`); `adventure_state` reports that rule.
+
 ## ADR-088: EML registration interface and the lai.mechanic-outcome server record (extends ADR-082)
 
 Status: Proposed (LAI-11, 2026-12-16; NGE-00 EML, contract `eml.v0`). The number was reserved on
