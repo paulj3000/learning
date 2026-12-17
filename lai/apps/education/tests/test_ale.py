@@ -110,6 +110,74 @@ def test_a_database_error_is_the_fallback_never_an_exception(families, monkeypat
     assert result["recommendation"]["objective"] == "patterns"
 
 
+def test_the_parents_adaptive_switch_off_makes_recommend_the_authored_fallback(families, answer):
+    """N3 on the port DAD consumes: the same answer a child with no practice gets, read from no
+    evidence, and never `source: ENGINE` (DAD then keeps its authored objective)."""
+    request = {"objectives": ["observation", "counting-sets"]}
+    for _ in range(3):
+        answer(families.a1, "counting-sets", "INCORRECT")
+    LearningPreferences.objects.create(child=families.a1, adaptive_enabled=False)
+    with CaptureQueriesContext(connection) as queries:
+        result = ale.recommend(families.a1, request, now=NOW)
+    sql = " ".join(q["sql"] for q in queries)
+    assert "education_skillprogress" not in sql and "education_skillevidence" not in sql
+    assert result == ale.fallback("ADAPTIVE_OFF", request["objectives"], adaptive=False)
+    assert result["recommendation"]["startingHintLevel"] == 0
+    assert ale.recommend(families.a1, request, now=NOW) == result  # deterministic
+
+
+@pytest.mark.parametrize("reason", ["DISABLED", "ADAPTIVE_OFF", "UNAVAILABLE"])
+def test_every_fallback_is_independent_of_the_childs_evidence(
+    families, answer, settings, monkeypatch, reason
+):
+    """Each fallback is the authored answer, whatever the child did, and never ENGINE."""
+    request = {"objectives": ["patterns", "counting-sets"]}
+
+    def gate(child):
+        if reason == "DISABLED":
+            settings.LAI_ALE_ENABLED = False
+        elif reason == "ADAPTIVE_OFF":
+            LearningPreferences.objects.update_or_create(
+                child=child, defaults={"adaptive_enabled": False}
+            )
+        else:
+            monkeypatch.setattr(
+                ale, "_load", lambda *a, **k: (_ for _ in ()).throw(DatabaseError())
+            )
+
+    gate(families.a1)
+    fresh = ale.recommend(families.a1, request, now=NOW)
+    settings.LAI_ALE_ENABLED = True
+    for _ in range(3):
+        answer(families.a1, "patterns", "INCORRECT")
+    for _ in range(5):
+        answer(families.a1, "counting-sets", "CORRECT")
+    gate(families.a1)
+    practised = ale.recommend(families.a1, request, now=NOW)
+    assert practised == fresh
+    assert practised["source"] == "FALLBACK" and practised["reason"] == reason
+    rec = practised["recommendation"]
+    assert rec["objective"] == "patterns" and rec["startingHintLevel"] == 0
+    assert rec["difficulty"] == ale.FALLBACK_DIFFICULTY
+
+
+def test_an_unavailable_ai_provider_changes_nothing_m3(families, answer, settings):
+    """§12.2 row 3, mode M3: ALE calls no model, so with the AI unavailable the answer is the same
+    ENGINE answer (an objective, a difficulty and a starting hint level of 0 or 1)."""
+    request = {"objectives": ["observation", "counting-sets"]}
+    for _ in range(3):
+        answer(families.a1, "counting-sets", "INCORRECT")
+    settings.LAI_AI_PROVIDER = "fake"
+    m1 = ale.recommend(families.a1, request, now=NOW)
+    settings.LAI_AI_PROVIDER = "disabled"
+    m3 = ale.recommend(families.a1, request, now=NOW)
+    assert m3 == m1 and m3["source"] == "ENGINE"
+    rec = m3["recommendation"]
+    assert rec["objective"] in request["objectives"] and rec["difficulty"]
+    assert rec["startingHintLevel"] in (0, 1)
+    assert ale.learner_state(families.a1, now=NOW)["source"] == "ENGINE"
+
+
 def test_a_malformed_request_is_an_empty_one(families):
     for request in (None, "counting-sets", {"objectives": "counting-sets"}, {"objectives": [1]}):
         rec = ale.recommend(families.a1, request, now=NOW)["recommendation"]
@@ -209,6 +277,18 @@ def test_a_sibling_or_another_family_never_changes_this_childs_answer(families, 
             answer(other, "observation", "CORRECT")
     assert ale.recommend(families.a1, request, now=NOW) == alone
     assert by_skill(ale.learner_state(families.a2, now=NOW))["counting-sets"]["repeatedMistake"]
+
+
+def test_a_sibling_or_another_family_never_changes_this_childs_learner_state(families, answer):
+    """Every learner_state field, the slice-2 ones included (curriculum, progression, realms)."""
+    answer(families.a1, "counting-sets", "CORRECT")
+    alone = ale.learner_state(families.a1, now=NOW)
+    for other in (families.a2, families.b1):
+        for _ in range(3):
+            answer(other, "counting-sets", "INCORRECT")
+        for _ in range(5):
+            answer(other, "observation", "CORRECT")
+    assert ale.learner_state(families.a1, now=NOW) == alone
 
 
 def test_a_siblings_newer_misses_never_become_this_childs_repeated_mistake(families, answer):
