@@ -32,7 +32,7 @@ The rule, deterministic:
    a key) or `AREA_COMPLETE` when everything is done. `next` is `select_next` for the child: the
    next adventure by the director's ranking and the entry gate's START rule.
 
-Without `wse.v0` `region_state` (until LAI-10 adds it), no Area challenge is named
+Without `wse.v0` `region_state` (LAI-10, #546), no Area challenge is named
 (`REGION_STATE_UNAVAILABLE`) and the next adventure is still offered. DAD never imports the play
 orchestrator (`game_sessions.play`), the write path.
 
