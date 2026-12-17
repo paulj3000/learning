@@ -108,7 +108,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-083 | The mechanic runtime is an engine capability: a pure TypeScript adapter in `game/`, React as host only, and standard `mechanic.*` events added to `lai.gameplay-event` v1 that never carry correctness | Proposed | `docs/EML-ADR-082-084` (LAI 01 registers; LAI 04 owns the engine side, EML-20) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Sources: EML-19 drafts B and C (PR #339). Engine work deferred by the manager until Phase 1 lands |
 | ADR-084 | Puzzle submission idempotency and answer secrecy: a nullable client attempt id replays a retried submission, the server records the served variant and hint count, and each kind declares the answer fields it withholds | Proposed | `docs/EML-ADR-082-084` (LAI 01, EML-04; LAI 06 consulted) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Source: EML-19 draft D (PR #339), EML-01 Q3 to Q5. Includes a database migration (owner D4) |
 | ADR-085 | Adventure attempts: one open attempt per child and adventure; Start Over abandons and keeps the attempt, Play Again keeps every completion, and permanent progress is per child, never per attempt | Proposed | `feature/LAI-ADV-LIFECYCLE-01a-backend` (LAI-09 for LAI-ADV-LIFECYCLE-01; LAI-12 entry and navigation, LAI-11 checkpoints and scene restore, LAI-15 integration) | Owner directive 2026-12-14 (LAI-ADV-LIFECYCLE-01, Trello 6ASLHv4W). Number checked free on `main` `dfdbbb4c`, all remote branches and open pull requests. Includes one additive migration (`game_sessions` 0011). Not accepted |
-| ADR-086 | ALE service boundary (ale.v0) and the consolidation of skill-status mappings | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-09 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
+| ADR-086 | ALE service boundary (ale.v0) and the consolidation of skill-status mappings | Proposed | `feature/adaptive-learning-engine` (LAI-09, PR #531); reserved on `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP) | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text lands with PR #531; N1 accepted its contract (`ale.v0`) and N3 its handling of the parent's adaptive setting |
 | ADR-087 | WSE consolidation: one read port over the checkpoint stores, state schema versions and region-session lifecycle | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-10 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-088 | EML registration interface and the lai.mechanic-outcome server record (extends ADR-082) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-11 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-089 | DAD orchestration and plan validation (dad.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-12 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
@@ -5402,3 +5402,79 @@ erase answers, mastery evidence and the child's stories.
 `ended_reason`, `checkpoint_id`, a unique constraint and a check constraint). No data is changed and
 no row is deleted. It runs locally and in CI only; a deployed database needs an owner-approved
 window. Attempt counters are derived from the attempt's own actions, so no score is stored twice.
+
+## ADR-086: ALE service boundary (ale.v0) and the consolidation of skill-status mappings
+
+Status: Proposed
+
+The Adaptive Learning Engine is one read-only, versioned port over the existing mastery records
+(`ale.v0`), behind a flag that defaults off. Number 086 was reserved by the owner (N2) and its
+registry row merged through #534; this branch does not edit the registry table.
+
+**Context.** Owner directive 2026-12-16, §5, asks for a centralized Adaptive Learning Engine. On
+`f0b9f4a5` the mastery rules are authoritative and server-graded (`education.mastery`). But how a
+skill status is read was copied across apps:
+- "known" (PROFICIENT or MASTERED) existed six times: in review decay (`mastery`), prerequisites
+  (`director`), the AI tutor (`ai.tutor_content`), the learning profile, scoring's mastery
+  milestones (`scoring.collectors`) and ALE's own understanding signal;
+- the status to need weight (`director`), to target difficulty (Question Studio), to tutor level
+  (`ai.services.learner`) and the parent-facing level order (`scoring.insights`) each lived in its
+  caller.
+
+Two child-facing selectors are kept as they are (D-AI-2). Nothing recognised repeated mistakes, and
+there was no single interface for EML and DAD to consume (contract `nge.v0` §5.1, accepted by the
+owner as N1).
+
+**Decision.**
+1. **Service boundary.** ALE is an in-process port, `apps.education.ale`, contract `ale.v0`, with
+   `learner_state(child)` and `recommend(child, request)`. It is read-only: it writes nothing, makes
+   no model call and does not read the game score. It recommends only and never drives navigation,
+   rendering or adventure execution. It is layer L2: it reads EML (`apps.regions.mechanics`) and WSE
+   only through their v0 ports, never imports DAD, and adds no edge between `education` and
+   `game_sessions` (C1). There is no endpoint; consumers call the port in process.
+2. **No new mastery rule.** Status, need and difficulty come from `education.mastery`,
+   `education.director` and `question_studio.adaptive.target_for`. ALE adds read-time signals only:
+   recent support and history, a repeated mistake (the last 3 answers on a skill all wrong),
+   understanding, and gaps.
+3. **Skill vocabulary.** Every skill code is a catalog `LearningObjective` code, the codes evidence
+   is written under. The curriculum's skills keep their age bands and prerequisites; any other
+   catalog objective the child has practised, or a caller offers, gets its own entry. A code outside
+   the catalog is reported (`MECHANICS_UNRESOLVED`), never guessed.
+4. **Hints.** `startingHintLevel` is 0, or 1 after a repeated mistake or a stall (N1). A supported
+   correct answer ends the run, so unaided attempts, and with them independent evidence, always
+   return.
+5. **Curriculum alignment, objective progression, cross-realm progress** (additive `ale.v0`
+   fields, read-only). Each skill carries `curriculum` (the age bands and islands of the active
+   authored adventures whose steps practise it, and whether its band is among them) and
+   `progression` (`ready`, and the objectives that build on it). `realms` lists, for each realm the
+   child has evidence from, the objectives practised there and how many are known. All of it is
+   authored content plus the child's own evidence; nothing new is stored. These fields are
+   information only (`nge.v0` §4.1 rule 5): no consumer, DAD included, may use `ready`, `inBand`
+   or `realms` to lock, hide or refuse access. Access stays with NV3 and NV4, and the Journey stays
+   informational (#497).
+6. **One status mapping.** `apps.education.ale_levels` is the single, ALE-owned table: the status
+   order, "known", the milestones, the parent-facing levels, the need weights, the difficulty
+   ladder and target, and the tutor level. Every caller above reads it instead of keeping its own
+   copy. It is the one vocabulary module (`nge.v0` §4.1 rule 5): importable from any layer because
+   it imports nothing from the project, only the standard library, which a test pins. It is not
+   behind the flag:
+   it is shared constants, not ALE behaviour. Behaviour is unchanged: each caller's outputs were
+   pinned by tests before the switch, and a test refuses a new copy of "known". Both selectors stay
+   (D-AI-2); only where they read the table from changes. The React mirrors are outside it.
+7. **Flag and fallback.** `LAI_ALE_ENABLED` defaults to `False`. While it is off, nothing about the
+   child is read and the answer is the authored fallback. The parent's `adaptiveEnabled` setting
+   off (N3), or a database error, also give the fallback. The production release never needs the
+   flag on; the production selectors honour `adaptiveEnabled` on their own (#535).
+8. **Fake and vectors.** `apps.education.ale_testing.FakeAle` and `tests/contracts/ale-v0.json` are
+   published for consumers. The fake and the real port share one pure decision core and are checked
+   against the same vectors.
+
+**Consequences.**
+- No migration, no settings change (the flag is read with `getattr`), no endpoint and no new
+  dependency.
+- Production code now imports `apps.education.ale_levels`, a constants module. It does not depend
+  on the ALE port or its flag.
+- A change to how a status is read is made once, in `ale_levels`, and the pinning tests show every
+  caller it affects.
+- Merging the two selectors stays deferred (D-AI-2). A parent-facing view of ALE's signals is not
+  part of `ale.v0`.
