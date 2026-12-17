@@ -272,8 +272,10 @@ One call per server grading path, in slots agreed with LAI-10 (owner of `game_se
 
 - **Same as the evidence:** each record is built from the persisted row and carries what the
   evidence got.
-  - The skill codes are the codes the evidence wrote: the puzzle's `skill_for`, the challenge's
-    skill, or the step objectives that are catalog codes (none for `not_applicable`).
+  - The skill codes are the codes the evidence wrote:
+    - for a puzzle, the evidence row's own code and support level, read back from the row;
+    - for a chest, the challenge's skill;
+    - for a step, the objectives that are catalog codes (none for `not_applicable`).
   - The support level is the grader's own value.
   - Practice (REPLAY) chests emit a record, as they record evidence.
 - **Exactly once:** the replay paths (solved puzzle, answered chest, repeated `request_id`)

@@ -995,14 +995,39 @@ def _codes(codes: Iterable[object]) -> list[str]:
     return list(dict.fromkeys(c for c in codes if isinstance(c, str) and _SKILL_CODE.match(c)))
 
 
+def _puzzle_evidence(attempt: Any) -> tuple[list[str], int]:
+    """What `record_puzzle_evidence` wrote for this attempt: its code and support level. With no
+    row (a kind with no skill, or an objective the catalog lacks), no code, and the support the
+    writer's own rule gives: the hints opened, and at least 1 after an earlier wrong answer."""
+    from apps.education.models import SkillEvidence
+    from apps.game_sessions.models import PuzzleAttempt
+
+    row = (
+        SkillEvidence.objects.filter(puzzle_attempt=attempt)
+        .values_list("learning_objective_code", "support_level")
+        .first()
+    )
+    if row is not None:
+        return _codes([row[0]]), row[1]
+    failed_before = PuzzleAttempt.objects.filter(
+        session_id=attempt.session_id,
+        puzzle_key=attempt.puzzle_key,
+        attempt_number__lt=attempt.attempt_number,
+        correct=False,
+    ).exists()
+    return [], max(attempt.hints_used or 0, 1 if failed_before else 0)
+
+
 def puzzle_attempt_record(attempt: Any, kind: str, skill: str | None) -> dict[str, Any]:
-    """The record of one graded `PuzzleAttempt`: the code is the one its evidence recorded."""
+    """The record of one graded `PuzzleAttempt`. Its code and support level are exactly what the
+    attempt's evidence got (`skill` is the code the play path passed to the evidence writer)."""
     mechanic_id = f"{FAMILY_PUZZLE}:{kind}"
+    codes, support = _puzzle_evidence(attempt)
     return outcome_record(
         MechanicOutcome(mechanic_id, CORRECT if attempt.correct else INCORRECT),
         mechanic_version=_version_of(mechanic_id),
-        skill_codes=_codes([skill]),
-        support_level=_support(attempt.hints_used),
+        skill_codes=codes,
+        support_level=_support(support),
         attempt_ref=f"{ATTEMPT_PREFIX_PUZZLE}-{attempt.pk}",
         occurred_at=attempt.submitted_at,
     )

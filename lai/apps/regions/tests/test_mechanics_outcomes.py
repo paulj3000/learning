@@ -49,9 +49,9 @@ def sorting(treasure):
     return treasure
 
 
-def solve(treasure, child, submission):
+def solve(treasure, child, submission, hints=1):
     session, _ = play.start_or_resume_region_session(child, treasure.region)
-    return play.solve_puzzle(child, session.pk, "sort-cargo", submission, hints_used=1)
+    return play.solve_puzzle(child, session.pk, "sort-cargo", submission, hints_used=hints)
 
 
 def answer_chest(treasure, child, *, right=True):
@@ -314,3 +314,23 @@ def test_a_failed_query_in_the_build_never_aborts_the_answer(
     assert outcome.completion is not None  # the writes after the slot ran
     assert AdventureAction.objects.filter(session__child=child).count() == 1
     assert records == []
+
+
+def test_a_puzzle_record_carries_the_support_its_evidence_got(
+    sorting, settings, records, django_capture_on_commit_callbacks
+):
+    """LAI-09: a correct answer after a wrong one, with no hints, is supported (1) in evidence,
+    and so in the record."""
+    settings.LAI_EML_ENABLED = True
+    child = sorting.families.a1
+    with django_capture_on_commit_callbacks(execute=True):
+        solve(sorting, child, WRONG_SORT, hints=0)
+        solve(sorting, child, RIGHT_SORT, hints=0)
+    evidence = {
+        f"puzzle-{e.puzzle_attempt_id}": (e.learning_objective_code, e.support_level)
+        for e in SkillEvidence.objects.filter(child=child)
+    }
+    assert [r["supportLevel"] for r in records] == [0, 1]
+    for record in records:
+        code, support = evidence[record["attemptRef"]]
+        assert (record["skillCodes"], record["supportLevel"]) == ([code], support)

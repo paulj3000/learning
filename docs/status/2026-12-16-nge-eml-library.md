@@ -261,3 +261,16 @@ even though it was caught, so the child's answer failed.
 
 Tests (local, by path): the EML tests, `test_answers_api` and `test_chest_play`, 347 passed and 2
 skipped.
+
+## Revision 9: the puzzle record carries the evidence's support (LAI-09)
+
+- **The mismatch LAI-09 found:** `record_puzzle_evidence` stores a support level of at least 1
+  after an earlier wrong answer, but the record used only the hints opened.
+- **The fix:** the puzzle record now reads back the attempt's `SkillEvidence` row, inside the
+  savepoint, for its code and support level. With no row, it uses the writer's own rule.
+- **The test:** wrong then right, with no hints, gives support 0 then 1, and each record equals
+  its evidence row. With only the hints used, the test fails.
+
+Tests (local, by path): the EML tests, `test_puzzle_evidence` and `test_interactive_learning`,
+304 passed and 4 skipped.
+
