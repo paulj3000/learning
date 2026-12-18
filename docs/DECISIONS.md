@@ -118,6 +118,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-093 | Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0) | Proposed | `feature/LWE-00-living-world-engine` (LWE-00; PR #557) | Reserved 2026-12-17 by LWE-00. Decision text in this file and at `docs/lwe/ADR-093-lwe.md`. Merged into `integration/deep-space-nine` |
 | ADR-094 | Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0) | Proposed | `feature/OIE-00-object-interaction-engine` (OIE-00; PR #558) | Reserved 2026-12-17 by OIE-00. Decision text in this file. Merged into `integration/deep-space-nine` |
 | ADR-095 | Learning Analytics Engine (LAE): centralized educational evidence aggregation, skill mastery reporting and parent learning insights for Deep Space Nine | Proposed | `feature/LAE-00-learning-analytics-engine` (LAE-00; PR #559) | Reserved 2026-12-17 by LAE-00. Numbers 091-094 in use by sibling DS9 branches. Full decision text in this file. Merged into `integration/deep-space-nine` |
+| ADR-096 | Content Authoring and Publishing Engine (CAPE): centralized content authoring coordination, lifecycle, validation, publication and rollback for all authorable content types | Proposed | `feature/CAPE-00-content-authoring-publishing-engine` (CAPE-00; PR #560) | Reserved 2026-12-17 by CAPE-00. Decision text at `docs/cape/ADR-096-cape.md`. Merged into `integration/deep-space-nine` |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5613,3 +5614,30 @@ pattern (ADR-039). No separate retention schedule is introduced.
   gate is authorized, ADR-044 / ADR-019 G7).
 - O7: Historical backfill of pre-LAE records (requires owner approval before production execution).
 - O8: Curriculum standards identifiers beyond LAI's internal objective codes.
+
+## ADR-096: Content Authoring and Publishing Engine (CAPE): centralized content authoring coordination, lifecycle, validation, publication and rollback for all authorable content types
+
+Status: Proposed
+
+CAPE (`apps.cape`) is a new Django app providing a centralized coordination layer over the existing
+per-app content authoring systems (ADR-047, ADR-033). It adds:
+
+- A unified **content registry** (`ContentRegistryEntry`) indexing all authorable items across
+  every registered engine.
+- **Engine registration contracts** (`contracts.py`) so QPE, NBDE, LWE, OIE, LAE and all existing
+  engines can register their authorable content types with CAPE.
+- A **content dependency graph** (`ContentDependencyEdge`) tracking cross-engine dependencies with
+  impact analysis, cycle detection and topological publication ordering.
+- **Publication batches** (`PublicationBatch`) enabling dependency-aware, audited, per-item atomic
+  publication across engines.
+- **Preview sessions** (`PreviewSession`) providing isolated, time-bounded staff preview so draft
+  content never surfaces in child gameplay APIs or learning analytics.
+- A **centralized validation service** that delegates to per-kind validators and aggregates results.
+- A **Django Admin workspace** providing unified cross-engine views over the registry, batches and
+  dependency graph.
+
+CAPE does not replace `ContentRevision`, per-kind `Kind` registration, NPC Manager, Question
+Studio, Asset Manager, or any per-app authoring admin. Those remain authoritative for their
+respective content types.
+
+Decision text: `docs/cape/ADR-096-cape.md`. Implementation: `lai/apps/cape/`.
