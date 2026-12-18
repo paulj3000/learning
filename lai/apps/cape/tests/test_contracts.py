@@ -87,10 +87,12 @@ def test_dsn_engine_stubs_registered():
     assert "lae" in ids
 
 
-def test_dsn_stubs_have_pending_contract_version():
+def test_ds9_engines_have_stable_contract_version():
+    """DS9 engines are merged (integration/deep-space-nine, PR #561); stubs are retired."""
     for eid in ("qpe", "nbde", "lwe", "oie", "lae"):
         reg = get_engine(eid)
-        assert reg is not None, f"DSN stub {eid} not registered"
-        assert "pending" in reg.contract_version.lower(), (
-            f"Expected 'pending' in contract_version for {eid}, got {reg.contract_version!r}"
+        assert reg is not None, f"DS9 engine {eid} not registered"
+        assert "pending" not in reg.contract_version.lower(), (
+            f"DS9 engine {eid} still has a stub contract_version: {reg.contract_version!r}"
         )
+        assert reg.contract_version, f"DS9 engine {eid} has empty contract_version"

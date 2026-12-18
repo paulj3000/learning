@@ -1,11 +1,14 @@
 ## CAPE-00 Content Authoring and Publishing Engine (2026-12-17, `feature/CAPE-00-content-authoring-publishing-engine`, baseline `5f871cecc0bcdf1df52123c32c6511723c847ef4`)
 
-Status: **Development Complete (Core) — Integration Pending.**
+Status: **Development Complete (Core) — DS9 Integration Complete (PR #561).**
 
-All independently executable core requirements are implemented, tested and verified. Cross-engine
-integration with DSN engine branches (QPE PR #555, NBDE PR #556, LWE PR #557, OIE PR #558,
-LAE PR #559) is deferred pending those merges.  Adventure template schema, DAD configuration, and
-Navigation Engine authoring require owner decisions before proceeding.
+All independently executable core requirements are implemented, tested and verified. DS9 engine
+branches (QPE, NBDE, LWE, OIE, LAE) are now merged into `integration/deep-space-nine` (PR #561,
+commit `96bdd847`). CAPE contracts.py stubs updated to `contract_version="1.0"`.
+CAPE-09/10/15/16/17 (DS9 engine integration items) are unblocked at the integration level;
+per-engine validation and dependency hooks remain deferred implementation tasks post-merge.
+Adventure template schema, DAD configuration, and Navigation Engine authoring require owner
+decisions before proceeding.
 
 ---
 
@@ -21,15 +24,15 @@ Navigation Engine authoring require owner decisions before proceeding.
 | CAPE-06 | Adventure authoring | **PARTIAL** | `Adventure`/`AdventureStep` registered as `catalog` kinds; existing admin editing; session pinning via `body_for()` preserved |
 | CAPE-07 | Reusable adventure templates | **PARTIAL** | `Adventure` with ContentRevision lifecycle is the versioned template; full configurable template schema deferred — owner decision required |
 | CAPE-08 | Scene authoring and object placement | **BLOCKED** | Blocked by LAI-0805 (WorldRegion/spatial authoring ADR) |
-| CAPE-09 | Quest authoring integration (QPE) | **BLOCKED** | Blocked by PR #555 (ADR-091) |
-| CAPE-10 | NPC and dialogue authoring (NBDE) | **BLOCKED** | Blocked by PR #556 (ADR-092) |
+| CAPE-09 | Quest authoring integration (QPE) | **INTEGRATED** | QPE merged into DS9 integration (PR #561); CAPE registry updated; validation/dependency hooks deferred |
+| CAPE-10 | NPC and dialogue authoring (NBDE) | **INTEGRATED** | NBDE merged into DS9 integration (PR #561); CAPE registry updated; validation/dependency hooks deferred |
 | CAPE-11 | Educational activity authoring (EML) | **PASS** | `education` registered; `ChallengeSpec` is Authorable with ContentRevision lifecycle; `challenge-spec` kind in contracts |
 | CAPE-12 | Educational Mechanics Library configuration | **PASS** | `education` engine registered in contracts; `ChallengeSpec` authoring via catalog admin |
 | CAPE-13 | Adaptive Learning configuration | **PARTIAL** | `question_studio` engine registered; `question_studio.adaptive` handles selection at runtime; full DAD-linked configuration deferred — owner decision required |
 | CAPE-14 | Dynamic Adventure Director configuration | **PARTIAL** | No dedicated DAD app exists; adventure state engine in `adventures.engine` is deterministic/pure; DAD configuration scope deferred — owner decision required |
-| CAPE-15 | Object Interaction Engine (OIE) | **BLOCKED** | Blocked by PR #558 (ADR-094) |
-| CAPE-16 | Living World Engine (LWE) | **BLOCKED** | Blocked by PR #557 (ADR-093) |
-| CAPE-17 | Learning Analytics Engine (LAE) | **BLOCKED** | Blocked by PR #559 (ADR-095) |
+| CAPE-15 | Object Interaction Engine (OIE) | **INTEGRATED** | OIE merged into DS9 integration (PR #561); CAPE registry updated; validation/dependency hooks deferred |
+| CAPE-16 | Living World Engine (LWE) | **INTEGRATED** | LWE merged into DS9 integration (PR #561); CAPE registry updated; validation/dependency hooks deferred |
+| CAPE-17 | Learning Analytics Engine (LAE) | **INTEGRATED** | LAE merged into DS9 integration (PR #561); CAPE registry updated; validation/dependency hooks deferred |
 | CAPE-18 | World State and Checkpoint compatibility | **PASS** | `catalog.authoring.body_for(session, row)` and `pin()` preserve session version pinning; CAPE publication never modifies pinned revisions; `open_sessions_using()` prevents retiring content in active sessions |
 | CAPE-19 | Navigation Engine integration | **PARTIAL** | `assets/navigation_metadata.py` exists; NavigationMetadata is not Authorable; deferred — requires separate ADR |
 | CAPE-20 | Asset Engine integration | **PASS** | `assets` engine registered with `content-asset` kind; `ContentAsset` is Authorable with ContentRevision lifecycle |
@@ -134,22 +137,22 @@ No new template model is needed. The smallest backward-compatible extension is:
 
 ---
 
-### Deferred — integration pending
+### Deferred — pending owner decisions
 
 | Ticket | Requirement | Blocker |
 |---|---|---|
-| CAPE-09 | QPE quest template authoring | PR #555 (ADR-091) unmerged |
-| CAPE-10 | NBDE dialogue graph authoring | PR #556 (ADR-092) unmerged |
-| CAPE-15 | OIE interactable config | PR #558 (ADR-094) unmerged |
-| CAPE-16 | LWE environment profile | PR #557 (ADR-093) unmerged |
-| CAPE-17 | LAE analytics mapping | PR #559 (ADR-095) unmerged |
+| CAPE-09 | QPE validation/dependency hooks | Post-integration implementation task (engines merged) |
+| CAPE-10 | NBDE validation/dependency hooks | Post-integration implementation task (engines merged) |
+| CAPE-15 | OIE validation/dependency hooks | Post-integration implementation task (engines merged) |
+| CAPE-16 | LWE validation/dependency hooks | Post-integration implementation task (engines merged) |
+| CAPE-17 | LAE validation/dependency hooks | Post-integration implementation task (engines merged) |
 | CAPE-08 | Scene and object placement authoring | LAI-0805 (WorldRegion ADR) open |
 | CAPE-07 | Full adventure template schema | Owner decision required |
 | CAPE-13 | Adaptive Learning configuration | Owner decision required |
 | CAPE-14 | Dynamic Adventure Director configuration | Owner decision required |
 | CAPE-19 | Navigation Engine authoring | Separate ADR required |
 | CAPE-22 | AI-assisted content authoring | Owner decision required (not MVP) |
-| CAPE-34 | Full runtime reference demonstrations | DSN merges required |
+| CAPE-34 | Full runtime reference demonstrations | NGE merge required (PR #549) |
 
 ---
 
@@ -197,15 +200,15 @@ Trello API access unavailable in this session. Complete repository-based manifes
 | CAPE-06 | Adventure authoring | Deferred — reuses existing catalog admin (Adventure/AdventureStep registered) |
 | CAPE-07 | Reusable adventure templates | Partial — Adventure+ContentRevision is the versioned template; full schema decision deferred |
 | CAPE-08 | Scene authoring and object placement | Blocked — LAI-0805 open |
-| CAPE-09 | Quest authoring integration (QPE) | Blocked — PR #555 (ADR-091) |
-| CAPE-10 | NPC and dialogue authoring (NBDE) | Blocked — PR #556 (ADR-092) |
+| CAPE-09 | Quest authoring integration (QPE) | Integrated — QPE merged (DS9 PR #561); validation hooks deferred |
+| CAPE-10 | NPC and dialogue authoring (NBDE) | Integrated — NBDE merged (DS9 PR #561); validation hooks deferred |
 | CAPE-11 | Educational activity authoring (EML) | Done — education engine registered; ChallengeSpec is Authorable |
 | CAPE-12 | Educational Mechanics Library configuration | Done — education engine + challenge-spec kind in contracts |
 | CAPE-13 | Adaptive Learning configuration | Partial — question_studio registered; adaptive configuration scope deferred |
 | CAPE-14 | Dynamic Adventure Director configuration | Partial — no DAD app; scope deferred to owner decision |
-| CAPE-15 | Object Interaction Engine (OIE) | Blocked — PR #558 (ADR-094) |
-| CAPE-16 | Living World Engine (LWE) | Blocked — PR #557 (ADR-093) |
-| CAPE-17 | Learning Analytics Engine (LAE) | Blocked — PR #559 (ADR-095) |
+| CAPE-15 | Object Interaction Engine (OIE) | Integrated — OIE merged (DS9 PR #561); validation hooks deferred |
+| CAPE-16 | Living World Engine (LWE) | Integrated — LWE merged (DS9 PR #561); validation hooks deferred |
+| CAPE-17 | Learning Analytics Engine (LAE) | Integrated — LAE merged (DS9 PR #561); validation hooks deferred |
 | CAPE-18 | World State and Checkpoint compatibility | Done — body_for()/pin() unmodified; documented |
 | CAPE-19 | Navigation Engine integration | Partial — NavigationMetadata not Authorable; deferred |
 | CAPE-20 | Asset Engine integration | Done — assets engine registered; ContentAsset is Authorable |

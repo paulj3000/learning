@@ -7,10 +7,10 @@ Any Django app that owns authorable content registers itself here via
 - delegate per-engine validation and dependency discovery;
 - coordinate cross-engine publication batches.
 
-Engines from unmerged DSN branches (QPE, NBDE, LWE, OIE, LAE) are
-registered here as stubs so CAPE can reference them before their PRs
-land.  Replace the stub `validation_hook` / `dependency_hook` once the
-real engine module is importable.
+DS9 engines (QPE, NBDE, LWE, OIE, LAE) are registered with their content
+kinds.  `validation_hook` and `dependency_hook` are not yet wired — that
+work is deferred until each engine's implementation task after the DS9
+integration lands on main (ADR-091 to ADR-095).
 """
 
 from __future__ import annotations
@@ -171,65 +171,67 @@ def _register_builtin_engines() -> None:
         )
     )
 
-    # --- DSN engine stubs (pending merge of PRs #555–559) ---
+    # --- DS9 engines (merged into integration/deep-space-nine, PR #561) ---
+    # validation_hook / dependency_hook are deferred to per-engine implementation
+    # tasks once the integration branch lands on main (ADR-091 to ADR-095 pending).
 
     register_engine(
         EngineContentRegistration(
             engine_id="qpe",
-            engine_name="Quest and Progression Engine (DSN)",
+            engine_name="Quest and Progression Engine",
             kinds=[
                 EngineContentKind("quest-template", "Quest Template"),
                 EngineContentKind("quest-objective", "Quest Objective"),
             ],
-            contract_version="stub-pending-merge-PR-555",
+            contract_version="1.0",
         )
     )
 
     register_engine(
         EngineContentRegistration(
             engine_id="nbde",
-            engine_name="NPC Behavior and Dialogue Engine (DSN)",
+            engine_name="NPC Behavior and Dialogue Engine",
             kinds=[
                 EngineContentKind("npc-behavior-profile", "NPC Behavior Profile"),
                 EngineContentKind("dialogue-graph", "Dialogue Graph"),
             ],
-            contract_version="stub-pending-merge-PR-556",
+            contract_version="1.0",
         )
     )
 
     register_engine(
         EngineContentRegistration(
             engine_id="lwe",
-            engine_name="Living World Engine (DSN)",
+            engine_name="Living World Engine",
             kinds=[
                 EngineContentKind("environment-profile", "Environment Profile"),
                 EngineContentKind("weather-profile", "Weather Profile"),
                 EngineContentKind("seasonal-profile", "Seasonal Profile"),
             ],
-            contract_version="stub-pending-merge-PR-557",
+            contract_version="1.0",
         )
     )
 
     register_engine(
         EngineContentRegistration(
             engine_id="oie",
-            engine_name="Object Interaction Engine (DSN)",
+            engine_name="Object Interaction Engine",
             kinds=[
                 EngineContentKind("interactable-config", "Interactable Object Config"),
                 EngineContentKind("interaction-type", "Interaction Type"),
             ],
-            contract_version="stub-pending-merge-PR-558",
+            contract_version="1.0",
         )
     )
 
     register_engine(
         EngineContentRegistration(
             engine_id="lae",
-            engine_name="Learning Analytics Engine (DSN)",
+            engine_name="Learning Analytics Engine",
             kinds=[
                 EngineContentKind("analytics-mapping", "Educational Analytics Mapping"),
                 EngineContentKind("skill-evidence-spec", "Skill Evidence Specification"),
             ],
-            contract_version="stub-pending-merge-PR-559",
+            contract_version="1.0",
         )
     )
