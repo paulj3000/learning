@@ -46,7 +46,9 @@
 - Game engine tests (vitest): **1282 passed, 0 failures**
 - React unit tests (vitest): **8456 passed, 0 failures**
 - NBDE full test suite: **560 passed, 0 failures** (4:20)
-- Full Django suite + ruff: in progress (see `django-full-suite` agent run)
+- Ruff lint: **PASS** — All checks passed (1175 files, `ruff check lai/`)
+- Ruff format: **PASS** — 1175 files already formatted (`ruff format --check lai/`)
+- Full Django suite: in progress (see `django-full-suite` agent run)
 
 Frontend TS fixes applied (commit c3d78d46):
 - `analyticsApi.ts`: `api.get()` → `api.request('GET', ...)` (5 TS2339 errors)
@@ -63,7 +65,8 @@ Frontend TS fixes applied (commit c3d78d46):
 
 ### Pre-merge gates (DRAFT until resolved)
 
-- [ ] Full Django test suite + ruff (agent running — confirm zero failures)
+- [x] Ruff lint/format: PASS (1175 files, all checks passed)
+- [ ] Full Django test suite (agent running — confirm zero failures)
 - [ ] Owner review of `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`
 - [ ] ADR-091 through ADR-096 accepted by owner
 - [ ] NGE Phase 3 (PR #549) must land in `main` first OR owner confirms DS9 merges independently

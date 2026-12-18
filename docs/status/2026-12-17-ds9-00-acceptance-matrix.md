@@ -20,7 +20,8 @@
 | Game TypeScript | `tsc --noEmit` (from `game/`) | **PASS** — 0 errors |
 | React TypeScript | `tsc --noEmit` (from `react/`) | **PASS** — 0 errors |
 | React unit tests | `vitest run` (from `react/`) | **8456 passed, 0 failures** |
-| Ruff lint | `ruff check lai/` | see full-suite agent |
+| Ruff lint | `ruff check lai/` | **PASS** — All checks passed (1175 files) |
+| Ruff format | `ruff format --check lai/` | **PASS** — 1175 files already formatted |
 | Full Django suite | `pytest lai/` | see full-suite agent |
 
 ---
