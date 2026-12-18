@@ -12,6 +12,7 @@ Server-authoritative progression consequences (world changes, rewards) remain in
 apps.progression.WorldChange and apps.quests respectively.
 """
 
+from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -56,7 +57,7 @@ class RealmEnvironmentProfile(models.Model):
     )
 
     # World clock
-    clock_mode = models.CharField(max_length=8, choices=ClockMode.choices, default=ClockMode.FIXED)
+    clock_mode = models.CharField(max_length=9, choices=ClockMode.choices, default=ClockMode.FIXED)
     clock_initial_hours = models.FloatField(
         default=10.0, validators=[MinValueValidator(0), MaxValueValidator(24)]
     )
@@ -119,7 +120,7 @@ class RealmEnvironmentProfile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     published_at = models.DateTimeField(null=True, blank=True)
     published_by = models.ForeignKey(
-        "auth.User",
+        settings.AUTH_USER_MODEL,
         null=True,
         blank=True,
         on_delete=models.SET_NULL,

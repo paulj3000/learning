@@ -76,7 +76,7 @@ class LearningHistoryEntry(ChildOwnedModel):
         ]
         indexes = [
             models.Index(
-                fields=["child", "date"], name="lae_history_entry_child_date_idx"
+                fields=["child", "date"], name="lae_hist_child_date_idx"
             ),
         ]
         ordering = ["-date"]
@@ -159,7 +159,7 @@ class LearningRecommendation(ChildOwnedModel):
         indexes = [
             models.Index(
                 fields=["child", "is_active", "priority"],
-                name="lae_recommendation_active_priority",
+                name="lae_recom_active_prio",
             ),
         ]
         ordering = ["priority", "-generated_at"]
