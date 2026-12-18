@@ -10,9 +10,10 @@ calls it with the correct child.
 """
 
 from unittest.mock import MagicMock, patch
+
 from django.test import SimpleTestCase
 
-from apps.quests.qpe_service import QuestAvailability, QuestProgressionEngine
+from apps.quests.qpe_service import QuestProgressionEngine
 
 
 def _make_child(pk):
@@ -42,10 +43,12 @@ class TestChildIsolationInQueries(SimpleTestCase):
         fake_ctx.completed_quest_ids = frozenset()
         fake_ctx.world_change_keys = frozenset()
 
-        with patch("apps.quests.qpe_service.QuestProgress") as MockQP, \
-             patch("apps.quests.qpe_service.build_context", return_value=fake_ctx), \
-             patch("apps.quests.qpe_service.engine") as mock_eng, \
-             patch("apps.quests.qpe_service.RealmQuestRegistry") as MockReg:
+        with (
+            patch("apps.quests.qpe_service.QuestProgress") as MockQP,
+            patch("apps.quests.qpe_service.build_context", return_value=fake_ctx),
+            patch("apps.quests.qpe_service.engine") as mock_eng,
+            patch("apps.quests.qpe_service.RealmQuestRegistry") as MockReg,
+        ):
             MockQP.objects.for_child.return_value = qs_mock
             mock_eng.conditions_hold.return_value = True
             MockReg.get_prerequisites.return_value = None
@@ -125,9 +128,11 @@ class TestCrossRealmStateIsolation(SimpleTestCase):
         qs_mock = MagicMock()
         qs_mock.select_related.return_value = []
 
-        with patch("apps.quests.qpe_service.QuestProgress") as MockQP, \
-             patch("apps.quests.qpe_service.Quest") as MockQuest, \
-             patch("apps.quests.qpe_service.build_context") as mock_ctx:
+        with (
+            patch("apps.quests.qpe_service.QuestProgress") as MockQP,
+            patch("apps.quests.qpe_service.Quest") as MockQuest,
+            patch("apps.quests.qpe_service.build_context") as mock_ctx,
+        ):
             MockQP.objects.for_child.return_value = qs_mock
             MockQuest.objects.filter.return_value = []
             mock_ctx.return_value = MagicMock(

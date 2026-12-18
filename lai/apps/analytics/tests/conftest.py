@@ -1,7 +1,8 @@
 """Fixtures shared across analytics engine tests (LAE-00)."""
 
-import pytest
 from types import SimpleNamespace
+
+import pytest
 
 
 @pytest.fixture

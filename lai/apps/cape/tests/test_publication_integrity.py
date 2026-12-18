@@ -16,10 +16,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 from django.contrib.contenttypes.models import ContentType
 
-from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
-from apps.cape.models import BatchStatus, PublicationBatch, BatchItemStatus
-from apps.cape.services.publication import PublicationService
+from apps.cape.models import BatchItemStatus, BatchStatus
 from apps.cape.services.dependency_graph import DependencyGraph
+from apps.cape.services.publication import PublicationService
+from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 
 
 @pytest.fixture
@@ -180,8 +180,10 @@ class TestPublicationIntegrity:
         """publication_order returns dependencies before dependents."""
         graph = DependencyGraph()
         graph.add_edge("catalog", "island", "dep-island", "catalog", "island", "dep-npc")
-        order = graph.publication_order([
-            "catalog/island/dep-island",
-            "catalog/island/dep-npc",
-        ])
+        order = graph.publication_order(
+            [
+                "catalog/island/dep-island",
+                "catalog/island/dep-npc",
+            ]
+        )
         assert order.index("catalog/island/dep-npc") < order.index("catalog/island/dep-island")

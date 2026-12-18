@@ -91,6 +91,7 @@ class RealmQuestRegistry:
 # seed owns its quest chain logic; we mirror the prerequisites here so QPE can
 # evaluate them without importing seed code at runtime.
 
+
 def _register_known_realms() -> None:
     """Register prerequisites for all known realm quests.
 
@@ -99,40 +100,50 @@ def _register_known_realms() -> None:
 
     # --- Treasure Rush / Pirate Builder Bay --------------------------------
     # Legacy quest, still tracked for data preservation.
-    RealmQuestRegistry.register(QuestPrerequisiteSpec(
-        quest_slug="treasure-rush-cove",
-        required_quest_slugs=[],
-        required_world_change_keys=[],
-    ))
+    RealmQuestRegistry.register(
+        QuestPrerequisiteSpec(
+            quest_slug="treasure-rush-cove",
+            required_quest_slugs=[],
+            required_world_change_keys=[],
+        )
+    )
     # Upgraded quest (pips-missing-treasure replaces treasure-rush-cove).
-    RealmQuestRegistry.register(QuestPrerequisiteSpec(
-        quest_slug="pips-missing-treasure",
-        required_quest_slugs=[],
-        required_world_change_keys=[],
-    ))
+    RealmQuestRegistry.register(
+        QuestPrerequisiteSpec(
+            quest_slug="pips-missing-treasure",
+            required_quest_slugs=[],
+            required_world_change_keys=[],
+        )
+    )
 
     # --- Pirates Leap -------------------------------------------------------
-    RealmQuestRegistry.register(QuestPrerequisiteSpec(
-        quest_slug="pirates-leap",
-        required_quest_slugs=[],
-        required_world_change_keys=[],
-    ))
+    RealmQuestRegistry.register(
+        QuestPrerequisiteSpec(
+            quest_slug="pirates-leap",
+            required_quest_slugs=[],
+            required_world_change_keys=[],
+        )
+    )
 
     # --- Firepeak (volcano) -------------------------------------------------
-    RealmQuestRegistry.register(QuestPrerequisiteSpec(
-        quest_slug="the-volcano-awakens",
-        required_quest_slugs=[],
-        required_world_change_keys=[],
-    ))
+    RealmQuestRegistry.register(
+        QuestPrerequisiteSpec(
+            quest_slug="the-volcano-awakens",
+            required_quest_slugs=[],
+            required_world_change_keys=[],
+        )
+    )
 
     # --- Firepeak Heart ------------------------------------------------------
     # Requires completing the volcano quest first (world change confirms the
     # volcano is calmed: the heart becomes accessible).
-    RealmQuestRegistry.register(QuestPrerequisiteSpec(
-        quest_slug="the-heart-of-firepeak",
-        required_quest_slugs=["the-volcano-awakens"],
-        required_world_change_keys=[],
-    ))
+    RealmQuestRegistry.register(
+        QuestPrerequisiteSpec(
+            quest_slug="the-heart-of-firepeak",
+            required_quest_slugs=["the-volcano-awakens"],
+            required_world_change_keys=[],
+        )
+    )
 
     # --- North Pole (9-quest chain) -----------------------------------------
     # np-q01 is the entry quest; each subsequent quest requires the previous.
@@ -147,33 +158,41 @@ def _register_known_realms() -> None:
         "np-q08-restore-the-star",
         "np-q09-christmas-eve",
     ]
-    RealmQuestRegistry.register(QuestPrerequisiteSpec(
-        quest_slug=_NP[0],
-        required_quest_slugs=[],
-        required_world_change_keys=[],
-    ))
-    for i in range(1, len(_NP)):
-        RealmQuestRegistry.register(QuestPrerequisiteSpec(
-            quest_slug=_NP[i],
-            required_quest_slugs=[_NP[i - 1]],
+    RealmQuestRegistry.register(
+        QuestPrerequisiteSpec(
+            quest_slug=_NP[0],
+            required_quest_slugs=[],
             required_world_change_keys=[],
-        ))
+        )
+    )
+    for i in range(1, len(_NP)):
+        RealmQuestRegistry.register(
+            QuestPrerequisiteSpec(
+                quest_slug=_NP[i],
+                required_quest_slugs=[_NP[i - 1]],
+                required_world_change_keys=[],
+            )
+        )
 
     # Register the North Pole chain
-    RealmQuestRegistry.register_chain(CrossRealmQuestChain(
-        chain_id="north-pole-main",
-        realm_id="north-pole",
-        quest_slugs=list(_NP),
-        description="Nine-quest North Pole adventure chain",
-    ))
+    RealmQuestRegistry.register_chain(
+        CrossRealmQuestChain(
+            chain_id="north-pole-main",
+            realm_id="north-pole",
+            quest_slugs=list(_NP),
+            description="Nine-quest North Pole adventure chain",
+        )
+    )
 
     # --- Firepeak chain -----------------------------------------------------
-    RealmQuestRegistry.register_chain(CrossRealmQuestChain(
-        chain_id="firepeak-main",
-        realm_id="firepeak",
-        quest_slugs=["the-volcano-awakens", "the-heart-of-firepeak"],
-        description="Firepeak two-quest chain (volcano then heart)",
-    ))
+    RealmQuestRegistry.register_chain(
+        CrossRealmQuestChain(
+            chain_id="firepeak-main",
+            realm_id="firepeak",
+            quest_slugs=["the-volcano-awakens", "the-heart-of-firepeak"],
+            description="Firepeak two-quest chain (volcano then heart)",
+        )
+    )
 
     # --- Future realms (not yet seeded) ------------------------------------
     # Creature Care Cove, Clockwork Harbor, Dragon's Sanctuary, Explorer Cove:
@@ -186,8 +205,10 @@ def _register_known_realms() -> None:
         "dragons-sanctuary-main",
         "explorer-cove-main",
     ):
-        RealmQuestRegistry.register(QuestPrerequisiteSpec(
-            quest_slug=_future_slug,
-            required_quest_slugs=[],
-            required_world_change_keys=[],
-        ))
+        RealmQuestRegistry.register(
+            QuestPrerequisiteSpec(
+                quest_slug=_future_slug,
+                required_quest_slugs=[],
+                required_world_change_keys=[],
+            )
+        )

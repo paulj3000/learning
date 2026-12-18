@@ -28,6 +28,7 @@ class ImportExportService:
         Returns the number of entries created or updated.
         """
         from apps.cape.services.registry import RegistryService
+
         return RegistryService().refresh_from_catalog()
 
     def export_entries_for_engine(self, engine_id: str) -> list[dict]:
@@ -61,15 +62,14 @@ class ImportExportService:
         Used by the CAPE admin and CI tooling to audit content adoption
         across all registered engines.
         """
-        from apps.cape.models import ContentRegistryEntry
         from apps.cape import contracts
+        from apps.cape.models import ContentRegistryEntry
 
         registered_engines = {r.engine_id for r in contracts.get_registered_engines()}
         report: dict[str, dict] = {}
 
-        qs = (
-            ContentRegistryEntry.objects.values("engine_id", "publication_status")
-            .order_by("engine_id", "publication_status")
+        qs = ContentRegistryEntry.objects.values("engine_id", "publication_status").order_by(
+            "engine_id", "publication_status"
         )
         for row in qs:
             eid = row["engine_id"]

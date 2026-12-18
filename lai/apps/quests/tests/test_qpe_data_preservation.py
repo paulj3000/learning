@@ -6,7 +6,8 @@ service layer and that it never silently resets progress.
 Uses SimpleTestCase with mocks to stay fast and DB-free.
 """
 
-from unittest.mock import MagicMock, patch, PropertyMock
+from unittest.mock import MagicMock, patch
+
 from django.test import SimpleTestCase
 
 from apps.quests.models import QuestStatus
@@ -31,8 +32,13 @@ def _make_quest(slug="test-quest", active=True, age_bands=None, source=None, sor
     return quest
 
 
-def _make_progress(quest, status=QuestStatus.ACTIVE, completed_stage_ids=None,
-                   completed_objective_ids=None, current_stage_id="stage-1"):
+def _make_progress(
+    quest,
+    status=QuestStatus.ACTIVE,
+    completed_stage_ids=None,
+    completed_objective_ids=None,
+    current_stage_id="stage-1",
+):
     progress = MagicMock()
     progress.quest = quest
     progress.status = status
@@ -83,8 +89,9 @@ class TestDataPreservationActiveQuest(SimpleTestCase):
         child = _make_child()
         quest = _make_quest()
         original_stages = ["stage-1", "stage-2"]
-        progress = _make_progress(quest, status=QuestStatus.ACTIVE,
-                                   completed_stage_ids=list(original_stages))
+        progress = _make_progress(
+            quest, status=QuestStatus.ACTIVE, completed_stage_ids=list(original_stages)
+        )
 
         qs_mock = MagicMock()
         # get_active_quests: .filter(status=ACTIVE).select_related().order_by()
@@ -102,8 +109,9 @@ class TestDataPreservationActiveQuest(SimpleTestCase):
         child = _make_child()
         quest = _make_quest()
         original_objs = ["obj-a", "obj-b", "obj-c"]
-        progress = _make_progress(quest, status=QuestStatus.ACTIVE,
-                                   completed_objective_ids=list(original_objs))
+        progress = _make_progress(
+            quest, status=QuestStatus.ACTIVE, completed_objective_ids=list(original_objs)
+        )
 
         qs_mock = MagicMock()
         qs_mock.filter.return_value.select_related.return_value.order_by.return_value = [progress]
@@ -203,9 +211,11 @@ class TestChildIsolation(SimpleTestCase):
         qs_mock.filter.return_value.first.return_value = None
         qs_mock.filter.return_value.select_related.return_value.order_by.return_value = []
 
-        with patch("apps.quests.qpe_service.QuestProgress") as MockQP, \
-             patch("apps.quests.qpe_service.build_context") as mock_ctx, \
-             patch("apps.quests.qpe_service.engine") as mock_engine:
+        with (
+            patch("apps.quests.qpe_service.QuestProgress") as MockQP,
+            patch("apps.quests.qpe_service.build_context") as mock_ctx,
+            patch("apps.quests.qpe_service.engine") as mock_engine,
+        ):
             MockQP.objects.for_child.return_value = qs_mock
             mock_ctx.return_value = MagicMock(
                 completed_quest_ids=frozenset(),

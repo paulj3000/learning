@@ -8,5 +8,6 @@ class QuestsConfig(AppConfig):
 
     def ready(self) -> None:
         from apps.quests.realm_integration import _register_known_realms
+
         _register_known_realms()
         import apps.quests.signals  # noqa: F401 — registers QPE audit signal

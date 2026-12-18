@@ -9,10 +9,10 @@ from apps.npcs.lwe_adapter import (
     get_hook,
 )
 
-
 # ---------------------------------------------------------------------------
 # Protocol conformance
 # ---------------------------------------------------------------------------
+
 
 def test_noop_hook_conforms_to_protocol():
     hook = NoopLweScheduleHook()
@@ -22,6 +22,7 @@ def test_noop_hook_conforms_to_protocol():
 # ---------------------------------------------------------------------------
 # Noop hook behavior
 # ---------------------------------------------------------------------------
+
 
 class TestNoopHook:
     def setup_method(self):
@@ -39,6 +40,7 @@ class TestNoopHook:
 # Default hook
 # ---------------------------------------------------------------------------
 
+
 def test_default_hook_is_noop():
     hook = get_hook()
     assert isinstance(hook, NoopLweScheduleHook)
@@ -47,6 +49,7 @@ def test_default_hook_is_noop():
 # ---------------------------------------------------------------------------
 # Registration
 # ---------------------------------------------------------------------------
+
 
 def test_set_hook_registers_custom_hook():
     class FakeHook:
@@ -93,6 +96,7 @@ def test_set_hook_twice_raises():
 # ---------------------------------------------------------------------------
 # Schedule hint safety rules
 # ---------------------------------------------------------------------------
+
 
 def test_noop_schedule_does_not_affect_npc():
     """With the noop hook, no NPC receives schedule overrides."""

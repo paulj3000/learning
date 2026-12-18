@@ -13,7 +13,7 @@ background worker while keeping the API responses fresh.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from rest_framework.response import Response
 
@@ -51,7 +51,7 @@ class SubjectSummaryView(ChildScopedAPIView):
         if not _snapshot_is_fresh(self.child):
             try:
                 services.rebuild_subject_snapshots(self.child)
-            except Exception:
+            except Exception:  # noqa: S110
                 pass  # Return whatever is in the database; logged by services.
 
         rows = services.subject_summary(self.child)
@@ -107,19 +107,19 @@ class RecommendationsView(ChildScopedAPIView):
     """
 
     def get(self, request, child_id):
-        has_active = LearningRecommendation.objects.for_child(self.child).filter(
-            is_active=True
-        ).exists()
+        has_active = (
+            LearningRecommendation.objects.for_child(self.child).filter(is_active=True).exists()
+        )
         if not has_active:
             try:
                 services.refresh_recommendations(self.child)
-            except Exception:
+            except Exception:  # noqa: S110
                 pass
 
         recs = list(
             LearningRecommendation.objects.for_child(self.child)
             .filter(is_active=True)
-            .order_by("priority", "-generated_at")[:services.MAX_RECOMMENDATIONS]
+            .order_by("priority", "-generated_at")[: services.MAX_RECOMMENDATIONS]
         )
         return Response(
             {

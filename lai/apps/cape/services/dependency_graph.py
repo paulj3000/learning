@@ -52,8 +52,12 @@ class DependencyGraph:
     def add_edges(self, specs: list[EdgeSpec]):
         return [
             self.add_edge(
-                s.from_engine, s.from_kind, s.from_stable_id,
-                s.to_engine, s.to_kind, s.to_stable_id,
+                s.from_engine,
+                s.from_kind,
+                s.from_stable_id,
+                s.to_engine,
+                s.to_kind,
+                s.to_stable_id,
                 s.edge_type,
             )
             for s in specs
@@ -116,9 +120,7 @@ class DependencyGraph:
             "total_affected": len(seen),
         }
 
-    def detect_cycles(
-        self, engine_id: str, kind: str, stable_id: str
-    ) -> list[list[str]]:
+    def detect_cycles(self, engine_id: str, kind: str, stable_id: str) -> list[list[str]]:
         """DFS cycle detection starting from the given node.
 
         Returns a list of cycles (each cycle is a list of stable_ids).
@@ -147,7 +149,10 @@ class DependencyGraph:
 
     def _full_id(self, edge, side: str) -> str:
         """Return 'engine/kind/stable_id' for one side of an edge."""
-        return f"{getattr(edge, f'{side}_engine')}/{getattr(edge, f'{side}_kind')}/{getattr(edge, f'{side}_stable_id')}"
+        engine = getattr(edge, f"{side}_engine")
+        kind = getattr(edge, f"{side}_kind")
+        stable_id = getattr(edge, f"{side}_stable_id")
+        return f"{engine}/{kind}/{stable_id}"
 
     def publication_order(self, stable_ids: list[str]) -> list[str]:
         """Topological sort so dependencies are published before dependents.
@@ -168,7 +173,6 @@ class DependencyGraph:
         from_kinds = [p[1] for p in from_parts]
         from_records = [p[2] for p in from_parts]
 
-        from django.db.models import Q
         relevant_edges = ContentDependencyEdge.objects.filter(
             from_engine__in=from_engines,
             from_kind__in=from_kinds,

@@ -6,7 +6,7 @@ child-owned append-mostly state; staff should inspect, not edit.
 
 from django.contrib import admin
 
-from .models import QuestProgress, QuestStatus
+from .models import QuestProgress
 
 
 @admin.register(QuestProgress)

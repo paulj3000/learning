@@ -86,7 +86,9 @@ class TestDependencyGraph:
         graph = DependencyGraph()
         graph.add_edge("catalog", "adventure", "adv", "catalog", "npc", "npc")
         graph.add_edge("catalog", "npc", "npc", "assets", "content-asset", "asset")
-        order = graph.publication_order(["catalog/adventure/adv", "catalog/npc/npc", "assets/content-asset/asset"])
+        order = graph.publication_order(
+            ["catalog/adventure/adv", "catalog/npc/npc", "assets/content-asset/asset"]
+        )
         adv_i = order.index("catalog/adventure/adv")
         npc_i = order.index("catalog/npc/npc")
         asset_i = order.index("assets/content-asset/asset")
@@ -99,6 +101,4 @@ class TestDependencyGraph:
         graph.add_edge("catalog", "quest", "cycle-q1", "catalog", "quest", "cycle-q2")
         graph.add_edge("catalog", "quest", "cycle-q2", "catalog", "quest", "cycle-q1")
         with pytest.raises(ValueError, match="[Cc]ycle"):
-            graph.publication_order(
-                ["catalog/quest/cycle-q1", "catalog/quest/cycle-q2"]
-            )
+            graph.publication_order(["catalog/quest/cycle-q1", "catalog/quest/cycle-q2"])

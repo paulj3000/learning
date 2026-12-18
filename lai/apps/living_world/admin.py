@@ -6,8 +6,6 @@ Provides authorized content administrators with:
   - Event log inspection (read-only).
 """
 
-import datetime
-
 from django.contrib import admin, messages
 from django.utils import timezone
 

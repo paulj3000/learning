@@ -10,18 +10,16 @@ Covers:
 - Quest journal API endpoint (GET children/{id}/quest-journal/)
 """
 
-import pytest
-from django.test import SimpleTestCase
 from unittest.mock import MagicMock, patch
+
+from django.test import SimpleTestCase
 
 from apps.quests.models import QuestStatus
 from apps.quests.qpe_service import (
     QuestAvailability,
     QuestJournalData,
     QuestProgressionEngine,
-    PrerequisiteGraphValidation,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -46,7 +44,12 @@ def _make_quest(slug, age_bands=None, active=True, prerequisites=None, repeatabl
                 "id": "stage-1",
                 "title": "First stage",
                 "objectives": [
-                    {"id": "obj-1", "kind": "SOLVE", "adventureSlug": "some-adventure", "label": "Do it"},
+                    {
+                        "id": "obj-1",
+                        "kind": "SOLVE",
+                        "adventureSlug": "some-adventure",
+                        "label": "Do it",
+                    },
                 ],
                 "worldChanges": [],
             }
@@ -71,7 +74,6 @@ def _make_child(age_band="PATHFINDER"):
 
 
 class TestQuestAvailability(SimpleTestCase):
-
     def setUp(self):
         self.engine = QuestProgressionEngine()
 
@@ -139,7 +141,6 @@ class TestQuestAvailability(SimpleTestCase):
         child = _make_child()
 
         from apps.quests import engine as quest_engine
-        from apps.quests.qpe_service import build_context as _bc
 
         with (
             patch("apps.quests.qpe_service.QuestProgress.objects") as mock_mgr,
@@ -176,7 +177,6 @@ class TestQuestAvailability(SimpleTestCase):
 
 
 class TestPrerequisiteGraphValidation(SimpleTestCase):
-
     def setUp(self):
         self.engine = QuestProgressionEngine()
 
@@ -210,17 +210,21 @@ class TestPrerequisiteGraphValidation(SimpleTestCase):
 
     def test_missing_reference_flagged(self):
         """A prerequisite referencing a quest not in the catalog is flagged."""
-        q1 = _make_quest("q1", prerequisites=[{"type": "QUEST_COMPLETED", "questId": "nonexistent"}])
+        prereqs = [{"type": "QUEST_COMPLETED", "questId": "nonexistent"}]
+        q1 = _make_quest("q1", prerequisites=prereqs)
         result = self.engine.validate_prerequisite_graph([q1])
         self.assertFalse(result.valid)
         self.assertTrue(any("unknown" in issue.lower() for issue in result.issues))
 
     def test_non_quest_prerequisites_ignored(self):
         """WORLD_CHANGE and ALWAYS prerequisites do not create quest edges."""
-        q1 = _make_quest("q1", prerequisites=[
-            {"type": "WORLD_CHANGE", "changeKey": "bridge-repaired"},
-            {"type": "ALWAYS"},
-        ])
+        q1 = _make_quest(
+            "q1",
+            prerequisites=[
+                {"type": "WORLD_CHANGE", "changeKey": "bridge-repaired"},
+                {"type": "ALWAYS"},
+            ],
+        )
         result = self.engine.validate_prerequisite_graph([q1])
         self.assertTrue(result.valid)
 
@@ -231,7 +235,6 @@ class TestPrerequisiteGraphValidation(SimpleTestCase):
 
 
 class TestStartQuest(SimpleTestCase):
-
     def setUp(self):
         self.engine = QuestProgressionEngine()
 
@@ -269,7 +272,6 @@ class TestStartQuest(SimpleTestCase):
 
 
 class TestQuestJournal(SimpleTestCase):
-
     def setUp(self):
         self.engine = QuestProgressionEngine()
 
@@ -330,11 +332,12 @@ class TestQuestJournal(SimpleTestCase):
 
 
 class TestQuestJournalAPI(SimpleTestCase):
-
     def test_journal_endpoint_returns_200(self):
-        from django.test import RequestFactory
-        from apps.quests.views import QuestJournalView
         import uuid
+
+        from django.test import RequestFactory
+
+        from apps.quests.views import QuestJournalView
 
         child_id = str(uuid.uuid4())
         factory = RequestFactory()

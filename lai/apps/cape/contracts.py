@@ -15,8 +15,9 @@ integration lands on main (ADR-091 to ADR-095).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Registration data

@@ -1,7 +1,7 @@
-from django.conf import settings
-from django.db import migrations, models
 import django.core.validators
 import django.db.models.deletion
+from django.conf import settings
+from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
@@ -188,8 +188,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="environmentaleventlog",
-            index=models.Index(
-                fields=["realm_slug", "event_id"], name="lwe_event_log_realm_event"
-            ),
+            index=models.Index(fields=["realm_slug", "event_id"], name="lwe_event_log_realm_event"),
         ),
     ]

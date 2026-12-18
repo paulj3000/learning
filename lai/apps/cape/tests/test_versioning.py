@@ -5,8 +5,8 @@ import uuid
 import pytest
 from django.contrib.contenttypes.models import ContentType
 
-from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 from apps.cape.services.versioning import VersioningService, _diff_values
+from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 
 
 @pytest.mark.django_db
@@ -61,14 +61,24 @@ class TestVersioningService:
         oid = str(uuid.uuid4())
         body = {"slug": "same-island", "title": "Same"}
         rev1 = ContentRevision.objects.create(
-            kind="island", content_type=ct, object_id=oid,
-            record_key="same-island", number=1, body=body,
-            status=RevisionStatus.SUPERSEDED, origin=RevisionOrigin.ADMIN,
+            kind="island",
+            content_type=ct,
+            object_id=oid,
+            record_key="same-island",
+            number=1,
+            body=body,
+            status=RevisionStatus.SUPERSEDED,
+            origin=RevisionOrigin.ADMIN,
         )
         rev2 = ContentRevision.objects.create(
-            kind="island", content_type=ct, object_id=oid,
-            record_key="same-island", number=2, body=body,
-            status=RevisionStatus.PUBLISHED, origin=RevisionOrigin.ADMIN,
+            kind="island",
+            content_type=ct,
+            object_id=oid,
+            record_key="same-island",
+            number=2,
+            body=body,
+            status=RevisionStatus.PUBLISHED,
+            origin=RevisionOrigin.ADMIN,
         )
         svc = VersioningService()
         diff = svc.compare_revisions(rev1, rev2)
@@ -79,6 +89,7 @@ class TestVersioningService:
         rev1, rev2 = two_revisions
         # We can query ContentRevision directly to verify the fixture is correct
         from apps.catalog.models import ContentRevision as CR
+
         found = CR.objects.filter(
             content_type=ct,
             object_id=rev1.object_id,
@@ -96,10 +107,10 @@ class TestVersioningService:
 
     def test_revision_summary_reports_zero_for_no_revisions(self, ct):
         """revision_summary returns total=0 when no revisions exist for an object."""
-        svc = VersioningService()
         # list_revisions needs a real model row; test _diff_values path for 0-revision case
         # by confirming no revisions exist for a fresh oid
         from apps.catalog.models import ContentRevision as CR
+
         fresh_oid = str(uuid.uuid4())
         count = CR.objects.filter(content_type=ct, object_id=fresh_oid).count()
         assert count == 0  # sanity: nothing exists yet for this oid

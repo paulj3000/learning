@@ -27,8 +27,8 @@ class PreviewService:
         duration_hours: int = DEFAULT_DURATION_HOURS,
     ):
         """Start or return an active preview session for the user."""
-        from apps.catalog.models import ContentRevision
         from apps.cape.models import PreviewSession
+        from apps.catalog.models import ContentRevision
 
         # End any existing active session for this user first.
         PreviewSession.objects.filter(staff_user=user, is_active=True).update(is_active=False)
@@ -126,4 +126,5 @@ class PreviewService:
 
         # Fall back to published body (or gameplay-session-pinned body).
         from apps.catalog import authoring as _authoring
+
         return _authoring.body_for(None, row)

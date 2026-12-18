@@ -6,9 +6,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 from django.contrib.contenttypes.models import ContentType
 
-from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 from apps.cape.models import BatchStatus, PublicationBatch
 from apps.cape.services.publication import PublicationService
+from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 
 
 @pytest.fixture

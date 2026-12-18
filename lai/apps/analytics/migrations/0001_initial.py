@@ -110,9 +110,7 @@ class Migration(migrations.Migration):
                 ("last_practiced_at", models.DateTimeField(blank=True, null=True)),
                 (
                     "snapshot_date",
-                    models.DateField(
-                        help_text="UTC day on which this snapshot was last rebuilt."
-                    ),
+                    models.DateField(help_text="UTC day on which this snapshot was last rebuilt."),
                 ),
             ],
             options={
@@ -173,9 +171,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="learninghistoryentry",
-            index=models.Index(
-                fields=["child", "date"], name="lae_hist_child_date_idx"
-            ),
+            index=models.Index(fields=["child", "date"], name="lae_hist_child_date_idx"),
         ),
         migrations.AddConstraint(
             model_name="subjectsnapshot",
@@ -185,9 +181,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="subjectsnapshot",
-            index=models.Index(
-                fields=["child", "subject_slug"], name="lae_subject_snapshot_idx"
-            ),
+            index=models.Index(fields=["child", "subject_slug"], name="lae_subject_snapshot_idx"),
         ),
         migrations.AddIndex(
             model_name="learningrecommendation",

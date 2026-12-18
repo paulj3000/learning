@@ -7,9 +7,9 @@ import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.utils.timezone import now
 
-from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 from apps.cape.models import PreviewSession
 from apps.cape.services.preview import PreviewService
+from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 
 
 @pytest.fixture
@@ -61,12 +61,16 @@ class TestPreviewSession:
         )
         assert session.is_expired() is False
 
-    def test_is_draft_visible_in_preview_true_for_included_revision(self, staff_user, draft_revision):
+    def test_is_draft_visible_in_preview_true_for_included_revision(
+        self, staff_user, draft_revision
+    ):
         svc = PreviewService()
         session = svc.start_preview(staff_user, [draft_revision.pk])
         assert svc.is_draft_visible_in_preview(draft_revision, session) is True
 
-    def test_is_draft_visible_in_preview_false_for_excluded_revision(self, staff_user, draft_revision, db):
+    def test_is_draft_visible_in_preview_false_for_excluded_revision(
+        self, staff_user, draft_revision, db
+    ):
         ct = ContentType.objects.get_by_natural_key("catalog", "location")
         other_rev = ContentRevision.objects.create(
             kind="place",
@@ -114,9 +118,7 @@ class TestPreviewSession:
         assert found is not None
         assert found.pk == session.pk
 
-    def test_get_active_session_does_not_return_other_users_session(
-        self, staff_user, another_user
-    ):
+    def test_get_active_session_does_not_return_other_users_session(self, staff_user, another_user):
         svc = PreviewService()
         svc.start_preview(another_user, [])
         assert svc.get_active_session(staff_user) is None
@@ -133,9 +135,7 @@ class TestPreviewSession:
 class TestPreviewRuntimeIntegration:
     """Preview runtime connects PreviewSession to actual content retrieval (CAPE-25)."""
 
-    def test_get_preview_body_for_draft_in_session_takes_priority(
-        self, staff_user, draft_revision
-    ):
+    def test_get_preview_body_for_draft_in_session_takes_priority(self, staff_user, draft_revision):
         """When session has a draft revision for a row, its body is returned.
 
         We simulate this by directly calling the preview session query path.
@@ -149,22 +149,24 @@ class TestPreviewRuntimeIntegration:
         assert session.draft_revisions.filter(pk=draft_revision.pk).exists()
 
         # Query path: session.draft_revisions filtered by content_type + object_id.
-        result = session.draft_revisions.filter(
-            content_type=draft_revision.content_type,
-            object_id=draft_revision.object_id,
-        ).order_by("-number").values_list("body", flat=True).first()
+        result = (
+            session.draft_revisions.filter(
+                content_type=draft_revision.content_type,
+                object_id=draft_revision.object_id,
+            )
+            .order_by("-number")
+            .values_list("body", flat=True)
+            .first()
+        )
 
         assert result == draft_revision.body
 
-    def test_get_preview_body_for_expired_session_uses_fallback(
-        self, staff_user, draft_revision
-    ):
+    def test_get_preview_body_for_expired_session_uses_fallback(self, staff_user, draft_revision):
         """An expired session triggers the fallback path (catalog.authoring.body_for)."""
         from datetime import timedelta
-        from django.utils.timezone import now
-        from apps.cape.services.preview import PreviewService
 
-        svc = PreviewService()
+        from django.utils.timezone import now
+
         expired_session = PreviewSession.objects.create(
             staff_user=staff_user,
             expires_at=now() - timedelta(hours=1),

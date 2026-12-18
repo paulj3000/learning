@@ -20,9 +20,6 @@ beyond catalog slugs and objective codes.
 
 from __future__ import annotations
 
-import uuid
-from datetime import date
-
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
@@ -70,14 +67,10 @@ class LearningHistoryEntry(ChildOwnedModel):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(
-                fields=["child", "date"], name="lae_history_entry_child_date"
-            ),
+            models.UniqueConstraint(fields=["child", "date"], name="lae_history_entry_child_date"),
         ]
         indexes = [
-            models.Index(
-                fields=["child", "date"], name="lae_hist_child_date_idx"
-            ),
+            models.Index(fields=["child", "date"], name="lae_hist_child_date_idx"),
         ]
         ordering = ["-date"]
 
@@ -114,9 +107,7 @@ class SubjectSnapshot(ChildOwnedModel):
             ),
         ]
         indexes = [
-            models.Index(
-                fields=["child", "subject_slug"], name="lae_subject_snapshot_idx"
-            ),
+            models.Index(fields=["child", "subject_slug"], name="lae_subject_snapshot_idx"),
         ]
         ordering = ["subject_slug"]
 
@@ -146,9 +137,7 @@ class LearningRecommendation(ChildOwnedModel):
     adventure_slug = models.CharField(max_length=100)
     subject_slug = models.CharField(max_length=80)
     skill_code = models.CharField(max_length=100)
-    reason_code = models.CharField(
-        max_length=32, choices=RecommendationReason.choices
-    )
+    reason_code = models.CharField(max_length=32, choices=RecommendationReason.choices)
     priority = models.PositiveSmallIntegerField(
         default=50, help_text="Lower is higher priority (0–100)."
     )

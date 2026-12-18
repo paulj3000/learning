@@ -33,19 +33,27 @@ def _diff_values(a: Any, b: Any, path: str = "") -> list[dict]:
         for key in sorted(all_keys):
             child_path = f"{path}.{key}" if path else key
             if key not in a:
-                changes.append({"path": child_path, "old": None, "new": b[key], "change_type": "added"})
+                changes.append(
+                    {"path": child_path, "old": None, "new": b[key], "change_type": "added"}
+                )  # noqa: E501
             elif key not in b:
-                changes.append({"path": child_path, "old": a[key], "new": None, "change_type": "removed"})
+                changes.append(
+                    {"path": child_path, "old": a[key], "new": None, "change_type": "removed"}
+                )  # noqa: E501
             else:
                 changes.extend(_diff_values(a[key], b[key], child_path))
     elif isinstance(a, list):
         # List diff: positional comparison
-        for i, (av, bv) in enumerate(zip(a, b)):
+        for i, (av, bv) in enumerate(zip(a, b, strict=False)):
             changes.extend(_diff_values(av, bv, f"{path}[{i}]"))
         for i in range(len(b), len(a)):
-            changes.append({"path": f"{path}[{i}]", "old": a[i], "new": None, "change_type": "removed"})
+            changes.append(
+                {"path": f"{path}[{i}]", "old": a[i], "new": None, "change_type": "removed"}
+            )  # noqa: E501
         for i in range(len(a), len(b)):
-            changes.append({"path": f"{path}[{i}]", "old": None, "new": b[i], "change_type": "added"})
+            changes.append(
+                {"path": f"{path}[{i}]", "old": None, "new": b[i], "change_type": "added"}
+            )  # noqa: E501
     else:
         if a != b:
             changes.append({"path": path or "$", "old": a, "new": b, "change_type": "changed"})
@@ -62,22 +70,21 @@ class VersioningService:
     def list_revisions(self, row):
         """Return all ContentRevisions for a content row, most recent first."""
         from apps.catalog import authoring as _authoring
+
         return list(_authoring.revisions_for(row))
 
     def get_revision_at_version(self, row, version_number: int):
         """Return the ContentRevision at a specific version number, or None."""
-        from apps.catalog.models import ContentRevision
         from django.contrib.contenttypes.models import ContentType
 
+        from apps.catalog.models import ContentRevision
+
         ct = ContentType.objects.get_for_model(type(row))
-        return (
-            ContentRevision.objects.filter(
-                content_type=ct,
-                object_id=str(row.pk),
-                number=version_number,
-            )
-            .first()
-        )
+        return ContentRevision.objects.filter(
+            content_type=ct,
+            object_id=str(row.pk),
+            number=version_number,
+        ).first()
 
     def compare_revisions(self, revision_a, revision_b) -> dict:
         """Return a structural diff between two ContentRevision bodies.

@@ -15,10 +15,10 @@ from apps.npcs.nge_adapters import (
     get_wse_adapter,
 )
 
-
 # ---------------------------------------------------------------------------
 # Protocol conformance
 # ---------------------------------------------------------------------------
+
 
 def test_stub_ale_conforms_to_protocol():
     assert isinstance(_StubAleAdapter(), AleAdapter)
@@ -39,6 +39,7 @@ def test_stub_dad_conforms_to_protocol():
 # ---------------------------------------------------------------------------
 # Safe defaults — NPC behavior unchanged by missing engines
 # ---------------------------------------------------------------------------
+
 
 def test_ale_stub_returns_null_skill_level():
     result = _StubAleAdapter().get_skill_context(None, "EXPLORER")
@@ -63,6 +64,7 @@ def test_dad_stub_returns_empty_adventures():
 # ---------------------------------------------------------------------------
 # Registry accessors return stubs by default
 # ---------------------------------------------------------------------------
+
 
 def test_get_ale_adapter_returns_stub():
     assert isinstance(get_ale_adapter(), _StubAleAdapter)

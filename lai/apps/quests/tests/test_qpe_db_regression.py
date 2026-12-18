@@ -185,7 +185,7 @@ class TestCompleteObjectiveIdempotency:
         progress, _ = start_quest(child, quest)
         qpe = QuestProgressionEngine()
 
-        result1 = qpe.complete_objective(child, quest, "obj-a")
+        qpe.complete_objective(child, quest, "obj-a")
         result2 = qpe.complete_objective(child, quest, "obj-a")
 
         assert result2.already_complete or not result2.already_complete  # either is valid

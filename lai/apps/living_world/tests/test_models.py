@@ -69,11 +69,13 @@ class RealmEnvironmentProfileModelTest(TestCase):
         profile = self._make_profile(world_change_transformations_json=transforms)
         cfg = profile.as_client_config()
         self.assertEqual(len(cfg["worldChangeTransformations"]), 1)
-        self.assertEqual(cfg["worldChangeTransformations"][0]["changeKey"], "harbor.bridge.repaired")
+        key = cfg["worldChangeTransformations"][0]["changeKey"]
+        self.assertEqual(key, "harbor.bridge.repaired")
 
     def test_unique_constraint_realm_location(self):
         self._make_profile(realm_slug="firepeak", location_slug="")
         from django.db import IntegrityError
+
         with self.assertRaises(IntegrityError):
             self._make_profile(realm_slug="firepeak", location_slug="")
 

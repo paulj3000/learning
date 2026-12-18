@@ -2,8 +2,6 @@
 
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from apps.npcs.qpe_adapter import (
     QpeAdapter,
     _CatalogQpeAdapter,
@@ -11,10 +9,10 @@ from apps.npcs.qpe_adapter import (
     set_adapter,
 )
 
-
 # ---------------------------------------------------------------------------
 # Protocol conformance
 # ---------------------------------------------------------------------------
+
 
 def test_catalog_adapter_conforms_to_protocol():
     adapter = _CatalogQpeAdapter()
@@ -24,6 +22,7 @@ def test_catalog_adapter_conforms_to_protocol():
 # ---------------------------------------------------------------------------
 # Default adapter: pre-QPE catalog fallback (mocked DB)
 # ---------------------------------------------------------------------------
+
 
 class TestCatalogQpeAdapterMocked:
     def setup_method(self):
@@ -89,9 +88,7 @@ class TestCatalogQpeAdapterMocked:
         """Offering a quest never writes progression records."""
         child = self._make_child("PATHFINDER")
         with patch("apps.catalog.models.Quest.objects.filter") as mock_filter:
-            mock_filter.return_value.values.return_value.first.return_value = {
-                "age_bands": []
-            }
+            mock_filter.return_value.values.return_value.first.return_value = {"age_bands": []}
             result = self.adapter.offer_quest(child, "some-quest")
         assert result == "some-quest"
         # Child mock receives no .save(), .complete(), or .award_reward() calls
@@ -101,6 +98,7 @@ class TestCatalogQpeAdapterMocked:
 # ---------------------------------------------------------------------------
 # Adapter registry
 # ---------------------------------------------------------------------------
+
 
 def test_get_adapter_returns_default():
     adapter = get_adapter()
@@ -125,6 +123,7 @@ def test_set_adapter_replaces_default():
 
 def test_set_adapter_roundtrip():
     original = get_adapter()
+
     class AnotherAdapter:
         def is_quest_eligible(self, child, quest_slug, age_band):
             return False

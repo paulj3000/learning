@@ -8,14 +8,10 @@ Requires PostgreSQL.
 from datetime import UTC, date, datetime
 
 import pytest
-from django.urls import reverse
-
-from apps.catalog.models import ContentRelease, LearningObjective
-from apps.education.models import SkillEvidence, SkillProgress, SkillStatus
-from apps.game_sessions.models import Correctness
 
 from apps.analytics import services
-from apps.analytics.models import LearningHistoryEntry, LearningRecommendation, SubjectSnapshot
+from apps.analytics.models import LearningRecommendation
+from apps.catalog.models import ContentRelease, LearningObjective
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
@@ -126,7 +122,8 @@ class TestLearningHistoryView:
             assert resp.json()["days"] == days
 
     def test_invalid_days_falls_back_to_default(self, auth_clients, families):
-        resp = auth_clients.a.get(f"/api/v1/children/{families.a1.pk}/analytics/learning-history/?days=999")
+        url = f"/api/v1/children/{families.a1.pk}/analytics/learning-history/?days=999"
+        resp = auth_clients.a.get(url)
         assert resp.status_code == 200
         assert resp.json()["days"] == services.DEFAULT_HISTORY_DAYS
 

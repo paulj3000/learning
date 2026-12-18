@@ -11,8 +11,6 @@ views.
 from __future__ import annotations
 
 from django.contrib import admin
-from django.db.models import Avg, Count, QuerySet
-from django.utils.html import format_html
 
 from .models import LearningHistoryEntry, LearningRecommendation, SubjectSnapshot
 from .subjects import display_name

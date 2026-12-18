@@ -7,8 +7,8 @@ no live DB or Cognito required.
 """
 
 from unittest.mock import MagicMock, patch
-from django.test import SimpleTestCase, RequestFactory
-from django.urls import reverse
+
+from django.test import RequestFactory, SimpleTestCase
 
 from apps.quests.qpe_service import (
     QuestAvailability,
@@ -77,9 +77,15 @@ class TestQuestJournalView(SimpleTestCase):
         response, _ = self._call_view()
         entry = response.data["journal"][0]
         required_fields = {
-            "questId", "title", "summary", "availability",
-            "stageCount", "stagesCompleted", "currentStageTitle",
-            "completedObjectiveIds", "giverNpcId",
+            "questId",
+            "title",
+            "summary",
+            "availability",
+            "stageCount",
+            "stagesCompleted",
+            "currentStageTitle",
+            "completedObjectiveIds",
+            "giverNpcId",
         }
         self.assertFalse(
             required_fields - entry.keys(),
@@ -140,9 +146,11 @@ class TestRealmRegistryIntegration(SimpleTestCase):
         child.pk = "child-1"
         child.age_band = "PATHFINDER"
 
-        with patch("apps.quests.qpe_service.QuestProgress") as MockQP, \
-             patch("apps.quests.qpe_service.Quest") as MockQuest, \
-             patch("apps.quests.qpe_service.build_context") as mock_ctx:
+        with (
+            patch("apps.quests.qpe_service.QuestProgress") as MockQP,
+            patch("apps.quests.qpe_service.Quest") as MockQuest,
+            patch("apps.quests.qpe_service.build_context") as mock_ctx,
+        ):
             MockQP.objects.for_child.return_value.select_related.return_value = []
             MockQuest.objects.filter.return_value = []
             mock_ctx.return_value = MagicMock(

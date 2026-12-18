@@ -28,13 +28,15 @@ class ReviewWorkflowService:
         """Update ContentRegistryEntry for revision's record after a transition."""
         try:
             from apps.cape.services.registry import RegistryService
+
             RegistryService().index_revision(revision)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S110
             pass  # registry sync failure must never block the authoring transition
 
     def submit_for_review(self, revision: ContentRevision, *, user) -> ContentRevision:
         """Submit a draft revision for approval (DRAFT → SUBMITTED)."""
         from apps.catalog import authoring as _authoring
+
         result = _authoring.submit(revision, user=user)
         self._sync_registry(result)
         return result
@@ -42,15 +44,15 @@ class ReviewWorkflowService:
     def withdraw_submission(self, revision: ContentRevision, *, user) -> ContentRevision:
         """Withdraw a submitted revision back to draft (SUBMITTED → DRAFT)."""
         from apps.catalog import authoring as _authoring
+
         result = _authoring.withdraw(revision, user=user)
         self._sync_registry(result)
         return result
 
-    def reject_revision(
-        self, revision: ContentRevision, *, user, reason: str
-    ) -> ContentRevision:
+    def reject_revision(self, revision: ContentRevision, *, user, reason: str) -> ContentRevision:
         """Return a submitted revision with a reason (SUBMITTED → REJECTED)."""
         from apps.catalog import authoring as _authoring
+
         result = _authoring.reject(revision, user=user, reason=reason)
         self._sync_registry(result)
         return result
@@ -58,6 +60,7 @@ class ReviewWorkflowService:
     def reopen_revision(self, revision: ContentRevision, *, user) -> ContentRevision:
         """Reopen a rejected revision for editing (REJECTED → DRAFT)."""
         from apps.catalog import authoring as _authoring
+
         result = _authoring.reopen(revision, user=user)
         self._sync_registry(result)
         return result
@@ -70,6 +73,7 @@ class ReviewWorkflowService:
         is enforced inside catalog.authoring.publish().
         """
         from apps.catalog import authoring as _authoring
+
         result = _authoring.publish(revision, user=user)
         self._sync_registry(result)
         return result

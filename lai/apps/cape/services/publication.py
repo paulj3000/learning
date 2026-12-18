@@ -29,8 +29,8 @@ from __future__ import annotations
 from django.db import transaction
 from django.utils.timezone import now
 
-from apps.catalog.models import ContentRevision
 from apps.cape.services.validation import CapeValidationService
+from apps.catalog.models import ContentRevision
 
 
 class PublicationService:
@@ -47,7 +47,7 @@ class PublicationService:
         user,
     ):
         """Create a PublicationBatch with the given revisions as items."""
-        from apps.cape.models import PublicationBatch, PublicationBatchItem, BatchStatus
+        from apps.cape.models import BatchStatus, PublicationBatch, PublicationBatchItem
 
         with transaction.atomic():
             batch = PublicationBatch.objects.create(
@@ -66,13 +66,14 @@ class PublicationService:
         results = self._validator.validate_batch(batch)
 
         # Store summary in batch
-        summary = {
-            str(item_id): vr.to_dict()
-            for item_id, vr in results.items()
-        }
+        summary = {str(item_id): vr.to_dict() for item_id, vr in results.items()}
         type(batch).objects.filter(pk=batch.pk).update(
             validation_summary=summary,
-            status=BatchStatus.READY if all(vr.is_publishable for vr in results.values()) else BatchStatus.OPEN,
+            status=(
+                BatchStatus.READY
+                if all(vr.is_publishable for vr in results.values())
+                else BatchStatus.OPEN
+            ),
         )
         batch.refresh_from_db()
         return results
@@ -92,7 +93,6 @@ class PublicationService:
         Items with no dependency edges are returned in DB order.
         """
         from apps.cape.services.dependency_graph import DependencyGraph
-        from apps.cape.models import ContentRegistryEntry
 
         items = list(batch.items.select_related("revision").all())
         if len(items) <= 1:
@@ -130,8 +130,8 @@ class PublicationService:
         Dependent items are SKIPPED when their dependency already failed.
         Already-published items are SKIPPED (idempotency).
         """
-        from apps.catalog import authoring as _authoring
         from apps.cape.models import BatchItemStatus, BatchStatus
+        from apps.catalog import authoring as _authoring
         from apps.catalog.models import RevisionStatus
 
         published = 0
@@ -155,6 +155,7 @@ class PublicationService:
 
             # Dependency failure propagation: skip if a dependency failed.
             from apps.cape.models import ContentDependencyEdge
+
             dep_failed = ContentDependencyEdge.objects.filter(
                 from_engine=engine_id,
                 from_kind=rev.kind,
@@ -205,8 +206,8 @@ class PublicationService:
         Returns (published_count, failed_count).
         On partial failure: (0, total_items) and batch status = FAILED.
         """
-        from apps.catalog import authoring as _authoring
         from apps.cape.models import BatchItemStatus, BatchStatus
+        from apps.catalog import authoring as _authoring
 
         items = list(batch.items.select_related("revision").all())
         total = len(items)
@@ -243,13 +244,11 @@ class PublicationService:
 
     def add_to_batch(self, batch, revision: ContentRevision):
         """Add a single revision to an open batch."""
-        from apps.cape.models import PublicationBatchItem, BatchStatus
+        from apps.cape.models import BatchStatus, PublicationBatchItem
 
         if batch.status != BatchStatus.OPEN:
             raise ValueError(f"Batch {batch.id} is not open (status={batch.status})")
-        item, created = PublicationBatchItem.objects.get_or_create(
-            batch=batch, revision=revision
-        )
+        item, created = PublicationBatchItem.objects.get_or_create(batch=batch, revision=revision)
         return item, created
 
     def cancel_batch(self, batch, *, user) -> None:

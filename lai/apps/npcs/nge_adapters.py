@@ -16,10 +16,10 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-
 # ---------------------------------------------------------------------------
 # ALE — Adaptive Learning Engine (ADR-086)
 # ---------------------------------------------------------------------------
+
 
 @runtime_checkable
 class AleAdapter(Protocol):
@@ -43,6 +43,7 @@ class _StubAleAdapter:
 # WSE — World State and Checkpoint Engine (ADR-087)
 # ---------------------------------------------------------------------------
 
+
 @runtime_checkable
 class WseAdapter(Protocol):
     """Read world-change context from the World State and Checkpoint Engine."""
@@ -63,6 +64,7 @@ class _StubWseAdapter:
 # ---------------------------------------------------------------------------
 # EML — Educational Mechanics Library (ADR-088)
 # ---------------------------------------------------------------------------
+
 
 @runtime_checkable
 class EmlAdapter(Protocol):
@@ -85,6 +87,7 @@ class _StubEmlAdapter:
 # ---------------------------------------------------------------------------
 # DAD — Dynamic Adventure Director (ADR-089)
 # ---------------------------------------------------------------------------
+
 
 @runtime_checkable
 class DadAdapter(Protocol):

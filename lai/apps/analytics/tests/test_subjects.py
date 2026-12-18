@@ -1,7 +1,5 @@
 """LAE subject taxonomy tests (ADR-095)."""
 
-import pytest
-
 from apps.analytics.subjects import display_name, domain_to_slug, known_subjects
 
 

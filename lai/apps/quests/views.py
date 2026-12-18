@@ -16,7 +16,7 @@ Sending the same state again changes nothing and grants nothing.
 
 from django.db import transaction
 from rest_framework import serializers
-from rest_framework.exceptions import APIException, NotFound, PermissionDenied
+from rest_framework.exceptions import APIException, NotFound
 from rest_framework.response import Response
 
 from apps.game_sessions.serializers import ClosedSerializer
@@ -208,7 +208,7 @@ class CompleteObjectiveView(ChildScopedAPIView):
         try:
             quest = Quest.objects.get(slug=quest_slug, active=True)
         except Quest.DoesNotExist:
-            raise NotFound
+            raise NotFound from None
 
         qpe = QuestProgressionEngine()
         result = qpe.complete_objective(self.child, quest, objective_id)

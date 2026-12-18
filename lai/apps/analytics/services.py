@@ -41,7 +41,12 @@ from apps.education import mastery as mastery_module
 from apps.education.models import SkillEvidence, SkillProgress, SkillStatus
 from apps.game_sessions.models import AdventureSession, Correctness, SessionStatus
 
-from .models import LearningHistoryEntry, LearningRecommendation, RecommendationReason, SubjectSnapshot
+from .models import (
+    LearningHistoryEntry,
+    LearningRecommendation,
+    RecommendationReason,
+    SubjectSnapshot,
+)
 from .subjects import display_name, domain_to_slug
 
 logger = logging.getLogger("lai.analytics")
@@ -169,7 +174,8 @@ def rebuild_subject_snapshots(child) -> list[SubjectSnapshot]:
 
     domain_map: dict[str, str] = {}
     if objective_codes:
-        for obj in LearningObjective.objects.filter(code__in=objective_codes).only("code", "domain"):
+        qs = LearningObjective.objects.filter(code__in=objective_codes).only("code", "domain")
+        for obj in qs:
             domain_map[obj.code] = domain_to_slug(obj.domain)
 
     per_subject: dict[str, dict[str, Any]] = defaultdict(
@@ -187,11 +193,15 @@ def rebuild_subject_snapshots(child) -> list[SubjectSnapshot]:
         slug = domain_map.get(row.learning_objective_code, "other")
         s = per_subject[slug]
         s["skills_practiced_count"] += 1
-        level = mastery_module.apply_review_decay(
-            row.recent_level,
-            mastery_module.counts_of(row)["lastPracticedAt"],
-            now_str,
-        ) if row.recent_level else SkillStatus.INTRODUCED
+        level = (
+            mastery_module.apply_review_decay(
+                row.recent_level,
+                mastery_module.counts_of(row)["lastPracticedAt"],
+                now_str,
+            )
+            if row.recent_level
+            else SkillStatus.INTRODUCED
+        )
         if level in (SkillStatus.PROFICIENT, SkillStatus.MASTERED):
             s["skills_proficient_count"] += 1
         if level == SkillStatus.MASTERED:
@@ -245,15 +255,13 @@ def refresh_recommendations(child, now: datetime | None = None) -> list[Learning
         now = timezone.now()
     now_str = now.isoformat()
 
-    progress_rows = {
-        r.learning_objective_code: r
-        for r in SkillProgress.objects.for_child(child)
-    }
+    progress_rows = {r.learning_objective_code: r for r in SkillProgress.objects.for_child(child)}
 
     objective_codes = list(progress_rows)
     domain_map: dict[str, str] = {}
     if objective_codes:
-        for obj in LearningObjective.objects.filter(code__in=objective_codes).only("code", "domain"):
+        qs = LearningObjective.objects.filter(code__in=objective_codes).only("code", "domain")
+        for obj in qs:
             domain_map[obj.code] = domain_to_slug(obj.domain)
 
     recs: list[dict] = []
@@ -347,7 +355,9 @@ def learning_history(child, days: int = DEFAULT_HISTORY_DAYS) -> list[dict]:
     if days not in HISTORY_WINDOWS and days > MAX_HISTORY_DAYS:
         days = DEFAULT_HISTORY_DAYS
     cutoff = _utc_today() - timedelta(days=days - 1)
-    entries = LearningHistoryEntry.objects.for_child(child).filter(date__gte=cutoff).order_by("-date")
+    entries = (
+        LearningHistoryEntry.objects.for_child(child).filter(date__gte=cutoff).order_by("-date")
+    )
     return [
         {
             "date": e.date.isoformat(),
@@ -399,8 +409,10 @@ def skill_trends(child, days: int = DEFAULT_HISTORY_DAYS) -> list[dict]:
     per_skill: dict[str, dict] = {}
     for code in objective_codes:
         per_skill[code] = {
-            "early_total": 0, "early_correct": 0,
-            "recent_total": 0, "recent_correct": 0,
+            "early_total": 0,
+            "early_correct": 0,
+            "recent_total": 0,
+            "recent_correct": 0,
         }
 
     for ev in all_evidence:

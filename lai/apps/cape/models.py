@@ -267,7 +267,15 @@ class ContentDependencyEdge(models.Model):
 
     class Meta:
         unique_together = [
-            ("from_engine", "from_kind", "from_stable_id", "to_engine", "to_kind", "to_stable_id", "edge_type")
+            (
+                "from_engine",
+                "from_kind",
+                "from_stable_id",
+                "to_engine",
+                "to_kind",
+                "to_stable_id",
+                "edge_type",
+            )
         ]
         indexes = [
             models.Index(fields=["from_engine", "from_kind", "from_stable_id"]),

@@ -5,9 +5,9 @@ import uuid
 import pytest
 from django.contrib.contenttypes.models import ContentType
 
-from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 from apps.cape.models import ContentRegistryEntry, RegistryStatus
 from apps.cape.services.registry import RegistryService
+from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 
 
 @pytest.fixture

@@ -34,6 +34,4 @@ class Command(BaseCommand):
             return
 
         count = RegistryService().refresh_from_catalog()
-        self.stdout.write(
-            self.style.SUCCESS(f"Refreshed {count} CAPE registry entries.")
-        )
+        self.stdout.write(self.style.SUCCESS(f"Refreshed {count} CAPE registry entries."))

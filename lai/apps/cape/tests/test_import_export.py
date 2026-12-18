@@ -5,8 +5,8 @@ import uuid
 import pytest
 from django.contrib.contenttypes.models import ContentType
 
-from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 from apps.cape.services.import_export import ImportExportService
+from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 
 
 @pytest.fixture
@@ -35,6 +35,7 @@ class TestImportExportService:
         svc = ImportExportService()
         svc.rebuild_registry_after_import()
         from apps.cape.models import ContentRegistryEntry
+
         assert ContentRegistryEntry.objects.filter(kind="island").exists()
 
     def test_export_entries_for_engine_returns_list(self, published_revision):
@@ -61,6 +62,7 @@ class TestImportExportService:
         svc = ImportExportService()
         report = svc.content_adoption_report()
         from apps.cape import contracts
+
         for reg in contracts.get_registered_engines():
             assert reg.engine_id in report
 

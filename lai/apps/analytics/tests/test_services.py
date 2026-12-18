@@ -6,17 +6,15 @@ recommendation generation, idempotency, tenant/child isolation.
 Requires PostgreSQL (ArrayField).
 """
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 
 import pytest
-from django.utils import timezone
 
+from apps.analytics import services
+from apps.analytics.models import LearningHistoryEntry, SubjectSnapshot
 from apps.catalog.models import ContentRelease, LearningObjective
 from apps.education.models import SkillEvidence, SkillProgress, SkillStatus
 from apps.game_sessions.models import AdventureSession, Correctness, SessionKind, SessionStatus
-
-from apps.analytics import services
-from apps.analytics.models import LearningHistoryEntry, LearningRecommendation, SubjectSnapshot
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
@@ -216,7 +214,9 @@ class TestRebuildSubjectSnapshots:
         assert snaps == []
 
     def test_mastered_skill_counted_in_mastered(self, families, obj_math):
-        make_progress(families.a1, code="addition-within-ten", level=SkillStatus.MASTERED, exposure=10)
+        make_progress(
+            families.a1, code="addition-within-ten", level=SkillStatus.MASTERED, exposure=10
+        )
         services._clear_objective_cache()
         snaps = services.rebuild_subject_snapshots(families.a1)
         math_snap = next(s for s in snaps if s.subject_slug == "mathematics")

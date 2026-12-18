@@ -26,26 +26,23 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from django.db import transaction
-from django.utils import timezone
 
 from apps.catalog.models import Quest
 from apps.quests import engine
 from apps.quests.models import QuestProgress, QuestStatus
+from apps.quests.realm_integration import RealmQuestRegistry
 from apps.quests.services import (
-    QuestUnavailable,
     build_context,
     grant_quest_completion_rewards,
     start_quest,
 )
-from apps.quests.realm_integration import RealmQuestRegistry
-
 
 # ---------------------------------------------------------------------------
 # Public value types
 # ---------------------------------------------------------------------------
 
 
-class QuestAvailability(str, Enum):
+class QuestAvailability(str, Enum):  # noqa: UP042
     """Computed availability for one quest and child pair.
 
     Separated from QuestStatus deliberately: availability is a derived view
@@ -151,9 +148,7 @@ class QuestProgressionEngine:
 
         Never raises; always returns one of the five QuestAvailability values.
         """
-        progress = (
-            QuestProgress.objects.for_child(child).filter(quest=quest).first()
-        )
+        progress = QuestProgress.objects.for_child(child).filter(quest=quest).first()
         if progress is not None:
             if progress.status == QuestStatus.COMPLETED:
                 if self._is_repeatable(quest):
@@ -194,8 +189,7 @@ class QuestProgressionEngine:
         """
         context = build_context(child)
         progresses = {
-            p.quest_id: p
-            for p in QuestProgress.objects.for_child(child).select_related("quest")
+            p.quest_id: p for p in QuestProgress.objects.for_child(child).select_related("quest")
         }
         result: dict[str, QuestAvailability] = {}
         for quest in Quest.objects.filter(active=True):
@@ -211,9 +205,7 @@ class QuestProgressionEngine:
                     av = QuestAvailability.ACTIVE
             elif child.age_band not in (quest.age_bands or []):
                 av = QuestAvailability.LOCKED
-            elif not engine.conditions_hold(
-                quest.source.get("prerequisites", []), context
-            ):
+            elif not engine.conditions_hold(quest.source.get("prerequisites", []), context):
                 av = QuestAvailability.LOCKED
             else:
                 # Check realm-registry prerequisites
@@ -314,8 +306,7 @@ class QuestProgressionEngine:
         """
         availabilities = self.get_all_quest_availabilities(child)
         progresses = {
-            p.quest.slug: p
-            for p in QuestProgress.objects.for_child(child).select_related("quest")
+            p.quest.slug: p for p in QuestProgress.objects.for_child(child).select_related("quest")
         }
         entries: list[QuestJournalEntry] = []
 
@@ -326,9 +317,7 @@ class QuestProgressionEngine:
             source = quest.source or {}
             stages = source.get("stages", [])
             progress = progresses.get(quest.slug)
-            completed_stage_ids: list[str] = (
-                list(progress.completed_stage_ids) if progress else []
-            )
+            completed_stage_ids: list[str] = list(progress.completed_stage_ids) if progress else []
             completed_objective_ids: list[str] = (
                 list(progress.completed_objective_ids) if progress else []
             )
@@ -336,9 +325,7 @@ class QuestProgressionEngine:
             current_stage_id = (
                 progress.current_stage_id if progress else source.get("entryStageId", "")
             )
-            current_stage = next(
-                (s for s in stages if s.get("id") == current_stage_id), None
-            )
+            current_stage = next((s for s in stages if s.get("id") == current_stage_id), None)
             current_stage_title = (current_stage or {}).get("title", "") or ""
 
             entries.append(
@@ -358,9 +345,7 @@ class QuestProgressionEngine:
 
     # --- scoring integration (QPE-06) ----------------------------------------
 
-    def get_quest_completion_rewards(
-        self, child, quest: Quest
-    ) -> list[RewardEligibility]:
+    def get_quest_completion_rewards(self, child, quest: Quest) -> list[RewardEligibility]:
         """Return what rewards the child is eligible for upon quest completion.
 
         Delegates actual award issuance to apps.scoring — QPE only supplies
@@ -369,9 +354,7 @@ class QuestProgressionEngine:
         """
         from apps.catalog.models import RewardRule
 
-        progress = (
-            QuestProgress.objects.for_child(child).filter(quest=quest).first()
-        )
+        progress = QuestProgress.objects.for_child(child).filter(quest=quest).first()
         if progress is None or progress.status != QuestStatus.COMPLETED:
             return []
 
@@ -408,12 +391,10 @@ class QuestProgressionEngine:
         active_chain_ids: list[str] = []
         for chain in RealmQuestRegistry.get_all_chains():
             statuses = [
-                availabilities.get(slug, QuestAvailability.LOCKED)
-                for slug in chain.quest_slugs
+                availabilities.get(slug, QuestAvailability.LOCKED) for slug in chain.quest_slugs
             ]
             has_active_or_available = any(
-                s in (QuestAvailability.ACTIVE, QuestAvailability.AVAILABLE)
-                for s in statuses
+                s in (QuestAvailability.ACTIVE, QuestAvailability.AVAILABLE) for s in statuses
             )
             if has_active_or_available:
                 active_chain_ids.append(chain.chain_id)
@@ -421,15 +402,13 @@ class QuestProgressionEngine:
         # Suggest the first ACTIVE quest; if none, the first AVAILABLE one.
         suggested: str | None = None
         active_quests = [
-            slug for slug, av in availabilities.items()
-            if av == QuestAvailability.ACTIVE
+            slug for slug, av in availabilities.items() if av == QuestAvailability.ACTIVE
         ]
         if active_quests:
             suggested = active_quests[0]
         else:
             available_quests = [
-                slug for slug, av in availabilities.items()
-                if av == QuestAvailability.AVAILABLE
+                slug for slug, av in availabilities.items() if av == QuestAvailability.AVAILABLE
             ]
             if available_quests:
                 suggested = available_quests[0]
@@ -455,7 +434,6 @@ class QuestProgressionEngine:
             quests = list(Quest.objects.filter(active=True))
 
         slug_set = {q.slug for q in quests}
-        slug_to_quest = {q.slug: q for q in quests}
         issues: list[str] = []
 
         # Build adjacency: quest_slug -> set of required quest_slugs
@@ -497,9 +475,7 @@ class QuestProgressionEngine:
 
         for slug in graph:
             if has_cycle(slug):
-                issues.append(
-                    f"Quest '{slug}' has a circular prerequisite dependency"
-                )
+                issues.append(f"Quest '{slug}' has a circular prerequisite dependency")
 
         return PrerequisiteGraphValidation(valid=len(issues) == 0, issues=issues)
 
@@ -515,7 +491,7 @@ class QuestProgressionEngine:
         Returns a summary dict for caller logging. Does not raise on scoring
         errors — a scoring failure must never roll back a valid quest completion.
         """
-        from apps.quests.services import QuestUpdate, grant_quest_completion_rewards
+        from apps.quests.services import QuestUpdate
 
         if quest_progress.status != QuestStatus.COMPLETED:
             return {"quest_slug": quest_progress.quest.slug, "rewards_attempted": False}
@@ -545,6 +521,7 @@ class QuestProgressionEngine:
             }
         except Exception:  # noqa: BLE001
             import logging
+
             logging.getLogger("apps.quests.qpe").exception(
                 "QPE: scoring notification failed for quest %s (child %s) — "
                 "quest completion is unaffected",
@@ -599,6 +576,7 @@ class QPEWSEAdapter:
     def check_world_state_prerequisites(self, child, keys: list[str]) -> bool:
         """Check world-state keys — currently uses progression app directly."""
         from apps.progression.services import world_change_keys as _wck
+
         held = _wck(child)
         return all(k in held for k in keys)
 
@@ -616,9 +594,7 @@ class QPEEMLAdapter:
     contract.
     """
 
-    def mechanic_outcome_to_objective_id(
-        self, mechanic_kind: str, result: dict
-    ) -> str | None:
+    def mechanic_outcome_to_objective_id(self, mechanic_kind: str, result: dict) -> str | None:
         # TODO: implement against eml registration contract when ADR-088 merges.
         # Pattern will be: look up mechanic_kind in EML registry, map result
         # fields to the quest objective id the mechanic satisfies.

@@ -15,7 +15,6 @@ from django.contrib import admin, messages
 from django.utils.html import format_html
 
 from .models import (
-    BatchItemStatus,
     BatchStatus,
     ContentDependencyEdge,
     ContentRegistryEntry,
@@ -24,7 +23,6 @@ from .models import (
     PublicationBatchItem,
     RegistryStatus,
 )
-
 
 # ---------------------------------------------------------------------------
 # Content Registry

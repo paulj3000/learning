@@ -4,52 +4,65 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('cape', '0001_initial'),
-        ('catalog', '0011_content_asset_provenance'),
+        ("cape", "0001_initial"),
+        ("catalog", "0011_content_asset_provenance"),
     ]
 
     operations = [
         migrations.RemoveConstraint(
-            model_name='contentdependencyedge',
-            name='cape_cde_unique_edge',
+            model_name="contentdependencyedge",
+            name="cape_cde_unique_edge",
         ),
         migrations.RemoveConstraint(
-            model_name='publicationbatchitem',
-            name='cape_pbi_batch_revision_unique',
+            model_name="publicationbatchitem",
+            name="cape_pbi_batch_revision_unique",
         ),
         migrations.RenameIndex(
-            model_name='contentdependencyedge',
-            new_name='cape_conten_from_en_5257bb_idx',
-            old_name='cape_cde_from_idx',
+            model_name="contentdependencyedge",
+            new_name="cape_conten_from_en_5257bb_idx",
+            old_name="cape_cde_from_idx",
         ),
         migrations.RenameIndex(
-            model_name='contentdependencyedge',
-            new_name='cape_conten_to_engi_8c4913_idx',
-            old_name='cape_cde_to_idx',
+            model_name="contentdependencyedge",
+            new_name="cape_conten_to_engi_8c4913_idx",
+            old_name="cape_cde_to_idx",
         ),
         migrations.RenameIndex(
-            model_name='contentregistryentry',
-            new_name='cape_conten_engine__387d74_idx',
-            old_name='cape_cre_engine_kind',
+            model_name="contentregistryentry",
+            new_name="cape_conten_engine__387d74_idx",
+            old_name="cape_cre_engine_kind",
         ),
         migrations.RenameIndex(
-            model_name='contentregistryentry',
-            new_name='cape_conten_publica_8c6231_idx',
-            old_name='cape_cre_pub_status',
+            model_name="contentregistryentry",
+            new_name="cape_conten_publica_8c6231_idx",
+            old_name="cape_cre_pub_status",
         ),
         migrations.AlterField(
-            model_name='publicationbatch',
-            name='validation_summary',
-            field=models.JSONField(blank=True, help_text='Aggregated validation results from the last validate_batch() call.', null=True),
+            model_name="publicationbatch",
+            name="validation_summary",
+            field=models.JSONField(
+                blank=True,
+                help_text="Aggregated validation results from the last validate_batch() call.",
+                null=True,
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='contentdependencyedge',
-            unique_together={('from_engine', 'from_kind', 'from_stable_id', 'to_engine', 'to_kind', 'to_stable_id', 'edge_type')},
+            name="contentdependencyedge",
+            unique_together={
+                (
+                    "from_engine",
+                    "from_kind",
+                    "from_stable_id",
+                    "to_engine",
+                    "to_kind",
+                    "to_stable_id",
+                    "edge_type",
+                )
+            },
         ),
         migrations.AlterUniqueTogether(
-            name='publicationbatchitem',
-            unique_together={('batch', 'revision')},
+            name="publicationbatchitem",
+            unique_together={("batch", "revision")},
         ),
     ]

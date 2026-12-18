@@ -3,9 +3,9 @@
 import pytest
 
 from apps.cape.contracts import (
-    EngineContentRegistration,
-    EngineContentKind,
     _ENGINE_REGISTRY,
+    EngineContentKind,
+    EngineContentRegistration,
     all_kind_ids,
     get_engine,
     get_registered_engines,

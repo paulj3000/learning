@@ -8,7 +8,8 @@ is covered by the existing services.py tests (select_for_update) and by
 test_great_storybook_concurrency.py.
 """
 
-from unittest.mock import MagicMock, patch, call
+from unittest.mock import MagicMock, patch
+
 from django.test import SimpleTestCase
 
 from apps.quests.models import QuestStatus
@@ -66,7 +67,6 @@ class TestDuplicateObjectiveCompletion(SimpleTestCase):
 
     def test_idempotency_key_design(self):
         """Verifies the ObjectiveResult contract for duplicate-safe behavior."""
-        from apps.quests.qpe_service import ObjectiveResult
         # Simulates what QPE returns for an already-completed objective
         result = ObjectiveResult(
             objective_id="obj-1",
@@ -99,10 +99,12 @@ class TestNoProgressCompletionRejected(SimpleTestCase):
         fake_ctx.completed_quest_ids = frozenset()
         fake_ctx.world_change_keys = frozenset()
 
-        with patch("apps.quests.qpe_service.QuestProgress") as MockQP, \
-             patch("apps.quests.qpe_service.build_context", return_value=fake_ctx), \
-             patch("apps.quests.qpe_service.engine") as mock_eng, \
-             patch("apps.quests.qpe_service.RealmQuestRegistry") as MockReg:
+        with (
+            patch("apps.quests.qpe_service.QuestProgress") as MockQP,
+            patch("apps.quests.qpe_service.build_context", return_value=fake_ctx),
+            patch("apps.quests.qpe_service.engine") as mock_eng,
+            patch("apps.quests.qpe_service.RealmQuestRegistry") as MockReg,
+        ):
             MockQP.objects.for_child.return_value = qs_mock
             mock_eng.conditions_hold.return_value = True
             MockReg.get_prerequisites.return_value = None
@@ -114,7 +116,6 @@ class TestNoProgressCompletionRejected(SimpleTestCase):
 
     def test_objective_result_no_op_contract(self):
         """ObjectiveResult contract for no-progress (defensive guard) is correctly typed."""
-        from apps.quests.qpe_service import ObjectiveResult
         result = ObjectiveResult(
             objective_id="obj-x",
             already_complete=True,
@@ -133,13 +134,17 @@ class TestRealmRegistryPrerequisites(SimpleTestCase):
 
     def test_locked_by_registry_prerequisite(self):
         from apps.quests.realm_integration import (
-            RealmQuestRegistry, QuestPrerequisiteSpec, _register_known_realms
+            QuestPrerequisiteSpec,
+            RealmQuestRegistry,
         )
+
         RealmQuestRegistry._reset()
-        RealmQuestRegistry.register(QuestPrerequisiteSpec(
-            quest_slug="q-two",
-            required_quest_slugs=["q-one"],
-        ))
+        RealmQuestRegistry.register(
+            QuestPrerequisiteSpec(
+                quest_slug="q-two",
+                required_quest_slugs=["q-one"],
+            )
+        )
 
         child = _make_child()
         quest = _make_quest(slug="q-two")
@@ -154,27 +159,32 @@ class TestRealmRegistryPrerequisites(SimpleTestCase):
         fake_ctx.completed_quest_ids = frozenset()  # q-one not completed
         fake_ctx.world_change_keys = frozenset()
 
-        with patch("apps.quests.qpe_service.QuestProgress") as MockQP, \
-             patch("apps.quests.qpe_service.build_context", return_value=fake_ctx), \
-             patch("apps.quests.qpe_service.engine") as mock_eng:
+        with (
+            patch("apps.quests.qpe_service.QuestProgress") as MockQP,
+            patch("apps.quests.qpe_service.build_context", return_value=fake_ctx),
+            patch("apps.quests.qpe_service.engine") as mock_eng,
+        ):
             MockQP.objects.for_child.return_value = qs_mock
             mock_eng.conditions_hold.return_value = True  # authored prereqs pass
             from apps.quests.qpe_service import QuestAvailability, QuestProgressionEngine
+
             engine_svc = QuestProgressionEngine()
             result = engine_svc.get_quest_availability(child, quest)
 
         from apps.quests.qpe_service import QuestAvailability
+
         self.assertEqual(result, QuestAvailability.LOCKED)
 
     def test_available_when_registry_prerequisite_met(self):
-        from apps.quests.realm_integration import (
-            RealmQuestRegistry, QuestPrerequisiteSpec
-        )
+        from apps.quests.realm_integration import QuestPrerequisiteSpec, RealmQuestRegistry
+
         RealmQuestRegistry._reset()
-        RealmQuestRegistry.register(QuestPrerequisiteSpec(
-            quest_slug="q-two",
-            required_quest_slugs=["q-one"],
-        ))
+        RealmQuestRegistry.register(
+            QuestPrerequisiteSpec(
+                quest_slug="q-two",
+                required_quest_slugs=["q-one"],
+            )
+        )
 
         child = _make_child()
         quest = _make_quest(slug="q-two")
@@ -189,14 +199,18 @@ class TestRealmRegistryPrerequisites(SimpleTestCase):
         fake_ctx.completed_quest_ids = frozenset(["q-one"])  # q-one IS completed
         fake_ctx.world_change_keys = frozenset()
 
-        with patch("apps.quests.qpe_service.QuestProgress") as MockQP, \
-             patch("apps.quests.qpe_service.build_context", return_value=fake_ctx), \
-             patch("apps.quests.qpe_service.engine") as mock_eng:
+        with (
+            patch("apps.quests.qpe_service.QuestProgress") as MockQP,
+            patch("apps.quests.qpe_service.build_context", return_value=fake_ctx),
+            patch("apps.quests.qpe_service.engine") as mock_eng,
+        ):
             MockQP.objects.for_child.return_value = qs_mock
             mock_eng.conditions_hold.return_value = True
             from apps.quests.qpe_service import QuestAvailability, QuestProgressionEngine
+
             engine_svc = QuestProgressionEngine()
             result = engine_svc.get_quest_availability(child, quest)
 
         from apps.quests.qpe_service import QuestAvailability
+
         self.assertEqual(result, QuestAvailability.AVAILABLE)

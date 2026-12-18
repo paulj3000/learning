@@ -4,11 +4,10 @@ from datetime import UTC, date, datetime
 
 import pytest
 
+from apps.analytics.models import LearningHistoryEntry
 from apps.catalog.models import ContentRelease, LearningObjective
 from apps.education.models import SkillEvidence
 from apps.game_sessions.models import AdventureSession, Correctness, SessionKind, SessionStatus
-
-from apps.analytics.models import LearningHistoryEntry
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 

@@ -12,14 +12,13 @@ Production backfill requires explicit owner authorization.
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.analytics import services
 from apps.education.models import SkillEvidence
 from apps.users.models import ChildProfile
-
-from apps.analytics import services
 
 
 class Command(BaseCommand):
@@ -50,9 +49,7 @@ class Command(BaseCommand):
 
         # Find all children who have SkillEvidence in the window.
         child_ids = set(
-            SkillEvidence.objects.filter(
-                observed_at__date__gte=cutoff
-            )
+            SkillEvidence.objects.filter(observed_at__date__gte=cutoff)
             .values_list("child_id", flat=True)
             .distinct()
         )
@@ -72,7 +69,8 @@ class Command(BaseCommand):
             .distinct()
         )
 
-        self.stdout.write(f"{'DRY RUN: ' if not execute else ''}{len(pairs)} (child, day) pairs to rebuild.")
+        prefix = "DRY RUN: " if not execute else ""
+        self.stdout.write(f"{prefix}{len(pairs)} (child, day) pairs to rebuild.")
 
         if not execute:
             self.stdout.write("Dry run complete.  Pass --execute to write.")
@@ -93,6 +91,4 @@ class Command(BaseCommand):
                 self.stderr.write(f"Error child={child_id} date={utc_date}: {exc}")
                 errors += 1
 
-        self.stdout.write(
-            self.style.SUCCESS(f"Rebuilt {processed} entries.  Errors: {errors}.")
-        )
+        self.stdout.write(self.style.SUCCESS(f"Rebuilt {processed} entries.  Errors: {errors}."))

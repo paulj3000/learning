@@ -63,9 +63,7 @@ class CapeValidationService:
         try:
             from apps.catalog import authoring as _authoring
 
-            problems = _authoring.validate(
-                _authoring.row_of(revision), revision.body
-            )
+            problems = _authoring.validate(_authoring.row_of(revision), revision.body)
             result.errors.extend(problems)
         except Exception as exc:  # noqa: BLE001
             result.warnings.append(f"Catalog validator unavailable: {exc}")
@@ -80,7 +78,8 @@ class CapeValidationService:
         try:
             from apps.cape import contracts
 
-            reg = contracts.get_engine(revision.kind.split("-")[0] if "/" not in revision.kind else revision.kind)
+            engine_id = revision.kind.split("-")[0] if "/" not in revision.kind else revision.kind
+            reg = contracts.get_engine(engine_id)
             if reg and reg.validation_hook:
                 extra_errors = reg.validation_hook(revision, revision.body) or []
                 result.errors.extend(extra_errors)
@@ -94,7 +93,6 @@ class CapeValidationService:
 
         Returns a dict keyed by PublicationBatchItem.id -> ValidationResult.
         """
-        from apps.cape.models import BatchItemStatus
 
         results: dict = {}
         for item in batch.items.select_related("revision").all():

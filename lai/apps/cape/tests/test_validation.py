@@ -1,13 +1,12 @@
 """Tests for CAPE centralized validation service (CAPE-23)."""
 
 import uuid
-from unittest.mock import patch
 
 import pytest
 from django.contrib.contenttypes.models import ContentType
 
-from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 from apps.cape.services.validation import CapeValidationService, ValidationResult
+from apps.catalog.models import ContentRevision, RevisionOrigin, RevisionStatus
 
 
 @pytest.fixture

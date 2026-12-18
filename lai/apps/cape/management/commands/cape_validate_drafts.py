@@ -27,8 +27,8 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        from apps.catalog.models import ContentRevision, RevisionStatus
         from apps.cape.services.validation import CapeValidationService
+        from apps.catalog.models import ContentRevision, RevisionStatus
 
         svc = CapeValidationService()
         kind_filter = options["kind"]
