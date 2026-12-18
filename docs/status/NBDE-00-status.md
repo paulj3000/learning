@@ -161,6 +161,6 @@ seed files can be authored. This is outside NBDE scope and does not block the ad
 5. LWE hook wiring (when LWE is built).
 6. 2D NPC placement design decision (outside NBDE scope) before Bolt/Harbor NPC seeds can be authored.
 
-**This status is Core Development Complete — Integration Pending.**
+**This status is DS9 Integration Complete (PR #561) — 560 tests passing.**
 All independently executable development is complete. Integration work is blocked on
 unmerged dependencies (QPE, NGE, LWE) and one out-of-scope design decision (2D placement).
