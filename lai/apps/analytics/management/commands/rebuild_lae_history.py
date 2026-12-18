@@ -18,7 +18,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.analytics import services
 from apps.education.models import SkillEvidence
-from apps.users.models import ChildProfile
+from apps.users import services as user_services
 
 
 class Command(BaseCommand):
@@ -78,7 +78,12 @@ class Command(BaseCommand):
 
         processed = 0
         errors = 0
-        children = {c.id: c for c in ChildProfile.objects.filter(id__in=child_ids)}
+        children = {
+            c.id: c
+            for child_id in child_ids
+            for c in [user_services.child_profile_for_system(child_id)]
+            if c is not None
+        }
         for child_id, utc_date in pairs:
             child = children.get(child_id)
             if child is None:

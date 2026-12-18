@@ -312,11 +312,16 @@ PUBLIC = {
     "api/v1/speech-files/<str:token>/speech.mp3",
 }
 # Parent-scoped: the owner is `request.user`, the route names no child (LAI-ANDROID-API-001).
+# Also covers authenticated-only routes that return non-child-specific content (e.g. LWE-00
+# realm environment profiles — staff-authored content, no child data, requires IsAuthenticated).
 PARENT_SCOPED = {
     "api/v1/me/",
     "api/v1/children/",
     "api/v1/game-launches/redeem/",
     "api/v1/game-launches/revoke/",
+    # LWE-00 (ADR-093): realm and location environment profiles; content only, no child data
+    "api/v1/living-world/profiles/<slug:realm_slug>/",
+    "api/v1/living-world/profiles/<slug:realm_slug>/<slug:location_slug>/",
 }
 # The game runtime's own routes: the game session cookie only, never a bearer token (ADR-036).
 GAME_RUNTIME = {"api/v1/game-session/", "api/v1/game-session/end/"}
