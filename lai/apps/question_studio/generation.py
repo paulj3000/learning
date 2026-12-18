@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import IntegrityError, close_old_connections, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Sum
 from django.utils.timezone import now
 
@@ -270,7 +270,9 @@ def _run_in_thread(batch_id) -> None:
     try:
         run_batch(batch_id)
     finally:
-        close_old_connections()
+        # The thread ends here and its connection would be left open: close_old_connections()
+        # keeps a connection younger than CONN_MAX_AGE, so close it outright.
+        connection.close()
 
 
 def _params_of(batch: GenerationBatch) -> contracts.GenerationParams:
