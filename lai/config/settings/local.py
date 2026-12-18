@@ -29,3 +29,8 @@ DATABASES = {
         else compose_database()
     )
 }
+# `runserver` serves every request on a new thread. With persistent connections (base keeps them
+# for 60 s, which suits gunicorn's long-lived sync workers), every finished request thread leaves
+# its connection open, so a page that fires many API calls exhausts PostgreSQL's max_connections.
+# Locally, close the connection at the end of each request unless the developer opts in.
+DATABASES["default"]["CONN_MAX_AGE"] = int(os.environ.get("LAI_DB_CONN_MAX_AGE", "0"))
