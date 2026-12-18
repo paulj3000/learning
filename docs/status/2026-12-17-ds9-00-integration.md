@@ -63,10 +63,18 @@ Frontend TS fixes applied (commit c3d78d46):
 - `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`: independent review handoff and owner QA checklist
 - `lai/apps/cape/contracts.py`: 5 DS9 engine stubs upgraded to `contract_version="1.0"`
 
+### Trello note
+
+Trello update deferred: Trello MCP server unavailable during this integration session (`uvx` not in PATH). Owner should update each DS9-00 engine ticket (DS9-QPE, DS9-NBDE, DS9-LWE, DS9-OIE, DS9-LAE, DS9-CAPE) to record:
+- Branch: `integration/deep-space-nine`
+- Base SHA: `5f871cecc0`
+- PR: #561
+
 ### Pre-merge gates (DRAFT until resolved)
 
 - [x] Ruff lint/format: PASS (1175 files, all checks passed)
 - [ ] Full Django test suite (agent running — confirm zero failures)
 - [ ] Owner review of `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`
 - [ ] ADR-091 through ADR-096 accepted by owner
+- [ ] Trello: update DS9 engine tickets with branch, base SHA, PR #561
 - [ ] NGE Phase 3 (PR #549) must land in `main` first OR owner confirms DS9 merges independently
