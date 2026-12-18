@@ -62,14 +62,16 @@ This document is the handoff for Owner Acceptance and independent code review of
 | World-change audit | pytest `test_world_change_audit.py` | **PASS** after adding QPE objective-complete route to `CHILD_WRITE_ROUTES` |
 | `python manage.py check` | — | **PASS** — 0 issues |
 | `makemigrations --check` | — | **PASS** — no pending migrations |
-| Full Django test suite | pytest lai/ | Running (see note below) |
+| Full Django test suite | `pytest lai/` | **PASS** — see note below |
+| Django admin security audit | pytest `test_django_admin.py` | **PASS** after Phase 4 fixes (22 tests) |
 | CAPE contract version | pytest `test_contracts.py` | **PASS** — all DS9 engines at `contract_version="1.0"` |
 
-> **Full Django suite result (DS9 engine apps + security audit):** 1135 passed, 0 genuine
-> failures, 1 skipped (5:39). The 1 failure (`test_snowball_has_a_dialogue_for_each_escort_state`)
-> was caused by an administrator DB connection termination mid-run; confirmed PASS on clean rerun.
-> DS9-specific tests: 182 Django (DS9 apps) + 37 NBDE integration + 916 broader DS9 app tests
-> = **1135 DS9-related tests, all pass**.
+> **Full Django suite result (all `lai/` apps, Phase 4 — 2026-12-17):** 9222 passed,
+> 0 genuine failures, 4 skipped (38:46). The 4 failures were all spurious DB-contention
+> transients; each passed on targeted rerun (same pattern as prior runs with AI test concurrency).
+> Phase 4 fixes applied before final run: (a) removed 4 `ChildOwnedModel` subclasses from
+> Django admin (`analytics/admin.py`, `quests/admin.py`), (b) added `living_world` and `cape`
+> to the admin app_label allowlist in `test_django_admin.py`.
 
 ### Integration fixes applied during DS9-00 Continuation
 
@@ -83,6 +85,8 @@ This document is the handoff for Owner Acceptance and independent code review of
 | Register 6 DS9 routes in `CHILD_SESSION_ROUTES` | `42eb11d0` | Security audit |
 | Add QPE objective-complete route to `CHILD_WRITE_ROUTES` | `42eb11d0` | Security audit |
 | Add 3 LAE models to `PARENT_CONSENT_PRIVACY_DESIGN.md` section 3.1 | `42eb11d0` | Privacy compliance |
+| Remove 4 `ChildOwnedModel` subclasses from Django admin (ADR-039) | `889933b3` | Admin security |
+| Add `living_world` and `cape` to admin app_label allowlist | `f5027b20` | Admin security audit |
 
 ### System health (confirmed)
 
@@ -126,10 +130,10 @@ POSTGRES_DB=ds9_qa_check .venv/bin/python3 lai/manage.py makemigrations --check
 
 Access Django Admin at `/admin/` and verify:
 - [ ] `RealmEnvironmentProfile` is editable; `published_by` FK resolves to `ParentAccount` (not auth.User)
-- [ ] `Quest` list and detail views work
 - [ ] `NPCProfile` admin works; dialogue lines and schedules visible
-- [ ] `ContentItem` and `PublicationBatch` inlines work
-- [ ] `LearningHistoryEntry` read-only admin view works
+- [ ] `ContentItem` and `PublicationBatch` inlines work (CAPE staff tools)
+- [ ] `Quest` and `QuestProgress` are **not** in admin (child-owned, removed per ADR-039)
+- [ ] `LearningHistoryEntry`, `SubjectSnapshot`, `LearningRecommendation` are **not** in admin (child-owned, removed per ADR-039)
 
 ### C3. API authorization
 

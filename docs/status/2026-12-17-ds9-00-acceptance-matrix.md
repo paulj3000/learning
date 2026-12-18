@@ -1,7 +1,7 @@
 ## DS9-00: Deep Space Nine — Consolidated Functional Acceptance Matrix
 
 **Integration branch:** `integration/deep-space-nine`  
-**Integration commit:** `96bdd847` (stub audit) / latest push: `85c8cc4d` + subsequent  
+**Integration commit:** `f5027b20` (Phase 4 — full-suite security fixes)  
 **PR:** #561 (DRAFT)  
 **Date:** 2026-12-17  
 **Engines:** QPE (ADR-091), NBDE (ADR-092), LWE (ADR-093), OIE (ADR-094), LAE (ADR-095), CAPE (ADR-096)
@@ -22,8 +22,8 @@
 | React unit tests | `vitest run` (from `react/`) | **8456 passed, 0 failures** |
 | Ruff lint | `ruff check lai/` | **PASS** — All checks passed (1175 files) |
 | Ruff format | `ruff format --check lai/` | **PASS** — 1175 files already formatted |
-| Full Django suite (DS9+security audit) | `pytest lai/apps/analytics/ cape/ living_world/ npcs/ quests/ [3 audit tests]` | **1135 passed, 0 genuine failures** (1 spurious DB-interrupt failure confirmed clean on rerun) |
-| Security audit tests | `pytest test_child_session_routes.py test_child_data_inventory.py test_world_change_audit.py` | **PASS** — 3 DS9 registration fixes applied; all pass |
+| Full Django suite (all `lai/`) | `POSTGRES_DB=lai_ds9b pytest lai/ -q` | **9222 passed, 0 genuine failures, 4 skipped** (38:46); 4 spurious transient failures confirmed clean on targeted rerun |
+| Security audit tests (all 4) | admin, child_session_routes, child_data_inventory, world_change_audit | **PASS** — Phases 3 and 4 fixes applied; all pass |
 
 ---
 

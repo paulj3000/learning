@@ -48,7 +48,7 @@
 - NBDE full test suite: **560 passed, 0 failures** (4:20)
 - Ruff lint: **PASS** — All checks passed (1175 files, `ruff check lai/`)
 - Ruff format: **PASS** — 1175 files already formatted (`ruff format --check lai/`)
-- Full Django suite: in progress (see `django-full-suite` agent run)
+- Full Django suite: **9222 passed, 0 genuine failures, 4 skipped** (38:46); 4 spurious transient failures confirmed clean on targeted rerun (same DB-contention pattern as prior runs)
 
 Frontend TS fixes applied (commit c3d78d46):
 - `analyticsApi.ts`: `api.get()` → `api.request('GET', ...)` (5 TS2339 errors)
@@ -80,12 +80,27 @@ Security audit fixes:
   (`analytics.LearningHistoryEntry`, `analytics.SubjectSnapshot`, `analytics.LearningRecommendation`)
   per the G9 child-data inventory requirement
 
+### Phase 4 — Full-suite security fixes (commits 889933b3, f5027b20)
+
+Two additional admin policy violations found in full Django suite run (`lai/`) and fixed:
+
+1. **analytics and quests apps**: `ChildOwnedModel` subclasses (`QuestProgress`, `LearningHistoryEntry`,
+   `SubjectSnapshot`, `LearningRecommendation`) were registered in Django admin, violating ADR-039
+   / LAI-CHILD-001. Fix: removed all 4 admin registrations from `analytics/admin.py` and `quests/admin.py`.
+
+2. **living_world and cape app_label allowlist**: LWE-00 and CAPE-00 added staff-authored content
+   models to Django admin (`RealmEnvironmentProfile`, `EnvironmentalEventLog`, `ContentRegistryEntry`,
+   `PublicationBatch`, `PreviewSession`, `ContentDependencyEdge`) — all explicitly non-child-data
+   per their docstrings. The security audit test allowlist was not updated for DS9 engines.
+   Fix: added `"living_world"` and `"cape"` to the app_label allowlist in
+   `test_no_child_owned_record_is_registered_and_child_profiles_are_read_only`.
+
 ### Trello note
 
 Trello update deferred: Trello MCP server unavailable during this integration session (`uvx` not in PATH). Owner should update each DS9-00 engine ticket (DS9-QPE, DS9-NBDE, DS9-LWE, DS9-OIE, DS9-LAE, DS9-CAPE) to record:
 - Branch: `integration/deep-space-nine`
 - Base SHA: `5f871cecc0`
-- Latest integration SHA: `11a58c79`
+- Latest integration SHA: `f5027b20`
 - PR: #561
 
 ### Pre-merge gates (DRAFT until resolved)
@@ -95,9 +110,9 @@ Trello update deferred: Trello MCP server unavailable during this integration se
 - [x] React unit tests: 8456 passed, 0 failures
 - [x] Game engine TypeScript: PASS, 0 errors
 - [x] Game engine tests: 1282 passed, 0 failures
-- [x] Security audit tests (3 drift guards): PASS after Phase 3 fixes
+- [x] Security audit tests (3 drift guards + admin audit): PASS after Phase 3 and 4 fixes
 - [x] G9 privacy inventory: 3 LAE models documented in PARENT_CONSENT_PRIVACY_DESIGN.md
-- [x] Full Django test suite (DS9 engines + audit): **1135 passed, 0 genuine failures** (DS9 app tests + security audit registration tests); 1 spurious connection-interrupt failure confirmed clean on rerun
+- [x] Full Django test suite (all `lai/` apps): **9222 passed, 0 genuine failures, 4 skipped** (38:46); 4 spurious transient failures confirmed clean on targeted rerun
 - [ ] Owner review of `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`
 - [ ] ADR-091 through ADR-096 accepted by owner
 - [ ] Trello: update DS9 engine tickets with branch, base SHA, PR #561
