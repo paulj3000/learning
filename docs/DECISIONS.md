@@ -117,6 +117,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-092 | NPC Behavior and Dialogue Engine: centralized NPC runtime, dialogue, behaviour state machine, and engine integration contracts (nbde.v1) | Reserved | `feature/NBDE-00-npc-behavior-dialogue-engine` (NBDE-00; PR #556) | Reserved 2026-12-17 by NBDE-00. Decision text at `docs/nbde/ADR-092-nbde.md`. Merged into `integration/deep-space-nine` |
 | ADR-093 | Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0) | Proposed | `feature/LWE-00-living-world-engine` (LWE-00; PR #557) | Reserved 2026-12-17 by LWE-00. Decision text in this file and at `docs/lwe/ADR-093-lwe.md`. Merged into `integration/deep-space-nine` |
 | ADR-094 | Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0) | Proposed | `feature/OIE-00-object-interaction-engine` (OIE-00; PR #558) | Reserved 2026-12-17 by OIE-00. Decision text in this file. Merged into `integration/deep-space-nine` |
+| ADR-095 | Learning Analytics Engine (LAE): centralized educational evidence aggregation, skill mastery reporting and parent learning insights for Deep Space Nine | Proposed | `feature/LAE-00-learning-analytics-engine` (LAE-00; PR #559) | Reserved 2026-12-17 by LAE-00. Numbers 091-094 in use by sibling DS9 branches. Full decision text in this file. Merged into `integration/deep-space-nine` |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5513,3 +5514,102 @@ Status: Reserved
 - Interaction prompts now have a single source of truth for verb, label and lock state; content authors set these once in the area config.
 - QPE, NBDE and LWE have a stable `oie.interactableRegistry` service token they can depend on without reaching into individual component services.
 - `InteractionType` is a closed union; new object categories require an OIE minor-version bump and a new verb mapping entry.
+
+## ADR-095: Learning Analytics Engine (LAE): centralized educational evidence aggregation, skill mastery reporting and parent learning insights
+
+Status: Proposed
+
+**Context.** LAI already owns authoritative educational evidence in `apps.education`:
+`SkillEvidence` (server-graded outcomes from adventure steps, challenge attempts, Area puzzle
+attempts and story checks), `SkillProgress` (per-child counters updated by `mastery.apply_evidence`
+in the same transaction), and the mastery status/error-pattern rules in `mastery.py`. The parent
+dashboard reads `scoring.insights` for activity metrics and `education.learning_profile` for skill
+levels. The Adaptive Adventure Director (`education.director`) selects next activities from these.
+
+There is no cross-realm aggregation by subject, no historical trend service and no educational
+effectiveness reporting. As Deep Space Nine engines (QPE, NBDE, LWE, OIE, ADR-091 to ADR-094)
+begin emitting educational outcomes, a centralized analytics layer is needed to aggregate them
+consistently, avoid duplicated analytics logic across features, and provide parent-facing insights
+beyond the existing activity-count and skill-level views.
+
+**Decision.** Add a new `apps.analytics` Django app that:
+
+1. **Owns the LAE report layer** — It aggregates from authoritative sources (`SkillEvidence`,
+   `SkillProgress`, `AdventureSession`, `ChallengeAttempt`, `PuzzleAttempt`) without duplicating
+   their data. No second mastery model; no second evidence store. The authoritative
+   `mastery.apply_evidence` path in `apps.education` remains the only write path for skill counters.
+
+2. **Adds subject-level analytics** — Groups `LearningObjective` codes by domain (mathematics,
+   language arts, science, and other authored domains) and aggregates evidence counts, skill
+   practice counts and mastery levels per subject per child. Stored as a daily `SubjectSnapshot`
+   projection (rebuilt from authoritative source records; reproducible and idempotent).
+
+3. **Adds learning history** — `LearningHistoryEntry` records daily educational activity per child:
+   evidence counts, subjects practiced, skills practiced, adventures completed. Boundaries are UTC
+   days. Entries are created by a signal on `SkillEvidence` creation and are idempotent via
+   `get_or_create`/`update_or_create`. No child free text, NPC transcripts, or precise timings.
+
+4. **Adds learning recommendations** — `LearningRecommendation` rows are computed deterministically
+   from `SkillProgress` and the existing `director.py` logic. They reference catalog adventures by
+   slug; they never autonomously unlock content, award progress or alter advancement. The
+   `education.director` (next-learning-activity) remains authoritative for in-session suggestions;
+   LAE recommendations are parent-facing only.
+
+5. **Adds educational effectiveness** — Staff-only Django Admin views aggregate skill evidence
+   counts, difficulty patterns, hint usage and skill mastery distributions by realm and adventure
+   template, subject to minimum-count thresholds and with no individual child rows exposed.
+
+6. **Provides reporting APIs** — New DRF views under `children/{id}/analytics/` expose:
+   `subject-summary/`, `learning-history/`, `skill-trends/` and `recommendations/`. All views
+   use `ChildScopedAPIView` (parent-only, child-isolated). All filter parameters are validated.
+   Pagination is required on list endpoints.
+
+**Boundaries.**
+
+| Responsibility | Owner |
+|---|---|
+| Answer grading and correctness | `apps.education` (challenge grader), `apps.regions` (puzzle grader) |
+| Skill mastery counters and status | `apps.education.mastery` |
+| Adaptive difficulty selection | `apps.education.director` (ALE; ADR-086 when defined) |
+| Quest lifecycle | `apps.quests` (QPE; ADR-091) |
+| NPC dialogue outcomes | `apps.npcs` (NBDE; ADR-092) |
+| Living world environmental events | `apps.seasons`/LWE (ADR-093) |
+| Object interaction events | OIE (ADR-094) |
+| Subject aggregation, learning history, trend reporting, parent analytics | `apps.analytics` (this ADR) |
+| Game score, XP, level economy | `apps.scoring` |
+
+**Data minimization.** `LearningHistoryEntry` stores objective codes and realm slugs, not child
+names, free text, audio or question answers. `SubjectSnapshot` stores integer counts. Neither model
+includes timestamps beyond the UTC day boundary. `LearningRecommendation` stores only catalog slugs
+and subject codes. No new PII is introduced.
+
+**Tenant and child isolation.** All `analytics` models extend `ChildOwnedModel`. All API views use
+`ChildScopedAPIView`. Cross-child access is rejected by the existing authorization middleware.
+
+**Data retention.** Analytics records are deleted with the child via `ChildOwnedModel`'s cascade
+pattern (ADR-039). No separate retention schedule is introduced.
+
+**Migration.** Three additive, forward-only migrations in `analytics.0001`:
+`LearningHistoryEntry`, `SubjectSnapshot`, `LearningRecommendation`. No existing rows change.
+
+**Rejected alternatives.**
+
+- *Storing a second mastery model in analytics*: rejected; two authoritative stores for the same
+  counters will diverge. The LAE reads and aggregates from `SkillProgress`.
+- *A separate analytics microservice*: rejected; ADR-019 designates Django as the application
+  backend. A separate service would require a new data channel, additional infrastructure and an
+  unapproved spend (ADR-019 gate G7).
+- *Piggy-backing on `scoring.insights`*: rejected; `scoring.insights` is activity-centric
+  (session time, question counts); LAE is skill-and-subject-centric. They serve different concerns
+  and the existing `insights.py` module is not the right home for subject-level aggregation.
+
+**Open items (not blocking Proposed status).**
+- O1: Integration with QPE quest educational objectives (ADR-091).
+- O2: Integration with NBDE NPC-guided educational outcomes (ADR-092).
+- O3: Integration with LWE seasonal educational activities (ADR-093).
+- O4: Integration with OIE object-interaction educational outcomes (ADR-094) — see OIE-27.
+- O5: ALE ownership of review scheduling versus LAE recommendation coordination (ADR-086).
+- O6: AI-assisted educational summary integration (Bedrock; not activated until live Bedrock
+  gate is authorized, ADR-044 / ADR-019 G7).
+- O7: Historical backfill of pre-LAE records (requires owner approval before production execution).
+- O8: Curriculum standards identifiers beyond LAI's internal objective codes.

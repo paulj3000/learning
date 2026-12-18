@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "apps.jobs",
     "apps.scoring",
     "apps.living_world",
+    "apps.analytics",
 ]
 
 # The parent account is the user model (LAI-0301, ADR-022). Set before any migration is applied.
