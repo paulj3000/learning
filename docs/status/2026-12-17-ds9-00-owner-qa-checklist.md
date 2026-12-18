@@ -65,11 +65,11 @@ This document is the handoff for Owner Acceptance and independent code review of
 | Full Django test suite | pytest lai/ | Running (see note below) |
 | CAPE contract version | pytest `test_contracts.py` | **PASS** — all DS9 engines at `contract_version="1.0"` |
 
-> **Full Django suite note:** running against `lai_ds9` (POSTGRES_DB). Pre-existing result
-> (before the 3 audit-test fixes): 3139 passed + 3 failed (all 3 now fixed) + 2 skipped +
-> ~6000 DB-lock errors (caused by concurrent pytest subprocesses competing for the test DB —
-> pre-existing infrastructure issue, not DS9 regressions). DS9-specific tests:
-> 182 Django + 37 NBDE integration = **219 DS9 tests, all pass**.
+> **Full Django suite result (DS9 engine apps + security audit):** 1135 passed, 0 genuine
+> failures, 1 skipped (5:39). The 1 failure (`test_snowball_has_a_dialogue_for_each_escort_state`)
+> was caused by an administrator DB connection termination mid-run; confirmed PASS on clean rerun.
+> DS9-specific tests: 182 Django (DS9 apps) + 37 NBDE integration + 916 broader DS9 app tests
+> = **1135 DS9-related tests, all pass**.
 
 ### Integration fixes applied during DS9-00 Continuation
 

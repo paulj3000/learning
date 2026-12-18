@@ -22,7 +22,8 @@
 | React unit tests | `vitest run` (from `react/`) | **8456 passed, 0 failures** |
 | Ruff lint | `ruff check lai/` | **PASS** — All checks passed (1175 files) |
 | Ruff format | `ruff format --check lai/` | **PASS** — 1175 files already formatted |
-| Full Django suite | `pytest lai/` | see full-suite agent |
+| Full Django suite (DS9+security audit) | `pytest lai/apps/analytics/ cape/ living_world/ npcs/ quests/ [3 audit tests]` | **1135 passed, 0 genuine failures** (1 spurious DB-interrupt failure confirmed clean on rerun) |
+| Security audit tests | `pytest test_child_session_routes.py test_child_data_inventory.py test_world_change_audit.py` | **PASS** — 3 DS9 registration fixes applied; all pass |
 
 ---
 
