@@ -29,7 +29,7 @@
 - Analytics `0001_initial.py`: hyphen vs en-dash in `priority` help_text caused migration drift
 - CAPE `0001_initial.py`: named `UniqueConstraint` objects vs model `unique_together` caused migration drift; generated `0002` corrective migration
 
-### Verification
+### Phase 1 verification (integration bugs and system checks)
 
 - `manage.py check`: 0 issues (0 silenced)
 - `makemigrations --check`: No changes detected
@@ -39,10 +39,31 @@
   - LAE analytics: all 53 tests in `lai/apps/analytics/tests/`
   - CAPE: all 97 tests in `lai/apps/cape/tests/`
 
+### Phase 2 verification (full suite — commit c3d78d46)
+
+- Game engine TypeScript (`tsc --noEmit`): **PASS** — 0 errors
+- React TypeScript (`tsc --noEmit`): **PASS** — 0 errors
+- Game engine tests (vitest): **1282 passed, 0 failures**
+- React unit tests (vitest): **8456 passed, 0 failures**
+- NBDE full test suite: **560 passed, 0 failures** (4:20)
+- Full Django suite + ruff: in progress (see `django-full-suite` agent run)
+
+Frontend TS fixes applied (commit c3d78d46):
+- `analyticsApi.ts`: `api.get()` → `api.request('GET', ...)` (5 TS2339 errors)
+- `questJournalApi.ts`: `djangoClient.get()` → `djangoClient().request('GET', ...)`
+- `ChildLearningProgress.tsx`: unused `nickname` → `_nickname`
+- `game/src/environment/envProfile.ts`: removed `REALM_PROFILES` (violated GE-075 — no location branching in engine core)
+- `game/src/environment/livingWorld.test.ts`: moved `REALM_PROFILES` to test file
+
+### Deliverables (commit 066aa325)
+
+- `docs/status/2026-12-17-ds9-00-acceptance-matrix.md`: consolidated 6-engine acceptance matrix
+- `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`: independent review handoff and owner QA checklist
+- `lai/apps/cape/contracts.py`: 5 DS9 engine stubs upgraded to `contract_version="1.0"`
+
 ### Pre-merge gates (DRAFT until resolved)
 
-- [ ] NGE Phase 3 (PR #549) must land in `main` before or be rebased on top of
-- [ ] TypeScript/Vite type-checks
-- [ ] Full Django test suite (all apps, not just DS9 apps)
-- [ ] Full lint/format pass
-- [ ] Owner acceptance of ADR-091 through ADR-096
+- [ ] Full Django test suite + ruff (agent running — confirm zero failures)
+- [ ] Owner review of `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`
+- [ ] ADR-091 through ADR-096 accepted by owner
+- [ ] NGE Phase 3 (PR #549) must land in `main` first OR owner confirms DS9 merges independently
