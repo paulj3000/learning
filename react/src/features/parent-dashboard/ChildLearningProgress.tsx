@@ -23,10 +23,7 @@ export interface ChildLearningProgressProps {
   api?: ApiClient;
 }
 
-type State =
-  | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'ready'; history: LearningHistory };
+type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; history: LearningHistory };
 
 function formatSubject(slug: string): string {
   return slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -43,9 +40,7 @@ function EncouragingMessage({ history }: { history: LearningHistory }) {
   }
 
   const totalActivities = recentDays.reduce((sum, e) => sum + e.evidenceCount, 0);
-  const allSubjects = Array.from(
-    new Set(recentDays.flatMap((e) => e.subjectsPracticed)),
-  );
+  const allSubjects = Array.from(new Set(recentDays.flatMap((e) => e.subjectsPracticed)));
   const allSkills = Array.from(new Set(recentDays.flatMap((e) => e.skillsPracticed)));
 
   return (
@@ -58,8 +53,7 @@ function EncouragingMessage({ history }: { history: LearningHistory }) {
       {allSubjects.length > 0 && (
         <p className="clp-subjects">
           You practiced{' '}
-          {allSubjects.map((s) => formatSubject(s)).join(allSubjects.length > 1 ? ' and ' : '')}
-          .
+          {allSubjects.map((s) => formatSubject(s)).join(allSubjects.length > 1 ? ' and ' : '')}.
         </p>
       )}
       {allSkills.length > 0 && (
@@ -81,7 +75,7 @@ function EncouragingMessage({ history }: { history: LearningHistory }) {
  */
 export function ChildLearningProgress({
   childId,
-  nickname,
+  nickname: _nickname,
   api,
 }: ChildLearningProgressProps) {
   const [state, setState] = useState<State>({ kind: 'loading' });

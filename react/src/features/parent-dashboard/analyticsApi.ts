@@ -77,7 +77,7 @@ export async function fetchSubjectSummary(
   api: ApiClient,
   childId: string,
 ): Promise<SubjectSummary | undefined> {
-  const raw = await api.get(childPath(childId, 'analytics/subject-summary/'));
+  const { data: raw } = await api.request('GET', childPath(childId, 'analytics/subject-summary/'));
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.subjects)) return undefined;
@@ -142,7 +142,10 @@ export async function fetchLearningHistory(
   childId: string,
   days: AnalyticsDays,
 ): Promise<LearningHistory | undefined> {
-  const raw = await api.get(childPath(childId, `analytics/learning-history/?days=${days}`));
+  const { data: raw } = await api.request(
+    'GET',
+    childPath(childId, `analytics/learning-history/?days=${days}`),
+  );
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.entries)) return undefined;
@@ -214,7 +217,10 @@ export async function fetchSkillTrends(
   childId: string,
   days: AnalyticsDays,
 ): Promise<SkillTrends | undefined> {
-  const raw = await api.get(childPath(childId, `analytics/skill-trends/?days=${days}`));
+  const { data: raw } = await api.request(
+    'GET',
+    childPath(childId, `analytics/skill-trends/?days=${days}`),
+  );
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.skills)) return undefined;
@@ -286,7 +292,7 @@ export async function fetchRecommendations(
   api: ApiClient,
   childId: string,
 ): Promise<Recommendations | undefined> {
-  const raw = await api.get(childPath(childId, 'analytics/recommendations/'));
+  const { data: raw } = await api.request('GET', childPath(childId, 'analytics/recommendations/'));
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.recommendations)) return undefined;

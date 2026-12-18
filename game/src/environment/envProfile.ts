@@ -10,7 +10,11 @@
  */
 
 import { Issues, isRecord } from '../components/validate';
-import { validateWorldClockConfig, DEFAULT_CLOCK_CONFIG, type WorldClockConfig } from './worldClock';
+import {
+  validateWorldClockConfig,
+  DEFAULT_CLOCK_CONFIG,
+  type WorldClockConfig,
+} from './worldClock';
 import { validateCycleProfile, DEFAULT_CYCLE_PROFILE, type CycleProfile } from './dayNightCycle';
 import { validateLightingConfig, type LightingConfig } from './lighting';
 import { validateWeatherConfig, type WeatherConfig } from './weather';
@@ -186,52 +190,3 @@ export function validateRealmEnvironmentProfile(input: unknown) {
     version: typeof input.version === 'number' ? Math.floor(input.version) : 1,
   });
 }
-
-// ---------------------------------------------------------------------------
-// Built-in realm profiles (safe defaults, no server call needed)
-// These preserve existing realm appearances while providing LWE hooks.
-// ---------------------------------------------------------------------------
-
-export const REALM_PROFILES: Readonly<Record<string, Partial<RealmEnvironmentProfile>>> =
-  Object.freeze({
-    'welcome-harbor': {
-      realmSlug: 'welcome-harbor',
-      displayName: 'Welcome Harbor',
-      clock: { mode: 'SIMULATED', initialHours: 10, realmHoursPerSecond: 0.08, paused: false },
-      cycle: {
-        enabled: true,
-        defaultTransitionSeconds: 60,
-        weatherTransitionSeconds: 15,
-        bands: {
-          DAWN: { lightingPreset: 'DAWN', ambientCueId: 'ambient.harbor.dawn' },
-          MORNING: { lightingPreset: 'DAY', ambientCueId: 'ambient.harbor.day' },
-          MIDDAY: { lightingPreset: 'DAY' },
-          AFTERNOON: { lightingPreset: 'DAY' },
-          DUSK: { lightingPreset: 'DUSK', ambientCueId: 'ambient.harbor.dusk' },
-          EVENING: { lightingPreset: 'NIGHT', ambientCueId: 'ambient.harbor.night' },
-          NIGHT: { lightingPreset: 'NIGHT' },
-        },
-      },
-    },
-    'treasure-rush': {
-      realmSlug: 'treasure-rush',
-      displayName: 'Treasure Rush',
-      clock: { mode: 'FIXED', initialHours: 10, realmHoursPerSecond: 0.1, paused: false },
-      cycle: { enabled: false, defaultTransitionSeconds: 30, weatherTransitionSeconds: 10, bands: {} },
-      weather: { initial: 'CLEAR', kinds: {}, transitionSeconds: 5 },
-    },
-    'north-pole': {
-      realmSlug: 'north-pole',
-      displayName: 'North Pole',
-      clock: { mode: 'FIXED', initialHours: 12, realmHoursPerSecond: 0.1, paused: false },
-      cycle: { enabled: false, defaultTransitionSeconds: 30, weatherTransitionSeconds: 10, bands: {} },
-      weather: { initial: 'SNOW', kinds: {}, transitionSeconds: 5 },
-    },
-    firepeak: {
-      realmSlug: 'firepeak',
-      displayName: 'Firepeak',
-      clock: { mode: 'FIXED', initialHours: 12, realmHoursPerSecond: 0.1, paused: false },
-      cycle: { enabled: false, defaultTransitionSeconds: 30, weatherTransitionSeconds: 10, bands: {} },
-      weather: { initial: 'CLEAR', kinds: {}, transitionSeconds: 5 },
-    },
-  });

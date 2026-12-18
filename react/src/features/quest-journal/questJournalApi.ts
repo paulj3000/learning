@@ -11,7 +11,7 @@ import type { GroupedJournal, QuestJournalEntry, QuestJournalResponse } from './
 /** Fetch the quest journal for a child. */
 export async function fetchQuestJournal(childId: string): Promise<QuestJournalResponse> {
   const path = childPath(childId, 'quest-journal/');
-  const data = await djangoClient.get(path);
+  const { data } = await djangoClient().request('GET', path);
   return data as QuestJournalResponse;
 }
 

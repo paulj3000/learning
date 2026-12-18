@@ -15,7 +15,7 @@ import {
 } from './analyticsApi';
 
 function makeApi(response: unknown) {
-  return { get: vi.fn().mockResolvedValue(response) } as any;
+  return { request: vi.fn().mockResolvedValue({ status: 200, data: response }) } as any;
 }
 
 const VALID_SUBJECT = {
