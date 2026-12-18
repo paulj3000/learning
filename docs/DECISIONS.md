@@ -113,8 +113,9 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-088 | EML registration interface and the lai.mechanic-outcome server record (extends ADR-082) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-11 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-089 | DAD orchestration and plan validation (dad.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-12 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-090 | Next-generation engine layering, feature flags and production independence (nge.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-14 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
-| ADR-091 | Centralized Quest and Progression Engine service boundary (qpe.v0) | Proposed | `feature/QPE-00-quest-progression-engine` (QPE-00; PR #555) | Reserved 2026-12-17 by QPE-00 (PR #554). Proposed 2026-12-17 as part of the QPE initiative. Builds on ADR-019, ADR-033, ADR-047. Not merged; not deployed |
+| ADR-091 | Centralized Quest and Progression Engine service boundary (qpe.v0) | Proposed | `feature/QPE-00-quest-progression-engine` (QPE-00; PR #555) | Reserved 2026-12-17 by QPE-00 (PR #554). Proposed 2026-12-17 as part of the QPE initiative. Builds on ADR-019, ADR-033, ADR-047. Merged into `integration/deep-space-nine` |
 | ADR-092 | NPC Behavior and Dialogue Engine: centralized NPC runtime, dialogue, behaviour state machine, and engine integration contracts (nbde.v1) | Reserved | `feature/NBDE-00-npc-behavior-dialogue-engine` (NBDE-00; PR #556) | Reserved 2026-12-17 by NBDE-00. Decision text at `docs/nbde/ADR-092-nbde.md`. Merged into `integration/deep-space-nine` |
+| ADR-093 | Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0) | Proposed | `feature/LWE-00-living-world-engine` (LWE-00; PR #557) | Reserved 2026-12-17 by LWE-00. Decision text in this file and at `docs/lwe/ADR-093-lwe.md`. Merged into `integration/deep-space-nine` |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5442,3 +5443,42 @@ coordinator for quest lifecycle decisions (qpe.v0):
 new URL `children/{id}/quest-journal/`; new tests `test_qpe_service.py`. No new migration.
 No existing service, model or test is changed. Existing callers continue to work; QPE is
 additive. Realm-specific prerequisite logic can migrate to QPE calls incrementally.
+
+## ADR-093: Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0)
+
+Status: Proposed
+
+**Context.** LAI realms are predominantly static environments. Each realm manages its own lighting, weather and audio configuration independently, with no shared clock or coordinated atmospheric system. The Deep Space Nine feature set introduces the Living World Engine (LWE) to transform realms into configurable, dynamic environments that respond to simulated time, weather, seasons and world events. The NPC Behavior and Dialogue Engine (ADR-092) and Quest and Progression Engine (ADR-091) are complementary engines that need to consume environmental context. ADR-020 (Three.js mandatory) and ADR-033 (one Django backbone) constrain the approach.
+
+**Decision (lwe.v0).** The Living World Engine is a new centralized engine capability for LAI, owned by the Deep Space Nine feature set. It is built on top of the existing `game/src/environment/` infrastructure (lighting, weather, particles, volumes) rather than replacing it. It introduces:
+
+1. A `WorldClockService` with four modes (FIXED, SIMULATED, REAL, AUTHORED). FIXED is the safe default preserving all existing realm appearances. Time is presentation-only; server-authoritative progression is never driven by client time.
+2. A `DayNightCycle` that drives the existing `LightingService` and optionally `WeatherService` and audio cues when `cycle.enabled` is true in the realm profile.
+3. An `EnvEventScheduler` for deterministic, testable environmental event lifecycle (SCHEDULED, TRIGGERED, WORLD_STATE, AUTHORED kinds). Presentation events never award rewards or complete quests.
+4. A `RealmEnvironmentProfile` validated configuration type that combines clock, cycle, lighting, weather, particles, audio, events and world-change transformation declarations. Published via Django Admin and served by `/api/v1/living-world/profiles/<realm_slug>/`.
+5. A `LweNpcContextService` port that NBDE (ADR-092) consumes for NPC scheduling context (time-of-day, season, weather, active events).
+6. A `LweQpeAdapter` port that QPE (ADR-091) calls after recording world changes, activating matching WORLD_STATE environmental events.
+7. A Django app `apps.living_world` with `RealmEnvironmentProfile` and `EnvironmentalEventLog` models, Admin registration, and a read API for authenticated clients.
+8. React feature `react/src/features/living-world/` with `useLivingWorldProfile`, `buildLivingWorldCapabilities` and `useLivingWorld` hooks.
+
+**Engine ownership.** LWE owns: environmental time, realm clocks, day/night cycles, environmental lighting configuration, weather conditions, atmospheric effects, seasonal environmental configuration, environmental audio coordination, world-event scheduling, and global NPC scheduling inputs. LWE does not own: quest lifecycle, learning assessments, reward issuance, player navigation, NPC dialogue, individual NPC behavior state machines, asset storage, persistent player world-state records, or AI safety management. Those remain in their authoritative owners.
+
+**Public contracts (lwe.v0).** `WorldClockService` (`lwe.worldClock`), `LweNpcContextService` (`lwe.npcContext`), `LweQpeAdapterService` (`lwe.qpeAdapter`). Contract version: `1.0.0`. All contracts are in `game/src/environment/lweContracts.ts`.
+
+**Clock authority.** The world clock is client-side and presentation-only. No progression eligibility, reward, unlock or quest check may rely on client-side realm time. Server-side checks use UTC wall-clock time and Django's existing authorization.
+
+**Client and server responsibilities.** Django is the authority for published profile configuration, world-change validations, and progression records. The client loads the profile once per scene and runs all LWE presentation locally. The client must not manipulate time to bypass server checks.
+
+**Persistence boundaries.** Only `EnvironmentalEventLog` (append-only audit, non-child) and `RealmEnvironmentProfile` (staff-authored config) are stored. No per-child atmospheric state is persisted; on reconnect the realm resets to its published profile defaults. Child-specific world-change flags are owned by `apps.progression.WorldChange` (ADR-005).
+
+**Security and tenant isolation.** `RealmEnvironmentProfile` requires staff authentication to write. Clients read published profiles only via authenticated DRF views (deny-by-default). Children cannot trigger server-side environmental changes. Child-specific event activations stay in-memory per session and do not cross to other children.
+
+**Performance.** The LWE adds one simulation system update per frame (`lwe.livingWorld`), clock stepping and event scheduling. No continuous AI invocations, no continuous server polling for cosmetic time, no infinite particle generation. Particle budgets are enforced by the existing `PARTICLE_TIER_BUDGET` tiers. The LWE can be disabled per realm by not installing the capability.
+
+**Existing realm compatibility.** A realm with no published profile receives safe defaults (FIXED clock, DAY lighting, CLEAR weather, no events). Existing realms continue to function without any change.
+
+**Integration boundaries.** NBDE (ADR-092, PR #556): LweNpcContextService stub is wired; actual NPC schedule application depends on NBDE merging. QPE (ADR-091, PR #555): LweQpeAdapterService is wired; actual quest-driven world changes depend on QPE merging. NGE (ADR-086 to ADR-090): adapters stubbed in `lweContracts.ts`; concrete integration deferred.
+
+**Rejected alternatives.** (a) A unified server-side environmental simulation: rejected as requiring continuous polling, adding latency and creating unnecessary AI costs. (b) Per-realm bespoke lighting/weather code: rejected as duplicating existing shared infrastructure. (c) Phaser or a second game engine: prohibited by ADR-020.
+
+**Consequences.** New files: `game/src/environment/worldClock.ts`, `dayNightCycle.ts`, `envEvent.ts`, `envProfile.ts`, `lweContracts.ts`, `livingWorld.ts`; `lai/apps/living_world/` (new Django app, one additive migration); `react/src/features/living-world/`; `docs/lwe/`. Modified files: `game/src/environment/index.ts`, `lai/config/settings/base.py`, `lai/config/urls.py`. No existing code is deleted. The migration is additive with no data changes.
