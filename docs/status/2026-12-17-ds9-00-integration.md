@@ -80,20 +80,28 @@ Security audit fixes:
   (`analytics.LearningHistoryEntry`, `analytics.SubjectSnapshot`, `analytics.LearningRecommendation`)
   per the G9 child-data inventory requirement
 
-### Phase 4 — Full-suite security fixes (commits 889933b3, f5027b20)
+### Phase 4 — Full-suite security fixes (commits 889933b3, f5027b20, e443bcbf)
 
-Two additional admin policy violations found in full Django suite run (`lai/`) and fixed:
+Four integration failures found in full Django suite run (`lai/`) and fixed:
 
-1. **analytics and quests apps**: `ChildOwnedModel` subclasses (`QuestProgress`, `LearningHistoryEntry`,
-   `SubjectSnapshot`, `LearningRecommendation`) were registered in Django admin, violating ADR-039
-   / LAI-CHILD-001. Fix: removed all 4 admin registrations from `analytics/admin.py` and `quests/admin.py`.
+1. **analytics and quests apps in admin** (`889933b3`): `ChildOwnedModel` subclasses
+   (`QuestProgress`, `LearningHistoryEntry`, `SubjectSnapshot`, `LearningRecommendation`) were
+   registered in Django admin, violating ADR-039 / LAI-CHILD-001. Removed all 4 registrations.
 
-2. **living_world and cape app_label allowlist**: LWE-00 and CAPE-00 added staff-authored content
-   models to Django admin (`RealmEnvironmentProfile`, `EnvironmentalEventLog`, `ContentRegistryEntry`,
-   `PublicationBatch`, `PreviewSession`, `ContentDependencyEdge`) — all explicitly non-child-data
-   per their docstrings. The security audit test allowlist was not updated for DS9 engines.
-   Fix: added `"living_world"` and `"cape"` to the app_label allowlist in
-   `test_no_child_owned_record_is_registered_and_child_profiles_are_read_only`.
+2. **living_world and cape missing from admin app_label allowlist** (`f5027b20`, `e443bcbf`):
+   LWE-00 and CAPE-00 added staff-authored content models to Django admin — all explicitly
+   non-child-data. The two security audit tests (`test_django_admin.py` and
+   `test_sessions.py::TestChildIsolation`) had not been updated for DS9 engines.
+
+3. **Tenant isolation — unscoped LWE routes** (`e443bcbf`): LWE-00 added
+   `api/v1/living-world/profiles/…` routes that use `IsAuthenticated` but carry no
+   `child_id` and no `ChildScopedMixin`. Added to `PARENT_SCOPED` set in
+   `test_tenant_isolation.py` (authenticated-only, non-child-specific content).
+
+4. **ChildProfile accessed directly in management command** (`e443bcbf`):
+   `rebuild_lae_history` used `ChildProfile.objects` directly, violating the services-only rule
+   checked by `test_child_profiles_are_only_queried_through_the_services_module`. Fixed by
+   replacing with `apps.users.services.child_profile_for_system()` per child ID.
 
 ### Trello note
 
@@ -112,7 +120,7 @@ Trello update deferred: Trello MCP server unavailable during this integration se
 - [x] Game engine tests: 1282 passed, 0 failures
 - [x] Security audit tests (3 drift guards + admin audit): PASS after Phase 3 and 4 fixes
 - [x] G9 privacy inventory: 3 LAE models documented in PARENT_CONSENT_PRIVACY_DESIGN.md
-- [x] Full Django test suite (all `lai/` apps): **9222 passed, 0 genuine failures, 4 skipped** (38:46); 4 spurious transient failures confirmed clean on targeted rerun
+- [x] Full Django test suite (all `lai/` apps): **9222 passed, 0 genuine failures, 4 skipped** (38:46); 4 real integration failures fixed in Phase 4 (commits 889933b3, f5027b20, e443bcbf)
 - [ ] Owner review of `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`
 - [ ] ADR-091 through ADR-096 accepted by owner
 - [ ] Trello: update DS9 engine tickets with branch, base SHA, PR #561

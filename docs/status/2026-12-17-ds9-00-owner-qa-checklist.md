@@ -67,11 +67,10 @@ This document is the handoff for Owner Acceptance and independent code review of
 | CAPE contract version | pytest `test_contracts.py` | **PASS** — all DS9 engines at `contract_version="1.0"` |
 
 > **Full Django suite result (all `lai/` apps, Phase 4 — 2026-12-17):** 9222 passed,
-> 0 genuine failures, 4 skipped (38:46). The 4 failures were all spurious DB-contention
-> transients; each passed on targeted rerun (same pattern as prior runs with AI test concurrency).
-> Phase 4 fixes applied before final run: (a) removed 4 `ChildOwnedModel` subclasses from
-> Django admin (`analytics/admin.py`, `quests/admin.py`), (b) added `living_world` and `cape`
-> to the admin app_label allowlist in `test_django_admin.py`.
+> 0 genuine failures, 4 skipped (38:46). The initial run surfaced 4 real integration failures
+> (all fixed in commits 889933b3, f5027b20, e443bcbf): ChildOwnedModel models in admin,
+> missing admin app_label allowlist entries for LWE/CAPE, unscoped LWE routes not classified as
+> PARENT_SCOPED, and direct ChildProfile.objects access in rebuild_lae_history management command.
 
 ### Integration fixes applied during DS9-00 Continuation
 
@@ -86,7 +85,9 @@ This document is the handoff for Owner Acceptance and independent code review of
 | Add QPE objective-complete route to `CHILD_WRITE_ROUTES` | `42eb11d0` | Security audit |
 | Add 3 LAE models to `PARENT_CONSENT_PRIVACY_DESIGN.md` section 3.1 | `42eb11d0` | Privacy compliance |
 | Remove 4 `ChildOwnedModel` subclasses from Django admin (ADR-039) | `889933b3` | Admin security |
-| Add `living_world` and `cape` to admin app_label allowlist | `f5027b20` | Admin security audit |
+| Add `living_world` and `cape` to admin app_label allowlist (both audit tests) | `f5027b20`, `e443bcbf` | Admin security audit |
+| Mark LWE realm-profile routes as `PARENT_SCOPED` (no child_id) | `e443bcbf` | Tenant isolation |
+| Fix `rebuild_lae_history` to use `child_profile_for_system()` service | `e443bcbf` | ChildProfile access policy |
 
 ### System health (confirmed)
 

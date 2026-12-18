@@ -22,8 +22,8 @@
 | React unit tests | `vitest run` (from `react/`) | **8456 passed, 0 failures** |
 | Ruff lint | `ruff check lai/` | **PASS** — All checks passed (1175 files) |
 | Ruff format | `ruff format --check lai/` | **PASS** — 1175 files already formatted |
-| Full Django suite (all `lai/`) | `POSTGRES_DB=lai_ds9b pytest lai/ -q` | **9222 passed, 0 genuine failures, 4 skipped** (38:46); 4 spurious transient failures confirmed clean on targeted rerun |
-| Security audit tests (all 4) | admin, child_session_routes, child_data_inventory, world_change_audit | **PASS** — Phases 3 and 4 fixes applied; all pass |
+| Full Django suite (all `lai/`) | `POSTGRES_DB=lai_ds9b pytest lai/ -q` | **9222 passed, 0 genuine failures, 4 skipped** (38:46); 4 real integration failures found and fixed (Phase 4) |
+| Security audit tests (all 5) | admin (×2), child_session_routes, child_data_inventory, world_change_audit | **PASS** — Phases 3 and 4 fixes applied; all pass |
 
 ---
 
