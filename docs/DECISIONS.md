@@ -113,6 +113,12 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-088 | EML registration interface and the lai.mechanic-outcome server record (extends ADR-082) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-11 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-089 | DAD orchestration and plan validation (dad.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-12 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-090 | Next-generation engine layering, feature flags and production independence (nge.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-14 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
+| ADR-091 | Centralized Quest and Progression Engine service boundary (qpe.v0) | Reserved | `feature/QPE-00-quest-progression-engine` (QPE-00, PR #555) | Reserved 2026-12-17 by QPE-00. The decision text lands with PR #555. |
+| ADR-092 | NPC Behavior and Dialogue Engine: centralized NPC runtime, dialogue, behavior state machine, and engine integration contracts (nbde.v1) | Reserved | `feature/NBDE-00-npc-behavior-dialogue-engine` (NBDE-00, PR #556) | Reserved 2026-12-17 by NBDE-00. The decision text lands with PR #556. |
+| ADR-093 | Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0) | Reserved | `feature/LWE-00-living-world-engine` (LWE-00, PR #557) | Reserved 2026-12-17 by LWE-00. The decision text lands with PR #557. |
+| ADR-094 | Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0) | Reserved | `feature/OIE-00-object-interaction-engine` (OIE-00, PR #558) | Reserved 2026-12-17 by OIE-00. The decision text lands with PR #558. |
+| ADR-095 | Learning Analytics Engine (LAE): centralized educational evidence aggregation, skill mastery reporting and parent learning insights for Deep Space Nine | Reserved | `feature/LAE-00-learning-analytics-engine` (LAE-00, PR #559) | Reserved 2026-12-17 by LAE-00. The decision text lands with PR #559. |
+| ADR-096 | Content Authoring and Publishing Engine (CAPE): centralized content authoring coordination, lifecycle, validation, publication and rollback for all authorable content types | Reserved | `feature/CAPE-00-content-authoring-publishing-engine` (CAPE-00) | Reserved 2026-12-17 by CAPE-00. Numbers 091–095 are in use by DSN engine branches (QPE PR #555, NBDE PR #556, LWE PR #557, OIE PR #558, LAE PR #559). Decision text at `docs/cape/ADR-096-cape.md`. Not merged; not deployed |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5402,3 +5408,31 @@ erase answers, mastery evidence and the child's stories.
 `ended_reason`, `checkpoint_id`, a unique constraint and a check constraint). No data is changed and
 no row is deleted. It runs locally and in CI only; a deployed database needs an owner-approved
 window. Attempt counters are derived from the attempt's own actions, so no score is stored twice.
+
+
+## ADR-096: Content Authoring and Publishing Engine (CAPE): centralized content authoring coordination, lifecycle, validation, publication and rollback for all authorable content types
+
+Status: Proposed
+
+CAPE (`apps.cape`) is a new Django app providing a centralized coordination layer over the existing
+per-app content authoring systems (ADR-047, ADR-033). It adds:
+
+- A unified **content registry** (`ContentRegistryEntry`) indexing all authorable items across
+  every registered engine.
+- **Engine registration contracts** (`contracts.py`) so QPE, NBDE, LWE, OIE, LAE and all existing
+  engines can register their authorable content types with CAPE.
+- A **content dependency graph** (`ContentDependencyEdge`) tracking cross-engine dependencies with
+  impact analysis, cycle detection and topological publication ordering.
+- **Publication batches** (`PublicationBatch`) enabling dependency-aware, audited, per-item atomic
+  publication across engines.
+- **Preview sessions** (`PreviewSession`) providing isolated, time-bounded staff preview so draft
+  content never surfaces in child gameplay APIs or learning analytics.
+- A **centralized validation service** that delegates to per-kind validators and aggregates results.
+- A **Django Admin workspace** providing unified cross-engine views over the registry, batches and
+  dependency graph.
+
+CAPE does not replace `ContentRevision`, per-kind `Kind` registration, NPC Manager, Question
+Studio, Asset Manager, or any per-app authoring admin. Those remain authoritative for their
+respective content types.
+
+Decision text: `docs/cape/ADR-096-cape.md`. Implementation: `lai/apps/cape/`.
