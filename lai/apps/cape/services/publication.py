@@ -1,16 +1,27 @@
 """CAPE publication coordination service (CAPE-28).
 
-Creates and executes PublicationBatches. Each batch:
-  1. Validates all items (errors block individual items, not the whole batch).
-  2. Sorts items in dependency order.
-  3. Publishes each item through catalog.authoring.publish().
-  4. Records success or failure per item.
-  5. Marks the batch PUBLISHED (or FAILED if none succeeded).
+Creates and executes PublicationBatches.  Two publication strategies:
 
-A partially-failed batch leaves successfully-published items published
-and failed items in FAILED status. The batch status is FAILED only if
-every item failed; otherwise PUBLISHED (with individual item failures
-recorded).
+publish_batch (default — per-item failure isolation):
+  1. Validates all items.
+  2. Sorts items in dependency order (topological sort via DependencyGraph).
+  3. Publishes each item through catalog.authoring.publish().
+  4. If a dependency fails, its dependents are SKIPPED automatically.
+  5. Records success, failure or skip per item.
+  6. Marks the batch PUBLISHED (some succeeded) or FAILED (all failed).
+
+  A partially-failed batch leaves successfully-published items published.
+  Dependent items are never published when their dependency failed.
+  This prevents publishing an adventure without its NPC and asset dependencies.
+
+publish_bundle_atomic (strict atomic mode):
+  Wraps all items in a single DB transaction.  If any item fails, the
+  entire transaction is rolled back — no item in the bundle becomes
+  visible until all succeed.  Use this for tightly coupled dependent
+  content that must appear together.
+
+Idempotency: already-published items are skipped (not re-published).
+Audit: PublicationBatch records created_by, published_by, published_at.
 """
 
 from __future__ import annotations
@@ -75,22 +86,93 @@ class PublicationService:
                 problems.extend([f"Item {item_id}: {e}" for e in vr.errors])
         return len(problems) == 0, problems
 
-    def publish_batch(self, batch, *, user) -> tuple[int, int]:
-        """Publish all valid items in the batch.
+    def _get_dependency_order(self, batch) -> list:
+        """Return batch items in dependency order (dependencies first).
 
-        Returns (published_count, failed_count).
-        Items that fail do not prevent other items from being published.
+        Items with no dependency edges are returned in DB order.
+        """
+        from apps.cape.services.dependency_graph import DependencyGraph
+        from apps.cape.models import ContentRegistryEntry
+
+        items = list(batch.items.select_related("revision").all())
+        if len(items) <= 1:
+            return items
+
+        # Build stable_id -> item map using ContentRegistryEntry lookup.
+        item_by_stable_id: dict[str, object] = {}
+        for item in items:
+            rev = item.revision
+            engine_id = rev.kind if "/" not in rev.kind else rev.kind.split("/")[0]
+            sid = f"{engine_id}/{rev.kind}/{rev.record_key}"
+            item_by_stable_id[sid] = item
+
+        stable_ids = list(item_by_stable_id.keys())
+        try:
+            ordered_sids = DependencyGraph().publication_order(stable_ids)
+        except ValueError:
+            ordered_sids = stable_ids  # cycle detected; fall back to unordered
+
+        ordered_items = []
+        for sid in ordered_sids:
+            if sid in item_by_stable_id:
+                ordered_items.append(item_by_stable_id[sid])
+        # Append any items that weren't in the registry (no edges)
+        in_ordered = {id(it) for it in ordered_items}
+        for item in items:
+            if id(item) not in in_ordered:
+                ordered_items.append(item)
+        return ordered_items
+
+    def publish_batch(self, batch, *, user) -> tuple[int, int]:
+        """Publish all valid items in dependency order with per-item isolation.
+
+        Returns (published_count, failed_count + skipped_count).
+        Dependent items are SKIPPED when their dependency already failed.
+        Already-published items are SKIPPED (idempotency).
         """
         from apps.catalog import authoring as _authoring
         from apps.cape.models import BatchItemStatus, BatchStatus
+        from apps.catalog.models import RevisionStatus
 
         published = 0
         failed = 0
+        failed_stable_ids: set[str] = set()
 
-        for item in batch.items.select_related("revision").all():
+        ordered_items = self._get_dependency_order(batch)
+
+        for item in ordered_items:
+            rev = item.revision
+            engine_id = rev.kind if "/" not in rev.kind else rev.kind.split("/")[0]
+            sid = f"{engine_id}/{rev.kind}/{rev.record_key}"
+
+            # Idempotency: skip already-published items.
+            if rev.status == RevisionStatus.PUBLISHED:
+                type(item).objects.filter(pk=item.pk).update(
+                    item_status=BatchItemStatus.SKIPPED,
+                    error_message="Already published.",
+                )
+                continue
+
+            # Dependency failure propagation: skip if a dependency failed.
+            from apps.cape.models import ContentDependencyEdge
+            dep_failed = ContentDependencyEdge.objects.filter(
+                from_engine=engine_id,
+                from_kind=rev.kind,
+                from_stable_id=rev.record_key,
+                to_stable_id__in=[s.rsplit("/", 1)[-1] for s in failed_stable_ids],
+            ).exists()
+            if dep_failed:
+                type(item).objects.filter(pk=item.pk).update(
+                    item_status=BatchItemStatus.SKIPPED,
+                    error_message="Skipped: a dependency failed.",
+                )
+                failed += 1
+                failed_stable_ids.add(sid)
+                continue
+
             try:
                 with transaction.atomic():
-                    _authoring.publish(item.revision, user=user)
+                    _authoring.publish(rev, user=user)
                     type(item).objects.filter(pk=item.pk).update(
                         item_status=BatchItemStatus.PUBLISHED,
                         published_at=now(),
@@ -102,6 +184,7 @@ class PublicationService:
                     error_message=str(exc),
                 )
                 failed += 1
+                failed_stable_ids.add(sid)
 
         final_status = BatchStatus.PUBLISHED if published > 0 else BatchStatus.FAILED
         type(batch).objects.filter(pk=batch.pk).update(
@@ -111,6 +194,52 @@ class PublicationService:
         )
         batch.refresh_from_db()
         return published, failed
+
+    def publish_bundle_atomic(self, batch, *, user) -> tuple[int, int]:
+        """Publish all items in a single atomic transaction (strict mode).
+
+        If any item fails, the entire transaction is rolled back — no item
+        in the bundle becomes visible until all succeed.  Use this for
+        tightly coupled dependent content.
+
+        Returns (published_count, failed_count).
+        On partial failure: (0, total_items) and batch status = FAILED.
+        """
+        from apps.catalog import authoring as _authoring
+        from apps.cape.models import BatchItemStatus, BatchStatus
+
+        items = list(batch.items.select_related("revision").all())
+        total = len(items)
+
+        try:
+            with transaction.atomic():
+                for item in items:
+                    _authoring.publish(item.revision, user=user)
+                    type(item).objects.filter(pk=item.pk).update(
+                        item_status=BatchItemStatus.PUBLISHED,
+                        published_at=now(),
+                    )
+            type(batch).objects.filter(pk=batch.pk).update(
+                status=BatchStatus.PUBLISHED,
+                published_at=now(),
+                published_by=user,
+            )
+            batch.refresh_from_db()
+            return total, 0
+        except Exception:  # noqa: BLE001
+            type(batch).objects.filter(pk=batch.pk).update(
+                status=BatchStatus.FAILED,
+                published_at=now(),
+                published_by=user,
+            )
+            # Mark all items as failed since the transaction rolled back.
+            for item in items:
+                type(item).objects.filter(pk=item.pk).update(
+                    item_status=BatchItemStatus.FAILED,
+                    error_message="Atomic bundle rolled back.",
+                )
+            batch.refresh_from_db()
+            return 0, total
 
     def add_to_batch(self, batch, revision: ContentRevision):
         """Add a single revision to an open batch."""

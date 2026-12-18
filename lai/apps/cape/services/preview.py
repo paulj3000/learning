@@ -86,3 +86,44 @@ class PreviewService:
         count = expired.count()
         expired.update(is_active=False)
         return count
+
+    def get_preview_body_for(self, preview_session, row) -> dict:
+        """Return draft body for a row in a preview session context.
+
+        This is the runtime hook that connects a PreviewSession to actual
+        content retrieval. It is the preview analogue of
+        catalog.authoring.body_for(session, row):
+
+        - If preview_session is active and unexpired, and a draft revision
+          for `row` is in the session's draft_revisions set, return a copy
+          of that draft revision's body.
+        - Otherwise fall through to catalog.authoring.body_for(), which
+          returns the row's published body (or the adventure-session-pinned
+          body for active gameplay sessions).
+
+        Preview bodies MUST NOT be served through child gameplay APIs.
+        Call this only from staff-preview-authenticated staff routes.
+        It never issues rewards, modifies child progression, or creates
+        learning analytics events — it only reads content bodies.
+        """
+        import copy
+
+        from django.contrib.contenttypes.models import ContentType
+
+        if preview_session and preview_session.is_active and not preview_session.is_expired():
+            ct = ContentType.objects.get_for_model(type(row))
+            draft = (
+                preview_session.draft_revisions.filter(
+                    content_type=ct,
+                    object_id=str(row.pk),
+                )
+                .order_by("-number")
+                .values_list("body", flat=True)
+                .first()
+            )
+            if draft is not None:
+                return copy.deepcopy(draft)
+
+        # Fall back to published body (or gameplay-session-pinned body).
+        from apps.catalog import authoring as _authoring
+        return _authoring.body_for(None, row)
