@@ -18,6 +18,8 @@ list here without the TypeScript (or the other way round) turns both red.
 import re
 from dataclasses import dataclass, field
 
+from apps.education import ale_levels
+
 from .jscompat import js_regex, js_round
 from .limits import MAX_HINT_LEVEL, MAX_SPOKEN_LENGTH_BY_AGE_BAND
 
@@ -349,7 +351,7 @@ TUTOR_STRATEGY_BY_HINT_LEVEL: tuple[str, ...] = (
     "EXPLAIN",
 )
 
-KNOWN_STATUSES = frozenset({"PROFICIENT", "MASTERED"})
+KNOWN_STATUSES = ale_levels.KNOWN  # ALE's one mapping (ADR-086)
 
 
 def get_skill(skill_id: str) -> Skill | None:

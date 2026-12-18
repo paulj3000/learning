@@ -73,6 +73,18 @@ export interface RegionPlayControls {
   collectDoubloon: (entityId: string) => Promise<void>;
   /** Tell the server the child talked to an NPC (TR-14); the region is re-read after. */
   talkToNpc: (entityId: string) => Promise<void>;
+  /**
+   * WSE G2 (ADR-087): saves an authored checkpoint into the open visit. Quiet: never busy, never
+   * an error panel, and a no-op unless the server's engine is on (the visit carries
+   * `checkpointId`). Resolves true when the server stored it.
+   */
+  saveCheckpoint: (checkpointId: string) => Promise<boolean>;
+  /**
+   * WSE (ADR-087, N8): Start Over of this visit, only when the server offers START_OVER. The
+   * visit is set aside (kept), a new one opens at the entry and the region is re-read. Resolves
+   * true when a new visit is playing; false when refused (the server's choices are re-read).
+   */
+  startOver: (requestId: string) => Promise<boolean>;
   refresh: () => Promise<void>;
 }
 
@@ -358,6 +370,52 @@ export function useRegionPlay(
     [api, run, reload, report],
   );
 
+  const saveCheckpoint = useCallback(
+    async (checkpointId: string) => {
+      const session = stateRef.current.session;
+      if (!session || session.checkpointId === undefined) return false;
+      if (session.checkpointId === checkpointId) return true;
+      const at = scopeRef.current;
+      try {
+        const saved = await api.saveRegionCheckpoint(
+          session.sessionId,
+          checkpointId,
+          controllerRef.current.signal,
+        );
+        if (at === scopeRef.current)
+          dispatch({ scope: at, type: 'sessionChanged', session: saved });
+        return true;
+      } catch {
+        // A checkpoint is a convenience: a refused or failed save is dropped, never shown.
+        return false;
+      }
+    },
+    [api],
+  );
+
+  const startOver = useCallback(
+    async (requestId: string) => {
+      const session = stateRef.current.session;
+      if (!session?.actions?.includes('START_OVER')) return false;
+      const startedScope = scopeRef.current;
+      const result = await run(
+        'startOver',
+        (signal) => api.startOverRegionSession(session.sessionId, requestId, signal),
+        (outcome, at) => {
+          report(at, {
+            kind: 'session_upserted',
+            result: { value: outcome.session, created: outcome.created },
+          });
+          return [{ scope: at, type: 'sessionChanged', session: outcome.session }];
+        },
+      );
+      // The new visit pins the content it starts with (LAI-0813); a refusal re-reads the choices.
+      await reload(startedScope);
+      return result !== undefined;
+    },
+    [api, run, reload, report],
+  );
+
   const refresh = useCallback(async () => {
     await run(
       'refresh',
@@ -378,6 +436,8 @@ export function useRegionPlay(
     collectPickup,
     collectDoubloon,
     talkToNpc,
+    saveCheckpoint,
+    startOver,
     refresh,
   };
 }

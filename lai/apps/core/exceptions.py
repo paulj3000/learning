@@ -53,6 +53,10 @@ _CODED = {
     "chest_already_open": "This chest is already open.",
     "attempt_already_answered": "This challenge was already answered.",
     "quest_unavailable": "This quest is not available.",
+    # World State and Checkpoint Engine, region visits (ADR-087, LAI_WSE_ENABLED)
+    "unknown_checkpoint": "That place is not a checkpoint here.",
+    "stale_session": "This visit changed in another place.",
+    "start_over_not_allowed": "Starting over is not available right now.",
     # 3D Area puzzles (ADR-047, LAI-0812)
     "puzzle_locked": "Finish the earlier part of the adventure first.",
     # Pip's Missing Treasure (TR-14)

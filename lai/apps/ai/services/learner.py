@@ -22,8 +22,8 @@ from dataclasses import dataclass
 from django.db import DatabaseError
 from django.utils import timezone
 
-from apps.education import learning_profile, mastery
-from apps.education.models import SkillEvidence, SkillProgress, SkillStatus
+from apps.education import ale_levels, learning_profile, mastery
+from apps.education.models import SkillEvidence, SkillProgress
 
 from ..tutor_content import KNOWN_STATUSES, SKILLS, get_skill, list_prerequisites
 
@@ -93,11 +93,7 @@ def _recent_support(child, skill_id: str) -> str:
 
 
 def _level(status: str | None) -> str:
-    if status in KNOWN_STATUSES:
-        return "CONFIDENT"
-    if status == SkillStatus.DEVELOPING:
-        return "PRACTISING"
-    return "NEW"
+    return ale_levels.tutor_level(status)  # ALE's one mapping (ADR-086)
 
 
 def build_learner_context(child, skill_id: str, *, now: str | None = None) -> dict | None:

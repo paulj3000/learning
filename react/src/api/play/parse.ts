@@ -23,10 +23,13 @@ import type {
   RegionBootstrap,
   RegionCatalog,
   RegionPlatforming,
+  RegionStartOver,
+  RegionVisitAction,
   SpawnPoint,
   TalkOutcome,
   WorldChange,
 } from './types';
+import { REGION_VISIT_ACTIONS } from './types';
 
 /** Response readers for docs/PLAY_API.md. Each mirrors one serializer. */
 
@@ -178,6 +181,29 @@ export function session(r: Reader): PlaySession {
     startedAt: r.field('startedAt').string(),
     lastActivityAt: r.field('lastActivityAt').string(),
     completedAt: r.field('completedAt').nullable((v) => v.string()),
+    // WSE (ADR-087): present only when the server's engine is on. Unknown actions are dropped.
+    ...(r.field('checkpointId').value === undefined
+      ? {}
+      : { checkpointId: r.field('checkpointId').nullable((v) => v.string()) }),
+    ...(r.field('actions').value === undefined
+      ? {}
+      : {
+          actions: r
+            .field('actions')
+            .array((a) => a.string())
+            .filter((a): a is RegionVisitAction =>
+              (REGION_VISIT_ACTIONS as readonly string[]).includes(a),
+            ),
+        }),
+  };
+}
+
+export function regionStartOver(r: Reader): RegionStartOver {
+  return {
+    session: session(r.field('session')),
+    created: r.field('created').boolean(),
+    replayed: r.field('replayed').boolean(),
+    abandonedSessionId: r.field('abandonedSessionId').nullable((v) => v.string()),
   };
 }
 
@@ -260,6 +286,10 @@ export function regionBootstrap(r: Reader): RegionBootstrap {
       scene: region.field('scene').object(),
     },
     spawn: r.field('spawn').nullable(spawn),
+    // WSE G2 (ADR-087): only when the engine is on.
+    ...(r.field('checkpoints').value === undefined
+      ? {}
+      : { checkpoints: r.field('checkpoints').array(spawn) }),
     npcs: r.field('npcs').array(npc),
     objects: r.field('objects').array(object),
     chests: r.field('chests').array(chest),

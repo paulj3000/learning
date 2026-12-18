@@ -18,10 +18,10 @@ from django.db.models import F, Q
 from apps.catalog.models import Authorable
 from apps.core.content_status import ContentStatus
 from apps.core.models import ChildOwnedModel
-from apps.game_sessions.models import Correctness
 from apps.users.models import AgeBand
 
 from .challenges import SKILL_RULES, ChallengeParameters, ResponseMode, validate_parameters
+from .evidence_vocabulary import Correctness
 
 
 class SkillStatus(models.TextChoices):
