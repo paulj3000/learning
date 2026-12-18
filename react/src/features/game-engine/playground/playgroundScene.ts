@@ -34,6 +34,7 @@ import {
   PlatformsService,
   type GameplaySettings,
 } from '@lai/game-engine/components';
+import { INTERACTABLE_REGISTRY_CAPABILITY_ID } from '@lai/game-engine/interaction';
 import { createAabbPhysicsProvider, type AabbPhysicsProvider } from '@lai/game-engine/physics';
 import { resolveProfile } from '@lai/game-engine/sdk';
 import {
@@ -351,6 +352,14 @@ export interface PlaygroundCapabilityOption {
 
 /** The Playground's controls: each entry is one capability request the runtime installs. */
 export const PLAYGROUND_CAPABILITIES: readonly PlaygroundCapabilityOption[] = Object.freeze([
+  {
+    id: INTERACTABLE_REGISTRY_CAPABILITY_ID,
+    label: 'OIE: Interaction registry',
+    description:
+      'Centralised interactable registry (ADR-094). Enables focus prompts and E-key dispatch for chests, doors, switches and carriable objects. Must be first if other gameplay capabilities are on.',
+    defaultEnabled: true,
+    toRequest: (_ageBand: PlaygroundAgeBand) => ({ id: INTERACTABLE_REGISTRY_CAPABILITY_ID }),
+  },
   {
     id: DEMO_SCENE_CAPABILITY_ID,
     label: 'Demo scene',

@@ -20,7 +20,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 
 **Format recommendation.** Keep this single file plus the registry table. Individually named ADR files would force moving about 4,500 lines and rewriting links for no collision benefit the check does not already give. Revisit only if the log passes roughly 50 decisions.
 
-**Next free identifier number: 092.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. 078 is LAI 04's ADR-059 amendment (Treasure Rush 2.0 O-6), Proposed on `feature/TR2-ER03-rolling-movers`; 079 is free. 082 to 085 are in use or proposed; 086 to 090 are reserved for the next-generation engines (NGE-00, 2026-12-16). 091 is reserved for QPE-00 (2026-12-17). Checked against `main` and every open branch on 2026-12-17.)
+**Next free identifier number: 097.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. 078 is LAI 04's ADR-059 amendment (Treasure Rush 2.0 O-6), Proposed on `feature/TR2-ER03-rolling-movers`; 079 is free. 082 to 085 are in use or proposed; 086 to 090 are reserved for the next-generation engines (NGE-00, 2026-12-16). 091 to 096 are reserved or proposed by Deep Space Nine (QPE, NBDE, LWE, OIE, LAE, CAPE — integration/deep-space-nine, 2026-12-17). Checked against `main` and every open branch on 2026-12-17.)
 
 | ID | Title | Status | Origin | Notes |
 |---|---|---|---|---|
@@ -113,9 +113,10 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-088 | EML registration interface and the lai.mechanic-outcome server record (extends ADR-082) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-11 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-089 | DAD orchestration and plan validation (dad.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-12 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-090 | Next-generation engine layering, feature flags and production independence (nge.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-14 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
-| ADR-091 | Centralized Quest and Progression Engine service boundary (qpe.v0) | Proposed | `feature/QPE-00-quest-progression-engine` (QPE-00; PR #555) | Reserved 2026-12-17 by QPE-00 (PR #554). Proposed 2026-12-17 as part of the QPE initiative. Builds on ADR-019, ADR-033, ADR-047. Merged into `integration/deep-space-nine` |
+| ADR-091 | Centralized Quest and Progression Engine service boundary (qpe.v0) | Proposed | `feature/QPE-00-quest-progression-engine` (QPE-00; PR #555) | Reserved 2026-12-17 by QPE-00 (PR #554). Proposed 2026-12-17. Builds on ADR-019, ADR-033, ADR-047. Merged into `integration/deep-space-nine` |
 | ADR-092 | NPC Behavior and Dialogue Engine: centralized NPC runtime, dialogue, behaviour state machine, and engine integration contracts (nbde.v1) | Reserved | `feature/NBDE-00-npc-behavior-dialogue-engine` (NBDE-00; PR #556) | Reserved 2026-12-17 by NBDE-00. Decision text at `docs/nbde/ADR-092-nbde.md`. Merged into `integration/deep-space-nine` |
 | ADR-093 | Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0) | Proposed | `feature/LWE-00-living-world-engine` (LWE-00; PR #557) | Reserved 2026-12-17 by LWE-00. Decision text in this file and at `docs/lwe/ADR-093-lwe.md`. Merged into `integration/deep-space-nine` |
+| ADR-094 | Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0) | Proposed | `feature/OIE-00-object-interaction-engine` (OIE-00; PR #558) | Reserved 2026-12-17 by OIE-00. Decision text in this file. Merged into `integration/deep-space-nine` |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5482,3 +5483,33 @@ Status: Proposed
 **Rejected alternatives.** (a) A unified server-side environmental simulation: rejected as requiring continuous polling, adding latency and creating unnecessary AI costs. (b) Per-realm bespoke lighting/weather code: rejected as duplicating existing shared infrastructure. (c) Phaser or a second game engine: prohibited by ADR-020.
 
 **Consequences.** New files: `game/src/environment/worldClock.ts`, `dayNightCycle.ts`, `envEvent.ts`, `envProfile.ts`, `lweContracts.ts`, `livingWorld.ts`; `lai/apps/living_world/` (new Django app, one additive migration); `react/src/features/living-world/`; `docs/lwe/`. Modified files: `game/src/environment/index.ts`, `lai/config/settings/base.py`, `lai/config/urls.py`. No existing code is deleted. The migration is additive with no data changes.
+
+## ADR-094: Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0)
+
+Status: Reserved
+
+**Branch:** `feature/OIE-00-object-interaction-engine` (OIE-00). Reserved 2026-12-17; decision text lands with the pull request.
+
+**Context.** The game engine has grown five independent interaction patterns: `ChestsService.requestOpen`, `CollectiblesService.collect`, `DoorsService.requestOpen`, `TriggersService.toggle`, and `CarryService.pickUp`. The React host cannot know which service to call for a focused object without coupling to every component type. Each component also independently determines focus range and prompt text, with no shared lifecycle. The upcoming QPE, NBDE and LWE engines need a stable contract for triggering interactions from quest events, NPC dialogue, and world-event signals, without importing every individual service.
+
+**Decision.** Introduce the Object Interaction Engine (`gameplay.oie.interactableRegistry`) as an opt-in engine capability:
+
+1. **InteractableRegistryService** (`oie.interactableRegistry`) provides a single registry of all focus-eligible objects in the current area. Each entry carries an `InteractableSpec` (id, type, position, focusRadius, verb, label, questRef, educationalRef, locked, lockedReasonKey).
+
+2. **Focus system.** The capability installs a `simulation`-phase system that runs every tick (or at a configurable `idleRecheckInterval`), finds the nearest registered object within `maxFocusRadius` of the player, and emits typed `InteractableFocused` / `InteractableUnfocused` presentation events. No focus is computed when the registry is absent.
+
+3. **Backward-compatible component integration.** Chests, collectibles, doors, switches and carriable objects auto-register when the OIE capability is installed before them. `runtime.services.get(InteractableRegistryService)` returns `undefined` when OIE is absent; every component guards with `oie?.register(...)` so removing OIE from an adventure's capability list changes nothing else.
+
+4. **Cross-engine contract.** QPE, NBDE and LWE may call `InteractableRegistryService.focusedId()` and `reportResult()` without importing individual component services. The `InteractableActionRequested` and `InteractableActionResult` events are defined in `GameplayPresentationEventMap` via module augmentation so hosts receive them on the same channel as all other presentation events.
+
+5. **React host integration.** `InteractionPromptOverlay` renders focused-object prompts from engine events. `useInteractAction` routes E-key / touch / gamepad confirm to the correct service based on the focused object's `InteractionType`, then reports the result to the registry. Neither component imports any game engine module directly; they communicate through the runtime's presentation event channel.
+
+6. **Security.** No child profile data, quest answers, or correctness verdicts pass through the OIE. The registry holds only spatial and label metadata authored in the area config. All progression claims flow through the existing Django-graded claim channel, not through interaction events.
+
+**Consequences.**
+
+- Adventures that do not list `interactableRegistryCapability` are unaffected; the capability is fully opt-in.
+- Adventures that add it must list it before the components it integrates (chests, collectibles, doors, triggers, carry) so the registry service is available when those components install.
+- Interaction prompts now have a single source of truth for verb, label and lock state; content authors set these once in the area config.
+- QPE, NBDE and LWE have a stable `oie.interactableRegistry` service token they can depend on without reaching into individual component services.
+- `InteractionType` is a closed union; new object categories require an OIE minor-version bump and a new verb mapping entry.
