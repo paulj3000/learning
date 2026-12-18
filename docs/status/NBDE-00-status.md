@@ -5,7 +5,7 @@
 **Branch:** `feature/NBDE-00-npc-behavior-dialogue-engine`
 **Baseline SHA:** `5f871cec`
 **Date:** 2026-12-17
-**Status:** Core Development Complete — Integration Pending
+**Status:** DS9 Integration Complete (PR #561) — 560 tests passing
 
 ---
 
