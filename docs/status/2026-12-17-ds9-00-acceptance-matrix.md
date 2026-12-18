@@ -15,11 +15,13 @@
 | Django system check | `python lai/manage.py check` | **PASS** — 0 issues |
 | Migration consistency | `makemigrations --check` | **PASS** — No changes detected |
 | DS9 unit tests | `POSTGRES_DB=lai_ds9b pytest [DS9 test paths]` | **182 passed, 0 failures** |
+| NBDE full suite | `POSTGRES_DB=lai_ds9b pytest lai/apps/npcs/tests/` | **560 passed, 0 failures** |
 | Game engine tests | `npx vitest run` (from `game/`) | **1282 passed** in 97 files |
-| Ruff lint | see full-suite agent | pending |
-| Full Django suite | see full-suite agent | pending |
-| React TypeScript | `tsc --noEmit` | pending |
-| React unit tests | `vitest run` | pending |
+| Game TypeScript | `tsc --noEmit` (from `game/`) | **PASS** — 0 errors |
+| React TypeScript | `tsc --noEmit` (from `react/`) | **PASS** — 0 errors |
+| React unit tests | `vitest run` (from `react/`) | **8456 passed, 0 failures** |
+| Ruff lint | `ruff check lai/` | see full-suite agent |
+| Full Django suite | `pytest lai/` | see full-suite agent |
 
 ---
 
