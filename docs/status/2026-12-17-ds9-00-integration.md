@@ -63,17 +63,41 @@ Frontend TS fixes applied (commit c3d78d46):
 - `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`: independent review handoff and owner QA checklist
 - `lai/apps/cape/contracts.py`: 5 DS9 engine stubs upgraded to `contract_version="1.0"`
 
+### Phase 3 — Security audit registration (commit 42eb11d0)
+
+Three inventory/audit tests failed because DS9 engines added new child-scoped routes and models
+without registering them in the codebase's security drift guards. All three fixed and verified.
+
+Security audit fixes:
+- `lai/apps/users/child_session.py`: added 6 DS9 routes to `CHILD_SESSION_ROUTES`:
+  - `analytics/learning-history/`, `analytics/recommendations/`, `analytics/skill-trends/`,
+    `analytics/subject-summary/` (LAE-00, GET-only)
+  - `quest-journal/` (QPE-12, GET-only)
+  - `quests/<slug>/objectives/<slug>/complete/` (QPE, POST)
+- `lai/apps/progression/tests/test_world_change_audit.py`: added QPE objective-complete
+  to `CHILD_WRITE_ROUTES` (the audited child write surface for security review)
+- `docs/platform/PARENT_CONSENT_PRIVACY_DESIGN.md` section 3.1: documented 3 new LAE models
+  (`analytics.LearningHistoryEntry`, `analytics.SubjectSnapshot`, `analytics.LearningRecommendation`)
+  per the G9 child-data inventory requirement
+
 ### Trello note
 
 Trello update deferred: Trello MCP server unavailable during this integration session (`uvx` not in PATH). Owner should update each DS9-00 engine ticket (DS9-QPE, DS9-NBDE, DS9-LWE, DS9-OIE, DS9-LAE, DS9-CAPE) to record:
 - Branch: `integration/deep-space-nine`
 - Base SHA: `5f871cecc0`
+- Latest integration SHA: `11a58c79`
 - PR: #561
 
 ### Pre-merge gates (DRAFT until resolved)
 
 - [x] Ruff lint/format: PASS (1175 files, all checks passed)
-- [ ] Full Django test suite (agent running — confirm zero failures)
+- [x] React TypeScript: PASS, 0 errors
+- [x] React unit tests: 8456 passed, 0 failures
+- [x] Game engine TypeScript: PASS, 0 errors
+- [x] Game engine tests: 1282 passed, 0 failures
+- [x] Security audit tests (3 drift guards): PASS after Phase 3 fixes
+- [x] G9 privacy inventory: 3 LAE models documented in PARENT_CONSENT_PRIVACY_DESIGN.md
+- [ ] Full Django test suite: 3139+ passed (pre-Phase-3); running full post-Phase-3 suite
 - [ ] Owner review of `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`
 - [ ] ADR-091 through ADR-096 accepted by owner
 - [ ] Trello: update DS9 engine tickets with branch, base SHA, PR #561
