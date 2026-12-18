@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from django.utils import timezone
 
-from apps.catalog.models import LearningObjective
+from apps.catalog.models import ContentRelease, LearningObjective
 from apps.education.models import SkillEvidence, SkillProgress, SkillStatus
 from apps.game_sessions.models import AdventureSession, Correctness, SessionKind, SessionStatus
 
@@ -27,24 +27,56 @@ AT_B = datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
 
 
 @pytest.fixture
-def obj_math(db):
+def _release(db):
+    return ContentRelease.objects.create(
+        content_digest="d" * 64, schema_version=1, export_tool="test", files=[], report={}
+    )
+
+
+@pytest.fixture
+def obj_math(_release):
     obj, _ = LearningObjective.objects.get_or_create(
         code="addition-within-ten",
-        defaults={"domain": "mathematics", "title": "Addition within 10"},
+        defaults={
+            "domain": "mathematics",
+            "title": "Addition within 10",
+            "source": {},
+            "last_seen_release": _release,
+        },
     )
     return obj
 
 
 @pytest.fixture
-def obj_lang(db):
+def obj_lang(_release):
     obj, _ = LearningObjective.objects.get_or_create(
         code="vocabulary",
-        defaults={"domain": "language-arts", "title": "Vocabulary"},
+        defaults={
+            "domain": "language-arts",
+            "title": "Vocabulary",
+            "source": {},
+            "last_seen_release": _release,
+        },
     )
     return obj
 
 
 def make_evidence(child, *, code, result=Correctness.CORRECT, support_level=0, at=AT_A):
+    release, _ = ContentRelease.objects.get_or_create(
+        content_digest="a" * 64,
+        defaults={"schema_version": 1, "export_tool": "test-evidence", "files": [], "report": {}},
+    )
+    session, _ = AdventureSession.objects.get_or_create(
+        child=child,
+        region_id="analytics-test-region",
+        status=SessionStatus.ACTIVE,
+        defaults={
+            "kind": SessionKind.REGION,
+            "content_release": release,
+            "started_at": at,
+            "last_activity_at": at,
+        },
+    )
     return SkillEvidence.objects.create(
         child=child,
         learning_objective_code=code,
@@ -52,6 +84,7 @@ def make_evidence(child, *, code, result=Correctness.CORRECT, support_level=0, a
         result=result,
         support_level=support_level,
         observed_at=at,
+        adventure_session=session,
     )
 
 

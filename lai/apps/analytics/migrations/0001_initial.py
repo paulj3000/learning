@@ -155,7 +155,7 @@ class Migration(migrations.Migration):
                 (
                     "priority",
                     models.PositiveSmallIntegerField(
-                        default=50, help_text="Lower is higher priority (0-100)."
+                        default=50, help_text="Lower is higher priority (0\u2013100)."
                     ),
                 ),
                 ("is_active", models.BooleanField(default=True)),
@@ -174,7 +174,7 @@ class Migration(migrations.Migration):
         migrations.AddIndex(
             model_name="learninghistoryentry",
             index=models.Index(
-                fields=["child", "date"], name="lae_history_entry_child_date_idx"
+                fields=["child", "date"], name="lae_hist_child_date_idx"
             ),
         ),
         migrations.AddConstraint(
@@ -193,7 +193,7 @@ class Migration(migrations.Migration):
             model_name="learningrecommendation",
             index=models.Index(
                 fields=["child", "is_active", "priority"],
-                name="lae_recommendation_active_priority",
+                name="lae_recom_active_prio",
             ),
         ),
     ]

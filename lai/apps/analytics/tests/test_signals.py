@@ -4,9 +4,9 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from apps.catalog.models import LearningObjective
+from apps.catalog.models import ContentRelease, LearningObjective
 from apps.education.models import SkillEvidence
-from apps.game_sessions.models import Correctness
+from apps.game_sessions.models import AdventureSession, Correctness, SessionKind, SessionStatus
 
 from apps.analytics.models import LearningHistoryEntry
 
@@ -17,15 +17,42 @@ DAY_A = date(2026, 12, 1)
 
 
 @pytest.fixture
-def obj_math(db):
+def _release(db):
+    return ContentRelease.objects.create(
+        content_digest="d" * 64, schema_version=1, export_tool="test", files=[], report={}
+    )
+
+
+@pytest.fixture
+def obj_math(_release):
     obj, _ = LearningObjective.objects.get_or_create(
         code="addition-within-ten",
-        defaults={"domain": "mathematics", "title": "Addition within 10"},
+        defaults={
+            "domain": "mathematics",
+            "title": "Addition within 10",
+            "source": {},
+            "last_seen_release": _release,
+        },
     )
     return obj
 
 
-def test_signal_creates_history_entry_on_evidence_save(families, obj_math):
+def _make_session(child, release, at=AT_A):
+    session, _ = AdventureSession.objects.get_or_create(
+        child=child,
+        region_id="analytics-test-region",
+        status=SessionStatus.ACTIVE,
+        defaults={
+            "kind": SessionKind.REGION,
+            "content_release": release,
+            "started_at": at,
+            "last_activity_at": at,
+        },
+    )
+    return session
+
+
+def test_signal_creates_history_entry_on_evidence_save(families, obj_math, _release):
     """Saving a SkillEvidence row automatically triggers update_history_entry via signal."""
     assert not LearningHistoryEntry.objects.for_child(families.a1).exists()
 
@@ -36,6 +63,7 @@ def test_signal_creates_history_entry_on_evidence_save(families, obj_math):
         result=Correctness.CORRECT,
         support_level=0,
         observed_at=AT_A,
+        adventure_session=_make_session(families.a1, _release),
     )
 
     entry = LearningHistoryEntry.objects.for_child(families.a1).first()
@@ -45,7 +73,7 @@ def test_signal_creates_history_entry_on_evidence_save(families, obj_math):
     assert entry.correct_count == 1
 
 
-def test_signal_does_not_duplicate_on_second_save(families, obj_math):
+def test_signal_does_not_duplicate_on_second_save(families, obj_math, _release):
     """A second evidence row on the same day updates the existing entry, not creates a new one."""
     SkillEvidence.objects.create(
         child=families.a1,
@@ -54,6 +82,7 @@ def test_signal_does_not_duplicate_on_second_save(families, obj_math):
         result=Correctness.CORRECT,
         support_level=0,
         observed_at=AT_A,
+        adventure_session=_make_session(families.a1, _release),
     )
     SkillEvidence.objects.create(
         child=families.a1,
@@ -62,6 +91,7 @@ def test_signal_does_not_duplicate_on_second_save(families, obj_math):
         result=Correctness.INCORRECT,
         support_level=0,
         observed_at=AT_A,
+        adventure_session=_make_session(families.a1, _release),
     )
 
     assert LearningHistoryEntry.objects.for_child(families.a1).count() == 1
@@ -69,7 +99,7 @@ def test_signal_does_not_duplicate_on_second_save(families, obj_math):
     assert entry.evidence_count == 2
 
 
-def test_signal_child_isolation(families, obj_math):
+def test_signal_child_isolation(families, obj_math, _release):
     """Evidence for two children creates separate history entries."""
     SkillEvidence.objects.create(
         child=families.a1,
@@ -78,6 +108,7 @@ def test_signal_child_isolation(families, obj_math):
         result=Correctness.CORRECT,
         support_level=0,
         observed_at=AT_A,
+        adventure_session=_make_session(families.a1, _release),
     )
     SkillEvidence.objects.create(
         child=families.a2,
@@ -86,6 +117,7 @@ def test_signal_child_isolation(families, obj_math):
         result=Correctness.CORRECT,
         support_level=0,
         observed_at=AT_A,
+        adventure_session=_make_session(families.a2, _release),
     )
 
     assert LearningHistoryEntry.objects.for_child(families.a1).count() == 1
