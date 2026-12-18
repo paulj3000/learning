@@ -120,7 +120,7 @@ Trello update deferred: Trello MCP server unavailable during this integration se
 - [x] Game engine tests: 1282 passed, 0 failures
 - [x] Security audit tests (3 drift guards + admin audit): PASS after Phase 3 and 4 fixes
 - [x] G9 privacy inventory: 3 LAE models documented in PARENT_CONSENT_PRIVACY_DESIGN.md
-- [x] Full Django test suite (all `lai/` apps): **9222 passed, 0 genuine failures, 4 skipped** (38:46); 4 real integration failures fixed in Phase 4 (commits 889933b3, f5027b20, e443bcbf)
+- [x] Full Django test suite (all `lai/` apps): **9226 passed, 0 failures, 4 skipped** (36:16); 5 real integration failures fixed in Phase 4 (commits 889933b3, e443bcbf)
 - [ ] Owner review of `docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`
 - [ ] ADR-091 through ADR-096 accepted by owner
 - [ ] Trello: update DS9 engine tickets with branch, base SHA, PR #561
