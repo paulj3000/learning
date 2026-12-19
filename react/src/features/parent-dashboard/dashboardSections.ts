@@ -17,6 +17,7 @@ export const CHILD_DASHBOARD_SECTION_IDS = {
   suggestedNext: 'suggested-next',
   focusAreas: 'focus-areas',
   masteryByArea: 'mastery-by-area',
+  learningAnalytics: 'learning-analytics',
   skillsPracticed: 'skills-practiced',
   creations: 'creations',
   safetyCheckIns: 'safety-check-ins',
@@ -69,6 +70,12 @@ const ANCHORED_SECTIONS: readonly SectionTemplate[] = [
     id: CHILD_DASHBOARD_SECTION_IDS.masteryByArea,
     title: 'Mastery by area',
     description: 'How each learning area is going, grouped rather than skill by skill.',
+  },
+  {
+    id: CHILD_DASHBOARD_SECTION_IDS.learningAnalytics,
+    title: 'Learning analytics',
+    description:
+      'Subject-level progress, skill trends, activity history and evidence-based adventure suggestions.',
   },
   {
     id: CHILD_DASHBOARD_SECTION_IDS.skillsPracticed,
