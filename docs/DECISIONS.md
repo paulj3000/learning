@@ -20,7 +20,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 
 **Format recommendation.** Keep this single file plus the registry table. Individually named ADR files would force moving about 4,500 lines and rewriting links for no collision benefit the check does not already give. Revisit only if the log passes roughly 50 decisions.
 
-**Next free identifier number: 079.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. 078 is LAI 04's ADR-059 amendment (Treasure Rush 2.0 O-6), Proposed on `feature/TR2-ER03-rolling-movers`; 079 is free. Checked against `main` and every open branch on 2026-11-28.)
+**Next free identifier number: 097.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. 078 is LAI 04's ADR-059 amendment (Treasure Rush 2.0 O-6), Proposed on `feature/TR2-ER03-rolling-movers`; 079 is free. 082 to 085 are in use or proposed; 086 to 090 are reserved for the next-generation engines (NGE-00, 2026-12-16). 091 to 096 are reserved or proposed by Deep Space Nine (QPE, NBDE, LWE, OIE, LAE, CAPE — integration/deep-space-nine, 2026-12-17). Checked against `main` and every open branch on 2026-12-17.)
 
 | ID | Title | Status | Origin | Notes |
 |---|---|---|---|---|
@@ -113,6 +113,12 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-088 | EML registration interface and the lai.mechanic-outcome server record (extends ADR-082) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-11 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-089 | DAD orchestration and plan validation (dad.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-12 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-090 | Next-generation engine layering, feature flags and production independence (nge.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-14 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
+| ADR-091 | Centralized Quest and Progression Engine service boundary (qpe.v0) | Proposed | `feature/QPE-00-quest-progression-engine` (QPE-00; PR #555) | Reserved 2026-12-17 by QPE-00 (PR #554). Proposed 2026-12-17. Builds on ADR-019, ADR-033, ADR-047. Merged into `integration/deep-space-nine` |
+| ADR-092 | NPC Behavior and Dialogue Engine: centralized NPC runtime, dialogue, behaviour state machine, and engine integration contracts (nbde.v1) | Reserved | `feature/NBDE-00-npc-behavior-dialogue-engine` (NBDE-00; PR #556) | Reserved 2026-12-17 by NBDE-00. Decision text at `docs/nbde/ADR-092-nbde.md`. Merged into `integration/deep-space-nine` |
+| ADR-093 | Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0) | Proposed | `feature/LWE-00-living-world-engine` (LWE-00; PR #557) | Reserved 2026-12-17 by LWE-00. Decision text in this file and at `docs/lwe/ADR-093-lwe.md`. Merged into `integration/deep-space-nine` |
+| ADR-094 | Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0) | Proposed | `feature/OIE-00-object-interaction-engine` (OIE-00; PR #558) | Reserved 2026-12-17 by OIE-00. Decision text in this file. Merged into `integration/deep-space-nine` |
+| ADR-095 | Learning Analytics Engine (LAE): centralized educational evidence aggregation, skill mastery reporting and parent learning insights | Proposed | `feature/LAE-00-learning-analytics-engine` (LAE-00; PR #559) | Reserved 2026-12-17 by LAE-00. Numbers 091-094 in use by sibling DS9 branches. Full decision text in this file. Merged into `integration/deep-space-nine` |
+| ADR-096 | Content Authoring and Publishing Engine (CAPE): centralized content authoring coordination, lifecycle, validation, publication and rollback for all authorable content types | Proposed | `feature/CAPE-00-content-authoring-publishing-engine` (CAPE-00; PR #560) | Reserved 2026-12-17 by CAPE-00. Decision text at `docs/cape/ADR-096-cape.md`. Merged into `integration/deep-space-nine` |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5402,3 +5408,236 @@ erase answers, mastery evidence and the child's stories.
 `ended_reason`, `checkpoint_id`, a unique constraint and a check constraint). No data is changed and
 no row is deleted. It runs locally and in CI only; a deployed database needs an owner-approved
 window. Attempt counters are derived from the attempt's own actions, so no score is stored twice.
+
+## ADR-091: Centralized Quest and Progression Engine service boundary (qpe.v0)
+
+Status: Proposed
+
+**Context.** Quest lifecycle, objective evaluation and prerequisite checking were spread across
+`apps.quests.engine`, `apps.quests.services`, `apps.quests.views` and inline in region-specific
+code. There was no single entry point to ask "is this quest available to this child?" or "can I
+start this quest chain?" Realm code duplicated prerequisite logic, and the client-side
+`QuestJournal.tsx` had to hold its own quest-definition content to build the journal view.
+
+**Decision.** Introduce `apps.quests.qpe_service.QuestProgressionEngine` as the single public
+coordinator for quest lifecycle decisions (qpe.v0):
+
+1. **Availability** is a computed value (`QuestAvailability`: LOCKED, AVAILABLE, ACTIVE,
+   COMPLETED, REPEATABLE), never a persisted column. The existing `QuestStatus` (ACTIVE,
+   COMPLETED) persists lifecycle state; availability derives from it plus prerequisites.
+2. **Prerequisite evaluation** delegates to the existing `engine.conditions_hold` and
+   `engine.QuestContext`; QPE does not reimplement condition logic.
+3. **Quest start and objective completion** delegate to `services.start_quest` and
+   `services.refresh_quest`; QPE orchestrates, the existing services own the transaction.
+4. **Circular dependency detection** runs a DFS over the QUEST_COMPLETED prerequisite graph.
+5. **Quest journal** is built server-side from the catalog plus progress, served at
+   `GET children/{id}/quest-journal/`, so the client no longer needs local quest definitions
+   for the journal view.
+6. **Django Admin** exposes `QuestProgress` as a read-only inspection surface.
+
+**Boundaries (kept, not absorbed):**
+- Scoring policies and award ledger: `apps.scoring` (not QPE).
+- World-state persistence: `apps.progression` (not QPE).
+- Navigation graph: `apps.regions` / `game/navigation` (not QPE).
+- Adaptive learning: `apps.education` / ALE (not QPE).
+- Dynamic adventure director: DAD (not QPE; QPE supplies eligibility to it).
+
+**Consequences.** New file `apps/quests/qpe_service.py`; new admin `apps/quests/admin.py`;
+new URL `children/{id}/quest-journal/`; new tests `test_qpe_service.py`. No new migration.
+No existing service, model or test is changed. Existing callers continue to work; QPE is
+additive. Realm-specific prerequisite logic can migrate to QPE calls incrementally.
+
+## ADR-093: Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0)
+
+Status: Proposed
+
+**Context.** LAI realms are predominantly static environments. Each realm manages its own lighting, weather and audio configuration independently, with no shared clock or coordinated atmospheric system. The Deep Space Nine feature set introduces the Living World Engine (LWE) to transform realms into configurable, dynamic environments that respond to simulated time, weather, seasons and world events. The NPC Behavior and Dialogue Engine (ADR-092) and Quest and Progression Engine (ADR-091) are complementary engines that need to consume environmental context. ADR-020 (Three.js mandatory) and ADR-033 (one Django backbone) constrain the approach.
+
+**Decision (lwe.v0).** The Living World Engine is a new centralized engine capability for LAI, owned by the Deep Space Nine feature set. It is built on top of the existing `game/src/environment/` infrastructure (lighting, weather, particles, volumes) rather than replacing it. It introduces:
+
+1. A `WorldClockService` with four modes (FIXED, SIMULATED, REAL, AUTHORED). FIXED is the safe default preserving all existing realm appearances. Time is presentation-only; server-authoritative progression is never driven by client time.
+2. A `DayNightCycle` that drives the existing `LightingService` and optionally `WeatherService` and audio cues when `cycle.enabled` is true in the realm profile.
+3. An `EnvEventScheduler` for deterministic, testable environmental event lifecycle (SCHEDULED, TRIGGERED, WORLD_STATE, AUTHORED kinds). Presentation events never award rewards or complete quests.
+4. A `RealmEnvironmentProfile` validated configuration type that combines clock, cycle, lighting, weather, particles, audio, events and world-change transformation declarations. Published via Django Admin and served by `/api/v1/living-world/profiles/<realm_slug>/`.
+5. A `LweNpcContextService` port that NBDE (ADR-092) consumes for NPC scheduling context (time-of-day, season, weather, active events).
+6. A `LweQpeAdapter` port that QPE (ADR-091) calls after recording world changes, activating matching WORLD_STATE environmental events.
+7. A Django app `apps.living_world` with `RealmEnvironmentProfile` and `EnvironmentalEventLog` models, Admin registration, and a read API for authenticated clients.
+8. React feature `react/src/features/living-world/` with `useLivingWorldProfile`, `buildLivingWorldCapabilities` and `useLivingWorld` hooks.
+
+**Engine ownership.** LWE owns: environmental time, realm clocks, day/night cycles, environmental lighting configuration, weather conditions, atmospheric effects, seasonal environmental configuration, environmental audio coordination, world-event scheduling, and global NPC scheduling inputs. LWE does not own: quest lifecycle, learning assessments, reward issuance, player navigation, NPC dialogue, individual NPC behavior state machines, asset storage, persistent player world-state records, or AI safety management. Those remain in their authoritative owners.
+
+**Public contracts (lwe.v0).** `WorldClockService` (`lwe.worldClock`), `LweNpcContextService` (`lwe.npcContext`), `LweQpeAdapterService` (`lwe.qpeAdapter`). Contract version: `1.0.0`. All contracts are in `game/src/environment/lweContracts.ts`.
+
+**Clock authority.** The world clock is client-side and presentation-only. No progression eligibility, reward, unlock or quest check may rely on client-side realm time. Server-side checks use UTC wall-clock time and Django's existing authorization.
+
+**Client and server responsibilities.** Django is the authority for published profile configuration, world-change validations, and progression records. The client loads the profile once per scene and runs all LWE presentation locally. The client must not manipulate time to bypass server checks.
+
+**Persistence boundaries.** Only `EnvironmentalEventLog` (append-only audit, non-child) and `RealmEnvironmentProfile` (staff-authored config) are stored. No per-child atmospheric state is persisted; on reconnect the realm resets to its published profile defaults. Child-specific world-change flags are owned by `apps.progression.WorldChange` (ADR-005).
+
+**Security and tenant isolation.** `RealmEnvironmentProfile` requires staff authentication to write. Clients read published profiles only via authenticated DRF views (deny-by-default). Children cannot trigger server-side environmental changes. Child-specific event activations stay in-memory per session and do not cross to other children.
+
+**Performance.** The LWE adds one simulation system update per frame (`lwe.livingWorld`), clock stepping and event scheduling. No continuous AI invocations, no continuous server polling for cosmetic time, no infinite particle generation. Particle budgets are enforced by the existing `PARTICLE_TIER_BUDGET` tiers. The LWE can be disabled per realm by not installing the capability.
+
+**Existing realm compatibility.** A realm with no published profile receives safe defaults (FIXED clock, DAY lighting, CLEAR weather, no events). Existing realms continue to function without any change.
+
+**Integration boundaries.** NBDE (ADR-092, PR #556): LweNpcContextService stub is wired; actual NPC schedule application depends on NBDE merging. QPE (ADR-091, PR #555): LweQpeAdapterService is wired; actual quest-driven world changes depend on QPE merging. NGE (ADR-086 to ADR-090): adapters stubbed in `lweContracts.ts`; concrete integration deferred.
+
+**Rejected alternatives.** (a) A unified server-side environmental simulation: rejected as requiring continuous polling, adding latency and creating unnecessary AI costs. (b) Per-realm bespoke lighting/weather code: rejected as duplicating existing shared infrastructure. (c) Phaser or a second game engine: prohibited by ADR-020.
+
+**Consequences.** New files: `game/src/environment/worldClock.ts`, `dayNightCycle.ts`, `envEvent.ts`, `envProfile.ts`, `lweContracts.ts`, `livingWorld.ts`; `lai/apps/living_world/` (new Django app, one additive migration); `react/src/features/living-world/`; `docs/lwe/`. Modified files: `game/src/environment/index.ts`, `lai/config/settings/base.py`, `lai/config/urls.py`. No existing code is deleted. The migration is additive with no data changes.
+
+## ADR-094: Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0)
+
+Status: Reserved
+
+**Branch:** `feature/OIE-00-object-interaction-engine` (OIE-00). Reserved 2026-12-17; decision text lands with the pull request.
+
+**Context.** The game engine has grown five independent interaction patterns: `ChestsService.requestOpen`, `CollectiblesService.collect`, `DoorsService.requestOpen`, `TriggersService.toggle`, and `CarryService.pickUp`. The React host cannot know which service to call for a focused object without coupling to every component type. Each component also independently determines focus range and prompt text, with no shared lifecycle. The upcoming QPE, NBDE and LWE engines need a stable contract for triggering interactions from quest events, NPC dialogue, and world-event signals, without importing every individual service.
+
+**Decision.** Introduce the Object Interaction Engine (`gameplay.oie.interactableRegistry`) as an opt-in engine capability:
+
+1. **InteractableRegistryService** (`oie.interactableRegistry`) provides a single registry of all focus-eligible objects in the current area. Each entry carries an `InteractableSpec` (id, type, position, focusRadius, verb, label, questRef, educationalRef, locked, lockedReasonKey).
+
+2. **Focus system.** The capability installs a `simulation`-phase system that runs every tick (or at a configurable `idleRecheckInterval`), finds the nearest registered object within `maxFocusRadius` of the player, and emits typed `InteractableFocused` / `InteractableUnfocused` presentation events. No focus is computed when the registry is absent.
+
+3. **Backward-compatible component integration.** Chests, collectibles, doors, switches and carriable objects auto-register when the OIE capability is installed before them. `runtime.services.get(InteractableRegistryService)` returns `undefined` when OIE is absent; every component guards with `oie?.register(...)` so removing OIE from an adventure's capability list changes nothing else.
+
+4. **Cross-engine contract.** QPE, NBDE and LWE may call `InteractableRegistryService.focusedId()` and `reportResult()` without importing individual component services. The `InteractableActionRequested` and `InteractableActionResult` events are defined in `GameplayPresentationEventMap` via module augmentation so hosts receive them on the same channel as all other presentation events.
+
+5. **React host integration.** `InteractionPromptOverlay` renders focused-object prompts from engine events. `useInteractAction` routes E-key / touch / gamepad confirm to the correct service based on the focused object's `InteractionType`, then reports the result to the registry. Neither component imports any game engine module directly; they communicate through the runtime's presentation event channel.
+
+6. **Security.** No child profile data, quest answers, or correctness verdicts pass through the OIE. The registry holds only spatial and label metadata authored in the area config. All progression claims flow through the existing Django-graded claim channel, not through interaction events.
+
+**Consequences.**
+
+- Adventures that do not list `interactableRegistryCapability` are unaffected; the capability is fully opt-in.
+- Adventures that add it must list it before the components it integrates (chests, collectibles, doors, triggers, carry) so the registry service is available when those components install.
+- Interaction prompts now have a single source of truth for verb, label and lock state; content authors set these once in the area config.
+- QPE, NBDE and LWE have a stable `oie.interactableRegistry` service token they can depend on without reaching into individual component services.
+- `InteractionType` is a closed union; new object categories require an OIE minor-version bump and a new verb mapping entry.
+
+## ADR-095: Learning Analytics Engine (LAE): centralized educational evidence aggregation, skill mastery reporting and parent learning insights
+
+Status: Proposed
+
+**Context.** LAI already owns authoritative educational evidence in `apps.education`:
+`SkillEvidence` (server-graded outcomes from adventure steps, challenge attempts, Area puzzle
+attempts and story checks), `SkillProgress` (per-child counters updated by `mastery.apply_evidence`
+in the same transaction), and the mastery status/error-pattern rules in `mastery.py`. The parent
+dashboard reads `scoring.insights` for activity metrics and `education.learning_profile` for skill
+levels. The Adaptive Adventure Director (`education.director`) selects next activities from these.
+
+There is no cross-realm aggregation by subject, no historical trend service and no educational
+effectiveness reporting. As Deep Space Nine engines (QPE, NBDE, LWE, OIE, ADR-091 to ADR-094)
+begin emitting educational outcomes, a centralized analytics layer is needed to aggregate them
+consistently, avoid duplicated analytics logic across features, and provide parent-facing insights
+beyond the existing activity-count and skill-level views.
+
+**Decision.** Add a new `apps.analytics` Django app that:
+
+1. **Owns the LAE report layer** — It aggregates from authoritative sources (`SkillEvidence`,
+   `SkillProgress`, `AdventureSession`, `ChallengeAttempt`, `PuzzleAttempt`) without duplicating
+   their data. No second mastery model; no second evidence store. The authoritative
+   `mastery.apply_evidence` path in `apps.education` remains the only write path for skill counters.
+
+2. **Adds subject-level analytics** — Groups `LearningObjective` codes by domain (mathematics,
+   language arts, science, and other authored domains) and aggregates evidence counts, skill
+   practice counts and mastery levels per subject per child. Stored as a daily `SubjectSnapshot`
+   projection (rebuilt from authoritative source records; reproducible and idempotent).
+
+3. **Adds learning history** — `LearningHistoryEntry` records daily educational activity per child:
+   evidence counts, subjects practiced, skills practiced, adventures completed. Boundaries are UTC
+   days. Entries are created by a signal on `SkillEvidence` creation and are idempotent via
+   `get_or_create`/`update_or_create`. No child free text, NPC transcripts, or precise timings.
+
+4. **Adds learning recommendations** — `LearningRecommendation` rows are computed deterministically
+   from `SkillProgress` and the existing `director.py` logic. They reference catalog adventures by
+   slug; they never autonomously unlock content, award progress or alter advancement. The
+   `education.director` (next-learning-activity) remains authoritative for in-session suggestions;
+   LAE recommendations are parent-facing only.
+
+5. **Adds educational effectiveness** — Staff-only Django Admin views aggregate skill evidence
+   counts, difficulty patterns, hint usage and skill mastery distributions by realm and adventure
+   template, subject to minimum-count thresholds and with no individual child rows exposed.
+
+6. **Provides reporting APIs** — New DRF views under `children/{id}/analytics/` expose:
+   `subject-summary/`, `learning-history/`, `skill-trends/` and `recommendations/`. All views
+   use `ChildScopedAPIView` (parent-only, child-isolated). All filter parameters are validated.
+   Pagination is required on list endpoints.
+
+**Boundaries.**
+
+| Responsibility | Owner |
+|---|---|
+| Answer grading and correctness | `apps.education` (challenge grader), `apps.regions` (puzzle grader) |
+| Skill mastery counters and status | `apps.education.mastery` |
+| Adaptive difficulty selection | `apps.education.director` (ALE; ADR-086 when defined) |
+| Quest lifecycle | `apps.quests` (QPE; ADR-091) |
+| NPC dialogue outcomes | `apps.npcs` (NBDE; ADR-092) |
+| Living world environmental events | `apps.seasons`/LWE (ADR-093) |
+| Object interaction events | OIE (ADR-094) |
+| Subject aggregation, learning history, trend reporting, parent analytics | `apps.analytics` (this ADR) |
+| Game score, XP, level economy | `apps.scoring` |
+
+**Data minimization.** `LearningHistoryEntry` stores objective codes and realm slugs, not child
+names, free text, audio or question answers. `SubjectSnapshot` stores integer counts. Neither model
+includes timestamps beyond the UTC day boundary. `LearningRecommendation` stores only catalog slugs
+and subject codes. No new PII is introduced.
+
+**Tenant and child isolation.** All `analytics` models extend `ChildOwnedModel`. All API views use
+`ChildScopedAPIView`. Cross-child access is rejected by the existing authorization middleware.
+
+**Data retention.** Analytics records are deleted with the child via `ChildOwnedModel`'s cascade
+pattern (ADR-039). No separate retention schedule is introduced.
+
+**Migration.** Three additive, forward-only migrations in `analytics.0001`:
+`LearningHistoryEntry`, `SubjectSnapshot`, `LearningRecommendation`. No existing rows change.
+
+**Rejected alternatives.**
+
+- *Storing a second mastery model in analytics*: rejected; two authoritative stores for the same
+  counters will diverge. The LAE reads and aggregates from `SkillProgress`.
+- *A separate analytics microservice*: rejected; ADR-019 designates Django as the application
+  backend. A separate service would require a new data channel, additional infrastructure and an
+  unapproved spend (ADR-019 gate G7).
+- *Piggy-backing on `scoring.insights`*: rejected; `scoring.insights` is activity-centric
+  (session time, question counts); LAE is skill-and-subject-centric. They serve different concerns
+  and the existing `insights.py` module is not the right home for subject-level aggregation.
+
+**Open items (not blocking Proposed status).**
+- O1: Integration with QPE quest educational objectives (ADR-091).
+- O2: Integration with NBDE NPC-guided educational outcomes (ADR-092).
+- O3: Integration with LWE seasonal educational activities (ADR-093).
+- O4: Integration with OIE object-interaction educational outcomes (ADR-094) — see OIE-27.
+- O5: ALE ownership of review scheduling versus LAE recommendation coordination (ADR-086).
+- O6: AI-assisted educational summary integration (Bedrock; not activated until live Bedrock
+  gate is authorized, ADR-044 / ADR-019 G7).
+- O7: Historical backfill of pre-LAE records (requires owner approval before production execution).
+- O8: Curriculum standards identifiers beyond LAI's internal objective codes.
+
+## ADR-096: Content Authoring and Publishing Engine (CAPE): centralized content authoring coordination, lifecycle, validation, publication and rollback for all authorable content types
+
+Status: Proposed
+
+CAPE (`apps.cape`) is a new Django app providing a centralized coordination layer over the existing
+per-app content authoring systems (ADR-047, ADR-033). It adds:
+
+- A unified **content registry** (`ContentRegistryEntry`) indexing all authorable items across
+  every registered engine.
+- **Engine registration contracts** (`contracts.py`) so QPE, NBDE, LWE, OIE, LAE and all existing
+  engines can register their authorable content types with CAPE.
+- A **content dependency graph** (`ContentDependencyEdge`) tracking cross-engine dependencies with
+  impact analysis, cycle detection and topological publication ordering.
+- **Publication batches** (`PublicationBatch`) enabling dependency-aware, audited, per-item atomic
+  publication across engines.
+- **Preview sessions** (`PreviewSession`) providing isolated, time-bounded staff preview so draft
+  content never surfaces in child gameplay APIs or learning analytics.
+- A **centralized validation service** that delegates to per-kind validators and aggregates results.
+- A **Django Admin workspace** providing unified cross-engine views over the registry, batches and
+  dependency graph.
+
+CAPE does not replace `ContentRevision`, per-kind `Kind` registration, NPC Manager, Question
+Studio, Asset Manager, or any per-app authoring admin. Those remain authoritative for their
+respective content types.
+
+Decision text: `docs/cape/ADR-096-cape.md`. Implementation: `lai/apps/cape/`.
