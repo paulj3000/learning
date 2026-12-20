@@ -149,7 +149,8 @@ count as a failure.
 | `LAI_CHILD_SIGN_IN_RATE`, `LAI_CHILD_ACCOUNT_RATE` | 20/min, 30/min | | Shared DRF throttles on the child-auth and parent management routes |
 | `COGNITO_CHILD_USER_POOL_ID`, `COGNITO_CHILD_CLIENT_ID` | empty | | The child pool and its server-only client; empty refuses child sign-in |
 | `LAI_CHILD_IDENTITY_PROVIDER` | `disabled` (`fake` in local and test) | `cognito`, `fake`, `disabled` | Production refuses `fake` |
-| `LAI_CHILD_SIGN_IN_CONSENT_VERSION` | empty | must be in `LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS` in production | The approved consent text; empty closes child sign-in |
+| `LAI_CHILD_SIGN_IN_CONSENT_VERSION` | empty | must be in `LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS` (`2026-12-20`) in production | The approved consent text; empty closes child sign-in |
+| `LAI_PRIVACY_POLICY_URL` | empty (local: placeholder) | must be `https://` when a consent version is set | Where the Privacy Policy the consent refers to is published |
 | `LAI_CHILD_ALLOWED_ORIGINS` | empty | `https://` origins only | The site's origin when the API sees another host (CloudFront forwards the API host); the request's own origin is always accepted |
 | `LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY` | 20 | 5 to 100 | "Username already taken" answers one parent may get per day (risk R14); then `429 login_name_checks_paused` |
 | `LAI_NUM_PROXIES` | 0 | 0 to 5 | Proxies trusted in `X-Forwarded-For` (risk R8). Production refuses to start with `LAI_CHILD_IDENTITY_PROVIDER=cognito` unless it is set explicitly (even to 0) |
@@ -231,7 +232,7 @@ address; a deployment setting, risk R8).
 | Route | Method | Recent sign-in | Effect |
 |---|---|---|---|
 | `children/<id>/sign-in/` | GET | no | Overview: consent, status, username, dates, session and device counts, recent changes |
-| `children/<id>/consents/child-sign-in/` | POST / DELETE | POST yes / DELETE no | Give consent to the approved text / withdraw (ends sessions at once) |
+| `children/<id>/consents/child-sign-in/` | POST / DELETE | POST yes / DELETE no | Give consent (body `acknowledged: true` and the shown `version`) / withdraw (ends every session at once) |
 | `children/<id>/sign-in/` | POST `{username, password}` | yes | Enable sign-in for this existing child |
 | `children/<id>/sign-in/` | PATCH `{username}` | yes | Change the login name (identity unchanged) |
 | `children/<id>/sign-in/password/` | POST `{password}` | yes | Parent-managed reset; ends every session and device; lifts a sign-in pause |
@@ -275,12 +276,18 @@ verification method and any other purposes remain LAI-0308 (G9). With
 `LAI_CHILD_SIGN_IN_CONSENT_VERSION` empty (the default everywhere), nobody can consent and child
 sign-in stays closed. A changed text version requires a new consent.
 
-OD-2 approved this mechanism. The consent wording is drafted for owner and legal review in
-[CHILD_SIGN_IN_CONSENT_DRAFT.md](CHILD_SIGN_IN_CONSENT_DRAFT.md); it is not approved. Production
-refuses any `LAI_CHILD_SIGN_IN_CONSENT_VERSION` that is not listed in
-`LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS` (empty), so real child accounts cannot be switched on
-by configuration: listing an approved version is a reviewed code change, made only after the
-applicable parental consent and privacy requirements are met.
+OD-2 approved this mechanism. On 2026-12-20 the owner approved the parent-facing consent wording
+verbatim (version `2026-12-20`): see [CHILD_SIGN_IN_G9_CONSENT.md](CHILD_SIGN_IN_G9_CONSENT.md) for
+the text, the required unchecked checkbox, the record, withdrawal, re-consent on a version change,
+the accuracy review (mismatches M1 to M8) and the parental-verification gap write-up. That
+document does not claim legal compliance: a checkbox is not verification of a parent, there is no
+published Privacy Policy yet, and the verification method needs owner and legal review.
+
+Production refuses any `LAI_CHILD_SIGN_IN_CONSENT_VERSION` that is not listed in
+`LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS` (now exactly `2026-12-20`) and any such version
+without an `https` `LAI_PRIVACY_POLICY_URL`. Listing the version is not activation: production
+use stays gated until privacy and consent compliance, live authentication testing and Owner QA
+are complete.
 
 ## 9. Reconciliation with commit `5ed26189`
 

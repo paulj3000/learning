@@ -702,7 +702,10 @@ LAI_CHILD_SIGN_IN_CONSENT_VERSION = os.environ.get("LAI_CHILD_SIGN_IN_CONSENT_VE
 # Consent text versions the owner and legal review have approved (OD-2). Production refuses any
 # other `LAI_CHILD_SIGN_IN_CONSENT_VERSION`, so real child sign-in cannot be switched on by
 # configuration alone: adding a version here is a reviewed code change. Empty until approved.
-LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS: tuple[str, ...] = ()
+LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS: tuple[str, ...] = ("2026-12-20",)
+# Where the Privacy Policy the consent text refers to is published. The app has no policy page of
+# its own; production refuses to start with a child sign-in consent version but no https address.
+LAI_PRIVACY_POLICY_URL = os.environ.get("LAI_PRIVACY_POLICY_URL", "").strip()
 
 
 # --- AI Question Studio (Phase 28, ADR-046, docs/AI_QUESTION_STUDIO.md) -----------------------

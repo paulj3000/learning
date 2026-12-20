@@ -56,6 +56,22 @@ function when(value: string | null): string {
  * that need a fresh parent sign-in go through the existing recent sign-in dialog. Passwords are
  * held only in the form while typing and are cleared after every submit.
  */
+/** The approved wording, with "Privacy Policy" as a link when the policy address is known. */
+function WithPolicyLink({ text, url }: { text: string; url: string }) {
+  const phrase = 'Privacy Policy';
+  const at = text.indexOf(phrase);
+  if (!url || at < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <a href={url} target="_blank" rel="noopener noreferrer">
+        {phrase}
+      </a>
+      {text.slice(at + phrase.length)}
+    </>
+  );
+}
+
 export function ChildSignInPanel({ childId, nickname, management }: Props) {
   const api = management ?? createSignInManagement();
   const sensitive = useSensitiveAction();
@@ -67,6 +83,7 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -309,28 +326,48 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
             </div>
           </>
         ) : (
-          <>
-            <p>
-              To let {nickname} sign in without you, we need your consent. You stay in charge: you
-              can pause or remove it at any time.
-            </p>
+          <form
+            className={styles.form}
+            aria-labelledby="signin-consent-title"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!acknowledged || !consent.text) return;
+              void act(() => api.giveConsent(childId, consent.version), 'Consent given.', {
+                title: 'Give consent',
+                description: `Allow ${nickname} to sign in alone with their own username and password.`,
+                confirmLabel: 'Give consent',
+              }).then((done) => {
+                if (done) setAcknowledged(false);
+              });
+            }}
+            noValidate
+          >
+            {consent.renewalRequired ? (
+              <p role="status">
+                The consent wording has changed since you last agreed. Please read it and confirm
+                again for {nickname} to keep signing in alone.
+              </p>
+            ) : null}
+            <h3 id="signin-consent-title">{consent.text?.title}</h3>
+            {consent.text?.paragraphs.map((paragraph) => (
+              <p key={paragraph}>
+                <WithPolicyLink text={paragraph} url={consent.privacyPolicyUrl} />
+              </p>
+            ))}
+            <label className={styles.checkRow}>
+              <input
+                type="checkbox"
+                checked={acknowledged}
+                onChange={(event) => setAcknowledged(event.target.checked)}
+              />
+              <span>{consent.text?.checkboxLabel}</span>
+            </label>
             <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.button}
-                disabled={busy}
-                onClick={() =>
-                  void act(() => api.giveConsent(childId), 'Consent given.', {
-                    title: 'Give consent',
-                    description: `Allow ${nickname} to sign in alone with their own username and password.`,
-                    confirmLabel: 'Give consent',
-                  })
-                }
-              >
+              <button type="submit" className={styles.button} disabled={busy || !acknowledged}>
                 Give consent
               </button>
             </div>
-          </>
+          </form>
         )}
       </section>
 

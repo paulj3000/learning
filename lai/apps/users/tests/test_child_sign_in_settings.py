@@ -90,7 +90,12 @@ def test_production_refuses_a_consent_text_nobody_approved(monkeypatch):
 
 
 def test_an_approved_consent_text_is_accepted(monkeypatch):
-    _prod_env(monkeypatch, **CHILD_POOL, LAI_CHILD_SIGN_IN_CONSENT_VERSION="legal-2027-01")
+    _prod_env(
+        monkeypatch,
+        **CHILD_POOL,
+        LAI_CHILD_SIGN_IN_CONSENT_VERSION="legal-2027-01",
+        LAI_PRIVACY_POLICY_URL="https://example.org/privacy",
+    )
     base = _load("config.settings.base")
     monkeypatch.setattr(base, "LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS", ("legal-2027-01",))
     assert _load(PROD).LAI_CHILD_SIGN_IN_CONSENT_VERSION == "legal-2027-01"
@@ -175,4 +180,38 @@ def test_the_e2e_rate_is_refused_by_production(monkeypatch):
     rate = _e2e_server().E2E_ENV["LAI_CHILD_SIGN_IN_RATE"]
     _prod_env(monkeypatch, LAI_CHILD_SIGN_IN_RATE=rate)
     with pytest.raises(ImproperlyConfigured, match="LAI_CHILD_SIGN_IN_RATE"):
+        _load_prod()
+
+
+def test_the_owner_approved_version_is_accepted_with_a_published_policy(monkeypatch):
+    _prod_env(
+        monkeypatch,
+        **CHILD_POOL,
+        LAI_CHILD_SIGN_IN_CONSENT_VERSION="2026-12-20",
+        LAI_PRIVACY_POLICY_URL="https://example.org/privacy",
+    )
+    assert _load_prod().LAI_CHILD_SIGN_IN_CONSENT_VERSION == "2026-12-20"
+
+
+@pytest.mark.parametrize("url", ["", "/privacy-policy", "http://example.org/privacy"])
+def test_production_needs_a_published_https_privacy_policy_for_the_consent(monkeypatch, url):
+    """The consent links to the Privacy Policy: no real address, no sign-in consent."""
+    _prod_env(
+        monkeypatch,
+        **CHILD_POOL,
+        LAI_CHILD_SIGN_IN_CONSENT_VERSION="2026-12-20",
+        LAI_PRIVACY_POLICY_URL=url,
+    )
+    with pytest.raises(ImproperlyConfigured, match="PRIVACY_POLICY"):
+        _load_prod()
+
+
+def test_the_local_development_version_is_never_production_approved(monkeypatch):
+    _prod_env(
+        monkeypatch,
+        **CHILD_POOL,
+        LAI_CHILD_SIGN_IN_CONSENT_VERSION="local-development",
+        LAI_PRIVACY_POLICY_URL="https://example.org/privacy",
+    )
+    with pytest.raises(ImproperlyConfigured):
         _load_prod()

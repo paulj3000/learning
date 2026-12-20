@@ -128,6 +128,8 @@ _CODED = {
     ),
     "consent_required": "Please give consent for this child to sign in on their own first.",
     "consent_unavailable": "Children cannot sign in on their own yet.",
+    "consent_acknowledgement_required": "Please tick the box to confirm you read the policy.",
+    "consent_version_changed": "The consent wording has changed. Please read it again.",
     "child_identity_unavailable": "Child sign-in is not available right now. Please try again.",
 }
 _PASSTHROUGH_HEADERS = {"Allow", "WWW-Authenticate", "Retry-After"}
