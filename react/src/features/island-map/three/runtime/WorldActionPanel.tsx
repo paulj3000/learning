@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useGuardedNavigate } from '../../../portal/exit/IslandExitContext';
 import styles from '../../WorldView.module.css';
+// SC-R11-04: the shared in-world dialogue layer (TR-8, GE-101): fixed over the stage and bounded,
+// so it never takes height from the 3D view in full screen, as an in-flow card beside it did.
+import stageLayer from '../extensions/regionPlay/ui/RegionPlayPanels.module.css';
 import { DiscoveryAction } from '../../DiscoveryAction';
 import { NpcConversation } from '../../NpcConversation';
 import type { WorldAction, WorldInteraction } from '../../worldObjects';
@@ -53,7 +56,7 @@ export function WorldActionPanel({
   preloadScene,
 }: WorldActionPanelProps) {
   return (
-    <div className={styles.panel} role="dialog" aria-label={interaction.title}>
+    <div className={stageLayer.panel} role="dialog" aria-label={interaction.title}>
       <h2 className={styles.panelTitle}>{interaction.title}</h2>
       <div className={styles.panelActions}>
         <WorldActionBody
