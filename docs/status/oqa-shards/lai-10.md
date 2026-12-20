@@ -14,9 +14,13 @@ acceptance.
 - The Owner QA pin `f0b9f4a5` is an ancestor of main; 22 commits since. Of those, the only
   changes under `region-play`, `regionPlay`, `lai/apps/regions`, `lai/apps/game_sessions` and
   `game/src` are G19 Start Over eligibility (#537: `lifecycle.py`, `lifecycle_views.py`, their
-  test) and a one-line docstring in `regions/models.py`. **Crocodile Creek, Treasure Cove and
-  Pirate's Leap gameplay code is unchanged since the owner's 2026-12-18 Creek run, so CC01 to
-  CC20 need no retest.**
+  test) and a one-line docstring in `regions/models.py`. **Corrected 2026-12-20 after LAI-14's
+  review, against main `254a84b0`:** two later merges touch what the Creek run exercised. #569
+  (`897426af`, CC21: quiz no longer preselects, `AreaPuzzleLayer.tsx`) and #574 (`254a84b0`,
+  T139 camera wall-rise, `game/src/camera/playerCamera.ts`, which the Creek camera uses). So the
+  gameplay is NOT unchanged: CC01 to CC20 pass as recorded on 2026-12-18, but the camera rows
+  (and the quiz opening rows) need a short recheck on current main. The rest of this shard was
+  written at `3ad87984` and is unchanged.**
 - Every merge commit cited on these cards is an ancestor of main (checked with
   `git merge-base --is-ancestor`): 8510a60d, 155f0743, 0f54ae49, d17b530f, b3e178f9, 28cdb49a,
   8325d52b, 62d2ac00, c4b574a4, e04e5c02, 09bf988e, 03f2b589, 41ee7320, 5b9cf019, fae774bd.
@@ -50,8 +54,10 @@ the same sitting as QA-01/QA-06.
 
 ## Investigate first: the quiz opens with an answer already selected (CC21)
 
-Card: https://trello.com/c/HsqNggYw (Rework Required). **Unresolved; cause identified in code,
-not fixed.**
+Card: https://trello.com/c/HsqNggYw (Rework Required). **Update 2026-12-20: fixed on main by #569
+(`897426af`, no preselect on open); the card is pending Owner QA, not a design call. The analysis
+below describes the behaviour at `3ad87984`, before that fix.** Original note: cause identified
+in code, not fixed.
 
 What the code does on `origin/main`:
 - A fresh quiz starts with nothing selected: `blank()` in
@@ -84,8 +90,9 @@ Proposed fix direction for the existing card (LAI 01 lead, LAI 04 for the shared
   Firepeak and the cove stages too, since the same layer serves them (the existing test pins
   the current behaviour and must change with the decision).
 
-Owner decision needed on the card: **should touching a puzzle object to open its panel also
-choose that object?** No new card is proposed; the existing CC21 card covers it.
+Owner decision at the time: whether touching a puzzle object to open its panel should also
+choose it. Superseded: #569 chose no preselect. The card needs only an Owner QA recheck of the
+quiz opening neutral (Creek L1 to L3, Firepeak, the cove stages).
 
 ## Per card
 
@@ -175,9 +182,9 @@ Trello comment:
 - **Owner QA evidence:** 2026-12-18 CC01 to CC20 PASS (direct entry, instructions, movement,
   landing, recovery and progress, doubloons and their persistence, camera, learning selections
   and hints, completion and replay, exits, performance).
-- **Implementation changed since?** No (see Baseline). No retest of CC01 to CC20.
+- **Implementation changed since?** Yes, two merges (see Baseline): #569 quiz no preselect, #574 camera wall-rise. Recheck the camera and quiz-opening rows of CC01 to CC20 on current main.
 - **Outstanding (owner):** the #284 rows above; the action-button routes for pads and bells;
-  touch and gamepad; reduced motion; CC21 triage.
+  touch and gamepad; reduced motion; CC21 recheck of the no-preselect fix (#569).
 - **Outstanding (not owner QA):** sound needs TR2-07 publication; the cove v11 portal, the
   Snappy model, Pip at the trailhead and the in-app setting choice (#187) are owner decisions or
   separate cards. Propose they stop gating this card.
@@ -315,6 +322,6 @@ Trello comment:
 1. #91: import the retained Amplify data, or not.
 2. #93: confirm co-op by Django polling.
 3. #286: O-7, O-11, O-12, swings and vines (rule or defer).
-4. CC21: should touching a puzzle object to open its panel also choose it?
+4. CC21: no decision left (fixed by #569); Owner QA recheck only.
 5. #379: re-card independent child sign-in now that #119 is closed, or drop it.
 6. #229/#221: retire the legacy quest `treasure-rush-cove`.
