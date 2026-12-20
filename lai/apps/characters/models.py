@@ -31,6 +31,10 @@ class ImmutableRigVersion(ValueError):
     """An approved rig version was changed or deleted. A fix is a new version."""
 
 
+class AppendOnlyViolation(ValueError):
+    """A status event was changed or deleted; the audit trail is append-only."""
+
+
 class StatusWriteRefused(ValueError):
     """A `status` change did not come from `characters.publishing` (the only writer)."""
 
@@ -462,13 +466,13 @@ class ChildAvatarSelection(ChildOwnedModel):
 
 class AppendOnlyQuerySet(models.QuerySet):
     def update(self, **kwargs):
-        raise ImmutableRigVersion("A status event is append-only.")
+        raise AppendOnlyViolation("A status event is append-only.")
 
     def bulk_update(self, *args, **kwargs):
-        raise ImmutableRigVersion("A status event is append-only.")
+        raise AppendOnlyViolation("A status event is append-only.")
 
     def delete(self):
-        raise ImmutableRigVersion("A status event is append-only.")
+        raise AppendOnlyViolation("A status event is append-only.")
 
 
 class CaeStatusEvent(models.Model):
@@ -494,11 +498,11 @@ class CaeStatusEvent(models.Model):
 
     def save(self, *args, **kwargs):
         if self.pk:
-            raise ImmutableRigVersion("A status event is append-only.")
+            raise AppendOnlyViolation("A status event is append-only.")
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ImmutableRigVersion("A status event is append-only.")
+        raise AppendOnlyViolation("A status event is append-only.")
 
 
 def _frozen_member(instance, pk_set, reverse: bool, model) -> bool:

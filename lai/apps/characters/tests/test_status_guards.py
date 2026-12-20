@@ -11,9 +11,9 @@ from apps.characters import publishing
 from apps.characters.models import (
     AppearanceDefinition,
     AppearancePart,
+    AppendOnlyViolation,
     CaeStatusEvent,
     ContentFrozen,
-    ImmutableRigVersion,
     Outfit,
     Rig,
     RigVersion,
@@ -291,9 +291,9 @@ def test_events_cannot_be_edited_or_deleted(hat, editor):
     publishing.submit_for_review(hat, user=editor)
     event = CaeStatusEvent.objects.get()
     event.to_status = "PUBLISHED"
-    with pytest.raises(ImmutableRigVersion):
+    with pytest.raises(AppendOnlyViolation):
         event.save()
-    with pytest.raises(ImmutableRigVersion):
+    with pytest.raises(AppendOnlyViolation):
         event.delete()
 
 
@@ -403,13 +403,13 @@ def test_a_draft_can_still_be_deleted(hat):
 
 def test_status_events_cannot_be_rewritten_or_emptied_by_queryset(hat, editor):
     publishing.submit_for_review(hat, user=editor)
-    with pytest.raises(ImmutableRigVersion):
+    with pytest.raises(AppendOnlyViolation):
         CaeStatusEvent.objects.filter(stable_id="cae/appearance-part/gold-hat").update(
             to_status="X"
         )
-    with pytest.raises(ImmutableRigVersion):
+    with pytest.raises(AppendOnlyViolation):
         CaeStatusEvent.objects.all().delete()
-    with pytest.raises(ImmutableRigVersion):
+    with pytest.raises(AppendOnlyViolation):
         CaeStatusEvent.objects.bulk_update(list(CaeStatusEvent.objects.all()), ["to_status"])
     assert CaeStatusEvent.objects.count() == 1
 
