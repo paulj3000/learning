@@ -90,6 +90,7 @@ added without a row here, so this list cannot silently fall behind the schema.
 |---|---|---|---|
 | `users.ChildProfile` | Nickname (free text, 30 chars), age band, avatar key, interests (closed list), reading mode, AI on/off, companion choice | Content (nickname) and settings | Until the parent deletes the child |
 | `users.ChildPhoto` | Metadata of an optional parent-uploaded photo; the image itself is in the private child photo bucket | **Content, most sensitive item** (photo of a child under 8) | Until replaced or deleted; noncurrent S3 versions expire after 7 days ([CHILD_PHOTO_STORAGE.md](CHILD_PHOTO_STORAGE.md) section 5) |
+| `characters.ChildAvatarSelection` | The parts a child chose for the look of their avatar (slot to part key, from a closed published list; no free text, no photo) | Settings | Lifetime of the child (cascades when the child is deleted) |
 | `audio.ChildAudioSettings` | Saved audio mix (master and channel levels) | Settings | Lifetime of the child |
 | `game_sessions.ChildGameplaySettings` | Platforming setting chosen by the parent | Settings | Lifetime of the child |
 | `game_sessions.AdventureSession` | One play-through: adventure, step, status, times | Metadata | Lifetime of the child |

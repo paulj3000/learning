@@ -1131,6 +1131,8 @@ def test_only_the_publish_service_moves_a_version_to_published():
         hits = PUBLISHED_WRITE.findall(path.read_text())
         if hits:
             writers[str(path.relative_to(root))] = len(hits)
-    assert writers == {"assets/services.py": 2}
+    # characters/models.py: CAE's own queryset guards define and call `bulk_update` for CAE rows
+    # (appearances, parts, outfits, status events); they never touch an AssetVersion.
+    assert writers == {"assets/services.py": 2, "characters/models.py": 3}
     source = (root / "assets" / "services.py").read_text()
     assert source.count("licence_refusal(version, asset)") == 2  # publish_refusal and republish
