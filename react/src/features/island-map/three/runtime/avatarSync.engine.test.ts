@@ -97,10 +97,12 @@ describe('the avatar stays with the player when walking backwards into a wall', 
     expect(c!.position.z).toBeGreaterThanOrEqual(WALL_FACE);
     expect(c!.movementState).toBe('IDLE');
     expect(c!.locomotionSpeed).toBeLessThan(0.2);
-    // The camera is never inside the 3 m wall: on the child's side of it, or lifted over its top
-    // (looking down on the child) once they are flush against it.
+    // T139: the camera is never inside the 3 m wall, and it does not climb over it: it stays on
+    // the child's side at or below the follow point's own view line, and the child's viewing
+    // angle is untouched. Pressed against the wall the camera sits at their shoulder, so the
+    // avatar is hidden rather than the view being raised.
     const camera = h.camera().position;
-    expect(camera.z > WALL_FACE || camera.y > 3).toBe(true);
-    expect(h.scene().getObjectByName(AVATAR_ROOT_NAME)!.visible).toBe(true);
+    expect(camera.z).toBeGreaterThan(WALL_FACE);
+    expect(camera.y).toBeLessThanOrEqual(3);
   });
 });

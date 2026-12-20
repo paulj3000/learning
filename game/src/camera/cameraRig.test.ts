@@ -274,12 +274,13 @@ describe('camera collision through the physics provider', () => {
     expect(probe(new Vector3(0, 1, 0), new Vector3(0, 0, -1), 4)).toBeNull();
   });
 
-  it('lifts the boom over a tall wall behind the child (the existing behaviour is kept)', () => {
+  it('keeps the child’s viewing angle against a tall wall behind them (T139: no boom lift)', () => {
     const physics = fakePhysics([wall('tall', [-5, 0, -2.2], [5, 3, -1.9])]);
     const rig = new CameraRig({ physics, yawConvention: 'controller' });
     const frame = settle(rig, transformAt(0, 0, 0, { pitch: -0.25 }), 240);
-    expect(frame.pitch).toBeLessThan(-0.25);
-    expect(frame.position.y).toBeGreaterThan(1.5);
+    expect(frame.pitch).toBeCloseTo(-0.25, 9);
+    expect(frame.distance).toBeLessThan(2.2);
+    expect(frame.position.z).toBeGreaterThan(-1.9);
   });
 
   it('hides the avatar when the camera is pressed against the child', () => {
