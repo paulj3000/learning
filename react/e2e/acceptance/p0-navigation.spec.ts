@@ -115,7 +115,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
             .getByRole('article', { name: 'Treasure Cove' })
             .getByRole('link', { name: 'Explore Treasure Cove in 3D' }),
         ).toHaveAttribute('href', `/island/${childId}/explore/treasure-rush-cove`);
-        // LAI-NAV-02 (D-NAV-02-A): a Pathfinder's castle card opens the 3D castle itself.
+        // LAI-NAV-02d: the castle card opens the 3D castle itself, in every band.
         await expect(
           page
             .getByRole('article', { name: 'Storykeeper Castle' })
@@ -168,7 +168,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
 
       await test.step('Storykeeper Castle is launchable', async () => {
         await page.goto(`/island/${childId}/realms/learning-adventure-island`);
-        // LAI-NAV-02 (D-NAV-02-A): the card opens the 3D castle, with no Place page between.
+        // LAI-NAV-02d: the card opens the 3D castle, with no Place page between, in every band.
         await page.getByRole('link', { name: 'Visit Storykeeper Castle' }).click();
         await expect(page).toHaveURL(
           new RegExp(`/island/${childId}/explore/storykeeper-castle(\\?|$)`),
@@ -211,7 +211,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
     page,
     problems,
   }) => {
-    // LAI-NAV-02 (D-NAV-02-A): the card is the castle's front door for Pathfinders and Explorers.
+    // LAI-NAV-02d: the card is the castle's front door for every band.
     void problems;
     await page.setViewportSize({ width: 1280, height: 900 });
     await signInAs(page, parent);
@@ -265,7 +265,7 @@ test.describe.serial('P0: Home -> Realms -> Treasure Cove and Storykeeper Castle
   });
 });
 
-test.describe("P0: a Sprout's Storykeeper Castle card starts Quill's Picture Story", () => {
+test.describe("P0: a Sprout's Storykeeper Castle card enters the 3D castle", () => {
   let parent: Parent;
   let childId: string;
 
@@ -276,23 +276,19 @@ test.describe("P0: a Sprout's Storykeeper Castle card starts Quill's Picture Sto
     }));
   });
 
-  test('the card opens the card adventure directly, returning into the 3D castle', async ({
-    page,
-    problems,
-  }) => {
-    // D-NAV-02-A: the card adventure comes first, with no Place page between; its finish
-    // says "Walk inside the castle" and leads into the 3D castle.
+  test('the card opens the 3D castle directly, like every band', async ({ page, problems }) => {
+    // LAI-NAV-02d (owner decision 2026-12-20, superseding D-NAV-02-A): a Sprout enters the 3D
+    // castle at its entrance; Quill's Picture Story is never launched by the card.
     void problems;
     await page.setViewportSize({ width: 1280, height: 900 });
     await signInAs(page, parent);
     await page.goto(`/island/${childId}/realms/learning-adventure-island`);
     await page.getByRole('link', { name: 'Visit Storykeeper Castle' }).click();
     await expect(page).toHaveURL(
-      new RegExp(
-        `/island/${childId}/locations/storykeeper-castle/adventures/quills-picture-story\\?returnTo=`,
-      ),
+      new RegExp(`/island/${childId}/explore/storykeeper-castle(\\?|$)`),
     );
-    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page).not.toHaveURL(/quills-picture-story/);
+    await expect(page.locator('canvas').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DESTINATIONS,
   destinationExit,
+  destinationHref,
   destinationForRegion,
   entryFor,
   getDestination,
@@ -141,31 +142,56 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     }
   });
 
-  it('starts the castle story for a Sprout, finishing with a walk inside the castle', () => {
-    const sprout = resolveDestination({
-      childId: CHILD,
-      destinationId: 'storykeeper-castle',
-      ageBand: 'SPROUT',
-      available: true,
+  // LAI-NAV-02d (owner decision 2026-12-20, superseding D-NAV-02-A).
+  it('enters the 3D castle at its entrance for every band, Sprouts included', () => {
+    expect(DESTINATIONS['storykeeper-castle'].entries.bands).toBeUndefined();
+    expect(DESTINATIONS['storykeeper-castle'].scene).toEqual({
+      regionId: 'storykeeper-castle',
+      spawnId: 'storykeeper-castle:entrance',
     });
-    if (sprout.status !== 'open') throw new Error('expected open');
-    const [route, query] = sprout.href.split('?');
-    expect(route).toBe(
-      `/island/${CHILD}/locations/storykeeper-castle/adventures/quills-picture-story`,
-    );
-    const back = new URLSearchParams(query).get('returnTo');
-    expect(back).toBe(`/island/${CHILD}/explore/storykeeper-castle`);
-    expect(returnLabel(CHILD, back)).toBe('Walk inside the castle');
+    for (const ageBand of ['SPROUT', 'PATHFINDER', 'EXPLORER', null] as const) {
+      const castle = resolveDestination({
+        childId: CHILD,
+        destinationId: 'storykeeper-castle',
+        ageBand,
+        available: true,
+      });
+      expect(castle, String(ageBand)).toMatchObject({
+        status: 'open',
+        href: `/island/${CHILD}/explore/storykeeper-castle`,
+      });
+      const fromRealms = resolveDestination({
+        childId: CHILD,
+        destinationId: 'storykeeper-castle',
+        ageBand,
+        available: true,
+        origin: `/island/${CHILD}/realms`,
+      });
+      if (fromRealms.status !== 'open') throw new Error('expected open');
+      expect(fromRealms.href, String(ageBand)).toBe(
+        `/island/${CHILD}/explore/storykeeper-castle?returnTo=${encodeURIComponent(`/island/${CHILD}/realms`)}`,
+      );
+      expect(fromRealms.href).not.toContain('quills-picture-story');
+    }
+  });
+
+  it('keeps the castle locked or unknown without a way in (no client bypass)', () => {
     expect(
       resolveDestination({
         childId: CHILD,
         destinationId: 'storykeeper-castle',
-        ageBand: 'EXPLORER',
+        ageBand: 'SPROUT',
+        available: false,
+      }),
+    ).toMatchObject({ status: 'locked' });
+    expect(
+      resolveDestination({
+        childId: CHILD,
+        destinationId: 'storykeeper-castle-annex',
+        ageBand: 'SPROUT',
         available: true,
       }),
-    ).toMatchObject({
-      href: `/island/${CHILD}/explore/storykeeper-castle`,
-    });
+    ).toEqual({ status: 'unknown' });
   });
 
   it('returns the Writing Room to the castle it was entered from', () => {
@@ -228,16 +254,22 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     }
   });
 
-  it('keeps an owner-decided finish over the origin (castle Sprout story, D-NAV-02-A)', () => {
-    const sprout = resolveDestination({
-      childId: CHILD,
-      destinationId: 'storykeeper-castle',
-      ageBand: 'SPROUT',
-      available: true,
-      origin: `/island/${CHILD}/realms`,
-    });
-    if (sprout.status !== 'open') throw new Error('expected open');
-    expect(new URLSearchParams(sprout.href.split('?')[1]).get('returnTo')).toBe(
+  it('keeps an owner-decided finish over the origin (an entry with its own `then`)', () => {
+    // No registry row uses `then` since LAI-NAV-02d; the mechanism stays for owner decisions.
+    const castle = DESTINATIONS['storykeeper-castle'];
+    const entry = {
+      to: {
+        kind: 'adventure' as const,
+        locationSlug: 'storykeeper-castle',
+        templateSlug: 'quills-picture-story',
+      },
+      then: {
+        to: { kind: 'area' as const, regionId: 'storykeeper-castle' },
+        title: 'Storykeeper Castle',
+      },
+    };
+    const href = destinationHref(CHILD, castle, entry, `/island/${CHILD}/realms`);
+    expect(new URLSearchParams(href.split('?')[1]).get('returnTo')).toBe(
       `/island/${CHILD}/explore/storykeeper-castle`,
     );
   });
