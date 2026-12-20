@@ -5,6 +5,7 @@ import { UserMenu } from '../components/UserMenu';
 import { ChildSwitcher } from '../features/child-profile/ChildSwitcher';
 import { ChildProfileSummary } from '../features/child-profile/ChildProfileSummary';
 import { AvatarCustomizer } from '../features/characters/AvatarCustomizer';
+import { readCaeEnabled } from '../features/characters/caeFlag';
 import {
   getOrCreateParentProfile,
   listChildProfiles,
@@ -135,8 +136,10 @@ export function ParentDashboard() {
                 childProfile={selectedChild}
                 onToggleActive={handleToggleActive}
               />
-              {/* CAE: shows nothing unless the server offers a look to choose (flag off: 404). */}
-              <AvatarCustomizer key={selectedChild.id} childId={selectedChild.id} />
+              {/* CAE: flag off makes no request; flag on shows nothing unless the server offers a look. */}
+              {readCaeEnabled() ? (
+                <AvatarCustomizer key={selectedChild.id} childId={selectedChild.id} />
+              ) : null}
             </>
           ) : (
             <p className={styles.hint}>
