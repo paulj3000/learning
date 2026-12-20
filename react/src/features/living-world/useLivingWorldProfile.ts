@@ -23,7 +23,7 @@ async function fetchProfile(realmSlug: string): Promise<RealmEnvironmentProfile 
 
   try {
     const res = await fetch(`/api/v1/living-world/profiles/${realmSlug}/`, {
-      headers: { 'Accept': 'application/json' },
+      headers: { Accept: 'application/json' },
       credentials: 'include',
     });
     if (res.status === 204) {

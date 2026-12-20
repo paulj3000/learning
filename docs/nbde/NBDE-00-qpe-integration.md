@@ -30,7 +30,7 @@ class ChoiceAction(models.TextChoices):
     NONE = "NONE"
     END = "END"
     SET_LOCAL_FLAG = "SET_LOCAL_FLAG"
-    OFFER_QUEST = "OFFER_QUEST"   # signals a quest intro choice
+    OFFER_QUEST = "OFFER_QUEST"  # signals a quest intro choice
 ```
 
 A `NpcDialogueChoice` with `action = "OFFER_QUEST"` and `action_value = "<quest-slug>"` triggers
@@ -44,6 +44,7 @@ def _offer(quest_slug: str | None, age_band: str) -> str | None:
     if not quest_slug:
         return None
     from apps.catalog.models import Quest
+
     quest = Quest.objects.filter(slug=quest_slug, active=True).values("age_bands").first()
     if quest is None:
         return None
@@ -73,6 +74,7 @@ Defined in `lai/apps/npcs/qpe_adapter.py`:
 ```python
 from typing import Protocol
 
+
 class QpeAdapter(Protocol):
     """Interface the NPC Manager uses to interact with the Quest and Progression Engine."""
 
@@ -96,11 +98,13 @@ class QpeAdapter(Protocol):
 ```python
 # lai/apps/npcs/qpe_adapter.py — STUB (before QPE merges)
 
+
 class _CatalogQpeAdapter:
     """Fallback that checks catalog.Quest directly (pre-QPE behavior, identical to _offer)."""
 
     def is_quest_eligible(self, child, quest_slug: str, age_band: str) -> bool:
         from apps.catalog.models import Quest
+
         quest = Quest.objects.filter(slug=quest_slug, active=True).values("age_bands").first()
         if quest is None:
             return False
@@ -111,6 +115,7 @@ class _CatalogQpeAdapter:
         if self.is_quest_eligible(child, quest_slug, child.age_band):
             return quest_slug
         return None
+
 
 _DEFAULT_ADAPTER = _CatalogQpeAdapter()
 ```

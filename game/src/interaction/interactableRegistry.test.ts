@@ -167,8 +167,22 @@ describe('InteractableRegistry — focus system', () => {
     const h = harness();
     await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
-    api.register({ id: 'a', type: 'CHEST', position: { x: 0, y: 0, z: 0 }, focusRadius: 3, verb: 'Open', label: 'A' });
-    api.register({ id: 'b', type: 'DOOR', position: { x: 5, y: 0, z: 0 }, focusRadius: 2, verb: 'Open', label: 'B' });
+    api.register({
+      id: 'a',
+      type: 'CHEST',
+      position: { x: 0, y: 0, z: 0 },
+      focusRadius: 3,
+      verb: 'Open',
+      label: 'A',
+    });
+    api.register({
+      id: 'b',
+      type: 'DOOR',
+      position: { x: 5, y: 0, z: 0 },
+      focusRadius: 2,
+      verb: 'Open',
+      label: 'B',
+    });
     const snap = api.snapshot();
     expect(snap.map((s) => s.id).sort()).toEqual(['a', 'b']);
     h.dispose();
@@ -178,7 +192,14 @@ describe('InteractableRegistry — focus system', () => {
     const h = harness();
     await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
-    api.register({ id: 'x', type: 'CHEST', position: { x: 0, y: 0, z: 0 }, focusRadius: 1, verb: 'Open', label: 'X' });
+    api.register({
+      id: 'x',
+      type: 'CHEST',
+      position: { x: 0, y: 0, z: 0 },
+      focusRadius: 1,
+      verb: 'Open',
+      label: 'X',
+    });
     const result = api.findNearest({ x: 10, y: 0, z: 0 });
     expect(result).toBeNull();
     h.dispose();
@@ -202,7 +223,14 @@ describe('InteractableRegistry — focus system', () => {
     const h = harness();
     await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
-    api.register({ id: 'z', type: 'CHEST', position: { x: 0, y: 0, z: 0 }, focusRadius: 3, verb: 'Open', label: 'Z' });
+    api.register({
+      id: 'z',
+      type: 'CHEST',
+      position: { x: 0, y: 0, z: 0 },
+      focusRadius: 3,
+      verb: 'Open',
+      label: 'Z',
+    });
     h.setPlayer({ x: 0.5, y: 0, z: 0 });
     h.advance(0.1);
     expect(api.focusedId()).toBe('z');
@@ -293,11 +321,13 @@ describe('InteractableRegistry — integration with doors', () => {
       {
         id: 'gameplay.doors',
         config: {
-          doors: [{
-            id: 'door.oie',
-            position: { x: 0, y: 0, z: 0 },
-            size: { x: 2, y: 3, z: 0.4 },
-          }],
+          doors: [
+            {
+              id: 'door.oie',
+              position: { x: 0, y: 0, z: 0 },
+              size: { x: 2, y: 3, z: 0.4 },
+            },
+          ],
         },
       },
     ]);
@@ -336,8 +366,22 @@ describe('InteractableRegistry — idempotency and concurrent safety', () => {
     const h = harness();
     await h.start([{ id: 'oie.interactableRegistry', config: {} }]);
     const api = h.runtime.services.require(InteractableRegistryService);
-    api.register({ id: 'x', type: 'CHEST', position: { x: 0, y: 0, z: 0 }, focusRadius: 2, verb: 'Open', label: 'X' });
-    api.register({ id: 'x', type: 'CHEST', position: { x: 1, y: 0, z: 0 }, focusRadius: 2, verb: 'Open', label: 'X2' });
+    api.register({
+      id: 'x',
+      type: 'CHEST',
+      position: { x: 0, y: 0, z: 0 },
+      focusRadius: 2,
+      verb: 'Open',
+      label: 'X',
+    });
+    api.register({
+      id: 'x',
+      type: 'CHEST',
+      position: { x: 1, y: 0, z: 0 },
+      focusRadius: 2,
+      verb: 'Open',
+      label: 'X2',
+    });
     const snap = api.snapshot();
     expect(snap.filter((s) => s.id === 'x')).toHaveLength(1);
     expect(snap.find((s) => s.id === 'x')?.label).toBe('X2');

@@ -45,6 +45,7 @@ When `docs/NGE-00-audit-contracts` is accepted and merged to main:
 ```python
 # In QPEALEAdapter.check_skill_prerequisites:
 from ale.v0 import ALEService
+
 return ALEService().child_has_skills(child, skill_ids)
 ```
 
@@ -66,10 +67,12 @@ return ALEService().child_has_skills(child, skill_ids)
 ```python
 # In QPEWSEAdapter.check_world_state_prerequisites:
 from wse.v0 import WSEService
+
 return WSEService().child_holds_world_changes(child, keys)
 
 # In QPEWSEAdapter.apply_quest_consequences:
 from wse.v0 import WSEService
+
 WSEService().apply_quest_world_changes(child, quest)
 ```
 
@@ -91,6 +94,7 @@ WSEService().apply_quest_world_changes(child, quest)
 ```python
 # In QPEEMLAdapter.mechanic_outcome_to_objective_id:
 from eml.v0 import EMLRegistry
+
 return EMLRegistry.objective_for_mechanic(mechanic_kind, result)
 ```
 
@@ -113,6 +117,7 @@ return EMLRegistry.objective_for_mechanic(mechanic_kind, result)
 ```python
 # In QPEDADAdapter.notify_quest_state_changed:
 from dad.v0 import DynamicAdventureDirector
+
 DynamicAdventureDirector().invalidate_quest_cache(child, quest_slug)
 ```
 

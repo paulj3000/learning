@@ -120,9 +120,7 @@ export interface DayNightCycleState {
   _ambientPlayback: null | { stop(opts?: { fadeOutMs?: number }): void };
 }
 
-export function createDayNightCycleState(
-  initialTod: TimeOfDay,
-): DayNightCycleState {
+export function createDayNightCycleState(initialTod: TimeOfDay): DayNightCycleState {
   return {
     currentTod: initialTod,
     currentAmbientCue: null,
