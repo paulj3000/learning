@@ -5,6 +5,7 @@ import type { WorldEngineEventBus } from '../worldEngineEvents';
 import { createRegistry, type Registry } from './extensionRegistry';
 import type { JsonValue } from './locationManifest';
 import type { GuidancePreference } from '@lai/game-engine/navigation';
+import type { GameplayMenu } from '../GameplayMenus';
 
 /**
  * The React half of a world extension (ADR-032). Where the scene half
@@ -95,6 +96,14 @@ export interface LocationCompanionProps {
    * `hudSlot`.
    */
   speechSlot?: HTMLElement | null;
+  /**
+   * SC-R11-04: adds this companion's own menus to the stage toolbar, beside "Things to do" and
+   * "Full screen" (GE-101's `GameplayMenus`: closed by default, one open at a time, over the
+   * canvas, kept in full screen). Each call replaces this companion's menus; `[]` removes them.
+   * Stable for the companion's lifetime, so it may sit in an effect's dependencies. Absent for a
+   * view that offers no stage menus.
+   */
+  setStageMenus?(menus: readonly GameplayMenu[]): void;
   /** Re-reads world changes, inventory and discoveries. */
   refreshWorld(): Promise<void>;
   /**

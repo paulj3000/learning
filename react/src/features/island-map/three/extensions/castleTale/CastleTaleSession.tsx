@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import styles from '../../../WorldView.module.css';
 import { AdventureStepCard } from '../../../../adventures/AdventureStepCard';
 import { useAdventureSession } from '../../../../adventures/useAdventureSession';
 import {
@@ -332,7 +331,7 @@ export function CastleTaleSession({
   }
 
   return (
-    <div className={styles.panel}>
+    <div>
       <AdventureStepCard
         currentStep={currentStep}
         submitting={submitting}

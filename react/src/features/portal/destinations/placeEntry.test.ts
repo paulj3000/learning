@@ -141,19 +141,18 @@ describe('castle, Writing Room and forest cards open their destination (LAI-NAV-
     },
   );
 
-  it("D-NAV-02-A: a Sprout starts Quill's Picture Story; Pathfinders and Explorers enter the 3D castle", () => {
-    expect(hrefOf('c1', 'storykeeper-castle', 'SPROUT', ORIGIN, OPEN)).toMatch(
-      /^\/island\/c1\/locations\/storykeeper-castle\/adventures\/quills-picture-story\?/,
-    );
-    for (const band of ['PATHFINDER', 'EXPLORER'] as const) {
+  it('LAI-NAV-02d: every band, Sprouts included, enters the 3D castle (D-NAV-02-A superseded)', () => {
+    for (const band of ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const) {
       expect(hrefOf('c1', 'storykeeper-castle', band, ORIGIN, OPEN)).toMatch(
         /^\/island\/c1\/explore\/storykeeper-castle(\?|$)/,
       );
     }
-    expect(placeCardEntry('c1', 'storykeeper-castle', 'PATHFINDER', ORIGIN, OPEN)).toMatchObject({
-      status: 'open',
-      label: 'Visit Storykeeper Castle',
-    });
+    for (const band of ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const) {
+      expect(placeCardEntry('c1', 'storykeeper-castle', band, ORIGIN, OPEN)).toMatchObject({
+        status: 'open',
+        label: 'Visit Storykeeper Castle',
+      });
+    }
   });
 
   it('D-NAV-02-E: every band, Sprouts included, enters the 3D forest; the Writing Room opens in 3D', () => {

@@ -42,7 +42,7 @@ export type DestinationId =
 export interface ReturnTarget {
   to: PortalDestination;
   title: string;
-  /** A label other than "Back to <title>", such as the castle's "Walk inside the castle". */
+  /** A label other than "Back to <title>", for an owner-decided finish. */
   label?: string;
 }
 
@@ -54,8 +54,10 @@ export interface DestinationEntry {
 }
 
 /**
- * Where a destination opens. The band's own entry wins (owner decisions D-NAV-01-A, D-NAV-02-A:
- * a Sprout starts the realm's Sprout card adventure; Pathfinders and Explorers enter in 3D).
+ * Where a destination opens. The band's own entry wins (owner decision D-NAV-01-A: a Sprout
+ * starts the bay's Sprout card adventure; Pathfinders and Explorers enter in 3D). The castle has
+ * no band entry: D-NAV-02-A was superseded on 2026-12-20 (LAI-NAV-02d), so every band enters it
+ * in 3D.
  */
 export interface DestinationEntries {
   default: DestinationEntry;
@@ -166,23 +168,10 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     id: 'storykeeper-castle',
     title: 'Storykeeper Castle',
     realmSlug: HOME_REALM,
-    entries: {
-      default: area('storykeeper-castle'),
-      bands: {
-        SPROUT: {
-          to: {
-            kind: 'adventure',
-            locationSlug: 'storykeeper-castle',
-            templateSlug: 'quills-picture-story',
-          },
-          then: {
-            to: { kind: 'area', regionId: 'storykeeper-castle' },
-            title: 'Storykeeper Castle',
-            label: 'Walk inside the castle',
-          },
-        },
-      },
-    },
+    // LAI-NAV-02d (owner decision 2026-12-20, superseding D-NAV-02-A): every band, Sprouts
+    // included, enters the 3D castle at its entrance. Quill's Picture Story stays optional, on
+    // the castle's own page ("More ways to play here") and inside the castle; never auto-launched.
+    entries: { default: area('storykeeper-castle') },
     scene: { regionId: 'storykeeper-castle', spawnId: 'storykeeper-castle:entrance' },
     returnTo: HARBOR,
     gate: 'server',
