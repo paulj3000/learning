@@ -116,4 +116,26 @@ describe('AvatarCustomizer', () => {
     const { container } = render(<AvatarCustomizer childId="c1" client={client} />);
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
+
+  it('hands the pending look to the preview on each change, before anything is saved', async () => {
+    const { client, request } = fakeClient();
+    const renderPreview = vi.fn(() => <div data-testid="preview" />);
+    render(<AvatarCustomizer childId="c1" client={client} renderPreview={renderPreview} />);
+    await screen.findByRole('group', { name: 'Hat' });
+    await userEvent.click(screen.getByRole('radio', { name: /Sun hat/ }));
+    const last = renderPreview.mock.calls.at(-1)?.[0] as Record<string, string>;
+    expect(last.hat).toBe('sun');
+    expect(screen.getByTestId('preview')).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalledWith('PUT', expect.anything(), expect.anything());
+  });
+
+  it('never previews a locked option', async () => {
+    const { client } = fakeClient();
+    const renderPreview = vi.fn(() => null);
+    render(<AvatarCustomizer childId="c1" client={client} renderPreview={renderPreview} />);
+    await screen.findByRole('group', { name: 'Hat' });
+    await userEvent.click(screen.getByRole('radio', { name: /Story crown/ }));
+    const looks = renderPreview.mock.calls.map((c) => c[0] as Record<string, string>);
+    expect(looks.every((l) => l.hat !== 'crown')).toBe(true);
+  });
 });
