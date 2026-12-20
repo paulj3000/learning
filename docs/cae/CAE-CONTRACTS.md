@@ -81,7 +81,7 @@ All under `/api/` with the existing auth. Deny by default; a parent reaches only
 |---|---|---|
 | `GET children/<id>/avatar/` | parent for child | current resolved avatar: identity, rig, appearance, parts, placeholder flag. Extends `child_avatar`. |
 | `GET children/<id>/avatar/options/` | same | only published, unlocked options per slot |
-| `PUT children/<id>/avatar/selection/` | same | validated selection; refuses unknown, unpublished, locked or wrong-rig parts; returns the resolved avatar |
+| `PUT children/<id>/avatar/selection/` | parent for child, or that child's own session (follows the `ChildGameplaySettings` precedent, ADR-033/077) | validated selection; refuses unknown, unpublished, locked or wrong-rig parts; returns the resolved avatar |
 | `DELETE children/<id>/avatar/selection/` | same | reset to default |
 | `GET play/avatars/<key>/` | child session | published model for an identity (existing; unchanged) |
 | Admin (Django Admin and staff API) | group-based | rigs, rig versions, validation, parts, outfits, preview, publish, rollback |
@@ -128,3 +128,12 @@ LAI-11: admin and player flows, accessibility, isolation. LAI-14: independent ru
 1. Extra player identities beyond the six keys (CHECK constraint and `ChildProfile.avatar_key`) are out of scope for P0.
 2. `sit climb swim pickup` have no clips in the standard; adding clip names is a standard change.
 3. Finn acceptance only after real assets are inspected. Nothing here claims it.
+
+## 13. Decisions after LAI-11's questions (2026-12-20)
+
+1. **Where a look lives:** a new child-owned model `characters.ChildAvatarSelection` (owner LAI-09). Not a field on `PlayerAvatar` or `ChildProfile`. A child session may write only its own row, only from the child's unlocked and published options.
+2. **Model names (ADR-097):** app `lai/apps/characters`; models `Rig`, `RigVersion`, `AppearanceDefinition`, `AppearancePart`, `Outfit`, `ChildAvatarSelection`. Accessories and skins are `AppearancePart` rows (slot `accessory`, `skin`). Each part serves its rig id, a stored compatibility result (`{ok, issues:[{code,severity,subject}]}` from the registry validator) and its attachment socket. LAI-11 reads the stored result and never recomputes it.
+3. **Vocabulary:** extended, not replaced. States are the union in section 2 (the 8 player states remain valid). Sockets stay the 5 canonical ids. Colour roles extend `body accent` with `skin hair eyes cloth`. The existing Python and TypeScript mirror tests are extended.
+4. **LAI-Humanoid-v1 does not supersede** `d21-test-rig` or the 17 semantic joints. The 17 joints are its required set. `d21-test-rig` and `mixamo` stay as joint-map profiles; a `finn` profile is added after inspection.
+5. **CAPE registration** in `cape/contracts.py`: LAI-09 (kinds `characters/rig|appearance|part|outfit`). LAI-11 routes approval and publish through CAPE.
+6. **Dependency provider:** LAI-09 extends `avatars/dependencies.py` for the new references.
