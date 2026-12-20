@@ -1,10 +1,22 @@
 // @vitest-environment jsdom
-import { BoxGeometry, Color, Mesh, MeshStandardMaterial, Object3D, Texture } from 'three';
+import {
+  BoxGeometry,
+  Color,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  Texture,
+  type SkinnedMesh,
+} from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { cloneAssetScene } from '../../island-map/three/assets/cloneAsset';
 import { parseRiggedTestCharacter } from '../../../test/riggedTestCharacter';
-import { createCharacterInstance, type CharacterInstance } from './characterInstance';
+import {
+  createCharacterInstance,
+  MAX_PARTS_PER_CHARACTER,
+  type CharacterInstance,
+} from './characterInstance';
 import { ownedSkeletons } from './npcModelCache';
 
 const MAP = { idle: 'Idle', walk: 'Walk', wave: 'Wave' } as const;
@@ -201,5 +213,106 @@ describe('disposal', () => {
     c.dispose();
     expect(c.setColor('Body', 1)).toBe(false);
     expect(c.wear('head', { id: 'x', object: new Object3D() })).toBe(false);
+  });
+});
+
+describe('skinned parts', () => {
+  /** The fixture's own Arms mesh as a modular part: same bone names, its own skeleton. */
+  function armsPart(id = 'top.arms') {
+    const scene = cloneAssetScene(gltf.scene);
+    const arms = scene.getObjectByName('Arms')!;
+    arms.parent?.remove(arms);
+    const dispose = vi.fn();
+    return { part: { id, object: arms, dispose }, dispose };
+  }
+
+  it('binds a part to this characters own bones, not the sources', () => {
+    const { c } = spawn();
+    const { part } = armsPart();
+    expect(c.setPart('top', part)).toEqual({ ok: true });
+    const mesh = part.object as SkinnedMesh;
+    const bone = c.root.getObjectByName('Hand_R');
+    expect(mesh.skeleton.bones.every((b) => c.root.getObjectByName(b.name) === b)).toBe(true);
+    expect(mesh.skeleton.bones).toContain(bone);
+    expect(c.parts()).toEqual({ top: 'top.arms' });
+  });
+
+  it('two characters wearing the same part kind deform independently', () => {
+    const a = spawn().c;
+    const b = spawn().c;
+    a.setPart('top', armsPart().part);
+    b.setPart('top', armsPart().part);
+    const skeletonOf = (c: CharacterInstance) =>
+      (c.root.getObjectByName('Arms') as SkinnedMesh).skeleton;
+    expect(skeletonOf(a)).not.toBe(skeletonOf(b));
+    expect(skeletonOf(a).bones[0]).not.toBe(skeletonOf(b).bones[0]);
+  });
+
+  it('refuses a part whose bone is not on the rig and changes nothing', () => {
+    const { c } = spawn();
+    const { part } = armsPart();
+    (part.object as SkinnedMesh).skeleton.bones[0]!.name = 'NotARigBone';
+    expect(c.setPart('top', part)).toEqual({ ok: false, reason: 'joint_missing' });
+    expect(c.parts()).toEqual({});
+    expect(part.object.parent).toBeNull();
+  });
+
+  it('refuses a part with no skinned mesh', () => {
+    const { c } = spawn();
+    const plain = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial());
+    expect(c.setPart('hair', { id: 'x', object: plain })).toEqual({ ok: false, reason: 'no_skin' });
+  });
+
+  it('replacing a slot disposes the old part once; clearing returns its id', () => {
+    const { c } = spawn();
+    const first = armsPart('top.a');
+    const second = armsPart('top.b');
+    c.setPart('top', first.part);
+    c.setPart('top', second.part);
+    expect(first.dispose).toHaveBeenCalledTimes(1);
+    expect(first.part.object.parent).toBeNull();
+    expect(c.clearPart('top')).toBe('top.b');
+    expect(second.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops at the part budget but still lets a slot be replaced', () => {
+    const scene = cloneAssetScene(gltf.scene);
+    const c = createCharacterInstance({
+      model: { scene, animations: gltf.animations },
+      animationMap: MAP,
+      reducedMotion: () => false,
+      sockets: SOCKETS,
+      maxParts: 2,
+    });
+    expect(c.setPart('top', armsPart('a').part).ok).toBe(true);
+    const hat = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial());
+    expect(c.wear('head', { id: 'h', object: hat })).toBe(true);
+    // Full: a new slot and a new socket are refused; nothing is attached or recorded.
+    const refused = armsPart('b');
+    expect(c.setPart('pants', refused.part)).toEqual({ ok: false, reason: 'budget' });
+    expect(refused.part.object.parent).toBeNull();
+    const cap = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial());
+    expect(c.wear('hand_right', { id: 'x', object: cap })).toBe(false);
+    expect(c.worn()).toEqual({ head: 'h' });
+    // Replacing what is already there is still allowed.
+    expect(c.setPart('top', armsPart('c').part).ok).toBe(true);
+    expect(c.wear('head', { id: 'h2', object: new Object3D() })).toBe(true);
+  });
+
+  it('the default budget is the contract value', () => {
+    expect(MAX_PARTS_PER_CHARACTER).toBe(12);
+  });
+
+  it('dispose drops parts and their skeletons exactly once', () => {
+    const { c } = spawn();
+    const { part, dispose } = armsPart();
+    c.setPart('top', part);
+    const skeleton = (part.object as SkinnedMesh).skeleton;
+    const spy = vi.spyOn(skeleton, 'dispose');
+    c.dispose();
+    c.dispose();
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(c.setPart('hair', armsPart('late').part)).toEqual({ ok: false, reason: 'disposed' });
   });
 });
