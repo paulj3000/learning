@@ -19,14 +19,32 @@ vi.mock('../../lib/cognito', () => ({
   isCognitoConfigured: true,
 }));
 
+const APPROVED_TEXT = {
+  title: 'Enable Independent Child Sign-In',
+  paragraphs: [
+    'By enabling independent sign-in, I confirm that I am the parent or legal guardian of this child and authorize them to access Learning Adventure Island using their own username and password.',
+    'I understand that Learning Adventure Island collects and uses information as described in its Privacy Policy to provide educational activities, maintain learning progress, manage account security, and personalize the learning experience.',
+    "I retain control over my child's account and can manage their credentials, review active sessions, remotely sign out devices, disable independent sign-in, and withdraw my consent.",
+  ],
+  checkboxLabel:
+    'I have reviewed the Privacy Policy and authorize independent sign-in for my child.',
+};
+const OPEN_CONSENT = {
+  given: false,
+  available: true,
+  version: '2026-12-20',
+  renewalRequired: false,
+  privacyPolicyUrl: 'https://example.org/privacy',
+  text: APPROVED_TEXT,
+};
 const NONE: SignInOverview = {
-  consent: { given: false, available: true },
+  consent: OPEN_CONSENT,
   signIn: null,
   recentChanges: [],
 };
-const CONSENTED: SignInOverview = { ...NONE, consent: { given: true, available: true } };
+const CONSENTED: SignInOverview = { ...NONE, consent: { ...OPEN_CONSENT, given: true } };
 const ACTIVE: SignInOverview = {
-  consent: { given: true, available: true },
+  consent: { ...OPEN_CONSENT, given: true },
   signIn: {
     status: 'ACTIVE',
     username: 'bramble.fox',
@@ -113,9 +131,50 @@ describe('ChildSignInPanel', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('explains that sign-in is unavailable when no consent text is approved', async () => {
-    renderPanel(makeApi({ ...NONE, consent: { given: false, available: false } }));
+    renderPanel(makeApi({ ...NONE, consent: { ...OPEN_CONSENT, available: false, text: null } }));
     expect(await screen.findByText(/not available yet/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Give consent' })).not.toBeInTheDocument();
+  });
+
+  it('shows the approved consent wording verbatim with an unchecked box and a policy link', async () => {
+    renderPanel(makeApi(NONE));
+    expect(
+      await screen.findByRole('heading', { name: 'Enable Independent Child Sign-In' }),
+    ).toBeInTheDocument();
+    const form = screen.getByRole('form', { name: 'Enable Independent Child Sign-In' });
+    for (const paragraph of APPROVED_TEXT.paragraphs) {
+      const match = Array.from(form.querySelectorAll('p')).find((p) => p.textContent === paragraph);
+      expect(match).toBeDefined();
+    }
+    const box = screen.getByRole('checkbox', { name: APPROVED_TEXT.checkboxLabel });
+    expect(box).not.toBeChecked();
+    const link = screen.getByRole('link', { name: 'Privacy Policy' });
+    expect(link).toHaveAttribute('href', 'https://example.org/privacy');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+  });
+
+  it('cannot give consent until the box is ticked, and unticking stops it again', async () => {
+    const api = makeApi(NONE);
+    const user = userEvent.setup();
+    renderPanel(api);
+    const button = await screen.findByRole('button', { name: 'Give consent' });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(api.giveConsent).not.toHaveBeenCalled();
+    const box = screen.getByRole('checkbox');
+    await user.click(box);
+    expect(button).toBeEnabled();
+    await user.click(box);
+    expect(button).toBeDisabled();
+    expect(api.giveConsent).not.toHaveBeenCalled();
+  });
+
+  it('asks again, with a calm note, when the wording has changed', async () => {
+    renderPanel(
+      makeApi({ ...NONE, consent: { ...OPEN_CONSENT, renewalRequired: true, version: 'v-next' } }),
+    );
+    expect(await screen.findByText(/wording has changed/i)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
   });
 
   it('gives consent, then creates the sign-in with a confirmed password and clears the fields', async () => {
@@ -123,8 +182,9 @@ describe('ChildSignInPanel', () => {
     vi.mocked(api.overview).mockResolvedValueOnce(NONE);
     const user = userEvent.setup();
     renderPanel(api);
-    await user.click(await screen.findByRole('button', { name: 'Give consent' }));
-    expect(api.giveConsent).toHaveBeenCalledWith('c1');
+    await user.click(await screen.findByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Give consent' }));
+    expect(api.giveConsent).toHaveBeenCalledWith('c1', '2026-12-20');
 
     await user.type(await screen.findByLabelText('Username'), 'Bramble.Fox');
     await user.type(screen.getByLabelText('Password'), 'sunny day 77');

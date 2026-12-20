@@ -46,6 +46,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from . import rate_limits, services
 from .authentication import LEEWAY_SECONDS
+from .child_consent_text import consent_text
 from .child_identity import (
     ChildIdentityError,
     InvalidCredentials,
@@ -123,6 +124,18 @@ class AlreadyEnabled(ChildAuthError):
 
 class ConsentRequired(ChildAuthError):
     code = "consent_required"
+
+
+class ConsentAcknowledgementRequired(ChildAuthError):
+    """The parent did not tick the box that says they reviewed the Privacy Policy."""
+
+    code = "consent_acknowledgement_required"
+
+
+class ConsentVersionChanged(ChildAuthError):
+    """The consent text changed since the parent was shown it; they must read the new one."""
+
+    code = "consent_version_changed"
 
 
 class ConsentUnavailable(ChildAuthError):
@@ -307,12 +320,24 @@ def has_sign_in_consent(child: ChildProfile) -> bool:
     ).exists()
 
 
-def grant_sign_in_consent(parent: ParentAccount, child_id, *, now=None) -> ParentConsent:
-    """The parent consents to this child signing in on their own (recent sign-in required)."""
+def grant_sign_in_consent(
+    parent: ParentAccount, child_id, *, acknowledged: bool, version: str, now=None
+) -> ParentConsent:
+    """The parent consents to this child signing in on their own (recent sign-in required).
+
+    `acknowledged` is the parent's ticked checkbox and must be literally true, and `version` the
+    text version they were shown: a text that changed since (a deploy while the page was open)
+    is refused so nobody consents to words they did not read.
+    """
     at = _now(now)
-    version = approved_consent_version()
-    if not version:
+    current = approved_consent_version()
+    if not current:
         raise ConsentUnavailable
+    if acknowledged is not True:
+        raise ConsentAcknowledgementRequired
+    if version != current:
+        raise ConsentVersionChanged
+    version = current
     with transaction.atomic():
         child = _owned_child(parent, child_id, lock=True)
         live = ParentConsent.objects.filter(
@@ -747,7 +772,19 @@ def list_sessions(parent: ParentAccount, child_id, *, now=None) -> list[dict]:
     child = _owned_child(parent, child_id)
     idle = timedelta(seconds=settings.LAI_CHILD_SESSION_IDLE_SECONDS)
     rows = []
-    for session in ChildPlaySession.objects.filter(child=child).order_by("-created_at")[:20]:
+    # Every sign-in that is still usable is listed in full, whatever the history limit: a parent
+    # must be able to see and end all of them. Only ended and expired rows are capped at 20.
+    live = ChildPlaySession.objects.filter(
+        child=child,
+        revoked_at__isnull=True,
+        expires_at__gt=at,
+        last_seen_at__gt=at - idle,
+    )
+    history = ChildPlaySession.objects.filter(child=child).exclude(pk__in=live.values("pk"))
+    chosen = sorted(
+        [*live, *history.order_by("-created_at")[:20]], key=lambda s: s.created_at, reverse=True
+    )
+    for session in chosen:
         if session.revoked_at is not None:
             status = "REVOKED"
         elif session.expires_at <= at or session.last_seen_at + idle <= at:
@@ -789,10 +826,21 @@ def account_overview(parent: ParentAccount, child_id, *, now=None) -> dict:
     child = _owned_child(parent, child_id)
     credential = _live_credential(child)
     consent = has_sign_in_consent(child)
+    version = approved_consent_version()
     overview = {
         "consent": {
             "given": consent,
-            "available": bool(approved_consent_version()),
+            "available": bool(version),
+            "version": version,
+            # A live consent exists, but for an older text: the parent is asked again.
+            "renewal_required": not consent
+            and ParentConsent.objects.filter(
+                child=child,
+                purpose=ConsentPurpose.CHILD_INDEPENDENT_SIGN_IN,
+                withdrawn_at__isnull=True,
+            ).exists(),
+            "text": consent_text(version) if version else None,
+            "privacy_policy_url": settings.LAI_PRIVACY_POLICY_URL,
         },
         "sign_in": None,
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../api/errors';
-import { describeManagementError, parseSessions } from './signInManagementApi';
+import { describeManagementError, parseOverview, parseSessions } from './signInManagementApi';
 
 describe('describeManagementError', () => {
   it('explains the daily pause on taken usernames', () => {
@@ -41,5 +41,46 @@ describe('parseSessions', () => {
   it('answers an empty list for a malformed body', () => {
     expect(parseSessions(null)).toEqual([]);
     expect(parseSessions({ sessions: 'x' })).toEqual([]);
+  });
+});
+
+describe('parseOverview consent', () => {
+  it('is unavailable unless the server sends the approved text', () => {
+    expect(parseOverview({ consent: { available: true, version: 'v1' } }).consent).toMatchObject({
+      available: false,
+      text: null,
+      given: false,
+    });
+  });
+
+  it('keeps the text, version and policy address from the server', () => {
+    const { consent } = parseOverview({
+      consent: {
+        given: false,
+        available: true,
+        version: 'v1',
+        renewalRequired: true,
+        privacyPolicyUrl: 'https://example.org/p',
+        text: { title: 'T', paragraphs: ['a', 3, 'b'], checkboxLabel: 'C' },
+      },
+    });
+    expect(consent).toEqual({
+      given: false,
+      available: true,
+      version: 'v1',
+      renewalRequired: true,
+      privacyPolicyUrl: 'https://example.org/p',
+      text: { title: 'T', paragraphs: ['a', 'b'], checkboxLabel: 'C' },
+    });
+  });
+
+  it('explains the two new consent errors', () => {
+    const tick = new ApiError('unavailable', {
+      status: 400,
+      code: 'consent_acknowledgement_required',
+    });
+    const changed = new ApiError('unavailable', { status: 409, code: 'consent_version_changed' });
+    expect(describeManagementError(tick)).toMatch(/tick the box/i);
+    expect(describeManagementError(changed)).toMatch(/wording has changed/i);
   });
 });

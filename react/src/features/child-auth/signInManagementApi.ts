@@ -25,8 +25,26 @@ export interface RecentChange {
   occurredAt: string;
 }
 
+/** The owner-approved consent wording, served by Django so it matches the recorded version. */
+export interface ConsentText {
+  title: string;
+  paragraphs: string[];
+  checkboxLabel: string;
+}
+
+export interface ConsentState {
+  given: boolean;
+  available: boolean;
+  /** The text version a consent is recorded against. Sent back with the ticked box. */
+  version: string;
+  /** A consent exists for an older text, so the parent is asked again. */
+  renewalRequired: boolean;
+  privacyPolicyUrl: string;
+  text: ConsentText | null;
+}
+
 export interface SignInOverview {
-  consent: { given: boolean; available: boolean };
+  consent: ConsentState;
   signIn: SignInInfo | null;
   recentChanges: RecentChange[];
   /** Present on some management answers: whether the sign-in service was updated too. */
@@ -60,8 +78,32 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
+}
+
 function count(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function parseConsent(consent: Record<string, unknown>): ConsentState {
+  const raw = isRecord(consent.text) ? consent.text : null;
+  const paragraphs =
+    raw && Array.isArray(raw.paragraphs)
+      ? raw.paragraphs.filter((p): p is string => typeof p === 'string')
+      : [];
+  const approved =
+    raw && isText(raw.title) && isText(raw.checkboxLabel) && paragraphs.length > 0
+      ? { title: text(raw.title), paragraphs, checkboxLabel: text(raw.checkboxLabel) }
+      : null;
+  return {
+    given: consent.given === true,
+    available: consent.available === true && approved !== null,
+    version: text(consent.version),
+    renewalRequired: consent.renewalRequired === true,
+    privacyPolicyUrl: text(consent.privacyPolicyUrl),
+    text: approved,
+  };
 }
 
 export function parseOverview(data: unknown): SignInOverview {
@@ -83,7 +125,7 @@ export function parseOverview(data: unknown): SignInOverview {
       : null;
   const changes = Array.isArray(body.recentChanges) ? body.recentChanges : [];
   return {
-    consent: { given: consent.given === true, available: consent.available === true },
+    consent: parseConsent(consent),
     signIn,
     recentChanges: changes
       .filter(isRecord)
@@ -119,7 +161,8 @@ export function parseSessions(data: unknown): ChildSessionRow[] {
 
 export interface SignInManagement {
   overview(childId: string): Promise<SignInOverview>;
-  giveConsent(childId: string): Promise<SignInOverview>;
+  /** The ticked box and the text version the parent was shown. */
+  giveConsent(childId: string, version: string): Promise<SignInOverview>;
   withdrawConsent(childId: string): Promise<SignInOverview>;
   enable(childId: string, username: string, password: string): Promise<SignInOverview>;
   changeUsername(childId: string, username: string): Promise<SignInOverview>;
@@ -144,7 +187,8 @@ export function createSignInManagement(client: ApiClient = djangoClient()): Sign
   ) => parseOverview((await client.request(method, childPath(childId, rest), { body })).data);
   return {
     overview: (id) => send('GET', id, 'sign-in/'),
-    giveConsent: (id) => send('POST', id, 'consents/child-sign-in/'),
+    giveConsent: (id, version) =>
+      send('POST', id, 'consents/child-sign-in/', { acknowledged: true, version }),
     withdrawConsent: (id) => send('DELETE', id, 'consents/child-sign-in/'),
     enable: (id, username, password) => send('POST', id, 'sign-in/', { username, password }),
     changeUsername: (id, username) => send('PATCH', id, 'sign-in/', { username }),
@@ -191,6 +235,10 @@ export function describeManagementError(error: unknown): string {
       return 'Too many usernames were already taken today. Please try again tomorrow.';
     case 'consent_required':
       return 'Please give consent for independent sign-in first.';
+    case 'consent_acknowledgement_required':
+      return 'Please tick the box to confirm you have reviewed the Privacy Policy.';
+    case 'consent_version_changed':
+      return 'The consent wording has changed. Please read it again and confirm.';
     case 'consent_unavailable':
       return 'Independent sign-in is not available yet. Consent text has not been approved.';
     case 'child_sign_in_exists':

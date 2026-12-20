@@ -80,6 +80,8 @@ _DOMAIN_ERRORS = {
     child_auth.PasswordTooCommon: _coded(400, "password_too_common"),
     child_auth.AlreadyEnabled: _coded(409, "child_sign_in_exists"),
     child_auth.ConsentRequired: _coded(409, "consent_required"),
+    child_auth.ConsentAcknowledgementRequired: _coded(400, "consent_acknowledgement_required"),
+    child_auth.ConsentVersionChanged: _coded(409, "consent_version_changed"),
     child_auth.ConsentUnavailable: _coded(409, "consent_unavailable"),
     child_auth.IdentityServiceUnavailable: _coded(503, "child_identity_unavailable"),
 }
@@ -295,6 +297,24 @@ def _closed(serializer_class, data):
     return body.validated_data
 
 
+def _consent_body(consent):
+    text = consent["text"]
+    return {
+        "given": consent["given"],
+        "available": consent["available"],
+        "version": consent["version"],
+        "renewalRequired": consent["renewal_required"],
+        "privacyPolicyUrl": consent["privacy_policy_url"],
+        "text": None
+        if text is None
+        else {
+            "title": text["title"],
+            "paragraphs": text["paragraphs"],
+            "checkboxLabel": text["checkbox_label"],
+        },
+    }
+
+
 def _overview(request, child_id):
     try:
         overview = child_auth.account_overview(request.user, child_id)
@@ -302,7 +322,7 @@ def _overview(request, child_id):
         _raise_domain(error)
     sign_in = overview["sign_in"]
     return {
-        "consent": overview["consent"],
+        "consent": _consent_body(overview["consent"]),
         "signIn": None
         if sign_in is None
         else {
@@ -519,7 +539,13 @@ class ChildSignInConsentView(_ParentManagementView):
 
     def post(self, request, child_id):
         try:
-            child_auth.grant_sign_in_consent(request.user, self.child.pk)
+            data = request.data if isinstance(request.data, dict) else {}
+            child_auth.grant_sign_in_consent(
+                request.user,
+                self.child.pk,
+                acknowledged=data.get("acknowledged"),
+                version=data.get("version") if isinstance(data.get("version"), str) else "",
+            )
         except child_auth.ChildAuthError as error:
             _raise_domain(error)
         return self.respond(request, child_id, status=201)

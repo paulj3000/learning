@@ -29,6 +29,10 @@ LAI_CHILD_SIGN_IN_CONSENT_VERSION = (
     os.environ.get("LAI_CHILD_SIGN_IN_CONSENT_VERSION", "").strip() or "local-development"
 )
 
+# The app has no Privacy Policy page yet. This placeholder only lets local QA see the link in the
+# consent; production requires a real https address (settings/production.py).
+LAI_PRIVACY_POLICY_URL = os.environ.get("LAI_PRIVACY_POLICY_URL", "").strip() or "/privacy-policy"
+
 # DATABASE_URL wins; otherwise the docker-compose PostgreSQL on loopback (`make up`).
 DATABASES = {
     "default": (
