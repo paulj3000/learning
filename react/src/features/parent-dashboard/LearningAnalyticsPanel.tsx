@@ -33,10 +33,7 @@ export interface LearningAnalyticsPanelProps {
 
 type LoadState<T> = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: T };
 
-function useLaeData<T>(
-  load: () => Promise<T | undefined>,
-  deps: unknown[],
-): LoadState<T> {
+function useLaeData<T>(load: () => Promise<T | undefined>, deps: unknown[]): LoadState<T> {
   const [state, setState] = useState<LoadState<T>>({ kind: 'loading' });
   useEffect(() => {
     let cancelled = false;
@@ -156,11 +153,7 @@ function RecommendationsList({ recs }: { recs: Recommendations }) {
 function LearningHistoryList({ history }: { history: LearningHistory }) {
   const active = history.entries.filter((e) => e.evidenceCount > 0);
   if (active.length === 0) {
-    return (
-      <p className="lae-empty">
-        No educational activities recorded in this period.
-      </p>
-    );
+    return <p className="lae-empty">No educational activities recorded in this period.</p>;
   }
   return (
     <ul className="lae-history-list" aria-label="Recent learning activity">
@@ -172,9 +165,7 @@ function LearningHistoryList({ history }: { history: LearningHistory }) {
             {e.correctCount > 0 && `, ${e.correctCount} correct`}
           </span>
           {e.subjectsPracticed.length > 0 && (
-            <span className="lae-history-subjects">
-              Subjects: {e.subjectsPracticed.join(', ')}
-            </span>
+            <span className="lae-history-subjects">Subjects: {e.subjectsPracticed.join(', ')}</span>
           )}
         </li>
       ))}
@@ -199,22 +190,13 @@ export function LearningAnalyticsPanel({
   const [tab, setTab] = useState<'subjects' | 'skills' | 'history' | 'recommendations'>('subjects');
   const client = api ?? djangoClient();
 
-  const subjects = useLaeData(
-    () => fetchSubjectSummary(client, childId),
-    [client, childId],
-  );
-  const trends = useLaeData(
-    () => fetchSkillTrends(client, childId, days),
-    [client, childId, days],
-  );
+  const subjects = useLaeData(() => fetchSubjectSummary(client, childId), [client, childId]);
+  const trends = useLaeData(() => fetchSkillTrends(client, childId, days), [client, childId, days]);
   const history = useLaeData(
     () => fetchLearningHistory(client, childId, days),
     [client, childId, days],
   );
-  const recs = useLaeData(
-    () => fetchRecommendations(client, childId),
-    [client, childId],
-  );
+  const recs = useLaeData(() => fetchRecommendations(client, childId), [client, childId]);
 
   return (
     <section aria-labelledby={headingId} className="lae-analytics-panel">

@@ -96,3 +96,15 @@ def test_ds9_engines_have_stable_contract_version():
             f"DS9 engine {eid} still has a stub contract_version: {reg.contract_version!r}"
         )
         assert reg.contract_version, f"DS9 engine {eid} has empty contract_version"
+
+
+def test_cae_registers_its_four_kinds_with_a_contract_version():
+    reg = get_engine("cae")
+    assert reg is not None and reg.contract_version == "cae.v0"
+    kinds = {k.kind_id: k.is_child_facing for k in reg.kinds}
+    assert kinds == {
+        "rig-version": False,
+        "appearance-definition": True,
+        "appearance-part": True,
+        "outfit": True,
+    }
