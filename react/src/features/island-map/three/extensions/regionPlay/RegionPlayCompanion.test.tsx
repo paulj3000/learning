@@ -2109,6 +2109,14 @@ describe('a touched Area puzzle object is one move (#198)', () => {
         {...props({ config: mapConfig, claimedInteraction: touched, onCloseInteraction })}
       />,
     );
+    // The first touch opens the quiz with nothing chosen (CC21, #568); touching the sign again
+    // while the panel is open is the child's deliberate pick.
+    await screen.findByRole('button', { name: AREA_COPY.checkAnswer });
+    view.rerender(
+      <RegionPlayCompanion
+        {...props({ config: mapConfig, claimedInteraction: touch(grove), onCloseInteraction })}
+      />,
+    );
     await userEvent.click(await screen.findByRole('button', { name: AREA_COPY.checkAnswer }));
     await waitFor(() => expect(api.solvePuzzle).toHaveBeenCalledTimes(1));
     // The server's refresh (the chest opened) re-renders the companion while the touch is held.
@@ -2137,7 +2145,12 @@ describe('a touched Area puzzle object is one move (#198)', () => {
     });
     apis.set(CHILD_A, api);
     const beach = row.entityIds.find((id) => id.endsWith('beach'))!;
-    render(
+    const view = render(
+      <RegionPlayCompanion {...props({ config: mapConfig, claimedInteraction: touch(beach) })} />,
+    );
+    // Opens neutral (CC21, #568); the second touch of the sign is the deliberate pick.
+    await screen.findByRole('button', { name: AREA_COPY.checkAnswer });
+    view.rerender(
       <RegionPlayCompanion {...props({ config: mapConfig, claimedInteraction: touch(beach) })} />,
     );
     await userEvent.click(await screen.findByRole('button', { name: AREA_COPY.checkAnswer }));
