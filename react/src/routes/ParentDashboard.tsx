@@ -4,6 +4,7 @@ import styles from './ParentDashboard.module.css';
 import { UserMenu } from '../components/UserMenu';
 import { ChildSwitcher } from '../features/child-profile/ChildSwitcher';
 import { ChildProfileSummary } from '../features/child-profile/ChildProfileSummary';
+import { AvatarCustomizer } from '../features/characters/AvatarCustomizer';
 import {
   getOrCreateParentProfile,
   listChildProfiles,
@@ -129,7 +130,14 @@ export function ParentDashboard() {
           </h1>
 
           {selectedChild ? (
-            <ChildProfileSummary childProfile={selectedChild} onToggleActive={handleToggleActive} />
+            <>
+              <ChildProfileSummary
+                childProfile={selectedChild}
+                onToggleActive={handleToggleActive}
+              />
+              {/* CAE: shows nothing unless the server offers a look to choose (flag off: 404). */}
+              <AvatarCustomizer key={selectedChild.id} childId={selectedChild.id} />
+            </>
           ) : (
             <p className={styles.hint}>
               Add a child profile to start exploring the island together.
