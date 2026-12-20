@@ -272,3 +272,20 @@ def test_a_player_avatar_says_when_its_appearance_is_not_yet_published(rig):
         key="fox-whole", display_name="Fox", kind="WHOLE"
     )
     assert "only once PUBLISHED" in avatar_admin.appearance_state(avatar)
+
+
+def test_a_save_that_loses_the_race_with_an_approval_changes_nothing_and_says_so(rig):
+    part = _ready_colour_part(rig)
+    model_admin = admin.site._registry[AppearancePart]
+    stale = AppearancePart.objects.get(pk=part.pk)  # the form was opened on a draft
+    publisher = _account("race-publisher", publish=True)
+    request = _request()
+    request.user = publisher
+    model_admin.submit_for_review(request, AppearancePart.objects.filter(pk=part.pk))
+    model_admin.approve(request, AppearancePart.objects.filter(pk=part.pk))
+    stale.display_name = "Edited too late"
+    model_admin.save_model(request, stale, form=None, change=True)
+    model_admin.save_related(request, type("F", (), {"instance": stale})(), [], True)
+    part.refresh_from_db()
+    assert part.display_name == "Red"
+    assert any("approved while you were editing" in m for m in _sent(request))

@@ -9,9 +9,10 @@ backend (LAI-09); this module only reads and edits drafts.
 - Rig versions are checked, not trusted: the page shows the stored validation report and whether
   the spec still matches its recorded hash. An approved or archived version is read-only, and a
   fix is a new version (`approve()` is the only door).
-- `status` is never edited by hand here. Approval and publishing are CAPE's workflow
-  (`apps.cape`), so a part or appearance moves from DRAFT through CAPE and nothing in this admin
-  can make one reach a child.
+- `status` is never edited by hand here. Every move goes through `characters.publishing` (the only
+  writer of status, mirrored into CAPE's registry): the actions below call it and nothing else, and
+  it refuses unless the item is ready and the user holds `characters.publish_cae_content`. Staff
+  can therefore publish from this admin, but only through that service, never by typing a status.
 - `problems()` is shown for every appearance, part and outfit, so staff see what blocks publishing
   before they ask.
 - `ChildAvatarSelection` is child data and is deliberately NOT registered (test_django_admin
@@ -30,6 +31,7 @@ from apps.assets import preview as asset_preview
 
 from . import publishing, rigs
 from .models import (
+    FROZEN_CONTENT,
     AppearanceDefinition,
     AppearancePart,
     CaeStatusEvent,
@@ -197,6 +199,35 @@ class _CapeStatusAdmin(_NoDeleteAdmin):
         "rollback",
         "archive",
     )
+
+    @staticmethod
+    def _frozen_now(obj) -> bool:
+        """Whether the row is approved or published in the database right now. A publisher may
+        have approved a draft while this form was open, so the page's own idea is not enough."""
+        return (
+            bool(obj.pk) and type(obj).objects.filter(pk=obj.pk, status__in=FROZEN_CONTENT).exists()
+        )
+
+    def save_model(self, request, obj, form, change):
+        if change and self._frozen_now(obj):
+            self.message_user(
+                request,
+                f"{obj}: it was approved while you were editing, so nothing was saved. "
+                "Roll it back and reopen it to change it.",
+                messages.ERROR,
+            )
+            return
+        try:
+            super().save_model(request, obj, form, change)
+        except ContentFrozen:
+            self.message_user(
+                request, f"{obj}: approved content is frozen, nothing was saved.", messages.ERROR
+            )
+
+    def save_related(self, request, form, formsets, change):
+        if change and self._frozen_now(form.instance):
+            return  # save_model already said why; never touch a frozen row's members
+        super().save_related(request, form, formsets, change)
 
     def get_readonly_fields(self, request, obj=None):
         """Approved, published and archived rows are what reviewers saw: no field is editable
