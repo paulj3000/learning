@@ -340,3 +340,39 @@ describe('NPC runtime through the Character and Avatar Engine', () => {
     runtime.dispose();
   });
 });
+
+describe('reduced motion through the engine', () => {
+  // A model with no clip to play gets a small procedural motion; reduced motion turns it off. The
+  // rig here is incompatible on purpose, so no library clip can fill in.
+  async function travelled(reduced: boolean): Promise<number> {
+    const loadModel: NpcModelLoader = async () => {
+      const scene = new Group();
+      scene.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()));
+      return { scene, animations: [] };
+    };
+    const runtime = createNpcRuntime({
+      parent: new Group(),
+      loadModel,
+      reducedMotion: () => reduced,
+      loadTimeoutMs: 0,
+      character: { library: library() },
+    });
+    runtime.mount([spawn('a', variant())]);
+    await flush();
+    const model = runtime.rootOf('a')!.children[0]!;
+    let low = Infinity;
+    let high = -Infinity;
+    for (let i = 0; i < 90; i += 1) {
+      runtime.update(1 / 60, null);
+      low = Math.min(low, model.position.y);
+      high = Math.max(high, model.position.y);
+    }
+    runtime.dispose();
+    return high - low;
+  }
+
+  it('moves a clip-less model normally and keeps it still when reduced', async () => {
+    expect(await travelled(false)).toBeGreaterThan(0.001);
+    expect(await travelled(true)).toBe(0);
+  });
+});

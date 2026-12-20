@@ -93,7 +93,7 @@ import {
   type CameraMode,
   type PlayerCameraConfiguration,
 } from '@lai/game-engine/camera';
-import { CAE_CHARACTER_OPTIONS } from '../../../npc-manager/api/caeConfig';
+import type { NpcCharacterOptions } from '../../../npc-manager/engine/npcCharacter';
 import { AvatarFacing, createPlayerAvatar, type PlayerAvatar } from '../playerAvatar';
 import {
   collisionDebugEnabled,
@@ -470,6 +470,11 @@ export interface LocationEngineOptions {
    * possibly still on its way. The placeholder shows until it has loaded; the scene never waits.
    */
   publishedAvatar?: PlayerAvatarModel | null | Promise<PlayerAvatarModel | null>;
+  /**
+   * CAE-02: the Character and Avatar Engine options (`CAE_CHARACTER_OPTIONS`), passed by the host
+   * view only when `VITE_LAI_CAE_ENABLED` is on. Absent: the avatar is built as before.
+   */
+  character?: NpcCharacterOptions;
   /**
    * LAI-JMP-01c: how avatar models are loaded (the Django asset resolver and loader, for a
    * published model). Defaults to the location's own loader.
@@ -931,7 +936,7 @@ export function createLocationEngine<R extends RendererLike>(
         loadModel: options.loadAvatarModel ?? ((ref) => deps.assets.loadModel(ref)),
         published: options.publishedAvatar,
         reducedMotion: () => options.reducedMotion === true,
-        ...(CAE_CHARACTER_OPTIONS ? { character: CAE_CHARACTER_OPTIONS } : {}),
+        ...(options.character ? { character: options.character } : {}),
       })
     : null;
   const avatarFacing = new AvatarFacing(controller.yaw);
