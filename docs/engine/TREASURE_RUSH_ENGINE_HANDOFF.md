@@ -98,10 +98,8 @@ section 7.
   the pivot is ignored.
 - **Boundary walls never obstruct the camera** (`SolidCollider.boundary`,
   `createLocationEngine.ts:477`). This is the 420f1afd fix.
-- **Boom lift over a wall behind the child:** triggers at 3 m of room, may go to -1.45 rad,
-  falls back to the boom with the most room instead of none, and is speed-capped
-  (`playerCamera.ts:297-334`). This is the 420f1afd fix; without it, backing into the cove's
-  north wall left the child walking off screen.
+- **Boom lift: REMOVED (T139, 2026-12-20).** The camera keeps the child's viewing angle and only
+  shortens its distance against a wall behind the child. See `docs/PLAYER_AVATAR_AND_CAMERA.md`.
 - Aiming is measured from the child, never from the camera. The camera never moves the player.
   Moves over 3 m snap instead of easing.
 - Reduced motion: slower easing, no sprint FOV boost, no landing dip (dip at most 0.07 m

@@ -4739,11 +4739,11 @@ position tracks, leaving a Mixamo walk's travel on its hips bone.
    walking. A blocked step comes up flush to the obstacle, so contacts never flicker.
 4. **No root motion from any rig**: position tracks on the model's top-level nodes are dropped
    and the skeleton root bones keep only their vertical motion (`withoutRootMotionFor`).
-5. **The third-person boom may lift**, eased and slower under reduced motion, over a wall behind
-   the child when pulling in would hide them; it never moves the player or enters a wall. The
-   lift may go steeper (to -1.45 rad) than the child's own look limit, and falls back to the boom
-   with the most room rather than to none (owner QA 2026-11-15, tall walls). The invisible walls
-   at the world's edge never obstruct the camera: there the child just stops, the view unchanged.
+5. **The third-person boom does not lift (superseded 2026-12-20, T139).** Originally the boom
+   could lift over a wall behind the child; the owner directed that the camera keep the child's
+   viewing angle and only shorten its distance when obstructed (backing into a solid made the
+   view rise and look down). The invisible walls at the world's edge never obstruct the camera:
+   there the child just stops, the view unchanged.
 
 **Why 0.35 m.** The placeholder explorer's body is 0.27 m in radius; a typical published
 character is about 0.23 to 0.28 m at the shoulders. 0.35 m keeps the visible body out of a wall

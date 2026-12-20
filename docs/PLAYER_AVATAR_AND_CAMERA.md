@@ -124,16 +124,17 @@ any rig:** `withoutRootMotionFor` drops position tracks on the model's top-level
 only the vertical motion of the skeleton's root bones (a Mixamo walk's hips travel forward 1 to
 1.5 m per cycle otherwise, which once walked the avatar away from a stopped camera).
 
-**Camera boom lift.** When a wall behind the child leaves the third-person boom less than 3 m of
-room (75% of a shorter configured boom), the boom eases up: a steeper look down, as far as
--1.45 rad (about 83°, steeper than the child's own -1.1 look limit), using the least lift with
-that much room, or else the one with the most room. A child flush against a 3 m wall (0.37 m away
-with the footprint) is seen from above, over the wall's top. The lift turns at most 2.8 rad/s
-(1.4 with reduced motion) and hurries only while the boom is too short to show the child. It is
-never through a wall, settles back once clear, and never moves the player or changes their pitch.
-(Owner QA 2026-11-15: the lift used to search only to -1.1 and with at least 1.0 m of room, so
-against a tall wall it found nothing, dropped back to no lift, and the child walked off the
-bottom of the screen while the camera stood at the wall.)
+**No camera boom lift (T139, owner directive 2026-12-20).** The third-person camera never changes
+the child's viewing angle to get past an obstruction. A wall, prop or ceiling behind the child
+only shortens the boom (distance); the pitch the child chose is the pitch the camera uses on every
+frame, so backing into a solid never makes the view rise or tilt down. The camera is still never
+inside a collider (`colliderObstruction` and `colliderClearance`), the world-edge walls are still
+ignored, and the avatar hides when the camera is pressed to the child (under `AVATAR_HIDE_DISTANCE`)
+so the view never goes inside its head. The child stops at the collision boundary through the
+shared movement controller, with no vertical movement. Regression tests:
+`game/src/camera/playerCameraSolidContact.test.ts` (backward, forward, sideways and diagonal into
+solids, at four pitches). This replaces the 2026-11-15 boom lift (constants `BOOM_LIFT_*`,
+removed), which raised the view and looked down whenever the child backed into something.
 
 **The world's edge stops the child, not the camera.** The four invisible boundary walls
 (`boundaryWallRects`, `SolidCollider.boundary`) are skipped by the camera's obstruction probe, so
