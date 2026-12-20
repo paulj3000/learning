@@ -23,7 +23,11 @@ interface AvatarCustomizerProps {
 }
 
 /**
- * Curated avatar customisation (CAE-03). Nothing is chosen for the child and nothing is saved until
+ * Curated avatar customisation (CAE-03). Parent-driven in P0 (contracts section 14 B5): the save
+ * uses the parent token, a child session writes nothing, and the child-write path is deliberately
+ * absent until the owner decides otherwise. Mount it where a parent sits with the child (behind the
+ * parent gate), not in a child-only session. Only humanoid-compatible identities list options;
+ * for any other identity the server answers with no usable slots and this renders nothing. Nothing is chosen for the child and nothing is saved until
  * they press "Use this look": a preview shows the pending choice first. A locked option stays
  * visible with a gentle hint and cannot be picked. "Back to how it was" restores the confirmed
  * look and "Start again" resets to the default. No timers, no counters, no purchases, and no
