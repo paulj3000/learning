@@ -5,7 +5,7 @@ import pytest
 from apps.assets import dependencies as asset_deps
 from apps.assets import services as asset_services
 from apps.avatars.tests.test_avatars import ready_fox
-from apps.characters.dependencies import REFUSAL_CODE, SOURCE
+from apps.characters.dependencies import REFUSAL_CODE, SOURCE, usages
 from apps.characters.models import AppearanceDefinition, AppearancePart
 from apps.characters.tests.helpers import make
 
@@ -85,3 +85,39 @@ def test_the_asset_library_refuses_retirement_through_the_registry():
     make_part(asset, "PUBLISHED")
     with pytest.raises(asset_services.AssetActionRefused):
         asset_services.retire_asset(asset)
+
+
+# --- shared clip library (LAI-14) ---------------------------------------------------------------
+
+
+def _rig_with_library(ref):
+    from apps.characters.models import Rig, RigVersion
+    from apps.characters.tests.spec_fixtures import humanoid_spec
+
+    spec = humanoid_spec()
+    spec["clips"]["library_ref"] = ref
+    return RigVersion.objects.create(
+        rig=Rig.objects.create(key=f"r-{ref}", display_name="R"), version=1, spec=spec
+    )
+
+
+def test_an_approved_rig_blocks_retiring_its_clip_library():
+    from apps.assets.tests.helpers import make_definition
+
+    library = make_definition("shared-clips", kind="character", category="character")
+    rig = _rig_with_library("shared-clips")
+    rig.approve()
+    found = usages(library)
+    assert [(u.source, u.blocks_retirement) for u in found] == [("characters", True)]
+
+
+def test_a_draft_or_archived_rig_does_not_block_its_clip_library():
+    from apps.assets.tests.helpers import make_definition
+
+    library = make_definition("shared-clips2", kind="character", category="character")
+    rig = _rig_with_library("shared-clips2")
+    assert [u.blocks_retirement for u in usages(library)] == [False]
+    rig.approve()
+    rig.status = "ARCHIVED"
+    rig.save()
+    assert [(u.blocks_retirement, u.historical) for u in usages(library)] == [(False, True)]

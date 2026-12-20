@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from django.db.models import Q
 
-from .models import AppearanceDefinition, AppearancePart
+from .models import AppearanceDefinition, AppearancePart, RigVersion
 
 SOURCE = "characters"
 REFUSAL_CODE = "cae_content_in_use"
@@ -73,6 +73,24 @@ def usages(asset, version=None):
                 details={"appearance": appearance.key},
             )
         )
+    # An APPROVED rig version whose clips come from this library asset is what the runtime loads.
+    if version is None or asset.default_version_id == version.pk:
+        rigs = RigVersion.objects.filter(spec__clips__library_ref=asset.asset_id).select_related(
+            "rig"
+        )
+        for rig in rigs.order_by("rig__key", "version"):
+            live = rig.status == "APPROVED"
+            found.append(
+                Usage(
+                    SOURCE,
+                    REFUSAL_CODE if live else "",
+                    f"Rig {rig.rig.key} v{rig.version} ({rig.status.lower()}, shared clips)",
+                    blocks_retirement=live,
+                    historical=rig.status == ARCHIVED,
+                    admin_url=url("rigversion", rig.pk),
+                    details={"rig": rig.rig.key, "version": rig.version},
+                )
+            )
     return found
 
 

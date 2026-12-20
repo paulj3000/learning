@@ -174,14 +174,16 @@ def test_the_scanner_finds_an_import_of_the_gate(tmp_path):
 
 
 def test_only_the_publishing_service_and_the_model_guards_write_status():
-    # reference_seed.py sets the status of an existing PlayerAvatar (not a CAE row); it must still
-    # never touch the gate, which the second assertion pins.
-    allowed = {"publishing.py", "models.py", "reference_seed.py"}
+    allowed = {"publishing.py", "models.py"}
     outside = [w for w in _status_writers(APP) if w.split(":")[0] not in allowed]
-    assert outside == []
-    seed_source = (APP / "reference_seed.py").read_text()
-    assert "status_change_allowed" not in seed_source
-    assert [w for w in _status_writers(APP) if "status_change_allowed" in w] == []
+    # reference_seed.py may set the status of an existing PlayerAvatar, and nothing else.
+    seed_lines = [w for w in outside if w.startswith("reference_seed.py:")]
+    source = (APP / "reference_seed.py").read_text().splitlines()
+    assert [source[int(w.split(":")[1]) - 1].strip() for w in seed_lines] == [
+        "avatar.status = AvatarStatus.AVAILABLE"
+    ]
+    assert [w for w in outside if not w.startswith("reference_seed.py:")] == []
+    assert "status_change_allowed" not in "\n".join(source)
 
 
 # --- defect 2: approved and published content is frozen -----------------------------------------

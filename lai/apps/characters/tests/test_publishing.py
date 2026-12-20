@@ -232,3 +232,34 @@ def test_an_invalid_rig_cannot_be_approved_through_the_service(publisher):
 def test_transition_refuses_a_rig_version(publisher, rig):
     with pytest.raises(TransitionRefused):
         publishing.transition(rig, "ARCHIVED", user=publisher)
+
+
+def test_a_rig_cannot_be_approved_or_used_while_its_clip_library_is_unpublished(publisher):
+    from apps.assets.tests.helpers import make_definition
+
+    make_definition("lib-draft", kind="character", category="character")  # no published version
+    spec = humanoid_spec()
+    spec["clips"]["library_ref"] = "lib-draft"
+    version = RigVersion.objects.create(
+        rig=Rig.objects.create(key="r-lib", display_name="R"), version=1, spec=spec
+    )
+    with pytest.raises(TransitionRefused) as refused:
+        publishing.approve_rig(version, user=publisher)
+    assert {i["code"] for i in refused.value.issues} == {"clip_library_unpublished"}
+    assert RigVersion.objects.get(pk=version.pk).status == "DRAFT"
+
+
+def test_a_rig_with_a_published_clip_library_is_approved_and_publishes_parts(editor, publisher):
+    from apps.avatars.tests.test_avatars import ready_fox
+
+    library = ready_fox().model_asset  # a published model asset stands in for the clip file
+    spec = humanoid_spec()
+    spec["clips"]["library_ref"] = library.asset_id
+    version = RigVersion.objects.create(
+        rig=Rig.objects.create(key="r-lib2", display_name="R"), version=1, spec=spec
+    )
+    publishing.approve_rig(version, user=publisher)
+    part = AppearancePart.objects.create(key="p-lib", display_name="P", slot="hat", kind="COLOUR")
+    part.rig_versions.add(version)
+    walk_to_published(part, editor, publisher)
+    assert AppearancePart.objects.get(pk=part.pk).status == "PUBLISHED"

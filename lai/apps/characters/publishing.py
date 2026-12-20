@@ -98,12 +98,27 @@ def _rigs_of(obj) -> list[RigVersion]:
     return []
 
 
+def library_problems(spec: dict) -> list[dict]:
+    """`clips.library_ref` must name an existing, published Asset Library asset (LAI-14)."""
+    ref = (spec.get("clips") or {}).get("library_ref") if isinstance(spec, dict) else None
+    if not ref:
+        return []
+    from apps.assets import resolver
+
+    [entry] = resolver.resolve([(ref, ref, None)])
+    if entry.get("status") == "resolved":
+        return []
+    return [{"code": "clip_library_unpublished", "severity": "error", "subject": str(ref)}]
+
+
 def _readiness(obj, target: str) -> list[dict]:
     """Why `obj` may not move to `target` (empty: it may)."""
     issues = list(obj.problems())
     for rig in _rigs_of(obj):
         if rig.status != RigStatus.APPROVED or not rig.hash_matches():
             issues.append({"code": "rig_not_approved", "severity": "error", "subject": ""})
+        else:
+            issues += library_problems(rig.spec)
     if target == "PUBLISHED":
         if (
             isinstance(obj, AppearancePart)
@@ -210,6 +225,9 @@ def archive(obj, *, user):
 def approve_rig(version: RigVersion, *, user) -> RigVersion:
     """Approve a draft rig version (validation and hash are recomputed) and sync CAPE."""
     _permitted(user, "approve")
+    missing = library_problems(version.spec)
+    if missing:
+        raise TransitionRefused("not_ready", missing)
     try:
         version.approve()
     except ValidationError as error:
