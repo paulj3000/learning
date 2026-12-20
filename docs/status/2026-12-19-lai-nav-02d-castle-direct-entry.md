@@ -1,8 +1,7 @@
 # LAI-NAV-02d: Storykeeper Castle direct entry for every band (2026-12-19)
 
 Owner QA correction, P0, Trello zLGIVwyq. Branch `fix/LAI-NAV-02d-castle-direct-entry` from
-`main` `fef94117`. Status: **Development Complete for the navigation change; one in-castle item
-open (below)**. Not integrated, not owner accepted, not merged.
+`main` `fef94117`. Status: **Development Complete; depends on LAI-11's #565 (below)**. Not integrated, not owner accepted, not merged.
 
 ## Owner decision (2026-12-20), superseding D-NAV-02-A
 
@@ -50,8 +49,12 @@ the home featured card), so a Sprout was sent into Quill's Picture Story instead
 
 ## Open
 
-- **In-castle auto-open (LAI-11's finding, SC-R11-04):** the `castle-story-hall` APPROACH zone
-  (`storykeeperCastleRegion.ts`, x -7 to -5) opens the band's tale, Quill's Picture Story for a
-  Sprout, when the child walks about six steps in from the entrance, without a tap. That conflicts
-  with "never auto-launch". It is castle-scene code LAI-11 is editing; the split is being agreed.
+- **Dependency: LAI-11's #565 (SC-R11-04, head `613444d8`).** Without it, the
+  `castle-story-hall` APPROACH zone (`storykeeperCastleRegion.ts`, x -7 to -5) opens the band's
+  tale, Quill's Picture Story for a Sprout, about six steps in from the entrance, without a tap.
+  #565 shows only Quill's ambient line there; the tale opens on "Start the story" for every band,
+  and a left-open session waits for the child (the entry gate then offers Continue or Start
+  over). Merge #565 with or before this PR. Checked together (scratch merge of `74b1da35` and
+  `613444d8`, no conflicts): 52 Vitest files, 903 passed, including both PRs' tests; `npm run
+  typecheck` passes.
 - Sprouts playtest (ADR-008, LAI-2303 gate) for the 3D castle as a Sprout's first entry.
