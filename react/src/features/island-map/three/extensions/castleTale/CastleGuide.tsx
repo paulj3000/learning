@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { WorldInteractionContext } from '../../../worldObjects';
 import {
   CASTLE_DOORS,
@@ -70,6 +71,14 @@ export interface CastleGuideProps {
   ageBand?: AgeBandValue;
   /** Where the ambient line is chosen. Omit for the configured Django API; `null` for none. */
   directorApi?: CastleDirectorApi | null;
+  /**
+   * SC-R11-04: the guide as a stage menu. Pass it (even `null`) and the stage toolbar's menu
+   * button opens and closes the guide instead of the guide's own button: the guide is open
+   * exactly while this element exists, and its panel is drawn into it. Room announcements stay
+   * spoken (a visually hidden live region), and the ambient line moves into the panel, so
+   * nothing of the guide sits beside or over the stage. Omit it for the guide's own button.
+   */
+  panelHost?: HTMLElement | null;
 }
 
 /** "To the story hall, then To the east corridor": the doors a walking child would pass, in order. */
@@ -95,8 +104,11 @@ export function CastleGuide({
   ranks = CASTLE_RANKS,
   ageBand,
   directorApi,
+  panelHost,
 }: CastleGuideProps) {
-  const [open, setOpen] = useState(false);
+  const inMenu = panelHost !== undefined;
+  const [ownOpen, setOpen] = useState(false);
+  const open = inMenu ? panelHost !== null : ownOpen;
   const [roomId, setRoomId] = useState<CastleRoomId | undefined>(undefined);
   const [message, setMessage] = useState('');
   const panelId = useId();
@@ -124,13 +136,14 @@ export function CastleGuide({
 
   // Escape closes the guide, only while it is open, so it never steals the key from anything else.
   useEffect(() => {
-    if (!open) return;
+    // In a stage menu, the menu's own Escape and Close do this.
+    if (!open || inMenu) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, inMenu]);
 
   // Where the child is, read often and cheaply, so the guide never describes a room they have left.
   useEffect(() => {
@@ -200,6 +213,136 @@ export function CastleGuide({
   const hubPlan = plans.find((entry) => entry.room.id === HUB_ID)?.plan;
   const showBackToHub = roomId !== HUB_ID && hubPlan?.ok === true;
 
+  const ambientLine = ambient ? (
+    <p className={styles.ambient} data-testid="castle-ambient-line">
+      {ambient.lines.join(' ')}
+    </p>
+  ) : null;
+  const panel = (
+    <div className={inMenu ? styles.menuPanel : styles.panel} id={panelId}>
+      <h2 className={styles.title}>Where would you like to go?</h2>
+      <p className={styles.where}>
+        {current ? `You are in ${current.label}.` : 'You are in the castle.'}
+      </p>
+      {/* Seen here; spoken once, by the live region outside the menu. */}
+      {inMenu && message ? (
+        <p className={styles.status} aria-hidden="true">
+          {message}
+        </p>
+      ) : null}
+      {inMenu ? ambientLine : null}
+      {storybook ? (
+        <StorybookSection
+          storybook={storybook}
+          access={(page) => {
+            const plan = plans.find((entry) => entry.room.id === page)?.plan;
+            if (plan?.ok) return 'ok';
+            return !plan?.ok && plan?.reason === 'already-there' ? 'here' : 'no';
+          }}
+          onGo={go}
+          ranks={ranks}
+        />
+      ) : null}
+      {showBackToHub ? (
+        <button
+          type="button"
+          className={`${styles.button} ${styles.primary}`}
+          onClick={() => go(HUB_ID)}
+        >
+          Back to the story hall
+          <span className={styles.note}>Keeper Quill is waiting there.</span>
+        </button>
+      ) : null}
+      <CastleMap
+        rooms={plans.map((entry) => entry.room)}
+        currentRoomId={roomId}
+        discovery={discovery}
+        access={(room) => {
+          const plan = plans.find((entry) => entry.room.id === room.id)?.plan;
+          return !plan || plan.ok
+            ? { ok: true }
+            : {
+                ok: false,
+                reason:
+                  plan.reason === 'locked'
+                    ? 'locked'
+                    : plan.reason === 'already-there'
+                      ? 'already-there'
+                      : 'blocked',
+                message: plan.message,
+              };
+        }}
+        onGo={go}
+      />
+      <ul className={styles.list}>
+        {plans.map(({ room, plan }) => {
+          const here = !plan.ok && plan.reason === 'already-there';
+          const locked = !plan.ok && plan.reason === 'locked';
+          const explored = discovery[room.id] === 'discovered';
+          const walking = plan.ok
+            ? `Walking: ${routeInWords(plan.route, roomId ?? 'entry-hall')}`
+            : locked
+              ? plan.message
+              : room.destination;
+          // Say it in words too: the map's dashed outline and question mark are not the only cue.
+          const note = plan.ok && !explored ? `Not explored yet. ${walking}` : walking;
+          const noteId = `${panelId}-${room.id}`;
+          return (
+            <li key={room.id}>
+              <button
+                type="button"
+                className={styles.button}
+                disabled={!plan.ok}
+                aria-describedby={noteId}
+                onClick={() => go(room.id)}
+              >
+                {here ? `You are here: ${room.label}` : `Go to ${room.label}`}
+                <span id={noteId} className={styles.note}>
+                  {here ? room.destination : note}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <section aria-labelledby={`${panelId}-treasures`}>
+        <h3 id={`${panelId}-treasures`} className={styles.title}>
+          Your treasures
+        </h3>
+        <ul className={styles.list}>
+          {shownTreasures.map((entry) => (
+            <li key={entry.slot.id}>{entry.text}</li>
+          ))}
+        </ul>
+        {openPedestals > 0 ? (
+          <p>
+            {openPedestals} more pedestals in the Trophy Room are waiting for treasures you will
+            earn.
+          </p>
+        ) : null}
+      </section>
+      <HallOfHeroesSection hall={hall} />
+      {/* SC-R06-02: the child's own sound mix (volume, mute, calmer sound), saved for them. */}
+      <section aria-labelledby={`${panelId}-sound`}>
+        <h3 id={`${panelId}-sound`} className={styles.title}>
+          Sound
+        </h3>
+        <ManagerAudioControls idPrefix="castle-audio" />
+      </section>
+    </div>
+  );
+
+  if (inMenu) {
+    return (
+      <>
+        <output className={styles.visuallyHidden} aria-live="polite">
+          {message}
+        </output>
+        {panelHost ? createPortal(panel, panelHost) : null}
+      </>
+    );
+  }
+
   return (
     <section className={styles.guide} aria-label="Castle guide">
       <button
@@ -214,117 +357,8 @@ export function CastleGuide({
       <output className={styles.status} aria-live="polite">
         {message}
       </output>
-      {ambient ? (
-        <p className={styles.ambient} data-testid="castle-ambient-line">
-          {ambient.lines.join(' ')}
-        </p>
-      ) : null}
-      {open ? (
-        <div className={styles.panel} id={panelId}>
-          <h2 className={styles.title}>Where would you like to go?</h2>
-          <p className={styles.where}>
-            {current ? `You are in ${current.label}.` : 'You are in the castle.'}
-          </p>
-          {storybook ? (
-            <StorybookSection
-              storybook={storybook}
-              access={(page) => {
-                const plan = plans.find((entry) => entry.room.id === page)?.plan;
-                if (plan?.ok) return 'ok';
-                return !plan?.ok && plan?.reason === 'already-there' ? 'here' : 'no';
-              }}
-              onGo={go}
-              ranks={ranks}
-            />
-          ) : null}
-          {showBackToHub ? (
-            <button
-              type="button"
-              className={`${styles.button} ${styles.primary}`}
-              onClick={() => go(HUB_ID)}
-            >
-              Back to the story hall
-              <span className={styles.note}>Keeper Quill is waiting there.</span>
-            </button>
-          ) : null}
-          <CastleMap
-            rooms={plans.map((entry) => entry.room)}
-            currentRoomId={roomId}
-            discovery={discovery}
-            access={(room) => {
-              const plan = plans.find((entry) => entry.room.id === room.id)?.plan;
-              return !plan || plan.ok
-                ? { ok: true }
-                : {
-                    ok: false,
-                    reason:
-                      plan.reason === 'locked'
-                        ? 'locked'
-                        : plan.reason === 'already-there'
-                          ? 'already-there'
-                          : 'blocked',
-                    message: plan.message,
-                  };
-            }}
-            onGo={go}
-          />
-          <ul className={styles.list}>
-            {plans.map(({ room, plan }) => {
-              const here = !plan.ok && plan.reason === 'already-there';
-              const locked = !plan.ok && plan.reason === 'locked';
-              const explored = discovery[room.id] === 'discovered';
-              const walking = plan.ok
-                ? `Walking: ${routeInWords(plan.route, roomId ?? 'entry-hall')}`
-                : locked
-                  ? plan.message
-                  : room.destination;
-              // Say it in words too: the map's dashed outline and question mark are not the only cue.
-              const note = plan.ok && !explored ? `Not explored yet. ${walking}` : walking;
-              const noteId = `${panelId}-${room.id}`;
-              return (
-                <li key={room.id}>
-                  <button
-                    type="button"
-                    className={styles.button}
-                    disabled={!plan.ok}
-                    aria-describedby={noteId}
-                    onClick={() => go(room.id)}
-                  >
-                    {here ? `You are here: ${room.label}` : `Go to ${room.label}`}
-                    <span id={noteId} className={styles.note}>
-                      {here ? room.destination : note}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <section aria-labelledby={`${panelId}-treasures`}>
-            <h3 id={`${panelId}-treasures`} className={styles.title}>
-              Your treasures
-            </h3>
-            <ul className={styles.list}>
-              {shownTreasures.map((entry) => (
-                <li key={entry.slot.id}>{entry.text}</li>
-              ))}
-            </ul>
-            {openPedestals > 0 ? (
-              <p>
-                {openPedestals} more pedestals in the Trophy Room are waiting for treasures you will
-                earn.
-              </p>
-            ) : null}
-          </section>
-          <HallOfHeroesSection hall={hall} />
-          {/* SC-R06-02: the child's own sound mix (volume, mute, calmer sound), saved for them. */}
-          <section aria-labelledby={`${panelId}-sound`}>
-            <h3 id={`${panelId}-sound`} className={styles.title}>
-              Sound
-            </h3>
-            <ManagerAudioControls idPrefix="castle-audio" />
-          </section>
-        </div>
-      ) : null}
+      {ambientLine}
+      {open ? panel : null}
     </section>
   );
 }

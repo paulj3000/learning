@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgeBandValue } from '../../../../child-profile/constants';
 import type { AdventureStep } from '../../../../adventures/engine/types';
 import type { Correctness } from '../../../../adventures/engine/types';
@@ -12,6 +12,9 @@ import { SECRET_DOOR_CHAPTER_2_PATTERN_LOCK } from '../../../../adventures/conte
 import type { WorldEngineEventBus } from '../../worldEngineEvents';
 import type { WorldInteractionContext } from '../../../worldObjects';
 import { ThreeLocationWorldView } from '../ThreeLocationWorldView';
+import { IslandExitProvider } from '../../../../portal/exit';
+import worldViewStyles from '../../../WorldView.module.css';
+import stageLayer from '../../extensions/regionPlay/ui/RegionPlayPanels.module.css';
 
 /**
  * Engine Phase 9 parity for Storykeeper Castle: every behaviour family
@@ -227,6 +230,19 @@ async function emit(run: (bus: WorldEngineEventBus) => void) {
   await waitFor(() => expect(screen.queryByText('Getting your adventure ready...')).toBeNull());
 }
 
+/**
+ * SC-R11-04: walking up to the story hall is Keeper Quill's invitation; the tale opens only when
+ * the child presses "Start the story". (A child whose story is told gets no invitation.)
+ */
+async function enterStoryHall() {
+  await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+  const start = screen.queryByRole('button', { name: 'Start the story' });
+  if (start) {
+    fireEvent.click(start);
+    await waitFor(() => expect(screen.queryByText('Getting your adventure ready...')).toBeNull());
+  }
+}
+
 async function renderAndWait(ageBand: AgeBandValue = 'PATHFINDER') {
   const utils = renderCastle(ageBand);
   await screen.findByText(/move: wasd or the arrow keys/i);
@@ -394,7 +410,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
       currentStep = stepOf(QUILLS_PICTURE_STORY.slug, 'pick-the-animal');
       await renderAndWait('SPROUT');
       // The Sprouts picture story opens in the room the same way.
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) =>
         bus.emit('ObjectInteracted', {
           entityId: 'gallery-portrait-fox',
@@ -412,7 +428,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('ignores a portrait that is not one of the Sprouts options', async () => {
       currentStep = stepOf(QUILLS_PICTURE_STORY.slug, 'pick-the-animal');
       await renderAndWait('SPROUT');
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) =>
         bus.emit('ObjectInteracted', {
           entityId: 'gallery-portrait-dragon',
@@ -427,7 +443,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('opens in the room instead of navigating away', async () => {
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'choose-hero');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       // The step card is on screen, with the step's own options, and no
       // adventure route was navigated to.
       expect(await screen.findByRole('button', { name: 'A clever fox' })).toBeInTheDocument();
@@ -436,7 +452,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('answers choose-hero by looking at a portrait, and lights it', async () => {
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'choose-hero');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) =>
         bus.emit('ObjectInteracted', {
           entityId: 'gallery-portrait-fox',
@@ -458,7 +474,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
       submitAnswerSpy.mockResolvedValue(null);
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'choose-hero');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       sceneSpies.showChosenHero.mockClear();
       await emit((bus) =>
         bus.emit('ObjectInteracted', {
@@ -474,7 +490,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('answers choose-setting by standing at a window', async () => {
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'choose-setting');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'tower-window-cave' }));
       await waitFor(() =>
         expect(submitAnswerSpy).toHaveBeenCalledWith({
@@ -489,7 +505,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
       // suffixed because entity and zone ids share one namespace now.
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'choose-hero');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) =>
         bus.emit('PlayerEnteredZone', { zoneId: 'gallery-portrait-puppy:approach' }),
       );
@@ -504,7 +520,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('ignores a window walked past while the hero step is open', async () => {
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'choose-hero');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'tower-window-cave' }));
       expect(submitAnswerSpy).not.toHaveBeenCalled();
     });
@@ -512,7 +528,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('ignores a portrait looked at while an unbound step is open', async () => {
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'comprehension-check');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) =>
         bus.emit('ObjectInteracted', {
           entityId: 'gallery-portrait-fox',
@@ -525,7 +541,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it("names the option a portrait stands for on the reticle, in the card's own words", async () => {
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'choose-hero');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) => bus.emit('InteractableFocused', { entityId: 'gallery-portrait-fox' }));
       const label = THE_STORYKEEPERS_TALE.steps.find((step) => step.id === 'choose-hero')!
         .presentation as { options: { id: string; label: string }[] };
@@ -537,13 +553,13 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'comprehension-check');
       hintLevel = 2;
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       expect(sceneSpies.playQuillClip).not.toHaveBeenCalledWith('Point', 'hearth');
 
       hintLevel = 3;
       const view = renderCastle();
       await screen.findByText(/move: wasd or the arrow keys/i);
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await waitFor(() => expect(sceneSpies.playQuillClip).toHaveBeenCalledWith('Point', 'hearth'));
       view.unmount();
     });
@@ -567,6 +583,8 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'story-reflection');
       await renderAndWait();
       await waitFor(() => expect(sceneSpies.showChosenHero).toHaveBeenCalled());
+      // SC-R11-04: restored on entry, reopened only when the child accepts Quill's invitation.
+      await enterStoryHall();
       sceneSpies.showEaselPainting.mockClear();
 
       const user = userEvent.setup();
@@ -580,7 +598,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('puts the book on the shelf when the child reaches the world change', async () => {
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'story-written');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await waitFor(() => expect(sceneSpies.showStoryTold).toHaveBeenCalledWith(true));
       expect(sceneSpies.playQuillClip).toHaveBeenCalledWith('Celebrate');
     });
@@ -588,7 +606,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('does not change the castle on any earlier step of the tale', async () => {
       currentStep = stepOf(THE_STORYKEEPERS_TALE.slug, 'choose-hero');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       expect(sceneSpies.showStoryTold).not.toHaveBeenCalled();
     });
 
@@ -598,7 +616,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
         { changeKey: 'STUDIO_PAGE_MENDED' },
       ] as never);
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       expect(await screen.findByRole('dialog', { name: 'The story hall' })).toBeInTheDocument();
     });
   });
@@ -610,7 +628,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
 
     it('clears the lectern when the ordering step opens, with only this adventure’s plates', async () => {
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await waitFor(() =>
         expect(sceneSpies.resetBindingPlates).toHaveBeenCalledWith([
           'story-plate-problem',
@@ -622,7 +640,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
 
     it('answers order-the-story by seating three plates in the lectern', async () => {
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
           entityId: 'binding-lectern',
@@ -640,7 +658,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('lifts the plates back onto the table when the engine grades the order wrong', async () => {
       submitAnswerSpy.mockResolvedValue('incorrect');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
           entityId: 'binding-lectern',
@@ -653,7 +671,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('leaves the plates where the child put them when the order is right', async () => {
       submitAnswerSpy.mockResolvedValue('correct');
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       sceneSpies.resetBindingPlates.mockClear();
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
@@ -672,7 +690,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
         () => new Promise<Correctness | null>((resolve) => (settle = resolve)),
       );
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       const press = (bus: WorldEngineEventBus) =>
         bus.emit('BuildActionRequested', {
           entityId: 'binding-lectern',
@@ -689,7 +707,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('does not call an ungraded lectern answer wrong (offline or failed submit)', async () => {
       submitAnswerSpy.mockResolvedValue(null);
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       sceneSpies.resetBindingPlates.mockClear();
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
@@ -705,7 +723,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
 
     it('ignores an incomplete arrangement rather than submitting a partial answer', async () => {
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
           entityId: 'binding-lectern',
@@ -717,7 +735,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
 
     it('says what the child just picked up, since the reticle cannot', async () => {
       await renderAndWait();
-      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      await enterStoryHall();
       await emit((bus) => bus.emit('CollectiblePickedUp', { entityId: 'story-plate-problem' }));
       expect(await screen.findByText(/You picked up:/)).toBeInTheDocument();
     });
@@ -836,7 +854,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     (band) => {
       it('is there, and opens to every room, so no one has to steer in 3D', async () => {
         await renderAndWait(band);
-        fireEvent.click(await screen.findByRole('button', { name: /open the castle guide/i }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Castle guide' }));
         // The same rooms for every band: age gates the stories, never the corridors.
         for (const label of [
           'entry hall',
@@ -860,7 +878,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
           route: [],
         }));
         await renderAndWait(band);
-        fireEvent.click(await screen.findByRole('button', { name: /open the castle guide/i }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Castle guide' }));
         await screen.findAllByRole('button', { name: /go to the great library/i });
         // The room list's own button is the last: an Explorer's missing pages, all in the library,
         // each offer a button that makes the very same request, and come first.
@@ -872,9 +890,10 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
   );
 
   describe('the castle guide (SC-R03-02)', () => {
-    it('is in the real view, collapsed, and opens to every room as a button', async () => {
+    it('is a stage menu in the real view, collapsed, and opens to every room as a button', async () => {
       await renderAndWait();
-      const toggle = await screen.findByRole('button', { name: /open the castle guide/i });
+      // SC-R11-04: a stage menu beside Full screen, closed by default.
+      const toggle = await screen.findByRole('button', { name: 'Castle guide' });
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(toggle);
       expect(await screen.findByRole('button', { name: /go to the great library/i })).toBeEnabled();
@@ -889,26 +908,32 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
         route: [],
       }));
       await renderAndWait();
-      fireEvent.click(await screen.findByRole('button', { name: /open the castle guide/i }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Castle guide' }));
       fireEvent.click(await screen.findByRole('button', { name: /go to the setting tower/i }));
       expect(sceneSpies.goToRoom).toHaveBeenCalledWith(
         'setting-tower',
         expect.objectContaining({ worldChangeKeys: expect.any(Array) }),
       );
-      expect(await screen.findByText('You walked to the Setting Tower.')).toBeInTheDocument();
+      // Announced by the guide's live region (SC-R11-04: it stays mounted while the menu closes).
+      expect(
+        await screen.findByText('You walked to the Setting Tower.', { selector: 'output' }),
+      ).toBeInTheDocument();
     });
 
     it('never answers a story step or starts a session: it only moves the child', async () => {
       await renderAndWait();
-      fireEvent.click(await screen.findByRole('button', { name: /open the castle guide/i }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Castle guide' }));
       expect(submitAnswerSpy).not.toHaveBeenCalled();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      // The guide's own menu panel is the only dialog: no story opened.
+      expect(
+        screen.getAllByRole('dialog').map((d) => d.getAttribute('data-gameplay-panel')),
+      ).toEqual(['castle-guide']);
     });
   });
 
   describe('the Great Storybook (SC-R04-02)', () => {
     const openGuide = async () =>
-      fireEvent.click(await screen.findByRole('button', { name: /open the castle guide/i }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Castle guide' }));
 
     it("shows the child's book in the opened guide, with the page that is missing", async () => {
       await renderAndWait('PATHFINDER');
@@ -983,7 +1008,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     it('stays sealed, and says nothing, for a child who has not found it', async () => {
       await renderAndWait();
       expect(sceneSpies.showSecretPassageOpened).not.toHaveBeenCalled();
-      fireEvent.click(await screen.findByRole('button', { name: /open the castle guide/i }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Castle guide' }));
       expect(screen.queryByText(/secret chamber/i)).not.toBeInTheDocument();
     });
   });
@@ -1017,6 +1042,203 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
       } finally {
         now.mockRestore();
       }
+    });
+  });
+
+  /*
+    SC-R11-04 (Owner QA): full screen left a white story panel under the 3D view. The castle's
+    stories, its guide and the generic action panel were in the page's flow beside the stage, so
+    in full screen (the view's wrapper, a column) they took height from it. Now: an automatic line
+    is a bubble on the stage, a requested story is the shared fixed layer over it, and the guide
+    is a stage menu.
+  */
+  describe('full screen and what sits over the stage (SC-R11-04)', () => {
+    let fullscreenElement: Element | null = null;
+    beforeEach(() => {
+      fullscreenElement = null;
+      Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => fullscreenElement,
+      });
+      document.exitFullscreen = vi.fn(async () => {
+        fullscreenElement = null;
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+      HTMLElement.prototype.requestFullscreen = vi.fn(async function (this: HTMLElement) {
+        fullscreenElement = this;
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+    });
+    afterEach(() => {
+      fullscreenElement = null;
+      Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: false });
+    });
+
+    const stage = () => document.querySelector('[data-world-stage]') as HTMLElement;
+    /** The browser leaves full screen on Escape by itself; the page only hears the change. */
+    const pressEscapeInFullscreen = () =>
+      act(() => {
+        fullscreenElement = null;
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+    const renderWithExits = async (ageBand: AgeBandValue = 'SPROUT') => {
+      render(
+        <MemoryRouter initialEntries={['/island/child-1/explore/storykeeper-castle']}>
+          <IslandExitProvider childId="child-1">
+            <Routes>
+              <Route
+                path="/island/:childId/explore/:regionId"
+                element={
+                  <ThreeLocationWorldView
+                    childId="child-1"
+                    regionId="storykeeper-castle"
+                    ageBand={ageBand}
+                    aiEnabled={false}
+                  />
+                }
+              />
+            </Routes>
+          </IslandExitProvider>
+        </MemoryRouter>,
+      );
+      await screen.findByText(/move: wasd or the arrow keys/i);
+      await waitFor(() => expect(engine.bus).not.toBeNull());
+    };
+
+    it("walking up to the hall is Quill's compact, non-modal bubble on the stage, not a story", async () => {
+      currentStep = stepOf(QUILLS_PICTURE_STORY.slug, 'quill-says-hello');
+      await renderAndWait('SPROUT');
+      const focused = document.activeElement;
+      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-story-hall' }));
+      const bubble = await screen.findByRole('region', { name: 'Keeper Quill' });
+      expect(bubble).toHaveAttribute('data-npc-ambient');
+      // On the stage (its speech slot), so it stays with the 3D view in full screen.
+      expect(stage()).toContainElement(bubble);
+      // Not a story: nothing opened, nothing answered, and focus left where it was.
+      expect(screen.queryByRole('region', { name: 'Castle story' })).toBeNull();
+      expect(screen.queryByText('Hello! Let us make a picture story together.')).toBeNull();
+      expect(submitAnswerSpy).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(focused);
+      // Dismissible.
+      fireEvent.click(within(bubble).getByRole('button', { name: 'Close' }));
+      expect(screen.queryByRole('region', { name: 'Keeper Quill' })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Castle story' })).toBeNull();
+    });
+
+    it('a story the child asked for opens in the shared layer over the stage, never in the flow', async () => {
+      currentStep = stepOf(QUILLS_PICTURE_STORY.slug, 'quill-says-hello');
+      await renderAndWait('SPROUT');
+      await enterStoryHall();
+      const layer = await screen.findByRole('region', { name: 'Castle story' });
+      expect(layer).toHaveClass(stageLayer.panel);
+      expect(within(layer).getByText('Hello! Let us make a picture story together.')).toBeVisible();
+      expect(within(layer).getByRole('button', { name: 'Continue' })).toBeEnabled();
+      // The root cause: no in-flow card (the view's `.panel`) anywhere while the story is up.
+      expect(document.querySelector(`.${worldViewStyles.panel}`)).toBeNull();
+      // The invitation gave way to the story.
+      expect(screen.queryByRole('region', { name: 'Keeper Quill' })).toBeNull();
+    });
+
+    it('the castle guide is a closed stage menu, withdrawn while a story is on screen', async () => {
+      currentStep = stepOf(QUILLS_PICTURE_STORY.slug, 'quill-says-hello');
+      await renderWithExits('SPROUT');
+      const menu = await screen.findByRole('button', { name: 'Castle guide' });
+      expect(stage()).toContainElement(menu);
+      expect(menu).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('button', { name: /open the castle guide/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: /go to the great library/i })).toBeNull();
+
+      fireEvent.click(menu);
+      expect(await screen.findByRole('dialog', { name: 'Castle guide' })).toBeInTheDocument();
+      expect(
+        screen.getAllByRole('button', { name: /go to the great library/i }).length,
+      ).toBeGreaterThan(0);
+
+      // A story opens: the guide closes and its button steps aside, so it never covers the story.
+      await enterStoryHall();
+      expect(await screen.findByRole('region', { name: 'Castle story' })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Castle guide' })).toBeNull(),
+      );
+      expect(screen.queryByRole('dialog', { name: 'Castle guide' })).toBeNull();
+
+      // Put the story down with the standard step back (on the stage in full screen): the guide
+      // is back, closed.
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+      const ways = await within(stage()).findByRole('list', { name: 'Ways back' });
+      fireEvent.click(within(ways).getByRole('button', { name: 'Back to Storykeeper Castle' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Castle story' })).toBeNull(),
+      );
+      const back = await screen.findByRole('button', { name: 'Castle guide' });
+      expect(back).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('full screen keeps the story, the guide menu and every way back; Escape returns to normal', async () => {
+      currentStep = stepOf(QUILLS_PICTURE_STORY.slug, 'quill-says-hello');
+      await renderWithExits('SPROUT');
+      await enterStoryHall();
+      const layer = await screen.findByRole('region', { name: 'Castle story' });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+      const wrapper = stage().parentElement!;
+      expect(fullscreenElement).toBe(wrapper);
+      expect(await screen.findByRole('button', { name: 'Exit full screen' })).toBeInTheDocument();
+      // The same story, not reopened: the session and its step survive entering full screen.
+      expect(screen.getByRole('region', { name: 'Castle story' })).toBe(layer);
+      expect(within(layer).getByText('Hello! Let us make a picture story together.')).toBeVisible();
+      // The ways back are on the stage, and the story layer is not in the way of any of them.
+      const ways = within(stage()).getByRole('list', { name: 'Ways back' });
+      const kinds = Array.from(ways.querySelectorAll('[data-exit-kind]'), (el) =>
+        el.getAttribute('data-exit-kind'),
+      );
+      expect(kinds).toContain('leave');
+      expect(kinds.length).toBeGreaterThan(1);
+      expect(layer).not.toContainElement(ways);
+
+      // Exit with the button, then enter again, then Escape.
+      fireEvent.click(screen.getByRole('button', { name: 'Exit full screen' }));
+      await screen.findByRole('button', { name: 'Full screen' });
+      expect(fullscreenElement).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+      await screen.findByRole('button', { name: 'Exit full screen' });
+      pressEscapeInFullscreen();
+      expect(await screen.findByRole('button', { name: 'Full screen' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      expect(within(stage()).queryByRole('list', { name: 'Ways back' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Castle story' })).toBe(layer);
+    });
+
+    it('in full screen, the guide menu is still on the stage, and closed', async () => {
+      await renderWithExits('PATHFINDER');
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+      await screen.findByRole('button', { name: 'Exit full screen' });
+      const menu = within(stage()).getByRole('button', { name: 'Castle guide' });
+      expect(menu).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(menu);
+      expect(
+        (await screen.findAllByRole('button', { name: /go to the great library/i })).length,
+      ).toBeGreaterThan(0);
+    });
+
+    it('the Writing Room door opens in the shared layer too, with its way through', async () => {
+      vi.mocked(listAllWorldChanges).mockResolvedValue([
+        { changeKey: 'THE_CASTLES_SECRET_DOOR_COMPLETE' },
+      ] as never);
+      await renderWithExits('EXPLORER');
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+      await screen.findByRole('button', { name: 'Exit full screen' });
+      await emit((bus) => bus.emit('PlayerEnteredZone', { zoneId: 'castle-last-bookshelf' }));
+      const door = await screen.findByRole('dialog', { name: 'The last bookshelf, standing ajar' });
+      expect(door).toHaveClass(stageLayer.panel);
+      const through = within(door).getAllByRole('link');
+      expect(
+        through.some((link) => /castle-writing-room/.test(link.getAttribute('href') ?? '')),
+      ).toBe(true);
+      expect(within(stage()).getByRole('list', { name: 'Ways back' })).toBeInTheDocument();
     });
   });
 });

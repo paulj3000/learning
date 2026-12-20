@@ -114,7 +114,7 @@ export function CastlePaintedWordsSession({
     ? (paintedWordsPadSlots(currentStep)?.map((slot) => slot.word) ?? [])
     : [];
   return (
-    <div className={styles.panel}>
+    <div>
       <AdventureStepCard
         currentStep={currentStep}
         submitting={submitting}

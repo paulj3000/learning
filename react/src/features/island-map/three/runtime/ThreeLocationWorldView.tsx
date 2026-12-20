@@ -353,6 +353,19 @@ export function ThreeLocationWorldView({
   const [hudSlot, setHudSlot] = useState<HTMLDivElement | null>(null);
   /** Where companions put a character's unprompted line, top centre of the stage (NPC F-B). */
   const [speechSlot, setSpeechSlot] = useState<HTMLDivElement | null>(null);
+  /** SC-R11-04: menus companions add to the stage toolbar (`setStageMenus`), by companion id. */
+  const [companionMenus, setCompanionMenus] = useState<
+    Readonly<Record<string, readonly GameplayMenu[]>>
+  >({});
+  const stageMenuSetters = useRef(new Map<string, (menus: readonly GameplayMenu[]) => void>());
+  const stageMenusSetterFor = useCallback((companionId: string) => {
+    let setter = stageMenuSetters.current.get(companionId);
+    if (!setter) {
+      setter = (menus) => setCompanionMenus((current) => ({ ...current, [companionId]: menus }));
+      stageMenuSetters.current.set(companionId, setter);
+    }
+    return setter;
+  }, []);
   /** The action prompt's verb, under `interactionAssist` only. */
   const [focusedAction, setFocusedAction] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -1007,6 +1020,8 @@ export function ThreeLocationWorldView({
           },
         ]
       : []),
+    // SC-R11-04: a companion's own stage menus (the castle guide), after the view's own.
+    ...companions.flatMap(({ id }) => companionMenus[id] ?? []),
   ];
 
   return (
@@ -1138,6 +1153,7 @@ export function ThreeLocationWorldView({
           setQuestCue={setCompanionQuestCue}
           hudSlot={hudSlot}
           speechSlot={speechSlot}
+          setStageMenus={stageMenusSetterFor(id)}
           refreshWorld={refreshWorld}
           guide={guide}
         />
