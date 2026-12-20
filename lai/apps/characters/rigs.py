@@ -61,20 +61,20 @@ def _check_hierarchy(joint_map: dict[str, str], parents: dict[str, str | None]) 
     if len(roots) != 1 or roots[0] != files["hips"]:
         out.append(_issue("hierarchy_root", "hips"))
     chain = ("hips", "spine", "chest", "neck", "head")
-    for upper, lower in zip(chain, chain[1:]):
+    for upper, lower in zip(chain, chain[1:], strict=False):
         if not under(lower, upper):
             out.append(_issue("hierarchy_spine_order", lower))
     for side in ("left", "right"):
         arm = (f"{side}UpperArm", f"{side}LowerArm", f"{side}Hand")
         if not under(arm[0], "chest"):
             out.append(_issue("hierarchy_arm_root", arm[0]))
-        for upper, lower in zip(arm, arm[1:]):
+        for upper, lower in zip(arm, arm[1:], strict=False):
             if not under(lower, upper):
                 out.append(_issue("hierarchy_limb_order", lower))
         leg = (f"{side}UpperLeg", f"{side}LowerLeg", f"{side}Foot")
         if not under(leg[0], "hips"):
             out.append(_issue("hierarchy_leg_root", leg[0]))
-        for upper, lower in zip(leg, leg[1:]):
+        for upper, lower in zip(leg, leg[1:], strict=False):
             if not under(lower, upper):
                 out.append(_issue("hierarchy_limb_order", lower))
     return out

@@ -1,5 +1,6 @@
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 
 from apps.characters.models import ImmutableRigVersion, Rig, RigVersion
 from apps.characters.tests.spec_fixtures import humanoid_spec
@@ -84,7 +85,7 @@ def test_a_draft_can_still_be_edited_and_deleted(rig):
 
 def test_a_rig_and_version_number_is_unique(rig):
     draft(rig)
-    with pytest.raises(Exception):
+    with pytest.raises(IntegrityError):
         draft(rig)
 
 
@@ -163,7 +164,7 @@ def test_flipping_a_valid_draft_by_hand_is_the_same_as_approve(rig):
 
 def test_the_database_refuses_an_approved_row_without_a_hash(rig):
     v = draft(rig)
-    with pytest.raises(Exception):
+    with pytest.raises(IntegrityError):
         RigVersion.objects.filter(pk=v.pk).update(status=RigStatus.APPROVED)
 
 

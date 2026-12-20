@@ -11,7 +11,6 @@ from django.db import models, transaction
 from . import rigs
 from .vocabulary import RigKind, RigStatus
 
-
 FROZEN = (RigStatus.APPROVED, RigStatus.ARCHIVED)
 
 
