@@ -66,3 +66,28 @@ class RigStatus(models.TextChoices):
     DRAFT = "DRAFT", "Draft"
     APPROVED = "APPROVED", "Approved (immutable)"
     ARCHIVED = "ARCHIVED", "Archived"
+
+
+class AppearanceKind(models.TextChoices):
+    WHOLE = "WHOLE", "Whole pre-authored model"
+    COMPOSED = "COMPOSED", "Composed from parts"
+
+
+class PartKind(models.TextChoices):
+    MESH = "MESH", "Mesh"
+    TEXTURE = "TEXTURE", "Texture"
+    MATERIAL = "MATERIAL", "Material"
+    COLOUR = "COLOUR", "Colour"
+
+
+#: Slots whose parts attach at a socket, and the sockets each may use.
+ATTACHING_SLOTS = {
+    "hat": ("head",),
+    "backpack": ("back",),
+    "shoes": ("feet",),
+    "held": ("hand_left", "hand_right"),
+    "accessory": SOCKETS,
+}
+
+#: Unlock rule types (docs/cae/CAE-CONTRACTS.md section 8). CAE reads ownership; it never grants.
+UNLOCK_TYPES = ("FREE", "ITEM", "QUEST")

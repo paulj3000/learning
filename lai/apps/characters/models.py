@@ -8,8 +8,15 @@ publication in CAPE. No child data lives here.
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 
-from . import rigs
-from .vocabulary import RigKind, RigStatus
+from . import appearance, rigs
+from .vocabulary import (
+    SLOTS,
+    STATUS_VALUES,
+    AppearanceKind,
+    PartKind,
+    RigKind,
+    RigStatus,
+)
 
 FROZEN = (RigStatus.APPROVED, RigStatus.ARCHIVED)
 
@@ -126,3 +133,130 @@ class RigVersion(models.Model):
         if self.status in FROZEN:
             raise ImmutableRigVersion("An approved or archived rig version cannot be deleted.")
         return super().delete(*args, **kwargs)
+
+
+def free_unlock() -> dict:
+    return {"type": "FREE"}
+
+
+class AppearanceDefinition(models.Model):
+    """How a character looks: a whole pre-authored model, or a base plus parts."""
+
+    key = models.SlugField(max_length=80, unique=True)
+    display_name = models.CharField(max_length=80)
+    kind = models.CharField(max_length=10, choices=AppearanceKind.choices)
+    rig_version = models.ForeignKey(
+        RigVersion, on_delete=models.PROTECT, null=True, blank=True, related_name="appearances"
+    )
+    base_asset = models.ForeignKey(
+        "catalog.ContentAsset",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="The base mesh (COMPOSED) or the whole model (WHOLE).",
+    )
+    allowed_slots = models.JSONField(default=list, blank=True)
+    default_parts = models.JSONField(default=dict, blank=True, help_text="{slot: part key}")
+    season = models.CharField(max_length=30, blank=True)
+    status = models.CharField(max_length=12, default="DRAFT")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["key"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=STATUS_VALUES), name="characters_appearance_status"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(kind="COMPOSED") | models.Q(rig_version__isnull=False),
+                name="characters_composed_has_rig",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.key
+
+    def problems(self) -> list[dict]:
+        out = appearance.validate_default_parts(self.default_parts, self.allowed_slots)
+        if self.kind == AppearanceKind.COMPOSED and self.base_asset_id is None:
+            out.append(rigs._issue("base_asset_missing"))
+        if self.rig_version_id and self.rig_version.status != RigStatus.APPROVED:
+            out.append(rigs._issue("rig_not_approved"))
+        return out
+
+
+class AppearancePart(models.Model):
+    """One swappable piece: a skin, a hat, shoes, a colour. Files stay in the Asset Library."""
+
+    key = models.SlugField(max_length=80, unique=True)
+    display_name = models.CharField(max_length=80)
+    slot = models.CharField(max_length=12, choices=[(s, s) for s in SLOTS])
+    kind = models.CharField(max_length=8, choices=PartKind.choices)
+    asset = models.ForeignKey(
+        "catalog.ContentAsset", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    asset_version = models.ForeignKey(
+        "assets.AssetVersion",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Optional pin. Empty: the asset's current published version.",
+    )
+    rig_versions = models.ManyToManyField(RigVersion, related_name="parts", blank=True)
+    socket = models.CharField(max_length=12, blank=True)
+    colour = models.CharField(max_length=9, blank=True, help_text="#rrggbb, for COLOUR parts.")
+    licence_ref = models.CharField(max_length=200, blank=True, help_text="Licence note or id.")
+    unlock = models.JSONField(default=free_unlock)
+    season = models.CharField(max_length=30, blank=True)
+    status = models.CharField(max_length=12, default="DRAFT")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["slot", "key"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=STATUS_VALUES), name="characters_part_status"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.key
+
+    def problems(self) -> list[dict]:
+        rig_count = self.rig_versions.count() if self.pk else 0
+        out = appearance.validate_part(
+            slot=self.slot,
+            kind=self.kind,
+            has_asset=self.asset_id is not None,
+            socket=self.socket,
+            rig_count=rig_count,
+        )
+        return out + appearance.validate_unlock(self.unlock)
+
+    def fits(self, rig_version_id: int) -> bool:
+        return self.rig_versions.filter(pk=rig_version_id, status=RigStatus.APPROVED).exists()
+
+
+class Outfit(models.Model):
+    key = models.SlugField(max_length=80, unique=True)
+    display_name = models.CharField(max_length=80)
+    parts = models.ManyToManyField(AppearancePart, related_name="outfits", blank=True)
+    season = models.CharField(max_length=30, blank=True)
+    status = models.CharField(max_length=12, default="DRAFT")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["key"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=STATUS_VALUES), name="characters_outfit_status"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.key
+
+    def problems(self) -> list[dict]:
+        return appearance.validate_outfit(list(self.parts.values_list("slot", flat=True)))
