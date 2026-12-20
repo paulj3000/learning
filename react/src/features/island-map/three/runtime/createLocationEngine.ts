@@ -93,6 +93,7 @@ import {
   type CameraMode,
   type PlayerCameraConfiguration,
 } from '@lai/game-engine/camera';
+import { CAE_CHARACTER_OPTIONS } from '../../../npc-manager/api/caeConfig';
 import { AvatarFacing, createPlayerAvatar, type PlayerAvatar } from '../playerAvatar';
 import {
   collisionDebugEnabled,
@@ -930,6 +931,7 @@ export function createLocationEngine<R extends RendererLike>(
         loadModel: options.loadAvatarModel ?? ((ref) => deps.assets.loadModel(ref)),
         published: options.publishedAvatar,
         reducedMotion: () => options.reducedMotion === true,
+        ...(CAE_CHARACTER_OPTIONS ? { character: CAE_CHARACTER_OPTIONS } : {}),
       })
     : null;
   const avatarFacing = new AvatarFacing(controller.yaw);

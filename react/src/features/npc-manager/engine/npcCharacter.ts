@@ -83,23 +83,30 @@ export interface BuiltCharacter {
   instance: CharacterInstance;
   /** The rig matched and the library supplied clips. */
   usedLibrary: boolean;
+  /** State to clip name after the library filled the gaps; what the animator was given. */
+  animationMap: Partial<Record<AnimationState, string>>;
 }
 
 function clipNames(clips: readonly AnimationClip[]): Set<string> {
   return new Set(clips.map((c) => c.name));
 }
 
-/** Wraps the loaded clone. The clone's release now belongs to the instance. */
-export function buildNpcCharacter(
+/**
+ * The one place a character is built, for NPCs and the player alike. Wraps the loaded clone
+ * (whose release now belongs to the instance). `ownMap` is the model's own state-to-clip map;
+ * the library only fills states it leaves out. `sockets` replace the rig-derived socket for the
+ * same id (a model whose customization names its own attach nodes).
+ */
+export function buildCharacter(
   loaded: LoadedNpcModel,
-  variant: RuntimeVariant | null,
+  ownMap: Partial<Record<AnimationState, string>>,
   options: NpcCharacterOptions,
-  runtime: { reducedMotion: () => boolean; onFinished: (state: AnimationState) => void },
+  runtime: { reducedMotion: () => boolean; onFinished?: (state: AnimationState) => void },
+  sockets: Partial<Record<SocketId, SocketSpec>> = {},
 ): BuiltCharacter {
-  const ownMap: Partial<Record<AnimationState, string>> = { ...(variant?.animationMap ?? {}) };
   const animations: AnimationClip[] = [...loaded.animations];
-  let animationMap = ownMap;
-  let sockets: Partial<Record<SocketId, SocketSpec>> = {};
+  let animationMap: Partial<Record<AnimationState, string>> = { ...ownMap };
+  let rigSockets: Partial<Record<SocketId, SocketSpec>> = {};
   let usedLibrary = false;
 
   const rigId = options.rigId ?? HUMANOID_RIG_ID;
@@ -108,7 +115,7 @@ export function buildNpcCharacter(
     options.onDiagnostic?.('rig_incompatible');
   } else {
     const joints = report.jointMap as JointMap;
-    sockets = socketsFromJointMap(joints, options.socketOffsets);
+    rigSockets = socketsFromJointMap(joints, options.socketOffsets);
     if (options.library?.has(rigId)) {
       const bound = options.library.bind(rigId, loaded.scene, { joints });
       const own = clipNames(animations);
@@ -118,7 +125,7 @@ export function buildNpcCharacter(
         string,
       ][]) {
         const hasOwn = ownMap[state] !== undefined && own.has(ownMap[state]!);
-        if (hasOwn) continue; // the variant's own clip for that state wins
+        if (hasOwn) continue; // the model's own clip for that state wins
         if (own.has(name)) continue; // never shadow a differently-authored clip of the same name
         const clip = bound.animations.find((c) => c.name === name);
         if (!clip) continue;
@@ -136,9 +143,9 @@ export function buildNpcCharacter(
     animationMap,
     reducedMotion: runtime.reducedMotion,
     onFinished: runtime.onFinished,
-    sockets,
+    sockets: { ...rigSockets, ...sockets },
   });
-  return { instance, usedLibrary };
+  return { instance, usedLibrary, animationMap };
 }
 
 export interface AttachReport {

@@ -11,6 +11,7 @@ import { emitLocationClaim } from '../../island-map/three/runtime/gameplayClaimS
 import type { SpeechSource } from '../../../audio/speech/SpeechPlayer';
 import { isApiError } from '../../../api/errors';
 import { npcApiFor, type NpcApi } from '../api/npcApi';
+import { CAE_CHARACTER_OPTIONS } from '../api/caeConfig';
 import { npcModelLoaderFor } from '../api/npcModelLoader';
 import { behaviorControllerFactory } from '../behavior';
 import type {
@@ -444,6 +445,7 @@ export function useNpcSceneHost(options: UseNpcSceneHostOptions): NpcSceneHost {
       loadModel,
       reducedMotion: () => reducedMotionRef.current,
       behaviorFactory,
+      ...(CAE_CHARACTER_OPTIONS ? { character: CAE_CHARACTER_OPTIONS } : {}),
       ...(scene.isBlocked ? { isBlocked: (x: number, z: number) => scene.isBlocked!(x, z) } : {}),
     });
     runtimeRef.current = runtime;

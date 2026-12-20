@@ -21,7 +21,7 @@ import type {
 } from '../contracts/engine';
 import type { NpcAssetRef, RuntimeVariant } from '../contracts/types';
 import { ANIMATION_PRIORITY, type AnimationState } from '../contracts/vocabulary';
-import { attachAccessories, buildNpcCharacter, type NpcCharacterOptions } from './npcCharacter';
+import { attachAccessories, buildCharacter, type NpcCharacterOptions } from './npcCharacter';
 import type { CharacterInstance } from './characterInstance';
 import { createStationaryBehavior, turnToward, yawToward, TURN_SPEED } from './stationaryBehavior';
 
@@ -337,7 +337,7 @@ export function createNpcRuntime(options: NpcRuntimeOptions): NpcSceneRuntime {
     entry.root.add(loaded.scene);
     const characterOptions = options.character;
     if (characterOptions) {
-      const built = buildNpcCharacter(loaded, entry.variant, characterOptions, {
+      const built = buildCharacter(loaded, entry.variant?.animationMap ?? {}, characterOptions, {
         reducedMotion: options.reducedMotion,
         onFinished: (state: AnimationState) =>
           emit({ type: 'npc.animation_finished', placementKey: entry.key, state }),
