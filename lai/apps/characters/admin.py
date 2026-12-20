@@ -29,7 +29,16 @@ from django.utils.html import format_html, format_html_join
 from apps.assets import preview as asset_preview
 
 from . import publishing, rigs
-from .models import AppearanceDefinition, AppearancePart, Outfit, Rig, RigVersion
+from .models import (
+    AppearanceDefinition,
+    AppearancePart,
+    CaeStatusEvent,
+    ContentFrozen,
+    Outfit,
+    Rig,
+    RigVersion,
+    StatusWriteRefused,
+)
 from .vocabulary import RigStatus
 
 
@@ -61,6 +70,12 @@ def _move(model_admin, request, obj, step, done: str) -> None:
         step(obj, user=request.user)
     except PermissionDenied:
         model_admin.message_user(request, "You may not make that change.", messages.ERROR)
+    except (ContentFrozen, StatusWriteRefused):
+        model_admin.message_user(
+            request,
+            f"{obj}: approved and published content is frozen. Roll it back and reopen it first.",
+            messages.ERROR,
+        )
     except publishing.TransitionRefused as refused:
         detail = ", ".join(
             str(i.get("code", i)) if isinstance(i, dict) else str(i) for i in refused.issues
@@ -174,6 +189,7 @@ class _CapeStatusAdmin(_NoDeleteAdmin):
 
     readonly_fields = ("status", "blockers", "cape_entry", "created_at")
     actions = (
+        "reopen",
         "submit_for_review",
         "withdraw",
         "approve",
@@ -182,9 +198,33 @@ class _CapeStatusAdmin(_NoDeleteAdmin):
         "archive",
     )
 
+    def get_readonly_fields(self, request, obj=None):
+        """Approved, published and archived rows are what reviewers saw: no field is editable
+        (the models refuse it with ContentFrozen). Roll back and reopen to change one."""
+        fields = list(super().get_readonly_fields(request, obj))
+        if obj is not None and obj.status != "DRAFT" and obj.status != "IN_REVIEW":
+            editable = [
+                f.name for f in self.model._meta.get_fields() if getattr(f, "editable", False)
+            ]
+            fields += [name for name in editable if name not in fields]
+        return fields
+
     @admin.display(description="In CAPE")
     def cape_entry(self, obj):
         return _registry_link(obj) if obj.pk else "-"
+
+    @admin.action(
+        description="Reopen as a draft (to edit; approved content must be rolled back first)"
+    )
+    def reopen(self, request, queryset):
+        for obj in queryset:
+            _move(
+                self,
+                request,
+                obj,
+                lambda target, user: publishing.transition(target, "DRAFT", user=user),
+                "reopened as a draft",
+            )
 
     @admin.action(description="Submit for review")
     def submit_for_review(self, request, queryset):
@@ -291,3 +331,23 @@ class OutfitAdmin(_CapeStatusAdmin):
     list_filter = ("status", "season")
     search_fields = ("key", "display_name")
     filter_horizontal = ("parts",)
+
+
+@admin.register(CaeStatusEvent)
+class CaeStatusEventAdmin(admin.ModelAdmin):
+    """The append-only trail of status moves: who, from, to, and the content hash. Staff only,
+    no child data; nothing here can be added, changed or deleted."""
+
+    list_display = ("at", "stable_id", "from_status", "to_status", "actor")
+    list_filter = ("to_status",)
+    search_fields = ("stable_id",)
+    date_hierarchy = "at"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False if obj is not None else super().has_view_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return False

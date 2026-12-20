@@ -15,6 +15,7 @@ from apps.characters.admin import (
 from apps.characters.models import (
     AppearanceDefinition,
     AppearancePart,
+    CaeStatusEvent,
     ChildAvatarSelection,
     Outfit,
     Rig,
@@ -214,3 +215,36 @@ def test_a_part_with_no_asset_says_so_instead_of_linking():
     assert "No version uploaded" in str(
         AppearancePartAdmin(AppearancePart, admin.site).preview(part)
     )
+
+
+def test_an_approved_part_shows_every_field_read_only_and_a_draft_does_not(rig):
+    part = _ready_colour_part(rig)
+    model_admin = admin.site._registry[AppearancePart]
+    request = _request()
+    request.user = _account("freeze-editor", publish=True)
+    assert "display_name" not in model_admin.get_readonly_fields(request, part)
+    model_admin.submit_for_review(request, AppearancePart.objects.filter(pk=part.pk))
+    model_admin.approve(request, AppearancePart.objects.filter(pk=part.pk))
+    part.refresh_from_db()
+    frozen = set(model_admin.get_readonly_fields(request, part))
+    assert {"display_name", "colour", "rig_versions", "unlock", "slot"} <= frozen
+
+
+def test_reopen_puts_a_rolled_back_part_back_to_draft_for_editing(rig):
+    part = _ready_colour_part(rig)
+    model_admin = admin.site._registry[AppearancePart]
+    request = _request()
+    request.user = _account("reopen-editor", publish=True)
+    queryset = AppearancePart.objects.filter(pk=part.pk)
+    for action in ("submit_for_review", "approve", "reopen"):
+        getattr(model_admin, action)(request, queryset)
+    part.refresh_from_db()
+    assert part.status == "DRAFT"
+
+
+def test_the_status_event_log_is_read_only(rig):
+    event_admin = admin.site._registry[CaeStatusEvent]
+    request = _request()
+    assert event_admin.has_add_permission(request) is False
+    assert event_admin.has_delete_permission(request) is False
+    assert event_admin.has_change_permission(request, object()) is False
