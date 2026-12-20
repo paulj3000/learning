@@ -151,16 +151,14 @@ def test_a_version_cannot_be_created_approved_or_archived(rig):
     assert not RigVersion.objects.exists()
 
 
-def test_a_draft_cannot_be_flipped_to_approved_by_hand(rig):
+def test_flipping_a_valid_draft_by_hand_is_the_same_as_approve(rig):
+    """Whatever the caller sets, the hash and report are recomputed from the spec."""
     v = draft(rig)
     v.status = RigStatus.APPROVED
-    with pytest.raises(ImmutableRigVersion):
-        v.save()
     v.content_hash = "a" * 64
-    with pytest.raises(ImmutableRigVersion):
-        v.save()
+    v.save()
     v.refresh_from_db()
-    assert v.status == RigStatus.DRAFT
+    assert v.status == RigStatus.APPROVED and v.hash_matches() and v.validation_report == []
 
 
 def test_the_database_refuses_an_approved_row_without_a_hash(rig):
