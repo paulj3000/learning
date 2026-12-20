@@ -72,3 +72,20 @@ Adapter stubs: no non-test code calls any `get_*_adapter`, `set_*_adapter`, `get
 ### 8. Not done and not claimed
 
 No full suite, frontend, Playwright or live check was run on the merged tree. The merged tree was run only through the 10 backend apps above, with local DB `lai_lai13`. GitHub CI on #572 is not yet observed.
+
+### 9. Addendum: main now contains DS9 (incident, 2026-12-20)
+
+PR #572 was merged into main (`c2c3b5dc`) by the merge-gate script, carrying DS9 into main. `integration/deep-space-nine` is restored at `3b4e416c`. Whether main keeps DS9 is an owner decision; this plan stays valid either way.
+
+Read-only check after the incident (NGE head is now `b253b7bd`, moved from the `88ef3958` analysed above):
+
+| Question | Result |
+|---|---|
+| Is DS9 `3b4e416c` an ancestor of main? | Yes |
+| NGE vs main | 45 behind, 100 ahead, merge-base `897426af` |
+| Conflicts merging NGE into main | The same 2 (`quests/urls.py`, `docs/DECISIONS.md`), both keep-both |
+| LAE `is_known` fix | Still needed in either case: the NGE guard test meets DS9's LAE code wherever they meet |
+
+- **If main keeps DS9:** NGE merges into main (or a branch off it) with the same 2 resolutions plus the LAE fix. The "NGE into DS9 first" step is moot, and NGE must not reach main without the owner's separate authorization.
+- **If main reverts DS9:** the strategy in section 7 applies unchanged.
+- Section 4 numbers were measured on NGE `88ef3958`, not re-run on `b253b7bd`.
