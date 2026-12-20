@@ -40,6 +40,8 @@ DENIED_TO_CHILD_SESSIONS: dict[str, str] = {
     f"{_C}sign-in/devices/": "parent's remembered-device list",
     f"{_C}sign-in/devices/<uuid:device_id>/": "parent forgets a device",
     f"{_C}consents/child-sign-in/": "parent consent (G9)",
+    f"{_C}avatar/options/": "parent token only in P0 (CAE-CONTRACTS section 14, B5)",
+    f"{_C}avatar/selection/": "parent token only in P0 (CAE-CONTRACTS section 14, B5)",
     f"{_C}game-launches/": "parent launches the Android game (ADR-036)",
     f"{_C}gameplay-settings/": "parent-only platforming setting (ADR-077)",
     f"{_C}coop-sessions/": "co-op spans siblings (pending LAI 04 review)",

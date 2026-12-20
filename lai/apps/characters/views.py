@@ -19,9 +19,11 @@ REFUSAL_MESSAGE = "That choice is not available right now."
 
 class _CaeView(ChildScopedAPIView):
     def initial(self, request, *args, **kwargs):
+        # Authentication and child scoping first: a refused caller (a child session, no token)
+        # gets the same 401 or 403 whether the flag is on or off, never a revealing 404.
+        super().initial(request, *args, **kwargs)
         if not settings.LAI_CAE_ENABLED:
             raise Http404
-        super().initial(request, *args, **kwargs)
 
 
 class AvatarOptionsView(_CaeView):
