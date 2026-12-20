@@ -8,6 +8,8 @@ publication in CAPE. No child data lives here.
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 
+from apps.core.models import ChildOwnedModel
+
 from . import appearance, rigs
 from .vocabulary import (
     SLOTS,
@@ -260,3 +262,22 @@ class Outfit(models.Model):
 
     def problems(self) -> list[dict]:
         return appearance.validate_outfit(list(self.parts.values_list("slot", flat=True)))
+
+
+class ChildAvatarSelection(ChildOwnedModel):
+    """A child's chosen look: one part key per slot. Cosmetic only (contract section 8).
+
+    Never read by scoring, progression, difficulty or movement. Derives from `ChildOwnedModel`,
+    so it is deleted with the child and is only reached through `for_child`.
+    """
+
+    parts = models.JSONField(default=dict, blank=True, help_text="{slot: part key}")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["child"], name="characters_selection_one_per_child"),
+        ]
+
+    def __str__(self) -> str:
+        return "avatar selection"

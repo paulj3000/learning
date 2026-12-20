@@ -1,0 +1,137 @@
+"""What a child may wear, and what they chose (CAE-04; contract sections 7, 8 and 14).
+
+`options(child)` answers from published data only. Every gate must pass for a part to be offered:
+the part is PUBLISHED, fits an APPROVED rig version whose stored hash still matches its spec (a
+tampered row is refused here, the reader duty from `RigVersion.save`), the part's asset resolves
+to a published version, and the unlock rule is met. A child with no composed appearance (any
+identity today) gets no slots and keeps the whole model.
+"""
+
+from __future__ import annotations
+
+from apps.assets import resolver
+from apps.avatars.models import PlayerAvatar
+from apps.avatars.vocabulary import AvatarStatus
+
+from .models import AppearanceDefinition, AppearancePart, ChildAvatarSelection
+from .unlocks import UnlockContext
+from .vocabulary import SLOTS, AppearanceKind, PartKind, RigStatus
+
+PUBLISHED = "PUBLISHED"
+
+
+class SelectionRefused(ValueError):
+    """The chosen parts are not allowed. `code` is a typed, child-safe reason."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def _appearance_for(child) -> AppearanceDefinition | None:
+    avatar = (
+        PlayerAvatar.objects.select_related("appearance__rig_version__rig")
+        .filter(avatar_key=child.avatar_key, status=AvatarStatus.AVAILABLE)
+        .first()
+    )
+    appearance = avatar.appearance if avatar else None
+    if appearance is None or appearance.kind != AppearanceKind.COMPOSED:
+        return None
+    if appearance.status != PUBLISHED or appearance.rig_version is None:
+        return None
+    rig = appearance.rig_version
+    if rig.status != RigStatus.APPROVED or not rig.hash_matches():
+        return None
+    return appearance
+
+
+def _asset_ready(part: AppearancePart) -> bool:
+    if part.kind == PartKind.COLOUR:
+        return True
+    if part.asset_id is None:
+        return False
+    asset_id = part.asset.asset_id
+    number = part.asset_version.number if part.asset_version_id else None
+    ref = f"{asset_id}@{number}" if number else asset_id
+    [entry] = resolver.resolve([(ref, asset_id, number)])
+    return entry.get("status") == "resolved"
+
+
+def _offered(child, appearance: AppearanceDefinition) -> dict[str, list[AppearancePart]]:
+    unlocks = UnlockContext(child)
+    out: dict[str, list[AppearancePart]] = {}
+    for slot in appearance.allowed_slots:
+        if slot not in SLOTS:
+            continue
+        parts = AppearancePart.objects.filter(slot=slot, status=PUBLISHED, season="").order_by(
+            "key"
+        )
+        for part in parts:
+            if (
+                part.fits(appearance.rig_version_id)
+                and not part.problems()
+                and _asset_ready(part)
+                and unlocks.is_unlocked(part.unlock)
+            ):
+                out.setdefault(slot, []).append(part)
+    return out
+
+
+def _effective(appearance, offered, saved: dict) -> dict[str, str]:
+    chosen: dict[str, str] = {}
+    for slot, parts in offered.items():
+        keys = [p.key for p in parts]
+        pick = saved.get(slot)
+        if pick not in keys:
+            default = appearance.default_parts.get(slot)
+            pick = default if default in keys else keys[0]
+        chosen[slot] = pick
+    return chosen
+
+
+def options(child) -> dict:
+    appearance = _appearance_for(child)
+    if appearance is None:
+        return {"slots": [], "selection": {"parts": {}}}
+    offered = _offered(child, appearance)
+    row = ChildAvatarSelection.objects.for_child(child).first()
+    selection = _effective(appearance, offered, row.parts if row else {})
+    slots = [
+        {
+            "slot": slot,
+            "defaultKey": _effective(appearance, {slot: parts}, {})[slot],
+            "options": [
+                {"key": p.key, "label": p.display_name, "locked": False, "lockedHint": ""}
+                for p in parts
+            ],
+        }
+        for slot, parts in offered.items()
+    ]
+    return {"slots": slots, "selection": {"parts": selection}}
+
+
+def save_selection(child, parts: object) -> dict:
+    """Validate and save the child's choice. Raises `SelectionRefused` with a typed code."""
+    if not isinstance(parts, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in parts.items()
+    ):
+        raise SelectionRefused("selection_invalid")
+    appearance = _appearance_for(child)
+    if appearance is None:
+        raise SelectionRefused("not_customisable")
+    offered = _offered(child, appearance)
+    for slot, key in parts.items():
+        if slot not in offered:
+            raise SelectionRefused("slot_not_offered")
+        if key not in [p.key for p in offered[slot]]:
+            raise SelectionRefused("option_not_available")
+    row = ChildAvatarSelection.objects.for_child(child).first()
+    if row is None:
+        row = ChildAvatarSelection(child=child)
+    row.parts = parts
+    row.save()
+    return {"parts": _effective(appearance, offered, parts)}
+
+
+def reset_selection(child) -> None:
+    ChildAvatarSelection.objects.for_child(child).delete()

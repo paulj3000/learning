@@ -230,6 +230,15 @@ class NpcModelVariant(Authored):
     )
     rotation_offset_y = models.FloatField(default=0.0, help_text="Radians, added to facing.")
     position_offset_y = models.FloatField(default=0.0, help_text="Metres, added to elevation.")
+    appearance = models.ForeignKey(
+        "characters.AppearanceDefinition",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="CAE (ADR-097). Optional: a composed appearance. Empty: the model above is "
+        "used whole, exactly as before.",
+    )
     animation_map = models.JSONField(
         default=dict,
         blank=True,
