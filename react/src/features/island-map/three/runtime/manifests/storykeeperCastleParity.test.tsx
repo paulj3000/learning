@@ -705,10 +705,17 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
     });
 
     it('does not call an ungraded lectern answer wrong (offline or failed submit)', async () => {
-      submitAnswerSpy.mockResolvedValue(null);
+      // The submit stays pending until the test settles it, so the only reset that can land in
+      // the window checked below is a reaction to this ungraded answer. Entering the step resets
+      // the plates once on its own, and on a slow runner that can land late: it must never be
+      // counted as the lectern calling the answer wrong.
+      let settleSubmit: (value: null) => void = () => undefined;
+      submitAnswerSpy.mockImplementation(
+        () => new Promise<null>((resolve) => (settleSubmit = resolve)),
+      );
       await renderAndWait();
       await enterStoryHall();
-      sceneSpies.resetBindingPlates.mockClear();
+      await waitFor(() => expect(sceneSpies.resetBindingPlates).toHaveBeenCalled());
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
           entityId: 'binding-lectern',
@@ -716,6 +723,10 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
         }),
       );
       await waitFor(() => expect(submitAnswerSpy).toHaveBeenCalled());
+      await act(async () => undefined);
+      sceneSpies.resetBindingPlates.mockClear();
+      sceneSpies.playQuillClip.mockClear();
+      await act(async () => settleSubmit(null));
       await act(async () => undefined);
       expect(sceneSpies.resetBindingPlates).not.toHaveBeenCalled();
       expect(sceneSpies.playQuillClip).not.toHaveBeenCalledWith('ReactConcerned');
