@@ -166,6 +166,12 @@ class AppearanceDefinition(models.Model):
 
     class Meta:
         ordering = ["key"]
+        permissions = [
+            (
+                "publish_cae_content",
+                "Can approve, publish, withdraw and archive appearances, parts, outfits and rigs",
+            )
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(status__in=STATUS_VALUES), name="characters_appearance_status"
