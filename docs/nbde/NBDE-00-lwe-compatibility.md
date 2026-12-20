@@ -42,6 +42,7 @@ Defined in `lai/apps/npcs/lwe_adapter.py`:
 ```python
 from typing import Protocol
 
+
 class LweScheduleHook(Protocol):
     """
     Optional hook the Living World Engine registers to influence NPC behavior.
@@ -94,6 +95,7 @@ The LWE registers its hook in its `AppConfig.ready()`:
 ```python
 # In LWE's apps.py (future)
 from apps.npcs import lwe_adapter
+
 lwe_adapter.set_hook(MyLweHook())
 ```
 
