@@ -119,7 +119,7 @@ describe('AvatarCustomizer', () => {
 
   it('hands the pending look to the preview on each change, before anything is saved', async () => {
     const { client, request } = fakeClient();
-    const renderPreview = vi.fn(() => <div data-testid="preview" />);
+    const renderPreview = vi.fn((_look: Record<string, string>) => <div data-testid="preview" />);
     render(<AvatarCustomizer childId="c1" client={client} renderPreview={renderPreview} />);
     await screen.findByRole('group', { name: 'Hat' });
     await userEvent.click(screen.getByRole('radio', { name: /Sun hat/ }));
@@ -131,7 +131,7 @@ describe('AvatarCustomizer', () => {
 
   it('never previews a locked option', async () => {
     const { client } = fakeClient();
-    const renderPreview = vi.fn(() => null);
+    const renderPreview = vi.fn((_look: Record<string, string>) => null);
     render(<AvatarCustomizer childId="c1" client={client} renderPreview={renderPreview} />);
     await screen.findByRole('group', { name: 'Hat' });
     await userEvent.click(screen.getByRole('radio', { name: /Story crown/ }));
