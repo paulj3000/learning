@@ -78,6 +78,11 @@ class GuardedQuerySet(models.QuerySet):
             raise StatusWriteRefused("a row is created as a draft")
         return super().bulk_create(objs, *args, **kwargs)
 
+    def delete(self):
+        if self.exclude(status="DRAFT").exists():
+            raise ContentFrozen("only a draft can be deleted; archive to withdraw")
+        return super().delete()
+
 
 class GuardedStatus(models.Model):
     """Status and content guards for appearances, parts and outfits (LAI-14 review).
@@ -94,6 +99,38 @@ class GuardedStatus(models.Model):
 
     class Meta:
         abstract = True
+
+    @property
+    def is_frozen(self) -> bool:
+        """True when the STORED row is approved or published (content cannot change)."""
+        if not self.pk:
+            return False
+        stored = type(self).objects.filter(pk=self.pk).values_list("status", flat=True).first()
+        return stored in FROZEN_CONTENT
+
+    def change_members(self, name: str, *, add=(), remove=(), clear: bool = False) -> None:
+        """Edit a many-to-many set (`M2M_FIELDS`) with a typed refusal, before any query runs.
+
+        The `m2m_changed` guard below is the backstop, but Django's `add()` has no savepoint, so
+        raising inside it poisons the surrounding transaction (a 500, not a typed 400). Admin and
+        API code therefore call this helper: it raises `ContentFrozen` first, cleanly.
+        """
+        if name not in self.M2M_FIELDS:
+            raise ValueError(f"{name} is not a guarded set")
+        if self.is_frozen:
+            raise ContentFrozen("approved or published content is frozen")
+        manager = getattr(self, name)
+        if clear:
+            manager.clear()
+        if remove:
+            manager.remove(*remove)
+        if add:
+            manager.add(*add)
+
+    def delete(self, *args, **kwargs):
+        if self.status != "DRAFT" or self.is_frozen:
+            raise ContentFrozen("only a draft can be deleted; archive to withdraw")
+        return super().delete(*args, **kwargs)
 
     def content_snapshot(self) -> dict:
         snap = {
@@ -423,6 +460,17 @@ class ChildAvatarSelection(ChildOwnedModel):
         return "avatar selection"
 
 
+class AppendOnlyQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ImmutableRigVersion("A status event is append-only.")
+
+    def bulk_update(self, *args, **kwargs):
+        raise ImmutableRigVersion("A status event is append-only.")
+
+    def delete(self):
+        raise ImmutableRigVersion("A status event is append-only.")
+
+
 class CaeStatusEvent(models.Model):
     """Append-only audit trail of status moves: who, from, to, and the content hash (LAI-14).
 
@@ -438,6 +486,8 @@ class CaeStatusEvent(models.Model):
     )
     content_hash = models.CharField(max_length=64, blank=True)
     at = models.DateTimeField(auto_now_add=True)
+
+    objects = AppendOnlyQuerySet.as_manager()
 
     class Meta:
         ordering = ["at", "pk"]

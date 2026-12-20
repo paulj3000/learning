@@ -126,10 +126,14 @@ def test_the_service_is_the_door(hat, editor, publisher):
     assert AppearancePart.objects.get(pk=hat.pk).status == "PUBLISHED"
 
 
+def _non_test_sources(path: Path):
+    return [f for f in path.rglob("*.py") if "tests" not in f.parts and "migrations" not in f.parts]
+
+
 def _status_writers(path: Path) -> list[str]:
-    """Places that assign `.status` or call `.update(status=...)` in non-test source."""
+    """Non-test places that assign `.status`, update `status=`, or import the gate itself."""
     found = []
-    for file in path.glob("*.py"):
+    for file in _non_test_sources(path):
         tree = ast.parse(file.read_text())
         for node in ast.walk(tree):
             if isinstance(node, ast.Assign) and any(
@@ -143,12 +147,28 @@ def _status_writers(path: Path) -> list[str]:
                 and any(k.arg == "status" for k in node.keywords)
             ):
                 found.append(f"{file.name}:{node.lineno}")
+            if isinstance(node, ast.ImportFrom) and any(
+                a.name == "status_change_allowed" for a in node.names
+            ):
+                found.append(f"{file.name}:{node.lineno}")
+            if isinstance(node, ast.Attribute) and node.attr == "status_change_allowed":
+                found.append(f"{file.name}:{node.lineno}")
     return found
 
 
 def test_the_scanner_finds_a_status_writer(tmp_path):
     (tmp_path / "bad.py").write_text(
         "def f(p):\n    p.status = 'PUBLISHED'\n    P.objects.update(status='X')\n"
+    )
+    assert len(_status_writers(tmp_path)) == 2
+
+
+def test_the_scanner_finds_an_import_of_the_gate(tmp_path):
+    (tmp_path / "sneaky.py").write_text(
+        "from apps.characters.models import status_change_allowed\n"
+    )
+    (tmp_path / "sneaky2.py").write_text(
+        "from apps.characters import models\nmodels.status_change_allowed()\n"
     )
     assert len(_status_writers(tmp_path)) == 2
 
@@ -346,3 +366,89 @@ def test_revert_needs_permission_same_slot_and_kind(published_hat, editor, publi
     other.refresh_from_db()
     with pytest.raises(PermissionDenied):
         publishing.revert_to(published_hat, other, user=editor)
+
+
+# --- LAI-14 re-review: delete, append-only querysets, typed member refusal ------------------------
+
+
+@pytest.mark.parametrize("state", ["APPROVED", "PUBLISHED", "ARCHIVED", "IN_REVIEW"])
+def test_only_a_draft_can_be_deleted(hat, state):
+    force_status(AppearancePart.objects.filter(pk=hat.pk), state)
+    hat.refresh_from_db()
+    with pytest.raises(ContentFrozen):
+        hat.delete()
+    with pytest.raises(ContentFrozen):
+        AppearancePart.objects.filter(pk=hat.pk).delete()
+    with pytest.raises(ContentFrozen):
+        AppearancePart.objects.all().delete()
+    assert AppearancePart.objects.filter(pk=hat.pk).exists()
+
+
+@pytest.mark.parametrize("model", [AppearanceDefinition, Outfit])
+def test_a_published_appearance_or_outfit_cannot_be_deleted(model):
+    fields = {"key": "k", "display_name": "K"}
+    if model is AppearanceDefinition:
+        fields["kind"] = "WHOLE"
+    row = make(model, status="PUBLISHED", **fields)
+    with pytest.raises(ContentFrozen):
+        row.delete()
+    with pytest.raises(ContentFrozen):
+        model.objects.all().delete()
+
+
+def test_a_draft_can_still_be_deleted(hat):
+    hat.delete()
+    assert not AppearancePart.objects.exists()
+
+
+def test_status_events_cannot_be_rewritten_or_emptied_by_queryset(hat, editor):
+    publishing.submit_for_review(hat, user=editor)
+    with pytest.raises(ImmutableRigVersion):
+        CaeStatusEvent.objects.filter(stable_id="cae/appearance-part/gold-hat").update(
+            to_status="X"
+        )
+    with pytest.raises(ImmutableRigVersion):
+        CaeStatusEvent.objects.all().delete()
+    with pytest.raises(ImmutableRigVersion):
+        CaeStatusEvent.objects.bulk_update(list(CaeStatusEvent.objects.all()), ["to_status"])
+    assert CaeStatusEvent.objects.count() == 1
+
+
+def test_deleting_a_staff_account_keeps_the_event_trail(hat, editor):
+    publishing.submit_for_review(hat, user=editor)
+    ParentAccount.objects.filter(pk=editor.pk).delete()
+    assert CaeStatusEvent.objects.get().actor is None
+
+
+def test_change_members_refuses_cleanly_and_keeps_the_transaction_usable(published_hat, rig):
+    other = RigVersion.objects.create(
+        rig=Rig.objects.create(key="other2", display_name="O"), version=1, spec=humanoid_spec()
+    )
+    other.approve()
+    for kwargs in ({"add": [other]}, {"remove": [rig]}, {"clear": True}):
+        with pytest.raises(ContentFrozen):
+            published_hat.change_members("rig_versions", **kwargs)
+    assert list(published_hat.rig_versions.all()) == [rig]  # no TransactionManagementError
+
+
+def test_change_members_edits_a_draft_and_rejects_unknown_sets(hat, rig):
+    other = RigVersion.objects.create(
+        rig=Rig.objects.create(key="other3", display_name="O"), version=1, spec=humanoid_spec()
+    )
+    other.approve()
+    hat.change_members("rig_versions", add=[other])
+    assert set(hat.rig_versions.all()) == {rig, other}
+    hat.change_members("rig_versions", remove=[other])
+    assert list(hat.rig_versions.all()) == [rig]
+    with pytest.raises(ValueError, match="not a guarded set"):
+        hat.change_members("outfits")
+
+
+def test_an_outfit_refuses_part_changes_cleanly_when_frozen(hat, editor, publisher):
+    outfit = Outfit.objects.create(key="oo", display_name="O")
+    outfit.parts.add(hat)
+    walk_to_published(hat, editor, publisher)
+    walk_to_published(outfit, editor, publisher)
+    with pytest.raises(ContentFrozen):
+        outfit.change_members("parts", clear=True)
+    assert list(outfit.parts.all()) == [hat]
