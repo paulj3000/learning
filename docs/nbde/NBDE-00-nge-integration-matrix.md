@@ -78,10 +78,17 @@ When an engine merges, its adapter is wired to the real service through Django's
 ```python
 # Pattern for all NGE adapters:
 class _StubAdapter:
-    def get_skill_context(self, child, age_band): return {"skill_level": None}
-    def get_world_changes(self, child, place): return None      # falls back to context_for
-    def get_active_mechanic(self, child, region_id): return {"mechanic_type": None}
-    def get_eligible_adventures(self, child): return {"eligible_adventures": []}
+    def get_skill_context(self, child, age_band):
+        return {"skill_level": None}
+
+    def get_world_changes(self, child, place):
+        return None  # falls back to context_for
+
+    def get_active_mechanic(self, child, region_id):
+        return {"mechanic_type": None}
+
+    def get_eligible_adventures(self, child):
+        return {"eligible_adventures": []}
 ```
 
 No engine is a required dependency. Missing adapters never raise exceptions; they return the
