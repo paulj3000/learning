@@ -163,6 +163,27 @@ def _rig_for_runtime(rig) -> dict:
     }
 
 
+def _entry(part: AppearancePart) -> dict:
+    return {
+        "slot": part.slot,
+        "key": part.key,
+        "kind": part.kind,
+        "ref": _part_ref(part),
+        "colour": part.colour or None,
+        "socket": part.socket or None,
+    }
+
+
+def _document(appearance: AppearanceDefinition, parts: list[AppearancePart]) -> dict:
+    rig = appearance.rig_version
+    return {
+        "key": appearance.key,
+        "rig": _rig_for_runtime(rig),
+        "baseRef": appearance.base_asset.asset_id if appearance.base_asset_id else None,
+        "parts": [_entry(p) for p in parts],
+    }
+
+
 def resolved(child) -> dict | None:
     """What the runtime draws for this child, or None (draw the whole model as before).
 
@@ -176,23 +197,38 @@ def resolved(child) -> dict | None:
     offered = _offered(child, appearance)
     row = ChildAvatarSelection.objects.for_child(child).first()
     chosen = _effective(appearance, offered, row.parts if row else {})
-    parts = []
-    for slot, key in chosen.items():
-        part = next(p for p in offered[slot] if p.key == key)
-        parts.append(
-            {
-                "slot": slot,
-                "key": part.key,
-                "kind": part.kind,
-                "ref": _part_ref(part),
-                "colour": part.colour or None,
-                "socket": part.socket or None,
-            }
-        )
+    parts = [next(p for p in offered[slot] if p.key == key) for slot, key in chosen.items()]
+    return _document(appearance, parts)
+
+
+def resolved_default(appearance: AppearanceDefinition | None) -> dict | None:
+    """The look of an NPC variant: the appearance's default parts, free parts only.
+
+    Same gates as a child's options (published appearance, approved rig whose hash matches, a
+    published part that fits, asset ready), and no child exists, so a part with an unlock rule is
+    never used. None means the variant keeps drawing its whole model (back-compat).
+    """
+    if (
+        appearance is None
+        or appearance.kind != AppearanceKind.COMPOSED
+        or appearance.status != PUBLISHED
+        or appearance.rig_version is None
+    ):
+        return None
     rig = appearance.rig_version
-    return {
-        "key": appearance.key,
-        "rig": _rig_for_runtime(rig),
-        "baseRef": appearance.base_asset.asset_id if appearance.base_asset_id else None,
-        "parts": parts,
-    }
+    if rig.status != RigStatus.APPROVED or not rig.hash_matches():
+        return None
+    parts = []
+    for slot, key in sorted(appearance.default_parts.items()):
+        part = AppearancePart.objects.filter(
+            key=key, slot=slot, status=PUBLISHED, season=""
+        ).first()
+        if (
+            part is not None
+            and part.unlock.get("type") == "FREE"
+            and part.fits(rig.pk)
+            and not part.problems()
+            and _asset_ready(part)
+        ):
+            parts.append(part)
+    return _document(appearance, parts)
