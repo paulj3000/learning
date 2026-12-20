@@ -44,7 +44,6 @@ import {
   SKILL_STATUS_LABELS,
   buildDomainMasterySummaries,
 } from '../features/parent-dashboard/masteryOverview';
-import { LearningAnalyticsPanel } from '../features/parent-dashboard/LearningAnalyticsPanel';
 import { buildEducatorReport } from '../features/parent-dashboard/educatorReport';
 import { getWorldState } from '../features/discovery/api';
 import { ISLAND_DISCOVERIES } from '../features/discovery/content';
@@ -552,18 +551,6 @@ export function ChildDashboard() {
                 </ul>
               </section>
             ) : null}
-
-            <section
-              className={styles.section}
-              id={CHILD_DASHBOARD_SECTION_IDS.learningAnalytics}
-              tabIndex={-1}
-            >
-              <LearningAnalyticsPanel
-                childId={childProfile.id}
-                nickname={childProfile.nickname}
-                headingId="lae-analytics-heading"
-              />
-            </section>
 
             <section
               className={styles.section}

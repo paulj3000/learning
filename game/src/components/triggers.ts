@@ -21,7 +21,6 @@ import {
   type GameplayRuntime,
 } from './common';
 import { configRoot, Issues } from './validate';
-import { InteractableRegistryService } from '../interaction/interactableRegistry';
 
 // --- movable world objects ---------------------------------------------------------------
 
@@ -165,7 +164,6 @@ export const triggersCapability: CapabilityDefinition<TriggersConfig, GameplayRu
   install(runtime, config) {
     const { world } = runtime;
     const signals = signalBoard(runtime);
-    const oie = runtime.services.get(InteractableRegistryService);
     for (const spec of config.plates) {
       world.add(world.create(entityKey('plate', spec.id)), PressurePlateComponent, {
         spec,
@@ -179,14 +177,6 @@ export const triggersCapability: CapabilityDefinition<TriggersConfig, GameplayRu
         held: false,
       });
       signals.set(spec.signalId, spec.initialOn);
-      oie?.register({
-        id: spec.id,
-        type: 'SWITCH',
-        position: spec.position,
-        focusRadius: spec.interactRadius,
-        verb: 'Activate',
-        label: 'Switch',
-      });
     }
     const findSwitch = (id: string) => {
       const entity = world.bySemanticId(entityKey('switch', id));
@@ -260,9 +250,6 @@ export const triggersCapability: CapabilityDefinition<TriggersConfig, GameplayRu
     return () => {
       runtime.systems.remove('gameplay.triggers');
       removeService();
-      for (const spec of config.switches) {
-        oie?.unregister(spec.id);
-      }
     };
   },
 };

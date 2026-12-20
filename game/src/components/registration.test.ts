@@ -22,7 +22,6 @@ import { platformsCapability } from './platforms';
 import { portalsCapability } from './portals';
 import { puzzlesCapability } from './puzzles';
 import { GAMEPLAY_CAPABILITIES, GAMEPLAY_CAPABILITY_IDS } from './registerGameplayComponents';
-import { interactableRegistryCapability } from '../interaction/interactableRegistry';
 import { rollersCapability } from './rollers';
 import { spawnCapability } from './spawn';
 import { targetCommitsCapability } from './targetCommits';
@@ -110,7 +109,6 @@ describe('capability install order does not depend on the array order', () => {
     zonesCapability,
     carryCapability,
     mechanismsCapability,
-    interactableRegistryCapability,
   ] as unknown as readonly CapabilityDefinition<never, GameplayRuntime>[];
 
   function registryOf(definitions: readonly CapabilityDefinition<never, GameplayRuntime>[]) {

@@ -198,10 +198,6 @@ def test_no_child_owned_record_is_registered_and_child_profiles_are_read_only():
         "question_studio",
         "seasons",  # Seasonal events (NP-023, ADR-081): content only; completions unregistered
         "users",
-        # LWE-00 (ADR-093): Realm env profiles and audit log; no child data, explicit in docstring
-        "living_world",
-        # CAPE-00 (ADR-096): Content authoring and publishing tools; staff-only, no child data
-        "cape",
     }
     education = {m.__name__ for m in registered if m._meta.app_label == "education"}
     assert education == {"ChallengeSpec"}

@@ -8,9 +8,6 @@
   "areas": ["treasure-rush-cove"],
   "capabilities": [
     {
-      "id": "oie.interactableRegistry"
-    },
-    {
       "id": "movement.locomotion"
     },
     {

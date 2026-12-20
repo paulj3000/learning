@@ -37,7 +37,6 @@ import { defineService } from '../core/services';
 import type { ValidationIssue } from '../core/errors';
 import type { EngineCarryEventMap, ObjectReturnReason } from '../contracts/engineEvents';
 import type { Vec3Like } from '../contracts/player';
-import { InteractableRegistryService } from '../interaction/interactableRegistry';
 import { isReachable } from '../navigation/reachability';
 import {
   buildWalkGrid,
@@ -335,7 +334,6 @@ export const carryCapability: GameplayCapabilityDefinition<CarryConfig> = {
   },
   install(runtime, config) {
     const zones = config.zones;
-    const oie = runtime.services.get(InteractableRegistryService);
     const objects: CarriedObject[] = config.objects.map((spec) => {
       const object = ensureWorldObject(runtime, spec.id, spec.spawn);
       object.held = false;
@@ -362,18 +360,6 @@ export const carryCapability: GameplayCapabilityDefinition<CarryConfig> = {
         place(carried, zone);
       }
     }
-    for (const carried of objects) {
-      if (carried.status === 'AT_SPAWN') {
-        oie?.register({
-          id: carried.spec.id,
-          type: 'CARRIABLE',
-          position: carried.spec.spawn,
-          focusRadius: carried.spec.pickupRadius,
-          verb: 'Pick Up',
-          label: 'Object',
-        });
-      }
-    }
 
     let held: CarriedObject | null = null;
 
@@ -384,14 +370,6 @@ export const carryCapability: GameplayCapabilityDefinition<CarryConfig> = {
       carried.status = 'AT_SPAWN';
       carried.zoneId = null;
       restAt(carried, carried.spec.spawn);
-      oie?.register({
-        id: carried.spec.id,
-        type: 'CARRIABLE',
-        position: carried.spec.spawn,
-        focusRadius: carried.spec.pickupRadius,
-        verb: 'Pick Up',
-        label: 'Object',
-      });
       emitPresentation(runtime, 'ObjectReturned', { objectId: carried.spec.id, reason });
     };
 
@@ -456,7 +434,6 @@ export const carryCapability: GameplayCapabilityDefinition<CarryConfig> = {
         held = carried;
         carried.status = 'HELD';
         carried.object.held = true;
-        oie?.unregister(objectId);
         followAvatar(carried);
         emitPresentation(runtime, 'ObjectPickedUp', { objectId });
         return 'PICKED_UP';
@@ -542,9 +519,6 @@ export const carryCapability: GameplayCapabilityDefinition<CarryConfig> = {
         restAt(held, held.spec.spawn);
         held.status = 'AT_SPAWN';
         held = null;
-      }
-      for (const carried of objects) {
-        oie?.unregister(carried.spec.id);
       }
     };
   },

@@ -21,4 +21,3 @@ export * from './physics';
 export * from './navigation';
 export * from './engine';
 export * from './debug';
-export * from './interaction';

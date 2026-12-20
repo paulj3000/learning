@@ -272,10 +272,6 @@ class TestChildIsolation:
             "seasons",
             "speech",  # voice profiles and speech lines: staff content, no child data (ADR-049)
             "users",
-            # LWE-00 (ADR-093): realm env profiles and audit log; staff authoring, no child data
-            "living_world",
-            # CAPE-00 (ADR-096): content authoring and publishing tools; staff-only, no child data
-            "cape",
         }
 
 
