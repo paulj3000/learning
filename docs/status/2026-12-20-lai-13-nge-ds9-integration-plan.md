@@ -89,3 +89,22 @@ Read-only check after the incident (NGE head is now `b253b7bd`, moved from the `
 - **If main keeps DS9:** NGE merges into main (or a branch off it) with the same 2 resolutions plus the LAE fix. The "NGE into DS9 first" step is moot, and NGE must not reach main without the owner's separate authorization.
 - **If main reverts DS9:** the strategy in section 7 applies unchanged.
 - Section 4 numbers were measured on NGE `88ef3958`, not re-run on `b253b7bd`.
+
+### 10. NPC acceptance failures on clean baselines (owner decision 6)
+
+CAE-02 reported 2 failures in `npc-2`, `npc-3`, `npc-4` (desktop) and said it had not checked a pristine baseline. Reproduced here on clean detached worktrees, flag off, own databases `lai_e2e_lai13a` and `lai_e2e_lai13b`, ports 8781/5181 and 8782/5182.
+
+| Baseline | Result |
+|---|---|
+| `integration/deep-space-nine` `3b4e416c` | 16 passed, 2 failed, 2 did not run (identical to the CAE-02 figures) |
+| main `254a84b0` | 14 passed, 3 failed, 3 did not run |
+
+**Both CAE-02 failures are pre-existing and are not caused by CAE.** They fail on both clean baselines with the same assertions:
+1. `npc-2-treasure.spec.ts:345` "a model that fails to load stands as a placeholder you can still talk to": the managed Pip is a placeholder (`[[true, true]]` holds), but `entityVisible('cove-pip')` is still `true` where the spec expects `false`. Read: the legacy Pip stays visible beside the placeholder. Not yet confirmed as a product defect or a stale spec; the NPC owner (LAI-10) decides.
+2. `npc-3-castle.spec.ts:172` "accepting the offer goes to the castle quest flow": after "I have lots of ideas!" the button "Yes, I will help!" never appears (90 s timeout at line 185). Cause not established.
+
+**A third failure, a regression on main only:** `npc-2-treasure.spec.ts:214` fails on main `254a84b0` (`aria-pressed` is `false` where the helper expects `true`, `support/coveStages.ts:152`), passes on DS9 `3b4e416c`, passes on main at `23bb1b0b`, and fails at `897426af`. Pinned to the merge of #569 (CC21, "a choose-answer quiz opens with nothing chosen"). The acceptance helper still assumes a pre-selected choice. T139 is not the cause. Needs a spec or helper update by the #569 owner.
+
+Repro (per baseline worktree): `cd react && LAI_E2E_POSTGRES_DB=lai_e2e_<own> LAI_E2E_DJANGO_PORT=<own> LAI_E2E_VITE_PORT=<own> ../node_modules/.bin/playwright test -c playwright.acceptance.config.ts --project=desktop npc-2-treasure npc-3-castle npc-4-a11y`. This machine lacked `libnspr4`, `libnss3` and `libasound2`; they were unpacked from signed apt packages into a scratch folder and put on `LD_LIBRARY_PATH` (no root, no system change).
+
+Not run: tablet project, the CAE branches themselves (CAE-02's own numbers match the DS9 baseline), flag on.
