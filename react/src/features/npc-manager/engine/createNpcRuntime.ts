@@ -21,6 +21,8 @@ import type {
 } from '../contracts/engine';
 import type { NpcAssetRef, RuntimeVariant } from '../contracts/types';
 import { ANIMATION_PRIORITY, type AnimationState } from '../contracts/vocabulary';
+import { attachAccessories, buildNpcCharacter, type NpcCharacterOptions } from './npcCharacter';
+import type { CharacterInstance } from './characterInstance';
 import { createStationaryBehavior, turnToward, yawToward, TURN_SPEED } from './stationaryBehavior';
 
 /**
@@ -101,6 +103,13 @@ export interface NpcRuntimeOptions {
    * animation mixer updates at the reduced rate. Behaviour and proximity are unaffected.
    */
   isOnScreen?: (root: Object3D, placementKey: string) => boolean;
+  /**
+   * Character and Avatar Engine (CAE-02). Absent: the runtime behaves exactly as before (the
+   * host passes it only when `LAI_CAE_ENABLED` is on). Present: each model is wrapped in a
+   * `CharacterInstance`, the shared animation library fills missing states, and the variant's
+   * accessory extras are worn on canonical sockets.
+   */
+  character?: NpcCharacterOptions;
 }
 
 /** `NpcRuntime` plus the host-facing input helpers. */
@@ -146,6 +155,8 @@ interface Entry {
   model: Object3D | null;
   /** The loaded model's `release`, called once when the model goes. */
   release: (() => void) | null;
+  /** Set when `options.character` wrapped the model; its `dispose` is then the release. */
+  character: CharacterInstance | null;
   /** The spawn as data, to tell an unchanged placement on a later `mount`. */
   signature: string;
   animator: NpcAnimator;
@@ -275,6 +286,7 @@ export function createNpcRuntime(options: NpcRuntimeOptions): NpcSceneRuntime {
       placeholder,
       model: null,
       release: null,
+      character: null,
       signature,
       animator: newAnimator(placement.placementKey, variant, placeholder, []),
       behavior,
@@ -317,14 +329,37 @@ export function createNpcRuntime(options: NpcRuntimeOptions): NpcSceneRuntime {
       return;
     }
     clearTimer(entry);
-    entry.release = loaded.release ? () => releaseModel(loaded) : null;
     const previous = entry.animator.snapshot();
     entry.animator.dispose();
     if (entry.placeholder) entry.root.remove(entry.placeholder);
     entry.placeholder = null;
     entry.model = loaded.scene;
     entry.root.add(loaded.scene);
-    entry.animator = newAnimator(entry.key, entry.variant, loaded.scene, loaded.animations);
+    const characterOptions = options.character;
+    if (characterOptions) {
+      const built = buildNpcCharacter(loaded, entry.variant, characterOptions, {
+        reducedMotion: options.reducedMotion,
+        onFinished: (state: AnimationState) =>
+          emit({ type: 'npc.animation_finished', placementKey: entry.key, state }),
+      });
+      entry.character = built.instance;
+      entry.animator = built.instance.animator;
+      // The instance now owns the model's release; its one dispose() ends the whole character.
+      entry.release = () => built.instance.dispose();
+      const extras = entry.variant?.extras ?? [];
+      if (extras.length > 0) {
+        void attachAccessories(
+          built.instance,
+          extras,
+          options.loadModel,
+          entry.abort.signal,
+          characterOptions,
+        ).catch(() => characterOptions.onDiagnostic?.('extra_load_failed'));
+      }
+    } else {
+      entry.release = loaded.release ? () => releaseModel(loaded) : null;
+      entry.animator = newAnimator(entry.key, entry.variant, loaded.scene, loaded.animations);
+    }
     entry.animator.setBase(previous.base);
     if (previous.overlay?.mode === 'loop') {
       entry.animator.play(previous.overlay.state, previous.overlay);
@@ -376,6 +411,7 @@ export function createNpcRuntime(options: NpcRuntimeOptions): NpcSceneRuntime {
     // lease. The placeholder's geometry and material belong to the runtime.
     const release = entry.release;
     entry.release = null;
+    entry.character = null;
     release?.();
     entry.model = null;
     entry.placeholder = null;
