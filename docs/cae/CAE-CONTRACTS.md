@@ -131,7 +131,7 @@ LAI-11: admin and player flows, accessibility, isolation. LAI-14: independent ru
 
 ## 13. Decisions after LAI-11's questions (2026-12-20)
 
-1. **Where a look lives:** a new child-owned model `characters.ChildAvatarSelection` (owner LAI-09). Not a field on `PlayerAvatar` or `ChildProfile`. A child session may write only its own row, only from the child's unlocked and published options.
+1. **Where a look lives:** a new child-owned model `characters.ChildAvatarSelection` (owner LAI-09). Not a field on `PlayerAvatar` or `ChildProfile`. Who may write it is settled in section 14 (B5): the parent token only, in P0.
 2. **Model names (ADR-097):** app `lai/apps/characters`; models `Rig`, `RigVersion`, `AppearanceDefinition`, `AppearancePart`, `Outfit`, `ChildAvatarSelection`. Accessories and skins are `AppearancePart` rows (slot `accessory`, `skin`). Each part serves its rig id, a stored compatibility result (`{ok, issues:[{code,severity,subject}]}` from the registry validator) and its attachment socket. LAI-11 reads the stored result and never recomputes it.
 3. **Vocabulary:** extended, not replaced. States are the union in section 2 (the 8 player states remain valid). Sockets stay the 5 canonical ids. Colour roles extend `body accent` with `skin hair eyes cloth`. The existing Python and TypeScript mirror tests are extended.
 4. **LAI-Humanoid-v1 does not supersede** `d21-test-rig` or the 17 semantic joints. The 17 joints are its required set. `d21-test-rig` and `mixamo` stay as joint-map profiles; a `finn` profile is added after inspection.
@@ -151,6 +151,7 @@ LAI-11: admin and player flows, accessibility, isolation. LAI-14: independent ru
 | Whole-GLB NPC variant (existing) | `NpcRelease` (unchanged) | asset version published; variant availability |
 | Player identity model (existing) | `PlayerAvatar.status AVAILABLE` and `publish_playeravatar` (unchanged) | asset version published |
 The child API is tested against each gate: one test per row where the gate is closed and the item is refused.
+`LAI_CAE_ENABLED` off bypasses none of the old gates: the whole-GLB NPC variant and player identity rows keep `NpcRelease` and `PlayerAvatar.status` exactly as today, and each has a gate-closed test with the flag off as well as on.
 
 **B3 Hierarchy and validation strictness.** Shoulders and other intermediate joints between `chest` and the arm are allowed (ancestry rule in section 4). Registry validation is stricter than `check_rig`, in two tiers: for a new `LAI-Humanoid-v1` asset, a missing required joint, a duplicate semantic joint, a broken ancestry, or a clip target outside the rig is a **reject**; for a legacy asset (existing NPC or avatar on the `mixamo` or `d21-test-rig` profile, no rig registered) the same findings are **warnings** and nothing is blocked. `check_rig`'s own errors (`skin_*`, `clip_target_missing`) stay blocking as today.
 
@@ -169,3 +170,5 @@ The child API is tested against each gate: one test per row where the gate is cl
 **N7 WHOLE appearance keys** are derived, not stored: `whole:npc:<NpcModelVariant pk>` and `whole:avatar:<PlayerAvatar avatar_key>`. A saved selection may reference them, and they resolve through the existing variant or avatar row.
 **N8** The spelling is `pickup` everywhere.
 **N9 Flag matrix.** With `LAI_CAE_ENABLED` off the behaviour equals today's. Tested under each NGE mode M0 to M3 (nge.v0 section 12).
+
+**Backend PR checklist (from LAI-14):** the PR description names the migration leaf for `avatars`, `npcs` and `characters`, the exact inventory and quest read functions used by `characters/unlocks.py`, and the first run of the import-direction test (it must fail when a forbidden import is added, then pass).
