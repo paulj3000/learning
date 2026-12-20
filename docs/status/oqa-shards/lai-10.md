@@ -20,7 +20,7 @@ acceptance.
   T139 camera wall-rise, `game/src/camera/playerCamera.ts`, which the Creek camera uses). So the
   gameplay is NOT unchanged: CC01 to CC20 pass as recorded on 2026-12-18, but the camera rows
   (and the quiz opening rows) need a short recheck on current main. The rest of this shard was
-  written at `3ad87984` and is unchanged.**
+  written at `3ad87984` and is unchanged.
 - Every merge commit cited on these cards is an ancestor of main (checked with
   `git merge-base --is-ancestor`): 8510a60d, 155f0743, 0f54ae49, d17b530f, b3e178f9, 28cdb49a,
   8325d52b, 62d2ac00, c4b574a4, e04e5c02, 09bf988e, 03f2b589, 41ee7320, 5b9cf019, fae774bd.
