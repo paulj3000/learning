@@ -198,6 +198,7 @@ class ChildSessionView(_ChildAuthView):
                 client_address=ChildSignInThrottle().get_ident(request),
                 session_value=request.COOKIES.get(settings.LAI_CHILD_SESSION_COOKIE_NAME),
                 device_value=request.COOKIES.get(settings.LAI_CHILD_DEVICE_COOKIE_NAME),
+                client_label=child_auth.describe_client(request.META.get("HTTP_USER_AGENT")),
             )
         except child_auth.SignInRefused as error:
             raise _refused(error) from None
@@ -229,6 +230,7 @@ class ChildSessionRestoreView(_ChildAuthView):
             result = child_auth.sign_in_with_device(
                 request.COOKIES.get(settings.LAI_CHILD_DEVICE_COOKIE_NAME),
                 session_value=request.COOKIES.get(settings.LAI_CHILD_SESSION_COOKIE_NAME),
+                client_label=child_auth.describe_client(request.META.get("HTTP_USER_AGENT")),
             )
         except child_auth.SignInRefused as error:
             _refused(error)
@@ -465,6 +467,37 @@ class ChildDeviceListView(_ParentManagementView):
                 ]
             }
         )
+
+
+class ChildSessionListView(_ParentManagementView):
+    """GET: the child's recent sign-ins with a status, for "Signed-in devices"."""
+
+    def get(self, request, child_id):
+        sessions = child_auth.list_sessions(request.user, self.child.pk)
+        return Response(
+            {
+                "sessions": [
+                    {
+                        "id": str(s["id"]),
+                        "status": s["status"],
+                        "clientLabel": s["client_label"],
+                        "signedInAt": s["created_at"],
+                        "lastActiveAt": s["last_seen_at"],
+                        "remembered": s["remembered"],
+                    }
+                    for s in sessions
+                ]
+            }
+        )
+
+
+class ChildSessionRevokeView(_ParentManagementView):
+    def delete(self, request, child_id, session_id):
+        try:
+            child_auth.revoke_session(request.user, self.child.pk, session_id)
+        except child_auth.ChildAuthError as error:
+            _raise_domain(error)
+        return Response(status=204)
 
 
 class ChildDeviceView(_ParentManagementView):

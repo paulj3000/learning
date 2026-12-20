@@ -8,6 +8,7 @@ import {
   describeManagementError,
   validateNewPassword,
   validateUsername,
+  type ChildSessionRow,
   type RememberedDevice,
   type SignInManagement,
   type SignInOverview,
@@ -37,6 +38,7 @@ const CHANGE_LABELS: Record<string, string> = {
   SUSPENDED: 'Sign-in paused',
   RESUMED: 'Sign-in resumed',
   SESSIONS_REVOKED: 'Signed out everywhere',
+  SESSION_REVOKED: 'One sign-in ended',
   DEVICE_REVOKED: 'Device forgotten',
   REMEMBER_ALLOWED: 'Remember me allowed',
   REMEMBER_DISALLOWED: 'Remember me turned off',
@@ -59,6 +61,9 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
   const sensitive = useSensitiveAction();
   const [overview, setOverview] = useState<SignInOverview | null>(null);
   const [devices, setDevices] = useState<RememberedDevice[]>([]);
+  const [sessions, setSessions] = useState<ChildSessionRow[] | null>(null);
+  const [confirmingSignOutAll, setConfirmingSignOutAll] = useState(false);
+  const [endingSession, setEndingSession] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,6 +83,7 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
       setDevices(
         next.signIn && next.signIn.rememberedDevices > 0 ? await api.devices(childId) : [],
       );
+      setSessions(next.signIn ? await api.sessions(childId).catch(() => []) : []);
       setLoadError(null);
     } catch (error) {
       setLoadError(describeManagementError(error));
@@ -117,6 +123,7 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
           ? await api.devices(childId).catch(() => [])
           : [],
       );
+      setSessions(result.value.signIn ? await api.sessions(childId).catch(() => []) : []);
       const syncNote =
         result.value.providerSynced === false
           ? ' The sign-in service could not be updated yet, so please check again soon.'
@@ -190,6 +197,21 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
     }
   }
 
+  async function handleEndSession(session: ChildSessionRow) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await api.endSession(childId, session.id);
+      setEndingSession(null);
+      await load();
+      setMessage({ kind: 'ok', text: 'That sign-in was ended.' });
+    } catch (error) {
+      setMessage({ kind: 'error', text: describeManagementError(error) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleForget(device: RememberedDevice) {
     setBusy(true);
     setMessage(null);
@@ -232,9 +254,10 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
       ) : null}
 
       <section className={styles.section} aria-labelledby="signin-status">
-        <h2 id="signin-status">{nickname}&apos;s own sign-in</h2>
+        <h2 id="signin-status">Independent sign-in</h2>
         <p>
-          Status: <strong>{signIn ? STATUS_WORDS[signIn.status] : 'Not set up'}</strong>
+          {nickname}&apos;s own sign-in. Status:{' '}
+          <strong>{signIn ? STATUS_WORDS[signIn.status] : 'Not set up'}</strong>
         </p>
         {signIn ? (
           <dl className={styles.facts}>
@@ -261,7 +284,8 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
         <h2 id="signin-consent">Consent</h2>
         {!consent.available ? (
           <p className={styles.muted}>
-            Independent sign-in is not available yet. The consent text has not been approved.
+            Independent sign-in is not available yet. The consent text has not been approved, so
+            sign-in cannot be set up for {nickname} until it is.
           </p>
         ) : consent.given ? (
           <>
@@ -438,16 +462,6 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
             )}
             <button
               type="button"
-              className={styles.buttonSecondary}
-              disabled={busy}
-              onClick={() =>
-                void act(() => api.signOutEverywhere(childId), 'Signed out everywhere.')
-              }
-            >
-              Sign out everywhere
-            </button>
-            <button
-              type="button"
               className={styles.buttonDanger}
               disabled={busy}
               onClick={() => setConfirmingRemove(true)}
@@ -484,6 +498,105 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
                   onClick={() => setConfirmingRemove(false)}
                 >
                   Keep sign-in
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {signIn ? (
+        <section className={styles.section} aria-labelledby="signin-sessions">
+          <h2 id="signin-sessions">Signed-in devices</h2>
+          {sessions === null ? (
+            <p role="status">Loading sign-ins...</p>
+          ) : sessions.length === 0 ? (
+            <p className={styles.muted}>{nickname} has not signed in on their own yet.</p>
+          ) : (
+            <ul className={styles.list}>
+              {sessions.map((session) => (
+                <li key={session.id}>
+                  <strong>{session.clientLabel || 'A browser'}</strong>
+                  {session.remembered ? ' (remembered)' : ''}: signed in {when(session.signedInAt)},
+                  last active {when(session.lastActiveAt)}.{' '}
+                  {session.status === 'ACTIVE'
+                    ? 'Signed in now.'
+                    : session.status === 'REVOKED'
+                      ? 'Signed out.'
+                      : 'Expired.'}{' '}
+                  {session.status === 'ACTIVE' ? (
+                    endingSession === session.id ? (
+                      <span role="alertdialog" aria-label="Confirm sign out">
+                        Sign this device out?{' '}
+                        {session.remembered
+                          ? 'It can sign in again until you forget the remembered device below. '
+                          : null}
+                        <button
+                          type="button"
+                          className={styles.buttonDanger}
+                          disabled={busy}
+                          onClick={() => void handleEndSession(session)}
+                        >
+                          Yes, sign out
+                        </button>{' '}
+                        <button
+                          type="button"
+                          className={styles.buttonSecondary}
+                          onClick={() => setEndingSession(null)}
+                        >
+                          Keep signed in
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.buttonSecondary}
+                        disabled={busy}
+                        onClick={() => setEndingSession(session.id)}
+                        aria-label={`Sign out ${session.clientLabel || 'this browser'}, signed in ${when(session.signedInAt)}`}
+                      >
+                        Sign out
+                      </button>
+                    )
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.buttonDanger}
+              disabled={busy}
+              onClick={() => setConfirmingSignOutAll(true)}
+            >
+              Sign out of all devices
+            </button>
+          </div>
+          {confirmingSignOutAll ? (
+            <div role="alertdialog" aria-labelledby="signout-all-title" className={styles.notice}>
+              <p id="signout-all-title">
+                <strong>Sign {nickname} out of every device?</strong> {nickname} will need to sign
+                in again. Remembered devices are forgotten. Progress is kept.
+              </p>
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className={styles.buttonDanger}
+                  disabled={busy}
+                  onClick={() => {
+                    setConfirmingSignOutAll(false);
+                    void act(() => api.signOutEverywhere(childId), 'Signed out of all devices.');
+                  }}
+                >
+                  Yes, sign out everywhere
+                </button>
+                <button
+                  type="button"
+                  className={styles.buttonSecondary}
+                  onClick={() => setConfirmingSignOutAll(false)}
+                >
+                  Cancel
                 </button>
               </div>
             </div>

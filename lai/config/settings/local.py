@@ -20,6 +20,14 @@ LAI_CHILD_COOKIE_SECURE = env_bool("LAI_CHILD_COOKIE_SECURE", False)
 LAI_CHILD_IDENTITY_PROVIDER = os.environ.get("LAI_CHILD_IDENTITY_PROVIDER", "fake").strip()
 if LAI_CHILD_IDENTITY_PROVIDER == "cognito":
     raise ImproperlyConfigured("Local settings never use the live child pool.")
+# Local QA needs the sign-in setup to be usable: with no consent text version the whole feature
+# fails closed and the parent sees no way to set a child up. This names a development-only
+# version. It approves nothing: production refuses any version not in
+# LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS (gate G9 stays open), and local never reaches the
+# live pool.
+LAI_CHILD_SIGN_IN_CONSENT_VERSION = (
+    os.environ.get("LAI_CHILD_SIGN_IN_CONSENT_VERSION", "").strip() or "local-development"
+)
 
 # DATABASE_URL wins; otherwise the docker-compose PostgreSQL on loopback (`make up`).
 DATABASES = {
