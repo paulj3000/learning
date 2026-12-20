@@ -6,13 +6,15 @@ from apps.assets import dependencies as asset_deps
 from apps.assets import services as asset_services
 from apps.avatars.tests.test_avatars import ready_fox
 from apps.characters.dependencies import REFUSAL_CODE, SOURCE
-from apps.characters.models import AppearanceDefinition, AppearancePart, Outfit  # noqa: F401
+from apps.characters.models import AppearanceDefinition, AppearancePart
+from apps.characters.tests.helpers import make
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
 
 def make_part(asset, status):
-    return AppearancePart.objects.create(
+    return make(
+        AppearancePart,
         key=f"hat-{status.lower()}",
         display_name="Hat",
         slot="hat",
@@ -62,8 +64,13 @@ def test_a_published_appearances_base_model_blocks_and_a_version_filter_applies(
 
     fox = ready_fox()
     asset = fox.model_asset
-    AppearanceDefinition.objects.create(
-        key="fox-base", display_name="Fox", kind="WHOLE", base_asset=asset, status="PUBLISHED"
+    make(
+        AppearanceDefinition,
+        key="fox-base",
+        display_name="Fox",
+        kind="WHOLE",
+        base_asset=asset,
+        status="PUBLISHED",
     )
     assert [u.blocks_retirement for u in usages(asset)] == [True]
     assert [u.blocks_retirement for u in usages(asset, asset.default_version)] == [True]

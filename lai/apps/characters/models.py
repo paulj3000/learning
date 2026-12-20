@@ -5,8 +5,12 @@ Models hold references and specs only: files, versions and licences stay in the 
 publication in CAPE. No child data lives here.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.db.models.signals import m2m_changed
 
 from apps.core.models import ChildOwnedModel
 
@@ -25,6 +29,107 @@ FROZEN = (RigStatus.APPROVED, RigStatus.ARCHIVED)
 
 class ImmutableRigVersion(ValueError):
     """An approved rig version was changed or deleted. A fix is a new version."""
+
+
+class StatusWriteRefused(ValueError):
+    """A `status` change did not come from `characters.publishing` (the only writer)."""
+
+
+class ContentFrozen(ValueError):
+    """An approved or published row's content was changed. Roll it back and re-review it."""
+
+
+#: Rows in these states are what reviewers approved and children may receive: content is frozen.
+FROZEN_CONTENT = ("APPROVED", "PUBLISHED")
+
+_STATUS_WRITER: ContextVar[bool] = ContextVar("cae_status_writer", default=False)
+
+
+@contextmanager
+def status_change_allowed():
+    """Only `characters.publishing` (and test fixtures that build a state) enter this."""
+    token = _STATUS_WRITER.set(True)
+    try:
+        yield
+    finally:
+        _STATUS_WRITER.reset(token)
+
+
+class GuardedQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        if "status" in kwargs and not _STATUS_WRITER.get():
+            raise StatusWriteRefused("status is written only by characters.publishing")
+        touched = set(kwargs) & set(self.model.CONTENT_FIELDS)
+        if touched and self.filter(status__in=FROZEN_CONTENT).exists():
+            raise ContentFrozen("approved or published content is frozen")
+        return super().update(**kwargs)
+
+    def bulk_update(self, objs, fields, *args, **kwargs):
+        if "status" in fields and not _STATUS_WRITER.get():
+            raise StatusWriteRefused("status is written only by characters.publishing")
+        if set(fields) & set(self.model.CONTENT_FIELDS) and any(
+            o.status in FROZEN_CONTENT for o in objs
+        ):
+            raise ContentFrozen("approved or published content is frozen")
+        return super().bulk_update(objs, fields, *args, **kwargs)
+
+    def bulk_create(self, objs, *args, **kwargs):
+        if any(o.status != "DRAFT" for o in objs) and not _STATUS_WRITER.get():
+            raise StatusWriteRefused("a row is created as a draft")
+        return super().bulk_create(objs, *args, **kwargs)
+
+
+class GuardedStatus(models.Model):
+    """Status and content guards for appearances, parts and outfits (LAI-14 review).
+
+    `status` changes only inside `status_change_allowed()`; a new row is a draft; the content
+    fields in `CONTENT_FIELDS` (and the many-to-many sets, via signals below) cannot change while
+    the stored row is APPROVED or PUBLISHED. The way to edit is publishing's rollback and reopen.
+    """
+
+    CONTENT_FIELDS: tuple[str, ...] = ()
+    M2M_FIELDS: tuple[str, ...] = ()
+
+    objects = GuardedQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def content_snapshot(self) -> dict:
+        snap = {
+            f: getattr(self, f"{f}_id", None) if f in self._fk_names() else getattr(self, f)
+            for f in self.CONTENT_FIELDS
+        }
+        if self.pk:
+            for name in self.M2M_FIELDS:
+                snap[name] = sorted(getattr(self, name).values_list("pk", flat=True))
+        return snap
+
+    @classmethod
+    def _fk_names(cls) -> set[str]:
+        return {f.name for f in cls._meta.fields if f.is_relation}
+
+    def content_hash(self) -> str:
+        return rigs.content_hash(self.content_snapshot())
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            stored = (
+                type(self).objects.select_for_update().filter(pk=self.pk).first()
+                if self.pk
+                else None
+            )
+            if stored is None:
+                if self.status != "DRAFT" and not _STATUS_WRITER.get():
+                    raise StatusWriteRefused("a row is created as a draft")
+            else:
+                if stored.status != self.status and not _STATUS_WRITER.get():
+                    raise StatusWriteRefused("status is written only by characters.publishing")
+                if stored.status in FROZEN_CONTENT and any(
+                    getattr(stored, f) != getattr(self, f) for f in self.CONTENT_FIELDS
+                ):
+                    raise ContentFrozen("approved or published content is frozen")
+            super().save(*args, **kwargs)
 
 
 class Rig(models.Model):
@@ -141,8 +246,19 @@ def free_unlock() -> dict:
     return {"type": "FREE"}
 
 
-class AppearanceDefinition(models.Model):
+class AppearanceDefinition(GuardedStatus):
     """How a character looks: a whole pre-authored model, or a base plus parts."""
+
+    CONTENT_FIELDS = (
+        "key",
+        "display_name",
+        "kind",
+        "rig_version",
+        "base_asset",
+        "allowed_slots",
+        "default_parts",
+        "season",
+    )
 
     key = models.SlugField(max_length=80, unique=True)
     display_name = models.CharField(max_length=80)
@@ -194,8 +310,23 @@ class AppearanceDefinition(models.Model):
         return out
 
 
-class AppearancePart(models.Model):
+class AppearancePart(GuardedStatus):
     """One swappable piece: a skin, a hat, shoes, a colour. Files stay in the Asset Library."""
+
+    CONTENT_FIELDS = (
+        "key",
+        "display_name",
+        "slot",
+        "kind",
+        "asset",
+        "asset_version",
+        "socket",
+        "colour",
+        "licence_ref",
+        "unlock",
+        "season",
+    )
+    M2M_FIELDS = ("rig_versions",)
 
     key = models.SlugField(max_length=80, unique=True)
     display_name = models.CharField(max_length=80)
@@ -247,7 +378,10 @@ class AppearancePart(models.Model):
         return self.rig_versions.filter(pk=rig_version_id, status=RigStatus.APPROVED).exists()
 
 
-class Outfit(models.Model):
+class Outfit(GuardedStatus):
+    CONTENT_FIELDS = ("key", "display_name", "season")
+    M2M_FIELDS = ("parts",)
+
     key = models.SlugField(max_length=80, unique=True)
     display_name = models.CharField(max_length=80)
     parts = models.ManyToManyField(AppearancePart, related_name="outfits", blank=True)
@@ -287,3 +421,74 @@ class ChildAvatarSelection(ChildOwnedModel):
 
     def __str__(self) -> str:
         return "avatar selection"
+
+
+class CaeStatusEvent(models.Model):
+    """Append-only audit trail of status moves: who, from, to, and the content hash (LAI-14).
+
+    Written only by `characters.publishing`. Never updated or deleted, so "what was published
+    when, by whom" survives a rollback. Holds no child data; the actor is a staff account.
+    """
+
+    stable_id = models.CharField(max_length=200, db_index=True)
+    from_status = models.CharField(max_length=12)
+    to_status = models.CharField(max_length=12)
+    actor = models.ForeignKey(
+        "users.ParentAccount", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    content_hash = models.CharField(max_length=64, blank=True)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["at", "pk"]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ImmutableRigVersion("A status event is append-only.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ImmutableRigVersion("A status event is append-only.")
+
+
+def _frozen_member(instance, pk_set, reverse: bool, model) -> bool:
+    if not reverse:
+        return instance.status in FROZEN_CONTENT
+    return model.objects.filter(pk__in=pk_set or [], status__in=FROZEN_CONTENT).exists()
+
+
+def _guard_m2m(sender, instance, action, reverse, model, pk_set, **kwargs):
+    """Adding or removing a rig version or outfit part on frozen content is refused."""
+    if action not in ("pre_add", "pre_remove", "pre_clear"):
+        return
+    owner = AppearancePart if sender is AppearancePart.rig_versions.through else Outfit
+    if reverse:
+        if action == "pre_clear":
+            members = owner.objects.filter(
+                pk__in=sender.objects.filter(**{_fk_to(sender, instance): instance.pk}).values_list(
+                    _fk_from(sender, owner), flat=True
+                )
+            )
+            frozen = members.filter(status__in=FROZEN_CONTENT).exists()
+        else:
+            frozen = _frozen_member(instance, pk_set, True, owner)
+    else:
+        frozen = _frozen_member(instance, pk_set, False, owner)
+    if frozen:
+        raise ContentFrozen("approved or published content is frozen")
+
+
+def _fk_to(through, instance) -> str:
+    return next(
+        f.name for f in through._meta.fields if f.is_relation and f.related_model is type(instance)
+    )
+
+
+def _fk_from(through, owner) -> str:
+    return next(
+        f.name + "_id" for f in through._meta.fields if f.is_relation and f.related_model is owner
+    )
+
+
+m2m_changed.connect(_guard_m2m, sender=AppearancePart.rig_versions.through)
+m2m_changed.connect(_guard_m2m, sender=Outfit.parts.through)

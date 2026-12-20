@@ -8,6 +8,7 @@ from apps.cape.models import ContentRegistryEntry
 from apps.characters import publishing
 from apps.characters.models import AppearanceDefinition, AppearancePart, Outfit, Rig, RigVersion
 from apps.characters.publishing import TransitionRefused
+from apps.characters.tests.helpers import force_status
 from apps.characters.tests.spec_fixtures import humanoid_spec
 from apps.users.models import ParentAccount
 
@@ -105,14 +106,13 @@ def test_a_superuser_may_publish(hat, editor):
         ("DRAFT", "PUBLISHED"),
         ("DRAFT", "APPROVED"),
         ("IN_REVIEW", "PUBLISHED"),
-        ("APPROVED", "DRAFT"),
         ("ARCHIVED", "DRAFT"),
         ("ARCHIVED", "PUBLISHED"),
         ("PUBLISHED", "DRAFT"),
     ],
 )
 def test_a_move_outside_the_table_is_refused(hat, publisher, start, target):
-    AppearancePart.objects.filter(pk=hat.pk).update(status=start)
+    force_status(AppearancePart.objects.filter(pk=hat.pk), start)
     hat.refresh_from_db()
     with pytest.raises(TransitionRefused) as refused:
         publishing.transition(hat, target, user=publisher)

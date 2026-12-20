@@ -172,3 +172,17 @@ The child API is tested against each gate: one test per row where the gate is cl
 **N9 Flag matrix.** With `LAI_CAE_ENABLED` off the behaviour equals today's. Tested under each NGE mode M0 to M3 (nge.v0 section 12).
 
 **Backend PR checklist (from LAI-14):** the PR description names the migration leaf for `avatars`, `npcs` and `characters`, the exact inventory and quest read functions used by `characters/unlocks.py`, and the first run of the import-direction test (it must fail when a forbidden import is added, then pass).
+
+## 15. Publication workflow decision (ADR-097 exception, owner decision 2026-12-20)
+
+**Question.** CAPE is the contracted publication authority, but its machinery (review workflow, `PublicationBatch`, preview isolation, revision history) runs on `catalog.ContentRevision`. CAE rows (appearance definitions, parts, outfits, rig versions) have a `status` column and no revisions.
+
+**Option A (chosen for P0).** `characters/publishing.py` is a small fixed-move state machine that mirrors every move into CAPE's `ContentRegistryEntry` (`cae/<kind>/<key>`). Recorded as an exception to CLAUDE.md section 20 with these limits and safeguards:
+
+- One writer of `status`: a model-level guard on appearances, parts and outfits refuses a status change on save, `update`, `bulk_update` or `bulk_create` unless it comes from `publishing` (rig versions keep their own guard). A scanner test fails if another module writes `status`. The Django Admin form cannot change it either.
+- Content is frozen once APPROVED or PUBLISHED (fields and the rig-version and outfit-part sets). To edit: roll back, reopen to DRAFT (publish permission), edit, resubmit for review.
+- Append-only `CaeStatusEvent` (stable id, from, to, actor, content hash). Rigs are recorded too.
+- Minimal rollback: `revert_to(current, previous)` withdraws the published row and republishes a previous approved row of the same slot in one transaction, with two audited events. Needs the publish permission and every readiness guard.
+- Not provided: content history beyond the event log, restore of arbitrary earlier content, batch publish, preview isolation.
+
+**Option B (follow-up, Trello card #585 "CAE-14").** Model CAE kinds as `ContentRevision` kinds (ADR-047) and publish through CAPE. Gives revisions, restore, batch publish and preview isolation, and removes the exception. Estimate (LAI-09, rough): 8 to 12 working days for one engineer, mostly (1) a revision body schema and importer per kind, (2) moving the freeze, guards and `selection` readers onto published revisions, (3) migrating `CaeStatusEvent` history, (4) admin and API changes for LAI-11, (5) a second review round with LAI-14. Risk: it touches `catalog` and the child-facing selection path after LAI-10 and LAI-11 have built on A, so it should land before their final merge or be deferred until after the mid-February 2027 target. Recommendation: stay on A for P0.

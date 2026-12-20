@@ -2,6 +2,7 @@ import pytest
 
 from apps.characters import appearance
 from apps.characters.models import AppearanceDefinition, AppearancePart, Outfit, Rig, RigVersion
+from apps.characters.tests.helpers import make
 from apps.characters.tests.spec_fixtures import humanoid_spec
 from apps.characters.vocabulary import RigStatus
 
@@ -157,6 +158,6 @@ def test_the_status_values_are_enforced_by_the_database(rig_version):
     from django.db import IntegrityError, transaction
 
     with pytest.raises(IntegrityError), transaction.atomic():
-        AppearancePart.objects.create(
-            key="bad", display_name="B", slot="hat", kind="COLOUR", status="RETIRED"
+        make(
+            AppearancePart, key="bad", display_name="B", slot="hat", kind="COLOUR", status="RETIRED"
         )

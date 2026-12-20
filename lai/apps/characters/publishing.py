@@ -9,7 +9,8 @@ write `status` themselves.
 States are CAPE's `RegistryStatus` values. Allowed moves:
     DRAFT -> IN_REVIEW (submit)          IN_REVIEW -> DRAFT (withdraw)
     IN_REVIEW -> APPROVED (approve)      APPROVED -> PUBLISHED (publish)
-    PUBLISHED -> APPROVED (rollback)     DRAFT/IN_REVIEW/APPROVED/PUBLISHED -> ARCHIVED (archive)
+    PUBLISHED -> APPROVED (rollback)     APPROVED -> DRAFT (reopen, to edit and re-review)
+    DRAFT/IN_REVIEW/APPROVED/PUBLISHED -> ARCHIVED (archive)
 ARCHIVED is terminal. Every move except submit and withdraw needs the publish permission, and
 every move into IN_REVIEW, APPROVED or PUBLISHED needs `problems()` empty and an approved rig.
 A rig version is approved and archived through `approve_rig` / `archive_rig`, which only wrap
@@ -28,7 +29,14 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
-from .models import AppearanceDefinition, AppearancePart, Outfit, RigVersion
+from .models import (
+    AppearanceDefinition,
+    AppearancePart,
+    CaeStatusEvent,
+    Outfit,
+    RigVersion,
+    status_change_allowed,
+)
 from .selection import _asset_ready
 from .vocabulary import PartKind, RigStatus
 
@@ -51,6 +59,7 @@ MOVES = {
     ("IN_REVIEW", "APPROVED"): "approve",
     ("APPROVED", "PUBLISHED"): "publish",
     ("PUBLISHED", "APPROVED"): "rollback",
+    ("APPROVED", "DRAFT"): "reopen",
     ("DRAFT", "ARCHIVED"): "archive",
     ("IN_REVIEW", "ARCHIVED"): "archive",
     ("APPROVED", "ARCHIVED"): "archive",
@@ -111,6 +120,22 @@ def _readiness(obj, target: str) -> list[dict]:
     return [i for i in issues if i["severity"] == "error"]
 
 
+def record(obj, from_status: str, to_status: str, user) -> None:
+    """Append one audit event: who moved what from where to where, and the content hash."""
+    digest = (
+        obj.content_hash() if hasattr(obj, "content_hash") and callable(obj.content_hash) else ""
+    )
+    if isinstance(obj, RigVersion):
+        digest = obj.content_hash
+    CaeStatusEvent.objects.create(
+        stable_id=stable_id(obj),
+        from_status=from_status,
+        to_status=to_status,
+        actor=user if getattr(user, "pk", None) else None,
+        content_hash=digest,
+    )
+
+
 def sync_registry(obj, *, user=None) -> None:
     """Mirror `obj`'s state into CAPE's registry entry (an index, never the source of truth)."""
     from apps.cape.models import ContentRegistryEntry
@@ -149,8 +174,10 @@ def transition(obj, target: str, *, user):
             issues = _readiness(obj, target)
             if issues:
                 raise TransitionRefused("not_ready", issues)
-        type(obj).objects.filter(pk=obj.pk).update(status=target)
+        with status_change_allowed():
+            type(obj).objects.filter(pk=obj.pk).update(status=target)
         obj.status = target
+        record(obj, current, target, user)
         sync_registry(obj, user=user)
     logger.info("cae %s %s -> %s", action, stable_id(obj), target)
     return obj
@@ -187,6 +214,7 @@ def approve_rig(version: RigVersion, *, user) -> RigVersion:
         version.approve()
     except ValidationError as error:
         raise TransitionRefused("not_ready", [{"code": c} for c in error.messages]) from error
+    record(version, "DRAFT", "APPROVED", user)
     sync_registry(version, user=user)
     return version
 
@@ -195,7 +223,30 @@ def archive_rig(version: RigVersion, *, user) -> RigVersion:
     _permitted(user, "archive")
     if version.status == RigStatus.ARCHIVED:
         raise TransitionRefused("move_not_allowed")
+    before = version.status
     version.status = RigStatus.ARCHIVED
     version.save()
+    record(version, before, "ARCHIVED", user)
     sync_registry(version, user=user)
     return version
+
+
+def revert_to(current, previous, *, user):
+    """Minimal P0 rollback: withdraw the published `current` and republish `previous`.
+
+    Both moves happen in one transaction and each leaves an audited status event, so "what was
+    published when" survives. `previous` must be an APPROVED row of the same model that fills the
+    same place (same slot for a part). Content is frozen once approved, so `previous` is exactly
+    what reviewers approved. Needs the publish permission; a refused readiness check rolls both
+    moves back. Restoring arbitrary history is the ContentRevision follow-up (ADR-097).
+    """
+    if type(current) is not type(previous) or type(current) not in KIND_IDS:
+        raise TransitionRefused("revert_needs_same_kind")
+    if current.pk == previous.pk:
+        raise TransitionRefused("revert_needs_different_rows")
+    if isinstance(current, AppearancePart) and current.slot != previous.slot:
+        raise TransitionRefused("revert_needs_same_slot")
+    with transaction.atomic():
+        rollback(current, user=user)
+        publish(previous, user=user)
+    return previous

@@ -13,6 +13,7 @@ from apps.characters.models import (
     Rig,
     RigVersion,
 )
+from apps.characters.tests.helpers import force_status, make
 from apps.characters.tests.spec_fixtures import humanoid_spec
 from apps.characters.vocabulary import RigStatus
 
@@ -41,12 +42,16 @@ def approved_rig(key="lai-humanoid"):
 
 def part(key, slot="skin", rigs=(), status="PUBLISHED", unlock=None):
     p = AppearancePart.objects.create(
-        key=key, display_name=key.title(), slot=slot, kind="COLOUR", colour="#aabbcc", status=status
+        key=key,
+        display_name=key.title(),
+        slot=slot,
+        kind="COLOUR",
+        colour="#aabbcc",
+        unlock=unlock or {"type": "FREE"},
     )
-    if unlock:
-        p.unlock = unlock
-        p.save()
     p.rig_versions.set(rigs)
+    force_status(AppearancePart.objects.filter(pk=p.pk), status)
+    p.refresh_from_db()
     return p
 
 
@@ -54,7 +59,8 @@ def part(key, slot="skin", rigs=(), status="PUBLISHED", unlock=None):
 def world(cae, db):
     """FOX is customisable: a published composed appearance on an approved rig, two skins."""
     rig = approved_rig()
-    appearance = AppearanceDefinition.objects.create(
+    appearance = make(
+        AppearanceDefinition,
         key="fox-composed",
         display_name="Fox",
         kind="COMPOSED",
@@ -120,7 +126,7 @@ def test_published_parts_that_fit_are_offered_with_a_default(api, families, cogn
 def test_gate_closed_a_part_that_is_not_published_is_not_offered(
     api, families, cognito, world, status
 ):
-    AppearancePart.objects.filter(key="moss").update(status=status)
+    force_status(AppearancePart.objects.filter(key="moss"), status)
     assert slot_keys(api(families.a).get(options_url(families.a1)).json()) == ["sand"]
 
 
@@ -128,7 +134,7 @@ def test_gate_closed_a_part_that_is_not_published_is_not_offered(
 def test_gate_closed_an_appearance_that_is_not_published_offers_nothing(
     api, families, cognito, world, status
 ):
-    AppearanceDefinition.objects.filter(pk=world["appearance"].pk).update(status=status)
+    force_status(AppearanceDefinition.objects.filter(pk=world["appearance"].pk), status)
     assert api(families.a).get(options_url(families.a1)).json()["slots"] == []
 
 
@@ -221,7 +227,7 @@ def test_a_choice_for_a_non_customisable_child_is_refused(api, families, cognito
 def test_a_part_retired_after_saving_falls_back_to_the_default(api, families, cognito, world):
     client = api(families.a)
     put(client, selection_url(families.a1), {"parts": {"skin": "moss"}})
-    AppearancePart.objects.filter(key="moss").update(status="ARCHIVED")
+    force_status(AppearancePart.objects.filter(key="moss"), "ARCHIVED")
     assert client.get(options_url(families.a1)).json()["selection"]["parts"] == {"skin": "sand"}
 
 
@@ -311,6 +317,6 @@ def test_the_whole_model_is_served_when_no_composed_appearance_exists(api, famil
 def test_a_retired_part_drops_out_of_the_resolved_answer(api, families, cognito, world):
     client = api(families.a)
     put(client, selection_url(families.a1), {"parts": {"skin": "moss"}})
-    AppearancePart.objects.filter(key="moss").update(status="ARCHIVED")
+    force_status(AppearancePart.objects.filter(key="moss"), "ARCHIVED")
     parts = client.get(avatar_url(families.a1)).json()["appearance"]["parts"]
     assert [p["key"] for p in parts] == ["sand"]
