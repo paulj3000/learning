@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 
 from apps.assets.rig_validation import SEMANTIC_JOINTS
 
@@ -136,6 +137,8 @@ def validate_spec(spec: object, kind: str = "humanoid") -> list[Issue]:
             elif not isinstance(target, str) or target not in known:
                 out.append(_issue("socket_target_missing", socket))
 
+    out += _check_socket_offsets(spec.get("socket_offsets"), sockets)
+
     clips = spec.get("clips", {})
     required = clips.get("required", []) if isinstance(clips, dict) else None
     optional = clips.get("optional", []) if isinstance(clips, dict) else None
@@ -148,6 +151,57 @@ def validate_spec(spec: object, kind: str = "humanoid") -> list[Issue]:
         for state in REQUIRED_STATES:
             if state not in required:
                 out.append(_issue("clip_required_missing", state))
+        out += _check_clip_source(clips)
+    return out
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _check_socket_offsets(offsets: object, sockets: object) -> list[Issue]:
+    """`socket_offsets`: socket -> {position [x,y,z] m, rotation [x,y,z] degrees, scale [x,y,z]}.
+
+    Each key is optional (default 0, 0, 1); an offset needs its socket declared in `sockets`.
+    """
+    if offsets is None:
+        return []
+    if not isinstance(offsets, dict):
+        return [_issue("socket_offsets_invalid")]
+    out: list[Issue] = []
+    for socket, offset in offsets.items():
+        if socket not in SOCKETS or not isinstance(sockets, dict) or socket not in sockets:
+            out.append(_issue("socket_offset_socket_unknown", str(socket)))
+            continue
+        if not isinstance(offset, dict) or set(offset) - {"position", "rotation", "scale"}:
+            out.append(_issue("socket_offset_invalid", socket))
+            continue
+        for key, value in offset.items():
+            ok = isinstance(value, list) and len(value) == 3 and all(_is_number(v) for v in value)
+            if ok and key == "scale":
+                ok = all(v > 0 for v in value)
+            if not ok:
+                out.append(_issue("socket_offset_invalid", f"{socket}.{key}"))
+    return out
+
+
+def _check_clip_source(clips: dict) -> list[Issue]:
+    """`clips.names`: state -> clip name inside the file (default: the state name).
+    `clips.library_ref`: the Asset Library id of the shared animation file for this rig."""
+    out: list[Issue] = []
+    names = clips.get("names")
+    if names is not None:
+        if not isinstance(names, dict):
+            out.append(_issue("clip_names_invalid"))
+        else:
+            for state, name in names.items():
+                if state not in ANIMATION_STATES:
+                    out.append(_issue("clip_state_unknown", str(state)))
+                elif not isinstance(name, str) or not name.strip():
+                    out.append(_issue("clip_names_invalid", state))
+    ref = clips.get("library_ref")
+    if ref is not None and not (isinstance(ref, str) and ref.strip()):
+        out.append(_issue("clip_library_invalid"))
     return out
 
 

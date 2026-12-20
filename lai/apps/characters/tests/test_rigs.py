@@ -1,6 +1,7 @@
 import pytest
 
 from apps.characters import rigs
+from apps.characters.rigs import validate_spec
 from apps.characters.tests.spec_fixtures import humanoid_spec
 
 
@@ -138,3 +139,70 @@ def test_a_humanoid_spec_must_carry_a_hierarchy():
 def test_a_clip_set_missing_a_required_state_is_not_registrable():
     spec = humanoid_spec()
     assert rigs.has_errors(rigs.check_clip_coverage(spec, {"walk": "Walk"}))
+
+
+# --- socket offsets and clip source (LAI-10's questions) -----------------------------------------
+
+
+def _codes(spec):
+    return {(i["code"], i["subject"]) for i in validate_spec(spec) if i["severity"] == "error"}
+
+
+def test_socket_offsets_and_clip_source_are_accepted():
+    spec = humanoid_spec()
+    spec["socket_offsets"] = {
+        "head": {"position": [0, 0.12, 0], "rotation": [0, 90, 0], "scale": [1, 1, 1]},
+        "back": {"position": [0, 0, -0.1]},
+    }
+    spec["clips"]["names"] = {"idle": "Idle_A", "walk": "Walk_A"}
+    spec["clips"]["library_ref"] = "shared-humanoid-clips"
+    assert _codes(spec) == set()
+
+
+@pytest.mark.parametrize(
+    ("offsets", "expected"),
+    [
+        ({"head": {"position": [0, 1]}}, ("socket_offset_invalid", "head.position")),
+        ({"head": {"scale": [1, 0, 1]}}, ("socket_offset_invalid", "head.scale")),
+        ({"head": {"rotation": [0, "x", 0]}}, ("socket_offset_invalid", "head.rotation")),
+        ({"head": {"position": [0, float("nan"), 0]}}, ("socket_offset_invalid", "head.position")),
+        ({"head": {"twist": [0, 0, 0]}}, ("socket_offset_invalid", "head")),
+        ({"tail": {"position": [0, 0, 0]}}, ("socket_offset_socket_unknown", "tail")),
+        ("nope", ("socket_offsets_invalid", "")),
+    ],
+)
+def test_bad_socket_offsets_are_errors(offsets, expected):
+    spec = humanoid_spec()
+    spec["socket_offsets"] = offsets
+    assert expected in _codes(spec)
+
+
+def test_an_offset_for_an_undeclared_socket_is_an_error():
+    spec = humanoid_spec()
+    del spec["sockets"]["back"]
+    spec["socket_offsets"] = {"back": {"position": [0, 0, 0]}}
+    assert ("socket_offset_socket_unknown", "back") in _codes(spec)
+
+
+@pytest.mark.parametrize(
+    ("clips", "expected"),
+    [
+        ({"names": {"flying": "X"}}, ("clip_state_unknown", "flying")),
+        ({"names": {"idle": ""}}, ("clip_names_invalid", "idle")),
+        ({"names": ["idle"]}, ("clip_names_invalid", "")),
+        ({"library_ref": " "}, ("clip_library_invalid", "")),
+    ],
+)
+def test_bad_clip_source_is_an_error(clips, expected):
+    spec = humanoid_spec()
+    spec["clips"].update(clips)
+    assert expected in _codes(spec)
+
+
+def test_offsets_and_clip_names_change_the_content_hash():
+    from apps.characters.rigs import content_hash
+
+    plain = humanoid_spec()
+    offset = humanoid_spec()
+    offset["socket_offsets"] = {"head": {"position": [0, 0.1, 0]}}
+    assert content_hash(plain) != content_hash(offset)

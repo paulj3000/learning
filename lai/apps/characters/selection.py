@@ -144,6 +144,25 @@ def _part_ref(part: AppearancePart) -> str | None:
     return f"{asset_id}@{part.asset_version.number}" if part.asset_version_id else asset_id
 
 
+def _rig_for_runtime(rig) -> dict:
+    """The approved rig version as the runtime needs it: joint map, sockets, offsets, clips."""
+    spec = rig.spec
+    clips = spec.get("clips", {})
+    return {
+        "key": rig.rig.key,
+        "version": rig.version,
+        "joints": spec.get("joints", {}),
+        "sockets": spec.get("sockets", {}),
+        "socketOffsets": spec.get("socket_offsets", {}),
+        "clips": {
+            "required": clips.get("required", []),
+            "optional": clips.get("optional", []),
+            "names": clips.get("names", {}),
+            "libraryRef": clips.get("library_ref"),
+        },
+    }
+
+
 def resolved(child) -> dict | None:
     """What the runtime draws for this child, or None (draw the whole model as before).
 
@@ -173,7 +192,7 @@ def resolved(child) -> dict | None:
     rig = appearance.rig_version
     return {
         "key": appearance.key,
-        "rig": {"key": rig.rig.key, "version": rig.version},
+        "rig": _rig_for_runtime(rig),
         "baseRef": appearance.base_asset.asset_id if appearance.base_asset_id else None,
         "parts": parts,
     }

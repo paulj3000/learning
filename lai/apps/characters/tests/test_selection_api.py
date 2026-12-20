@@ -290,7 +290,10 @@ def test_the_avatar_answer_names_the_chosen_parts_when_cae_is_on(api, families, 
     body = client.get(avatar_url(families.a1)).json()
     assert body["model"]["ref"] == "player-fox"  # the whole model is still described
     appearance = body["appearance"]
-    assert appearance["rig"] == {"key": "lai-humanoid", "version": 1}
+    rig = appearance["rig"]
+    assert (rig["key"], rig["version"]) == ("lai-humanoid", 1)
+    assert rig["joints"]["head"] and rig["sockets"]["head"] and rig["socketOffsets"] == {}
+    assert rig["clips"]["required"] == ["idle"] and rig["clips"]["libraryRef"] is None
     assert appearance["parts"] == [
         {
             "slot": "skin",
