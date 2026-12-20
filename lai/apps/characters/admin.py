@@ -22,12 +22,13 @@ backend (LAI-09); this module only reads and edits drafts.
 from __future__ import annotations
 
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied
+from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 
 from apps.assets import preview as asset_preview
 
-from . import rigs
+from . import publishing, rigs
 from .models import AppearanceDefinition, AppearancePart, Outfit, Rig, RigVersion
 from .vocabulary import RigStatus
 
@@ -51,6 +52,34 @@ def _served_version(asset, pinned=None):
     if pinned is not None:
         return pinned
     return asset.default_version if asset is not None else None
+
+
+def _move(model_admin, request, obj, step, done: str) -> None:
+    """Run one publishing-service move and say what happened. Staff never set `status` directly:
+    the service checks readiness and permission, and mirrors the move into CAPE's registry."""
+    try:
+        step(obj, user=request.user)
+    except PermissionDenied:
+        model_admin.message_user(request, "You may not make that change.", messages.ERROR)
+    except publishing.TransitionRefused as refused:
+        detail = ", ".join(
+            str(i.get("code", i)) if isinstance(i, dict) else str(i) for i in refused.issues
+        )
+        why = f"{refused.code}" + (f" ({detail})" if detail else "")
+        model_admin.message_user(request, f"{obj}: not changed, {why}.", messages.ERROR)
+    else:
+        model_admin.message_user(request, f"{obj}: {done}.", messages.SUCCESS)
+
+
+def _registry_link(obj):
+    """A link to the CAPE registry row that mirrors this item (CAPE's index, not its source)."""
+    from apps.cape.models import ContentRegistryEntry
+
+    entry = ContentRegistryEntry.objects.filter(stable_id=publishing.stable_id(obj)).first()
+    if entry is None:
+        return "Not in CAPE yet (appears on the first move)"
+    url = reverse("admin:cape_contentregistryentry_change", args=[entry.pk])
+    return format_html('<a href="{}">{}</a>', url, entry.stable_id)
 
 
 class _NoDeleteAdmin(admin.ModelAdmin):
@@ -90,7 +119,7 @@ class RigVersionAdmin(_NoDeleteAdmin):
     list_display = ("__str__", "status", "spec_intact", "problem_count", "created_at")
     list_filter = ("status", "rig")
     search_fields = ("rig__key",)
-    actions = ("check_spec", "approve_drafts")
+    actions = ("check_spec", "approve_drafts", "archive_versions")
     readonly_fields = ("status", "content_hash", "spec_intact", "check_now", "stored_report")
 
     def get_readonly_fields(self, request, obj=None):
@@ -131,24 +160,61 @@ class RigVersionAdmin(_NoDeleteAdmin):
 
     @admin.action(description="Approve the selected drafts (freezes them)")
     def approve_drafts(self, request, queryset):
-        if not request.user.has_perm("characters.change_rigversion"):
-            self.message_user(request, "You may not approve rig versions.", messages.ERROR)
-            return
         for version in queryset.select_related("rig"):
-            try:
-                version.approve()
-            except ValidationError as error:
-                self.message_user(
-                    request, f"{version}: {'; '.join(error.messages)}", messages.ERROR
-                )
-            else:
-                self.message_user(request, f"{version} approved and frozen.", messages.SUCCESS)
+            _move(self, request, version, publishing.approve_rig, "approved and frozen")
+
+    @admin.action(description="Archive the selected versions (final)")
+    def archive_versions(self, request, queryset):
+        for version in queryset.select_related("rig"):
+            _move(self, request, version, publishing.archive_rig, "archived")
 
 
 class _CapeStatusAdmin(_NoDeleteAdmin):
     """`status` moves only through CAPE; staff see it and the blockers, never type it."""
 
-    readonly_fields = ("status", "blockers", "created_at")
+    readonly_fields = ("status", "blockers", "cape_entry", "created_at")
+    actions = (
+        "submit_for_review",
+        "withdraw",
+        "approve",
+        "publish",
+        "rollback",
+        "archive",
+    )
+
+    @admin.display(description="In CAPE")
+    def cape_entry(self, obj):
+        return _registry_link(obj) if obj.pk else "-"
+
+    @admin.action(description="Submit for review")
+    def submit_for_review(self, request, queryset):
+        for obj in queryset:
+            _move(self, request, obj, publishing.submit_for_review, "sent for review")
+
+    @admin.action(description="Withdraw from review (back to draft)")
+    def withdraw(self, request, queryset):
+        for obj in queryset:
+            _move(self, request, obj, publishing.withdraw, "back to draft")
+
+    @admin.action(description="Approve")
+    def approve(self, request, queryset):
+        for obj in queryset:
+            _move(self, request, obj, publishing.approve, "approved")
+
+    @admin.action(description="Publish to children")
+    def publish(self, request, queryset):
+        for obj in queryset:
+            _move(self, request, obj, publishing.publish, "published")
+
+    @admin.action(description="Roll back (stop delivery now; stays approved)")
+    def rollback(self, request, queryset):
+        for obj in queryset:
+            _move(self, request, obj, publishing.rollback, "rolled back")
+
+    @admin.action(description="Archive (final)")
+    def archive(self, request, queryset):
+        for obj in queryset:
+            _move(self, request, obj, publishing.archive, "archived")
 
     @admin.display(description="Blocks publishing")
     def blockers(self, obj):

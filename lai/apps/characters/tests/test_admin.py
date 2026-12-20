@@ -3,6 +3,7 @@ refuses to let staff type."""
 
 import pytest
 from django.contrib import admin
+from django.contrib.auth.models import Permission
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory
 
@@ -21,6 +22,7 @@ from apps.characters.models import (
 )
 from apps.characters.tests.spec_fixtures import humanoid_spec
 from apps.characters.vocabulary import RigStatus
+from apps.users.models import ParentAccount
 
 pytestmark = pytest.mark.django_db
 
@@ -32,6 +34,16 @@ class _Staff:
 
     def has_perm(self, perm, obj=None):
         return True
+
+
+def _account(sub, *, publish=False):
+    user = ParentAccount.objects.get_or_create_for_cognito(sub)
+    user.is_staff = True
+    user.save()
+    if publish:
+        user.user_permissions.add(Permission.objects.get(codename="publish_cae_content"))
+        user = ParentAccount.objects.get(pk=user.pk)
+    return user
 
 
 def _request():
@@ -93,6 +105,7 @@ def test_the_approve_action_freezes_a_valid_draft_and_refuses_an_invalid_one(rig
     del broken_spec["joints"]["head"]
     bad = RigVersion.objects.create(rig=rig, version=2, spec=broken_spec)
     request = _request()
+    request.user = _account("rig-publisher", publish=True)
     RigVersionAdmin(RigVersion, admin.site).approve_drafts(
         request, RigVersion.objects.filter(pk__in=[good.pk, bad.pk])
     )
@@ -101,22 +114,69 @@ def test_the_approve_action_freezes_a_valid_draft_and_refuses_an_invalid_one(rig
     assert good.status == RigStatus.APPROVED
     assert bad.status == RigStatus.DRAFT
     assert any("approved and frozen" in m for m in _sent(request))
+    assert any("not_ready" in m for m in _sent(request))
 
 
-def test_a_user_without_the_change_permission_cannot_approve(rig):
-    class _Reader(_Staff):
-        def has_perm(self, perm, obj=None):
-            return False
-
+def test_a_user_without_the_publish_permission_cannot_approve_or_publish(rig):
     version = RigVersion.objects.create(rig=rig, version=1, spec=humanoid_spec())
     request = _request()
-    request.user = _Reader()
+    request.user = _account("plain-editor")
     RigVersionAdmin(RigVersion, admin.site).approve_drafts(
         request, RigVersion.objects.filter(pk=version.pk)
     )
     version.refresh_from_db()
     assert version.status == RigStatus.DRAFT
-    assert "You may not approve rig versions." in _sent(request)
+    assert "You may not make that change." in _sent(request)
+
+
+def _ready_colour_part(rig):
+    version = RigVersion.objects.create(rig=rig, version=1, spec=humanoid_spec())
+    version.approve()
+    part = AppearancePart.objects.create(
+        key="red", display_name="Red", slot="tone", kind="COLOUR", colour="#cc0000"
+    )
+    part.rig_versions.add(version)
+    return part
+
+
+def test_a_ready_part_walks_review_approve_publish_and_rollback_through_the_service(rig):
+    part = _ready_colour_part(rig)
+    model_admin = admin.site._registry[AppearancePart]
+    request = _request()
+    request.user = _account("part-publisher", publish=True)
+    queryset = AppearancePart.objects.filter(pk=part.pk)
+    for action, expected in (
+        ("submit_for_review", "IN_REVIEW"),
+        ("approve", "APPROVED"),
+        ("publish", "PUBLISHED"),
+        ("rollback", "APPROVED"),
+        ("archive", "ARCHIVED"),
+    ):
+        getattr(model_admin, action)(request, queryset)
+        part.refresh_from_db()
+        assert part.status == expected, (action, _sent(request))
+
+
+def test_a_part_that_is_not_ready_never_reaches_review_and_says_why(rig):
+    part = AppearancePart.objects.create(key="bare", display_name="Bare", slot="hat", kind="MESH")
+    request = _request()
+    request.user = _account("part-editor")
+    admin.site._registry[AppearancePart].submit_for_review(
+        request, AppearancePart.objects.filter(pk=part.pk)
+    )
+    part.refresh_from_db()
+    assert part.status == "DRAFT"
+    assert any("not_ready" in m for m in _sent(request))
+
+
+def test_a_moved_part_links_to_its_capes_registry_row(rig):
+    part = _ready_colour_part(rig)
+    model_admin = admin.site._registry[AppearancePart]
+    assert "Not in CAPE yet" in str(model_admin.cape_entry(part))
+    request = _request()
+    request.user = _account("link-editor")
+    model_admin.submit_for_review(request, AppearancePart.objects.filter(pk=part.pk))
+    assert "cae/appearance-part/red" in str(model_admin.cape_entry(part))
 
 
 def test_a_part_shows_what_blocks_publishing_and_its_unlock_rule():
