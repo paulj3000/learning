@@ -135,3 +135,45 @@ def save_selection(child, parts: object) -> dict:
 
 def reset_selection(child) -> None:
     ChildAvatarSelection.objects.for_child(child).delete()
+
+
+def _part_ref(part: AppearancePart) -> str | None:
+    if part.asset_id is None:
+        return None
+    asset_id = part.asset.asset_id
+    return f"{asset_id}@{part.asset_version.number}" if part.asset_version_id else asset_id
+
+
+def resolved(child) -> dict | None:
+    """What the runtime draws for this child, or None (draw the whole model as before).
+
+    Names the rig version, the base model and one entry per chosen part with its asset reference
+    (loaded through the asset resolver like every model) and its socket. Only offered parts can
+    appear, so everything here already passed every gate in `options`.
+    """
+    appearance = _appearance_for(child)
+    if appearance is None:
+        return None
+    offered = _offered(child, appearance)
+    row = ChildAvatarSelection.objects.for_child(child).first()
+    chosen = _effective(appearance, offered, row.parts if row else {})
+    parts = []
+    for slot, key in chosen.items():
+        part = next(p for p in offered[slot] if p.key == key)
+        parts.append(
+            {
+                "slot": slot,
+                "key": part.key,
+                "kind": part.kind,
+                "ref": _part_ref(part),
+                "colour": part.colour or None,
+                "socket": part.socket or None,
+            }
+        )
+    rig = appearance.rig_version
+    return {
+        "key": appearance.key,
+        "rig": {"key": rig.rig.key, "version": rig.version},
+        "baseRef": appearance.base_asset.asset_id if appearance.base_asset_id else None,
+        "parts": parts,
+    }

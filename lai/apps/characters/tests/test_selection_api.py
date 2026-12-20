@@ -269,3 +269,48 @@ def test_the_answer_carries_no_child_data(api, families, cognito, world):
     put(client, selection_url(families.a1), {"parts": {"skin": "moss"}})
     text = client.get(options_url(families.a1)).content.decode()
     assert families.a1.nickname not in text and str(families.a1.pk) not in text
+
+
+# --- the resolved appearance on GET /avatar/ (the runtime's read) ---------------------------------
+
+
+def avatar_url(child):
+    return f"/api/v1/children/{child.pk}/avatar/"
+
+
+def test_the_avatar_answer_names_the_chosen_parts_when_cae_is_on(api, families, cognito, world):
+    client = api(families.a)
+    put(client, selection_url(families.a1), {"parts": {"skin": "moss"}})
+    body = client.get(avatar_url(families.a1)).json()
+    assert body["model"]["ref"] == "player-fox"  # the whole model is still described
+    appearance = body["appearance"]
+    assert appearance["rig"] == {"key": "lai-humanoid", "version": 1}
+    assert appearance["parts"] == [
+        {
+            "slot": "skin",
+            "key": "moss",
+            "kind": "COLOUR",
+            "ref": None,
+            "colour": "#aabbcc",
+            "socket": None,
+        }
+    ]
+
+
+def test_the_avatar_answer_is_unchanged_when_cae_is_off(api, families, cognito, world, settings):
+    settings.LAI_CAE_ENABLED = False
+    assert "appearance" not in api(families.a).get(avatar_url(families.a1)).json()
+
+
+def test_the_whole_model_is_served_when_no_composed_appearance_exists(api, families, cognito, cae):
+    ready_fox()
+    body = api(families.a).get(avatar_url(families.a1)).json()
+    assert "appearance" not in body and body["model"]["ref"] == "player-fox"
+
+
+def test_a_retired_part_drops_out_of_the_resolved_answer(api, families, cognito, world):
+    client = api(families.a)
+    put(client, selection_url(families.a1), {"parts": {"skin": "moss"}})
+    AppearancePart.objects.filter(key="moss").update(status="ARCHIVED")
+    parts = client.get(avatar_url(families.a1)).json()["appearance"]["parts"]
+    assert [p["key"] for p in parts] == ["sand"]
