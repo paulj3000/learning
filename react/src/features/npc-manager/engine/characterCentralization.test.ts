@@ -36,8 +36,9 @@ describe('character code is centralized', () => {
   it('only the engine, the player avatar and named exceptions make animators or mixers', () => {
     expect(using(/\bnew AnimationMixer\(/).sort()).toEqual([
       'features/island-map/three/extensions/regionPlay/regionPlayScene.ts', // a chest prop, not a character
-      // KNOWN GAP (CAE-02 report): the pre-NPC-Manager manifest NPCs, collectibles and props load
-      // their own clone and idle mixer here. They are not migrated; see the PR description.
+      // Props and collectibles (not characters) keep their idle mixer here. The manifest NPCs
+      // use it only on the flag-off path; with the flag on they go through buildCharacter (see
+      // manifestNpcCharacter.engine.test.ts). Owner decision 12 keeps the flag off by default.
       'features/island-map/three/runtime/createLocationEngine.ts',
       'features/island-map/three/sandboxScene.ts', // the developer sandbox's single demo NPC
       'features/npc-manager/animation/npcAnimator.ts', // the one animator
@@ -61,6 +62,7 @@ describe('character code is centralized', () => {
   it('NPCs and the player share one character builder', () => {
     expect(using(/\bbuildCharacter\(/).sort()).toEqual([
       'features/island-map/three/playerAvatar.ts',
+      'features/island-map/three/runtime/createLocationEngine.ts', // the manifest NPCs
       'features/npc-manager/engine/createNpcRuntime.ts',
       'features/npc-manager/engine/npcCharacter.ts',
     ]);
