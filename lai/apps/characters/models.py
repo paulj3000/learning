@@ -114,10 +114,13 @@ class RigVersion(models.Model):
                 }[stored.status]
                 if not same or self.status not in allowed:
                     raise ImmutableRigVersion("An approved or archived rig version is frozen.")
-            elif self.status == RigStatus.APPROVED and not (
-                self.hash_matches() and not rigs.has_errors(self.validation_report)
-            ):
-                raise ImmutableRigVersion("Only approve() can approve a rig version.")
+            elif self.status == RigStatus.APPROVED:
+                # Never trust the caller's report or hash: recompute both from the spec.
+                issues = rigs.validate_spec(self.spec, self.rig.kind)
+                if rigs.has_errors(issues):
+                    raise ImmutableRigVersion("An invalid rig spec cannot be approved.")
+                self.validation_report = issues
+                self.content_hash = rigs.content_hash(self.spec)
             super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):

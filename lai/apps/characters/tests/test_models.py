@@ -194,3 +194,27 @@ def test_a_tampered_row_is_detected_so_readers_can_refuse_it(rig):
     RigVersion.objects.filter(pk=v.pk).update(spec={"joints": {"x": "y"}})
     v.refresh_from_db()
     assert v.hash_matches() is False
+
+
+def test_a_forged_hash_and_report_cannot_approve_an_invalid_spec(rig):
+    """LAI-14's forged sequence: valid-looking hash and an empty report on an invalid spec."""
+    from apps.characters import rigs
+
+    spec = {"joints": {"a": "b"}}
+    v = draft(rig, spec=spec)
+    v.content_hash = rigs.content_hash(spec)
+    v.validation_report = []
+    v.status = RigStatus.APPROVED
+    with pytest.raises(ImmutableRigVersion):
+        v.save()
+    v.refresh_from_db()
+    assert v.status == RigStatus.DRAFT
+
+
+def test_a_forged_report_on_a_valid_spec_is_replaced_by_the_real_one(rig):
+    v = draft(rig)
+    v.validation_report = [{"code": "forged", "severity": "warning", "subject": ""}]
+    v.status = RigStatus.APPROVED
+    v.save()
+    v.refresh_from_db()
+    assert v.validation_report == [] and v.hash_matches()
