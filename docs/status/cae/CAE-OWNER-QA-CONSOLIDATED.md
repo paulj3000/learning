@@ -1,0 +1,126 @@
+# CAE consolidated Owner QA acceptance criteria (DRAFT, LAI-14)
+
+Status: **draft, not ready for Owner QA.** Nothing here is an acceptance. Pass marks belong to the
+owner alone. This file merges the scenarios of LAI-11 (`CAE-03-owner-qa-draft.md`, A1 to A9 admin,
+B1 to B8 picker) and LAI-10 (`CAE-OWNER-QA.md`, groups A to F) into one scenario list, with the
+owner decisions of 2026-12-20 applied. It is the CAE section of the DS9 Owner QA checklist
+(`docs/status/2026-12-17-ds9-00-owner-qa-checklist.md`); merge it there when CAE reaches gate 3.
+
+## 1. When this list may be used
+
+Owner QA starts only when all of these are evidenced (LAI-14 reports each; the manager records it):
+
+| Gate                                                                | Evidence required                                                         | State now                                                                                          |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Development Complete (per PR)                                       | The PR's own targeted tests, run by its author                            | Backend slices 1 to 3 (#571); runtime step 1 (#570); admin and picker (#575). Not the whole engine |
+| Independent Review Complete                                         | LAI-14 ran the tests, read the code, ran a mutant, and posted a PR review | Per slice for #570, #571, #575                                                                     |
+| CAE Integration Complete                                            | The criteria in section 2 below, with real 3D runs recorded               | **No**                                                                                             |
+| DS9 Integration Complete, Combined NGE and DS9 Integration Complete | LAI-13's matrix and the full gates                                        | No                                                                                                 |
+| Owner QA Complete                                                   | Owner only                                                                | No                                                                                                 |
+
+## 2. CAE Integration Complete: what LAI-14 will reject
+
+1. A "migrated" claim that leaves a legacy path. Every manifest NPC and eligible humanoid goes
+   through the one character builder. Props and collectibles are excluded and listed by name. The
+   named-exception list in `characterCentralization.test.ts` must hold no humanoid.
+2. Evidence that is unit-test-only, probe-only or a stub. Required: a recorded run in real 3D in
+   Welcome Harbor, Treasure Rush, the Castle and Firepeak, flag off and on, with realm
+   transitions and disposal (no doubled or missing characters, no growth in the renderer's
+   geometry and texture counts across repeated entries).
+3. The published rig registry and the shared animation library not served to the client. The
+   library must play on two different characters on one rig in an actual realm.
+4. More than one animation vocabulary. One table (LAI-09) with the game engine mirror tested.
+5. The two failing NPC acceptance specs (`npc-2-treasure:345`, `npc-3-castle:172`) unexplained.
+   They must be shown to fail the same way on a clean baseline, or be fixed.
+6. A look that touches scoring, movement, difficulty or hints, or a child-write path for the look.
+7. Any status written outside the publishing service, any child-owned model in Django Admin, any
+   asset not approved and published reaching a child.
+
+## 3. Setup for the owner (every session)
+
+- The owner's own QA checkout and database, never an agent's. Record the SHA.
+- `LAI_CAE_ENABLED` and `VITE_LAI_CAE_ENABLED` as stated per scenario. Both default off.
+- Two staff accounts: an asset editor and a publisher. A parent with two children, and a second
+  family's parent. Ada and Bo are the accepted reference humanoids. Finn is not required.
+- Desktop (D) and touch tablet (T); the picker also at a narrow phone width.
+- Record per row: D and T as PASS, FAIL or N/A, the SHA, and a note for any FAIL. A FAIL is not
+  fixed during the session; it becomes a defect ticket.
+
+## 4. Scenarios (one session each)
+
+### S1. Flag off changes nothing (flag OFF)
+
+| #   | Do                                                                               | Expected                                                                             | Maps to              |
+| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------- |
+| 1   | Play Welcome Harbor, Treasure Rush, the Castle and Firepeak as an existing child | Avatars and NPCs look and behave as in the QA baseline `f0b9f4a5`; no console errors | CAE regression, #465 |
+| 2   | Open `/admin/` Characters                                                        | Pages exist for staff only; the options and selection routes answer 404              | CAE-06, CAE-12       |
+| 3   | Leave and re-enter each realm three times                                        | Nothing doubles or goes missing; no stutter                                          | CAE-22               |
+
+### S2. Characters in the four realms (flag ON)
+
+| #   | Do                                                                | Expected                                                                               | Maps to          |
+| --- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------- |
+| 1   | Walk each realm, talk to every NPC                                | Each NPC loads, idles, faces you, and Talk opens its dialogue; none uses a legacy path | CAE-06, #465     |
+| 2   | Watch two different NPCs on the same rig                          | Different looks, one shared animation library, each plays its own state                | CAE-07, CAE-08   |
+| 3   | Walk, run, jump, land as the player; use platforms and a collider | Movement, collision and jump feel are unchanged from flag off                          | #127, #217, #139 |
+| 4   | Move between realms five times; reload                            | No leftover characters, no growth in memory use, no console errors                     | CAE-22           |
+| 5   | Turn on reduced motion                                            | Characters hold still apart from authored clips; no required motion                    | CAE-10           |
+
+_Blocked by:_ gameplay wiring in #570, and the server rig and clips reaching the client.
+
+### S3. Admin: rigs, appearances, publishing (LAI-11 A2 to A9, flag ON)
+
+| #   | Do                                                                  | Expected                                                                                                                        |
+| --- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Open a rig version                                                  | Live check, the report from approval, "spec matches its hash"; approved versions are read-only                                  |
+| 2   | Editor tries Approve; publisher approves                            | The editor is refused in plain words; the publisher succeeds and the version freezes                                            |
+| 3   | Submit a part with no model and no rig                              | Refused with the reason; nothing changes                                                                                        |
+| 4   | Submit, approve, publish a ready part; roll it back                 | Each step needs the publish permission; a rolled-back item stops reaching children at once; the CAPE link shows the same status |
+| 5   | Open an approved or published part                                  | Every field read-only; "Reopen as a draft" is the only edit path                                                                |
+| 6   | Open the status event list                                          | Who, from, to and the content hash; nothing can be added, changed or deleted; no child data                                     |
+| 7   | Open a part with a model and an appearance                          | A link opens the Asset Library preview; a colour part shows its colour; fitting rig versions are listed                         |
+| 8   | Assign an appearance to an NPC variant and to a player avatar; play | Empty keeps the whole model; a draft appearance is flagged "only once PUBLISHED"; once published the realm shows it             |
+
+### S4. Parent picker (LAI-11 B1 to B8, flag ON)
+
+| #   | Do                                                                   | Expected                                                                                                                   |
+| --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Parent opens "Make your avatar" for a child                          | Only published, unlocked options for that child's rig; preview first; nothing saved until "Use this look"                  |
+| 2   | Change a choice: "Back to how it was"; save, then "Start again"      | Undo restores the saved look; reset restores the default and says so                                                       |
+| 3   | Save a look; enter all four realms                                   | Same look in each; no change to score, movement, difficulty or hints                                                       |
+| 4   | Child with a locked option; a Dragon child                           | Locked options are not selectable and say how to unlock; a non-humanoid identity shows no picker and keeps its whole model |
+| 5   | A second family's parent tries the first family's child              | 404; one child's look never appears for another                                                                            |
+| 6   | Open the picker route in a child-only session                        | No picker and no write                                                                                                     |
+| 7   | Phone width, tablet, desktop; keyboard only; a screen reader         | Large targets, visible focus, labels read aloud, no colour-only cues                                                       |
+| 8   | A seasonal part out of season; a part locked behind an item or quest | Not offered out of season; unlocks when the item or quest is complete, and CAE never grants it                             |
+
+_Blocked by:_ mounting the picker on a page, the 3D preview, and the runtime drawing the resolved
+appearance.
+
+### S5. Reuse and existing content (no duplicate work)
+
+| #   | Check                                  | Expected                                                      |
+| --- | -------------------------------------- | ------------------------------------------------------------- |
+| 1   | An existing NPC that has no appearance | Renders exactly as before, with no conversion                 |
+| 2   | Retire an asset a published part uses  | Refused with the CAE message (dependency registry, card #246) |
+| 3   | Publish through CAPE's registry view   | The row matches the item's status; no second workflow         |
+
+### S6. Finn (only when the real model exists)
+
+Rig check passes with Finn's recorded joint map, clips play, height and sockets are right.
+**Nothing is accepted before the asset exists.** Not required for the rest of CAE.
+
+## 5. Trello mapping
+
+Reuse, do not duplicate: #132 JMP-01c and #134 JMP-01e (avatar models, art), #99 AUTH-02 (selection
+UI is consumed from CAE), #77 AP-08 (becomes player customisation), #465 GE-MIG-07, #246
+(dependency registry), #127 and #217 (camera and animation, game engine), #139. The CAE epic and
+its tickets are made by LAI-09; LAI-14 checks card 481 (DS9-00, seven engines) and those tickets
+before Owner QA, and has not yet seen them. No per-ticket Owner QA procedures: this file is the
+only one.
+
+## 6. Owner decisions still open
+
+D1 licence of the two generated reference humanoids (accepted 2026-12-20, provenance kept); D2
+flag names; D4 `sit climb swim pickup` in the NPC vocabulary; whether child sessions may ever write
+a look (P0: no); and the CAPE-revision follow-up (Trello #585).
