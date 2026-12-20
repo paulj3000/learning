@@ -128,6 +128,7 @@ class TestProvisioning:
             ("post", "sign-in/resume/"),
             ("post", "sign-in/sign-out-everywhere/"),
             ("get", "sign-in/devices/"),
+            ("get", "sign-in/sessions/"),
             ("delete", "sign-in/"),
             ("put", "sign-in/remember-me/"),
         ],
@@ -684,6 +685,7 @@ class TestChildSession:
             ("post", "{child}sign-in/sign-out-everywhere/"),
             ("put", "{child}sign-in/remember-me/"),
             ("get", "{child}sign-in/devices/"),
+            ("get", "{child}sign-in/sessions/"),
             ("patch", "{child}gameplay-settings/"),
             ("post", "{child}consents/child-sign-in/"),
             ("delete", "{child}consents/child-sign-in/"),
@@ -857,6 +859,130 @@ class TestDevices:
         response = client.post(RESTORE, HTTP_X_LAI_CHILD_SIGN_IN="1")
         assert response.status_code == 403
         assert client.cookies["lai_child_device"].value == ""  # forgotten
+
+
+# --- "Signed-in devices": the parent's list of sessions, and ending one -------------------------
+
+CHROME_WINDOWS = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+)
+SAFARI_IPHONE = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+)
+
+
+class TestSessionList:
+    @pytest.mark.parametrize(
+        "agent,label",
+        [
+            (CHROME_WINDOWS, "Chrome on Windows"),
+            (SAFARI_IPHONE, "Safari on iOS"),
+            ("curl/8.0", ""),
+            ("", ""),
+        ],
+    )
+    def test_the_label_is_coarse(self, agent, label):
+        assert child_auth.describe_client(agent) == label
+
+    def test_a_non_string_agent_has_no_label(self):
+        assert child_auth.describe_client(None) == ""
+
+    def test_the_list_shows_status_label_and_times_only(self, families, provision, api):
+        provision(families.a, families.a1)
+        credential = ChildCredential.objects.get(child=families.a1)
+        _, session = child_auth._new_session(credential, timezone.now(), None, "Chrome on Windows")
+        body = api(families.a).get(child_url(families.a1, "sign-in/sessions/")).json()
+        assert [set(row) for row in body["sessions"]] == [
+            {"id", "status", "clientLabel", "signedInAt", "lastActiveAt", "remembered"}
+        ]
+        row = body["sessions"][0]
+        assert row["id"] == str(session.pk)
+        assert row["status"] == "ACTIVE" and row["clientLabel"] == "Chrome on Windows"
+        text = str(body)
+        assert "token" not in text.lower() and "address" not in text.lower()
+
+    def test_a_real_sign_in_records_the_browser_label(
+        self, families, provision, sign_in, api, child_client
+    ):
+        credential = provision(families.a, families.a1)
+        browser = child_client()
+        browser.defaults["HTTP_USER_AGENT"] = CHROME_WINDOWS
+        client, _ = sign_in(credential, client=browser)
+        row = api(families.a).get(child_url(families.a1, "sign-in/sessions/")).json()["sessions"][0]
+        assert row["clientLabel"] == "Chrome on Windows"
+        assert "Mozilla" not in str(row)
+        assert client.get(child_url(families.a1)).status_code == 200
+
+    def test_idle_expired_and_ended_sessions_are_labelled(self, families, provision, api):
+        provision(families.a, families.a1)
+        credential = ChildCredential.objects.get(child=families.a1)
+        at = timezone.now()
+        _, active = child_auth._new_session(credential, at)
+        _, idle = child_auth._new_session(credential, at - timedelta(minutes=5))
+        ChildPlaySession.objects.filter(pk=idle.pk).update(last_seen_at=at - timedelta(days=1))
+        _, ended = child_auth._new_session(credential, at - timedelta(minutes=10))
+        ChildPlaySession.objects.filter(pk=ended.pk).update(revoked_at=at)
+        rows = api(families.a).get(child_url(families.a1, "sign-in/sessions/")).json()["sessions"]
+        assert {r["id"]: r["status"] for r in rows} == {
+            str(active.pk): "ACTIVE",
+            str(idle.pk): "EXPIRED",
+            str(ended.pk): "REVOKED",
+        }
+
+    def test_ending_one_session_refuses_it_at_once_and_leaves_the_others(
+        self, families, provision, sign_in, api
+    ):
+        credential = provision(families.a, families.a1)
+        first, _ = sign_in(credential)
+        second, _ = sign_in(credential)
+        rows = api(families.a).get(child_url(families.a1, "sign-in/sessions/")).json()["sessions"]
+        assert len(rows) == 2
+        first_id = ChildPlaySession.objects.get(
+            token_hash=child_auth._digest(first.cookies["lai_child_session"].value)
+        ).pk
+        response = api(families.a).delete(child_url(families.a1, f"sign-in/sessions/{first_id}/"))
+        assert response.status_code == 204
+        assert first.get(child_url(families.a1)).status_code == 401
+        assert second.get(child_url(families.a1)).status_code == 200
+        assert (
+            ChildAccountEvent.objects.filter(child=families.a1, action="SESSION_REVOKED").count()
+            == 1
+        )
+
+    def test_another_family_cannot_end_a_session(self, families, provision, sign_in, api):
+        credential = provision(families.a, families.a1)
+        client, _ = sign_in(credential)
+        session = ChildPlaySession.objects.get(child=families.a1)
+        response = api(families.b).delete(child_url(families.a1, f"sign-in/sessions/{session.pk}/"))
+        assert response.status_code == 404
+        assert client.get(child_url(families.a1)).status_code == 200
+
+    def test_a_sibling_session_id_is_not_found_under_this_child(
+        self, families, provision, sign_in, api
+    ):
+        a1 = provision(families.a, families.a1, username="zinnia01")
+        a2 = provision(families.a, families.a2, username="zephyr02")
+        sign_in(a1)
+        sign_in(a2)
+        other = ChildPlaySession.objects.get(child=families.a2)
+        response = api(families.a).delete(child_url(families.a1, f"sign-in/sessions/{other.pk}/"))
+        assert response.status_code == 404
+        assert ChildPlaySession.objects.get(pk=other.pk).revoked_at is None
+
+    def test_ending_an_ended_session_is_not_found(self, families, provision, sign_in, api):
+        sign_in(provision(families.a, families.a1))
+        session = ChildPlaySession.objects.get(child=families.a1)
+        url = child_url(families.a1, f"sign-in/sessions/{session.pk}/")
+        assert api(families.a).delete(url).status_code == 204
+        assert api(families.a).delete(url).status_code == 404
+
+    def test_a_password_reset_ends_the_listed_sessions(self, families, provision, sign_in, api):
+        credential = provision(families.a, families.a1)
+        client, _ = sign_in(credential)
+        child_auth.set_password(families.a, families.a1.pk, password="Brand-New-Pass9")
+        assert client.get(child_url(families.a1)).status_code == 401
 
 
 # --- parent controls take effect at once ---------------------------------------------------------

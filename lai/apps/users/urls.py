@@ -67,6 +67,16 @@ urlpatterns = [
         name="child-sign-in-sign-out-everywhere",
     ),
     path(
+        "children/<uuid:child_id>/sign-in/sessions/",
+        child_auth.ChildSessionListView.as_view(),
+        name="child-sign-in-sessions",
+    ),
+    path(
+        "children/<uuid:child_id>/sign-in/sessions/<uuid:session_id>/",
+        child_auth.ChildSessionRevokeView.as_view(),
+        name="child-sign-in-session",
+    ),
+    path(
         "children/<uuid:child_id>/sign-in/devices/",
         child_auth.ChildDeviceListView.as_view(),
         name="child-sign-in-devices",

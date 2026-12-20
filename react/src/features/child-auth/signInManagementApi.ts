@@ -40,6 +40,18 @@ export interface RememberedDevice {
   expiresAt: string;
 }
 
+export type SessionStatus = 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+
+/** One sign-in of the child: a coarse browser and system label, times and a status. */
+export interface ChildSessionRow {
+  id: string;
+  status: SessionStatus;
+  clientLabel: string;
+  signedInAt: string;
+  lastActiveAt: string | null;
+  remembered: boolean;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -90,6 +102,21 @@ export function parseDevices(data: unknown): RememberedDevice[] {
   }));
 }
 
+export function parseSessions(data: unknown): ChildSessionRow[] {
+  const list = isRecord(data) && Array.isArray(data.sessions) ? data.sessions : [];
+  return list.filter(isRecord).map((entry) => ({
+    id: text(entry.id),
+    status:
+      entry.status === 'ACTIVE' || entry.status === 'EXPIRED' || entry.status === 'REVOKED'
+        ? entry.status
+        : 'EXPIRED',
+    clientLabel: text(entry.clientLabel),
+    signedInAt: text(entry.signedInAt),
+    lastActiveAt: typeof entry.lastActiveAt === 'string' ? entry.lastActiveAt : null,
+    remembered: entry.remembered === true,
+  }));
+}
+
 export interface SignInManagement {
   overview(childId: string): Promise<SignInOverview>;
   giveConsent(childId: string): Promise<SignInOverview>;
@@ -104,6 +131,8 @@ export interface SignInManagement {
   remove(childId: string): Promise<SignInOverview>;
   devices(childId: string): Promise<RememberedDevice[]>;
   forgetDevice(childId: string, deviceId: string): Promise<void>;
+  sessions(childId: string): Promise<ChildSessionRow[]>;
+  endSession(childId: string, sessionId: string): Promise<void>;
 }
 
 export function createSignInManagement(client: ApiClient = djangoClient()): SignInManagement {
@@ -127,6 +156,15 @@ export function createSignInManagement(client: ApiClient = djangoClient()): Sign
     remove: (id) => send('DELETE', id, 'sign-in/'),
     async devices(id) {
       return parseDevices((await client.request('GET', childPath(id, 'sign-in/devices/'))).data);
+    },
+    async sessions(id) {
+      return parseSessions((await client.request('GET', childPath(id, 'sign-in/sessions/'))).data);
+    },
+    async endSession(id, sessionId) {
+      await client.request(
+        'DELETE',
+        childPath(id, `sign-in/sessions/${encodeURIComponent(sessionId)}/`),
+      );
     },
     async forgetDevice(id, deviceId) {
       await client.request(

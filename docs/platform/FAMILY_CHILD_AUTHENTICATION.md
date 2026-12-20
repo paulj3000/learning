@@ -455,3 +455,26 @@ of the device and location signal those features rely on. The brute-force protec
 add is now provided by Django's own shared limits at no per-user cost. **Recommendation: do not
 adopt it now.** Revisit if child accounts grow large, if a breach-corpus check of child passwords
 is wanted (an offline list is used today), or if the parent pool needs it (a separate decision).
+
+## Signed-in devices and the local consent default (NAV01 Owner QA, 2026-12-20)
+
+- **Why the owner saw "Not set up" with no way forward.** The management routes, the panel and
+  the Django-owned sessions were already built (ADR-075). The setup form only appears after the
+  parent's consent, and consent needs `LAI_CHILD_SIGN_IN_CONSENT_VERSION`. It was empty in local
+  QA, so the feature failed closed (gate G9 is open). Local settings now default it to
+  `local-development`. Production and every non-local environment are unchanged: an unset or
+  unapproved version still refuses to start or to consent, and nothing in this change approves any
+  consent text.
+- **Sessions are Django's, so revocation is server-side.** Every child request checks the
+  `ChildPlaySession` row (revoked, idle, absolute expiry, credential cut-off), so a revoked session
+  stops working at once; no Cognito token reaches the browser. Cognito only verifies the password.
+  Cognito's own limit (an access token stays valid until it expires) therefore does not apply to
+  the app's sessions.
+- **New:** `GET children/<id>/sign-in/sessions/` lists the last 20 sign-ins (status ACTIVE,
+  EXPIRED or REVOKED, a coarse "Browser on System" label, sign-in and last-active times) and
+  `DELETE children/<id>/sign-in/sessions/<session_id>/` ends one (audit action `SESSION_REVOKED`).
+  The label comes from the user agent and only the label is stored: no raw user agent, address or
+  device identifier. Migration `users.0011` adds `ChildPlaySession.client_label` and the audit
+  action.
+- **UI:** the existing entry point now shows "Independent sign-in" and "Signed-in devices"
+  (sign out one, sign out of all devices, both confirmed).

@@ -39,6 +39,8 @@ DENIED_TO_CHILD_SESSIONS: dict[str, str] = {
     f"{_C}sign-in/sign-out-everywhere/": "parent ends every child session",
     f"{_C}sign-in/devices/": "parent's remembered-device list",
     f"{_C}sign-in/devices/<uuid:device_id>/": "parent forgets a device",
+    f"{_C}sign-in/sessions/": "parent's list of the child's sign-ins",
+    f"{_C}sign-in/sessions/<uuid:session_id>/": "parent ends one sign-in",
     f"{_C}consents/child-sign-in/": "parent consent (G9)",
     f"{_C}game-launches/": "parent launches the Android game (ADR-036)",
     f"{_C}gameplay-settings/": "parent-only platforming setting (ADR-077)",
