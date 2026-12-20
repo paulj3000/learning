@@ -311,4 +311,15 @@ describe('ChildSignInPanel', () => {
     await screen.findByRole('heading', { name: 'Independent sign-in' });
     expect(screen.queryByRole('heading', { name: 'Signed-in devices' })).toBeNull();
   });
+
+  it('warns that a remembered sign-in can return until its device is forgotten', async () => {
+    const api = makeApi(ACTIVE);
+    api.sessions = vi.fn(async () => [{ ...SESSIONS[0], remembered: true }]) as never;
+    const user = userEvent.setup();
+    renderPanel(api);
+    await user.click(await screen.findByRole('button', { name: /^Sign out Chrome/ }));
+    expect(
+      screen.getByText(/can sign in again until you forget the remembered device/),
+    ).toBeInTheDocument();
+  });
 });

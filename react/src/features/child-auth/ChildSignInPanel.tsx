@@ -528,6 +528,9 @@ export function ChildSignInPanel({ childId, nickname, management }: Props) {
                     endingSession === session.id ? (
                       <span role="alertdialog" aria-label="Confirm sign out">
                         Sign this device out?{' '}
+                        {session.remembered
+                          ? 'It can sign in again until you forget the remembered device below. '
+                          : null}
                         <button
                           type="button"
                           className={styles.buttonDanger}
