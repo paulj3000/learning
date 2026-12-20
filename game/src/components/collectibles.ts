@@ -19,7 +19,6 @@ import {
   type GameplayRuntime,
 } from './common';
 import { configRoot, Issues } from './validate';
-import { InteractableRegistryService } from '../interaction/interactableRegistry';
 
 export interface CollectibleSpec {
   id: string;
@@ -100,24 +99,12 @@ export const collectiblesCapability: CapabilityDefinition<CollectiblesConfig, Ga
   validate: validateCollectiblesConfig,
   install(runtime, config) {
     const { world } = runtime;
-    const oie = runtime.services.get(InteractableRegistryService);
     const initial = new Set(config.alreadyCollected);
     for (const spec of config.collectibles) {
-      const alreadyCollected = initial.has(spec.id);
       world.add(world.create(entityKey('collectible', spec.id)), CollectibleComponent, {
         spec,
-        collected: alreadyCollected,
+        collected: initial.has(spec.id),
       });
-      if (!alreadyCollected) {
-        oie?.register({
-          id: spec.id,
-          type: 'COLLECTIBLE',
-          position: spec.position,
-          focusRadius: spec.pickupRadius,
-          verb: 'Collect',
-          label: 'Item',
-        });
-      }
     }
     const all = () =>
       world.query(CollectibleComponent).map((e) => world.get(e, CollectibleComponent)!);
@@ -163,7 +150,6 @@ export const collectiblesCapability: CapabilityDefinition<CollectiblesConfig, Ga
             Math.abs(player.y - spec.position.y) <= spec.verticalReach
           ) {
             state.collected = true;
-            oie?.unregister(spec.id);
             emitPresentation(runtime, 'CollectiblePickedUp', { collectibleId: spec.id });
             emitClaim(runtime, 'collectible.collected', {
               collectibleId: spec.id,
@@ -175,9 +161,6 @@ export const collectiblesCapability: CapabilityDefinition<CollectiblesConfig, Ga
     });
     return () => {
       runtime.systems.remove('gameplay.collectibles');
-      for (const spec of config.collectibles) {
-        oie?.unregister(spec.id);
-      }
       removeService();
     };
   },

@@ -17,8 +17,6 @@ import type { HostView, RendererFactory } from '../hostTypes';
 import { DebugOverlay } from '../debug/DebugOverlay';
 import { EventLog } from '../debug/EventLog';
 import { useEventLog } from '../debug/useEventLog';
-import { InteractionPromptOverlay } from '../interaction/InteractionPromptOverlay';
-import { useInteractAction } from '../interaction/useInteractAction';
 import {
   PLAYGROUND_CAPABILITIES,
   createKeyboardInput,
@@ -84,12 +82,8 @@ function PlaygroundStage({
 }: StageProps) {
   const [runtime, setRuntime] = useState<EngineRuntime | null>(null);
   const [colliderCounts, setColliderCounts] = useState<string>('');
-  const [lastEngineEvent, setLastEngineEvent] = useState<{ name: string; payload: unknown } | null>(
-    null,
-  );
   const collision = useRef<CollisionDebugView | null>(null);
   const { entries, clear } = useEventLog(runtime, 25);
-  useInteractAction({ runtime });
   const factory = useMemo(
     () =>
       createGameplayEventFactory({
@@ -170,9 +164,7 @@ function PlaygroundStage({
         setup={setup}
         rendererFactory={rendererFactory}
         onRuntimeReady={onReady}
-        onEngineEvent={(name, payload) => setLastEngineEvent({ name, payload })}
       >
-        <InteractionPromptOverlay event={lastEngineEvent} />
         {showOverlay ? (
           <DebugOverlay
             runtime={runtime}

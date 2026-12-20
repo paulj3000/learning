@@ -104,9 +104,6 @@ added without a row here, so this list cannot silently fall behind the schema.
 | `education.SkillProgress` | Mastery per learning objective | Learning record | Lifetime of the child |
 | `education.LearningPreferences` | The parent's learning-profile settings for one child: adaptive play on or off, preferred modality and session pace (closed choices, no free text). Off withholds the child's evidence from the AI learner summary | Settings | Lifetime of the child |
 | `education.StoryArtifact` | A story the child made (title, scenes from curated choices); parent-viewable and parent-deletable | **Content** | Until the parent deletes it or the child |
-| `analytics.LearningHistoryEntry` | Aggregated daily activity for one child: evidence count, correct count, skills and subjects practiced, realm slugs. Derived entirely from `SkillEvidence`; no free text (DS9 LAE) | Learning record | Lifetime of the child |
-| `analytics.SubjectSnapshot` | All-time per-subject aggregation: evidence count, correct count, skills practiced and mastered, last practiced date. Derived entirely from `SkillProgress`; no free text (DS9 LAE) | Learning record | Lifetime of the child |
-| `analytics.LearningRecommendation` | Evidence-based adventure recommendation: adventure slug, subject slug, skill code, reason code, priority. Computed from `SkillProgress` and the catalog; no free text (DS9 LAE) | Learning record | Lifetime of the child (stale rows deactivated, not deleted) |
 | `scoring.AwardLedgerEntry` | Points and awards earned | Game state | Lifetime of the child |
 | `scoring.ProgressionProjection` | Derived progression totals | Game state | Lifetime of the child |
 | `inventory.InventoryItem` | Items the child holds | Game state | Lifetime of the child |

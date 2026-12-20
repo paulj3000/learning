@@ -27,7 +27,6 @@ import {
   type GameplayRuntime,
 } from './common';
 import { configRoot, Issues } from './validate';
-import { InteractableRegistryService } from '../interaction/interactableRegistry';
 
 export type ChestPhase = 'CLOSED' | 'OPENING' | 'OPEN';
 
@@ -104,23 +103,12 @@ export const chestsCapability: CapabilityDefinition<ChestsConfig, GameplayRuntim
   validate: validateChestsConfig,
   install(runtime, config) {
     const { world } = runtime;
-    const oie = runtime.services.get(InteractableRegistryService);
     for (const spec of config.chests) {
       world.add(world.create(entityKey('chest', spec.id)), ChestComponent, {
         spec,
         phase: 'CLOSED',
         unlocked: !spec.challengeGated,
         progress: 0,
-      });
-      oie?.register({
-        id: spec.id,
-        type: 'CHEST',
-        position: spec.position,
-        focusRadius: spec.interactRadius,
-        verb: 'Open',
-        label: 'Chest',
-        locked: spec.challengeGated,
-        lockedReasonKey: spec.challengeGated ? 'prompt.chest.solve_challenge_first' : undefined,
       });
     }
     const find = (id: string) => {
@@ -150,7 +138,6 @@ export const chestsCapability: CapabilityDefinition<ChestsConfig, GameplayRuntim
           return false;
         }
         state.unlocked = true;
-        oie?.update(id, { locked: false, lockedReasonKey: undefined });
         return true;
       },
       requestOpen(id) {
@@ -208,9 +195,6 @@ export const chestsCapability: CapabilityDefinition<ChestsConfig, GameplayRuntim
     });
     return () => {
       runtime.systems.remove('gameplay.chests');
-      for (const spec of config.chests) {
-        oie?.unregister(spec.id);
-      }
       removeService();
     };
   },
