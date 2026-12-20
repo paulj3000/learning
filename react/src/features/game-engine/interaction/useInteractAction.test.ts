@@ -37,7 +37,9 @@ describe('useInteractAction', () => {
     runtime.services.registry.set(ChestsService.id, { requestOpen });
 
     const { result } = renderHook(() => useInteractAction({ runtime, bindKeyboard: false }));
-    act(() => { result.current.handleInteract('chest.a', 'CHEST'); });
+    act(() => {
+      result.current.handleInteract('chest.a', 'CHEST');
+    });
 
     expect(requestOpen).toHaveBeenCalledWith('chest.a');
   });
@@ -47,7 +49,9 @@ describe('useInteractAction', () => {
     runtime.services.registry.set(DoorsService.id, { requestOpen });
 
     const { result } = renderHook(() => useInteractAction({ runtime, bindKeyboard: false }));
-    act(() => { result.current.handleInteract('door.b', 'DOOR'); });
+    act(() => {
+      result.current.handleInteract('door.b', 'DOOR');
+    });
 
     expect(requestOpen).toHaveBeenCalledWith('door.b');
   });
@@ -57,7 +61,9 @@ describe('useInteractAction', () => {
     runtime.services.registry.set(TriggersService.id, { toggle });
 
     const { result } = renderHook(() => useInteractAction({ runtime, bindKeyboard: false }));
-    act(() => { result.current.handleInteract('switch.a', 'SWITCH'); });
+    act(() => {
+      result.current.handleInteract('switch.a', 'SWITCH');
+    });
 
     expect(toggle).toHaveBeenCalledWith('switch.a');
   });
@@ -70,7 +76,9 @@ describe('useInteractAction', () => {
     const { result } = renderHook(() =>
       useInteractAction({ runtime, onActionResult, bindKeyboard: false }),
     );
-    act(() => { result.current.handleInteract('chest.a', 'CHEST'); });
+    act(() => {
+      result.current.handleInteract('chest.a', 'CHEST');
+    });
 
     expect(onActionResult).toHaveBeenCalledWith('chest.a', 'CHEST', 'OPENING');
   });
@@ -88,7 +96,9 @@ describe('useInteractAction', () => {
     runtime.services.registry.set(ChestsService.id, { requestOpen });
 
     const { result } = renderHook(() => useInteractAction({ runtime, bindKeyboard: false }));
-    act(() => { result.current.handleInteract('chest.a', 'CHEST'); });
+    act(() => {
+      result.current.handleInteract('chest.a', 'CHEST');
+    });
 
     expect(reportResult).toHaveBeenCalledWith('chest.a', 'OPENING', 'INTERACTING');
   });
@@ -98,7 +108,9 @@ describe('useInteractAction', () => {
     const { result } = renderHook(() =>
       useInteractAction({ runtime, onActionResult, bindKeyboard: false }),
     );
-    act(() => { result.current.handleInteract('chest.x', 'CHEST'); });
+    act(() => {
+      result.current.handleInteract('chest.x', 'CHEST');
+    });
     expect(onActionResult).toHaveBeenCalledWith('chest.x', 'CHEST', 'SERVICE_UNAVAILABLE');
   });
 
@@ -107,7 +119,9 @@ describe('useInteractAction', () => {
     const { result } = renderHook(() =>
       useInteractAction({ runtime, onActionResult, bindKeyboard: false }),
     );
-    act(() => { result.current.handleInteract('sign.a', 'SIGN'); });
+    act(() => {
+      result.current.handleInteract('sign.a', 'SIGN');
+    });
     expect(onActionResult).toHaveBeenCalledWith('sign.a', 'SIGN', 'ACTION_REQUESTED');
   });
 
@@ -116,7 +130,9 @@ describe('useInteractAction', () => {
     const { result } = renderHook(() =>
       useInteractAction({ runtime: null, onActionResult, bindKeyboard: false }),
     );
-    act(() => { result.current.handleInteract('chest.a', 'CHEST'); });
+    act(() => {
+      result.current.handleInteract('chest.a', 'CHEST');
+    });
     expect(onActionResult).not.toHaveBeenCalled();
   });
 });

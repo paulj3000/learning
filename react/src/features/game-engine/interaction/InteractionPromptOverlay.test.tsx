@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import {
-  InteractionPromptOverlay,
-  type FocusedState,
-} from './InteractionPromptOverlay';
+import { InteractionPromptOverlay, type FocusedState } from './InteractionPromptOverlay';
 
 const makeFocused = (overrides?: Partial<FocusedState>): FocusedState => ({
   id: 'chest.a',

@@ -24,7 +24,11 @@ interface QuestJournalProps {
  * - Sprouts (3-4) see titles and action buttons only; Pathfinders/Explorers
  *   see summaries and objective detail.
  */
-export function QuestJournal({ childId, ageBand = 'PATHFINDER', onQuestAction }: QuestJournalProps) {
+export function QuestJournal({
+  childId,
+  ageBand = 'PATHFINDER',
+  onQuestAction,
+}: QuestJournalProps) {
   const [grouped, setGrouped] = useState<GroupedJournal | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,12 +79,20 @@ export function QuestJournal({ childId, ageBand = 'PATHFINDER', onQuestAction }:
   if (!grouped) return null;
 
   const hasAnyQuests =
-    grouped.active.length + grouped.available.length + grouped.completed.length + grouped.repeatable.length > 0;
+    grouped.active.length +
+      grouped.available.length +
+      grouped.completed.length +
+      grouped.repeatable.length >
+    0;
 
   if (!hasAnyQuests) {
     return (
       <div className={styles.emptyState}>
-        <p>{isSprout ? 'No adventures yet!' : 'No adventures to show yet. Explore the island to find quests!'}</p>
+        <p>
+          {isSprout
+            ? 'No adventures yet!'
+            : 'No adventures to show yet. Explore the island to find quests!'}
+        </p>
       </div>
     );
   }
@@ -128,11 +140,7 @@ export function QuestJournal({ childId, ageBand = 'PATHFINDER', onQuestAction }:
           </h2>
           <div className={styles.questList}>
             {[...grouped.completed, ...grouped.repeatable].map((entry) => (
-              <QuestJournalEntry
-                key={entry.questId}
-                entry={entry}
-                onAction={onQuestAction}
-              />
+              <QuestJournalEntry key={entry.questId} entry={entry} onAction={onQuestAction} />
             ))}
           </div>
         </section>
