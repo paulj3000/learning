@@ -40,6 +40,12 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
 
 - The owner's own QA checkout and database, never an agent's. Record the SHA.
 - `LAI_CAE_ENABLED` and `VITE_LAI_CAE_ENABLED` as stated per scenario. Both default off.
+- **Seeding (the owner's own local or QA database only, never a deployed one):** set
+  `LAI_CAE_ENABLED=true`, then `python manage.py seed_cae_reference --ada <GLB> --bo <GLB>
+--rights-record <repo-relative archived ownership record>`. It refuses S3 storage, DEBUG off and
+  a remote database. The models report `awaiting_owner_licence` until the owner uses "Confirm
+  licence (owner)" on `cae-ada` and `cae-bo` in Django Admin; run the command again and it links
+  FOX to Ada and OWL to Bo. The seed never bypasses the licence gate.
 - Two staff accounts: an asset editor and a publisher. A parent with two children, and a second
   family's parent. Ada and Bo are the accepted reference humanoids. Finn is not required.
 - Desktop (D) and touch tablet (T); the picker also at a narrow phone width.
@@ -70,16 +76,19 @@ _Blocked by:_ gameplay wiring in #570, and the server rig and clips reaching the
 
 ### S3. Admin: rigs, appearances, publishing (LAI-11 A2 to A9, flag ON)
 
-| #   | Do                                                                  | Expected                                                                                                                        |
-| --- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Open a rig version                                                  | Live check, the report from approval, "spec matches its hash"; approved versions are read-only                                  |
-| 2   | Editor tries Approve; publisher approves                            | The editor is refused in plain words; the publisher succeeds and the version freezes                                            |
-| 3   | Submit a part with no model and no rig                              | Refused with the reason; nothing changes                                                                                        |
-| 4   | Submit, approve, publish a ready part; roll it back                 | Each step needs the publish permission; a rolled-back item stops reaching children at once; the CAPE link shows the same status |
-| 5   | Open an approved or published part                                  | Every field read-only; "Reopen as a draft" is the only edit path                                                                |
-| 6   | Open the status event list                                          | Who, from, to and the content hash; nothing can be added, changed or deleted; no child data                                     |
-| 7   | Open a part with a model and an appearance                          | A link opens the Asset Library preview; a colour part shows its colour; fitting rig versions are listed                         |
-| 8   | Assign an appearance to an NPC variant and to a player avatar; play | Empty keeps the whole model; a draft appearance is flagged "only once PUBLISHED"; once published the realm shows it             |
+| #   | Do                                                                    | Expected                                                                                                                        |
+| --- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Open a rig version                                                    | Live check, the report from approval, "spec matches its hash"; approved versions are read-only                                  |
+| 2   | Editor tries Approve; publisher approves                              | The editor is refused in plain words; the publisher succeeds and the version freezes                                            |
+| 3   | Submit a part with no model and no rig                                | Refused with the reason; nothing changes                                                                                        |
+| 4   | Submit, approve, publish a ready part; roll it back                   | Each step needs the publish permission; a rolled-back item stops reaching children at once; the CAPE link shows the same status |
+| 5   | Open an approved or published part                                    | Every field read-only; "Reopen as a draft" is the only edit path                                                                |
+| 6   | Open the status event list                                            | Who, from, to and the content hash; nothing can be added, changed or deleted; no child data                                     |
+| 7   | Open a part with a model and an appearance                            | A link opens the Asset Library preview; a colour part shows its colour; fitting rig versions are listed                         |
+| 8   | Assign an appearance to an NPC variant and to a player avatar; play   | Empty keeps the whole model; a draft appearance is flagged "only once PUBLISHED"; once published the realm shows it             |
+| 9   | Retire the asset of a published part                                  | Refused with a message naming the part (dependency registry)                                                                    |
+| 10  | Roll a published part back to the previous approved one (`revert_to`) | Children get the previous look at once; two events in the status log                                                            |
+| 11  | Staff without the publish permission tries Approve or Publish         | Refused; submit and withdraw only                                                                                               |
 
 ### S4. Parent picker (LAI-11 B1 to B8, flag ON)
 
