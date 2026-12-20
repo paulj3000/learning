@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "apps.living_world",
     "apps.analytics",
     "apps.cape",
+    "apps.characters",
 ]
 
 # The parent account is the user model (LAI-0301, ADR-022). Set before any migration is applied.
@@ -734,6 +735,10 @@ LAI_STUDIO_APPROVED_MODEL_IDS = env_list("LAI_STUDIO_APPROVED_MODEL_IDS")
 LAI_SCORING_ENABLED = env_bool("LAI_SCORING_ENABLED", False)
 LAI_SCORING_ALLOW_UNAPPROVED = env_bool("LAI_SCORING_ALLOW_UNAPPROVED", False)
 LAI_SCORING_EXCLUDED_SCOPE_PREFIXES = env_list("LAI_SCORING_EXCLUDED_SCOPE_PREFIXES")
+
+# --- Character and Avatar Engine (CAE, ADR-097, docs/cae/CAE-CONTRACTS.md) --------------------
+# Off by default: off means today's behaviour exactly (whole-GLB variants, six player identities).
+LAI_CAE_ENABLED = env_bool("LAI_CAE_ENABLED", False)
 LAI_STUDIO_MODEL_ID = os.environ.get("LAI_STUDIO_MODEL_ID", "").strip()
 if LAI_STUDIO_RUN_MODE not in {"thread", "manual", "inline", "jobs"}:
     raise ImproperlyConfigured("LAI_STUDIO_RUN_MODE must be thread, manual, inline or jobs.")
