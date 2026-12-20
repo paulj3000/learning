@@ -125,8 +125,8 @@ export async function collect(page: Page, stage: ServedStage): Promise<void> {
 }
 
 /**
- * Answers a CHOOSE_ANSWER stage by walking to an answer object: touching it chooses it, and
- * "Check my answer" sends it. Returns whether the server called it right.
+ * Answers a CHOOSE_ANSWER stage by walking to an answer object: the touch opens the panel and
+ * chooses nothing; a tap on the answer chooses it, and "Check my answer" sends it. Returns whether the server called it right.
  */
 export async function chooseByWalking(
   page: Page,
@@ -144,12 +144,15 @@ export async function chooseByWalking(
     await leavePanel(page);
     await touch(page, entity!);
   }
+  // CC21: touching an answer object only opens the panel and chooses nothing. The child's
+  // deliberate pick is a tap on the answer in the panel.
   const option = variant.options!.find((o) => o.id === optionId)!;
-  await expect(
-    stagePanel(page)
-      .getByRole('group', { name: 'Choose one' })
-      .getByRole('button', { name: itemName(option.label) }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  const answer = stagePanel(page)
+    .getByRole('group', { name: 'Choose one' })
+    .getByRole('button', { name: itemName(option.label) });
+  await expect(answer).toHaveAttribute('aria-pressed', 'false');
+  await answer.click();
+  await expect(answer).toHaveAttribute('aria-pressed', 'true');
   const graded = stageSolved(page, stage.puzzleId);
   await stagePanel(page).getByRole('button', { name: 'Check my answer' }).click();
   return { correct: (await (await graded).json()).correct as boolean, variant };
