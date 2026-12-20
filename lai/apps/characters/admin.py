@@ -25,6 +25,8 @@ from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
 from django.utils.html import format_html, format_html_join
 
+from apps.assets import preview as asset_preview
+
 from . import rigs
 from .models import AppearanceDefinition, AppearancePart, Outfit, Rig, RigVersion
 from .vocabulary import RigStatus
@@ -42,6 +44,13 @@ def _findings(issues: list[dict]):
         "<ul>{}</ul>",
         format_html_join("", "<li><strong>{}:</strong> {} {}</li>", rows),
     )
+
+
+def _served_version(asset, pinned=None):
+    """The version a preview shows: the pinned one, else the asset's default version."""
+    if pinned is not None:
+        return pinned
+    return asset.default_version if asset is not None else None
 
 
 class _NoDeleteAdmin(admin.ModelAdmin):
@@ -158,6 +167,13 @@ class AppearanceDefinitionAdmin(_CapeStatusAdmin):
     search_fields = ("key", "display_name")
     autocomplete_fields = ("base_asset",)
     raw_id_fields = ("rig_version",)
+    readonly_fields = _CapeStatusAdmin.readonly_fields + ("preview",)
+
+    @admin.display(description="Preview")
+    def preview(self, obj: AppearanceDefinition):
+        if obj.pk is None:
+            return "-"
+        return asset_preview.link_for(_served_version(obj.base_asset))
 
 
 @admin.register(AppearancePart)
@@ -177,6 +193,25 @@ class AppearancePartAdmin(_CapeStatusAdmin):
     autocomplete_fields = ("asset",)
     raw_id_fields = ("asset_version",)
     filter_horizontal = ("rig_versions",)
+    readonly_fields = _CapeStatusAdmin.readonly_fields + ("preview", "fits")
+
+    @admin.display(description="Preview")
+    def preview(self, obj: AppearancePart):
+        if obj.pk is None:
+            return "-"
+        if obj.kind == "COLOUR":
+            return obj.colour or "No colour set"
+        return asset_preview.link_for(_served_version(obj.asset, obj.asset_version))
+
+    @admin.display(description="Fits rig versions (approved only count)")
+    def fits(self, obj: AppearancePart) -> str:
+        if obj.pk is None:
+            return "-"
+        rows = [
+            f"{v} ({'approved' if v.status == RigStatus.APPROVED else v.status.lower()})"
+            for v in obj.rig_versions.select_related("rig")
+        ]
+        return ", ".join(rows) or "None yet"
 
     @admin.display(description="Unlock")
     def unlock_rule(self, obj: AppearancePart) -> str:

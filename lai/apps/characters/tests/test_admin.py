@@ -136,3 +136,21 @@ def test_a_part_shows_what_blocks_publishing_and_its_unlock_rule():
 def test_rig_admin_lists_the_latest_version(rig):
     RigVersion.objects.create(rig=rig, version=1, spec=humanoid_spec())
     assert RigAdmin(Rig, admin.site).latest_version(rig) == "v1 (draft)"
+
+
+def test_a_colour_part_previews_its_colour_and_lists_the_rigs_it_fits(rig):
+    version = RigVersion.objects.create(rig=rig, version=1, spec=humanoid_spec())
+    part = AppearancePart.objects.create(
+        key="red", display_name="Red", slot="tone", kind="COLOUR", colour="#cc0000"
+    )
+    part.rig_versions.add(version)
+    model_admin = AppearancePartAdmin(AppearancePart, admin.site)
+    assert model_admin.preview(part) == "#cc0000"
+    assert model_admin.fits(part) == "lai-humanoid v1 (draft)"
+
+
+def test_a_part_with_no_asset_says_so_instead_of_linking():
+    part = AppearancePart.objects.create(key="sun", display_name="Sun", slot="hat", kind="MESH")
+    assert "No version uploaded" in str(
+        AppearancePartAdmin(AppearancePart, admin.site).preview(part)
+    )
