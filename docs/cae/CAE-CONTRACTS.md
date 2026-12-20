@@ -96,7 +96,7 @@ Responses never include another child's data, free text, or identifiers in logs.
 
 ## 9. CAPE and Trello plan
 
-- CAPE kinds registered by CAE: `characters/rig`, `characters/appearance`, `characters/part`, `characters/outfit`. Stable ids `characters/<kind>/<key>`. CAE publishes through CAPE; it adds no workflow.
+- CAPE engine `cae` (contract `cae.v0`) registers kinds `rig-version`, `appearance-definition`, `appearance-part`, `outfit`. Stable ids are `cae/<kind>/<key>` (a rig version's key is its id). Status moves are made only by `characters/publishing.py`, which mirrors each move into CAPE's registry entry; CAPE's revision workflow is tied to catalog revisions, so CAE adds no second workflow.
 - Trello (after LAI-14 reviews this contract): update DS9-00 (#481) to seven engines; create the CAE-00 epic; create tickets only for gaps in the audit, and attach the existing cards (#132 #134 #99 #77 #465 #246 #127 #217 #139) instead of duplicating.
 
 ## 10. File ownership
@@ -135,7 +135,7 @@ LAI-11: admin and player flows, accessibility, isolation. LAI-14: independent ru
 2. **Model names (ADR-097):** app `lai/apps/characters`; models `Rig`, `RigVersion`, `AppearanceDefinition`, `AppearancePart`, `Outfit`, `ChildAvatarSelection`. Accessories and skins are `AppearancePart` rows (slot `accessory`, `skin`). Each part serves its rig id, a stored compatibility result (`{ok, issues:[{code,severity,subject}]}` from the registry validator) and its attachment socket. LAI-11 reads the stored result and never recomputes it.
 3. **Vocabulary:** extended, not replaced. States are the union in section 2 (the 8 player states remain valid). Sockets stay the 5 canonical ids. Colour roles extend `body accent` with `skin hair eyes cloth`. The existing Python and TypeScript mirror tests are extended.
 4. **LAI-Humanoid-v1 does not supersede** `d21-test-rig` or the 17 semantic joints. The 17 joints are its required set. `d21-test-rig` and `mixamo` stay as joint-map profiles; a `finn` profile is added after inspection.
-5. **CAPE registration** in `cape/contracts.py`: LAI-09 (kinds `characters/rig|appearance|part|outfit`). LAI-11 routes approval and publish through CAPE.
+5. **CAPE registration** in `cape/contracts.py`: LAI-09 (engine `cae`, kinds `rig-version|appearance-definition|appearance-part|outfit`). LAI-11 routes approval and publish through CAPE.
 6. **Dependency provider:** LAI-09 extends `avatars/dependencies.py` for the new references.
 
 ## 14. Revision 2 (answers to LAI-14's review, 2026-12-20)
@@ -146,8 +146,8 @@ LAI-11: admin and player flows, accessibility, isolation. LAI-14: independent ru
 
 | Kind | Decides publication | Also checked on every child response |
 |---|---|---|
-| Rig, RigVersion | CAPE (`characters/rig`), `APPROVED` | not served to children directly |
-| Part, Outfit, composed Appearance | CAPE (`characters/part`, `outfit`, `appearance`), `PUBLISHED` | rig version approved; asset version published (Asset Library); unlock rule; flag |
+| Rig, RigVersion | `publishing.approve_rig`, mirrored to CAPE (`cae/rig-version/<id>`), `APPROVED` | not served to children directly |
+| Part, Outfit, composed Appearance | `publishing.publish`, mirrored to CAPE (`cae/appearance-part`, `outfit`, `appearance-definition`), `PUBLISHED` | rig version approved; asset version published (Asset Library); unlock rule; flag |
 | Whole-GLB NPC variant (existing) | `NpcRelease` (unchanged) | asset version published; variant availability |
 | Player identity model (existing) | `PlayerAvatar.status AVAILABLE` and `publish_playeravatar` (unchanged) | asset version published |
 The child API is tested against each gate: one test per row where the gate is closed and the item is refused.
