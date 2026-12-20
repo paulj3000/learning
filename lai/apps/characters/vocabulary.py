@@ -32,6 +32,32 @@ EXISTING_STATES = (
 NEW_STATES = ("sit", "climb", "swim", "pickup")
 ANIMATION_STATES = EXISTING_STATES + NEW_STATES
 
+#: Which states loop; the rest are one-shot and return to the behaviour's base state.
+LOOPING_STATES = frozenset({"idle", "walk", "run", "talk", "think", "fall", "sit", "climb", "swim"})
+
+#: When a rig has no clip for a state the runtime tries these in order, then "idle". This table is
+#: the one source: the NPC table must agree for every state it shares (a test pins it).
+FALLBACKS: dict[str, tuple[str, ...]] = {
+    "idle": (),
+    "walk": ("idle",),
+    "run": ("walk", "idle"),
+    "talk": ("idle",),
+    "wave": ("talk", "idle"),
+    "point": ("wave", "talk", "idle"),
+    "celebrate": ("laugh", "wave", "jump", "idle"),
+    "think": ("idle",),
+    "sad": ("idle",),
+    "laugh": ("celebrate", "talk", "idle"),
+    "jump": ("celebrate", "idle"),
+    "fall": ("jump", "idle"),
+    "land": ("idle",),
+    "interact": ("point", "wave", "idle"),
+    "sit": ("idle",),
+    "climb": ("walk", "idle"),
+    "swim": ("walk", "idle"),
+    "pickup": ("interact", "point", "idle"),
+}
+
 #: The canonical attachment sockets (the Python and playerAvatarCatalog.ts list).
 SOCKETS = ("head", "back", "hand_left", "hand_right", "feet")
 
