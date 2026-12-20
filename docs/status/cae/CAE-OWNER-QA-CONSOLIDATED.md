@@ -71,6 +71,11 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
 | 3   | Walk, run, jump, land as the player; use platforms and a collider | Movement, collision and jump feel are unchanged from flag off                          | #127, #217, #139 |
 | 4   | Move between realms five times; reload                            | No leftover characters, no growth in memory use, no console errors                     | CAE-22           |
 | 5   | Turn on reduced motion                                            | Characters hold still apart from authored clips; no required motion                    | CAE-10           |
+| 6 | Open the browser console during rows 1 to 5 | No errors or warnings from the character runtime | CAE-07 |
+| 7 | Run `node react/cae-probe/run.mjs <folder>` (or open its screenshot) | Two clearly different people on the same skeleton, one waving, one with a hat | CAE-02 |
+| 8 | Play a scene with 8 characters on a real device | Still feels smooth; the budget table in `CAE-02-character-runtime.md` matches what you see | CAE-22 |
+
+Rows 6 to 8 are LAI-10's scenarios (`CAE-02-runtime-qa-scenarios.md` groups A, C and D). Their group B (flag off) is S1.
 
 _Blocked by:_ gameplay wiring in #570, and the server rig and clips reaching the client.
 
