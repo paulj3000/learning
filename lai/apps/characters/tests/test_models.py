@@ -105,3 +105,92 @@ def test_a_dragon_rig_registers_without_humanoid_joints(rig):
 def test_the_rig_registry_stores_no_child_data():
     fields = {f.name for m in (Rig, RigVersion) for f in m._meta.get_fields()}
     assert not {"child", "user", "parent"} & fields
+
+
+def test_archived_is_terminal_and_the_spec_stays_frozen(rig):
+    """LAI-14 finding 1: archive, edit, then re-approve must all be refused."""
+    v = draft(rig)
+    v.approve()
+    v.status = RigStatus.ARCHIVED
+    v.save()
+    v.spec = {**v.spec, "height_m": [0.1, 0.2]}
+    with pytest.raises(ImmutableRigVersion):
+        v.save()
+    v.refresh_from_db()
+    v.status = RigStatus.APPROVED
+    with pytest.raises(ImmutableRigVersion):
+        v.save()
+    v.refresh_from_db()
+    assert v.status == RigStatus.ARCHIVED and v.spec["height_m"] == [1.2, 1.5] and v.hash_matches()
+
+
+def test_an_archived_version_cannot_be_deleted(rig):
+    v = draft(rig)
+    v.approve()
+    v.status = RigStatus.ARCHIVED
+    v.save()
+    with pytest.raises(ImmutableRigVersion):
+        v.delete()
+
+
+def test_the_validation_report_is_frozen_after_approval(rig):
+    v = draft(rig)
+    v.approve()
+    v.validation_report = [{"code": "x", "severity": "warning", "subject": ""}]
+    with pytest.raises(ImmutableRigVersion):
+        v.save()
+
+
+def test_a_version_cannot_be_created_approved_or_archived(rig):
+    """LAI-14 finding 2: approve() is the only door to APPROVED."""
+    for status in (RigStatus.APPROVED, RigStatus.ARCHIVED):
+        with pytest.raises(ImmutableRigVersion):
+            RigVersion.objects.create(
+                rig=rig, version=1, spec={"joints": {"a": "b"}}, status=status
+            )
+    assert not RigVersion.objects.exists()
+
+
+def test_a_draft_cannot_be_flipped_to_approved_by_hand(rig):
+    v = draft(rig)
+    v.status = RigStatus.APPROVED
+    with pytest.raises(ImmutableRigVersion):
+        v.save()
+    v.content_hash = "a" * 64
+    with pytest.raises(ImmutableRigVersion):
+        v.save()
+    v.refresh_from_db()
+    assert v.status == RigStatus.DRAFT
+
+
+def test_the_database_refuses_an_approved_row_without_a_hash(rig):
+    v = draft(rig)
+    with pytest.raises(Exception):
+        RigVersion.objects.filter(pk=v.pk).update(status=RigStatus.APPROVED)
+
+
+def test_an_empty_animal_rig_cannot_be_approved():
+    """LAI-14 finding 3."""
+    animal = Rig.objects.create(key="cat", display_name="Cat", kind="animal")
+    v = RigVersion.objects.create(rig=animal, version=1, spec={"joints": {}})
+    with pytest.raises(ValidationError):
+        v.approve()
+
+
+def test_a_humanoid_without_hierarchy_cannot_be_approved(rig):
+    """LAI-14 finding 4."""
+    spec = humanoid_spec()
+    del spec["hierarchy"]
+    v = draft(rig, spec=spec)
+    with pytest.raises(ValidationError):
+        v.approve()
+    v.refresh_from_db()
+    assert v.status == RigStatus.DRAFT
+
+
+def test_a_tampered_row_is_detected_so_readers_can_refuse_it(rig):
+    v = draft(rig)
+    v.approve()
+    RigVersion.objects.filter(pk=v.pk).update(spec={"joints": {"x": "y"}})
+    v.refresh_from_db()
+    assert v.hash_matches() is False

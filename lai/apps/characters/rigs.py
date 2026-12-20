@@ -17,7 +17,8 @@ from apps.assets.rig_validation import SEMANTIC_JOINTS
 
 from .vocabulary import ANIMATION_STATES, SOCKETS
 
-HUMANOID_REQUIRED_STATES = ("idle",)
+#: Every rig, humanoid or not, plays at least `idle` (contract section 2).
+REQUIRED_STATES = ("idle",)
 REST_POSES = ("T", "A")
 MAX_JOINTS = 60
 
@@ -89,6 +90,8 @@ def validate_spec(spec: object, kind: str = "humanoid") -> list[Issue]:
         isinstance(k, str) and isinstance(v, str) and v for k, v in joint_map.items()
     ):
         return [_issue("joints_invalid")]
+    if not joint_map:
+        return [_issue("joints_empty")]
     if len(set(joint_map.values())) != len(joint_map):
         out.append(_issue("joint_duplicate"))
     if len(joint_map) > MAX_JOINTS:
@@ -103,7 +106,9 @@ def validate_spec(spec: object, kind: str = "humanoid") -> list[Issue]:
         if spec.get("up_axis") != "+Y" or spec.get("forward_axis") != "+Z":
             out.append(_issue("axes_invalid"))
         parents = spec.get("hierarchy")
-        if parents is not None:
+        if parents is None:
+            out.append(_issue("hierarchy_missing"))
+        else:
             if not isinstance(parents, dict) or not all(
                 isinstance(k, str) and (v is None or isinstance(v, str)) for k, v in parents.items()
             ):
@@ -140,10 +145,9 @@ def validate_spec(spec: object, kind: str = "humanoid") -> list[Issue]:
         for state in required + optional:
             if state not in ANIMATION_STATES:
                 out.append(_issue("clip_state_unknown", str(state)))
-        if kind == "humanoid":
-            for state in HUMANOID_REQUIRED_STATES:
-                if state not in required:
-                    out.append(_issue("clip_required_missing", state))
+        for state in REQUIRED_STATES:
+            if state not in required:
+                out.append(_issue("clip_required_missing", state))
     return out
 
 

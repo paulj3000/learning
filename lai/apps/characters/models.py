@@ -6,10 +6,13 @@ publication in CAPE. No child data lives here.
 """
 
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 
 from . import rigs
 from .vocabulary import RigKind, RigStatus
+
+
+FROZEN = (RigStatus.APPROVED, RigStatus.ARCHIVED)
 
 
 class ImmutableRigVersion(ValueError):
@@ -46,6 +49,10 @@ class RigVersion(models.Model):
             models.CheckConstraint(
                 condition=models.Q(status__in=RigStatus.values), name="characters_rigversion_status"
             ),
+            models.CheckConstraint(
+                condition=~models.Q(status=RigStatus.APPROVED) | ~models.Q(content_hash=""),
+                name="characters_rigversion_approved_has_hash",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -77,25 +84,43 @@ class RigVersion(models.Model):
         self.save()
 
     def save(self, *args, **kwargs):
-        if self.pk:
+        """The only doors: create as a draft, edit a draft, `approve()`, archive an approved one.
+
+        APPROVED and ARCHIVED are frozen (spec, hash, report, rig, version): ARCHIVED is terminal
+        and never returns to APPROVED. A direct write with `QuerySet.update()` bypasses this;
+        `hash_matches()` is the detector, and every reader that serves a rig (selection resolver,
+        CAPE publish) must call it and refuse a mismatch.
+        """
+        with transaction.atomic():
             stored = (
-                RigVersion.objects.filter(pk=self.pk)
-                .values("rig_id", "version", "spec", "status", "content_hash")
-                .first()
+                RigVersion.objects.select_for_update().filter(pk=self.pk).first()
+                if self.pk
+                else None
             )
-            if stored and stored["status"] == RigStatus.APPROVED:
-                # The only legal change to an approved version is archiving it.
+            if stored is None:
+                if self.status != RigStatus.DRAFT:
+                    raise ImmutableRigVersion("A rig version is created as a draft; use approve().")
+            elif stored.status in FROZEN:
                 same = (
-                    stored["rig_id"] == self.rig_id
-                    and stored["version"] == self.version
-                    and stored["spec"] == self.spec
-                    and stored["content_hash"] == self.content_hash
+                    stored.rig_id == self.rig_id
+                    and stored.version == self.version
+                    and stored.spec == self.spec
+                    and stored.content_hash == self.content_hash
+                    and stored.validation_report == self.validation_report
                 )
-                if not same or self.status not in (RigStatus.APPROVED, RigStatus.ARCHIVED):
-                    raise ImmutableRigVersion("An approved rig version is immutable.")
-        super().save(*args, **kwargs)
+                allowed = {
+                    RigStatus.APPROVED: (RigStatus.APPROVED, RigStatus.ARCHIVED),
+                    RigStatus.ARCHIVED: (RigStatus.ARCHIVED,),
+                }[stored.status]
+                if not same or self.status not in allowed:
+                    raise ImmutableRigVersion("An approved or archived rig version is frozen.")
+            elif self.status == RigStatus.APPROVED and not (
+                self.hash_matches() and not rigs.has_errors(self.validation_report)
+            ):
+                raise ImmutableRigVersion("Only approve() can approve a rig version.")
+            super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        if self.status == RigStatus.APPROVED:
-            raise ImmutableRigVersion("An approved rig version cannot be deleted; archive it.")
+        if self.status in FROZEN:
+            raise ImmutableRigVersion("An approved or archived rig version cannot be deleted.")
         return super().delete(*args, **kwargs)

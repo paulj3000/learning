@@ -113,3 +113,28 @@ def test_content_hash_is_stable_and_changes_with_the_spec():
     assert rigs.content_hash(a) == rigs.content_hash(b)
     b["height_m"] = [1.0, 1.5]
     assert rigs.content_hash(a) != rigs.content_hash(b)
+
+
+def test_every_kind_needs_joints_idle_and_valid_sockets():
+    """LAI-14 finding 3: no kind passes with an empty or unusable spec."""
+    assert codes(rigs.validate_spec({"joints": {}}, "animal")) == {"joints_empty"}
+    spec = {"joints": {"root": "Root"}, "clips": {"required": [], "optional": []}}
+    assert "clip_required_missing" in codes(rigs.validate_spec(spec, "robot"))
+    spec = {
+        "joints": {"root": "Root"},
+        "clips": {"required": ["idle"], "optional": []},
+        "sockets": {"head": "Nope"},
+    }
+    assert "socket_target_missing" in codes(rigs.validate_spec(spec, "creature"))
+
+
+def test_a_humanoid_spec_must_carry_a_hierarchy():
+    """LAI-14 finding 4."""
+    spec = humanoid_spec()
+    del spec["hierarchy"]
+    assert codes(rigs.validate_spec(spec)) == {"hierarchy_missing"}
+
+
+def test_a_clip_set_missing_a_required_state_is_not_registrable():
+    spec = humanoid_spec()
+    assert rigs.has_errors(rigs.check_clip_coverage(spec, {"walk": "Walk"}))
