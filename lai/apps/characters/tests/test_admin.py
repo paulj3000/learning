@@ -248,3 +248,27 @@ def test_the_status_event_log_is_read_only(rig):
     assert event_admin.has_add_permission(request) is False
     assert event_admin.has_delete_permission(request) is False
     assert event_admin.has_change_permission(request, object()) is False
+
+
+def test_the_existing_avatar_and_npc_variant_admins_can_assign_an_appearance():
+    from apps.avatars.models import PlayerAvatar
+    from apps.npcs.models import NpcModelVariant
+
+    avatar_admin = admin.site._registry[PlayerAvatar]
+    variant_admin = admin.site._registry[NpcModelVariant]
+    request = _request()
+    assert "appearance" in avatar_admin.autocomplete_fields
+    assert "appearance" in variant_admin.get_fields(request, None)
+    assert "appearance" in variant_admin.autocomplete_fields
+
+
+def test_a_player_avatar_says_when_its_appearance_is_not_yet_published(rig):
+    from apps.avatars.models import PlayerAvatar
+
+    avatar_admin = admin.site._registry[PlayerAvatar]
+    avatar = PlayerAvatar.objects.get(avatar_key="FOX")
+    assert "None" in avatar_admin.appearance_state(avatar)
+    avatar.appearance = AppearanceDefinition.objects.create(
+        key="fox-whole", display_name="Fox", kind="WHOLE"
+    )
+    assert "only once PUBLISHED" in avatar_admin.appearance_state(avatar)

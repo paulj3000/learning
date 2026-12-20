@@ -294,10 +294,11 @@ class VariantInline(admin.StackedInline):
     form = VariantForm
     extra = 0
     show_change_link = True
-    autocomplete_fields = ("model_asset", "pinned_version", "portrait_asset")
+    autocomplete_fields = ("model_asset", "pinned_version", "portrait_asset", "appearance")
     fields = (
         ("variant_key", "display_name", "is_default", "sort_order"),
         ("model_asset", "pinned_version"),
+        "appearance",
         "available_clips",
         "preview_link",
         "portrait_asset",
@@ -566,7 +567,13 @@ class NpcModelVariantAdmin(AuditedAdmin):
         "model_asset__default_version",
         "pinned_version",
     )
-    autocomplete_fields = ("character", "model_asset", "pinned_version", "portrait_asset")
+    autocomplete_fields = (
+        "character",
+        "model_asset",
+        "pinned_version",
+        "portrait_asset",
+        "appearance",
+    )
     inlines = (VariantAssetInline,)
     fields = ("character", *VariantInline.fields)
     readonly_fields = ("available_clips", "preview_link", "animation_inspection")
