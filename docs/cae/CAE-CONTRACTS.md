@@ -30,7 +30,7 @@ State to clip names stay as in `character-animation-standard.md` section 4. Clip
 
 ## 3. Rig Registry (contract)
 
-`Rig` (key, display name, kind `humanoid|animal|dragon|robot|creature`, status) and `RigVersion` (rig, integer version, `spec` JSON, status `DRAFT|APPROVED|RETIRED`, validation report, content hash, created by).
+`Rig` (key, display name, kind `humanoid|animal|dragon|robot|creature`, status) and `RigVersion` (rig, integer version, `spec` JSON, status `DRAFT|APPROVED|ARCHIVED`, validation report, content hash, created by).
 
 - **`spec` fields:** semantic joints (name to file joint name), required and optional joints, rest pose (`T|A`), height range (m), up axis, forward axis, unit scale, socket map (section 5), clip vocabulary with required and optional clips, mesh and material rules (section 6), and the animation-library key it uses.
 - A `RigVersion` is immutable once `APPROVED`. A fix is a new version. Existing characters keep the version they were validated against.
@@ -45,7 +45,7 @@ Not permanently approved until Finn is inspected. Until then it is the contract 
 |---|---|
 | Skeleton version | `LAI-Humanoid-v1`, `spec_version` 1 |
 | Required joints (17) | `hips spine chest neck head leftUpperArm leftLowerArm leftHand rightUpperArm rightLowerArm rightHand leftUpperLeg leftLowerLeg leftFoot rightUpperLeg rightLowerLeg rightFoot` (the D21 semantic joints, each exactly once) |
-| Hierarchy | `hips` is the single root joint. `spine` > `chest` > `neck` > `head`. Arms are children of `chest`, legs of `hips`. Each limb is a chain upper > lower > end. |
+| Hierarchy | `hips` is the single root joint. `spine`, `chest`, `neck`, `head` are descendants in that order. An arm chain (upper > lower > hand) descends from `chest` through any number of optional intermediate joints (a shoulder or clavicle is allowed, as in Mixamo `Spine2 > Shoulder > Arm`). A leg chain descends from `hips`. Checked by ancestry, not by direct parent. |
 | Optional joints | `leftToe rightToe leftShoulder rightShoulder jaw leftEye rightEye` and fingers (`<side><Finger><1..3>`), twist joints, tail. They never replace a required joint. |
 | Joint names in file | Never renamed. The rig version stores a joint map from semantic name to file name; the `mixamo` and `d21-test-rig` profiles in `rig_validation.PROFILES` are the first maps. A Finn profile is added after inspection. |
 | Rest pose | T-pose or A-pose, stated in the spec. Arms within 45 degrees of horizontal. |
@@ -56,7 +56,7 @@ Not permanently approved until Finn is inspected. Until then it is the contract 
 | Animation compatibility | A clip set is compatible when every channel targets a joint in the rig and no clip has root motion. Clips are authored for this rig's rest pose; retargeting between rigs is LAI-10's, and only for rigs with the same required joints. |
 | Mesh rules | One skinned mesh sharing the skeleton (preferred) or a few that share it. Modular parts are separate skinned meshes bound to the same joint names, one per slot (section 6). |
 | Material rules | Named materials. Swappable roles are `body accent skin hair eyes cloth`. No shared mutable material between instances (runtime clones). Texture side 2048 px or less (advisory). |
-| GLB export | glTF 2.0 binary, Y-up, +Z forward, no extras the loader does not read, one animation per clip name, no take names such as `Armature\|mixamo.com`. |
+| GLB export | glTF 2.0 binary, Y-up, +Z forward, no extras the loader does not read, one animation per clip name. Take names such as `Armature\|mixamo.com` are refused for new `LAI-Humanoid-v1` assets only; existing Mixamo NPC clips keep working unchanged. |
 
 ## 5. Attachment sockets (single vocabulary)
 
@@ -65,7 +65,7 @@ Canonical socket ids: `head back hand_left hand_right feet`. This is the Python 
 
 ## 6. Appearance definitions
 
-All rows are versioned and carry `status DRAFT|IN_REVIEW|APPROVED|PUBLISHED|RETIRED`, matching CAPE (`RegistryStatus`).
+All rows are versioned and carry a CAPE `RegistryStatus` value (`NOT_STARTED DRAFT IN_REVIEW APPROVED PUBLISHED ARCHIVED`). "Retired" below means `ARCHIVED`. `RigVersion` uses the same set (`DRAFT APPROVED ARCHIVED`; `APPROVED` is immutable).
 
 - `AppearanceDefinition`: key, rig version, kind `WHOLE` (a pre-authored GLB variant) or `COMPOSED`, base mesh asset, default skin, default parts, `slots` allowed, optional `season`.
 - `AppearancePart`: key, `slot` (`skin tone hair face top pants shoes hat backpack accessory held`), kind `MESH|TEXTURE|MATERIAL|COLOUR`, asset reference (Asset Library version), `rig_version` it fits, `socket` for attachments, licence reference, `unlock` rule (section 8), status.
@@ -81,7 +81,7 @@ All under `/api/` with the existing auth. Deny by default; a parent reaches only
 |---|---|---|
 | `GET children/<id>/avatar/` | parent for child | current resolved avatar: identity, rig, appearance, parts, placeholder flag. Extends `child_avatar`. |
 | `GET children/<id>/avatar/options/` | same | only published, unlocked options per slot |
-| `PUT children/<id>/avatar/selection/` | parent for child, or that child's own session (follows the `ChildGameplaySettings` precedent, ADR-033/077) | validated selection; refuses unknown, unpublished, locked or wrong-rig parts; returns the resolved avatar |
+| `PUT children/<id>/avatar/selection/` | parent token only in P0 (see section 14, B5) | validated selection; refuses unknown, unpublished, locked or wrong-rig parts; returns the resolved avatar |
 | `DELETE children/<id>/avatar/selection/` | same | reset to default |
 | `GET play/avatars/<key>/` | child session | published model for an identity (existing; unchanged) |
 | Admin (Django Admin and staff API) | group-based | rigs, rig versions, validation, parts, outfits, preview, publish, rollback |
@@ -137,3 +137,35 @@ LAI-11: admin and player flows, accessibility, isolation. LAI-14: independent ru
 4. **LAI-Humanoid-v1 does not supersede** `d21-test-rig` or the 17 semantic joints. The 17 joints are its required set. `d21-test-rig` and `mixamo` stay as joint-map profiles; a `finn` profile is added after inspection.
 5. **CAPE registration** in `cape/contracts.py`: LAI-09 (kinds `characters/rig|appearance|part|outfit`). LAI-11 routes approval and publish through CAPE.
 6. **Dependency provider:** LAI-09 extends `avatars/dependencies.py` for the new references.
+
+## 14. Revision 2 (answers to LAI-14's review, 2026-12-20)
+
+**B1 Status.** Section 6 now uses CAPE's `RegistryStatus` values; `RETIRED` is `ARCHIVED`. `RigVersion` uses the same set.
+
+**B2 One publication authority per kind.** A child receives an item only if every gate passes. CAPE is the publication workflow and the single authority for new CAE kinds; the two older gates are kept for existing content and are checked, never replaced.
+
+| Kind | Decides publication | Also checked on every child response |
+|---|---|---|
+| Rig, RigVersion | CAPE (`characters/rig`), `APPROVED` | not served to children directly |
+| Part, Outfit, composed Appearance | CAPE (`characters/part`, `outfit`, `appearance`), `PUBLISHED` | rig version approved; asset version published (Asset Library); unlock rule; flag |
+| Whole-GLB NPC variant (existing) | `NpcRelease` (unchanged) | asset version published; variant availability |
+| Player identity model (existing) | `PlayerAvatar.status AVAILABLE` and `publish_playeravatar` (unchanged) | asset version published |
+The child API is tested against each gate: one test per row where the gate is closed and the item is refused.
+
+**B3 Hierarchy and validation strictness.** Shoulders and other intermediate joints between `chest` and the arm are allowed (ancestry rule in section 4). Registry validation is stricter than `check_rig`, in two tiers: for a new `LAI-Humanoid-v1` asset, a missing required joint, a duplicate semantic joint, a broken ancestry, or a clip target outside the rig is a **reject**; for a legacy asset (existing NPC or avatar on the `mixamo` or `d21-test-rig` profile, no rig registered) the same findings are **warnings** and nothing is blocked. `check_rig`'s own errors (`skin_*`, `clip_target_missing`) stay blocking as today.
+
+**B4 Player customisation and non-humanoid identities.** P0 customisation covers humanoid-compatible identities only. Every part declares the `rig_version`(s) it fits; the options API offers a part only if it fits the child's identity rig. A child whose identity has no registered humanoid rig (for example Dragon) keeps their whole model plus the existing colour roles, and sees no part options until a rig for that identity is registered. Extra identities stay out of scope (section 12).
+
+**B5 Who writes the selection.** Parent token only in P0. A child session writes nothing: the game-runtime cookie stays excluded from the avatar routes. Child-session writes (the `camera_view` precedent) require an explicit owner decision; if wanted, the manager escalates. This replaces the child-write line in section 13.1 and I am telling LAI-11.
+
+**B6 Ownership and erasure.** `ChildAvatarSelection` derives from `ChildOwnedModel` (no second child-owned base, CLAUDE.md section 20) and cascades with the child. Tests: erased with the child; never present in another family's response.
+
+**N1** Migration leaf for `avatars`, `npcs` and `characters` is named in the first migration PR on top of the DS9 leaf. `makemigrations --check` must be clean and the chain reversible. The CAE migrations go on LAI-13's NGE and DS9 ordering matrix.
+**N2** ADR-097 carries the one-line justification under the ADR-033 one-backbone rule: the characters app stores rig and appearance references no existing app holds. Added to the ARCHITECTURE app list in the backend PR.
+**N3** `RigVersion` immutability is enforced: a model `save` guard once `APPROVED`, a stored `content_hash` of the spec JSON checked on read, and a test for both.
+**N4** `game/src/character/avatar.ts` defines `head hand.left hand.right back` only. LAI-10 extends `AVATAR_SOCKETS` with `feet` (and the adapter maps `hand.left` to `hand_left`). This is part of the contract.
+**N5 Runtime budgets (provisional, advisory until measured by LAI-10):** at most 1 part per slot per character; 12 parts per character; 30,000 triangles and 12 draw calls per character; 8 MB decoded texture memory per instance; 2048 px texture side; 8 simultaneous composed characters in view. LAI-10 may propose changes with measurements.
+**N6 Unlock reads.** One adapter, `characters/unlocks.py`, is the only code that reads inventory and quest state. It uses the read functions LAI-11 audited (inventory items granted by `GrantedRule`, and `WorldState`); the backend PR names the exact functions. An import-direction test asserts `scoring`, `progression`, `inventory` and `quests` do not import `characters`.
+**N7 WHOLE appearance keys** are derived, not stored: `whole:npc:<NpcModelVariant pk>` and `whole:avatar:<PlayerAvatar avatar_key>`. A saved selection may reference them, and they resolve through the existing variant or avatar row.
+**N8** The spelling is `pickup` everywhere.
+**N9 Flag matrix.** With `LAI_CAE_ENABLED` off the behaviour equals today's. Tested under each NGE mode M0 to M3 (nge.v0 section 12).
