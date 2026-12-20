@@ -237,7 +237,8 @@ class NpcModelVariant(Authored):
         blank=True,
         related_name="+",
         help_text="CAE (ADR-097). Optional: a composed appearance. Empty: the model above is "
-        "used whole, exactly as before.",
+        "used whole, exactly as before. The look is copied into an NPC release when it is "
+        "published, so after changing an appearance publish the NPC release again.",
     )
     animation_map = models.JSONField(
         default=dict,
