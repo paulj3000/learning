@@ -155,3 +155,25 @@ def test_the_seeded_data_drives_options_selection_and_the_resolved_avatar(
     assert body["model"]["ref"] == "cae-ada"
     keys = {p["key"] for p in body["appearance"]["parts"]}
     assert keys == {"cae-skin-umber", "cae-hat-red", "cae-top-blue"}
+
+
+@pytest.mark.no_default_provenance
+def test_registered_reference_files_publish_in_local_dev_and_stay_unconfirmed(
+    local_dev, settings, monkeypatch
+):
+    """ADR-098: with the exception on and the exact registered bytes, no owner step is needed."""
+    import hashlib
+
+    from apps.assets import limited_use
+    from apps.assets.models import AssetVersion, VersionStatus
+
+    digest = hashlib.sha256(glb_bytes()).hexdigest()
+    for asset_id in ("cae-ada", "cae-bo"):
+        monkeypatch.setitem(limited_use.REFERENCE_FILES, asset_id, digest)
+    settings.LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS = True
+    seed(local_dev, rights=False)
+    assert PlayerAvatar.objects.get(avatar_key="FOX").appearance is not None
+    for version in AssetVersion.objects.filter(asset__asset_id__in=["cae-ada", "cae-bo"]):
+        assert version.status == VersionStatus.PUBLISHED
+        assert version.licence_confirmed_at is None
+        assert version.metadata["provenance"]["licenceStatus"] == "unconfirmed"

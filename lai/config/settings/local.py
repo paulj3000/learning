@@ -11,6 +11,9 @@ DEBUG = env_bool("DJANGO_DEBUG", True)
 # Raw tracebacks show exception messages, which can quote private data. Opt in only with synthetic
 # data. Local settings only: production and test force this off.
 LOG_RAW_EXCEPTIONS = env_bool("LAI_LOG_RAW_EXCEPTIONS", False)
+# ADR-098: the owner's limited-use authorization for four CAE reference files, local checkout only.
+# A literal, not an environment variable; base and production keep it False.
+LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS = True
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "local-development-only-not-a-secret")  # noqa: S105
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]")
 # runserver is plain HTTP; an emulator WebView would never send a Secure cookie back (ADR-036).
