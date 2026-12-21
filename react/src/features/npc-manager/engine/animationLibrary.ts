@@ -1,5 +1,8 @@
 import { AnimationClip, type Object3D } from 'three';
-import { ANIMATION_STATES, type AnimationState } from '../contracts/vocabulary';
+import {
+  CHARACTER_ANIMATION_STATES,
+  type CharacterAnimationState as AnimationState,
+} from '../contracts/characterVocabulary';
 import {
   HUMANOID_RIG_ID,
   checkClipForRig,
@@ -21,6 +24,10 @@ import {
  * Retargeted clips are cached per (clip, target joint map), so ten characters on one rig share
  * one retargeted copy. The library owns no GPU resources (clips are CPU data), so it has nothing
  * to dispose; `clear()` just forgets the registrations.
+ *
+ * Keyed on the 18-state CAE vocabulary (`contracts/characterVocabulary.ts`). A character's own
+ * animator only selects the NPC subset (`buildCharacter` filters), so `sit climb swim pickup`
+ * stay in the library for hosts that play them.
  *
  * Pure Three.js: no React, no network.
  */
@@ -115,7 +122,7 @@ export function createAnimationLibrary(): AnimationLibrary {
     states(rigId) {
       const seen = new Set<AnimationState>();
       for (const source of sources.get(rigId) ?? []) {
-        for (const state of ANIMATION_STATES) if (source.stateMap[state]) seen.add(state);
+        for (const state of CHARACTER_ANIMATION_STATES) if (source.stateMap[state]) seen.add(state);
       }
       return [...seen];
     },
@@ -128,7 +135,7 @@ export function createAnimationLibrary(): AnimationLibrary {
       const used = new Set<string>();
       // Later registrations win a state: a rig may layer a specific set over a general one.
       for (const source of sources.get(rigId) ?? []) {
-        for (const state of ANIMATION_STATES) {
+        for (const state of CHARACTER_ANIMATION_STATES) {
           const name = options.overrides?.[state] ?? source.stateMap[state];
           if (!name) continue;
           const clip = source.clips.find((c) => c.name === name);

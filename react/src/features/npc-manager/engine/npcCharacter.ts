@@ -1,6 +1,6 @@
 import type { AnimationClip, Object3D } from 'three';
 import type { RuntimeVariant } from '../contracts/types';
-import type { AnimationState } from '../contracts/vocabulary';
+import { ANIMATION_STATES, type AnimationState } from '../contracts/vocabulary';
 import type { AnimationLibrary } from './animationLibrary';
 import {
   createCharacterInstance,
@@ -124,6 +124,7 @@ export function buildCharacter(
         AnimationState,
         string,
       ][]) {
+        if (!(ANIMATION_STATES as readonly string[]).includes(state)) continue; // not an NPC state
         const hasOwn = ownMap[state] !== undefined && own.has(ownMap[state]!);
         if (hasOwn) continue; // the model's own clip for that state wins
         if (own.has(name)) continue; // never shadow a differently-authored clip of the same name

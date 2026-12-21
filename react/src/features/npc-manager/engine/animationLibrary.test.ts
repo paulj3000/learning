@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { cloneAssetScene } from '../../island-map/three/assets/cloneAsset';
 import { parseRiggedTestCharacter } from '../../../test/riggedTestCharacter';
 import { createNpcAnimator } from '../animation/npcAnimator';
+import { ANIMATION_STATES } from '../contracts/vocabulary';
+import { CHARACTER_ANIMATION_STATES } from '../contracts/characterVocabulary';
 import { createAnimationLibrary, retargetClip } from './animationLibrary';
 import { JOINT_PROFILES, checkHumanoidRig, type JointMap } from './rigCompatibility';
 
@@ -166,5 +168,31 @@ describe('shared animation library', () => {
     lib.clear();
     expect(lib.has('LAI-Humanoid-v1')).toBe(false);
     expect(lib.cachedRetargets()).toBe(0);
+  });
+});
+
+describe('the 18-state vocabulary', () => {
+  it('keys the library on the 18 cae.v0 states; the NPC 13 are a subset', () => {
+    expect(CHARACTER_ANIMATION_STATES).toHaveLength(18);
+    for (const state of ANIMATION_STATES) expect(CHARACTER_ANIMATION_STATES).toContain(state);
+    expect(
+      CHARACTER_ANIMATION_STATES.filter(
+        (s) => !(ANIMATION_STATES as readonly string[]).includes(s),
+      ),
+    ).toEqual(['interact', 'sit', 'climb', 'swim', 'pickup']); // interact: player list; the rest new in cae.v0
+  });
+
+  it('carries a new-state clip (sit) in the library, which an NPC animator never selects', () => {
+    const lib = createAnimationLibrary();
+    const sit = gltf.animations.find((c) => c.name === 'Idle')!.clone();
+    sit.name = 'Sit';
+    lib.register('LAI-Humanoid-v1', {
+      clips: [...gltf.animations, sit],
+      stateMap: { ...MAP, sit: 'Sit' },
+      jointMap: SOURCE,
+    });
+    expect(lib.states('LAI-Humanoid-v1')).toContain('sit');
+    const bound = lib.bind('LAI-Humanoid-v1', onSourceRig(), { joints: SOURCE });
+    expect(bound.animationMap.sit).toBe('Sit');
   });
 });
