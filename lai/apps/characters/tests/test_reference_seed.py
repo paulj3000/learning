@@ -24,7 +24,7 @@ def local_dev(settings, tmp_path):
     return {"ada": str(ada), "bo": str(bo)}
 
 
-def owner_confirms():
+def owner_confirms(ids=("cae-ada", "cae-bo")):
     """The owner's Django Admin step, done through the real service."""
     from apps.assets import services
     from apps.assets.models import AssetVersion
@@ -33,7 +33,7 @@ def owner_confirms():
     owner = ParentAccount.objects.get_or_create_for_cognito("owner-sub")
     owner.is_staff = owner.is_superuser = True
     owner.save()
-    for version in AssetVersion.objects.filter(asset__asset_id__in=["cae-ada", "cae-bo"]):
+    for version in AssetVersion.objects.filter(asset__asset_id__in=list(ids)):
         services.confirm_licence(version, ParentAccount.objects.get(pk=owner.pk))
 
 
@@ -57,6 +57,12 @@ def test_it_leaves_the_licence_to_the_owner_and_does_not_link_until_then(local_d
     report = json.loads(out.getvalue())
     assert {a["status"] for a in report["assets"]} == {"awaiting_owner_licence"}
     assert report["linked"] == []
+    from apps.catalog.models import ContentAsset
+
+    assets = ContentAsset.objects.filter(asset_id__in=["cae-ada", "cae-bo"])
+    assert assets.count() == 2
+    for asset in assets:
+        assert asset.source["provenance"]["licenceStatus"] == "unconfirmed"
     assert PlayerAvatar.objects.get(avatar_key="FOX").appearance is None
     assert RigVersion.objects.get().status == "APPROVED"  # the rest is already seeded
 
@@ -149,3 +155,55 @@ def test_the_seeded_data_drives_options_selection_and_the_resolved_avatar(
     assert body["model"]["ref"] == "cae-ada"
     keys = {p["key"] for p in body["appearance"]["parts"]}
     assert keys == {"cae-skin-umber", "cae-hat-red", "cae-top-blue"}
+
+
+def test_a_shared_clip_library_and_a_worn_hat_wait_for_the_owner_then_publish(local_dev, tmp_path):
+    clips, hat = tmp_path / "clips.glb", tmp_path / "hat.glb"
+    clips.write_bytes(glb_bytes())
+    hat.write_bytes(glb_bytes())
+    extra = ("--clips", str(clips), "--hat", str(hat))
+    ids = ("cae-ada", "cae-bo", "cae-reference-clips", "cae-hat-captain")
+
+    seed(local_dev, *extra)
+    rig = RigVersion.objects.get()
+    assert rig.status == "DRAFT"  # the library is not published, so the rig cannot be approved
+    assert AppearancePart.objects.count() == 0
+
+    owner_confirms(ids)
+    seed(local_dev, *extra)
+    rig = RigVersion.objects.get()
+    assert rig.status == "APPROVED"
+    assert rig.spec["clips"]["library_ref"] == "cae-reference-clips"
+    assert "wave" in rig.spec["clips"]["optional"]
+    hat_part = AppearancePart.objects.get(key="cae-hat-captain")
+    assert (hat_part.status, hat_part.kind, hat_part.socket) == ("PUBLISHED", "MESH", "head")
+
+
+def test_it_refuses_to_add_a_clip_library_to_an_already_approved_rig(local_dev, tmp_path):
+    seed(local_dev)
+    clips = tmp_path / "clips.glb"
+    clips.write_bytes(glb_bytes())
+    with pytest.raises(CommandError, match="already exists without clip library"):
+        seed(local_dev, "--clips", str(clips))
+
+
+@pytest.mark.no_default_provenance
+def test_registered_reference_files_publish_in_local_dev_and_stay_unconfirmed(
+    local_dev, settings, monkeypatch
+):
+    """ADR-098: with the exception on and the exact registered bytes, no owner step is needed."""
+    import hashlib
+
+    from apps.assets import limited_use
+    from apps.assets.models import AssetVersion, VersionStatus
+
+    digest = hashlib.sha256(glb_bytes()).hexdigest()
+    for asset_id in ("cae-ada", "cae-bo"):
+        monkeypatch.setitem(limited_use.REFERENCE_FILES, asset_id, digest)
+    settings.LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS = True
+    seed(local_dev, rights=False)
+    assert PlayerAvatar.objects.get(avatar_key="FOX").appearance is not None
+    for version in AssetVersion.objects.filter(asset__asset_id__in=["cae-ada", "cae-bo"]):
+        assert version.status == VersionStatus.PUBLISHED
+        assert version.licence_confirmed_at is None
+        assert version.metadata["provenance"]["licenceStatus"] == "unconfirmed"

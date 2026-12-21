@@ -101,13 +101,25 @@ def options(child) -> dict:
             "slot": slot,
             "defaultKey": _effective(appearance, {slot: parts}, {})[slot],
             "options": [
-                {"key": p.key, "label": p.display_name, "locked": False, "lockedHint": ""}
+                {
+                    "key": p.key,
+                    "label": p.display_name,
+                    "locked": False,
+                    "lockedHint": "",
+                    "part": _preview(p),
+                }
                 for p in parts
             ],
         }
         for slot, parts in offered.items()
     ]
-    return {"slots": slots, "selection": {"parts": selection}}
+    chosen = [next(p for p in offered[slot] if p.key == key) for slot, key in selection.items()]
+    return {
+        "slots": slots,
+        "selection": {"parts": selection},
+        # The same served document as GET avatar/, for the picker's base look (parent token).
+        "appearance": _document(appearance, chosen),
+    }
 
 
 def save_selection(child, parts: object) -> dict:
@@ -172,6 +184,16 @@ def _entry(part: AppearancePart) -> dict:
         "colour": part.colour or None,
         "socket": part.socket or None,
     }
+
+
+def _preview(part: AppearancePart) -> dict:
+    """What the picker needs to draw an unsaved choice: the served part without slot and key.
+
+    Read-only. Offered options are already published, unlocked and ready, so no locked
+    part's data is ever sent.
+    """
+    entry = _entry(part)
+    return {k: entry[k] for k in ("kind", "ref", "colour", "socket")}
 
 
 def _document(appearance: AppearanceDefinition, parts: list[AppearancePart]) -> dict:

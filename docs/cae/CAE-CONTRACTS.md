@@ -80,7 +80,7 @@ All under `/api/` with the existing auth. Deny by default; a parent reaches only
 | Route | Who | Purpose |
 |---|---|---|
 | `GET children/<id>/avatar/` | parent for child | current resolved avatar: identity, rig, appearance, parts, placeholder flag. Extends `child_avatar`. |
-| `GET children/<id>/avatar/options/` | same | only published, unlocked options per slot |
+| `GET children/<id>/avatar/options/` | same | only published, unlocked options per slot. Each option is `{key, label, locked, lockedHint, part}`; `part` is `{kind, ref, colour, socket}`, the same fields as a served part without slot and key, so a picker can preview an unsaved choice. Additive and read-only; locked parts are not offered, so none of their data is sent (revision 3 of `cae.v0`). The answer also carries `appearance`, the same document as `GET avatar/` for the child's effective selection, only when a composed appearance is published (so the parent-token picker can draw its base look) |
 | `PUT children/<id>/avatar/selection/` | parent token only in P0 (see section 14, B5) | validated selection; refuses unknown, unpublished, locked or wrong-rig parts; returns the resolved avatar |
 | `DELETE children/<id>/avatar/selection/` | same | reset to default |
 | `GET play/avatars/<key>/` | child session | published model for an identity (existing; unchanged) |
