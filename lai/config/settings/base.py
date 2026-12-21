@@ -739,6 +739,8 @@ LAI_SCORING_EXCLUDED_SCOPE_PREFIXES = env_list("LAI_SCORING_EXCLUDED_SCOPE_PREFI
 # --- Character and Avatar Engine (CAE, ADR-097, docs/cae/CAE-CONTRACTS.md) --------------------
 # Off by default: off means today's behaviour exactly (whole-GLB variants, six player identities).
 LAI_CAE_ENABLED = env_bool("LAI_CAE_ENABLED", False)
+# ADR-098: off everywhere except the local settings module. Never set it in a deployed environment.
+LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS = False
 LAI_STUDIO_MODEL_ID = os.environ.get("LAI_STUDIO_MODEL_ID", "").strip()
 if LAI_STUDIO_RUN_MODE not in {"thread", "manual", "inline", "jobs"}:
     raise ImproperlyConfigured("LAI_STUDIO_RUN_MODE must be thread, manual, inline or jobs.")

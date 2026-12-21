@@ -120,6 +120,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-095 | Learning Analytics Engine (LAE): centralized educational evidence aggregation, skill mastery reporting and parent learning insights | Proposed | `feature/LAE-00-learning-analytics-engine` (LAE-00; PR #559) | Reserved 2026-12-17 by LAE-00. Numbers 091-094 in use by sibling DS9 branches. Full decision text in this file. Merged into `integration/deep-space-nine` |
 | ADR-096 | Content Authoring and Publishing Engine (CAPE): centralized content authoring coordination, lifecycle, validation, publication and rollback for all authorable content types | Proposed | `feature/CAPE-00-content-authoring-publishing-engine` (CAPE-00; PR #560) | Reserved 2026-12-17 by CAPE-00. Decision text at `docs/cape/ADR-096-cape.md`. Merged into `integration/deep-space-nine` |
 | ADR-097 | Character and Avatar Engine (CAE): rig registry, appearance separate from identity, shared animation library, and server-authoritative player avatar selection | Reserved | `feature/CAE-01-character-infrastructure` (LAI-09, CAE-00 integration branch `feature/CAE-00-character-avatar-engine`); owner LAI-09 | Reserved 2026-12-20 by LAI-09 for the seventh Deep Space Nine engine (owner directive 2026-12-20); registry-only change, docs only. Same row as draft PR #568 on main. The decision text lands with its pull request into `feature/CAE-00-character-avatar-engine`. Reuses `apps.avatars`, `apps.npcs` (NpcModelVariant), the asset library and CAPE; no competing implementation |
+| ADR-098 | Limited-use reference assets: a single, byte-pinned, development and Owner QA only exception to the asset licence publish gate | Proposed | `feature/CAE-01f-limited-use-reference` (LAI-09, CAE-00 integration branch `feature/CAE-00-character-avatar-engine`); owner LAI-09 | Reserved 2026-12-21 by LAI-09 (PR #588, merged to main as 244b8089, registry row only). Owner decision 2026-12-21. Decision text in this file. Needs LAI-14's independent review before merge into CAE-00 |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5642,3 +5643,23 @@ Studio, Asset Manager, or any per-app authoring admin. Those remain authoritativ
 respective content types.
 
 Decision text: `docs/cape/ADR-096-cape.md`. Implementation: `lai/apps/cape/`.
+
+## ADR-098: Limited-use reference assets: a single, byte-pinned, development and Owner QA only exception to the asset licence publish gate
+
+**Status.** Proposed (2026-12-21). Owner decision of 2026-12-21; independent review by LAI-14 before merge into `feature/CAE-00-character-avatar-engine`. Never merged to main by this ADR.
+
+**Context.** The asset licence gate (D-H1, `licences.publish_refusal`) had no override: no flag, form, command or user, a superuser included, published a version whose licence was not confirmed with archived evidence. The owner authorized Ada and Bo, the original generated CAE reference humanoids, for development, integration testing and Owner QA only, as a limited-use authorization. It is not evidence of IP ownership and not a production licence. Their licence status stays `unconfirmed`, production publication or distribution stays blocked until a separate rights record is verified and approved, and they stay as regression assets after Finn is delivered.
+
+**Decision.** One exception, in code, narrow on purpose (`lai/apps/assets/limited_use.py`, called first by `licences.publish_refusal`):
+
+1. A registry pins four asset ids (Ada, Bo, the shared clip library, the captain hat) each to the SHA-256 of the exact file the owner authorized. The same id with other bytes, or the same bytes under another id, goes through the normal gate and is refused.
+2. The setting `LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS` must be True. It is False in `base.py`, set True by a literal only in `config/settings/local.py`, and absent from production, static-build and test settings (a test pins this).
+3. `model_packs.local_publication_problems()` must be empty: DEBUG on, local or memory storage, loopback database. S3-backed or deployed environments are not covered; a deployed QA environment needs its own owner decision.
+4. A version that carries a confirmation record uses the normal gate.
+5. Nothing is marked confirmed: no confirmation record is written, `licenceStatus` stays `unconfirmed`, the seed records `limitedUse: dev_qa_only` on the provenance, and licence reports still list these versions as unconfirmed.
+
+**Not promoted, still unconfirmed.** A local database is never promoted to a shared environment: the seed refuses a remote database, S3 storage and DEBUG off, no code copies these rows between databases, and a shared environment has the setting off, so the same bytes uploaded there are refused. A published, unconfirmed version stays unconfirmed for every check that reads the confirmation: `licence_audit.licence_reason` reports `unconfirmed`, `confirmation_problem` reports `not_confirmed`, and `carry_licence_confirmation` copies nothing from it, so a derivative promoted from it meets the normal gate (a test pins each). The asset resolver serves a published version without reading the licence, as before; that is why the exception stays local.
+
+**Consequences.** `seed_cae_reference` publishes the registered files in local development without the Django Admin confirmation step. Any other file, any production-like environment, and any new file still need the normal licence confirmation and archived evidence. Adding a file to the registry is a code change that needs review and an owner decision. The "no override" wording in `licences.publish_refusal`, `docs/ASSET_LICENCES.md` and the tests states this single exception.
+
+Decision text: this entry. Implementation: `lai/apps/assets/limited_use.py`. Tests: `lai/apps/assets/tests/test_limited_use.py`.

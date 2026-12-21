@@ -67,6 +67,7 @@ Uploading, validating, drafts and quarantine are unchanged; versions published b
 published and served, and are listed by `asset_licence_audit` for back-fill. There is no
 override: no Admin action, form field, command flag or superuser publishes a version that fails
 the rule (a superuser holds the permission but must still run the confirmation explicitly).
+The single exception is ADR-098 (owner decision 2026-12-21): four byte-pinned CAE reference files (`lai/apps/assets/limited_use.py`) may publish without a confirmation, in a local development environment only (`LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS` is on only in the local settings module, and `local_publication_problems()` must be empty). They stay `unconfirmed`, are not a production licence, and production refuses them.
 
 **Declared packs without an in-code owner approval** (their versions wait for **Confirm licence
 (owner)** in Admin): `kenney-survival-campfire` (the `campfire`: `licence_confirmed=True` and
