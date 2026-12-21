@@ -21,7 +21,11 @@ import type {
 } from '../contracts/engine';
 import type { NpcAssetRef, RuntimeVariant } from '../contracts/types';
 import { ANIMATION_PRIORITY, type AnimationState } from '../contracts/vocabulary';
+import { createAnimationLibrary, type AnimationLibrary } from './animationLibrary';
+import { applyAppearance } from './applyAppearance';
 import { attachAccessories, buildCharacter, type NpcCharacterOptions } from './npcCharacter';
+import { socketOffsetsFromRig } from './rigSpecAdapter';
+import { registerServedLibrary, type LoadAsset } from './servedAppearance';
 import type { CharacterInstance } from './characterInstance';
 import { createStationaryBehavior, turnToward, yawToward, TURN_SPEED } from './stationaryBehavior';
 
@@ -323,6 +327,27 @@ export function createNpcRuntime(options: NpcRuntimeOptions): NpcSceneRuntime {
     entry.timer = null;
   }
 
+  /** One library for served rigs when the host gave none: shared by every NPC of this runtime. */
+  let ownLibrary: AnimationLibrary | null = null;
+  function servedLibrary(): AnimationLibrary {
+    ownLibrary ??= createAnimationLibrary();
+    return ownLibrary;
+  }
+
+  /** A served asset reference (`id` or `id@n`) through the same loader and cache as the model. */
+  function loadAssetByRef(signal: AbortSignal): LoadAsset {
+    return (ref) => {
+      const at = ref.lastIndexOf('@');
+      const version = at > 0 ? Number(ref.slice(at + 1)) : NaN;
+      return options.loadModel(
+        Number.isInteger(version)
+          ? { assetId: ref.slice(0, at), version }
+          : { assetId: ref, version: null },
+        signal,
+      );
+    };
+  }
+
   function showModel(entry: Entry, loaded: LoadedNpcModel): void {
     if (entry.disposed || disposed || entry.abort.signal.aborted) {
       releaseModel(loaded);
@@ -335,7 +360,16 @@ export function createNpcRuntime(options: NpcRuntimeOptions): NpcSceneRuntime {
     entry.placeholder = null;
     entry.model = loaded.scene;
     entry.root.add(loaded.scene);
-    const characterOptions = options.character;
+    const appearance = options.character ? entry.variant?.appearance : undefined;
+    const characterOptions: NpcCharacterOptions | undefined =
+      options.character && appearance
+        ? {
+            ...options.character,
+            library: options.character.library ?? servedLibrary(),
+            rigId: appearance.rig.key,
+            socketOffsets: socketOffsetsFromRig(appearance.rig.socketOffsets),
+          }
+        : options.character;
     if (characterOptions) {
       const built = buildCharacter(loaded, entry.variant?.animationMap ?? {}, characterOptions, {
         reducedMotion: options.reducedMotion,
@@ -346,6 +380,15 @@ export function createNpcRuntime(options: NpcRuntimeOptions): NpcSceneRuntime {
       entry.animator = built.instance.animator;
       // The instance now owns the model's release; its one dispose() ends the whole character.
       entry.release = () => built.instance.dispose();
+      if (appearance) {
+        // The default look the server resolved: parts and colours. A refused part is skipped.
+        void applyAppearance(
+          built.instance,
+          appearance,
+          loadAssetByRef(entry.abort.signal),
+          entry.abort.signal,
+        ).catch(() => characterOptions.onDiagnostic?.('extra_load_failed'));
+      }
       const extras = entry.variant?.extras ?? [];
       if (extras.length > 0) {
         void attachAccessories(
@@ -381,6 +424,17 @@ export function createNpcRuntime(options: NpcRuntimeOptions): NpcSceneRuntime {
       pending = options.loadModel(variant.model, entry.abort.signal);
     } catch (error) {
       pending = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    const appearance = options.character ? variant.appearance : undefined;
+    if (appearance) {
+      // The rig's shared animation file joins the library before the character is built.
+      const library = options.character?.library ?? servedLibrary();
+      const signal = entry.abort.signal;
+      const ready = pending;
+      pending = ready.then(async (loaded) => {
+        await registerServedLibrary(library, appearance.rig, loadAssetByRef(signal), signal);
+        return loaded;
+      });
     }
     pending.then(
       (loaded) => {

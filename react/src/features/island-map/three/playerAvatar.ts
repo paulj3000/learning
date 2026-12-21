@@ -21,6 +21,10 @@ import type {
   WornItem,
 } from '../../npc-manager/engine/characterInstance';
 import { ownedSkeletons } from '../../npc-manager/engine/npcModelCache';
+import { createAnimationLibrary } from '../../npc-manager/engine/animationLibrary';
+import { applyAppearance } from '../../npc-manager/engine/applyAppearance';
+import { socketOffsetsFromRig } from '../../npc-manager/engine/rigSpecAdapter';
+import { registerServedLibrary } from '../../npc-manager/engine/servedAppearance';
 import { getAvatarAppearance, type AvatarAppearance } from '../avatarAppearance';
 import type { AnimationState } from '../../npc-manager/contracts/vocabulary';
 import { cloneAssetScene } from './assets/cloneAsset';
@@ -258,6 +262,23 @@ export function applyAvatarColors(
   return owned;
 }
 
+/** A part or library asset as the character engine wants it: its own clone and skeletons to free. */
+async function asLoadedPart(
+  load: (ref: string) => Promise<LoadedModel>,
+  ref: string,
+): Promise<{ scene: Object3D; animations: LoadedModel['animations']; release: () => void }> {
+  const loaded = await load(ref);
+  const scene = cloneAssetScene(loaded.scene);
+  const skeletons = ownedSkeletons(scene, loaded.scene);
+  return {
+    scene,
+    animations: loaded.animations,
+    release: () => {
+      for (const skeleton of skeletons) skeleton.dispose();
+    },
+  };
+}
+
 export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
   const { config } = options;
   const look = getAvatarAppearance(options.avatarKey);
@@ -294,7 +315,11 @@ export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
     for (const material of ownedMaterials.splice(0)) material.dispose();
   }
 
-  function swapIn(loaded: LoadedModel, published: PlayerAvatarModel | null): void {
+  function swapIn(
+    loaded: LoadedModel,
+    published: PlayerAvatarModel | null,
+    character: NpcCharacterOptions | undefined = options.character,
+  ): void {
     const model = cloneAssetScene(loaded.scene);
     // A location costume keeps its own facing and scale; a published model adds its own.
     model.scale.multiplyScalar(config.scale * (published?.scale ?? 1));
@@ -313,7 +338,7 @@ export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
     engineCharacter?.dispose();
     engineCharacter = null;
     let controllerMap = playerMap;
-    if (options.character) {
+    if (character) {
       const skeletons = ownedSkeletons(model, loaded.scene);
       const sockets: Partial<Record<SocketId, { node: string }>> = {};
       for (const [slot, node] of Object.entries(customization.attachPoints)) {
@@ -328,7 +353,7 @@ export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
           },
         },
         toAnimatorMap(playerMap),
-        options.character,
+        character,
         { reducedMotion: options.reducedMotion },
         sockets,
       );
@@ -372,7 +397,34 @@ export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
       const loaded = await options.loadModel(ref);
       if (disposed) return;
       // A location costume is not the published model: it gets none of its tuning.
-      swapIn(loaded, config.assetKey ? null : published);
+      const tuned = config.assetKey ? null : published;
+      let character = options.character;
+      const appearance = character && tuned ? (tuned.appearance ?? null) : null;
+      if (character && appearance) {
+        // The served rig: its shared animation file joins the library before the character is
+        // built, and its socket offsets replace the defaults.
+        const library = character.library ?? createAnimationLibrary();
+        const load = options.loadModel;
+        await registerServedLibrary(library, appearance.rig, (ref) => asLoadedPart(load, ref));
+        if (disposed) return;
+        character = {
+          ...character,
+          library,
+          rigId: appearance.rig.key,
+          socketOffsets: socketOffsetsFromRig(appearance.rig.socketOffsets),
+        };
+      }
+      swapIn(loaded, tuned, character);
+      if (appearance && engineCharacter) {
+        // Parts the child chose; a refused one is skipped and the rest still show.
+        const load = options.loadModel;
+        const report = await applyAppearance(engineCharacter, appearance, (ref) =>
+          asLoadedPart(load, ref),
+        );
+        if (report.refused.length > 0) {
+          console.warn('[player avatar] some appearance parts were not applied', report.refused);
+        }
+      }
     } catch (error: unknown) {
       // The placeholder stays: a missing or broken avatar never stops play.
       console.warn(`[player avatar] could not load ${ref}; using the placeholder`, error);
