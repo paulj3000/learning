@@ -113,7 +113,13 @@ def options(child) -> dict:
         }
         for slot, parts in offered.items()
     ]
-    return {"slots": slots, "selection": {"parts": selection}}
+    chosen = [next(p for p in offered[slot] if p.key == key) for slot, key in selection.items()]
+    return {
+        "slots": slots,
+        "selection": {"parts": selection},
+        # The same served document as GET avatar/, for the picker's base look (parent token).
+        "appearance": _document(appearance, chosen),
+    }
 
 
 def save_selection(child, parts: object) -> dict:

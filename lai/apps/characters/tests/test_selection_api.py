@@ -122,6 +122,28 @@ def test_published_parts_that_fit_are_offered_with_a_default(api, families, cogn
     assert slot_keys(body, "hat") is None  # no usable hat: the slot is dropped
 
 
+def test_options_carry_the_served_appearance_for_the_effective_selection(
+    api, families, cognito, world
+):
+    body = api(families.a).get(options_url(families.a1)).json()
+    document = body["appearance"]
+    assert set(document) == {"key", "rig", "baseRef", "parts"}
+    assert [p["key"] for p in document["parts"]] == list(body["selection"]["parts"].values())
+
+
+def test_a_child_with_no_composed_appearance_has_no_appearance_key(api, families, cognito, cae):
+    ready_fox()
+    assert "appearance" not in api(families.a).get(options_url(families.a1)).json()
+
+
+def test_an_option_with_an_unmet_unlock_is_not_offered(api, families, cognito, world):
+    part("gold", rigs=[world["rig"]], unlock={"type": "ITEM", "key": "gold-skin"})
+    body = api(families.a).get(options_url(families.a1)).json()
+    keys = [o["key"] for entry in body["slots"] for o in entry["options"]]
+    assert "gold" not in keys  # needs an item the child does not own
+    assert "gold" not in [p["key"] for p in body["appearance"]["parts"]]
+
+
 def test_each_offered_option_carries_a_read_only_preview_part(api, families, cognito, world):
     body = api(families.a).get(options_url(families.a1)).json()
     for entry in body["slots"]:
