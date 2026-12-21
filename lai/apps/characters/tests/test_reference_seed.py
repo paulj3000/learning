@@ -57,6 +57,12 @@ def test_it_leaves_the_licence_to_the_owner_and_does_not_link_until_then(local_d
     report = json.loads(out.getvalue())
     assert {a["status"] for a in report["assets"]} == {"awaiting_owner_licence"}
     assert report["linked"] == []
+    from apps.catalog.models import ContentAsset
+
+    assets = ContentAsset.objects.filter(asset_id__in=["cae-ada", "cae-bo"])
+    assert assets.count() == 2
+    for asset in assets:
+        assert asset.source["provenance"]["licenceStatus"] == "unconfirmed"
     assert PlayerAvatar.objects.get(avatar_key="FOX").appearance is None
     assert RigVersion.objects.get().status == "APPROVED"  # the rest is already seeded
 
@@ -179,3 +185,25 @@ def test_it_refuses_to_add_a_clip_library_to_an_already_approved_rig(local_dev, 
     clips.write_bytes(glb_bytes())
     with pytest.raises(CommandError, match="already exists without clip library"):
         seed(local_dev, "--clips", str(clips))
+
+
+@pytest.mark.no_default_provenance
+def test_registered_reference_files_publish_in_local_dev_and_stay_unconfirmed(
+    local_dev, settings, monkeypatch
+):
+    """ADR-098: with the exception on and the exact registered bytes, no owner step is needed."""
+    import hashlib
+
+    from apps.assets import limited_use
+    from apps.assets.models import AssetVersion, VersionStatus
+
+    digest = hashlib.sha256(glb_bytes()).hexdigest()
+    for asset_id in ("cae-ada", "cae-bo"):
+        monkeypatch.setitem(limited_use.REFERENCE_FILES, asset_id, digest)
+    settings.LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS = True
+    seed(local_dev, rights=False)
+    assert PlayerAvatar.objects.get(avatar_key="FOX").appearance is not None
+    for version in AssetVersion.objects.filter(asset__asset_id__in=["cae-ada", "cae-bo"]):
+        assert version.status == VersionStatus.PUBLISHED
+        assert version.licence_confirmed_at is None
+        assert version.metadata["provenance"]["licenceStatus"] == "unconfirmed"
