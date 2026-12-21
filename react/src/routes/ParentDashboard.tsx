@@ -5,7 +5,7 @@ import { UserMenu } from '../components/UserMenu';
 import { ChildSwitcher } from '../features/child-profile/ChildSwitcher';
 import { ChildProfileSummary } from '../features/child-profile/ChildProfileSummary';
 import { AvatarCustomizer } from '../features/characters/AvatarCustomizer';
-import { readCaeEnabled } from '../features/characters/caeFlag';
+import { readCaeEnabled, type CaeEnv } from '../features/npc-manager/api/caeConfig';
 import {
   getOrCreateParentProfile,
   listChildProfiles,
@@ -137,7 +137,7 @@ export function ParentDashboard() {
                 onToggleActive={handleToggleActive}
               />
               {/* CAE: flag off makes no request; flag on shows nothing unless the server offers a look. */}
-              {readCaeEnabled() ? (
+              {readCaeEnabled(import.meta.env as CaeEnv) ? (
                 <AvatarCustomizer key={selectedChild.id} childId={selectedChild.id} />
               ) : null}
             </>
