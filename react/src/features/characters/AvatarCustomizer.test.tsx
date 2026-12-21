@@ -139,3 +139,49 @@ describe('AvatarCustomizer', () => {
     expect(looks.every((l) => l.hat !== 'crown')).toBe(true);
   });
 });
+
+describe('AvatarCustomizer appearance answer (optional)', () => {
+  it('hands the preview the served appearance when sent, and null when not', async () => {
+    const seen: unknown[] = [];
+    const served = {
+      key: 'fox',
+      baseRef: 'ada@1',
+      rig: {
+        key: 'lai-humanoid',
+        version: 1,
+        joints: {},
+        sockets: {},
+        socketOffsets: {},
+        clips: { required: [], optional: [], names: {}, libraryRef: null },
+      },
+      parts: [],
+    };
+    const withIt = fakeClient({ GET: () => ({ ...OPTIONS, appearance: served }) });
+    const first = render(
+      <AvatarCustomizer
+        childId="c1"
+        client={withIt.client}
+        renderPreview={(_s, _o, a) => {
+          seen.push(a);
+          return null;
+        }}
+      />,
+    );
+    await screen.findByRole('group', { name: 'Hat' });
+    expect((seen.at(-1) as { baseRef: string }).baseRef).toBe('ada@1');
+    first.unmount();
+    const without = fakeClient();
+    render(
+      <AvatarCustomizer
+        childId="c1"
+        client={without.client}
+        renderPreview={(_s, _o, a) => {
+          seen.push(a);
+          return null;
+        }}
+      />,
+    );
+    await screen.findByRole('group', { name: 'Hat' });
+    expect(seen.at(-1)).toBeNull();
+  });
+});
