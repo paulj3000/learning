@@ -1,21 +1,36 @@
 # Ada and Bo: provenance and owner decision
 
-Status: owner decision recorded 2026-12-20. Scope: development and integration testing only.
+Status: owner decisions recorded 2026-12-20 and updated 2026-12-21. Scope: development, integration testing and Owner QA only.
 
 ## Owner decision (2026-12-20, CAE decision 1)
 
 > Accept Ada and Bo as original reference humanoids for development and integration testing
 > until Finn is delivered. Retain their provenance documentation.
 
+## Updated owner decision (2026-12-21): limited-use authorization
+
+The owner authorized Ada and Bo as reference humanoids for **development, integration testing
+and Owner QA only**.
+
+- This is the owner's **limited-use authorization**. It is **not** evidence of IP ownership and
+  **not** a production licence.
+- Provenance documentation is retained.
+- Licence status stays `unconfirmed`. It is never set to `confirmed` by this decision.
+- Development and QA environments may use the models without production licence confirmation.
+- **Production is blocked.** Publication or distribution in production stays refused until a
+  separate rights record is verified and approved.
+- Ada and Bo stay as regression-testing assets after Finn is delivered.
+- Finn acceptance is pending. Nothing here accepts, replaces or blocks Finn.
+- Frontend regression suites and NGE modes M0 to M3 are completed during combined integration
+  testing before CAE merges to main.
+
 ## What this does and does not say
 
-- It is an owner decision dated 2026-12-20.
-- It covers development and integration testing only.
-- It is **not** a production licence and **not** an asset sign-off.
-- It does not remove the licence gate. The Asset Library still needs the owner to confirm each
-  model's licence in Django Admin ("Confirm licence (owner)"), which needs an archived rights
-  record. `seed_cae_reference` never bypasses that gate.
-- **Finn acceptance is pending.** Nothing here accepts, replaces or blocks Finn.
+- The 2026-12-20 decision covers development and integration testing; the 2026-12-21 decision
+  adds Owner QA and the limited-use wording above.
+- It is not a production licence or an asset sign-off.
+- The Asset Library's production gate is unchanged: "Confirm licence (owner)" in Django Admin and
+  an archived rights record are still needed to publish in production.
 
 ## Provenance
 
@@ -30,10 +45,8 @@ Status: owner decision recorded 2026-12-20. Scope: development and integration t
 ## Seeding and the rights record
 
 `seed_cae_reference` stores both models with `licenceId: original` and
-`licenceStatus: unconfirmed`. Nobody has confirmed the licence yet. Only the owner does, with
-"Confirm licence (owner)" in Django Admin.
+`licenceStatus: unconfirmed`. The limited-use authorization above does not change that value.
 
-The gate's `--rights-record` is an archived ownership record. This decision is not that record.
-The owner supplies the record, or states explicitly that this decision serves as the record for
-development and integration testing only. Until then the seed leaves the models
-`awaiting_owner_licence`.
+The gate's `--rights-record` is an archived ownership record. This decision is not that record,
+and the seed must not present it as one. Whether and how development and QA environments may
+publish the models while they stay `unconfirmed` is tracked separately; production refuses them.
