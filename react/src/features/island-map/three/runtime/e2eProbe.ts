@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 import { Box3, Vector3 } from 'three';
 import {
+  CAE_CHARACTER_PLAY,
   CAE_CHARACTER_REPORT,
   type CaeCharacterReport,
 } from '../../../npc-manager/engine/npcCharacter';
@@ -40,6 +41,11 @@ export interface E2EProbe {
    * it reports itself, with the named ancestors it hangs under. Empty with the flag off.
    */
   characters(): E2ECharacter[];
+  /**
+   * Plays `state` on the one built character whose ancestor names include `pathPart` (an `npc:`
+   * placement or an entity label), as a realm would. False when none or several match.
+   */
+  playCharacter(pathPart: string, state: string): boolean;
   /** Tilts the view (radians, negative looks down), as dragging to look would. */
   look(pitch: number): void;
   /** Whether a manifest entity is drawn (false while the NPC Manager has taken it over). */
@@ -250,6 +256,20 @@ export function installE2EProbe(deps: E2EProbeDeps): () => void {
         found.push({ ...read(), path, visible: drawn(node), x: where.x, z: where.z });
       });
       return found;
+    },
+    playCharacter(pathPart, state) {
+      const matches: ((s: string) => boolean)[] = [];
+      deps.scene?.traverse((node) => {
+        const play = node.userData[CAE_CHARACTER_PLAY] as ((s: string) => boolean) | undefined;
+        if (typeof play !== 'function') return;
+        for (let up: Object3D | null = node; up; up = up.parent) {
+          if (up.name.includes(pathPart)) {
+            matches.push(play);
+            return;
+          }
+        }
+      });
+      return matches.length === 1 ? matches[0]!(state) : false;
     },
     look(pitch) {
       deps.controller.pitch = pitch;

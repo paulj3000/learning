@@ -65,6 +65,7 @@ describe('character code is centralized', () => {
       'features/island-map/three/runtime/createLocationEngine.ts', // the manifest NPCs
       'features/npc-manager/engine/createNpcRuntime.ts',
       'features/npc-manager/engine/npcCharacter.ts',
+      'features/npc-manager/preview/mountCharacterPreview.ts', // the admin and picker preview
     ]);
   });
 

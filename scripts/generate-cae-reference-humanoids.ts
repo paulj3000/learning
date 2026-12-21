@@ -335,6 +335,12 @@ function build(character: Character): void {
     1,
   ]);
   const inverseBindMatrices = character.clipsOnly ? -1 : floats(inverseBind, 'MAT4');
+  // The Asset Library validator wants known geometry bounds in every default scene, so the
+  // animation file carries one 1 cm static triangle (never skinned, never drawn on a character).
+  const anchorPositions = [0, 0, 0, 0.01, 0, 0, 0, 0.01, 0];
+  const anchor = character.clipsOnly
+    ? floats(anchorPositions, 'VEC3', { target: 34962, ...bounds(anchorPositions) })
+    : -1;
 
   function quat(axis: Vec3, angle: number): number[] {
     const s = Math.sin(angle / 2);
@@ -418,7 +424,7 @@ function build(character: Character): void {
     };
   });
   const MESH_NODE = JOINTS.length;
-  const ROOT_NODE = character.clipsOnly ? MESH_NODE : MESH_NODE + 1;
+  const ROOT_NODE = MESH_NODE + 1;
   const buffer = Buffer.concat(chunks);
   const document = {
     asset: {
@@ -434,14 +440,16 @@ function build(character: Character): void {
     scenes: [{ nodes: [ROOT_NODE] }],
     nodes: [
       ...jointNodes,
-      ...(character.clipsOnly ? [] : [{ name: 'Body', mesh: 0, skin: 0 }]),
+      ...(character.clipsOnly
+        ? [{ name: 'Anchor', mesh: 0 }]
+        : [{ name: 'Body', mesh: 0, skin: 0 }]),
       {
         name: character.file.replace('.gltf', ''),
-        children: character.clipsOnly ? [0] : [0, MESH_NODE],
+        children: [0, MESH_NODE],
       },
     ],
     ...(character.clipsOnly
-      ? {}
+      ? { meshes: [{ name: 'Anchor', primitives: [{ attributes: { POSITION: anchor } }] }] }
       : {
           skins: [{ joints: JOINTS.map((_, index) => index), skeleton: 0, inverseBindMatrices }],
           meshes: [{ name: 'Body', primitives }],

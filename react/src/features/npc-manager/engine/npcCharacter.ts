@@ -127,7 +127,12 @@ export function buildCharacter(
         if (!(ANIMATION_STATES as readonly string[]).includes(state)) continue; // not an NPC state
         const hasOwn = ownMap[state] !== undefined && own.has(ownMap[state]!);
         if (hasOwn) continue; // the model's own clip for that state wins
-        if (own.has(name)) continue; // never shadow a differently-authored clip of the same name
+        if (own.has(name)) {
+          // The model authors a clip of that very name: never shadow it with the library's, but
+          // the state still plays it (a variant map that does not list the state is not a veto).
+          merged[state] = name;
+          continue;
+        }
         const clip = bound.animations.find((c) => c.name === name);
         if (!clip) continue;
         if (!animations.includes(clip)) animations.push(clip);
@@ -165,11 +170,15 @@ export function buildCharacter(
       worn: instance.worn(),
     };
   };
+  instance.root.userData[CAE_CHARACTER_PLAY] = (state: AnimationState) =>
+    instance.animator.play(state);
   return { instance, usedLibrary, animationMap };
 }
 
 /** `userData` key under which a built character reports itself to the e2e probe. */
 export const CAE_CHARACTER_REPORT = 'caeCharacter';
+/** And the key of the e2e-only command that plays a state on it (the probe's `playCharacter`). */
+export const CAE_CHARACTER_PLAY = 'caeCharacterPlay';
 
 export interface CaeCharacterReport {
   rigCompatible: boolean;

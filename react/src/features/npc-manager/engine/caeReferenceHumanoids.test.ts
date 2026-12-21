@@ -211,9 +211,16 @@ describe('ready for Finn (a per-joint map and arbitrary joint names)', () => {
 });
 
 describe('the shared animation file and the reference hat', () => {
-  it('explorer-clips has the rig and Ada’s five clips and nothing to draw; every clip fits the rig', async () => {
+  it('explorer-clips has the rig, Ada’s five clips and one tiny anchor triangle; every clip fits the rig', async () => {
     const lib = await parse('explorer-clips.gltf');
+    // Nothing skinned to draw; one 1 cm static triangle only, because the Asset Library validator
+    // requires known geometry bounds in a default scene.
     expect(meshes(lib.scene)).toHaveLength(0);
+    const plain: Mesh[] = [];
+    lib.scene.traverse((n) => {
+      if ((n as Mesh).isMesh) plain.push(n as Mesh);
+    });
+    expect(plain).toHaveLength(1);
     expect(lib.animations.map((c) => c.name).sort()).toEqual([
       'Idle',
       'Jump',
@@ -259,5 +266,28 @@ describe('the shared animation file and the reference hat', () => {
     expect(found).toHaveLength(1);
     expect(meshes(hat.scene)).toHaveLength(0);
     expect((found[0]!.material as MeshStandardMaterial).name).toBe('accent');
+  });
+});
+
+describe('a model whose own clips are named like the library’s', () => {
+  it('plays its own clip for a state its map leaves out (Ada, empty variant map, library registered)', () => {
+    const library = createAnimationLibrary();
+    library.register('LAI-Humanoid-v1', {
+      clips: ada.animations,
+      stateMap: { idle: 'Idle', walk: 'Walk', wave: 'Wave', talk: 'Talk' },
+    });
+    const built = buildCharacter(
+      { scene: cloneAssetScene(ada.scene), animations: ada.animations },
+      {},
+      { library },
+      { reducedMotion: () => false },
+    );
+    // Nothing from the library was needed, so it is not reported as used...
+    expect(built.usedLibrary).toBe(false);
+    // ...yet idle is not dropped: the model's own `Idle` plays.
+    expect(built.instance.animator.snapshot().clip).toBe('Idle');
+    built.instance.animator.play('wave');
+    expect(built.instance.animator.snapshot().clip).toBe('Wave');
+    built.instance.dispose();
   });
 });
