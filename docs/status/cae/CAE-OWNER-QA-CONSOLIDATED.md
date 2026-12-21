@@ -12,7 +12,7 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
 
 | Gate                                                                | Evidence required                                                         | State now                                                                                          |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Development Complete (per PR)                                       | The PR's own targeted tests, run by its author                            | Backend slices 1 to 3 (#571); runtime step 1 (#570); admin and picker (#575). Not the whole engine |
+| Development Complete (per PR)                                       | The PR's own targeted tests, run by its author                            | Backend slices 1 to 3 (#571) and follow-ups (#580, #583 to #586, #589); runtime (#570, merged); admin and picker (#575, open). Not the whole engine |
 | Independent Review Complete                                         | LAI-14 ran the tests, read the code, ran a mutant, and posted a PR review | Per slice for #570, #571, #575                                                                     |
 | CAE Integration Complete                                            | The criteria in section 2 below, with real 3D runs recorded               | **No**                                                                                             |
 | DS9 Integration Complete, Combined NGE and DS9 Integration Complete | LAI-13's matrix and the full gates                                        | No                                                                                                 |
@@ -90,7 +90,25 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
 
 Rows 6 to 8 are LAI-10's scenarios (`CAE-02-runtime-qa-scenarios.md` groups A, C and D). Their group B (flag off) is S1.
 
-_Blocked by:_ gameplay wiring in #570, and the server rig and clips reaching the client.
+**State on CAE-00 (runtime #570 merged as 61d3eae1, 2026-12-21; LAI-14 read the evidence, did not re-run it):**
+
+- _Proven on a real seeded server, no route rewriting, flag ON:_ the **player** avatar (Ada as FOX,
+  Bo as OWL) is drawn on the published rig in Welcome Harbor, Treasure Cove, the Castle and Firepeak,
+  with Idle, Walk, Talk, Wave and Jump; Bo's clips come from the shared library. The seed runs on
+  the real `.gltf` fixtures. Evidence is the per-realm JSON and screenshots from
+  `cae-real-server.spec.ts`.
+- _Open gate criteria (CAE Integration Complete stays NO until each is evidenced):_
+  1. **NPC migration.** Pip, Pirate Pip, Keeper Quill and Professor Orion still draw as
+     `rigCompatible: false` with the flag on. At least one realm NPC must be on the published rig,
+     and all legacy manifest NPCs and eligible humanoids must migrate (owner decision).
+  2. **Shared library in one realm.** Two characters on one rig in the same realm, one library.
+  3. **Motion.** A clip name is not playback; the screenshots are a T-pose. Show a bone transform
+     differing between frames or between Idle and Walk.
+  4. **Transitions and disposal** on the real server, flag on and off, and the hat in a realm.
+- Owner rows 1 and 2 above cannot pass until criteria 1 and 2 are met; row 1 "none uses a legacy
+  path" is expected to FAIL today.
+
+_Blocked by:_ the four open criteria above.
 
 ### S3. Admin: rigs, appearances, publishing (LAI-11 A2 to A9, flag ON)
 
