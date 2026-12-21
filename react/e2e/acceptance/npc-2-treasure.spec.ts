@@ -366,7 +366,13 @@ test.describe('Treasure Rush: legacy Pip when the NPC Manager serves nothing', (
         timeout: 30_000,
       })
       .toEqual([[true, true]]);
-    expect(await page.evaluate(() => window.__laiE2E!.entityVisible('cove-pip'))).toBe(false);
+    // The manifest Pip is handed over one React commit after the managed placeholder first
+    // appears (the proxy effect runs after the scene is ready), so wait for it, not read once.
+    await expect
+      .poll(() => page.evaluate(() => window.__laiE2E!.entityVisible('cove-pip')), {
+        timeout: 5000,
+      })
+      .toBe(false);
     await closePip(page);
     await page.evaluate(() => window.__laiE2E!.standFacing('cove-pip', 1.6));
     await page.getByRole('button', { name: `Talk to ${PIP}` }).click();

@@ -78,6 +78,14 @@ export interface NpcAnimator {
   snapshot(): NpcAnimatorSnapshot;
   /** The clip a state resolves to for this model, or null. */
   resolveClip(state: AnimationState): AnimationClip | null;
+  /**
+   * The animator's own mixer. For a host that drives an authored clip by name (the realm
+   * extensions' gestures); such a host must call `resume()` when it is done so the base state
+   * plays again.
+   */
+  readonly mixer: AnimationMixer;
+  /** Drops any overlay and replays the base state (after a host drove the mixer itself). */
+  resume(): void;
   dispose(): void;
 }
 
@@ -276,6 +284,17 @@ export function createNpcAnimator(options: NpcAnimatorOptions): NpcAnimator {
     },
 
     resolveClip,
+
+    mixer,
+
+    resume() {
+      if (disposed) return;
+      overlay = null;
+      mixer.stopAllAction();
+      active = null;
+      baseAction = null;
+      applyBase();
+    },
 
     dispose() {
       if (disposed) return;

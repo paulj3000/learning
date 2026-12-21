@@ -43,7 +43,9 @@ function violations(): string[] {
     const imports = ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles;
     for (const { fileName: specifier } of imports) {
       if (!specifier.startsWith('.')) {
-        if (specifier !== 'three' && !specifier.startsWith('three/')) {
+        // `@lai/game-engine/character` is the engine's own package: the one 18-state vocabulary.
+        const own = specifier === '@lai/game-engine/character';
+        if (specifier !== 'three' && !specifier.startsWith('three/') && !own) {
           found.push(`${name} imports package ${specifier}`);
         }
         continue;
