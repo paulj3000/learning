@@ -27,7 +27,7 @@ const REALMS = [
 ] as const;
 
 const characters = (page: Page): Promise<Character[]> =>
-  page.evaluate(() => window.__laiE2E!.characters());
+  page.evaluate(() => window.__laiE2E?.characters() ?? []);
 
 test.describe('CAE real-server proof', () => {
   test.skip(!READY, 'needs VITE_LAI_CAE_ENABLED=true and LAI_E2E_SEED_CAE=1');
@@ -43,6 +43,18 @@ test.describe('CAE real-server proof', () => {
       problems.allowConsole(
         /Failed to load resource: the server responded with a status of (4|5)\d\d/,
       );
+      type Served = { key?: string; rig?: { key?: string } };
+      const served: { value: Served | null } = { value: null };
+      page.on('response', async (response) => {
+        if (!/\/avatars?\//.test(response.url()) && !/avatar/.test(response.url())) return;
+        if (response.request().method() !== 'GET') return;
+        try {
+          const json = (await response.json()) as { appearance?: Served };
+          if (json && typeof json === 'object' && json.appearance) served.value = json.appearance;
+        } catch {
+          // not JSON
+        }
+      });
       const { parent, childId } = await parentWithChild(request, `cae-real-${realm.name}`, {
         nickname: 'Quinn',
         ageBand: 'PATHFINDER',
@@ -55,32 +67,103 @@ test.describe('CAE real-server proof', () => {
           timeout: 45_000,
         })
         .toBeGreaterThan(5);
-      // The avatar loads its model, the served library and the hat after the scene is up.
-      await expect
-        .poll(
-          async () =>
-            (await characters(page)).some(
-              (c) => c.path.includes('player-avatar') && (realm.avatar === 'FOX' || c.usedLibrary),
-            ),
-          {
-            timeout: 45_000,
-          },
-        )
-        .toBe(true);
+      const playerBuilt = async () =>
+        (await characters(page)).some(
+          (c) => c.path.includes('player-avatar') && (realm.avatar === 'FOX' || c.usedLibrary),
+        );
+      await expect.poll(playerBuilt, { timeout: 45_000 }).toBe(true);
+      // The treasure cove's Pirate Pip is seeded as Bo with the captain's hat: wait for him too.
+      if (realm.slug === 'treasure-rush-cove') {
+        try {
+          await expect
+            .poll(
+              async () =>
+                (await characters(page)).some(
+                  (c) => c.path.includes('npc:cove-pip') && c.usedLibrary,
+                ),
+              { timeout: 45_000 },
+            )
+            .toBe(true);
+        } catch (error) {
+          writeFileSync(
+            `${EVIDENCE}/${realm.name}-pip-failed.json`,
+            JSON.stringify(await characters(page), null, 2),
+          );
+          throw error;
+        }
+      }
       const all = await characters(page);
+      const player = all.find((c) => c.path.includes('player-avatar'))!;
       writeFileSync(
         `${EVIDENCE}/${realm.name}.json`,
-        JSON.stringify({ realm: realm.slug, avatar: realm.avatar, characters: all }, null, 2),
+        JSON.stringify(
+          { realm: realm.slug, avatar: realm.avatar, served, characters: all },
+          null,
+          2,
+        ),
       );
-      const player = all.find((c) => c.path.includes('player-avatar'))!;
-      // The seeded rig: LAI-Humanoid-v1 compatible, the five states of the published clip set.
+
+      // The server's own answer named the seeded appearance (not a fallback model).
+      expect(served.value?.key).toBe(
+        realm.avatar === 'FOX' ? 'cae-appearance-ada' : 'cae-appearance-bo',
+      );
+      expect(served.value?.rig?.key).toBeTruthy();
       expect(player.rigCompatible).toBe(true);
       for (const clip of ['Idle', 'Walk', 'Talk', 'Wave', 'Jump'])
         expect(player.clips).toContain(clip);
-      // Bo's clips come from the shared library (the poll above waited for it).
       if (realm.avatar === 'OWL') expect(player.usedLibrary).toBe(true);
-      await page.waitForTimeout(1500);
+
+      // Motion: the bones move. Idle and Walk differ, and a playing Walk differs between frames.
+      const pose = () => page.evaluate(() => window.__laiE2E!.characterPose('player-avatar'));
+      const differs = (x: number[] | null, y: number[] | null) =>
+        !!x && !!y && x.length === y.length && x.some((v, i) => Math.abs(v - y[i]!) > 1e-3);
+      expect(
+        await page.evaluate(() => window.__laiE2E!.playCharacter('player-avatar', 'idle')),
+      ).toBe(true);
+      await page.waitForTimeout(600);
+      const idle = await pose();
+      expect(
+        await page.evaluate(() => window.__laiE2E!.playCharacter('player-avatar', 'walk')),
+      ).toBe(true);
+      await page.waitForTimeout(600);
+      const walkA = await pose();
+      await page.waitForTimeout(350);
+      const walkB = await pose();
+      expect(differs(idle, walkA), 'idle vs walk').toBe(true);
+      expect(differs(walkA, walkB), 'walk between frames').toBe(true);
+
+      if (realm.slug === 'treasure-rush-cove') {
+        // A realm NPC on the published rig beside the player, one library on two characters.
+        const pip = all.find((c) => c.path.includes('npc:cove-pip'))!;
+        expect(pip.rigCompatible).toBe(true);
+        expect(pip.usedLibrary).toBe(true);
+        expect(pip.skeleton).not.toBeNull();
+        expect(pip.skeleton).not.toBe(player.skeleton);
+        // The captain's hat is worn on his head from the published mesh part.
+        expect(Object.keys(pip.worn)).toContain('head');
+        // They move independently: Pip talks while the player walks.
+        expect(
+          await page.evaluate(() => window.__laiE2E!.playCharacter('npc:cove-pip', 'talk')),
+        ).toBe(true);
+        await page.waitForTimeout(500);
+        const pipA = await page.evaluate(() => window.__laiE2E!.characterPose('npc:cove-pip'));
+        await page.waitForTimeout(350);
+        const pipB = await page.evaluate(() => window.__laiE2E!.characterPose('npc:cove-pip'));
+        expect(differs(pipA, pipB), 'Pip animates').toBe(true);
+      }
+      writeFileSync(`${EVIDENCE}/${realm.name}-served.json`, JSON.stringify(served.value, null, 2));
       await page.screenshot({ path: `${EVIDENCE}/${realm.name}.png` });
+
+      // Transitions: leave and come back; the same characters are rebuilt from the server.
+      await page.goto(
+        `/island/${childId}/explore/${realm.slug === 'welcome-harbor' ? 'storykeeper-castle' : 'welcome-harbor'}`,
+      );
+      await page.waitForTimeout(3000);
+      await page.goto(`/island/${childId}/explore/${realm.slug}`);
+      await expect.poll(playerBuilt, { timeout: 45_000 }).toBe(true);
+      await expect
+        .poll(async () => (await characters(page)).length, { timeout: 45_000 })
+        .toBe(all.length);
     });
   }
 });
