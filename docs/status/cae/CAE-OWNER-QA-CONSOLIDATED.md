@@ -31,8 +31,19 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
 3. The published rig registry and the shared animation library not served to the client. The
    library must play on two different characters on one rig in an actual realm.
 4. More than one animation vocabulary. One table (LAI-09) with the game engine mirror tested.
-5. The two failing NPC acceptance specs (`npc-2-treasure:345`, `npc-3-castle:172`) unexplained.
-   They must be shown to fail the same way on a clean baseline, or be fixed.
+5. An unexplained NPC acceptance failure. State on 2026-12-21 (LAI-13's runs, relayed by the
+   manager; LAI-14 did not re-run them):
+   - `npc-2-treasure:345` fails on clean DS9 `3b4e416c`: the known legacy-Pip failure, which LAI-10
+     fixed on the CAE branch (`0204b00b`).
+   - `npc-3-castle:172` was fixed by LAI-10 (`0204b00b`).
+   - `npc-4` (flag-off axe failure seen once in LAI-10's combined run): **order dependency, not
+     reproduced.** It needs the NPC release that `npc-2` publishes. On a fresh database, `npc-2`
+     then `npc-4` passed 13 of 13 on CAE-00 `3bc9fa6d`, flag off and on. LAI-10's exact command and
+     order are still to be supplied.
+   - `npc-1-admin.spec.ts:59` (GLB upload) fails on clean DS9: D-H1 licence enforcement refuses to
+     publish fixtures without provenance. A stale spec or fixture, not CAE. It needs a fixture fix
+     owned outside CAE; do not count it against the CAE gate, and do not "fix" it by weakening the
+     licence gate.
 6. A look that touches scoring, movement, difficulty or hints, or a child-write path for the look.
 7. Any status written outside the publishing service, any child-owned model in Django Admin, any
    asset not approved and published reaching a child.
