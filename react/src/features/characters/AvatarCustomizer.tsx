@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
+import type { ServedAppearance } from '../npc-manager/engine/servedAppearance';
 import styles from './AvatarCustomizer.module.css';
 import {
   avatarClientFor,
@@ -20,7 +21,11 @@ interface AvatarCustomizerProps {
   /** Called with the confirmed selection, so a preview elsewhere can follow. */
   onConfirmed?: (selection: AvatarSelection) => void;
   /** The 3D preview, drawn by the runtime from the pending (unconfirmed) selection. */
-  renderPreview?: (selection: AvatarSelection, options: AvatarOptions) => React.ReactNode;
+  renderPreview?: (
+    selection: AvatarSelection,
+    options: AvatarOptions,
+    appearance: ServedAppearance | null,
+  ) => React.ReactNode;
 }
 
 /**
@@ -95,7 +100,9 @@ export function AvatarCustomizer({
         Make your avatar
       </h2>
       {renderPreview ? (
-        <div className={styles.preview}>{renderPreview(pending, answer.options)}</div>
+        <div className={styles.preview}>
+          {renderPreview(pending, answer.options, answer.appearance)}
+        </div>
       ) : null}
       {answer.options.slots.map((slot) => {
         const chosen = pending[slot.slot] ?? slot.defaultKey;

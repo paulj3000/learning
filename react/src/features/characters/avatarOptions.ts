@@ -7,6 +7,10 @@
  * does not recognise, and never invents an option. Appearance never touches scoring, movement,
  * difficulty or hints, so nothing here is read by gameplay code.
  */
+import {
+  parseServedAppearance,
+  type ServedAppearance,
+} from '../npc-manager/engine/servedAppearance';
 import { getAccessToken } from '../../api/auth';
 import { createApiClient, type ApiClient } from '../../api/client';
 import { DJANGO_API_CONFIG, type DjangoApiConfig } from '../../api/config';
@@ -145,6 +149,8 @@ export const avatarSelectionPath = (childId: string): string =>
 
 export interface AvatarOptionsAnswer {
   options: AvatarOptions;
+  /** The child's served appearance (cae.v0 addition, optional): what the preview draws on. */
+  appearance: ServedAppearance | null;
   selection: AvatarSelection;
 }
 
@@ -163,7 +169,11 @@ export async function fetchAvatarOptions(
     const options = parseAvatarOptions(response.data);
     if (!options) return null;
     const data = response.data as Record<string, unknown>;
-    return { options, selection: parseAvatarSelection(data.selection ?? { parts: {} }) };
+    return {
+      options,
+      appearance: parseServedAppearance(data.appearance),
+      selection: parseAvatarSelection(data.selection ?? { parts: {} }),
+    };
   } catch {
     return null;
   }
