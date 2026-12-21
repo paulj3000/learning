@@ -91,6 +91,8 @@ interface Character {
   colours: Record<Role, [number, number, number]>;
   boxes: Box[];
   withClips: boolean;
+  /** The shared animation file: the skeleton and the clips, no mesh and no skin. */
+  clipsOnly?: boolean;
 }
 
 /** Ada: slim, short dark hair, blue top, orange trousers and shoes. */
@@ -332,7 +334,7 @@ function build(character: Character): void {
     -z,
     1,
   ]);
-  const inverseBindMatrices = floats(inverseBind, 'MAT4');
+  const inverseBindMatrices = character.clipsOnly ? -1 : floats(inverseBind, 'MAT4');
 
   function quat(axis: Vec3, angle: number): number[] {
     const s = Math.sin(angle / 2);
@@ -416,7 +418,7 @@ function build(character: Character): void {
     };
   });
   const MESH_NODE = JOINTS.length;
-  const ROOT_NODE = MESH_NODE + 1;
+  const ROOT_NODE = character.clipsOnly ? MESH_NODE : MESH_NODE + 1;
   const buffer = Buffer.concat(chunks);
   const document = {
     asset: {
@@ -432,19 +434,26 @@ function build(character: Character): void {
     scenes: [{ nodes: [ROOT_NODE] }],
     nodes: [
       ...jointNodes,
-      { name: 'Body', mesh: 0, skin: 0 },
-      { name: character.file.replace('.gltf', ''), children: [0, MESH_NODE] },
-    ],
-    skins: [{ joints: JOINTS.map((_, index) => index), skeleton: 0, inverseBindMatrices }],
-    meshes: [{ name: 'Body', primitives }],
-    materials: used.map((role) => ({
-      name: role,
-      pbrMetallicRoughness: {
-        baseColorFactor: [...character.colours[role], 1],
-        metallicFactor: 0,
-        roughnessFactor: 0.9,
+      ...(character.clipsOnly ? [] : [{ name: 'Body', mesh: 0, skin: 0 }]),
+      {
+        name: character.file.replace('.gltf', ''),
+        children: character.clipsOnly ? [0] : [0, MESH_NODE],
       },
-    })),
+    ],
+    ...(character.clipsOnly
+      ? {}
+      : {
+          skins: [{ joints: JOINTS.map((_, index) => index), skeleton: 0, inverseBindMatrices }],
+          meshes: [{ name: 'Body', primitives }],
+          materials: used.map((role) => ({
+            name: role,
+            pbrMetallicRoughness: {
+              baseColorFactor: [...character.colours[role], 1],
+              metallicFactor: 0,
+              roughnessFactor: 0.9,
+            },
+          })),
+        }),
     ...(animations.length ? { animations } : {}),
     accessors,
     bufferViews,
@@ -461,5 +470,100 @@ function build(character: Character): void {
   console.log(`wrote ${path}`);
 }
 
+/** The rig's shared animation file: Ada's clips on the same skeleton, nothing to draw. */
+const CLIPS: Character = {
+  file: 'explorer-clips.gltf',
+  generator: 'learning-adventure-island CAE reference animation library',
+  withClips: true,
+  clipsOnly: true,
+  colours: ADA.colours,
+  boxes: [],
+};
+
+/** A captain's hat for the `head` socket: a static mesh, origin at the base of the crown. */
+function buildHat(): void {
+  const boxes: Box[] = [
+    { min: [-0.16, 0, -0.16], max: [0.16, 0.03, 0.16], joint: 0, role: 'accent' },
+    { min: [-0.1, 0.03, -0.1], max: [0.1, 0.16, 0.1], joint: 0, role: 'accent' },
+  ];
+  const data = meshOf(boxes);
+  const positions = Buffer.from(new Float32Array(data.positions).buffer);
+  const normals = Buffer.from(new Float32Array(data.normals).buffer);
+  const indices = Buffer.from(new Uint16Array(data.indices).buffer);
+  const pad = (b: Buffer) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
+  const parts = [pad(positions), pad(normals), pad(indices)];
+  const buffer = Buffer.concat(parts);
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < data.positions.length; i += 3) {
+    for (let a = 0; a < 3; a++) {
+      lo[a] = Math.min(lo[a]!, data.positions[i + a]!);
+      hi[a] = Math.max(hi[a]!, data.positions[i + a]!);
+    }
+  }
+  const document = {
+    asset: {
+      version: '2.0',
+      generator: 'learning-adventure-island CAE reference hat',
+      extras: {
+        licence: 'original',
+        use: 'temporary reference accessory; test and demonstration only',
+      },
+    },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ name: 'hat-captain', mesh: 0 }],
+    meshes: [
+      {
+        name: 'Hat',
+        primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material: 0 }],
+      },
+    ],
+    materials: [
+      {
+        name: 'accent',
+        pbrMetallicRoughness: {
+          baseColorFactor: [0.1, 0.15, 0.4, 1],
+          metallicFactor: 0,
+          roughnessFactor: 0.9,
+        },
+      },
+    ],
+    accessors: [
+      {
+        bufferView: 0,
+        componentType: 5126,
+        count: data.positions.length / 3,
+        type: 'VEC3',
+        min: lo,
+        max: hi,
+      },
+      { bufferView: 1, componentType: 5126, count: data.normals.length / 3, type: 'VEC3' },
+      { bufferView: 2, componentType: 5123, count: data.indices.length, type: 'SCALAR' },
+    ],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: positions.length, target: 34962 },
+      { buffer: 0, byteOffset: parts[0]!.length, byteLength: normals.length, target: 34962 },
+      {
+        buffer: 0,
+        byteOffset: parts[0]!.length + parts[1]!.length,
+        byteLength: indices.length,
+        target: 34963,
+      },
+    ],
+    buffers: [
+      {
+        byteLength: buffer.length,
+        uri: `data:application/octet-stream;base64,${buffer.toString('base64')}`,
+      },
+    ],
+  };
+  const path = resolve(OUT_DIR, 'hat-captain.gltf');
+  writeFileSync(path, `${JSON.stringify(document, null, 2)}\n`);
+  console.log(`wrote ${path}`);
+}
+
 build(ADA);
 build(BO);
+build(CLIPS);
+buildHat();

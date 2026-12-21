@@ -1,0 +1,583 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "learning-adventure-island CAE reference animation library",
+    "extras": {
+      "licence": "original",
+      "rig": "LAI-Humanoid-v1",
+      "use": "temporary reference humanoid until Finn; test and demonstration only; never shipped"
+    }
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [17]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Hips",
+      "translation": [0, 0.682051, 0],
+      "children": [1, 11, 14]
+    },
+    {
+      "name": "Spine",
+      "translation": [0, 0.071795, 0],
+      "children": [2]
+    },
+    {
+      "name": "Chest",
+      "translation": [0, 0.179487, 0],
+      "children": [3, 5, 8]
+    },
+    {
+      "name": "Neck",
+      "translation": [0, 0.179487, 0],
+      "children": [4]
+    },
+    {
+      "name": "Head",
+      "translation": [0, 0.050256, 0]
+    },
+    {
+      "name": "UpperArm_L",
+      "translation": [0.14359, 0.14359, 0],
+      "children": [6]
+    },
+    {
+      "name": "LowerArm_L",
+      "translation": [0.193846, 0, 0],
+      "children": [7]
+    },
+    {
+      "name": "Hand_L",
+      "translation": [0.165128, 0, 0]
+    },
+    {
+      "name": "UpperArm_R",
+      "translation": [-0.14359, 0.14359, 0],
+      "children": [9]
+    },
+    {
+      "name": "LowerArm_R",
+      "translation": [-0.193846, 0, 0],
+      "children": [10]
+    },
+    {
+      "name": "Hand_R",
+      "translation": [-0.165128, 0, 0]
+    },
+    {
+      "name": "UpperLeg_L",
+      "translation": [0.071795, -0.021538, 0],
+      "children": [12]
+    },
+    {
+      "name": "LowerLeg_L",
+      "translation": [0, -0.301538, 0],
+      "children": [13]
+    },
+    {
+      "name": "Foot_L",
+      "translation": [0, -0.301538, 0]
+    },
+    {
+      "name": "UpperLeg_R",
+      "translation": [-0.071795, -0.021538, 0],
+      "children": [15]
+    },
+    {
+      "name": "LowerLeg_R",
+      "translation": [0, -0.301538, 0],
+      "children": [16]
+    },
+    {
+      "name": "Foot_R",
+      "translation": [0, -0.301538, 0]
+    },
+    {
+      "name": "explorer-clips",
+      "children": [0]
+    }
+  ],
+  "animations": [
+    {
+      "name": "Idle",
+      "samplers": [
+        {
+          "input": 0,
+          "output": 1,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 2,
+            "path": "rotation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Walk",
+      "samplers": [
+        {
+          "input": 2,
+          "output": 3,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 2,
+          "output": 4,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 2,
+          "output": 5,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 2,
+          "output": 6,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 2,
+          "output": 7,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 2,
+          "output": 8,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 11,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 1,
+          "target": {
+            "node": 14,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 2,
+          "target": {
+            "node": 12,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 3,
+          "target": {
+            "node": 15,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 4,
+          "target": {
+            "node": 5,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 5,
+          "target": {
+            "node": 8,
+            "path": "rotation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wave",
+      "samplers": [
+        {
+          "input": 9,
+          "output": 10,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 9,
+          "output": 11,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 8,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 1,
+          "target": {
+            "node": 9,
+            "path": "rotation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Talk",
+      "samplers": [
+        {
+          "input": 12,
+          "output": 13,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 4,
+            "path": "rotation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Jump",
+      "samplers": [
+        {
+          "input": 14,
+          "output": 15,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 14,
+          "output": 16,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 14,
+          "output": 17,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 14,
+          "output": 18,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 14,
+          "output": 19,
+          "interpolation": "LINEAR"
+        },
+        {
+          "input": 14,
+          "output": 20,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 11,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 1,
+          "target": {
+            "node": 14,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 2,
+          "target": {
+            "node": 12,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 3,
+          "target": {
+            "node": 15,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 4,
+          "target": {
+            "node": 5,
+            "path": "rotation"
+          }
+        },
+        {
+          "sampler": 5,
+          "target": {
+            "node": 8,
+            "path": "rotation"
+          }
+        }
+      ]
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 3,
+      "type": "SCALAR",
+      "min": [0],
+      "max": [2]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 3,
+      "type": "SCALAR",
+      "min": [0],
+      "max": [1]
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5126,
+      "count": 4,
+      "type": "SCALAR",
+      "min": [0],
+      "max": [1.5]
+    },
+    {
+      "bufferView": 10,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 11,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 12,
+      "componentType": 5126,
+      "count": 3,
+      "type": "SCALAR",
+      "min": [0],
+      "max": [0.8]
+    },
+    {
+      "bufferView": 13,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 14,
+      "componentType": 5126,
+      "count": 3,
+      "type": "SCALAR",
+      "min": [0],
+      "max": [0.6]
+    },
+    {
+      "bufferView": 15,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 16,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 17,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 18,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 19,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 20,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC4"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 12
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 12,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 60,
+      "byteLength": 12
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 72,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 120,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 168,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 216,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 264,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 312,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 360,
+      "byteLength": 16
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 376,
+      "byteLength": 64
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 440,
+      "byteLength": 64
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 504,
+      "byteLength": 12
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 516,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 564,
+      "byteLength": 12
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 576,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 624,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 672,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 720,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 768,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 816,
+      "byteLength": 48
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 864,
+      "uri": "data:application/octet-stream;base64,AAAAAAAAgD8AAABAAAAAAAAAAAAAAAAAAACAP/HUozwAAAAAAAAAAOXyfz8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAD8AAIA/eVd9PgAAAAAAAAAAngp4P3lXfb4AAAAAAAAAAJ4KeD95V30+AAAAAAAAAACeCng/eVd9vgAAAAAAAAAAngp4P3lXfT4AAAAAAAAAAJ4KeD95V32+AAAAAAAAAACeCng/AAAAAAAAAAAAAAAAAACAP+NvSz4AAAAAAAAAAKzlej8AAAAAAAAAAAAAAAAAAIA/429LPgAAAAAAAAAArOV6PwAAAAAAAAAAAAAAAAAAgD/jb0s+AAAAAAAAAACs5Xo/AAAAAONvSz4AAAAArOV6PwAAAADjb0u+AAAAAKzlej8AAAAA429LPgAAAACs5Xo/AAAAAONvSz4AAAAArOV6PwAAAADjb0u+AAAAAKzlej8AAAAA429LPgAAAACs5Xo/AAAAAAAAAD8AAIA/AADAPwAAAAAAAAAAU3f1vkipYD8AAAAAAAAAAFN39b5IqWA/AAAAAAAAAABTd/W+SKlgPwAAAAAAAAAAU3f1vkipYD8AAAAAAAAAAFSQr77AenA/AAAAAAAAAAA+dcy9lbh+PwAAAAAAAAAAVJCvvsB6cD8AAAAAAAAAAD51zL2VuH4/AAAAAM3MzD7NzEw/AAAAAAAAAAAAAAAAAACAP4HLIz0AAAAAAAAAAJLLfz8AAAAAAAAAAAAAAAAAAIA/AAAAAJqZmT6amRk/AAAAAAAAAAAAAAAAAACAP2ZOlz4AAAAAAAAAAOaQdD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAP2ZOlz4AAAAAAAAAAOaQdD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAP8xhx74AAAAAAAAAAKfKaz8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAP8xhx74AAAAAAAAAAKfKaz8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAzGHHPqfKaz8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAzGHHvqfKaz8AAAAAAAAAAAAAAAAAAIA/"
+    }
+  ]
+}

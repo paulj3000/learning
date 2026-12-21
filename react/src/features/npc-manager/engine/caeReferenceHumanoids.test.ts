@@ -209,3 +209,55 @@ describe('ready for Finn (a per-joint map and arbitrary joint names)', () => {
     animator.dispose();
   });
 });
+
+describe('the shared animation file and the reference hat', () => {
+  it('explorer-clips has the rig and Ada’s five clips and nothing to draw; every clip fits the rig', async () => {
+    const lib = await parse('explorer-clips.gltf');
+    expect(meshes(lib.scene)).toHaveLength(0);
+    expect(lib.animations.map((c) => c.name).sort()).toEqual([
+      'Idle',
+      'Jump',
+      'Talk',
+      'Walk',
+      'Wave',
+    ]);
+    const adaClips = ada.animations.map((c) => c.name).sort();
+    expect(adaClips).toEqual(lib.animations.map((c) => c.name).sort());
+    const report = checkHumanoidRig(lib.scene);
+    // A library file has the skeleton and no skin, so `no_skin` is the one finding it is expected to have.
+    expect(report.errors.map((e) => e.code)).toEqual(['no_skin']);
+    for (const clip of lib.animations) {
+      expect(checkClipForRig(clip, lib.scene, report.jointMap?.hips ?? null).errors).toEqual([]);
+    }
+  });
+
+  it('a clip-less Bo animates from the file the rig serves', async () => {
+    const lib = await parse('explorer-clips.gltf');
+    const library = createAnimationLibrary();
+    library.register('LAI-Humanoid-v1', {
+      clips: lib.animations,
+      stateMap: { idle: 'Idle', walk: 'Walk', wave: 'Wave', talk: 'Talk', jump: 'Jump' },
+    });
+    const built = buildCharacter(
+      { scene: cloneAssetScene(bo.scene), animations: [] },
+      {},
+      { library },
+      { reducedMotion: () => false },
+    );
+    expect(built.usedLibrary).toBe(true);
+    built.instance.animator.play('wave');
+    expect(built.instance.animator.snapshot().clip).toBe('Wave');
+    built.instance.dispose();
+  });
+
+  it('the hat is one static mesh with its own material', async () => {
+    const hat = await parse('hat-captain.gltf');
+    const found: Mesh[] = [];
+    hat.scene.traverse((n) => {
+      if ((n as Mesh).isMesh) found.push(n as Mesh);
+    });
+    expect(found).toHaveLength(1);
+    expect(meshes(hat.scene)).toHaveLength(0);
+    expect((found[0]!.material as MeshStandardMaterial).name).toBe('accent');
+  });
+});
