@@ -1282,6 +1282,8 @@ export function createLocationEngine<R extends RendererLike>(
           });
           return;
         }
+        // FLAG RETIREMENT (CAE-02): this legacy path for a manifest NPC is removed when
+        // `VITE_LAI_CAE_ENABLED` is retired; the `options.character` branch above becomes the only one.
         const { mixer, idle } = loopIdle(model, animations, npc.idleClip);
         // A gesture plays a few times, then the NPC goes back to idling.
         mixer.addEventListener('finished', () => {

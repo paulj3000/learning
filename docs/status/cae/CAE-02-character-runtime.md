@@ -122,3 +122,15 @@ a real GPU, a real texture, the live rig registry and asset upload path.
 Cloned skeletons of the player's legacy path are not disposed (bone textures leak per avatar swap
 with the flag off). Left unchanged to keep flag-off behaviour identical; the flag-on path disposes
 them.
+
+
+## Flag retirement (recorded 2026-12-20, LAI-14 review of 399a62ad)
+
+When `VITE_LAI_CAE_ENABLED` is retired (it is off by default, owner decision 12), these flag-off paths are removed in the same change:
+- the legacy manifest-NPC branch in `createLocationEngine.ts` (`loopIdle` and the per-NPC `AnimationMixer` for humanoids; props and collectibles keep theirs);
+- the `createNpcAnimator` fallback in `createNpcRuntime.ts` (`newAnimator`) and the flag-off path in `playerAvatar.ts`;
+- the named exception for `createLocationEngine.ts` and `playerAvatar.ts` in `characterCentralization.test.ts`.
+
+## Evidence status
+
+`cae-shared-rig.spec.ts` is a staged client test (model files and the area answer rewritten at the network edge); it is not gameplay evidence. Required before integration: one real-server run, after the owner confirms the seeded assets' licences, in the four realms with the flag on and off, showing a realm NPC drawn on the published rig with the shared library.
