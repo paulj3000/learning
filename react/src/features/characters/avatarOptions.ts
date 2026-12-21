@@ -46,12 +46,24 @@ export function slotLabel(slot: AppearanceSlot): string {
   return SLOT_LABELS[slot];
 }
 
+/**
+ * What the runtime needs to draw one option (cae.v0 addition, optional): the served-part fields
+ * without slot and key. Absent from older servers; nothing previews from it until it is relied on.
+ */
+export interface OptionPart {
+  kind: 'MESH' | 'TEXTURE' | 'MATERIAL' | 'COLOUR';
+  ref: string | null;
+  colour: string | null;
+  socket: string | null;
+}
+
 export interface AvatarOption {
   key: string;
   label: string;
   /** A short child-readable line shown when the option is locked ("Finish the Castle story"). */
   lockedHint: string | null;
   locked: boolean;
+  part: OptionPart | null;
 }
 
 export interface SlotOptions {
@@ -74,6 +86,18 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isSlot = (value: unknown): value is AppearanceSlot =>
   typeof value === 'string' && (APPEARANCE_SLOTS as readonly string[]).includes(value);
 
+const PART_KINDS = ['MESH', 'TEXTURE', 'MATERIAL', 'COLOUR'] as const;
+const text = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
+function parsePart(value: unknown): OptionPart | null {
+  if (!isRecord(value)) return null;
+  const kind = (PART_KINDS as readonly unknown[]).includes(value.kind)
+    ? (value.kind as OptionPart['kind'])
+    : null;
+  if (!kind) return null;
+  return { kind, ref: text(value.ref), colour: text(value.colour), socket: text(value.socket) };
+}
+
 function parseOption(value: unknown): AvatarOption | null {
   if (!isRecord(value)) return null;
   const { key, label, locked, lockedHint } = value;
@@ -83,6 +107,7 @@ function parseOption(value: unknown): AvatarOption | null {
     label,
     locked: locked === true,
     lockedHint: typeof lockedHint === 'string' && lockedHint ? lockedHint : null,
+    part: parsePart(value.part),
   };
 }
 
