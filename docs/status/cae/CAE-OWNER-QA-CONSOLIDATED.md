@@ -45,15 +45,20 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
   `LAI_CAE_ENABLED=true`, then `python manage.py seed_cae_reference --ada <GLB> --bo <GLB>
 --rights-record <repo-relative archived ownership record>`. It refuses S3 storage, DEBUG off and
   a remote database.
-- **Licence step (owner decision, relayed 2026-12-21; mechanism pending LAI-14 review):** Ada and
+- **Licence step (owner decision, relayed 2026-12-21; mechanism: ADR-098, merged into CAE-00 as 3d415ecb, independently reviewed by LAI-14):** Ada and
   Bo carry a limited-use authorization for development, integration testing and Owner QA only. Their
   licence stays **unconfirmed**. The owner does **not** click "Confirm licence (owner)" for QA, and
   must not: confirming would record a rights decision the owner has not made, and would make them
   publishable. Expected result of the seed: the dev/QA-only allowance links FOX to Ada and OWL to Bo
   with the licence still unconfirmed, in a non-production build only. If the models report
   `awaiting_owner_licence` after the seed, that is a defect to report, not a step to clear by
-  confirming the licence. In a production configuration the same models stay unpublishable; that
-  check is an engineering test, not an owner step, and I will cite it here once reviewed.
+  confirming the licence. In a production configuration the same models stay unpublishable. That
+  check is an engineering test, not an owner step. LAI-14 ran it on `039c39e9`: 1849 assets and seed
+  tests passed, and mutants that removed the byte check, the environment check and the
+  already-confirmed check were each caught. The exception is byte-pinned to four files (Ada, Bo, the
+  clip library, the hat), and is on only in the local settings module with DEBUG on, local or
+  memory storage and a loopback database. **Local only: a deployed or S3-backed QA environment is
+  not covered and needs a separate owner decision.** Run the owner QA on your own checkout.
 - Two staff accounts: an asset editor and a publisher. A parent with two children, and a second
   family's parent. Ada and Bo are the accepted reference humanoids. Finn is not required.
 - Desktop (D) and touch tablet (T); the picker also at a narrow phone width.
