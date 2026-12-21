@@ -5,6 +5,9 @@ import {
   PerspectiveCamera,
   Scene,
   WebGLRenderer,
+  type Mesh,
+  type Object3D,
+  type Texture,
 } from 'three';
 import type { AnimationState } from '../contracts/vocabulary';
 import { createAnimationLibrary, type AnimationLibrary } from '../engine/animationLibrary';
@@ -206,10 +209,30 @@ export async function mountCharacterPreview(
       generation += 1;
       if (frame !== null) cancel(frame);
       frame = null;
+      // This preview owns its WebGL context, so the GPU copies of everything it drew (the shared
+      // base model's geometry included) are freed here: `renderer.dispose()` alone leaves them.
+      freeGpuResources(stage);
       drop();
       scene.remove(key, fill, stage);
       key.dispose();
       renderer.dispose();
     },
   };
+}
+
+/** Frees the GPU buffers, textures and programs of every mesh under `root` (CPU data stays). */
+function freeGpuResources(root: Object3D): void {
+  root.traverse((node) => {
+    const mesh = node as Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry?.dispose();
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      if (!material) continue;
+      for (const value of Object.values(material)) {
+        if (value && (value as Texture).isTexture) (value as Texture).dispose();
+      }
+      material.dispose();
+    }
+  });
 }
