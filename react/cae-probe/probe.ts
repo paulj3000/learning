@@ -22,6 +22,10 @@ import {
 } from '../src/features/npc-manager/engine/npcModelCache';
 import { createNpcRuntime } from '../src/features/npc-manager/engine/createNpcRuntime';
 import { buildCharacter } from '../src/features/npc-manager/engine/npcCharacter';
+import { mountCharacterPreview } from '../src/features/npc-manager/preview/mountCharacterPreview';
+import { parseServedAppearance } from '../src/features/npc-manager/engine/servedAppearance';
+import clipsUrl from '../src/test/fixtures/models/cae/explorer-clips.gltf?url';
+import hatUrl from '../src/test/fixtures/models/cae/hat-captain.gltf?url';
 import {
   checkHumanoidRig,
   JOINT_PROFILES,
@@ -496,5 +500,106 @@ const api = {
     };
   },
 };
+
+/**
+ * The admin and picker preview in real WebGL: its own canvas and context, Bo (no clips) takes the
+ * shared animation file and a hat, a second look replaces the first, dispose frees it. Returns
+ * what a person would check: the canvas draws (non-blank), the look changed, no errors.
+ */
+async function previewScenario() {
+  const assets: Record<string, string> = { bo: boUrl, clips: clipsUrl, hat: hatUrl };
+  const load = async (ref: string) => {
+    const url = assets[ref];
+    if (!url) throw new Error('missing');
+    const gltf = await parse(url);
+    const scene = cloneAssetScene(gltf.scene);
+    const skeletons = ownedSkeletons(scene, gltf.scene);
+    return {
+      scene,
+      animations: gltf.animations,
+      release: () => skeletons.forEach((sk) => sk.dispose()),
+    };
+  };
+  const canvas = document.createElement('canvas');
+  canvas.id = 'preview';
+  canvas.width = 320;
+  canvas.height = 480;
+  document.body.appendChild(canvas);
+  const joints = Object.fromEntries(
+    Object.entries(JOINT_PROFILES['d21-test-rig']).map(([k, v]) => [k, v]),
+  );
+  const served = (parts: unknown[]) =>
+    parseServedAppearance({
+      key: 'bo',
+      baseRef: 'bo',
+      rig: {
+        key: 'LAI-Humanoid-v1',
+        version: 1,
+        joints,
+        sockets: {},
+        socketOffsets: { head: { position: [0, 0.3, 0] } },
+        clips: { required: ['idle'], optional: ['wave'], names: {}, libraryRef: 'clips' },
+      },
+      parts,
+    })!;
+  const handle = await mountCharacterPreview(
+    canvas,
+    { baseRef: 'bo', load },
+    {
+      // Only difference from the product default: keep the drawing buffer so the probe can read it.
+      createRenderer: (target) =>
+        new WebGLRenderer({
+          canvas: target,
+          antialias: true,
+          alpha: true,
+          preserveDrawingBuffer: true,
+        }),
+    },
+  );
+  handle.resize(320, 480);
+  const painted = () => {
+    const probeCanvas = document.createElement('canvas');
+    probeCanvas.width = 320;
+    probeCanvas.height = 480;
+    const ctx = probeCanvas.getContext('2d')!;
+    ctx.drawImage(canvas, 0, 0);
+    const data = ctx.getImageData(0, 0, 320, 480).data;
+    let opaque = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) opaque += 1;
+    return opaque;
+  };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  await wait(200);
+  const bare = painted();
+  const hat = {
+    slot: 'hat',
+    key: 'hat.captain',
+    kind: 'MESH',
+    ref: 'hat',
+    colour: null,
+    socket: 'head',
+  };
+  const withHat = await handle.setAppearance(served([hat]));
+  handle.setAnimation('wave');
+  await wait(300);
+  const hatted = painted();
+  const shotHat = canvas.toDataURL('image/png');
+  const bareAgain = await handle.setAppearance(served([]));
+  await wait(200);
+  const afterReplace = painted();
+  handle.dispose();
+  handle.dispose();
+  canvas.remove();
+  return {
+    bareOpaquePixels: bare,
+    hatApplied: withHat.applied,
+    hatRefused: withHat.refused,
+    hattedOpaquePixels: hatted,
+    replacedApplied: bareAgain.applied,
+    afterReplaceOpaquePixels: afterReplace,
+    shot: shotHat,
+  };
+}
+Object.assign(api, { preview: previewScenario });
 
 (window as unknown as { __cae: typeof api }).__cae = api;

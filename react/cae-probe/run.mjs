@@ -57,6 +57,10 @@ try {
     result.crowd[n] = await page.evaluate((c) => window.__cae.crowd(c), n);
   result.fallbacks = await page.evaluate(() => window.__cae.fallbacks());
   result.reducedMotion = await page.evaluate(() => window.__cae.reducedMotion());
+  const preview = await page.evaluate(() => window.__cae.preview());
+  writeFileSync(resolve(out, 'preview-hat.png'), Buffer.from(preview.shot.split(',')[1], 'base64'));
+  delete preview.shot;
+  result.preview = preview;
   result.leakCycle = await page.evaluate(() => window.__cae.leakCycle(200));
   // Slope: three more identical cycles. A leak grows each time; a one-off retained cache does not.
   result.leakSlope = [];
