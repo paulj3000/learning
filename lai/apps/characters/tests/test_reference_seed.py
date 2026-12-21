@@ -57,6 +57,12 @@ def test_it_leaves_the_licence_to_the_owner_and_does_not_link_until_then(local_d
     report = json.loads(out.getvalue())
     assert {a["status"] for a in report["assets"]} == {"awaiting_owner_licence"}
     assert report["linked"] == []
+    from apps.catalog.models import ContentAsset
+
+    assets = ContentAsset.objects.filter(asset_id__in=["cae-ada", "cae-bo"])
+    assert assets.count() == 2
+    for asset in assets:
+        assert asset.source["provenance"]["licenceStatus"] == "unconfirmed"
     assert PlayerAvatar.objects.get(avatar_key="FOX").appearance is None
     assert RigVersion.objects.get().status == "APPROVED"  # the rest is already seeded
 

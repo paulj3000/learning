@@ -27,12 +27,13 @@ Status: owner decision recorded 2026-12-20. Scope: development and integration t
 - The reference humanoid description is `docs/status/cae/CAE-02-reference-humanoids.md`
   (CAE-02 branch; it lands in CAE-00 with that work).
 
-## Using this file as the rights record
+## Seeding and the rights record
 
-Pass this path when seeding locally or in QA:
+`seed_cae_reference` stores both models with `licenceId: original` and
+`licenceStatus: unconfirmed`. Nobody has confirmed the licence yet. Only the owner does, with
+"Confirm licence (owner)" in Django Admin.
 
-    python manage.py seed_cae_reference --ada PATH --bo PATH \
-        --rights-record docs/cae/ADA-BO-PROVENANCE.md
-
-The licence gate may still require its own archived ownership record. This file records the
-owner decision; it does not make the assets production-licensed.
+The gate's `--rights-record` is an archived ownership record. This decision is not that record.
+The owner supplies the record, or states explicitly that this decision serves as the record for
+development and integration testing only. Until then the seed leaves the models
+`awaiting_owner_licence`.
