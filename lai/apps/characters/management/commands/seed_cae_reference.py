@@ -1,6 +1,7 @@
 """Seed the CAE reference humanoids for local or QA gameplay verification.
 
-    python manage.py seed_cae_reference --ada PATH --bo PATH [--rights-record PATH] [--json]
+    python manage.py seed_cae_reference --ada PATH --bo PATH [--clips PATH] [--hat PATH]
+        [--rights-record PATH] [--json]
 
 Local development or a QA database on this machine only; refuses S3 storage, DEBUG off or a remote
 database. Idempotent. See apps/characters/reference_seed.py.
@@ -20,6 +21,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--ada", required=True, help="Path to Ada's GLB (or glTF).")
         parser.add_argument("--bo", required=True, help="Path to Bo's GLB (or glTF).")
+        parser.add_argument("--clips", default=None, help="Path to a shared animation library.")
+        parser.add_argument("--hat", default=None, help="Path to a hat mesh (worn on the head).")
         parser.add_argument(
             "--rights-record",
             default="",
@@ -29,7 +32,13 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         try:
-            report = reference_seed.seed(options["ada"], options["bo"], options["rights_record"])
+            report = reference_seed.seed(
+                options["ada"],
+                options["bo"],
+                options["rights_record"],
+                clips=options["clips"],
+                hat=options["hat"],
+            )
         except PackRefused as refused:
             raise CommandError(str(refused)) from None
         if options["as_json"]:
