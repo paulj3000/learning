@@ -5,7 +5,8 @@ import { UserMenu } from '../components/UserMenu';
 import { ChildSwitcher } from '../features/child-profile/ChildSwitcher';
 import { ChildProfileSummary } from '../features/child-profile/ChildProfileSummary';
 import { AvatarCustomizer } from '../features/characters/AvatarCustomizer';
-import { readCaeEnabled } from '../features/characters/caeFlag';
+import { AvatarPreviewHost } from '../features/characters/AvatarPreviewHost';
+import { readCaeEnabled, type CaeEnv } from '../features/npc-manager/api/caeConfig';
 import {
   getOrCreateParentProfile,
   listChildProfiles,
@@ -137,8 +138,19 @@ export function ParentDashboard() {
                 onToggleActive={handleToggleActive}
               />
               {/* CAE: flag off makes no request; flag on shows nothing unless the server offers a look. */}
-              {readCaeEnabled() ? (
-                <AvatarCustomizer key={selectedChild.id} childId={selectedChild.id} />
+              {readCaeEnabled(import.meta.env as CaeEnv) ? (
+                <AvatarCustomizer
+                  key={selectedChild.id}
+                  childId={selectedChild.id}
+                  renderPreview={(selection, options, appearance) => (
+                    <AvatarPreviewHost
+                      childId={selectedChild.id}
+                      base={appearance}
+                      options={options}
+                      selection={selection}
+                    />
+                  )}
+                />
               ) : null}
             </>
           ) : (

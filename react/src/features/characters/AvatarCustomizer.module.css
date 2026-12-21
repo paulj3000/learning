@@ -87,3 +87,15 @@
     animation: none;
   }
 }
+
+.previewBox {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  max-width: 100%;
+}
+
+.previewBox canvas {
+  max-width: 100%;
+  height: auto;
+}
