@@ -14,7 +14,19 @@ import {
 } from 'three';
 import type { AvatarValue } from '../../child-profile/constants';
 import { createNpcAnimator, type NpcAnimator } from '../../npc-manager/animation/npcAnimator';
+import { buildCharacter, type NpcCharacterOptions } from '../../npc-manager/engine/npcCharacter';
+import type {
+  CharacterInstance,
+  SocketId,
+  WornItem,
+} from '../../npc-manager/engine/characterInstance';
+import { ownedSkeletons } from '../../npc-manager/engine/npcModelCache';
+import { createAnimationLibrary } from '../../npc-manager/engine/animationLibrary';
+import { applyAppearance } from '../../npc-manager/engine/applyAppearance';
+import { socketOffsetsFromRig } from '../../npc-manager/engine/rigSpecAdapter';
+import { registerServedLibrary } from '../../npc-manager/engine/servedAppearance';
 import { getAvatarAppearance, type AvatarAppearance } from '../avatarAppearance';
+import type { AnimationState } from '../../npc-manager/contracts/vocabulary';
 import { cloneAssetScene } from './assets/cloneAsset';
 import type { MovementState } from '@lai/game-engine/movement';
 import {
@@ -27,6 +39,7 @@ import {
   effectivePlayerAnimationMap,
   NO_CUSTOMIZATION,
   type AttachmentSlot,
+  type PlayerAnimationState,
   type PlayerAvatarCustomization,
   type PlayerAvatarModel,
 } from './playerAvatarCatalog';
@@ -125,6 +138,12 @@ export interface PlayerAvatarOptions {
   /** Overrides the bundled avatarKey registry (tests). */
   assetIdFor?: (avatarKey: string) => string | undefined;
   reducedMotion: () => boolean;
+  /**
+   * Character and Avatar Engine (CAE-02). Absent (the flag is off): the avatar is built exactly
+   * as before. Present: the model goes through the same `buildCharacter` the NPCs use, so it
+   * gets per-instance materials, the shared animation library and wearable sockets.
+   */
+  character?: NpcCharacterOptions;
 }
 
 export interface PlayerAvatar {
@@ -159,6 +178,15 @@ export interface PlayerAvatar {
    * the model's node named in its customization, or the placeholder's matching part.
    */
   attachPoint(slot: AttachmentSlot): Object3D | undefined;
+  /**
+   * Wears an item on a socket. False when the avatar has no engine character yet (placeholder,
+   * or the flag is off) or the socket is not on this rig; the caller keeps ownership then.
+   */
+  wear(slot: AttachmentSlot, item: WornItem): boolean;
+  /** Takes the item off a socket and disposes it. */
+  remove(slot: AttachmentSlot): string | undefined;
+  /** The engine character, once the model has loaded with the engine on. */
+  character(): CharacterInstance | null;
   dispose(): void;
 }
 
@@ -176,6 +204,22 @@ export function avatarAssetIdFor(
   if (config.assetKey) return config.assetKey;
   if (published) return published.ref;
   return avatarKey ? registry(avatarKey) : undefined;
+}
+
+/**
+ * The player-state map plus the states the shared animation library supplied, so the controller
+ * knows a jump or run clip exists. Own clips are never replaced.
+ */
+function withLibraryStates(
+  playerMap: Readonly<Partial<Record<PlayerAnimationState, string>>>,
+  animatorMap: Partial<Record<AnimationState, string>>,
+): Partial<Record<PlayerAnimationState, string>> {
+  const out = { ...playerMap };
+  for (const state of ['run', 'jump', 'fall', 'land', 'celebrate'] as const) {
+    if (!out[state] && animatorMap[state]) out[state] = animatorMap[state];
+  }
+  if (!out.interact && animatorMap.point) out.interact = animatorMap.point;
+  return out;
 }
 
 /** The placeholder's parts standing in for each attachment slot. */
@@ -218,6 +262,23 @@ export function applyAvatarColors(
   return owned;
 }
 
+/** A part or library asset as the character engine wants it: its own clone and skeletons to free. */
+async function asLoadedPart(
+  load: (ref: string) => Promise<LoadedModel>,
+  ref: string,
+): Promise<{ scene: Object3D; animations: LoadedModel['animations']; release: () => void }> {
+  const loaded = await load(ref);
+  const scene = cloneAssetScene(loaded.scene);
+  const skeletons = ownedSkeletons(scene, loaded.scene);
+  return {
+    scene,
+    animations: loaded.animations,
+    release: () => {
+      for (const skeleton of skeletons) skeleton.dispose();
+    },
+  };
+}
+
 export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
   const { config } = options;
   const look = getAvatarAppearance(options.avatarKey);
@@ -247,13 +308,18 @@ export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
     reducedMotion: options.reducedMotion,
   });
   let animation: PlayerAnimationController = createPlayerAnimationController(animator, {});
+  let engineCharacter: CharacterInstance | null = null;
 
   function disposeOwned(): void {
     for (const geometry of ownedGeometries.splice(0)) geometry.dispose();
     for (const material of ownedMaterials.splice(0)) material.dispose();
   }
 
-  function swapIn(loaded: LoadedModel, published: PlayerAvatarModel | null): void {
+  function swapIn(
+    loaded: LoadedModel,
+    published: PlayerAvatarModel | null,
+    character: NpcCharacterOptions | undefined = options.character,
+  ): void {
     const model = cloneAssetScene(loaded.scene);
     // A location costume keeps its own facing and scale; a published model adds its own.
     model.scale.multiplyScalar(config.scale * (published?.scale ?? 1));
@@ -269,15 +335,46 @@ export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
     animator.dispose();
     facing.remove(placeholder);
     disposeOwned();
-    ownedMaterials.push(...applyAvatarColors(model, customization.colorMaterials, look));
-    facing.add(model);
-    animator = createNpcAnimator({
-      root: model,
-      clips,
-      animationMap: toAnimatorMap(playerMap),
-      reducedMotion: options.reducedMotion,
-    });
-    animation = createPlayerAnimationController(animator, playerMap);
+    engineCharacter?.dispose();
+    engineCharacter = null;
+    let controllerMap = playerMap;
+    if (character) {
+      const skeletons = ownedSkeletons(model, loaded.scene);
+      const sockets: Partial<Record<SocketId, { node: string }>> = {};
+      for (const [slot, node] of Object.entries(customization.attachPoints)) {
+        if (node) sockets[slot as SocketId] = { node };
+      }
+      const built = buildCharacter(
+        {
+          scene: model,
+          animations: clips,
+          release: () => {
+            for (const skeleton of skeletons) skeleton.dispose();
+          },
+        },
+        toAnimatorMap(playerMap),
+        character,
+        { reducedMotion: options.reducedMotion },
+        sockets,
+      );
+      engineCharacter = built.instance;
+      for (const [name, role] of Object.entries(customization.colorMaterials)) {
+        built.instance.setColor(name, role === 'body' ? look.body : look.accent);
+      }
+      facing.add(model);
+      animator = built.instance.animator;
+      controllerMap = withLibraryStates(playerMap, built.animationMap);
+    } else {
+      ownedMaterials.push(...applyAvatarColors(model, customization.colorMaterials, look));
+      facing.add(model);
+      animator = createNpcAnimator({
+        root: model,
+        clips,
+        animationMap: toAnimatorMap(playerMap),
+        reducedMotion: options.reducedMotion,
+      });
+    }
+    animation = createPlayerAnimationController(animator, controllerMap);
     attach = (slot) => {
       const node = customization.attachPoints[slot];
       return node ? model.getObjectByName(node) : undefined;
@@ -300,7 +397,34 @@ export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
       const loaded = await options.loadModel(ref);
       if (disposed) return;
       // A location costume is not the published model: it gets none of its tuning.
-      swapIn(loaded, config.assetKey ? null : published);
+      const tuned = config.assetKey ? null : published;
+      let character = options.character;
+      const appearance = character && tuned ? (tuned.appearance ?? null) : null;
+      if (character && appearance) {
+        // The served rig: its shared animation file joins the library before the character is
+        // built, and its socket offsets replace the defaults.
+        const library = character.library ?? createAnimationLibrary();
+        const load = options.loadModel;
+        await registerServedLibrary(library, appearance.rig, (ref) => asLoadedPart(load, ref));
+        if (disposed) return;
+        character = {
+          ...character,
+          library,
+          rigId: appearance.rig.key,
+          socketOffsets: socketOffsetsFromRig(appearance.rig.socketOffsets),
+        };
+      }
+      swapIn(loaded, tuned, character);
+      if (appearance && engineCharacter) {
+        // Parts the child chose; a refused one is skipped and the rest still show.
+        const load = options.loadModel;
+        const report = await applyAppearance(engineCharacter, appearance, (ref) =>
+          asLoadedPart(load, ref),
+        );
+        if (report.refused.length > 0) {
+          console.warn('[player avatar] some appearance parts were not applied', report.refused);
+        }
+      }
     } catch (error: unknown) {
       // The placeholder stays: a missing or broken avatar never stops play.
       console.warn(`[player avatar] could not load ${ref}; using the placeholder`, error);
@@ -333,10 +457,15 @@ export function createPlayerAvatar(options: PlayerAvatarOptions): PlayerAvatar {
       if (!disposed) animation.celebrate();
     },
     attachPoint: (slot) => (disposed ? undefined : attach(slot)),
+    wear: (slot, item) => (disposed || !engineCharacter ? false : engineCharacter.wear(slot, item)),
+    remove: (slot) => (disposed ? undefined : engineCharacter?.remove(slot)),
+    character: () => (disposed ? null : engineCharacter),
     dispose() {
       if (disposed) return;
       disposed = true;
       animator.dispose();
+      engineCharacter?.dispose();
+      engineCharacter = null;
       root.parent?.remove(root);
       // Only what this avatar made (placeholder primitives, recoloured material copies): a
       // loaded model's geometry, textures and original materials belong to the shared cache.

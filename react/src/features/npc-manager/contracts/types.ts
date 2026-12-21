@@ -5,6 +5,7 @@
  * server chooses dialogue, evaluates spawn and availability conditions, and owns progress.
  */
 
+import type { ServedAppearance } from '../engine/servedAppearance';
 import type {
   AdventureEvent,
   AnimationState,
@@ -38,6 +39,12 @@ export interface RuntimeVariant {
   /** Runtime state to the model's clip name. Missing states use ANIMATION_FALLBACKS. */
   animationMap: Partial<Record<AnimationState, string>>;
   extras: { role: VariantAssetRole; asset: NpcAssetRef; attachPoint: string }[];
+  /**
+   * CAE (cae.v0 section 16): the served rig and default parts, present only when the server's
+   * `LAI_CAE_ENABLED` was on and a composed appearance was published. Absent: the model above is
+   * drawn whole, as before. Ignored by the runtime unless the character engine is on.
+   */
+  appearance?: ServedAppearance;
 }
 
 export interface RuntimeCharacter {

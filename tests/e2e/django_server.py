@@ -113,6 +113,8 @@ def configure_environment() -> None:
     for name, value in E2E_ENV.items():
         os.environ[name] = value
     os.environ.setdefault("POSTGRES_PORT", "5432")
+    if os.environ.get("LAI_E2E_SEED_CAE") == "1":
+        os.environ["LAI_CAE_ENABLED"] = "true"  # serve the appearance document (CAE-02)
     sys.path.insert(0, str(LAI))
 
 
@@ -209,6 +211,18 @@ def seed() -> None:
     call_command("seed_adventure_entry_speech_lines", verbosity=0)
     call_command("seed_npc_pip", verbosity=0)
     call_command("seed_npc_quill", verbosity=0)
+    if os.environ.get("LAI_E2E_SEED_CAE") == "1":
+        # CAE-02: the published reference rig, shared animation library and hat (dev and QA only
+        # assets, on this disposable database); opt in, so the other suites are unaffected.
+        fixtures = ROOT / "react" / "src" / "test" / "fixtures" / "models" / "cae"
+        call_command(
+            "seed_cae_reference",
+            ada=str(fixtures / "explorer-ada.gltf"),
+            bo=str(fixtures / "explorer-bo.gltf"),
+            clips=str(fixtures / "explorer-clips.gltf"),
+            hat=str(fixtures / "hat-captain.gltf"),
+            verbosity=0,
+        )
     for name, codenames in STUDIO_GROUPS.items():
         group, _ = Group.objects.get_or_create(name=name)
         group.permissions.set(

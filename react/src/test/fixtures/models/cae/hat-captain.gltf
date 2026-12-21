@@ -1,0 +1,95 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "learning-adventure-island CAE reference hat",
+    "extras": {
+      "licence": "original",
+      "use": "temporary reference accessory; test and demonstration only"
+    }
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [0]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "hat-captain",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Hat",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1
+          },
+          "indices": 2,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "accent",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.1, 0.15, 0.4, 1],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 48,
+      "type": "VEC3",
+      "min": [-0.16, 0, -0.16],
+      "max": [0.16, 0.16, 0.16]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 48,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5123,
+      "count": 72,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 576,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 576,
+      "byteLength": 576,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1152,
+      "byteLength": 144,
+      "target": 34963
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 1296,
+      "uri": "data:application/octet-stream;base64,CtcjPgAAAAAK1yM+CtcjPgAAAAAK1yO+CtcjPo/C9TwK1yO+CtcjPo/C9TwK1yM+CtcjvgAAAAAK1yO+CtcjvgAAAAAK1yM+Ctcjvo/C9TwK1yM+Ctcjvo/C9TwK1yO+Ctcjvo/C9TwK1yM+CtcjPo/C9TwK1yM+CtcjPo/C9TwK1yO+Ctcjvo/C9TwK1yO+CtcjvgAAAAAK1yO+CtcjPgAAAAAK1yO+CtcjPgAAAAAK1yM+CtcjvgAAAAAK1yM+CtcjvgAAAAAK1yM+CtcjPgAAAAAK1yM+CtcjPo/C9TwK1yM+Ctcjvo/C9TwK1yM+CtcjPgAAAAAK1yO+CtcjvgAAAAAK1yO+Ctcjvo/C9TwK1yO+CtcjPo/C9TwK1yO+zczMPY/C9TzNzMw9zczMPY/C9TzNzMy9zczMPQrXIz7NzMy9zczMPQrXIz7NzMw9zczMvY/C9TzNzMy9zczMvY/C9TzNzMw9zczMvQrXIz7NzMw9zczMvQrXIz7NzMy9zczMvQrXIz7NzMw9zczMPQrXIz7NzMw9zczMPQrXIz7NzMy9zczMvQrXIz7NzMy9zczMvY/C9TzNzMy9zczMPY/C9TzNzMy9zczMPY/C9TzNzMw9zczMvY/C9TzNzMw9zczMvY/C9TzNzMw9zczMPY/C9TzNzMw9zczMPQrXIz7NzMw9zczMvQrXIz7NzMw9zczMPY/C9TzNzMy9zczMvY/C9TzNzMy9zczMvQrXIz7NzMy9zczMPQrXIz7NzMy9AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcAGAAZABoAGAAaABsAHAAdAB4AHAAeAB8AIAAhACIAIAAiACMAJAAlACYAJAAmACcAKAApACoAKAAqACsALAAtAC4ALAAuAC8A"
+    }
+  ]
+}

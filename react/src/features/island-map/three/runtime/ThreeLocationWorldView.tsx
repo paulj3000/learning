@@ -1,3 +1,4 @@
+import { CAE_CHARACTER_OPTIONS } from '../../../npc-manager/api/caeConfig';
 import { checkpointReachedText, recoveredText } from '../platforms/platformCopy';
 import { ALL_CHECKPOINTS } from '../../../discovery/checkpoints';
 import { worldSignal } from '../platforms/platformSystem';
@@ -1059,6 +1060,7 @@ export function ThreeLocationWorldView({
                 avatarKey,
                 onCameraModeChange,
                 publishedAvatar: avatarSource?.published,
+                ...(CAE_CHARACTER_OPTIONS ? { character: CAE_CHARACTER_OPTIONS } : {}),
                 loadAvatarModel: avatarSource?.loadModel,
               },
               { ...DEFAULT_LOCATION_ENGINE_DEPS, assets },

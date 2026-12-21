@@ -93,6 +93,9 @@ import {
   type CameraMode,
   type PlayerCameraConfiguration,
 } from '@lai/game-engine/camera';
+import { buildCharacter, type NpcCharacterOptions } from '../../../npc-manager/engine/npcCharacter';
+import { ownedSkeletons } from '../../../npc-manager/engine/npcModelCache';
+import { ANIMATION_STATES, type AnimationState } from '../../../npc-manager/contracts/vocabulary';
 import { AvatarFacing, createPlayerAvatar, type PlayerAvatar } from '../playerAvatar';
 import {
   collisionDebugEnabled,
@@ -470,6 +473,11 @@ export interface LocationEngineOptions {
    */
   publishedAvatar?: PlayerAvatarModel | null | Promise<PlayerAvatarModel | null>;
   /**
+   * CAE-02: the Character and Avatar Engine options (`CAE_CHARACTER_OPTIONS`), passed by the host
+   * view only when `VITE_LAI_CAE_ENABLED` is on. Absent: the avatar is built as before.
+   */
+  character?: NpcCharacterOptions;
+  /**
    * LAI-JMP-01c: how avatar models are loaded (the Django asset resolver and loader, for a
    * published model). Defaults to the location's own loader.
    */
@@ -593,6 +601,8 @@ export function createLocationEngine<R extends RendererLike>(
     onDisposeErrors: (errors) => console.warn('[location] could not free some assets', errors),
   });
   const mixers: AnimationMixer[] = [];
+  /** CAE-02: manifest NPCs built by the character builder; ticked and disposed with the scene. */
+  const characters: ReturnType<typeof buildCharacter>['instance'][] = [];
   // `?debug`: development builds only (`collisionDebug.ts`); production never turns it on.
   const debugMode =
     options.debug ??
@@ -930,6 +940,7 @@ export function createLocationEngine<R extends RendererLike>(
         loadModel: options.loadAvatarModel ?? ((ref) => deps.assets.loadModel(ref)),
         published: options.publishedAvatar,
         reducedMotion: () => options.reducedMotion === true,
+        ...(options.character ? { character: options.character } : {}),
       })
     : null;
   const avatarFacing = new AvatarFacing(controller.yaw);
@@ -1239,6 +1250,40 @@ export function createLocationEngine<R extends RendererLike>(
         if (!addWhenLive(model, root)) return;
         // Removed, not hidden: a raycast does not skip invisible meshes.
         root.remove(placeholder);
+        if (options.character) {
+          // CAE-02: a manifest NPC is a character like any other, built by the one builder.
+          const skeletons = ownedSkeletons(model, source);
+          const ownMap: Partial<Record<AnimationState, string>> = {};
+          for (const state of ANIMATION_STATES) {
+            const clip = animations.find((candidate) => candidate.name.toLowerCase() === state);
+            if (clip) ownMap[state] = clip.name;
+          }
+          if (npc.idleClip) ownMap.idle = npc.idleClip;
+          const built = buildCharacter(
+            {
+              scene: model,
+              animations,
+              release: () => {
+                for (const skeleton of skeletons) skeleton.dispose();
+              },
+            },
+            ownMap,
+            options.character,
+            { reducedMotion: () => options.reducedMotion === true },
+          );
+          characters.push(built.instance);
+          const { animator } = built.instance;
+          // A gesture the realm plays by clip name ends back on the base state, as before.
+          animator.mixer.addEventListener('finished', () => animator.resume());
+          npcAnimators.set(npc.entityId, {
+            mixer: animator.mixer,
+            clips: built.instance.clips,
+            idle: animator.resolveClip('idle') ?? undefined,
+          });
+          return;
+        }
+        // FLAG RETIREMENT (CAE-02): this legacy path for a manifest NPC is removed when
+        // `VITE_LAI_CAE_ENABLED` is retired; the `options.character` branch above becomes the only one.
         const { mixer, idle } = loopIdle(model, animations, npc.idleClip);
         // A gesture plays a few times, then the NPC goes back to idling.
         mixer.addEventListener('finished', () => {
@@ -2447,6 +2492,7 @@ export function createLocationEngine<R extends RendererLike>(
     });
 
     for (const mixer of mixers) mixer.update(delta);
+    for (const character of characters) character.update(delta);
     for (const callback of frameCallbacks) callback(delta);
 
     const focused = raycastFocus();
@@ -2485,6 +2531,8 @@ export function createLocationEngine<R extends RendererLike>(
       diagnostics?.count('mixersStopped');
     }
     mixers.length = 0;
+    for (const character of characters) character.dispose();
+    characters.length = 0;
     diagnostics?.setActiveMixers(0);
     platformSystem?.dispose();
     platformPresentation?.dispose();
