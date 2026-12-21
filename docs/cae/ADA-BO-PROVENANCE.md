@@ -17,6 +17,8 @@ and Owner QA only**.
 - Provenance documentation is retained.
 - Licence status stays `unconfirmed`. It is never set to `confirmed` by this decision.
 - Development and QA environments may use the models without production licence confirmation.
+  This is the owner's decision. **There is no code for it yet** (ADR-098, in progress): until it
+  lands, the seed still leaves the models `awaiting_owner_licence`.
 - **Production is blocked.** Publication or distribution in production stays refused until a
   separate rights record is verified and approved.
 - Ada and Bo stay as regression-testing assets after Finn is delivered.
