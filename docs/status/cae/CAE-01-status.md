@@ -1,6 +1,6 @@
 # CAE-01 status (LAI-09), feature/CAE-01-character-infrastructure
 
-Baseline `f9c676b9`. Not merged, not deployed, no Owner QA. Contracts: `docs/cae/CAE-CONTRACTS.md`.
+Baseline `f9c676b9`. Merged into `feature/CAE-00-character-avatar-engine` as `dd8344ac` (GitHub PR #571, CI green on `d7a11d85`, LAI-14 approved). Not merged to main, not deployed, no Owner QA, Finn acceptance pending. Contracts: `docs/cae/CAE-CONTRACTS.md`.
 
 ## Slice 1: Rig Registry (CAE-02 card)
 
@@ -28,3 +28,18 @@ Baseline `f9c676b9`. Not merged, not deployed, no Owner QA. Contracts: `docs/cae
 - `GET /api/v1/children/<id>/avatar/` now carries an `appearance` entry (rig, base model ref, one entry per chosen part with its asset ref, colour and socket) only when `LAI_CAE_ENABLED` is on and a composed appearance is published; otherwise the answer is unchanged. Tests: retired part drops out, flag off unchanged, whole model served when none exists.
 - Tests run (own DB): characters, avatars, cape, assets check-classes at `-n 3`: 279 passed; child-session suites, tenant isolation and characters: 261 passed; `apps/assets` whole suite with characters: 1944 passed before the check-class test was updated. `ruff check .` clean.
 - Not run: NGE modes M0 to M3, full suites, reverse migration of avatars 0003 and npcs 0002 with rows present (LAI-14 will run it).
+
+## Slice 3: publication, guards, seed, NPC appearance (owner decision: option A)
+
+- `characters/publishing.py` is the only status writer. It mirrors every move into CAPE's `ContentRegistryEntry` (`cae/<kind>/<key>`) and records an append-only `CaeStatusEvent` (stable id, from, to, actor, content hash). Moves: submit, withdraw (editors); approve, publish, rollback, reopen, archive need `characters.publish_cae_content` (migration 0004). `revert_to` is an audited rollback in one transaction. Readiness guards: no validation problems, rigs APPROVED with a matching hash, parts and outfit parts published, `clips.library_ref` published. This is a recorded exception to CLAUDE.md section 20; option B (CAPE `ContentRevision`) is Trello card #585 (CAE-14).
+- Model guards (migration 0005): status changes only inside `status_change_allowed()`, rows created as DRAFT, APPROVED/PUBLISHED content frozen (including m2m, via `change_members`), only DRAFT rows deletable. A scanner test allows status writes only in `publishing.py` and `models.py`.
+- One animation vocabulary: `characters/vocabulary.py` (18 states); the NPC list (13) and player list (8) are views pinned by tests (`docs/cae/CAE-ANIMATION-VOCABULARY.md`).
+- NPC release snapshots and `GET /children/<id>/avatar/` carry `appearance` (rig: joints, sockets, socketOffsets, clips, libraryRef) only with `LAI_CAE_ENABLED` on and a valid published appearance. The look is frozen at release publish.
+- `seed_cae_reference` (local/QA only) never bypasses the licence gate; Ada and Bo are seeded `licenceStatus: unconfirmed` until the owner confirms in Django Admin (`docs/cae/ADA-BO-PROVENANCE.md`, PR #580; development and integration testing only, not a production licence).
+- CI fixes in `d7a11d85`: `characters.ChildAvatarSelection` row in the G9 child data inventory; `characters/models.py: 3` in the assets publish-writer allowlist.
+
+Tests actually run (own DB `lai_cae01`, by path, flag off): `apps/characters` 210 passed; characters + check-classes 246; inventory + licence-enforcement 105; GitHub CI on `d7a11d85` green (Python, frontend, e2e). Flag-off regression on the CAE-01 tree: 2649 passed (npcs incl. dialogue and `nge_adapters`, living_world, regions, adventures, avatars, game_sessions, inventory); 1798 passed, 4 skipped (speech, catalog, progression, quests, education, scoring, audio).
+
+Not run: frontend vitest for movement and dialogue (LAI-13, combined DS9 check), NGE modes M0 to M3 (LAI-13/LAI-14 after CAE-00 is complete), Playwright, browser.
+
+Open: LAI-10 client mirror and registry wiring (PR #570), LAI-11 admin and UX (PR #575), CAE-13 docs, ADR-097 body text, optional DB trigger on the event table (CAE-12). CAE Integration Complete is not reached; not Ready for Owner QA.
