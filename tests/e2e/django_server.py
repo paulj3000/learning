@@ -181,6 +181,39 @@ def guard_loopback() -> None:
     database["CONN_MAX_AGE"] = 0
 
 
+def _pip_as_bo() -> None:
+    """Pirate Pip is drawn as Bo (published appearance with the captain's hat), so the realm has a
+    served NPC on the published rig beside the player. CAE-02 real-server proof, disposable DB only."""
+    from django.core.management import call_command
+
+    from apps.catalog.models import ContentAsset
+    from apps.characters.models import AppearanceDefinition
+    from apps.npcs.models import NpcModelVariant
+
+    from apps.characters import reference_seed
+
+    bo = AppearanceDefinition.objects.get(key="cae-appearance-bo")
+    # A published appearance is frozen, so the captain's look is a second appearance on the same rig.
+    appearance, _ = AppearanceDefinition.objects.get_or_create(
+        key="cae-appearance-bo-captain",
+        defaults={
+            "display_name": "Bo, captain (reference)",
+            "kind": bo.kind,
+            "rig_version": bo.rig_version,
+            "base_asset": bo.base_asset,
+            "allowed_slots": bo.allowed_slots,
+            "default_parts": {**bo.default_parts, "hat": "cae-hat-captain"},
+        },
+    )
+    reference_seed._publish(appearance, reference_seed._staff())
+    variant = NpcModelVariant.objects.get(character__definition__npc_id="pirate-pip", is_default=True)
+    variant.model_asset = ContentAsset.objects.get(asset_id="cae-bo")
+    variant.appearance = appearance
+    variant.animation_map = {}
+    variant.save()
+    call_command("seed_npc_pip", publish=True, verbosity=0)
+
+
 def seed() -> None:
     from django.contrib.auth.models import Group, Permission
     from django.core.management import call_command
@@ -223,6 +256,7 @@ def seed() -> None:
             hat=str(fixtures / "hat-captain.gltf"),
             verbosity=0,
         )
+        _pip_as_bo()
     for name, codenames in STUDIO_GROUPS.items():
         group, _ = Group.objects.get_or_create(name=name)
         group.permissions.set(

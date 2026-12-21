@@ -46,6 +46,12 @@ export interface E2EProbe {
    * placement or an entity label), as a realm would. False when none or several match.
    */
   playCharacter(pathPart: string, state: string): boolean;
+  /**
+   * The bone rotations (quaternion x, y, z, w per bone) of the one built character whose
+   * ancestor names include `pathPart`: null when none or several match. Differs between frames
+   * only when the skeleton is actually animated.
+   */
+  characterPose(pathPart: string): number[] | null;
   /** Tilts the view (radians, negative looks down), as dragging to look would. */
   look(pitch: number): void;
   /** Whether a manifest entity is drawn (false while the NPC Manager has taken it over). */
@@ -270,6 +276,25 @@ export function installE2EProbe(deps: E2EProbeDeps): () => void {
         }
       });
       return matches.length === 1 ? matches[0]!(state) : false;
+    },
+    characterPose(pathPart) {
+      const roots: Object3D[] = [];
+      deps.scene?.traverse((node) => {
+        if (typeof node.userData[CAE_CHARACTER_REPORT] !== 'function') return;
+        for (let up: Object3D | null = node; up; up = up.parent) {
+          if (up.name.includes(pathPart)) {
+            roots.push(node);
+            return;
+          }
+        }
+      });
+      if (roots.length !== 1) return null;
+      const pose: number[] = [];
+      roots[0]!.traverse((node) => {
+        if ((node as { isBone?: boolean }).isBone)
+          pose.push(node.quaternion.x, node.quaternion.y, node.quaternion.z, node.quaternion.w);
+      });
+      return pose;
     },
     look(pitch) {
       deps.controller.pitch = pitch;
