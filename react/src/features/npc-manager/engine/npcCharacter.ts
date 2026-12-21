@@ -145,7 +145,41 @@ export function buildCharacter(
     onFinished: runtime.onFinished,
     sockets: { ...rigSockets, ...sockets },
   });
+  // What a browser check reads (the e2e probe's `characters()`); never used by gameplay.
+  instance.root.userData[CAE_CHARACTER_REPORT] = (): CaeCharacterReport => {
+    let skeleton: string | null = null;
+    instance.root.traverse((node) => {
+      const skin = node as { isSkinnedMesh?: boolean; skeleton?: { uuid: string } };
+      if (skeleton === null && skin.isSkinnedMesh && skin.skeleton) skeleton = skin.skeleton.uuid;
+    });
+    const snapshot = instance.animator.snapshot();
+    return {
+      rigCompatible: report.ok,
+      usedLibrary,
+      skeleton,
+      base: snapshot.base,
+      clip: snapshot.clip,
+      clips: instance.clips.map((clip) => clip.name),
+      parts: instance.parts(),
+      worn: instance.worn(),
+    };
+  };
   return { instance, usedLibrary, animationMap };
+}
+
+/** `userData` key under which a built character reports itself to the e2e probe. */
+export const CAE_CHARACTER_REPORT = 'caeCharacter';
+
+export interface CaeCharacterReport {
+  rigCompatible: boolean;
+  usedLibrary: boolean;
+  /** The uuid of the character's own skeleton (two characters never share one). */
+  skeleton: string | null;
+  base: string;
+  clip: string | null;
+  clips: string[];
+  parts: Record<string, string | undefined>;
+  worn: Record<string, string | undefined>;
 }
 
 export interface AttachReport {
