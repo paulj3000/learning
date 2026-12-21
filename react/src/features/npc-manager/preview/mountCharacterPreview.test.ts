@@ -99,6 +99,24 @@ describe('mountCharacterPreview', () => {
     expect(t.stats.baseReleased).toBe(3);
   });
 
+  it('frees the GPU copies of the geometry and materials it drew when disposed', async () => {
+    const t = setup(true);
+    const preview = await t.mount();
+    const scene = t.renderer.render.mock.calls[0]![0] as Group;
+    const freed = { geometry: 0, material: 0 };
+    scene.traverse((node) => {
+      const mesh = node as Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.addEventListener('dispose', () => void (freed.geometry += 1));
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((m) => m.addEventListener('dispose', () => void (freed.material += 1)));
+    });
+    expect(freed).toEqual({ geometry: 0, material: 0 });
+    preview.dispose();
+    expect(freed.geometry).toBeGreaterThan(0);
+    expect(freed.material).toBeGreaterThan(0);
+  });
+
   it('animates with the shared library, runs a loop, and stops it on dispose (idempotent)', async () => {
     const t = setup(false);
     const preview = await t.mount();
