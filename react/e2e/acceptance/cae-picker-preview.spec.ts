@@ -90,6 +90,8 @@ test.describe(`CAE picker preview, flag ${ON ? 'ON' : 'OFF'}`, () => {
         /Failed to load resource: the server responded with a status of (4|5)\d\d/,
       );
       await page.addInitScript(COUNTERS);
+      // Still frames, so the same look is the same picture (no idle motion between samples).
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       const { parent } = await parentWithChild(request, `cae-picker-${person.name}`, {
         nickname: 'Quinn',
         ageBand: 'PATHFINDER',
@@ -149,33 +151,77 @@ test.describe(`CAE picker preview, flag ${ON ? 'ON' : 'OFF'}`, () => {
       await canvas.screenshot({ path: `${EVIDENCE}/${person.name}-pending-hat.png` });
       expect(changed.opaque).toBeGreaterThan(500);
 
-      // Taking the choice back returns the base picture.
+      // Taking the choice back returns exactly the base picture.
       await page.getByRole('button', { name: 'Back to how it was' }).click();
       await expect
         .poll(async () => (await drawn(page, await canvas.screenshot())).hash, {
           timeout: 30_000,
         })
-        .not.toBe(changed.hash);
+        .toBe(base.hash);
 
-      // Leaving the dashboard (client-side) unmounts the preview and frees what it made.
-      const before = await gl(page);
-      await page.locator('a[href$="/edit"]').first().click();
-      await expect(canvas).toHaveCount(0);
-      await page.waitForTimeout(1500);
-      const after = await gl(page);
+      // Open and leave three times in one page. Each leave frees what the preview made; the
+      // residue (three.js renderer state, freed by the browser with the context) is the same
+      // small amount every time, so it does not grow with use.
+      const left = (c: { created: Counts; deleted: Counts }, kind: string) =>
+        c.created[kind]! - c.deleted[kind]!;
+      const residues: Record<string, number>[] = [];
+      let totals: { created: Counts; deleted: Counts } | null = null;
+      let baseline: { created: Counts; deleted: Counts } | null = null;
+      for (let round = 1; round <= 3; round++) {
+        if (round > 1) {
+          baseline = await gl(page);
+          await page.goBack();
+          await expect(canvas).toBeVisible({ timeout: 30_000 });
+          await expect
+            .poll(async () => (await drawn(page, await canvas.screenshot())).hash, {
+              timeout: 45_000,
+            })
+            .toBe(base.hash);
+        }
+        const before = await gl(page);
+        await page.locator('a[href$="/edit"]').first().click();
+        await expect(canvas).toHaveCount(0);
+        await page.waitForTimeout(1500);
+        const after = await gl(page);
+        const round_ = Object.fromEntries(
+          ['buffer', 'texture', 'program', 'vao'].map((k) => [
+            k,
+            left(after, k) - (baseline ? left(baseline, k) : 0),
+          ]),
+        );
+        residues.push(round_);
+        totals = after;
+        if (round === 1) {
+          writeFileSync(
+            `${EVIDENCE}/${person.name}-gl.json`,
+            JSON.stringify({ person: person.name, picked, base, changed, before, after }, null, 2),
+          );
+        }
+      }
       writeFileSync(
-        `${EVIDENCE}/${person.name}-gl.json`,
-        JSON.stringify({ person: person.name, picked, base, changed, before, after }, null, 2),
+        `${EVIDENCE}/${person.name}-residue.json`,
+        JSON.stringify(
+          { perRound: residues, created: totals?.created, deleted: totals?.deleted },
+          null,
+          2,
+        ),
       );
-      // What the preview made is freed on leaving, apart from a small residue that belongs to
-      // the three.js renderer itself (its internal textures and programs; the browser frees them
-      // with the context). Measured: buffers 90 of 93, vertex arrays 19 of 19, textures 30 of 40,
-      // programs 2 of 4. Before this was fixed no buffer or program was deleted (0 of 63, 0 of 3).
-      const left = (kind: string) => after.created[kind]! - after.deleted[kind]!;
-      expect(left('vao')).toBe(0);
-      expect(left('buffer')).toBeLessThanOrEqual(5);
-      expect(left('texture')).toBeLessThanOrEqual(12);
-      expect(left('program')).toBeLessThanOrEqual(3);
+      // What the preview made is freed on leaving, apart from a small residue per mount:
+      // vertex arrays are all freed; buffers, textures and programs stay within a few.
+      for (const round of residues) {
+        expect(round.vao).toBe(0);
+        expect(round.buffer).toBeLessThanOrEqual(5);
+        expect(round.texture).toBeLessThanOrEqual(12);
+        expect(round.program).toBeLessThanOrEqual(3);
+      }
+      // Measured: the first open leaves a little more (3 buffers, 2 programs: one-off shader and
+      // renderer setup), then every open leaves the same 0 buffers, 10 textures, 1 program. So the
+      // residue is a fixed amount per open, never growing within an open; it is freed only when
+      // the browser collects the canvas's context (see the note on forceContextLoss in the PR).
+      for (const kind of ['buffer', 'texture', 'program']) {
+        expect(residues[2]![kind], kind).toBe(residues[1]![kind]);
+        expect(residues[1]![kind]!, kind).toBeLessThanOrEqual(residues[0]![kind]!);
+      }
     });
   }
 });
