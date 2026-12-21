@@ -161,7 +161,8 @@ test.describe(`CAE picker preview, flag ${ON ? 'ON' : 'OFF'}`, () => {
 
       // Open and leave three times in one page. Each leave frees what the preview made; the
       // residue (three.js renderer state, freed by the browser with the context) is the same
-      // small amount every time, so it does not grow with use.
+      // amount every open (10 textures and 1 program). It is bounded per open, but it does add
+      // up across opens until the browser collects the canvas's context.
       const left = (c: { created: Counts; deleted: Counts }, kind: string) =>
         c.created[kind]! - c.deleted[kind]!;
       const residues: Record<string, number>[] = [];
