@@ -108,3 +108,29 @@ CAE-02 reported 2 failures in `npc-2`, `npc-3`, `npc-4` (desktop) and said it ha
 Repro (per baseline worktree): `cd react && LAI_E2E_POSTGRES_DB=lai_e2e_<own> LAI_E2E_DJANGO_PORT=<own> LAI_E2E_VITE_PORT=<own> ../node_modules/.bin/playwright test -c playwright.acceptance.config.ts --project=desktop npc-2-treasure npc-3-castle npc-4-a11y`. This machine lacked `libnspr4`, `libnss3` and `libasound2`; they were unpacked from signed apt packages into a scratch folder and put on `LD_LIBRARY_PATH` (no root, no system change).
 
 Not run: tablet project, the CAE branches themselves (CAE-02's own numbers match the DS9 baseline), flag on.
+
+## 11. CAE-00 into DS9 combined checks (PROVISIONAL, local branch, not pushed)
+
+Branch `merge/cae00-into-ds9-lai13` (local): DS9 `3b4e416c` + CAE-00 `dd8344ac` + #580 `42b8c03e`;
+merge-forward head `0a908b88`, then test-only baseline fix `3c84c2b8`. No conflicts. Provisional:
+CAE runtime (#570) has no four-realm gameplay evidence yet. No gate is marked complete.
+
+| Check | Tree | Result |
+|---|---|---|
+| makemigrations --check, manage.py check, fresh test DB from migrations | `0a908b88` | clean |
+| ruff check, ruff format --check, adr:check, prettier --check . | `0a908b88` | pass |
+| pytest characters, npcs, avatars, users, catalog, assets, cape, analytics, living_world, quests (flag off) | `dd8344ac` merge | 4097 passed, 1 skipped |
+| pytest characters after #580 | `0a908b88` | 221 passed |
+| `LAI_CAE_ENABLED=1`: characters, npcs, avatars, users | `0a908b88` | 1411 passed, 1 failed: `test_cae_is_off_by_default` asserts the default, fails by construction when forced on |
+| Frontend movement (game: movement, stabilization) | `0a908b88` | 21 files, 275 tests passed |
+| Frontend dialogue and bridge (react: npc, npc-manager, engine bridge, island-map/three) | `0a908b88` | 300 files, 3538 tests passed |
+| NGE M0-M3 (education, game_sessions, regions, quests, npcs, analytics, characters, cape, living_world, users, progression) | local combined `15b19fb1` (CAE merge + NGE `b253b7bd`, 2 known keep-both conflicts, held `is_known` fix) | 4998 passed, 5 skipped, 1 failed (below) |
+| NBDE snapshot equality: DS9 `3b4e416c` vs CAE flag off vs CAE flag on, no appearance | `0a908b88` | byte-identical (sha256 prefix `2a626ea490470433`, 1562 bytes) |
+| GitHub CI jobs, Playwright e2e | not run (need a PR) | NOT RUN |
+
+Analytics failure cause (pre-existing on DS9, also fails on `3b4e416c`): `analytics.services._objective_to_subject`
+caches per process and `analytics/signals.py` fills it on every `SkillEvidence` save in any app's
+tests; `test_puzzle_evidence.py` leaves `numeracy` cached, so `test_creates_entry_for_day` (domain
+`mathematics`) reads it when they share a worker. Reproduced in fixed order. Fixed test-only by an
+autouse reset in `lai/conftest.py` plus `test_objective_cache_isolation.py` (fails in file order
+without it). No production code change.
