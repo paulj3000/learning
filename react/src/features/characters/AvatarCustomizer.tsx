@@ -6,6 +6,7 @@ import {
   resetAvatarSelection,
   saveAvatarSelection,
   slotLabel,
+  type AvatarOptions,
   type AvatarOptionsAnswer,
   type AvatarSelection,
   type SaveResult,
@@ -19,7 +20,7 @@ interface AvatarCustomizerProps {
   /** Called with the confirmed selection, so a preview elsewhere can follow. */
   onConfirmed?: (selection: AvatarSelection) => void;
   /** The 3D preview, drawn by the runtime from the pending (unconfirmed) selection. */
-  renderPreview?: (selection: AvatarSelection) => React.ReactNode;
+  renderPreview?: (selection: AvatarSelection, options: AvatarOptions) => React.ReactNode;
 }
 
 /**
@@ -93,7 +94,9 @@ export function AvatarCustomizer({
       <h2 id={headingId} className={styles.heading}>
         Make your avatar
       </h2>
-      {renderPreview ? <div className={styles.preview}>{renderPreview(pending)}</div> : null}
+      {renderPreview ? (
+        <div className={styles.preview}>{renderPreview(pending, answer.options)}</div>
+      ) : null}
       {answer.options.slots.map((slot) => {
         const chosen = pending[slot.slot] ?? slot.defaultKey;
         return (
