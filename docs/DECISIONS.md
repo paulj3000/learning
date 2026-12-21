@@ -5658,6 +5658,8 @@ Decision text: `docs/cape/ADR-096-cape.md`. Implementation: `lai/apps/cape/`.
 4. A version that carries a confirmation record uses the normal gate.
 5. Nothing is marked confirmed: no confirmation record is written, `licenceStatus` stays `unconfirmed`, the seed records `limitedUse: dev_qa_only` on the provenance, and licence reports still list these versions as unconfirmed.
 
+**Not promoted, still unconfirmed.** A local database is never promoted to a shared environment: the seed refuses a remote database, S3 storage and DEBUG off, no code copies these rows between databases, and a shared environment has the setting off, so the same bytes uploaded there are refused. A published, unconfirmed version stays unconfirmed for every check that reads the confirmation: `licence_audit.licence_reason` reports `unconfirmed`, `confirmation_problem` reports `not_confirmed`, and `carry_licence_confirmation` copies nothing from it, so a derivative promoted from it meets the normal gate (a test pins each). The asset resolver serves a published version without reading the licence, as before; that is why the exception stays local.
+
 **Consequences.** `seed_cae_reference` publishes the registered files in local development without the Django Admin confirmation step. Any other file, any production-like environment, and any new file still need the normal licence confirmation and archived evidence. Adding a file to the registry is a code change that needs review and an owner decision. The "no override" wording in `licences.publish_refusal`, `docs/ASSET_LICENCES.md` and the tests states this single exception.
 
 Decision text: this entry. Implementation: `lai/apps/assets/limited_use.py`. Tests: `lai/apps/assets/tests/test_limited_use.py`.

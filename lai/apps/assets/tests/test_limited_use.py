@@ -87,6 +87,30 @@ def test_the_same_bytes_under_another_asset_id_are_refused(local):
     assert _refused(upload("cae-someone-else")).code in LICENCE_CODES
 
 
+def test_a_version_already_confirmed_uses_the_normal_gate(local):
+    """The exception is only for versions with no confirmation: a confirmed one is judged as ever,
+    and this one has no archived rights record, so the normal gate refuses it."""
+    from apps.assets.tests.helpers import record_test_confirmation
+
+    version = upload()
+    assert limited_use.permits(version, version.asset)
+    record_test_confirmation(version)
+    assert not limited_use.permits(version, version.asset)
+    assert _refused(version).code == "licence_evidence_required"
+
+
+def test_a_published_exception_version_still_reads_as_unconfirmed(local):
+    """Reports and promotion never treat it as confirmed; a promoted copy goes through the gate."""
+    from apps.assets import licence_audit
+
+    version = services.publish_version(upload())
+    version.refresh_from_db()
+    assert licence_audit.licence_reason(version) == "unconfirmed"
+    assert licence_audit.confirmation_problem("cae-ada", version) == "not_confirmed"
+    derivative = upload("cae-ada-derivative")
+    assert services.carry_licence_confirmation(derivative, version) is None
+
+
 def test_nothing_marks_a_registered_file_confirmed(local):
     version = services.publish_version(upload())
     version.refresh_from_db()
