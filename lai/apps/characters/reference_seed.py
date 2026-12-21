@@ -91,7 +91,11 @@ def reference_spec() -> dict:
             "hand_right": j["rightHand"],
             "feet": j["leftFoot"],
         },
-        "clips": {"required": ["idle"], "optional": ["walk", "talk", "jump"]},
+        "socket_offsets": {
+            "head": {"position": [0, 0.08, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1]},
+            "back": {"position": [0, 0, -0.1], "rotation": [0, 0, 0], "scale": [1, 1, 1]},
+        },
+        "clips": {"required": ["idle"], "optional": ["walk", "talk", "jump", "wave"]},
     }
 
 

@@ -122,6 +122,14 @@ def test_published_parts_that_fit_are_offered_with_a_default(api, families, cogn
     assert slot_keys(body, "hat") is None  # no usable hat: the slot is dropped
 
 
+def test_each_offered_option_carries_a_read_only_preview_part(api, families, cognito, world):
+    body = api(families.a).get(options_url(families.a1)).json()
+    for entry in body["slots"]:
+        for option in entry["options"]:
+            assert set(option["part"]) == {"kind", "ref", "colour", "socket"}
+            assert option["locked"] is False
+
+
 @pytest.mark.parametrize("status", ["DRAFT", "IN_REVIEW", "APPROVED", "ARCHIVED"])
 def test_gate_closed_a_part_that_is_not_published_is_not_offered(
     api, families, cognito, world, status
