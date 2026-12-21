@@ -29,6 +29,7 @@ _VARIANT_KEYS = (
     "positionOffsetY",
     "animationMap",
     "extras",
+    "appearance",
 )
 
 

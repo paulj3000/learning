@@ -179,6 +179,8 @@ def test_every_real_source_has_the_class_the_policy_gives_it():
         "catalog": CheckClass.INFORMATIONAL,
         # LAI-ENV-02: a failed check could hide a published material that draws the texture.
         "materials": CheckClass.AUTHORITATIVE,
+        # CAE (ADR-097): a failed check could hide a published look that still serves the asset.
+        "characters": CheckClass.AUTHORITATIVE,
     }
     assert {s: dependencies.check_class(s) for s in dependencies.registered_sources()} == expected
 
