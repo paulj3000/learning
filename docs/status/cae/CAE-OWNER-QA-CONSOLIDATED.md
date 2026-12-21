@@ -16,6 +16,7 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
 | Independent Review Complete                                         | LAI-14 ran the tests, read the code, ran a mutant, and posted a PR review | Per slice for #570, #571, #575                                                                     |
 | CAE Integration Complete                                            | The criteria in section 2 below, with real 3D runs recorded               | **No**                                                                                             |
 | DS9 Integration Complete, Combined NGE and DS9 Integration Complete | LAI-13's matrix and the full gates                                        | No                                                                                                 |
+| Frontend regression suites and NGE M0 to M3 complete in combined integration | Run on the combined branch by LAI-13 or the manager, with SHA and results | **No. Required before CAE may merge to main** (owner decision, relayed 2026-12-21)                 |
 | Owner QA Complete                                                   | Owner only                                                                | No                                                                                                 |
 
 ## 2. CAE Integration Complete: what LAI-14 will reject
@@ -43,9 +44,16 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
 - **Seeding (the owner's own local or QA database only, never a deployed one):** set
   `LAI_CAE_ENABLED=true`, then `python manage.py seed_cae_reference --ada <GLB> --bo <GLB>
 --rights-record <repo-relative archived ownership record>`. It refuses S3 storage, DEBUG off and
-  a remote database. The models report `awaiting_owner_licence` until the owner uses "Confirm
-  licence (owner)" on `cae-ada` and `cae-bo` in Django Admin; run the command again and it links
-  FOX to Ada and OWL to Bo. The seed never bypasses the licence gate.
+  a remote database.
+- **Licence step (owner decision, relayed 2026-12-21; mechanism pending LAI-14 review):** Ada and
+  Bo carry a limited-use authorization for development, integration testing and Owner QA only. Their
+  licence stays **unconfirmed**. The owner does **not** click "Confirm licence (owner)" for QA, and
+  must not: confirming would record a rights decision the owner has not made, and would make them
+  publishable. Expected result of the seed: the dev/QA-only allowance links FOX to Ada and OWL to Bo
+  with the licence still unconfirmed, in a non-production build only. If the models report
+  `awaiting_owner_licence` after the seed, that is a defect to report, not a step to clear by
+  confirming the licence. In a production configuration the same models stay unpublishable; that
+  check is an engineering test, not an owner step, and I will cite it here once reviewed.
 - Two staff accounts: an asset editor and a publisher. A parent with two children, and a second
   family's parent. Ada and Bo are the accepted reference humanoids. Finn is not required.
 - Desktop (D) and touch tablet (T); the picker also at a narrow phone width.
@@ -135,6 +143,6 @@ only one.
 
 ## 6. Owner decisions still open
 
-D1 licence of the two generated reference humanoids (accepted 2026-12-20, provenance kept); D2
+D1 licence of the two generated reference humanoids (limited-use authorization for development, integration testing and Owner QA only; licence stays unconfirmed; not production-publishable until a separate rights record is verified; kept as regression assets after Finn); D2
 flag names; D4 `sit climb swim pickup` in the NPC vocabulary; whether child sessions may ever write
 a look (P0: no); and the CAPE-revision follow-up (Trello #585).
