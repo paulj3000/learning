@@ -202,6 +202,8 @@ def test_no_child_owned_record_is_registered_and_child_profiles_are_read_only():
         "living_world",
         # CAPE-00 (ADR-096): Content authoring and publishing tools; staff-only, no child data
         "cape",
+        # CAE-03 (ADR-097): rigs, appearances, parts, outfits; child selection unregistered
+        "characters",
     }
     education = {m.__name__ for m in registered if m._meta.app_label == "education"}
     assert education == {"ChallengeSpec"}
