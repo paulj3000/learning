@@ -182,18 +182,20 @@ def guard_loopback() -> None:
 
 
 def _pip_as_bo() -> None:
-    """Pirate Pip is drawn as Bo (published appearance with the captain's hat), so the realm has a
-    served NPC on the published rig beside the player. CAE-02 real-server proof, disposable DB only."""
+    """Pirate Pip is drawn as Bo (published appearance with the captain's hat).
+
+    The realm then has a served NPC on the published rig beside the player. CAE-02 real-server
+    proof, disposable database only.
+    """
     from django.core.management import call_command
 
     from apps.catalog.models import ContentAsset
+    from apps.characters import reference_seed
     from apps.characters.models import AppearanceDefinition
     from apps.npcs.models import NpcModelVariant
 
-    from apps.characters import reference_seed
-
     bo = AppearanceDefinition.objects.get(key="cae-appearance-bo")
-    # A published appearance is frozen, so the captain's look is a second appearance on the same rig.
+    # A published appearance is frozen: the captain's look is a second one on the same rig.
     appearance, _ = AppearanceDefinition.objects.get_or_create(
         key="cae-appearance-bo-captain",
         defaults={
@@ -206,7 +208,9 @@ def _pip_as_bo() -> None:
         },
     )
     reference_seed._publish(appearance, reference_seed._staff())
-    variant = NpcModelVariant.objects.get(character__definition__npc_id="pirate-pip", is_default=True)
+    variant = NpcModelVariant.objects.get(
+        character__definition__npc_id="pirate-pip", is_default=True
+    )
     variant.model_asset = ContentAsset.objects.get(asset_id="cae-bo")
     variant.appearance = appearance
     variant.animation_map = {}
