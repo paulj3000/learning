@@ -22,6 +22,7 @@ from . import (
     lifecycle_views,
     native_views,
     play_views,
+    wse_views,
 )
 from .views import AdventureStartView, AnswersView, HintsView, StepView
 
@@ -128,6 +129,11 @@ urlpatterns = [
         f"{CHILD}regions/<slug:region_id>/adventures/",
         native_views.RegionAdventuresView.as_view(),
         name="child-region-adventures",
+    ),
+    path(
+        f"{CHILD}scenes/<slug:scene>/checkpoint/",
+        wse_views.SceneCheckpointView.as_view(),
+        name="wse-scene-checkpoint",
     ),
     path(
         f"{CHILD}regions/<slug:region_id>/session/",

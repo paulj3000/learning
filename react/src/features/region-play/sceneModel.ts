@@ -69,6 +69,11 @@ export interface RegionSceneModel {
   /** Bounds, environment, and copy, still unvalidated; TR-7 checks them. */
   scene: JsonObject;
   spawn: SpawnPoint | null;
+  /**
+   * WSE G2 (ADR-087): every authored checkpoint, when the server's engine is on. Absent: only
+   * `spawn` is a checkpoint, as before.
+   */
+  checkpoints?: readonly SpawnPoint[];
   entities: SceneEntity[];
   /** `changeKey`s of this child's world changes in this region's location. */
   worldChangeKeys: ReadonlySet<string>;
@@ -149,6 +154,7 @@ export function toRegionSceneModel(bootstrap: RegionBootstrap): RegionSceneModel
     version: bootstrap.region.version,
     scene: bootstrap.region.scene,
     spawn: bootstrap.spawn,
+    ...(bootstrap.checkpoints ? { checkpoints: bootstrap.checkpoints } : {}),
     entities: [
       ...bootstrap.npcs.map(npc),
       ...bootstrap.objects.map(object),

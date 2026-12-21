@@ -11,9 +11,9 @@ advertises something the child would be refused (contract R5, deny by default):
   `discovery.region_entry_open` (Island unlock, seasons), as `POST regions/<id>/session/`
   checks. An Area the child already has open is offered too (a save is never taken away; the
   dashboard shows Continue for it first).
-- an Adventure: `lifecycle_views.may_start_new`, the rule the Adventure entry gate
-  (`GET adventures/<slug>/entry/`, entry contract v1) uses for START: `adventure_views._in_play`
-  (the adventure, its Place and Island are active) and `adventure_views._may_start` (the child's
+- an Adventure: `lifecycle.may_start_new`, the rule the Adventure entry gate
+  (`GET adventures/<slug>/entry/`, entry contract v1) uses for START: `lifecycle.in_play`
+  (the adventure, its Place and Island are active) and `lifecycle.may_start` (the child's
   band and `discovery.entry_open`: Island active, band, seasons, travel requirement; Place
   active, seasons, `unlockRequirement`, with the story-chapter exception).
 
@@ -33,7 +33,7 @@ from apps.regions.models import FeaturedDestination
 
 from . import lifecycle
 from .discovery import RegionEntry, region_entry_open
-from .lifecycle_views import may_start_new
+from .lifecycle import may_start_new
 
 
 @dataclass(frozen=True)

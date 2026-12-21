@@ -33,17 +33,12 @@ from apps.catalog.models import Adventure, World
 from apps.game_sessions.models import AdventureSession, SessionKind, SessionStatus
 from apps.progression.services import world_change_keys
 
-from . import learning_profile, mastery
+from . import ale_levels, learning_profile, mastery
 from .models import SkillProgress, SkillStatus
 
-# `react/src/features/director/types.ts` SKILL_NEED_WEIGHT.
-SKILL_NEED_WEIGHT: dict[str, int] = {
-    SkillStatus.LOCKED: 0,
-    SkillStatus.INTRODUCED: 3,
-    SkillStatus.DEVELOPING: 2,
-    SkillStatus.PROFICIENT: 1,
-    SkillStatus.MASTERED: 0,
-}
+# ALE's one mapping (`ale_levels`, ADR-086); mirrored by `react/src/features/director/types.ts`
+# SKILL_NEED_WEIGHT.
+SKILL_NEED_WEIGHT = ale_levels.NEED_WEIGHT
 # `react/src/features/director/select.ts`.
 COMPLETED_PENALTY = 4
 RECENT_PENALTY = 3
@@ -103,10 +98,7 @@ def resolve_skill_statuses(skill_ids: list[str], counts_by_skill: dict[str, dict
             resolved[skill_id] = SkillStatus.LOCKED
             return SkillStatus.LOCKED
         resolving.add(skill_id)
-        satisfied = all(
-            resolve(p) in (SkillStatus.PROFICIENT, SkillStatus.MASTERED)
-            for p in skill.prerequisite_skill_ids
-        )
+        satisfied = all(ale_levels.is_known(resolve(p)) for p in skill.prerequisite_skill_ids)
         resolving.discard(skill_id)
         counts = counts_by_skill.get(skill_id) or dict(mastery.ZERO_COUNTS)
         status = mastery.compute_skill_status(counts, satisfied)
@@ -259,11 +251,12 @@ def candidate_adventures(age_band: str, change_keys: set[str]) -> list[Candidate
     return candidates
 
 
-def next_learning_activity(child, *, now: datetime | None = None) -> dict:
-    """The child's top suggestions and whether they reflect actual skill practice.
+def ranked_candidates(child, *, now: datetime | None = None) -> list[tuple[Candidate, Suggestion]]:
+    """The child's full ranking, best first, each suggestion with its candidate (objective ids).
 
-    `{"suggestions": [{adventureSlug, title, score, reasons: [...]}], "hasPersonalizedSignal"}`,
-    the `NextLearningActivityResult` shape the Amplify query returned.
+    The one ranking: `next_learning_activity` cuts it to `MAX_SUGGESTIONS`, and the Dynamic
+    Adventure Director (`apps.quests.dad`) reads it whole. N3 applies here, so every caller
+    follows the parent's adaptive setting.
     """
     now_iso = (now or timezone.now()).isoformat()
     change_keys = world_change_keys(child)
@@ -290,7 +283,18 @@ def next_learning_activity(child, *, now: datetime | None = None) -> dict:
         # evidence is read and no suggestion is weighted by it. The ranking is the fixed,
         # deterministic one a child with no practice gets (play history still applies).
         needs = {}
-    ranking = rank(candidate_adventures(child.age_band, change_keys), needs, completed, recent)
+    candidates = candidate_adventures(child.age_band, change_keys)
+    by_slug = {c.slug: c for c in candidates}
+    return [(by_slug[s.adventure_slug], s) for s in rank(candidates, needs, completed, recent)]
+
+
+def next_learning_activity(child, *, now: datetime | None = None) -> dict:
+    """The child's top suggestions and whether they reflect actual skill practice.
+
+    `{"suggestions": [{adventureSlug, title, score, reasons: [...]}], "hasPersonalizedSignal"}`,
+    the `NextLearningActivityResult` shape the Amplify query returned.
+    """
+    ranking = [suggestion for _, suggestion in ranked_candidates(child, now=now)]
     return {
         "suggestions": [
             {

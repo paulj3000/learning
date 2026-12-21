@@ -10,7 +10,8 @@
 ## 1. Summary
 
 The Educational Mechanics Library (EML) can be built almost entirely from contracts that are already
-on main. The server already grades nine educational kinds deterministically
+on main. The server already grades ten educational kinds deterministically (this audit first
+said nine; the count of `RULES` on main is ten, RETURN_TO_NPC included)
 (`lai/apps/regions/puzzles.py`), records evidence and mastery, and protects world-change keys. The
 engine already has a typed, versioned claim contract (`lai.gameplay-event` v1), a deterministic
 lifecycle with idempotent dispose, and boundary tests that keep engine code free of React and
