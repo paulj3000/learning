@@ -9,7 +9,7 @@ import {
   motionOffset,
   type PathMotion,
   type PathMotionState,
-} from './platformMotion';
+} from '@lai/game-engine/components';
 import {
   applyTuning,
   type CourseCheckpointSpec,

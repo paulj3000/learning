@@ -80,7 +80,7 @@ One controller and one runtime serve every 3D location. Adventures configure the
 | Camera (first- and third-person) | `playerCamera.ts`, `cameraHeightFollower.ts` |
 | Avatar and animation | `playerAvatar.ts`, `playerAnimation.ts` |
 | Footprint | `playerCollision.ts` (only on `feature/treasure-rush-palm-trees` and branches built on it) |
-| Platforms, plates, checkpoints, hazards, goals | `platforms/` (`platformSpec.ts`, `platformSystem.ts`, `platformMotion.ts`) |
+| Platforms, plates, checkpoints, hazards, goals | `platforms/` (`platformSpec.ts`, `platformSystem.ts`; motion maths from the engine's `components/pathMotion.ts`) |
 
 Configuration is data: `movement.jump` in a TypeScript manifest or `scene.movement.jump` on a
 Django 3D Area; `platforming` likewise. Platform layout is seed-authored (LAI-0805); platform

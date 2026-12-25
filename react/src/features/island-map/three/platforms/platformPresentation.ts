@@ -9,7 +9,7 @@ import {
   Vector3,
   type Object3D,
 } from 'three';
-import { createPathMotion, pathEnd } from './platformMotion';
+import { createPathMotion, pathEnd } from '@lai/game-engine/components';
 import type { PlatformState, PlatformSystem } from './platformSystem';
 import type { PlatformingSpec } from './platformSpec';
 

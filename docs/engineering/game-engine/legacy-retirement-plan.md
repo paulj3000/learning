@@ -48,7 +48,7 @@ of section 5 stay deferred until after the first production release.
 
 | Concern | Live implementation | Engine implementation | Why both exist now | Retirement gate |
 |---|---|---|---|---|
-| Platform motion maths | `platforms/platformMotion.ts` | `components/pathMotion.ts` (faithful port, source noted) | The live `platformSystem` still runs North Pole's platforms, the Heart's live platforms (mixed with engine ones) and the castle rooms' platforms | All platforms authored as `gameplay.platforms`, parity tests per course. Pirate's Leap is done (course v4: all 30 platforms on `gameplay.platforms`; `scene.platforming` keeps only Pip's section zones) |
+| Platform motion maths | Retired 2026-12-12 (LAI-14): `platforms/platformMotion.ts` deleted; `platformSystem.ts` and `platformPresentation.ts` import the engine's | `components/pathMotion.ts` | Done | Parity: `platforms/platformEngineMotion.test.ts` replays golden trajectories recorded with the deleted module for every authored moving platform (Heart, North Pole per band) and synthetic specs for every mode |
 | Platform system (static, moving, plates, switches, appearing, vanishing, bounce) | `platforms/platformSystem.ts`, `platformSpec.ts`, `platformPresentation.ts` | `components/platforms.ts`, `components/triggers.ts` | Same. `platformSpec.ts` is also the manifest type for `locationManifest.ts`, `validateLocationManifest.ts`, `regionManifest.ts` and the castle manifests | Same, then the manifest types move to the engine contracts. Remaining live courses: North Pole (`north_pole_layout._platforming`), the Heart (`firepeak_heart_layout.platforming`), castle (`castleRooms/castlePlatforms.ts`, `castleWritingRoom.ts`) |
 | Course checkpoints and hazards | `platforming.checkpoints`, platform hazards, region-play `effects.checkpoints` | `gameplay.checkpoints`, `gameplay.hazards` (via the bridge) | Castle not yet migrated | Firepeak done (`d97f20c4`); North Pole done (layout v5: checkpoints on the bridge); Pirate's Leap done (course v4); castle pending |
 | Atmosphere (fog, snow, sky) | `runtime/visual/atmosphere.ts` (still imported by `createLocationEngine.ts` and `regionManifest.ts`) | `environment/weather`, `lighting`, `particles` | Other Areas still use the live atmosphere | North Pole snow done (layout v5: snow on the bridge, parity 0/360/720 per tier); retire when no Area uses `scene.atmosphere` |
@@ -125,7 +125,7 @@ Remaining-work checklist, in order (each item: one commit, regression evidence f
    the engine lead provides capabilities on request.
 4. [ ] Castle checkpoints onto `gameplay.checkpoints` (the castle lead).
 5. [ ] Move the manifest platform types (`platformSpec.ts`) into the engine contracts. Then
-   retire `platformSystem.ts`, `platformMotion.ts` and `platformPresentation.ts` and their
+   retire `platformSystem.ts` and `platformPresentation.ts` (`platformMotion.ts` is already gone, LAI-14) and their
    `createLocationEngine` wiring.
 6. [ ] Retire `runtime/visual/atmosphere.ts` when no Area uses `scene.atmosphere`.
 7. [ ] Runtime swap per location (section 4, step 3). Then retire `playerAvatar.ts` and

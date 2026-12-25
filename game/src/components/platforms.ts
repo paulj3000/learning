@@ -10,8 +10,7 @@
  *   steady dim instead of a blink;
  * - nothing is lost when a platform drops away: a fall only asks for recovery.
  *
- * Moving math is ported from react/src/features/island-map/three/platforms/platformMotion.ts
- * (see `pathMotion.ts`). The falling platform adds the "crumble then fall" option the Firepeak
+ * Moving math is the shared `pathMotion.ts` (the island-map copy was retired, LAI-14). The falling platform adds the "crumble then fall" option the Firepeak
  * requirements ask for; its warning/visible/hidden timings mirror `PlatformVanishSpec`
  * (platformSpec.ts) so existing authored data maps across.
  *
