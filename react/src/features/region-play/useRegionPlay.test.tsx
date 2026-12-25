@@ -62,6 +62,8 @@ function fakeApi(overrides: Partial<PlayApi> = {}): PlayApi {
     getProgress: vi.fn(async () => read(progressJson(), parse.playerProgress)),
     solvePuzzle: vi.fn(),
     checkLaunchPoint: vi.fn(),
+    saveRegionCheckpoint: vi.fn(),
+    startOverRegionSession: vi.fn(),
     collectPickup: vi.fn(),
     talkToNpc: vi.fn(async () => ({ flagsSet: [], questUpdates: [], completionRewards: [] })),
     ...overrides,
@@ -407,5 +409,77 @@ describe('useRegionPlay outcomes (LAI-NPC-016)', () => {
     await act(() => hook.result.current.startSession());
     expect(hook.result.current.state.session?.sessionId).toBeTruthy();
     expect(hook.result.current.state.error).toBeNull();
+  });
+});
+
+describe('useRegionPlay WSE region visits (ADR-087)', () => {
+  const LOOKOUT = `${REGION}:cove-lookout`;
+  const visit = (overrides = {}) => read(sessionJson(overrides), parse.session);
+
+  it('saves nothing while the server’s engine is off (no checkpointId on the visit)', async () => {
+    const api = fakeApi({ getRegion: vi.fn(async () => bootstrap({ session: sessionJson() })) });
+    const hook = await readyHook(api);
+    await act(async () => {
+      expect(await hook.result.current.saveCheckpoint(LOOKOUT)).toBe(false);
+    });
+    expect(api.saveRegionCheckpoint).not.toHaveBeenCalled();
+  });
+
+  it('saves a checkpoint into the visit once, and keeps a failure quiet', async () => {
+    const saveRegionCheckpoint = vi
+      .fn<PlayApi['saveRegionCheckpoint']>()
+      .mockResolvedValueOnce(visit({ checkpointId: LOOKOUT }))
+      .mockRejectedValueOnce(new ApiError('conflict', { code: 'unknown_checkpoint' }));
+    const api = fakeApi({
+      getRegion: vi.fn(async () => bootstrap({ session: sessionJson({ checkpointId: null }) })),
+      saveRegionCheckpoint,
+    });
+    const hook = await readyHook(api);
+    await act(() => hook.result.current.saveCheckpoint(LOOKOUT));
+    expect(hook.result.current.state.session?.checkpointId).toBe(LOOKOUT);
+    await act(() => hook.result.current.saveCheckpoint(LOOKOUT)); // already there: no request
+    expect(saveRegionCheckpoint).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      expect(await hook.result.current.saveCheckpoint(`${REGION}:elsewhere`)).toBe(false);
+    });
+    expect(hook.result.current.state.error).toBeNull();
+  });
+
+  it('starts over only when the server offers it, then re-reads the region', async () => {
+    const offered = sessionJson({ checkpointId: LOOKOUT, actions: ['CONTINUE', 'START_OVER'] });
+    const fresh = visit({ sessionId: 'new-visit', checkpointId: null, actions: ['CONTINUE'] });
+    const getRegion = vi.fn(async () => bootstrap({ session: offered }));
+    const startOverRegionSession = vi.fn(async () => ({
+      session: fresh,
+      created: true,
+      replayed: false,
+      abandonedSessionId: 'old',
+    }));
+    const hook = await readyHook(fakeApi({ getRegion, startOverRegionSession }));
+    const reads = getRegion.mock.calls.length;
+    await act(async () => {
+      expect(await hook.result.current.startOver('req-1')).toBe(true);
+    });
+    expect(startOverRegionSession).toHaveBeenCalledWith(
+      expect.any(String),
+      'req-1',
+      expect.anything(),
+    );
+    expect(getRegion.mock.calls.length).toBe(reads + 1);
+  });
+
+  it('never sends Start Over the server did not offer (G19)', async () => {
+    const api = fakeApi({
+      getRegion: vi.fn(async () =>
+        bootstrap({
+          session: sessionJson({ checkpointId: null, actions: ['CONTINUE', 'GO_BACK'] }),
+        }),
+      ),
+    });
+    const hook = await readyHook(api);
+    await act(async () => {
+      expect(await hook.result.current.startOver('req-1')).toBe(false);
+    });
+    expect(api.startOverRegionSession).not.toHaveBeenCalled();
   });
 });

@@ -236,6 +236,27 @@ export interface PlaySession {
   startedAt: string;
   lastActivityAt: string;
   completedAt: string | null;
+  /**
+   * WSE (ADR-087): the authored checkpoint this region visit saved, null when none. Absent when
+   * the server's World State Engine is off: then nothing is saved to the visit (G2).
+   */
+  checkpointId?: string | null;
+  /**
+   * WSE (ADR-087, N8): an open region visit's choices. START_OVER only when the server allows a
+   * new visit now (G19, N7). Absent when the engine is off: the visit simply resumes.
+   */
+  actions?: RegionVisitAction[];
+}
+
+export const REGION_VISIT_ACTIONS = ['CONTINUE', 'START_OVER', 'GO_BACK'] as const;
+export type RegionVisitAction = (typeof REGION_VISIT_ACTIONS)[number];
+
+/** WSE region Start Over: the new visit, and the one set aside (kept, never deleted). */
+export interface RegionStartOver {
+  session: PlaySession;
+  created: boolean;
+  replayed: boolean;
+  abandonedSessionId: string | null;
 }
 
 export interface WorldChange {
@@ -275,6 +296,11 @@ export interface InventoryEntry {
 export interface RegionBootstrap {
   region: RegionInfo;
   spawn: SpawnPoint | null;
+  /**
+   * WSE G2 (ADR-087): every authored checkpoint of the Area. Absent when the engine is off; then
+   * only `spawn` is a checkpoint, as before.
+   */
+  checkpoints?: SpawnPoint[];
   npcs: NpcPlacement[];
   objects: ObjectPlacement[];
   chests: ChestState[];

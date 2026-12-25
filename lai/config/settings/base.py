@@ -494,6 +494,14 @@ LAI_CONTENT_INDEPENDENT_APPROVAL = env_bool("LAI_CONTENT_INDEPENDENT_APPROVAL", 
 # because about twelve client callers still pre-start through those routes.
 LAI_LIFECYCLE_START_BACKSTOP = env_bool("LAI_LIFECYCLE_START_BACKSTOP", False)
 
+# --- Next-generation engines (NGE-00, contract nge.v0 section 6) -------------------------------
+# Each engine owner adds only its own line here. All are off by default; with every one off,
+# every existing route answers as before, and the production release needs none of them.
+# WSE (LAI-10, ADR-087): the wse.v0 read port answers from the engine (attempt checkpoints reach
+# spawn, region sessions save a place checkpoint and can start over). Off: the existing
+# lifecycle, checkpoint and world-change paths run unchanged, and the port answers FALLBACK.
+LAI_WSE_ENABLED = env_bool("LAI_WSE_ENABLED", False)
+
 # NPC narration may be limited to dialogue nodes the child is eligible for, judged from Django
 # records (relationship, memory flags, world changes, quests). Off until Django holds NPC state
 # for children (LAI-0605); NPC state written before the Amplify exit was never imported, so
