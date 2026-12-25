@@ -29,7 +29,9 @@ What is refused, by code:
   condition type it cannot evaluate.
 * `NOT_AUTHORED`: an objective whose references (everything but `id`, `label` and `optional`)
   are not exactly those of an objective in an active authored quest; or an
-  `OBJECTIVE_COMPLETED` condition naming no objective of the plan. A plan cannot invent an item,
+  `OBJECTIVE_COMPLETED` condition naming no objective of the plan; or a `WORLD_CHANGE` or
+  `ITEM_OWNED` condition on a key or item no active authored quest for the band uses (validator
+  v2). A plan cannot invent an item,
   NPC, memory flag, world change key, discovery or adventure.
 * `DESTINATION_NOT_OPEN`: a Place or an adventure's Place that is not open for this child. Locked,
   hidden and unknown give the same code, so the validator is no existence oracle.
@@ -42,7 +44,9 @@ What is refused, by code:
   only from the authored `RewardRule`s on completion (`grant_quest_completion_rewards`), and the
   authored consequences of the base quest are kept when a draft is made from the plan.
 * `UNREACHABLE`: a duplicate or unknown stage id, a stage not reachable from the entry, no
-  reachable final stage, or a stage with no required objective.
+  reachable final stage, a reachable stage from which no final stage can be reached (a trap: the
+  engine stops a cycle without completing the quest; validator v2), or a stage with no required
+  objective.
 * `UNSAFE_COPY`: a title, summary, stage title, label or journal note that fails the model
   output rule (`content_safety.output_violations`), whoever wrote it.
 
@@ -72,7 +76,7 @@ from .services import PROVABLE_OBJECTIVES
 SCHEMA = "lai.quest-plan"
 VERSION = 1
 #: Bumped whenever a rule here changes; a plan records the validator version it passed.
-VALIDATOR_VERSION = 1
+VALIDATOR_VERSION = 2
 
 MAX_STAGES = 8
 MAX_OBJECTIVES = 6
@@ -177,6 +181,7 @@ class _Check:
         self._access: ChildAccess | None = None
         self._places: dict[str, bool] = {}
         self._authored: set[tuple] | None = None
+        self._authored_conditions: set[tuple[str, str]] | None = None
 
     def add(self, path: str, code: str) -> None:
         issue = PlanIssue(path, code)
@@ -249,6 +254,37 @@ class _Check:
                             found.add(reference(objective))
             self._authored = found
         return self._authored
+
+    def authored_conditions(self) -> set[tuple[str, str]]:
+        """Every world change key and item an active authored quest for the child's age band
+        uses (branch conditions, BUILD keys, FIND, CRAFT and COLLECT items), as
+        `("WORLD_CHANGE", key)` and `("ITEM_OWNED", item)` (validator v2, DAD)."""
+        if self._authored_conditions is None:
+            found: set[tuple[str, str]] = set()
+
+            def add(kind: str, value: object) -> None:
+                if isinstance(value, str):
+                    found.add((kind, value))
+
+            quests = Quest.objects.filter(active=True, age_bands__contains=[self.band])
+            for source in quests.values_list("source", flat=True):
+                for stage in (source or {}).get("stages", []):
+                    for branch in stage.get("branches", []):
+                        for condition in branch.get("conditions", []):
+                            if condition.get("type") == "WORLD_CHANGE":
+                                add("WORLD_CHANGE", condition.get("changeKey"))
+                            elif condition.get("type") == "ITEM_OWNED":
+                                add("ITEM_OWNED", condition.get("itemId"))
+                    for objective in stage.get("objectives", []):
+                        if objective.get("kind") == "BUILD":
+                            add("WORLD_CHANGE", objective.get("changeKey"))
+                        elif objective.get("kind") in ("FIND", "CRAFT"):
+                            add("ITEM_OWNED", objective.get("itemId"))
+                        elif objective.get("kind") == "COLLECT":
+                            for item in objective.get("itemIds") or []:
+                                add("ITEM_OWNED", item)
+            self._authored_conditions = found
+        return self._authored_conditions
 
     def place_open(self, slug: str) -> bool:
         if slug not in self._places:
@@ -576,8 +612,24 @@ def _branch_targets(check: _Check, quest: dict, objective_ids: set[str]) -> None
     for i, stage in enumerate(stages):
         if isinstance(stage.get("id"), str) and stage["id"] not in reached:
             check.add(f"quest.stages[{i}]", "UNREACHABLE")
-    if not any(by_id[s].get("nextStageId") is None for s in reached):
+    finals = {s for s in reached if by_id[s].get("nextStageId") is None}
+    if not finals:
         check.add("quest.stages", "UNREACHABLE")  # no final stage can be reached
+        return
+    # A trap (validator v2, DAD): a reached stage from which no final stage can be reached. The
+    # engine's `visited` stops a cycle without completing the quest, so a child routed there
+    # never finishes, even when some other path ends. Walk the edges backwards from the finals.
+    leads_out = set(finals)
+    changed = True
+    while changed:
+        changed = False
+        for source in reached - leads_out:
+            if any(target in leads_out for target in edges.get(source, [])):
+                leads_out.add(source)
+                changed = True
+    for i, stage in enumerate(stages):
+        if stage.get("id") in reached and stage["id"] not in leads_out:
+            check.add(f"quest.stages[{i}]", "UNREACHABLE")
 
 
 def _condition(check: _Check, condition: object, path: str, objective_ids: set[str]) -> None:
@@ -596,6 +648,10 @@ def _condition(check: _Check, condition: object, path: str, objective_ids: set[s
         check.add(f"{path}.{key}", "SHAPE")
     if mistyped:
         return
+    if kind == "WORLD_CHANGE" and (kind, condition["changeKey"]) not in check.authored_conditions():
+        check.add(f"{path}.changeKey", "NOT_AUTHORED")
+    if kind == "ITEM_OWNED" and (kind, condition["itemId"]) not in check.authored_conditions():
+        check.add(f"{path}.itemId", "NOT_AUTHORED")
     if kind == "OBJECTIVE_COMPLETED" and condition["objectiveId"] not in objective_ids:
         check.add(f"{path}.objectiveId", "NOT_AUTHORED")
     if (
