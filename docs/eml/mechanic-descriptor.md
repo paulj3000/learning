@@ -9,7 +9,11 @@
 
 A mechanic kind is a `PuzzleKind` value. Its descriptor is declared beside its validator and
 grader in `RULES`. It describes what the code already does. Grading, evidence, rewards and the
-bootstrap never read it. Today the only code that reads it is the authoring entity check (below).
+bootstrap never read it. Two places read it today:
+- the authoring entity check (below);
+- the quest plan validator (`lai/apps/quests/plan_validator.py`, around line 502). It refuses
+  as `MECHANIC_NOT_APPROVED` a kind that is not graded on the server, does not accept the
+  child's band, or declares `secretFields`.
 
 ## Shape of `describe(kind)`
 

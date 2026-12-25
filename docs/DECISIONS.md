@@ -104,13 +104,13 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-078 | Scripted telegraphed movers (rolling logs, barrels) on the engine bridge without a physics library: amends ADR-059's exclusion for kinematic, deterministic movers only (swings and vines stay excluded) | Proposed | `feature/TR2-ER03-rolling-movers` (LAI 04, Treasure Rush 2.0 ER-03, GitHub #134, Trello #287) | Treasure Rush 2.0 Phase 1, owner decision O-6 (2026-11-28, recorded on PR #138) approved the direction. Reserved 2026-11-28 by LAI 04; this row replaces the `Reserved` row. ADR-076 and ADR-077 are LAI 06's. Spec: `docs/engineering/game-engine/rolling-movers.md`. Not merged here |
 | ADR-080 | North Pole is a Realm with one Place, one large 3D Area and nine quests, gated by world changes | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3` with stale text corrected (amendment). Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
 | ADR-081 | Seasonal events are Django content in their own app; availability never removes progress | Accepted (architecture; owner approval in principle 2026-11-23, effective when the owner merges `docs/adr-073-080-081-acceptance`) | `feature/north-pole-adventure` (SEA-04), on `main` | Reserved 2026-11-18 by the engineering-governance audit. Validated against `main` `1b0a50a3`; the amendment records the UTC date boundary (owner decision open) and server-side gating. Gameplay owner acceptance is separate: SEA-04 owner QA, pending |
-| ADR-082 | The Educational Mechanics Library is the declared `PuzzleRules` registry: mechanic kinds are `PuzzleKind` values, descriptors sit beside the graders, and a config is an `AreaPuzzle` revision body | Accepted (owner decision OD-31, 2026-12-13, `docs/engineering/owner-decisions-2026-12-12-four-engine.md` on branch `claude/happy-hopper-nfj7c3` at `7f2d8eb4`) | `docs/EML-ADR-082-084` (LAI 01, EML epic #332; EML-02, EML-03, EML-05) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Accepted by OD-31; each ADR's code still lands in its own Phase 1 pull request (OD-31 authorizes #342, EML-02, to merge once it passes peer review and CI at a recorded head). ADR-083 and ADR-084 stay Proposed. Sources: EML-01 section 10 (PR #340), EML-19 draft A (PR #339) |
+| ADR-082 | The Educational Mechanics Library is the declared `PuzzleRules` registry: mechanic kinds are `PuzzleKind` values, descriptors sit beside the graders, and a config is an `AreaPuzzle` revision body | Accepted; amended by ADR-088 (decision 7, owner decision N10, 2026-12-16) (owner decision OD-31, 2026-12-13, `docs/engineering/owner-decisions-2026-12-12-four-engine.md` on branch `claude/happy-hopper-nfj7c3` at `7f2d8eb4`) | `docs/EML-ADR-082-084` (LAI 01, EML epic #332; EML-02, EML-03, EML-05) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Accepted by OD-31; each ADR's code still lands in its own Phase 1 pull request (OD-31 authorizes #342, EML-02, to merge once it passes peer review and CI at a recorded head). ADR-083 and ADR-084 stay Proposed. Sources: EML-01 section 10 (PR #340), EML-19 draft A (PR #339) |
 | ADR-083 | The mechanic runtime is an engine capability: a pure TypeScript adapter in `game/`, React as host only, and standard `mechanic.*` events added to `lai.gameplay-event` v1 that never carry correctness | Proposed | `docs/EML-ADR-082-084` (LAI 01 registers; LAI 04 owns the engine side, EML-20) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Sources: EML-19 drafts B and C (PR #339). Engine work deferred by the manager until Phase 1 lands |
 | ADR-084 | Puzzle submission idempotency and answer secrecy: a nullable client attempt id replays a retried submission, the server records the served variant and hint count, and each kind declares the answer fields it withholds | Proposed | `docs/EML-ADR-082-084` (LAI 01, EML-04; LAI 06 consulted) | Owner decisions D1 to D19 ("yes to all", 2026-12-08), `docs/eml/EML-00-phase0-consolidated.md` sections 7 and 8 (branch `claude/happy-hopper-nfj7c3` at `cfc2c6ca`). Not accepted; each ADR's code lands in its own Phase 1 pull request. Source: EML-19 draft D (PR #339), EML-01 Q3 to Q5. Includes a database migration (owner D4) |
 | ADR-085 | Adventure attempts: one open attempt per child and adventure; Start Over abandons and keeps the attempt, Play Again keeps every completion, and permanent progress is per child, never per attempt | Proposed | `feature/LAI-ADV-LIFECYCLE-01a-backend` (LAI-09 for LAI-ADV-LIFECYCLE-01; LAI-12 entry and navigation, LAI-11 checkpoints and scene restore, LAI-15 integration) | Owner directive 2026-12-14 (LAI-ADV-LIFECYCLE-01, Trello 6ASLHv4W). Number checked free on `main` `dfdbbb4c`, all remote branches and open pull requests. Includes one additive migration (`game_sessions` 0011). Not accepted |
 | ADR-086 | ALE service boundary (ale.v0) and the consolidation of skill-status mappings | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-09 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-087 | WSE consolidation: one read port over the checkpoint stores, state schema versions and region-session lifecycle | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-10 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
-| ADR-088 | EML registration interface and the lai.mechanic-outcome server record (extends ADR-082) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-11 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
+| ADR-088 | EML registration interface and the lai.mechanic-outcome server record (extends ADR-082) | Proposed | `feature/educational-mechanics-library` (LAI-11, PR #530); reserved on `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP) | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text lands with PR #530; N4 approved its outcome record; N10 (owner, 2026-12-16) approved registering the step and chest graders, amending ADR-082 decision 7 |
 | ADR-089 | DAD orchestration and plan validation (dad.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-12 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-090 | Next-generation engine layering, feature flags and production independence (nge.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-14 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-098 | Limited-use reference assets: a single, byte-pinned, development and Owner QA only exception to the asset licence publish gate | Reserved | `feature/CAE-01f-limited-use-reference` (LAI-09, CAE-00 integration branch `feature/CAE-00-character-avatar-engine`); owner LAI-09 | Reserved 2026-12-21 by LAI-09 for the owner's limited-use authorization of the CAE reference humanoids (owner decision 2026-12-21); registry-only change, docs only. The decision text lands with its pull request into `feature/CAE-00-character-avatar-engine`. Production publication stays refused |
@@ -5218,7 +5218,8 @@ wants a moving collider (a log to stand on) must come back with a new ADR.
 
 ## ADR-082: The Educational Mechanics Library is the declared `PuzzleRules` registry: mechanic kinds are `PuzzleKind` values, descriptors sit beside the graders, and a config is an `AreaPuzzle` revision body
 
-Status: Accepted (owner decision OD-31, 2026-12-13, recorded in
+Status: Accepted; decision 7 amended by ADR-088 (owner decision N10, 2026-12-16) (owner decision
+OD-31, 2026-12-13, recorded in
 `docs/engineering/owner-decisions-2026-12-12-four-engine.md`, branch
 `claude/happy-hopper-nfj7c3` at `7f2d8eb4`; LAI 01, EML epic #332). Owner
 decisions D1, D2 and D3 (2026-12-08) approved the direction and the number. Builds on ADR-033 (one
@@ -5403,3 +5404,105 @@ erase answers, mastery evidence and the child's stories.
 `ended_reason`, `checkpoint_id`, a unique constraint and a check constraint). No data is changed and
 no row is deleted. It runs locally and in CI only; a deployed database needs an owner-approved
 window. Attempt counters are derived from the attempt's own actions, so no score is stored twice.
+
+## ADR-088: EML registration interface and the lai.mechanic-outcome server record (extends ADR-082)
+
+Status: Proposed (LAI-11, 2026-12-16; NGE-00 EML, contract `eml.v0`). The number was reserved on
+`main` by #534 (owner decision N2). Extends ADR-082 (Accepted,
+OD-31). Not accepted. Owner decisions of 2026-12-16 (NGE contract v0, #532), as relayed by the manager:
+- N1 accepted `nge.v0`;
+- N4 approved decision 5 below;
+- N10 approved decision 2 for the step and chest kinds. The registry may register the existing
+  step grader and chest grader, which amends ADR-082 decision 7 (see Consequences). The graders
+  are unchanged, and those entries sit behind `LAI_EML_ENABLED` like every other entry.
+
+The rest of this ADR stays Proposed.
+
+**Context.** The owner directive of 2026-12-16 (NGE-00, section 7) asks for one Educational
+Mechanics Library:
+- a standard definition of fifteen fields;
+- a documented registration interface;
+- outcome reporting;
+- no second engine and no duplicated scoring.
+
+`main` grades educational answers in three places:
+- `PuzzleRules` (ADR-082);
+- the adventure step engine (`apps/adventures/engine.py`);
+- the chest challenges (`apps/education/challenges.py`, fed by the Question Studio).
+
+ADR-082 decision 7 keeps the last two as adjacent systems and says converging them needs its own
+decision. The NGE contract v0 (section 5.3) asks that every kind already graded be registered, with
+no new grader.
+
+**Decision.**
+
+1. `apps.regions.mechanics` is the EML registry, behind `LAI_EML_ENABLED` (off by default).
+   - A mechanic id is `<family>:<kind>`: `puzzle`, `step` or `challenge`, plus the existing kind,
+     never renamed.
+   - The v0 functions are `registry()`, `definition(id)`, `register(definition, grader)` and
+     `check_answer(id, config, submission)`. `register` also takes an optional config check, and
+     `config_problems(id, config, band)` and `submission_problems(id, submission)` expose the
+     existing validators (decision 7).
+   - A refused read (flag off, or an unknown id) is a `LookupError`, so a caller such as DAD's
+     plan validator reads it as "not registered".
+2. Every kind the server already grades is registered by wrapping its existing grader:
+   - all `PuzzleRules` kinds;
+   - the graded adventure step kinds, plus the ungraded `creative-choice`;
+   - the chest operations served today.
+   This describes the three systems through one interface. It converges no grader, model, store or
+   content, and adds no grader. Moving a step or challenge kind into `PuzzleRules` would need a
+   separate decision.
+3. `MechanicDefinition` carries the fifteen fields of directive section 7. It is built beside the
+   ADR-082 descriptor, which is unchanged (`descriptorVersion` 1.0.0), so its readers (authoring and
+   the quest plan validator) are untouched.
+   - Skill codes are catalog `LearningObjective` codes. They may be empty only for a kind that
+     records no skill evidence.
+   - `requiredInteractions` lists every route. Jump commits (`LAND`, `BOUNCE`, `BUMP`, from the
+     shared controller, ADR-063) are optional, and each names the non-jump `PANEL` route with equal
+     credit (owner decision 2026-12-16, PR #529).
+   - The jumping standard is enforced, not described: `register` refuses a jump commit not
+     declared as an optional jump, a jump that is not a shared-controller commit, a jump route
+     without a declared, approved non-jump alternative (`PANEL`), and a puzzle whose routes differ
+     from the commits the engine offers for its kind. `audit()` re-checks the whole registry.
+4. `register` refuses a duplicate id or an invalid definition. A new mechanic is a grader in its
+   own module plus one `register` call; no engine, movement, collision, NPC, scoring or
+   asset-loading code changes.
+5. `lai.mechanic-outcome` v0 is a server record that the play orchestrator builds after the server
+   grades, and hands in process to ALE. Its fields are `contract`, `version`, `mechanicId`,
+   `mechanicVersion`, `outcome`, `skillCodes`, `supportLevel`, `attemptRef` and `occurredAt`. It
+   has no child id, no answer and no free text.
+   - It is not a client event: it does not extend `lai.gameplay-event` v1 and does not depend on
+     ADR-083, which stays Proposed (owner decision N4).
+   - **Delivery:** one call per server grading path, in slots agreed with LAI-10 (owner of
+     `game_sessions`): after `record_puzzle_evidence` in `play.solve_puzzle`, after
+     `record_attempt_evidence` in `play.submit_chest_answer`, and after `record_step_evidence` in
+     `services.submit_answer`. Practice (REPLAY) chests emit a record too, matching the evidence
+     they already record.
+   - **The record is built from the persisted row only:** `attemptRef` is `puzzle-`, `chest-` or
+     `step-` plus the row id; `supportLevel` is the grader's own value; and `skillCodes` are
+     exactly the codes the evidence wrote.
+   - **Idempotency:** replay paths return before the slot, so one graded row gives one record.
+     The record is delivered after commit (a rolled-back attempt emits nothing), and delivery drops
+     an `attemptRef` it has already delivered. Consumers (ALE subscribes) dedupe on `attemptRef`.
+   - **Isolation:** the flag is checked first, and a failure is logged as a code, with no child id
+     or answer, and never reaches gameplay. With the flag off, responses and rows are unchanged.
+6. `apps.regions.mechanics_testing.FakeRegistry` is the same registry class without the flag.
+   `tests/contracts/eml-v0.json` runs against both.
+7. Every definition publishes a standard `configSchema`: `configSchemaVersion`, `config` (what
+   the config is), `configCheck` (which existing validator decides), `submissionSchema` (in the
+   `apps.core.content_schema` subset) and `secretFields`.
+   - The checks are the existing validators, never a copy: a puzzle band's `band_problems`, the
+     content schema's `adventureStep`, and the chest challenge's exact arithmetic (the Question
+     Studio `compute`).
+   - Authoring stays in Django Admin and the existing revision model (ADR-047); the library adds
+     no authoring surface.
+
+**Consequences.**
+- **Flag and data:** while the flag is off, the product does not call the library. No data or
+  content changes.
+- **For ALE and DAD:** they can select and validate mechanics by id across all three graders.
+- **Wiring:** the three report calls are the only `game_sessions` change, one line each, agreed
+  with LAI-10.
+- **ADR-082 decision 7 is amended** (owner decision N10, 2026-12-16): the step and challenge
+  systems become EML mechanics in name and interface. They keep their own graders, stores and
+  content, unchanged; converging them would still need its own decision.

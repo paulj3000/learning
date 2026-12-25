@@ -44,6 +44,7 @@ from apps.inventory.services import (
     grant_world_change_rewards,
 )
 from apps.progression.services import record_world_change
+from apps.regions import mechanics
 
 
 class ProgressError(Exception):
@@ -410,6 +411,7 @@ def submit_answer(
         support_level=decision["supportLevel"],
         at=at,
     )
+    mechanics.report_step_action(action, step, decision["supportLevel"])
     change_rewards: tuple = ()
     if decision["action"] == "ADVANCE":
         outcome.world_change_keys, change_rewards = _apply_world_change_step(session, step)
