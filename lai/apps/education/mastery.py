@@ -21,6 +21,7 @@ from typing import Any
 
 from django.db import transaction
 
+from . import ale_levels
 from .models import SkillEvidence, SkillProgress, SkillStatus
 
 MASTERED_STREAK = 3
@@ -104,7 +105,7 @@ def compute_error_pattern(counts: dict) -> str:
 
 def apply_review_decay(status: str, last_practiced_at: str | None, now: str) -> str:
     """`applyReviewDecay`: a read-time step down for a long-unpracticed PROFICIENT or MASTERED."""
-    if status not in (SkillStatus.PROFICIENT, SkillStatus.MASTERED):
+    if not ale_levels.is_known(status):  # ALE's one mapping (ADR-086)
         return status
     if not last_practiced_at:
         return status
