@@ -174,7 +174,10 @@ def seed_pip(*, hybrid: bool = False) -> list[str]:
         placement.save()
         created.append(f"placement {pip.PLACEMENT_KEY}")
 
+    leap_ready = Quest.objects.filter(slug=pip.LEAP_QUEST_ID).exists()
     for spec in pip.dialogues(hybrid=hybrid):
+        if spec.key in pip.PIRATES_LEAP_DIALOGUE_KEYS and not leap_ready:
+            continue  # no Pirate's Leap quest to offer yet (load_content): add the lines later
         if NpcDialogue.objects.filter(character=character, dialogue_key=spec.key).exists():
             continue
         _create_dialogue(character, spec)
