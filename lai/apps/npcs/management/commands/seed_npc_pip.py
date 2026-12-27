@@ -37,7 +37,7 @@ from apps.npcs.models import (
     NpcPlacement,
     PersonaStatus,
 )
-from apps.npcs.publishing import PublishError, preview
+from apps.npcs.publishing import PublishError, active_release, preview
 from apps.npcs.publishing import publish as publish_release
 from apps.npcs.vocabulary import CharacterStatus, DialogueMode
 
@@ -250,6 +250,36 @@ def _create_dialogue(character: NpcCharacter, spec: pip.Dialogue) -> NpcDialogue
     return dialogue
 
 
+def other_changes(active, built) -> list[str]:
+    """What a publish would also ship besides Pip's new lines: edits staff made since `active`.
+
+    Names only (character and dialogue keys). Publishing snapshots every READY character, so a
+    staff edit made since the last release goes live with the upgrade; the command says so before
+    it publishes, and never changes such an edit itself.
+    """
+    old = (active.snapshot or {}).get("characters", {}) if active is not None else {}
+    found: list[str] = []
+    for npc_id, character in built.snapshot.get("characters", {}).items():
+        before = old.get(npc_id)
+        if before is None:
+            found.append(f"{npc_id} (new character)")
+            continue
+        was = {d["dialogueKey"]: d for d in before.get("dialogues", [])}
+        for dialogue in character.get("dialogues", []):
+            key = dialogue["dialogueKey"]
+            if key in was and was[key] != dialogue:
+                found.append(f"{npc_id}/{key}")
+            elif key not in was and not (
+                npc_id == pip.NPC_ID and key in pip.PIRATES_LEAP_DIALOGUE_KEYS
+            ):
+                found.append(f"{npc_id}/{key} (new)")
+        rest = {k: v for k, v in character.items() if k != "dialogues"}
+        was_rest = {k: v for k, v in before.items() if k != "dialogues"}
+        if rest != was_rest:
+            found.append(f"{npc_id} (settings)")
+    return found
+
+
 class Command(BaseCommand):
     help = "Author Pirate Pip as NPC Manager content (create-only), validate, optionally publish."
 
@@ -290,6 +320,8 @@ class Command(BaseCommand):
 
         if not publish:
             return
+        for note in other_changes(active_release(), result.built):
+            self.stdout.write(f"  note: this release also ships staff content: {note}")
         try:
             release = publish_release(None, notes=options.get("notes") or "seed_npc_pip")
         except PublishError as error:
