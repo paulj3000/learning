@@ -18,11 +18,8 @@ import { rootBonesOf, withoutRootMotionFor } from './playerAnimation';
 import { mixamoRig, rootMotionWalk } from './runtime/testing/rootMotionRig';
 import {
   AVATAR_HIDE_DISTANCE,
-  BOOM_LIFT_LOWEST_PITCH,
-  BOOM_LIFT_TRIGGER,
   colliderObstruction,
   PlayerCameraController,
-  THIRD_PERSON_MIN_PITCH,
   type PlayerCameraInput,
   DEFAULT_PLAYER_CAMERA,
 } from '@lai/game-engine/camera';
@@ -241,58 +238,42 @@ describe('third-person camera when the child backs into a wall', () => {
     });
   }
 
-  it('is pulled in at once, then lifts over the wall and keeps the child in view', () => {
+  it('is pulled in at once and keeps the child’s own viewing angle (T139: no boom lift)', () => {
     const boxes = [wall()];
     const cam = camera(boxes);
     const first = cam.update(FRAME, input());
-    expect(first.distance).toBeLessThan(BOOM_LIFT_TRIGGER);
+    expect(first.distance).toBeLessThan(3);
     const firstHeight = first.position.y; // the frame's vector is reused
     let frame = first;
     for (let i = 0; i < 180; i += 1) {
       frame = cam.update(FRAME, input());
-      // Never inside the wall on any frame of the lift.
+      // Never inside the wall, and never looking any further down or up than the child asked.
       expect(boxes[0]!.containsPoint(frame.position)).toBe(false);
+      expect(frame.pitch).toBeCloseTo(-0.25, 9);
+      expect(frame.position.y).toBeLessThanOrEqual(firstHeight + 1e-6);
     }
-    expect(frame.avatarVisible).toBe(true);
-    expect(frame.distance).toBeGreaterThan(AVATAR_HIDE_DISTANCE);
-    expect(frame.pitch).toBeLessThan(-0.25); // looking down over the child
-    // Raised up the wall's face, and over its top where that has room: never inside it, and
-    // the view down to the child is clear of it.
-    expect(frame.position.y).toBeGreaterThan(firstHeight + 0.5);
-    const pivot = new Vector3(0, DEFAULT_PLAYER_CAMERA.heightOffset, 0);
-    const toPivot = pivot.clone().sub(frame.position);
-    const sight = colliderObstruction(boxes)(
-      frame.position,
-      toPivot.clone().normalize(),
-      toPivot.length(),
-    );
-    expect(sight).toBeNull();
   });
 
-  it('still lifts when the child is flush against a tall wall (0.37 m, the footprint)', () => {
-    // The lift used to search only down to THIRD_PERSON_MIN_PITCH (-1.1); against a 3 m wall
-    // 0.37 m behind, no such boom has room, so it gave up and left the camera at the child's
-    // shoulder with the avatar hidden.
+  it('flush against a tall wall (0.37 m) the camera stays at the child’s angle and hides them', () => {
     const flush = new Box3(new Vector3(-5, 0, -1), new Vector3(5, 3, -0.37));
     const cam = camera([flush]);
     let frame = cam.update(FRAME, input());
     for (let i = 0; i < 180; i += 1) {
       frame = cam.update(FRAME, input());
       expect(flush.containsPoint(frame.position)).toBe(false);
+      expect(frame.pitch).toBeCloseTo(-0.25, 9);
     }
-    expect(frame.avatarVisible).toBe(true);
-    expect(frame.distance).toBeGreaterThan(AVATAR_HIDE_DISTANCE);
-    expect(frame.pitch).toBeLessThan(THIRD_PERSON_MIN_PITCH);
-    expect(frame.pitch).toBeGreaterThanOrEqual(BOOM_LIFT_LOWEST_PITCH);
+    // Pressed against the child: the avatar hides rather than the view moving.
+    expect(frame.distance).toBeLessThanOrEqual(AVATAR_HIDE_DISTANCE);
+    expect(frame.avatarVisible).toBe(false);
   });
 
-  it('starts lifting before the child slides off the screen', () => {
-    // A wall 2.5 m behind leaves a 4 m boom about 2.2 m: the child would already be low on
-    // screen, so the camera begins to rise.
+  it('a wall 2.5 m behind only shortens the boom, the angle is untouched', () => {
     const cam = camera([new Box3(new Vector3(-5, 0, -3), new Vector3(5, 3, -2.5))]);
     let frame = cam.update(FRAME, input());
     for (let i = 0; i < 120; i += 1) frame = cam.update(FRAME, input());
-    expect(frame.pitch).toBeLessThan(-0.3);
+    expect(frame.pitch).toBeCloseTo(-0.25, 9);
+    expect(frame.distance).toBeLessThan(DEFAULT_PLAYER_CAMERA.distance);
   });
 
   it('passes through the world-edge walls it is told to ignore, and only those', () => {
@@ -319,25 +300,6 @@ describe('third-person camera when the child backs into a wall', () => {
     let frame = cam.update(FRAME, input());
     for (let i = 0; i < 60; i += 1) frame = cam.update(FRAME, input());
     expect(frame.pitch).toBeCloseTo(-0.25, 6);
-  });
-
-  it('eases rather than swings: the first lifted frame moves only a little', () => {
-    const cam = camera([wall()]);
-    const a = cam.update(FRAME, input());
-    const b = cam.update(FRAME, input());
-    expect(Math.abs(b.pitch - a.pitch)).toBeLessThan(0.05);
-  });
-
-  it('lifts more slowly under reduced motion', () => {
-    const normal = camera([wall()]);
-    const reduced = camera([wall()], true);
-    let n = normal.update(FRAME, input());
-    let r = reduced.update(FRAME, input());
-    for (let i = 0; i < 20; i += 1) {
-      n = normal.update(FRAME, input());
-      r = reduced.update(FRAME, input());
-    }
-    expect(r.pitch).toBeGreaterThan(n.pitch);
   });
 
   it('settles back to the child’s own pitch once the way is clear', () => {

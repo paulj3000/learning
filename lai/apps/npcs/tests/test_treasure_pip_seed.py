@@ -212,9 +212,9 @@ def test_quest_state_picks_the_line(treasure, api):
     QuestProgress.objects.filter(child=child).update(
         status=QuestStatus.COMPLETED, completed_at=timezone.now()
     )
-    assert post(client, talk, {"trigger": "on_interact"}).json()["dialogueKey"] == (
-        "treasure-complete"
-    )
+    # Pirate's Leap is offered beside it (TR17); "treasure-complete" stays as the line for a
+    # cove with no Pirate's Leap quest (see test_without_the_leap_quest_pip_ends_on_his_thanks).
+    assert post(client, talk, {"trigger": "on_interact"}).json()["dialogueKey"] == "leap-offer"
 
 
 def test_no_release_means_no_managed_pip(treasure, api):
@@ -224,3 +224,45 @@ def test_no_release_means_no_managed_pip(treasure, api):
     assert response.json()["release"] == 0 and response.json()["placements"] == []
     assert not NpcRelease.objects.filter(status=ReleaseStatus.ACTIVE).exists()
     assert NpcPlacement.objects.filter(placement_key=pip.PLACEMENT_KEY).count() == 1
+
+
+# --- TR17: Pip offers Pirate's Leap after his treasure quest -------------------------------------
+
+LEAP = "pirates-leap"
+
+
+def _finish_treasure_quest(child):
+    from apps.catalog.models import Quest
+    from apps.quests.models import QuestProgress, QuestStatus
+
+    QuestProgress.objects.update_or_create(
+        child=child,
+        quest=Quest.objects.get(slug=pip.PIPS_QUEST_ID),
+        defaults={
+            "status": QuestStatus.COMPLETED,
+            "completed_at": timezone.now(),
+            "current_stage_id": "done",
+            "started_at": timezone.now(),
+            "last_updated_at": timezone.now(),
+        },
+    )
+
+
+def test_tr17_after_the_treasure_quest_pip_offers_pirates_leap(treasure, api):
+    """Owner QA TR17: with Pip's Missing Treasure complete, the managed Pip must not end on
+    "You found the treasure!"; he offers Pirate's Leap, and offering is not accepting."""
+    from apps.quests.models import QuestProgress
+
+    run("--publish")
+    child = treasure.families.a1
+    client = api(treasure.families.a)
+    talk = f"{area(child)}{pip.NPC_ID}/interactions/"
+    _finish_treasure_quest(child)
+    turn = post(client, talk, {"trigger": "on_interact"}).json()
+    assert turn["dialogueKey"] == "leap-offer"
+    assert turn["node"]["text"] == "You found the treasure! Thank you, friend."
+    ask = post(client, f"{talk}{turn['conversationId']}/advance/").json()
+    assert [c["choiceKey"] for c in ask["choices"]] == ["yes", "later"]
+    chosen = post(client, f"{talk}{turn['conversationId']}/choose/", {"choiceKey": "yes"}).json()
+    assert chosen["questOffer"] == {"questId": LEAP}
+    assert not QuestProgress.objects.filter(child=child, quest__slug=LEAP).exists()

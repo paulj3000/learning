@@ -113,6 +113,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-088 | EML registration interface and the lai.mechanic-outcome server record (extends ADR-082) | Proposed | `feature/educational-mechanics-library` (LAI-11, PR #530); reserved on `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP) | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text lands with PR #530; N4 approved its outcome record; N10 (owner, 2026-12-16) approved registering the step and chest graders, amending ADR-082 decision 7 |
 | ADR-089 | DAD orchestration and plan validation (dad.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-12 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-090 | Next-generation engine layering, feature flags and production independence (nge.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-14 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
+| ADR-098 | Limited-use reference assets: a single, byte-pinned, development and Owner QA only exception to the asset licence publish gate | Reserved | `feature/CAE-01f-limited-use-reference` (LAI-09, CAE-00 integration branch `feature/CAE-00-character-avatar-engine`); owner LAI-09 | Reserved 2026-12-21 by LAI-09 for the owner's limited-use authorization of the CAE reference humanoids (owner decision 2026-12-21); registry-only change, docs only. The decision text lands with its pull request into `feature/CAE-00-character-avatar-engine`. Production publication stays refused |
 
 ## ADR-001: Parent-owned accounts
 
@@ -4739,11 +4740,11 @@ position tracks, leaving a Mixamo walk's travel on its hips bone.
    walking. A blocked step comes up flush to the obstacle, so contacts never flicker.
 4. **No root motion from any rig**: position tracks on the model's top-level nodes are dropped
    and the skeleton root bones keep only their vertical motion (`withoutRootMotionFor`).
-5. **The third-person boom may lift**, eased and slower under reduced motion, over a wall behind
-   the child when pulling in would hide them; it never moves the player or enters a wall. The
-   lift may go steeper (to -1.45 rad) than the child's own look limit, and falls back to the boom
-   with the most room rather than to none (owner QA 2026-11-15, tall walls). The invisible walls
-   at the world's edge never obstruct the camera: there the child just stops, the view unchanged.
+5. **The third-person boom does not lift (superseded 2026-12-20, T139).** Originally the boom
+   could lift over a wall behind the child; the owner directed that the camera keep the child's
+   viewing angle and only shorten its distance when obstructed (backing into a solid made the
+   view rise and look down). The invisible walls at the world's edge never obstruct the camera:
+   there the child just stops, the view unchanged.
 
 **Why 0.35 m.** The placeholder explorer's body is 0.27 m in radius; a typical published
 character is about 0.23 to 0.28 m at the shoulders. 0.35 m keeps the visible body out of a wall

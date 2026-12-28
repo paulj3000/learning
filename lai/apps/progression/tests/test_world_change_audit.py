@@ -95,6 +95,7 @@ CHILD_WRITE_ROUTES = {
     "DELETE /consents/child-sign-in/",
     "DELETE /sign-in/",
     "DELETE /sign-in/devices/<uuid:device_id>/",
+    "DELETE /sign-in/sessions/<uuid:session_id>/",
     "PATCH /sign-in/",
     "POST /consents/child-sign-in/",
     "POST /sign-in/",
