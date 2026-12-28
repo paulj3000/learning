@@ -107,6 +107,8 @@ function fakeApi(overrides: Partial<PlayApi> = {}): PlayApi {
     ),
     solvePuzzle: vi.fn(),
     checkLaunchPoint: vi.fn(),
+    saveRegionCheckpoint: vi.fn(),
+    startOverRegionSession: vi.fn(),
     collectPickup: vi.fn(),
     talkToNpc: vi.fn(async () => ({ flagsSet: [], questUpdates: [], completionRewards: [] })),
     ...overrides,

@@ -475,3 +475,72 @@ describe("Pip's Missing Treasure requests (TR-14)", () => {
     expect((await api.submitAnswer(ATTEMPT_ID, { answer: 5 })).completionRewards).toEqual([]);
   });
 });
+
+describe('WSE region visits in the play API (ADR-087)', () => {
+  const LOOKOUT = 'treasure-rush-cove:cove-lookout';
+
+  it('reads a session without the engine’s fields exactly as before', async () => {
+    const { api } = setup(jsonResponse(200, sessionJson()));
+    const session = await api.getSession(SESSION_ID);
+    expect(session).not.toHaveProperty('checkpointId');
+    expect(session).not.toHaveProperty('actions');
+  });
+
+  it('reads the visit’s checkpoint and choices, dropping an unknown choice', async () => {
+    const { api } = setup(
+      jsonResponse(
+        200,
+        sessionJson({ checkpointId: LOOKOUT, actions: ['CONTINUE', 'EXPLODE', 'GO_BACK'] }),
+      ),
+    );
+    const session = await api.getSession(SESSION_ID);
+    expect(session.checkpointId).toBe(LOOKOUT);
+    expect(session.actions).toEqual(['CONTINUE', 'GO_BACK']);
+  });
+
+  it('lists every authored checkpoint only when the bootstrap sends them', async () => {
+    const lookout = { checkpointId: 'cove-lookout', label: 'the lookout', x: 4, z: -6, yaw: 1 };
+    const { api } = setup(
+      jsonResponse(200, bootstrapJson()),
+      jsonResponse(200, bootstrapJson({ checkpoints: [lookout] })),
+    );
+    expect(await api.getRegion('treasure-rush-cove')).not.toHaveProperty('checkpoints');
+    expect((await api.getRegion('treasure-rush-cove')).checkpoints).toEqual([lookout]);
+  });
+
+  it('saves a checkpoint into the visit with only its id', async () => {
+    const { api, fetch } = setup(jsonResponse(200, sessionJson({ checkpointId: LOOKOUT })));
+    const saved = await api.saveRegionCheckpoint(SESSION_ID, LOOKOUT);
+    expect(sent(fetch)).toEqual({
+      url: `${child}sessions/${SESSION_ID}/checkpoint/`,
+      method: 'POST',
+      body: { checkpointId: LOOKOUT },
+    });
+    expect(saved.checkpointId).toBe(LOOKOUT);
+  });
+
+  it('starts a visit over with a request id and reads the visit set aside', async () => {
+    const fresh = sessionJson({ sessionId: ATTEMPT_ID, checkpointId: null, actions: ['CONTINUE'] });
+    const { api, fetch } = setup(
+      jsonResponse(201, {
+        session: fresh,
+        created: true,
+        replayed: false,
+        abandonedSessionId: SESSION_ID,
+      }),
+      jsonResponse(409, errorJson('start_over_not_allowed')),
+    );
+    const outcome = await api.startOverRegionSession(SESSION_ID, 'req-1');
+    expect(sent(fetch)).toEqual({
+      url: `${child}sessions/${SESSION_ID}/start-over/`,
+      method: 'POST',
+      body: { requestId: 'req-1' },
+    });
+    expect(outcome.session.sessionId).toBe(ATTEMPT_ID);
+    expect(outcome.abandonedSessionId).toBe(SESSION_ID);
+    await expect(api.startOverRegionSession(SESSION_ID, 'req-2')).rejects.toMatchObject({
+      kind: 'conflict',
+      code: 'start_over_not_allowed',
+    });
+  });
+});

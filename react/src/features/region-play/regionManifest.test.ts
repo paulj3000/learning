@@ -458,3 +458,38 @@ describe('buildRegionManifest', () => {
     expect(found.map((issue) => issue.kind)).toContain('UNKNOWN_ASSET');
   });
 });
+
+describe('WSE G2: every authored checkpoint is a checkpoint (ADR-087)', () => {
+  const lookout = { checkpointId: 'cove-lookout', label: 'the lookout', x: 4, z: -6, yaw: 1 };
+
+  it('keeps only the spawn when the server sends no checkpoint list', () => {
+    const built = build();
+    expect(built.manifest.checkpoints?.ids).toEqual([`${REGION}:cove-landing`]);
+    expect(built.checkpoints.map((c) => c.id)).toEqual([`${REGION}:cove-landing`]);
+  });
+
+  it('adds the others after the spawn, which stays the entry, without a duplicate', () => {
+    const spawn = { checkpointId: 'cove-landing', label: 'the landing', x: 0, z: 10, yaw: 0 };
+    const built = build({ checkpoints: [lookout, spawn] });
+    expect(built.checkpoints.map((c) => c.id)).toEqual([
+      `${REGION}:cove-landing`,
+      `${REGION}:cove-lookout`,
+    ]);
+    expect(built.manifest.checkpoints?.ids).toEqual(built.checkpoints.map((c) => c.id));
+    expect(built.checkpoints[1]).toMatchObject({ x: 4, z: -6, yaw: 1, regionId: REGION });
+  });
+});
+
+describe('WSE Phase 4 reference: Treasure Cove with two authored checkpoints (ADR-087)', () => {
+  it('builds a manifest the engine accepts, the landing still the entry', () => {
+    const landing = { checkpointId: 'cove-landing', label: 'the landing', x: 0, z: 10, yaw: 0 };
+    const lookout = { checkpointId: 'cove-lookout', label: 'the lookout', x: 4, z: 2, yaw: 0 };
+    const built = build({ checkpoints: [landing, lookout] });
+    expect(issues(built)).toEqual([]);
+    expect(built.checkpoints[0].id).toBe(`${REGION}:cove-landing`);
+    expect(built.manifest.checkpoints?.ids).toEqual([
+      `${REGION}:cove-landing`,
+      `${REGION}:cove-lookout`,
+    ]);
+  });
+});

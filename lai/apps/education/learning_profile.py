@@ -39,7 +39,7 @@ from django.utils import timezone
 
 from apps.catalog.models import LearningObjective
 
-from . import mastery
+from . import ale_levels, mastery
 from .models import LearningPreferences, SkillEvidence, SkillProgress, SkillStatus
 
 logger = logging.getLogger("lai.education")
@@ -55,7 +55,7 @@ SETTLED_CONFIDENCE = 0.6
 SOURCE_EVIDENCE = "EVIDENCE"
 SOURCE_AGE_BAND = "AGE_BAND"
 
-_KNOWN = frozenset({SkillStatus.PROFICIENT, SkillStatus.MASTERED})
+_KNOWN = ale_levels.KNOWN  # ALE's one mapping (ADR-086)
 
 
 def confidence(attempts: int, successes: int) -> float:

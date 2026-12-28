@@ -63,6 +63,8 @@ function serverFor(initial: RegionBootstrap) {
     getProgress: vi.fn(async () => read(progressJson(), parse.playerProgress)),
     solvePuzzle: vi.fn(async () => CORRECT),
     checkLaunchPoint: vi.fn(),
+    saveRegionCheckpoint: vi.fn(),
+    startOverRegionSession: vi.fn(),
     collectPickup: vi.fn(),
     talkToNpc: vi.fn(async () => ({ flagsSet: [], questUpdates: [], completionRewards: [] })),
   };
