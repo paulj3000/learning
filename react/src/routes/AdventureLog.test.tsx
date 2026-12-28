@@ -15,6 +15,9 @@ vi.mock('../features/rewards/api', async () => ({
   ...(await vi.importActual<Record<string, unknown>>('../features/rewards/api')),
   getOwnedItems,
 }));
+vi.mock('../features/parent-dashboard/analyticsApi', () => ({
+  fetchLearningHistory: vi.fn().mockResolvedValue(undefined),
+}));
 
 import { AdventureLog } from './AdventureLog';
 import { ISLAND_COLLECTIBLE_SETS, ISLAND_ITEMS } from '../features/rewards/content';

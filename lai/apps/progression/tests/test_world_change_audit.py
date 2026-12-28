@@ -66,6 +66,7 @@ CHILD_WRITE_ROUTES = {
     "POST /places/<slug:place_slug>/npcs/<slug:npc_id>/interactions/<uuid:conversation_id>/end/",
     "POST /places/<slug:place_slug>/npcs/<slug:npc_id>/interactions/<uuid:conversation_id>/hint/",
     "POST /quests/<slug:quest_id>/accept/",
+    "POST /quests/<slug:quest_slug>/objectives/<slug:objective_id>/complete/",
     "POST /regions/<slug:region_id>/launch-points/<slug:launch_id>/start/",
     "POST /regions/<slug:region_id>/npcs/<slug:npc_id>/interactions/",
     "POST /regions/<slug:region_id>/npcs/<slug:npc_id>/interactions/"

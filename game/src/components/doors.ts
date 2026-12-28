@@ -22,6 +22,7 @@ import {
   type GameplayRuntime,
 } from './common';
 import { configRoot, Issues } from './validate';
+import { InteractableRegistryService } from '../interaction/interactableRegistry';
 
 export type DoorPhase = 'LOCKED' | 'UNLOCKED' | 'OPENING' | 'OPEN' | 'CLOSING';
 
@@ -116,6 +117,7 @@ export const doorsCapability: CapabilityDefinition<DoorsConfig, GameplayRuntime>
   install(runtime, config) {
     const { world } = runtime;
     const physics = runtime.services.require(PhysicsProviderService);
+    const oie = runtime.services.get(InteractableRegistryService);
     const cleanups: (() => void)[] = [];
 
     const addCollider = (state: DoorState) => {
@@ -147,6 +149,16 @@ export const doorsCapability: CapabilityDefinition<DoorsConfig, GameplayRuntime>
       };
       world.add(world.create(entityKey('door', spec.id)), DoorComponent, state);
       addCollider(state);
+      oie?.register({
+        id: spec.id,
+        type: 'DOOR',
+        position: spec.position,
+        focusRadius: spec.approachRadius,
+        verb: state.phase === 'LOCKED' ? 'Unlock' : 'Open',
+        label: 'Door',
+        locked: state.phase === 'LOCKED',
+        lockedReasonKey: state.phase === 'LOCKED' ? 'prompt.door.locked' : undefined,
+      });
     }
     cleanups.push(() => {
       for (const entity of world.query(DoorComponent)) {
@@ -270,6 +282,9 @@ export const doorsCapability: CapabilityDefinition<DoorsConfig, GameplayRuntime>
     });
     return () => {
       runtime.systems.remove('gameplay.doors');
+      for (const spec of config.doors) {
+        oie?.unregister(spec.id);
+      }
       removeService();
       cleanups.forEach((c) => c());
     };
