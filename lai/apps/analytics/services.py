@@ -37,6 +37,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.catalog.models import Adventure, LearningObjective
+from apps.education import ale_levels
 from apps.education import mastery as mastery_module
 from apps.education.models import SkillEvidence, SkillProgress, SkillStatus
 from apps.game_sessions.models import AdventureSession, Correctness, SessionStatus
@@ -202,7 +203,7 @@ def rebuild_subject_snapshots(child) -> list[SubjectSnapshot]:
             if row.recent_level
             else SkillStatus.INTRODUCED
         )
-        if level in (SkillStatus.PROFICIENT, SkillStatus.MASTERED):
+        if ale_levels.is_known(level):
             s["skills_proficient_count"] += 1
         if level == SkillStatus.MASTERED:
             s["skills_mastered_count"] += 1
