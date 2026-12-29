@@ -31,7 +31,6 @@ def on_skill_evidence_saved(sender, instance: SkillEvidence, created: bool, **kw
         update_history_entry(instance.child, utc_date)
     except Exception:
         logger.exception(
-            "LAE: failed to update learning history entry for child=%s date=%s",
-            instance.child_id,
+            "LAE: failed to update learning history entry for date=%s",
             utc_date,
         )

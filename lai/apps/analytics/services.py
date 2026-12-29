@@ -364,7 +364,6 @@ def learning_history(child, days: int = DEFAULT_HISTORY_DAYS) -> list[dict]:
             "date": e.date.isoformat(),
             "evidenceCount": e.evidence_count,
             "correctCount": e.correct_count,
-            "independentCount": e.independent_count,
             "adventureCompletions": e.adventure_completions,
             "skillsPracticed": e.skills_practiced,
             "subjectsPracticed": e.subjects_practiced,
