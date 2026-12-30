@@ -13,6 +13,9 @@ integration testing and Owner QA only (ADR-098). So a "done" look below is a **l
 nowhere hosted. The CAE flag stays off by default and the flag-off release is byte-identical (tests in
 GitHub PRs #609 and #647).
 
+> **Pending merge:** `lai/apps/npcs/cae_looks.py` and the `seed_npc_cae_looks` command are not on
+> main yet. They are in draft GitHub PR #609, so every "Done, local" row below rests on an unmerged PR.
+
 ## 1. NPCs on the NPC Manager (placement is already central)
 
 | NPC | Realm | Humanoid body? | CAE look | Where it stands |
