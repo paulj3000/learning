@@ -202,3 +202,55 @@ def test_a_correct_chest_answer_still_earns_learning_points_only(treasure, restr
     ).exists()
     projection = ProgressionProjection.objects.get(child=child)
     assert (projection.xp, projection.coins, projection.learning_points) == (0, 0, 250)
+
+
+# --- The setup command (no shell needed for Owner QA) ------------------------------------------
+
+
+def run_command(*args):
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    out = StringIO()
+    call_command("scoring_load_restricted_policy", *args, stdout=out)
+    return out.getvalue()
+
+
+def test_the_command_refuses_unless_unapproved_policies_are_allowed(db, settings):
+    from django.core.management import CommandError
+
+    settings.LAI_SCORING_ALLOW_UNAPPROVED = False
+    with pytest.raises(CommandError, match="Refused"):
+        run_command("--activate")
+    from apps.scoring.models import ScoringPolicy
+
+    assert not ScoringPolicy.objects.exists()
+
+
+def test_the_command_creates_and_activates_without_approval_or_turning_the_engine_on(db, settings):
+    settings.LAI_SCORING_ALLOW_UNAPPROVED = True
+    settings.LAI_SCORING_ENABLED = False
+    assert "created and activated" in run_command("--activate")
+    active = policies.active_policy()
+    assert restricted_policy.restriction_problems(active) == []
+    assert active.economy_approved_at is None
+    assert policies.engine_enabled() is False
+
+
+def test_the_command_is_idempotent(db, settings):
+    from apps.scoring.models import ScoringPolicy
+
+    settings.LAI_SCORING_ALLOW_UNAPPROVED = True
+    run_command("--activate")
+    assert "already active" in run_command("--activate")
+    assert ScoringPolicy.objects.count() == 1
+
+
+def test_the_command_replaces_an_active_dev_fixture_with_the_restricted_policy(db, settings):
+    from apps.scoring import fixtures
+
+    settings.LAI_SCORING_ALLOW_UNAPPROVED = True
+    policies.activate(fixtures.create_dev_policy())
+    run_command("--activate")
+    assert restricted_policy.restriction_problems(policies.active_policy()) == []
