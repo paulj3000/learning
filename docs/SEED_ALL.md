@@ -38,8 +38,18 @@ python manage.py seed_all           # again: every step reports unchanged
   output (rows and keys only, never child data). An unexpected error is named by its type only.
 - No AWS call and no secret: speech, AI and storage follow the settings (fake providers locally).
   The sound steps create cues only where audio **already exists** in the Asset Library.
-- Licence and consent gates are untouched. Limited-use reference assets (ADR-098, Ada and Bo) are
-  not seeded here; they arrive only through their own mechanism when it is on `main`.
+- Licence and consent gates are untouched. Ada and Bo (ADR-098, limited-use reference humanoids)
+  are seeded only by `--with cae-reference`, which runs the existing `seed_cae_reference` with the
+  repository's generated fixtures. That step is local only (skipped, never forced, with the
+  override flag), the command itself refuses S3, DEBUG off and a remote database, and it never
+  confirms a licence. The owner does not confirm one either: ADR-098 and the owner's 2026-12-21
+  decision permit the unconfirmed limited-use assets in development and Owner QA, and the player
+  identities (FOX to Ada, OWL to Bo) link in the one run with `licence_confirmed_at` left empty.
+  The step reports `unchanged` only once both identities are linked and AVAILABLE; if one is not
+  (for example a partial earlier run), the step runs again and reports `ran`. The ADR-098 exception
+  (`LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS`) is on only in `config.settings.local`. Under any
+  other settings the gate stays closed: the files are stored but stay "awaiting owner licence",
+  nothing is linked, and the step reports `ran` every time. That is the gate working, not an error.
 - Staff groups (`ensure_*_roles`) **reset** a group to exactly its listed permissions, which would
   remove hand-made grants. `seed_all` therefore runs one only while none of its groups exist. If
   all exist the step is `unchanged`; if only some exist it is reported `partial` (naming the
@@ -106,7 +116,8 @@ requires). A step requires only steps earlier in the list; a test fails otherwis
 | 34 | `seed-castle-sound` | `seed_castle_sound` | seed | `load-content`, `roles-sound` | Storykeeper Castle sound cues for audio that exists. |
 | 35 | `seed-firepeak-sound` | `seed_firepeak_sound` | seed | `seed-firepeak-heart`, `roles-sound` | Heart of Firepeak sound cues and assignments for audio that exists. |
 | 36 | `seed-north-pole-sound` | `seed_north_pole_sound` | seed | `seed-north-pole`, `roles-sound` | North Pole sound cues and assignments for audio that exists. |
-| 37 | `scoring-dev-policy` | `scoring_load_dev_policy` | fixture | `migrate` | A DRAFT scoring policy from provisional development fixtures. Never economy-approved. (opt-in `--with dev-scoring-policy`) |
+| 37 | `seed-cae-reference` | `seed_cae_reference` | reference | `roles-assets`, `load-content` | Ada and Bo (limited-use reference humanoids), the lai-humanoid rig, parts, appearances. (opt-in `--with cae-reference`) |
+| 38 | `scoring-dev-policy` | `scoring_load_dev_policy` | fixture | `migrate` | A DRAFT scoring policy from provisional development fixtures. Never economy-approved. (opt-in `--with dev-scoring-policy`) |
 
 ## Setup commands `seed_all` does not run
 
@@ -156,6 +167,6 @@ These run in `migrate` (step 1) and need nothing else: `avatars/0002_seed_identi
 2. Add its command to the table above (a test checks).
 3. If the command is a setup command you do not want run, add it to `EXCLUDED` with the reason.
 
-Expected CAE entries: the characters and reference seed, then the Ada and Bo limited-use registry
-(ADR-098), each `requires=("load-content",)`, the registry only after the reference seed, and the
-registry only where its own mechanism allows (development and Owner QA).
+CAE is entry `seed-cae-reference` (after PR #597). The e2e harness's `_pip_as_bo` (it puts Pirate
+Pip on Bo with the captain hat, behind `LAI_E2E_SEED_CAE=1`) is test-harness logic, not a command,
+so `seed_all` does not do it.
