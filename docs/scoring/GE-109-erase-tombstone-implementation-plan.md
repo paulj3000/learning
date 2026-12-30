@@ -11,26 +11,36 @@
 
 ## 1. Data model (one table, one migration; the migration needs the owner's approval)
 
-`apps.scoring.ScoringErasure`, child-owned like the other scoring tables (`ChildOwnedModel`,
-`for_child`, cascade delete with the child):
+`apps.scoring.ScoringErasure`, child-owned like the other scoring tables (the `ChildOwnedModel`
+base, so `child` is a foreign key; one row per child comes from a `UniqueConstraint` on `child`,
+not a one-to-one; `for_child`; cascade delete with the child):
 
 | Field | Meaning |
 |---|---|
-| `child` | one-to-one (one tombstone per child) |
+| `child` | foreign key (base class), `UniqueConstraint(child)`: one tombstone per child |
 | `source_hashes` | `ArrayField` of text: `sha256(source_kind + "|" + source_ref)`, hex, sorted, unique |
 | `first_erased_at`, `last_erased_at` | set on the first erase; `last_` on every erase |
 | `erase_count` | small integer, staff-only, never shown to a parent |
 
-No names, free text, amounts, currencies, policy ids or session ids. Deleted only by deleting the
+No names, free text, amounts, currencies, policy ids or session ids. `source_ref` contents were
+checked in every collector (`collectors.py`, `realms.py`): they are authored ids (adventure and
+step slugs, region and chest or puzzle or pickup ids, learning objective codes, quest and world
+slugs, reward rule ids, `region/n` for stars), never a session, attempt or other per-child id.
+One caveat to confirm in review: `SECRET_DISCOVERED` from `discoveries()` takes ids from the
+child's saved world state, which a client writes, so that hash can be of a client-supplied
+string. The tombstone stores only its hash and never returns it, but the Privacy Policy fact
+must not claim every hashed item is authored content. Deleted only by deleting the
 child (cascade) or by the staff clear command. No other code path deletes or shrinks it.
 
 ## 2. Erase (parent route and staff command)
 
 `ledger.erase_child_scoring(child)` becomes, in one transaction:
 
-1. lock the child's scoring lock row (section 4);
-2. `facts = collectors.collect(child)` (every collector, including `register_collector` extras,
-   so no kind can be missed), hash `(source_kind, source_ref)` of each;
+1. take the child-row lock (section 4);
+2. hash `(source_kind, source_ref)` of **both** every fact from `collectors.collect(child)` (every
+   collector, including `register_collector` extras, so no kind can be missed) **and** every
+   ledger row about to be erased, so an entry whose source no longer collects (a retired quest, an
+   unpublished area) cannot come back later;
 3. upsert the tombstone, **merging** (union with the existing set; `first_erased_at` kept);
 4. delete ledger rows and the projection as today (`erase_for_child`);
 5. return counts only (entries deleted, sources recorded).
@@ -56,14 +66,23 @@ ledger and never reads or changes the tombstone.
 `plan` alone is not enough: a reconcile planned before an erase could write after it. So:
 
 - Add one lock helper `ledger._lock_child_scoring(child)`: `select_for_update` on the child's
-  profile row (the row already exists, so there is nothing new to create, and erase and
-  `record_awards` take the same lock, in the same order: child row, then projection).
+  profile row (the row already exists, so there is nothing new to create). **One lock order,
+  everywhere: child row, then ledger entry, then projection.** `record_awards`, the staff
+  reversal `record_correction` (`ledger.py`, which today locks the entry and then the projection),
+  and `erase_child_scoring` all take the child row first.
 - `record_awards` takes that lock first, loads the tombstone hashes, and skips any `Planned`
   whose source hash is in it, in the same transaction as the insert.
 - `erase_child_scoring` takes the same lock, so an erase and a write are serialised: either the
   write lands before the erase (and is then erased) or after it (and is skipped).
+- A writer that blocked on the lock while an erase ran finds the projection gone: `_lock_projection`
+  creates or recreates it as it does for a first award, and the tombstone check then skips the
+  erased sources, so nothing stale is written.
 
 ## 5. Staff clear (the only way back)
+
+**All-or-nothing until D6 item 4a is approved:** clearing removes the whole tombstone for the
+child; there is no per-source or partial restore, and no "undo this one erase". A finer restore
+is part of the architecture the owner has not approved.
 
 `manage.py scoring_clear_erasure <child-id> --reason "<text>"`: staff group and a reason
 required; deletes the tombstone; the next reconcile re-derives. Logs counts only. A parent asking
@@ -93,7 +112,12 @@ for their record to return goes through staff.
 | child session cannot erase (401); other family 404; first erase of an empty child is idempotent | auth check removed |
 | confirmation and success text asserted verbatim | text changed |
 | staff erase and clear need the staff group and a reason; log carries counts only | reason or group check removed |
-| deleting the child removes the tombstone | tombstone `SET_NULL` not cascade |
+| deleting the child removes the tombstone, through `delete_child_profile` too | tombstone `SET_NULL` not cascade |
+| a staff reversal after an erase of the same source does nothing (child row lock, then entry, then projection) | reversal locks entry then projection, not the child row first |
+| a writer that blocked on the erase finds no projection and copes, writing nothing erased | `_lock_projection` assumes the row exists |
+| a ledger entry whose source no longer collects is still tombstoned (retired quest fixture) | hash set from `collect()` only |
+| `test_no_progress_model_is_exposed_on_the_admin` and `test_child_data_inventory` list the new model | model registered in admin, or missing from the inventory |
+| no export or serializer exposes `ScoringErasure` | a serializer added |
 | replay of an erased source awards nothing and stays playable | replay path ignores the tombstone |
 
 ## 8. Privacy inventory row and Privacy Policy fact (for #606 and LAI-14)
@@ -120,6 +144,7 @@ for their record to return goes through staff.
 
 ## 10. What would change if the owner chooses differently
 
+- Until item 4a is approved the staff clear is all-or-nothing (section 5).
 - Option C (also erase the underlying progress) needs a different, larger plan and new parent
   routes for `SkillEvidence` and `WorldChange`.
 - Option B is rejected (unsound for stars and mastery). Option D is not approved.
