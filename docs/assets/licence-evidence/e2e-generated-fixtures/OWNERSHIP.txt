@@ -10,6 +10,12 @@ test. No third party made them. No third-party file, pack, library, website or t
 them. They are never part of the game, never published to a real environment, and are deleted with
 the disposable database on every run.
 
+SCOPE, AND WHO MUST REFUSE IT: this note is valid ONLY for the generated fixture files listed
+above, uploaded by the acceptance spec to a disposable local database. It is not an ownership
+record for any other file. A person asked to run "Confirm licence (owner)" must REFUSE to confirm
+any version that cites this note unless that version is one of those generated files. A real asset
+needs its own ownership record or licence evidence.
+
 This note is not a licence from anyone and it names no third party. It is the ownership record the
 asset publish gate asks for an "original" version (docs/ASSET_LICENCES.md, owner decision
 2026-12-15). Adding this evidence entry is an owner governance decision (LAI-14, card #587).

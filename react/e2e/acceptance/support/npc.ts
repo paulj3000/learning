@@ -58,7 +58,6 @@ export async function errors(page: Page): Promise<string> {
   return (await page.locator('.errornote, .errorlist').allInnerTexts()).join(' | ');
 }
 
-/** Uploads a file as a new version of `assetId` through the Asset Library upload page. */
 /**
  * The provenance these generated fixtures honestly have: original work, made by the test suite in
  * code. The ownership note it names is archived under docs/assets/licence-evidence/ with its hash
@@ -71,6 +70,8 @@ export const GENERATED_FIXTURE_PROVENANCE = {
   evidenceArchive: 'docs/assets/licence-evidence/e2e-generated-fixtures/OWNERSHIP.txt',
 } as const;
 
+/** Uploads a file as a new version of `assetId` through the Asset Library upload page.
+ * It records the generated-fixture provenance above (card #587). */
 export async function uploadVersion(page: Page, assetId: string, name: string, buffer: Buffer) {
   await page.goto(adminUrl('assets/assetversion/upload/'));
   await choose(page, 'asset', assetId);

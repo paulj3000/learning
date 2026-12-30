@@ -43,7 +43,7 @@ into the repository.
 | `kenney-fantasy-town-kit/License.txt` | `fb8e4817197ef9f62215e95b4451a0f09c769c8e03e416e3a2ce108dfa6117e4` |
 | `kenney-food-kit/License.txt` | `32a081c2035dd4db47d850c83244da048165f0e53d71c076b76c1afc0590bc7f` |
 | `kaykit-dungeon-remastered/LICENSE.txt` | `c5f17abf619731f57f6bbff450f6484214605c13aa96bb75bbcfc70930941ff7` |
-| `e2e-generated-fixtures/OWNERSHIP.txt` | `52bbb6b84301a5b6114f8302bf32501c379009d675c56cb18d8b503841bc7fe1` |
+| `e2e-generated-fixtures/OWNERSHIP.txt` | `a188ff3f00e9e771b4d81d584db15aa7a5aa171152a624691313f57a8dd96240` |
 | `candidates/freesound/422538.json` | `c33d1b4facc17b428877b2a855a3c79be3e67e66933213b88c1a5af06f3d6c01` |
 | `candidates/freesound/706753.json` | `bdd43e0a36c3576f9504d22be436a52cc6a3652ae23b6c861c865c23f5d2032b` |
 | `candidates/freesound/840648.json` | `7ccd55432f3063b773b87a2a9fdc6c35fb9c08c09c170d91f3ee1e9d369c08bb` |
