@@ -6,7 +6,7 @@ Status: `cae.v0`, provisional. Owner decision 2026-12-20: CAE owns one animation
 
 | View | Where | Rule | Pinned by |
 |---|---|---|---|
-| NPC states, looping, fallbacks | `apps/npcs/vocabulary.py` (`ANIMATION_STATES`, `LOOPING_ANIMATION_STATES`, `ANIMATION_FALLBACKS`) | 13 states, a subset; fallbacks and looping must equal the CAE table for each state it shares | `characters/tests/test_vocabulary.py` |
+| NPC states, looping, fallbacks | `apps/npcs/vocabulary.py` (`ANIMATION_STATES`, `LOOPING_ANIMATION_STATES`, `ANIMATION_FALLBACKS`) | 18 states after D4 (all of them); fallbacks and looping must equal the CAE table for each state it shares | `characters/tests/test_vocabulary.py` |
 | Player `animation_map` states | `apps/avatars/vocabulary.py` (`PLAYER_ANIMATION_STATES`) | 8 states, a subset | `characters/tests/test_vocabulary.py`, `avatars/tests/test_contract_mirror.py` |
 | Rig spec clip names | `RigVersion.spec.clips` (`required`, `optional`, `names`) | every state must be in `ANIMATION_STATES`; `idle` is required | `characters/rigs.py` |
 | Runtime shared library | `game/src/character` (LAI-10) | mirrors the 18 states with its own test against `characters.vocabulary` | LAI-10's mirror test |
