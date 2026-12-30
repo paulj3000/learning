@@ -1,10 +1,10 @@
 # CAE avatar licensing and provenance register
 
-Owner LAI-09. Status: proposed register, written 2026-12-30 from the owner directive of that date. It records what is known and what is not. It is not a licence, not an asset sign-off and not owner acceptance. Nothing here changes a gate.
+Owner LAI-09. Status: register, written 2026-12-30 from the owner directive of that date. It records what is known and what is not. It is not a licence, not an asset sign-off and not owner acceptance. Nothing here changes a gate.
 
-## Assumption to confirm (owner, via the manager)
+## Scope (owner confirmed 2026-12-30)
 
-The directive asks for "all six planned avatars (Ada, Bo, Finn and the other three)". The code and docs on `main` show six planned **player avatars**: `FOX`, `OWL`, `OTTER`, `DRAGON`, `ROBOT`, `MERMAID` (`docs/ASSET_REALM_GAPS_AUDIT.md` section 2, `docs/PLAYER_AVATAR_ASSETS.md`, ADR-057). `PLAYER_AVATAR_ASSET_IDS` is `{}` and the six `PlayerAvatar` rows are DRAFT with no model. This register is built around those six. Ada, Bo and Finn are listed separately as the CAE reference humanoids. **Open question for the owner:** is the "six" those six player avatars, with Ada, Bo and Finn as reference humanoids beside them? If the owner means another set, this register is changed to match. No names, sources or licences are invented here.
+The six planned player avatars are `FOX`, `OWL`, `OTTER`, `DRAGON`, `ROBOT` and `MERMAID` (`docs/ASSET_REALM_GAPS_AUDIT.md` section 2, `docs/PLAYER_AVATAR_ASSETS.md`, ADR-057). Their `PlayerAvatar` rows are DRAFT with no model, and `PLAYER_AVATAR_ASSET_IDS` is `{}`. Sourcing (CC0 or commission) is owner card #132 and is pending. Ada, Bo and Finn are the CAE reference humanoids and are listed separately in section B. No name, source or licence is invented here.
 
 ## Rules this register does not change
 
