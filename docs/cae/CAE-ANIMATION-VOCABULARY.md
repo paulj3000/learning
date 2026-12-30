@@ -28,13 +28,13 @@ Status: `cae.v0`, provisional. Owner decision 2026-12-20: CAE owns one animation
 | jump | no | celebrate, idle | yes | yes | yes |
 | fall | yes | jump, idle | yes | yes | yes |
 | land | no | idle | yes | yes | yes |
-| interact | no | point, wave, idle | no | yes | yes |
-| sit | yes | idle | no | no | yes |
-| climb | yes | walk, idle | no | no | yes |
-| swim | yes | walk, idle | no | no | yes |
-| pickup | no | interact, point, idle | no | no | yes |
+| interact | no | point, wave, idle | yes | yes | yes |
+| sit | yes | idle | yes | no | yes |
+| climb | yes | walk, idle | yes | no | yes |
+| swim | yes | walk, idle | yes | no | yes |
+| pickup | no | interact, point, idle | yes | no | yes |
 
-`sit climb swim pickup` are new in `cae.v0`. They are served to the runtime only through `rig.clips` on the resolved appearance. An NPC cannot select them, and the player `animation_map` does not list them, until NBDE or the avatars owner extends those lists in a separate change (the mirror tests then move with them).
+`sit climb swim pickup` are new in `cae.v0`. They are served to the runtime only through `rig.clips` on the resolved appearance. Since D4 (GitHub PR #635) an NPC may map them, and `interact`, in its `animation_map`; the NPC list, looping set and fallbacks equal this table and the TypeScript mirror moved with them. The player `animation_map` still does not list `sit climb swim pickup`; extending it is a separate change.
 
 ## Mapping from clip names to states
 
