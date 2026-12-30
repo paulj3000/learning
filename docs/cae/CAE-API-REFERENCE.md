@@ -13,7 +13,7 @@ The contract text is `CAE-CONTRACTS.md`; this page is the short lookup. All rout
 | `children/<child_id>/avatar/options/` | GET | parent token; child session while the switch is on | What the child may choose, what is chosen now, and the switch state |
 | `children/<child_id>/avatar/selection/` | PUT, DELETE | same as above | Save a choice, or reset to the defaults |
 | `children/<child_id>/avatar/customization/` | GET, PUT | **parent token only** | Read or set the per-child switch |
-| `children/<child_id>/avatar/` (existing, `apps.avatars`) | GET | parent token; child session | The child's own avatar; with CAE on and a composed appearance it gains an `appearance` entry |
+| `children/<child_id>/avatar/` (existing, `apps.avatars`) | GET | parent token; child session | The child's own avatar; with CAE on and a composed appearance it gains an `appearance` entry (rig key and version, joints, sockets, socket offsets, clips, and the chosen parts; checked against `test_the_avatar_answer_names_the_chosen_parts_when_cae_is_on`). The child-session allowlist lists this route as read-only (`child_session.py`); a child-session call to it was not run for this document |
 
 ## Who may call what
 
@@ -25,9 +25,14 @@ The contract text is `CAE-CONTRACTS.md`; this page is the short lookup. All rout
   DELETE. The customization route is deliberately not on it, so a child session gets 401 there.
 - The game-runtime cookie (`X-LAI-Game-CSRF`) is a different mechanism and is not accepted on these
   routes.
-- Order of refusals: authentication and child scoping first (a refused caller gets the same 401 or
-  403 with the flag on or off), then the flag (404 when off), then, for a child session only, the
-  switch (403 when off).
+- Order of refusals, **read from the code** (`_CaeView.initial` runs authentication and child scoping
+  first, then the flag check, then the child-session switch check): a caller who fails authentication
+  or scoping should get the same 401 or 403 with the flag on or off, then 404 when the flag is off,
+  then, for a child session only, 403 when the switch is off. Pinned by tests only in part: an
+  unauthenticated call is 401 with the flag on (`test_customization.py`), a parent is 404 with the
+  flag off, and a child session is 404 with the flag off even with the switch on
+  (`test_child_session_cae_routes.py`). An unauthenticated call with the flag **off** is **not
+  covered by a test**, so "same 401 either way" is unverified beyond the code reading.
 
 ## Responses
 
