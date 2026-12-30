@@ -42,8 +42,7 @@ DENIED_TO_CHILD_SESSIONS: dict[str, str] = {
     f"{_C}sign-in/sessions/": "parent's list of the child's sign-ins",
     f"{_C}sign-in/sessions/<uuid:session_id>/": "parent ends one sign-in",
     f"{_C}consents/child-sign-in/": "parent consent (G9)",
-    f"{_C}avatar/options/": "parent token only in P0 (CAE-CONTRACTS section 14, B5)",
-    f"{_C}avatar/selection/": "parent token only in P0 (CAE-CONTRACTS section 14, B5)",
+    f"{_C}avatar/customization/": "the parent's per-child avatar switch (ADR-097)",
     f"{_C}game-launches/": "parent launches the Android game (ADR-036)",
     f"{_C}gameplay-settings/": "parent-only platforming setting (ADR-077)",
     f"{_C}coop-sessions/": "co-op spans siblings (pending LAI 04 review)",
@@ -96,16 +95,25 @@ def test_every_allowlisted_route_is_a_real_child_scoped_route():
         cls = normalized[route].cls
         assert issubclass(cls, ChildScopedMixin), route
         assert "<uuid:child_id>" in route, route
-        implemented = {m.upper() for m in ("get", "post", "put", "patch") if hasattr(cls, m)}
+        implemented = {
+            m.upper() for m in ("get", "post", "put", "patch", "delete") if hasattr(cls, m)
+        }
         # Every write a child may make is a write the view has; a listed read the view lacks
         # is only a 405, but the entry must still match something the view does.
         assert methods - {"HEAD", "OPTIONS", "GET"} <= implemented, (route, methods, implemented)
         assert methods & implemented, (route, methods, implemented)
 
 
+# The only DELETE a child session may make: resetting their own avatar look to the default, and
+# only while the parent's switch is on (ADR-097, owner decision 2026-12-30). A new entry here is
+# an owner decision, not a test edit.
+CHILD_DELETES = {f"{_C}avatar/selection/"}
+
+
 def test_no_child_session_route_deletes_or_reaches_a_parent_control():
-    for route, methods in CHILD_SESSION_ROUTES.items():
-        assert "DELETE" not in methods, route
+    deletes = {route for route, methods in CHILD_SESSION_ROUTES.items() if "DELETE" in methods}
+    assert deletes == CHILD_DELETES
+    for route in CHILD_SESSION_ROUTES:
         assert not any(fragment in route for fragment in FORBIDDEN_FRAGMENTS), route
 
 

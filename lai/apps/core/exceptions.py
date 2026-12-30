@@ -37,6 +37,8 @@ _CODED = {
     "sensitive_action_unavailable": "This action is not available.",
     "authentication_unavailable": "Authentication is temporarily unavailable.",
     # Recent sign-in verification (LAI-0209)
+    # Avatar customisation, a child session while the parent's switch is off (ADR-097)
+    "avatar_customization_off": "Ask a grown-up to turn this on.",
     "recent_auth_required": "Please confirm your sign-in to continue.",
     "recent_auth_unavailable": "Sign-in confirmation is temporarily unavailable.",
     "child_deletion_incomplete": "The profile could not be fully deleted yet. Please try again.",
