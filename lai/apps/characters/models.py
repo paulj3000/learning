@@ -464,6 +464,42 @@ class ChildAvatarSelection(ChildOwnedModel):
         return "avatar selection"
 
 
+class AvatarChangeActor(models.TextChoices):
+    PARENT = "PARENT", "Parent"
+    CHILD = "CHILD", "Child"
+
+
+class AvatarChangeAction(models.TextChoices):
+    SELECT = "SELECT", "Look chosen"
+    RESET = "RESET", "Look reset to default"
+    SWITCH_ON = "SWITCH_ON", "Child may change the look: on"
+    SWITCH_OFF = "SWITCH_OFF", "Child may change the look: off"
+
+
+class AvatarChangeEvent(ChildOwnedModel):
+    """Who changed a child's avatar look or the customisation switch, and when (ADR-097).
+
+    Holds only the actor kind, the action and the time: no part keys, no child text. Written by
+    `characters.selection` and `characters.customization`; never updated (a saved row refuses a
+    second save). Deleted with the child.
+    """
+
+    actor = models.CharField(max_length=8, choices=AvatarChangeActor.choices)
+    action = models.CharField(max_length=12, choices=AvatarChangeAction.choices)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["at", "pk"]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise AppendOnlyViolation("An avatar change event is append-only.")
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return "avatar change"
+
+
 class AppendOnlyQuerySet(models.QuerySet):
     def update(self, **kwargs):
         raise AppendOnlyViolation("A status event is append-only.")

@@ -98,7 +98,7 @@ async function emit(run: (bus: WorldEngineEventBus) => void) {
 async function renderUnlocked(ageBand: AgeBandValue = 'EXPLORER', changes: never[] = []) {
   vi.mocked(listAllWorldChanges).mockResolvedValue(changes);
   const utils = renderRoom(ageBand);
-  await screen.findByText(/move: wasd or the arrow keys/i);
+  await screen.findByText(/move: wasd or the arrow keys|tap the ground to walk/i);
   await waitFor(() => expect(engine.bus).not.toBeNull());
   return utils;
 }
@@ -127,7 +127,9 @@ describe('The Writing Room on the generic view: parity with CastleWritingRoomWor
 
   it('is open to a child with no progress at all: no locked message, and the engine is built', async () => {
     renderRoom();
-    expect(await screen.findByText(/move: wasd or the arrow keys/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/move: wasd or the arrow keys|tap the ground to walk/i),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/has not been discovered yet/i)).not.toBeInTheDocument();
     expect(vi.mocked(createLocationEngine)).toHaveBeenCalledTimes(1);
   });
@@ -146,7 +148,9 @@ describe('The Writing Room on the generic view: parity with CastleWritingRoomWor
   it('does not fail closed on a failed progress read: the room has no requirement to fail', async () => {
     vi.mocked(listAllWorldChanges).mockRejectedValue(new Error('offline'));
     renderRoom();
-    expect(await screen.findByText(/move: wasd or the arrow keys/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/move: wasd or the arrow keys|tap the ground to walk/i),
+    ).toBeInTheDocument();
   });
 
   it('gives a child who finished the Secret Door arc the same room, builds the engine with their state', async () => {
