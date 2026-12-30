@@ -147,11 +147,34 @@ export const avatarOptionsPath = (childId: string): string =>
 export const avatarSelectionPath = (childId: string): string =>
   `children/${encodeURIComponent(childId)}/avatar/selection/`;
 
+/** The parent's per-child switch (Option 2, 2026-12-30): may the child change their own look? */
+export interface Customization {
+  childMayChange: boolean;
+}
+
 export interface AvatarOptionsAnswer {
   options: AvatarOptions;
+  /** Absent from an older server; `null` then, and the parent UI shows no switch. */
+  customization: Customization | null;
   /** The child's served appearance (cae.v0 addition, optional): what the preview draws on. */
   appearance: ServedAppearance | null;
   selection: AvatarSelection;
+}
+
+/** The server's code when a child session asks while the parent's switch is off. */
+export const CUSTOMIZATION_OFF_CODE = 'avatar_customization_off';
+
+export type OptionsResult =
+  | { status: 'ok'; answer: AvatarOptionsAnswer }
+  /** A child session, and the parent has not turned changing on. Not an error: nothing is shown. */
+  | { status: 'off' }
+  /** The feature is off, signed out, or the answer was unusable. */
+  | { status: 'unavailable' };
+
+export function parseCustomization(value: unknown): Customization | null {
+  return isRecord(value) && typeof value.childMayChange === 'boolean'
+    ? { childMayChange: value.childMayChange }
+    : null;
 }
 
 /** Options and the current selection. `null` when the feature is off or the answer is unusable. */
@@ -160,6 +183,16 @@ export async function fetchAvatarOptions(
   childId: string,
   signal?: AbortSignal,
 ): Promise<AvatarOptionsAnswer | null> {
+  const result = await fetchAvatarOptionsResult(client, childId, signal);
+  return result.status === 'ok' ? result.answer : null;
+}
+
+/** As `fetchAvatarOptions`, but tells "your grown-up has not turned this on" from "not available". */
+export async function fetchAvatarOptionsResult(
+  client: ApiClient,
+  childId: string,
+  signal?: AbortSignal,
+): Promise<OptionsResult> {
   try {
     const response = await client.request(
       'GET',
@@ -167,15 +200,21 @@ export async function fetchAvatarOptions(
       signal ? { signal } : {},
     );
     const options = parseAvatarOptions(response.data);
-    if (!options) return null;
+    if (!options) return { status: 'unavailable' };
     const data = response.data as Record<string, unknown>;
     return {
-      options,
-      appearance: parseServedAppearance(data.appearance),
-      selection: parseAvatarSelection(data.selection ?? { parts: {} }),
+      status: 'ok',
+      answer: {
+        options,
+        customization: parseCustomization(data.customization),
+        appearance: parseServedAppearance(data.appearance),
+        selection: parseAvatarSelection(data.selection ?? { parts: {} }),
+      },
     };
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403 && error.code === CUSTOMIZATION_OFF_CODE)
+      return { status: 'off' };
+    return { status: 'unavailable' };
   }
 }
 
@@ -210,6 +249,30 @@ export async function resetAvatarSelection(
     return { ok: true, selection: {} };
   } catch {
     return { ok: false, message: SELECTION_FAILED };
+  }
+}
+
+export const avatarCustomizationPath = (childId: string): string =>
+  `children/${encodeURIComponent(childId)}/avatar/customization/`;
+
+export const SWITCH_FAILED = 'We could not change that. It is the same as before.';
+
+export type SwitchResult = { ok: true; childMayChange: boolean } | { ok: false; message: string };
+
+/** Parent token only: the server refuses a child session (401), so a child never reaches this. */
+export async function saveCustomizationSwitch(
+  client: ApiClient,
+  childId: string,
+  childMayChange: boolean,
+): Promise<SwitchResult> {
+  try {
+    const response = await client.request('PUT', avatarCustomizationPath(childId), {
+      body: { childMayChange },
+    });
+    const saved = parseCustomization(response.data);
+    return saved ? { ok: true, ...saved } : { ok: false, message: SWITCH_FAILED };
+  } catch {
+    return { ok: false, message: SWITCH_FAILED };
   }
 }
 

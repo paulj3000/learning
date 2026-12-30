@@ -54,10 +54,8 @@ export interface DestinationEntry {
 }
 
 /**
- * Where a destination opens. The band's own entry wins (owner decision D-NAV-01-A: a Sprout
- * starts the bay's Sprout card adventure; Pathfinders and Explorers enter in 3D). The castle has
- * no band entry: D-NAV-02-A was superseded on 2026-12-20 (LAI-NAV-02d), so every band enters it
- * in 3D.
+ * Where a destination opens. The band's own entry wins when a destination has one. The castle
+ * (LAI-NAV-02d, 2026-12-20) and the bay (2026-12-30) have none: every band enters them in 3D.
  */
 export interface DestinationEntries {
   default: DestinationEntry;
@@ -129,18 +127,10 @@ export const DESTINATIONS: Readonly<Record<DestinationId, PlayableDestination>> 
     id: 'pirate-builder-bay',
     title: 'Pirate Builder Bay',
     realmSlug: HOME_REALM,
-    entries: {
-      default: area('pirate-builder-bay'),
-      bands: {
-        SPROUT: {
-          to: {
-            kind: 'adventure',
-            locationSlug: 'pirate-builder-bay',
-            templateSlug: 'three-planks-for-the-bridge',
-          },
-        },
-      },
-    },
+    // Owner decision 2026-12-30 (superseding D-NAV-01-A): every band, Sprouts included, enters the
+    // 3D bay. The Sprouts' picture adventure (Three Planks for the Bridge) is what the broken
+    // bridge offers them inside, and stays on the bay's page as an optional way to play.
+    entries: { default: area('pirate-builder-bay') },
     scene: { regionId: 'pirate-builder-bay', spawnId: null },
     returnTo: HARBOR,
     gate: 'server',

@@ -99,3 +99,42 @@
   max-width: 100%;
   height: auto;
 }
+
+.switchBox {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+.switchLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  font-weight: 600;
+}
+
+.switchLabel input {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+
+/* A child's picker: larger targets for small hands (the parent's keeps the compact size). */
+.large .choice {
+  min-height: 4rem;
+  min-width: 4rem;
+  font-size: 1.25rem;
+}
+
+.large .choice input {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+
+.large .primary,
+.large .secondary {
+  min-height: 4rem;
+  font-size: 1.25rem;
+}
