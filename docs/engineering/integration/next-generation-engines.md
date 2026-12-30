@@ -30,7 +30,7 @@ Read from `main`, not from this page's earlier text:
   `main` `d527a245`). Every function named in section 5 exists under that name. DAD is in
   `apps.quests.dad`, not `apps.ai.adventure`.
 - **Flags.** Five are read: `LAI_ALE_ENABLED`, `LAI_WSE_ENABLED`, `LAI_EML_ENABLED`, `LAI_DAD_ENABLED` and
-  `LAI_DAD_AI_SELECTION_ENABLED` (DAD's model choice; it also needs ALE on). Only `LAI_WSE_ENABLED` is
+  `LAI_DAD_AI_SELECTION_ENABLED` (DAD's model choice; it also needs ALE adaptive play on for the child). Only `LAI_WSE_ENABLED` is
   defined in `lai/config/settings/base.py`; the others are read with `getattr(settings, NAME, False)`
   and are undefined by default. Their defaults are pinned by a test (#595,
   `test_nge_flag_off_defaults.py`). All are off on `main`.
