@@ -1,26 +1,33 @@
 import { AchievementList } from './AchievementList';
 import { AdventureResults } from './AdventureResults';
-import { CoinCounter } from './CoinCounter';
-import { LearningPointsBadge } from './LearningPointsBadge';
 import { TrophyShelf } from './TrophyShelf';
-import { XpLevelIndicator } from './XpLevelIndicator';
+import { DEFAULT_PRESENTATION_BAND, type PresentationBand } from './presentation';
 import type { ScoringSummary } from './types';
 import styles from './scoring.module.css';
 
-export function ProgressionSummary({ summary }: { summary: ScoringSummary }) {
+/**
+ * The child-facing summary (ADR-099): stars by age band, and for Explorers the keepsakes and
+ * trophies the child already has. Never XP, a level, coins, Learning Points or a personal best.
+ */
+export function ProgressionSummary({
+  summary,
+  ageBand = DEFAULT_PRESENTATION_BAND,
+}: {
+  summary: ScoringSummary;
+  ageBand?: PresentationBand;
+}) {
   if (!summary.enabled) return null;
   return (
     <div className={styles.card}>
-      <XpLevelIndicator summary={summary} />
-      <div className={styles.row}>
-        <LearningPointsBadge summary={summary} />
-        <CoinCounter summary={summary} />
-      </div>
       {summary.adventures.map((a) => (
-        <AdventureResults key={a.scopeKey} adventure={a} />
+        <AdventureResults key={a.scopeKey} adventure={a} ageBand={ageBand} />
       ))}
-      <AchievementList summary={summary} />
-      <TrophyShelf summary={summary} />
+      {ageBand === 'EXPLORER' ? (
+        <>
+          <AchievementList summary={summary} />
+          <TrophyShelf summary={summary} />
+        </>
+      ) : null}
     </div>
   );
 }

@@ -70,15 +70,22 @@ function setup(reducedMotion: boolean) {
     setSize: vi.fn(),
     render: vi.fn(),
     dispose: vi.fn(),
+    forceContextLoss: vi.fn(),
   } satisfies PreviewRenderer;
   const frames: ((t: number) => void)[] = [];
   const request = vi.fn((cb: (t: number) => void) => frames.push(cb));
   const cancel = vi.fn();
-  const mount = () =>
+  const mount = (extra: { releaseContext?: boolean } = {}) =>
     mountCharacterPreview(
       document.createElement('canvas'),
       { baseRef: 'explorer-bo', load },
-      { reducedMotion, createRenderer: () => renderer, requestFrame: request, cancelFrame: cancel },
+      {
+        reducedMotion,
+        createRenderer: () => renderer,
+        requestFrame: request,
+        cancelFrame: cancel,
+        ...extra,
+      },
     );
   return { stats, renderer, frames, request, cancel, mount };
 }
@@ -115,6 +122,18 @@ describe('mountCharacterPreview', () => {
     preview.dispose();
     expect(freed.geometry).toBeGreaterThan(0);
     expect(freed.material).toBeGreaterThan(0);
+  });
+
+  it('releases the WebGL context on dispose only when the mount owns its canvas', async () => {
+    const plainTest = setup(true);
+    (await plainTest.mount()).dispose();
+    expect(plainTest.renderer.forceContextLoss).not.toHaveBeenCalled();
+
+    const owned = setup(true);
+    const preview = await owned.mount({ releaseContext: true });
+    preview.dispose();
+    preview.dispose();
+    expect(owned.renderer.forceContextLoss).toHaveBeenCalledTimes(1);
   });
 
   it('animates with the shared library, runs a loop, and stops it on dispose (idempotent)', async () => {

@@ -193,5 +193,23 @@ All of these are optional additions to `LAI-Humanoid-v1` (`cae.v0` stays provisi
 
 1. **Socket offsets.** `spec.socket_offsets`: socket id (declared in `spec.sockets`) to `{position: [x,y,z] metres, rotation: [x,y,z] Euler degrees, scale: [x,y,z] > 0}`. Each key is optional (defaults 0, 0, 1). Served to the runtime as `rig.socketOffsets`.
 2. **Joint map.** `spec.joints` already is the semantic-to-file-name map. The resolved appearance on `GET /api/v1/children/<id>/avatar/` now carries `appearance.rig` with `joints`, `sockets`, `socketOffsets` and `clips`. Finn gets its map when its rig version is approved; the d21 and mixamo profiles remain the fallback in the runtime only.
-3. **Vocabulary.** `sit climb swim pickup` stay in `characters.vocabulary.ANIMATION_STATES` (18 states). `npcs.vocabulary.ANIMATION_STATES` stays at 14: the NPC mirror test, seeds and TS lists are NBDE's, and an NPC cannot select a new state until NBDE extends them. The shared library keys by the CAE list and mirrors it in `game/src/character` with its own mirror test against `characters.vocabulary`.
+3. **Vocabulary.** `sit climb swim pickup` stay in `characters.vocabulary.ANIMATION_STATES` (18 states). `npcs.vocabulary.ANIMATION_STATES` stays at 13: the NPC mirror test, seeds and TS lists are NBDE's, and an NPC cannot select a new state until NBDE extends them. The shared library keys by the CAE list and mirrors it in `game/src/character` with its own mirror test against `characters.vocabulary`.
 4. **Clip set.** `spec.clips` carries `required`, `optional`, `names` (state to clip name inside the file, default: the state name) and `library_ref` (the Asset Library id of the shared animation GLB for this rig). The file is served like any model by the asset resolver; the runtime receives `rig.clips.libraryRef` and loads it through the existing asset client. Clip files are Asset Library assets, versioned and licensed there.
+
+## 17. Child avatar customisation (owner decision 2026-12-30, ADR-097; supersedes B5 for these routes)
+
+A child may change their own look from their own child session (ADR-075, `X-LAI-Child-CSRF`) only while the parent has switched `ChildProfile.avatar_customization_enabled` on. The switch is off by default. The game-runtime cookie is never accepted.
+
+| Route | Parent token | Child session |
+|---|---|---|
+| `GET avatar/options/` | yes | only while the switch is on |
+| `PUT avatar/selection/` `{parts:{slot:key}}` | yes | only while the switch is on |
+| `DELETE avatar/selection/` (204) | yes | only while the switch is on |
+| `GET`/`PUT avatar/customization/` `{childMayChange: bool}` | yes | never (401) |
+
+- Flag `LAI_CAE_ENABLED` off: 404 for everyone (after authentication). No credential: 401. Another family's child, or a sibling for a child session: 404.
+- A child session with the switch off: 403 with the stable code `avatar_customization_off` on all three child routes.
+- Options carry `customization: {childMayChange: bool}` for parent and child alike (cae.v0 revision 4, additive).
+- The same offered-only validation applies to every write. Last write wins, parent or child; the parent stops child changes by turning the switch off, which does not change the current look.
+- `AvatarChangeEvent` records actor (PARENT or CHILD), action (SELECT, RESET, SWITCH_ON, SWITCH_OFF) and time. It holds no part keys and no text, and is not exposed by these routes.
+- No uploads, no free text, no effect on scoring, difficulty or progression.

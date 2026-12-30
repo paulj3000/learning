@@ -14,7 +14,7 @@ export interface PreviewHandleLike {
 export type MountPreview = (
   canvas: HTMLCanvasElement,
   source: { baseRef: string; load: LoadAsset },
-  options?: { reducedMotion?: boolean },
+  options?: { reducedMotion?: boolean; releaseContext?: boolean },
 ) => Promise<PreviewHandleLike>;
 
 interface AvatarPreviewProps {
@@ -43,19 +43,27 @@ export function AvatarPreview({
   mount,
   reducedMotion,
 }: AvatarPreviewProps) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<PreviewHandleLike | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [ready, setReady] = useState(false);
   const baseRef = base?.baseRef ?? null;
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !baseRef) return;
+    const box = boxRef.current;
+    if (!box || !baseRef) return;
+    // A new canvas for every mount: a WebGL context cannot be reused once released, and React's
+    // StrictMode mounts twice, so the canvas is never shared between mounts.
+    const canvas = document.createElement('canvas');
+    canvas.width = SIZE;
+    canvas.height = SIZE;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'A preview of your avatar with the choices you picked');
+    box.prepend(canvas);
     let cancelled = false;
     setUnavailable(false);
     setReady(false);
-    mount(canvas, { baseRef, load }, { reducedMotion })
+    mount(canvas, { baseRef, load }, { reducedMotion, releaseContext: true })
       .then((handle) => {
         if (cancelled) {
           handle.dispose();
@@ -72,6 +80,7 @@ export function AvatarPreview({
       cancelled = true;
       handleRef.current?.dispose();
       handleRef.current = null;
+      canvas.remove();
     };
   }, [baseRef, load, mount, reducedMotion]);
 
@@ -82,15 +91,7 @@ export function AvatarPreview({
 
   if (!baseRef) return null;
   return (
-    <div className={styles.previewBox}>
-      <canvas
-        ref={canvasRef}
-        width={SIZE}
-        height={SIZE}
-        role="img"
-        aria-label="A preview of your avatar with the choices you picked"
-        hidden={unavailable}
-      />
+    <div className={styles.previewBox} ref={boxRef} data-unavailable={unavailable || undefined}>
       {unavailable ? (
         <p role="status">The preview is not ready, but you can still choose.</p>
       ) : null}

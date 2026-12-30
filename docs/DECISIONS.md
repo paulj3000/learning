@@ -20,7 +20,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 
 **Format recommendation.** Keep this single file plus the registry table. Individually named ADR files would force moving about 4,500 lines and rewriting links for no collision benefit the check does not already give. Revisit only if the log passes roughly 50 decisions.
 
-**Next free identifier number: 099.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. 078 is LAI 04's ADR-059 amendment (Treasure Rush 2.0 O-6), Proposed on `feature/TR2-ER03-rolling-movers`; 079 is free. 082 to 085 are in use or proposed; 086 to 090 are reserved for the next-generation engines (NGE-00, 2026-12-16). 091 to 096 are reserved or proposed by Deep Space Nine (QPE, NBDE, LWE, OIE, LAE, CAPE — integration/deep-space-nine, 2026-12-17). Checked against `main` and every open branch on 2026-12-17.)
+**Next free identifier number: 100.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. 078 is LAI 04's ADR-059 amendment (Treasure Rush 2.0 O-6), Proposed on `feature/TR2-ER03-rolling-movers`; 079 is free. 082 to 085 are in use or proposed; 086 to 090 are reserved for the next-generation engines (NGE-00, 2026-12-16). 091 to 096 are reserved or proposed by Deep Space Nine (QPE, NBDE, LWE, OIE, LAE, CAPE — integration/deep-space-nine, 2026-12-17). 097 and 098 are CAE and the limited-use reference exception; 099 is reserved for stars and the parent-facing progress ledger (LAI-12, GE-100 / #201, 2026-12-30). Checked against `main` and every open branch on 2026-12-17, and 099 on 2026-12-30.)
 
 | ID | Title | Status | Origin | Notes |
 |---|---|---|---|---|
@@ -119,8 +119,9 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-094 | Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0) | Proposed | `feature/OIE-00-object-interaction-engine` (OIE-00; PR #558) | Reserved 2026-12-17 by OIE-00. Decision text in this file. Merged into `integration/deep-space-nine` |
 | ADR-095 | Learning Analytics Engine (LAE): centralized educational evidence aggregation, skill mastery reporting and parent learning insights | Proposed | `feature/LAE-00-learning-analytics-engine` (LAE-00; PR #559) | Reserved 2026-12-17 by LAE-00. Numbers 091-094 in use by sibling DS9 branches. Full decision text in this file. Merged into `integration/deep-space-nine` |
 | ADR-096 | Content Authoring and Publishing Engine (CAPE): centralized content authoring coordination, lifecycle, validation, publication and rollback for all authorable content types | Proposed | `feature/CAPE-00-content-authoring-publishing-engine` (CAPE-00; PR #560) | Reserved 2026-12-17 by CAPE-00. Decision text at `docs/cape/ADR-096-cape.md`. Merged into `integration/deep-space-nine` |
-| ADR-097 | Character and Avatar Engine (CAE): rig registry, appearance separate from identity, shared animation library, and server-authoritative player avatar selection | Reserved | `feature/CAE-01-character-infrastructure` (LAI-09, CAE-00 integration branch `feature/CAE-00-character-avatar-engine`); owner LAI-09 | Reserved 2026-12-20 by LAI-09 for the seventh Deep Space Nine engine (owner directive 2026-12-20); registry-only change, docs only. Same row as draft PR #568 on main. The decision text lands with its pull request into `feature/CAE-00-character-avatar-engine`. Reuses `apps.avatars`, `apps.npcs` (NpcModelVariant), the asset library and CAPE; no competing implementation |
+| ADR-097 | Character and Avatar Engine (CAE): rig registry, appearance separate from identity, shared animation library, and server-authoritative player avatar selection | Proposed | `feature/CAE-01-character-infrastructure` (LAI-09, CAE-00 integration branch `feature/CAE-00-character-avatar-engine`); owner LAI-09 | Reserved 2026-12-20 by LAI-09 for the seventh Deep Space Nine engine (owner directive 2026-12-20). Proposed 2026-12-30; decision text in this file. Owner acceptance pending. Reuses `apps.avatars`, `apps.npcs` (NpcModelVariant), the asset library and CAPE; no competing implementation |
 | ADR-098 | Limited-use reference assets: a single, byte-pinned, development and Owner QA only exception to the asset licence publish gate | Proposed | `feature/CAE-01f-limited-use-reference` (LAI-09, CAE-00 integration branch `feature/CAE-00-character-avatar-engine`); owner LAI-09 | Reserved 2026-12-21 by LAI-09 (PR #588, merged to main as 244b8089, registry row only). Owner decision 2026-12-21. Decision text in this file. Needs LAI-14's independent review before merge into CAE-00 |
+| ADR-099 | Stars and a parent-facing educational progress ledger; XP, levels and coins not activated | Proposed | `docs/ADR-099-stars-and-progress-ledger` (LAI-12, GE-100 / #201); owner LAI-12 | Reserved 2026-12-30 by LAI-12 (registry-only PR #612). Owner decisions 2026-12-30 on #603 (D1 C, D2 A, D3 to D5, D7 to D11). Decision text in this file; retains ADR-011 part A and amends `docs/adventures/scoring-standard.md` once accepted. Not accepted by the owner yet. Needs LAI-14's independent review |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5907,6 +5908,36 @@ respective content types.
 
 Decision text: `docs/cape/ADR-096-cape.md`. Implementation: `lai/apps/cape/`.
 
+## ADR-097: Character and Avatar Engine (CAE): rig registry, appearance separate from identity, shared animation library, and server-authoritative player avatar selection
+
+**Status.** Proposed (2026-12-30). Written by LAI-09 from the recorded owner decisions. The owner accepts it; this entry does not.
+
+**Date.** 2026-12-30 (reserved 2026-12-20, owner directive for the seventh Deep Space Nine engine).
+
+**Context.** NPCs and player avatars were whole-GLB variants: one file per look, animation names chosen per file, and no shared definition of what a humanoid rig is. That makes a new character cost a new set of clips, lets two engines disagree about animation names, and gives the server no way to say which look a child may use. The owner wants characters whose looks are data (rig, parts, outfits), one animation vocabulary for every engine, children choosing only from predefined options, and a rule that every future humanoid follows the same contract. Reused, not replaced: `apps.avatars`, `apps.npcs` (`NpcModelVariant`), the Asset Library (`apps.assets`) and CAPE (ADR-096). Contract: `docs/cae/CAE-CONTRACTS.md` (`cae.v0`). Animation vocabulary: `docs/cae/CAE-ANIMATION-VOCABULARY.md`. Provenance of the reference humanoids: `docs/cae/ADA-BO-PROVENANCE.md`.
+
+**Decision.**
+
+1. **Appearance is separate from identity.** `NpcCharacter` and `PlayerAvatar` keep who a character is. CAE adds how it looks and which rig it uses (`apps.characters`: `Rig`, `RigVersion`, `AppearanceDefinition`, `AppearancePart`, `Outfit`). Every new reference is nullable and additive: a character with no rig and no appearance renders exactly as today.
+2. **Rig registry.** A `RigVersion` is immutable once approved; a fix is a new version. `LAI-Humanoid-v1` is the first humanoid spec: the 17 D21 semantic joints, one root, attachment sockets `head back hand_left hand_right feet`. Validation reuses `assets.rig_validation` and adds registry checks (joint map complete, clip coverage, sockets exist). Approval refuses a rig whose `clips.library_ref` is not published.
+3. **One animation vocabulary.** `lai/apps/characters/vocabulary.py` holds the 18 semantic states. The NPC and player lists are views of it, and the runtime mirrors it with a drift test. Only `idle` is required for every rig; other states fall back and then use procedural motion.
+4. **All future humanoid characters follow the common CAE rig and animation compatibility contracts** (owner directive 2026-12-30). A humanoid that does not validate against the contract is not approved or published, whoever authored it. Ada, Bo, Finn and every later humanoid are held to the same contract; the contract is `docs/cae/CAE-CONTRACTS.md`, to be extended by a common rig and animation compatibility document for future humanoids (a follow-up pull request), and it is checked by `assets.rig_validation`.
+5. **Publication is Option A.** `characters/publishing.py` is the only writer of CAE status. It mirrors status into the CAPE `ContentRegistryEntry`, writes an append-only `CaeStatusEvent` for every change, and requires the permission `characters.publish_cae_content`. `revert_to` is an audited rollback. Approved and published content is frozen. Option B, full CAPE `ContentRevision` support, is a follow-up (Trello card #585, CAE-14) and is not required for P0.
+6. **Server-authoritative selection.** The server offers only approved, published, age-appropriate parts the child has unlocked, and validates every selection against what was offered. The client never chooses an appearance it was not offered. A part that is locked or retired is not offered; a retired part in a saved selection resolves to the slot default. Child-session writes to selection are excluded in P0 pending a separate owner decision. Children customise only from predefined options: no uploads and no user-generated appearance assets.
+7. **No gameplay effect.** Appearance never touches scoring, movement, difficulty or progression. A test asserts it.
+8. **Flag.** `LAI_CAE_ENABLED` is off by default. Off means CAE routes answer 404 and the avatar answer is unchanged. The flag is checked after authentication.
+9. **Reference humanoids.** Ada and Bo are authorized as reference humanoids for development, integration testing and Owner QA only, under ADR-098. That is a limited-use authorization, not evidence of ownership and not a production licence; `licenceStatus` stays `unconfirmed`. Production publication or distribution stays blocked until a separate rights record is verified and approved. Finn is the intended permanent humanoid: Finn acceptance is pending and does not block CAE. Ada and Bo remain regression assets after Finn is delivered.
+
+**Alternatives considered.** Keep whole-GLB variants only: no shared rig, no server-offered parts, one clip set per file. A CAE-owned asset store and publication workflow: duplicates the Asset Library and CAPE, which ADR-033 forbids. Client-side appearance choice with server validation after the fact: the client could hold or render assets the child was never offered. Per-engine animation names: drift between NPC, player and runtime. CAPE `ContentRevision` for P0 (Option B): heavier and not needed to ship; kept as a follow-up.
+
+**Consequences.** One rig contract and one vocabulary for NPCs and players; new looks and parts are content, not code. The registry adds tables and a status writer that every CAE publish goes through; the runtime and the admin and player UX are built against `cae.v0`. Existing characters need no conversion. A rig that fails validation blocks its characters until fixed. Child-session selection writes, Option B revisions and hardening of the status event table (a database-level guard) are open follow-ups. Production use of Ada and Bo, and any deployed or S3-backed QA use, need their own owner decisions.
+
+**Security and privacy.** Deny by default. A parent reaches only their own child's selection; another family's child answers 404. Child sessions get 401 on options and selection routes. Selection stores part keys only: no child free text, names, audio or uploads. Only published, licence-checked assets reach a child. No AWS or model call is added.
+
+**Related.** ADR-033 (one backbone), ADR-045 (Asset Library), ADR-096 (CAPE), ADR-098 (limited-use reference assets). Tickets: Trello CAE-00 to CAE-06 (cards #571 to #577), CAE-14 (card #585).
+
+**Owner approval.** Pending. Only the owner sets Accepted.
+
 ## ADR-098: Limited-use reference assets: a single, byte-pinned, development and Owner QA only exception to the asset licence publish gate
 
 **Status.** Proposed (2026-12-21). Owner decision of 2026-12-21; independent review by LAI-14 before merge into `feature/CAE-00-character-avatar-engine`. Never merged to main by this ADR.
@@ -5926,3 +5957,36 @@ Decision text: `docs/cape/ADR-096-cape.md`. Implementation: `lai/apps/cape/`.
 **Consequences.** `seed_cae_reference` publishes the registered files in local development without the Django Admin confirmation step. Any other file, any production-like environment, and any new file still need the normal licence confirmation and archived evidence. Adding a file to the registry is a code change that needs review and an owner decision. The "no override" wording in `licences.publish_refusal`, `docs/ASSET_LICENCES.md` and the tests states this single exception.
 
 Decision text: this entry. Implementation: `lai/apps/assets/limited_use.py`. Tests: `lai/apps/assets/tests/test_limited_use.py`.
+
+## ADR-099: Stars and a parent-facing educational progress ledger; XP, levels and coins not activated
+
+**Status.** Proposed (2026-12-30). Owner decisions of 2026-12-30 on the economy proposal (Trello #201, `docs/decisions-proposals/2026-12-30-economy-rewards-scoring-progression.md`, merged as #603). Not accepted by the owner yet. Independent review by LAI-14. Nothing in this ADR enables anything: it authorizes development, integration and controlled non-production testing only. **Production activation and any production backfill are not authorized** until the owner has reviewed results, completed Owner QA and approved both explicitly.
+
+**Context.** `apps.scoring` (GE-100 to GE-110) is on `main` and switched off. It can award XP, Learning Points, coins and stars from server records, project levels, and backfill existing children. ADR-011 part A and the scoring standard (ADR-072) forbid XP, coins and levels as the centre of play, and `docs/scoring/ADR_DRAFT_SCORING_ECONOMY.md` proposed superseding part A to turn the engine on. The owner chose a narrower path for children aged 3 to 8.
+
+**Decision.**
+
+1. **Children see stars and their existing achievements.** A star counts goals met in an area ("2 of 3"). It is never lost and never spent. Achievements and trophies stay the existing keepsake and set-completion items; scoring stores none of them.
+2. **Age-specific presentation.** Sprouts (3 to 4): pictures only, no numbers. Pathfinders (5 to 6): stars as "2 of 3", read aloud. Explorers (7 to 8): stars and achievements. No band sees XP, a level, a coin count, a total, a rank, a personal best or a "next level" figure.
+3. **Parents see one educational progress dashboard.** It consolidates Learning Points, subject mastery and the existing learning insights and LAE analytics. Learning Points are described accurately as a record of questions answered and skills practised. They are **not** a direct measure of mastery and are never presented as one.
+4. **XP, levels and coins are not activated.** The code stays as infrastructure. The first approved policy contains no XP, level or coin rule, so nothing can award them even if a flag is flipped by mistake.
+5. **One restricted policy.** Stars, Learning Points and mastery milestones only. It is authored and tested as data. It is not approved or stamped for any deployed environment: `economy_approved_at` stays unset and production still refuses unapproved policies.
+6. **Nothing is gated by scoring.** No content, adventure access, hint or feature depends on points, stars, XP, levels or currency. Replay stays enjoyable and never awards twice: awards are keyed by source, once per child, server-side.
+7. **The legacy `treasure-rush-cove` suppression rule is kept for launch.**
+8. **Authoritative jump scoring is deferred.** Jumping stays available; an individual jump earns nothing.
+9. **Backfill and activation are separate approvals.** Order: dry run, owner approval, backfill, verification, then a separate activation approval.
+10. **ADR-011 part A is retained.** This ADR does not supersede it.
+11. **Rebuilding versus permanently erasing** is decided separately and before any backfill work: `docs/decisions-proposals/2026-12-30-scoring-erase-vs-rebuild.md`. Whatever a parent is told is permanently erased must not silently return in reconciliation.
+
+**Amends** `docs/adventures/scoring-standard.md`, once this ADR is accepted: its approved table gains stars and the parent-facing ledger, and its prohibited list keeps every item. Until then the standard is unchanged except for a marked pending note.
+
+**Consequences.** `apps.scoring` can be developed, integrated and tested in non-production only, behind `LAI_SCORING_ENABLED` (default false). A later move to XP, levels or coins is a new decision and a new policy version, and needs a pedagogical review first. Achievements, the backpack, mastery and world state are unchanged by this ADR.
+
+**Open items.**
+
+- **Pedagogical review of the mastery thresholds** (LOCKED to MASTERED, `education/mastery.py` and `mastery/status.ts`) is outstanding. The thresholds are documented as initial and not pedagogically validated, and Learning Points and mastery milestones depend on them. This ADR does not claim the review is done. Learning Points wording must not imply it.
+- Owner approval of the erase-versus-rebuild architecture (D6), before #212.
+- Owner QA of the child and parent presentation on real tablet and phone.
+- Production activation and production backfill: separate, explicit owner approvals.
+
+Decision text: this entry. Implementation: `lai/apps/scoring/`, `react/src/features/scoring/`. Proposal: `docs/decisions-proposals/2026-12-30-economy-rewards-scoring-progression.md`. Draft it refines: `docs/scoring/ADR_DRAFT_SCORING_ECONOMY.md`.

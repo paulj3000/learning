@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 
 import type { ApiClient } from '../../api/client';
 import { djangoClient } from '../../api/djangoClient';
+import styles from './LearningAnalyticsPanel.module.css';
 import {
   ANALYTICS_DAYS,
   fetchLearningHistory,
@@ -202,10 +203,11 @@ export function LearningAnalyticsPanel({
     <section aria-labelledby={headingId} className="lae-analytics-panel">
       <h2 id={headingId}>Learning Analytics for {nickname}</h2>
 
-      <div className="lae-controls" role="group" aria-label="Time period">
+      <div className={`lae-controls ${styles.controls}`} role="group" aria-label="Time period">
         <label htmlFor="lae-days">Period</label>
         <select
           id="lae-days"
+          className={styles.select}
           value={days}
           onChange={(e) => setDays(Number(e.target.value) as AnalyticsDays)}
         >
@@ -217,7 +219,7 @@ export function LearningAnalyticsPanel({
         </select>
       </div>
 
-      <div className="lae-tabs" role="tablist" aria-label="Analytics sections">
+      <div className={`lae-tabs ${styles.tabs}`} role="tablist" aria-label="Analytics sections">
         {(
           [
             { id: 'subjects', label: 'Subjects' },
@@ -232,7 +234,7 @@ export function LearningAnalyticsPanel({
             aria-selected={tab === id}
             aria-controls={`lae-panel-${id}`}
             id={`lae-tab-${id}`}
-            className={`lae-tab${tab === id ? ' lae-tab--active' : ''}`}
+            className={`lae-tab ${styles.tab}${tab === id ? ` lae-tab--active ${styles.tabActive}` : ''}`}
             onClick={() => setTab(id)}
             type="button"
           >

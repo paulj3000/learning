@@ -1,6 +1,7 @@
 export * from './types';
 export * from './api';
 export * from './pendingAwards';
+export * from './presentation';
 export * from './engineAdapter';
 export * from './useScoringSummary';
 export * from './XpLevelIndicator';
@@ -13,6 +14,7 @@ export * from './TrophyShelf';
 export * from './PersonalBest';
 export * from './AdventureResults';
 export * from './ProgressionSummary';
+export * from './MyStarsPanel';
 export * from './ParentProgressionPanel';
 export {
   useScoringClaims,

@@ -137,17 +137,11 @@ def test_the_level_matches_the_policy_thresholds(families, api, scoring):
 
 def test_an_approved_policy_is_not_provisional(families, api, settings):
     from apps.core.tests.test_django_admin import make_admin
-    from apps.scoring.models import AwardRule, ScoringPolicy
 
     settings.LAI_SCORING_ENABLED = True
-    policy = ScoringPolicy.objects.create(version=1, title="Real", level_thresholds=[0, 100])
-    AwardRule.objects.create(
-        policy=policy,
-        rule_key="q",
-        source_kind=SourceKind.QUEST_COMPLETED,
-        currency=Currency.XP,
-        amount=5,
-    )
+    from apps.scoring import restricted_policy
+
+    policy = restricted_policy.create_restricted_policy()
     policies.record_economy_approval(policy, make_admin("api-root", superuser=True)[0])
     policies.activate(policy)
     body = api(families.a).get(url(families.a1)).json()

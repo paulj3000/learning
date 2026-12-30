@@ -35,6 +35,7 @@ import { getQuestDefinition } from '../../../quests/content';
 import { getCompanionProfile } from '../../../island/api';
 import type { AgeBandValue } from '../../../child-profile/constants';
 import { ARRIVAL_FROM_PARAM, isGuidedBand } from '@lai/game-engine/navigation';
+import { GUIDED_INSTRUCTIONS } from './guidedInstructions';
 import {
   createLocationEngine,
   DEFAULT_LOCATION_ENGINE_DEPS,
@@ -1029,7 +1030,9 @@ export function ThreeLocationWorldView({
     <div className={styles.wrapper}>
       {/* LAI-NAV-04 (contract R3): the child sees where they are. */}
       <h1 className={styles.sceneTitle}>{title}</h1>
-      <p className={styles.instructions}>{manifest.copy.instructions}</p>
+      <p className={styles.instructions}>
+        {isGuidedBand(ageBand) ? GUIDED_INSTRUCTIONS : manifest.copy.instructions}
+      </p>
       {/* D24: a sign's words are drawn in the scene; this keeps them for screen readers too. */}
       {signs.length > 0 ? (
         <ul className="sr-only" aria-label="Signs here">

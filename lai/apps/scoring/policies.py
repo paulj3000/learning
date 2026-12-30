@@ -95,6 +95,14 @@ def record_economy_approval(policy: ScoringPolicy, user) -> ScoringPolicy:
     policy = ScoringPolicy.objects.select_for_update().get(pk=policy.pk)
     if policy.is_development_fixture:
         raise PolicyError("Development fixture values can never be approved.")
+    # ADR-099: the only economy approved so far is the restricted one (stars, Learning Points,
+    # mastery milestones). A policy with an XP, level or coin rule cannot be approved by mistake;
+    # allowing one is a new owner decision and a change here.
+    from .restricted_policy import restriction_problems
+
+    problems = restriction_problems(policy)
+    if problems:
+        raise PolicyError("Outside the restricted policy (ADR-099): " + "; ".join(problems))
     if policy.economy_approved_at is not None:
         return policy
     policy.economy_approved_at = timezone.now()

@@ -42,9 +42,14 @@ python manage.py seed_all           # again: every step reports unchanged
   are seeded only by `--with cae-reference`, which runs the existing `seed_cae_reference` with the
   repository's generated fixtures. That step is local only (skipped, never forced, with the
   override flag), the command itself refuses S3, DEBUG off and a remote database, and it never
-  confirms a licence: the owner does that in Django Admin and reruns it to link the player
-  identities. It reports `unchanged` only once both identities (FOX to Ada, OWL to Bo) are linked;
-  until then a rerun is what finishes the linking, so it reports `ran`.
+  confirms a licence. The owner does not confirm one either: ADR-098 and the owner's 2026-12-21
+  decision permit the unconfirmed limited-use assets in development and Owner QA, and the player
+  identities (FOX to Ada, OWL to Bo) link in the one run with `licence_confirmed_at` left empty.
+  The step reports `unchanged` only once both identities are linked and AVAILABLE; if one is not
+  (for example a partial earlier run), the step runs again and reports `ran`. The ADR-098 exception
+  (`LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS`) is on only in `config.settings.local`. Under any
+  other settings the gate stays closed: the files are stored but stay "awaiting owner licence",
+  nothing is linked, and the step reports `ran` every time. That is the gate working, not an error.
 - Staff groups (`ensure_*_roles`) **reset** a group to exactly its listed permissions, which would
   remove hand-made grants. `seed_all` therefore runs one only while none of its groups exist. If
   all exist the step is `unchanged`; if only some exist it is reported `partial` (naming the

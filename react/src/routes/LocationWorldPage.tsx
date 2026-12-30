@@ -8,7 +8,7 @@ import { playerAvatarSourceFor } from '../features/player-avatar/playerAvatarSou
 import type { AgeBandValue } from '../features/child-profile/constants';
 import { regionRepositoryForChild } from '../features/region-play/regionRepositoryForChild';
 import { regionAssetsFor } from '../features/region-play/regionAssets';
-import { ScoreNotification, useScoringForPlay } from '../features/scoring';
+import { MyStarsPanel, ScoreNotification, useScoringForPlay } from '../features/scoring';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
@@ -122,11 +122,18 @@ export function LocationWorldPage() {
         assets={assets}
         onGameplayEvent={scoring.enabled ? scoring.onGameplayEvent : undefined}
       />
+      <MyStarsPanel
+        childId={childId}
+        scopeKey={regionId}
+        ageBand={ageBand}
+        enabled={scoring.enabled}
+      />
       {scoring.enabled ? (
         <ScoreNotification
           pending={scoring.pending}
           confirmed={scoring.confirmed}
           onDismiss={scoring.dismiss}
+          ageBand={ageBand}
         />
       ) : null}
     </IslandLayout>
