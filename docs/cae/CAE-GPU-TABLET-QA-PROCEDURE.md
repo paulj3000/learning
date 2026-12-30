@@ -96,7 +96,9 @@ Child session (switch ON):
 3. Open the picker. Expected: large touch targets (about a finger-width or more), options readable,
    the preview shows and rotates or animates without blocking taps.
 4. Choose an option, refresh the page, return. Expected: the choice stays.
-5. Locked options show as locked and cannot be chosen.
+5. A part the child has not unlocked is not offered at all (the server lists only published,
+   unlocked parts; the API's `locked` flag is always false today). Expected: no locked or greyed-out
+   option appears, and only offered options can be chosen.
 
 Child session (switch OFF, set by the parent from another device if you can):
 6. Expected: the child sees nothing at all, with no picker, no heading and no error. The server
