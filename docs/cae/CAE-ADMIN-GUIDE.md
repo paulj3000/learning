@@ -14,7 +14,7 @@ the flag is off.
 | Appearance definitions | A look: a whole model, or a composed look on a rig with default parts |
 | Appearance parts | One option for one slot (skin, hat, ...): a colour or an asset, the rig versions it fits, and an unlock rule |
 | Outfits | A named set of parts |
-| Status events | A read-only, append-only log of every status move (nobody can add, change or delete a row) |
+| Status events | A read-only, append-only log of every status move (the admin cannot add, change or delete a row) |
 | Player avatars (existing) and NPC model variants (existing) | Each has an optional `appearance` reference with a note saying whether it is published yet. Empty keeps the whole model as before |
 
 The child's saved selection is child data and is not in this admin by design. Nothing in this admin
