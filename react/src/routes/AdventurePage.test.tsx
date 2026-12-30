@@ -34,6 +34,7 @@ vi.mock('../features/adventures/lifecycle/entryApi', async (importOriginal) => {
 });
 
 import { AdventurePage } from './AdventurePage';
+import { entryApiFake, entryFor } from '../test/adventureEntryFake';
 
 /** ADR-041's return flow: an Adventure begun from a 3D Area ends back in it. */
 
@@ -96,5 +97,23 @@ describe('which runner plays it (Django is the only backend)', () => {
     const link = await screen.findByRole('link', { name: 'Back to the map' });
     expect(link).toHaveAttribute('data-runner', 'classic');
     expect(link).toHaveAttribute('data-coop', 'coop-1');
+  });
+});
+
+/**
+ * PB08 (owner QA 2026-12-16): the place page's "Play ... again" link goes straight to the
+ * adventure route, so the replay must meet the shared Play Again / Go Back gate there. It never
+ * starts, and never mounts the runner, before the child chooses.
+ */
+describe('replaying a finished adventure from the place page link (PB08)', () => {
+  it('asks Play again or Go back first and starts nothing', async () => {
+    const slug = 'repair-the-moonlight-bridge';
+    vi.mocked(entryApiFake.api.decide).mockClear();
+    vi.mocked(entryApiFake.api.get).mockResolvedValueOnce(entryFor(slug, 'COMPLETED'));
+    renderAt(ADVENTURE);
+    expect(await screen.findByRole('button', { name: /play again/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /go back/i })).toBeInTheDocument();
+    expect(document.querySelector('[data-runner]')).toBeNull();
+    expect(entryApiFake.api.decide).not.toHaveBeenCalled();
   });
 });
