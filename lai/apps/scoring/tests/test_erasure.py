@@ -349,3 +349,32 @@ def test_two_kinds_with_one_ref_hash_differently_and_neither_erases_the_other(fa
     assert len(ledger.record_awards(child, scoring, [other])) == 1
     again = planned_for(SourceKind.QUEST_COMPLETED, "same-ref")
     assert ledger.record_awards(child, scoring, [again]) == []
+
+
+def test_a_reversal_locks_the_child_row_first_then_the_entry_then_the_projection(families, grant):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    child = families.a1
+    entry = grant(child, amount=100)
+    with CaptureQueriesContext(connection) as queries:
+        ledger.record_correction(entry, -10, "fix", superuser())
+    locks = [q["sql"] for q in queries if "FOR UPDATE" in q["sql"]]
+    tables = [
+        next(
+            t
+            for t in (
+                "users_childprofile",
+                "scoring_awardledgerentry",
+                "scoring_progressionprojection",
+            )
+            if t in sql
+        )
+        for sql in locks
+    ]
+    # mutant: the reversal does not take the child row first
+    assert tables == [
+        "users_childprofile",
+        "scoring_awardledgerentry",
+        "scoring_progressionprojection",
+    ]
