@@ -1,6 +1,9 @@
 # DS9 and engine flags: activation, rollback and kill switch
 
-Owner: LAI-10. Production Readiness package 4. Baseline `main` 2e096f48.
+- **Status:** Draft for owner review (not a mandatory policy until the owner accepts it)
+- **Owner:** LAI-10, Production Readiness package 4
+- **Baseline:** `main` 2e096f48
+- **Last reviewed:** 2026-12-30
 
 This is a procedure for **turning a flag on and, above all, off again**. It authorizes nothing: every
 activation below needs the owner's recorded approval first, and no production deployment, live AWS
