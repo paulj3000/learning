@@ -75,7 +75,14 @@ describe('route matrix: every destination x every band (#371)', () => {
       available: false,
     });
     expect(result.status).toBe('locked');
-    expect(JSON.stringify(result)).not.toContain('/island/');
+    // No link of any kind: not an href, not an entry, nothing but the status, the registered
+    // destination and a plain-words hint (which holds no path).
+    expect(Object.keys(result).sort()).toEqual(['destination', 'hint', 'status']);
+    if (result.status === 'locked') {
+      expect(result).not.toHaveProperty('href');
+      expect(result).not.toHaveProperty('entry');
+      expect(result.hint ?? '').not.toMatch(/\/|https?:|href/i);
+    }
   });
 
   it.each(rows)(

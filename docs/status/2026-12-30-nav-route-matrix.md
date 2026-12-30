@@ -43,3 +43,18 @@ device on every result. Desktop and a tablet (landscape, touch).
    (PB01, PB02); the replay link shows Play Again / Go Back (PB08).
 6. **Tablet touch:** each entry and exit is reachable with large targets; Sprouts' tap-to-walk works.
 7. **Existing progress:** a child with saves sees the same repaired bridge, opened chests and unlocks.
+
+## Mutant check (LAI-14 review of 94245bce)
+
+The locked column now requires no link of any kind: the answer's keys are exactly `status`,
+`destination` and `hint`, with no `href` or `entry`, and the hint holds no path. Each mutation of
+`destinations.ts` below was applied alone, the matrix run, and the source restored:
+
+| Mutant | Result |
+|---|---|
+| locked answer carries `/island/x` | 42 failed |
+| locked answer carries `/explore/x` | 42 failed |
+| entry built with another child's id | 1 failed (child isolation) |
+| open href ends in `/world` | 42 failed |
+| open href rewritten to a `/world/x` page | 39 failed |
+| every band and destination shares one entry | 40 failed |
