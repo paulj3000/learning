@@ -9,6 +9,7 @@ import {
   type InsightWindow,
   type LearningInsights,
 } from './learningInsights';
+import styles from './LearningInsightsPanel.module.css';
 
 export interface LearningInsightsPanelProps {
   childId: string;
@@ -53,9 +54,10 @@ export function LearningInsightsPanel({
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId}>Learning insights</h2>
-      <label>
+      <label className={styles.periodLabel}>
         Period{' '}
         <select
+          className={styles.periodSelect}
           value={days}
           onChange={(event) => setDays(Number(event.target.value) as InsightWindow)}
         >

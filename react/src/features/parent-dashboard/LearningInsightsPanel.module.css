@@ -1,0 +1,14 @@
+.periodLabel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A touch target of at least 44 px on a tablet or phone (the owner QA viewport checks). */
+.periodSelect {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: var(--space-3);
+  font: inherit;
+}
