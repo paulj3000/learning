@@ -27,6 +27,8 @@ from apps.core import seed_registry
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1", ""}
 RAN, UNCHANGED, SKIPPED, FAILED, NOT_RUN = "ran", "unchanged", "skipped", "failed", "not run"
+PARTIAL = "partial"
+STORAGE_SETTINGS = ("LAI_ASSET_STORAGE", "LAI_SPEECH_STORAGE", "LAI_CHILD_PHOTO_STORAGE")
 
 
 def environment_problems() -> list[str]:
@@ -38,6 +40,18 @@ def environment_problems() -> list[str]:
     if str(database.get("HOST") or "") not in LOOPBACK:
         problems.append("the database is not on this machine (loopback)")
     return problems
+
+
+def hard_refusals() -> list[str]:
+    """Reasons seed_all never runs, even with --allow-nonlocal-i-understand."""
+    reasons = []
+    module = str(getattr(settings, "SETTINGS_MODULE", "") or "")
+    if module.rsplit(".", 1)[-1] == "production":
+        reasons.append("the production settings module is in use")
+    for name in STORAGE_SETTINGS:
+        if str(getattr(settings, name, "") or "").strip().lower() == "s3":
+            reasons.append(f"{name} is S3 (this command never writes to S3)")
+    return reasons
 
 
 class Command(BaseCommand):
@@ -69,6 +83,13 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         steps = self._select(options)
         problems = environment_problems()
+        hard = hard_refusals()
+        if hard and not options["dry_run"]:
+            raise CommandError(
+                "Refusing to seed, and --allow-nonlocal-i-understand does not override it: "
+                + " and ".join(hard)
+                + "."
+            )
         nonlocal_ok = options["allow_nonlocal_i_understand"]
         if problems and not options["dry_run"] and not nonlocal_ok:
             raise CommandError(
@@ -122,15 +143,27 @@ class Command(BaseCommand):
         if options["dry_run"]:
             # Nothing is read either: the database may not be migrated yet.
             return SKIPPED, "dry run: would run " + " ".join((step.command, *args))
-        if step.groups and Group.objects.filter(name__in=step.groups).exists():
-            return UNCHANGED, "groups exist; never reset here"
+        if step.groups:
+            present = set(Group.objects.filter(name__in=step.groups).values_list("name", flat=True))
+            if present == set(step.groups):
+                return UNCHANGED, "groups exist; never reset here"
+            if present:
+                # The command resets every group it owns, so it is not run: that would remove
+                # grants made by hand on the groups that exist.
+                missing = ", ".join(sorted(set(step.groups) - present))
+                return PARTIAL, (
+                    f"missing: {missing}. Existing groups kept; run {step.command} yourself "
+                    "to create the rest, which also resets all of its groups"
+                )
         if step.already_done is not None and step.already_done():
             return UNCHANGED, "already present"
         out, err = io.StringIO(), io.StringIO()
         try:
             call_command(step.command, *args, stdout=out, stderr=err)
         except CommandError as error:
-            self.stderr.write(f"{step.name}: {error}")
+            # The text can name rows and keys, so it is shown only when asked for (-v 2).
+            detail = f": {error}" if options["verbosity"] >= 2 else " (run with -v 2 for detail)"
+            self.stderr.write(f"{step.name}: CommandError{detail}")
             return FAILED, "command refused or failed"
         except Exception as error:  # noqa: BLE001 - named by type only, never by message
             self.stderr.write(f"{step.name}: {type(error).__name__}")
@@ -143,7 +176,7 @@ class Command(BaseCommand):
     def _summary(self, results, dry_run: bool) -> None:
         counts = {
             key: sum(1 for _, s, _ in results if s == key)
-            for key in (RAN, UNCHANGED, SKIPPED, FAILED, NOT_RUN)
+            for key in (RAN, UNCHANGED, PARTIAL, SKIPPED, FAILED, NOT_RUN)
         }
         label = "dry run" if dry_run else "seed_all"
         self.stdout.write(

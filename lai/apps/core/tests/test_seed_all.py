@@ -110,6 +110,15 @@ def test_a_published_release_is_never_reported_unchanged():
     )
 
 
+def test_mixed_created_and_already_present_output_is_ran():
+    step = next(s for s in seed_registry.STEPS if s.command == "seed_treasure_rush")
+    assert step.is_unchanged("0 row(s) created")
+    assert not step.is_unchanged("created Area x\n2 row(s) created")
+    assert not step.is_unchanged("Already present (untouched): 4\nCreated 2 line(s).")
+    assert not step.is_unchanged("created 3, updated 0, unchanged 22")
+    assert not step.is_unchanged("0 row(s) created\n1 row(s) published")
+
+
 # --- refusals -------------------------------------------------------------------------------
 
 
@@ -149,6 +158,25 @@ def test_the_override_flag_runs_but_skips_the_local_only_steps():
         )
     assert "ran  seed-treasure-rush" in text
     assert "skipped  publish-treasure-rush  (local development only)" in text
+
+
+@pytest.mark.django_db
+def test_production_settings_and_s3_storage_are_refused_even_with_the_override(monkeypatch):
+    for name, value in (
+        ("SETTINGS_MODULE", "config.settings.production"),
+        ("LAI_ASSET_STORAGE", "s3"),
+        ("LAI_SPEECH_STORAGE", "S3"),
+        ("LAI_CHILD_PHOTO_STORAGE", "s3"),
+    ):
+        with override_settings(DEBUG=True, **{name: value}):
+            assert seed_all.hard_refusals(), name
+            with pytest.raises(CommandError, match="does not override it"):
+                run("--allow-nonlocal-i-understand")
+            # A dry run only lists, so it is still allowed.
+            assert "dry run" in run("--dry-run", "--allow-nonlocal-i-understand")
+    assert not Group.objects.exists()
+    with override_settings(DEBUG=True):
+        assert seed_all.hard_refusals() == []
 
 
 # --- dry run, selection ---------------------------------------------------------------------
@@ -230,7 +258,10 @@ def test_stops_at_the_first_failure_and_exits_non_zero(monkeypatch):
     text = out.getvalue()
     assert "failed  seed-treasure-rush" in text
     assert "not run  seed-npc-pip  (after seed-treasure-rush failed)" in text
-    assert "1 failed" in text and "Run load_content first." in err.getvalue()
+    assert "1 failed" in text
+    # The command's own text may name rows: not shown without -v 2.
+    assert "Run load_content first." not in err.getvalue() + text
+    assert "CommandError" in err.getvalue()
 
 
 @pytest.mark.django_db
@@ -250,10 +281,25 @@ def test_an_unexpected_error_is_named_by_type_never_by_message(monkeypatch):
 @pytest.mark.django_db
 def test_an_existing_group_is_never_reset():
     group = Group.objects.create(name="NPC editors")  # hand-made, no permissions
+    Group.objects.create(name="NPC publishers")
     with override_settings(DEBUG=True):
         text = run("--only", "roles-npc")
     assert "unchanged  roles-npc  (groups exist; never reset here)" in text
     assert group.permissions.count() == 0
+
+
+@pytest.mark.django_db
+def test_some_groups_existing_is_reported_partial_and_nothing_is_reset(monkeypatch):
+    """Only one of the two groups exists: not 'unchanged', and the command (which would reset
+    the existing group) is not run."""
+    group = Group.objects.create(name="NPC editors")
+    recorder = Recorder()
+    monkeypatch.setattr(f"{SEED_ALL_MODULE}.call_command", recorder)
+    with override_settings(DEBUG=True):
+        text = run("--only", "roles-npc")
+    assert "partial  roles-npc  (missing: NPC publishers." in text
+    assert "1 partial" in text and "unchanged  roles-npc" not in text
+    assert recorder.calls == [] and group.permissions.count() == 0
     assert not Group.objects.filter(name="NPC publishers").exists()
 
 

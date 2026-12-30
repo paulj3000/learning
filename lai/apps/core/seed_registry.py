@@ -24,6 +24,9 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
+# The ran / unchanged label is a report only: it is read from a step's output after the step has
+# finished and gates nothing, so a wrong label can mislead a reader but never change data. Output
+# that shows something changed wins over output that says nothing did (a mixed run is "ran").
 # Output that means "this step changed nothing" (the commands print these on a rerun).
 _NOTHING = (
     r"\b0 row\(s\) created\b",
@@ -43,7 +46,14 @@ _NOTHING = (
 
 # Output that means a step changed something, whatever else it printed: an NPC step reports
 # "every row already exists" and, in the same run, publishes a release.
-_CHANGED = (r"\bNPC release \d+ is ACTIVE\b",)
+_CHANGED = (
+    r"\bNPC release \d+ is ACTIVE\b",
+    r"\b[1-9]\d* row\(s\) (created|published)\b",
+    r"^(created|published) (?!0\b)\S",  # "created <row>" lines (the region and NPC seeds)
+    r"\bCreated [1-9]\d* ",
+    r"\bcreated [1-9]\d*,",
+    r"^[a-z-]+: created$",  # seed_seasonal_events
+)
 
 
 @dataclass(frozen=True)

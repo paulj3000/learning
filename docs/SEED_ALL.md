@@ -41,8 +41,16 @@ python manage.py seed_all           # again: every step reports unchanged
 - Licence and consent gates are untouched. Limited-use reference assets (ADR-098, Ada and Bo) are
   not seeded here; they arrive only through their own mechanism when it is on `main`.
 - Staff groups (`ensure_*_roles`) **reset** a group to exactly its listed permissions, which would
-  remove hand-made grants. `seed_all` therefore runs one only while none of its groups exist.
-  To reset on purpose, run the command yourself.
+  remove hand-made grants. `seed_all` therefore runs one only while none of its groups exist. If
+  all exist the step is `unchanged`; if only some exist it is reported `partial` (naming the
+  missing groups), nothing is run, and no group is reset. To create the rest, or to reset on
+  purpose, run the command yourself.
+- Never runs, even with the override flag: the production settings module, or an S3-backed
+  \`LAI_ASSET_STORAGE\`, \`LAI_SPEECH_STORAGE\` or \`LAI_CHILD_PHOTO_STORAGE\` (a dry run still lists).
+- A failed step's error text can name rows, so only its type is printed. Add \`-v 2\` for the text.
+- The \`ran\` and \`unchanged\` labels are read from a step's output after it finishes. They are a
+  report only and gate nothing. Output showing something was created or published always wins,
+  so a mixed run is \`ran\`.
 
 ## Options
 
