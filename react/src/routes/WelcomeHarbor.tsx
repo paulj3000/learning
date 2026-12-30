@@ -13,6 +13,9 @@ import { isLeftIslandState, LEAVE_ISLAND_COPY, realmExplorerPath } from '../feat
 import { PortalButton } from '../features/portal/ui';
 import { DESTINATIONS, resolveDestination } from '../features/portal/destinations/destinations';
 import type { ChildProfile } from '../features/child-profile/api';
+import { AvatarCustomizer } from '../features/characters/AvatarCustomizer';
+import { AvatarPreviewHost } from '../features/characters/AvatarPreviewHost';
+import { readCaeEnabled, type CaeEnv } from '../features/npc-manager/api/caeConfig';
 
 /** The harbor page's primary entry into the 3D harbor (owner decision D1). */
 export const WALK_HARBOR_LABEL = 'Walk the harbor and fix the bridge';
@@ -195,6 +198,25 @@ export function WelcomeHarbor() {
 
       {/* AP-02 dashboard, then the way to the Realms (the Realm Explorer, AP-03). */}
       <ChildHomeDashboard childId={childId} state={home} ageBand={childProfile.ageBand} />
+      {/*
+        CAE (Option 2, 2026-12-30): a child changes their own look only when the grown-up turned it
+        on. Flag off makes no request; switch off shows nothing at all (the server refuses, 403).
+      */}
+      {readCaeEnabled(import.meta.env as CaeEnv) ? (
+        <AvatarCustomizer
+          key={childId}
+          childId={childId}
+          viewer="child"
+          renderPreview={(selection, options, appearance) => (
+            <AvatarPreviewHost
+              childId={childId}
+              base={appearance}
+              options={options}
+              selection={selection}
+            />
+          )}
+        />
+      ) : null}
       <section
         aria-labelledby="realms-teaser-heading"
         data-portal="realms-teaser"

@@ -186,6 +186,21 @@ describe('Pirate Builder Bay on the generic view: parity with PirateBuilderBayWo
     expect(resumeOrStartSession).not.toHaveBeenCalled();
   });
 
+  it("gives a Sprout the picture adventure (Three Planks) at the bridge, not Pathfinder's or the tide", async () => {
+    const user = userEvent.setup();
+    renderBay('SPROUT');
+    await openThingsToDo();
+    await user.click(await screen.findByText('The broken Moonlight Bridge'));
+    expect(screen.queryByRole('region', { name: 'Beat the Tide' })).not.toBeInTheDocument();
+    expect(fakeTideTrial.begin).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /start the adventure/i }));
+    expect(await screen.findByTestId('adventure-slug')).toHaveTextContent(
+      'three-planks-for-the-bridge',
+    );
+    expect(screen.getByTestId('adventure-place')).toHaveTextContent('pirate-builder-bay');
+    expect(resumeOrStartSession).not.toHaveBeenCalled();
+  });
+
   it("an Explorer's win keeps its in-scene result and posts no world change (D13)", async () => {
     const user = userEvent.setup();
     renderBay('EXPLORER');

@@ -83,42 +83,45 @@ describe('Wonderwild Forest route, by age band', () => {
 /**
  * Owner decision 2026-11-28: the 3D bay is the bay's front door for Pathfinders and Explorers,
  * as the castle's is. The bay used to offer two links both labelled "(new!)", the older Phaser
- * view among them, with the 3D bay framed as an "early 3D preview". Sprouts keep the Phaser view
- * first (ADR-008). The Phaser view stays reachable for every band until LAI-2202 retires it.
+ * view among them, with the 3D bay framed as an "early 3D preview". Owner decision 2026-12-30:
+ * Sprouts enter the 3D bay the same way, and no band is offered the Phaser view from above (its URL
+ * still resolves, as a compatibility fallback until the 3D bay passes QA).
  */
 describe('Pirate Builder Bay entry, by age band', () => {
   const BAY_3D = '/island/child-1/explore/pirate-builder-bay';
   const BAY_PHASER = '/island/child-1/world/pirate-builder-bay';
 
-  it.each(['PATHFINDER', 'EXPLORER'] as const)(
-    'offers a %s the 3D bay as the first action, not as a preview',
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    'offers a %s the 3D bay as the first action, not as a preview, and no view from above',
     async (band) => {
       placeArea.mockReturnValue(null);
       renderLocation('pirate-builder-bay', band);
       const walkIn = await screen.findByRole('link', { name: 'Walk into the bay' });
       expect(walkIn).toHaveAttribute('href', BAY_3D);
-      for (const later of screen.queryAllByRole('link', { name: /^Start: |from above/ })) {
+      expect(screen.getAllByRole('link', { name: 'Walk into the bay' })).toHaveLength(1);
+      for (const later of screen.queryAllByRole('link', { name: /^Start: / })) {
         expect(
           walkIn.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
       }
       expect(screen.queryByText(/preview|\(new!\)/i)).not.toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'See the bay from above instead' })).toHaveAttribute(
-        'href',
-        BAY_PHASER,
-      );
+      expect(screen.queryByRole('link', { name: /from above/ })).toBeNull();
+      expect(
+        screen.getAllByRole('link').some((link) => link.getAttribute('href') === BAY_PHASER),
+      ).toBe(false);
     },
   );
 
-  it('keeps the Phaser view first for a Sprout, with the 3D bay plainly offered', async () => {
+  it("keeps the Sprouts' picture adventure as a second way to play, after the 3D bay", async () => {
     placeArea.mockReturnValue(null);
     renderLocation('pirate-builder-bay', 'SPROUT');
-    const above = await screen.findByRole('link', { name: 'See the bay from above' });
-    expect(above).toHaveAttribute('href', BAY_PHASER);
-    const walkIn = screen.getByRole('link', { name: 'Walk into the bay' });
-    expect(walkIn).toHaveAttribute('href', BAY_3D);
-    expect(above.compareDocumentPosition(walkIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByText(/preview|\(new!\)/i)).not.toBeInTheDocument();
+    const walkIn = await screen.findByRole('link', { name: 'Walk into the bay' });
+    const planks = screen.getByRole('link', { name: /Three Planks for the Bridge/ });
+    expect(planks).toHaveAttribute(
+      'href',
+      '/island/child-1/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge',
+    );
+    expect(walkIn.compareDocumentPosition(planks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
@@ -389,9 +392,8 @@ describe('Creature Care Cove Places need the voyage first (LAI-NAV-01)', () => {
 });
 
 /**
- * Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation. Only
- * the bay keeps its view from above: the Sprouts' non-3D route into the bay (ADR-008, R6). Sprouts
- * Bolt's Workshop keeps its Phaser walk-in for every band until LAI-2208's 3D workshop passes
+ * Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation. The
+ * bay's came off too (owner, 2026-12-17 and 2026-12-30). Bolt's Workshop keeps its Phaser walk-in for every band until LAI-2208's 3D workshop passes
  * its tests (owner decision (b), 2026-12-08), a temporary exception for that place only.
  */
 describe('D2: no child place page links to a Phaser world', () => {
@@ -415,7 +417,7 @@ describe('D2: no child place page links to a Phaser world', () => {
     PLACES.flatMap((slug) =>
       (['SPROUT', 'PATHFINDER', 'EXPLORER'] as const).map((band) => [slug, band] as const),
     ),
-  )('%s (%s): no /world/ link but the bay view from above', async (slug, band) => {
+  )("%s (%s): no /world/ link but the Bolt's Workshop walk-in", async (slug, band) => {
     renderLocation(slug, band, UNLOCKED);
     await screen.findByRole('link', { name: 'Back to the map' });
     // A locked page can never pass silently: the place itself is shown.
@@ -424,26 +426,11 @@ describe('D2: no child place page links to a Phaser world', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => /\/world\//.test(href));
-    // The bay's view from above (R6) and the Bolt's Workshop walk-in (a temporary exception
-    // until the 3D workshop passes its tests, owner decision (b) 2026-12-08) are the only
-    // Phaser links left.
-    const allowed =
-      slug === 'pirate-builder-bay' || slug === 'bolts-workshop'
-        ? [`/island/child-1/world/${slug}`]
-        : [];
+    // The Bolt's Workshop walk-in (a temporary exception until the 3D workshop passes its tests,
+    // owner decision (b) 2026-12-08) is the only Phaser link left.
+    const allowed = slug === 'bolts-workshop' ? [`/island/child-1/world/${slug}`] : [];
     expect(world).toEqual(allowed);
   });
-
-  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
-    'keeps the bay view from above as the non-3D route for a %s (R6)',
-    async (band) => {
-      renderLocation('pirate-builder-bay', band);
-      expect(await screen.findByRole('link', { name: /^See the bay from above/ })).toHaveAttribute(
-        'href',
-        '/island/child-1/world/pirate-builder-bay',
-      );
-    },
-  );
 });
 
 describe("Bolt's Workshop keeps its Phaser walk-in for every band (temporary, owner (b) 2026-12-08)", () => {
