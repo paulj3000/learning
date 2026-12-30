@@ -498,7 +498,7 @@ the session.
 
 #### HBR-06 Replay goes through Play Again or Go Back (was PB08)
 - **Why retest:** PB08 failed (replay might skip the shared gate). No code changed the gate;
-  draft PR #627 (not yet merged; open and reviewed, not on `main`) adds a test that a finished bay
+  PR #627 (merged, `a0e311e4`) added a test that a finished bay
   adventure meets "Play again" and "Go back" with nothing started. Your device retest is still outstanding.
 - **Steps:** finish the bay's bridge adventure with any child. Return to the bay page and choose
   the "Play ... again" link.
@@ -535,7 +535,7 @@ pass or fail test is written for it.
 
 ## Session F. Scoring and rewards (about 1.5 hours; local or owner-controlled non-production only)
 
-**Option C is the decision on record: children see stars; parents see Learning Points and mastery; XP,
+**Economy decision D1, option C, is on record (this is not the erase option): children see stars; parents see Learning Points and mastery; XP,
 levels and coins are built but not activated. Production activation and production backfill are NOT
 authorized**; they are separate explicit owner approvals after this QA.
 
@@ -549,16 +549,18 @@ approvals after this QA (owner decision D10, ADR-099).
   `python manage.py scoring_load_restricted_policy --activate`, which refuses unless the unapproved flag
   is on, never approves the policy and never turns the engine on. One parent and three children (a
   Sprout, a Pathfinder, an Explorer). Write the tested SHA on every result.
-- **Which code is needed.** The command and the restricted policy (#615) and the age-band presentation
-  (#616) and the "My stars" panel (#620) are not in main when this was written. Steps marked [D6] need the erase-versus-rebuild code,
-  which is not built until the owner approves #613.
+- **Which code is needed.** The restricted policy command (#615), the age-band presentation (#616) and
+  the "My stars" panel (#620) are merged. Steps marked [D6] (erasure, Option A tombstone, approved by
+  the owner for development and non-production testing) are **not runnable yet**: the backend is draft
+  PR #631 (reviewed, not merged), and the dry run and the parent erase control are not built. The
+  privacy and legal question about the retained hashed set is still open.
 
 #### Q06-02a Scoring and rewards by age band
 - **Realm / interface:** Treasure Cove and one more realm; child view on tablet and phone
 - **Owner actions:** As each child, answer a chest correctly, find items, finish an area goal.
 - **Where:** a "My stars" button low on the location page (PR #620). It opens only when the child
   presses it, shows the stars for the area being played by age band, and also shows the star
-  toast when a star is found. Until #620 is merged, only the toast is wired.
+  toast when a star is found. 
 - **Expected result:** Sprout: star pictures only, no digit anywhere, screen reader says "You found
   some stars!". Pathfinder: "2 of 3" shown and read aloud. Explorer: stars plus keepsakes and
   trophies. No band ever shows XP, a level, coins, Learning Points, a total, a rank, a personal
@@ -608,7 +610,7 @@ approvals after this QA (owner decision D10, ADR-099).
 - **Evidence required:** Notes
 - **Status:** Not run (Pass / Fail / Blocked)
 
-#### Q06-02e Erasure and reconciliation [D6, after the owner approves #613]
+#### Q06-02e Erasure and reconciliation [D6: not runnable yet]
 - **Owner actions:** As the parent, erase a child's scoring record; play on; run the reconcile
   command; repeat the erase after more play; delete the child.
 - **Expected result:** The confirmation text says adventures already played will not earn again;
@@ -617,16 +619,18 @@ approvals after this QA (owner decision D10, ADR-099).
   unchanged by the erase; a child session cannot erase; deleting the child removes everything.
 - **Trello tickets:** #212, #201
 - **Evidence required:** Notes and the command output (counts only)
-- **Status:** Blocked until D6 is approved and built
+- **Status:** **Not runnable yet.** A parent cannot erase today: only the API DELETE route and a staff
+  command exist once #631 merges, and the parent control is not built. The parent confirmation wording
+  still awaits owner confirmation.
 
-#### Q06-02f Backfill dry run [#212, after D6]
+#### Q06-02f Backfill dry run [#212: not runnable yet]
 - **Owner actions:** Run the backfill dry run on a copy of local data only.
 - **Expected result:** The report counts what would be awarded per child, writes nothing, honours
   erased sources, and a second run changes nothing. The production backfill is a separate
   explicit approval and is not part of this step.
 - **Trello tickets:** #212
 - **Evidence required:** Report output
-- **Status:** Blocked until D6 is approved and built
+- **Status:** **Not runnable yet** (the dry run is not built; it follows #631).
 
 ## 6. Result sheet
 
@@ -641,5 +645,4 @@ Copy one row per test as you go. The owner alone records Owner QA acceptance; th
 - It does not authorize turning on any flag, scoring, child sign-in or CAE in a deployed environment, a
   deploy, or a live AWS call. Production Readiness is tracked in `docs/status/PRODUCTION_READINESS.md`.
 - It cannot say which build earlier owner passes ran on: no record gives one.
-- Rows that depend on an unmerged PR say so (#609, #630, #615, #616, #620, and D6 for Q06-02e and
-  f). Test them only on a SHA that contains that change.
+- Rows that depend on an unmerged PR say so (#609, #630 and #631; Q06-02e and f are not runnable yet). Test them only on a SHA that contains that change.
