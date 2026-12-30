@@ -3,7 +3,7 @@
 GET    children/{id}/scoring/          summary (enabled: false when scoring is off)
 GET    children/{id}/scoring/awards/   ledger feed after ?after=<entry id>, for confirming
                                        pending notifications
-DELETE children/{id}/scoring/          a parent's privacy erasure of the scoring record
+DELETE children/{id}/scoring/          a parent's permanent erasure; 200 {erasedEntries}
 GET    children/{id}/learning-insights/?days=7|30|90
                                        AP-09 parent insights: counts and minutes only
 
@@ -33,8 +33,8 @@ class ScoringSummaryView(ChildScopedAPIView):
         return Response(projections.summary(self.child))
 
     def delete(self, request, child_id):
-        ledger.erase_child_scoring(self.child)
-        return Response(status=204)
+        result = ledger.erase_child_scoring(self.child)
+        return Response({"erasedEntries": result.entries})
 
 
 class LearningInsightsView(ChildScopedAPIView):

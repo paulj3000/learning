@@ -7,7 +7,8 @@
   reason, and can never take that entry's net amount below zero or above its original. It
   exists to repair defects (a mis-set policy value); it is never used for anything a child did.
 - `rebuild_projection`: recomputes the totals from the ledger alone. The projection is a cache.
-- `erase_child_scoring`: a parent's privacy erasure. The only path that removes entries.
+- `erase_child_scoring`: a parent's permanent erasure. The only path that removes entries. It
+  records a tombstone (`erasure.py`) so the erased sources are never re-derived.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Max, Sum
 from django.utils import timezone
 
+from . import erasure
 from .contracts import Currency, EntryKind, ScoringFact
 from .models import AwardLedgerEntry, AwardRule, ProgressionProjection, ScoringPolicy
 from .rules import AwardDecision
@@ -41,6 +43,16 @@ class Planned:
     decision: AwardDecision
 
 
+def _lock_child_scoring(child) -> bool:
+    """Take the child-row lock that serialises every scoring write and an erasure.
+
+    One lock order everywhere: child row, then ledger entry, then projection. Returns False if
+    the child no longer exists (deleted while this writer waited)."""
+    from apps.users.models import ChildProfile
+
+    return ChildProfile.objects.select_for_update().filter(pk=child.pk).exists()
+
+
 def _lock_projection(child) -> ProgressionProjection:
     ProgressionProjection.objects.get_or_create(child=child)
     return ProgressionProjection.objects.select_for_update().get(child=child)
@@ -59,6 +71,17 @@ def record_awards(
     child, policy: ScoringPolicy, planned: Sequence[Planned]
 ) -> list[AwardLedgerEntry]:
     """Insert the planned awards the child does not have yet. Returns only the new entries."""
+    if not planned:
+        return []
+    if not _lock_child_scoring(child):
+        return []
+    # Re-checked here, under the lock: a plan made before an erasure must not write after it.
+    erased = erasure.erased_hashes(child)
+    planned = [
+        p
+        for p in planned
+        if erasure.source_hash(p.fact.source_kind, p.fact.source_ref) not in erased
+    ]
     if not planned:
         return []
     projection = _lock_projection(child)
@@ -125,7 +148,10 @@ def record_correction(entry: AwardLedgerEntry, amount: int, reason: str, user) -
         raise CorrectionRefused("A correction needs a reason.")
     if amount == 0:
         raise CorrectionRefused("A correction must change something.")
-    original = AwardLedgerEntry.objects.select_for_update().get(pk=entry.pk)
+    _lock_child_scoring(entry.child)
+    original = AwardLedgerEntry.objects.select_for_update().filter(pk=entry.pk).first()
+    if original is None:
+        raise CorrectionRefused("That award no longer exists.")
     if original.entry_kind != EntryKind.AWARD:
         raise CorrectionRefused("Correct the original award, not a correction.")
     child = original.child
@@ -198,8 +224,26 @@ def projection_matches_ledger(child) -> bool:
     )
 
 
+@dataclass(frozen=True)
+class ErasureResult:
+    entries: int
+    sources: int
+
+
 @transaction.atomic
-def erase_child_scoring(child) -> int:
+def erase_child_scoring(child) -> ErasureResult:
+    """A parent's permanent erasure: remove the ledger and projection and remember the sources
+    so reconciliation never re-derives them. Counts only. Idempotent; a repeat merges."""
+    from . import collectors
+
+    _lock_child_scoring(child)
+    hashes = {erasure.source_hash(f.source_kind, f.source_ref) for f in collectors.collect(child)}
+    # The ledger's own rows too: a source that no longer collects (a retired quest) stays erased.
+    for kind, ref in AwardLedgerEntry.objects.for_child(child).values_list(
+        "source_kind", "source_ref"
+    ):
+        hashes.add(erasure.source_hash(kind, ref))
+    sources = erasure.record_erasure(child, hashes)
     deleted = AwardLedgerEntry.objects.erase_for_child(child)
     ProgressionProjection.objects.for_child(child).delete()
-    return deleted
+    return ErasureResult(entries=deleted, sources=sources)

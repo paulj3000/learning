@@ -111,6 +111,7 @@ added without a row here, so this list cannot silently fall behind the schema.
 | `analytics.LearningRecommendation` | Evidence-based adventure recommendation: adventure slug, subject slug, skill code, reason code, priority. Computed from `SkillProgress` and the catalog; no free text (DS9 LAE) | Learning record | Lifetime of the child (stale rows deactivated, not deleted) |
 | `scoring.AwardLedgerEntry` | Points and awards earned | Game state | Lifetime of the child |
 | `scoring.ProgressionProjection` | Derived progression totals | Game state | Lifetime of the child |
+| `scoring.ScoringErasure` | Activity record (hashed catalogue ids): which sources were already counted before a parent erased the scoring record, so they are not counted again. No name, free text or amount. Staff only, not exported. Hashes of public catalogue ids can be matched with a dictionary, so this is retained activity data, not "no personal data" (owner and legal question open) | Game state | Lifetime of the child; also removed by the staff clear |
 | `inventory.InventoryItem` | Items the child holds | Game state | Lifetime of the child |
 | `inventory.GrantedRule` | Rewards already granted (idempotency) | Game state | Lifetime of the child |
 | `quests.QuestProgress` | Quest stage per child | Game state | Lifetime of the child |

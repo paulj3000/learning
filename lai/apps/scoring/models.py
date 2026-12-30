@@ -13,6 +13,7 @@ sets stay `catalog.ItemDefinition` / `catalog.RewardRule` granted once through
 """
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
@@ -332,3 +333,25 @@ class ProgressionProjection(ChildOwnedModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["child"], name="progression_projection_one")]
+
+
+class ScoringErasure(ChildOwnedModel):
+    """What a parent permanently erased (GE-109, D6 Option A, ADR-099 follow-up).
+
+    One row per child: the sha256 of `source_kind|source_ref` for every source whose awards were
+    erased, so reconciliation never re-derives them. It holds no name, free text, amount,
+    currency, policy or session id. `source_ref` values are authored catalogue ids, which a
+    dictionary of the public catalogue could match, so this is retained activity data, not
+    "no personal data" (owner and legal question open, see the GE-109 plan section 8).
+
+    Not exposed on the admin, not exported, not serialized. It leaves only with the child
+    (cascade) or through the staff command `scoring_clear_erasure`, which clears all of it.
+    """
+
+    source_hashes = ArrayField(models.CharField(max_length=64), default=list)
+    first_erased_at = models.DateTimeField(default=now)
+    last_erased_at = models.DateTimeField(default=now)
+    erase_count = models.PositiveSmallIntegerField(default=1)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["child"], name="scoring_erasure_one")]
