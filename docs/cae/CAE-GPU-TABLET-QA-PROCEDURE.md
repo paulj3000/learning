@@ -67,15 +67,18 @@ Reason: each preview owns its own canvas and context. Browsers cap live WebGL co
 warns around 16 and drops the oldest). A preview that does not release its context shows nothing
 wrong until the cap is hit.
 
-1. Sign in as a parent (flag on, a child with the picker available). Open the avatar picker.
-2. Open the console first, then open and close the picker 20 times in a row (close it fully or leave
-   the page each time), changing the highlighted option a few times per open.
-3. Expected: the preview still draws on the 20th open, and the console shows no "Too many active
+1. Sign in as a parent (flag on, a child with the picker available). The picker is a section of a
+   page (the Parent Dashboard for a parent, the Welcome Harbor page for a child session), not a
+   pop-up, so there is nothing to open and close. Its preview is created when the page shows it and
+   disposed when you leave.
+2. Open the console first, then leave and return 20 times in a row (go to another page and back to
+   the page that shows the picker), changing the highlighted option a few times per visit.
+3. Expected: the preview still draws on the 20th visit, and the console shows no "Too many active
    WebGL contexts" warning and no "Context Lost" message.
-4. In the admin Character and Avatar Manager, open a part's preview 20 times the same way. Same
-   expectation.
-5. Repeat step 2 on the tablet. Tablets cap contexts lower, so this is the more likely place to fail.
-6. Record the open count at which anything fails. A failure here is a defect for LAI-10 or LAI-11,
+4. In the admin Character and Avatar Manager, follow a part's Preview link (it opens the Asset
+   Library preview) and come back, 20 times. Same expectation.
+5. Repeat steps 2 and 3 on the tablet. Tablets cap contexts lower, so this is the more likely place to fail.
+6. Record the visit or open count at which anything fails. A failure here is a defect for LAI-10 or LAI-11,
    not a reason to change the cap.
 
 ## 4. G4: tablet usability (parent and child session)
@@ -84,7 +87,7 @@ Run on a real tablet in both orientations. The parent controls and the child pic
 sessions; do each.
 
 Parent (signed in, owner's local site):
-1. Find the per-child avatar customisation switch (its label is LAI-11's; note the exact wording). Expected: off by default for a new
+1. On the Parent Dashboard, find the avatar section for the child and its switch labelled "Let my child choose their own look". Expected: off by default for a new
    child. Turn it on, reload, confirm it stayed on. Turn it off, reload, confirm it stayed off.
 2. As the parent, choose an appearance for the child, reset it, and view it. Expected: always
    works, whatever the switch says.
@@ -96,7 +99,9 @@ Child session (switch ON):
 5. Locked options show as locked and cannot be chosen.
 
 Child session (switch OFF, set by the parent from another device if you can):
-6. Expected: no picker, or the plain message "Ask a grown-up to turn this on", and nothing changes.
+6. Expected: the child sees nothing at all, with no picker, no heading and no error. The server
+   answers such a request with the text "Ask a grown-up to turn this on." but the child picker does
+   not display it, so seeing no message is correct. Nothing about the child's avatar changes.
 7. Expected everywhere: no text box, no upload, and no change to score, difficulty or movement.
 
 ## 5. G5: flag off
