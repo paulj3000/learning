@@ -97,6 +97,12 @@ CHILD_SESSION_ROUTES: dict[str, frozenset[str]] = {
     f"{_CHILD}dad/next/": _READ,
     f"{_CHILD}quests/<slug:quest_slug>/": _READ | {"PUT"},
     f"{_CHILD}quests/<slug:quest_id>/accept/": _PLAY,
+    # QPE-12: quest journal (read-only child view) and objective completion (DS9)
+    f"{_CHILD}quest-journal/": _READ,
+    f"{_CHILD}quests/<slug:quest_slug>/objectives/<slug:objective_id>/complete/": _PLAY,
+    # LAE: only learning-history is child-readable (AdventureLog's ChildLearningProgress); the
+    # other analytics routes are parent-dashboard data and are denied (see the denied list).
+    f"{_CHILD}analytics/learning-history/": _READ,
     f"{_CHILD}castle/rooms/": _PLAY,
     f"{_CHILD}castle/storybook/": _READ,
     f"{_CHILD}castle/director/": _PLAY,

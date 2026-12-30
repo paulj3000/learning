@@ -55,6 +55,9 @@ DENIED_TO_CHILD_SESSIONS: dict[str, str] = {
     f"{_C}story-artifacts/<uuid:artifact_id>/": "deleting a story is a parent reset",
     f"{_C}ai/safety-events/": "parent and admin safety review",
     f"{_C}ai/history/": "parent erases AI history",
+    f"{_C}analytics/subject-summary/": "parent-dashboard data (LAE)",
+    f"{_C}analytics/skill-trends/": "parent-dashboard data (LAE)",
+    f"{_C}analytics/recommendations/": "parent-dashboard data (LAE)",
 }
 
 
