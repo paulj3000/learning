@@ -14,6 +14,7 @@ export * from './TrophyShelf';
 export * from './PersonalBest';
 export * from './AdventureResults';
 export * from './ProgressionSummary';
+export * from './MyStarsPanel';
 export * from './ParentProgressionPanel';
 export {
   useScoringClaims,
