@@ -90,8 +90,8 @@ the session.
 - **Steps:**
   1. **Tide pool** ("A tide pool behind the rocks", `harbor-tide-pool`, no requirement). It is a
      walk-in zone, not a prop, and has no sign: from the manifest it sits at about x 6 to 8, z 2 to
-     3.8, on the start side of the canal a few steps before the bridge approach, near the water.
-     (Coordinates from the code, not browser-checked.) Walk in to claim it. A pale, round shell is kept and
+     3.8, on the west bank just south of the bridge approach, in the quiet south-east corner of the beach
+     (the manifest's own words), near the water. (Coordinates from the code, not browser-checked.) Walk in to claim it. A pale, round shell is kept and
      the optional quest "The Quiet Places" starts.
   2. **The harbor keeper's door** (`harbor-keepers-door`) needs the driftwood key, found at the tide
      tunnel in Pirate Builder Bay (`bay-tide-tunnel`). First try the door **without** the key: a calm
