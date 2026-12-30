@@ -19,7 +19,7 @@ local reference fixtures only (ADR-098); no avatar model exists yet.
 
 17 joints, each exactly once, with this hierarchy:
 
-`hips` (the root) with `spine`, `chest`, `neck`, `head` descending in that order; the left and right
+`hips` (the root) with `spine`, `chest`, `neck`, `head` descending in that order (an extra joint between two of them is allowed: the check is ancestry, not direct parent); the left and right
 arm chains (`UpperArm`, `LowerArm`, `Hand`) descend from `chest`; the left and right leg chains
 (`UpperLeg`, `LowerLeg`, `Foot`) descend from `hips`. Extra joints (fingers, tail, ears) are allowed;
 the limit is 60 joints in total.
