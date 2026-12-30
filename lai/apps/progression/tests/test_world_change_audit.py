@@ -102,6 +102,7 @@ CHILD_WRITE_ROUTES = {
     "POST /consents/child-sign-in/",
     "POST /sign-in/",
     "POST /sign-in/password/",
+    "PUT /avatar/customization/",
     "PUT /avatar/selection/",
     "PUT /sign-in/remember-me/",
     "POST /sign-in/resume/",
