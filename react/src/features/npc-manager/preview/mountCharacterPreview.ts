@@ -46,10 +46,14 @@ export interface PreviewRenderer {
   setPixelRatio?(ratio: number): void;
   render(scene: Scene, camera: PerspectiveCamera): void;
   dispose(): void;
+  /** Releases the WebGL context itself; only safe when the canvas is not reused afterwards. */
+  forceContextLoss?(): void;
 }
 
 export interface PreviewOptions {
   reducedMotion?: boolean;
+  /** Also release the WebGL context on dispose. Only for a canvas this mount owns outright. */
+  releaseContext?: boolean;
   /** Share the app's animation library; default: a private one for this preview. */
   library?: AnimationLibrary;
   createRenderer?: (canvas: HTMLCanvasElement) => PreviewRenderer;
@@ -168,11 +172,13 @@ export async function mountCharacterPreview(
     await build(null);
   } catch {
     renderer.dispose();
+    if (options.releaseContext) renderer.forceContextLoss?.();
     throw new PreviewUnavailableError();
   }
   if (disposed || instance === null) {
     // `build(null)` only returns null when the preview was disposed meanwhile.
     renderer.dispose();
+    if (options.releaseContext) renderer.forceContextLoss?.();
     throw new PreviewUnavailableError();
   }
   draw();
@@ -216,6 +222,9 @@ export async function mountCharacterPreview(
       scene.remove(key, fill, stage);
       key.dispose();
       renderer.dispose();
+      // The canvas is owned by this mount alone (the picker makes a fresh one each time), so the
+      // context can go now instead of lingering until the browser collects it.
+      if (options.releaseContext) renderer.forceContextLoss?.();
     },
   };
 }

@@ -99,3 +99,7 @@
   max-width: 100%;
   height: auto;
 }
+
+.previewBox[data-unavailable] canvas {
+  display: none;
+}
