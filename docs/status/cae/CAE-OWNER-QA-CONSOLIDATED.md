@@ -1,6 +1,9 @@
 # CAE consolidated Owner QA acceptance criteria (DRAFT, LAI-14)
 
-Status: **draft, not ready for Owner QA.** Nothing here is an acceptance. Pass marks belong to the
+Status: **draft, not ready for Owner QA.** **CAE is in `main` with the flag OFF** (PR #597, merged
+as `66420f7b` on the owner's "Merge 597", head `59af6018`, 2026-12-30). That is a merge of code
+that is dark by default, not an acceptance: the gates below are unchanged and **CAE Integration
+Complete is still No.** Nothing here is an acceptance. Pass marks belong to the
 owner alone. This file merges the scenarios of LAI-11 (`CAE-03-owner-qa-draft.md`, A1 to A9 admin,
 B1 to B8 picker) and LAI-10 (`CAE-OWNER-QA.md`, groups A to F) into one scenario list, with the
 owner decisions of 2026-12-20 applied. It is the CAE section of the DS9 Owner QA checklist
@@ -12,11 +15,12 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
 
 | Gate                                                                | Evidence required                                                         | State now                                                                                          |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Development Complete (per PR)                                       | The PR's own targeted tests, run by its author                            | Backend slices 1 to 3 (#571) and follow-ups (#580, #583 to #586, #589); runtime (#570, #590, merged); admin and picker (#575, merged; 3D preview #591 open, approved once CI is green). Not the whole engine |
-| Independent Review Complete                                         | LAI-14 ran the tests, read the code, ran a mutant, and posted a PR review | Per slice for #570, #571, #575                                                                     |
+| Development Complete (per PR)                                       | The PR's own targeted tests, run by its author                            | Backend slices 1 to 3 (#571) and follow-ups (#580, #583 to #586, #589); runtime (#570, #590); admin and picker (#575); 3D preview (#591) and its disposal fix (#592). All merged into CAE-00, and CAE-00 is in main (#597). The picker real-browser probe #593 is open and paused. Not the whole engine |
+| Independent Review Complete                                         | LAI-14 ran the tests, read the code, ran a mutant, and posted a PR review | Per slice for #570, #571, #575, #589, #591, #592, and for the main merge #597 at `59af6018`. #593 was approved on an older head and needs a fresh review |
 | CAE Integration Complete                                            | The criteria in section 2 below, with real 3D runs recorded               | **No**                                                                                             |
 | DS9 Integration Complete, Combined NGE and DS9 Integration Complete | LAI-13's matrix and the full gates                                        | No                                                                                                 |
-| Frontend regression suites and NGE M0 to M3 complete in combined integration | Run on the combined branch by LAI-13 or the manager, with SHA and results | **No. Required before CAE may merge to main** (owner decision, relayed 2026-12-21)                 |
+| Frontend regression suites and NGE M0 to M3 complete in combined integration | Run on the combined branch by LAI-13 or the manager, with SHA and results | **Evidenced for #597** by LAI-13 on `615b3738` (flags off, 24 apps, M3 identical to the 65 AI-disabled failures, snapshots byte-identical, game and React vitest, `tsc` clean). Relayed by the manager; LAI-14 ran 14 backend apps (8402 passed) and React (3582) himself and did not read LAI-13's logs. `59af6018` only changes one docs line |
+| Authorized for Main Merge                                           | The owner's explicit "Merge <PR>"                                         | **Given for #597 only** (CAE into main, flag off). Not a statement that CAE is accepted or production ready |
 | Owner QA Complete                                                   | Owner only                                                                | No                                                                                                 |
 
 ## 2. CAE Integration Complete: what LAI-14 will reject
@@ -101,7 +105,7 @@ Owner QA starts only when all of these are evidenced (LAI-14 reports each; the m
 
 Rows 6 to 8 are LAI-10's scenarios (`CAE-02-runtime-qa-scenarios.md` groups A, C and D). Their group B (flag off) is S1.
 
-**State on CAE-00 (runtime #570 merged as 61d3eae1, 2026-12-21; LAI-14 read the evidence, did not re-run it):**
+**State (runtime #570 merged as 61d3eae1 and #590 as 96c2d2f2; both are in main through #597, flag OFF; LAI-14 read the evidence, did not re-run it; nothing below changed with the main merge):**
 
 - _Proven on a real seeded server, no route rewriting, flag ON:_ the **player** avatar (Ada as FOX,
   Bo as OWL) is drawn on the published rig in Welcome Harbor, Treasure Cove, the Castle and Firepeak,
@@ -150,8 +154,21 @@ _Blocked by:_ the four open criteria above.
 | 7   | Phone width, tablet, desktop; keyboard only; a screen reader         | Large targets, visible focus, labels read aloud, no colour-only cues                                                       |
 | 8   | A seasonal part out of season; a part locked behind an item or quest | Not offered out of season; unlocks when the item or quest is complete, and CAE never grants it                             |
 
-_Blocked by:_ mounting the picker on a page, the 3D preview, and the runtime drawing the resolved
-appearance.
+**State after #591 and #592 (merged into CAE-00, now in main with the flag OFF; LAI-14 ran the React
+tests and mutants, and read the browser probe #593, which is not merged):**
+
+- _Proven:_ the picker is mounted on the parent page behind the flag; the preview draws only parts
+  the server offered and unlocked; a locked option cannot reach the pending look (mutant caught);
+  leaving the preview frees its GPU buffers and vertex arrays (#592, mutant caught). #593's probe
+  (software WebGL, seeded Ada and Bo, not merged) shows the preview mounts, draws and redraws and that
+  flag off has no picker.
+- _Not proven (stays open):_ real GPU or tablet behaviour; about 10 textures and 1 program per open
+  stay until the browser collects the canvas's context (they accumulate across opens, not within
+  one), and a canvas per mount in `AvatarPreview` is the safe fix; an Owner QA run on a seeded
+  database by the owner. #593 has a new head (`34837ec1`) that I have not re-approved.
+- Rows 1 to 8 are still the owner's to run; none is passed here.
+
+_Blocked by:_ the open items above and the runtime drawing the resolved appearance for NPCs.
 
 ### S5. Reuse and existing content (no duplicate work)
 
