@@ -121,10 +121,88 @@ stay **unconfirmed**: do not click "Confirm licence". The CAE seed step (#599), 
 main; the picker preview fix (#593) is not yet. Real-GPU and tablet disposal is the open item the
 #593 e2e cannot prove.
 
+### Session F. Scoring and rewards (about 1.5 hours; local or owner-controlled non-production only)
+
+Folded in from LAI-12's `docs/qa/SCORING_OWNER_QA_SECTION.md` (branch `docs/owner-qa-scoring-section`,
+commit `f3ecb3e9`). It replaces Q06-02 in `OWNER_QA_CONSOLIDATED.md`. **Nothing here enables scoring in a
+deployed environment.** Production activation and production backfill are separate explicit owner
+approvals after this QA (owner decision D10, ADR-099).
+
+- **Setup.** Local build with `LAI_SCORING_ENABLED` and `LAI_SCORING_ALLOW_UNAPPROVED` on (local and test
+  settings only; production settings refuse the second). The restricted policy (#615) created and
+  activated locally: `restricted_policy.create_restricted_policy()` then `policies.activate`. **There is
+  no management command or Admin step for this yet, so the owner needs a Django shell; ask LAI-12 for a
+  command before the session.** One parent and three children (a Sprout, a Pathfinder, an Explorer).
+  Write the tested SHA on every result.
+- **Which code is needed.** #615 (restricted policy) and #616 (age-band presentation) are not in main when
+  this was written. Steps marked [D6] need the erase-versus-rebuild code, which is not built until the
+  owner approves #613.
+
+#### Q06-02a Scoring and rewards by age band
+- **Realm / interface:** Treasure Cove and one more realm; child view on tablet and phone
+- **Owner actions:** As each child, answer a chest correctly, find items, finish an area goal.
+- **Expected result:** Sprout: star pictures only, no digit anywhere, screen reader says "You found
+  some stars!". Pathfinder: "2 of 3" shown and read aloud. Explorer: stars plus keepsakes and
+  trophies. No band ever shows XP, a level, coins, Learning Points, a total, a rank, a personal
+  best, a progress bar or a timer. Star toast is announced politely and fades; with OS reduced
+  motion there is no animation.
+- **Trello tickets:** #211, #205
+- **Evidence required:** Screenshots per band at desktop, tablet and phone; screen-reader note
+- **Status:** Not run (Pass / Fail / Blocked)
+
+#### Q06-02b Persistence and replay
+- **Owner actions:** Earn stars, sign out, sign in on another device, replay the same adventure,
+  replay it again after closing the app mid-play.
+- **Expected result:** Stars are still there on the other device; replay stays enjoyable and
+  playable and earns nothing a second time; closing mid-play does not lose or double anything;
+  nothing is unlocked or locked by points or stars (content, adventures and hints stay open).
+- **Trello tickets:** #211, #205
+- **Evidence required:** Before and after notes with the parent totals
+- **Status:** Not run (Pass / Fail / Blocked)
+
+#### Q06-02c Parent reporting
+- **Owner actions:** Open the parent dashboard for each child.
+- **Expected result:** One "Learning progress" panel: Learning Points, stars, mastery by subject,
+  adventures and the learning insights together. The text says Learning Points are a record of
+  practice, not a measure of mastery. No XP, level or coin figure. No transcripts or child free
+  text. Layout holds at desktop, tablet and phone.
+- **Trello tickets:** #211
+- **Evidence required:** Screenshots, and the exact Learning Points sentence
+- **Status:** Not run (Pass / Fail / Blocked)
+
+#### Q06-02d Disabled states (XP, levels, coins)
+- **Owner actions:** With the restricted policy on, play several realms including pickups,
+  puzzles and quests; open the parent area and the child views.
+- **Expected result:** No XP, level or coin awards appear anywhere; with `LAI_SCORING_ENABLED`
+  off, nothing is awarded and the panel is absent.
+- **Trello tickets:** #208, #210
+- **Evidence required:** Notes
+- **Status:** Not run (Pass / Fail / Blocked)
+
+#### Q06-02e Erasure and reconciliation [D6, after the owner approves #613]
+- **Owner actions:** As the parent, erase a child's scoring record; play on; run the reconcile
+  command; repeat the erase after more play; delete the child.
+- **Expected result:** The confirmation text says adventures already played will not earn again;
+  nothing erased returns after reconcile or after more play; new adventures earn normally; a
+  second erase keeps earlier erasures; the backpack, achievements, mastery and world are
+  unchanged by the erase; a child session cannot erase; deleting the child removes everything.
+- **Trello tickets:** #212, #201
+- **Evidence required:** Notes and the command output (counts only)
+- **Status:** Blocked until D6 is approved and built
+
+#### Q06-02f Backfill dry run [#212, after D6]
+- **Owner actions:** Run the backfill dry run on a copy of local data only.
+- **Expected result:** The report counts what would be awarded per child, writes nothing, honours
+  erased sources, and a second run changes nothing. The production backfill is a separate
+  explicit approval and is not part of this step.
+- **Trello tickets:** #212
+- **Evidence required:** Report output
+- **Status:** Blocked until D6 is approved and built
+
 ## 4. Order and time
 
 A (sign-in, 30 min), then B (Cove, 60 min), then C (10 min), then D and E on a separate server run
-with flags on. A to C share one database and one seed. Expect about 1.5 hours for A to C and 2 or
+with flags on. F (scoring, 1.5 hours) needs its own scoring-on run and the #615 and #616 code. A to C share one database and one seed. Expect about 1.5 hours for A to C and 2 or
 more for E. D depends on section 5.
 
 ## 5. NGE (Session D): waiting for LAI-13
