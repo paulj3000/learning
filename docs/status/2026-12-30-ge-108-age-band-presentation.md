@@ -32,8 +32,8 @@ reconcile tests, not by this change.
 ## Tests run
 
 - `vitest run src/features/scoring src/routes`: 24 files, 259 passed at the time; scoring folder
-  alone 62 passed after the last change. `tsc -b` clean. `eslint` and `prettier` clean on the
-  changed files.
+  alone 62 passed after the last change. `tsc -b` clean. `prettier` clean on the
+  changed files. `eslint` could not run here (no flat config found, ESLint 9 error), so it was not run.
 - Mutants, each failing tests: `childAwardLine` not restricted to stars (2 failed), Sprout shown
   "N of M" (3 failed), Pathfinders shown the keepsake shelf (1 failed).
 
