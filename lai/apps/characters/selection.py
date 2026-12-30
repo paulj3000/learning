@@ -13,7 +13,14 @@ from apps.assets import resolver
 from apps.avatars.models import PlayerAvatar
 from apps.avatars.vocabulary import AvatarStatus
 
-from .models import AppearanceDefinition, AppearancePart, ChildAvatarSelection
+from . import customization as customization_module
+from .models import (
+    AppearanceDefinition,
+    AppearancePart,
+    AvatarChangeAction,
+    AvatarChangeActor,
+    ChildAvatarSelection,
+)
 from .unlocks import UnlockContext
 from .vocabulary import SLOTS, AppearanceKind, PartKind, RigStatus
 
@@ -91,8 +98,9 @@ def _effective(appearance, offered, saved: dict) -> dict[str, str]:
 
 def options(child) -> dict:
     appearance = _appearance_for(child)
+    customization = {"childMayChange": customization_module.child_may_change(child)}
     if appearance is None:
-        return {"slots": [], "selection": {"parts": {}}}
+        return {"slots": [], "selection": {"parts": {}}, "customization": customization}
     offered = _offered(child, appearance)
     row = ChildAvatarSelection.objects.for_child(child).first()
     selection = _effective(appearance, offered, row.parts if row else {})
@@ -119,10 +127,11 @@ def options(child) -> dict:
         "selection": {"parts": selection},
         # The same served document as GET avatar/, for the picker's base look (parent token).
         "appearance": _document(appearance, chosen),
+        "customization": customization,
     }
 
 
-def save_selection(child, parts: object) -> dict:
+def save_selection(child, parts: object, actor: str = AvatarChangeActor.PARENT) -> dict:
     """Validate and save the child's choice. Raises `SelectionRefused` with a typed code."""
     if not isinstance(parts, dict) or not all(
         isinstance(k, str) and isinstance(v, str) for k, v in parts.items()
@@ -142,11 +151,13 @@ def save_selection(child, parts: object) -> dict:
         row = ChildAvatarSelection(child=child)
     row.parts = parts
     row.save()
+    customization_module.record(child, actor, AvatarChangeAction.SELECT)
     return {"parts": _effective(appearance, offered, parts)}
 
 
-def reset_selection(child) -> None:
+def reset_selection(child, actor: str = AvatarChangeActor.PARENT) -> None:
     ChildAvatarSelection.objects.for_child(child).delete()
+    customization_module.record(child, actor, AvatarChangeAction.RESET)
 
 
 def _part_ref(part: AppearancePart) -> str | None:
