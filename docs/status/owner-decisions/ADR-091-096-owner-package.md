@@ -50,10 +50,11 @@ recommendation" proposes one rule for all six.
   competing runtime. It owns identity, personas, variants, placements, behaviour state machine,
   dialogue, NPC-local flags and relationships, and immutable releases. QPE, LWE and NGE connect
   through one adapter module each.
-- **Alternatives (ADR "Rejected alternatives" section).** A new NPC runtime beside the manager;
-  keeping the legacy `features/npc` module indefinitely.
-- **Recommendation: accept**, and fix the registry row (Reserved to Proposed to Accepted). Owner
-  decision 19 already prefers the centralized NPC placement architecture, so this ADR is the
+- **Alternatives.** The ADR records none (its text says no competing runtime is introduced).
+  Plausible ones, mine and not in the ADR: a second NPC runtime beside the manager; keeping the
+  legacy `features/npc` module indefinitely.
+- **Recommendation: accept**, and fix the registry row (Reserved to Proposed to Accepted). The
+  owner's decision on #519 already prefers the centralized NPC placement architecture, so this ADR is the
   record of it.
 - **Consequences.** The legacy `features/npc` content path (Welcome Harbor, Pirate Builder Bay,
   Wonderwild, Dragon's Sanctuary, Fossil Ridge, Bolt's, Clockwork) needs a migration plan with
