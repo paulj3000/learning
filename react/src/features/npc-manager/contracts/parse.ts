@@ -1,4 +1,5 @@
 import { Reader } from '../../../api/parse';
+import { parseServedAppearance } from '../engine/servedAppearance';
 import type {
   BehaviorParameters,
   BehaviorSpec,
@@ -56,7 +57,11 @@ function readAnimationMap(r: Reader): RuntimeVariant['animationMap'] {
 }
 
 function readVariant(r: Reader): RuntimeVariant {
+  const raw = r.object();
+  // Never fails the release: a malformed appearance is dropped and the model is drawn whole.
+  const appearance = 'appearance' in raw ? parseServedAppearance(raw.appearance) : null;
   return {
+    ...(appearance ? { appearance } : {}),
     variantKey: r.field('variantKey').string(),
     displayName: r.field('displayName').string(),
     model: readAssetRef(r.field('model')),

@@ -131,15 +131,15 @@ const READING_MODE: Record<AgeBand, string> = {
 export async function parentWithChild(
   request: APIRequestContext,
   label: string,
-  child: { nickname: string; ageBand: AgeBand },
+  child: { nickname: string; ageBand: AgeBand; avatarKey?: string },
 ): Promise<{ parent: Parent; childId: string }> {
   const parent = mintParent(label);
   const client = api(request, parent);
   expect((await client.post('me/')).status()).toBeLessThan(300);
   const created = await client.post('children/', {
-    avatarKey: 'OTTER',
     readingMode: READING_MODE[child.ageBand],
     ...child,
+    avatarKey: child.avatarKey ?? 'OTTER',
   });
   expect(created.status(), await created.text()).toBe(201);
   const body = (await created.json()) as { id: string };

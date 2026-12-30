@@ -60,6 +60,15 @@ class PlayerAvatar(models.Model):
         related_name="player_avatar_thumbnails",
         help_text="Optional. An image asset showing the character.",
     )
+    appearance = models.ForeignKey(
+        "characters.AppearanceDefinition",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="CAE (ADR-097). Optional: a composed appearance the child may customise. "
+        "Empty: the model above is served whole, exactly as before.",
+    )
     scale = models.FloatField(
         default=1.0,
         validators=[MinValueValidator(MIN_SCALE), MaxValueValidator(MAX_SCALE)],
