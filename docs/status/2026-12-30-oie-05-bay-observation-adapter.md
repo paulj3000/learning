@@ -45,3 +45,17 @@
 
 `src/features/game-engine/interaction`: 22 passed (the 8 prompt and 8 action tests already there plus
 the new ones). `tsc -p tsconfig.app.json --noEmit` clean. Not run: browser, Playwright, device.
+
+## Review follow-up (LAI-14, head 55408b2e): the collectibles loop
+
+The bay manifest has no collectibles today (`collectibles: []`), so the original tests never ran the
+collectibles loop and a mutant survived. Added tests over a manifest that has two collectibles. Each
+mutation of `manifestInteractables.ts` below was applied alone, the file run, and the source restored:
+
+| Mutant | Result |
+|---|---|
+| collectibles loop removed | 2 failed |
+| collectibles typed `GENERIC` instead of `COLLECTIBLE` | 2 failed |
+| collectible position replaced by 0,0 | 1 failed |
+
+Tests now: 7 in the file (the flag, bay specs, plus the two collectible tests). `tsc` clean.

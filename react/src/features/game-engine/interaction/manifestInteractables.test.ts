@@ -3,6 +3,7 @@ import { PIRATE_BUILDER_BAY_MANIFEST } from '../../island-map/three/runtime/mani
 import { focusPrompt } from '../../island-map/three/runtime/manifestBindings';
 import { manifestInteractableSpecs, MANIFEST_FOCUS_RADIUS } from './manifestInteractables';
 import { readOieEnabled } from './oieConfig';
+import type { ThreeLocationManifest } from '../../island-map/three/runtime/locationManifest';
 
 describe('OIE flag (VITE_LAI_OIE_ENABLED)', () => {
   it('is off unless the value is exactly "true"', () => {
@@ -53,5 +54,42 @@ describe('the bay manifest as OIE interactables (observation only)', () => {
     const before = JSON.stringify(PIRATE_BUILDER_BAY_MANIFEST);
     manifestInteractableSpecs(PIRATE_BUILDER_BAY_MANIFEST);
     expect(JSON.stringify(PIRATE_BUILDER_BAY_MANIFEST)).toBe(before);
+  });
+});
+
+describe('collectibles in a manifest (the bay itself has none today)', () => {
+  const withCollectibles: ThreeLocationManifest = {
+    ...PIRATE_BUILDER_BAY_MANIFEST,
+    collectibles: [
+      { entityId: 'test-shell', position: { x: 3, z: -4 }, label: 'A shell', action: 'Pick up' },
+      { entityId: 'test-feather', position: { x: -2, z: 5 }, label: 'A feather' },
+    ] as ThreeLocationManifest['collectibles'],
+  };
+  const specs = manifestInteractableSpecs(withCollectibles);
+
+  it('describes each collectible as a COLLECTIBLE with its position, label and action word', () => {
+    const shell = specs.find((s) => s.id === 'test-shell');
+    expect(shell).toMatchObject({
+      type: 'COLLECTIBLE',
+      label: 'A shell',
+      verb: 'Pick up',
+      position: { x: 3, y: 0, z: -4 },
+    });
+    // No authored action: the scene's own default word ("Pick up") is used, as in focusPrompt.
+    expect(specs.find((s) => s.id === 'test-feather')).toMatchObject({
+      type: 'COLLECTIBLE',
+      label: 'A feather',
+      verb: 'Pick up',
+      position: { x: -2, y: 0, z: 5 },
+    });
+  });
+
+  it('adds exactly the collectibles to what the manifest already described', () => {
+    const base = manifestInteractableSpecs(PIRATE_BUILDER_BAY_MANIFEST);
+    expect(specs).toHaveLength(base.length + 2);
+    expect(specs.filter((s) => s.type === 'COLLECTIBLE').map((s) => s.id)).toEqual([
+      'test-shell',
+      'test-feather',
+    ]);
   });
 });
