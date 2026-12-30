@@ -14,12 +14,9 @@
 ### Q06-02a Scoring and rewards by age band
 - **Realm / interface:** Treasure Cove and one more realm; child view on tablet and phone
 - **Owner actions:** As each child, answer a chest correctly, find items, finish an area goal.
-- **Today (until the "My stars" panel PR is merged):** the only child-facing scoring surface wired
-  into a route is the star toast on the location page. The star row ("2 of 3" for Pathfinders,
-  pictures for Sprouts) and the keepsake and trophy shelf for Explorers exist as components and
-  are covered by unit tests, but no screen shows them yet, so judge them as not yet verifiable by
-  a person. Check the toast by band only: Sprout "You found a new star!" with no digit,
-  Pathfinder the same, Explorer "+1 star".
+- **Where:** a "My stars" button low on the location page (PR #619). It opens only when the child
+  presses it, shows the stars for the area being played by age band, and also shows the star
+  toast when a star is found. Until #619 is merged, only the toast is wired.
 - **Expected result:** Sprout: star pictures only, no digit anywhere, screen reader says "You found
   some stars!". Pathfinder: "2 of 3" shown and read aloud. Explorer: stars plus keepsakes and
   trophies. No band ever shows XP, a level, coins, Learning Points, a total, a rank, a personal
