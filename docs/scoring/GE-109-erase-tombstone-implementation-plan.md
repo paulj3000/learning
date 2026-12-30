@@ -26,10 +26,11 @@ No names, free text, amounts, currencies, policy ids or session ids. `source_ref
 checked in every collector (`collectors.py`, `realms.py`): they are authored ids (adventure and
 step slugs, region and chest or puzzle or pickup ids, learning objective codes, quest and world
 slugs, reward rule ids, `region/n` for stars), never a session, attempt or other per-child id.
-One caveat to confirm in review: `SECRET_DISCOVERED` from `discoveries()` takes ids from the
-child's saved world state, which a client writes, so that hash can be of a client-supplied
-string. The tombstone stores only its hash and never returns it, but the Privacy Policy fact
-must not claim every hashed item is authored content. Deleted only by deleting the
+`SECRET_DISCOVERED` from `discoveries()` reads the child's saved world state, but
+`WorldState.discovered_objects` has one writer, `record_discovery` (`discoveries.py:121`), which
+raises `UnknownDiscovery` for any id outside the authored catalogue (`discoveries.py:96`), so a
+client cannot write an arbitrary string there. Rows written before `record_discovery` existed are
+not assumed to be authored; the test below is what holds the line. Deleted only by deleting the
 child (cascade) or by the staff clear command. No other code path deletes or shrinks it.
 
 ## 2. Erase (parent route and staff command)
@@ -115,6 +116,7 @@ for their record to return goes through staff.
 | deleting the child removes the tombstone, through `delete_child_profile` too | tombstone `SET_NULL` not cascade |
 | a staff reversal after an erase of the same source does nothing (child row lock, then entry, then projection) | reversal locks entry then projection, not the child row first |
 | a writer that blocked on the erase finds no projection and copes, writing nothing erased | `_lock_projection` assumes the row exists |
+| every `source_ref` the collectors emit for a fully populated child fixture is an authored id (it exists in the catalogue or authored placements), so a future collector that uses a per-child id (a session or attempt id) fails | a collector emitting a row id as `source_ref` |
 | a ledger entry whose source no longer collects is still tombstoned (retired quest fixture) | hash set from `collect()` only |
 | `test_no_progress_model_is_exposed_on_the_admin` and `test_child_data_inventory` list the new model | model registered in admin, or missing from the inventory |
 | no export or serializer exposes `ScoringErasure` | a serializer added |
@@ -125,6 +127,8 @@ for their record to return goes through staff.
 - **Inventory row:** category "activity record (hashed catalogue ids)"; purpose "stop erased awards
   being counted again"; contains no name, free text or amount; retention "life of the child
   profile", deleted by child deletion or the staff clear; visible to staff only; not exported.
+- **Source refs:** authored ids only, enforced by the `source_ref` test in section 7. Data written
+  before `record_discovery` existed is not assumed authored.
 - **Honest limit:** the hashes can be reversed with a dictionary of the public catalogue, so this
   is retained activity data, not "no personal data". The owner and legal question in the D6
   proposal (acceptable? alternative of a parent-chosen cut-off that stores no per-child set?)
