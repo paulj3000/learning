@@ -35,10 +35,20 @@ Record per world: pass, or the defects found, with the child's band, the device,
 ## Voice-first narration: what exists (verified in code, not a device)
 
 The product asks Sprouts to be voice-first (CLAUDE.md section 3). The shared speech stack exists
-(`audio/speech/SpeechPlayer`, `useSpeech`, Django-served Polly audio with a caption fallback), but is
-mounted only in: the castle tale, the Writing Room, and the adventure entry gate. The generic 3D
-location view that runs the bay, harbor and forest does **not** speak its instruction line or its
-object prompts. So for the bay and forest a Sprout reads text or is told by an adult.
+(`audio/speech/SpeechPlayer`, `useSpeech`, Django-served Polly audio with a caption fallback).
+Where it is mounted today:
+
+- the castle tale (`useCastleSpeech`), the Writing Room and the adventure entry gate;
+- **the NPC scene host** (`useNpcSceneHost`, which takes a `speechSource`, default Django speech for
+  the child): when a managed NPC's dialogue node is entered it plays that node's voice by reference
+  (`npcDialogueNode`, never text) on the Sound Manager's voice channel, with the caption always shown
+  and a text-only outcome when there is no voice profile, speech is off, muted or the request fails.
+  It is mounted by `RegionPlayCompanion` (the Django-published regions: Treasure Rush, North Pole,
+  Firepeak) and by `useCastleNpcs` (the castle). It speaks NPC dialogue lines only.
+
+The generic 3D location view that runs the bay, harbor and forest does **not** speak its instruction
+line or its object prompts, and those worlds' NPCs still use the legacy NPC path, which does not mount
+the NPC scene host. So for the bay, harbor and forest a Sprout reads text or is told by an adult.
 
 This means the narration device check cannot pass for those worlds today: it is a build item, not a
 check. It is feature expansion, so it needs the owner's decision first (options sent to the manager):
@@ -49,4 +59,5 @@ check. It is feature expansion, so it needs the owner's decision first (options 
 - **C. Defer narration to after the first playtest** and test reading load and targets only.
 
 Until the owner chooses, the procedure should mark narration "not built, not testable" for the bay,
-harbor and forest, and test it only where it exists (castle tale, Writing Room, entry dialog).
+harbor and forest, and test it only where it exists (castle tale and castle NPCs, Writing Room, entry
+dialog, and managed NPC dialogue in Treasure Cove, North Pole and Firepeak).
