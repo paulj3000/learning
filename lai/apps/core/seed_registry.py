@@ -397,9 +397,9 @@ STEPS: tuple[Step, ...] = (
         stage="reference",
         args_factory=_cae_reference_args,
         opt_in="cae-reference",
-        # Done only when both player identities are linked to their appearance. Until the owner
-        # confirms a licence in Django Admin the link is not made, so the step runs again (that
-        # rerun is what links them) and is reported "ran".
+        # Done only when both player identities are linked to their appearance and AVAILABLE. No
+        # licence is confirmed by anyone (ADR-098): the identities link in one run. If one is not
+        # linked (a partial earlier run) the step runs again and is reported "ran".
         already_done=_cae_reference_linked,
     ),
     Step(
