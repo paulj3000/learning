@@ -9,11 +9,12 @@
 
 ## 1. Which SHA, and how to set up
 
-- **Tested SHA.** `main` was `e2aa8595` when this was written. It contains the TR17 fix (#594, merge
-  `d527a245`), NGE (#549), DS9 (#596), CAE with its flag off (#597), `seed_all` (#598) and the CAE seed step (#599, merged
-  2026-12-30 as `567afc63`). **Not yet in main, so not testable from main:** the picker preview fix
-  (#593), the bay's 3D entry for Sprouts (#604), the Sprouts tap wording (#605) and the avatar
-  customisation backend and UI (#608, #610). Use the `main` SHA the manager names when you start, and write
+- **Tested SHA.** `main` was `1473b818` when this was updated. It contains the TR17 fix (#594, merge
+  `d527a245`), NGE (#549), DS9 (#596), CAE with its flag off (#597), `seed_all` (#598), the CAE seed step
+  (#599), the rig contract (#602), the Sprouts tap wording (#605), the avatar customisation backend (#608),
+  the bay's 3D entry for Sprouts (#604) and the avatar customisation UI (#610). **Not yet in main, so not
+  testable from main:** the picker preview fix (#593). Use the `main` SHA the manager names when you
+  start, and write
   it on every result. No earlier owner pass records a tested SHA, which is why section 2 cannot say
   which build each pass ran on.
 - **Your own checkout and database only.** Agents never use them.
@@ -112,9 +113,12 @@ dashboard evidence #292 stays blocked.
 Follow `docs/status/cae/CAE-OWNER-QA-CONSOLIDATED.md` (draft #576; **this file is not on `main` until #576 merges**, so read it from that branch) scenarios S1 to S6 and its setup. In
 brief: S1 flag off changes nothing (do this first, with the flag off); then `LAI_CAE_ENABLED` and
 `VITE_LAI_CAE_ENABLED` on; S2 characters in the four realms; S3 Admin rigs, appearances, publishing;
-S4 the parent picker; S5 existing content; S6 Finn only if the real model exists. Ada and Bo
-stay **unconfirmed**: do not click "Confirm licence". The picker fix (#593) and, for a child's own picker,
-#608 and #610 are needed for S4 and are not in main yet. The CAE seed step (#599) is in main. Real-GPU and tablet disposal is the open item the
+S4 the picker (the parent can always choose, preview and reset a child's look; for the
+**child's own picker** the owner must first turn on the per-child switch "Let my child choose their own
+look" in the parent area, which is **off by default**, and until it is on the child sees nothing and
+the server refuses a child session; the switch label comes from #610, now in main); S5 existing content; S6 Finn only if the real model exists. Ada and Bo
+stay **unconfirmed**: do not click "Confirm licence". The CAE seed step (#599), the backend (#608) and the picker UI (#610) are in
+main; the picker preview fix (#593) is not yet. Real-GPU and tablet disposal is the open item the
 #593 e2e cannot prove.
 
 ## 4. Order and time
