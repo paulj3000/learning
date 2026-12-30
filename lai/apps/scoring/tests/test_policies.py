@@ -157,19 +157,28 @@ def test_lifecycle_only_update_fields_still_work_on_a_frozen_policy():
     assert ScoringPolicy.objects.get(pk=policy.pk).status == PolicyStatus.RETIRED
 
 
+def approvable():
+    """A policy inside the ADR-099 restriction: the only kind that can be approved."""
+    from apps.scoring import restricted_policy
+
+    return restricted_policy.create_restricted_policy()
+
+
 # --- Clone ------------------------------------------------------------------------------------
 
 
 def test_clone_copies_rules_bumps_the_version_and_drops_approval():
-    source = plain_policy()
+    source = approvable()
     policies.record_economy_approval(source, superuser())
     source = policies.activate(source)
     clone = policies.clone_to_draft(source, title="Next")
     assert clone.version == 2 and clone.status == PolicyStatus.DRAFT
-    assert clone.title == "Next" and clone.level_thresholds == [0, 500]
+    assert clone.title == "Next" and clone.level_thresholds == [0]
     assert clone.economy_approved_at is None and clone.economy_approved_by is None
-    assert [(r.rule_key, r.amount) for r in clone.rules.all()] == [("quest", 10)]
-    assert clone.rules.first().pk != source.rules.first().pk
+    assert sorted((r.rule_key, r.amount) for r in clone.rules.all()) == sorted(
+        (r.rule_key, r.amount) for r in source.rules.all()
+    )
+    assert not {r.pk for r in clone.rules.all()} & {r.pk for r in source.rules.all()}
     # cloning a clone continues the numbering
     assert policies.clone_to_draft(source).version == 3
 
@@ -178,7 +187,7 @@ def test_clone_copies_rules_bumps_the_version_and_drops_approval():
 
 
 def test_only_a_superuser_records_the_economy_approval():
-    policy = plain_policy()
+    policy = approvable()
     for user in (staff(), None):
         with pytest.raises(policies.PolicyError):
             policies.record_economy_approval(policy, user)
@@ -211,7 +220,7 @@ def test_the_database_also_refuses_an_approved_fixture():
 
 
 def test_approval_is_idempotent():
-    policy = plain_policy()
+    policy = approvable()
     owner = superuser()
     first = policies.record_economy_approval(policy, owner)
     again = policies.record_economy_approval(policy, owner)
@@ -245,7 +254,7 @@ def test_an_unapproved_active_policy_awards_only_where_unapproved_is_allowed(set
 
 
 def test_an_approved_non_fixture_policy_awards_without_the_unapproved_setting(settings):
-    policy = plain_policy()
+    policy = approvable()
     policies.record_economy_approval(policy, superuser())
     active = policies.activate(policy)
     settings.LAI_SCORING_ENABLED = True
@@ -337,3 +346,32 @@ def test_a_non_suppress_rule_with_zero_amount_is_still_refused_by_the_database()
         selector="x",
         stacking_group="zq",
     )
+
+
+# --- Approval refuses anything outside the restriction (ADR-099) --------------------------------
+
+
+def test_approval_refuses_a_policy_with_an_xp_coin_or_level_rule():
+    owner = superuser()
+    for thresholds, currency in (([0], Currency.XP), ([0], Currency.COINS), ([0, 500], None)):
+        policy = approvable()
+        if currency is not None:
+            AwardRule.objects.create(
+                policy=policy,
+                rule_key="extra",
+                source_kind=SourceKind.QUEST_COMPLETED,
+                currency=currency,
+                amount=5,
+                stacking_group="extra",
+            )
+        policy.level_thresholds = thresholds
+        policy.save()
+        with pytest.raises(policies.PolicyError, match="restricted policy"):
+            policies.record_economy_approval(policy, owner)
+        policy.refresh_from_db()
+        assert policy.economy_approved_at is None
+
+
+def test_approval_still_works_for_the_restricted_policy():
+    approved = policies.record_economy_approval(approvable(), superuser())
+    assert approved.economy_approved_at is not None
