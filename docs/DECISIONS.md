@@ -20,7 +20,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 
 **Format recommendation.** Keep this single file plus the registry table. Individually named ADR files would force moving about 4,500 lines and rewriting links for no collision benefit the check does not already give. Revisit only if the log passes roughly 50 decisions.
 
-**Next free identifier number: 097.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. 078 is LAI 04's ADR-059 amendment (Treasure Rush 2.0 O-6), Proposed on `feature/TR2-ER03-rolling-movers`; 079 is free. 082 to 085 are in use or proposed; 086 to 090 are reserved for the next-generation engines (NGE-00, 2026-12-16). 091 to 096 are reserved or proposed by Deep Space Nine (QPE, NBDE, LWE, OIE, LAE, CAPE — integration/deep-space-nine, 2026-12-17). Checked against `main` and every open branch on 2026-12-17.)
+**Next free identifier number: 099.** (065 to 071, 075, 076 and 077 are reserved for branch decisions; 073, 074, 080 and 081 are in use. 078 is LAI 04's ADR-059 amendment (Treasure Rush 2.0 O-6), Proposed on `feature/TR2-ER03-rolling-movers`; 079 is free. 082 to 085 are in use or proposed; 086 to 090 are reserved for the next-generation engines (NGE-00, 2026-12-16). 091 to 096 are reserved or proposed by Deep Space Nine (QPE, NBDE, LWE, OIE, LAE, CAPE — integration/deep-space-nine, 2026-12-17). Checked against `main` and every open branch on 2026-12-17.)
 
 | ID | Title | Status | Origin | Notes |
 |---|---|---|---|---|
