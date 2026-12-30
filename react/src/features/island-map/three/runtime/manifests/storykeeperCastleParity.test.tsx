@@ -659,13 +659,26 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
       submitAnswerSpy.mockResolvedValue('incorrect');
       await renderAndWait();
       await enterStoryHall();
+      // Entering the step resets the plates on its own: wait for that and clear, so the reset
+      // asserted below can only be the reaction to the wrong grade.
+      await waitFor(() => expect(sceneSpies.resetBindingPlates).toHaveBeenCalled(), {
+        timeout: 4000,
+      });
+      sceneSpies.resetBindingPlates.mockClear();
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
           entityId: 'binding-lectern',
           order: ['story-plate-ending', 'story-plate-choice', 'story-plate-problem'],
         }),
       );
-      await waitFor(() => expect(sceneSpies.playQuillClip).toHaveBeenCalledWith('ReactConcerned'));
+      await waitFor(() => expect(sceneSpies.playQuillClip).toHaveBeenCalledWith('ReactConcerned'), {
+        timeout: 4000,
+      });
+      expect(sceneSpies.resetBindingPlates).toHaveBeenCalledWith([
+        'story-plate-problem',
+        'story-plate-choice',
+        'story-plate-ending',
+      ]);
     });
 
     it('leaves the plates where the child put them when the order is right', async () => {
