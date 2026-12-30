@@ -99,7 +99,7 @@ describe('ChildHomeDashboard (AP-02)', () => {
     expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull();
   });
 
-  it('opens a Sprout’s featured Pirate Builder Bay through the Adventure entry gate (AP-05)', () => {
+  it('opens a Sprout’s featured Pirate Builder Bay in 3D, like the other bands (AP-05)', () => {
     const bay = region({
       regionId: 'pirate-builder-bay',
       title: 'Pirate Builder Bay',
@@ -119,7 +119,7 @@ describe('ChildHomeDashboard (AP-02)', () => {
     );
     expect(screen.getByRole('link', { name: 'Play now' })).toHaveAttribute(
       'href',
-      `/island/${CHILD}/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge?returnTo=%2Fisland%2F${CHILD}`,
+      `/island/${CHILD}/explore/pirate-builder-bay`,
     );
   });
 
