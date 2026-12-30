@@ -25,3 +25,21 @@ entry that breaks a column fails by name.
   behaviour on the server, refresh, and desktop and tablet touch checks. These need a browser or
   device; none was run.
 - Server-side access (Django `canAccessDestination`) is its own tests, unchanged here.
+
+## Browser-level retest list for #371 (for LAI-14's Owner QA checklist)
+
+Not run by any agent. Use one Sprout, one Pathfinder and one Explorer child; write the tested SHA and
+device on every result. Desktop and a tablet (landscape, touch).
+
+1. **Click each entry** from Realm Explorer and from the Welcome Harbor page, for each band. Expected:
+   the destination's own title, the 3D scene (never another place's), no unrelated button.
+2. **Every exit** in each destination ("Back to <place>", "Back to Welcome Harbor", "Leave island"):
+   lands where its label says; the harbor exit lands in the 3D harbor.
+3. **Refresh** in the middle of each 3D scene and on each adventure entry dialog: the same place
+   returns, progress is kept, Continue is offered at the same step.
+4. **Deep links:** paste a destination URL for a locked place (calm locked state, no scene), for
+   another child's id (refused), and for a destination the band cannot open. Expected: no bypass.
+5. **Pirate Builder Bay for all three bands:** opens the 3D bay directly; no "See the bay from above"
+   (PB01, PB02); the replay link shows Play Again / Go Back (PB08).
+6. **Tablet touch:** each entry and exit is reachable with large targets; Sprouts' tap-to-walk works.
+7. **Existing progress:** a child with saves sees the same repaired bridge, opened chests and unlocks.
