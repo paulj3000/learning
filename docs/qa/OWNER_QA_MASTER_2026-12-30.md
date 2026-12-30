@@ -18,7 +18,7 @@
 - **Your own checkout and database only.** Agents never use them.
 - **One setup for sessions A to C** (own local database, `config.settings.local`):
   1. `python manage.py seed_all` (refuses DEBUG off, a non-loopback database, S3 storage).
-  2. `python manage.py seed_all --publish` for the NPC release steps (Pip's TR17 dialogue). If the
+  2. `python manage.py seed_all --publish` for all the NPC releases (Pip's TR17 dialogue among them). If the
      output says the release also ships staff edits, those go live too.
   3. A parent with one Sprout, one Pathfinder and one Explorer child, and a second family.
 - **Flags.** NGE, CAE and scoring stay off in sessions A to C. Sessions D and E say what to turn on.
@@ -108,7 +108,7 @@ dashboard evidence #292 stays blocked.
 
 ### Session E. CAE (about 2 hours, flags on)
 
-Follow `docs/status/cae/CAE-OWNER-QA-CONSOLIDATED.md` (#576) scenarios S1 to S6 and its setup. In
+Follow `docs/status/cae/CAE-OWNER-QA-CONSOLIDATED.md` (draft #576; **this file is not on `main` until #576 merges**, so read it from that branch) scenarios S1 to S6 and its setup. In
 brief: S1 flag off changes nothing (do this first, with the flag off); then `LAI_CAE_ENABLED` and
 `VITE_LAI_CAE_ENABLED` on; S2 characters in the four realms; S3 Admin rigs, appearances, publishing;
 S4 the parent picker; S5 existing content; S6 Finn only if the real model exists. Ada and Bo
