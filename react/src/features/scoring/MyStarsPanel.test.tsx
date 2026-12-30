@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enabledSummary } from './fixtures';
@@ -49,7 +49,7 @@ describe('MyStarsPanel', () => {
     await user.click(screen.getByRole('button', { name: 'My stars' }));
     expect(await screen.findByText('2 of 3')).toBeInTheDocument();
     expect(getScoringSummary).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown(screen.getByRole('region', { name: 'My stars' }), { key: 'Escape' });
+    await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('region')).toBeNull());
     await user.click(screen.getByRole('button', { name: 'My stars' }));
     await screen.findByText('2 of 3');
@@ -67,6 +67,17 @@ describe('MyStarsPanel', () => {
     expect(panel.textContent).not.toMatch(/\d/);
     expect(screen.getByRole('img').getAttribute('aria-label')).not.toMatch(/\d/);
     expect(panel.textContent).not.toMatch(NOT_FOR_CHILDREN);
+    expect(screen.queryByText('Lava Jumper')).toBeNull();
+  });
+
+  it('defaults to the Sprout view when no age band is given: no digit anywhere', async () => {
+    const user = userEvent.setup();
+    render(<MyStarsPanel {...props} />);
+    await user.click(screen.getByRole('button', { name: 'My stars' }));
+    const panel = await screen.findByRole('region', { name: 'My stars' });
+    await screen.findByRole('img');
+    expect(panel.textContent).not.toMatch(/\d/);
+    expect(screen.getByRole('img').getAttribute('aria-label')).not.toMatch(/\d/);
     expect(screen.queryByText('Lava Jumper')).toBeNull();
   });
 

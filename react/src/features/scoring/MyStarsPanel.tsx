@@ -66,7 +66,12 @@ export function MyStarsPanel({
       : null;
 
   return (
-    <div className={styles.starsDock}>
+    <div
+      className={styles.starsDock}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+      }}
+    >
       <button
         type="button"
         className={styles.starsButton}
@@ -77,14 +82,7 @@ export function MyStarsPanel({
         {open ? 'Close my stars' : 'My stars'}
       </button>
       {open ? (
-        <section
-          id={panelId}
-          className={styles.card}
-          aria-label="My stars"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setOpen(false);
-          }}
-        >
+        <section id={panelId} className={styles.card} aria-label="My stars">
           {load.kind === 'loading' ? (
             <p className={styles.muted}>Looking for your stars...</p>
           ) : null}
