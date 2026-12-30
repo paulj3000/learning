@@ -1,6 +1,7 @@
 export * from './types';
 export * from './api';
 export * from './pendingAwards';
+export * from './presentation';
 export * from './engineAdapter';
 export * from './useScoringSummary';
 export * from './XpLevelIndicator';

@@ -107,17 +107,27 @@ describe('scoring components', () => {
     expect(screen.getByText('Crystal Collector')).toBeInTheDocument();
   });
 
-  it('shows a private personal best and adventure results', () => {
+  it('shows a Pathfinder adventure results as stars, 2 of 3, read aloud', () => {
     const s = enabledSummary();
-    const { container } = render(<AdventureResults adventure={s.adventures[0]} />);
-    expect(screen.getByText('Your best visit: 300 XP')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '2 of 3 stars' })).toBeInTheDocument();
+    const { container } = render(
+      <AdventureResults adventure={s.adventures[0]} ageBand="PATHFINDER" />,
+    );
+    expect(screen.getByRole('img', { name: 'You found 2 of 3 stars' })).toBeInTheDocument();
+    expect(screen.getByText('2 of 3')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(
+      /\bXP\b|\bcoins?\b|Learning Points|\bbest\b|\blevel\b/i,
+    );
     expect(container.textContent).not.toMatch(FORBIDDEN);
   });
 
-  it('composes the progression summary without forbidden copy', () => {
-    const { container } = render(<ProgressionSummary summary={enabledSummary()} />);
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  it('composes the child summary without XP, level, coins, points or personal best', () => {
+    const { container } = render(
+      <ProgressionSummary summary={enabledSummary()} ageBand="EXPLORER" />,
+    );
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(container.textContent).not.toMatch(
+      /\bXP\b|\blevel\b|\bcoins?\b|Learning Points|best visit|\btotal\b|\bnext\b|\brank\b|treasure found/i,
+    );
     expect(container.textContent).not.toMatch(FORBIDDEN);
     expect(container.textContent).not.toContain('—');
   });
@@ -136,12 +146,18 @@ describe('ScoreNotification', () => {
     const { container } = render(
       <ScoreNotification
         pending={[pending]}
-        confirmed={[{ award: awardEntry({ id: 'a9', amount: 50 }), pendingId: null }]}
+        confirmed={[
+          {
+            award: awardEntry({ id: 'a9', amount: 1, currency: 'STAR' }),
+            pendingId: null,
+          },
+        ]}
+        ageBand="EXPLORER"
       />,
     );
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
     expect(screen.getByText('Checking...')).toBeInTheDocument();
-    expect(screen.getByText('+50 XP')).toBeInTheDocument();
+    expect(screen.getByText('+1 star')).toBeInTheDocument();
     expect(screen.getByText('Checking...').textContent).not.toMatch(/\d/);
     expect(container.textContent).not.toMatch(FORBIDDEN);
   });
@@ -158,8 +174,8 @@ describe('ScoreNotification', () => {
       />,
     );
     expect(screen.queryByText('Checking...')).toBeNull();
-    expect(screen.getByText('+50 XP')).toBeInTheDocument();
     expect(screen.queryByText(/-5/)).toBeNull();
+    expect(screen.queryByText(/XP/)).toBeNull();
   });
 
   it('uses no animation class when reduced motion is preferred', () => {

@@ -127,6 +127,7 @@ export function LocationWorldPage() {
           pending={scoring.pending}
           confirmed={scoring.confirmed}
           onDismiss={scoring.dismiss}
+          ageBand={ageBand}
         />
       ) : null}
     </IslandLayout>

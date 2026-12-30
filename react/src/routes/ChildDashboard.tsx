@@ -440,7 +440,7 @@ export function ChildDashboard() {
               ))}
             </section>
 
-            <ParentProgressionPanel childId={childProfile.id} />
+            <ParentProgressionPanel childId={childProfile.id} nickname={childProfile.nickname} />
 
             {explorationLines.length > 0 ? (
               <section
