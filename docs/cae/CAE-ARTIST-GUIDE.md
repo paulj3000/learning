@@ -39,8 +39,11 @@ the head and the upper back clear so hats and backpacks can sit there.
 - Armature scale 1, no non-uniform scale on any bone at rest, no scale keys on joints.
 - Height 1.2 to 1.5 m for a player avatar; an NPC's height is recorded per variant.
 - At most 4 skin weights per vertex, weights normalised so each vertex sums to 1.
-- Texture side 2048 px or less (advisory), and keep triangles well under the provisional budget of
-  30,000 per character (8,000 is plenty for a stylised child character).
+- Texture side 2048 px or less (advisory). Two triangle figures exist, both advisory: the **upload
+  check warns at 15,000 triangles** for a character (`assets/budgets.py`, `TRIANGLE_BUDGETS['character']`;
+  a warning, never a refusal, and the model file may be at most 2 MiB), and the **CAE runtime budget is
+  30,000 triangles and 12 draw calls per character** (`CAE-CONTRACTS.md` N5, provisional). Aim under
+  the upload figure: 8,000 is plenty for a stylised child character.
 - Name the materials. Separate materials for the roles that can be recoloured: `body`, `accent`,
   `skin`, `hair`, `eyes`, `cloth`.
 
