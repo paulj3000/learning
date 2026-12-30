@@ -399,38 +399,24 @@ describe('RealmExplorerPage (AP-03)', () => {
 describe('RealmExplorerPage: Pirate Builder Bay direct entry (LAI-NAV-01)', () => {
   const bayCard = () => screen.findByRole('article', { name: 'Pirate Builder Bay' });
 
-  it.each(['PATHFINDER', 'EXPLORER'])('opens the 3D bay directly for a %s', async (ageBand) => {
-    mocks.getChildProfile.mockResolvedValue({
-      id: 'child-1',
-      nickname: 'Robin',
-      ageBand,
-      avatarKey: 'fox',
-      avatarPhotoKey: null,
-    });
-    renderAt('/island/child-1/realms');
-    const bay = await bayCard();
-    expect(within(bay).getByRole('link', { name: 'Visit Pirate Builder Bay' })).toHaveAttribute(
-      'href',
-      `/island/child-1/explore/pirate-builder-bay?returnTo=${encodeURIComponent('/island/child-1/realms')}`,
-    );
-  });
-
-  it('starts Three Planks for the Bridge directly for a Sprout', async () => {
-    mocks.getChildProfile.mockResolvedValue({
-      id: 'child-1',
-      nickname: 'Robin',
-      ageBand: 'SPROUT',
-      avatarKey: 'fox',
-      avatarPhotoKey: null,
-    });
-    renderAt('/island/child-1/realms');
-    const bay = await bayCard();
-    expect(within(bay).getByRole('link', { name: 'Visit Pirate Builder Bay' })).toHaveAttribute(
-      'href',
-      '/island/child-1/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge' +
-        `?returnTo=${encodeURIComponent('/island/child-1/realms')}`,
-    );
-  });
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'])(
+    'opens the 3D bay directly for a %s',
+    async (ageBand) => {
+      mocks.getChildProfile.mockResolvedValue({
+        id: 'child-1',
+        nickname: 'Robin',
+        ageBand,
+        avatarKey: 'fox',
+        avatarPhotoKey: null,
+      });
+      renderAt('/island/child-1/realms');
+      const bay = await bayCard();
+      expect(within(bay).getByRole('link', { name: 'Visit Pirate Builder Bay' })).toHaveAttribute(
+        'href',
+        `/island/child-1/explore/pirate-builder-bay?returnTo=${encodeURIComponent('/island/child-1/realms')}`,
+      );
+    },
+  );
 
   it("never points the bay card at Treasure Cove, and keeps the bay's page as a fallback", async () => {
     renderAt('/island/child-1/realms');

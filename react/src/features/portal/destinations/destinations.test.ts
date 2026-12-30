@@ -43,32 +43,21 @@ describe('destination registry (LAI-NAV-04 contract)', () => {
     });
   });
 
-  it('opens Pirate Builder Bay directly per band and never Treasure Cove (D-NAV-01-A, R2)', () => {
-    const bay = resolveDestination({
-      childId: CHILD,
-      destinationId: 'pirate-builder-bay',
-      ageBand: 'PATHFINDER',
-      available: true,
-    });
-    expect(bay).toMatchObject({
-      status: 'open',
-      href: `/island/${CHILD}/explore/pirate-builder-bay`,
-    });
-
-    const sprout = resolveDestination({
-      childId: CHILD,
-      destinationId: 'pirate-builder-bay',
-      ageBand: 'SPROUT',
-      available: true,
-    });
-    if (sprout.status !== 'open') throw new Error('expected open');
-    const [route, query] = sprout.href.split('?');
-    expect(route).toBe(
-      `/island/${CHILD}/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge`,
-    );
-    const back = new URLSearchParams(query).get('returnTo');
-    expect(back).toBe(`/island/${CHILD}`);
-    expect(safeReturnPath(CHILD, back)).toBe(back);
+  it('opens the 3D Pirate Builder Bay for every band and never Treasure Cove (2026-12-30, R2)', () => {
+    for (const ageBand of ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const) {
+      const bay = resolveDestination({
+        childId: CHILD,
+        destinationId: 'pirate-builder-bay',
+        ageBand,
+        available: true,
+      });
+      expect(bay).toMatchObject({
+        status: 'open',
+        href: `/island/${CHILD}/explore/pirate-builder-bay`,
+      });
+    }
+    // No band has its own entry: a Sprout is not sent to a card adventure first any more.
+    expect(DESTINATIONS['pirate-builder-bay'].entries.bands).toBeUndefined();
 
     for (const band of ['SPROUT', 'PATHFINDER', 'EXPLORER', null] as const) {
       const entry = entryFor(DESTINATIONS['pirate-builder-bay'], band).to;
