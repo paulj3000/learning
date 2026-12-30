@@ -102,4 +102,36 @@ describe('AvatarPreview', () => {
     await waitFor(() => expect(handle.dispose).toHaveBeenCalledTimes(1));
     expect(handle.setAppearance).not.toHaveBeenCalled();
   });
+
+  it('draws on a fresh canvas for every mount, asks to release the context and removes the canvas', async () => {
+    const seen: HTMLCanvasElement[] = [];
+    const flags: unknown[] = [];
+    const handle = { setAppearance: vi.fn(async () => ({})), resize: vi.fn(), dispose: vi.fn() };
+    const mount = vi.fn(async (canvas: HTMLCanvasElement, _s: unknown, o?: unknown) => {
+      seen.push(canvas);
+      flags.push(o);
+      return handle;
+    }) as unknown as MountPreview;
+    const view = render(
+      <AvatarPreview base={BASE} options={OPTIONS} selection={{}} load={load} mount={mount} />,
+    );
+    await waitFor(() => expect(seen).toHaveLength(1));
+    expect(view.container.contains(seen[0])).toBe(true);
+    expect(seen[0].getAttribute('role')).toBe('img');
+    expect(flags[0]).toMatchObject({ releaseContext: true });
+    view.rerender(
+      <AvatarPreview
+        base={{ ...BASE, baseRef: 'bo@1' }}
+        options={OPTIONS}
+        selection={{}}
+        load={load}
+        mount={mount}
+      />,
+    );
+    await waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[1]).not.toBe(seen[0]);
+    expect(view.container.contains(seen[0])).toBe(false);
+    view.unmount();
+    expect(seen[1].isConnected).toBe(false);
+  });
 });
