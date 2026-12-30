@@ -316,3 +316,36 @@ def test_a_second_erase_keeps_a_source_that_no_longer_collects(families, grant):
     ledger.erase_child_scoring(child)
     wanted = erasure.source_hash(SourceKind.QUEST_COMPLETED, "retired-quest")
     assert wanted in tombstone(child).source_hashes  # mutant: second erase replaces the set
+
+
+def test_erasing_a_deleted_child_does_nothing(families):
+    child = families.a1
+    ChildProfile.objects.filter(pk=child.pk).delete()
+    result = ledger.erase_child_scoring(child)
+    assert (result.entries, result.sources) == (0, 0)
+    assert not ScoringErasure.objects.filter(child_id=child.pk).exists()
+
+
+def test_the_child_row_is_locked_for_update(families):
+    from django.db import connection, transaction
+    from django.test.utils import CaptureQueriesContext
+
+    child = families.a1
+    with transaction.atomic(), CaptureQueriesContext(connection) as queries:
+        assert ledger._lock_child_scoring(child) is True
+    locking = [q["sql"] for q in queries if "FOR UPDATE" in q["sql"]]
+    # mutant: select_for_update removed from the lock helper
+    assert locking and all("users_childprofile" in sql for sql in locking)
+
+
+def test_two_kinds_with_one_ref_hash_differently_and_neither_erases_the_other(families, scoring):
+    child = families.a1
+    a = erasure.source_hash(SourceKind.QUEST_COMPLETED, "same-ref")
+    b = erasure.source_hash(SourceKind.REWARD_RULE_GRANTED, "same-ref")
+    assert a != b  # mutant: the source kind dropped from the hash
+    ledger.record_awards(child, scoring, [planned_for(SourceKind.QUEST_COMPLETED, "same-ref")])
+    ledger.erase_child_scoring(child)
+    other = planned_for(SourceKind.REWARD_RULE_GRANTED, "same-ref")
+    assert len(ledger.record_awards(child, scoring, [other])) == 1
+    again = planned_for(SourceKind.QUEST_COMPLETED, "same-ref")
+    assert ledger.record_awards(child, scoring, [again]) == []

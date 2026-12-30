@@ -4,6 +4,9 @@ A source is `(source_kind, source_ref)`, never an award key, so a new policy ver
 currency cannot revive it. Only hashes are stored (`models.ScoringErasure`). Reading is
 `erased_hashes`; writing is `record_erasure` (called by `ledger.erase_child_scoring` under the
 child-row lock) and `clear` (staff, all-or-nothing). Nothing else creates, changes or deletes it.
+
+By design a source that can be replayed (a chest, a quest) stays erased: replaying it is still
+playable but earns nothing again. The parent wording must say so when the UI exists.
 """
 
 from __future__ import annotations

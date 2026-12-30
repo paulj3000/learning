@@ -4,6 +4,8 @@ GET    children/{id}/scoring/          summary (enabled: false when scoring is o
 GET    children/{id}/scoring/awards/   ledger feed after ?after=<entry id>, for confirming
                                        pending notifications
 DELETE children/{id}/scoring/          a parent's permanent erasure; 200 {erasedEntries}
+                                       (was 204; no React caller yet, the parent control is the
+                                       next PR, so the contract change breaks no client)
 GET    children/{id}/learning-insights/?days=7|30|90
                                        AP-09 parent insights: counts and minutes only
 

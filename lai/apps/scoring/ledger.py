@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError, transaction
 from django.db.models import Max, Sum
 from django.utils import timezone
@@ -48,9 +49,13 @@ def _lock_child_scoring(child) -> bool:
 
     One lock order everywhere: child row, then ledger entry, then projection. Returns False if
     the child no longer exists (deleted while this writer waited)."""
-    from apps.users.models import ChildProfile
+    from apps.users.services import lock_child_profile_for_system
 
-    return ChildProfile.objects.select_for_update().filter(pk=child.pk).exists()
+    try:
+        lock_child_profile_for_system(child.pk)
+    except ObjectDoesNotExist:
+        return False
+    return True
 
 
 def _lock_projection(child) -> ProgressionProjection:
@@ -236,7 +241,8 @@ def erase_child_scoring(child) -> ErasureResult:
     so reconciliation never re-derives them. Counts only. Idempotent; a repeat merges."""
     from . import collectors
 
-    _lock_child_scoring(child)
+    if not _lock_child_scoring(child):
+        return ErasureResult(entries=0, sources=0)  # the child was deleted: nothing to erase
     hashes = {erasure.source_hash(f.source_kind, f.source_ref) for f in collectors.collect(child)}
     # The ledger's own rows too: a source that no longer collects (a retired quest) stays erased.
     for kind, ref in AwardLedgerEntry.objects.for_child(child).values_list(
