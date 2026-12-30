@@ -121,7 +121,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-096 | Content Authoring and Publishing Engine (CAPE): centralized content authoring coordination, lifecycle, validation, publication and rollback for all authorable content types | Proposed | `feature/CAPE-00-content-authoring-publishing-engine` (CAPE-00; PR #560) | Reserved 2026-12-17 by CAPE-00. Decision text at `docs/cape/ADR-096-cape.md`. Merged into `integration/deep-space-nine` |
 | ADR-097 | Character and Avatar Engine (CAE): rig registry, appearance separate from identity, shared animation library, and server-authoritative player avatar selection | Reserved | `feature/CAE-01-character-infrastructure` (LAI-09, CAE-00 integration branch `feature/CAE-00-character-avatar-engine`); owner LAI-09 | Reserved 2026-12-20 by LAI-09 for the seventh Deep Space Nine engine (owner directive 2026-12-20); registry-only change, docs only. Same row as draft PR #568 on main. The decision text lands with its pull request into `feature/CAE-00-character-avatar-engine`. Reuses `apps.avatars`, `apps.npcs` (NpcModelVariant), the asset library and CAPE; no competing implementation |
 | ADR-098 | Limited-use reference assets: a single, byte-pinned, development and Owner QA only exception to the asset licence publish gate | Proposed | `feature/CAE-01f-limited-use-reference` (LAI-09, CAE-00 integration branch `feature/CAE-00-character-avatar-engine`); owner LAI-09 | Reserved 2026-12-21 by LAI-09 (PR #588, merged to main as 244b8089, registry row only). Owner decision 2026-12-21. Decision text in this file. Needs LAI-14's independent review before merge into CAE-00 |
-| ADR-099 | Stars and a parent-facing educational progress ledger; XP, levels and coins not activated | Reserved | `docs/ADR-099-stars-and-progress-ledger` (LAI-12, GE-100 / #201); owner LAI-12 | Reserved 2026-12-30 by LAI-12 under the owner's decision D11 on #603 (merged d0de17e4): a short ADR retaining ADR-011 part A and amending `docs/adventures/scoring-standard.md`. Registry-only change; the decision text follows in its own pull request. Status stays Proposed until the owner accepts it |
+| ADR-099 | Stars and a parent-facing educational progress ledger; XP, levels and coins not activated | Proposed | `docs/ADR-099-stars-and-progress-ledger` (LAI-12, GE-100 / #201); owner LAI-12 | Reserved 2026-12-30 by LAI-12 (registry-only PR #612). Owner decisions 2026-12-30 on #603 (D1 C, D2 A, D3 to D5, D7 to D11). Decision text in this file; retains ADR-011 part A and amends `docs/adventures/scoring-standard.md` once accepted. Not accepted by the owner yet. Needs LAI-14's independent review |
 
 ## ADR-001: Parent-owned accounts
 
@@ -5927,3 +5927,36 @@ Decision text: `docs/cape/ADR-096-cape.md`. Implementation: `lai/apps/cape/`.
 **Consequences.** `seed_cae_reference` publishes the registered files in local development without the Django Admin confirmation step. Any other file, any production-like environment, and any new file still need the normal licence confirmation and archived evidence. Adding a file to the registry is a code change that needs review and an owner decision. The "no override" wording in `licences.publish_refusal`, `docs/ASSET_LICENCES.md` and the tests states this single exception.
 
 Decision text: this entry. Implementation: `lai/apps/assets/limited_use.py`. Tests: `lai/apps/assets/tests/test_limited_use.py`.
+
+## ADR-099: Stars and a parent-facing educational progress ledger; XP, levels and coins not activated
+
+**Status.** Proposed (2026-12-30). Owner decisions of 2026-12-30 on the economy proposal (Trello #201, `docs/decisions-proposals/2026-12-30-economy-rewards-scoring-progression.md`, merged as #603). Not accepted by the owner yet. Independent review by LAI-14. Nothing in this ADR enables anything: it authorizes development, integration and controlled non-production testing only. **Production activation and any production backfill are not authorized** until the owner has reviewed results, completed Owner QA and approved both explicitly.
+
+**Context.** `apps.scoring` (GE-100 to GE-110) is on `main` and switched off. It can award XP, Learning Points, coins and stars from server records, project levels, and backfill existing children. ADR-011 part A and the scoring standard (ADR-072) forbid XP, coins and levels as the centre of play, and `docs/scoring/ADR_DRAFT_SCORING_ECONOMY.md` proposed superseding part A to turn the engine on. The owner chose a narrower path for children aged 3 to 8.
+
+**Decision.**
+
+1. **Children see stars and their existing achievements.** A star counts goals met in an area ("2 of 3"). It is never lost and never spent. Achievements and trophies stay the existing keepsake and set-completion items; scoring stores none of them.
+2. **Age-specific presentation.** Sprouts (3 to 4): pictures only, no numbers. Pathfinders (5 to 6): stars as "2 of 3", read aloud. Explorers (7 to 8): stars and achievements. No band sees XP, a level, a coin count, a total, a rank, a personal best or a "next level" figure.
+3. **Parents see one educational progress dashboard.** It consolidates Learning Points, subject mastery and the existing learning insights and LAE analytics. Learning Points are described accurately as a record of questions answered and skills practised. They are **not** a direct measure of mastery and are never presented as one.
+4. **XP, levels and coins are not activated.** The code stays as infrastructure. The first approved policy contains no XP, level or coin rule, so nothing can award them even if a flag is flipped by mistake.
+5. **One restricted policy.** Stars, Learning Points and mastery milestones only. It is authored and tested as data. It is not approved or stamped for any deployed environment: `economy_approved_at` stays unset and production still refuses unapproved policies.
+6. **Nothing is gated by scoring.** No content, adventure access, hint or feature depends on points, stars, XP, levels or currency. Replay stays enjoyable and never awards twice: awards are keyed by source, once per child, server-side.
+7. **The legacy `treasure-rush-cove` suppression rule is kept for launch.**
+8. **Authoritative jump scoring is deferred.** Jumping stays available; an individual jump earns nothing.
+9. **Backfill and activation are separate approvals.** Order: dry run, owner approval, backfill, verification, then a separate activation approval.
+10. **ADR-011 part A is retained.** This ADR does not supersede it.
+11. **Rebuilding versus permanently erasing** is decided separately and before any backfill work: `docs/decisions-proposals/2026-12-30-scoring-erase-vs-rebuild.md`. Whatever a parent is told is permanently erased must not silently return in reconciliation.
+
+**Amends** `docs/adventures/scoring-standard.md`, once this ADR is accepted: its approved table gains stars and the parent-facing ledger, and its prohibited list keeps every item. Until then the standard is unchanged except for a marked pending note.
+
+**Consequences.** `apps.scoring` can be developed, integrated and tested in non-production only, behind `LAI_SCORING_ENABLED` (default false). A later move to XP, levels or coins is a new decision and a new policy version, and needs a pedagogical review first. Achievements, the backpack, mastery and world state are unchanged by this ADR.
+
+**Open items.**
+
+- **Pedagogical review of the mastery thresholds** (LOCKED to MASTERED, `education/mastery.py` and `mastery/status.ts`) is outstanding. The thresholds are documented as initial and not pedagogically validated, and Learning Points and mastery milestones depend on them. This ADR does not claim the review is done. Learning Points wording must not imply it.
+- Owner approval of the erase-versus-rebuild architecture (D6), before #212.
+- Owner QA of the child and parent presentation on real tablet and phone.
+- Production activation and production backfill: separate, explicit owner approvals.
+
+Decision text: this entry. Implementation: `lai/apps/scoring/`, `react/src/features/scoring/`. Proposal: `docs/decisions-proposals/2026-12-30-economy-rewards-scoring-progression.md`. Draft it refines: `docs/scoring/ADR_DRAFT_SCORING_ECONOMY.md`.

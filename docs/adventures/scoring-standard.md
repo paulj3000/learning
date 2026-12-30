@@ -26,6 +26,13 @@ Never build, in any adventure:
 - Purchases, advertising, or rewards that push toward either (CLAUDE.md section 12).
 - Infinite loops of rewards designed to keep a child playing; replay is offered, never pushed.
 
+> **Pending amendment (ADR-099, Proposed, not yet accepted by the owner).** If accepted, the
+> approved table below gains: **stars** (goals met in an area, shown to children by age band:
+> pictures for Sprouts, "2 of 3" for Pathfinders, stars and achievements for Explorers) and a
+> **parent-facing educational progress ledger** (Learning Points described as questions answered
+> and skills practised, never as a measure of mastery). Every prohibition above stays. XP,
+> levels and coins are not activated. Until the owner accepts ADR-099 this note changes nothing.
+
 ## Approved and implemented behaviour
 
 | Area | Behaviour | Where |
