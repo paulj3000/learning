@@ -7,6 +7,7 @@ from django.contrib.auth.models import Permission
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory
 
+from apps.characters import publishing
 from apps.characters.admin import (
     AppearancePartAdmin,
     RigAdmin,
@@ -289,3 +290,89 @@ def test_a_save_that_loses_the_race_with_an_approval_changes_nothing_and_says_so
     part.refresh_from_db()
     assert part.display_name == "Red"
     assert any("approved while you were editing" in m for m in _sent(request))
+
+
+# --- swap back (revert_to) from the admin --------------------------------------------------------
+
+
+def _published_and_approved(rig):
+    """Two colour parts in one slot: `red` is published, `blue` is approved."""
+    first = _ready_colour_part(rig)
+    second = AppearancePart.objects.create(
+        key="blue", display_name="Blue", slot="tone", kind="COLOUR", colour="#0000cc"
+    )
+    second.rig_versions.set(first.rig_versions.all())
+    publisher = _account("swap-publisher", publish=True)
+    for part in (first, second):
+        publishing.submit_for_review(part, user=publisher)
+        publishing.approve(part, user=publisher)
+    publishing.publish(first, user=publisher)
+    return first, second, publisher
+
+
+def _swap(user, *parts):
+    request = _request()
+    request.user = user
+    queryset = AppearancePart.objects.filter(pk__in=[p.pk for p in parts])
+    admin.site._registry[AppearancePart].revert_to(request, queryset)
+    return request
+
+
+def test_the_swap_action_is_offered_on_every_status_managed_model():
+    for model in (AppearanceDefinition, AppearancePart, Outfit):
+        assert "revert_to" in admin.site._registry[model].actions
+
+
+def test_swap_back_publishes_the_approved_row_and_rolls_back_the_published_one(rig):
+    first, second, publisher = _published_and_approved(rig)
+    request = _swap(publisher, first, second)
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert (first.status, second.status) == ("APPROVED", "PUBLISHED"), _sent(request)
+    events = CaeStatusEvent.objects.filter(
+        stable_id__in=[f"cae/appearance-part/{k}" for k in ("red", "blue")]
+    )
+    assert {(e.from_status, e.to_status) for e in events} >= {
+        ("PUBLISHED", "APPROVED"),
+        ("APPROVED", "PUBLISHED"),
+    }
+
+
+@pytest.mark.parametrize("pick", ["one", "same_status", "three"])
+def test_swap_back_refuses_a_selection_that_is_not_one_published_and_one_approved(rig, pick):
+    first, second, publisher = _published_and_approved(rig)
+    extra = AppearancePart.objects.create(key="x", display_name="X", slot="tone", kind="COLOUR")
+    chosen = {
+        "one": (first,),
+        "same_status": (second, extra),
+        "three": (first, second, extra),
+    }[pick]
+    request = _swap(publisher, *chosen)
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert (first.status, second.status) == ("PUBLISHED", "APPROVED")
+    assert any("Select exactly two rows" in m for m in _sent(request))
+
+
+def test_swap_back_without_the_publish_permission_changes_nothing(rig):
+    first, second, _ = _published_and_approved(rig)
+    request = _swap(_account("swap-editor"), first, second)
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert (first.status, second.status) == ("PUBLISHED", "APPROVED")
+    assert any("may not" in m for m in _sent(request))
+
+
+def test_swap_back_across_slots_is_refused_and_changes_nothing(rig):
+    first, second, publisher = _published_and_approved(rig)
+    other = AppearancePart.objects.create(
+        key="cap", display_name="Cap", slot="hat", kind="COLOUR", colour="#111111"
+    )
+    other.rig_versions.set(first.rig_versions.all())
+    publishing.submit_for_review(other, user=publisher)
+    publishing.approve(other, user=publisher)
+    request = _swap(publisher, first, other)
+    first.refresh_from_db()
+    other.refresh_from_db()
+    assert (first.status, other.status) == ("PUBLISHED", "APPROVED")
+    assert any("revert_needs_same_slot" in m for m in _sent(request))
