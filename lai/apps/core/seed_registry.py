@@ -64,7 +64,8 @@ class Step:
     requires: tuple[str, ...] = ()
     args: tuple[str, ...] = ()
     #: "seed" (create-only), "publish" (region publish, local only), "release" (can publish a
-    #: NPC release with --publish), "roles" (staff groups), "schema", "content", "fixture".
+    #: NPC release with --publish), "roles" (staff groups), "schema", "content", "fixture" and
+    #: "reference" (both local only: never run in the --allow-nonlocal-i-understand path).
     stage: str = "seed"
     #: Extra args added only when `seed_all --publish` is given.
     publish_args: tuple[str, ...] = ()
@@ -78,6 +79,8 @@ class Step:
     already_done: Callable[[], bool] | None = None
     #: The step runs only when `seed_all --with <opt_in>` names it.
     opt_in: str = ""
+    #: Arguments worked out when the step runs (a path under the repository, for example).
+    args_factory: Callable[[], tuple[str, ...]] | None = None
 
     def is_unchanged(self, output: str) -> bool:
         if any(re.search(pattern, output, re.MULTILINE) for pattern in _CHANGED):
@@ -91,6 +94,36 @@ def _environment_fixture_exists() -> bool:
 
     wanted = set(environment_fixture.ASSET_IDS) | set(environment_fixture.material_bodies())
     return ContentAsset.objects.filter(asset_id__in=wanted).count() == len(wanted)
+
+
+def _cae_reference_linked() -> bool:
+    from apps.avatars.models import AvatarStatus, PlayerAvatar
+
+    wanted = {"FOX": "cae-appearance-ada", "OWL": "cae-appearance-bo"}
+    found = {
+        avatar.avatar_key: avatar.appearance.key
+        for avatar in PlayerAvatar.objects.filter(
+            avatar_key__in=wanted, status=AvatarStatus.AVAILABLE, appearance__isnull=False
+        ).select_related("appearance")
+    }
+    return found == wanted
+
+
+def _cae_reference_args() -> tuple[str, ...]:
+    """The generated reference humanoids the e2e harness uses (original, dev and Owner QA only)."""
+    from django.conf import settings
+
+    folder = settings.BASE_DIR.parent / "react" / "src" / "test" / "fixtures" / "models" / "cae"
+    return (
+        "--ada",
+        str(folder / "explorer-ada.gltf"),
+        "--bo",
+        str(folder / "explorer-bo.gltf"),
+        "--clips",
+        str(folder / "explorer-clips.gltf"),
+        "--hat",
+        str(folder / "hat-captain.gltf"),
+    )
 
 
 def _dev_policy_exists() -> bool:
@@ -351,6 +384,23 @@ STEPS: tuple[Step, ...] = (
         "seed_north_pole_sound",
         "North Pole sound cues and assignments for audio that exists.",
         requires=("seed-north-pole", "roles-sound"),
+    ),
+    # CAE (ADR-098): Ada and Bo, the byte-pinned limited-use reference humanoids, a rig, parts and
+    # appearances. Development and Owner QA only: the command itself refuses S3 storage, DEBUG
+    # off and a remote database, `seed_all` never runs it in the --allow-nonlocal path, and it
+    # never confirms a licence (the gate stays; ADR-098 permits the unconfirmed local use).
+    Step(
+        "seed-cae-reference",
+        "seed_cae_reference",
+        "Ada and Bo (limited-use reference humanoids), the lai-humanoid rig, parts, appearances.",
+        requires=("roles-assets", "load-content"),
+        stage="reference",
+        args_factory=_cae_reference_args,
+        opt_in="cae-reference",
+        # Done only when both player identities are linked to their appearance and AVAILABLE. No
+        # licence is confirmed by anyone (ADR-098): the identities link in one run. If one is not
+        # linked (a partial earlier run) the step runs again and is reported "ran".
+        already_done=_cae_reference_linked,
     ),
     Step(
         "scoring-dev-policy",
