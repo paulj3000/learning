@@ -53,6 +53,11 @@ CHILD_SESSION_ROUTES: dict[str, frozenset[str]] = {
     f"{_CHILD}": _READ,  # the child's own profile: nickname, age band, avatar, companion
     f"{_CHILD}companion/": _READ | {"PUT"},  # the child chooses their companion
     f"{_CHILD}avatar/": _READ,
+    # CAE (ADR-097, owner decision 2026-12-30): the child's own look, only while the parent has
+    # switched `avatar_customization_enabled` on (the views refuse otherwise). The parent's switch
+    # route, `avatar/customization/`, is deliberately not here.
+    f"{_CHILD}avatar/options/": _READ,
+    f"{_CHILD}avatar/selection/": frozenset({"PUT", "DELETE"}),
     f"{_CHILD}home/": _READ,
     f"{_CHILD}islands/": _READ,
     f"{_CHILD}regions/": _READ,

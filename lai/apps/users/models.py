@@ -211,6 +211,9 @@ class ChildProfile(models.Model):
     active = models.BooleanField(default=True)
     # Parent kill switch: when false no child data goes to the AI model at all.
     ai_enabled = models.BooleanField(default=True)
+    # CAE (ADR-097): the parent lets this child change their own avatar look from their child
+    # session. Off by default (deny by default); a parent can always choose and reset the look.
+    avatar_customization_enabled = models.BooleanField(default=False)
     # The companion the child chose at Welcome Harbor (AMP-03); blank until they choose.
     companion_type = models.CharField(max_length=32, choices=CompanionType.choices, blank=True)
     companion_chosen_at = models.DateTimeField(null=True, blank=True)

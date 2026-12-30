@@ -109,7 +109,11 @@ def test_flag_off_the_routes_do_not_exist(api, families, cognito, settings):
 def test_a_child_with_no_composed_appearance_gets_no_slots(api, families, cognito, cae):
     ready_fox()
     body = api(families.a).get(options_url(families.a1)).json()
-    assert body == {"slots": [], "selection": {"parts": {}}}
+    assert body == {
+        "slots": [],
+        "selection": {"parts": {}},
+        "customization": {"childMayChange": False},
+    }
 
 
 def test_published_parts_that_fit_are_offered_with_a_default(api, families, cognito, world):
