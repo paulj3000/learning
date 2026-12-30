@@ -50,8 +50,8 @@ the LAE analytics routes under `children/<id>/analytics/`.
 ## 3. Engine summaries
 
 ### QPE (ADR-091)
-- **Caller:** `QuestJournalView.get` (`lai/apps/quests/views.py:226`) to `QuestProgressionEngine`;
-  React `features/quest-journal/questJournalApi.ts`. `CompleteObjectiveView.post` (`views.py:189`)
+- **Caller:** `QuestJournalView.get` (`lai/apps/quests/views.py:235`) to `QuestProgressionEngine`;
+  React `features/quest-journal/questJournalApi.ts`. `CompleteObjectiveView.post` (`views.py:204`)
   exists with **no React caller**. Realm gameplay progression does not use the QPE class: it uses
   `apps.quests.services` and `engine` (`game_sessions/play.py:46-47`, `discovery.py:36-38`).
 - **Gate:** none (read-only journal and availability, always on). QPE adapters to WSE, ALE, EML and
