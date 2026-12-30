@@ -13,6 +13,13 @@ const mocks = vi.hoisted(() => ({
   loadCatalogSnapshot: vi.fn(),
 }));
 
+const avatarCustomizer = vi.hoisted(() => vi.fn());
+vi.mock('../features/characters/AvatarCustomizer', () => ({
+  AvatarCustomizer: (props: { childId: string; viewer?: string }) => {
+    avatarCustomizer(props.childId, props.viewer);
+    return <div data-testid="avatar-customizer" />;
+  },
+}));
 vi.mock('../api/config', () => ({ DJANGO_API_CONFIG: { baseUrl: '' } }));
 vi.mock('../api/play/islandsApi', () => ({ getIslandsFor: mocks.getIslandsFor }));
 vi.mock('../api/play/homeApi', () => ({ getChildHomeFor: mocks.getChildHomeFor }));
@@ -131,6 +138,25 @@ beforeEach(() => {
 });
 
 describe('WelcomeHarbor (AP-02, AP-03; Django is the only backend)', () => {
+  it('makes no avatar request and mounts no picker while the CAE flag is off', async () => {
+    vi.stubEnv('VITE_LAI_CAE_ENABLED', '');
+    avatarCustomizer.mockClear();
+    renderHome();
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByTestId('avatar-customizer')).not.toBeInTheDocument();
+    expect(avatarCustomizer).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it("mounts the child's own picker when the CAE flag is on (it shows nothing until the grown-up allows it)", async () => {
+    vi.stubEnv('VITE_LAI_CAE_ENABLED', 'true');
+    avatarCustomizer.mockClear();
+    renderHome();
+    expect(await screen.findByTestId('avatar-customizer')).toBeInTheDocument();
+    expect(avatarCustomizer).toHaveBeenCalledWith(expect.any(String), 'child');
+    vi.unstubAllEnvs();
+  });
+
   it('draws the dashboard and the way to the Realm Explorer, and reads only the home summary', async () => {
     renderHome();
     expect(
