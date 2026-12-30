@@ -1,0 +1,12 @@
+# Decision proposals
+
+One file per proposal, named `YYYY-MM-DD-<topic>.md`. A proposal is written for the **owner to
+decide**. It is not an ADR and changes no behaviour: it lays out what exists, the decisions
+needed with options and a recommendation, and what each choice unblocks. When the owner decides,
+the chosen text becomes an ADR (number reserved on `main` first, see
+[multi-agent-workflow.md](../engineering/multi-agent-workflow.md#adr-number-reservation)) and the
+proposal is linked from it.
+
+| Proposal | Status |
+|---|---|
+| [2026-12-30 Economy, rewards, scoring, persistence and educational progression](2026-12-30-economy-rewards-scoring-progression.md) | Awaiting the owner (Trello #201) |

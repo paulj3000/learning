@@ -62,7 +62,7 @@ describe('arriving through a portal (NAV-ENGINE-04b)', () => {
       (interaction) => interaction.id === 'moonlight-bridge-crossing',
     )!;
     const to = (crossing.action as { to: string }).to;
-    for (const band of ['PATHFINDER', 'EXPLORER'] as const) {
+    for (const band of ['SPROUT', 'PATHFINDER', 'EXPLORER'] as const) {
       const registry = portalRegistry(band);
       const href = portalHref(
         CHILD,
@@ -83,11 +83,6 @@ describe('arriving through a portal (NAV-ENGINE-04b)', () => {
         checkpoint: { id: 'pirate-builder-bay:dock' },
       });
     }
-    // A Sprout's entry is the bridge adventure page, not a scene: nothing is added to it.
-    const sprout = portalRegistry('SPROUT');
-    expect(
-      portalHref(CHILD, navigateTarget(to, sprout, REGION_IDS)!, sprout, HUB_REGION_ID),
-    ).not.toContain('from=');
   });
 
   it('gives every scene-to-scene portal a way back, and arrives on walkable ground', () => {

@@ -87,11 +87,11 @@ describe('placeCardEntry (LAI-NAV-01, contract R1, R4, R7)', () => {
     }
   });
 
-  it("starts the Sprouts' bay adventure, whose finish leads back to the card page", () => {
-    expect(hrefOf('c1', 'pirate-builder-bay', 'SPROUT', ORIGIN, OPEN)).toBe(
-      `/island/c1/locations/pirate-builder-bay/adventures/${PIRATE_BUILDER_BAY_SPROUT_ADVENTURE}` +
-        `?returnTo=${encodeURIComponent(ORIGIN)}`,
-    );
+  it('opens the 3D bay for a Sprout too, the same route as the other bands', () => {
+    const sprout = hrefOf('c1', 'pirate-builder-bay', 'SPROUT', ORIGIN, OPEN);
+    expect(sprout).toBe(hrefOf('c1', 'pirate-builder-bay', 'PATHFINDER', ORIGIN, OPEN));
+    expect(sprout).not.toContain('/adventures/');
+    // The Sprouts' picture adventure still exists, for the bridge inside the bay.
     const template = getAdventureTemplate(PIRATE_BUILDER_BAY_SPROUT_ADVENTURE);
     expect(template?.locationSlug).toBe('pirate-builder-bay');
     expect(template?.ageBands).toEqual(['SPROUT']);
