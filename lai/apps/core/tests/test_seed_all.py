@@ -79,7 +79,10 @@ def test_order_check_catches_a_step_before_its_requirement():
 def test_the_e2e_harness_order_is_kept():
     """The harness's own sequence is a subsequence of the registry (the real order used today)."""
     source = (REPO / "tests" / "e2e" / "django_server.py").read_text()
-    in_harness = re.findall(r'call_command\("([a-z_]+)"', source)
+    # Only seed() is the harness's order; helpers such as _pip_as_bo are opt-in test setups.
+    body = source[source.index("def seed() -> None:") :]
+    body = body[: body.index("\ndef ", 1)]
+    in_harness = re.findall(r'call_command\("([a-z_]+)"', body)
     # Role groups depend on nothing the harness seeds, so where it runs them is not an order.
     in_harness = [n for n in in_harness if n != "runserver" and not n.startswith("ensure_")]
     registry = [step.command for step in seed_registry.STEPS]
@@ -344,3 +347,82 @@ def test_a_full_run_then_a_second_run_changes_nothing():
     from apps.npcs.models import NpcRelease
 
     assert not NpcRelease.objects.exists()
+
+
+# --- CAE reference (ADR-098) -----------------------------------------------------------------
+
+
+def test_the_cae_reference_step_is_opt_in_local_only_and_uses_the_repository_fixtures():
+    step = next(s for s in seed_registry.STEPS if s.command == "seed_cae_reference")
+    assert step.opt_in == "cae-reference" and step.stage == "reference"
+    args = step.args_factory()
+    assert args[0::2] == ("--ada", "--bo", "--clips", "--hat")
+    for path in args[1::2]:
+        assert Path(path).is_file(), path
+    assert step.already_done is not None
+
+
+@pytest.mark.django_db
+def test_the_cae_reference_step_never_runs_by_default_or_in_the_nonlocal_path(monkeypatch):
+    recorder = Recorder()
+    monkeypatch.setattr(f"{SEED_ALL_MODULE}.call_command", recorder)
+    with override_settings(DEBUG=True):
+        assert "opt-in: --with cae-reference" in run("--only", "seed-cae-reference")
+        run("--only", "seed-cae-reference", "--with", "cae-reference")
+    assert [name for name, _ in recorder.calls] == ["seed_cae_reference"]
+    recorder.calls.clear()
+    with override_settings(DEBUG=False):
+        text = run(
+            "--allow-nonlocal-i-understand",
+            "--only",
+            "seed-cae-reference",
+            "--with",
+            "cae-reference",
+        )
+    assert "skipped  seed-cae-reference  (local development only)" in text
+    assert recorder.calls == []
+    with override_settings(DEBUG=True, LAI_ASSET_STORAGE="s3"), pytest.raises(CommandError):
+        run("--only", "seed-cae-reference", "--with", "cae-reference")
+    assert recorder.calls == []
+
+
+@pytest.mark.django_db
+@pytest.mark.no_default_provenance
+def test_the_cae_reference_linked_check_needs_both_identities_linked_and_available():
+    """Unlinked: False. Both linked: True. Only one linked, or one not AVAILABLE: False."""
+    from apps.avatars.models import AvatarStatus, PlayerAvatar
+    from apps.core.seed_registry import _cae_reference_linked
+
+    step = next(s for s in seed_registry.STEPS if s.command == "seed_cae_reference")
+    assert _cae_reference_linked() is False
+    # The ADR-098 exception is on only in the local settings; the gate is otherwise closed.
+    with override_settings(
+        DEBUG=True, LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS=True, LAI_CAE_ENABLED=True
+    ):
+        call_command("seed_cae_reference", *step.args_factory(), stdout=io.StringIO())
+    assert _cae_reference_linked() is True
+    # The identities link with no licence confirmed by anyone (ADR-098).
+    from apps.assets.models import AssetVersion
+
+    humanoids = AssetVersion.objects.filter(asset__asset_id__in=["cae-ada", "cae-bo"])
+    assert humanoids.count() == 2
+    assert not humanoids.exclude(licence_confirmed_at__isnull=True).exists()
+
+    owl = PlayerAvatar.objects.get(avatar_key="OWL")
+    original = (owl.appearance_id, owl.status)
+    PlayerAvatar.objects.filter(pk=owl.pk).update(appearance=None)  # only FOX linked
+    assert _cae_reference_linked() is False
+    PlayerAvatar.objects.filter(pk=owl.pk).update(appearance_id=original[0])
+    assert _cae_reference_linked() is True
+    PlayerAvatar.objects.filter(pk=owl.pk).update(status=AvatarStatus.DISABLED)
+    assert _cae_reference_linked() is False  # linked but not AVAILABLE
+    PlayerAvatar.objects.filter(pk=owl.pk).update(status=original[1])
+    assert _cae_reference_linked() is True
+
+
+@pytest.mark.django_db
+def test_the_dry_run_prints_no_absolute_path_for_the_cae_step():
+    with override_settings(DEBUG=True):
+        text = run("--dry-run", "--with", "cae-reference", "--only", "seed-cae-reference")
+    assert "would run seed_cae_reference" in text
+    assert str(settings.BASE_DIR) not in text and "/home/" not in text and ".gltf" not in text
