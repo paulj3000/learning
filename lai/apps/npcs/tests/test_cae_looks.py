@@ -102,6 +102,23 @@ def test_it_is_idempotent_and_never_replaces_a_look_staff_chose(npcs, bodies):
     assert variant.appearance_id == chosen.pk
 
 
+@pytest.mark.parametrize("state", ["DRAFT", "IN_REVIEW", "APPROVED", "ARCHIVED"])
+def test_a_part_that_is_not_published_is_never_put_in_a_look(npcs, bodies, state):
+    """A look recipe names parts, but only a published part may enter the appearance's defaults."""
+    from apps.characters.models import AppearancePart
+    from apps.characters.tests.helpers import force_status
+
+    orion = next(look for look in LOOKS if look.npc_id == "professor-orion")
+    skin_key = orion.parts["skin"]  # umber: different from the base body's own default skin
+    assert AppearancePart.objects.get(key=skin_key).status == "PUBLISHED"  # the fixture's start
+    force_status(AppearancePart.objects.filter(key=skin_key), state)
+    run()
+    look = AppearanceDefinition.objects.get(key=orion.key)
+    assert look.default_parts["skin"] != skin_key
+    # the published parts of the same recipe are still used
+    assert look.default_parts["top"] == orion.parts["top"]
+
+
 def test_an_npc_that_is_not_authored_yet_is_skipped(bodies):
     assert "every row already exists" in run()
     assert not AppearanceDefinition.objects.filter(key__startswith="cae-appearance-npc-").exists()

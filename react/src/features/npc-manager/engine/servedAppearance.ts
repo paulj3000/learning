@@ -159,6 +159,12 @@ export async function registerServedLibrary(
 
 const inflight = new WeakMap<AnimationLibrary, Map<string, Promise<number>>>();
 
+/** How many shared-library loads are running for a library right now. For tests: an entry must
+ * clear when its load settles, success or failure, so a later request starts fresh. */
+export function servedLibraryLoadsInFlight(library: AnimationLibrary): number {
+  return inflight.get(library)?.size ?? 0;
+}
+
 async function loadAndRegister(
   library: AnimationLibrary,
   rig: ServedRig,

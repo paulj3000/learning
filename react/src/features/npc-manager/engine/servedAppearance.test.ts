@@ -12,6 +12,7 @@ import { SEMANTIC_JOINTS, JOINT_PROFILES } from './rigCompatibility';
 import {
   parseServedAppearance,
   registerServedLibrary,
+  servedLibraryLoadsInFlight,
   type LoadAsset,
   type ServedAppearance,
 } from './servedAppearance';
@@ -141,6 +142,23 @@ describe('registerServedLibrary', () => {
     expect(first).toBe(0);
     expect(second).toBe(4);
     expect(library.has('LAI-Humanoid-v1')).toBe(true);
+  });
+  it('clears the in-flight entry when a load settles, so a later request retries after a failure', async () => {
+    const rig = parseServedAppearance(doc())!.rig;
+    const library = createAnimationLibrary();
+    let calls = 0;
+    const load = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('network');
+      return { scene: cloneAssetScene(ada.scene), animations: ada.animations };
+    });
+    const first = registerServedLibrary(library, rig, load);
+    expect(servedLibraryLoadsInFlight(library)).toBe(1);
+    expect(await first).toBe(0);
+    expect(servedLibraryLoadsInFlight(library)).toBe(0); // cleared on failure
+    expect(await registerServedLibrary(library, rig, load)).toBe(4); // a later request retries
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(servedLibraryLoadsInFlight(library)).toBe(0); // and on success
   });
   it('registers nothing when there is no file, it fails, or it has no usable clip', async () => {
     const library = createAnimationLibrary();
