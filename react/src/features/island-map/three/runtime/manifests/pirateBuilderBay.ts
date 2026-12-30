@@ -51,6 +51,7 @@ import {
   TREASURE_SPOT,
   WATER_SURFACE_Y,
 } from '../../pirateBuilderBayRegion';
+import { LWE_ENABLED, livingWorldBindings } from '../../extensions/livingWorld/lweConfig';
 import { TIDE_TRIAL_EXTENSION_ID } from '../../extensions/tideTrial/tideTrialScene';
 import {
   LOCATION_MANIFEST_SCHEMA_VERSION,
@@ -423,6 +424,8 @@ export const PIRATE_BUILDER_BAY_MANIFEST: ThreeLocationManifest = {
         // bridge-repair adventures, enforced by the server (LAI-NAV-09).
       },
     },
+    // LWE-20: empty unless VITE_LAI_LWE_ENABLED=true, so with the flag off this list is unchanged.
+    ...livingWorldBindings(LWE_ENABLED, { initialHours: 10, realmHoursPerSecond: 0.05 }),
   ],
 
   copy: {
