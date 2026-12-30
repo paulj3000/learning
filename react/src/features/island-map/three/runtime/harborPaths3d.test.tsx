@@ -73,14 +73,19 @@ describe('3D Welcome Harbor paths open 3D scenes, not 2D Place pages (LAI-15)', 
     }
   });
 
-  it("keeps a Sprout's own entry for the bay and the castle: the adventure, never the Place page", () => {
-    // D-NAV-01-A and the castle row: a Sprout starts the band's adventure directly.
+  it("keeps a Sprout's own entry for the bay: the adventure, never the Place page", () => {
+    // D-NAV-01-A: a Sprout starts the bay's adventure directly.
     expect(parse(goThereHref(harborPath('moonlight-bridge-crossing'), 'SPROUT')).path).toBe(
       `/island/${CHILD}/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge`,
     );
-    expect(parse(goThereHref(harborPath('castle-entrance'), 'SPROUT')).path).toBe(
-      `/island/${CHILD}/locations/storykeeper-castle/adventures/quills-picture-story`,
-    );
+  });
+
+  it('opens the 3D castle from the harbor path for every band (LAI-NAV-02d)', () => {
+    for (const band of BANDS) {
+      expect(parse(goThereHref(harborPath('castle-entrance'), band)).path, band).toBe(
+        `/island/${CHILD}/explore/storykeeper-castle`,
+      );
+    }
   });
 
   it('never lands a harbor path with a 3D scene on its bare 2D Place page, in any band', () => {

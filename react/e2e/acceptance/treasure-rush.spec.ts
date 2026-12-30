@@ -21,6 +21,7 @@ import {
   stageOf,
   stagePanel,
 } from './support/coveStages';
+import { ensureActiveNpcRelease } from './support/npcRelease';
 
 /**
  * Treasure Rush acceptance (TR-12 to TR-20) in a real browser against a local Django: the
@@ -70,6 +71,10 @@ async function closePanel(page: Page) {
   await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
 }
 
+// The child who finishes the quest below; the TR17 block at the end of the file reuses them.
+let questParent: Parent | undefined;
+let questChild: string | undefined;
+
 test.describe.serial("Pip's Missing Treasure, start to finish", () => {
   let parent: Parent;
   let childId: string;
@@ -79,6 +84,8 @@ test.describe.serial("Pip's Missing Treasure, start to finish", () => {
       nickname: 'Robin',
       ageBand: 'PATHFINDER',
     }));
+    questParent = parent;
+    questChild = childId;
   });
 
   test('parent dashboard launches the child into Treasure Cove', async ({ page, problems }) => {
@@ -420,5 +427,66 @@ test.describe('controls, full screen and exit', () => {
     await expect(page.getByText(/How many coins/)).toHaveCount(0);
     await page.goto(covePath(childId));
     await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
+  });
+});
+
+// Last in the file on purpose: publishing the NPC release gives the later specs' children the
+// managed Pip, which they were not written for. Needs the quest block above to have run.
+test.describe.serial("TR17: Pip offers Pirate's Leap after the quest", () => {
+  test('the offer, accepting it, and replaying grants nothing twice', async ({
+    page,
+    browser,
+    request,
+    problems,
+  }) => {
+    void problems;
+    test.skip(!questParent || !questChild, 'needs the quest block above to have run');
+    const parent = questParent!;
+    const childId = questChild!;
+    test.setTimeout(180_000);
+    // The managed Pip needs an ACTIVE NPC release (seeded with the Pirate's Leap lines).
+    await ensureActiveNpcRelease(browser, request, parent, childId, 'treasure-rush-cove');
+    await signInAs(page, parent);
+    await enterCove(page, childId);
+    const client = api(page.request, parent);
+    const status = async () => {
+      const region = (await (
+        await client.get(`children/${childId}/regions/treasure-rush-cove/`)
+      ).json()) as {
+        quests: { questId: string; status: string }[];
+      };
+      return region.quests.find((q) => q.questId === 'pirates-leap')?.status;
+    };
+    expect(await status()).toBe('AVAILABLE');
+    const pip = page.getByRole('dialog', { name: 'Pirate Pip' });
+
+    await test.step('the thanks, then the offer; "Maybe later" starts nothing', async () => {
+      await approach(page, 'cove-pip');
+      await page.keyboard.press('e');
+      await expect(pip).toContainText('You found the treasure! Thank you, friend.');
+      await pip.getByRole('button', { name: /^(Continue|Next)$/ }).click();
+      await expect(pip).toContainText("Pirate's Leap");
+      await pip.getByRole('button', { name: 'Maybe later' }).click();
+      await expect(pip).toHaveCount(0);
+      expect(await status()).toBe('AVAILABLE');
+    });
+
+    await test.step("accepting is the child's own tap; Pip then speaks of the course under way", async () => {
+      await page.keyboard.press('e');
+      await pip.getByRole('button', { name: /^(Continue|Next)$/ }).click();
+      await pip.getByRole('button', { name: 'Yes, let us leap!' }).click();
+      await expect.poll(status).toBe('ACTIVE');
+      await pip.getByRole('button', { name: 'Close', exact: true }).click();
+      const inventoryBefore = (await (await client.get(`children/${childId}/progress/`)).json())
+        .inventory;
+      await page.keyboard.press('e');
+      await expect(pip).toContainText("Your Pirate's Leap is under way");
+      await pip.getByRole('button', { name: 'Start the course again' }).click();
+      await pip.getByRole('button', { name: 'Close', exact: true }).click();
+      expect(await status()).toBe('ACTIVE'); // nothing reset
+      expect((await (await client.get(`children/${childId}/progress/`)).json()).inventory).toEqual(
+        inventoryBefore,
+      );
+    });
   });
 });

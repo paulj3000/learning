@@ -23,6 +23,18 @@ LAI_CHILD_COOKIE_SECURE = env_bool("LAI_CHILD_COOKIE_SECURE", False)
 LAI_CHILD_IDENTITY_PROVIDER = os.environ.get("LAI_CHILD_IDENTITY_PROVIDER", "fake").strip()
 if LAI_CHILD_IDENTITY_PROVIDER == "cognito":
     raise ImproperlyConfigured("Local settings never use the live child pool.")
+# Local QA needs the sign-in setup to be usable: with no consent text version the whole feature
+# fails closed and the parent sees no way to set a child up. This names a development-only
+# version. It approves nothing: production refuses any version not in
+# LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS (gate G9 stays open), and local never reaches the
+# live pool.
+LAI_CHILD_SIGN_IN_CONSENT_VERSION = (
+    os.environ.get("LAI_CHILD_SIGN_IN_CONSENT_VERSION", "").strip() or "local-development"
+)
+
+# The app has no Privacy Policy page yet. This placeholder only lets local QA see the link in the
+# consent; production requires a real https address (settings/production.py).
+LAI_PRIVACY_POLICY_URL = os.environ.get("LAI_PRIVACY_POLICY_URL", "").strip() or "/privacy-policy"
 
 # DATABASE_URL wins; otherwise the docker-compose PostgreSQL on loopback (`make up`).
 DATABASES = {
@@ -32,3 +44,8 @@ DATABASES = {
         else compose_database()
     )
 }
+# `runserver` serves every request on a new thread. With persistent connections (base keeps them
+# for 60 s, which suits gunicorn's long-lived sync workers), every finished request thread leaves
+# its connection open, so a page that fires many API calls exhausts PostgreSQL's max_connections.
+# Locally, close the connection at the end of each request unless the developer opts in.
+DATABASES["default"]["CONN_MAX_AGE"] = int(os.environ.get("LAI_DB_CONN_MAX_AGE", "0"))

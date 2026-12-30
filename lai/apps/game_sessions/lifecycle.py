@@ -36,7 +36,7 @@ from django.utils import timezone
 from apps.catalog.models import Adventure
 from apps.users.services import lock_child_profile_for_system
 
-from . import services
+from . import discovery, services
 from .models import (
     AdventureSession,
     Correctness,
@@ -124,6 +124,33 @@ class Outcome:
     created: bool
     replayed: bool = False
     extra: dict = field(default_factory=dict)
+
+
+# --- eligibility (the rules a NEW attempt must meet) -------------------------------------------
+
+
+def in_play(adventure: Adventure) -> bool:
+    """Active adventure, active Place and Island (ADR-031), as `is_playable` plus the Island."""
+    worlds = [adventure.world, adventure.location.world if adventure.location else None]
+    return services.is_playable(adventure) and all(w.active for w in worlds if w is not None)
+
+
+def may_start(child, adventure: Adventure) -> bool:
+    """A NEW session only for the child's age band, where the map would let them go (LAI-NAV-06).
+
+    A direct link must not skip the Island travel requirement or a Place's unlock. Resuming the
+    child's ACTIVE session is never refused here, so a save is never taken away."""
+    return child.age_band in (adventure.age_bands or []) and discovery.entry_open(
+        child,
+        adventure.location,
+        island=adventure.world,
+        unlocked_by=discovery.keys_its_story_unlocks(adventure.slug),
+    )
+
+
+def may_start_new(child, adventure: Adventure) -> bool:
+    """A NEW attempt (Start, Start Over, Play Again): the same rules as the existing start."""
+    return in_play(adventure) and may_start(child, adventure)
 
 
 # --- reads -------------------------------------------------------------------------------------

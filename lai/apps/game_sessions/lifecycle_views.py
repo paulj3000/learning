@@ -22,7 +22,8 @@ from rest_framework.response import Response
 from apps.users.scoping import ChildScopedAPIView
 
 from . import lifecycle, services
-from .adventure_views import _adventure, _in_play, _may_start
+from .adventure_views import _adventure
+from .lifecycle import may_start_new
 from .models import AdventureSession, SessionKind
 from .serializers import ClosedSerializer
 from .views import step_view_entry
@@ -50,11 +51,6 @@ class CheckpointRequest(ClosedSerializer):
     sessionId = serializers.UUIDField()
     attempt = serializers.IntegerField(min_value=1)
     checkpointId = serializers.RegexField(lifecycle.SCENE_CHECKPOINT_ID)
-
-
-def may_start_new(child, adventure) -> bool:
-    """A NEW attempt: the same rules as the existing start (`_in_play`, band, unlocks)."""
-    return _in_play(adventure) and _may_start(child, adventure)
 
 
 def _has_attempt(child, adventure) -> bool:

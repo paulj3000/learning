@@ -214,8 +214,14 @@ class TestRebuildSubjectSnapshots:
         assert snaps == []
 
     def test_mastered_skill_counted_in_mastered(self, families, obj_math):
+        # Practised just now: review decay (21 days, mastery.REVIEW_DECAY_DAYS) steps MASTERED down
+        # to PROFICIENT at read time, so a fixed past date makes this test fail once it ages out.
         make_progress(
-            families.a1, code="addition-within-ten", level=SkillStatus.MASTERED, exposure=10
+            families.a1,
+            code="addition-within-ten",
+            level=SkillStatus.MASTERED,
+            exposure=10,
+            practiced_at=datetime.now(UTC),
         )
         services._clear_objective_cache()
         snaps = services.rebuild_subject_snapshots(families.a1)

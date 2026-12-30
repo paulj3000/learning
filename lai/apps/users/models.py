@@ -534,6 +534,9 @@ class ChildPlaySession(ChildOwnedModel):
         ChildDevice, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
     )
     token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    # A coarse "Browser on System" label for the parent's list (never the raw user agent, an
+    # address or a device identifier).
+    client_label = models.CharField(max_length=60, blank=True, default="", editable=False)
     created_at = models.DateTimeField(default=now, editable=False)
     last_seen_at = models.DateTimeField(default=now)
     expires_at = models.DateTimeField()
@@ -608,6 +611,7 @@ class ChildAccountAction(models.TextChoices):
     REVOKED = "REVOKED", "Sign-in removed"
     SESSIONS_REVOKED = "SESSIONS_REVOKED", "Signed out everywhere"
     DEVICE_REVOKED = "DEVICE_REVOKED", "Remembered device removed"
+    SESSION_REVOKED = "SESSION_REVOKED", "One sign-in ended"
     REMEMBER_ALLOWED = "REMEMBER_ALLOWED", "Remember me allowed"
     REMEMBER_DISALLOWED = "REMEMBER_DISALLOWED", "Remember me turned off"
 

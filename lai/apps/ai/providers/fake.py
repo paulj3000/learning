@@ -150,6 +150,9 @@ def default_output(request: ModelRequest) -> dict:
     if request.route == "castle":
         candidates = hints.get("candidateIds") or [""]
         return {"eventId": candidates[0], "safetyDisposition": "ALLOW"}
+    if request.route == "adventure" and hints.get("selectionOptions"):
+        # The Dynamic Adventure Director's choice (`apps.quests.dad.ai`): the first option.
+        return {"adventureSlug": hints["selectionOptions"][0], "safetyDisposition": "ALLOW"}
     if request.route == "adventure" and hints.get("pacingOptions"):
         return {"pacing": hints["pacingOptions"][0], "safetyDisposition": "ALLOW"}
     if request.route == "adventure":

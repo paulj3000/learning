@@ -36,6 +36,10 @@ import { castleClaimContext } from './castleGameplayClaims';
 import { setLocationClaimsBinding } from '../../runtime/gameplayClaimSink';
 import { locationWorldPath } from '../../runtime/locationWorldPath';
 import { STORYKEEPER_CASTLE_REGION_ID } from '../../../../discovery/checkpoints';
+import { NpcAmbientLine } from '../../../../npc-manager/ui/NpcAmbientLine';
+import type { GameplayMenu } from '../../GameplayMenus';
+// SC-R11-04: the shared in-world dialogue layer (fixed over the stage, bounded, kept in full screen).
+import stageLayer from '../regionPlay/ui/RegionPlayPanels.module.css';
 
 /**
  * Storykeeper Castle's React half: the companion the generic view mounts for
@@ -72,6 +76,14 @@ const CHOOSE_HERO_STEP_ID = 'choose-hero';
 const CHOOSE_SETTING_STEP_ID = 'choose-setting';
 const STORY_REFLECTION_STEP_ID = 'story-reflection';
 const TALK_TO_QUILL_INTERACTION_ID = 'talk-to-keeper-quill';
+/** SC-R11-04: Keeper Quill's invitation, when the child walks up to the story hall. */
+export const TALE_INVITE_COPY = {
+  speaker: 'Keeper Quill',
+  line: 'Would you like to make a story with me? Start whenever you are ready.',
+  start: 'Start the story',
+} as const;
+/** SC-R11-04: the castle guide's stage menu. */
+export const CASTLE_GUIDE_MENU_ID = 'castle-guide';
 /** The manifest Orion (`PROFESSOR_ORION_ID`): his entity id is also his NPC id. */
 const ORION_HANDOVER: CastleNpcHandover = { entityId: 'professor-orion', npcId: 'professor-orion' };
 
@@ -122,6 +134,7 @@ export function CastleTaleCompanion({
   refreshWorld,
   hudSlot,
   speechSlot,
+  setStageMenus,
 }: LocationCompanionProps) {
   const parsed = useMemo(() => tryParseCastleTaleConfig(config), [config]);
   const scene: CastleTaleSceneApi | null = isCastleTaleScene(sceneApi) ? sceneApi : null;
@@ -187,6 +200,13 @@ export function CastleTaleCompanion({
   }, [scene, sceneState]);
 
   const [taleActive, setTaleActive] = useState(false);
+  /**
+   * SC-R11-04: Quill has invited the child (they walked up to the story hall). The tale itself
+   * opens only when the child says yes: walking past never launches a story.
+   */
+  const [taleInvited, setTaleInvited] = useState(false);
+  /** SC-R11-04: the castle guide's stage-menu panel while it is open (`null` when closed). */
+  const [guideHost, setGuideHost] = useState<HTMLElement | null>(null);
   const [storyActive, setStoryActive] = useState(false);
   const storyActiveRef = useRef(false);
   const [restoredChoices, setRestoredChoices] = useState<CastleChoiceState>(NO_CHOICES);
@@ -259,10 +279,13 @@ export function CastleTaleCompanion({
           settingOptionId,
           easelPainted,
         });
-        taleActiveRef.current = true;
+        /*
+          SC-R11-04 (owner decision with LAI-NAV-02d): the room is restored, the story is not
+          reopened. It stays open on the server, and the child picks it up when they choose to
+          (Quill's invitation, then the entry gate's Continue). `taleBegunRef` makes that a
+          resume rather than a new start.
+        */
         taleBegunRef.current = true;
-        setTaleActive(true);
-        taleStartedRef.current?.(true);
       } catch {
         // A failed read leaves the castle explorable, which is the calmer
         // answer for a child who just wants to walk around.
@@ -305,14 +328,8 @@ export function CastleTaleCompanion({
   useEffect(() => {
     if (!parsed || !claimedInteraction) return;
     if (claimedInteraction.id === parsed.taleInteractionId && taleForBand) {
-      if (!taleActiveRef.current) {
-        // Put down with "Not now" earlier this visit: picking it up again is a resume.
-        taleStartedRef.current?.(taleBegunRef.current);
-        if (!taleBegunRef.current) playCastleCue('questStart');
-      }
-      taleBegunRef.current = true;
-      taleActiveRef.current = true;
-      setTaleActive(true);
+      // SC-R11-04: an invitation, never a launch. Already open: nothing more to ask.
+      if (!taleActiveRef.current) setTaleInvited(true);
       onCloseInteraction();
     }
     if (claimedInteraction.id === parsed.storyInteractionId && storyForBand) {
@@ -461,6 +478,19 @@ export function CastleTaleCompanion({
     used to link to the Place page, labelled "Back to the map". Closing records nothing: an open
     session stays open on the server and resumes when the child walks back to the same spot.
   */
+  /** The child accepted Quill's invitation: the tale opens (or resumes) now. */
+  const startTale = useCallback(() => {
+    setTaleInvited(false);
+    if (taleActiveRef.current) return;
+    // Begun earlier (this visit, or a session left open): picking it up again is a resume.
+    taleStartedRef.current?.(taleBegunRef.current);
+    if (!taleBegunRef.current) playCastleCue('questStart');
+    taleBegunRef.current = true;
+    taleActiveRef.current = true;
+    setTaleActive(true);
+  }, []);
+  const dismissInvite = useCallback(() => setTaleInvited(false), []);
+
   const closeTale = useCallback(() => {
     taleActiveRef.current = false;
     setTaleActive(false);
@@ -476,39 +506,67 @@ export function CastleTaleCompanion({
   }, []);
   const castleHref = locationWorldPath(childId, STORYKEEPER_CASTLE_REGION_ID);
 
+  const showTale = taleActive && taleForBand !== null && taleForBand !== undefined;
+  const showStory = storyActive && storyForBand;
+  const storyLayerOpen = showTale || paintedWords !== null || showStory;
+  /*
+    SC-R11-04: the castle guide is a stage menu (GE-101), closed by default. It is withdrawn
+    while a story or a requested conversation is on screen, which also closes it if it was open:
+    one panel at a time, so it never covers the dialogue.
+  */
+  const guideMenuShown = parsed !== null && scene !== null && !storyLayerOpen && !npcs.host.panel;
+  const guideMenus = useMemo<readonly GameplayMenu[]>(
+    () =>
+      guideMenuShown
+        ? [
+            {
+              id: CASTLE_GUIDE_MENU_ID,
+              label: 'Castle guide',
+              icon: '🏰',
+              title: 'Castle guide',
+              content: <div ref={setGuideHost} data-castle-guide-host="" />,
+            },
+          ]
+        : [],
+    [guideMenuShown],
+  );
+  useEffect(() => {
+    setStageMenus?.(guideMenus);
+  }, [setStageMenus, guideMenus]);
+  useEffect(() => () => setStageMenus?.([]), [setStageMenus]);
+
   if (!parsed) return null;
 
   const npcStage = npcs.host.panel ?? npcs.host.prompt;
   // An unprompted line (F-B) sits at the top of the stage, never instead of the prompt.
   const npcAmbient = npcs.host.panel ? null : npcs.host.ambient;
-  const captions = (
-    <div className={speechStyles.captions}>
-      <SpeechCaption
-        state={speech.state}
-        speaker={speaker}
-        onReplay={() => void speech.replay()}
-        onStop={speech.stop}
-        onPause={speech.pause}
-        onResume={speech.resume}
+  /*
+    SC-R11-04: Quill's invitation is an unprompted line, so it uses the NPC Manager's ambient
+    bubble: compact, non-modal, never takes focus, closable. It stands in for any other ambient
+    line while it is up (one bubble in the speech slot), and gives way to a story or a panel.
+  */
+  const taleInvite =
+    taleInvited && !storyLayerOpen && !npcs.host.panel ? (
+      <NpcAmbientLine
+        speakerName={TALE_INVITE_COPY.speaker}
+        text={TALE_INVITE_COPY.line}
+        talkLabel={TALE_INVITE_COPY.start}
+        layout={speechSlot ? 'inline' : 'floating'}
+        onContinue={startTale}
+        onTalk={startTale}
+        onClose={dismissInvite}
       />
-    </div>
-  );
-
-  return (
-    <>
-      {hudSlot ? createPortal(captions, hudSlot) : captions}
-      <CastleGuide
-        scene={scene}
-        worldState={worldState}
-        childId={childId}
-        storybook={storybook}
-        ageBand={ageBand}
-        onOpenChange={handleGuideOpenChange}
-      />
-      {npcStage ? (hudSlot ? createPortal(npcStage, hudSlot) : npcStage) : null}
-      {npcAmbient ? (speechSlot ? createPortal(npcAmbient, speechSlot) : npcAmbient) : null}
+    ) : null;
+  const speechLine = taleInvite ?? npcAmbient;
+  /*
+    SC-R11-04: the castle's stories sit in the shared dialogue layer, over the stage, never
+    beside it: in full screen a panel in the page's flow took height from the 3D view.
+    Non-modal: focus stays where it is, so a child can still walk to a portrait to answer.
+  */
+  const storyLayer = storyLayerOpen ? (
+    <section className={stageLayer.panel} aria-label="Castle story" data-castle-story-layer="">
       {/* LAI-ADV-LIFECYCLE-01b: the castle's inline adventures go through the entry gate. */}
-      {taleActive && taleForBand ? (
+      {showTale && taleForBand ? (
         <AdventureEntryGate
           key={taleForBand.slug}
           childId={childId}
@@ -553,7 +611,7 @@ export function CastleTaleCompanion({
           />
         </AdventureEntryGate>
       ) : null}
-      {storyActive && storyForBand ? (
+      {showStory ? (
         <CastleSecretDoorStory
           childId={childId}
           ageBand={ageBand}
@@ -565,6 +623,36 @@ export function CastleTaleCompanion({
           onBackToCastle={closeStory}
         />
       ) : null}
+    </section>
+  ) : null;
+  const captions = (
+    <div className={speechStyles.captions}>
+      <SpeechCaption
+        state={speech.state}
+        speaker={speaker}
+        onReplay={() => void speech.replay()}
+        onStop={speech.stop}
+        onPause={speech.pause}
+        onResume={speech.resume}
+      />
+    </div>
+  );
+
+  return (
+    <>
+      {hudSlot ? createPortal(captions, hudSlot) : captions}
+      <CastleGuide
+        scene={scene}
+        worldState={worldState}
+        childId={childId}
+        storybook={storybook}
+        ageBand={ageBand}
+        onOpenChange={handleGuideOpenChange}
+        {...(setStageMenus ? { panelHost: guideMenuShown ? guideHost : null } : {})}
+      />
+      {npcStage ? (hudSlot ? createPortal(npcStage, hudSlot) : npcStage) : null}
+      {speechLine ? (speechSlot ? createPortal(speechLine, speechSlot) : speechLine) : null}
+      {storyLayer}
     </>
   );
 }

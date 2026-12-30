@@ -1,0 +1,168 @@
+{
+  "description": "Golden vectors for the dad.v0 selection (LAI-12, nge.v0 section 5.4; W-6 serves it at children/<id>/dad/next/). Run by lai/apps/quests/tests/test_dad_contract.py against select_next on the director tests' catalog (count-crates, add-shells, measure-masts with objectives comparing-lengths then measurement, the-tale), with `given.startable` the adventures the START rule allows (null: all), `given.ale` the ale.v0 recommendation (null: no learning engine), no mechanic registry and AI selection off. `expect` is the whole response body. Change only together with select_next, with a note on NGE-00.",
+  "contract": "dad.v0",
+  "version": 0,
+  "cases": [
+    {
+      "name": "flag off: nothing is selected or read",
+      "given": {
+        "dadEnabled": false,
+        "startable": null,
+        "ale": null
+      },
+      "expect": {
+        "contract": "dad.v0",
+        "source": "FALLBACK",
+        "adventure": null,
+        "objective": null,
+        "difficulty": null,
+        "mechanicId": null,
+        "startingHintLevel": null,
+        "reasons": ["DISABLED"]
+      }
+    },
+    {
+      "name": "nothing the child may start: no adventure",
+      "given": {
+        "dadEnabled": true,
+        "startable": [],
+        "ale": null
+      },
+      "expect": {
+        "contract": "dad.v0",
+        "source": "DETERMINISTIC",
+        "adventure": null,
+        "objective": null,
+        "difficulty": null,
+        "mechanicId": null,
+        "startingHintLevel": null,
+        "reasons": ["NO_ELIGIBLE_ADVENTURE"]
+      }
+    },
+    {
+      "name": "no learning engine: the first authored objective",
+      "given": {
+        "dadEnabled": true,
+        "startable": ["measure-masts"],
+        "ale": null
+      },
+      "expect": {
+        "contract": "dad.v0",
+        "source": "DETERMINISTIC",
+        "adventure": {
+          "slug": "measure-masts",
+          "locationSlug": "bay"
+        },
+        "objective": "comparing-lengths",
+        "difficulty": null,
+        "mechanicId": null,
+        "startingHintLevel": null,
+        "reasons": ["RANKED_BY_NEED", "AUTHORED_OBJECTIVE", "NO_MECHANIC"]
+      }
+    },
+    {
+      "name": "ALE ENGINE: its offered objective, difficulty and hint level",
+      "given": {
+        "dadEnabled": true,
+        "startable": ["measure-masts"],
+        "ale": {
+          "source": "ENGINE",
+          "objective": "measurement",
+          "difficulty": "EASY",
+          "startingHintLevel": 1
+        }
+      },
+      "expect": {
+        "contract": "dad.v0",
+        "source": "DETERMINISTIC",
+        "adventure": {
+          "slug": "measure-masts",
+          "locationSlug": "bay"
+        },
+        "objective": "measurement",
+        "difficulty": "EASY",
+        "mechanicId": null,
+        "startingHintLevel": 1,
+        "reasons": ["RANKED_BY_NEED", "ALE_OBJECTIVE", "NO_MECHANIC"]
+      }
+    },
+    {
+      "name": "ALE FALLBACK: the authored objective, nothing from ALE",
+      "given": {
+        "dadEnabled": true,
+        "startable": ["measure-masts"],
+        "ale": {
+          "source": "FALLBACK",
+          "objective": "measurement",
+          "difficulty": "EASY",
+          "startingHintLevel": 1
+        }
+      },
+      "expect": {
+        "contract": "dad.v0",
+        "source": "DETERMINISTIC",
+        "adventure": {
+          "slug": "measure-masts",
+          "locationSlug": "bay"
+        },
+        "objective": "comparing-lengths",
+        "difficulty": null,
+        "mechanicId": null,
+        "startingHintLevel": null,
+        "reasons": ["RANKED_BY_NEED", "AUTHORED_OBJECTIVE", "NO_MECHANIC"]
+      }
+    },
+    {
+      "name": "ALE ENGINE with an objective the adventure lacks: authored",
+      "given": {
+        "dadEnabled": true,
+        "startable": ["measure-masts"],
+        "ale": {
+          "source": "ENGINE",
+          "objective": "counting-sets",
+          "difficulty": "EASY",
+          "startingHintLevel": 0
+        }
+      },
+      "expect": {
+        "contract": "dad.v0",
+        "source": "DETERMINISTIC",
+        "adventure": {
+          "slug": "measure-masts",
+          "locationSlug": "bay"
+        },
+        "objective": "comparing-lengths",
+        "difficulty": null,
+        "mechanicId": null,
+        "startingHintLevel": null,
+        "reasons": ["RANKED_BY_NEED", "AUTHORED_OBJECTIVE", "NO_MECHANIC"]
+      }
+    },
+    {
+      "name": "ALE ENGINE hint level outside 0 or 1: dropped, never raised",
+      "given": {
+        "dadEnabled": true,
+        "startable": ["measure-masts"],
+        "ale": {
+          "source": "ENGINE",
+          "objective": "measurement",
+          "difficulty": "EASY",
+          "startingHintLevel": 2
+        }
+      },
+      "expect": {
+        "contract": "dad.v0",
+        "source": "DETERMINISTIC",
+        "adventure": {
+          "slug": "measure-masts",
+          "locationSlug": "bay"
+        },
+        "objective": "measurement",
+        "difficulty": "EASY",
+        "mechanicId": null,
+        "startingHintLevel": null,
+        "reasons": ["RANKED_BY_NEED", "ALE_OBJECTIVE", "NO_MECHANIC"]
+      }
+    }
+  ]
+}

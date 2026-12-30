@@ -498,6 +498,14 @@ LAI_CONTENT_INDEPENDENT_APPROVAL = env_bool("LAI_CONTENT_INDEPENDENT_APPROVAL", 
 # because about twelve client callers still pre-start through those routes.
 LAI_LIFECYCLE_START_BACKSTOP = env_bool("LAI_LIFECYCLE_START_BACKSTOP", False)
 
+# --- Next-generation engines (NGE-00, contract nge.v0 section 6) -------------------------------
+# Each engine owner adds only its own line here. All are off by default; with every one off,
+# every existing route answers as before, and the production release needs none of them.
+# WSE (LAI-10, ADR-087): the wse.v0 read port answers from the engine (attempt checkpoints reach
+# spawn, region sessions save a place checkpoint and can start over). Off: the existing
+# lifecycle, checkpoint and world-change paths run unchanged, and the port answers FALLBACK.
+LAI_WSE_ENABLED = env_bool("LAI_WSE_ENABLED", False)
+
 # NPC narration may be limited to dialogue nodes the child is eligible for, judged from Django
 # records (relationship, memory flags, world changes, quests). Off until Django holds NPC state
 # for children (LAI-0605); NPC state written before the Amplify exit was never imported, so
@@ -706,7 +714,10 @@ LAI_CHILD_SIGN_IN_CONSENT_VERSION = os.environ.get("LAI_CHILD_SIGN_IN_CONSENT_VE
 # Consent text versions the owner and legal review have approved (OD-2). Production refuses any
 # other `LAI_CHILD_SIGN_IN_CONSENT_VERSION`, so real child sign-in cannot be switched on by
 # configuration alone: adding a version here is a reviewed code change. Empty until approved.
-LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS: tuple[str, ...] = ()
+LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS: tuple[str, ...] = ("2026-12-20",)
+# Where the Privacy Policy the consent text refers to is published. The app has no policy page of
+# its own; production refuses to start with a child sign-in consent version but no https address.
+LAI_PRIVACY_POLICY_URL = os.environ.get("LAI_PRIVACY_POLICY_URL", "").strip()
 
 
 # --- AI Question Studio (Phase 28, ADR-046, docs/AI_QUESTION_STUDIO.md) -----------------------

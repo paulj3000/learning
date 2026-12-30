@@ -385,7 +385,10 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event]);
 
-  /** Opens a choice puzzle: its state for this visit, with the touched scene object applied. */
+  /**
+   * Opens a choice puzzle: its state for this visit, with the touched scene object applied.
+   * `fresh` is true when the panel was not already open on this puzzle.
+   */
   function openChoice(
     puzzle: PuzzleState,
     params: ChoiceKindParams,
@@ -405,8 +408,14 @@ export function AreaPuzzleLayer(props: AreaPuzzleLayerProps) {
         const id = Object.keys(entities).find((key) => entities[key] === entityId);
         if (id && params.kind === 'ORDER_SEQUENCE' && params.presentation === 'SWITCHES')
           playCue('switchFlip', { entityId });
-        if (id)
-          state = params.kind === 'CHOOSE_ANSWER' ? selectOption(state, id) : addToOrder(state, id);
+        // CC21 (#568): a touch that OPENS a choose-answer quiz selects nothing, so the child makes
+        // the first choice on purpose. Touching another answer once the panel is open selects it
+        // (a deliberate in-world pick), and an order puzzle's touch is always its answer.
+        if (id && params.kind === 'CHOOSE_ANSWER') {
+          if (!fresh) state = selectOption(state, id);
+        } else if (id) {
+          state = addToOrder(state, id);
+        }
       }
       return { ...all, [puzzle.puzzleId]: state };
     });
