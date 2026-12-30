@@ -146,14 +146,19 @@ Ranking (lowest risk first):
 - Flags in `base.py` default off. `apps/game_sessions/tests/test_nge_flag_off_defaults.py` (5
   tests) asserts the WSE, ALE, EML, DAD and DAD-AI-selection defaults. No test yet covers
   `LAI_SCORING_ENABLED`, `LAI_CAE_ENABLED` or `LAI_AI_ADVENTURE_*`.
-- Non-NGE production code that references NGE modules (all flag-guarded or read-only): the DAD
-  routes (`quests/dad/ports.py`, `dad/cove.py` import `game_sessions.wse`; `DadNextView` 404s when
-  `LAI_DAD_ENABLED` is off); `play.py` and `play_views.py` (`wse_enabled()` branches in live
-  region-session routes); `apps.regions.mechanics` (EML) imported by `game_sessions/services.py`,
-  `play.py`, `education/apps.py`, `education/outcome_evidence.py`; `apps.scoring` is installed,
-  routes included, signals connected but scheduling nothing when off.
-- **Not verified:** whether the client claim POSTs (`gameplayClaimSink.ts`) are gated server-side by
-  `LAI_SCORING_ENABLED`. To be answered in the guard-test PR.
+- Non-NGE production code that references NGE modules, as found by the tripwire test in #639 (absolute
+  imports and dotted-path strings): `quests/dad/ports.py` reaches `apps.game_sessions.wse`,
+  `apps.education.ale` and `apps.regions.mechanics` by lazy dotted-path string (DAD routes 404 while
+  `LAI_DAD_ENABLED` is off); `education/ale.py`, `education/outcome_evidence.py`,
+  `game_sessions/play.py` and `game_sessions/services.py` use `apps.regions.mechanics` (EML, off);
+  `core/seed_registry.py` imports `apps.scoring.models`. `play.py` and `play_views.py` also hold
+  `wse_enabled()` branches in live region-session routes (relative imports, same app). `apps.scoring`
+  is installed, routes included and signals connected, but they schedule nothing when off.
+  (An earlier draft of this audit listed `education/apps.py` and `dad/cove.py` as importers; the test
+  showed they are not.)
+- **Client claim POSTs** (`gameplayClaimSink.ts`) are facts for Django, not scoring calls, and are
+  not gated by `LAI_SCORING_ENABLED`; scoring reads the stored records downstream, and its signals
+  schedule nothing while the flag is off (`apps/scoring/signals.py`).
 
 ## 7. World-state persistence map (package 3 input)
 
@@ -173,7 +178,6 @@ the child id and `checkpointSaverFor(childId)` isolates savers).
 
 ## 8. Not verified
 
-- Scoring claim POST gating (section 6).
 - Per-realm NPC content for Pirate Builder Bay, Wonderwild, Dragon's Sanctuary, Fossil Ridge and
   Bolt's: no NPC Manager seeds found, not traced further.
 - The numeric totals in the acceptance matrix (9222, 8456, 1282): not re-run.
