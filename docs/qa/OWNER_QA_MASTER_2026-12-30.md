@@ -9,12 +9,12 @@
 
 ## 1. Which SHA, and how to set up
 
-- **Tested SHA.** `main` was `117e372e` when this was updated. It contains the TR17 fix (#594, merge
+- **Tested SHA.** `main` was `1473b818` when this was updated. It contains the TR17 fix (#594, merge
   `d527a245`), NGE (#549), DS9 (#596), CAE with its flag off (#597), `seed_all` (#598), the CAE seed step
-  (#599), the rig contract (#602), the Sprouts tap wording (#605) and the avatar customisation backend
-  (#608). **Not yet in main, so not testable from main:** the picker preview fix (#593), the bay's 3D
-  entry for Sprouts (#604) and the avatar customisation UI (#610). Use the `main` SHA the manager names
-  when you start, and write
+  (#599), the rig contract (#602), the Sprouts tap wording (#605), the avatar customisation backend (#608),
+  the bay's 3D entry for Sprouts (#604) and the avatar customisation UI (#610). **Not yet in main, so not
+  testable from main:** the picker preview fix (#593). Use the `main` SHA the manager names when you
+  start, and write
   it on every result. No earlier owner pass records a tested SHA, which is why section 2 cannot say
   which build each pass ran on.
 - **Your own checkout and database only.** Agents never use them.
@@ -116,10 +116,9 @@ brief: S1 flag off changes nothing (do this first, with the flag off); then `LAI
 S4 the picker (the parent can always choose, preview and reset a child's look; for the
 **child's own picker** the owner must first turn on the per-child switch "Let my child choose their own
 look" in the parent area, which is **off by default**, and until it is on the child sees nothing and
-the server refuses a child session; the switch label comes from #610, not yet in main); S5 existing content; S6 Finn only if the real model exists. Ada and Bo
-stay **unconfirmed**: do not click "Confirm licence". The picker fix (#593) and, for a child's own picker, the UI in #610
-are needed for S4 and are not in main yet. The CAE seed step (#599) and the backend (#608) are in main.
-Real-GPU and tablet disposal is the open item the
+the server refuses a child session; the switch label comes from #610, now in main); S5 existing content; S6 Finn only if the real model exists. Ada and Bo
+stay **unconfirmed**: do not click "Confirm licence". The CAE seed step (#599), the backend (#608) and the picker UI (#610) are in
+main; the picker preview fix (#593) is not yet. Real-GPU and tablet disposal is the open item the
 #593 e2e cannot prove.
 
 ## 4. Order and time
