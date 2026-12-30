@@ -14,6 +14,7 @@ import {
 import { WELCOME_HARBOR_MANIFEST } from './manifests/welcomeHarbor';
 import { STORYKEEPER_CASTLE_MANIFEST } from './manifests/storykeeperCastle';
 import { CASTLE_WRITING_ROOM_MANIFEST } from './manifests/castleWritingRoom';
+import { GUIDED_INSTRUCTIONS } from './guidedInstructions';
 import { ThreeLocationWorldView } from './ThreeLocationWorldView';
 
 /**
@@ -582,9 +583,32 @@ describe('ThreeLocationWorldView', () => {
         />
       </MemoryRouter>,
     );
-    await screen.findByText(/Walk up to Pip/);
+    await screen.findByText(/Walk up to Pip|Tap the ground/);
     await emit('InteractableFocused', { entityId: 'pirate-pip' });
     expect(screen.queryByText(/press E to talk/)).not.toBeInTheDocument();
+  });
+
+  it('tells a Sprout to tap, and every other band the place’s own line', async () => {
+    const repository = repositoryOf(WITH_CASTLE_COPY);
+    const view = render(
+      <MemoryRouter>
+        <ThreeLocationWorldView
+          childId="child-1"
+          regionId="copy-cove"
+          ageBand="SPROUT"
+          repository={repository}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByText(GUIDED_INSTRUCTIONS);
+    expect(screen.getByText(GUIDED_INSTRUCTIONS)).toBeInTheDocument();
+    expect(screen.queryByText(/WASD|mouse|arrow keys/i)).not.toBeInTheDocument();
+    expect(GUIDED_INSTRUCTIONS).not.toMatch(/\u2014|\u2013/);
+    view.unmount();
+    renderView('copy-cove', repository);
+    await screen.findByText(/Walk up to Pip/);
+    expect(screen.getByText(WITH_CASTLE_COPY.copy.instructions)).toBeInTheDocument();
+    expect(screen.queryByText(GUIDED_INSTRUCTIONS)).not.toBeInTheDocument();
   });
 
   it('says so calmly when the child’s progress could not be read', async () => {

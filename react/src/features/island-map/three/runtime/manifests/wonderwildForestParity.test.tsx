@@ -118,7 +118,7 @@ async function emit(run: (bus: WorldEngineEventBus) => void) {
 
 async function renderAndWait(ageBand: AgeBandValue = 'PATHFINDER') {
   const utils = renderForest(ageBand);
-  await screen.findByText(/move: wasd or the arrow keys/i);
+  await screen.findByText(/move: wasd or the arrow keys|tap the ground where you want to go/i);
   await waitFor(() => expect(engine.bus).not.toBeNull());
   return utils;
 }
@@ -145,7 +145,9 @@ describe('Wonderwild Forest on the generic view: parity with WonderwildForestWor
   it('still renders the world when an unrelated read fails, rather than stranding the child', async () => {
     vi.mocked(getWorldState).mockRejectedValue(new Error('offline'));
     renderForest();
-    expect(await screen.findByText(/move: wasd or the arrow keys/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/move: wasd or the arrow keys|tap the ground where you want to go/i),
+    ).toBeInTheDocument();
   });
 
   it('waits for the world changes it shows (BR20): a calm retry, never a forest that looks unvisited', async () => {
