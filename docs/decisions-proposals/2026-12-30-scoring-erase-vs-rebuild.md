@@ -71,8 +71,17 @@ Behaviour:
 - **Rebuild** (reconcile and `--rebuild`) is unchanged and never removes or writes a tombstone.
 - **Staff correction** (`scoring_correct`) is unchanged. A staff-only, reasoned command to
   **clear** a tombstone is the one way back, for a parent who asks for their record to return.
-- The tombstone holds only hashes of content ids. No names, free text or amounts. It is deleted
-  with the child (cascade) and by the same erase if the parent erases twice.
+- The tombstone holds only hashes of content ids: no names, free text or amounts. It is **not**
+  "no personal data": the hashed source set is a retained activity record after a "permanent"
+  erase, and a hash of a public catalogue id can be reversed with a dictionary of the catalogue.
+  See section 10 (owner and legal question, inventory row, Privacy Policy facts in #606).
+- It is deleted only with the child (cascade). A **second erase merges** into it: the new set
+  of derivable sources is unioned with the existing one, and `erased_at` keeps the first value
+  (a `last_erased_at` is added). Nothing deletes or shrinks it as a side effect.
+- **Write-time check.** The tombstone is consulted in `reconcile.plan` **and** again inside
+  `ledger.record_awards`, in the same transaction, after taking a row lock on the child's
+  tombstone (or the child row). A reconcile planned before an erase therefore cannot write
+  after it.
 
 **Why hashes of the source, not of the full key:** the full key includes the currency and the
 stacking group, so a tombstone made under today's policy would miss an award from a different
@@ -136,8 +145,9 @@ Replace the current "erased" implication with two clear actions in the parent ar
 
 - **Erase scoring record** (permanent). Confirmation: "This removes the stars and learning-point
   record for [child]. It will not be rebuilt. Adventures, the backpack, the world and the
-  learning summary are not changed." After success: "The scoring record was erased. New play will
-  start a new record."
+  learning summary are not changed." After success: "The scoring record was erased. Adventures
+  [child] has already played will not earn stars or learning points again. New adventures and
+  new goals will earn as normal."
 - Nothing in the interface describes rebuilding to a parent: it is a system and staff action.
 - A parent who wants everything gone is pointed to deleting the child profile (already
   supported) or, if built, option C.
@@ -156,15 +166,26 @@ Replace the current "erased" implication with two clear actions in the parent ar
 ## 8. Tests the code step must include (for LAI-14's review)
 
 - Erase then reconcile: the erased sources do not return; new sources do.
+- **Every collector kind** is covered: for each `SourceKind` a collector can emit, a fixture
+  child with that source is erased and does not earn it back.
+- Erase, more play, then erase again: the second erase merges (the first set is kept, the new
+  sources are added), and nothing earned between returns after the second erase.
+- **Race:** a reconcile planned before the erase and written after it writes nothing from the
+  tombstoned sources (checked at write time).
+- A child session cannot call the erase route (401); another family's parent gets 404.
+- The parent confirmation and success text is asserted verbatim, including the replay sentence.
 - Erase while scoring is **off**, then enable and backfill: erased sources do not return.
 - Erase then replay an erased source: nothing awarded.
 - Rebuild (`--rebuild`) and `scoring_reconcile` never create, change or remove a tombstone.
 - Erase, then a new policy version: tombstones still hold.
 - Another family's child cannot erase or read it (404, as today); a second erase is idempotent.
 - Child deletion removes the tombstone.
-- Clearing a tombstone requires staff and a reason; afterwards reconcile re-derives.
+- Clearing a tombstone requires the staff group and a reason; without either it refuses;
+  afterwards reconcile re-derives.
 - Mutants: reconcile ignoring the tombstone; the tombstone keyed by the full award key; the erase
-  not writing a tombstone; rebuild deleting a tombstone. Each must fail a test.
+  not writing a tombstone; rebuild deleting a tombstone; **the check only in `plan` and not in
+  `record_awards`**; a collector kind omitted from the tombstone set; a second erase replacing
+  instead of merging. Each must fail a test.
 
 ## 9. Order of work if the owner approves Option A
 
@@ -177,5 +198,17 @@ Replace the current "erased" implication with two clear actions in the parent ar
 
 No code was changed or run for this document. The "no parent route deletes `WorldChange`,
 `SkillEvidence` or `SkillProgress`" statement is from listing the `def delete` views in
-`lai/apps`, not from a request-level test. Legal and privacy review of the tombstone as stored
-data (hashes of content ids, no personal data) is for LAI-14's requirements work and the owner.
+`lai/apps`, not from a request-level test. The tombstone is **not** claimed to hold no personal data.
+
+### Owner and legal question
+
+After a "permanent" erase the tombstone still records that this child did these things, as hashed
+catalogue ids. That is a retained activity record, and the hashes can be reversed with a
+dictionary of the catalogue. Questions for the owner and legal review: (1) is retaining it
+acceptable under the COPPA and privacy position, and for how long (it lasts until the child is
+deleted); (2) is the Privacy Policy statement "erasing the scoring record keeps a list of which
+activities were already counted, so they are not counted again" sufficient; (3) is an
+alternative acceptable that stores no per-child set, such as a parent-chosen "stop counting past
+play" cut-off that is cleared with the next erase. The data inventory gets a row for the
+tombstone (category: activity record, retention: life of the child profile, deleted by profile
+deletion), and the facts go to the Privacy Policy work in #606.
