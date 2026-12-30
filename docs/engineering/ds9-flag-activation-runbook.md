@@ -22,10 +22,10 @@ in a shipped configuration without a code change, which is deliberate.
 | `LAI_ALE_ENABLED` | `education/ale.py` | off | setting only | adaptive learning recommendations | reads False | `test_nge_flag_off_defaults.py` |
 | `LAI_EML_ENABLED` | `regions/mechanics.py` | off | setting only | mechanics/puzzle evidence layer | reads False | `test_nge_flag_off_defaults.py` |
 | `LAI_SCORING_ENABLED`, `LAI_SCORING_ALLOW_UNAPPROVED` | `base.py:746-747` | off | env | scoring and awards (economy). **Not part of this runbook's scope: never activate** | engine and signals schedule nothing | `scoring/tests/test_defaults.py`, `test_api.py` |
-| `LAI_CAE_ENABLED` (server) and `VITE_LAI_CAE_ENABLED` (client build) | `base.py:752`, `npc-manager/api/caeConfig.ts` | off | env, and a **Vite build-time** variable | CAE appearances, avatar selection routes | see 3.3 | `characters/tests/test_flag.py`, CAE acceptance specs |
+| `LAI_CAE_ENABLED` (server) and `VITE_LAI_CAE_ENABLED` (client build) | `base.py:752`, `npc-manager/api/caeConfig.ts` | off | env (server); the client is a **Vite build-time** variable, exact `true` | CAE appearances, avatar selection routes. **Local only until a production-safe humanoid exists** (Ada and Bo are local and Owner QA only, ADR-098) | server off: options, selection and customization routes answer 404 and existing answers are unchanged; client off (rebuild): today's rendering. Order and detail in 3.3 | `characters/tests/test_flag.py`, CAE acceptance specs |
 | `VITE_LAI_LWE_ENABLED` (client build only, LWE-20, PR #644) | `three/extensions/livingWorld/lweConfig.ts` | off | **Vite build-time** variable, exact `true` | a gentle day cycle of light in Pirate Builder Bay; no server effect | rebuild the client without it | `livingWorld/livingWorld.test.ts` |
 | `LAI_AI_ADVENTURE_ENGINE_ENABLED` plus `LAI_AI_ADVENTURE_ENGINE_REALMS` (a list) and `..._MODEL_CHOICE`, `LAI_AI_ADVENTURE_PACING_ENABLED`, `..._ROUTE_VARIANTS_ENABLED` | `base.py:464-472` | off, realms empty | env | the AI Adventure Engine director route | empty the realms list, or set enabled off | `ai/tests`, `game_sessions/tests/test_adventure_director_api.py` |
-| Living World profile (no flag) | published `RealmEnvironmentProfile` row | none published | Django Admin publish | LWE presentation per realm | unpublish or archive the profile (see 3.4) | to be added with the LWE realm PR |
+| Living World profile (a published row, not a flag; separate from the client flag above) | published `RealmEnvironmentProfile` row | none published | Django Admin publish | server-served LWE presentation per realm (nothing in the client reads it yet) | unpublish or archive the profile (see 3.4) | none yet |
 
 Unfinished engines with **no flag at all** (QPE, NBDE, OIE, LAE, CAPE) are gated by content or by
 being unmounted; see `docs/status/ds9-adoption-audit.md`. Do not invent a flag for them.
@@ -63,15 +63,20 @@ is a separate reviewed change.
 `VITE_LAI_CAE_ENABLED` is baked into the client **at build time**, so turning it off needs a client
 rebuild and redeploy, not a restart. Server first, client second when activating; **client first**,
 server second when rolling back, so no client calls a route that is gone. Ada and Bo are local and
-Owner QA only (ADR-098): never on a hosted environment.
+Owner QA only (ADR-098): never on a hosted environment, and CAE stays local only until a
+production-safe humanoid exists.
 
 ### 3.4 Living World Engine
 
-There is no LWE flag today. The production gate is a published `RealmEnvironmentProfile`; none
-exists, so every realm answers 204 and nothing is drawn. The LWE realm PR adds a client build flag
-(default off, byte-identical when off) in front of that. Roll back: unpublish the profile in Django
-Admin (clients then get 204 and keep their static realm), and, if the client flag was on, rebuild
-with it off. Presentation only: no progression is ever driven by realm time (ADR-093).
+Two separate things. (1) The client build flag `VITE_LAI_LWE_ENABLED` (exact `true`, default off,
+LWE-20, PR #644) turns on a gentle day cycle of light in Pirate Builder Bay only. It has no server
+effect; with it off the manifest gets no binding, so the realm is as before. Roll back: rebuild
+and redeploy the client without it. Known limits: the starting preset is applied once at mount even
+under reduced motion (the clock is then frozen), and reduced motion is read once at mount, so
+changing the setting mid-visit takes effect on the next visit. (2) The server gate is a published
+`RealmEnvironmentProfile`; none exists, so every realm answers 204, and no client reads it yet.
+Roll back: unpublish or archive the profile in Django Admin. Presentation only: no progression is
+ever driven by realm time (ADR-093).
 
 ## 4. Rehearsal (before any activation request)
 
