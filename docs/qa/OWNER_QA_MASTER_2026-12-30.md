@@ -124,19 +124,18 @@ main; the picker preview fix (#593) is not yet. Real-GPU and tablet disposal is 
 ### Session F. Scoring and rewards (about 1.5 hours; local or owner-controlled non-production only)
 
 Folded in from LAI-12's `docs/qa/SCORING_OWNER_QA_SECTION.md` (branch `docs/owner-qa-scoring-section`,
-commit `f3ecb3e9`). It replaces Q06-02 in `OWNER_QA_CONSOLIDATED.md`. **Nothing here enables scoring in a
+commit `75758d04`). It replaces Q06-02 in `OWNER_QA_CONSOLIDATED.md`. **Nothing here enables scoring in a
 deployed environment.** Production activation and production backfill are separate explicit owner
 approvals after this QA (owner decision D10, ADR-099).
 
 - **Setup.** Local build with `LAI_SCORING_ENABLED` and `LAI_SCORING_ALLOW_UNAPPROVED` on (local and test
-  settings only; production settings refuse the second). The restricted policy (#615) created and
-  activated locally: `restricted_policy.create_restricted_policy()` then `policies.activate`. **There is
-  no management command or Admin step for this yet, so the owner needs a Django shell; ask LAI-12 for a
-  command before the session.** One parent and three children (a Sprout, a Pathfinder, an Explorer).
-  Write the tested SHA on every result.
-- **Which code is needed.** #615 (restricted policy) and #616 (age-band presentation) are not in main when
-  this was written. Steps marked [D6] need the erase-versus-rebuild code, which is not built until the
-  owner approves #613.
+  settings only; production settings refuse the second). Then
+  `python manage.py scoring_load_restricted_policy --activate`, which refuses unless the unapproved flag
+  is on, never approves the policy and never turns the engine on. One parent and three children (a
+  Sprout, a Pathfinder, an Explorer). Write the tested SHA on every result.
+- **Which code is needed.** The command and the restricted policy (#615) and the age-band presentation
+  (#616) are not in main when this was written. Steps marked [D6] need the erase-versus-rebuild code,
+  which is not built until the owner approves #613.
 
 #### Q06-02a Scoring and rewards by age band
 - **Realm / interface:** Treasure Cove and one more realm; child view on tablet and phone
