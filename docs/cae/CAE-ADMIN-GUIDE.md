@@ -36,6 +36,9 @@ a status event. The allowed moves:
 | Approved | Draft | Reopen as a draft | yes |
 | Draft, In review, Approved or Published | Archived | Archive (final) | yes |
 
+(The move table below was checked line by line on 2026-12-31 against `MOVES`, `OPEN_ACTIONS` and
+`GUARDED_TARGETS` in `characters/publishing.py`; the admin action names are from `admin.py`.)
+
 The permission is `characters.publish_cae_content` (a superuser also has it). An unprivileged editor
 can draft, submit and withdraw only. Moving into In review, Approved or Published also needs the item
 to be ready: the page's "Blocks publishing" field lists what is in the way (a part for the wrong rig,
@@ -56,7 +59,7 @@ while you were editing, so nothing was saved".
 2. Use the action "Check the selected specs (no change)" any time.
 3. "Approve the selected drafts (freezes them)" records the report and hash. An approved or archived
    version cannot be edited: a fix is a new version. Approval refuses a rig whose shared animation file
-   is not published.
+   is not published (`approve_rig` runs `library_problems`).
 4. Archive is final.
 
 ## Appearances, parts and outfits
