@@ -110,7 +110,7 @@ jobs:
             -e POSTGRES_DB=lai -e POSTGRES_USER=lai -e POSTGRES_PASSWORD=local-dev-only-password \
             -p 5432:5432 "$image"
           for i in $(seq 1 30); do
-            if docker exec lai-postgres pg_isready -U lai -d lai; then exit 0; fi
+            if docker exec lai-postgres pg_isready -h 127.0.0.1 -U lai -d lai; then exit 0; fi
             sleep 2
           done
           docker logs lai-postgres
