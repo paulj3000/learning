@@ -239,7 +239,7 @@ rollout is the nine steps already in `MIGRATION_PLAN.md` section 3.
 
 | Option | Consequence |
 |---|---|
-| **A. Dry run, owner go, backfill, verify, then enable (recommended)** | Existing children's earned stars appear once; reversible per child |
+| **A. Dry run, owner go, backfill, verify, then enable (recommended)** | Existing children's earned stars appear once; the backfill is idempotent, and a child's awards can be erased (a later reconcile would re-derive them from the progress that remains) |
 | B. Enable first, let play catch up | Existing progress does not show until each child plays |
 | C. No backfill | Existing children start from zero stars |
 
