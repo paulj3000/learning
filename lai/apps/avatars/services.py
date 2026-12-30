@@ -12,6 +12,8 @@ retired, missing). `reason` says which, for diagnostics; it never names staff or
 
 from __future__ import annotations
 
+from django.conf import settings
+
 from apps.assets import resolver
 
 from .models import PlayerAvatar
@@ -73,7 +75,11 @@ def describe(avatar: PlayerAvatar | None, avatar_key: str) -> dict:
 
 
 def child_avatar(child) -> dict:
-    """The child's own avatar. Child-scoped by the caller (`ChildScopedAPIView`)."""
+    """The child's own avatar. Child-scoped by the caller (`ChildScopedAPIView`).
+
+    With `LAI_CAE_ENABLED` and a published composed appearance, an `appearance` entry names the
+    chosen parts for the runtime (ADR-097). Otherwise the answer is exactly what it always was.
+    """
     key = child.avatar_key
     avatar = (
         PlayerAvatar.objects.select_related(
@@ -82,4 +88,11 @@ def child_avatar(child) -> dict:
         .filter(avatar_key=key)
         .first()
     )
-    return describe(avatar, key)
+    answer = describe(avatar, key)
+    if settings.LAI_CAE_ENABLED:
+        from apps.characters.selection import resolved
+
+        appearance = resolved(child)
+        if appearance is not None:
+            answer = {**answer, "appearance": appearance}
+    return answer

@@ -106,6 +106,8 @@ export function mount(
     onCameraModeChange?: (mode: CameraMode) => void;
     /** LAI-JMP-01c: the play API's published avatar model, and how avatar models load. */
     publishedAvatar?: LocationEngineOptions['publishedAvatar'];
+    /** CAE-02: the character-engine options (the flag on); absent is the legacy path. */
+    character?: LocationEngineOptions['character'];
     loadAvatarModel?: LocationEngineOptions['loadAvatarModel'];
     /** Asset Manager collision profiles, as the asset resolver would answer them. */
     collisionProfiles?: LocationEngineDeps<FakeRenderer>['assets']['collisionProfiles'];
@@ -230,6 +232,7 @@ export function mount(
       platformingSetting: options.platformingSetting,
       onCameraModeChange: options.onCameraModeChange,
       publishedAvatar: options.publishedAvatar,
+      ...(options.character ? { character: options.character } : {}),
       loadAvatarModel: options.loadAvatarModel,
       ...(options.collisionDebug !== undefined ? { collisionDebug: options.collisionDebug } : {}),
       ...(options.debug !== undefined ? { debug: options.debug } : {}),

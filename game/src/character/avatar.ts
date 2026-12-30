@@ -43,8 +43,28 @@ import { toControllerYaw, type YawConvention } from '../camera/yaw';
 import { num, validateConfig } from '../camera/validation';
 import { validationFailed, type ValidationResult } from '../core/errors';
 
-export const AVATAR_SOCKETS = ['head', 'hand.left', 'hand.right', 'back'] as const;
+export const AVATAR_SOCKETS = ['head', 'hand.left', 'hand.right', 'back', 'feet'] as const;
 export type AvatarSocket = (typeof AVATAR_SOCKETS)[number];
+
+/**
+ * The one socket vocabulary (cae.v0 section 5): `head back hand_left hand_right feet`. This file
+ * keeps its dotted hand names; the adapter maps them, so nothing else in the engine changes.
+ */
+export const CANONICAL_SOCKET_IDS = ['head', 'back', 'hand_left', 'hand_right', 'feet'] as const;
+export type CanonicalSocketId = (typeof CANONICAL_SOCKET_IDS)[number];
+
+export function toCanonicalSocket(socket: AvatarSocket): CanonicalSocketId {
+  return socket === 'hand.left' ? 'hand_left' : socket === 'hand.right' ? 'hand_right' : socket;
+}
+
+/** The engine socket for a canonical id, or undefined for an id this engine does not know. */
+export function fromCanonicalSocket(id: string): AvatarSocket | undefined {
+  if (id === 'hand_left') return 'hand.left';
+  if (id === 'hand_right') return 'hand.right';
+  return (AVATAR_SOCKETS as readonly string[]).includes(id) && !id.includes('.')
+    ? (id as AvatarSocket)
+    : undefined;
+}
 
 export const AVATAR_EYE_HEIGHT_LIMITS = Object.freeze({ min: 0.5, max: 2.2 });
 export const FOOTPRINT_OFFSET_LIMIT = 0.5;

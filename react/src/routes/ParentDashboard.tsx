@@ -4,6 +4,9 @@ import styles from './ParentDashboard.module.css';
 import { UserMenu } from '../components/UserMenu';
 import { ChildSwitcher } from '../features/child-profile/ChildSwitcher';
 import { ChildProfileSummary } from '../features/child-profile/ChildProfileSummary';
+import { AvatarCustomizer } from '../features/characters/AvatarCustomizer';
+import { AvatarPreviewHost } from '../features/characters/AvatarPreviewHost';
+import { readCaeEnabled, type CaeEnv } from '../features/npc-manager/api/caeConfig';
 import {
   getOrCreateParentProfile,
   listChildProfiles,
@@ -129,7 +132,27 @@ export function ParentDashboard() {
           </h1>
 
           {selectedChild ? (
-            <ChildProfileSummary childProfile={selectedChild} onToggleActive={handleToggleActive} />
+            <>
+              <ChildProfileSummary
+                childProfile={selectedChild}
+                onToggleActive={handleToggleActive}
+              />
+              {/* CAE: flag off makes no request; flag on shows nothing unless the server offers a look. */}
+              {readCaeEnabled(import.meta.env as CaeEnv) ? (
+                <AvatarCustomizer
+                  key={selectedChild.id}
+                  childId={selectedChild.id}
+                  renderPreview={(selection, options, appearance) => (
+                    <AvatarPreviewHost
+                      childId={selectedChild.id}
+                      base={appearance}
+                      options={options}
+                      selection={selection}
+                    />
+                  )}
+                />
+              ) : null}
+            </>
           ) : (
             <p className={styles.hint}>
               Add a child profile to start exploring the island together.

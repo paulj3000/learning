@@ -236,3 +236,20 @@ def _register_builtin_engines() -> None:
             contract_version="1.0",
         )
     )
+
+    # --- CAE, the seventh DS9 engine (ADR-097, docs/cae/CAE-CONTRACTS.md section 9) ---------------
+    # Stable ids are "cae/<kind>/<key>". The records stay in `apps.characters`; CAPE owns the
+    # publication workflow and nothing here edits a status.
+    register_engine(
+        EngineContentRegistration(
+            engine_id="cae",
+            engine_name="Character and Avatar Engine",
+            kinds=[
+                EngineContentKind("rig-version", "Rig Version", is_child_facing=False),
+                EngineContentKind("appearance-definition", "Appearance Definition"),
+                EngineContentKind("appearance-part", "Appearance Part"),
+                EngineContentKind("outfit", "Outfit"),
+            ],
+            contract_version="cae.v0",
+        )
+    )
