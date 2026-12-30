@@ -1,15 +1,15 @@
 # Environmental image assets and materials (LAI-ENV-01 to 03)
 
 Status: **Contract `env-assets/1` agreed by LAI 07 and LAI 04 on 2026-11-28** (LAI 04's answers
-and amendments A1 to A4 are on Trello #273, and are applied here). It is not yet in effect: it
-takes effect with PR #116. LAI 07 wrote it on 2026-11-27, on branch
+and amendments A1 to A4 are on Trello #273, and are applied here). It is in effect: it took effect
+when PR #116 merged on 2026-11-28. LAI 07 wrote it on 2026-11-27, on branch
 `feature/environmental-image-assets` from `main` `d812ad71` (merged up to `c14392b0` on
 2026-11-28).
 
 - The owner decided D-1 to D-4 on 2026-11-28 (section 9). The design is approved.
 - The decision is ADR-074 (`docs/DECISIONS.md`). Its number was reserved by PR #117, which the
   owner merged on 2026-11-28.
-- The Django side (sections 3 to 7) is implemented on this branch. It is not merged.
+- The Django side (sections 3 to 7) is implemented and merged to `main` through PR #116.
 - The runtime side belongs to LAI 04. Nothing in `react/` or `game/` was changed.
 - The interface is agreed (section 8). Any change to it now needs both owners and a new schema
   version.

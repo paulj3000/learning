@@ -202,7 +202,10 @@ export function InteractionPromptOverlay({
         <div className={styles.lockedPrompt}>
           <span className={styles.lockedIcon} aria-hidden="true" />
           <span className={styles.lockedLabel}>
-            {lockedReasonKey ? text[lockedReasonKey as keyof InteractionPromptMessages] ?? text['prompt.locked.default'] : text['prompt.locked.default']}
+            {lockedReasonKey
+              ? (text[lockedReasonKey as keyof InteractionPromptMessages] ??
+                text['prompt.locked.default'])
+              : text['prompt.locked.default']}
           </span>
           <span className={styles.srOnly}>{srAnnounce}</span>
         </div>
@@ -218,8 +221,7 @@ export function InteractionPromptOverlay({
             {inputHint}
           </span>
           <span className={styles.promptText}>
-            <span className={styles.verb}>{verb}</span>
-            {' '}
+            <span className={styles.verb}>{verb}</span>{' '}
             <span className={styles.objectLabel}>{label}</span>
           </span>
         </button>

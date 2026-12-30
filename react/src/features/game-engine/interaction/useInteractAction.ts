@@ -30,10 +30,7 @@ import {
   TriggersService,
   CarryService,
 } from '@lai/game-engine';
-import {
-  InteractableRegistryService,
-  type InteractionType,
-} from '@lai/game-engine/interaction';
+import { InteractableRegistryService, type InteractionType } from '@lai/game-engine/interaction';
 
 export interface UseInteractActionOptions {
   /** The game engine runtime; null when the engine is not yet ready. */

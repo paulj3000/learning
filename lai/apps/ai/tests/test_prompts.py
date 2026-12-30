@@ -43,3 +43,16 @@ def test_the_personas_keep_their_safety_boundaries():
 
 def test_the_tutor_persona_forbids_judging_the_child():
     assert "Never say or imply how good the child is" in TUTOR_PERSONA.system_prompt
+
+
+def test_the_dad_selection_persona_is_pinned():
+    """LAI-12 (DAD, `apps.quests.dad.ai`): bump the version when the text changes."""
+    from apps.ai.prompts import ADVENTURE_SELECTION_PERSONA
+
+    assert (ADVENTURE_SELECTION_PERSONA.key, ADVENTURE_SELECTION_PERSONA.version) == (
+        "adventure-director-selection",
+        1,
+    )
+    assert PERSONAS["adventure-director-selection"] is ADVENTURE_SELECTION_PERSONA
+    digest = hashlib.sha256(ADVENTURE_SELECTION_PERSONA.system_prompt.encode()).hexdigest()
+    assert digest == "2035d30a8c7fe5a9e73de14441d4af773f3b96ccf774925b7a11f441f08f387f"

@@ -24,6 +24,7 @@ DOOR_STORY = "the-castles-secret-door"
 
 CHILD_WRITE_ROUTES = {
     "DELETE /",
+    "DELETE /avatar/selection/",
     "DELETE /ai/history/",
     "DELETE /learning-profile/preferences/",
     "DELETE /npc-memory/",
@@ -96,10 +97,12 @@ CHILD_WRITE_ROUTES = {
     "DELETE /consents/child-sign-in/",
     "DELETE /sign-in/",
     "DELETE /sign-in/devices/<uuid:device_id>/",
+    "DELETE /sign-in/sessions/<uuid:session_id>/",
     "PATCH /sign-in/",
     "POST /consents/child-sign-in/",
     "POST /sign-in/",
     "POST /sign-in/password/",
+    "PUT /avatar/selection/",
     "PUT /sign-in/remember-me/",
     "POST /sign-in/resume/",
     "POST /sign-in/sign-out-everywhere/",

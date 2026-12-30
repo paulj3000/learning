@@ -34,7 +34,6 @@ const VALID_ENTRY = {
   date: '2026-12-01',
   evidenceCount: 3,
   correctCount: 2,
-  independentCount: 1,
   adventureCompletions: 1,
   skillsPracticed: ['addition-within-ten'],
   subjectsPracticed: ['mathematics'],

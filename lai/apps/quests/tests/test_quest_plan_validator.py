@@ -376,6 +376,39 @@ class TestReachability:
         stages[2]["nextStageId"] = stages[0]["id"]  # a cycle with no way out
         has(check(plan, families.a1), "quest.stages", "UNREACHABLE")
 
+    def test_a_stage_that_cannot_reach_a_final_stage_is_a_trap(self, content, families):
+        """DAD gap 1: SOME reachable stage is final, but a child routed into stage 1 never
+        finishes. Its only exit is itself, and the engine's `visited` stops a cycle without
+        completing the quest."""
+        plan = plan_from()
+        stages = plan["quest"]["stages"]
+        stages[1]["nextStageId"] = stages[1]["id"]
+        stages[1]["branches"] = []
+        has(check(plan, families.a1), "quest.stages[1]", "UNREACHABLE")
+
+    def test_the_trap_really_strands_the_child_in_the_engine(self, content, families):
+        """The same plan, run by the real engine: it never completes, whatever the child does."""
+        plan = plan_from()
+        quest = plan["quest"]
+        stages = quest["stages"]
+        stages[1]["nextStageId"] = stages[1]["id"]
+        stages[1]["branches"] = []
+        everything = engine.QuestContext(
+            world_change_keys=frozenset({"CLOCKWORK_LIGHTHOUSE_FIXED"}),
+            completed_adventure_slugs=frozenset({"the-dark-lighthouse-groups"}),
+            npc_memory_flags=frozenset({("harbor-master", "heardAboutLighthouse")}),
+        )
+        before = engine.QuestContext(
+            npc_memory_flags=frozenset({("harbor-master", "heardAboutLighthouse")}),
+        )
+        state = engine.advance_quest(
+            stages, quest["completion"], engine.start_state(quest["entryStageId"]), before
+        ).state
+        assert state.current_stage_id == stages[1]["id"]
+        for _ in range(3):
+            state = engine.advance_quest(stages, quest["completion"], state, everything).state
+        assert state.status != "COMPLETED" and state.current_stage_id == stages[1]["id"]
+
     def test_a_duplicate_stage_id(self, content, families):
         plan = plan_from()
         plan["quest"]["stages"][1]["id"] = plan["quest"]["stages"][0]["id"]
@@ -407,6 +440,28 @@ class TestReachability:
             "quest.stages[0].branches[0].conditions[0].objectiveId",
             "NOT_AUTHORED",
         )
+
+    @pytest.mark.parametrize(
+        "condition, field",
+        [
+            ({"type": "WORLD_CHANGE", "changeKey": "INVENTED_KEY"}, "changeKey"),
+            ({"type": "ITEM_OWNED", "itemId": "invented-item"}, "itemId"),
+        ],
+    )
+    def test_a_condition_on_an_invented_key_or_item(self, content, families, condition, field):
+        """DAD gap 2: a branch that waits on a key or item nothing authored can produce."""
+        plan = plan_from()
+        plan["quest"]["stages"][0]["branches"][0]["conditions"] = [condition]
+        has(
+            check(plan, families.a1),
+            f"quest.stages[0].branches[0].conditions[0].{field}",
+            "NOT_AUTHORED",
+        )
+
+    def test_an_authored_world_change_condition_passes(self, content, families):
+        plan = plan_from()  # the base quest branches on CLOCKWORK_LIGHTHOUSE_FIXED
+        assert plan["quest"]["stages"][0]["branches"][0]["conditions"][0]["type"] == "WORLD_CHANGE"
+        assert check(plan, families.a1) == []
 
     def test_too_many_stages(self, content, families):
         plan = plan_from()

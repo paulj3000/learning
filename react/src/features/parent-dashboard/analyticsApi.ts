@@ -97,7 +97,6 @@ export interface HistoryEntry {
   date: string;
   evidenceCount: number;
   correctCount: number;
-  independentCount: number;
   adventureCompletions: number;
   skillsPracticed: string[];
   subjectsPracticed: string[];
@@ -117,7 +116,6 @@ function readHistoryEntry(raw: unknown): HistoryEntry | undefined {
     typeof r.date !== 'string' ||
     !isCount(r.evidenceCount) ||
     !isCount(r.correctCount) ||
-    !isCount(r.independentCount) ||
     !isCount(r.adventureCompletions) ||
     !Array.isArray(r.skillsPracticed) ||
     !Array.isArray(r.subjectsPracticed) ||
@@ -129,7 +127,6 @@ function readHistoryEntry(raw: unknown): HistoryEntry | undefined {
     date: r.date,
     evidenceCount: r.evidenceCount,
     correctCount: r.correctCount,
-    independentCount: r.independentCount,
     adventureCompletions: r.adventureCompletions,
     skillsPracticed: r.skillsPracticed.filter((s): s is string => typeof s === 'string'),
     subjectsPracticed: r.subjectsPracticed.filter((s): s is string => typeof s === 'string'),

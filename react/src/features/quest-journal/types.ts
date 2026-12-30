@@ -6,12 +6,7 @@
  */
 
 /** Computed quest availability (server-derived, never client-claimed). */
-export type QuestAvailability =
-  | 'LOCKED'
-  | 'AVAILABLE'
-  | 'ACTIVE'
-  | 'COMPLETED'
-  | 'REPEATABLE';
+export type QuestAvailability = 'LOCKED' | 'AVAILABLE' | 'ACTIVE' | 'COMPLETED' | 'REPEATABLE';
 
 /** One quest entry in the journal response. */
 export interface QuestJournalEntry {

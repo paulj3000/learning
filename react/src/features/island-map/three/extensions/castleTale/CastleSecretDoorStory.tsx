@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import styles from '../../../WorldView.module.css';
 import { AdventureStepCard } from '../../../../adventures/AdventureStepCard';
 import { useAdventureSession } from '../../../../adventures/useAdventureSession';
 import {
@@ -112,7 +111,7 @@ export function CastleSecretDoorStory({
   }
   if (!chapter) {
     return (
-      <div className={styles.panel}>
+      <div>
         <p>The door is open, and the room behind it is yours to visit.</p>
         <button type="button" onClick={onBackToCastle}>
           {BACK_TO_CASTLE_LABEL}
@@ -122,7 +121,7 @@ export function CastleSecretDoorStory({
   }
 
   return (
-    <div className={styles.panel}>
+    <div>
       <StoryChapterRunner
         childProfileId={childId}
         ageBand={ageBand}

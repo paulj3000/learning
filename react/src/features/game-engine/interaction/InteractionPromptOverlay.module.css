@@ -24,8 +24,14 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(4px); }
-  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
 
 .interactButton {
@@ -34,22 +40,24 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  border: 2px solid var(--color-prompt-border, rgba(255,255,255,0.8));
+  border: 2px solid var(--color-prompt-border, rgba(255, 255, 255, 0.8));
   border-radius: var(--radius-md, 8px);
-  background: var(--color-prompt-bg, rgba(0,0,0,0.65));
+  background: var(--color-prompt-bg, rgba(0, 0, 0, 0.65));
   color: var(--color-prompt-text, #fff);
   font-family: var(--font-family-ui, sans-serif);
   font-size: var(--font-size-sm, 0.95rem);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.1s ease, transform 0.1s ease;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  transition:
+    background 0.1s ease,
+    transform 0.1s ease;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   white-space: nowrap;
 }
 
 .interactButton:hover,
 .interactButton:focus-visible {
-  background: var(--color-prompt-bg-hover, rgba(0,0,0,0.80));
+  background: var(--color-prompt-bg-hover, rgba(0, 0, 0, 0.8));
   transform: translateX(-0%) scale(1.03);
   outline: 3px solid var(--color-focus, #4a9eff);
   outline-offset: 2px;
@@ -66,9 +74,9 @@
   min-width: 1.6rem;
   height: 1.6rem;
   padding: 0 0.3rem;
-  border: 1.5px solid var(--color-prompt-hint-border, rgba(255,255,255,0.6));
+  border: 1.5px solid var(--color-prompt-hint-border, rgba(255, 255, 255, 0.6));
   border-radius: 4px;
-  background: var(--color-prompt-hint-bg, rgba(255,255,255,0.15));
+  background: var(--color-prompt-hint-bg, rgba(255, 255, 255, 0.15));
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -99,8 +107,8 @@
   gap: 0.5rem;
   padding: 0.4rem 0.9rem;
   border-radius: var(--radius-md, 8px);
-  background: var(--color-prompt-locked-bg, rgba(0,0,0,0.5));
-  color: var(--color-prompt-locked-text, rgba(255,255,255,0.65));
+  background: var(--color-prompt-locked-bg, rgba(0, 0, 0, 0.5));
+  color: var(--color-prompt-locked-text, rgba(255, 255, 255, 0.65));
   font-size: 0.9rem;
   pointer-events: none;
 }

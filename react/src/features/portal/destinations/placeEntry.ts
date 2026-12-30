@@ -23,7 +23,7 @@ import { worldGraph } from './worldGraph';
  */
 const CARD_ENTRY_PLACES: ReadonlySet<string> = new Set([
   'pirate-builder-bay',
-  // LAI 02 (owner decisions D-NAV-02-A and D-NAV-02-E): the castle, its Writing Room, the forest.
+  // LAI 02 (owner decisions LAI-NAV-02d and D-NAV-02-E): the castle, its Writing Room, the forest.
   'storykeeper-castle',
   'castle-writing-room',
   'wonderwild-forest',

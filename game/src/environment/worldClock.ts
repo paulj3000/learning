@@ -22,14 +22,7 @@ import { defineService } from '../core/services';
 // Time-of-day bands
 // ---------------------------------------------------------------------------
 
-export type TimeOfDay =
-  | 'DAWN'
-  | 'MORNING'
-  | 'MIDDAY'
-  | 'AFTERNOON'
-  | 'DUSK'
-  | 'EVENING'
-  | 'NIGHT';
+export type TimeOfDay = 'DAWN' | 'MORNING' | 'MIDDAY' | 'AFTERNOON' | 'DUSK' | 'EVENING' | 'NIGHT';
 
 /**
  * Hour thresholds at which each named period BEGINS (ascending, 0–24).
@@ -132,15 +125,12 @@ export interface WorldClockState {
   _lastWallMs: number | null;
 }
 
-export function createWorldClockState(
-  config: WorldClockConfig,
-  nowMs?: number,
-): WorldClockState {
+export function createWorldClockState(config: WorldClockConfig, nowMs?: number): WorldClockState {
   let hours = config.initialHours;
   if (config.mode === 'REAL') {
     const ms = nowMs ?? Date.now();
     const utcHour = (ms / 3_600_000) % 24;
-    hours = ((utcHour + config.initialHours) % 24 + 24) % 24;
+    hours = (((utcHour + config.initialHours) % 24) + 24) % 24;
   }
   return {
     config,
@@ -172,7 +162,7 @@ export function stepWorldClock(state: WorldClockState, dt: number, nowMs?: numbe
       const ms = nowMs ?? Date.now();
       const elapsed = Math.max(0, ms - (state._lastWallMs ?? ms));
       const utcHour = (ms / 3_600_000) % 24;
-      state.hours = ((utcHour + state.config.initialHours) % 24 + 24) % 24;
+      state.hours = (((utcHour + state.config.initialHours) % 24) + 24) % 24;
       state._lastWallMs = ms;
       void elapsed;
       break;

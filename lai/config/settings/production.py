@@ -142,6 +142,11 @@ if (
     raise ImproperlyConfigured(
         "LAI_CHILD_SIGN_IN_CONSENT_VERSION must be an approved consent text version."
     )
+if LAI_CHILD_SIGN_IN_CONSENT_VERSION and not LAI_PRIVACY_POLICY_URL.startswith("https://"):
+    raise ImproperlyConfigured(
+        "LAI_PRIVACY_POLICY_URL must be the https address of the published Privacy Policy "
+        "when LAI_CHILD_SIGN_IN_CONSENT_VERSION is set."
+    )
 # Child sign-in limits (OD-10): production may be stricter than the designed limits, never looser.
 # The e2e stack raises the route rate for itself (tests/e2e/django_server.py); that must never
 # reach a deployment.

@@ -22,7 +22,12 @@ def companion(client, child, body=HINT):
     )
 
 
-def test_a_validated_turn_carries_a_speech_reference_the_child_can_play(families, api, fake_model):
+def test_a_validated_turn_carries_a_speech_reference_the_child_can_play(
+    families, api, fake_model, monkeypatch
+):
+    # A fresh fake client: the module-level one keeps calls from earlier tests in a multi-app run
+    # (§12.6 F1), so calls[0] must be this test's own call.
+    monkeypatch.setattr("apps.speech.polly._client", None)
     fake_model(GOOD)
     profile("chatty", "Ivy")
     body = companion(api(families.a), families.a1).json()

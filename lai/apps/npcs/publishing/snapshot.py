@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from django.conf import settings
+
 from apps.assets.licences import quarantine_reason
 from apps.catalog.models import AssetStatus, ContentAsset
 
@@ -92,7 +94,7 @@ def quarantined_default_problem(npc_id: str, variant: NpcModelVariant) -> str:
 
 def _variant(variant: NpcModelVariant, npc_id: str, built: Built) -> dict:
     where = f"{npc_id} variant {variant.variant_key}"
-    return {
+    document = {
         "variantKey": variant.variant_key,
         "displayName": variant.display_name or variant.variant_key,
         "model": asset_ref(
@@ -116,6 +118,15 @@ def _variant(variant: NpcModelVariant, npc_id: str, built: Built) -> dict:
             for extra in variant.extras.all()
         ],
     }
+    # CAE (ADR-097): a variant with a published composed appearance also names its rig and parts.
+    # Flag off, or no appearance, adds nothing, so existing releases and hashes are unchanged.
+    if settings.LAI_CAE_ENABLED and variant.appearance_id:
+        from apps.characters.selection import resolved_default
+
+        appearance = resolved_default(variant.appearance)
+        if appearance is not None:
+            document["appearance"] = appearance
+    return document
 
 
 def _dialogue(dialogue: NpcDialogue, npc_id: str, built: Built) -> dict:

@@ -53,6 +53,10 @@ _CODED = {
     "chest_already_open": "This chest is already open.",
     "attempt_already_answered": "This challenge was already answered.",
     "quest_unavailable": "This quest is not available.",
+    # World State and Checkpoint Engine, region visits (ADR-087, LAI_WSE_ENABLED)
+    "unknown_checkpoint": "That place is not a checkpoint here.",
+    "stale_session": "This visit changed in another place.",
+    "start_over_not_allowed": "Starting over is not available right now.",
     # 3D Area puzzles (ADR-047, LAI-0812)
     "puzzle_locked": "Finish the earlier part of the adventure first.",
     # Pip's Missing Treasure (TR-14)
@@ -128,6 +132,8 @@ _CODED = {
     ),
     "consent_required": "Please give consent for this child to sign in on their own first.",
     "consent_unavailable": "Children cannot sign in on their own yet.",
+    "consent_acknowledgement_required": "Please tick the box to confirm you read the policy.",
+    "consent_version_changed": "The consent wording has changed. Please read it again.",
     "child_identity_unavailable": "Child sign-in is not available right now. Please try again.",
 }
 _PASSTHROUGH_HEADERS = {"Allow", "WWW-Authenticate", "Retry-After"}

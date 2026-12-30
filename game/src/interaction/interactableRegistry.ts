@@ -36,7 +36,12 @@ import { defineComponent } from '../core/entities';
 import { defineService } from '../core/services';
 import type { CapabilityDefinition } from '../core/capabilities';
 import type { Vec3Like } from '../contracts/player';
-import { emitPresentation, entityKey, playerPosition, type GameplayRuntime } from '../components/common';
+import {
+  emitPresentation,
+  entityKey,
+  playerPosition,
+  type GameplayRuntime,
+} from '../components/common';
 import { configRoot, Issues } from '../components/validate';
 
 // --- interaction types ------------------------------------------------------------------
@@ -129,12 +134,7 @@ export interface InteractableSpec {
  * directly AVAILABLE -> FOCUSED -> AVAILABLE.
  */
 export type InteractionLifecycleState =
-  | 'AVAILABLE'
-  | 'FOCUSED'
-  | 'INTERACTING'
-  | 'COMPLETED'
-  | 'CANCELLED'
-  | 'FAILED';
+  'AVAILABLE' | 'FOCUSED' | 'INTERACTING' | 'COMPLETED' | 'CANCELLED' | 'FAILED';
 
 /** Runtime lifecycle record for a currently-tracked interaction. */
 export interface InteractionRecord {
@@ -204,7 +204,10 @@ export interface InteractableRegistryApi {
    * Updates a registered spec (e.g. to set locked=true when a chest requires a challenge).
    * No-op if the id is not registered.
    */
-  update(id: string, patch: Partial<Pick<InteractableSpec, 'locked' | 'lockedReasonKey' | 'position' | 'verb'>>): void;
+  update(
+    id: string,
+    patch: Partial<Pick<InteractableSpec, 'locked' | 'lockedReasonKey' | 'position' | 'verb'>>,
+  ): void;
   /** The id of the currently focused interactable, or null. */
   focusedId(): string | null;
   /** All registered specs (snapshot copy). */
@@ -221,8 +224,9 @@ export interface InteractableRegistryApi {
   reportResult(id: string, result: string, lifecycleState: InteractionLifecycleState): void;
 }
 
-export const InteractableRegistryService =
-  defineService<InteractableRegistryApi>('oie.interactableRegistry');
+export const InteractableRegistryService = defineService<InteractableRegistryApi>(
+  'oie.interactableRegistry',
+);
 
 // --- config and capability --------------------------------------------------------------
 

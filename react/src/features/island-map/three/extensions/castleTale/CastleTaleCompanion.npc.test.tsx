@@ -317,6 +317,11 @@ const settle = () =>
   act(async () => {
     for (let i = 0; i < 8; i += 1) await new Promise((r) => setTimeout(r, 0));
   });
+/** SC-R11-04: walking up to the hall is Quill's invitation; the child accepts it. */
+const acceptInvite = async () => {
+  await userEvent.click(screen.getByRole('button', { name: 'Start the story' }));
+  await settle();
+};
 const triggers = () => dialogueApi.start.mock.calls.map(([, request]) => request.trigger);
 
 beforeEach(() => {
@@ -456,6 +461,7 @@ describe('the castle progression is unchanged and its signals reach Quill', () =
     await settle();
     act(() => view.open?.(TALE));
     await settle();
+    await acceptInvite();
     expect(screen.getByRole('region', { name: 'The tale' })).toBeInTheDocument();
     // Held while the tale is on screen.
     expect(triggers()).not.toContain('on_adventure_start');
@@ -465,18 +471,22 @@ describe('the castle progression is unchanged and its signals reach Quill', () =
     expect(await screen.findByText('The story you made is on my shelf now.')).toBeInTheDocument();
   });
 
-  it('a session left open resumes as before and is a return visit for Quill', async () => {
+  it('a session left open waits for the child: never reopened on entry, resumed when they accept', async () => {
+    // SC-R11-04 with LAI-NAV-02d (owner): a story never launches itself, a left-open one included.
     activeSession = { id: 'session-1' };
     const { scene } = fakeScene();
     render(<Visit sceneApi={scene} />);
     await settle();
+    expect(screen.queryByRole('region', { name: 'The tale' })).toBeNull();
+    act(() => view.open?.(TALE));
+    await settle();
+    await acceptInvite();
     expect(screen.getByRole('region', { name: 'The tale' })).toBeInTheDocument();
-    expect(triggers()).not.toContain('on_return_visit'); // held while the tale is open
+    // Picked up again, so a resume: no second start for Quill.
+    expect(triggers()).not.toContain('on_adventure_start');
     await userEvent.click(screen.getByRole('button', { name: 'Finish the tale' }));
     await settle();
-    // The completion outranks the waiting return visit: one line, the most important one.
     expect(triggers()).toContain('on_adventure_complete');
-    expect(triggers()).not.toContain('on_return_visit');
   });
 
   it('a tap on Quill mid-tale is let go calmly, never a hidden conversation', async () => {
@@ -485,6 +495,7 @@ describe('the castle progression is unchanged and its signals reach Quill', () =
     await settle();
     act(() => view.open?.(TALE));
     await settle();
+    await acceptInvite();
     act(() => view.open?.(TALK));
     await settle();
     expect(triggers()).not.toContain('on_interact');
@@ -499,12 +510,14 @@ describe('a castle story can be put down without leaving the castle (LAI-NAV-02)
     await settle();
     act(() => view.open?.(TALE));
     await settle();
+    await acceptInvite();
     await userEvent.click(screen.getByRole('button', { name: 'Back to Storykeeper Castle' }));
     await settle();
     expect(screen.queryByRole('region', { name: 'The tale' })).toBeNull();
     act(() => view.open?.(null));
     act(() => view.open?.(TALE));
     await settle();
+    await acceptInvite();
     expect(screen.getByRole('region', { name: 'The tale' })).toBeInTheDocument();
     // Picking it up again is a resume, not a second start.
     expect(triggers().filter((t) => t === 'on_adventure_start').length).toBeLessThanOrEqual(1);
@@ -518,6 +531,11 @@ describe('a castle story can be put down without leaving the castle (LAI-NAV-02)
     render(<Visit sceneApi={scene} ageBand="SPROUT" />);
     await settle();
     expect(vi.mocked(api.getActiveSession)).toHaveBeenCalledWith(CHILD, 'quills-picture-story');
+    // SC-R11-04: found, and waiting for the child; it opens when they accept.
+    expect(screen.queryByRole('region', { name: 'The tale' })).toBeNull();
+    act(() => view.open?.(TALE));
+    await settle();
+    await acceptInvite();
     expect(screen.getByRole('region', { name: 'The tale' })).toBeInTheDocument();
   });
 });

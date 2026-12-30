@@ -30,6 +30,7 @@ from django.conf import settings
 
 from apps.catalog.models import Quest
 from apps.core.content_status import ContentStatus
+from apps.education import ale_levels
 from apps.education.challenges import Correctness as ChallengeCorrectness
 from apps.education.models import SkillProgress, SkillStatus
 from apps.game_sessions.models import (
@@ -65,7 +66,7 @@ Collector = Callable[[object], Iterable[ScoringFact]]
 UNGRADED_PUZZLE_KINDS = {PuzzleKind.COLLECT_OBJECT, PuzzleKind.RETURN_TO_NPC}
 GRADED_PUZZLE_KINDS = set(PuzzleKind.values) - UNGRADED_PUZZLE_KINDS
 PICKUP_CHANGE_TYPE = "COLLECTIBLE_FOUND"
-MILESTONE_STATUSES = (SkillStatus.PROFICIENT, SkillStatus.MASTERED)
+MILESTONE_STATUSES = tuple(SkillStatus(s) for s in ale_levels.MILESTONES)  # ADR-086
 DEFAULT_EXCLUDED_PREFIXES = ("playground", "dev-", "test-", "engine-playground")
 
 

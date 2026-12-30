@@ -72,7 +72,9 @@ def provision(child_pool):
 
         from apps.users.models import ChildCredential
 
-        child_auth.grant_sign_in_consent(parent, child.pk)
+        child_auth.grant_sign_in_consent(
+            parent, child.pk, acknowledged=True, version=CONSENT_VERSION
+        )
         credential = child_auth.enable_sign_in(
             parent, child.pk, login_name=username, password=password
         )

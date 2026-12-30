@@ -106,6 +106,8 @@ function fakeApi(getRegion?: PlayApi['getRegion']): PlayApi {
     getProgress: vi.fn(),
     solvePuzzle: vi.fn(),
     checkLaunchPoint: vi.fn(),
+    saveRegionCheckpoint: vi.fn(),
+    startOverRegionSession: vi.fn(),
     collectPickup: vi.fn(),
     talkToNpc: vi.fn(async () => ({ flagsSet: [], questUpdates: [], completionRewards: [] })),
   };

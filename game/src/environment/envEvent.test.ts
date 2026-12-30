@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  createEnvEventScheduler,
-  validateEnvEventDef,
-  type EnvEventDef,
-} from './envEvent';
+import { createEnvEventScheduler, validateEnvEventDef, type EnvEventDef } from './envEvent';
 
 const makeScheduler = (defs: EnvEventDef[], timeOfDay = 'MIDDAY', seed = 1) =>
   createEnvEventScheduler(defs, {

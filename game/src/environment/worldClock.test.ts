@@ -22,7 +22,8 @@ describe('timeOfDayFrom', () => {
   it('maps 18.5 to DUSK', () => expect(timeOfDayFrom(18.5)).toBe('DUSK'));
   it('maps 20.0 to EVENING', () => expect(timeOfDayFrom(20.0)).toBe('EVENING'));
   it('maps 22.0 to NIGHT', () => expect(timeOfDayFrom(22.0)).toBe('NIGHT'));
-  it('wraps values over 24 (25.9 → 1.9 h → NIGHT)', () => expect(timeOfDayFrom(25.9)).toBe('NIGHT'));
+  it('wraps values over 24 (25.9 → 1.9 h → NIGHT)', () =>
+    expect(timeOfDayFrom(25.9)).toBe('NIGHT'));
   it('wraps negative values', () => expect(timeOfDayFrom(-1)).toBe('NIGHT'));
 });
 
@@ -78,13 +79,23 @@ describe('validateWorldClockConfig', () => {
 
 describe('FIXED clock', () => {
   it('never advances', () => {
-    const state = createWorldClockState({ mode: 'FIXED', initialHours: 12, realmHoursPerSecond: 1, paused: false });
+    const state = createWorldClockState({
+      mode: 'FIXED',
+      initialHours: 12,
+      realmHoursPerSecond: 1,
+      paused: false,
+    });
     stepWorldClock(state, 100);
     expect(state.hours).toBe(12);
   });
 
   it('setClockTime changes the hour', () => {
-    const state = createWorldClockState({ mode: 'FIXED', initialHours: 12, realmHoursPerSecond: 1, paused: false });
+    const state = createWorldClockState({
+      mode: 'FIXED',
+      initialHours: 12,
+      realmHoursPerSecond: 1,
+      paused: false,
+    });
     const changed = setClockTime(state, 20);
     expect(state.hours).toBe(20);
     expect(changed).toBe(true); // 12=MIDDAY -> 20=EVENING

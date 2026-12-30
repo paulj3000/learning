@@ -51,10 +51,9 @@ export function QuestJournalEntry({ entry, onAction }: QuestJournalEntryProps) {
 
   return (
     <article
-      className={[
-        styles.questCard,
-        styles[`questCard--${entry.availability.toLowerCase()}`],
-      ].join(' ')}
+      className={[styles.questCard, styles[`questCard--${entry.availability.toLowerCase()}`]].join(
+        ' ',
+      )}
       aria-label={`Quest: ${entry.title}`}
     >
       <div className={styles.questCardHeader}>
@@ -66,9 +65,7 @@ export function QuestJournalEntry({ entry, onAction }: QuestJournalEntryProps) {
         )}
       </div>
 
-      {entry.summary && (
-        <p className={styles.questSummary}>{entry.summary}</p>
-      )}
+      {entry.summary && <p className={styles.questSummary}>{entry.summary}</p>}
 
       <ObjectiveList entry={entry} />
 

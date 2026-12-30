@@ -221,6 +221,8 @@ function fakePlayApi(overrides: Partial<PlayApi> = {}): PlayApi {
       read({ ...progressJson(), inventory: [] }, parse.playerProgress),
     ),
     checkLaunchPoint: vi.fn(),
+    saveRegionCheckpoint: vi.fn(),
+    startOverRegionSession: vi.fn(),
     solvePuzzle: vi.fn(),
     collectPickup: vi.fn(),
     talkToNpc: vi.fn(async () => ({ flagsSet: [], questUpdates: [], completionRewards: [] })),
@@ -288,13 +290,16 @@ function interaction(id: string): WorldInteraction {
 
 /** The view's part: a claimed interaction stays open until the companion closes it. */
 const claim: { open: ((id: string | null) => void) | null } = { open: null };
-function Visit(props: { sceneApi: RegionPlaySceneApi }) {
+function Visit(props: {
+  sceneApi: RegionPlaySceneApi;
+  ageBand?: 'SPROUT' | 'PATHFINDER' | 'EXPLORER';
+}) {
   const [claimed, setClaimed] = useState<WorldInteraction | null>(null);
   claim.open = (id) => setClaimed(id ? interaction(id) : null);
   const companionProps: LocationCompanionProps = {
     childId: CHILD_A,
     regionId: REGION,
-    ageBand: 'PATHFINDER',
+    ageBand: props.ageBand ?? 'PATHFINDER',
     aiEnabled: false,
     config,
     bus: new WorldEngineEventBus(),
@@ -525,5 +530,123 @@ describe('play outcomes become NPC triggers, with rewards unchanged', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     await settle();
     await waitFor(() => expect(triggers()).toContain('on_quest_complete'));
+  });
+});
+
+/** TR17: Pip offers Pirate's Leap once his treasure quest is complete (managed and legacy Pip). */
+describe("TR17: Pip offers Pirate's Leap", () => {
+  const LEAP = 'pirates-leap';
+  const treasure = (status: string) =>
+    questJson({
+      questId: 'pips-missing-treasure',
+      title: "Pip's Missing Treasure",
+      status,
+      completedAt: status === 'COMPLETED' ? '2026-12-26T10:00:00Z' : null,
+    });
+  const leapQuest = (status: string) =>
+    questJson({
+      questId: LEAP,
+      title: "Pirate's Leap",
+      summary: 'Leap across the pirate course to the secret treasure.',
+      status,
+      stages: [
+        {
+          id: 'reach-the-treasure',
+          title: 'Reach the secret treasure',
+          complete: status === 'COMPLETED',
+          objectives: [
+            {
+              id: 'leap-open',
+              label: 'Open the secret treasure',
+              optional: false,
+              complete: status === 'COMPLETED',
+            },
+          ],
+        },
+      ],
+    });
+  const withQuests = (treasureStatus: string, leapStatus: string) => {
+    playApi = fakePlayApi({
+      getRegion: vi.fn(async () =>
+        bootstrap({
+          quests: [treasure(treasureStatus), leapQuest(leapStatus)],
+          session: sessionJson(),
+        }),
+      ),
+    });
+  };
+  const offerLine = interactionReply(
+    'You found the treasure! Thank you, friend.',
+    [
+      { choiceKey: 'yes', label: 'Yes, let us leap!', action: 'OFFER_QUEST' },
+      { choiceKey: 'later', label: 'Maybe later', action: 'END' },
+    ],
+    { dialogueKey: 'leap-offer' },
+  );
+  const talk = async (ageBand?: 'SPROUT' | 'PATHFINDER' | 'EXPLORER') => {
+    const { scene } = fakeScene();
+    render(<Visit sceneApi={scene} ageBand={ageBand} />);
+    await settle();
+    act(() => claim.open?.(PIP));
+    await settle();
+  };
+  const offerFor = (questId: string) => {
+    dialogueApi.start.mockImplementation(async (_npc, request) =>
+      request.trigger === 'on_interact' ? offerLine : (LINES[request.trigger] ?? NO_DIALOGUE),
+    );
+    dialogueApi.choose.mockImplementation(async () =>
+      interactionReply('Ahoy! The course is in the corner of the cove.', [], {
+        questOffer: { questId },
+      }),
+    );
+  };
+
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'] as const)(
+    "offers it as a choice and accepts only on the child's own tap (%s)",
+    async (band) => {
+      withQuests('COMPLETED', 'AVAILABLE');
+      offerFor(LEAP);
+      await talk(band);
+      expect(screen.getByText('You found the treasure! Thank you, friend.')).toBeInTheDocument();
+      expect(playApi.acceptQuest).not.toHaveBeenCalled(); // offering is not accepting
+      await userEvent.click(screen.getByRole('button', { name: 'Yes, let us leap!' }));
+      await settle();
+      expect(playApi.acceptQuest).toHaveBeenCalledTimes(1);
+      expect(playApi.acceptQuest).toHaveBeenCalledWith(LEAP, expect.any(AbortSignal));
+    },
+  );
+
+  it.each(['ACTIVE', 'COMPLETED'])(
+    "a %s Pirate's Leap is never accepted again by an offer line",
+    async (status) => {
+      withQuests('COMPLETED', status);
+      offerFor(LEAP);
+      await talk();
+      await userEvent.click(screen.getByRole('button', { name: 'Yes, let us leap!' }));
+      await settle();
+      expect(playApi.acceptQuest).not.toHaveBeenCalled();
+    },
+  );
+
+  it("the legacy Pip dialog offers Pirate's Leap after the treasure quest too", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    npcApi = {
+      getCatalog: vi.fn(),
+      getAreaNpcs: vi.fn(async () => ({
+        ...MANAGED_SCENE,
+        release: 0,
+        characters: {},
+        placements: [],
+      })),
+      getPlaceNpcs: vi.fn(),
+    };
+    withQuests('COMPLETED', 'AVAILABLE');
+    await talk();
+    expect(screen.getByRole('button', { name: PLAY_COPY.pipAccept })).toBeInTheDocument();
+    expect(screen.getByText(/Leap across the pirate course/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: PLAY_COPY.pipAccept }));
+    await settle();
+    expect(playApi.acceptQuest).toHaveBeenCalledWith(LEAP, expect.any(AbortSignal));
+    warn.mockRestore();
   });
 });
