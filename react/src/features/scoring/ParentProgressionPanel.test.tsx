@@ -27,9 +27,21 @@ describe('ParentProgressionPanel', () => {
     expect(
       screen.getByText(/Number sense: 4 skills, 1 proficient, 1 mastered/),
     ).toBeInTheDocument();
-    expect(screen.getByText('XP: 800')).toBeInTheDocument();
-    expect(screen.getByText('Treasure rush cove')).toBeInTheDocument();
+    expect(screen.getByText('Learning Points: 350')).toBeInTheDocument();
+    expect(screen.getByText('Stars found: 2')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Treasure rush cove: 2 of 3 stars, 250 Learning Points/),
+    ).toBeInTheDocument();
     expect(h.calls).toEqual(['c1']);
+  });
+
+  it('describes Learning Points as practice, never as mastery, and shows no XP, level or coins', async () => {
+    h.impl = () => Promise.resolve(enabledSummary());
+    const { container } = render(<ParentProgressionPanel childId="c1" />);
+    await screen.findByText('Learning progress');
+    expect(screen.getByText(/not a measure of how well a skill is mastered/)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\bXP\b|Level \d|coin|personal best|rank/i);
+    expect(container.textContent).not.toContain('—');
   });
 
   it('hides the notice when the policy is approved', async () => {
@@ -38,7 +50,7 @@ describe('ParentProgressionPanel', () => {
         enabledSummary({ policy: { key: 'default', version: 4, provisional: false } }),
       );
     render(<ParentProgressionPanel childId="c1" />);
-    await screen.findByText('Progress and rewards');
+    await screen.findByText('Learning progress');
     expect(screen.queryByText(/Provisional/)).toBeNull();
   });
 

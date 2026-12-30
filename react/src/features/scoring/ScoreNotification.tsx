@@ -1,11 +1,7 @@
 import { useEffect } from 'react';
 import { prefersReducedMotion } from '../../lib/motionPreference';
-import {
-  describeAward,
-  describePending,
-  type ConfirmedAward,
-  type PendingEntry,
-} from './pendingAwards';
+import { describePending, type ConfirmedAward, type PendingEntry } from './pendingAwards';
+import { childAwardLine, DEFAULT_PRESENTATION_BAND, type PresentationBand } from './presentation';
 import styles from './scoring.module.css';
 
 export interface ScoreNotificationProps {
@@ -14,6 +10,8 @@ export interface ScoreNotificationProps {
   /** Called quietly after `dismissAfterMs`. Never shown to the child as a countdown. */
   onDismiss?: (key: string) => void;
   dismissAfterMs?: number;
+  /** The child's age band. Only stars are announced; Sprouts see no numbers. Default: Sprout. */
+  ageBand?: PresentationBand;
 }
 
 export function ScoreNotification({
@@ -21,6 +19,7 @@ export function ScoreNotification({
   confirmed,
   onDismiss,
   dismissAfterMs = 5000,
+  ageBand = DEFAULT_PRESENTATION_BAND,
 }: ScoreNotificationProps) {
   const reduced = prefersReducedMotion();
   const toastClass = reduced ? styles.toast : `${styles.toast} ${styles.toastAnimated}`;
@@ -52,7 +51,7 @@ export function ScoreNotification({
           </p>
         ))}
       {confirmed.map((c) => {
-        const text = describeAward(c.award);
+        const text = childAwardLine(c.award, ageBand);
         return text ? (
           <p key={c.award.id} className={toastClass}>
             {text}
