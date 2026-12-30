@@ -124,7 +124,7 @@ main; the picker preview fix (#593) is not yet. Real-GPU and tablet disposal is 
 ### Session F. Scoring and rewards (about 1.5 hours; local or owner-controlled non-production only)
 
 Folded in from LAI-12's `docs/qa/SCORING_OWNER_QA_SECTION.md` (branch `docs/owner-qa-scoring-section`,
-commit `75758d04`). It replaces Q06-02 in `OWNER_QA_CONSOLIDATED.md`. **Nothing here enables scoring in a
+commit `a800cae0`). It replaces Q06-02 in `OWNER_QA_CONSOLIDATED.md`. **Nothing here enables scoring in a
 deployed environment.** Production activation and production backfill are separate explicit owner
 approvals after this QA (owner decision D10, ADR-099).
 
@@ -140,6 +140,12 @@ approvals after this QA (owner decision D10, ADR-099).
 #### Q06-02a Scoring and rewards by age band
 - **Realm / interface:** Treasure Cove and one more realm; child view on tablet and phone
 - **Owner actions:** As each child, answer a chest correctly, find items, finish an area goal.
+- **Today (until the "My stars" panel PR is merged):** the only child-facing scoring surface wired
+  into a route is the star toast on the location page. The star row ("2 of 3" for Pathfinders,
+  pictures for Sprouts) and the keepsake and trophy shelf for Explorers exist as components and
+  are covered by unit tests, but no screen shows them yet, so judge them as not yet verifiable by
+  a person. Check the toast by band only: Sprout "You found a new star!" with no digit,
+  Pathfinder the same, Explorer "+1 star".
 - **Expected result:** Sprout: star pictures only, no digit anywhere, screen reader says "You found
   some stars!". Pathfinder: "2 of 3" shown and read aloud. Explorer: stars plus keepsakes and
   trophies. No band ever shows XP, a level, coins, Learning Points, a total, a rank, a personal
@@ -167,6 +173,17 @@ approvals after this QA (owner decision D10, ADR-099).
   text. Layout holds at desktop, tablet and phone.
 - **Trello tickets:** #211
 - **Evidence required:** Screenshots, and the exact Learning Points sentence
+- **Status:** Not run (Pass / Fail / Blocked)
+
+#### Q06-02c2 Provisional notice
+- **Owner actions:** Open the parent panel with the restricted policy active but not approved,
+  then (a local database copy only) with a policy that carries an approval stamp.
+- **Expected result:** "Provisional development values" appears only while the active policy is
+  unapproved or a development fixture (the server sets `provisional` when
+  `economy_approved_at` is empty or the policy is a fixture). It never appears for an approved
+  policy. Nothing in this QA approves a policy for a deployed environment.
+- **Trello tickets:** #211
+- **Evidence required:** Screenshots of both states
 - **Status:** Not run (Pass / Fail / Blocked)
 
 #### Q06-02d Disabled states (XP, levels, coins)
