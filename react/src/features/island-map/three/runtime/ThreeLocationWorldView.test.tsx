@@ -314,6 +314,58 @@ describe('ThreeLocationWorldView', () => {
     expect(saveCheckpoint).toHaveBeenCalledWith('child-1', 'welcome-harbor:lookout');
   });
 
+  describe('child switching (production readiness: world-state persistence)', () => {
+    function viewFor(childId: string) {
+      return (
+        <MemoryRouter>
+          <ThreeLocationWorldView
+            childId={childId}
+            regionId="welcome-harbor"
+            ageBand="PATHFINDER"
+            repository={repositoryOf(WELCOME_HARBOR_MANIFEST, TEST_COVE)}
+          />
+        </MemoryRouter>
+      );
+    }
+
+    beforeEach(() => {
+      getWorldStateMock.mockImplementation(async (childId: string) => ({
+        discoveredIds: [],
+        metCharacterIds: [],
+        lastCheckpointId: childId === 'child-1' ? 'welcome-harbor:shed' : 'welcome-harbor:lookout',
+      }));
+    });
+
+    it('reads each child’s own world state, and a save lands on the child who is playing', async () => {
+      const first = render(viewFor('child-1'));
+      await screen.findByText(/Walk up to Pip/);
+      await waitFor(() => expect(engine.options?.startCheckpointId).toBe('welcome-harbor:shed'));
+      first.unmount();
+      engine.bus = null;
+      engine.options = null;
+
+      render(viewFor('child-2'));
+      await screen.findByText(/Walk up to Pip/);
+      await waitFor(() => expect(engine.options?.startCheckpointId).toBe('welcome-harbor:lookout'));
+      expect(getWorldStateMock).toHaveBeenCalledWith('child-1');
+      expect(getWorldStateMock).toHaveBeenCalledWith('child-2');
+      await emit('PlayerEnteredZone', { zoneId: 'welcome-harbor:lookout' });
+      expect(saveCheckpoint).toHaveBeenCalledWith('child-2', 'welcome-harbor:lookout');
+      expect(saveCheckpoint).not.toHaveBeenCalledWith('child-1', expect.anything());
+    });
+
+    it('a route that switches child in place reloads the new child’s state', async () => {
+      const view = render(viewFor('child-1'));
+      await screen.findByText(/Walk up to Pip/);
+      await waitFor(() => expect(engine.options?.startCheckpointId).toBe('welcome-harbor:shed'));
+      view.rerender(viewFor('child-2'));
+      await waitFor(() => expect(getWorldStateMock).toHaveBeenCalledWith('child-2'));
+      await waitFor(() => expect(engine.options?.startCheckpointId).toBe('welcome-harbor:lookout'));
+      await emit('PlayerEnteredZone', { zoneId: 'welcome-harbor:lookout' });
+      expect(saveCheckpoint).not.toHaveBeenCalledWith('child-1', expect.anything());
+    });
+  });
+
   describe('arriving through a portal (NAV-ENGINE-04b)', () => {
     function Where() {
       const location = useLocation();
