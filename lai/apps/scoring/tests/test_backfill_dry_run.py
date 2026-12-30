@@ -85,3 +85,39 @@ def test_the_dry_run_command_refuses_while_scoring_is_off(treasure, dev_policy):
 
     with pytest.raises(CommandError):
         run("--dry-run")
+
+
+def test_the_command_output_names_no_child_at_all(treasure, scoring):
+    """Counts only: no child's id or nickname, for every child in the run (two or more, one with
+    erased sources), not just the first."""
+    f = treasure.families
+    answer_chest(treasure, child=f.a1)
+    sync(f.a1)
+    ledger.erase_child_scoring(f.a1)  # a1 has erased sources
+    complete_quest(f.a2, treasure.quest)  # a2 has awards to record
+    complete_quest(f.b1, treasure.quest)
+    text = run("--dry-run")
+    assert "3" in text or "4" in text  # several children were considered
+    for child in (f.a1, f.a2, f.b1, f.b2):
+        # mutant: the output prints a child's id
+        assert str(child.pk) not in text
+        assert child.nickname not in text
+
+
+def test_a_source_reachable_twice_counts_once(families, scoring, monkeypatch):
+    from django.utils.timezone import now
+
+    from apps.scoring import collectors
+    from apps.scoring.contracts import ScoringFact, SourceKind, Trust
+
+    child = families.a1
+    fact = ScoringFact(SourceKind.QUEST_COMPLETED, "dup-ref", Trust.SERVER_BOUNDED, now())
+    monkeypatch.setattr(collectors, "_extra", [lambda _child: [fact]])
+    once = reconcile.dry_run(child, scoring)
+    monkeypatch.setattr(collectors, "_extra", [lambda _child: [fact, fact]])
+    twice = reconcile.dry_run(child, scoring)
+    assert once.would_record > 0
+    # mutant: de-duplicating only against the ledger, not within the plan
+    assert twice.would_record == once.would_record
+    assert twice.by_currency == once.by_currency
+    assert len(sync(child).new_entries) == once.would_record
