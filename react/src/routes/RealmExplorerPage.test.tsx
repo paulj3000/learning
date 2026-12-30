@@ -195,7 +195,7 @@ describe('RealmExplorerPage (AP-03)', () => {
     expect(within(treasure).getAllByRole('link')).toHaveLength(1);
     expect(within(treasure).getByText('Explored')).toBeInTheDocument();
     expect(within(treasure).getByRole('list', { name: 'Learn: Math' })).toBeInTheDocument();
-    // LAI-NAV-02 (D-NAV-02-A): the castle card opens the castle itself, not its Place page.
+    // LAI-NAV-02d: the castle card opens the castle itself, not its Place page, in every band.
     expect(
       within(card('Storykeeper Castle')).getByRole('link', {
         name: 'Visit Storykeeper Castle',
@@ -691,28 +691,85 @@ describe('RealmExplorerPage: Storykeeper Castle direct entry (LAI-NAV-02)', () =
       avatarPhotoKey: null,
     });
 
-  it.each(['PATHFINDER', 'EXPLORER'])('opens the 3D castle directly for a %s', async (ageBand) => {
-    childWith(ageBand);
-    renderAt('/island/child-1/realms');
-    const castle = await castleCard();
-    expect(within(castle).getByRole('link', { name: 'Visit Storykeeper Castle' })).toHaveAttribute(
-      'href',
-      `/island/child-1/explore/storykeeper-castle?returnTo=${encodeURIComponent('/island/child-1/realms')}`,
+  const REALMS = encodeURIComponent('/island/child-1/realms');
+  const castleLocked = () => {
+    const answer = accessAnswer();
+    answer.places = answer.places.map((place) =>
+      place.slug === 'storykeeper-castle'
+        ? ({ slug: place.slug, open: false, reason: 'PREREQUISITE' } as typeof place)
+        : place,
     );
-  });
+    mocks.getDestinationAccess.mockResolvedValue(answer);
+  };
 
-  it("starts Quill's Picture Story directly for a Sprout (D-NAV-02-A)", async () => {
-    childWith('SPROUT');
-    renderAt('/island/child-1/realms');
-    const castle = await castleCard();
-    const href = within(castle)
-      .getByRole('link', { name: 'Visit Storykeeper Castle' })
-      .getAttribute('href');
-    expect(href).toMatch(
-      /^\/island\/child-1\/locations\/storykeeper-castle\/adventures\/quills-picture-story\?returnTo=/,
-    );
-    expect(href).not.toMatch(/\/locations\/storykeeper-castle(\?|$)/);
-  });
+  // LAI-NAV-02d (owner decision 2026-12-20, superseding D-NAV-02-A): every band, Sprouts
+  // included, enters the 3D castle at its entrance straight from the Realms page.
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'])(
+    'opens the 3D castle directly for a %s',
+    async (ageBand) => {
+      childWith(ageBand);
+      renderAt('/island/child-1/realms');
+      const castle = await castleCard();
+      expect(
+        within(castle).getByRole('link', { name: 'Visit Storykeeper Castle' }),
+      ).toHaveAttribute('href', `/island/child-1/explore/storykeeper-castle?returnTo=${REALMS}`);
+    },
+  );
+
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'])(
+    "never auto-launches Quill's Picture Story for a %s, and keeps the castle's own page",
+    async (ageBand) => {
+      childWith(ageBand);
+      renderAt('/island/child-1/realms');
+      const castle = await castleCard();
+      for (const link of within(castle).getAllByRole('link')) {
+        expect(link.getAttribute('href')).not.toContain('/adventures/');
+      }
+      // The accessible, non-3D way in, where Quill's Picture Story stays an optional choice.
+      expect(within(castle).getByRole('link', { name: 'More ways to play here' })).toHaveAttribute(
+        'href',
+        '/island/child-1/locations/storykeeper-castle',
+      );
+    },
+  );
+
+  it.each(['SPROUT', 'PATHFINDER', 'EXPLORER'])(
+    'offers no way in while Django says the castle is locked, for a %s',
+    async (ageBand) => {
+      childWith(ageBand);
+      castleLocked();
+      renderAt('/island/child-1/realms');
+      const castle = await castleCard();
+      await waitFor(() =>
+        expect(within(castle).queryByRole('link', { name: 'Visit Storykeeper Castle' })).toBeNull(),
+      );
+      for (const link of within(castle).queryAllByRole('link')) {
+        expect(link.getAttribute('href')).not.toContain('/explore/storykeeper-castle');
+        expect(link.getAttribute('href')).not.toContain('/adventures/');
+      }
+    },
+  );
+
+  it.each([
+    [
+      'still loading',
+      () => mocks.getDestinationAccess.mockReturnValue(new Promise(() => undefined)),
+    ],
+    ['failed', () => mocks.getDestinationAccess.mockRejectedValue(new Error('offline'))],
+  ])(
+    "keeps only the castle's guarded page while Django's answer is %s (no client bypass)",
+    async (_label, answer) => {
+      childWith('SPROUT');
+      answer();
+      renderAt('/island/child-1/realms');
+      const castle = await castleCard();
+      await waitFor(() => expect(mocks.getDestinationAccess).toHaveBeenCalledWith('child-1'));
+      for (const link of within(castle).getAllByRole('link')) {
+        expect(link.getAttribute('href')).not.toContain('/explore/storykeeper-castle');
+        expect(link.getAttribute('href')).not.toContain('/adventures/');
+      }
+    },
+  );
 });
 
 /**

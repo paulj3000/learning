@@ -324,7 +324,7 @@ def test_the_dashboard_counts_puzzle_evidence_once_and_only_for_the_owner(heart,
         code: a for code, (a, _c) in by_code.items()
     }
     assert api(heart.b).get(url).status_code == 404  # another family
-    assert api(heart.a).get(f"{base(heart.a2)}skill-progress/").json() == {"skills": []}
+    assert api(heart.a).get(f"{base(heart.a2)}skill-progress/").json()["skills"] == []
 
 
 # --- Diagnostics ----------------------------------------------------------------------------------

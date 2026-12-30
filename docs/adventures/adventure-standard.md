@@ -96,9 +96,16 @@ Shared controller only. Walking speed, footprint and camera come from the shared
 (pending merge for running, camera, avatar and footprint). No per-adventure movement code.
 
 ### Jumping
-Jumping is a shared game-engine capability that an adventure may enable; it is not required
-(owner direction 2026-11-18). Storykeeper Castle and the Storybook adventures do not need it. The
-specification says whether the adventure uses jumping. Where it does: reuse the shared
+Jumping is a standardized game-engine capability, not mandatory in every adventure (owner
+decision 2026-12-16, refining 2026-11-18).
+- Appropriate platforming and exploration adventures should introduce or include it.
+- Educational, storytelling, reading and other non-platforming adventures are not required to.
+- Storykeeper Castle and the Storybook adventures are not modified only to add it.
+- No child is blocked from an educational objective by difficulty with movement controls.
+- The Educational Mechanics Library provides jumping-based challenges and non-jumping
+  alternatives.
+
+The specification says whether the adventure uses jumping. Where it does: reuse the shared
 controller, keep an accessible non-jump route for all required progress, recover safely, lose no
 progress and add no timers. See the [jumping standard](jumping-standard.md); until the movement
 branches merge, jumping work stacks on them.
@@ -186,7 +193,7 @@ Learning and age bands
 Gameplay
 - [ ] Clear child goal, stages, and an ending that records a visible world change.
 - [ ] Quests, challenges and rewards use canonical models; no second catalog, loader or progress model.
-- [ ] Jumping use stated (yes or no). If yes: shared controller, meaningful jump route named, every required step reachable without jumping, safe recovery, no lost progress, no timers.
+- [ ] Jumping use stated (yes or no; a platforming or exploration adventure that says no gives the reason). If yes: shared controller, meaningful jump route named, every required step reachable without jumping, safe recovery, no lost progress, no timers.
 - [ ] Exploration, collectibles and secrets are optional and recorded once.
 - [ ] Replay available after completion; replay grants nothing permanent.
 

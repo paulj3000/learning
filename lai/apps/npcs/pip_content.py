@@ -25,6 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from apps.regions.pips_treasure_seed import PIPS_QUEST_ID, QUEST_COMPLETE_KEY
+from apps.regions.pirates_leap_seed import LEAP_QUEST_ID
 from apps.regions.treasure_rush_seed import REGION_ID
 
 from .vocabulary import BehaviorType, NpcRole
@@ -145,6 +146,16 @@ def _quest(status: str) -> dict:
     return {"type": "QUEST_STATUS", "quest": PIPS_QUEST_ID, "status": status}
 
 
+def _leap(status: str) -> dict:
+    return {"type": "QUEST_STATUS", "quest": LEAP_QUEST_ID, "status": status}
+
+
+#: Dialogue keys added after the first published release (TR17). `seed_npc_pip` creates them on a
+#: database that already has Pip, never touching a row that exists, and `--publish` then makes a
+#: new release (the old one stays as it was, superseded). Each needs the quest `pirates-leap`.
+PIRATES_LEAP_DIALOGUE_KEYS = ("leap-offer", "leap-active", "leap-complete")
+
+
 #: The six behaviours Pip must have in a release, and the triggers that carry each one.
 REQUIRED_BEHAVIOURS: dict[str, tuple[str, ...]] = {
     "greet": ("on_spawn", "on_interact"),
@@ -200,6 +211,131 @@ def _wrong_answer(hybrid: bool) -> Dialogue:
         "on_incorrect_answer",
         nodes,
         behaviour="hint",
+    )
+
+
+def pirates_leap_dialogues() -> tuple[Dialogue, ...]:
+    """Pip's Pirate's Leap lines (TR17), one per state of the quest.
+
+    The treasure hunt keeps its place: these apply only once Pip's Missing Treasure is complete
+    (priority 40, above `treasure-complete`), so a child still on the hunt hears the hunt. Every
+    choice that names the quest is `OFFER_QUEST`; the child accepts through the quests API, the
+    quest has no restart (an opened chest stays open and rewards are one-time), so "again" means
+    walking the course again, never a second reward.
+    """
+    thanks = Node(
+        "thanks",
+        "You found the treasure! Thank you, friend.",  # legacy pipCompleted
+        emotion="proud",
+        animation="wave",
+        next="ask",
+    )
+    return (
+        Dialogue(
+            "leap-offer",
+            "Pip offers Pirate's Leap",
+            "on_interact",
+            (
+                thanks,
+                Node(
+                    "ask",
+                    "I hid one more treasure past the old pirate course. It is the Pirate's "
+                    "Leap! You can jump or you can walk. Want to try?",
+                    emotion="excited",
+                    animation="point",
+                    choices=(
+                        Choice(
+                            "yes",
+                            "Yes, let us leap!",
+                            next="go",
+                            action="OFFER_QUEST",
+                            value=LEAP_QUEST_ID,
+                        ),
+                        Choice("later", "Maybe later", action="END"),
+                    ),
+                ),
+                Node(
+                    "go",
+                    "Ahoy! The course is in the corner of the cove. Take your time.",
+                    emotion="excited",
+                    animation="wave",
+                ),
+            ),
+            priority=40,
+            conditions=(_quest("COMPLETED"), _leap("NOT_STARTED")),
+            behaviour="complete",
+        ),
+        Dialogue(
+            "leap-active",
+            "Pirate's Leap is under way",
+            "on_interact",
+            (
+                Node(
+                    "keep-going",
+                    "Your Pirate's Leap is under way. The secret treasure is waiting past the "
+                    "old pirate course. Keep going, or start the course again!",
+                    emotion="curious",
+                    animation="talk",
+                    choices=(
+                        Choice(
+                            "keep-going",
+                            "I will keep going",
+                            action="OFFER_QUEST",
+                            value=LEAP_QUEST_ID,
+                        ),
+                        Choice(
+                            "again",
+                            "Start the course again",
+                            next="again",
+                            action="OFFER_QUEST",
+                            value=LEAP_QUEST_ID,
+                        ),
+                    ),
+                ),
+                Node(
+                    "again",
+                    "Ahoy! Head back to the start of the course, in the corner of the cove.",
+                    emotion="happy",
+                    animation="point",
+                ),
+            ),
+            priority=40,
+            conditions=(_quest("COMPLETED"), _leap("ACTIVE")),
+            behaviour="complete",
+        ),
+        Dialogue(
+            "leap-complete",
+            "Pirate's Leap is done",
+            "on_interact",
+            (
+                Node(
+                    "well-done",
+                    "You leaped all the way to the secret treasure! Want to run the course "
+                    "again? It is just for fun.",
+                    emotion="proud",
+                    animation="wave",
+                    choices=(
+                        Choice(
+                            "again",
+                            "Yes, let us leap again!",
+                            next="go",
+                            action="OFFER_QUEST",
+                            value=LEAP_QUEST_ID,
+                        ),
+                        Choice("later", "Maybe later", action="END"),
+                    ),
+                ),
+                Node(
+                    "go",
+                    "Ahoy! The course is in the corner of the cove. Your treasure stays yours.",
+                    emotion="excited",
+                    animation="wave",
+                ),
+            ),
+            priority=40,
+            conditions=(_quest("COMPLETED"), _leap("COMPLETED")),
+            behaviour="complete",
+        ),
     )
 
 
@@ -387,4 +523,4 @@ def dialogues(*, hybrid: bool = False) -> tuple[Dialogue, ...]:
             conditions=({"type": "WORLD_CHANGE", "key": QUEST_COMPLETE_KEY, "present": True},),
             behaviour="complete",
         ),
-    )
+    ) + pirates_leap_dialogues()

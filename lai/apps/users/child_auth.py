@@ -46,6 +46,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from . import rate_limits, services
 from .authentication import LEEWAY_SECONDS
+from .child_consent_text import consent_text
 from .child_identity import (
     ChildIdentityError,
     InvalidCredentials,
@@ -123,6 +124,18 @@ class AlreadyEnabled(ChildAuthError):
 
 class ConsentRequired(ChildAuthError):
     code = "consent_required"
+
+
+class ConsentAcknowledgementRequired(ChildAuthError):
+    """The parent did not tick the box that says they reviewed the Privacy Policy."""
+
+    code = "consent_acknowledgement_required"
+
+
+class ConsentVersionChanged(ChildAuthError):
+    """The consent text changed since the parent was shown it; they must read the new one."""
+
+    code = "consent_version_changed"
 
 
 class ConsentUnavailable(ChildAuthError):
@@ -307,12 +320,24 @@ def has_sign_in_consent(child: ChildProfile) -> bool:
     ).exists()
 
 
-def grant_sign_in_consent(parent: ParentAccount, child_id, *, now=None) -> ParentConsent:
-    """The parent consents to this child signing in on their own (recent sign-in required)."""
+def grant_sign_in_consent(
+    parent: ParentAccount, child_id, *, acknowledged: bool, version: str, now=None
+) -> ParentConsent:
+    """The parent consents to this child signing in on their own (recent sign-in required).
+
+    `acknowledged` is the parent's ticked checkbox and must be literally true, and `version` the
+    text version they were shown: a text that changed since (a deploy while the page was open)
+    is refused so nobody consents to words they did not read.
+    """
     at = _now(now)
-    version = approved_consent_version()
-    if not version:
+    current = approved_consent_version()
+    if not current:
         raise ConsentUnavailable
+    if acknowledged is not True:
+        raise ConsentAcknowledgementRequired
+    if version != current:
+        raise ConsentVersionChanged
+    version = current
     with transaction.atomic():
         child = _owned_child(parent, child_id, lock=True)
         live = ParentConsent.objects.filter(
@@ -738,16 +763,84 @@ def revoke_device(parent: ParentAccount, child_id, device_id, *, now=None) -> No
         _record(parent, child, ChildAccountAction.DEVICE_REVOKED, at)
 
 
+def list_sessions(parent: ParentAccount, child_id, *, now=None) -> list[dict]:
+    """The child's recent sign-ins, newest first: active, expired (idle or past its end) or ended.
+
+    Only a coarse label, times and a status. Never a token, address or device identifier.
+    """
+    at = _now(now)
+    child = _owned_child(parent, child_id)
+    idle = timedelta(seconds=settings.LAI_CHILD_SESSION_IDLE_SECONDS)
+    rows = []
+    # Every sign-in that is still usable is listed in full, whatever the history limit: a parent
+    # must be able to see and end all of them. Only ended and expired rows are capped at 20.
+    live = ChildPlaySession.objects.filter(
+        child=child,
+        revoked_at__isnull=True,
+        expires_at__gt=at,
+        last_seen_at__gt=at - idle,
+    )
+    history = ChildPlaySession.objects.filter(child=child).exclude(pk__in=live.values("pk"))
+    chosen = sorted(
+        [*live, *history.order_by("-created_at")[:20]], key=lambda s: s.created_at, reverse=True
+    )
+    for session in chosen:
+        if session.revoked_at is not None:
+            status = "REVOKED"
+        elif session.expires_at <= at or session.last_seen_at + idle <= at:
+            status = "EXPIRED"
+        else:
+            status = "ACTIVE"
+        rows.append(
+            {
+                "id": session.pk,
+                "status": status,
+                "client_label": session.client_label,
+                "created_at": session.created_at,
+                "last_seen_at": session.last_seen_at,
+                "remembered": session.device_id is not None,
+            }
+        )
+    return rows
+
+
+def revoke_session(parent: ParentAccount, child_id, session_id, *, now=None) -> None:
+    """End one of this child's sign-ins at once; the next request with it is refused."""
+    at = _now(now)
+    with transaction.atomic():
+        child = _owned_child(parent, child_id)
+        try:
+            session = ChildPlaySession.objects.select_for_update().get(
+                child=child, pk=session_id, revoked_at__isnull=True
+            )
+        except (ChildPlaySession.DoesNotExist, ValueError, TypeError):
+            raise CredentialUnavailable from None
+        session.revoked_at = at
+        session.save(update_fields=["revoked_at"])
+        _record(parent, child, ChildAccountAction.SESSION_REVOKED, at)
+
+
 def account_overview(parent: ParentAccount, child_id, *, now=None) -> dict:
     """What the parent dashboard shows. Never a password, token or device detail."""
     at = _now(now)
     child = _owned_child(parent, child_id)
     credential = _live_credential(child)
     consent = has_sign_in_consent(child)
+    version = approved_consent_version()
     overview = {
         "consent": {
             "given": consent,
-            "available": bool(approved_consent_version()),
+            "available": bool(version),
+            "version": version,
+            # A live consent exists, but for an older text: the parent is asked again.
+            "renewal_required": not consent
+            and ParentConsent.objects.filter(
+                child=child,
+                purpose=ConsentPurpose.CHILD_INDEPENDENT_SIGN_IN,
+                withdrawn_at__isnull=True,
+            ).exists(),
+            "text": consent_text(version) if version else None,
+            "privacy_policy_url": settings.LAI_PRIVACY_POLICY_URL,
         },
         "sign_in": None,
     }
@@ -788,13 +881,46 @@ def _new_device(credential: ChildCredential, at) -> tuple[str, ChildDevice]:
     return value, device
 
 
-def _new_session(credential: ChildCredential, at, device=None) -> tuple[str, ChildPlaySession]:
+_BROWSERS = (
+    ("Edg/", "Edge"),
+    ("OPR/", "Opera"),
+    ("Firefox/", "Firefox"),
+    ("Chrome/", "Chrome"),
+    ("CriOS/", "Chrome"),
+    ("Safari/", "Safari"),
+)
+_SYSTEMS = (
+    ("Windows", "Windows"),
+    ("Android", "Android"),
+    ("iPhone", "iOS"),
+    ("iPad", "iPadOS"),
+    ("Mac OS X", "macOS"),
+    ("CrOS", "ChromeOS"),
+    ("Linux", "Linux"),
+)
+
+
+def describe_client(user_agent) -> str:
+    """A coarse "Browser on System" label from a user agent; the raw string is never kept."""
+    if not isinstance(user_agent, str):
+        return ""
+    browser = next((name for mark, name in _BROWSERS if mark in user_agent), "")
+    system = next((name for mark, name in _SYSTEMS if mark in user_agent), "")
+    if browser and system:
+        return f"{browser} on {system}"
+    return browser or system
+
+
+def _new_session(
+    credential: ChildCredential, at, device=None, client_label=""
+) -> tuple[str, ChildPlaySession]:
     value = secrets.token_urlsafe(32)
     session = ChildPlaySession.objects.create(
         child=credential.child,
         credential=credential,
         device=device,
         token_hash=_digest(value),
+        client_label=client_label[:60],
         created_at=at,
         last_seen_at=at,
         expires_at=at + timedelta(seconds=settings.LAI_CHILD_SESSION_MAX_SECONDS),
@@ -886,6 +1012,7 @@ def sign_in_with_password(
     client_address: str,
     session_value=None,
     device_value=None,
+    client_label="",
     now=None,
 ) -> SignInResult:
     """A child signs in with their login name and password; Django checks them (OD-10).
@@ -947,7 +1074,7 @@ def sign_in_with_password(
         new_device_value, device = (None, None)
         if remember and credential.remember_device_allowed:
             new_device_value, device = _new_device(credential, at)
-        new_session_value, session = _new_session(credential, at, device)
+        new_session_value, session = _new_session(credential, at, device, client_label)
     return SignInResult(new_session_value, session, new_device_value)
 
 
@@ -961,7 +1088,9 @@ def _locked_credential(pk) -> ChildCredential:
 
 
 @sensitive_variables("device_value", "session_value")
-def sign_in_with_device(device_value, *, session_value=None, now=None) -> SignInResult:
+def sign_in_with_device(
+    device_value, *, session_value=None, client_label="", now=None
+) -> SignInResult:
     """Reopen a session from a remembered device ("remember me"). Every check runs again.
 
     The device value is rotated each time, so a copied cookie and the real one cannot both keep
@@ -1004,7 +1133,7 @@ def sign_in_with_device(device_value, *, session_value=None, now=None) -> SignIn
         device.token_hash = _digest(rotated)
         device.last_used_at = at
         device.save(update_fields=["token_hash", "last_used_at"])
-        new_session_value, session = _new_session(device.credential, at, device)
+        new_session_value, session = _new_session(device.credential, at, device, client_label)
     return SignInResult(new_session_value, session, rotated)
 
 

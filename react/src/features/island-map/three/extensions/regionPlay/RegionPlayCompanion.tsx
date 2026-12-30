@@ -61,6 +61,7 @@ import { emitLocationClaim, setLocationClaimsBinding } from '../../runtime/gamep
 import type { LocationCompanionProps } from '../../runtime/viewExtensionRegistry';
 import type { RegionPlaySceneApi } from './regionPlayScene';
 import { AreaPuzzleLayer } from './AreaPuzzleLayer';
+import { useRegionVisit } from './useRegionVisit';
 import { BackpackPanel } from './ui/BackpackPanel';
 import { ChestChallengePanel, type ChestPanelPhase } from './ui/ChestChallengePanel';
 import { LaunchDialog } from './ui/LaunchDialog';
@@ -161,6 +162,8 @@ function RegionPlayGame(props: LocationCompanionProps) {
     talkToNpc,
   } = controls;
   const refreshProgress = progress.refresh;
+  // WSE (ADR-087): checkpoints saved into the visit, and Continue / Start Over / Go Back on return.
+  const visitDialog = useRegionVisit({ regionId, controls, bus, sceneApi });
   // LAI 12 N1: through the unsaved-work warning, like the world action panel.
   const navigate = useGuardedNavigate();
   const launcher = useAdventureLaunch(childId, regionId);
@@ -999,6 +1002,7 @@ function RegionPlayGame(props: LocationCompanionProps) {
         />
       ) : null}
       {areaEvent ? null : panel}
+      {visitDialog}
       {hudControls && hudSlot ? createPortal(hudControls, hudSlot) : hudControls}
       {ambient && speechSlot ? createPortal(ambient, speechSlot) : ambient}
     </>

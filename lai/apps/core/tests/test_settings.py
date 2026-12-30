@@ -45,6 +45,21 @@ def test_local_settings_use_database_url_when_given(monkeypatch):
     assert (db["USER"], db["HOST"], db["PORT"], db["NAME"]) == ("a", "localhost", "5544", "thing")
 
 
+def test_local_settings_do_not_keep_connections_under_runserver(monkeypatch):
+    # runserver uses a thread per request; persistent connections there pile up until
+    # PostgreSQL refuses new ones. Locally a connection closes at the end of each request.
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("LAI_DB_CONN_MAX_AGE", raising=False)
+    assert _load("config.settings.local").DATABASES["default"]["CONN_MAX_AGE"] == 0
+    monkeypatch.setenv("DATABASE_URL", "postgresql://a:b@localhost:5544/thing")
+    assert _load("config.settings.local").DATABASES["default"]["CONN_MAX_AGE"] == 0
+
+
+def test_local_settings_persistent_connections_are_opt_in(monkeypatch):
+    monkeypatch.setenv("LAI_DB_CONN_MAX_AGE", "30")
+    assert _load("config.settings.local").DATABASES["default"]["CONN_MAX_AGE"] == 30
+
+
 PROD_ENV = {
     "DJANGO_SECRET_KEY": "x" * 50,
     "DJANGO_ALLOWED_HOSTS": "api.example.test",

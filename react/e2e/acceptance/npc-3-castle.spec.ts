@@ -175,7 +175,9 @@ test.describe.serial("Storykeeper's Castle: Keeper Quill from the NPC Manager", 
     problems,
   }) => {
     await castleStack(page, problems);
-    const { parent, childId } = await child(request, 'EXPLORER');
+    // OD-40 (2026-12-14): the quest offer is for Pathfinders only; an Explorer hears the plain
+    // greeting and never sees "Yes, I will help!".
+    const { parent, childId } = await child(request, 'PATHFINDER');
     await signInAs(page, parent);
     await enterCastle(page, childId);
     await managedQuill(page);

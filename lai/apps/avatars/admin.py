@@ -36,7 +36,7 @@ class PlayerAvatarAdmin(admin.ModelAdmin):
     list_display = ("avatar_key", "display_name", "status", "model_asset", "served", "readiness")
     list_filter = ("status",)
     search_fields = ("avatar_key", "display_name", "model_asset__asset_id")
-    autocomplete_fields = ("model_asset", "thumbnail_asset")
+    autocomplete_fields = ("model_asset", "thumbnail_asset", "appearance")
     raw_id_fields = ("pinned_version",)
     readonly_fields = (
         "avatar_key",
@@ -46,6 +46,7 @@ class PlayerAvatarAdmin(admin.ModelAdmin):
         "findings",
         "children_receive",
         "preview_link",
+        "appearance_state",
         "updated_at",
         "updated_by",
     )
@@ -65,6 +66,15 @@ class PlayerAvatarAdmin(admin.ModelAdmin):
         ),
         ("Animation", {"fields": ("model_clips", "animation_map", "effective_map")}),
         ("Customization", {"fields": ("customization",)}),
+        (
+            "Appearance (Character and Avatar Engine)",
+            {
+                "fields": ("appearance", "appearance_state"),
+                "description": "Optional. A composed appearance the child may customise. Empty: "
+                "the model above is used whole, as before. Appearances are made and published "
+                "under Characters.",
+            },
+        ),
         ("Thumbnail", {"fields": ("thumbnail_asset",)}),
         ("Check", {"fields": ("findings", "children_receive", "updated_at", "updated_by")}),
     )
@@ -87,6 +97,14 @@ class PlayerAvatarAdmin(admin.ModelAdmin):
     def served(self, obj: PlayerAvatar) -> str:
         version = validation.served_version(obj)
         return f"v{version.number} ({version.status.lower()})" if version else "-"
+
+    @admin.display(description="Appearance status")
+    def appearance_state(self, obj: PlayerAvatar) -> str:
+        appearance = obj.appearance
+        if appearance is None:
+            return "None (the whole model is used)"
+        note = "" if appearance.status == "PUBLISHED" else " (children get it only once PUBLISHED)"
+        return f"{appearance.key}: {appearance.status.lower()}{note}"
 
     @admin.display(description="Check")
     def readiness(self, obj: PlayerAvatar) -> str:

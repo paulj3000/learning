@@ -23,6 +23,11 @@ export interface AdventureEntryDialogProps {
   busy?: boolean;
   /** False when the child may not start a new attempt now: a finished adventure offers Go Back only. */
   canPlayAgain?: boolean;
+  /**
+   * False when the server does not offer Start Over (it may not open a new attempt now, G19):
+   * an adventure in progress then offers Continue Adventure and Go Back only.
+   */
+  canStartOver?: boolean;
   /** Shown once after the state changed in another place (a 409). */
   changedNotice?: boolean;
   onContinue(): void;
@@ -78,6 +83,7 @@ export function AdventureEntryDialog(props: AdventureEntryDialogProps) {
     adventureTitle,
     busy = false,
     canPlayAgain = true,
+    canStartOver = true,
     changedNotice = false,
     onHearAgain,
   } = props;
@@ -207,7 +213,9 @@ export function AdventureEntryDialog(props: AdventureEntryDialogProps) {
           ) : (
             <>
               {choice('continue', ENTRY_COPY.continue, props.onContinue, 'tropical', true)}
-              {choice('start-over', ENTRY_COPY.startOver, props.onStartOver, 'ocean')}
+              {canStartOver
+                ? choice('start-over', ENTRY_COPY.startOver, props.onStartOver, 'ocean')
+                : null}
               {choice('go-back', ENTRY_COPY.goBack, props.onGoBack, 'quiet')}
             </>
           )}

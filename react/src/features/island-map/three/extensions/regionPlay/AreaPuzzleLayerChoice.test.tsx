@@ -62,6 +62,19 @@ function setup(options: { solved?: string[]; outcome?: Record<string, unknown> }
   return { data, scene, solvePuzzle, open, showToast };
 }
 
+/**
+ * A deliberate pick in the world (CC21, #568): the first touch only opens the quiz, so the
+ * child touches the answer object again while the panel is open to choose it.
+ */
+function pick(
+  open: (puzzleId: string, entityId: string) => void,
+  puzzleId: string,
+  entityId: string,
+) {
+  open(puzzleId, entityId);
+  open(puzzleId, entityId);
+}
+
 /** The variant the first visit should show, from the deterministic rule. */
 function firstPrompt(puzzleId: string) {
   const index = firstVariantIndex(FIREPEAK_SESSION, puzzleId, 2);
@@ -99,11 +112,60 @@ describe('switch sounds', () => {
 });
 
 describe('choice puzzles in the layer', () => {
-  it('opens the deterministic first variant and sends {variantId, choice} to the server', async () => {
-    const { open, solvePuzzle } = setup();
+  it('opens neutral: touching a stone opens the quiz with nothing chosen (CC21, #568)', async () => {
+    const { open, solvePuzzle, scene } = setup();
     open('fh-choose-1', 'fh-stone-b');
     expect(await screen.findByText(firstPrompt('fh-choose-1'))).toBeInTheDocument();
-    // Touching the stone in the scene preselected its option.
+    for (const name of ['circle, 6', 'star, 7']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
+    }
+    // Nothing is lit in the scene either, and Check my answer needs a deliberate choice.
+    const shown = scene.puzzles.showChoices.mock.calls
+      .filter((c) => c[0] === 'fh-choose-1')
+      .at(-1)!;
+    expect(shown[1].highlighted).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
+    expect(solvePuzzle).not.toHaveBeenCalled();
+  });
+
+  it('chooses an answer when the child touches its object while the panel is open, or taps it', async () => {
+    const { open, solvePuzzle } = setup();
+    open('fh-choose-1', 'fh-stone-a');
+    open('fh-choose-1', 'fh-stone-b');
+    expect(screen.getByRole('button', { name: 'star, 7' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'circle, 6' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'circle, 6' }));
+    expect(screen.getByRole('button', { name: 'circle, 6' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(solvePuzzle).not.toHaveBeenCalled();
+  });
+
+  it('opens the next question and a replay neutral too, never with the last pick', async () => {
+    const { open } = setup({
+      solved: ['fh-choose-1'],
+      outcome: { correct: true, alreadySolved: true, solvedNow: false, practice: true },
+    });
+    open('fh-choose-1', 'fh-stone-b');
+    for (const name of ['circle, 6', 'star, 7']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'star, 7' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Practice another one' }));
+    for (const name of ['circle, 6', 'star, 7']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
+    }
+  });
+
+  it('opens the deterministic first variant and sends {variantId, choice} to the server', async () => {
+    const { open, solvePuzzle } = setup();
+    pick(open, 'fh-choose-1', 'fh-stone-b');
+    expect(await screen.findByText(firstPrompt('fh-choose-1'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'star, 7' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
     const variantId = firstVariantIndex(FIREPEAK_SESSION, 'fh-choose-1', 2) === 0 ? 'v1' : 'v2';
@@ -116,7 +178,7 @@ describe('choice puzzles in the layer', () => {
 
   it('reports the hint the child asked for with the answer, and a new question starts at none (#102)', async () => {
     const { open, solvePuzzle } = setup();
-    open('fh-choose-1', 'fh-stone-b');
+    pick(open, 'fh-choose-1', 'fh-stone-b');
     await userEvent.click(screen.getByRole('button', { name: 'I would like a hint' }));
     await userEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
     expect(solvePuzzle).toHaveBeenLastCalledWith('fh-choose-1', expect.any(Object), {
@@ -126,12 +188,12 @@ describe('choice puzzles in the layer', () => {
 
   it('keeps each puzzle on its own state', async () => {
     const { open } = setup();
-    open('fh-choose-1', 'fh-stone-a');
+    pick(open, 'fh-choose-1', 'fh-stone-a');
     expect(screen.getByRole('button', { name: 'circle, 6' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    open('fh-choose-2', 'fh-other-c');
+    pick(open, 'fh-choose-2', 'fh-other-c');
     expect(screen.getByRole('button', { name: 'moon, 8' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'circle, 6' })).toHaveAttribute(
       'aria-pressed',
@@ -153,7 +215,7 @@ describe('choice puzzles in the layer', () => {
     const { scene, open } = setup();
     const ids = scene.puzzles.showChoices.mock.calls.map((call) => call[0]);
     expect(ids).toEqual(expect.arrayContaining(['fh-choose-1', 'fh-choose-2', 'fh-order-1']));
-    open('fh-choose-1', 'fh-stone-b');
+    pick(open, 'fh-choose-1', 'fh-stone-b');
     const last = scene.puzzles.showChoices.mock.calls.filter((c) => c[0] === 'fh-choose-1').at(-1)!;
     expect(last[1].highlighted).toEqual(['fh-stone-b']);
     expect(last[1].labels['fh-stone-b']).toContain('7');
@@ -166,7 +228,7 @@ describe('choice puzzles in the layer', () => {
 
   it('shows the reveal with the explanation after a correct first solve', async () => {
     const { open } = setup();
-    open('fh-choose-1', 'fh-stone-b');
+    pick(open, 'fh-choose-1', 'fh-stone-b');
     await userEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
     expect(await screen.findByText(/make 7\./)).toBeInTheDocument();
   });
@@ -175,7 +237,7 @@ describe('choice puzzles in the layer', () => {
     const { open, solvePuzzle } = setup({
       outcome: { correct: false, feedback: 'TRY_AGAIN', solvedNow: false },
     });
-    open('fh-choose-1', 'fh-stone-a');
+    pick(open, 'fh-choose-1', 'fh-stone-a');
     const prompt = firstPrompt('fh-choose-1');
     await userEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
     expect(await screen.findByText('Not quite. Let us look again!')).toBeInTheDocument();
@@ -190,7 +252,7 @@ describe('choice puzzles in the layer', () => {
     const { open, solvePuzzle } = setup({
       outcome: { correct: false, feedback: 'TRY_AGAIN', solvedNow: false },
     });
-    open('fh-choose-1', 'fh-stone-a');
+    pick(open, 'fh-choose-1', 'fh-stone-a');
     await userEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
     expect(await screen.findByText('Not quite. Let us look again!')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
@@ -245,7 +307,7 @@ describe('practice', () => {
         attemptId: null,
       },
     });
-    open('fh-choose-1', 'fh-stone-b');
+    pick(open, 'fh-choose-1', 'fh-stone-b');
     expect(screen.getByRole('note')).toHaveTextContent(/Practice/);
     const first = firstVariantIndex(FIREPEAK_SESSION, 'fh-choose-1', 2);
     const nextPrompt = ['What is 3 + 4?', 'What is 2 + 5?'][(first + 1) % 2];
@@ -278,7 +340,7 @@ describe('practice', () => {
         practice: true,
       },
     });
-    open('fh-choose-2', 'fh-other-a');
+    pick(open, 'fh-choose-2', 'fh-other-a');
     await userEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
     expect(await screen.findByText('Not quite. Let us look again!')).toBeInTheDocument();
     expect(screen.getByText(/together make 7/)).toBeInTheDocument();

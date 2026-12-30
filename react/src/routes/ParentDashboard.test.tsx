@@ -20,6 +20,13 @@ vi.mock('../features/adventures/api', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('../features/adventures/api');
   return { ...actual, listAllWorldChanges };
 });
+const avatarCustomizer = vi.hoisted(() => vi.fn());
+vi.mock('../features/characters/AvatarCustomizer', () => ({
+  AvatarCustomizer: (props: { childId: string }) => {
+    avatarCustomizer(props.childId);
+    return <div data-testid="avatar-customizer" />;
+  },
+}));
 vi.mock('../features/auth/AuthContext', () => ({
   useAuth: () => ({
     status: 'authenticated',
@@ -63,6 +70,23 @@ function renderDashboard() {
 }
 
 describe('ParentDashboard', () => {
+  it('makes no avatar request and mounts no picker while the CAE flag is off', async () => {
+    vi.stubEnv('VITE_LAI_CAE_ENABLED', '');
+    renderDashboard();
+    await screen.findByRole('heading', { level: 1, name: "Robin's dashboard" });
+    expect(screen.queryByTestId('avatar-customizer')).not.toBeInTheDocument();
+    expect(avatarCustomizer).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it('mounts the picker for the selected child when the CAE flag is on', async () => {
+    vi.stubEnv('VITE_LAI_CAE_ENABLED', 'true');
+    renderDashboard();
+    expect(await screen.findByTestId('avatar-customizer')).toBeInTheDocument();
+    expect(avatarCustomizer).toHaveBeenCalledWith('child-1');
+    vi.unstubAllEnvs();
+  });
+
   it('puts child selection in the header dropdown and titles the page for the first child', async () => {
     renderDashboard();
 

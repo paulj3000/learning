@@ -136,6 +136,16 @@ describe('adventure entry API (contract v1)', () => {
     expect((await api.get('mend-bridge')).actions).toEqual(['GO_BACK']);
   });
 
+  it('G19: offers no Start Over when the child may not start a new attempt now', async () => {
+    // Even if a server sent START_OVER with mayStartNew false, the client never offers it.
+    const { api } = client({
+      ...ENTRY,
+      actions: ['CONTINUE', 'START_OVER', 'GO_BACK'],
+      mayStartNew: false,
+    });
+    expect((await api.get('mend-bridge')).actions).toEqual(['CONTINUE', 'GO_BACK']);
+  });
+
   it('fails closed on an attempt number that is not an integer', async () => {
     const { api } = client({ ...ENTRY, openSession: { ...OPEN, attempt: { stepsDone: 1 } } });
     await expect(api.get('mend-bridge')).rejects.toMatchObject({ kind: 'invalid_response' });

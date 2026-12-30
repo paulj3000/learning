@@ -8,7 +8,10 @@ session service (`services.start_or_resume_session`); it is not a second session
 - One open attempt per child and adventure (the database constraint
   `session_one_active_per_child_adventure`).
 - **Start over** moves the open attempt to ABANDONED, with `ended_reason` START_OVER, and opens a
-  new one at the entry step. The abandoned row and its actions are kept, never deleted.
+  new one at the entry step. The abandoned row and its actions are kept, never deleted. It opens a
+  new attempt, so it is offered and allowed only when a new attempt may open (`may_start_new`;
+  owner decision G19 = NO): otherwise it is refused with `start_over_not_allowed` and nothing
+  changes. Continue is never refused for eligibility.
 - **Play again** opens a new attempt after a completion. Every COMPLETED row is kept.
 - **Continue** returns the open attempt. If its checkpoint no longer matches the content the
   attempt pinned (a later content release changed the step), the attempt is ABANDONED with
@@ -33,7 +36,7 @@ from django.utils import timezone
 from apps.catalog.models import Adventure
 from apps.users.services import lock_child_profile_for_system
 
-from . import services
+from . import discovery, services
 from .models import (
     AdventureSession,
     Correctness,
@@ -53,6 +56,9 @@ ACTIONS = {
     COMPLETED_WITH_ACTIVE_REPLAY: ("CONTINUE", "START_OVER", "GO_BACK"),
     COMPLETED: ("PLAY_AGAIN", "GO_BACK"),
 }
+
+#: The actions that open a new attempt: offered only when the server says `mayStartNew`.
+NEW_ATTEMPT_ACTIONS = ("START", "START_OVER", "PLAY_AGAIN")
 
 CONTRACT_VERSION = 1
 
@@ -95,6 +101,16 @@ class CoopAttempt(LifecycleError):
     code = "coop_attempt"
 
 
+class StartOverNotAllowed(LifecycleError):
+    """Start Over while the server says no new attempt may open now (G19 = NO, N7).
+
+    A 409 with the current entry state (which then offers no Start Over), so the client asks the
+    child again. Nothing changes: the open attempt stays open and no new attempt opens.
+    """
+
+    code = "start_over_not_allowed"
+
+
 class NotStartable(LifecycleError):
     """The adventure may not be started for this child now (band, unlock or release)."""
 
@@ -108,6 +124,33 @@ class Outcome:
     created: bool
     replayed: bool = False
     extra: dict = field(default_factory=dict)
+
+
+# --- eligibility (the rules a NEW attempt must meet) -------------------------------------------
+
+
+def in_play(adventure: Adventure) -> bool:
+    """Active adventure, active Place and Island (ADR-031), as `is_playable` plus the Island."""
+    worlds = [adventure.world, adventure.location.world if adventure.location else None]
+    return services.is_playable(adventure) and all(w.active for w in worlds if w is not None)
+
+
+def may_start(child, adventure: Adventure) -> bool:
+    """A NEW session only for the child's age band, where the map would let them go (LAI-NAV-06).
+
+    A direct link must not skip the Island travel requirement or a Place's unlock. Resuming the
+    child's ACTIVE session is never refused here, so a save is never taken away."""
+    return child.age_band in (adventure.age_bands or []) and discovery.entry_open(
+        child,
+        adventure.location,
+        island=adventure.world,
+        unlocked_by=discovery.keys_its_story_unlocks(adventure.slug),
+    )
+
+
+def may_start_new(child, adventure: Adventure) -> bool:
+    """A NEW attempt (Start, Start Over, Play Again): the same rules as the existing start."""
+    return in_play(adventure) and may_start(child, adventure)
 
 
 # --- reads -------------------------------------------------------------------------------------
@@ -214,12 +257,14 @@ def entry_state(child, adventure: Adventure, *, may_start_new: bool) -> dict:
         "adventureSlug": adventure.slug,
         "title": adventure.title,
         "state": state,
-        # START and PLAY_AGAIN only when a new attempt may open (band, unlocks, published); a saved
-        # attempt is never refused, so CONTINUE and START_OVER stay.
+        # START, START_OVER and PLAY_AGAIN only when a new attempt may open (band, unlocks,
+        # published, parental controls). Start Over opens a new attempt, so it obeys the same
+        # eligibility (owner decision G19 = NO, N7). A saved attempt is never refused: CONTINUE
+        # and GO_BACK stay.
         "actions": [
             action
             for action in ACTIONS[state]
-            if may_start_new or action not in ("START", "PLAY_AGAIN")
+            if may_start_new or action not in NEW_ATTEMPT_ACTIONS
         ],
         "openSession": attempt_body(child, session) if session else None,
         "completionCount": completed.count(),
@@ -300,7 +345,9 @@ def continue_attempt(child, adventure: Adventure, *, request_id, session_id=None
 
 
 @transaction.atomic
-def start_over(child, adventure: Adventure, *, request_id, session_id) -> Outcome:
+def start_over(
+    child, adventure: Adventure, *, request_id, session_id, may_start_new: bool
+) -> Outcome:
     _lock_child(child)
     if replayed := _replay(child, adventure, request_id):
         abandoned = (
@@ -313,6 +360,9 @@ def start_over(child, adventure: Adventure, *, request_id, session_id) -> Outcom
         )
         extra = {"abandonedSessionId": str(abandoned.pk)} if abandoned else {}
         return Outcome(replayed, created=False, replayed=True, extra=extra)
+    # G19: Start Over never bypasses server eligibility. Refused before anything changes.
+    if not may_start_new:
+        raise StartOverNotAllowed
     session = open_attempt(child, adventure)
     if session is None:
         raise NoOpenAttempt

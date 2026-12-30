@@ -15,6 +15,7 @@ import type {
   PuzzleOutcome,
   QuestEntry,
   RegionBootstrap,
+  RegionStartOver,
   SessionAction,
   SolveOptions,
   TalkOutcome,
@@ -80,6 +81,25 @@ export interface PlayApi {
    * Adventure page's entry gate then lets the child continue, start over or play again.
    */
   checkLaunchPoint(regionId: string, launchId: string, signal?: AbortSignal): Promise<LaunchTarget>;
+  /**
+   * WSE G2 (ADR-087): save the authored checkpoint the child reached in their open region visit.
+   * Call only when the visit carries `checkpointId` (the server's engine is on).
+   */
+  saveRegionCheckpoint(
+    sessionId: string,
+    checkpointId: string,
+    signal?: AbortSignal,
+  ): Promise<PlaySession>;
+  /**
+   * WSE (ADR-087): end this open visit (kept) and open a new one at the entry. Offered only when
+   * the visit's `actions` include START_OVER; the server refuses it otherwise (409). The same
+   * `requestId` again returns the visit it opened.
+   */
+  startOverRegionSession(
+    sessionId: string,
+    requestId: string,
+    signal?: AbortSignal,
+  ): Promise<RegionStartOver>;
 }
 
 const SESSION_ACTIONS: readonly SessionAction[] = ['pause', 'resume', 'complete', 'abandon'];
@@ -103,6 +123,24 @@ export function createPlayApi(client: ApiClient, childId: string): PlayApi {
   }
 
   return {
+    async saveRegionCheckpoint(sessionId, checkpointId, signal) {
+      const result = await post(
+        `sessions/${segment(sessionId)}/checkpoint/`,
+        parse.session,
+        { checkpointId },
+        signal,
+      );
+      return result.value;
+    },
+    async startOverRegionSession(sessionId, requestId, signal) {
+      const result = await post(
+        `sessions/${segment(sessionId)}/start-over/`,
+        parse.regionStartOver,
+        { requestId },
+        signal,
+      );
+      return result.value;
+    },
     getRegion: async (regionId, signal) =>
       get(`regions/${segment(regionId)}/`, parse.regionBootstrap, signal),
     startSession: async (regionId, signal) =>

@@ -125,11 +125,17 @@ def publish_refusal(version, asset):
     evidence is incomplete or not archived (`licence_audit.publish_problem`). None when the
     version may be published. There is no override: no flag, form, command or user (a superuser
     included) publishes a version this refuses; the fix is a new version with complete
-    provenance."""
+    provenance. The one exception is ADR-098 (`limited_use.permits`): four byte-pinned CAE
+    reference files in a local development environment, never confirmed, never production."""
+    from . import limited_use
     from .licence_audit import EVIDENCE_REASON, UNCONFIRMED_REASONS, publish_problem
     from .licence_evidence import ARCHIVE_REASONS
     from .services import AssetActionRefused
 
+    # ADR-098: the single exception. Four byte-pinned CAE reference files, local development
+    # only, and only while `licenceStatus` stays unconfirmed. Everything else goes through below.
+    if limited_use.permits(version, asset):
+        return None
     problem = publish_problem(asset.asset_id, version)
     if problem is None:
         return None

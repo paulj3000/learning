@@ -24,6 +24,7 @@ DOOR_STORY = "the-castles-secret-door"
 
 CHILD_WRITE_ROUTES = {
     "DELETE /",
+    "DELETE /avatar/selection/",
     "DELETE /ai/history/",
     "DELETE /learning-profile/preferences/",
     "DELETE /npc-memory/",
@@ -66,6 +67,7 @@ CHILD_WRITE_ROUTES = {
     "POST /places/<slug:place_slug>/npcs/<slug:npc_id>/interactions/<uuid:conversation_id>/end/",
     "POST /places/<slug:place_slug>/npcs/<slug:npc_id>/interactions/<uuid:conversation_id>/hint/",
     "POST /quests/<slug:quest_id>/accept/",
+    "POST /quests/<slug:quest_slug>/objectives/<slug:objective_id>/complete/",
     "POST /regions/<slug:region_id>/launch-points/<slug:launch_id>/start/",
     "POST /regions/<slug:region_id>/npcs/<slug:npc_id>/interactions/",
     "POST /regions/<slug:region_id>/npcs/<slug:npc_id>/interactions/"
@@ -95,10 +97,12 @@ CHILD_WRITE_ROUTES = {
     "DELETE /consents/child-sign-in/",
     "DELETE /sign-in/",
     "DELETE /sign-in/devices/<uuid:device_id>/",
+    "DELETE /sign-in/sessions/<uuid:session_id>/",
     "PATCH /sign-in/",
     "POST /consents/child-sign-in/",
     "POST /sign-in/",
     "POST /sign-in/password/",
+    "PUT /avatar/selection/",
     "PUT /sign-in/remember-me/",
     "POST /sign-in/resume/",
     "POST /sign-in/sign-out-everywhere/",

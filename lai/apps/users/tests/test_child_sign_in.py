@@ -27,6 +27,7 @@ from apps.users.tests.conftest import CONSENT_VERSION, PASSWORD, post_sign_in
 
 pytestmark = pytest.mark.django_db
 
+CONSENT_BODY = {"acknowledged": True, "version": CONSENT_VERSION}
 SESSION = "/api/v1/child-auth/session/"
 RESTORE = "/api/v1/child-auth/session/restore/"
 END = "/api/v1/child-auth/session/end/"
@@ -57,7 +58,12 @@ class TestProvisioning:
     ):
         profiles_before = set(ChildProfile.objects.values_list("pk", flat=True))
         parent = api(families.a)
-        assert parent.post(consent_url(families.a1)).status_code == 201
+        assert (
+            parent.post(
+                consent_url(families.a1), CONSENT_BODY, content_type="application/json"
+            ).status_code
+            == 201
+        )
         response = parent.post(
             sign_in_url(families.a1),
             {"username": "Zinnia01", "password": PASSWORD},
@@ -89,7 +95,9 @@ class TestProvisioning:
         self, families, api, settings, child_pool
     ):
         settings.LAI_CHILD_SIGN_IN_CONSENT_VERSION = ""
-        response = api(families.a).post(consent_url(families.a1))
+        response = api(families.a).post(
+            consent_url(families.a1), CONSENT_BODY, content_type="application/json"
+        )
         assert response.status_code == 409
         assert response.json()["error"]["code"] == "consent_unavailable"
 
@@ -128,6 +136,7 @@ class TestProvisioning:
             ("post", "sign-in/resume/"),
             ("post", "sign-in/sign-out-everywhere/"),
             ("get", "sign-in/devices/"),
+            ("get", "sign-in/sessions/"),
             ("delete", "sign-in/"),
             ("put", "sign-in/remember-me/"),
         ],
@@ -148,7 +157,7 @@ class TestProvisioning:
     def test_usernames_are_validated_and_unique_case_insensitively(self, families, api, provision):
         provision(families.a, families.a1, username="zinnia01")
         parent = api(families.a)
-        parent.post(consent_url(families.a2))
+        parent.post(consent_url(families.a2), CONSENT_BODY, content_type="application/json")
         for bad in ["abc", "a" * 21, "-dash", "has space", "zephyr-a2", "über1"]:
             response = parent.post(
                 sign_in_url(families.a2),
@@ -172,7 +181,7 @@ class TestProvisioning:
         settings.LAI_CHILD_LOGIN_NAME_CONFLICTS_PER_DAY = 5
         provision(families.b, families.b1, username="otter01")
         parent = api(families.a)
-        parent.post(consent_url(families.a1))
+        parent.post(consent_url(families.a1), CONSENT_BODY, content_type="application/json")
         body = {"username": "otter01", "password": PASSWORD}
         for _ in range(5):
             response = parent.post(sign_in_url(families.a1), body, content_type="application/json")
@@ -185,7 +194,9 @@ class TestProvisioning:
         assert response.status_code == 429
         assert response.json()["error"]["code"] == "login_name_checks_paused"
         # Another parent is not affected.
-        assert api(families.b).post(consent_url(families.b2)).status_code in (200, 201)
+        assert api(families.b).post(
+            consent_url(families.b2), CONSENT_BODY, content_type="application/json"
+        ).status_code in (200, 201)
         response = api(families.b).post(
             sign_in_url(families.b2),
             {"username": "otter01", "password": PASSWORD},
@@ -195,7 +206,7 @@ class TestProvisioning:
 
     def test_common_passwords_are_refused(self, families, api, child_pool):
         parent = api(families.a)
-        parent.post(consent_url(families.a1))
+        parent.post(consent_url(families.a1), CONSENT_BODY, content_type="application/json")
         response = parent.post(
             sign_in_url(families.a1),
             {"username": "zinnia01", "password": "password123"},
@@ -208,7 +219,7 @@ class TestProvisioning:
     @pytest.mark.parametrize("password", ["short1", "zinnia01-is-me", " leading-space", "x" * 65])
     def test_passwords_are_validated_and_never_echoed(self, families, api, child_pool, password):
         parent = api(families.a)
-        parent.post(consent_url(families.a1))
+        parent.post(consent_url(families.a1), CONSENT_BODY, content_type="application/json")
         response = parent.post(
             sign_in_url(families.a1),
             {"username": "zinnia01", "password": password},
@@ -220,7 +231,7 @@ class TestProvisioning:
 
     def test_the_request_body_is_closed(self, families, api, child_pool):
         parent = api(families.a)
-        parent.post(consent_url(families.a1))
+        parent.post(consent_url(families.a1), CONSENT_BODY, content_type="application/json")
         response = parent.post(
             sign_in_url(families.a1),
             {"username": "zinnia01", "password": PASSWORD, "child": str(families.b1.pk)},
@@ -240,7 +251,7 @@ class TestProvisioning:
 
     def test_a_pool_outage_leaves_a_retryable_state(self, families, api, child_pool):
         parent = api(families.a)
-        parent.post(consent_url(families.a1))
+        parent.post(consent_url(families.a1), CONSENT_BODY, content_type="application/json")
         child_pool.provider.fail_next = "network"
         body = {"username": "zinnia01", "password": PASSWORD}
         response = parent.post(sign_in_url(families.a1), body, content_type="application/json")
@@ -253,7 +264,7 @@ class TestProvisioning:
     def _half_provisioned(self, families, api, child_pool):
         """Setup failed after the pool created the user (the answer was lost)."""
         parent = api(families.a)
-        parent.post(consent_url(families.a1))
+        parent.post(consent_url(families.a1), CONSENT_BODY, content_type="application/json")
         child_pool.provider.fail_next = "network"
         body = {"username": "zinnia01", "password": PASSWORD}
         assert (
@@ -322,7 +333,7 @@ class TestProvisioning:
     def test_a_disabled_provider_refuses_provisioning(self, families, api, settings, child_pool):
         settings.LAI_CHILD_IDENTITY_PROVIDER = "disabled"
         parent = api(families.a)
-        parent.post(consent_url(families.a1))
+        parent.post(consent_url(families.a1), CONSENT_BODY, content_type="application/json")
         response = parent.post(
             sign_in_url(families.a1),
             {"username": "zinnia01", "password": PASSWORD},
@@ -453,7 +464,9 @@ class TestSignIn:
 
         child_auth.withdraw_sign_in_consent(families.a, families.a1.pk)
         assert attempt() == 403
-        child_auth.grant_sign_in_consent(families.a, families.a1.pk)
+        child_auth.grant_sign_in_consent(
+            families.a, families.a1.pk, acknowledged=True, version=CONSENT_VERSION
+        )
         ChildProfile.objects.filter(pk=families.a1.pk).update(active=False)
         assert attempt() == 403
         ChildProfile.objects.filter(pk=families.a1.pk).update(active=True)
@@ -684,6 +697,7 @@ class TestChildSession:
             ("post", "{child}sign-in/sign-out-everywhere/"),
             ("put", "{child}sign-in/remember-me/"),
             ("get", "{child}sign-in/devices/"),
+            ("get", "{child}sign-in/sessions/"),
             ("patch", "{child}gameplay-settings/"),
             ("post", "{child}consents/child-sign-in/"),
             ("delete", "{child}consents/child-sign-in/"),
@@ -857,6 +871,130 @@ class TestDevices:
         response = client.post(RESTORE, HTTP_X_LAI_CHILD_SIGN_IN="1")
         assert response.status_code == 403
         assert client.cookies["lai_child_device"].value == ""  # forgotten
+
+
+# --- "Signed-in devices": the parent's list of sessions, and ending one -------------------------
+
+CHROME_WINDOWS = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+)
+SAFARI_IPHONE = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+)
+
+
+class TestSessionList:
+    @pytest.mark.parametrize(
+        "agent,label",
+        [
+            (CHROME_WINDOWS, "Chrome on Windows"),
+            (SAFARI_IPHONE, "Safari on iOS"),
+            ("curl/8.0", ""),
+            ("", ""),
+        ],
+    )
+    def test_the_label_is_coarse(self, agent, label):
+        assert child_auth.describe_client(agent) == label
+
+    def test_a_non_string_agent_has_no_label(self):
+        assert child_auth.describe_client(None) == ""
+
+    def test_the_list_shows_status_label_and_times_only(self, families, provision, api):
+        provision(families.a, families.a1)
+        credential = ChildCredential.objects.get(child=families.a1)
+        _, session = child_auth._new_session(credential, timezone.now(), None, "Chrome on Windows")
+        body = api(families.a).get(child_url(families.a1, "sign-in/sessions/")).json()
+        assert [set(row) for row in body["sessions"]] == [
+            {"id", "status", "clientLabel", "signedInAt", "lastActiveAt", "remembered"}
+        ]
+        row = body["sessions"][0]
+        assert row["id"] == str(session.pk)
+        assert row["status"] == "ACTIVE" and row["clientLabel"] == "Chrome on Windows"
+        text = str(body)
+        assert "token" not in text.lower() and "address" not in text.lower()
+
+    def test_a_real_sign_in_records_the_browser_label(
+        self, families, provision, sign_in, api, child_client
+    ):
+        credential = provision(families.a, families.a1)
+        browser = child_client()
+        browser.defaults["HTTP_USER_AGENT"] = CHROME_WINDOWS
+        client, _ = sign_in(credential, client=browser)
+        row = api(families.a).get(child_url(families.a1, "sign-in/sessions/")).json()["sessions"][0]
+        assert row["clientLabel"] == "Chrome on Windows"
+        assert "Mozilla" not in str(row)
+        assert client.get(child_url(families.a1)).status_code == 200
+
+    def test_idle_expired_and_ended_sessions_are_labelled(self, families, provision, api):
+        provision(families.a, families.a1)
+        credential = ChildCredential.objects.get(child=families.a1)
+        at = timezone.now()
+        _, active = child_auth._new_session(credential, at)
+        _, idle = child_auth._new_session(credential, at - timedelta(minutes=5))
+        ChildPlaySession.objects.filter(pk=idle.pk).update(last_seen_at=at - timedelta(days=1))
+        _, ended = child_auth._new_session(credential, at - timedelta(minutes=10))
+        ChildPlaySession.objects.filter(pk=ended.pk).update(revoked_at=at)
+        rows = api(families.a).get(child_url(families.a1, "sign-in/sessions/")).json()["sessions"]
+        assert {r["id"]: r["status"] for r in rows} == {
+            str(active.pk): "ACTIVE",
+            str(idle.pk): "EXPIRED",
+            str(ended.pk): "REVOKED",
+        }
+
+    def test_ending_one_session_refuses_it_at_once_and_leaves_the_others(
+        self, families, provision, sign_in, api
+    ):
+        credential = provision(families.a, families.a1)
+        first, _ = sign_in(credential)
+        second, _ = sign_in(credential)
+        rows = api(families.a).get(child_url(families.a1, "sign-in/sessions/")).json()["sessions"]
+        assert len(rows) == 2
+        first_id = ChildPlaySession.objects.get(
+            token_hash=child_auth._digest(first.cookies["lai_child_session"].value)
+        ).pk
+        response = api(families.a).delete(child_url(families.a1, f"sign-in/sessions/{first_id}/"))
+        assert response.status_code == 204
+        assert first.get(child_url(families.a1)).status_code == 401
+        assert second.get(child_url(families.a1)).status_code == 200
+        assert (
+            ChildAccountEvent.objects.filter(child=families.a1, action="SESSION_REVOKED").count()
+            == 1
+        )
+
+    def test_another_family_cannot_end_a_session(self, families, provision, sign_in, api):
+        credential = provision(families.a, families.a1)
+        client, _ = sign_in(credential)
+        session = ChildPlaySession.objects.get(child=families.a1)
+        response = api(families.b).delete(child_url(families.a1, f"sign-in/sessions/{session.pk}/"))
+        assert response.status_code == 404
+        assert client.get(child_url(families.a1)).status_code == 200
+
+    def test_a_sibling_session_id_is_not_found_under_this_child(
+        self, families, provision, sign_in, api
+    ):
+        a1 = provision(families.a, families.a1, username="zinnia01")
+        a2 = provision(families.a, families.a2, username="zephyr02")
+        sign_in(a1)
+        sign_in(a2)
+        other = ChildPlaySession.objects.get(child=families.a2)
+        response = api(families.a).delete(child_url(families.a1, f"sign-in/sessions/{other.pk}/"))
+        assert response.status_code == 404
+        assert ChildPlaySession.objects.get(pk=other.pk).revoked_at is None
+
+    def test_ending_an_ended_session_is_not_found(self, families, provision, sign_in, api):
+        sign_in(provision(families.a, families.a1))
+        session = ChildPlaySession.objects.get(child=families.a1)
+        url = child_url(families.a1, f"sign-in/sessions/{session.pk}/")
+        assert api(families.a).delete(url).status_code == 204
+        assert api(families.a).delete(url).status_code == 404
+
+    def test_a_password_reset_ends_the_listed_sessions(self, families, provision, sign_in, api):
+        credential = provision(families.a, families.a1)
+        client, _ = sign_in(credential)
+        child_auth.set_password(families.a, families.a1.pk, password="Brand-New-Pass9")
+        assert client.get(child_url(families.a1)).status_code == 401
 
 
 # --- parent controls take effect at once ---------------------------------------------------------
@@ -1275,3 +1413,172 @@ class TestReviewMutantGaps:
         assert client.get(SESSION).status_code == 200  # still signed in
         assert client.post(END, HTTP_X_LAI_CHILD_CSRF=body["csrfToken"]).status_code == 204
         assert client.get(SESSION).status_code == 401
+
+
+class TestApprovedConsentText:
+    """Owner decision 2026-12-20 (gate G9): the wording is approved verbatim."""
+
+    TITLE = "Enable Independent Child Sign-In"
+    PARAGRAPHS = [
+        "By enabling independent sign-in, I confirm that I am the parent or legal guardian of "
+        "this child and authorize them to access Learning Adventure Island using their own "
+        "username and password.",
+        "I understand that Learning Adventure Island collects and uses information as described "
+        "in its Privacy Policy to provide educational activities, maintain learning progress, "
+        "manage account security, and personalize the learning experience.",
+        "I retain control over my child's account and can manage their credentials, review "
+        "active sessions, remotely sign out devices, disable independent sign-in, and withdraw "
+        "my consent.",
+    ]
+    CHECKBOX = "I have reviewed the Privacy Policy and authorize independent sign-in for my child."
+
+    def test_the_server_shows_the_approved_words_verbatim(self, families, api, child_pool):
+        consent = api(families.a).get(consent_url(families.a1)).json()["consent"]
+        assert consent["text"] == {
+            "title": self.TITLE,
+            "paragraphs": self.PARAGRAPHS,
+            "checkboxLabel": self.CHECKBOX,
+        }
+        assert consent["given"] is False and consent["version"] == CONSENT_VERSION
+        assert consent["privacyPolicyUrl"] == settings_privacy_url()
+
+    def test_the_approved_version_is_the_only_one_production_may_use(self):
+        from apps.users.child_consent_text import APPROVED_VERSION, CONSENT_TEXTS
+        from config.settings import base
+
+        assert APPROVED_VERSION == "2026-12-20" and list(CONSENT_TEXTS) == [APPROVED_VERSION]
+        assert base.LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS == (APPROVED_VERSION,)
+        assert "local-development" not in base.LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS
+
+    @pytest.mark.parametrize("body", [None, {}, {"version": CONSENT_VERSION}])
+    def test_an_unticked_box_gives_no_consent(self, families, api, child_pool, body):
+        response = api(families.a).post(
+            consent_url(families.a1), body, content_type="application/json"
+        )
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "consent_acknowledgement_required"
+        assert not ParentConsent.objects.filter(child=families.a1).exists()
+
+    @pytest.mark.parametrize("ticked", [False, "true", 1, "yes", None])
+    def test_only_a_real_true_counts(self, families, api, child_pool, ticked):
+        response = api(families.a).post(
+            consent_url(families.a1),
+            {"acknowledged": ticked, "version": CONSENT_VERSION},
+            content_type="application/json",
+        )
+        assert response.status_code == 400
+        assert not ParentConsent.objects.filter(child=families.a1).exists()
+
+    def test_the_record_names_parent_child_version_and_time(self, families, api, child_pool):
+        before = timezone.now()
+        response = api(families.a).post(
+            consent_url(families.a1), CONSENT_BODY, content_type="application/json"
+        )
+        assert response.status_code == 201
+        consent = ParentConsent.objects.get(child=families.a1)
+        assert consent.parent_id == families.a.pk and consent.child_id == families.a1.pk
+        assert consent.policy_version == CONSENT_VERSION
+        assert consent.purpose == "CHILD_INDEPENDENT_SIGN_IN"
+        assert before <= consent.granted_at <= timezone.now() and consent.withdrawn_at is None
+
+    def test_a_text_that_changed_while_the_page_was_open_is_refused(
+        self, families, api, child_pool
+    ):
+        response = api(families.a).post(
+            consent_url(families.a1),
+            {"acknowledged": True, "version": "an-older-text"},
+            content_type="application/json",
+        )
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "consent_version_changed"
+        assert not ParentConsent.objects.filter(child=families.a1).exists()
+
+    def test_a_new_version_asks_again_and_keeps_the_old_record(
+        self, families, provision, api, settings, sign_in
+    ):
+        provision(families.a, families.a1)
+        settings.LAI_CHILD_SIGN_IN_CONSENT_VERSION = "test-consent-v2"
+        consent = api(families.a).get(consent_url(families.a1)).json()["consent"]
+        assert consent["given"] is False and consent["renewalRequired"] is True
+        response = api(families.a).post(
+            consent_url(families.a1),
+            {"acknowledged": True, "version": "test-consent-v2"},
+            content_type="application/json",
+        )
+        assert response.status_code == 201
+        versions = ParentConsent.objects.filter(child=families.a1).order_by("granted_at")
+        assert [(c.policy_version, c.withdrawn_at is None) for c in versions] == [
+            (CONSENT_VERSION, False),
+            ("test-consent-v2", True),
+        ]
+
+    def test_withdrawal_ends_every_session_and_device(self, families, provision, sign_in, api):
+        credential = provision(families.a, families.a1)
+        clients = [sign_in(credential, remember=True)[0] for _ in range(3)]
+        assert api(families.a).delete(consent_url(families.a1)).status_code == 200
+        assert all(c.get(child_url(families.a1)).status_code == 401 for c in clients)
+        assert not ChildPlaySession.objects.filter(
+            child=families.a1, revoked_at__isnull=True
+        ).exists()
+        assert not ChildDevice.objects.filter(child=families.a1, revoked_at__isnull=True).exists()
+        assert api(families.a).get(consent_url(families.a1)).json()["consent"]["given"] is False
+
+    def test_every_active_session_is_listed_and_revocable_beyond_twenty(
+        self, families, provision, api
+    ):
+        provision(families.a, families.a1)
+        credential = ChildCredential.objects.get(child=families.a1)
+        now = timezone.now()
+        ended = [child_auth._new_session(credential, now, None, "Old")[1] for _ in range(25)]
+        ChildPlaySession.objects.filter(pk__in=[s.pk for s in ended]).update(
+            revoked_at=now, created_at=now - timedelta(days=1)
+        )
+        active = [
+            child_auth._new_session(credential, now, None, f"Device {n}")[1] for n in range(24)
+        ]
+        ChildPlaySession.objects.filter(pk__in=[s.pk for s in active[:12]]).update(
+            created_at=now - timedelta(hours=5)
+        )
+        body = api(families.a).get(child_url(families.a1, "sign-in/sessions/")).json()
+        listed_active = {r["id"] for r in body["sessions"] if r["status"] == "ACTIVE"}
+        assert listed_active == {str(s.pk) for s in active}
+        assert len([r for r in body["sessions"] if r["status"] != "ACTIVE"]) == 20
+        oldest = min(active, key=lambda s: s.created_at)
+        response = api(families.a).delete(child_url(families.a1, f"sign-in/sessions/{oldest.pk}/"))
+        assert response.status_code == 204
+        oldest.refresh_from_db()
+        assert oldest.revoked_at is not None
+
+    def test_disabling_and_withdrawing_keep_the_childs_progress(
+        self, families, provision, sign_in, api
+    ):
+        from apps.progression.models import WorldState
+
+        credential = provision(families.a, families.a1)
+        sign_in(credential)
+        WorldState.objects.create(
+            child=families.a1,
+            discovered_objects=["shell"],
+            last_checkpoint_id="cove-1",
+            updated_at=timezone.now(),
+        )
+        assert api(families.a).delete(consent_url(families.a1)).status_code == 200
+        assert api(families.a).delete(sign_in_url(families.a1)).status_code == 200
+        state = WorldState.objects.get(child=families.a1)
+        assert state.discovered_objects == ["shell"] and state.last_checkpoint_id == "cove-1"
+        assert ChildProfile.objects.filter(pk=families.a1.pk).exists()
+
+    def test_another_family_cannot_consent_or_withdraw(self, families, api, child_pool):
+        outsider = api(families.b)
+        post = outsider.post(
+            consent_url(families.a1), CONSENT_BODY, content_type="application/json"
+        )
+        assert post.status_code == 404
+        assert outsider.delete(consent_url(families.a1)).status_code == 404
+        assert not ParentConsent.objects.filter(child=families.a1).exists()
+
+
+def settings_privacy_url():
+    from django.conf import settings
+
+    return settings.LAI_PRIVACY_POLICY_URL

@@ -319,3 +319,25 @@ def test_disabled_provider_fails_the_batch_cleanly(author, settings):
     batch = generation.create_batch(author, params(count=2))
     done = generation.run_batch(batch.pk)
     assert done.status == BatchStatus.FAILED and done.failure_category == "DISABLED"
+
+
+def test_a_threaded_batch_closes_its_own_connection(monkeypatch):
+    # The runner thread ends after the batch; a connection left open there is never reused.
+    calls = []
+    monkeypatch.setattr(generation, "run_batch", lambda batch_id: calls.append(batch_id))
+    monkeypatch.setattr(generation.connection, "close", lambda: calls.append("closed"))
+    generation._run_in_thread(7)
+    assert calls == [7, "closed"]
+
+
+def test_a_threaded_batch_closes_its_connection_even_when_it_fails(monkeypatch):
+    calls = []
+
+    def fail(batch_id):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(generation, "run_batch", fail)
+    monkeypatch.setattr(generation.connection, "close", lambda: calls.append("closed"))
+    with pytest.raises(RuntimeError):
+        generation._run_in_thread(7)
+    assert calls == ["closed"]

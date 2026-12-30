@@ -156,6 +156,7 @@ export function AdventureEntryGate(props: AdventureEntryGateProps) {
       adventureTitle={entryTitle(phase) ?? adventureTitle}
       busy={phase.kind === 'working'}
       canPlayAgain={entryOf(phase)?.actions.includes('PLAY_AGAIN') ?? true}
+      canStartOver={entryOf(phase)?.actions.includes('START_OVER') ?? false}
       changedNotice={phase.kind === 'choosing' && phase.changed}
       onContinue={() => gate.choose('continue')}
       onStartOver={gate.askStartOver}

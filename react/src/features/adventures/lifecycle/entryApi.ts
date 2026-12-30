@@ -62,7 +62,10 @@ export interface AdventureEntry {
   openSession: OpenAttempt | null;
   completionCount: number;
   attemptCount: number;
-  /** Same band and unlock rules as start. A saved attempt is never refused. */
+  /**
+   * Same band and unlock rules as start. When false, Start, Start Over and Play Again are not
+   * offered (G19 = NO); Continue of a saved attempt is never refused.
+   */
   mayStartNew: boolean;
 }
 
@@ -152,8 +155,11 @@ export function parseEntry(r: Reader): AdventureEntry {
       r.field('mayStartNew').value === undefined ? true : r.field('mayStartNew').boolean(),
   };
   // A new attempt is offered only when the child may start one now (band, unlock, in play).
+  // Start Over opens a new attempt too (owner decision G19 = NO): never offered when refused.
   if (!entry.mayStartNew) {
-    entry.actions = entry.actions.filter((a) => a !== 'START' && a !== 'PLAY_AGAIN');
+    entry.actions = entry.actions.filter(
+      (a) => a !== 'START' && a !== 'START_OVER' && a !== 'PLAY_AGAIN',
+    );
   }
   if (entry.version !== 1) {
     throw new ApiError('invalid_response', { code: `unsupported entry version ${entry.version}` });

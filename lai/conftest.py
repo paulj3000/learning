@@ -524,3 +524,19 @@ def treasure(treasure_content, families):
         chest=region.chests.get(entity_id=CHEST_ID),
         quest=Quest.objects.get(slug=PIPS_QUEST_ID),
     )
+
+
+@pytest.fixture(autouse=True)
+def _fresh_objective_subject_cache():
+    """Start every test with an empty analytics objective-to-subject cache.
+
+    ``analytics.services._objective_to_subject`` caches per process, and the analytics signal
+    fills it on every ``SkillEvidence`` save in any app's tests. Without this, a test that read
+    an objective's domain earlier in the same worker leaks it into a later test that seeds the
+    same code with a different domain.
+    """
+    from apps.analytics import services
+
+    services._clear_objective_cache()
+    yield
+    services._clear_objective_cache()

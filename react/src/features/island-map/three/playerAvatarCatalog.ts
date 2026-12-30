@@ -1,3 +1,8 @@
+import {
+  parseServedAppearance,
+  type ServedAppearance,
+} from '../../npc-manager/engine/servedAppearance';
+
 /**
  * The player avatar contract (LAI-JMP-01c): what the play API says a child's 3D avatar is, and
  * the vocabulary it uses. Mirrors `lai/apps/avatars/vocabulary.py`; the Django test
@@ -59,6 +64,11 @@ export interface PlayerAvatarModel {
   rotationOffset: number;
   animationMap: Readonly<Partial<Record<PlayerAnimationState, string>>>;
   customization: PlayerAvatarCustomization;
+  /**
+   * CAE (cae.v0 section 16): the served rig and parts, present only when the server's
+   * `LAI_CAE_ENABLED` is on and a composed appearance is published. Absent: drawn as before.
+   */
+  appearance?: ServedAppearance;
 }
 
 export interface PlayerAvatarAnswer {
@@ -142,13 +152,19 @@ function parseModel(raw: unknown): PlayerAvatarModel | null {
   };
 }
 
+function withAppearance(model: PlayerAvatarModel | null, raw: unknown): PlayerAvatarModel | null {
+  if (!model || raw === undefined || raw === null) return model;
+  const appearance = parseServedAppearance(raw);
+  return appearance ? { ...model, appearance } : model;
+}
+
 /** The play API's answer, validated; `null` when it is not an avatar answer at all. */
 export function parsePlayerAvatar(raw: unknown): PlayerAvatarAnswer | null {
   if (!isObject(raw) || typeof raw.avatarKey !== 'string') return null;
   return {
     avatarKey: raw.avatarKey,
     displayName: typeof raw.displayName === 'string' ? raw.displayName : '',
-    model: raw.model === null ? null : parseModel(raw.model),
+    model: raw.model === null ? null : withAppearance(parseModel(raw.model), raw.appearance),
     reason: typeof raw.reason === 'string' ? raw.reason : null,
   };
 }

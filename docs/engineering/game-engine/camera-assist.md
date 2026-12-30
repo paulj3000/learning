@@ -55,7 +55,7 @@ the camera, the controller yaw and every existing test are unchanged.
 ## Deferred: ledge look-ahead pitch
 
 A gentle downward tilt near a drop needs a ground-probe or drop-edge query the controller and
-camera do not expose, and it would fight the boom-lift pitch logic in `playerCamera.ts`. Not
+camera do not expose, and it would change the camera pitch, which the camera now never does on its own (T139). Not
 simple and safe, so deferred. The capability flag `camera.thirdPerson` does not carry `assist`
 yet (`capabilityRequestsFromManifest` reports it as lost in migration); a flat capability field
 can be added when the SDK path needs it.

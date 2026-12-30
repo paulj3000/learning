@@ -1,8 +1,9 @@
 # Next-generation engines: audit, shared contract v0 and dependency map
 
 - **Status:** Accepted as contract `nge.v0` (owner decisions N1 to N9 approved 2026-12-16, relayed by
-  the manager on NGE-00; N10 approved the same day). This page is not merged: only its ADR registry rows are, through
-  PR #534 (N2).
+  the manager on NGE-00; N10 approved the same day). The four engines are on `main` (PR #549, merge
+  `8a27c1fd`, 2026-12-30, flags off). This page lands on `main` through #532 after review. Sections 8,
+  11 and 12 are the historical record of the build and are marked as such; see "State on main" below.
   Contract version `nge.v0`: the four development agents build against it; any change to a section
   marked **contract** needs LAI-14's review and a note on NGE-00.
 - **Owner:** Project owner
@@ -19,6 +20,30 @@
 - **Parent page:** [cross-engine-contracts.md](cross-engine-contracts.md) (the four foundational
   engines). This page adds the four new systems and does not repeat that page's rows; it cites
   them by id (GD3, LC1, AI2 and so on).
+
+## State on main (2026-12-30, refreshed by LAI-14 against `main` `e2aa8595`)
+
+Read from `main`, not from this page's earlier text:
+
+- **Engines.** ALE (`apps.education.ale`), WSE (`apps.game_sessions.wse`), EML (`apps.regions.mechanics`)
+  and DAD (`apps.quests.dad`) are merged with PR #549 (integration head `975fb560` = `b253b7bd` plus
+  `main` `d527a245`). Every function named in section 5 exists under that name. DAD is in
+  `apps.quests.dad`, not `apps.ai.adventure`.
+- **Flags.** Five are read: `LAI_ALE_ENABLED`, `LAI_WSE_ENABLED`, `LAI_EML_ENABLED`, `LAI_DAD_ENABLED` and
+  `LAI_DAD_AI_SELECTION_ENABLED` (DAD's model choice; it also needs ALE on). Only `LAI_WSE_ENABLED` is
+  defined in `lai/config/settings/base.py`; the others are read with `getattr(settings, NAME, False)`
+  and are undefined by default. Their defaults are pinned by a test (#595,
+  `test_nge_flag_off_defaults.py`). All are off on `main`.
+- **ADR registry.** The rows are on `main`: ADR-086 to 088 are `Proposed`, ADR-089 and 090 are still
+  `Reserved` (DAD and this contract have no decision text yet; an owner and registry follow-up).
+  #532 therefore no longer changes `DECISIONS.md`.
+- **Modes.** M3 (AI provider disabled) cannot be set by the environment alone in tests, because
+  `config/settings/test.py` pins the provider to `fake`; use a settings module that sets
+  `LAI_AI_PROVIDER = "disabled"`. With it, 65 tests fail in the ALE, DAD and NPC suites: 50 of them
+  fail identically before NGE (they assume the fake provider and assert audit rows or `source == "AI"`)
+  and 15 are new `test_dad_ai.py` tests that assert the model path ran. None is a production regression.
+- **Not done by this page.** Owner QA of the NGE items (section 12.5) and any production enablement of
+  a flag remain owner decisions.
 
 ## 1. Summary
 
@@ -349,7 +374,7 @@ It holds no child id (the attempt is already child-scoped), no answer and no fre
 depend on ADR-083's `mechanic.*` client events. The three graders (3.3) are wrapped as registered
 mechanics; no new grader, no content migration.
 
-### 5.4 DAD: contract `dad.v0` (owner LAI-12; in `apps.ai.adventure` or `apps.quests`, never `game_sessions`)
+### 5.4 DAD: contract `dad.v0` (owner LAI-12; in `apps.quests.dad`, never `game_sessions`)
 
 | Function | Returns |
 |---|---|
@@ -384,6 +409,7 @@ until Phase 3 (§8).
 | `LAI_WSE_ENABLED` | `False` | LAI-10 | The existing lifecycle, checkpoint and world-change paths run unchanged |
 | `LAI_EML_ENABLED` | `False` | LAI-11 | The existing graders and routes run unchanged; no outcome record is built |
 | `LAI_DAD_ENABLED` | `False` | LAI-12 | No DAD selection is served; existing director flags (`LAI_AI_ADVENTURE_*`) keep their own meaning |
+| `LAI_DAD_AI_SELECTION_ENABLED` | `False` | LAI-12 | DAD never asks a model to choose; it also needs `LAI_DAD_ENABLED` and ALE (added after v0 was written) |
 
 - Read with `getattr(settings, NAME, False)` until each owner adds its one line to a
   "Next-generation engines" block in `lai/config/settings/base.py`. That block is a shared file:
@@ -458,6 +484,9 @@ adds five `Reserved` rows to `docs/DECISIONS.md`:
 | ADR-088 | EML registration interface and the `lai.mechanic-outcome` server record (extends ADR-082) | LAI-11 |
 | ADR-089 | DAD orchestration and plan validation (`dad.v0`) | LAI-12 |
 | ADR-090 | Next-generation layering, flags and production independence (this page) | LAI-14 |
+
+**Update 2026-12-30:** the rows are on `main` (ADR-086 to 088 `Proposed`, ADR-089 and 090 `Reserved`),
+so this page no longer carries a `DECISIONS.md` change. The text below is the original plan.
 
 The procedure (`docs/engineering/multi-agent-workflow.md`, "ADR number reservation") needs the
 `Reserved` rows on `main` through a registry-only change the owner merges. Committing to `main` is
@@ -543,6 +572,10 @@ neighbours, the gameplay suites with every NGE flag on and with every flag off, 
 | EML | #530 | `205213b6` | Standby (new graders approved, deferred) |
 | DAD | #533, #539, #541, #542, #545 (Phase 4), #547, #548 | `85ef2d72`, `ac04b1fe`, `61286d22`, `c5291f64`, `ac55c392`, `57bdfe84`, `423f7cb5` | |
 | WSE | #538, #544 (Phase 4), #546 (`region_state`) | `fab7ad55`, `2009c246`, `ec8f3dec` | G1 client: deferred by trigger (W-5) |
+
+**Final state.** The ledger above is the build record. The branch reached `main` as PR #549 (tip
+`b253b7bd`, merged forward with `main` `d527a245` to `975fb560`; merge `8a27c1fd`, 2026-12-30). It
+is closed as a working branch.
 
 ### 11.3 Wiring order
 

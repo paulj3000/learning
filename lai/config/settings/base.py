@@ -58,6 +58,10 @@ INSTALLED_APPS = [
     "apps.seasons",
     "apps.jobs",
     "apps.scoring",
+    "apps.living_world",
+    "apps.analytics",
+    "apps.cape",
+    "apps.characters",
 ]
 
 # The parent account is the user model (LAI-0301, ADR-022). Set before any migration is applied.
@@ -494,6 +498,14 @@ LAI_CONTENT_INDEPENDENT_APPROVAL = env_bool("LAI_CONTENT_INDEPENDENT_APPROVAL", 
 # because about twelve client callers still pre-start through those routes.
 LAI_LIFECYCLE_START_BACKSTOP = env_bool("LAI_LIFECYCLE_START_BACKSTOP", False)
 
+# --- Next-generation engines (NGE-00, contract nge.v0 section 6) -------------------------------
+# Each engine owner adds only its own line here. All are off by default; with every one off,
+# every existing route answers as before, and the production release needs none of them.
+# WSE (LAI-10, ADR-087): the wse.v0 read port answers from the engine (attempt checkpoints reach
+# spawn, region sessions save a place checkpoint and can start over). Off: the existing
+# lifecycle, checkpoint and world-change paths run unchanged, and the port answers FALLBACK.
+LAI_WSE_ENABLED = env_bool("LAI_WSE_ENABLED", False)
+
 # NPC narration may be limited to dialogue nodes the child is eligible for, judged from Django
 # records (relationship, memory flags, world changes, quests). Off until Django holds NPC state
 # for children (LAI-0605); NPC state written before the Amplify exit was never imported, so
@@ -702,7 +714,10 @@ LAI_CHILD_SIGN_IN_CONSENT_VERSION = os.environ.get("LAI_CHILD_SIGN_IN_CONSENT_VE
 # Consent text versions the owner and legal review have approved (OD-2). Production refuses any
 # other `LAI_CHILD_SIGN_IN_CONSENT_VERSION`, so real child sign-in cannot be switched on by
 # configuration alone: adding a version here is a reviewed code change. Empty until approved.
-LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS: tuple[str, ...] = ()
+LAI_APPROVED_CHILD_SIGN_IN_CONSENT_VERSIONS: tuple[str, ...] = ("2026-12-20",)
+# Where the Privacy Policy the consent text refers to is published. The app has no policy page of
+# its own; production refuses to start with a child sign-in consent version but no https address.
+LAI_PRIVACY_POLICY_URL = os.environ.get("LAI_PRIVACY_POLICY_URL", "").strip()
 
 
 # --- AI Question Studio (Phase 28, ADR-046, docs/AI_QUESTION_STUDIO.md) -----------------------
@@ -731,6 +746,12 @@ LAI_STUDIO_APPROVED_MODEL_IDS = env_list("LAI_STUDIO_APPROVED_MODEL_IDS")
 LAI_SCORING_ENABLED = env_bool("LAI_SCORING_ENABLED", False)
 LAI_SCORING_ALLOW_UNAPPROVED = env_bool("LAI_SCORING_ALLOW_UNAPPROVED", False)
 LAI_SCORING_EXCLUDED_SCOPE_PREFIXES = env_list("LAI_SCORING_EXCLUDED_SCOPE_PREFIXES")
+
+# --- Character and Avatar Engine (CAE, ADR-097, docs/cae/CAE-CONTRACTS.md) --------------------
+# Off by default: off means today's behaviour exactly (whole-GLB variants, six player identities).
+LAI_CAE_ENABLED = env_bool("LAI_CAE_ENABLED", False)
+# ADR-098: off everywhere except the local settings module. Never set it in a deployed environment.
+LAI_ALLOW_LIMITED_USE_REFERENCE_ASSETS = False
 LAI_STUDIO_MODEL_ID = os.environ.get("LAI_STUDIO_MODEL_ID", "").strip()
 if LAI_STUDIO_RUN_MODE not in {"thread", "manual", "inline", "jobs"}:
     raise ImproperlyConfigured("LAI_STUDIO_RUN_MODE must be thread, manual, inline or jobs.")

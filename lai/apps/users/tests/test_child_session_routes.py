@@ -39,7 +39,11 @@ DENIED_TO_CHILD_SESSIONS: dict[str, str] = {
     f"{_C}sign-in/sign-out-everywhere/": "parent ends every child session",
     f"{_C}sign-in/devices/": "parent's remembered-device list",
     f"{_C}sign-in/devices/<uuid:device_id>/": "parent forgets a device",
+    f"{_C}sign-in/sessions/": "parent's list of the child's sign-ins",
+    f"{_C}sign-in/sessions/<uuid:session_id>/": "parent ends one sign-in",
     f"{_C}consents/child-sign-in/": "parent consent (G9)",
+    f"{_C}avatar/options/": "parent token only in P0 (CAE-CONTRACTS section 14, B5)",
+    f"{_C}avatar/selection/": "parent token only in P0 (CAE-CONTRACTS section 14, B5)",
     f"{_C}game-launches/": "parent launches the Android game (ADR-036)",
     f"{_C}gameplay-settings/": "parent-only platforming setting (ADR-077)",
     f"{_C}coop-sessions/": "co-op spans siblings (pending LAI 04 review)",
@@ -53,6 +57,9 @@ DENIED_TO_CHILD_SESSIONS: dict[str, str] = {
     f"{_C}story-artifacts/<uuid:artifact_id>/": "deleting a story is a parent reset",
     f"{_C}ai/safety-events/": "parent and admin safety review",
     f"{_C}ai/history/": "parent erases AI history",
+    f"{_C}analytics/subject-summary/": "parent-dashboard data (LAE)",
+    f"{_C}analytics/skill-trends/": "parent-dashboard data (LAE)",
+    f"{_C}analytics/recommendations/": "parent-dashboard data (LAE)",
 }
 
 

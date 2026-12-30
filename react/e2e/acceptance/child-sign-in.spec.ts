@@ -105,7 +105,13 @@ async function enableByApi(
   login: { username: string; password: string },
 ) {
   const client = api(request, freshParent());
-  expect((await client.post(`children/${childId}/consents/child-sign-in/`)).status()).toBe(201);
+  const shown = (await (await client.get(`children/${childId}/consents/child-sign-in/`)).json())
+    .consent;
+  const consent = await client.post(`children/${childId}/consents/child-sign-in/`, {
+    acknowledged: true,
+    version: shown.version,
+  });
+  expect(consent.status()).toBe(201);
   const enabled = await client.post(`children/${childId}/sign-in/`, login);
   expect(enabled.status(), await enabled.text()).toBeLessThan(300);
 }
@@ -134,6 +140,10 @@ test.describe.serial('Independent child sign-in', () => {
     await openManagement(page, robinId);
     await expect(page.getByText('Not set up')).toBeVisible();
 
+    const box = page.getByRole('checkbox', { name: /reviewed the Privacy Policy/ });
+    await expect(box).not.toBeChecked();
+    await expect(page.getByRole('button', { name: 'Give consent' })).toBeDisabled();
+    await box.check();
     await page.getByRole('button', { name: 'Give consent' }).click();
     await expect(page.getByRole('status').getByText('Consent given.')).toBeVisible();
 

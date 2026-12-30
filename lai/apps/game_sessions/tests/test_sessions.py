@@ -258,6 +258,7 @@ class TestChildIsolation:
             "auth",
             "avatars",  # Player Avatars (LAI-JMP-01c, ADR-057): staff content, no child data
             "catalog",
+            "characters",  # CAE-03: rigs, appearances, parts; child selection unregistered
             "education",
             "jobs",  # background job status, read-only; payloads never carry child data
             "npcs",  # NPC Manager content and releases; conversation state unregistered (ADR-054)
@@ -272,6 +273,10 @@ class TestChildIsolation:
             "seasons",
             "speech",  # voice profiles and speech lines: staff content, no child data (ADR-049)
             "users",
+            # LWE-00 (ADR-093): realm env profiles and audit log; staff authoring, no child data
+            "living_world",
+            # CAPE-00 (ADR-096): content authoring and publishing tools; staff-only, no child data
+            "cape",
         }
 
 

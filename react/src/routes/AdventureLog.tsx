@@ -5,6 +5,7 @@ import { IslandLayout } from '../features/island/IslandLayout';
 import { listSessions } from '../features/adventures/api';
 import { getAdventureTemplate } from '../features/adventures/content';
 import { TreasureCollection } from '../features/rewards/TreasureCollection';
+import { ChildLearningProgress } from '../features/parent-dashboard/ChildLearningProgress';
 import type { AdventureSession } from '../features/adventures/api';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -59,6 +60,8 @@ export function AdventureLog() {
 
         {/* AP-07: the "Treasures" nav lands here, so the child's collection leads the page. */}
         <TreasureCollection childId={childId} />
+
+        <ChildLearningProgress childId={childId} nickname="" />
 
         <h2 className={styles.heading}>Your adventures</h2>
 

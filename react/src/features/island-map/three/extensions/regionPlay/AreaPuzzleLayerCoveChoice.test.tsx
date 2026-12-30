@@ -100,7 +100,8 @@ describe('Treasure Cove choose-answer stages keep their "Not quite"', () => {
           ),
         );
 
-      touch(options[0]);
+      touch(options[0]); // opens the quiz neutral (CC21, #568)
+      touch(options[0]); // a second touch while it is open is the deliberate pick
       await userEvent.click(screen.getByRole('button', { name: AREA_COPY.checkAnswer }));
       expect(await screen.findByText(AREA_COPY.notQuiteAgain)).toBeInTheDocument();
       await userEvent.keyboard('{Escape}');

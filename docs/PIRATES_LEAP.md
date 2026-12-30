@@ -12,6 +12,16 @@ crosses barrels and logs, rides a moving dock and a pirate lift, and finds the t
 crow's nest. Pip offers the quest ("Pirate's Leap") beside his treasure quest, and narrates each
 section as the child arrives (zone messages, authored text; no AI needed).
 
+**How Pip offers it (TR17).** The treasure hunt keeps first place: while Pip's Missing Treasure is
+not started or under way, Pip speaks about the hunt. Once the hunt is complete, the managed Pip
+(NPC Manager content, `lai/apps/npcs/pip_content.py`) says his thanks and then speaks to each
+state of Pirate's Leap: `leap-offer` (not started: "Want to try?", Yes / Maybe later),
+`leap-active` (under way: keep going, or start the course again) and `leap-complete` (done: run
+the course again, just for fun). Each "Yes" is an `OFFER_QUEST` choice; accepting is still the
+child's own tap through the quests API, and only an AVAILABLE quest can be accepted. The quest has
+no restart: "again" means walking the course again, an opened chest stays open and nothing is
+rewarded twice. The legacy `PipDialog` already offers the available quest after the hunt.
+
 ## Where
 
 The cove's empty south-west, x -15 to -35, z -17 to -36, between Palm Tree Grove and the ruins.

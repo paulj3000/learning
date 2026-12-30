@@ -140,6 +140,12 @@ export interface RegionPlaySceneApi {
   setNpcProxy?(entityId: string, follow: (() => { x: number; z: number } | null) | null): void;
   /** LAI-NPC-010: whether a manifest NPC is handed over (hidden). */
   isNpcProxied?(entityId: string): boolean;
+  /**
+   * WSE (ADR-087): put the child at an authored checkpoint (the visit's saved one on Continue,
+   * the entry after Start Over), through the engine's checked teleport, never into a wall.
+   * Optional: an older or stubbed scene has none.
+   */
+  placePlayerAt?(x: number, z: number, yaw: number): void;
 }
 
 /** SM-P7: reads an object's world position, and reports false once it has left the scene. */
@@ -814,6 +820,7 @@ export const regionPlaySceneExtension: WorldExtension = {
         root.position.z = current.home.z;
       },
       isNpcProxied: (entityId) => proxies.has(entityId),
+      placePlayerAt: (x, z, yaw) => context.teleportPlayer(x, z, yaw),
       setRuneNumbers(numbers) {
         for (const [entityId, rune] of runes) {
           const number = numbers?.get(entityId);
