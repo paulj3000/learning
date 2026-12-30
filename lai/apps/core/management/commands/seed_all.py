@@ -101,7 +101,7 @@ class Command(BaseCommand):
         if problems:
             self.stdout.write(
                 f"note: {' and '.join(problems)}. The local-only steps "
-                "(region publishers and the environment fixture) will not run."
+                "(region publishers, the environment fixture and the CAE reference) will not run."
             )
         results: list[tuple[str, str, str]] = []
         failed = None
@@ -134,7 +134,7 @@ class Command(BaseCommand):
     def _run(self, step, options, problems) -> tuple[str, str]:
         if step.opt_in and step.opt_in not in options["with_"]:
             return SKIPPED, f"opt-in: --with {step.opt_in}"
-        local_only = step.stage in ("publish", "fixture")
+        local_only = step.stage in ("publish", "fixture", "reference")
         if local_only and problems:
             return SKIPPED, "local development only"
         if local_only and options["seed_only"] and step.stage == "publish":
@@ -157,6 +157,8 @@ class Command(BaseCommand):
                 )
         if step.already_done is not None and step.already_done():
             return UNCHANGED, "already present"
+        if step.args_factory is not None:
+            args += step.args_factory()
         out, err = io.StringIO(), io.StringIO()
         try:
             call_command(step.command, *args, stdout=out, stderr=err)
