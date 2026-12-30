@@ -603,6 +603,7 @@ describe('ThreeLocationWorldView', () => {
     await screen.findByText(GUIDED_INSTRUCTIONS);
     expect(screen.getByText(GUIDED_INSTRUCTIONS)).toBeInTheDocument();
     expect(screen.queryByText(/WASD|mouse|arrow keys/i)).not.toBeInTheDocument();
+    expect(GUIDED_INSTRUCTIONS.split(/\s+/).length).toBeLessThanOrEqual(12);
     expect(GUIDED_INSTRUCTIONS).not.toMatch(/\u2014|\u2013/);
     view.unmount();
     renderView('copy-cove', repository);

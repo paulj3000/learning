@@ -4,9 +4,8 @@ Status: Development Complete (draft PR). Not Owner QA, not merged.
 
 ## What changed
 
-A Sprout in any 3D place now reads (and can have read aloud) "Tap the ground where you want to go,
-and you will walk there. When something is close, tap the big button to say hello or take a closer
-look." instead of the keyboard and mouse line each place authors for the other bands. The guided
+A Sprout in any 3D place now reads (and can have read aloud) "Tap the ground to walk. Tap the big
+button near things." (11 words, within the TR2-02 limit of 12 for Sprout prompts) instead of the keyboard and mouse line each place authors for the other bands. The guided
 profile (LAI-2104S) walks by tapping, so the old line described controls a Sprout does not have.
 Pathfinders and Explorers keep each place's own line. One shared constant,
 `runtime/guidedInstructions.ts`, used by `ThreeLocationWorldView`; no manifest changes.

@@ -118,7 +118,7 @@ async function emit(run: (bus: WorldEngineEventBus) => void) {
 
 async function renderAndWait(ageBand: AgeBandValue = 'PATHFINDER') {
   const utils = renderForest(ageBand);
-  await screen.findByText(/move: wasd or the arrow keys|tap the ground where you want to go/i);
+  await screen.findByText(/move: wasd or the arrow keys|tap the ground to walk/i);
   await waitFor(() => expect(engine.bus).not.toBeNull());
   return utils;
 }
@@ -146,7 +146,7 @@ describe('Wonderwild Forest on the generic view: parity with WonderwildForestWor
     vi.mocked(getWorldState).mockRejectedValue(new Error('offline'));
     renderForest();
     expect(
-      await screen.findByText(/move: wasd or the arrow keys|tap the ground where you want to go/i),
+      await screen.findByText(/move: wasd or the arrow keys|tap the ground to walk/i),
     ).toBeInTheDocument();
   });
 

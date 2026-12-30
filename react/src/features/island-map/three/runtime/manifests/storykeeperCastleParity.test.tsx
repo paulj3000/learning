@@ -245,7 +245,7 @@ async function enterStoryHall() {
 
 async function renderAndWait(ageBand: AgeBandValue = 'PATHFINDER') {
   const utils = renderCastle(ageBand);
-  await screen.findByText(/move: wasd or the arrow keys|tap the ground where you want to go/i);
+  await screen.findByText(/move: wasd or the arrow keys|tap the ground to walk/i);
   await waitFor(() => expect(engine.bus).not.toBeNull());
   return utils;
 }
@@ -558,7 +558,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
 
       hintLevel = 3;
       const view = renderCastle();
-      await screen.findByText(/move: wasd or the arrow keys|tap the ground where you want to go/i);
+      await screen.findByText(/move: wasd or the arrow keys|tap the ground to walk/i);
       await enterStoryHall();
       await waitFor(() => expect(sceneSpies.playQuillClip).toHaveBeenCalledWith('Point', 'hearth'));
       view.unmount();
@@ -1113,7 +1113,7 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
           </IslandExitProvider>
         </MemoryRouter>,
       );
-      await screen.findByText(/move: wasd or the arrow keys|tap the ground where you want to go/i);
+      await screen.findByText(/move: wasd or the arrow keys|tap the ground to walk/i);
       await waitFor(() => expect(engine.bus).not.toBeNull());
     };
 
