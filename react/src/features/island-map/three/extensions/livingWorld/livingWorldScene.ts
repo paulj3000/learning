@@ -11,6 +11,9 @@ import { createLivingWorldClock } from './livingWorldLighting';
  * holds still for `prefers-reduced-motion`. It uses the lights the runtime already made, so the
  * realm's own rig stays the source of positions and shadows; only colours and intensities move.
  *
+ * Known limits: the starting preset is applied once at mount even when the clock is frozen, and
+ * `reducedMotion` is read once at mount, so changing it mid-visit applies on the next visit.
+ *
  * Mounted only when a manifest binds it, and a manifest binds it only when
  * `VITE_LAI_LWE_ENABLED=true` (`livingWorldBindings`).
  */
