@@ -35,7 +35,7 @@ baseline: **342 passed**. No browser run, no live data.
 | Rewards | Deterministic `RewardRule` grants an `ItemDefinition` once per child (`GrantedRule`). Keepsakes, badges, collectibles, journal entries. No currency. This is what every shipped adventure uses | `catalog.RewardRule`, `inventory.GrantedRule` |
 | World as the record | A persistent, visible `WorldChange` (bridge repaired, chest left open). Append-only, once per child, location and key | `progression.WorldChange` |
 | Learning evidence | `SkillEvidence` per graded answer with a support level; `SkillProgress` LOCKED to MASTERED with review decay. Thresholds are documented as initial and **not pedagogically validated** | `education/mastery.py`, `react/.../mastery/status.ts`, `tests/golden/mastery.json` |
-| Parent view of learning | By skill, no transcripts. Learning insights (AP-09) and the LAE/ALE engines (ADR-095, behind flags) | `scoring/insights.py`, `education/` |
+| Parent view of learning | By skill, no transcripts. Learning insights (AP-09). The Learning Analytics Engine (LAE, ADR-095) shipped **unflagged** with DS9 (#596): its parent dashboard section and `analytics/*` routes are live today. Only ALE (the adaptive engine) is behind a flag | `scoring/insights.py`, `analytics/`, `education/` |
 | Scoring engine (GE-100 to GE-110) | New app `apps.scoring`: versioned policies and rules, append-only idempotent ledger keyed per child, projections rebuilt from the ledger, read-only child API (`GET scoring/`, `GET scoring/awards/`), parent erasure (`DELETE scoring/`), realm mappings, `scoring_reconcile` backfill and `scoring_verify_projections` | `lai/apps/scoring/`, `docs/scoring/` |
 | React | `features/scoring`: XP and level indicator, learning points, coin counter, stars, personal best, trophies, results, notifications, a parent panel. All return nothing while scoring is off | `react/src/features/scoring/` |
 
@@ -85,8 +85,8 @@ baseline: **342 passed**. No browser run, no live data.
 
 1. **The HUD is not age-band aware.** `features/scoring` has no band logic. A Sprout (3 to 4) would
    be shown the same numbers as an Explorer (7 to 8), and Sprouts cannot read them.
-2. **Two parent progress surfaces.** The scoring parent panel and the learning insights (AP-09,
-   LAE) both describe progress. Both would show once scoring is on.
+2. **Two parent progress surfaces.** The learning insights (AP-09) and the LAE analytics already
+   show to parents today. Turning scoring on would add a second surface, the scoring parent panel.
 3. **"Erase" does not forget.** `DELETE scoring/` erases the ledger, but the awards are derived, so
    a later `scoring_reconcile` re-derives them from the progress that remains. Only deleting the
    underlying progress or the child removes them (documented in `MIGRATION_PLAN.md` section 6).
@@ -122,6 +122,12 @@ rework (awards are derived).
 
 ### D2. What numbers may a child see, by age band?
 
+| Option | Consequence |
+|---|---|
+| **A. Pictures only for Sprouts, stars for Pathfinders and Explorers (recommended)** | Matches reading ability; needs an age-band input in the HUD (#211) |
+| B. The same numbers for every band | Sprouts see numbers they cannot read; simplest to build |
+| C. No child-visible scoring at all | Safest; children lose the stars feedback |
+
 | Band | Recommendation |
 |---|---|
 | Sprouts 3 to 4 | **No numbers.** Stars drawn as pictures, no text; achievements as the item picture and a spoken line. The narrator may say "you found a star!" |
@@ -142,12 +148,24 @@ Needs: an age-band input to the HUD (gap 1), done in #211.
 
 ### D4. XP and levels
 
+| Option | Consequence |
+|---|---|
+| **A. Never activate for 3 to 8 (recommended)** | No end state, no comparison; XP and level code stays dormant |
+| B. Explorers (7 to 8) only, after a pedagogical review | Needs reviewed thresholds; levels must never gate content or hints |
+| C. All bands | Highest risk for 3 to 6; not recommended |
+
 Recommend **not activating** for 3 to 8 year olds. Levels create an end state ("level 10, nothing
 left") and a comparison between a child and their own earlier self or a sibling. If the owner
 wants them for Explorers only later, the ten provisional thresholds need a pedagogical review
 first and levels must never gate any content, hint or adventure.
 
 ### D5. Learning Points and one parent view
+
+| Option | Consequence |
+|---|---|
+| **A. Parent-visible only, in one parent surface with the existing insights (recommended)** | No second panel to keep in step; #211 merges the two |
+| B. Keep both the scoring panel and the insights | Two surfaces describing progress; mismatch risk |
+| C. Show Learning Points to children | A number about learning becomes a thing to chase; not recommended |
 
 Learning Points come from graded answers and mastery milestones, so they are the one number that
 is genuinely about learning. Recommend: **parent-visible only**, shown with the existing
@@ -157,6 +175,12 @@ depend on stay the shared, golden-vector-tested ones, and their pedagogical revi
 separate item (not blocked by this decision, and not claimed done).
 
 ### D6. Persistence, replay and erasure
+
+| Option | Consequence |
+|---|---|
+| **A. Confirm items 1 to 3, and erasure as built with honest parent wording (4a) (recommended)** | No code; parents are told progress is rebuilt from what the child has done |
+| B. Add a tombstone so erasure sticks (4b) | A small code change; the ledger and the backpack then disagree |
+| C. Repeatable awards for replay | Reverses a built guarantee; invites farming; not recommended |
 
 Decide and record:
 
@@ -175,17 +199,34 @@ Decide and record:
 
 ### D7. The legacy `treasure-rush-cove` quest
 
+| Option | Consequence |
+|---|---|
+| **A. Keep the suppress rule for launch (recommended)** | One accomplishment pays once; nothing to change |
+| B. Retire the quest now | Cleaner data; children who started it keep progress only if content migrates it |
+
 Keep the suppress rule (nothing to do, one accomplishment pays once) or retire the quest. Under
 C this matters only for stars. Recommended: keep the suppress rule for launch; retire later as a
 content decision.
 
 ### D8. Authoritative jumps
 
+| Option | Consequence |
+|---|---|
+| **A. Keep deferring (recommended)** | Movement earns only through what it reaches |
+| B. Authored jump challenges with a bounded intake | New model, route and content; server-bounded awards for jumps |
+| C. Checkpoint sequences | More cost than B, same boundary |
+
 Recommended: **keep deferring** (option 3 in `TRUST_BOUNDARY.md` section 7). Movement earns
 through what it reaches (pickups, secrets, the chest at the goal). A server-bounded jump record
 would be new model, route and content work with no benefit to the launch.
 
 ### D9. Policy approval and enablement
+
+| Option | Consequence |
+|---|---|
+| **A. One approved policy for option C, a deploy-time owner step per environment (recommended)** | Smallest surface; no XP, level or coin rule can award |
+| B. Approve the full provisional policy | Activates XP and coins; only with D1 B |
+| C. Approve nothing yet | Engine stays off; #205 to #212 stay held |
 
 1. A non-fixture policy is authored in Django Admin (clone, edit the draft, approve, activate).
 2. Approval is a superuser stamp (`economy_approved_at`), done by the owner per environment.
@@ -195,6 +236,12 @@ no XP, level or coin rules), as a deploy-time owner step after the ADR text is a
 rollout is the nine steps already in `MIGRATION_PLAN.md` section 3.
 
 ### D10. Production backfill
+
+| Option | Consequence |
+|---|---|
+| **A. Dry run, owner go, backfill, verify, then enable (recommended)** | Existing children's earned stars appear once; reversible per child |
+| B. Enable first, let play catch up | Existing progress does not show until each child plays |
+| C. No backfill | Existing children start from zero stars |
 
 Recommended: after approval and before enabling, run `scoring_reconcile --dry-run` and give the
 owner the counts, then the real backfill with the owner's go, then `scoring_verify_projections`.
