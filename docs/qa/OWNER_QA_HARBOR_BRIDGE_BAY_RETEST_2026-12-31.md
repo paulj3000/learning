@@ -6,6 +6,8 @@
   is untouched is repeated.
 - **Fits into:** Sessions B and D of the consolidated Owner QA document (in preparation); this list
   stands alone so it can be handed over now.
+- **Written from code, not browser-tested.** Nobody has run these steps in a browser; where a step
+  depends on position or timing it says so.
 - **Labels quoted from code at `main` `2e096f48`.** A wording mismatch is a note, not necessarily a defect.
 
 ## 1. What is already on record (nothing to repeat)
@@ -65,26 +67,37 @@ the session.
 - **Why:** never explicitly owner-checked (LAI-12 shard: "the 12-interaction sweep"). The twelve are
   the ones `welcomeHarborHub.test.ts` carries over from the Phaser harbor.
 - **Navigation:** in the 3D harbor of HBR-01.
-- **Steps:** use each in turn, by its interaction id: `broken-bridge` (walk in at the west bank),
-  `moonlight-bridge-crossing` (after the bridge is mended), `forest-entrance`, `castle-entrance`,
-  `mountain-path`, `fossil-ridge-path`, `bolts-workshop-path` (the five exits; a story-gated one
-  stays shut until its story is complete), `talk-to-chatty` (Chatty the Parrot), `dock-sign`
-  ("A wooden sign"), `palm-tree` ("A palm tree"), `harbor-door` ("The harbor keeper's door") and
-  `harbor-tide-pool`. Pip is a thirteenth, separate NPC and is not part of the twelve.
-- **Expected:** each does what its label says; a locked one shows a calm locked message and goes
-  nowhere; none sends the child to an unrelated place.
+- **Steps:** use each in turn. Title as the child sees it, then the interaction id:
+  1. "The broken bridge to Pirate Builder Bay" (`broken-bridge`, walk in at the west bank), then
+     "The repaired bridge to Pirate Builder Bay" (`moonlight-bridge-crossing`) once it is mended;
+  2. "The path into Wonderwild Forest" (`forest-entrance`);
+  3. "The path to Storykeeper Castle" (`castle-entrance`);
+  4. "Chatty the Parrot" (`talk-to-chatty`), "A wooden sign" (`dock-sign`), "A palm tree"
+     (`palm-tree`), "The harbor keeper's door" (`harbor-door`);
+  5. "A tide pool behind the rocks" (`harbor-tide-pool`, walk in; see HBR-03 for where it is);
+  6. the three story-gated paths: "A hidden path up the mountain" (`mountain-path`), "A trail marked
+     with fresh footprints" (`fossil-ridge-path`) and "A little door marked \"Bolt's Workshop\""
+     (`bolts-workshop-path`).
+  Pip is a thirteenth, separate NPC and is not part of the twelve.
+- **Expected:** each does what its label says; the three story-gated paths in item 6 have **no interaction and show no message** until their story
+  is complete (mountain: Dragon of Ember Mountain; fossil ridge: Dinosaur Expedition; workshop: Robot
+  Rescue), so there is nothing to tap or walk into; none sends the child to an unrelated place.
 - **Pass:** all 12 respond correctly. **Fail:** any dead interaction or wrong destination (name it).
 - **Device:** desktop Chrome. **Tested SHA:** ______
 
 ### HBR-03 The two harbor discoveries
 - **Why:** never explicitly owner-checked. Source: `islandDiscoveries.ts`.
 - **Steps:**
-  1. **Tide pool** (`harbor-tide-pool`, no requirement). Claim it. A pale, round shell is kept and
+  1. **Tide pool** ("A tide pool behind the rocks", `harbor-tide-pool`, no requirement). It is a
+     walk-in zone, not a prop, and has no sign: from the manifest it sits at about x 6 to 8, z 2 to
+     3.8, on the start side of the canal a few steps before the bridge approach, near the water.
+     (Coordinates from the code, not browser-checked.) Walk in to claim it. A pale, round shell is kept and
      the optional quest "The Quiet Places" starts.
   2. **The harbor keeper's door** (`harbor-keepers-door`) needs the driftwood key, found at the tide
      tunnel in Pirate Builder Bay (`bay-tide-tunnel`). First try the door **without** the key: a calm
-     locked message ("You knock, but nobody is home..."). Then fetch the key from the bay, return and
-     open the door. A shell that shows every color is inside and the door stays open
+     locked message ("You knock, but nobody is home..."). Then **repair the harbor bridge first**: the bay's
+     "A low tunnel under the cliff" (`bay-tide-tunnel`) only exists once `BRIDGE_REPAIRED` is set, so
+     cross the repaired bridge, take the key from the tunnel, return and open the door. A shell that shows every color is inside and the door stays open
      (`HARBOR_KEEPERS_DOOR_OPENED`).
 - **Expected:** each can be claimed once; a second attempt gives nothing new and no second reward.
 - **Pass:** both claim once and never twice. **Fail:** a duplicate reward, or a discovery that cannot
@@ -111,8 +124,8 @@ the session.
 
 ### HBR-06 Replay goes through Play Again or Go Back (was PB08)
 - **Why retest:** PB08 failed (replay might skip the shared gate). No code changed the gate;
-  #627 added a test that a finished bay adventure meets "Play again" and "Go back" with nothing
-  started. Your device retest is still outstanding.
+  draft PR #627 (not yet merged; open and reviewed, not on `main`) adds a test that a finished bay
+  adventure meets "Play again" and "Go back" with nothing started. Your device retest is still outstanding.
 - **Steps:** finish the bay's bridge adventure with any child. Return to the bay page and choose
   the "Play ... again" link.
 - **Expected:** the child is asked Play again or Go back first; nothing starts until Play again is
