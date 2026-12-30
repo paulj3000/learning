@@ -113,7 +113,10 @@ dashboard evidence #292 stays blocked.
 Follow `docs/status/cae/CAE-OWNER-QA-CONSOLIDATED.md` (draft #576; **this file is not on `main` until #576 merges**, so read it from that branch) scenarios S1 to S6 and its setup. In
 brief: S1 flag off changes nothing (do this first, with the flag off); then `LAI_CAE_ENABLED` and
 `VITE_LAI_CAE_ENABLED` on; S2 characters in the four realms; S3 Admin rigs, appearances, publishing;
-S4 the parent picker; S5 existing content; S6 Finn only if the real model exists. Ada and Bo
+S4 the picker (the parent can always choose, preview and reset a child's look; for the
+**child's own picker** the owner must first turn on the per-child switch "Let my child choose their own
+look" in the parent area, which is **off by default**, and until it is on the child sees nothing and
+the server refuses a child session; the switch label comes from #610, not yet in main); S5 existing content; S6 Finn only if the real model exists. Ada and Bo
 stay **unconfirmed**: do not click "Confirm licence". The picker fix (#593) and, for a child's own picker, the UI in #610
 are needed for S4 and are not in main yet. The CAE seed step (#599) and the backend (#608) are in main.
 Real-GPU and tablet disposal is the open item the
