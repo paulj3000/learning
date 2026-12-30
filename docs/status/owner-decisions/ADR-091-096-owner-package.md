@@ -99,6 +99,12 @@ recommendation" proposes one rule for all six.
   bump. Adventures that add the capability must list it before the components it integrates.
 - **Current adoption.** Registry in Treasure Cove; no prompt UI in any realm; no Django side (the
   acceptance matrix's "Django service registry" claim is unsupported).
+- **In flight (LAI-11, draft PR #642, head 55408b2e).** An observation-only Pirate Builder Bay
+  adapter behind `VITE_LAI_OIE_ENABLED` (default off). It would be the first realm adoption, but
+  as an observer, not a replacement for the bay's own focus path. Known limit: the bay's focus is
+  decided by ray cast and OIE's by nearest radius, so the two can disagree about which object is
+  focused. That disagreement is why the recommendation above still holds: accept the contract as
+  opt-in, and decide adoption per realm separately. (Reported by LAI-11; not verified here.)
 - **Tickets.** OIE-00; OIE-05 to 14 and 18 to 22 deferred; OIE-27 (LAE tie-in).
 
 ## ADR-095: Learning Analytics Engine (LAE)
