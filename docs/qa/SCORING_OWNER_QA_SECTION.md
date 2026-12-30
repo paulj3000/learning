@@ -7,8 +7,7 @@
   `LAI_SCORING_ENABLED` on and `LAI_SCORING_ALLOW_UNAPPROVED` on (local and test settings only).
   Production activation and production backfill are not part of this QA and need separate
   explicit owner approvals after it.
-- **Prerequisites for all:** the restricted policy (#615) created and activated locally with `manage.py scoring_load_restricted_policy --activate` (refuses unless `LAI_SCORING_ALLOW_UNAPPROVED` is on; never approves and never turns the engine on)
-  one parent, three
+- **Prerequisites for all:** the restricted policy (#615) created and activated locally with `manage.py scoring_load_restricted_policy --activate` (refuses unless `LAI_SCORING_ALLOW_UNAPPROVED` is on; never approves and never turns the engine on), one parent, three
   children (a Sprout, a Pathfinder, an Explorer), note the SHA tested. Steps marked [D6] need the
   erase-versus-rebuild code, which is not built until the owner approves the D6 proposal (#613).
 
