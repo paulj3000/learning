@@ -315,6 +315,11 @@ describe('ThreeLocationWorldView', () => {
   });
 
   describe('child switching (production readiness: world-state persistence)', () => {
+    // One repository for the whole test, so a rerender changes only childId. A repository built
+    // inside viewFor would be a new object on every render and reload the world on its own,
+    // hiding a missing childId in the load effect's dependencies.
+    const stableRepository = repositoryOf(WELCOME_HARBOR_MANIFEST, TEST_COVE);
+
     function viewFor(childId: string) {
       return (
         <MemoryRouter>
@@ -322,7 +327,7 @@ describe('ThreeLocationWorldView', () => {
             childId={childId}
             regionId="welcome-harbor"
             ageBand="PATHFINDER"
-            repository={repositoryOf(WELCOME_HARBOR_MANIFEST, TEST_COVE)}
+            repository={stableRepository}
           />
         </MemoryRouter>
       );
