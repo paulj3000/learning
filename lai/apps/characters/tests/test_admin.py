@@ -22,6 +22,7 @@ from apps.characters.models import (
     Rig,
     RigVersion,
 )
+from apps.characters.tests.helpers import force_status
 from apps.characters.tests.spec_fixtures import humanoid_spec
 from apps.characters.vocabulary import RigStatus
 from apps.users.models import ParentAccount
@@ -376,3 +377,22 @@ def test_swap_back_across_slots_is_refused_and_changes_nothing(rig):
     other.refresh_from_db()
     assert (first.status, other.status) == ("PUBLISHED", "APPROVED")
     assert any("revert_needs_same_slot" in m for m in _sent(request))
+
+
+def test_swap_back_to_a_row_that_fails_readiness_leaves_the_published_row_published(rig):
+    """The republish is refused after the rollback ran: the transaction must undo the rollback."""
+    first, _second, publisher = _published_and_approved(rig)
+    broken = AppearancePart.objects.create(
+        key="bare", display_name="Bare", slot="tone", kind="COLOUR", colour="#123456"
+    )
+    force_status(AppearancePart.objects.filter(pk=broken.pk), "APPROVED")  # approved, fits no rig
+    broken.refresh_from_db()
+    request = _swap(publisher, first, broken)
+    first.refresh_from_db()
+    broken.refresh_from_db()
+    assert (first.status, broken.status) == ("PUBLISHED", "APPROVED"), _sent(request)
+    assert any("not changed" in m for m in _sent(request))
+    # no half-move left an audit event behind
+    assert not CaeStatusEvent.objects.filter(
+        stable_id="cae/appearance-part/red", from_status="PUBLISHED", to_status="APPROVED"
+    ).exists()
