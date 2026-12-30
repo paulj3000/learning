@@ -79,7 +79,10 @@ def test_order_check_catches_a_step_before_its_requirement():
 def test_the_e2e_harness_order_is_kept():
     """The harness's own sequence is a subsequence of the registry (the real order used today)."""
     source = (REPO / "tests" / "e2e" / "django_server.py").read_text()
-    in_harness = re.findall(r'call_command\("([a-z_]+)"', source)
+    # Only seed() is the harness's order; helpers such as _pip_as_bo are opt-in test setups.
+    body = source[source.index("def seed() -> None:") :]
+    body = body[: body.index("\ndef ", 1)]
+    in_harness = re.findall(r'call_command\("([a-z_]+)"', body)
     # Role groups depend on nothing the harness seeds, so where it runs them is not an order.
     in_harness = [n for n in in_harness if n != "runserver" and not n.startswith("ensure_")]
     registry = [step.command for step in seed_registry.STEPS]
@@ -344,3 +347,56 @@ def test_a_full_run_then_a_second_run_changes_nothing():
     from apps.npcs.models import NpcRelease
 
     assert not NpcRelease.objects.exists()
+
+
+# --- CAE reference (ADR-098) -----------------------------------------------------------------
+
+
+def test_the_cae_reference_step_is_opt_in_local_only_and_uses_the_repository_fixtures():
+    step = next(s for s in seed_registry.STEPS if s.command == "seed_cae_reference")
+    assert step.opt_in == "cae-reference" and step.stage == "reference"
+    args = step.args_factory()
+    assert args[0::2] == ("--ada", "--bo", "--clips", "--hat")
+    for path in args[1::2]:
+        assert Path(path).is_file(), path
+    assert step.already_done is not None
+
+
+@pytest.mark.django_db
+def test_the_cae_reference_step_never_runs_by_default_or_in_the_nonlocal_path(monkeypatch):
+    recorder = Recorder()
+    monkeypatch.setattr(f"{SEED_ALL_MODULE}.call_command", recorder)
+    with override_settings(DEBUG=True):
+        assert "opt-in: --with cae-reference" in run("--only", "seed-cae-reference")
+        run("--only", "seed-cae-reference", "--with", "cae-reference")
+    assert [name for name, _ in recorder.calls] == ["seed_cae_reference"]
+    recorder.calls.clear()
+    with override_settings(DEBUG=False):
+        text = run(
+            "--allow-nonlocal-i-understand",
+            "--only",
+            "seed-cae-reference",
+            "--with",
+            "cae-reference",
+        )
+    assert "skipped  seed-cae-reference  (local development only)" in text
+    assert recorder.calls == []
+    with override_settings(DEBUG=True, LAI_ASSET_STORAGE="s3"), pytest.raises(CommandError):
+        run("--only", "seed-cae-reference", "--with", "cae-reference")
+    assert recorder.calls == []
+
+
+@pytest.mark.django_db
+def test_the_cae_reference_step_is_done_only_once_both_identities_are_linked():
+    """Unlinked (licence not yet confirmed by the owner): not done, so a rerun can link them."""
+    from apps.avatars.models import AvatarStatus, PlayerAvatar
+    from apps.core.seed_registry import _cae_reference_linked
+
+    assert PlayerAvatar.objects.filter(avatar_key__in=["FOX", "OWL"]).count() == 2
+    assert _cae_reference_linked() is False
+    assert (
+        PlayerAvatar.objects.filter(
+            avatar_key__in=["FOX", "OWL"], status=AvatarStatus.AVAILABLE, appearance__isnull=False
+        ).count()
+        == 0
+    )
