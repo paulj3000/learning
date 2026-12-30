@@ -73,10 +73,9 @@ describe('3D Welcome Harbor paths open 3D scenes, not 2D Place pages (LAI-15)', 
     }
   });
 
-  it("keeps a Sprout's own entry for the bay: the adventure, never the Place page", () => {
-    // D-NAV-01-A: a Sprout starts the bay's adventure directly.
+  it('opens the 3D bay for a Sprout too, never the Place page (owner, 2026-12-30)', () => {
     expect(parse(goThereHref(harborPath('moonlight-bridge-crossing'), 'SPROUT')).path).toBe(
-      `/island/${CHILD}/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge`,
+      `/island/${CHILD}/explore/pirate-builder-bay`,
     );
   });
 

@@ -246,11 +246,13 @@ export function IslandLocationPage() {
           The 3D bay is the bay's front door for Pathfinders and Explorers, as the castle's and the
           forest's are (owner decision 2026-11-28, ahead of LAI-2202's parity check). Like the
           castle, the bay's own layout is a bundled manifest, so this sits beside, not instead
-          of, the `area` link above (Treasure Cove, ADR-041). Sprouts keep the Phaser view first
-          (ADR-008) and get the 3D bay as a plainly worded second option below. The Phaser view
-          stays reachable for every band until LAI-2202 and the Sprouts gate (LAI-2303) retire it.
+          of, the `area` link above (Treasure Cove, ADR-041). Owner decision 2026-12-30: Sprouts
+          enter the 3D bay the same way, so this is the one primary route for every band. The
+          Sprouts' picture adventure stays below as a secondary option, and the Phaser view is no
+          longer offered to children (its URL still resolves, as a compatibility fallback until
+          the 3D bay passes QA).
         */}
-        {location.slug === 'pirate-builder-bay' && childProfile.ageBand !== 'SPROUT' ? (
+        {location.slug === 'pirate-builder-bay' ? (
           <Link
             className={styles.startLink}
             to={locationWorldPath(childId, PIRATE_BUILDER_BAY_REGION_ID)}
@@ -288,7 +290,7 @@ export function IslandLocationPage() {
         ) : null}
         {template && isAgeSupported && storyChapters.length === 0 ? (
           <Link
-            className={styles.startLink}
+            className={location.slug === 'pirate-builder-bay' ? styles.walkLink : styles.startLink}
             to={
               location.slug === WRITING_ROOM_LOCATION_SLUG
                 ? // SC-final-B: the Writing Room's stories have their own tap and typing page.
@@ -313,21 +315,6 @@ export function IslandLocationPage() {
         {template && !isAgeSupported && location.slug !== 'storykeeper-castle' ? (
           <p className={styles.decoration}>This adventure is not available for your age yet.</p>
         ) : null}
-        {location.slug === 'pirate-builder-bay' ? (
-          <Link className={styles.walkLink} to={`/island/${childId}/world/pirate-builder-bay`}>
-            {childProfile.ageBand === 'SPROUT'
-              ? 'See the bay from above'
-              : 'See the bay from above instead'}
-          </Link>
-        ) : null}
-        {location.slug === 'pirate-builder-bay' && childProfile.ageBand === 'SPROUT' ? (
-          <Link
-            className={styles.walkLink}
-            to={locationWorldPath(childId, PIRATE_BUILDER_BAY_REGION_ID)}
-          >
-            Walk into the bay
-          </Link>
-        ) : null}
         {/*
           Wonderwild Forest's 3D route is its front door (docs/WONDERWILD_FOREST_3D_ROADMAP.md
           WF-2), for every band since D-NAV-02-E (owner, 2026-12-06: Sprouts too, an ADR-008
@@ -344,7 +331,7 @@ export function IslandLocationPage() {
         {/*
           Owner decision D2 (2026-12-08): the Phaser "from above" views come off child navigation.
           Their /world/* URLs still resolve and no Phaser code is retired here (ADR-020 gates).
-          The bay's view from above stays: it is the Sprouts' non-3D route (ADR-008, R6). Sprouts
+          The bay's view from above is off child navigation too (owner, 2026-12-17 and 2026-12-30).
           Bolt's Workshop keeps its Phaser walk-in for now: a temporary exception (see below).
         */}
         {location.slug === 'storykeeper-castle' && childProfile.ageBand === 'SPROUT' ? (

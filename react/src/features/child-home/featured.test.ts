@@ -189,9 +189,9 @@ describe('featuredHref (AP-05): through the Navigation Engine only', () => {
     );
   });
 
-  it('sends a band whose entry is an Adventure to the Adventure page, whose gate decides', () => {
+  it('opens the bay in 3D for every band, Sprouts included (2026-12-30)', () => {
     expect(featuredHref('c-1', at('FEATURED', 'pirate-builder-bay'), 'SPROUT')).toBe(
-      '/island/c-1/locations/pirate-builder-bay/adventures/three-planks-for-the-bridge?returnTo=%2Fisland%2Fc-1',
+      '/island/c-1/explore/pirate-builder-bay',
     );
     expect(featuredHref('c-1', at('FEATURED', 'pirate-builder-bay'), 'EXPLORER')).toBe(
       '/island/c-1/explore/pirate-builder-bay',
