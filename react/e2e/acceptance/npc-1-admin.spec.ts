@@ -5,6 +5,7 @@ import {
   areaNpcs,
   catalogIds,
   choose,
+  confirmLicence,
   defineCharacterAsset,
   errors,
   field,
@@ -81,6 +82,9 @@ test.describe.serial('NPC Manager in Django Admin', () => {
     await expect(body).toContainText(/exporter's default take name/);
     await expect(body).toContainText(/Rename each action in Blender/);
     await shot(page, 'admin-02-mixamo-version-findings');
+
+    await adminLogin(page, 'e2e-super');
+    await confirmLicence(page, [MODEL, MIXAMO]);
 
     await adminLogin(page, 'e2e-npc-publisher');
     await page.goto(adminUrl('assets/assetversion/'));
