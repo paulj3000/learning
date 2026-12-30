@@ -270,7 +270,9 @@ Owner QA checkout or its database. Write `git rev-parse HEAD` on every result.
 7. **Precondition for every step:** the child has finished Pip's Missing Treasure (TR01 to TR16). That
    makes the quest `pirates-leap` available and makes Pip offer it.
 8. **Navigation to the course:** child, Island, Pirate Builder Bay, Treasure Cove. From Pirate Landing
-   walk south-west past Palm Tree Grove to the signpost "Pirate's Leap: training course" (about -14.8, -16.8).
+   (the middle of the cove) head west to the signpost "Pirate's Leap: training course" at about x -14.8,
+   z -16.8, at the east edge of Palm Tree Grove (the west region, x -36 to -12). The compass direction
+   is not checked against the 3D scene: use the coordinates if you get lost.
 9. **Devices:** desktop Chrome for every step. Steps marked **(tablet)** also on a real tablet.
 
 ### C-guarantees (so "expected" is stated)
@@ -279,7 +281,8 @@ Owner QA checkout or its database. Write `git rev-parse HEAD` on every result.
 - Rewards are one-time per child: Pirate's Leap Medal (chest), Sea Star (riddle), Sparkly Shell, Parrot
   Feather. Replay never grants any twice. An opened chest stays open.
 - No timers, lives or game over. A fall costs nothing collected. There is no quest restart on the
-  server: "Start the course again" in Pip's line means walk it again.
+  server: Pip's in-progress line offers "Start the course again", which does **not** restart the quest;
+  it means walk the course again.
 - Every required step has a non-jump route (a Django test enforces it). The lift, ferry, sinking barrel,
   bounce drum and riddle bridge are optional. Stairs, ledge and nest are required.
 - Course checkpoints are per visit and not saved; a returning child starts at the cove spawn.
@@ -316,8 +319,10 @@ Record each as PASS, FAIL or N/A with the SHA. A FAIL becomes a defect ticket; i
 
 #### TR20 Falling and standing on water platforms
 - **Steps:** (a) walk into a pool. (b) Stand on a barrel or log that floats over water.
-- **Expected:** (a) back at the last checkpoint with "Splash! Back to <place>. Have another go!"; a
-  checkpoint shows "Safe spot: <place>"; nothing collected is lost. (b) standing on a barrel or log is
+- **Expected:** (a) back at the last checkpoint with a message of the form "<lead> Back to <place>.
+  Have another go!" (the lead varies per hazard and is "Splash!" for the pools; the **place name** is
+  the check, not the word "Splash!"); a checkpoint shows "Safe spot: <place>. If you slip, you will come
+  back here."; nothing collected is lost. (b) standing on a barrel or log is
   never counted as a fall.
 - **Pass:** both hold. **Fail:** a fall costs items, or standing on a platform counts as a fall.
 - **Known limits:** recovery below ground uses the controller's last safe ground, not a checkpoint; not reachable in the flat cove.
@@ -354,7 +359,8 @@ Record each as PASS, FAIL or N/A with the SHA. A FAIL becomes a defect ticket; i
 
 #### TR25 Pip afterwards
 - **Steps:** talk to Pip mid-course, then after finishing.
-- **Expected:** in progress: "Your Pirate's Leap is under way..."; done: a line offering to run the course
+- **Expected:** in progress: "Your Pirate's Leap is under way..." (its "Start the course again" choice
+  does **not** restart the quest); done: a line offering to run the course
   again "just for fun". No second reward on replay.
 - **Pass/Fail:** as stated. **Device:** desktop Chrome. **Tested SHA:** ______
 
@@ -467,7 +473,8 @@ the session.
      3.8, on the west bank just south of the bridge approach, in the quiet south-east corner of the beach
      (the manifest's own words), near the water. (Coordinates from the code, not browser-checked.) Walk in to claim it. A pale, round shell is kept and
      the optional quest "The Quiet Places" starts.
-  2. **The harbor keeper's door** (`harbor-keepers-door`) needs the driftwood key, found at the tide
+  2. **The harbor keeper's door** (`harbor-keepers-door`; the `harbor-door` prop from HBR-02, at about
+     x -10.5, z -4.5) needs the driftwood key, found at the tide
      tunnel in Pirate Builder Bay (`bay-tide-tunnel`). First try the door **without** the key: a calm
      locked message ("You knock, but nobody is home..."). Then **repair the harbor bridge first**: the bay's
      "A low tunnel under the cliff" (`bay-tide-tunnel`) only exists once `BRIDGE_REPAIRED` is set, so
