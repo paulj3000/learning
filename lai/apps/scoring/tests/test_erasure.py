@@ -297,3 +297,22 @@ def test_staff_erase_then_clear_is_all_or_nothing_and_logs_counts_only(families,
     assert str(child.pk) not in cleared
     assert tombstone(child) is None  # no per-source restore exists
     assert run("scoring_clear_erasure", *args).count("0 sources") == 1  # idempotent
+
+
+def test_plan_itself_drops_erased_sources(treasure, scoring):
+    child = treasure.families.a1
+    answer_chest(treasure)
+    assert reconcile.plan(child, scoring)[1]
+    ledger.erase_child_scoring(child)
+    facts, planned = reconcile.plan(child, scoring)
+    assert planned == []  # mutant: plan ignores the tombstone (the write check alone is not enough)
+    assert facts == 0
+
+
+def test_a_second_erase_keeps_a_source_that_no_longer_collects(families, grant):
+    child = families.a1
+    grant(child, ref="retired-quest")
+    ledger.erase_child_scoring(child)  # the ledger row is gone and nothing collects it now
+    ledger.erase_child_scoring(child)
+    wanted = erasure.source_hash(SourceKind.QUEST_COMPLETED, "retired-quest")
+    assert wanted in tombstone(child).source_hashes  # mutant: second erase replaces the set
