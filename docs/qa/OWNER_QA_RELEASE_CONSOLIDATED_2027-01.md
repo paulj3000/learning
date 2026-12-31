@@ -43,7 +43,9 @@
 
 Source: Trello comments, read 2026-12-30. The comments are posted from the shared account and read as
 the owner's reported results; authorship could not be told from the account. **No comment gives the SHA
-the owner tested.**
+the owner tested** (the AU12 to AU14 rows carry the pin `fae774bd`). The shard files in `docs/status/oqa-shards/`
+record no owner pass, and the Crocodile Creek CC01 to CC20 results come from the card #288 comment of
+2026-12-18, not from the brief files, which only repeat them second-hand.
 
 | Area | Passed (do not repeat) | When | Card |
 |---|---|---|---|
@@ -80,15 +82,17 @@ These are the only things this document asks you to confirm without playing:
 
 1. **WH01 to WH08** (Welcome Harbor): were these passed as reported on 2026-12-17 at baseline
    `f0b9f4a5`? The shards say yes; Trello #264 says no pass is recorded.
-2. **AU01, AU07, AU09 and AU13** (child sign-in): the card #379 comments list them as outstanding while
-   the pass list above names AU07, AU09 and AU13 as passed. Which is right?
+2. **AU01** (child sign-in): no result is recorded anywhere I could read. Did you pass it? (AU07, AU09
+   and AU13 are recorded as PASS on 2026-12-26 with a request to retest them after the AU08 fix; the
+   2026-12-30 reconciliation calls that "a post-fix retest, not a failure". The AU08 fix is not on main yet,
+   so there is nothing new to retest for them until it is.)
 3. **The TR18 to TR29 numbering** in Session C: does it match your own list?
 
 ### 2d. Failed or open, with the honest state
 
 | Item | State | Card |
 |---|---|---|
-| **AU08** child sign-in, signing out one of two sessions | FAILED 2026-12-25. **Not reproduced by an agent; cause unknown.** One lead only: a throttled (429) request on the parent's management page shows the same wording ("That did not work. Nothing was changed."), and a sign-out race in the browser session code is a separate, test-side finding. A capture procedure is owed by LAI-13. | #379, #104 |
+| **AU08** child sign-in, signing out one of two sessions | FAILED 2026-12-25. **Not reproduced by an agent; cause unknown.** One lead only: a throttled (429) request on the parent's management page shows the same wording ("That did not work. Nothing was changed.", `signInManagementApi.ts:251`; the `child_account` throttle is 30/min, `base.py:166`; I did not trace which throttle scope the session sign-out request uses), and a sign-out race in the browser session code is a separate, test-side finding. A capture procedure is owed by LAI-13. | #379, #104 |
 | TR17 Pip offers Pirate's Leap | FAILED 2026-12-26, fixed by #594 (merged 2026-12-28). **Retest below (Session C).** | #111, #222 |
 | TR18 to TR29, scoring-off check | Not run; procedures in Session C | #111, #221, #222 |
 | PB01, PB02, PB08 | FAILED earlier; retests HBR-04 to HBR-06 (Session D) | #264 |
@@ -129,7 +133,7 @@ master B is now C.
   wording; count your actions.
 - **Device:** desktop Chrome, **(tablet)**. **Tested SHA:** ______
 
-### AU01, AU07, AU09, AU13 (only after section 2c item 2 is answered)
+### AU01, and the AU07, AU09 and AU13 post-fix retest (only after section 2c item 2 is answered and an AU08 fix is on main)
 - **Steps and expected:** as in the child sign-in checklist on card #379. **Tested SHA:** ______
 
 ### Quick spot check of the passed flow (optional, one look)
