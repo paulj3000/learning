@@ -17,8 +17,9 @@ audit). "Mounted" means a production route, hook, signal or command calls it.
   flags are NGE or CAE: `LAI_WSE_ENABLED`, `LAI_SCORING_ENABLED`, `LAI_CAE_ENABLED`,
   `LAI_AI_ADVENTURE_*` (all default off), and `LAI_EML_ENABLED`, `LAI_ALE_ENABLED`,
   `LAI_DAD_ENABLED` which are read with `getattr(settings, ..., False)`.
-- **Mounted in production, realm-agnostic:** QPE (Quest Journal read), LAE analytics (parent
-  dashboard).
+- **Mounted in production, realm-agnostic:** LAE analytics (parent dashboard). The QPE journal
+  **API** exists on the server, but no mounted client reads it (corrected 2026-12-30; see the
+  QPE section).
 - **Mounted per realm:** NBDE (served NPC runtime) in Treasure Rush, North Pole, Firepeak and
   Storykeeper Castle only. OIE registry only in Treasure Cove.
 - **Not mounted anywhere:** LWE (no consumer), OIE prompt UI (playground only), the AI Adventure
@@ -44,14 +45,16 @@ Legend: **M** mounted (production call path); **L** legacy path still in use; **
 | North Pole | prerequisites registered (np-q01 to np-q09) | M | - | - | M | - |
 | Firepeak and Heart | prerequisites registered | M | - | - | M | - |
 
-Realm-agnostic mounts: the QPE Quest Journal at `/island/:childId/quests` (`AppRoutes.tsx:419-422`),
-the LAE analytics routes under `children/<id>/analytics/`.
+Realm-agnostic mounts: the LAE analytics routes under `children/<id>/analytics/`. (The
+`/island/:childId/quests` route (`AppRoutes.tsx:419-422`) renders the **legacy** `routes/QuestJournal.tsx`,
+not the QPE client; corrected 2026-12-30.)
 
 ## 3. Engine summaries
 
 ### QPE (ADR-091)
 - **Caller:** `QuestJournalView.get` (`lai/apps/quests/views.py:235`) to `QuestProgressionEngine`;
-  React `features/quest-journal/questJournalApi.ts`. `CompleteObjectiveView.post` (`views.py:204`)
+  React `features/quest-journal/questJournalApi.ts`, **which nothing outside its own folder imports**
+  (corrected 2026-12-30: the live `/quests` route is the legacy journal). `CompleteObjectiveView.post` (`views.py:204`)
   exists with **no React caller**. Realm gameplay progression does not use the QPE class: it uses
   `apps.quests.services` and `engine` (`game_sessions/play.py:46-47`, `discovery.py:36-38`).
 - **Gate:** none (read-only journal and availability, always on). QPE adapters to WSE, ALE, EML and
