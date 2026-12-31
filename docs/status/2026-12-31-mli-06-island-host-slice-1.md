@@ -68,5 +68,8 @@ Open PRs touching `routes/WelcomeHarbor.tsx`: only #526 (a "DO NOT MERGE" combin
 - Tests: `features/my-island` 50 passed; `features/island-map/three/assets` included in a 274-test run; wide flag-off run (portal, routes, app, island, realms, discovery, island-map, my-island, test): 379 files, 4391 tests passed. tsc and Prettier clean.
 - Mutants, all failing the tests: resolve ignores the placeholder gate (4), any pending reason (1), any slot (1), manifest licence third-party (1), production gate inverted (1), altNav changed to a custom exit (1), exit zone goes elsewhere (2), spawn moved into the cottage (4).
 
+## LAI-14 review of 45edc6ce (acceptable, conditional on 3 green CI)
+Verified by LAI-14: one data URI buffer, no images, 376 triangles, regenerating is byte-identical, and the 125-file generator drift is pre-existing, formatting only. Points carried: (1) the placeholder ships in production builds, unrendered; reasoning and removal condition are in the provenance record; (2) arrival, exit, touch, keyboard and WebGL are UNVERIFIED beyond unit level (no browser was run); (3) LAI-13's licensing and safety read of the provenance record is still owed.
+
 ## Still not done
 Anything in a browser or WebGL (including how the placeholder looks, and real touch and keyboard input), the server snapshot fetch (MLI-03), the Django asset record for the placeholder, and the production lighthouse model (D5, later). The cue colours are placeholders for an owner look.

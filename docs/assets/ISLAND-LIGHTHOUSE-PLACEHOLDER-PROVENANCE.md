@@ -20,6 +20,17 @@ record review) and LAI-13 (licensing and safety review). Neither has reviewed it
 | Production model | A later decision: openly licensed or original. Nothing is purchased, commissioned or requested from any artist. |
 | Network | The model loads from the app's own `/models/` path. Nothing is fetched from another origin. |
 
+## It ships in production builds (LAI-14 review point 1)
+The file lives in `react/public/models/`, which Vite copies whole into every build, so the 29 KB
+file is served in production even though nothing there loads it (the placeholder gate is off in a
+production build, and the island itself needs the flag). Why this is acceptable for now: it is
+original, contains no child data, is small, and is unreachable from any production code path.
+Alternatives not taken: a build step that deletes it from `dist/` (new tooling, not approved) or
+moving it outside `public/` (the shared asset loader and the manifest test serve and check
+`/models/` paths). **Removal condition:** delete the file, its generator function, its manifest
+entry and this record when the production lighthouse model replaces it (D5, later). The owner may
+prefer to exclude it from production builds instead; that is their call.
+
 Not done: no Django asset record exists for it (the asset library is not touched by this PR), the
 licence ledger `docs/ASSET_LICENCES.md` is not edited (it records third-party files), and no
 visual check was made in a browser. UNVERIFIED: how it looks in WebGL.
