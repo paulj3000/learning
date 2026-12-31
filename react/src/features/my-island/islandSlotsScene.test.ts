@@ -8,7 +8,11 @@ import {
   SNAPSHOT_LIGHTHOUSE_BUILT_PENDING,
   SNAPSHOT_LIGHTHOUSE_READY,
 } from './islandSnapshot.fixtures';
-import { createIslandSlotsExtension, MY_ISLAND_SLOTS_EXTENSION_ID } from './islandSlotsScene';
+import {
+  createIslandSlotsExtension,
+  MY_ISLAND_SLOTS_EXTENSION_ID,
+  placeholderAllowed,
+} from './islandSlotsScene';
 import { BUILT_PLATE, D5_PLACEHOLDER_ASSET_ID, READY_PLATE } from './islandSlotView';
 import { createIslandSnapshotSource } from './islandSnapshotSource';
 
@@ -173,5 +177,11 @@ describe('My Island slots scene extension (MLI-06)', () => {
     const t = setup({ resolvePlaceholder: false });
     t.source.set(SNAPSHOT_LIGHTHOUSE_BUILT_PENDING);
     expect(t.context.loadModel).not.toHaveBeenCalled();
+  });
+
+  it('the placeholder is allowed in dev and test builds and never in a production build', () => {
+    expect(placeholderAllowed({ PROD: false })).toBe(true);
+    expect(placeholderAllowed(undefined)).toBe(true);
+    expect(placeholderAllowed({ PROD: true })).toBe(false);
   });
 });

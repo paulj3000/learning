@@ -103,6 +103,10 @@ export function createIslandSlotsExtension(
  * The placeholder lighthouse resolves only outside a production build (`import.meta.env.PROD` is
  * true in `vite build`), so local development and QA see it and production never does.
  */
+export function placeholderAllowed(env: { PROD?: boolean } | undefined): boolean {
+  return env?.PROD !== true;
+}
+
 export const myIslandSlotsExtension = createIslandSlotsExtension(islandSnapshotSource, {
-  resolvePlaceholder: (import.meta as { env?: { PROD?: boolean } }).env?.PROD !== true,
+  resolvePlaceholder: placeholderAllowed((import.meta as { env?: { PROD?: boolean } }).env),
 });
