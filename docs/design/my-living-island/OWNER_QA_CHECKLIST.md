@@ -39,7 +39,7 @@ environment, two children in one family plus a second family for MLI-QA09. No pr
 | 14 Assets: budgets met (QA12 checks the bounds the owner can see) | asset budget report | LAI-09 |
 | 14 Assets: rights verified (not covered by any QA step) | licence gate evidence (confirmed licence, archived evidence) | LAI-09 and the owner's licence confirmation |
 | 15 Targeted backend, contract, frontend, regression tests pass | exact-head CI (3 jobs) and the named test paths | LAI-14 reads CI |
-| 17 Activation and release only after separate owner approval | owner's explicit word per PR and per activation | owner |
+| 17 Activation and release only after separate owner approval | Activation of MLI in code was approved by the owner on 2026-12-31 ("go ahead and turn on MLI as LAI has not been launched"): the server flag defaults on in code. Release and deployment still need the owner's explicit word | owner |
 Backend cases the spec lists for security and concurrency: forged eligibility, unrelated-family access, retries,
 conflicting selections, deleted or retired content, existing deletion pathways. The deletion case is covered: D6 is answered
 (a parent's quest clear erases an unqualified selection in one transaction) and tested through the real `DELETE /children/<id>/quests/`.

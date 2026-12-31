@@ -172,17 +172,31 @@ describe('shared animation library', () => {
 });
 
 describe('the 18-state vocabulary', () => {
-  it('keys the library on the 18 cae.v0 states; the NPC 13 are a subset', () => {
+  it('keys the library on the 18 cae.v0 states; the NPC list is the original 13 plus exactly five', () => {
     expect(CHARACTER_ANIMATION_STATES).toHaveLength(18);
     for (const state of ANIMATION_STATES) expect(CHARACTER_ANIMATION_STATES).toContain(state);
-    expect(
-      CHARACTER_ANIMATION_STATES.filter(
-        (s) => !(ANIMATION_STATES as readonly string[]).includes(s),
-      ),
-    ).toEqual(['interact', 'sit', 'climb', 'swim', 'pickup']); // interact: player list; the rest new in cae.v0
+    // D4 (ADR-097): the original 13 NPC states, then exactly the five added names. A sixth, or a
+    // renamed one, fails here.
+    expect(ANIMATION_STATES.slice(0, 13)).toEqual([
+      'idle',
+      'walk',
+      'run',
+      'talk',
+      'wave',
+      'point',
+      'celebrate',
+      'think',
+      'sad',
+      'laugh',
+      'jump',
+      'fall',
+      'land',
+    ]);
+    expect(ANIMATION_STATES.slice(13)).toEqual(['interact', 'sit', 'climb', 'swim', 'pickup']);
+    expect([...ANIMATION_STATES].sort()).toEqual([...CHARACTER_ANIMATION_STATES].sort());
   });
 
-  it('carries a new-state clip (sit) in the library, which an NPC animator never selects', () => {
+  it('carries a new-state clip (sit) in the library, which an NPC animator plays only when a variant maps it', () => {
     const lib = createAnimationLibrary();
     const sit = gltf.animations.find((c) => c.name === 'Idle')!.clone();
     sit.name = 'Sit';

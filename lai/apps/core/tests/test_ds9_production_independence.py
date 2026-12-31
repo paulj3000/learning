@@ -40,7 +40,6 @@ OFF_FLAGS = (
     "LAI_SCORING_ENABLED",
     "LAI_SCORING_ALLOW_UNAPPROVED",
     "LAI_CAE_ENABLED",
-    "LAI_MY_ISLAND_ENABLED",
     "LAI_AI_ADVENTURE_ENGINE_ENABLED",
     "LAI_AI_ADVENTURE_ENGINE_MODEL_CHOICE",
     "LAI_AI_ADVENTURE_PACING_ENABLED",
@@ -76,6 +75,26 @@ def test_no_other_settings_module_turns_one_on():
     allowed = {"local.py", "test.py", "testing.py"}
     bad = [o for o in offenders if o.split(":")[0] not in allowed]
     assert not bad, bad
+
+
+def test_my_living_island_is_on_by_default_and_env_can_turn_it_off(monkeypatch):
+    """Owner decision 2026-12-31: on by default in code; the environment can still turn it off."""
+    monkeypatch.delenv("LAI_MY_ISLAND_ENABLED", raising=False)
+    assert runpy.run_path(str(SETTINGS / "base.py"))["LAI_MY_ISLAND_ENABLED"] is True
+    for off in ("false", "0"):
+        monkeypatch.setenv("LAI_MY_ISLAND_ENABLED", off)
+        assert runpy.run_path(str(SETTINGS / "base.py"))["LAI_MY_ISLAND_ENABLED"] is False
+
+
+def test_no_other_settings_module_hard_codes_my_living_island():
+    """Only base.py decides; a hard-coded value elsewhere would defeat the environment switch."""
+    pattern = re.compile(r"^\s*LAI_MY_ISLAND_ENABLED\s*=", re.M)
+    offenders = [
+        p.name
+        for p in sorted(SETTINGS.glob("*.py"))
+        if p.name != "base.py" and pattern.search(p.read_text())
+    ]
+    assert offenders == [], offenders
 
 
 # --- the tripwire ----------------------------------------------------------------------------
