@@ -34,6 +34,7 @@
 @source '../child-home/';
 @source '../../routes/Home.tsx';
 @source '../../routes/WelcomeHarbor.tsx';
+@source '../my-island/MyIslandEntry.tsx';
 @source '../../routes/ParentDashboard.tsx';
 @source '../../routes/AccountSettings.tsx';
 @source '../../routes/ChildDashboard.tsx';
