@@ -18,14 +18,14 @@ test suites unless the column says so.
 
 | Class | Cards |
 |---|---|
-| COMPLETE CANDIDATE | 13 |
-| DEVELOPMENT COMPLETE (candidate once evidence added) | 3 |
+| COMPLETE CANDIDATE | 12 |
+| DEVELOPMENT COMPLETE (candidate once evidence added) | 4 |
 | DEVELOPMENT COMPLETE | 99 |
 | AGENT REVIEW (moved by manager 2026-12-31) | 1 |
 | BLOCKED (moved by manager 2026-12-31) | 1 |
 | **Total** | **117** |
 
-Generated from the rows of the table below (a count of the Proposed class column); IN DEVELOPMENT and REWORK REQUIRED have no rows. #583 and #317 are the two cards the manager already moved out of Development Complete; they are counted in the 117 as originally in the list. If the owner approves every COMPLETE CANDIDATE and nothing else changes, 102 cards remain in Development Complete (99 staying plus the 3 awaiting evidence).
+Generated from the rows of the table below (a count of the Proposed class column); IN DEVELOPMENT and REWORK REQUIRED have no rows. #583 and #317 are the two cards the manager already moved out of Development Complete; they are counted in the 117 as originally in the list. If the owner approves every COMPLETE CANDIDATE and nothing else changes, 103 cards remain in Development Complete (99 staying plus the 4 awaiting evidence).
 
 Not moved to Owner QA: none. The brief's aim is less owner testing, so every merged card that a session in
 the consolidated checklist already covers stays here with a "covered by" note, and cards with no test step
@@ -37,11 +37,10 @@ failures are recorded on #104 and on #270 itself.
 
 | Card | Finding | Evidence |
 |---|---|---|
-| #299 | Closed, superseded by #497 | card comment 2026-12-16; #497 merged 584c9e61 |
+| PR #299 (not a card) | Closed unmerged; its own comment says it was superseded by #497 for card #74 | gh api: #299 closed, merged=false; #497 merged 584c9e61 |
 | #370 | Continuation of #346 (one acceptance) | both merged in #293 5c53ef9a |
 | #74 and #126 | Same id AP-05; the owner was asked to renumber one and no decision is recorded | cards #74 and #126 |
 | #417 (REV-08) | Superseded by #420 (REV-08b); in Backlog, no review document exists | LAI-13 read |
-| #340 | Possibly superseded: UNVERIFIED which card supersedes it; owner decides | PR #340 open draft, EML-01 doc not on main |
 
 ## Cards
 
@@ -49,7 +48,7 @@ failures are recorded on #104 and on #270 itself.
 |---|---|---|---|---|---|
 | #2 | [Subproject] Django Backbone / APIs / PostgreSQL | DEVELOPMENT COMPLETE | epic; children not accepted | none recorded |  |
 | #67 | [LAI-CORE-T67] [AI-FU-1] AI / Bedrock: local runbook items (drills, St | DEVELOPMENT COMPLETE | #265 f46697dd; owner-only live drill | owner-run; overlaps #23; 2e proposal |  |
-| #74 | [LAI-CORE-T74] AP-05 Learning Journey progression | DEVELOPMENT COMPLETE | #497 584c9e61; API route + getLearningJourney, no UI caller outside features/mastery | none recorded | AP-05 id clash with #126; #299 closed, superseded by #497 |
+| #74 | [LAI-CORE-T74] AP-05 Learning Journey progression | DEVELOPMENT COMPLETE | #497 584c9e61; API route + getLearningJourney, no UI caller outside features/mastery | none recorded | AP-05 id clash with #126; PR #299 (the first attempt) closed unmerged, superseded by #497 (PR comment on #299, owner-authorized 2026-12-16) |
 | #76 | AP-07 Rewards and achievement collection | DEVELOPMENT COMPLETE | #260 0a80f852; no XP/coins by owner decision | none recorded; 2e proposal |  |
 | #78 | [LAI-CORE-T78] AP-09 Parent dashboard learning insights | DEVELOPMENT COMPLETE | #305 8c888709; ParentProgressionPanel mounted ChildDashboard.tsx:443 | covered by Session F 'Learning progress' panel; no owner result |  |
 | #98 | LAI-AUTH-01 — Family/child identity architecture & migration | DEVELOPMENT COMPLETE | #119 closed unmerged; replacement #506 04b20084; off by default | none |  |
@@ -59,8 +58,8 @@ failures are recorded on #104 and on #270 itself.
 | #112 | LAI-JMP-04 / Bounce, Moving & Sinking Platform Library | DEVELOPMENT COMPLETE | #44 09bf988e; platformSystem.ts live; sinking barrel waived D-GE-3 | covered by Session C TR20/TR23, B-S2-3; no owner result |  |
 | #126 | [AP-05] Featured Realm / Adventure on child Home dashboard | DEVELOPMENT COMPLETE | #498 b7215aa9 (AP-05 v2); featured.ts, ChildHomeDashboard on main | none recorded; no session row (2e proposal) | AP-05 id clash with #74 |
 | #213 | GE-110 / Scoring: regression and acceptance | DEVELOPMENT COMPLETE | merged via #44 09bf988e, #199, #186, #617 73aed4b6; scoring off by design | Session F; acceptance tracked on #201 |  |
-| #256 | [LAI-CORE-T256] P0 / Firepeak / Volcano — child cannot enter | DEVELOPMENT COMPLETE | #107,#224,#234,#493 dc9d2a62,#495 bff50984 merged | owner QA 2026-12-14 S07-S08 PASS, E07 open; retest requested; 2e proposal |  |
-| #270 | [P0 RELEASE BLOCKER] LAI-2202 / Pirate Builder Bay — direct correct pl | DEVELOPMENT COMPLETE | #132,#286,#604 df883319,#605 dcfd3519,#627 a0e311e4; #638 open draft | owner QA 2026-12-17 PB01/PB02/PB08 FAIL (comment 2026-12-18); retest = Session D HBR-04..06 |  |
+| #256 | [LAI-CORE-T256] P0 / Firepeak / Volcano — child cannot enter | DEVELOPMENT COMPLETE | #107,#224,#234,#493 dc9d2a62,#495 bff50984 merged. Kept here, not REWORK REQUIRED: the open defect E07 is fixed by merged #493 and #495, and the card waits for the owner's retest | owner QA 2026-12-14 S07-S08 PASS, E07 open; retest requested; 2e proposal |  |
+| #270 | [P0 RELEASE BLOCKER] LAI-2202 / Pirate Builder Bay — direct correct pl | DEVELOPMENT COMPLETE | #132,#286,#604 df883319,#605 dcfd3519,#627 a0e311e4; #638 open draft. Kept here, not REWORK REQUIRED, because the defect has a merged fix (#604, #605, #627) and the card waits for the owner's retest, not for more development; unit tests only prove the fix | owner QA 2026-12-17 PB01/PB02/PB08 FAIL (comment 2026-12-18); retest = Session D HBR-04..06 |  |
 | #317 | [SC-R13-00] P1 / Storykeeper Castle 2.0 — Phase 0 audit, design and ha | BLOCKED (moved by manager 2026-12-31) | PR #177 closed unmerged d6ad2d47; design not on main; owner decision D2 | none |  |
 | #340 | [LAI-CORE-T340] FP-P0-D / Proposal (LAI 04): point the way to the next | DEVELOPMENT COMPLETE | #234 7bb72bde, #272 e711d25d, #208 2c8a5788; issue #221 open | none recorded; 2e proposal | possibly superseded: UNVERIFIED |
 | #345 | [LAI-AI-04] P1 / Adaptive educational challenges | DEVELOPMENT COMPLETE | #298 179a6898; ChestChallengePanel caller | browser QA not recorded; 2e proposal |  |
@@ -74,7 +73,7 @@ failures are recorded on #104 and on #270 itself.
 | #378 | [LAI-NAV-07] P1 / LAI 07 — Destination identity, bridge visual guidanc | DEVELOPMENT COMPLETE | #291 34620d45, #292 e5c79128 | 2e proposal |  |
 | #381 | [NAV-ENGINE-01] P0 / LAI 12 — Navigation graph validator over every sh | COMPLETE CANDIDATE | #302 b2393b96, #314 fff760b8; game 9/9 + react 7/7; main CI c9d95ca4 shows them; caveats: kinds 3,4 synthetic only, allowlist empty | none needed |  |
 | #382 | [ASSET-NAV-01] P1 / LAI 14 — Asset navigation metadata contract (ancho | DEVELOPMENT COMPLETE | #300 daa40cd3; navigation-metadata.md, navigation_metadata.py (385 lines) and test_navigation_metadata.py on main. LAI-13 (not the author) checked all 3 written criteria MET: 57 tests, whole assets suite 1841 passed (LAI-13's own DB, not main CI). Gap: decision 1 (an import step that writes metadata.navigation from GLB nodes) is approved but no card is known to implement it: NAV-ENGINE-04 (#388, Backlog) may own it, UNVERIFIED | Owner ACCEPTANCE requested (not a test): the owner's 2026-12-08 comment says NAV-ENGINE-04 needs this card owner-accepted; none recorded |  |
-| #383 | [ENG-QA-01] P1 / LAI 16 — Cross-engine contract matrix and reference a | COMPLETE CANDIDATE | docs/engineering/integration/cross-engine-contracts.md (298 cited paths, 2 intentionally described as broken or branch-only) and reference-adventure.md (13 steps) on main, commit 4a240eb1 'ENG-QA-01 v2'; I read the structure against the card's criteria, not every line. Present only as a docs deliverable (Proposed design doc, read for structure, not every line) | none needed |  |
+| #383 | [ENG-QA-01] P1 / LAI 16 — Cross-engine contract matrix and reference a | DEVELOPMENT COMPLETE (candidate once evidence added) | docs/engineering/integration/cross-engine-contracts.md (298 cited paths, 2 intentionally described as broken or branch-only) and reference-adventure.md (13 steps) on main, commit 4a240eb1 'ENG-QA-01 v2'; I read the structure against the card's criteria, not every line. Present only as a docs deliverable (Proposed design doc, read for structure, not every line). Held with #396, #453 and #456 until a criterion-to-document mapping exists | none needed |  |
 | #384 | [LAI-AI-20] P1 / LAI 09 — Declare AI engine settings in base.py (AI-02 | COMPLETE CANDIDATE | #304 eddd99f2; base.py:459/479; test_ai_engine_settings, test_ai_settings pass (my run); file-level mapping | none needed |  |
 | #385 | [GE-STAB-01] P2 / LAI 11 — Game Engine status docs reconciliation and  | COMPLETE CANDIDATE | PR #303 af0a73a4; 63 cited commits ancestors of main; treasureCoveExitsNoArithmetic.test.ts in main CI c9d95ca4 | none needed |  |
 | #389 | [GE-ER-10] P1 / LAI 11 — Shared carry and deposit (pick up, hold, depo | DEVELOPMENT COMPLETE | #306 eec07fbd; no realm adopts carry | not applicable until adopted |  |
@@ -160,7 +159,7 @@ failures are recorded on #104 and on #270 itself.
 | #576 | [CAE-05] CAPE and Asset Library integration for characters (publish, r | DEVELOPMENT COMPLETE | CAE merged backend; flag LAI_CAE_ENABLED off; #583 200ed6ca | Session B |  |
 | #578 | [CAE-07] Runtime: shared animation library across compatible rigs, ret | DEVELOPMENT COMPLETE | #597 66420f7b; descriptions stale (say Backlog) | Session B |  |
 | #579 | [CAE-08] Runtime: skins, modular clothing, accessories and attachment  | DEVELOPMENT COMPLETE | #597 66420f7b; descriptions stale (say Backlog) | Session B |  |
-| #580 | [CAE-09] Character and Avatar Manager (admin): rigs, models, animation | DEVELOPMENT COMPLETE | #597; revert_to admin action only in open #630 ce056731 | Session B B-S3 (needs #630) |  |
+| #580 | [CAE-09] Character and Avatar Manager (admin): rigs, models, animation | DEVELOPMENT COMPLETE | #597; revert_to admin action only in open #630 head 7ec93588 (open) | Session B B-S3 (needs #630) |  |
 | #581 | [CAE-10] Player avatar customisation UX: curated options, preview, per | DEVELOPMENT COMPLETE | #610 1473b818, #608 117e372e, #593 c5009271; flags off | Session B B-S4 |  |
 | #583 | [CAE-12] Security, child isolation and regression tests across engines | AGENT REVIEW (moved by manager 2026-12-31) | flag-off byte-identical tests only in open draft #647 6d4707a8; import-direction test on main | Session B B-S1 |  |
 | #586 | [SETUP-01] seed_all: one manage.py command for all setup seeding | DEVELOPMENT COMPLETE | #598 e2aa8595, #599 567afc63 | setup step of Session C |  |
