@@ -16,4 +16,4 @@ Mutants (each fails the tests): hook removed; hook before the delete; exception 
 
 ## Open
 
-Not run: full backend suite, frontend, browser, CI. LAI-13 reviews the deletion path; LAI-14 does the combined integration review with #686.
+Also run: `pytest apps/personal_island apps/quests apps/core/tests` 980 passed, 1 failed (`test_seed_all`: `seed_my_island` is in neither STEPS nor EXCLUDED; it comes from #686 and is not touched here). Not run: full backend suite, frontend, browser, CI. LAI-13 reviews the deletion path; LAI-14 does the combined integration review with #686.
