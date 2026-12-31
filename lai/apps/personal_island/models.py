@@ -15,6 +15,10 @@ class Status(models.TextChoices):
     RETIRED = "RETIRED", "Retired"
 
 
+class ContentFrozen(ValueError):
+    """A published or retired row's content changes only by retiring it and adding a new one."""
+
+
 class IslandTemplate(models.Model):
     """The one shared authored base island, versioned. Not a per-child copy."""
 
@@ -29,6 +33,9 @@ class IslandTemplate(models.Model):
 
     class Meta:
         ordering = ["template_id", "-template_version"]
+        permissions = [
+            ("publish_island_content", "Can publish and retire island templates and definitions")
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["template_id", "template_version"], name="island_template_version_once"
@@ -74,7 +81,16 @@ class IslandImprovementDefinition(models.Model):
 
     class Meta:
         ordering = ["slot_id", "variant_key"]
+        permissions = [
+            ("publish_island_content", "Can publish and retire island templates and definitions")
+        ]
         constraints = [
+            # One published default per slot, enforced by the database, not only the validator.
+            models.UniqueConstraint(
+                fields=["slot_id"],
+                condition=models.Q(is_default=True, status="PUBLISHED"),
+                name="island_definition_one_published_default",
+            ),
             models.UniqueConstraint(
                 fields=["slot_id", "variant_key"], name="island_definition_variant_once"
             ),
@@ -91,8 +107,24 @@ class IslandImprovementDefinition(models.Model):
             ),
         ]
 
+    #: Content that cannot change once the row is published or retired (edit = retire, add new).
+    CONTENT_FIELDS = (
+        "slot_id",
+        "variant_key",
+        "asset_id",
+        "pending_reason",
+        "is_default",
+        "eligibility",
+        "retirement_fallback",
+    )
+
     def save(self, *args, **kwargs):
         self.definition_id = slots.definition_id(self.slot_id, self.variant_key)
+        if self.pk:
+            stored = type(self).objects.filter(pk=self.pk).first()
+            if stored is not None and stored.status != Status.DRAFT:
+                if any(getattr(stored, f) != getattr(self, f) for f in self.CONTENT_FIELDS):
+                    raise ContentFrozen("published content cannot be edited; retire it instead")
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
