@@ -16,6 +16,12 @@ slot), an unknown kind, a malformed condition or a missing field is "not eligibl
 raises, so a bad rule cannot take a snapshot down. Eligibility is read each time (decision D9):
 a child who finished the quest earlier qualifies without any backfill, and a replay changes
 nothing because both records are unique per child.
+
+There is no age-band check here. A child can only hold a COMPLETED quest row if the server let
+them start the quest (`quests.services` refuses a child outside the quest's age bands), and this
+function does not look at the child's age band again, so a child who later moves band keeps what
+they earned. Both reads are scoped to the child; a rule with only one condition must not be
+satisfied by a sibling's or another family's records (tested).
 """
 
 from apps.progression.services import world_change_pairs
