@@ -119,6 +119,7 @@ def test_the_test_jobs_start_postgres_with_a_retried_pull():
         attempts = re.search(r"for attempt in ([\d ]+); do", pull[0])
         assert attempts and len(attempts.group(1).split()) >= 2
         assert "fallback=postgres:18-alpine" in pull[0]
+        assert 'docker pull "$fallback"' in pull[0]
 
 
 def test_lambda_workflow():
