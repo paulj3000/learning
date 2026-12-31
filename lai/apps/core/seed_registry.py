@@ -457,6 +457,7 @@ EXCLUDED: dict[str, str] = {
     "add_pip_pirate_variant": "Needs the owner's model file (--file); a one-off.",
     "backfill_castle_keepsakes": "Writes child progress records; an operator decision (--apply).",
     "backfill_bridge_repairs": "Writes child progress records; an operator decision (--apply).",
+    "seed_my_island": "Flag-off, local only; dry run unless --apply.",
 }
 
 #: Prefixes that make a command a setup command the completeness test must account for.

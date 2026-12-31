@@ -1,5 +1,7 @@
 """MLI-03: the child-scoped island snapshot (contract sections 4, 5 and 10)."""
 
+# ruff: noqa: F811  (fixtures reused from the users tests are redefined as test arguments)
+
 import json
 
 import pytest
@@ -7,6 +9,12 @@ import pytest
 from apps.personal_island import snapshot as snapshot_module
 from apps.personal_island.models import ChildIslandSelection, IslandImprovementDefinition, Status
 from apps.personal_island.seed import seed_island
+from apps.users.tests.conftest import (  # noqa: F401  (fixtures reused for a live child session)
+    child_client,
+    child_pool,
+    provision,
+    sign_in,
+)
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
@@ -172,3 +180,33 @@ def test_an_asset_without_a_published_version_is_left_out_at_read_time():
     }
     assert snapshot_module._asset_ref(definition(None)) is None
     assert snapshot_module._asset_ref(definition(SimpleNamespace(status="RETIRED"))) is None
+
+
+# --- a child's own session, flag on (the generic sweep runs with the flag off) -----------------
+
+
+def test_a_child_session_reads_its_own_island_and_a_sibling_and_stranger_are_the_same_404(
+    api, families, cognito, island, provision, sign_in
+):
+    client, _body = sign_in(provision(families.a, families.a1))
+    own = client.get(url(families.a1))
+    sibling = client.get(url(families.a2))
+    stranger = client.get(url(families.b1))
+    unknown = client.get("/api/v1/children/00000000-0000-4000-8000-000000000009/island/")
+    assert own.status_code == 200 and own.json()["schemaVersion"] == 1
+    assert sibling.status_code == stranger.status_code == unknown.status_code == 404
+    assert (
+        without_request_id(sibling.json())
+        == without_request_id(stranger.json())
+        == without_request_id(unknown.json())
+    )
+
+
+def test_the_121st_request_in_a_minute_is_throttled(api, families, cognito, island):
+    from django.core.cache import cache
+
+    cache.clear()
+    client = api(families.a)
+    codes = [client.get(url(families.a1)).status_code for _ in range(121)]
+    assert codes[:120] == [200] * 120 and codes[120] == 429
+    cache.clear()
