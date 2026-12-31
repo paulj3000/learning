@@ -11,7 +11,7 @@
 |---|---|---|
 | "Feather renders as a key" (Trello #142, the original P1 defect) | Fixed. Pickups draw a feather, shell, key or neutral gem from `pickupLook.ts`; an unpublished model keeps the primitive feather. | Card #142 completion report (commit 9c87ee3); `pickupLook.test.ts` and `pickups.engine.test.ts` exist on main |
 | CC-BY feather (`dudecon`, CC-BY-4.0) must not ship | Quarantined (ASSET-LIC-03, `licences.QUARANTINED`): `publish_version` refuses it, so the asset is never deliverable. Children see the procedural feather. | `docs/status/2026-12-12-asset-lic-03-quarantine-feather.md`; `apps/assets/tests/test_feather_quarantine.py` |
-| `npc-pip-pirate` licence unknown (D-LIC-2) | Quarantined, `npc-pip` is the fallback (PR #307). | `apps/assets/tests/test_pip_pirate_quarantine.py` |
+| `npc-pip-pirate` licence unknown (D-LIC-2) | Quarantined, `npc-pip` is the fallback (PR #307). | `apps/npcs/tests/test_pip_pirate_quarantine.py`; `npc-pip-pirate` is in `licences.QUARANTINED`; PR #307 merged |
 | **CC0 replacement feather (D-LIC-1)** | **Open.** `docs/ASSET_LICENCES.md` still says "No CC0 candidate is recorded yet". | the ledger section "Feather replacement (ASSET-LIC-01)" |
 
 ## Why the replacement cannot be finished by an agent today
