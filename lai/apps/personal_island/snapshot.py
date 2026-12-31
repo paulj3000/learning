@@ -5,9 +5,10 @@ an injected eligibility evaluator (MLI-04). Nothing about the source is stored, 
 parent or the scoring system holds reaches the output: the field list below is explicit.
 """
 
+import json
 from collections.abc import Callable
 
-from . import slots
+from . import eligibility, slots
 from .models import ChildIslandSelection, IslandImprovementDefinition, IslandTemplate, Status
 
 SCHEMA_VERSION = 1
@@ -22,8 +23,20 @@ def never_eligible(child, eligibility) -> bool:
 
 
 def default_evaluator() -> Evaluator:
-    """The evaluator the views use. MLI-04 replaces this one function with the real rule check."""
-    return never_eligible
+    """The evaluator the views use: MLI-04's read-only rule check, answered once per rule.
+
+    One is made per request, so nothing is carried between requests. A slot's variants hold the
+    same stored rule, so the source records are read once per slot, not once per variant.
+    """
+    answers: dict[tuple[object, str], bool] = {}
+
+    def evaluate(child, rules) -> bool:
+        key = (getattr(child, "pk", None), json.dumps(rules, sort_keys=True, default=str))
+        if key not in answers:
+            answers[key] = eligibility.evaluate(child, rules)
+        return answers[key]
+
+    return evaluate
 
 
 class IslandUnavailable(Exception):

@@ -20,3 +20,7 @@
 ## Open
 
 D5 (asset), D6 (erasure; nothing here touches deletion), D10 (no ADR number used). MLI-07 (the vertical slice) is not started.
+
+## Snapshot hookup (stacked on #681)
+
+`snapshot.default_evaluator()` now returns a per-request wrapper around `eligibility.evaluate` that answers each stored rule once, so a slot's source records are read once per request (LAI-13), not once per variant. Nothing is carried between requests. `tests/test_snapshot_evaluator.py` (5 tests, real content export and seeded definitions, no evaluator monkeypatch): a child who finished the quest sees the lighthouse `ready` with three options, a sibling and a stranger see it `undeveloped`, the other four slots stay `undeveloped`, one check per slot per request (a second request asks again), a change shows on the next request, and reading writes no `WorldChange` or `QuestProgress`. Mutants: removing the wrapper's memo and returning `never_eligible` each fail these tests.
