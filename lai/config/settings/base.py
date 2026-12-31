@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "apps.analytics",
     "apps.cape",
     "apps.characters",
+    "apps.personal_island",
 ]
 
 # The parent account is the user model (LAI-0301, ADR-022). Set before any migration is applied.
@@ -166,6 +167,8 @@ REST_FRAMEWORK = {
         "child_account": os.environ.get("LAI_CHILD_ACCOUNT_RATE", "30/min"),
         # GET child-auth/session/ runs on every page load; its own scope, so reading the session
         # never spends the sign-in budget (LAI-09 review of #506).
+        # My Living Island (contract section 10): opening the island is one request, a change one.
+        "my_island": os.environ.get("LAI_MY_ISLAND_RATE", "120/min"),
         "child_session_read": os.environ.get("LAI_CHILD_SESSION_READ_RATE", "120/min"),
     },
     # How many trusted proxies add to `X-Forwarded-For` (DRF `get_ident`, used for per-address
@@ -746,6 +749,12 @@ LAI_STUDIO_APPROVED_MODEL_IDS = env_list("LAI_STUDIO_APPROVED_MODEL_IDS")
 LAI_SCORING_ENABLED = env_bool("LAI_SCORING_ENABLED", False)
 LAI_SCORING_ALLOW_UNAPPROVED = env_bool("LAI_SCORING_ALLOW_UNAPPROVED", False)
 LAI_SCORING_EXCLUDED_SCOPE_PREFIXES = env_list("LAI_SCORING_EXCLUDED_SCOPE_PREFIXES")
+
+# --- My Living Island (MLI-02, docs/design/my-living-island/CONTRACTS.md) ------------------------
+# Off by default: off means every island route answers 404 after authentication and the seed is a
+# no-op. Local QA only; never enabled in a deployed settings module (tripwire in
+# apps/core/tests/test_ds9_production_independence.py).
+LAI_MY_ISLAND_ENABLED = env_bool("LAI_MY_ISLAND_ENABLED", False)
 
 # --- Character and Avatar Engine (CAE, ADR-097, docs/cae/CAE-CONTRACTS.md) --------------------
 # Off by default: off means today's behaviour exactly (whole-GLB variants, six player identities).

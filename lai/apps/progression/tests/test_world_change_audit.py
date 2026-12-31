@@ -59,6 +59,9 @@ CHILD_WRITE_ROUTES = {
     "POST /coop-sessions/<uuid:coop_id>/slots/",
     "POST /discoveries/",
     "POST /game-launches/",
+    # My Living Island (MLI-05): writes only ChildIslandSelection / ChildIslandSettings (+ audit);
+    # never a WorldChange (D2). Pinned by personal_island/tests/test_selection_real.py.
+    "POST /island/appearance/reset/",
     "POST /npc-memory/<slug:npc_id>/dialogue/",
     "POST /places/<slug:place_slug>/npcs/<slug:npc_id>/interactions/",
     "POST /places/<slug:place_slug>/npcs/<slug:npc_id>/interactions/"
@@ -91,6 +94,8 @@ CHILD_WRITE_ROUTES = {
     "POST /story-artifacts/written/",
     "POST /world-changes/",
     "PUT /companion/",
+    "PUT /island/settings/",
+    "PUT /island/slots/<slug:slot_id>/",
     "PUT /photo/",
     "PUT /quests/<slug:quest_slug>/",
     # Child sign-in management (ADR-075): parent-only, never on CHILD_SESSION_ROUTES.
