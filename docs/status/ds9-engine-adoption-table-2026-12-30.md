@@ -3,7 +3,7 @@
 - **Status:** Finding, one source for LAI-14's activation audit and the ADR-091 to ADR-096 owner package
 - **Owner:** LAI-10, Production Readiness follow-through
 - **Baseline:** `main` 4e3906e1 (the first audit, `docs/status/ds9-adoption-audit.md`, used 2e096f48)
-- **Last reviewed:** 2026-12-30
+- **Last reviewed:** 2026-12-31 (PR-state table and merged-PR wording refreshed; the engine rows were read against main 4e3906e1 and the #644 merge d8e2230e)
 
 Words are kept apart on purpose. "On main" is code that exists. "Production caller" is a route, hook,
 signal or command that runs it. Neither means Integration Complete, Owner QA Passed or Production
@@ -29,28 +29,32 @@ draft #660 proposes retiring that unmounted client; that is consistent with this
 |---|---|---|---|---|---|
 | **QPE** (ADR-091) | Engine, registry (chains for Treasure Rush, North Pole, Firepeak), journal API, DB tests incl. QPE-13 slice (#643) | Server only: `QuestJournalView` answers `quest-journal/`, but no React caller is mounted. Realm gameplay uses `apps.quests.services`, not the engine class. `get_cross_realm_quest_state` has no caller. | Not now: read-only, nothing writes. A client that reads it should be behind a build flag until it replaces the legacy journal. | #660 (retire the unmounted client). QPE-09 realm adoption and the QPE-13b demo (Trello #594) not started. | Journal surface: swap the live route to read the QPE API, or keep legacy. Accept the QPE-13 engine slice independently (owner already said yes if criteria met; they are met, see #643). |
 | **NBDE** (ADR-092) | NPC Manager runtime, CAE looks (#609) | Yes in Treasure Rush, North Pole, Firepeak, Castle (`useNpcSceneHost`, `useCastleNpcs`). Legacy NPC paths remain in Welcome Harbor, Pirate Builder Bay, Wonderwild, Dragon's Sanctuary, Fossil Ridge, Bolt's, Clockwork Harbor. Adapters to LWE, QPE, NGE are Protocol stubs with no importer. | No flag of its own. A published NPC release is the gate (none published means the realm shows its legacy NPCs). `LAI_CAE_ENABLED` gates only appearances. | NBDE-16 placements (LAI-12). Welcome Harbor Pip has no NPC Manager row. | Placement architecture (owner already prefers centralized, with documented exceptions). Pip migration approach. Production body models (Ada and Bo are local only, ADR-098). |
-| **LWE** (ADR-093) | Engine capability, profile model and API (204 today), React hooks | **None** on main. `livingWorldCapability` is registered nowhere; `features/living-world` has no importer. | Yes, a client build flag (not on main): open draft #644 adds `VITE_LAI_LWE_ENABLED` (off, exact `true`) for Pirate Builder Bay only. The server gate is a published `RealmEnvironmentProfile` (none exist). | #644 (bay day cycle, draft). Weather, events, audio, NPC and QPE context not done. | Whether the flag is on in Owner QA builds (recommend yes after review). ADR-093's reference to `docs/lwe/ADR-093-lwe.md` is dangling; registry status for ADR-092/093/094 is inconsistent (see the ADR package). |
+| **LWE** (ADR-093) | Engine capability, profile model and API (204 today), React hooks | One, flag off: the Pirate Builder Bay manifest binds a living-world extension only when `VITE_LAI_LWE_ENABLED` is exactly `true` (#644, merged d8e2230e). `livingWorldCapability` is still registered nowhere; `features/living-world` has no importer. | Yes, a client build flag: `VITE_LAI_LWE_ENABLED` (off, exact `true`, merged in #644) for Pirate Builder Bay only. The server gate is a published `RealmEnvironmentProfile` (none exist). | Bay day cycle merged (#644, flag off). Weather, events, audio, NPC and QPE context not done. | Whether the flag is on in Owner QA builds (recommend yes after review). ADR-093's reference to `docs/lwe/ADR-093-lwe.md` is dangling; registry status for ADR-092/093/094 is inconsistent (see the ADR package). |
 | **OIE** (ADR-094) | Registry and focus system; prompt UI | Registry only in Treasure Cove. Prompt overlay and `useInteractAction` only in the dev playground. No Django side. | Yes, a client flag (not on main): open draft #642 adds `VITE_LAI_OIE_ENABLED` (off) with an observation-only Pirate Builder Bay adapter. | #642 (OIE-05, LAI-11). Raycast-vs-nearest-radius focus can disagree (LAI-11's note). | Accept the contract as opt-in; decide realm adoption per realm, later (recommendation in the ADR package). |
 | **LAE** (ADR-095) | `apps.analytics`, routes under `children/<id>/analytics/`, signal on `SkillEvidence` | **Yes**: parent dashboard `LearningAnalyticsPanel`; realm-agnostic. The AI Adventure Engine route has no React caller. | No flag for analytics (always on, read-only). The adventure director is gated by `LAI_AI_ADVENTURE_*` (off). | None for analytics. | Accept ADR-095 (recommendation: accept; it never writes progress). |
 | **CAPE** (ADR-096) | `apps.cape` registry, admin, two commands, CAE publishing hook | Registry bootstrap, admin, commands and CAE publishing only. No URLs, no React, no realm publish path. | No flag; unused by realms. | CAPE hooks deferred; CAPE-08 blocked on LAI-0805 (spatial layouts). | Accept as a contract only, or hold until a realm publishes through it. |
 
-## PR state, read from the GitHub API on 2026-12-30
+## PR state, read from the GitHub API on 2026-12-31
 
 State, draft flag and head come from `gh api repos/.../pulls/<n>`, not from titles. A head moves when
 the author pushes, so re-read before relying on one.
 
 | PR | What | State | Head |
 |---|---|---|---|
-| #609 | CAE NPC migration | merged (draft false) | 27ecf245 |
-| #631 | #212 erasure tombstone (scoring track) | merged | 8598e438 |
-| #641 | world-state persistence tests | merged | eb4bee53 |
-| #643 | QPE-13 verification and revived QPE DB tests | merged | 6dd99c64 |
+| #609 | CAE NPC migration | merged, merge eb885290 | 27ecf245 |
+| #631 | #212 erasure tombstone (scoring track) | merged, merge a3a34269 | 8598e438 |
+| #640 | merged (title not re-read here) | merged, merge 5cf7e8b0 | e75973b1 |
+| #641 | world-state persistence tests | merged, merge f87c852f | eb4bee53 |
+| #643 | QPE-13 verification and revived QPE DB tests | merged, merge 6ef64020 | 6dd99c64 |
+| #645 | merged (title not re-read here) | merged, merge fd695a34 | dfd79bb3 |
+| #658 | merged (title not re-read here) | merged, merge f9ca4e44 | d7a2986d |
+| #666 | calendar-dependent analytics test fix | merged, merge cc5deac0 | 2a36bcc0 |
 | #642 | OIE-05 bay adapter, `VITE_LAI_OIE_ENABLED` | open, draft | 3912e3a7 |
-| #644 | LWE day cycle in Pirate Builder Bay, `VITE_LAI_LWE_ENABLED` | open, draft | 35a09f98 |
-| #660 | QPE-12: retire the unmounted journal client | open, draft | d87bcc4a |
-| #639 | DS9 independence guard and flag runbook | open, draft | 4420f76f |
-| #633 | ADR-091 to 096 owner package | open, draft | 116044d6 |
-| #632 | DS9 adoption audit | open, draft | 1cc935df |
+| #644 | LWE day cycle in Pirate Builder Bay, `VITE_LAI_LWE_ENABLED` | merged, merge d8e2230e | 35a09f98 |
+| #660 | QPE-12: retire the unmounted journal client | open, draft | 99ebd4fa |
+| #639 | DS9 independence guard and flag runbook | merged, merge 1126772e | 4420f76f |
+| #633 | ADR-091 to 096 owner package | merged, merge c9d95ca4 (the ADRs are not accepted by the merge) | 116044d6 |
+| #632 | DS9 adoption audit | open, draft | 9d67be10 (before this refresh) |
 | #343, #344 | EML-03, EML-04 (base `feature/EML-03-config-schemas` for #344) | open, draft | fd99cbed, 7b7aec49 |
 
 ## Flags, in one place
@@ -60,9 +64,9 @@ No DS9 engine has a server flag of its own. On main, the engine-related switches
 settings from the environment (all off). `LAI_DAD_ENABLED`, `LAI_DAD_AI_SELECTION_ENABLED`,
 `LAI_ALE_ENABLED` and `LAI_EML_ENABLED` are **not defined in settings**: the code reads them with
 `getattr(settings, ..., False)`, so they are off unless a settings module sets them. The client
-build flag `VITE_LAI_CAE_ENABLED` is on main. **`VITE_LAI_LWE_ENABLED` is not on main**: it exists
-only in open draft #644, and `VITE_LAI_OIE_ENABLED` only in open draft #642. Procedures and the kill switch are in
-`docs/engineering/ds9-flag-activation-runbook.md` (draft #639). A test pins production independence
+build flag `VITE_LAI_CAE_ENABLED` is on main. `VITE_LAI_LWE_ENABLED` is on main since #644; `VITE_LAI_OIE_ENABLED` is
+only in open draft #642. Procedures and the kill switch are in
+`docs/engineering/ds9-flag-activation-runbook.md` (merged #639). A test pins production independence
 from the NGE flags (#639).
 
 ## What is not verified here
