@@ -10,6 +10,13 @@ Method: every row was checked against code (file and line given); the claims in
 read first and re-verified, not copied. Test counts are `def test` counts (nothing was run for this
 audit). "Mounted" means a production route, hook, signal or command calls it.
 
+**Update 2026-12-31 (PR state read from the GitHub API).** This audit is a point-in-time reading of
+`main` 2e096f48. Since then #633 (ADR package), #639 (independence guard and runbook) and #644 (LWE day
+cycle in Pirate Builder Bay, `VITE_LAI_LWE_ENABLED`, off by default) are merged, as are #641, #643, #609
+and #631. Where a row below says LWE is mounted nowhere, read it as true at 2e096f48; since #644 the
+bay manifest binds one extension behind that flag. The current table is
+`docs/status/ds9-engine-adoption-table-2026-12-30.md` (#663).
+
 ## 1. Headline
 
 - **No DS9 engine has its own on/off flag.** `lai/config/settings/base.py` has no QPE, NBDE, LWE,
