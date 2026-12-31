@@ -12,8 +12,12 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     trace: 'on-first-retry',
   },
+  // The build is a separate step (`npm run test:e2e` builds first), so the 60 s webServer start-up
+  // timeout covers only the preview server. A slow build on a small host no longer fails the run
+  // before a test starts. `npx playwright test` on its own needs an existing `dist` (run
+  // `npm run build` first).
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4173',
+    command: 'npm run preview -- --port 4173',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
   },
