@@ -6,6 +6,7 @@ import { castleTaleExtension } from './castleTale/castleTaleScene';
 import { regionPlaySceneExtension } from './regionPlay/regionPlayScene';
 import { createEngineBridgeExtension } from '../../../game-engine/bridge/engineBridge';
 import { currentClaimsBinding, forwardClaim } from '../runtime/gameplayClaimSink';
+import { livingWorldExtension } from './livingWorld/livingWorldScene';
 import { VIEW_EXTENSION_IDS } from './viewExtensionIds';
 
 /**
@@ -25,6 +26,8 @@ import { VIEW_EXTENSION_IDS } from './viewExtensionIds';
  * - `castle-tale`: Storykeeper Castle's learning, which runs in the room -
  *   the state variants, Quill's gestures, the three seating puzzles, the
  *   easel, and the in-world adventure and story hosts (engine Phase 9).
+ * - `living-world`: the Living World Engine's gentle day in a realm that binds it, only when
+ *   `VITE_LAI_LWE_ENABLED=true` (LWE-20; no manifest binds it otherwise).
  * - `region-play`: a region published from Django (TR-7): draws its chests
  *   from the child's server state and hands its NPC and chest interactions
  *   to the play API.
@@ -35,6 +38,7 @@ export const SOURCE_WORLD_EXTENSIONS = createWorldExtensionRegistry([
   sanctuaryArtExtension,
   castleTaleExtension,
   regionPlaySceneExtension,
+  livingWorldExtension,
   // GE-070 / GE-065: Game Engine Core capabilities inside the live runtime for an Area whose
   // scene declares `engineBridge`. Claims go to the visit's sink (E15) once its session exists.
   createEngineBridgeExtension({ onGameplayEvent: forwardClaim, claims: currentClaimsBinding }),
