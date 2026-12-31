@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from django.db import transaction
 
-from . import collectors, ledger, policies, rules
+from . import collectors, erasure, ledger, policies, rules
 from .models import AwardLedgerEntry
 
 logger = logging.getLogger(__name__)
@@ -33,7 +33,12 @@ class ReconcileResult:
 
 def plan(child, policy) -> tuple[int, list[ledger.Planned]]:
     specs = policy.rule_specs()
-    facts = collectors.collect(child)
+    erased = erasure.erased_hashes(child)
+    facts = [
+        fact
+        for fact in collectors.collect(child)
+        if erasure.source_hash(fact.source_kind, fact.source_ref) not in erased
+    ]
     planned = [
         ledger.Planned(fact=fact, decision=decision)
         for fact in facts
