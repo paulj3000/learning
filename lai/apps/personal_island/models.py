@@ -1,0 +1,99 @@
+"""My Living Island definitions (MLI-02). Staff-authored content only: no child data here.
+
+The one child-owned model (the cosmetic selection) arrives with MLI-03. Eligibility is derived at
+read time from existing records, never stored (contract section 3).
+"""
+
+from django.db import models
+
+from . import slots
+
+
+class Status(models.TextChoices):
+    DRAFT = "DRAFT", "Draft"
+    PUBLISHED = "PUBLISHED", "Published"
+    RETIRED = "RETIRED", "Retired"
+
+
+class IslandTemplate(models.Model):
+    """The one shared authored base island, versioned. Not a per-child copy."""
+
+    template_id = models.SlugField(max_length=60, default=slots.TEMPLATE_ID)
+    template_version = models.PositiveIntegerField(default=1)
+    scene_region_id = models.SlugField(max_length=60, default=slots.SCENE_REGION_ID)
+    spawn_id = models.SlugField(max_length=60, default=slots.SPAWN_ID)
+    exit_id = models.SlugField(max_length=60, default=slots.EXIT_ID)
+    slot_ids = models.JSONField(default=list)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["template_id", "-template_version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["template_id", "template_version"], name="island_template_version_once"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=Status.values), name="island_template_status"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.template_id} v{self.template_version} ({self.status})"
+
+
+class IslandImprovementDefinition(models.Model):
+    """One approved variant of one fixed landmark slot."""
+
+    slot_id = models.CharField(max_length=40)
+    variant_key = models.CharField(max_length=60)
+    definition_id = models.CharField(max_length=101, unique=True, editable=False)
+    asset = models.ForeignKey(
+        "catalog.ContentAsset",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="A published, licence-confirmed asset. Empty only with a pending reason.",
+    )
+    pending_reason = models.CharField(
+        max_length=30,
+        blank=True,
+        help_text="Named placeholder until a real asset exists. No stand-in model is ever used.",
+    )
+    is_default = models.BooleanField(default=False)
+    #: A list of conditions, all required: {"kind": "world_change", "locationSlug", "changeKey"}
+    #: or {"kind": "quest_completed", "questSlug"}. Empty means definition-only (never eligible).
+    eligibility = models.JSONField(default=list, blank=True)
+    retirement_fallback = models.CharField(
+        max_length=60, blank=True, help_text="A published variant of the same slot."
+    )
+    version = models.PositiveIntegerField(default=1)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["slot_id", "variant_key"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["slot_id", "variant_key"], name="island_definition_variant_once"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=Status.values), name="island_definition_status"
+            ),
+            # Exactly one of: a real asset, or a named pending reference.
+            models.CheckConstraint(
+                condition=(
+                    models.Q(asset__isnull=False, pending_reason="")
+                    | models.Q(asset__isnull=True, pending_reason__gt="")
+                ),
+                name="island_definition_asset_or_pending",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.definition_id = slots.definition_id(self.slot_id, self.variant_key)
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.definition_id} ({self.status})"

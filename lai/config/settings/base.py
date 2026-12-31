@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "apps.analytics",
     "apps.cape",
     "apps.characters",
+    "apps.personal_island",
 ]
 
 # The parent account is the user model (LAI-0301, ADR-022). Set before any migration is applied.

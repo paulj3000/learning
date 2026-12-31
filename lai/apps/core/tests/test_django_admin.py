@@ -189,6 +189,7 @@ def test_no_child_owned_record_is_registered_and_child_profiles_are_read_only():
         "catalog",
         "education",
         "jobs",  # background job status, read-only; payloads never carry child data
+        "personal_island",  # My Living Island definitions (MLI-02): staff content, no child data
         "npcs",  # NPC Manager (ADR-054); conversation state stays unregistered (child-owned)
         "regions",
         # Scoring policies and rules only (GE-102): no child data; the award ledger and
