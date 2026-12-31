@@ -52,10 +52,12 @@ shipping in an app):
 If the model is **original** to the project (`original`): `author` (who made it), `creationRecord`
 (how it was made) and the archived record of ownership or usage rights.
 
-If the model is **AI-generated**: also the tool, the account and plan, the terms at the date of
-generation, and a written statement that those terms allow commercial use in a children's product
-and grant redistribution (`docs/ASSET_INTAKE_CHECKLIST.md` L2). Without that statement it is not
-accepted.
+If the model is **AI-generated**: the repository's rule (`docs/ASSET_INTAKE_CHECKLIST.md` L2) is
+that AI-generated models are accepted only with the owner's agreement and terms that grant
+redistribution. The following are **this note's stricter addition**, not an existing repository
+rule: the tool, the account and plan, the terms at the date of generation, and a written statement
+that those terms allow commercial use in a children's product. The owner may decide to relax or
+keep them.
 
 LAI-13 reviews the licensing and safety record; LAI-14 reviews the asset record.
 
@@ -66,14 +68,19 @@ LAI-13 reviews the licensing and safety record; LAI-14 reviews the asset record.
 2. **Admin validation.** The server checksums and validates it (format, size, structure, budgets as
    warnings). Findings are read and recorded.
 3. **Preview.** Staff check scale, pivot and look in the sandboxed viewer.
-4. **Publish.** An administrator with the `assets.publish_assetversion` permission (not view-only
-   staff) publishes it. The licence gate (D-H1) refuses a publish without the evidence in section 3.
+4. **Confirm the licence evidence, then publish.** A person with the right permission runs the
+   D-H1 "Confirm licence evidence" admin action on the version (it records who and when), and only
+   then can an administrator with the `assets.publish_assetversion` permission (not view-only
+   staff) publish it. The licence gate refuses a publish whose evidence is incomplete or
+   unconfirmed, and it does not confirm anything by itself.
 5. **Wire it, in one change** (a code change, owner-approved at that time, not part of this note):
    the definition's asset reference replaces the pending reference (`{kind:'asset', assetId}`
    instead of `D5_LIGHTHOUSE_ASSET`), and in the same change remove the placeholder file
    `react/public/models/island-lighthouse-placeholder.gltf`, its generator function, its manifest
    entry, its export row, its `DEVELOPMENT_PLACEHOLDERS` entry
-   (`lai/apps/assets/importer.py`) and the placeholder resolution in `islandSlotView.ts`; update
+   (`lai/apps/assets/importer.py`) together with the removal or inversion of
+   `lai/apps/assets/tests/test_development_placeholder.py` (and the matching allowance in
+   `test_real_bundled_models.py`) and the placeholder resolution in `islandSlotView.ts`; update
    the provenance record (or mark it retired); regenerate the content export and the Director
    golden digest (`npm run content:export`, `npm run golden:generate`); rebuild the admin preview
    bundle (`npm run build:admin-preview -w react`); update the licence ledger count; and make a
