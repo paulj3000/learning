@@ -82,6 +82,8 @@ These are the only things this document asks you to confirm without playing:
 
 1. **WH01 to WH08** (Welcome Harbor): were these passed as reported on 2026-12-17 at baseline
    `f0b9f4a5`? The shards say yes; Trello #264 says no pass is recorded.
+   Card side, read 2026-12-31: the comments on #264 record owner QA 01 FAILED on 2026-12-06 and no owner
+   comment records the 2026-12-17 pass. Until you answer, that pass stays UNVERIFIED on the card.
 2. **AU01** (child sign-in): no result is recorded anywhere I could read. Did you pass it? (AU07, AU09
    and AU13 are recorded as PASS on 2026-12-26; the owner's comment of that day asks only for an AU08 retest. The
    idea of a post-fix retest of AU07, AU09 and AU13 comes from the 2026-12-30 reconciliation comment, which
@@ -96,7 +98,7 @@ These are the only things this document asks you to confirm without playing:
 | **AU08** child sign-in, signing out one of two sessions | FAILED 2026-12-25. **Not reproduced by an agent; cause unknown.** One lead only: a throttled (429) request on the parent's management page shows the same wording ("That did not work. Nothing was changed.", `signInManagementApi.ts:251`; the `child_account` throttle is 30/min, `base.py:166`; I did not trace which throttle scope the session sign-out request uses), and a sign-out race in the browser session code is a separate, test-side finding. A capture procedure is owed by LAI-13. | #379, #104 |
 | TR17 Pip offers Pirate's Leap | FAILED 2026-12-26, fixed by #594 (merged 2026-12-28). **Retest below (Session C).** | #111, #222 |
 | TR18 to TR29, scoring-off check | Not run; procedures in Session C | #111, #221, #222 |
-| PB01, PB02, PB08 | FAILED earlier; retests HBR-04 to HBR-06 (Session D) | #264 |
+| PB01, PB02, PB08 | FAILED earlier (owner QA reported 2026-12-17, recorded on card #270 on 2026-12-18); retests HBR-04 to HBR-06 (Session D) | #270 |
 | Pirate's Leap sounds, tuning, platform parity, checkpoints | No owner result; in TR20, TR23 and the staff check | #237, #236, #110 |
 | Assessment, dashboard and accessibility evidence | Blocked by the economy decisions | #292 |
 | CAE | No owner QA done (Session B) | #584, #571 |
@@ -105,6 +107,26 @@ These are the only things this document asks you to confirm without playing:
 
 **Not testable at all (no pass or fail test is written):** voice-first narration inside the 3D bay
 for the youngest children is **not built; owner decision pending**. Do not test for it.
+
+### 2e. Cards in Development Complete with no row yet (proposal, not approved)
+
+Source: the Development Complete reconciliation of 2026-12-31 (read-only; main `722e48f1`). These
+cards are merged but no step in Sessions A to F tests them. **Nothing below is added to a session
+until you approve it.** Until then each card stays in Development Complete and no one asks you to test
+it. One test per row; where one row can cover several cards it does.
+
+| Proposed row | Session | Cards it would cover | Why a row is needed |
+|---|---|---|---|
+| Continue and Start Over after leaving an adventure; the Play Again / Go Back dialog | D (next to HBR-06) | #472, #473, #474 | Only HBR-06 (Play Again) exists. Continue, Start Over and the entry dialog have no step. Open card notes: Writing Room dialog, Play Again at Clockwork Harbor, the start backstop flag. |
+| Navigation: destination sign copy and the place-entry card | D | #374, #378, #393 | No step names the destination signs or the place-entry card. D-NAV-5 (the repair backfill) is an owner decision, not a test. |
+| Firepeak: walk in, follow the next-activity hint | C or D | #256, #340 | Firepeak is mentioned only in B-S1-1. Owner QA of 2026-12-14 on #256 had E06 pass and E07 fail; #493 merged after that. |
+| Chest hints and NPC hints in the browser | B or E | #345, #346, #370 | Browser QA is open on the cards; no voice (speech is null). #370 continues #346, so one test covers both. |
+| Environment image licence audit command (runbook step) | owner-controlled local only | #364 | Operational, not a child-facing test; D-5 is an open decision. |
+| Live Bedrock drill, prices and Cost Explorer check | owner-only | #67 | Needs live AWS and spend; not run by agents. |
+
+Already covered and **not** to be added: parent insights #78 (Session F, "Learning progress" panel),
+platform library #112 and physics #450 (Session C, TR20 and TR23, and B-S2-3), seed command #586
+(setup of Session C).
 
 ## 3. Order and time
 
