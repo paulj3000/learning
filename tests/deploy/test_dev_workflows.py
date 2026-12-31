@@ -103,6 +103,23 @@ def test_native_test_job_matches_the_django_workflow():
     assert native == django
 
 
+def test_the_test_jobs_start_postgres_with_a_retried_pull():
+    """A `services:` container pull failure ends the job at "Initialize containers" (the public ECR
+    data limit), so both test jobs start PostgreSQL in a step that retries the pull (as ci.yml does)."""
+    for workflow in (DJANGO, NATIVE):
+        job = workflow["jobs"]["test"]
+        assert "services" not in job
+        pull = [
+            s["run"]
+            for s in job["steps"]
+            if "docker pull" in (s.get("run") or "") and "postgres" in (s.get("run") or "")
+        ]
+        assert len(pull) == 1
+        attempts = re.search(r"for attempt in ([\d ]+); do", pull[0])
+        assert attempts and len(attempts.group(1).split()) >= 2
+        assert "fallback=postgres:18-alpine" in pull[0]
+
+
 def test_lambda_workflow():
     paths = LAMBDA["on"]["push"]["paths"]
     for path in (
