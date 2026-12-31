@@ -34,7 +34,7 @@
 2. Pick one; export the feather to GLB (about 0.55 m tall, under the model budget), declare a pack
    in `model_packs.py` with the file's SHA-256, add the ledger and `ASSET_REALM_MANIFESTS.md` row 24.
 3. Upload through Django after the dev deploy, import with the D-H1 licence confirmation, publish,
-   then link with `link_feather_model` (ids, pickup key and reward stay the same, so saved progress
+   then link it with the function `link_feather_model` in `lai/apps/regions/pirates_leap_seed.py` (not a management command; it sets the region pickup's asset id once the asset exists) (ids, pickup key and reward stay the same, so saved progress
    is preserved).
 
 Until then production behaviour is correct and safe: the procedural feather is drawn, nothing
