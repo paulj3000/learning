@@ -78,7 +78,7 @@ Blockers on NGE engines are pre-marked BLOCKED; mark them when their dependencie
 | 5.5 | LOCKED quests are absent from journal | Not present in response | |
 | 5.6 | Current stage title is correct | Matches current_stage_id from authored quest source | |
 | 5.7 | completedObjectiveIds are correct | Match the QuestProgress row | |
-| 5.8 | React QuestJournal component renders with sections | Active / Available / Completed sections visible | |
+| 5.8 | Live `/island/<childId>/quests` page renders with its sections (the unmounted Phase 2 components were retired; see the NGE integration plan) | Active / Available / Completed sections visible | |
 | 5.9 | Sprouts age band: simpler view (no summary, no objectives) | Summary and objective list hidden for SPROUT | |
 | 5.10 | Pathfinders/Explorers: full detail shown | Summary and objectives visible | |
 | 5.11 | Action buttons are accessible (not divs) | Tab-navigable, aria-label present | |

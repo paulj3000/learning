@@ -156,8 +156,10 @@ availability from `QuestProgressionEngine`.
 **Phase 3 status:** The QPE endpoint is live; the existing route uses client-side data as
 its primary source (which calls `syncQuestProgress` to push server state before reading).
 Migrating the route to the QPE API is the next step once the QPE endpoint is fully tested
-in CI. The `features/quest-journal/` components (Phase 2) provide the QPE-first
-implementation, ready to swap in.
+in CI. The unmounted `features/quest-journal/` components (Phase 2) were retired on
+2026-12-31 (QPE-12, #499): nothing imported them, they had no tests, and they could not start a
+quest or sync progress, which the live route does. The server endpoint stays. Step 6 below
+adapts the live route to read it.
 
 ---
 
