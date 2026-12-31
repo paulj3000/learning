@@ -8,7 +8,7 @@
 
 `lai/apps/personal_island/eligibility.py`: `evaluate(child, eligibility) -> bool`, a pure read of server state. It checks the stored rule (CONTRACTS.md section 3) and repeats no id or key: `world_change` needs the exact (location, key) pair in `progression.services.world_change_pairs`; `quest_completed` needs a COMPLETED `QuestProgress` for the quest slug. All conditions are required. An empty rule (a definition-only slot), an unknown kind, a malformed condition or a missing field is "not eligible" and never raises. It writes nothing and stores nothing; eligibility is read each time (D9), so there is no backfill and a replay changes nothing. The Treasure Cove pair (D1) stays in `seed.COVE_ELIGIBILITY`, the one copy. The snapshot (MLI-03, LAI-10) will call it through an injected evaluator.
 
-`tests/test_eligibility.py`: 35 tests counting parameters (the cases below). No migration, no route, no settings change, no new model or dependency.
+`tests/test_eligibility.py`: 37 tests counting parameters (the cases below). No migration, no route, no settings change, no new model or dependency.
 
 ## Checks actually run
 
@@ -20,3 +20,7 @@
 ## Open
 
 D5 (asset), D6 (erasure; nothing here touches deletion), D10 (no ADR number used). MLI-07 (the vertical slice) is not started.
+
+## LAI-14 review fix (acb4fe94)
+
+Survivor found: removing `.for_child(child)` from the `QuestProgress` read left every test green, because the child-scoped world-change pair masked it, so a quest-only rule would have granted every child the improvement once any child finished. Added `test_a_quest_only_rule_does_not_leak_from_a_sibling_or_another_family` and the world-change-only twin; with `.for_child(child)` removed the quest-only test fails, and the file is restored. The docstring now says plainly that there is no age-band check in the evaluator (the server's quest start refuses a child outside the quest's bands; a child who later moves band keeps what they earned).
