@@ -236,3 +236,45 @@ def test_retiring_the_only_published_default_is_refused_while_children_depend_on
     only_default.refresh_from_db()
     assert only_default.status == Status.PUBLISHED
     assert ChildIslandSelection.objects.filter(child=child).count() == 1
+
+
+QUEST_RULE = [{"kind": "quest_completed", "questSlug": "pips-missing-treasure"}]
+
+
+def give_rule(slot_id, rule):
+    from apps.personal_island.models import IslandImprovementDefinition
+
+    IslandImprovementDefinition.objects.filter(slot_id=slot_id).update(eligibility=rule)
+
+
+def test_a_qualified_selection_on_another_slot_survives_the_removal(content):
+    """Only the unqualified slot's row goes: a still-qualified row on a second slot stays."""
+    child = content.a1
+    other_rule = QUEST_RULE  # the lighthouse keeps its own, different two-condition rule
+    give_rule("library", other_rule)
+    select(child)  # lighthouse: its rule will fail
+    ChildIslandSelection.objects.create(child=child, slot_id="library", variant_key="default")
+    removed = erasure_rule.remove_unqualified_selections(
+        child, lambda c, rules: rules == other_rule
+    )
+    assert removed == 1
+    assert list(
+        ChildIslandSelection.objects.filter(child=child).values_list("slot_id", flat=True)
+    ) == ["library"]
+
+
+def test_the_function_is_atomic_on_its_own_outside_any_caller_transaction(content):
+    """A failure after a partial delete leaves nothing deleted even when the caller opened no
+    transaction of its own (pins the inner `atomic()`)."""
+    child = content.a1
+    give_rule(
+        "botanical-garden", QUEST_RULE
+    )  # judged first (slot order), found unqualified: deleted
+    # "library" keeps its empty rule: it cannot be judged, so the function raises afterwards
+    ChildIslandSelection.objects.create(
+        child=child, slot_id="botanical-garden", variant_key="default"
+    )
+    ChildIslandSelection.objects.create(child=child, slot_id="library", variant_key="default")
+    with pytest.raises(erasure_rule.IslandConfigurationError):
+        erasure_rule.remove_unqualified_selections(child, lambda c, rules: False)
+    assert ChildIslandSelection.objects.filter(child=child).count() == 2

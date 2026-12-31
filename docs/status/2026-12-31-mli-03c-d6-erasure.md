@@ -10,7 +10,7 @@
 
 ## Checks actually run
 
-`POSTGRES_DB=lai_lai10 pytest apps/personal_island`: 131 passed (erase removes only that child's row, a re-earned completion shows ready, qualifying progress loses nothing, a withdrawn asset is not an erasure, a read never deletes, flag off is a no-op, a definition-only slot's stray row is removed). ruff clean. No browser, no full suite.
+`POSTGRES_DB=lai_lai10 pytest apps/personal_island`: 133 passed (erase removes only that child's row, a re-earned completion shows ready, qualifying progress loses nothing, a withdrawn asset is not an erasure, a read never deletes, flag off is a no-op, a definition-only slot's stray row is removed). ruff clean. No browser, no full suite.
 
 ## Open
 
