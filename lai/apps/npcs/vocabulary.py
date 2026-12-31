@@ -59,9 +59,19 @@ ANIMATION_STATES = (
     # existing releases and CONTRACT_VERSION are unchanged.
     "fall",
     "land",
+    # CAE D4 (ADR-097): the CAE states an NPC may now use. `interact` is here because the CAE
+    # fallback for `pickup` names it. None adds a clip name or a gameplay meaning; a variant
+    # without a matching clip falls back as the CAE table says.
+    "interact",
+    "sit",
+    "climb",
+    "swim",
+    "pickup",
 )
 #: Which states loop; the rest are one-shot and return to the behaviour's base state.
-LOOPING_ANIMATION_STATES = frozenset({"idle", "walk", "run", "talk", "think", "fall"})
+LOOPING_ANIMATION_STATES = frozenset(
+    {"idle", "walk", "run", "talk", "think", "fall", "sit", "climb", "swim"}
+)
 #: When a variant has no clip for a state, the runtime tries these in order, then "idle".
 ANIMATION_FALLBACKS: dict[str, tuple[str, ...]] = {
     "idle": (),
@@ -77,6 +87,11 @@ ANIMATION_FALLBACKS: dict[str, tuple[str, ...]] = {
     "jump": ("celebrate", "idle"),
     "fall": ("jump", "idle"),
     "land": ("idle",),
+    "interact": ("point", "wave", "idle"),
+    "sit": ("idle",),
+    "climb": ("walk", "idle"),
+    "swim": ("walk", "idle"),
+    "pickup": ("interact", "point", "idle"),
 }
 
 #: Interaction triggers (LAI-NPC-013). Each maps to an existing gameplay signal (contracts doc).
