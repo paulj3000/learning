@@ -151,3 +151,27 @@ def test_the_database_allows_one_published_default_per_slot():
             status=Status.PUBLISHED,
             pending_reason=slots.PENDING_NOT_AUTHORED,
         )
+
+
+def test_one_permission_row_carries_the_publish_codename():
+    assert Permission.objects.filter(codename="publish_island_content").count() == 1
+
+
+def test_no_island_code_bulk_updates_or_deletes_definitions():
+    """`QuerySet.update` and `delete` skip `save()` and so the frozen-content guard: only the
+    tests may use them on definitions."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    pattern = re.compile(
+        r"(IslandImprovementDefinition|IslandTemplate)\.objects[^\n]*\.(update|delete)\("
+    )
+    offenders = [
+        str(path.relative_to(root))
+        for path in root.rglob("*.py")
+        if "tests" not in path.parts
+        and "migrations" not in path.parts
+        and pattern.search(path.read_text())
+    ]
+    assert offenders == []
