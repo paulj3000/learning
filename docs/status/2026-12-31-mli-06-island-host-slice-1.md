@@ -79,3 +79,6 @@ LAI-13 read the placeholder: acceptable as a development placeholder. Wording fi
 
 ## Bundled import refuses the placeholder (LAI-13 finding)
 `import_bundled` now has an explicit denylist, `DEVELOPMENT_PLACEHOLDERS`, and reports the placeholder as unresolved (`development_placeholder`) so `import_assets --from-bundled` cannot create a library version for it. New `apps/assets/tests/test_development_placeholder.py` (5 tests): denylist names it; after the content import it has no versions and no default version; the dry-run and the real bundled import create no version, also by id; the resolver returns `unavailable` with no URL. `test_real_bundled_models.py` now allows only that one refusal. Run with my own DB (`lai_lai11_cae`): `apps/assets` and `apps/catalog`, 2133 passed. Mutant (denylist disabled) fails 2 tests.
+
+## Why CI's admin preview check failed on 7c662d1e
+The asset manifest (`ASSET_MANIFEST`) feeds the admin preview bundle (`lai/apps/assets/static/assets/admin/asset-preview.js`), so any new manifest entry changes the bundle and needs `npm run build:admin-preview -w react` and a commit of the result (done in 6dc0529b; `npm run admin-preview:check` reports fresh). The generator writes minified JSON, so the placeholder gltf is JSON-identical to fresh output and byte-identical only after Prettier (ba106812).
