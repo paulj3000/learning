@@ -1,0 +1,62 @@
+# DS9 engines: one table (on main, production caller, flag, owner decision)
+
+- **Status:** Finding, one source for LAI-14's activation audit and the ADR-091 to ADR-096 owner package
+- **Owner:** LAI-10, Production Readiness follow-through
+- **Baseline:** `main` 4e3906e1 (the first audit, `docs/status/ds9-adoption-audit.md`, used 2e096f48)
+- **Last reviewed:** 2026-12-30
+
+Words are kept apart on purpose. "On main" is code that exists. "Production caller" is a route, hook,
+signal or command that runs it. Neither means Integration Complete, Owner QA Passed or Production
+Ready. This document is docs only; nothing was run for it beyond reading code and `git` history.
+
+## What changed on main since the first audit
+
+Between 2e096f48 and 4e3906e1 **no DS9 engine code changed** (checked with `git diff --stat` over
+`apps/quests`, `apps/npcs`, `apps/living_world`, `apps/analytics`, `apps/cape`, `game/src/interaction`,
+`game/src/environment` and the matching React features). What did merge: CAE NPC looks (#609, not one
+of the six), the QPE DB regression tests and the new QPE-13 real-database tests (#643), world-state
+persistence tests (#641), the #212 erasure tombstone (#631, scoring track), CI and QA docs.
+
+**One correction to the first audit.** It listed the QPE Quest Journal as mounted at
+`/island/:childId/quests`. That route renders the legacy `routes/QuestJournal.tsx` (built from
+`features/quests`). The QPE-12 client under `react/src/features/quest-journal/` has **no importer
+outside its own folder** (grep on main), so the new `quest-journal/` API has no mounted client. LAI-12's
+draft #660 proposes retiring that unmounted client; that is consistent with this finding.
+
+## The table
+
+| Engine | On main | Production caller today | Needs a flag? | Open work (draft PRs) | Owner must decide |
+|---|---|---|---|---|---|
+| **QPE** (ADR-091) | Engine, registry (chains for Treasure Rush, North Pole, Firepeak), journal API, DB tests incl. QPE-13 slice (#643) | Server only: `QuestJournalView` answers `quest-journal/`, but no React caller is mounted. Realm gameplay uses `apps.quests.services`, not the engine class. `get_cross_realm_quest_state` has no caller. | Not now: read-only, nothing writes. A client that reads it should be behind a build flag until it replaces the legacy journal. | #660 (retire the unmounted client). QPE-09 realm adoption and the QPE-13b demo (Trello #594) not started. | Journal surface: swap the live route to read the QPE API, or keep legacy. Accept the QPE-13 engine slice independently (owner already said yes if criteria met; they are met, see #643). |
+| **NBDE** (ADR-092) | NPC Manager runtime, CAE looks (#609) | Yes in Treasure Rush, North Pole, Firepeak, Castle (`useNpcSceneHost`, `useCastleNpcs`). Legacy NPC paths remain in Welcome Harbor, Pirate Builder Bay, Wonderwild, Dragon's Sanctuary, Fossil Ridge, Bolt's, Clockwork Harbor. Adapters to LWE, QPE, NGE are Protocol stubs with no importer. | No flag of its own. A published NPC release is the gate (none published means the realm shows its legacy NPCs). `LAI_CAE_ENABLED` gates only appearances. | NBDE-16 placements (LAI-12). Welcome Harbor Pip has no NPC Manager row. | Placement architecture (owner already prefers centralized, with documented exceptions). Pip migration approach. Production body models (Ada and Bo are local only, ADR-098). |
+| **LWE** (ADR-093) | Engine capability, profile model and API (204 today), React hooks | **None** on main. `livingWorldCapability` is registered nowhere; `features/living-world` has no importer. | Yes, a client build flag: draft #644 adds `VITE_LAI_LWE_ENABLED` (off, exact `true`) for Pirate Builder Bay only. The server gate is a published `RealmEnvironmentProfile` (none exist). | #644 (bay day cycle, draft). Weather, events, audio, NPC and QPE context not done. | Whether the flag is on in Owner QA builds (recommend yes after review). ADR-093's reference to `docs/lwe/ADR-093-lwe.md` is dangling; registry status for ADR-092/093/094 is inconsistent (see the ADR package). |
+| **OIE** (ADR-094) | Registry and focus system; prompt UI | Registry only in Treasure Cove. Prompt overlay and `useInteractAction` only in the dev playground. No Django side. | Yes, a client flag: draft #642 adds `VITE_LAI_OIE_ENABLED` (off) with an observation-only Pirate Builder Bay adapter. | #642 (OIE-05, LAI-11). Raycast-vs-nearest-radius focus can disagree (LAI-11's note). | Accept the contract as opt-in; decide realm adoption per realm, later (recommendation in the ADR package). |
+| **LAE** (ADR-095) | `apps.analytics`, routes under `children/<id>/analytics/`, signal on `SkillEvidence` | **Yes**: parent dashboard `LearningAnalyticsPanel`; realm-agnostic. The AI Adventure Engine route has no React caller. | No flag for analytics (always on, read-only). The adventure director is gated by `LAI_AI_ADVENTURE_*` (off). | None for analytics. | Accept ADR-095 (recommendation: accept; it never writes progress). |
+| **CAPE** (ADR-096) | `apps.cape` registry, admin, two commands, CAE publishing hook | Registry bootstrap, admin, commands and CAE publishing only. No URLs, no React, no realm publish path. | No flag; unused by realms. | CAPE hooks deferred; CAPE-08 blocked on LAI-0805 (spatial layouts). | Accept as a contract only, or hold until a realm publishes through it. |
+
+## Flags, in one place
+
+No DS9 engine has a server flag of its own. Engine-related switches that exist are `LAI_WSE_ENABLED`,
+`LAI_SCORING_ENABLED`, `LAI_CAE_ENABLED` and `LAI_AI_ADVENTURE_*` (all off), `LAI_DAD_ENABLED`,
+`LAI_ALE_ENABLED` and `LAI_EML_ENABLED` (settings only), and the client build flags
+`VITE_LAI_CAE_ENABLED` (on main), `VITE_LAI_LWE_ENABLED` (#644, draft) and `VITE_LAI_OIE_ENABLED`
+(#642, draft). Procedures and the kill switch are in
+`docs/engineering/ds9-flag-activation-runbook.md` (draft #639). A test pins production independence
+from the NGE flags (#639).
+
+## What is not verified here
+
+- Nothing was run for this table, and no browser or device was used.
+- The per-realm NPC content of Pirate Builder Bay, Wonderwild, Dragon's Sanctuary, Fossil Ridge and
+  Bolt's was not inspected row by row (unchanged from the first audit).
+- Draft PR statuses were read from titles, descriptions and heads on 2026-12-30; none was reviewed
+  by me beyond #643 and #644, which are mine.
+
+## Owner decisions in one list
+
+1. QPE journal: replace the legacy route with the QPE client, or keep legacy (and accept #660).
+2. LWE flag on in Owner QA builds (yes, after review).
+3. OIE: accept the contract as opt-in; adoption per realm later.
+4. NPC placement exceptions and the Welcome Harbor Pip approach; production body models.
+5. ADR-091 to ADR-096: accept, amend or defer each; fix the registry inconsistencies first (ADR
+   package, #633).
