@@ -11,18 +11,20 @@ an NPC variant (`NpcModelVariant.appearance`). It applies only to humanoid bodie
 licensed humanoids exist, the only rig-compatible bodies are Ada and Bo, which are local development,
 integration testing and Owner QA only (ADR-098). So a "done" look below is a **local** look and ships
 nowhere hosted. The CAE flag stays off by default and the flag-off release is byte-identical (tests in
-GitHub PRs #609 and #647).
+GitHub PR #609, merged, and draft PR #647).
 
-> **Pending merge:** `lai/apps/npcs/cae_looks.py` and the `seed_npc_cae_looks` command are not on
-> main yet. They are in draft GitHub PR #609, so every "Done, local" row below rests on an unmerged PR.
+> **On main:** `lai/apps/npcs/cae_looks.py` and the `seed_npc_cae_looks` command merged with GitHub
+> PR #609. They are local only (the command refuses outside local development) and create-only. Still
+> open: the flag-off byte-identical tests (draft PR #647), the Welcome Harbor Pip placement
+> (LAI-12), and any production-safe humanoid (none exists).
 
 ## 1. NPCs on the NPC Manager (placement is already central)
 
 | NPC | Realm | Humanoid body? | CAE look | Where it stands |
 |---|---|---|---|---|
-| `pirate-pip` | Treasure Cove | yes (Pip variant `classic`) | **Done, local** (Bo + captain hat) | GitHub PR #609 |
-| `keeper-quill` | Storykeeper's Castle | yes (`storykeeper`) | **Done, local** (Ada + red hat) | #609 |
-| `professor-orion` | Storykeeper's Castle | yes (`stand-in`) | **Done, local** (Bo, umber skin) | #609 |
+| `pirate-pip` | Treasure Cove | yes (Pip variant `classic`) | **Done, local** (Bo + captain hat) | GitHub PR #609 (merged) |
+| `keeper-quill` | Storykeeper's Castle | yes (`storykeeper`) | **Done, local** (Ada + red hat) | #609 (merged) |
+| `professor-orion` | Storykeeper's Castle | yes (`stand-in`) | **Done, local** (Bo, umber skin) | #609 (merged) |
 | `ember-dragon` | Castle / Firepeak | no (a dragon) | **Not applicable now**: keeps its own model | needs the non-humanoid rig decision in section 4 |
 | `flint`, `kindle`, `professor-basalt`, `cinder`, `ignis` | Firepeak | not inspected | **Not started** | The seeds create each as DRAFT until its model is uploaded (`seed_npc_firepeak`); the model decides whether it is a humanoid |
 | `santa-claus`, `mrs-claus`, `jingle`, `tinker`, `peppermint`, `frosty`, `noel`, `ginger`, `polaris` | North Pole | not inspected | **Not started** | Same: DRAFT until models are uploaded (`seed_npc_north_pole`) |
