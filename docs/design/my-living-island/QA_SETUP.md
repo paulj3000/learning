@@ -69,7 +69,14 @@ Builder Bay, Treasure Cove). A child who has not finished it sees the lighthouse
 The step-by-step Owner QA checklist is `OWNER_QA_CHECKLIST.md` in this folder; this note only
 gets the local stack running and says what to expect.
 
-## 7. Known limits at this stage
+## 7. Operations
+
+Run `manage.py check_island_rules` after every content import and after any change to a published
+or retired definition's rule. A content change that drops or renames a quest makes a rule
+unjudgeable, and a parent's quest clear then fails closed (a safe 503) for children with a selection
+in that slot until staff fix it.
+
+## 8. Known limits at this stage
 
 - No browser, Playwright or WebGL run has been done by LAI-10 for any of this.
 - CI has not been confirmed on every head at the time of writing.
