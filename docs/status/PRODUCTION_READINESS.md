@@ -82,8 +82,7 @@ Complete at most.
 | #633 | ADR-091 to 096 owner package (the merge does not accept any ADR) | `c9d95ca4` |
 | #657 | Consolidated Owner QA checklist, Sessions A to F (supersedes #576, closed) | `722e48f1` |
 
-Main CI: the first green run after the calendar fix is `1126772e` (CI, success). The runs for later
-merges were in progress when this was written; re-read before relying on them. Whether the CI Python job still hits the "Data limit exceeded" Docker failure after #628 is not yet established: no run has been read to a green or red result for that cause. The Deploy Django (EC2) test job did hit it (B3).
+Main CI (workflow `CI`, read with `gh run list` on 2026-12-31): the runs on `6ef64020` to `4e3906e1` failed (the causes I identified were the Docker registry limit and, from 2026-12-31, the calendar-dependent analytics tests; I did not read the cause of every run). The first green run is `cc5deac0` (#666), followed by green runs on `f9ca4e44` and `1126772e`. The runs on `5cf7e8b0`, `d8e2230e`, `fd695a34`, `c9d95ca4` and `722e48f1` were still in progress when this was written; re-read before relying on them. Whether the CI Python job still hits the "Data limit exceeded" Docker failure after #628 is not yet established: no run has been read to a green or red result for that cause. The Deploy Django (EC2) test job did hit it (B3).
 
 ## 5. Open PRs at `main` `722e48f1`
 
@@ -102,7 +101,7 @@ head, and none of these is authorized to merge without the owner's "Merge N".**
 | #647 | `6d4707a8` | CAE-12 flag-off regression tests. |
 | #659 | `f52f453a` | #212 part 2, backfill dry-run counts (stacked on merged #631). |
 | #664 | `569d3c46` | NBDE-16 phase 1: three DRAFT harbour seeds, excluded from `seed_all`. |
-| #667 | `bc3926b1` | CI: the same retried PostgreSQL pull for `deploy-django-ec2.yml` and `deploy-dev-native.yml`. **Do not merge before the owner confirms the deploy gate variables** (it touches both workflows' trigger paths). Authored and reviewed by the same agent; needs another reviewer. |
+| #667 | `bc3926b1` | CI: the same retried PostgreSQL pull for `deploy-django-ec2.yml` and `deploy-dev-native.yml`. Authored by LAI-14, approved by LAI-12 (conditional on 3 green CI). **Gated on the owner confirming the deploy gate variables** (`LAI_DEPLOY_ENABLED`, `LAI_DEV_NATIVE_ENABLED`): the merge touches both workflows' own trigger paths. LAI-12 asked for one more assertion that a retry loop exists. |
 
 ### 5b. Reviewed and approved, docs only
 
@@ -182,7 +181,7 @@ Ready to merge flags (section 5a, 5b) are not decisions; these are:
 3. DS9 is unflagged in `main`, so any deployment turns it on.
 4. Privacy and legal review is outside engineering control and gates child sign-in.
 5. CI flakiness (Docker pull) and date-dependent tests can turn `main` red without a code defect; real-device (GPU, tablet) behaviour is unproven.
-6. Draft PR sprawl (about 40 open PRs) obscures what is live; triage in section 5d.
+6. Draft PR sprawl (40 open PRs when counted with `gh pr list` on 2026-12-31) obscures what is live; triage in section 5d.
 
 ## 10. Next actions
 
