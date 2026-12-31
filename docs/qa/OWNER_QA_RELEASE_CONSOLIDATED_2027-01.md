@@ -140,9 +140,9 @@ master B is now C.
 
 - **Tickets:** #584, #571. **CAE Integration Complete is not reached**; this session is the owner's
   look, not the engineering gate. Known gaps are in `docs/status/cae/CAE-INTEGRATION-GAPS.md` (PR #648).
-- **Needs:** CAE merged with its flag off (it is), the NPC CAE looks (**draft PR #609, not on main**),
-  the avatar picker (#610) and the picker preview fix (#593), both merged. **Until #609 merges, no NPC has
-  a CAE look on main, so S2 rows 1 and 2 are expected to FAIL or be N/A: do them after it merges.**
+- **Needs:** CAE merged with its flag off (it is), the NPC CAE looks (#609, merged; local only, seeded by `seed_npc_cae_looks`),
+  the avatar picker (#610) and the picker preview fix (#593), both merged. Only Pirate Pip, Keeper Quill
+  and Professor Orion get a look; the other NPCs stay on the legacy path.
 - **Setup:** your own local database only. `LAI_CAE_ENABLED=true` and `VITE_LAI_CAE_ENABLED=true` for
   S2 to S5 and for the GPU rows; both default off. Seed locally: `python manage.py seed_all --with
   cae-reference` from `lai/` (opt-in, refuses when the ADR-098 setting is off, DEBUG off, S3 storage or a
@@ -165,7 +165,7 @@ master B is now C.
 | B-S1-2 | Open `/admin/` Characters; call the options and selection routes | Pages exist for staff only; the routes answer 404 | | | |
 | B-S1-3 | Leave and re-enter each realm three times | Nothing doubles or goes missing; no stutter | | | |
 
-### B-S2 Characters in the four realms (flag ON; needs #609 for rows 1 and 2)
+### B-S2 Characters in the four realms (flag ON)
 
 | QA id | Do | Expected | D | T | SHA |
 |---|---|---|---|---|---|
@@ -207,7 +207,7 @@ default**); until it is on the child sees nothing and the server refuses a child
 | B-S4-5 | A second family's parent tries the first family's child | 404; one child's look never appears for another | | | |
 | B-S4-6 | Child session, switch on, then off | On: the child can choose among offered options. Off: the child sees nothing at all (no heading, no error) | | | |
 | B-S4-7 | Phone width, tablet, desktop; keyboard only; a screen reader | Large targets, visible focus, labels read aloud, no colour-only cues | | | |
-| B-S4-8 | A seasonal part out of season | Not offered out of season | | | |
+| B-S4-8 | A seasonal part out of season | N/A today: the picker only offers parts with no season (`selection.py`), so a seasonal part is never offered, in season or out. Do not test | | | |
 
 ### B-S5 Reuse and existing content
 
@@ -531,7 +531,7 @@ pass or fail test is written for it.
   2026-12-30; that document is the session:
   `docs/qa/NGE_OWNER_QA_BASELINE_2026-12-30.md` (on `main`): Pass A (every NGE flag off), Pass B (ALE,
   WSE, EML and DAD on, fake AI), Pass C (parental setting, AI off, isolation), run at **its** exact SHA.
-  Section 8 of it lists known non-NGE regressions; read that first. Nothing earlier counts as NGE
+  Section 8 of it lists known non-NGE regressions; read that first. The client never calls the DAD route, so DAD is server-side evidence only. Nothing earlier counts as NGE
   acceptance.
 - **Crocodile Creek and the camera (T139): sanity only, 10 minutes.** Both are already passed
   (CC01 to CC33, TR01 to TR09 of T139). One look after the new build: open a quiz (it opens neutral),
@@ -652,4 +652,4 @@ Copy one row per test as you go. The owner alone records Owner QA acceptance; th
 - It does not authorize turning on any flag, scoring, child sign-in or CAE in a deployed environment, a
   deploy, or a live AWS call. Production Readiness is tracked in `docs/status/PRODUCTION_READINESS.md`.
 - It cannot say which build earlier owner passes ran on: no record gives one.
-- Rows that depend on an unmerged PR say so (#609, #630 and #631; Q06-02e and f are not runnable yet). Test them only on a SHA that contains that change.
+- Rows that depend on an unmerged PR say so (#630; Q06-02e and f are not runnable yet). Test them only on a SHA that contains that change.
