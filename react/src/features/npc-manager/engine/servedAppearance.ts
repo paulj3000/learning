@@ -135,6 +135,43 @@ export async function registerServedLibrary(
   signal?: AbortSignal,
 ): Promise<number> {
   if (library.has(rig.key)) return library.states(rig.key).length;
+  // Two characters on the same rig that ask at the same moment share one load: the second waits
+  // for the first instead of fetching and parsing the same file again.
+  let pending = inflight.get(library);
+  if (!pending) inflight.set(library, (pending = new Map()));
+  const running = pending.get(rig.key);
+  if (running) {
+    const registered = await running;
+    if (registered > 0 || library.has(rig.key) || signal?.aborted) {
+      return library.has(rig.key) ? library.states(rig.key).length : registered;
+    }
+    // The shared attempt gave nothing (it failed or its caller left): try once on our own.
+    return loadAndRegister(library, rig, load, signal);
+  }
+  const attempt = loadAndRegister(library, rig, load, signal);
+  pending.set(rig.key, attempt);
+  try {
+    return await attempt;
+  } finally {
+    pending.delete(rig.key);
+  }
+}
+
+const inflight = new WeakMap<AnimationLibrary, Map<string, Promise<number>>>();
+
+/** How many shared-library loads are running for a library right now. For tests: an entry must
+ * clear when its load settles, success or failure, so a later request starts fresh. */
+export function servedLibraryLoadsInFlight(library: AnimationLibrary): number {
+  return inflight.get(library)?.size ?? 0;
+}
+
+async function loadAndRegister(
+  library: AnimationLibrary,
+  rig: ServedRig,
+  load: LoadAsset,
+  signal?: AbortSignal,
+): Promise<number> {
+  if (library.has(rig.key)) return library.states(rig.key).length;
   if (!rig.clips.libraryRef) return 0;
   let loaded: LoadedNpcModel;
   try {

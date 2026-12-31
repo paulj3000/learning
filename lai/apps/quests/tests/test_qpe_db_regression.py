@@ -1,14 +1,8 @@
 """QPE-14: PostgreSQL-backed database regression tests.
 
-These tests require a live PostgreSQL database (the standard Django DATABASES
-setting pointing at the test DB). They skip automatically when running without
-one, so the unit-test gate (pytest by path, no DB) stays fast.
-
-Run targeted with:
-    DATABASE_URL=postgres://... pytest lai/apps/quests/tests/test_qpe_db_regression.py
-
-Run via EC2 CI gate (full DB-backed suite):
-    python3 scripts/ci/aws_ci.py run
+These run in the normal pytest gate against the test database. (They used to skip unless
+`DATABASE_URL` was set, which the test settings ignore and CI never sets, so they never ran; the
+fixtures had also gone stale.)
 
 Covers:
 - QuestProgress model constraints (UniqueConstraint, CheckConstraints)
@@ -21,18 +15,7 @@ Covers:
 - CompleteObjectiveView: 404 for missing quest, 403 for wrong child
 """
 
-import os
-
 import pytest
-
-# Skip entire module when no DATABASE_URL is set. pytest.mark.skipif alone is
-# evaluated after pytest-django attempts to connect, causing an ERROR rather
-# than a SKIP. allow_module_level=True skips before any test setup runs.
-if not os.getenv("DATABASE_URL"):
-    pytest.skip(
-        "Requires PostgreSQL — set DATABASE_URL or run via scripts/ci/aws_ci.py run",
-        allow_module_level=True,
-    )
 
 pytestmark = pytest.mark.django_db
 
@@ -45,8 +28,10 @@ pytestmark = pytest.mark.django_db
 def _make_quest(slug="test-quest", age_bands=None, source=None):
     """Create a minimal catalog Quest for testing. Requires apps.catalog."""
     from apps.catalog.models import Quest
+    from apps.npcs.tests.helpers import content_release
 
     return Quest.objects.create(
+        last_seen_release=content_release(),
         slug=slug,
         age_bands=age_bands or ["PATHFINDER"],
         active=True,
@@ -66,14 +51,23 @@ def _make_quest(slug="test-quest", age_bands=None, source=None):
     )
 
 
-def _make_child(parent, name="TestChild", age_band="PATHFINDER"):
-    """Create a minimal ChildProfile for testing."""
-    from apps.users.models import ChildProfile
+def _parent(sub):
+    from apps.users.models import ParentAccount
 
-    return ChildProfile.objects.create(
-        parent=parent,
-        display_name=name,
+    return ParentAccount.objects.get_or_create_for_cognito(f"sub-{sub}")
+
+
+def _make_child(parent, name="TestChild", age_band="PATHFINDER"):
+    """Create a minimal ChildProfile for testing, through the real service."""
+    from apps.users import services
+
+    return services.create_child_profile(
+        parent,
+        nickname=name,
         age_band=age_band,
+        avatar_key="FOX",
+        reading_mode="READ_ALONG",
+        interests=[],
     )
 
 
@@ -83,14 +77,14 @@ def _make_child(parent, name="TestChild", age_band="PATHFINDER"):
 
 
 class TestQuestProgressUniqueConstraint:
-    def test_duplicate_quest_progress_raises(self, db, django_user_model):
+    def test_duplicate_quest_progress_raises(self, db):
         """UniqueConstraint(fields=['child', 'quest']) must reject duplicates."""
         from django.db import IntegrityError
         from django.utils import timezone
 
         from apps.quests.models import QuestProgress, QuestStatus
 
-        parent = django_user_model.objects.create_user(email="p1@test.com", password="x")
+        parent = _parent("p1")
         child = _make_child(parent)
         quest = _make_quest(slug="dup-test-quest")
 
@@ -120,14 +114,14 @@ class TestQuestProgressUniqueConstraint:
 
 
 class TestQuestProgressCheckConstraints:
-    def test_completed_requires_completed_at(self, db, django_user_model):
+    def test_completed_requires_completed_at(self, db):
         """COMPLETED status without completed_at violates the check constraint."""
         from django.db import IntegrityError
         from django.utils import timezone
 
         from apps.quests.models import QuestProgress, QuestStatus
 
-        parent = django_user_model.objects.create_user(email="p2@test.com", password="x")
+        parent = _parent("p2")
         child = _make_child(parent)
         quest = _make_quest(slug="cc-test-quest")
 
@@ -143,14 +137,14 @@ class TestQuestProgressCheckConstraints:
                 completed_at=None,  # violates constraint
             )
 
-    def test_active_must_not_have_completed_at(self, db, django_user_model):
+    def test_active_must_not_have_completed_at(self, db):
         """ACTIVE status with a completed_at violates the check constraint."""
         from django.db import IntegrityError
         from django.utils import timezone
 
         from apps.quests.models import QuestProgress, QuestStatus
 
-        parent = django_user_model.objects.create_user(email="p3@test.com", password="x")
+        parent = _parent("p3")
         child = _make_child(parent)
         quest = _make_quest(slug="cc2-test-quest")
 
@@ -173,12 +167,12 @@ class TestQuestProgressCheckConstraints:
 
 
 class TestCompleteObjectiveIdempotency:
-    def test_repeated_complete_objective_does_not_duplicate(self, db, django_user_model):
+    def test_repeated_complete_objective_does_not_duplicate(self, db):
         """Calling complete_objective twice with the same id is safe."""
         from apps.quests.qpe_service import QuestProgressionEngine
         from apps.quests.services import start_quest
 
-        parent = django_user_model.objects.create_user(email="p4@test.com", password="x")
+        parent = _parent("p4")
         child = _make_child(parent)
         quest = _make_quest(slug="idempotent-test-quest")
 
@@ -202,14 +196,14 @@ class TestCompleteObjectiveIdempotency:
 
 
 class TestChildIsolation:
-    def test_child_a_cannot_see_child_b_progress(self, db, django_user_model):
+    def test_child_a_cannot_see_child_b_progress(self, db):
         """for_child() manager must scope queries to the requested child only."""
         from django.utils import timezone
 
         from apps.quests.models import QuestProgress, QuestStatus
 
-        parent_a = django_user_model.objects.create_user(email="pa@test.com", password="x")
-        parent_b = django_user_model.objects.create_user(email="pb@test.com", password="x")
+        parent_a = _parent("pa")
+        parent_b = _parent("pb")
         child_a = _make_child(parent_a, name="ChildA")
         child_b = _make_child(parent_b, name="ChildB")
         quest = _make_quest(slug="isolation-test-quest")
@@ -231,13 +225,13 @@ class TestChildIsolation:
         assert result_a is not None
         assert result_a.pk == progress_a.pk
 
-    def test_qpe_journal_scoped_to_child(self, db, django_user_model):
+    def test_qpe_journal_scoped_to_child(self, db):
         """get_quest_journal() must return only the requesting child's progress."""
         from apps.quests.qpe_service import QuestProgressionEngine
         from apps.quests.services import start_quest
 
-        parent_a = django_user_model.objects.create_user(email="pa2@test.com", password="x")
-        parent_b = django_user_model.objects.create_user(email="pb2@test.com", password="x")
+        parent_a = _parent("pa2")
+        parent_b = _parent("pb2")
         child_a = _make_child(parent_a, name="ChildA2")
         child_b = _make_child(parent_b, name="ChildB2")
         quest = _make_quest(slug="journal-iso-quest")
@@ -258,11 +252,11 @@ class TestChildIsolation:
 
 
 class TestQuestJournalAPIShape:
-    def test_quest_journal_returns_journal_key(self, db, django_user_model, client):
+    def test_quest_journal_returns_journal_key(self, db, client):
         """GET /children/{id}/quest-journal/ returns {journal: [...]}."""
         from django.urls import reverse
 
-        parent = django_user_model.objects.create_user(email="api1@test.com", password="x")
+        parent = _parent("api1")
         child = _make_child(parent)
 
         # Authenticate as the parent (use force_login or token depending on the test client)
@@ -284,12 +278,12 @@ class TestQuestJournalAPIShape:
 
 
 class TestNotifyQuestCompleted:
-    def test_notify_on_active_quest_does_not_raise(self, db, django_user_model):
+    def test_notify_on_active_quest_does_not_raise(self, db):
         """notify_quest_completed on a non-completed quest returns gracefully."""
         from apps.quests.qpe_service import QuestProgressionEngine
         from apps.quests.services import start_quest
 
-        parent = django_user_model.objects.create_user(email="notify1@test.com", password="x")
+        parent = _parent("notify1")
         child = _make_child(parent)
         quest = _make_quest(slug="notify-test-quest")
 
@@ -305,21 +299,21 @@ class TestNotifyQuestCompleted:
 
 
 class TestQPEWSEAdapter:
-    def test_world_state_prerequisites_absent(self, db, django_user_model):
+    def test_world_state_prerequisites_absent(self, db):
         """check_world_state_prerequisites returns False when key not held."""
         from apps.quests.qpe_service import QPEWSEAdapter
 
-        parent = django_user_model.objects.create_user(email="wse1@test.com", password="x")
+        parent = _parent("wse1")
         child = _make_child(parent)
         adapter = QPEWSEAdapter()
         result = adapter.check_world_state_prerequisites(child, ["nonexistent-key"])
         assert result is False
 
-    def test_world_state_prerequisites_empty_always_true(self, db, django_user_model):
+    def test_world_state_prerequisites_empty_always_true(self, db):
         """An empty key list always returns True (no prerequisites)."""
         from apps.quests.qpe_service import QPEWSEAdapter
 
-        parent = django_user_model.objects.create_user(email="wse2@test.com", password="x")
+        parent = _parent("wse2")
         child = _make_child(parent)
         adapter = QPEWSEAdapter()
         assert adapter.check_world_state_prerequisites(child, []) is True
@@ -331,11 +325,11 @@ class TestQPEWSEAdapter:
 
 
 class TestCompleteObjectiveView:
-    def test_missing_quest_returns_404(self, db, django_user_model, client):
+    def test_missing_quest_returns_404(self, db, client):
         """POST complete/ for a nonexistent quest returns 404."""
         from django.urls import reverse
 
-        parent = django_user_model.objects.create_user(email="cov1@test.com", password="x")
+        parent = _parent("cov1")
         child = _make_child(parent)
 
         client.force_login(parent)

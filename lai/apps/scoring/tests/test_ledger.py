@@ -249,7 +249,7 @@ def test_erasure_removes_only_that_childs_scoring_including_corrections(families
     grant(families.a2, ref="sibling")
     grant(families.b1, ref="other-family")
 
-    assert ledger.erase_child_scoring(families.a1) == 3
+    assert ledger.erase_child_scoring(families.a1).entries == 3
     assert not AwardLedgerEntry.objects.filter(child=families.a1).exists()
     assert not ProgressionProjection.objects.filter(child=families.a1).exists()
     assert AwardLedgerEntry.objects.filter(child=families.a2).count() == 1
@@ -258,7 +258,7 @@ def test_erasure_removes_only_that_childs_scoring_including_corrections(families
 
 
 def test_erasing_a_child_with_nothing_is_fine(families):
-    assert ledger.erase_child_scoring(families.a1) == 0
+    assert ledger.erase_child_scoring(families.a1).entries == 0
 
 
 def test_deleting_the_child_profile_cascades_scoring_rows(families, grant):
