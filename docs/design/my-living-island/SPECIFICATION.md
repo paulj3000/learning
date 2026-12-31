@@ -487,7 +487,7 @@ Ticket IDs are proposed and must be reconciled with existing Trello cards and re
 - [ ] All assets used in the release have appropriate verified rights and meet asset budgets.
 - [ ] Targeted backend, contract, frontend and regression tests pass under the project's approved testing process.
 - [ ] Owner QA covers actual gameplay on desktop and supported touch devices.
-- [ ] Feature activation and release occur only after separate owner approval.
+- [ ] Feature activation and release occur only after separate owner approval. Activation in code (default on) was approved by the owner on 2026-12-31 ("go ahead and turn on MLI as LAI has not been launched"); release and deployment remain separate approvals.
 
 ### 14.1 Proposed Owner QA walkthrough (Phase 1)
 
