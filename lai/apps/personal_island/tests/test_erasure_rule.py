@@ -278,3 +278,35 @@ def test_the_function_is_atomic_on_its_own_outside_any_caller_transaction(conten
     with pytest.raises(erasure_rule.IslandConfigurationError):
         erasure_rule.remove_unqualified_selections(child, lambda c, rules: False)
     assert ChildIslandSelection.objects.filter(child=child).count() == 2
+
+
+# --- one evaluator instance, two children (it memoises per rule, on the destructive path) ---
+
+
+def test_one_evaluator_instance_answers_each_child_on_its_own_records(content):
+    """The memo key includes the child, so a shared instance never leaks one child's answer."""
+    from apps.personal_island.seed import COVE_ELIGIBILITY
+
+    qualifies, does_not = content.a1, content.a2
+    complete_cove(qualifies)
+    evaluate = snapshot_module.default_evaluator()
+    assert evaluate(qualifies, COVE_ELIGIBILITY) is True
+    assert evaluate(does_not, COVE_ELIGIBILITY) is False
+    assert evaluate(qualifies, COVE_ELIGIBILITY) is True
+    assert evaluate(does_not, COVE_ELIGIBILITY) is False
+
+
+@pytest.mark.parametrize("qualified_first", [True, False])
+def test_removal_with_one_shared_evaluator_removes_only_the_disqualified_childs_row(
+    content, qualified_first
+):
+    qualifies, does_not = content.a1, content.a2
+    complete_cove(qualifies)
+    select(qualifies)
+    select(does_not)
+    evaluate = snapshot_module.default_evaluator()  # the SAME instance for both children
+    order = (qualifies, does_not) if qualified_first else (does_not, qualifies)
+    removed = [erasure_rule.remove_unqualified_selections(child, evaluate) for child in order]
+    assert sum(removed) == 1
+    assert ChildIslandSelection.objects.filter(child=qualifies).count() == 1
+    assert ChildIslandSelection.objects.filter(child=does_not).count() == 0
