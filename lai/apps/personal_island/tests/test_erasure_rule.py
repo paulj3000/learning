@@ -102,19 +102,95 @@ def test_a_read_never_deletes(content, api, cognito):
     assert ChildIslandSelection.objects.filter(child=child).count() == 1
 
 
-def test_the_hook_does_nothing_when_the_flag_is_off(content, settings):
+def test_the_privacy_deletion_is_not_switchable_by_the_flag(content, settings):
     child = content.a1
     select(child)
     settings.LAI_MY_ISLAND_ENABLED = False
-    assert erasure_rule.remove_unqualified_selections(child) == 0
-    assert ChildIslandSelection.objects.filter(child=child).count() == 1
+    assert erasure_rule.remove_unqualified_selections(child) == 1
+    settings.LAI_MY_ISLAND_ENABLED = True
+    assert not ChildIslandSelection.objects.filter(child=child).exists()
 
 
-def test_rows_of_every_slot_are_judged_by_their_own_rules(content):
-    """A definition-only slot has no rule, so a stray row there never qualifies."""
+def test_retiring_every_variant_does_not_mass_delete_qualified_selections(content):
+    from apps.personal_island.models import IslandImprovementDefinition, Status
+
     child = content.a1
     complete_cove(child)
     select(child)
+    IslandImprovementDefinition.objects.filter(slot_id="lighthouse").update(status=Status.RETIRED)
+    assert erasure_rule.remove_unqualified_selections(child) == 0
+
+
+def test_a_malformed_rule_never_deletes_and_rolls_the_erase_back(content, caplog):
+    from django.db import transaction
+
+    from apps.personal_island.models import IslandImprovementDefinition, Status
+
+    child = content.a1
+    complete_cove(child)
+    select(child)
+    IslandImprovementDefinition.objects.filter(
+        slot_id="lighthouse", status=Status.PUBLISHED
+    ).update(eligibility=[{"kind": "bogus"}])
+    with pytest.raises(erasure_rule.IslandConfigurationError), transaction.atomic():
+        QuestProgress.objects.filter(child=child).delete()
+        erasure_rule.remove_unqualified_selections(child)
+    assert QuestProgress.objects.filter(child=child).exists()
+    assert ChildIslandSelection.objects.filter(child=child).exists()
+    assert str(child.pk) not in caplog.text and "lighthouse" in caplog.text
+
+
+def test_a_failure_in_the_removal_rolls_back_the_surrounding_erase(content):
+    from django.db import transaction
+
+    child = content.a1
+    complete_cove(child)
+    select(child)
+
+    def boom(c, rules):
+        raise RuntimeError("fail")
+
+    with pytest.raises(RuntimeError), transaction.atomic():
+        QuestProgress.objects.filter(child=child).delete()
+        erasure_rule.remove_unqualified_selections(child, boom)
+    assert QuestProgress.objects.filter(child=child).exists()
+    assert ChildIslandSelection.objects.filter(child=child).exists()
+
+
+def test_cosmetic_reset_and_replay_delete_nothing(content, api, cognito):
+    child = content.a1
+    complete_cove(child)
+    select(child)
+    reset = api(content.a).post(f"/api/v1/children/{child.pk}/island/appearance/reset/")
+    assert reset.status_code in (200, 204)
+    assert ChildIslandSelection.objects.filter(child=child).count() == 1
+    assert QuestProgress.objects.filter(child=child).exists()
+    assert WorldChange.objects.filter(child=child).exists()
+
+
+def test_a_row_on_a_definition_only_slot_cannot_be_judged_so_nothing_is_deleted(content):
+    child = content.a1
+    complete_cove(child)
     ChildIslandSelection.objects.create(child=child, slot_id="library", variant_key="default")
-    assert erasure_rule.remove_unqualified_selections(child) == 1
-    assert list(ChildIslandSelection.objects.values_list("slot_id", flat=True)) == ["lighthouse"]
+    with pytest.raises(erasure_rule.IslandConfigurationError):
+        erasure_rule.remove_unqualified_selections(child)
+    assert ChildIslandSelection.objects.filter(child=child).count() == 1
+
+
+def test_an_unrelated_quest_clear_keeps_a_still_qualified_selection(content):
+    child = content.a1
+    complete_cove(child)
+    select(child)
+    assert erasure_rule.remove_unqualified_selections(child, lambda c, rules: True) == 0
+
+
+def test_a_scoring_only_reset_leaves_the_selection_quest_and_world_change(content, api, cognito):
+    child = content.a1
+    complete_cove(child)
+    select(child)
+    response = api(content.a).delete(f"/api/v1/children/{child.pk}/scoring/")
+    assert response.status_code == 200
+    assert erasure_rule.remove_unqualified_selections(child) == 0
+    assert ChildIslandSelection.objects.filter(child=child).count() == 1
+    assert QuestProgress.objects.filter(child=child).exists()
+    assert WorldChange.objects.filter(child=child).exists()
