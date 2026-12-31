@@ -344,7 +344,7 @@ def test_a_disabled_provider_gives_the_fallback(hybrid, a, fake, settings):
     assert model.requests == []
 
 
-def test_rate_limited_gives_the_fallback(hybrid, a, fake, settings):
+def test_rate_limited_gives_the_fallback(hybrid, a, fake, settings, frozen_limiter_clock):
     client, child = a
     model = fake()
     settings.LAI_AI_CHILD_TURNS_PER_MINUTE = 1

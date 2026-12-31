@@ -6,6 +6,7 @@ keys are generated per test run, ids are random, and nothing contacts AWS.
 """
 
 import os
+from datetime import UTC, datetime
 
 import pytest
 
@@ -540,3 +541,29 @@ def _fresh_objective_subject_cache():
     services._clear_objective_cache()
     yield
     services._clear_objective_cache()
+
+
+# Shared by the AI tests and by any test that makes two model turns against a per-minute limit.
+FROZEN_LIMITER_TIME = datetime(2026, 11, 1, 10, 30, 15, tzinfo=UTC)
+
+
+@pytest.fixture
+def frozen_limiter_clock(monkeypatch):
+    """Pins the clock `usage.admit` and `usage.charge` read, so every turn in a test shares one
+    minute window and one day window.
+
+    The counters are fixed windows keyed on the wall clock. A test that expects the second turn
+    to be limited fails if the two turns straddle a minute (or UTC-midnight) boundary; that is
+    the limiter working as designed, not a defect. Only the limiter's clock is pinned: audit
+    timestamps and everything else keep the real time. The instant is mid-minute and not second
+    0, so `_prune` does not run.
+    """
+    from apps.ai.services import usage
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return FROZEN_LIMITER_TIME.astimezone(tz) if tz else FROZEN_LIMITER_TIME
+
+    monkeypatch.setattr(usage, "datetime", FrozenDatetime)
+    return FROZEN_LIMITER_TIME
