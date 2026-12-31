@@ -4,10 +4,10 @@ Status: UPDATED draft by LAI-14 against `main` 9e00f18a (the Phase 1 stack is me
 `LAI_MY_ISLAND_ENABLED` defaults ON in code by owner decision 2026-12-31, the web flag `VITE_LAI_MY_ISLAND_ENABLED` is still
 off, nothing is deployed). With no seeded island content the island answers 404. Nothing here has been run by the owner. Only the owner passes Owner QA.
 The spec is `SPECIFICATION.md` (this folder); the decisions are `OWNER_DECISIONS.md`; the local setup is `QA_SETUP.md`.
-D1 to D15 are answered (D5: original placeholder lighthouse for QA, owner supplies the production model; D6: a parent's quest
+D1 to D15 are answered according to the manager's relay of the owner (the answers are not all written into `OWNER_DECISIONS.md` yet; only the D10 ADR-100 reservation is in `DECISIONS.md`) (D5: original placeholder lighthouse for QA, owner supplies the production model; D6: a parent's quest
 clear erases the selection; D10: ADR-100 reserved). **What can run today:** the backend steps in `QA_SETUP.md` section 4
 (eligibility, choose, reset, erasure, isolation, flag off). **What cannot run until the scene reads the server snapshot
-(LAI-11's pending PR, not merged at e22655a3):** the on-screen parts of QA02 to QA07, QA10 and QA12. Mark those Blocked, not Fail.
+(LAI-11's pending PR; the scene fetch is still absent on `main` 9e00f18a):** the on-screen parts of QA02 to QA07, QA10 and QA12. Mark those Blocked, not Fail.
 
 ## Record for every run (spec 14.1)
 Result (Pass / Fail / Blocked) | exact main or QA commit SHA | feature-flag configuration | device | defect ticket.
@@ -55,7 +55,7 @@ at most support Owner QA Passed for the Phase 1 scope; it does not authorize mer
 | The production lighthouse model (owner upload, with author, licence evidence, date, checksum; AI-generated needs the tool, plan and terms) | QA runs on the original placeholder (D5); rights are not verified until the real model passes intake | `docs/assets/ISLAND-LIGHTHOUSE-PRODUCTION-MODEL-INTAKE.md` |
 | Which touch device counts for QA12 | The only spec step that needs a named device | the owner |
 | Whether Phase 1 ships the lighthouse only, or MLI-09 demonstrations too | Release scope; MLI-09 to 17 are not authorized | the owner |
-| A word on ADR-091 to ADR-099 (all Proposed) | Phase 1 does not depend on them (stars only, D1 option C) | the owner |
+| A word on ADR-091 to ADR-099 (all Proposed) | Phase 1 adds no new score, currency or reward (spec criterion 12), so it does not depend on them | the owner |
 | `manage.py check_island_rules` run after every content import | A rule that cannot be judged makes a parent's quest clear fail closed (503) | `QA_SETUP.md` section 7 |
 
 ## Development Complete cards that tie in (do not merge them into this walkthrough; accept or fail each on its own card)
@@ -63,5 +63,5 @@ at most support Owner QA Passed for the Phase 1 scope; it does not authorize mer
 - Card #413 (secret-Place unlock on Place-scoped routes) has automated route-walk proof and does not need an owner step.
 
 ## Answered since the first draft
-Flag names (`LAI_MY_ISLAND_ENABLED`, `VITE_LAI_MY_ISLAND_ENABLED`, both default off); ADR-100 reserved; the erasure and
+Flag names (`LAI_MY_ISLAND_ENABLED`, server, default ON in code since 2026-12-31; `VITE_LAI_MY_ISLAND_ENABLED`, web, default off); ADR-100 reserved; the erasure and
 privacy answer (D6). Still open: the items in the table above and the exact QA commit SHA, recorded per run.
