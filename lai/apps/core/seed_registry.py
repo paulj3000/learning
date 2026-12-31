@@ -126,6 +126,23 @@ def _cae_reference_args() -> tuple[str, ...]:
     )
 
 
+def _cae_npc_looks_linked() -> bool:
+    """Every NPC look that can be linked is: nothing is left for `seed_npc_cae_looks` to do."""
+    from apps.npcs.cae_looks import LOOKS
+    from apps.npcs.models import NpcModelVariant
+
+    variants = NpcModelVariant.objects.filter(
+        character__definition__npc_id__in={look.npc_id for look in LOOKS}
+    )
+    wanted = {(look.npc_id, look.variant_key) for look in LOOKS}
+    found = {
+        (v.character.definition.npc_id, v.variant_key): v.appearance_id
+        for v in variants.select_related("character__definition")
+        if (v.character.definition.npc_id, v.variant_key) in wanted
+    }
+    return bool(found) and all(found.values())
+
+
 def _dev_policy_exists() -> bool:
     from apps.scoring.models import ScoringPolicy
 
@@ -401,6 +418,19 @@ STEPS: tuple[Step, ...] = (
         # licence is confirmed by anyone (ADR-098): the identities link in one run. If one is not
         # linked (a partial earlier run) the step runs again and is reported "ran".
         already_done=_cae_reference_linked,
+    ),
+    # CAE (ADR-097): Pirate Pip, Keeper Quill and Professor Orion get a CAE look on the reference
+    # bodies, beside their legacy model. Local only, create-only; with the server flag off the NPC
+    # release does not change, so `--publish` reports it unchanged.
+    Step(
+        "seed-npc-cae-looks",
+        "seed_npc_cae_looks",
+        "CAE looks for Pirate Pip, Keeper Quill and Professor Orion (reference bodies, ADR-098).",
+        requires=("seed-cae-reference", "seed-npc-pip", "seed-npc-quill", "seed-npc-orion"),
+        stage="reference",
+        publish_args=("--publish",),
+        opt_in="cae-npc-looks",
+        already_done=_cae_npc_looks_linked,
     ),
     Step(
         "scoring-dev-policy",
