@@ -2,7 +2,7 @@
 
 Status: LAI-11, MLI-06, 2026-12-31. Owner decision D5 (approved, relayed by the manager): generate
 an ORIGINAL placeholder lighthouse for local development and QA. This record is for LAI-14 (asset
-record review) and LAI-13 (licensing and safety review). Neither has reviewed it yet.
+record review) and LAI-13 (licensing and safety review). LAI-13's licensing and safety read was done on PR #680 head `3e94c5f3`: accepted as a development placeholder only, not a publishing approval. LAI-14's record review of the asset itself was done on head `45edc6ce`.
 
 | Field | Value |
 |---|---|
@@ -10,7 +10,7 @@ record review) and LAI-13 (licensing and safety review). Neither has reviewed it
 | File | `react/public/models/island-lighthouse-placeholder.gltf` (self-contained glTF 2.0, one buffer as a `data:` URI) |
 | Author | This project, LAI-11 agent session, for the owner |
 | Created on | 2026-12-31 |
-| creationRecord | Generator function `islandLighthousePlaceholder()` in `scripts/generate-world-assets.ts`; commit `ddcb6295` on `feature/MLI-06-island-host`; regenerate with `npm run assets:generate` (from `react/`; the output is byte-identical, verified by LAI-14). |
+| creationRecord | Generator function `islandLighthousePlaceholder()` in `scripts/generate-world-assets.ts`; PR #680 (`feature/MLI-06-island-host`), commit `ddcb6295` (cite the PR and the file path if history is rewritten); regenerate with `npm run assets:generate` (from `react/`; the output is byte-identical, verified by LAI-14). |
 | Method | Generated in code by `islandLighthousePlaceholder()` in `scripts/generate-world-assets.ts`, from the project's own primitive builders (`buildCylinderPrimitive`, `buildConePrimitive`) and flat colours. Run with `npm run assets:generate`. |
 | Third-party source | None. No download, no scan, no marketplace, no existing model file was opened or copied. The mesh is produced by deterministic project code (written by an AI coding agent session under the owner's direction); no generative model produced the geometry. |
 | Licence | Project-made, like the other generated models (the manifest entry carries no `licence` field, by the manifest's own rule for generated originals). No third-party material was used and no third-party rights are known to apply; ownership is the project owner's, to be confirmed by the owner. |
@@ -49,9 +49,10 @@ stands.
 - Served but never rendered in production: the placeholder gate is off in a production build, and
   no scene lists the model, so no scene preload fetches it (tested).
 
-Not done: the licence ledger count is updated (122 to 123 generated models); no Django asset record exists for it (the asset library is not touched by this PR), the
-licence ledger `docs/ASSET_LICENCES.md` is not edited (it records third-party files), and no
-visual check was made in a browser. UNVERIFIED: how it looks in WebGL.
+Not done: no Django asset record exists for it (the asset library is not touched by this PR),
+and no visual check was made in a browser. UNVERIFIED: how it looks in WebGL. The licence ledger
+`docs/ASSET_LICENCES.md` was updated for the generated-model count only (122 to 123); it records
+third-party files and has no row for this one.
 
 Note: re-running the generator rewrites many existing model files (the committed files differ
 from fresh output). This PR commits only the new file and leaves the others untouched.
