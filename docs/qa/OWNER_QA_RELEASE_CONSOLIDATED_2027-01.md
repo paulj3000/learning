@@ -558,8 +558,9 @@ approvals after this QA (owner decision D10, ADR-099).
   Sprout, a Pathfinder, an Explorer). Write the tested SHA on every result.
 - **Which code is needed.** The restricted policy command (#615), the age-band presentation (#616) and
   the "My stars" panel (#620) are merged. Steps marked [D6] (erasure, Option A tombstone, approved by
-  the owner for development and non-production testing) are **not runnable yet**: the backend is draft
-  PR #631 (reviewed, not merged), and the dry run and the parent erase control are not built. The
+  the owner for development and non-production testing) are **not runnable yet**: the backend tombstone
+  is merged (PR #631, main `a3a34269`, backend only), the dry run is draft PR #659 (approved, not merged),
+  and the parent erase control is not built. The
   privacy and legal question about the retained hashed set is still open.
 
 #### Q06-02a Scoring and rewards by age band
@@ -588,7 +589,7 @@ approvals after this QA (owner decision D10, ADR-099).
 - **Status:** Not run (Pass / Fail / Blocked)
 
 #### Q06-02c Parent reporting
-- **Owner actions:** Open the parent dashboard for each child.
+- **Owner actions:** Open the parent dashboard for each child (`/home/children/<childId>/dashboard`; the Learning progress panel is on that page).
 - **Expected result:** One "Learning progress" panel: Learning Points, stars, mastery by subject,
   adventures and the learning insights together. The text says Learning Points are a record of
   practice, not a measure of mastery. No XP, level or coin figure. No transcripts or child free
@@ -626,18 +627,19 @@ approvals after this QA (owner decision D10, ADR-099).
   unchanged by the erase; a child session cannot erase; deleting the child removes everything.
 - **Trello tickets:** #212, #201
 - **Evidence required:** Notes and the command output (counts only)
-- **Status:** **Not runnable yet.** A parent cannot erase today: only the API DELETE route and a staff
-  command exist once #631 merges, and the parent control is not built. The parent confirmation wording
+- **Status:** **Not runnable yet.** A parent cannot erase today: only the backend from #631 (merged) exists,
+  and the parent control is not built. The parent confirmation wording
   still awaits owner confirmation.
 
 #### Q06-02f Backfill dry run [#212: not runnable yet]
 - **Owner actions:** Run the backfill dry run on a copy of local data only.
-- **Expected result:** The report counts what would be awarded per child, writes nothing, honours
-  erased sources, and a second run changes nothing. The production backfill is a separate
+- **Expected result:** The report prints totals (children, facts, skipped erased sources and awards it
+  would record), not a per-child breakdown. It writes nothing, honours erased sources, and a second run
+  changes nothing. The production backfill is a separate
   explicit approval and is not part of this step.
 - **Trello tickets:** #212
 - **Evidence required:** Report output
-- **Status:** **Not runnable yet** (the dry run is not built; it follows #631).
+- **Status:** **Not runnable yet** (the dry run is draft PR #659, approved but not merged; run it only on a SHA that contains it).
 
 ## 6. Result sheet
 
@@ -652,4 +654,4 @@ Copy one row per test as you go. The owner alone records Owner QA acceptance; th
 - It does not authorize turning on any flag, scoring, child sign-in or CAE in a deployed environment, a
   deploy, or a live AWS call. Production Readiness is tracked in `docs/status/PRODUCTION_READINESS.md`.
 - It cannot say which build earlier owner passes ran on: no record gives one.
-- Rows that depend on an unmerged PR say so (#630; Q06-02e and f are not runnable yet). Test them only on a SHA that contains that change.
+- Rows that depend on an unmerged PR say so (#630 and #659; Q06-02e and f are not runnable yet). Test them only on a SHA that contains that change.
