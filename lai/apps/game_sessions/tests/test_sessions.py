@@ -262,6 +262,7 @@ class TestChildIsolation:
             "education",
             "jobs",  # background job status, read-only; payloads never carry child data
             "npcs",  # NPC Manager content and releases; conversation state unregistered (ADR-054)
+            "personal_island",  # My Living Island: definitions only; selections unregistered
             "question_studio",
             "regions",
             # Scoring policies and their rules only (GE-102): economy configuration, no child
