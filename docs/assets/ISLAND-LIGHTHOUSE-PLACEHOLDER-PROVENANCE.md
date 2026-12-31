@@ -46,6 +46,13 @@ stands.
   handled exactly like the other generated originals that already export. Its explicit
   `licence: 'original'` was removed from the manifest entry so that it does not become the one
   `ContentAsset` row with a licence of `original` and no evidence.
+- `manage.py import_assets --from-bundled` (`lai/apps/assets/importer.py`, `import_bundled`) would
+  otherwise upload every export-origin model with a bundled file as a validated, unpublished
+  library version. The placeholder is on the explicit denylist `DEVELOPMENT_PLACEHOLDERS`, so it is
+  reported as unresolved with the reason `development_placeholder` and no version is created
+  (tested, dry run and real, whole bundle and by id). Remove the id from that constant when the
+  production model replaces it. After `load_content` it has a definition with no version and no
+  default version, and the resolver answers `unavailable` with no URL (tested).
 - Served but never rendered in production: the placeholder gate is off in a production build, and
   no scene lists the model, so no scene preload fetches it (tested).
 
