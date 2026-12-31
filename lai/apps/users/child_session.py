@@ -62,6 +62,7 @@ CHILD_SESSION_ROUTES: dict[str, frozenset[str]] = {
     f"{_CHILD}islands/": _READ,
     f"{_CHILD}regions/": _READ,
     f"{_CHILD}inventory/": _READ,
+    f"{_CHILD}island/": _READ,  # My Living Island snapshot (MLI-03); 404 unless the flag is on
     f"{_CHILD}progress/": _READ,
     f"{_CHILD}availability/": _READ,
     f"{_CHILD}adventure-actions/": _READ,

@@ -39,6 +39,7 @@ urlpatterns = [
     path("api/v1/", include("apps.npcs.urls")),
     path("api/v1/", include("apps.avatars.urls")),
     path("api/v1/", include("apps.characters.urls")),
+    path("api/v1/", include("apps.personal_island.urls")),
     path("api/v1/living-world/", include("apps.living_world.urls", namespace="living_world")),
     path("api/v1/", include("apps.analytics.urls")),
     path(settings.ADMIN_URL_PATH, admin.site.urls),

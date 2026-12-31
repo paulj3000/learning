@@ -167,6 +167,8 @@ REST_FRAMEWORK = {
         "child_account": os.environ.get("LAI_CHILD_ACCOUNT_RATE", "30/min"),
         # GET child-auth/session/ runs on every page load; its own scope, so reading the session
         # never spends the sign-in budget (LAI-09 review of #506).
+        # My Living Island (contract section 10): opening the island is one request, a change one.
+        "my_island": os.environ.get("LAI_MY_ISLAND_RATE", "120/min"),
         "child_session_read": os.environ.get("LAI_CHILD_SESSION_READ_RATE", "120/min"),
     },
     # How many trusted proxies add to `X-Forwarded-For` (DRF `get_ident`, used for per-address
