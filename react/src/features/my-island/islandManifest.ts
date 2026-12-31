@@ -7,6 +7,7 @@ import {
   type ThreeLocationManifest,
 } from '../island-map/three/runtime/locationManifest';
 import { MY_ISLAND_REGION_ID } from './config';
+import { MY_ISLAND_SLOTS_EXTENSION_ID } from './islandSlotsExtensionId';
 import { MY_ISLAND_CHECKPOINTS } from './islandCheckpoints';
 import {
   ISLAND_COTTAGE,
@@ -148,7 +149,7 @@ export const MY_ISLAND_MANIFEST: ThreeLocationManifest = {
 
   interactions: MY_ISLAND_INTERACTIONS,
   adventureBindings: [],
-  extensions: [],
+  extensions: [{ extensionId: MY_ISLAND_SLOTS_EXTENSION_ID, config: {} }],
 
   copy: {
     loading: 'Getting your island ready...',

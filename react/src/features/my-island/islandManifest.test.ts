@@ -9,7 +9,9 @@ import {
   SOURCE_LOCATION_MANIFESTS,
   buildSourceLocationManifests,
 } from '../island-map/three/runtime/manifests';
+import { SOURCE_EXTENSION_IDS, SOURCE_WORLD_EXTENSIONS } from '../island-map/three/extensions';
 import { MY_ISLAND_REGION_ID } from './config';
+import { MY_ISLAND_SLOTS_EXTENSION_ID } from './islandSlotsExtensionId';
 import { MY_ISLAND_CHECKPOINTS } from './islandCheckpoints';
 import {
   ISLAND_COTTAGE_DOOR,
@@ -33,7 +35,11 @@ const startPoint = { x: ISLAND_SPAWN.x, z: ISLAND_SPAWN.z };
 describe('My Island manifest (MLI-06)', () => {
   it('is a valid location manifest against the source registries', () => {
     // The live checkpoint list has no island with the flag off, so validate against the flag-on one.
-    const registries = { ...SOURCE_MANIFEST_REGISTRIES, checkpoints: buildSourceCheckpoints(true) };
+    const registries = {
+      ...SOURCE_MANIFEST_REGISTRIES,
+      checkpoints: buildSourceCheckpoints(true),
+      extensionIds: [...SOURCE_MANIFEST_REGISTRIES.extensionIds, MY_ISLAND_SLOTS_EXTENSION_ID],
+    };
     expect(validateLocationManifest(MY_ISLAND_MANIFEST, registries)).toEqual([]);
   });
 
@@ -101,11 +107,14 @@ describe('My Island manifest (MLI-06)', () => {
     expect(MY_ISLAND_MANIFEST.copy.altNav?.to).toBe('world');
   });
 
-  it('draws no model and no extension: sites are flat plates, lighting is fixed daytime', () => {
+  it('draws no model in the manifest: sites are flat plates, lighting is fixed daytime', () => {
     expect(MY_ISLAND_MANIFEST.scenery.some((s) => s.kind === 'MODEL' || s.kind === 'CLUSTER')).toBe(
       false,
     );
-    expect(MY_ISLAND_MANIFEST.extensions).toEqual([]);
+    // The one extension is the landmark-site drawer; it draws from the snapshot, not from config.
+    expect(MY_ISLAND_MANIFEST.extensions).toEqual([
+      { extensionId: MY_ISLAND_SLOTS_EXTENSION_ID, config: {} },
+    ]);
     expect(MY_ISLAND_MANIFEST.props).toEqual([]);
     expect(MY_ISLAND_MANIFEST.npcs).toEqual([]);
     expect(MY_ISLAND_MANIFEST.environment?.variants).toBeUndefined();
@@ -135,7 +144,9 @@ describe('My Island registration is flag-conditional (MLI-06, flag off is regres
     expect(buildSourceCheckpoints(true).at(-1)!.id).toBe('my-island:spawn-dock');
   });
 
-  it('the flag is off in this test build: the live lists carry no island', () => {
+  it('the flag is off in this test build: the live lists carry no island and no island extension', () => {
+    expect(SOURCE_EXTENSION_IDS).not.toContain(MY_ISLAND_SLOTS_EXTENSION_ID);
+    expect(SOURCE_WORLD_EXTENSIONS.get(MY_ISLAND_SLOTS_EXTENSION_ID)).toBeUndefined();
     expect(SOURCE_LOCATION_MANIFESTS.map((m) => m.regionId)).not.toContain(MY_ISLAND_REGION_ID);
     expect(ALL_CHECKPOINTS.some((c) => c.regionId === MY_ISLAND_REGION_ID)).toBe(false);
   });
