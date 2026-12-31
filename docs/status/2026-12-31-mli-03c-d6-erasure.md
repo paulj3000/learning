@@ -10,8 +10,12 @@
 
 ## Checks actually run
 
-`POSTGRES_DB=lai_lai10 pytest apps/personal_island`: 128 passed (erase removes only that child's row, a re-earned completion shows ready, qualifying progress loses nothing, a withdrawn asset is not an erasure, a read never deletes, flag off is a no-op, a definition-only slot's stray row is removed). ruff clean. No browser, no full suite.
+`POSTGRES_DB=lai_lai10 pytest apps/personal_island`: 131 passed (erase removes only that child's row, a re-earned completion shows ready, qualifying progress loses nothing, a withdrawn asset is not an erasure, a read never deletes, flag off is a no-op, a definition-only slot's stray row is removed). ruff clean. No browser, no full suite.
 
 ## Open
 
 LAI-12's call in `QuestListView.delete` (same atomic block, flag-gated) and its tests E1 to E9; LAI-13 review; the owner's per-PR word.
+
+## Added after LAI-13's re-review
+
+`manage.py check_island_rules` (read only, no flag needed) lists slots whose non-draft rule is empty or malformed, exit 1 when any, so staff see an unjudgeable rule before a parent's quest clear hits it (the error-level log names the slot only). A test pins that retiring the only published default is refused while selections depend on it. This head also merges #683 136bac76 (first-write revision pin, reset reads defaults in its transaction).

@@ -76,3 +76,22 @@ def remove_unqualified_selections(child, evaluate=None) -> int:
                 row.delete()
                 removed += 1
     return removed
+
+
+def unjudgeable_slots() -> list[str]:
+    """Slot ids with a non-draft definition whose rule is empty or malformed (read only).
+
+    A parent's quest clear fails closed for a child with a selection in such a slot, so staff
+    should find these before a parent does: `manage.py check_island_rules` reports them. A slot
+    that is definition-only by design (no selection can exist) shows up too; that is expected for
+    the slots without a rule yet.
+    """
+    bad: set[str] = set()
+    for slot_id, rule in (
+        IslandImprovementDefinition.objects.exclude(status=Status.DRAFT)
+        .values_list("slot_id", "eligibility")
+        .order_by("slot_id")
+    ):
+        if not rule or rule_problems(rule):
+            bad.add(slot_id)
+    return sorted(bad)

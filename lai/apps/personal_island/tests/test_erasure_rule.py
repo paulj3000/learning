@@ -194,3 +194,45 @@ def test_a_scoring_only_reset_leaves_the_selection_quest_and_world_change(conten
     assert ChildIslandSelection.objects.filter(child=child).count() == 1
     assert QuestProgress.objects.filter(child=child).exists()
     assert WorldChange.objects.filter(child=child).exists()
+
+
+def test_check_island_rules_reports_a_broken_rule_before_a_parent_hits_it(content):
+    from io import StringIO
+
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    from apps.personal_island.models import IslandImprovementDefinition, Status
+
+    out = StringIO()
+    with pytest.raises(CommandError):  # the four definition-only slots have no rule yet
+        call_command("check_island_rules", stdout=out)
+    assert "unjudgeable: lighthouse" not in out.getvalue()
+    assert "unjudgeable: library" in out.getvalue()
+    IslandImprovementDefinition.objects.filter(
+        slot_id="lighthouse", status=Status.PUBLISHED
+    ).update(eligibility=[{"kind": "quest_completed", "questSlug": "no-such-quest"}])
+    out = StringIO()
+    with pytest.raises(CommandError):
+        call_command("check_island_rules", stdout=out)
+    assert "unjudgeable: lighthouse" in out.getvalue()
+
+
+def test_retiring_the_only_published_default_is_refused_while_children_depend_on_it(content):
+    from apps.personal_island.models import IslandImprovementDefinition, Status
+    from apps.personal_island.validation import retire_definition
+
+    child = content.a1
+    complete_cove(child)
+    select(child)
+    IslandImprovementDefinition.objects.filter(slot_id="lighthouse").exclude(
+        variant_key="default"
+    ).update(status=Status.RETIRED)
+    only_default = IslandImprovementDefinition.objects.get(
+        slot_id="lighthouse", variant_key="default"
+    )
+    with pytest.raises(ValueError):
+        retire_definition(only_default)
+    only_default.refresh_from_db()
+    assert only_default.status == Status.PUBLISHED
+    assert ChildIslandSelection.objects.filter(child=child).count() == 1
