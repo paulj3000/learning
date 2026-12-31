@@ -152,3 +152,41 @@ class ChildIslandSelection(ChildOwnedModel):
 
     def __str__(self) -> str:
         return f"island selection {self.slot_id}"
+
+
+class ChildIslandSettings(ChildOwnedModel):
+    """The parent's switch for whether the child's own session may change island looks (D15).
+
+    Read from the database at write time, never from the session or the snapshot, so turning it
+    off blocks an already signed-in child on the next request. Off by default. Deleted with the
+    child.
+    """
+
+    child_may_change = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["child"], name="island_settings_one_per_child")
+        ]
+
+    def __str__(self) -> str:
+        return "island settings"
+
+
+class ChildIslandSettingsAudit(ChildOwnedModel):
+    """Who changed the switch (the actor kind), from what to what, and when. No free text.
+    Deleted with the child."""
+
+    ACTOR_PARENT = "PARENT"
+
+    actor = models.CharField(max_length=10, default=ACTOR_PARENT)
+    old_value = models.BooleanField()
+    new_value = models.BooleanField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return "island settings change"

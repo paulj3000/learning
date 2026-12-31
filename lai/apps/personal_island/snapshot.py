@@ -56,6 +56,11 @@ def _asset_ref(definition: IslandImprovementDefinition) -> dict | None:
     return None  # a placeholder that is not exposable: the option is left out
 
 
+def exposed_option(definition: IslandImprovementDefinition) -> dict | None:
+    """The option a child can be shown for this definition, or None (not exposable)."""
+    return _option(definition)
+
+
 def _option(definition: IslandImprovementDefinition) -> dict | None:
     ref = _asset_ref(definition)
     if ref is None:

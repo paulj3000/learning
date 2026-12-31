@@ -93,6 +93,8 @@ added without a row here, so this list cannot silently fall behind the schema.
 | `characters.ChildAvatarSelection` | The parts a child chose for the look of their avatar (slot to part key, from a closed published list; no free text, no photo) | Settings | Lifetime of the child (cascades when the child is deleted) |
 | `characters.AvatarChangeEvent` | Who (parent or child) changed the child's avatar look or the customisation switch, what kind of change, and when; no part keys and no free text | Metadata | Lifetime of the child (cascades when the child is deleted) |
 | `personal_island.ChildIslandSelection` | The look a child confirmed for one landmark site on their island (slot id and a variant key from a closed published list, plus a revision number; no free text, no photo). Whether a site is available is derived from existing records and never stored here | Settings | Lifetime of the child (cascades when the child is deleted) |
+| `personal_island.ChildIslandSettings` | The parent's switch for whether the child's own session may change how their island looks (one on or off value, off by default) | Settings | Lifetime of the child (cascades when the child is deleted) |
+| `personal_island.ChildIslandSettingsAudit` | That the parent changed that switch, from what to what, and when; no free text | Metadata | Lifetime of the child (cascades when the child is deleted) |
 | `audio.ChildAudioSettings` | Saved audio mix (master and channel levels) | Settings | Lifetime of the child |
 | `game_sessions.ChildGameplaySettings` | Platforming setting chosen by the parent | Settings | Lifetime of the child |
 | `game_sessions.AdventureSession` | One play-through: adventure, step, status, times | Metadata | Lifetime of the child |
