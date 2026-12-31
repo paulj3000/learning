@@ -1,6 +1,6 @@
 # My Living Island: decisions for the owner (MLI-01)
 
-- **Status:** Proposed. Nothing here is decided. Each row is an option set with a recommendation; only the owner decides.
+- **Status:** The table below is the original proposal (kept as written). The owner's answers are recorded in the section "Recorded answers" at the end. Only the owner decides.
 - **Owner:** Project owner (author: LAI-10)
 - **Baseline:** `origin/main` 722e48f1. Reasoning and citations: [ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md).
 
@@ -23,3 +23,19 @@
 
 Spec items answered by the owner's file (no longer inferred): the 17 Phase 1 criteria (spec 14) and MLI-QA01 to 12 (spec 14.1).
 | D15 | Parent switch for child cosmetic changes | (a) New island-specific switch; (b) reuse the CAE `customization.child_may_change` meaning | (a) | One new parent-controlled setting (model field, parent route outside the child allowlist, tests), kept apart from CAE |
+
+## Recorded answers
+
+Recorded by LAI-14 from what the agent manager relayed as the owner's decisions. This is a record for the owner to confirm,
+not a new decision. Exact dates of the earlier approvals were not in the relayed messages; the 2026-12-31 items are dated.
+Wording the owner may correct is marked "relayed".
+
+| ID | Answer (relayed) | Date |
+|---|---|---|
+| D1 to D4, D8, D9, D11 to D15 | Approved (the recommendation column is the decision unless a row below says otherwise) | before 2026-12-31 |
+| D7 | Corrects option (a) of the D7 row above. Approved, with one variation: the flag-gated "My Island" entry is on the Welcome Harbor page (`routes/WelcomeHarbor.tsx`), not in `IslandExplorer` | before 2026-12-31 |
+| D5 | Lighthouse: an original placeholder model for local development and QA only, no purchase or commission by an agent; the owner supplies the production model through `docs/assets/ISLAND-LIGHTHOUSE-PRODUCTION-MODEL-INTAKE.md`. The placeholder stays in production builds, served but never rendered, until the production model arrives | 2026-12-31 |
+| D6 | Island selection erasure only: a parent's explicit quest clear removes an unqualified selection in the same database transaction; reads never delete. The five LAI-13 recommendations, as the manager relayed them: (1) erasure cleanup does not depend on the feature flag; (2) the quest-clear hook and the selection removal share one transaction; (3) all relevant non-draft definitions are judged, retired ones included, and withdrawing or retiring an asset never erases earned progress; (4) regression tests cover cosmetic reset, scoring-only erasure, adventure replay, unrelated quest clears, flag-off erasure, re-earning and transaction rollback; (5) a malformed or missing eligibility rule fails closed: selections are kept, the configuration error is reported, and the erasure rolls back if it cannot be completed safely. **This records the island selection erasure only. It does not decide the scoring tombstone's retained hashed source set or the parent erase wording (GE-109), which remain open.** | 2026-12-31 |
+| D10 | ADR-100 reserved in the main registry | 2026-12-31 |
+| Activation | Server flag on by default in code. Quote relayed by the manager: "go ahead and turn on MLI as LAI has not been launched". Release and deployment still need the owner's word; the web flag is unchanged. This supersedes D14's "no flag activation" for the server flag only | 2026-12-31 |
+| MLI-09 to MLI-17 | Not authorized | - |
