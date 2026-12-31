@@ -1,6 +1,6 @@
-# MLI-06 slice 1: My Island manifest and flag-conditional registration (LAI-11)
+# MLI-06 slices 1 and 2: My Island manifest, registration and homepage entry (LAI-11)
 
-Status: DEVELOPMENT in progress. Slice 1 of MLI-06 only. Not Development Complete, not Integration Complete, no Owner QA claimed. Flag OFF.
+Status: DEVELOPMENT in progress. Slices 1 and 2 of MLI-06 only (slice 2 is below). Not Development Complete, not Integration Complete, no Owner QA claimed. Flag OFF.
 Branch `feature/MLI-06-island-host`, stacked on LAI-10's contract PR #678 (head e048c8f9). Draft PR into `integration/my-living-island`. Until #678 merges, this PR's diff also shows #678's commit; rebase if the contract changes.
 
 ## Built in this slice
@@ -36,3 +36,12 @@ Branch `feature/MLI-06-island-host`, stacked on LAI-10's contract PR #678 (head 
 
 ## Local environment note
 The worktree's `node_modules` are hard-linked copies of a sibling worktree's (no install, no new dependency). They are untracked and ignored.
+
+## Slice 2: flag-gated entry (D7)
+- Finding: `features/island/IslandExplorer.tsx` has no live caller (only its own tests and the portal CSS list); the live child home is `routes/WelcomeHarbor.tsx`, whose "Realm Explorer" card is the existing way out to realms. The My Island entry is therefore a small `MyIslandEntry` section placed directly after that card, drawn only when `VITE_LAI_MY_ISLAND_ENABLED` is exactly `true` (read at render like the CAE flag). `IslandExplorer` is untouched. If the owner meant a different surface for D7, say so.
+- The link is the generic route `/island/:childId/explore/my-island`; the exit, return and standard exits are the existing ones. `portal.css` lists the new file in its `@source` paths (a test requires it); that adds classes to the built CSS even with the flag off and changes no behaviour.
+- Tests (by path, react/): `routes/WelcomeHarbor.test.tsx` 18 passed (4 new: flag off draws nothing and keeps every link; flag true shows one link to the island route; TRUE, 1, yes and " true" stay off; flag on adds exactly one link and removes none). `portalCss.test.ts`, `my-island` pass.
+- Flag-off regression run, by path: `features/portal`, `routes`, `app`, `features/island`, `features/realms`, `features/discovery`, `features/island-map/three/runtime`, `features/my-island`: 358 files, 4080 tests; the one failure (`portalCss.test.ts`, the new file missing from the CSS list) is fixed and its file now passes. These include the world graph validation, standard exit, portal gate and parity tests, all unchanged and passing with the flag off.
+- Mutants, all failing the tests: entry always drawn (6 failed), wrong region in the link (2 failed), flag read loosely as any non-empty string (4 failed in WelcomeHarbor, 1 in my-island).
+- Contract: merged #678 e7ec931b (docs only); no code impact. LAI-10 confirmed `exit-home` is the standard "Back to Welcome Harbor".
+- Still not done: snapshot-driven slot rendering with fixtures, reduced-motion and low-performance paths, disposal test, touch/desktop verification, anything in a browser.
