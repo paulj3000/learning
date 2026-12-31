@@ -7,7 +7,7 @@ interleave. The island never writes `WorldChange`, and reset never touches earne
 
 from django.db import IntegrityError, transaction
 
-from . import slots, snapshot
+from . import erasure_rule, slots, snapshot
 from .models import (
     ChildIslandSelection,
     ChildIslandSettings,
@@ -56,6 +56,18 @@ def _offered(child, slot_id: str, variant_key: str, evaluate) -> IslandImproveme
 
 
 def choose(child, slot_id, variant_key, expected_revision, evaluate) -> None:
+    try:
+        _choose(child, slot_id, variant_key, expected_revision, evaluate)
+    except Refused as refused:
+        # D6 switch: when the slot is found ineligible, the old choice may or may not be kept.
+        if refused.code == "not_eligible" and not erasure_rule.selection_survives_source_erasure(
+            child, slot_id
+        ):
+            ChildIslandSelection.objects.filter(child=child, slot_id=slot_id).delete()
+        raise
+
+
+def _choose(child, slot_id, variant_key, expected_revision, evaluate) -> None:
     if not isinstance(variant_key, str) or not isinstance(expected_revision, int):
         raise Refused("bad_request", status=400)
     if isinstance(expected_revision, bool) or expected_revision < 0:
@@ -120,7 +132,10 @@ def set_child_may_change(child, value: bool) -> bool:
         settings_row, _ = ChildIslandSettings.objects.select_for_update().get_or_create(child=child)
         if settings_row.child_may_change != value:
             ChildIslandSettingsAudit.objects.create(
-                child=child, old_value=settings_row.child_may_change, new_value=value
+                child=child,
+                actor=ChildIslandSettingsAudit.ACTOR_PARENT,
+                old_value=settings_row.child_may_change,
+                new_value=value,
             )
             settings_row.child_may_change = value
             settings_row.save()

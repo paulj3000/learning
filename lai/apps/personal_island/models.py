@@ -175,8 +175,12 @@ class ChildIslandSettings(ChildOwnedModel):
 
 
 class ChildIslandSettingsAudit(ChildOwnedModel):
-    """Who changed the switch, from what to what, and when. No free text. Deleted with the child."""
+    """Who changed the switch (the actor kind), from what to what, and when. No free text.
+    Deleted with the child."""
 
+    ACTOR_PARENT = "PARENT"
+
+    actor = models.CharField(max_length=10, default=ACTOR_PARENT)
     old_value = models.BooleanField()
     new_value = models.BooleanField()
     created_at = models.DateTimeField(auto_now_add=True)

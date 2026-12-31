@@ -10,7 +10,7 @@
 
 ## Checks actually run
 
-`POSTGRES_DB=lai_lai10 pytest apps/personal_island`: 65 passed (includes real-thread concurrency tests for two first writes and for a reset racing a choice, the live child-session switch test, and a migrate-to-zero-and-back test). ruff clean. No browser, no full suite. Recent sign-in is mocked in the tests (the helper needs a live Cognito check).
+`POSTGRES_DB=lai_lai10 pytest apps/personal_island` (with the real MLI-04 evaluator merged from #684): 118 passed. With the child-session, inventory, isolation sweep, tenant isolation, admin, backbone and ds9 tests: 197 passed. Earlier head: 65 passed (includes real-thread concurrency tests for two first writes and for a reset racing a choice, the live child-session switch test, and a migrate-to-zero-and-back test). ruff clean. No browser, no full suite. One test runs the recent sign-in guard unmocked (stale token turning the switch on is refused, off is allowed, fresh is allowed); the others mock it. The D6 single switch (`erasure_rule.py`) is called from the snapshot and `choose()`, both outcomes pinned.
 
 ## Open
 
