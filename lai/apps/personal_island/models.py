@@ -33,9 +33,6 @@ class IslandTemplate(models.Model):
 
     class Meta:
         ordering = ["template_id", "-template_version"]
-        permissions = [
-            ("publish_island_content", "Can publish and retire island templates and definitions")
-        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["template_id", "template_version"], name="island_template_version_once"
