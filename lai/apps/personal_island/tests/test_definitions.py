@@ -158,3 +158,12 @@ def test_seed_command_refuses_a_non_local_database_host():
     with override_settings(LAI_MY_ISLAND_ENABLED=True, DATABASES=databases):
         with pytest.raises(CommandError):
             call_command("seed_my_island", "--apply")
+
+
+def test_a_pending_reference_must_use_a_named_reason():
+    from apps.personal_island.validation import definition_problems
+
+    unnamed = make("library", "default", pending_reason="whatever")
+    assert any("named reason" in p for p in definition_problems(unnamed))
+    named = make("museum", "default", pending_reason=slots.PENDING_NOT_AUTHORED)
+    assert not any("named reason" in p for p in definition_problems(named))
