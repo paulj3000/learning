@@ -71,7 +71,9 @@ def remove_unqualified_selections(child, evaluate=None) -> int:
         evaluate = default_evaluator()
     removed = 0
     with transaction.atomic():
-        for row in ChildIslandSelection.objects.select_for_update().filter(child=child):
+        for row in (
+            ChildIslandSelection.objects.select_for_update().filter(child=child).order_by("slot_id")
+        ):
             if not _qualifies(child, row.slot_id, evaluate):
                 row.delete()
                 removed += 1
