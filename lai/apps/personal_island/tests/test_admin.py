@@ -175,3 +175,21 @@ def test_no_island_code_bulk_updates_or_deletes_definitions():
         and pattern.search(path.read_text())
     ]
     assert offenders == []
+
+
+def test_child_owned_island_tables_are_not_registered_in_the_admin():
+    """Only content (definitions, template) is staff-administered; a child's selection, the
+    settings and the settings audit are child data and must never appear in the admin."""
+    from django.contrib import admin
+
+    from apps.personal_island.models import (
+        ChildIslandSelection,
+        ChildIslandSettings,
+        ChildIslandSettingsAudit,
+        IslandImprovementDefinition,
+        IslandTemplate,
+    )
+
+    registered = {m for m in admin.site._registry if m._meta.app_label == "personal_island"}
+    assert registered == {IslandImprovementDefinition, IslandTemplate}
+    assert not registered & {ChildIslandSelection, ChildIslandSettings, ChildIslandSettingsAudit}
