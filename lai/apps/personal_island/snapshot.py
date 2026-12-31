@@ -8,7 +8,7 @@ parent or the scoring system holds reaches the output: the field list below is e
 import json
 from collections.abc import Callable
 
-from . import eligibility, erasure_rule, slots
+from . import eligibility, slots
 from .models import ChildIslandSelection, IslandImprovementDefinition, IslandTemplate, Status
 
 SCHEMA_VERSION = 1
@@ -103,10 +103,7 @@ def _slot(child, slot_id, evaluate: Evaluator, selections: dict[str, ChildIsland
         "revision": 0,
     }
     if not options:
-        row = selections.get(slot_id)
-        if row is not None and not erasure_rule.selection_survives_source_erasure(child, slot_id):
-            row.delete()  # D6 switch: an ineligible slot's old choice is not kept
-        return undeveloped
+        return undeveloped  # a read never deletes (D6: removal happens at the erasure event)
     exposed = {o["variantKey"] for o in options}
     row = selections.get(slot_id)
     if row is None:

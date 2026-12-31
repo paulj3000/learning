@@ -8,7 +8,6 @@ import time
 
 import pytest
 
-from apps.personal_island import erasure_rule
 from apps.personal_island.models import ChildIslandSelection, ChildIslandSettingsAudit
 from apps.personal_island.seed import seed_island
 from apps.personal_island.tests.test_snapshot_evaluator import complete_cove
@@ -120,14 +119,9 @@ def test_child_session_writes_aimed_at_a_sibling_or_stranger_are_the_same_404(
     assert not ChildIslandSelection.objects.exists()
 
 
-def test_choose_applies_the_d6_switch_when_the_slot_is_ineligible(
-    content, api, cognito, monkeypatch
-):
+def test_a_refused_choice_deletes_nothing(content, api, cognito):
     child = content.a1
     ChildIslandSelection.objects.create(child=child, slot_id="lighthouse", variant_key="variant-a")
     body = {"variantKey": "variant-a", "expectedRevision": 1}
     assert put(api(content.a), slot_url(child), body).status_code == 409
-    assert ChildIslandSelection.objects.filter(child=child).count() == 1  # default: it survives
-    monkeypatch.setattr(erasure_rule, "SELECTION_SURVIVES_SOURCE_ERASURE", False)
-    assert put(api(content.a), slot_url(child), body).status_code == 409
-    assert ChildIslandSelection.objects.filter(child=child).count() == 0
+    assert ChildIslandSelection.objects.filter(child=child).count() == 1

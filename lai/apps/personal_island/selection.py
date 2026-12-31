@@ -7,7 +7,7 @@ interleave. The island never writes `WorldChange`, and reset never touches earne
 
 from django.db import IntegrityError, transaction
 
-from . import erasure_rule, slots, snapshot
+from . import slots, snapshot
 from .models import (
     ChildIslandSelection,
     ChildIslandSettings,
@@ -56,15 +56,8 @@ def _offered(child, slot_id: str, variant_key: str, evaluate) -> IslandImproveme
 
 
 def choose(child, slot_id, variant_key, expected_revision, evaluate) -> None:
-    try:
-        _choose(child, slot_id, variant_key, expected_revision, evaluate)
-    except Refused as refused:
-        # D6 switch: when the slot is found ineligible, the old choice may or may not be kept.
-        if refused.code == "not_eligible" and not erasure_rule.selection_survives_source_erasure(
-            child, slot_id
-        ):
-            ChildIslandSelection.objects.filter(child=child, slot_id=slot_id).delete()
-        raise
+    """A refused write is not an erasure event: nothing is deleted here (erasure_rule.py)."""
+    _choose(child, slot_id, variant_key, expected_revision, evaluate)
 
 
 def _choose(child, slot_id, variant_key, expected_revision, evaluate) -> None:

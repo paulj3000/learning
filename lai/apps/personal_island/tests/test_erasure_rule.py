@@ -1,4 +1,7 @@
-"""The D6 single switch: both outcomes are pinned, so the owner's answer is a one-line change."""
+"""D6 (owner, 2026-12-31): permanently erased progress removes the island selection, and nothing
+else does. Reads never delete."""
+
+# ruff: noqa: F811  (fixtures reused from other test modules are redefined as test arguments)
 
 import pytest
 
@@ -6,37 +9,112 @@ from apps.personal_island import erasure_rule
 from apps.personal_island import snapshot as snapshot_module
 from apps.personal_island.models import ChildIslandSelection
 from apps.personal_island.seed import seed_island
+from apps.personal_island.tests.test_snapshot_evaluator import complete_cove
+from apps.progression.models import WorldChange
+from apps.progression.tests.shared import imported_content  # noqa: F401
+from apps.quests.models import QuestProgress
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
 
-def test_default_until_the_owner_answers_is_that_the_row_survives():
-    assert erasure_rule.selection_survives_source_erasure(None, "lighthouse") is True
+@pytest.fixture
+def content(imported_content, families, settings):
+    settings.LAI_MY_ISLAND_ENABLED = True
+    seed_island()
+    return families
 
 
-def build(child, eligible):
-    return snapshot_module.build_snapshot(child, lambda c, rules: eligible)
+def select(child, variant="variant-a"):
+    return ChildIslandSelection.objects.create(
+        child=child, slot_id="lighthouse", variant_key=variant
+    )
 
 
-def lighthouse(body):
+def lighthouse(client, family, child):
+    body = client(family).get(f"/api/v1/children/{child.pk}/island/").json()
     return next(s for s in body["slots"] if s["slotId"] == "lighthouse")
 
 
-def test_keep_outcome_a_row_survives_ineligibility_and_returns_with_the_source(families):
-    seed_island()
-    child = families.a1
-    ChildIslandSelection.objects.create(child=child, slot_id="lighthouse", variant_key="variant-a")
-    assert lighthouse(build(child, eligible=False))["state"] == "undeveloped"
+def test_erasing_the_quest_removes_only_that_childs_selection(content):
+    a1, a2, b1 = content.a1, content.a2, content.b1
+    for child in (a1, a2, b1):
+        complete_cove(child)
+        select(child)
+    QuestProgress.objects.filter(child=a1).delete()  # the parent's quest clear, for one child
+    assert erasure_rule.remove_unqualified_selections(a1) == 1
+    assert not ChildIslandSelection.objects.filter(child=a1).exists()
+    assert ChildIslandSelection.objects.filter(child=a2).exists()
+    assert ChildIslandSelection.objects.filter(child=b1).exists()
+
+
+def test_earning_it_again_after_an_erase_shows_ready_not_the_old_choice(content, api, cognito):
+    child = content.a1
+    complete_cove(child)
+    select(child)
+    QuestProgress.objects.filter(child=child).delete()
+    erasure_rule.remove_unqualified_selections(child)
+    # the world change survives a quest clear, so only a genuine new completion qualifies again
+    assert WorldChange.objects.filter(child=child).count() == 1
+    assert lighthouse(api, content.a, child)["state"] == "undeveloped"
+    from django.utils import timezone
+
+    from apps.personal_island.tests.test_snapshot_evaluator import Quest
+    from apps.personal_island.tests.test_snapshot_evaluator import QuestProgress as QP
+    from apps.quests.models import QuestStatus
+
+    now = timezone.now()
+    QP.objects.create(
+        child=child,
+        quest=Quest.objects.get(slug="pips-missing-treasure"),
+        status=QuestStatus.COMPLETED,
+        current_stage_id="return-to-pip",
+        started_at=now,
+        last_updated_at=now,
+        completed_at=now,
+    )
+    again = lighthouse(api, content.a, child)
+    assert again["state"] == "ready" and again["chosen"] is None
+
+
+def test_progress_that_still_qualifies_loses_nothing(content):
+    """An ordinary replay, a cosmetic reset and a scoring-only reset leave the quest and world
+    change in place, so the hook finds the slot qualified and removes nothing."""
+    child = content.a1
+    complete_cove(child)
+    select(child)
+    assert erasure_rule.remove_unqualified_selections(child) == 0
     assert ChildIslandSelection.objects.filter(child=child).count() == 1
-    revived = lighthouse(build(child, eligible=True))
-    assert revived["state"] == "built" and revived["chosen"]["variantKey"] == "variant-a"
 
 
-def test_delete_outcome_the_row_goes_when_the_slot_is_ineligible(families, monkeypatch):
-    seed_island()
-    monkeypatch.setattr(erasure_rule, "SELECTION_SURVIVES_SOURCE_ERASURE", False)
-    child = families.a1
-    ChildIslandSelection.objects.create(child=child, slot_id="lighthouse", variant_key="variant-a")
-    assert lighthouse(build(child, eligible=False))["state"] == "undeveloped"
-    assert ChildIslandSelection.objects.filter(child=child).count() == 0
-    assert lighthouse(build(child, eligible=True))["state"] == "ready"
+def test_a_withdrawn_asset_is_not_an_erasure(content, monkeypatch):
+    """Presentation problems never decide qualification: with eligibility true, nothing goes."""
+    child = content.a1
+    select(child)
+    monkeypatch.setattr(snapshot_module, "_asset_ref", lambda definition: None)
+    assert erasure_rule.remove_unqualified_selections(child, lambda c, rules: True) == 0
+    assert ChildIslandSelection.objects.filter(child=child).count() == 1
+
+
+def test_a_read_never_deletes(content, api, cognito):
+    child = content.a1
+    select(child)  # no qualifying progress at all
+    assert lighthouse(api, content.a, child)["state"] == "undeveloped"
+    assert ChildIslandSelection.objects.filter(child=child).count() == 1
+
+
+def test_the_hook_does_nothing_when_the_flag_is_off(content, settings):
+    child = content.a1
+    select(child)
+    settings.LAI_MY_ISLAND_ENABLED = False
+    assert erasure_rule.remove_unqualified_selections(child) == 0
+    assert ChildIslandSelection.objects.filter(child=child).count() == 1
+
+
+def test_rows_of_every_slot_are_judged_by_their_own_rules(content):
+    """A definition-only slot has no rule, so a stray row there never qualifies."""
+    child = content.a1
+    complete_cove(child)
+    select(child)
+    ChildIslandSelection.objects.create(child=child, slot_id="library", variant_key="default")
+    assert erasure_rule.remove_unqualified_selections(child) == 1
+    assert list(ChildIslandSelection.objects.values_list("slot_id", flat=True)) == ["lighthouse"]
