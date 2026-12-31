@@ -48,7 +48,7 @@ REQUIRED_BEHAVIOURS: dict[str, tuple[str, ...]] = {
     "fallback": ("on_interact",),
 }
 
-LIGHTHOUSE_FIXED_KEY = "CLOCKWORK_LIGHTHOUSE_FIXED"
+LIGHT_THE_HARBOR = "light-the-harbor"
 
 LEGACY_LINES: dict[str, str] = {
     "ticktock-after-lighthouse": (
@@ -80,12 +80,7 @@ def dialogues() -> tuple[Dialogue, ...]:
             ),
             priority=20,
             conditions=(
-                {
-                    "type": "WORLD_CHANGE",
-                    "key": LIGHTHOUSE_FIXED_KEY,
-                    "place": PLACE_SLUG,
-                    "present": True,
-                },
+                {"type": "QUEST_STATUS", "quest": LIGHT_THE_HARBOR, "status": "COMPLETED"},
             ),
             behaviour="greet",
         ),

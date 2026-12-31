@@ -157,3 +157,33 @@ def test_the_content_would_pass_release_validation_once_promoted(imported):
     result = preview()
     assert result.problems == []
     assert set(result.built.snapshot["characters"]) == {c.NPC_ID for c, _ in CASES}
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+@pytest.mark.usefixtures("module_content")
+def test_a_draft_seed_does_not_hide_a_real_problem_in_another_ready_character(imported):
+    """Only "nothing READY" is tolerated for a DRAFT seed. A READY character elsewhere with a
+    real validation problem must still fail the command."""
+    from django.core.management import CommandError
+
+    from apps.npcs.management.commands.seed_npc_orion import seed_orion
+    from apps.npcs.models import NpcModelVariant
+
+    seed_orion()
+    NpcModelVariant.objects.filter(character__definition__npc_id="professor-orion").update(
+        is_default=False
+    )
+    assert any("professor-orion" in p for p in preview().problems)
+    with pytest.raises(CommandError, match="Validation failed"):
+        run("seed_npc_bolt")
+
+
+@pytest.mark.postgres
+@pytest.mark.django_db
+@pytest.mark.usefixtures("module_content")
+def test_the_quest_the_lines_wait_on_exists(imported):
+    from apps.catalog.models import Quest
+
+    assert Quest.objects.filter(slug=harbor_master_content.LIGHT_THE_HARBOR).exists()
+    assert harbor_master_content.LIGHT_THE_HARBOR == ticktock_content.LIGHT_THE_HARBOR
