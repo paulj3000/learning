@@ -8,11 +8,15 @@ export interface MyIslandEnv {
   VITE_LAI_MY_ISLAND_ENABLED?: string;
 }
 
-export function readMyIslandEnabled(env: MyIslandEnv): boolean {
-  return env.VITE_LAI_MY_ISLAND_ENABLED === 'true';
+export function readMyIslandEnabled(env: MyIslandEnv | undefined): boolean {
+  return env?.VITE_LAI_MY_ISLAND_ENABLED === 'true';
 }
 
-export const MY_ISLAND_ENABLED: boolean = readMyIslandEnabled(import.meta.env as MyIslandEnv);
+export const MY_ISLAND_ENABLED: boolean = readMyIslandEnabled(
+  // `import.meta.env` is undefined when a plain Node script (the asset generator, content export)
+  // imports the checkpoint list: that is "flag off", never a crash.
+  (import.meta as { env?: MyIslandEnv }).env,
+);
 
 /** The region id the island rides on through the generic location route. */
 export const MY_ISLAND_REGION_ID = 'my-island';

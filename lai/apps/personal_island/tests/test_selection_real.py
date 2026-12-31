@@ -137,3 +137,23 @@ def test_a_first_write_with_a_non_zero_revision_is_stale(content, api, cognito):
     assert not ChildIslandSelection.objects.filter(child=child).exists()
     ok = put(client, slot_url(child), {"variantKey": "variant-a", "expectedRevision": 0})
     assert ok.status_code == 200
+
+
+def test_no_island_write_route_changes_a_world_change_row(content, api, cognito):
+    """D2: the island never writes WorldChange. PUT slot, PUT settings and POST reset leave the
+    child's rows identical (audited in progression/tests/test_world_change_audit.py)."""
+    child = content.a1
+    complete_cove(child)
+    before = sorted(
+        WorldChange.objects.values_list("pk", "child_id", "location_slug", "change_key")
+    )
+    assert before  # the cove world change is there
+    client = api(content.a)
+    assert (
+        put(client, slot_url(child), {"variantKey": "variant-a", "expectedRevision": 0}).status_code
+        == 200
+    )
+    assert put(client, settings_url(child), {"childMayChange": False}).status_code == 200
+    assert client.post(reset_url(child)).status_code in (200, 204)
+    after = sorted(WorldChange.objects.values_list("pk", "child_id", "location_slug", "change_key"))
+    assert after == before

@@ -12,4 +12,8 @@ describe('readMyIslandEnabled', () => {
   it('is on only for the exact string true', () => {
     expect(readMyIslandEnabled({ VITE_LAI_MY_ISLAND_ENABLED: 'true' })).toBe(true);
   });
+
+  it('is off, and does not throw, when there is no environment at all (plain Node scripts)', () => {
+    expect(readMyIslandEnabled(undefined)).toBe(false);
+  });
 });
