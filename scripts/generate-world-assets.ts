@@ -427,6 +427,67 @@ function signpost(): Record<string, unknown> {
   return assembleGltfDocument({ parts: [post, plank] });
 }
 
+// --- My Island placeholder lighthouse (MLI-06, owner decision D5) -----------
+
+/**
+ * An ORIGINAL placeholder lighthouse for local development and QA only. It is built here from the
+ * project's own primitives (cylinders and a cone), so there is no third-party source, no
+ * download and nothing to licence: it is original to this project. It is deliberately plain and
+ * visibly a placeholder (a bright magenta base ring is the engineering placeholder mark), and it
+ * is not a production model. The production model is a later, separate decision (D5): openly
+ * licensed or original, never purchased or commissioned from here.
+ *
+ * Provenance: docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md. Budget: well under 500
+ * triangles and about 5 m tall, to stand on one 3.6 m site plate.
+ */
+function islandLighthousePlaceholder(): Record<string, unknown> {
+  const stripe = (
+    name: string,
+    top: number,
+    bottom: number,
+    y: number,
+    color: number,
+  ): MeshPart => ({
+    name,
+    primitive: buildCylinderPrimitive(top, bottom, 0.9, 12),
+    color: hexToRgb01(color),
+    translation: [0, y, 0],
+  });
+  const WHITE = 0xf4f1ea;
+  const CORAL = 0xe0605a;
+  const parts: MeshPart[] = [
+    {
+      name: 'PlaceholderMarkRing',
+      primitive: buildCylinderPrimitive(1.4, 1.4, 0.05, 16),
+      color: hexToRgb01(0xff2fb3),
+    },
+    stripe('TowerLower', 0.9, 1.0, 0.05, WHITE),
+    stripe('TowerMidLower', 0.8, 0.9, 0.95, CORAL),
+    stripe('TowerMidUpper', 0.7, 0.8, 1.85, WHITE),
+    stripe('TowerUpper', 0.6, 0.7, 2.75, CORAL),
+    {
+      name: 'Gallery',
+      primitive: buildCylinderPrimitive(0.8, 0.8, 0.12, 12),
+      color: hexToRgb01(0x4a4a52),
+      translation: [0, 3.65, 0],
+    },
+    {
+      name: 'Lantern',
+      primitive: buildCylinderPrimitive(0.45, 0.45, 0.6, 12),
+      color: hexToRgb01(0xfff0c0),
+      emissive: hexToRgb01(0x8a7a40),
+      translation: [0, 3.77, 0],
+    },
+    {
+      name: 'Roof',
+      primitive: buildConePrimitive(0.6, 0.55, 12),
+      color: hexToRgb01(CORAL),
+      translation: [0, 4.37, 0],
+    },
+  ];
+  return assembleGltfDocument({ parts });
+}
+
 // --- Pirate Builder Bay dock kit -------------------------------------------
 
 /**
@@ -2060,6 +2121,7 @@ const ASSETS: Record<string, () => Record<string, unknown>> = {
   'mooring-post': mooringPost,
   shipwreck,
   'collectible-gem': collectibleGem,
+  'island-lighthouse-placeholder': islandLighthousePlaceholder,
   ...CASTLE_ASSETS,
   ...WONDERWILD_ASSETS,
   ...COVE_VEGETATION_ASSETS,

@@ -151,6 +151,12 @@
       "url": "/models/shipwreck.gltf"
     },
     {
+      "clips": [],
+      "id": "island-lighthouse-placeholder",
+      "kind": "prop",
+      "url": "/models/island-lighthouse-placeholder.gltf"
+    },
+    {
       "clips": [
         "Idle"
       ],

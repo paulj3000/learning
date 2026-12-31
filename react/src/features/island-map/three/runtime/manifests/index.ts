@@ -10,6 +10,8 @@ import { STORYKEEPER_CASTLE_MANIFEST } from './storykeeperCastle';
 import { CASTLE_WRITING_ROOM_MANIFEST } from './castleWritingRoom';
 import { FOSSIL_RIDGE_CAMP_MANIFEST } from './fossilRidgeCamp';
 import { BOLTS_WORKSHOP_MANIFEST } from './boltsWorkshop';
+import { MY_ISLAND_ENABLED } from '../../../../my-island/config';
+import { MY_ISLAND_MANIFEST } from '../../../../my-island/islandManifest';
 
 /**
  * Every source-controlled location manifest. Adding an ordinary location
@@ -21,7 +23,7 @@ import { BOLTS_WORKSHOP_MANIFEST } from './boltsWorkshop';
  */
 export const HUB_REGION_ID = WELCOME_HARBOR_MANIFEST.regionId;
 
-export const SOURCE_LOCATION_MANIFESTS: readonly ThreeLocationManifest[] = [
+const BASE_SOURCE_LOCATION_MANIFESTS: readonly ThreeLocationManifest[] = [
   WELCOME_HARBOR_MANIFEST,
   PIRATE_BUILDER_BAY_MANIFEST,
   WONDERWILD_FOREST_MANIFEST,
@@ -32,6 +34,22 @@ export const SOURCE_LOCATION_MANIFESTS: readonly ThreeLocationManifest[] = [
   FOSSIL_RIDGE_CAMP_MANIFEST,
   BOLTS_WORKSHOP_MANIFEST,
 ];
+
+/**
+ * MLI-06: the manifest list for a build. My Island is added only when `VITE_LAI_MY_ISLAND_ENABLED`
+ * is exactly `true`; with it off the list is exactly the shipped nine (a test pins the identity).
+ * Taking the flag as an argument lets the flag-aware tests build both lists in one run.
+ */
+export function buildSourceLocationManifests(
+  myIslandEnabled: boolean,
+): readonly ThreeLocationManifest[] {
+  return myIslandEnabled
+    ? [...BASE_SOURCE_LOCATION_MANIFESTS, MY_ISLAND_MANIFEST]
+    : BASE_SOURCE_LOCATION_MANIFESTS;
+}
+
+export const SOURCE_LOCATION_MANIFESTS: readonly ThreeLocationManifest[] =
+  buildSourceLocationManifests(MY_ISLAND_ENABLED);
 
 /** The repository the app uses today. */
 export const sourceLocationManifestRepository = createSourceManifestRepository(
