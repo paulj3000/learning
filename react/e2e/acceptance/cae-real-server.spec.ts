@@ -79,7 +79,10 @@ test.describe('CAE real-server proof', () => {
             .poll(
               async () =>
                 (await characters(page)).some(
-                  (c) => c.path.includes('npc:cove-pip') && c.usedLibrary,
+                  (c) =>
+                    c.path.includes('npc:cove-pip') &&
+                    c.usedLibrary &&
+                    Object.keys(c.worn).includes('head'),
                 ),
               { timeout: 45_000 },
             )
@@ -91,6 +94,19 @@ test.describe('CAE real-server proof', () => {
           );
           throw error;
         }
+      }
+      // Storykeeper's Castle: Keeper Quill and Professor Orion (the real migration, seeded by
+      // seed_npc_cae_looks) are on the published rig too.
+      if (realm.slug === 'storykeeper-castle') {
+        const castleNpcs = async () =>
+          (await characters(page)).filter(
+            (c) => c.path.includes('npc:castle-quill') || c.path.includes('npc:castle-orion'),
+          );
+        await expect
+          .poll(async () => (await castleNpcs()).filter((c) => c.rigCompatible).length, {
+            timeout: 45_000,
+          })
+          .toBe(2);
       }
       const all = await characters(page);
       const player = all.find((c) => c.path.includes('player-avatar'))!;
@@ -150,6 +166,31 @@ test.describe('CAE real-server proof', () => {
         await page.waitForTimeout(350);
         const pipB = await page.evaluate(() => window.__laiE2E!.characterPose('npc:cove-pip'));
         expect(differs(pipA, pipB), 'Pip animates').toBe(true);
+      }
+      if (realm.slug === 'storykeeper-castle') {
+        const quill = all.find((c) => c.path.includes('npc:castle-quill'))!;
+        const orion = all.find((c) => c.path.includes('npc:castle-orion'))!;
+        for (const npc of [quill, orion]) {
+          expect(npc.rigCompatible).toBe(true);
+          expect(npc.skeleton).not.toBeNull();
+          expect(npc.skeleton).not.toBe(player.skeleton);
+        }
+        // Orion is on Bo, so his clips come from the shared library; he moves on his own.
+        expect(orion.usedLibrary).toBe(true);
+        const name = 'npc:castle-orion';
+        const poseOf = async (state: string) => {
+          expect(
+            await page.evaluate(
+              ([n, st]) => window.__laiE2E!.playCharacter(n!, st!),
+              [name, state],
+            ),
+          ).toBe(true);
+          await page.waitForTimeout(700);
+          return page.evaluate((n) => window.__laiE2E!.characterPose(n), name);
+        };
+        const orionIdle = await poseOf('idle');
+        const orionTalk = await poseOf('talk');
+        expect(differs(orionIdle, orionTalk), 'Orion idle vs talk').toBe(true);
       }
       writeFileSync(`${EVIDENCE}/${realm.name}-served.json`, JSON.stringify(served.value, null, 2));
       await page.screenshot({ path: `${EVIDENCE}/${realm.name}.png` });

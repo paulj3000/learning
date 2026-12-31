@@ -227,7 +227,7 @@ def test_publish_is_passed_only_to_the_release_steps(monkeypatch):
     with override_settings(DEBUG=True):
         run("--publish", "--skip", "migrate")
     published = {name for name, args in recorder.calls if "--publish" in args}
-    expected = {s.command for s in seed_registry.STEPS if s.publish_args}
+    expected = {s.command for s in seed_registry.STEPS if s.publish_args and not s.opt_in}
     assert published == expected and "seed_npc_pip" in published
     default = Recorder()
     monkeypatch.setattr(f"{SEED_ALL_MODULE}.call_command", default)
@@ -426,3 +426,12 @@ def test_the_dry_run_prints_no_absolute_path_for_the_cae_step():
         text = run("--dry-run", "--with", "cae-reference", "--only", "seed-cae-reference")
     assert "would run seed_cae_reference" in text
     assert str(settings.BASE_DIR) not in text and "/home/" not in text and ".gltf" not in text
+
+
+def test_the_cae_npc_looks_step_is_opt_in_local_only_and_after_what_it_needs():
+    names = [s.name for s in seed_registry.STEPS]
+    step = next(s for s in seed_registry.STEPS if s.command == "seed_npc_cae_looks")
+    assert step.opt_in == "cae-npc-looks" and step.stage == "reference"
+    assert step.publish_args == ("--publish",) and step.already_done is not None
+    for needed in step.requires:
+        assert names.index(needed) < names.index(step.name)

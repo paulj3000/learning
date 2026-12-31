@@ -126,6 +126,18 @@ def _variant(variant: NpcModelVariant, npc_id: str, built: Built) -> dict:
         appearance = resolved_default(variant.appearance)
         if appearance is not None:
             document["appearance"] = appearance
+            # The runtime builds the character from the model it loads, so a look is drawn on
+            # its own body: the appearance's base asset is the model, and its clips come from the
+            # rig and the shared library rather than the legacy model's clip map. The variant's
+            # own model and map stay in Django as the flag-off answer.
+            document["model"] = asset_ref(
+                variant.appearance.base_asset,
+                None,
+                f"{where} appearance body",
+                built,
+                ("character",),
+            )
+            document["animationMap"] = {}
     return document
 
 

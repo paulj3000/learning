@@ -12,6 +12,7 @@ import { SEMANTIC_JOINTS, JOINT_PROFILES } from './rigCompatibility';
 import {
   parseServedAppearance,
   registerServedLibrary,
+  servedLibraryLoadsInFlight,
   type LoadAsset,
   type ServedAppearance,
 } from './servedAppearance';
@@ -105,6 +106,59 @@ describe('registerServedLibrary', () => {
     // Again: no second load.
     expect(await registerServedLibrary(library, rig, load)).toBe(4);
     expect(load).toHaveBeenCalledTimes(1);
+  });
+  it('loads the shared file once when two characters on the same rig ask at the same time', async () => {
+    // Ada-body and Bo-body share one rig key, so two NPCs spawning together must not load the
+    // library twice: one load, one registration, one set of GPU-side clip data.
+    const rig = parseServedAppearance(doc())!.rig;
+    const library = createAnimationLibrary();
+    const release = vi.fn();
+    const load = vi.fn(async () => ({
+      scene: cloneAssetScene(ada.scene),
+      animations: ada.animations,
+      release,
+    }));
+    const [first, second] = await Promise.all([
+      registerServedLibrary(library, rig, load),
+      registerServedLibrary(library, rig, load),
+    ]);
+    expect([first, second]).toEqual([4, 4]);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+  it('lets a second character try on its own when the shared attempt failed', async () => {
+    const rig = parseServedAppearance(doc())!.rig;
+    const library = createAnimationLibrary();
+    let calls = 0;
+    const load = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('network');
+      return { scene: cloneAssetScene(ada.scene), animations: ada.animations };
+    });
+    const [first, second] = await Promise.all([
+      registerServedLibrary(library, rig, load),
+      registerServedLibrary(library, rig, load),
+    ]);
+    expect(first).toBe(0);
+    expect(second).toBe(4);
+    expect(library.has('LAI-Humanoid-v1')).toBe(true);
+  });
+  it('clears the in-flight entry when a load settles, so a later request retries after a failure', async () => {
+    const rig = parseServedAppearance(doc())!.rig;
+    const library = createAnimationLibrary();
+    let calls = 0;
+    const load = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('network');
+      return { scene: cloneAssetScene(ada.scene), animations: ada.animations };
+    });
+    const first = registerServedLibrary(library, rig, load);
+    expect(servedLibraryLoadsInFlight(library)).toBe(1);
+    expect(await first).toBe(0);
+    expect(servedLibraryLoadsInFlight(library)).toBe(0); // cleared on failure
+    expect(await registerServedLibrary(library, rig, load)).toBe(4); // a later request retries
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(servedLibraryLoadsInFlight(library)).toBe(0); // and on success
   });
   it('registers nothing when there is no file, it fails, or it has no usable clip', async () => {
     const library = createAnimationLibrary();
