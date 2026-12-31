@@ -101,7 +101,7 @@ head, and none of these is authorized to merge without the owner's "Merge N".**
 | #647 | `6d4707a8` | CAE-12 flag-off regression tests. |
 | #659 | `f52f453a` | #212 part 2, backfill dry-run counts (stacked on merged #631). |
 | #664 | `569d3c46` | NBDE-16 phase 1: three DRAFT harbour seeds, excluded from `seed_all`. |
-| #667 | `bc3926b1` | CI: the same retried PostgreSQL pull for `deploy-django-ec2.yml` and `deploy-dev-native.yml`. Authored by LAI-14, approved by LAI-12 (conditional on 3 green CI). **Gated on the owner confirming the deploy gate variables** (`LAI_DEPLOY_ENABLED`, `LAI_DEV_NATIVE_ENABLED`): the merge touches both workflows' own trigger paths. LAI-12 asked for one more assertion that a retry loop exists. |
+| #667 | `8157a683` | CI: the same retried PostgreSQL pull for `deploy-django-ec2.yml` and `deploy-dev-native.yml`. Authored by LAI-14, approved by LAI-12 (conditional on 3 green CI). **Gated on the owner confirming the deploy gate variables** (`LAI_DEPLOY_ENABLED`, `LAI_DEV_NATIVE_ENABLED`): the merge touches both workflows' own trigger paths. LAI-12 asked for one more assertion that a retry loop exists. |
 
 ### 5b. Reviewed and approved, docs only
 
