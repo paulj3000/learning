@@ -29,14 +29,14 @@ engine slice merged as PR #643 (6ef64020); it is listed for correction by its ow
 
 | Class | Cards |
 |---|---|
-| COMPLETE CANDIDATE | 12 |
-| DEVELOPMENT COMPLETE (candidate once evidence added) | 4 |
+| COMPLETE CANDIDATE | 14 |
+| DEVELOPMENT COMPLETE (candidate once evidence added) | 2 |
 | DEVELOPMENT COMPLETE | 99 |
 | AGENT REVIEW (moved by manager 2026-12-31) | 1 |
 | BLOCKED (moved by manager 2026-12-31) | 1 |
 | **Total** | **117** |
 
-Generated from the rows of the table below (a count of the Proposed class column); IN DEVELOPMENT and REWORK REQUIRED have no rows. #583 and #317 are the two cards the manager already moved out of Development Complete; they are counted in the 117 as originally in the list. If the owner approves every COMPLETE CANDIDATE and nothing else changes, 103 cards remain in Development Complete (99 staying plus the 4 awaiting evidence).
+Generated from the rows of the table below (a count of the Proposed class column); IN DEVELOPMENT and REWORK REQUIRED have no rows. #583 and #317 are the two cards the manager already moved out of Development Complete; they are counted in the 117 as originally in the list. If the owner approves every COMPLETE CANDIDATE and nothing else changes, 101 cards remain in Development Complete (99 staying plus the 2 awaiting evidence).
 
 Not moved to Owner QA: none. The brief's aim is less owner testing, so every merged card that a session in
 the consolidated checklist already covers stays here with a "covered by" note, and cards with no test step
@@ -108,10 +108,10 @@ failures are recorded on #104 and on #270 itself.
 | #427 | [EML-19] P1 / LAI 04: Engine integration architecture and public contr | DEVELOPMENT COMPLETE | #339 cba94d16; 5 owner questions open | none recorded |  |
 | #448 | [ENGINE P0] GE-ZONE-01 / Engine zones: emit PlayerEnteredZone / Player | DEVELOPMENT COMPLETE | #369 8a1f6a9c; zoneEvents registered only | not applicable until adopted |  |
 | #450 | [ENGINE P0] GE-PHYS-01 / One collider truth: the location runtime's co | DEVELOPMENT COMPLETE | #388 e1afb1cf; adoptBox called in createLocationEngine.ts | covered by Session C / B-S2-3; no owner result |  |
-| #453 | [LAI-AI-31] P0 / LAI-09 — Request-shaped contact-detail rule in bounda | DEVELOPMENT COMPLETE (candidate once evidence added) | card PR #387 b31ae0f4 (+#393 40146ce5, #402 66d91987); criterion table by test name owed; known unfixed gap on card | none needed |  |
+| #453 | [LAI-AI-31] P0 / LAI-09 — Request-shaped contact-detail rule in bounda | COMPLETE CANDIDATE | card PR #387 b31ae0f4 (follow-ups #393 40146ce5, #402 66d91987); criterion-to-test names confirmed on main in test_adversarial_safety.py. TWO CAVEATS for the owner: (1) the card's '13,335 authored strings, 0 hits' result is a script run, not a test, and was not re-run; (2) a known gap is unfixed: requests_personal_information still flags a bare mention (contract decision), pinned visible by test_the_model_output_rule_still_refuses_a_mention. The owner decides whether a known unfixed gap blocks closing | none needed |  |
 | #454 | [LAI-AI-28] P1 / LAI-09 — Total time budget per AI turn (audit item 5. | COMPLETE CANDIDATE | #375 3f71756b; base.py:488/551; test_turn_time_budget passes (my run); file-level mapping | none needed |  |
 | #455 | [LAI-AI-29] P1 / LAI-09 — Explicit retry policy and per-target circuit | DEVELOPMENT COMPLETE | #379 9cd87048, #394 f2342005; open follow-up: Studio chunk back-off | none needed |  |
-| #456 | [LAI-AI-30] P1 / LAI-09 — Malformed model output consolidated (audit i | DEVELOPMENT COMPLETE (candidate once evidence added) | #380 aada31b2; test_malformed_output passes (my run); defect-to-test mapping UNVERIFIED | none needed |  |
+| #456 | [LAI-AI-30] P1 / LAI-09 — Malformed model output consolidated (audit i | COMPLETE CANDIDATE | PR #380 aada31b2; every defect on the card has a named test in test_malformed_output.py (LAI-09 table, test names confirmed on main by LAI-14; NaN, Infinity, duplicate keys, lone surrogate, NUL, deep nesting are parameters); file passes in LAI-14's run; main CI per-test log not read | none needed |  |
 | #457 | [LAI-AI-32] P1 / LAI-09 — Outbound privacy review on unrouted Bedrock  | DEVELOPMENT COMPLETE | #382 1ddba534; open gap: Lambda Studio worker lacks privacy review hook | none needed |  |
 | #468 | P0 / Owner QA blocked twice by PostgreSQL “sorry, too many clients alr | DEVELOPMENT COMPLETE | #562 fef94117; owner extended-run retest not done | none recorded |  |
 | #471 | LAI-ADV-LIFECYCLE-01a / Backend: authoritative lifecycle state, restar | DEVELOPMENT COMPLETE | #490 c1865814; frontend caller UNVERIFIED | none recorded |  |
