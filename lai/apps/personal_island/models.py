@@ -6,6 +6,8 @@ read time from existing records, never stored (contract section 3).
 
 from django.db import models
 
+from apps.core.models import ChildOwnedModel
+
 from . import slots
 
 
@@ -126,3 +128,27 @@ class IslandImprovementDefinition(models.Model):
 
     def __str__(self) -> str:
         return f"{self.definition_id} ({self.status})"
+
+
+class ChildIslandSelection(ChildOwnedModel):
+    """The one thing about a child's island that cannot be derived: the look they confirmed.
+
+    A row means the child confirmed a variant for a slot; `revision` is 1 on the first choice and
+    moves once per accepted change. Whether the slot is eligible is never stored (it is derived on
+    every read), and a reset sets the default variant and keeps the row. Deleted with the child.
+    """
+
+    slot_id = models.CharField(max_length=40)
+    variant_key = models.CharField(max_length=60)
+    revision = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["child", "slot_id"], name="island_selection_one_per_slot"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"island selection {self.slot_id}"
