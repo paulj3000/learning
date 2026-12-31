@@ -32,6 +32,11 @@ class IslandUnavailable(Exception):
 
 def _asset_ref(definition: IslandImprovementDefinition) -> dict | None:
     if definition.asset_id is not None:
+        # The licence gate ran at publish time; re-check at read time that a published version
+        # still serves, else the option is left out and the slot falls back (contract section 11).
+        version = definition.asset.default_version
+        if version is None or version.status != "PUBLISHED":
+            return None
         return {"kind": "asset", "assetId": definition.asset.asset_id}
     if definition.pending_reason == slots.PENDING_D5:
         return {"kind": "pending", "pendingReason": slots.PENDING_D5}

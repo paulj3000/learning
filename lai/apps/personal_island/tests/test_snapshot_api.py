@@ -156,3 +156,19 @@ def test_deleting_the_child_leaves_no_island_rows(families, island):
     )
     families.a1.delete()
     assert ChildIslandSelection.objects.count() == 0
+
+
+def test_an_asset_without_a_published_version_is_left_out_at_read_time():
+    from types import SimpleNamespace
+
+    def definition(version):
+        asset = SimpleNamespace(asset_id="lighthouse-x", default_version=version)
+        return SimpleNamespace(asset_id=1, asset=asset, pending_reason="")
+
+    published = SimpleNamespace(status="PUBLISHED")
+    assert snapshot_module._asset_ref(definition(published)) == {
+        "kind": "asset",
+        "assetId": "lighthouse-x",
+    }
+    assert snapshot_module._asset_ref(definition(None)) is None
+    assert snapshot_module._asset_ref(definition(SimpleNamespace(status="RETIRED"))) is None
