@@ -46,7 +46,7 @@ placements**, and phase 1 stores them without one.
 |---|---|---|
 | What changes | `NpcConversation` and the manifests resolve dialogue from `places/<slug>/npcs/`, behind a flag that defaults off | `islandNpcs.ts` and `clockworkHarborNpcs.ts` lose these NPCs |
 | Needs first | owner promotes the three characters to READY and a release is published; quest offer parity decided | phase 2 proven in Owner QA and a rollback path |
-| Risk | a conversation could differ from today (conditions map from memory flags to world changes, e.g. `lighthouseLit` to `CLOCKWORK_LIGHTHOUSE_FIXED`); a published release is global and carries every READY character | irreversible content loss if phase 2 is wrong |
+| Risk | a conversation could differ from today (conditions map from memory flags to server state: `lighthouseLit` is set when the quest `light-the-harbor` completes, so phase 1 uses `QUEST_STATUS light-the-harbor COMPLETED`; the quest's earlier `CLOCKWORK_LIGHTHOUSE_FIXED` world change comes before completion and is not the same moment); a published release is global and carries every READY character | irreversible content loss if phase 2 is wrong |
 | Cost | one frontend PR plus tests per realm, an Owner QA row each | small once phase 2 holds |
 | Rule touched | none of section 20 (layout is not moved); it is a runtime behaviour change, so it needs the owner | the same |
 
@@ -68,3 +68,5 @@ PR per realm, never combined with a backend domain change.
 
 Not decided here, and not done: promotion to READY, publishing a release, any flag, and any change
 to a manifest or to the legacy content.
+
+Checked by reading code (not run): `npcDialogueApi.ts:48-49` builds `regions/<id>/npcs/` for an area scope and `places/<slug>/npcs/` for a place scope; `clockworkHarborQuests.ts:98-106` sets `lighthouseLit` on completion of `light-the-harbor`, whose last objective is the `CLOCKWORK_LIGHTHOUSE_FIXED` world change.
