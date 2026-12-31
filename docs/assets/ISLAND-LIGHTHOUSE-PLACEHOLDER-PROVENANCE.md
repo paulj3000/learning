@@ -10,7 +10,7 @@ record review) and LAI-13 (licensing and safety review). LAI-13's licensing and 
 | File | `react/public/models/island-lighthouse-placeholder.gltf` (self-contained glTF 2.0, one buffer as a `data:` URI) |
 | Author | This project, LAI-11 agent session, for the owner |
 | Created on | 2026-12-31 |
-| creationRecord | Generator function `islandLighthousePlaceholder()` in `scripts/generate-world-assets.ts`; PR #680 (`feature/MLI-06-island-host`), commit `ddcb6295` (cite the PR and the file path if history is rewritten); regenerate with `npm run assets:generate` (from the repository root; the generator writes minified JSON and the committed file is then formatted with Prettier like the other models, JSON-identical; the output is JSON-identical and byte-identical after Prettier formatting, verified by LAI-14). |
+| creationRecord | Generator function `islandLighthousePlaceholder()` in `scripts/generate-world-assets.ts`; PR #680 (`feature/MLI-06-island-host`), commit `ddcb6295` (cite the PR and the file path if history is rewritten); regenerate with `npm run assets:generate` (from the repository root; the generator writes minified JSON and the committed file is then formatted with Prettier like the other models, JSON-identical; the raw output is JSON-identical to the committed file; the committed file is Prettier-formatted, so it is NOT byte-identical to raw generator output: `npm run assets:generate` writes it unformatted, and Prettier must be applied before comparing bytes; verified by LAI-14). |
 | Method | Generated in code by `islandLighthousePlaceholder()` in `scripts/generate-world-assets.ts`, from the project's own primitive builders (`buildCylinderPrimitive`, `buildConePrimitive`) and flat colours. Run with `npm run assets:generate`. |
 | Third-party source | None. No download, no scan, no marketplace, no existing model file was opened or copied. The mesh is produced by deterministic project code (written by an AI coding agent session under the owner's direction); no generative model produced the geometry. |
 | Licence | Project-made, like the other generated models (the manifest entry carries no `licence` field, by the manifest's own rule for generated originals). No third-party material was used and no third-party rights are known to apply; ownership is the project owner's, to be confirmed by the owner. |
@@ -33,6 +33,8 @@ moving it outside `public/` (the shared asset loader and the manifest test serve
 entry and this record when the production lighthouse model replaces it (D5, later). **Owner-accepted 2026-12-31 (relayed by the manager): it is acceptable that the 29 KB placeholder
 stays in production builds, unused, until the real model arrives.** The removal condition above
 stands.
+
+Committed file SHA-256 (Prettier-formatted bytes, as of PR #680 head `e12b5fcc`): `4a01851b1d0307e492c804bce7fe6e5d05e16561542ca49d07444dfed71b6bc7`.
 
 ## Django and the library (LAI-13 W3, and the manager's open question)
 - It has NO Django asset library record (`apps.assets` Asset or AssetVersion). It is therefore not
