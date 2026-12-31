@@ -5,7 +5,7 @@ what CAE does not do or has not been shown to do. Each item names where it was r
 acceptance document: CAE is not Integration Complete, not Owner QA Passed and has no Finn acceptance.
 The precise blocker list is `docs/status/cae/CAE-INTEGRATION-GAPS.md` (draft PR #648, not merged).
 
-**Pending merge:** items 4, 5, 14, 17 and 19 describe work in open draft PRs (#635, #609, #640, #647); they are marked *pending merge* and are not on main until those merge.
+**Pending merge:** items 4, 14 and 17 describe work in open draft PRs (#635, #640, #647); they are marked *pending merge* and are not on main until those merge. Items 5 and 19 describe GitHub PR #609, which is merged.
 
 ## Assets and rights
 
@@ -23,8 +23,8 @@ The precise blocker list is `docs/status/cae/CAE-INTEGRATION-GAPS.md` (draft PR 
 
 4. **Players cannot use `sit`, `climb`, `swim` or `pickup`.** *(pending merge)* The NPC list gains
    them in draft PR #635 (on main it still has 13 states); the player animation map does not.
-5. **Only three NPCs will have a CAE look** *(pending merge)* (Pirate Pip, Keeper Quill, Professor Orion),
-   and only locally (draft PR #609); on main none does. Welcome Harbor Pip, Bolt, Harbor Master and Professor Ticktock are legacy and
+5. **Only three NPCs have a CAE look** (Pirate Pip, Keeper Quill, Professor Orion),
+   and only locally (`seed_npc_cae_looks`, merged in PR #609; it refuses outside local development). Welcome Harbor Pip, Bolt, Harbor Master and Professor Ticktock are legacy and
    belong to the NPC placement work (`CAE-NPC-MIGRATION-MATRIX.md`).
 6. **Non-humanoid characters** (Ember, the reindeer calf) keep their own models; a non-humanoid rig
    version would be a separate owner decision.
@@ -65,6 +65,5 @@ The precise blocker list is `docs/status/cae/CAE-INTEGRATION-GAPS.md` (draft PR 
     is the owner's decision.
 18. A child session can change its look only while the parent's per-child switch is on (default off);
     otherwise it gets 403 "Ask a grown-up to turn this on." and the picker shows nothing.
-19. *(pending merge)* Two characters on one rig share one loaded clip library per rig key (draft PR #609;
-    on main two concurrent requests load it twice); each character
+19. Two characters on one rig share one loaded clip library per rig key (merged in PR #609); each character
     still owns its own skeleton and materials, so GPU cost still scales with character count.
