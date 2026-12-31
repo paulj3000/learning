@@ -2,6 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ASSET_MANIFEST } from '../island-map/three/assets/manifest';
+import { sourceSceneAssets } from '../island-map/three/assets/scenePreload';
+import { getSourceAssetUsage } from '../island-map/three/runtime/sourceLocationAssetUsage';
+import { SOURCE_LOCATION_MANIFESTS } from '../island-map/three/runtime/manifests';
+import { MY_ISLAND_MANIFEST } from './islandManifest';
 import { D5_PLACEHOLDER_ASSET_ID } from './islandSlotView';
 
 const root = resolve(__dirname, '../../../..');
@@ -11,9 +15,9 @@ const provenancePath = resolve(root, 'docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-
 describe('My Island placeholder lighthouse asset (MLI-06, D5)', () => {
   const entry = ASSET_MANIFEST.find((e) => e.id === D5_PLACEHOLDER_ASSET_ID);
 
-  it('is declared original, served from our own path, and exists on disk', () => {
+  it('is a generated original (no licence or attribution field, like the others), served from our own path, and exists on disk', () => {
     expect(entry).toBeDefined();
-    expect(entry?.licence).toBe('original');
+    expect(entry?.licence).toBeUndefined();
     expect(entry?.attribution).toBeUndefined();
     expect(entry?.url).toBe('/models/island-lighthouse-placeholder.gltf');
     expect(existsSync(gltfPath)).toBe(true);
@@ -48,12 +52,26 @@ describe('My Island placeholder lighthouse asset (MLI-06, D5)', () => {
       D5_PLACEHOLDER_ASSET_ID,
       'scripts/generate-world-assets.ts',
       'None. No download',
-      '`original`',
+      'No third-party material',
       '376 triangles',
       'LOW render tier',
       'nothing is purchased',
     ]) {
       expect(text.toLowerCase()).toContain(phrase.toLowerCase());
     }
+  });
+
+  it('is served but never preloaded: no scene lists it, so no scene preload fetches it', () => {
+    expect(getSourceAssetUsage().get(D5_PLACEHOLDER_ASSET_ID) ?? []).toEqual([]);
+    for (const manifest of [...SOURCE_LOCATION_MANIFESTS, MY_ISLAND_MANIFEST]) {
+      expect(sourceSceneAssets(manifest.regionId) ?? [], manifest.regionId).not.toContain(
+        D5_PLACEHOLDER_ASSET_ID,
+      );
+    }
+  });
+
+  it('is exported like every other generated original: no licence field, so no invented evidence', () => {
+    const generated = ASSET_MANIFEST.filter((e) => e.licence === undefined);
+    expect(generated.map((e) => e.id)).toContain(D5_PLACEHOLDER_ASSET_ID);
   });
 });

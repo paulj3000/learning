@@ -8,11 +8,13 @@ record review) and LAI-13 (licensing and safety review). Neither has reviewed it
 |---|---|
 | Asset id | `island-lighthouse-placeholder` |
 | File | `react/public/models/island-lighthouse-placeholder.gltf` (self-contained glTF 2.0, one buffer as a `data:` URI) |
-| Created by | This project (LAI-11 agent session), 2026-12-31 |
+| Author | This project, LAI-11 agent session, for the owner |
+| Created on | 2026-12-31 |
+| creationRecord | Generator function `islandLighthousePlaceholder()` in `scripts/generate-world-assets.ts`; commit `ddcb6295` on `feature/MLI-06-island-host`; regenerate with `npm run assets:generate` (from `react/`; the output is byte-identical, verified by LAI-14). |
 | Method | Generated in code by `islandLighthousePlaceholder()` in `scripts/generate-world-assets.ts`, from the project's own primitive builders (`buildCylinderPrimitive`, `buildConePrimitive`) and flat colours. Run with `npm run assets:generate`. |
-| Third-party source | None. No download, no scan, no marketplace, no AI-generated model, no existing model file was opened or copied. |
-| Licence | `original` (the manifest's own term for a project-made asset). Nothing is owed to anyone. |
-| Attribution owed | None. |
+| Third-party source | None. No download, no scan, no marketplace, no existing model file was opened or copied. The mesh is produced by deterministic project code (written by an AI coding agent session under the owner's direction); no generative model produced the geometry. |
+| Licence | Project-made, like the other generated models (the manifest entry carries no `licence` field, by the manifest's own rule for generated originals). No third-party material was used and no third-party rights are known to apply; ownership is the project owner's, to be confirmed by the owner. |
+| Attribution owed | None known. |
 | Size and polygon budget | 376 triangles (budget: under 500), 8 flat-colour parts, no textures, about 29 KB. About 4.9 m tall, 2.8 m wide at the base ring, to stand on one site plate (4 m square). |
 | Placeholder marking | A bright magenta base ring marks it as an engineering placeholder, so it is never mistaken for the production model. |
 | Where it shows | Only in a non-production build (`import.meta.env.PROD` is not true), only with `VITE_LAI_MY_ISLAND_ENABLED=true`, only when the snapshot says the lighthouse is `built` with the pending D5 reference. |
@@ -32,7 +34,22 @@ entry and this record when the production lighthouse model replaces it (D5, late
 stays in production builds, unused, until the real model arrives.** The removal condition above
 stands.
 
-Not done: no Django asset record exists for it (the asset library is not touched by this PR), the
+## Django and the library (LAI-13 W3, and the manager's open question)
+- It has NO Django asset library record (`apps.assets` Asset or AssetVersion). It is therefore not
+  published through the licence gate, and it must never be published to children through the
+  Django library without the `author`, `creationRecord` and `licenceEvidenceArchive` evidence the
+  `original` rule requires (`lai/apps/assets/licence_audit.py`, `ORIGINAL_EVIDENCE_FIELDS`).
+- The content export copies the whole `ASSET_MANIFEST` (`content-export/build.ts`), so a
+  regenerated export lists it. `load_content` (`lai/apps/catalog/importer.py`, `_apply`) turns each
+  entry into a catalog `ContentAsset` row only. It creates no `AssetVersion` and sets no
+  `default_version`, and it never calls the publish gate. Read from the code; the placeholder is
+  handled exactly like the other generated originals that already export. Its explicit
+  `licence: 'original'` was removed from the manifest entry so that it does not become the one
+  `ContentAsset` row with a licence of `original` and no evidence.
+- Served but never rendered in production: the placeholder gate is off in a production build, and
+  no scene lists the model, so no scene preload fetches it (tested).
+
+Not done: the licence ledger count is updated (122 to 123 generated models); no Django asset record exists for it (the asset library is not touched by this PR), the
 licence ledger `docs/ASSET_LICENCES.md` is not edited (it records third-party files), and no
 visual check was made in a browser. UNVERIFIED: how it looks in WebGL.
 

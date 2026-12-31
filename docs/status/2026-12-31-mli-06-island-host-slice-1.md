@@ -73,3 +73,6 @@ Verified by LAI-14: one data URI buffer, no images, 376 triangles, regenerating 
 
 ## Still not done
 Anything in a browser or WebGL (including how the placeholder looks, and real touch and keyboard input), the server snapshot fetch (MLI-03), the Django asset record for the placeholder, and the production lighthouse model (D5, later). The cue colours are placeholders for an owner look.
+
+## LAI-13 and the content-export question
+LAI-13 read the placeholder: acceptable as a development placeholder. Wording fixes W1 to W3 are in the provenance record. Import path, read from `lai/apps/catalog/importer.py`: `load_content` makes a catalog `ContentAsset` row per exported manifest entry and never an `AssetVersion` or a publish. The manifest entry no longer declares `licence: 'original'`, so it exports like the other generated originals. A test shows no scene lists or preloads it. UNVERIFIED by running: I did not run `load_content` or any Python test for this; it is read from the code.
