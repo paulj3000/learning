@@ -79,28 +79,44 @@ jobs:
   python:
     name: Python, Django, PostgreSQL
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:18-alpine
-        env:
-          POSTGRES_DB: lai
-          POSTGRES_USER: lai
-          POSTGRES_PASSWORD: local-dev-only-password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U lai -d lai"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
     env:
-      # Throwaway service container on the runner. The values match the defaults in
+      # Throwaway PostgreSQL container on the runner (started by the first step below). The values match the defaults in
       # lai/config/settings/base.py; they are not secrets and no real data is involved.
       POSTGRES_USER: lai
       POSTGRES_PASSWORD: local-dev-only-password
       POSTGRES_DB: lai
       POSTGRES_PORT: '5432'
     steps:
+      # PostgreSQL is started here and not as a job `services:` container, so a failed image pull is
+      # retried (a `services:` pull failure ends the job at "Initialize containers" before any
+      # step runs). The same image and tag as before; the official Docker Hub image of the same
+      # tag is the fallback only if the primary registry fails every attempt. No test is skipped.
+      - name: Start PostgreSQL (image pull retried)
+        run: |
+          set -euo pipefail
+          primary=public.ecr.aws/docker/library/postgres:18-alpine
+          fallback=postgres:18-alpine
+          image=""
+          for attempt in 1 2 3 4 5; do
+            if docker pull "$primary"; then image="$primary"; break; fi
+            echo "::warning::pull of the primary PostgreSQL image failed (attempt $attempt of 5)"
+            sleep $((attempt * 10))
+          done
+          if [ -z "$image" ]; then
+            docker pull "$fallback"
+            image="$fallback"
+          fi
+          docker run -d --name lai-postgres \
+            -e POSTGRES_DB=lai -e POSTGRES_USER=lai -e POSTGRES_PASSWORD=local-dev-only-password \
+            -p 5432:5432 "$image"
+          for _ in $(seq 1 30); do
+            if docker exec lai-postgres pg_isready -h 127.0.0.1 -U lai -d lai; then exit 0; fi
+            sleep 2
+          done
+          docker logs lai-postgres
+          echo "PostgreSQL did not become ready" >&2
+          exit 1
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5

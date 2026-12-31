@@ -117,7 +117,8 @@ requires). A step requires only steps earlier in the list; a test fails otherwis
 | 35 | `seed-firepeak-sound` | `seed_firepeak_sound` | seed | `seed-firepeak-heart`, `roles-sound` | Heart of Firepeak sound cues and assignments for audio that exists. |
 | 36 | `seed-north-pole-sound` | `seed_north_pole_sound` | seed | `seed-north-pole`, `roles-sound` | North Pole sound cues and assignments for audio that exists. |
 | 37 | `seed-cae-reference` | `seed_cae_reference` | reference | `roles-assets`, `load-content` | Ada and Bo (limited-use reference humanoids), the lai-humanoid rig, parts, appearances. (opt-in `--with cae-reference`) |
-| 38 | `scoring-dev-policy` | `scoring_load_dev_policy` | fixture | `migrate` | A DRAFT scoring policy from provisional development fixtures. Never economy-approved. (opt-in `--with dev-scoring-policy`) |
+| 38 | `seed-npc-cae-looks` | `seed_npc_cae_looks` | reference | `seed-cae-reference`, `seed-npc-pip`, `seed-npc-quill`, `seed-npc-orion` | CAE looks for Pirate Pip, Keeper Quill and Professor Orion on the reference bodies (create-only, keeps the legacy model; with the server flag off the NPC release is unchanged). (opt-in `--with cae-npc-looks`) |
+| 39 | `scoring-dev-policy` | `scoring_load_dev_policy` | fixture | `migrate` | A DRAFT scoring policy from provisional development fixtures. Never economy-approved. (opt-in `--with dev-scoring-policy`) |
 
 ## Setup commands `seed_all` does not run
 
@@ -167,6 +168,6 @@ These run in `migrate` (step 1) and need nothing else: `avatars/0002_seed_identi
 2. Add its command to the table above (a test checks).
 3. If the command is a setup command you do not want run, add it to `EXCLUDED` with the reason.
 
-CAE is entry `seed-cae-reference` (after PR #597). The e2e harness's `_pip_as_bo` (it puts Pirate
-Pip on Bo with the captain hat, behind `LAI_E2E_SEED_CAE=1`) is test-harness logic, not a command,
-so `seed_all` does not do it.
+CAE is entry `seed-cae-reference` (after PR #597). The NPC looks are entry `seed-npc-cae-looks` (`--with cae-reference cae-npc-looks`), the real
+migration of Pirate Pip, Keeper Quill and Professor Orion; the e2e harness's `_pip_as_bo` is replaced
+by it.
