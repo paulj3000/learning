@@ -13,11 +13,12 @@ provenance register), #602 (rig and animation compatibility contract), #608 (chi
 backend, per-child switch, default off), #610 (avatar UI for the switch and picker), #580 (Ada and
 Bo provenance record). `LAI_CAE_ENABLED` is off by default.
 
-## 2. Open draft PRs that must merge first (each: LAI-14 review of the exact head, 3 green CI, the owner's "Merge N")
+## 2. Open draft PRs that must merge first
+
+Merged since this list began: #609 (CAE-04 NPC looks for Pirate Pip, Keeper Quill and Professor Orion, local only, and the shared-rig single load fix; main `4e3906e1`). (each: LAI-14 review of the exact head, 3 green CI, the owner's "Merge N")
 
 | GitHub PR | What | Head when listed |
 |---|---|---|
-| #609 | CAE-04: Pirate Pip, Keeper Quill and Professor Orion get a CAE look (Ada/Bo bodies, local only); shared-rig single load fix | `ae7f6a8b` |
 | #630 | CAE-09: admin swap-back action (`revert_to`); LAI-14 approved `7ec93588` conditional on CI | `7ec93588` |
 | #635 | D4: NPC list gains `interact sit climb swim pickup`, with the TypeScript mirror | `4afea657` |
 | #647 | CAE-12: flag-off regression tests (byte-identical when off) | `6d4707a8` |
