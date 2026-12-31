@@ -6,14 +6,27 @@
 
 Stable interfaces so LAI-11 (scene and navigation), LAI-12 (eligibility and slice content) and LAI-14 can build in parallel. Client types live in `react/src/features/my-island/snapshotTypes.ts` and must change together with this file.
 
-## 1. Flags (default OFF, local QA only)
+## 1. Flags (default ON in code since 2026-12-31)
 
-| Flag | Where | Off means |
-|---|---|---|
-| `LAI_MY_ISLAND_ENABLED` | `lai/config/settings/base.py`, `env_bool(..., False)`; also in `OFF_FLAGS` of the DS9 independence test | Every island route answers 404 after authentication; the seed command is a no-op |
-| `VITE_LAI_MY_ISLAND_ENABLED` | build time, exact string `true` (`react/src/features/my-island/config.ts`) | No link, no manifest registration, no extension; routes and the world graph unchanged |
+Owner decision, 2026-12-31: "go ahead and turn on MLI as LAI has not been launched". The default is
+now ON in code. This changes the code default only. It does not change any GitHub or Actions
+variable, any AWS or deployed environment, and it does not enable any other flag (`LAI_CAE_ENABLED`,
+NGE, child sign-in). Setting the flag to `false` restores the earlier behaviour exactly.
 
-Server code reads the flag with `getattr(settings, "LAI_MY_ISLAND_ENABLED", False)`.
+| Flag | Where | On (default) | Explicitly off |
+|---|---|---|---|
+| `LAI_MY_ISLAND_ENABLED` | `lai/config/settings/base.py`, `env_bool(..., True)`; set `LAI_MY_ISLAND_ENABLED=false` to turn off. No other settings module may hard-code it (tripwire in the DS9 independence test) | Island routes are live | Every island route answers 404 after authentication; the seed command is a no-op |
+| `VITE_LAI_MY_ISLAND_ENABLED` | build time (`react/src/features/my-island/config.ts`); web side is changed by the web PR | Entry, manifest registration and extension present | No link, no manifest registration, no extension; routes and the world graph unchanged |
+
+Server code reads the flag with `getattr(settings, "LAI_MY_ISLAND_ENABLED", False)`; the setting is
+always defined, so the default lives in `base.py` only.
+
+The placeholder lighthouse model is served but never rendered to a child until the production model
+replaces it (D5). Turning the flag on does not change that. Island data still needs
+`manage.py seed_my_island --apply` (local only); with no published template a route answers 404.
+
+Both states are tested: the existing flag-off tests set the flag explicitly to `False` and keep
+their identity assertions, and `test_default_settings_have_the_routes_live` covers the shipped default.
 
 ## 2. Stable identifiers
 

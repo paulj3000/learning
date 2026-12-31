@@ -57,6 +57,12 @@ def test_flag_off_every_caller_with_access_gets_404(api, families, cognito, sett
     assert api(families.a).get(url(families.a1)).status_code == 404
 
 
+def test_default_settings_have_the_routes_live(api, families, cognito):
+    """No override: the shipped default is on (owner decision 2026-12-31)."""
+    seed_island()
+    assert api(families.a).get(url(families.a1)).status_code == 200
+
+
 def test_unauthenticated_is_refused_whether_the_flag_is_on_or_off(api, families, island):
     assert api().get(url(families.a1)).status_code == 401
 
