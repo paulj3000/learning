@@ -104,8 +104,9 @@ def test_native_test_job_matches_the_django_workflow():
 
 
 def test_the_test_jobs_start_postgres_with_a_retried_pull():
-    """A `services:` container pull failure ends the job at "Initialize containers" (the public ECR
-    data limit), so both test jobs start PostgreSQL in a step that retries the pull (as ci.yml does)."""
+    """A `services:` container pull failure ends the job at "Initialize containers" (the public
+    ECR data limit), so both test jobs start PostgreSQL in a step that retries the pull, as ci.yml
+    does."""
     for workflow in (DJANGO, NATIVE):
         job = workflow["jobs"]["test"]
         assert "services" not in job
