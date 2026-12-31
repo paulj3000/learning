@@ -32,6 +32,7 @@ Publish validation (rejects, with a test each): unknown slot; more than one defa
 **Eligibility rule (closed set):** a list of conditions, all required.
 - `{kind: "world_change", locationSlug, changeKey}`: the exact pair is in `world_change_pairs(child)` and the key is protected or server-only.
 - `{kind: "quest_completed", questSlug}`: `QuestProgress` for the quest is COMPLETED for the child.
+- **Fail closed:** an unknown condition kind, a malformed rule, a missing field or an empty list on a slot that has a rule evaluates to not eligible and never raises; a snapshot is never a 500. A slot with no rule at all is definition-only and always `undeveloped`.
 - The lighthouse Phase 1 rule requires both: `world_change(pirate-builder-bay, TREASURE_COVE_QUEST_COMPLETE)` and `quest_completed(pips-missing-treasure)` (D1). The other four slots are definitions only: no rule, so always `undeveloped`.
 
 ## 4. Snapshot (schema version 1, MLI-03)
@@ -51,7 +52,7 @@ Publish validation (rejects, with a test each): unknown slot; more than one defa
 }
 ```
 
-Always five slots in the fixed order. No parent metric, skill datum, quest id, raw key, child id or asset licence data appears in a child snapshot. State rules: `undeveloped` when eligibility is not met; `ready` when eligible and no selection row; `built` when a selection row exists and its variant is still published and eligible (a retired variant resolves to its fallback; an ineligible slot reads `undeveloped`). After a reset the slot stays `built` with the default look.
+Always five slots in the fixed order. No parent metric, skill datum, quest id, raw key, child id or asset licence data appears in a child snapshot. `options` lists every published variant of the slot (for the lighthouse: `default`, `variant-a`, `variant-b`, all with the pending asset reference until D5), so the child can already pick any of them in QA05 to QA07; the client draws the calm marker for a pending reference. The `ready` cue (a brighter plate, no animation or timer) is presentation only and is not part of the snapshot. State rules: `undeveloped` when eligibility is not met; `ready` when eligible and no selection row; `built` when a selection row exists and its variant is still published and eligible (a retired variant resolves to its fallback; an ineligible slot reads `undeveloped`). After a reset the slot stays `built` with the default look.
 
 ## 5. Routes (all under `children/<child_id>/island/`, child-scoped, flag-gated)
 
@@ -73,7 +74,7 @@ New currency, XP, levels, streaks, a second ledger, scoring or progression chang
 
 ## 8. Where the eligibility pair lives (one copy)
 
-The Treasure Cove pair is **data on the lighthouse definition**, not code: `eligibility = [{world_change: pirate-builder-bay / TREASURE_COVE_QUEST_COMPLETE}, {quest_completed: pips-missing-treasure}]`. The seed writes it once. MLI-04 evaluates only what the definition holds, and MLI-07's tests read the definition rather than repeating the strings. The publish validator cross-checks every referenced pair against the existing registry: the key must be in the protected set (`progression/protected_changes.registry()`) at that location with a server producer, and the quest slug must exist in the content export. The quest's `ageBands` are SPROUT, PATHFINDER, EXPLORER (reported by LAI-12; MLI-04 verifies with a service test per band).
+The Treasure Cove pair is **data on the lighthouse definition**, not code: `eligibility = [{"kind": "world_change", "locationSlug": "pirate-builder-bay", "changeKey": "TREASURE_COVE_QUEST_COMPLETE"}, {"kind": "quest_completed", "questSlug": "pips-missing-treasure"}]` (the one stored JSON shape, exactly as section 3 writes it; the seed writes exactly this). The seed writes it once. MLI-04 evaluates only what the definition holds, and MLI-07's tests read the definition rather than repeating the strings. The publish validator cross-checks every referenced pair against the existing registry: the key must be in the protected set (`progression/protected_changes.registry()`) at that location with a server producer, and the quest slug must exist in the content export. The quest's `ageBands` are SPROUT, PATHFINDER, EXPLORER (reported by LAI-12; MLI-04 verifies with a service test per band).
 
 ## 9. Security checklist and open questions from LAI-13
 
