@@ -751,10 +751,11 @@ LAI_SCORING_ALLOW_UNAPPROVED = env_bool("LAI_SCORING_ALLOW_UNAPPROVED", False)
 LAI_SCORING_EXCLUDED_SCOPE_PREFIXES = env_list("LAI_SCORING_EXCLUDED_SCOPE_PREFIXES")
 
 # --- My Living Island (MLI-02, docs/design/my-living-island/CONTRACTS.md) ------------------------
-# Off by default: off means every island route answers 404 after authentication and the seed is a
-# no-op. Local QA only; never enabled in a deployed settings module (tripwire in
+# On by default (owner decision 2026-12-31: the product has not launched). Set the environment
+# variable LAI_MY_ISLAND_ENABLED=false to turn it off: every island route then answers 404 after
+# authentication and the seed is a no-op. No settings module may hard-code it (tripwire in
 # apps/core/tests/test_ds9_production_independence.py).
-LAI_MY_ISLAND_ENABLED = env_bool("LAI_MY_ISLAND_ENABLED", False)
+LAI_MY_ISLAND_ENABLED = env_bool("LAI_MY_ISLAND_ENABLED", True)
 
 # --- Character and Avatar Engine (CAE, ADR-097, docs/cae/CAE-CONTRACTS.md) --------------------
 # Off by default: off means today's behaviour exactly (whole-GLB variants, six player identities).
