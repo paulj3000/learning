@@ -204,3 +204,23 @@ def test_the_registry_says_the_cove_key_is_server_only_at_the_bay_with_a_quest_p
     assert entry is not None and entry.client_writable is False
     assert entry.location_slug == LOCATION
     assert [producer.slug for producer in entry.producers] == [f"quest:{QUEST}"]
+
+
+# --- a quest-only rule must be scoped to the child (LAI-14: the world-change pair masked it) ----
+
+QUEST_ONLY = [{"kind": "quest_completed", "questSlug": QUEST}]
+
+
+def test_a_quest_only_rule_does_not_leak_from_a_sibling_or_another_family(content):
+    finish_quest(content.a1)  # only this child finished the quest
+    assert evaluate(content.a1, QUEST_ONLY) is True
+    for other in (content.a2, content.b1, content.b2):
+        assert evaluate(other, QUEST_ONLY) is False
+
+
+def test_a_world_change_only_rule_does_not_leak_either(content):
+    only_pair = [{"kind": "world_change", "locationSlug": LOCATION, "changeKey": KEY}]
+    record_cove(content.a1)
+    assert evaluate(content.a1, only_pair) is True
+    for other in (content.a2, content.b1, content.b2):
+        assert evaluate(other, only_pair) is False
