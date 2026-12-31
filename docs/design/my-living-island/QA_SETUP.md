@@ -18,16 +18,16 @@ Use the integration branch plus the open My Living Island PRs the manager names 
 (heads are announced in the manager's message, not recorded here, so this note does not go stale).
 
 ```bash
-make up                         # local PostgreSQL on 127.0.0.1:5432
+make up                         # local PostgreSQL on 127.0.0.1:5432 (Makefile target `up`, checked)
 # server flag and client flag, both off by default
 export LAI_MY_ISLAND_ENABLED=true
 export VITE_LAI_MY_ISLAND_ENABLED=true
 cd lai && python manage.py migrate
 python manage.py seed_my_island            # dry run: says what it would do
 python manage.py seed_my_island --apply    # writes; refuses a non-local database host
-python manage.py check_island_rules        # expected: lists only the four definition-only slots
-make runserver                  # Django on 8010
-make web                        # Vite on 5183, proxying /api
+python manage.py check_island_rules        # expected: prints the four definition-only slots and exits 1 (by design)
+make runserver                  # Django on 127.0.0.1:8010 (DJANGO_DEV_PORT, Makefile)
+make web                        # Vite on 5183 (VITE_DEV_PORT), proxying /api
 ```
 
 `seed_my_island` is excluded from `seed_all` on purpose (flag-off, local only). Unset both flags
@@ -55,15 +55,21 @@ Builder Bay, Treasure Cove). A child who has not finished it sees the lighthouse
 ## 5. Screens, 3D scene and the lighthouse model (to be confirmed by LAI-11 and LAI-14)
 
 - Where the entry is: a **My Island** section on the child home (Welcome Harbor) behind the client
-  flag. Exact label and position: to be confirmed.
+  flag. Exact label and position: LAI-11 fills this in once #680 is on the branch.
 - The island scene and its exit ("Back to Welcome Harbor"): to be confirmed.
-- **Placeholder lighthouse:** the model you will see is an original local placeholder, labelled as
-  such, project-owned, for development and QA only. It is never shipped. Its provenance record is
-  LAI-11's and LAI-14's to link here.
+- **Placeholder lighthouse:** the model you will see is an original placeholder, labelled as such
+  and project-owned. Per the owner's acceptance it stays in production builds, served but never
+  rendered to a child, until the production model replaces it. Provenance record:
+  `docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md` (on PR #680 until it is merged).
 - **Production lighthouse:** supplied by the owner. The intake checklist (format, budget, licence
   evidence, how the placeholder is removed) is a separate short doc owned by LAI-11 and LAI-14.
 
-## 6. Known limits at this stage
+## 6. Where the checklist is
+
+The step-by-step Owner QA checklist is `OWNER_QA_CHECKLIST.md` in this folder; this note only
+gets the local stack running and says what to expect.
+
+## 7. Known limits at this stage
 
 - No browser, Playwright or WebGL run has been done by LAI-10 for any of this.
 - CI has not been confirmed on every head at the time of writing.
