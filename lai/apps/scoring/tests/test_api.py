@@ -348,13 +348,13 @@ def test_delete_erases_only_that_childs_scoring_and_leaves_the_backpack(treasure
     grant_one(f.a1, scoring, "mine")
     grant_one(f.a2, scoring, "sibling")
     response = api(f.a).delete(url(f.a1))
-    assert response.status_code == 204 and not response.content
+    assert response.status_code == 200 and response.json() == {"erasedEntries": 1}
     assert not AwardLedgerEntry.objects.filter(child=f.a1).exists()
     assert not ProgressionProjection.objects.filter(child=f.a1).exists()
     assert AwardLedgerEntry.objects.filter(child=f.a2).count() == 1
     assert InventoryItem.objects.filter(child=f.a1).count() == 1
     # Erasing again is fine, and a later reconcile rebuilds from the records that remain.
-    assert api(f.a).delete(url(f.a1)).status_code == 204
+    assert api(f.a).delete(url(f.a1)).status_code == 200
 
 
 @pytest.mark.parametrize("tail", ["", "awards/"])

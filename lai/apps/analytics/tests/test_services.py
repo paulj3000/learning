@@ -6,7 +6,7 @@ recommendation generation, idempotency, tenant/child isolation.
 Requires PostgreSQL (ArrayField).
 """
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
@@ -18,10 +18,13 @@ from apps.game_sessions.models import AdventureSession, Correctness, SessionKind
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
-DAY_A = date(2026, 12, 1)
-DAY_B = date(2026, 12, 2)
-AT_A = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
-AT_B = datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
+# Relative to today, never a calendar date: `learning_history` windows back from the day the test
+# runs, so a fixed date falls out of the 30-day window as the calendar moves on (it failed on
+# 2026-12-31 with 2026-12-01). Five days back keeps both days well inside every window used here.
+DAY_A = services._utc_today() - timedelta(days=5)
+DAY_B = DAY_A + timedelta(days=1)
+AT_A = datetime.combine(DAY_A, time(10, 0), tzinfo=UTC)
+AT_B = datetime.combine(DAY_B, time(10, 0), tzinfo=UTC)
 
 
 @pytest.fixture
