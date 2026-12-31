@@ -128,7 +128,8 @@ def _import_file(report, asset, path: Path, source: dict, *, dry_run: bool) -> N
 #: content export like every generated model, but they carry no author, creationRecord or archive
 #: evidence, so the bundled import must never turn them into a library version an administrator
 #: could publish. Reported as unresolved with the reason `development_placeholder`, whether the
-#: whole bundle or `ids` named them. Record: docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md.
+#: whole bundle or `ids` named them. Record:
+#: docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md.
 #: Remove the id when the production model replaces the placeholder.
 DEVELOPMENT_PLACEHOLDERS = frozenset({"island-lighthouse-placeholder"})
 
