@@ -14,7 +14,10 @@ LOCAL_HOSTS = {"", "localhost", "127.0.0.1", "::1", "db", "postgres"}
 
 
 class Command(BaseCommand):
-    help = "Seed the My Living Island template and five landmark definitions (local only)."
+    help = (
+        "Seed the My Living Island template and five landmark definitions. Local only: a database "
+        "host of localhost, 127.0.0.1, ::1, db or postgres counts as local (docker-compose names)."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true", help="Write the rows.")
