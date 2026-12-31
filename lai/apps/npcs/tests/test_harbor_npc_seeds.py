@@ -187,3 +187,14 @@ def test_the_quest_the_lines_wait_on_exists(imported):
 
     assert Quest.objects.filter(slug=harbor_master_content.LIGHT_THE_HARBOR).exists()
     assert harbor_master_content.LIGHT_THE_HARBOR == ticktock_content.LIGHT_THE_HARBOR
+
+
+def test_the_lighthouse_lines_wait_for_the_quest_to_be_completed():
+    """`lighthouseLit` is set when light-the-harbor completes, not when it starts."""
+    expected = {"type": "QUEST_STATUS", "quest": "light-the-harbor", "status": "COMPLETED"}
+    for content, key in (
+        (harbor_master_content, "lighthouse-thanks"),
+        (ticktock_content, "after-lighthouse"),
+    ):
+        dialogue = next(d for d in content.dialogues() if d.key == key)
+        assert list(dialogue.conditions) == [expected], key
