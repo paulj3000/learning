@@ -14,6 +14,17 @@ closed. Where the evidence is an agent's proposal that I (LAI-14) read a second 
 checked the PR states and merge commits and the spots named in the evidence column; it did not re-run the
 test suites unless the column says so.
 
+**Numbering.** In the Card column, `#n` is a Trello card number. In the Evidence column, `#n` is a
+GitHub pull request number unless it is written "card #n". The two number spaces overlap.
+
+**List changes after this table was built.** A fresh read of the Trello Development Complete list at
+about 16:30 UTC on 2026-12-31 found 122 cards: the 117 below, minus #317 and #583 (moved by the manager),
+plus seven cards moved in from Backlog at 16:06 to 16:07 UTC by an actor not identified to me: #386, #387,
+#388, #413, #419, #421 and #422. Those seven are **not reconciled in this table**; their rewritten
+descriptions say they await verification by LAI-14, which has not happened. Card #500's description
+still reads "Reported implementation delivered; independent review and Owner QA pending" although its
+engine slice merged as PR #643 (6ef64020); it is listed for correction by its owner, not edited here.
+
 ## Totals (original Development Complete count: 117)
 
 | Class | Cards |
