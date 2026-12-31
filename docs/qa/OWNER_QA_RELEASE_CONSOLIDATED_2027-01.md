@@ -117,16 +117,21 @@ it. One test per row; where one row can cover several cards it does.
 
 | Proposed row | Session | Cards it would cover | Why a row is needed |
 |---|---|---|---|
-| Continue and Start Over after leaving an adventure; the Play Again / Go Back dialog | D (next to HBR-06) | #472, #473, #474 | Only HBR-06 (Play Again) exists. Continue, Start Over and the entry dialog have no step. Open card notes: Writing Room dialog, Play Again at Clockwork Harbor, the start backstop flag. |
-| Navigation: destination sign copy and the place-entry card | D | #374, #378, #393 | No step names the destination signs or the place-entry card. D-NAV-5 (the repair backfill) is an owner decision, not a test. |
-| Firepeak: walk in, follow the next-activity hint | C or D | #256, #340 | Firepeak is mentioned only in B-S1-1. Owner QA of 2026-12-14 on #256 had E06 pass and E07 fail; #493 merged after that. |
-| Chest hints and NPC hints in the browser | B or E | #345, #346, #370 | Browser QA is open on the cards; no voice (speech is null). #370 continues #346, so one test covers both. |
+| Continue and Start Over after leaving an adventure; the Play Again / Go Back dialog | D (next to HBR-06) | #472 (LAI-ADV-LIFECYCLE-01b, entry dialog), #473 (01c, checkpoints and safe spawn), #474 (01d, regression). The owner-QA card for this work is #475 (Backlog) | Only HBR-06 (Play Again) exists. Continue, Start Over and the entry dialog have no step. Card wording for the open items: "Play Again at Clockwork Harbor", the Writing Room dialog, and the start backstop flag. |
+| Firepeak and North Pole direct entry and realm onboarding | C or D | #374 (LAI-NAV-03) and #256 (Firepeak / Volcano, child cannot enter) | Firepeak is mentioned only in B-S1-1. Owner QA on #256 (comment 2026-12-14, pin `fae774bd`): S07 and S08 passed (both Firepeak destinations unavailable to a Sprout); the Explorer E07 visibility issue (Heart card missing before unlock) was open. Fixes #493 (`dc9d2a62`) and #495 (`bff50984`) merged 2026-12-16; the card asks for a retest of the locked card, the direct-entry refusal and the unlock on the next QA baseline. Earlier results (2026-12-03) were not re-read by me. |
+| Destination identity and bridge visual guidance (sign copy) | D | #378 (LAI-NAV-07) | No step names the destination signs. Browser and WebGL checks are unverified. |
+| Protected bridge and tide-gate world changes | D | #393 (LAI-NAV-09) | The repair backfill is local only; the open item is decision D-NAV-5, not a test. |
+| The next-activity hint in a 3D region | C or D | #340 (FP-P0-D) | No step. Issue #221 is still open. |
+| Adaptive challenges and context-aware NPC hints in the browser | B or E | #345 (LAI-AI-04), #346 and #370 (LAI-AI-05 and 05b; #370 continues #346, so one test covers both) | Browser QA is open on the cards; no voice (speech is null). The React chest-hint card, #398 (LAI-AI-22), is in Ready for Development, not here. |
+| Storykeeper Castle: the primary Realms entry, and the fullscreen Keeper Quill panel | D or B | #570 (LAI-NAV-02d) and #569 (SC-R11-04) | Fixed in #566 (3ad87984); the layout has not been seen in a real browser (jsdom only). No castle row exists. Optional, not a requirement. |
+| Treasure collection ("Your treasures"), the featured adventure on child Home, and the child copy audit | F or C | #76 (AP-07), #126 (AP-05 featured), #362 (TR2-02) | Merged (#260, #498, #251); no owner QA recorded. Optional owner tests. #362: environments that already hold the Cove, Creek and Pirate's Leap seed keep the old wording (create-only seeding, ADR-047). |
 | Environment image licence audit command (runbook step) | owner-controlled local only | #364 | Operational, not a child-facing test; D-5 is an open decision. |
 | Live Bedrock drill, prices and Cost Explorer check | owner-only | #67 | Needs live AWS and spend; not run by agents. |
 
 Already covered and **not** to be added: parent insights #78 (Session F, "Learning progress" panel),
-platform library #112 and physics #450 (Session C, TR20 and TR23, and B-S2-3), seed command #586
-(setup of Session C).
+the platform library "Bounce, Moving and Sinking Platform Library" (card #112, LAI-JMP-04) and the
+collider card "One collider truth" (card #450, GE-PHYS-01) (Session C, TR20 and TR23, and B-S2-3), and
+the seed command #586 (setup of Session C).
 
 ## 3. Order and time
 
