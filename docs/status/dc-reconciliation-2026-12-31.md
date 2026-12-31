@@ -18,12 +18,14 @@ test suites unless the column says so.
 
 | Class | Cards |
 |---|---|
-| COMPLETE CANDIDATE | 14 |
+| COMPLETE CANDIDATE | 13 |
 | DEVELOPMENT COMPLETE (candidate once evidence added) | 3 |
-| DEVELOPMENT COMPLETE | 98 |
+| DEVELOPMENT COMPLETE | 99 |
 | AGENT REVIEW (moved by manager 2026-12-31) | 1 |
 | BLOCKED (moved by manager 2026-12-31) | 1 |
 | **Total** | **117** |
+
+Generated from the rows of the table below (a count of the Proposed class column); IN DEVELOPMENT and REWORK REQUIRED have no rows. #583 and #317 are the two cards the manager already moved out of Development Complete; they are counted in the 117 as originally in the list. If the owner approves every COMPLETE CANDIDATE and nothing else changes, 102 cards remain in Development Complete (99 staying plus the 3 awaiting evidence).
 
 Not moved to Owner QA: none. The brief's aim is less owner testing, so every merged card that a session in
 the consolidated checklist already covers stays here with a "covered by" note, and cards with no test step
@@ -72,14 +74,14 @@ failures are recorded on #104 and on #270 itself.
 | #378 | [LAI-NAV-07] P1 / LAI 07 — Destination identity, bridge visual guidanc | DEVELOPMENT COMPLETE | #291 34620d45, #292 e5c79128 | 2e proposal |  |
 | #381 | [NAV-ENGINE-01] P0 / LAI 12 — Navigation graph validator over every sh | COMPLETE CANDIDATE | #302 b2393b96, #314 fff760b8; game 9/9 + react 7/7; main CI c9d95ca4 shows them; caveats: kinds 3,4 synthetic only, allowlist empty | none needed |  |
 | #382 | [ASSET-NAV-01] P1 / LAI 14 — Asset navigation metadata contract (ancho | DEVELOPMENT COMPLETE | #300 daa40cd3; navigation-metadata.md, navigation_metadata.py (385 lines) and test_navigation_metadata.py on main. LAI-13 (not the author) checked all 3 written criteria MET: 57 tests, whole assets suite 1841 passed (LAI-13's own DB, not main CI). Gap: decision 1 (an import step that writes metadata.navigation from GLB nodes) is approved but no card is known to implement it: NAV-ENGINE-04 (#388, Backlog) may own it, UNVERIFIED | Owner ACCEPTANCE requested (not a test): the owner's 2026-12-08 comment says NAV-ENGINE-04 needs this card owner-accepted; none recorded |  |
-| #383 | [ENG-QA-01] P1 / LAI 16 — Cross-engine contract matrix and reference a | COMPLETE CANDIDATE | docs/engineering/integration/cross-engine-contracts.md (298 cited paths, 2 intentionally described as broken or branch-only) and reference-adventure.md (13 steps) on main, commit 4a240eb1 'ENG-QA-01 v2'; I read the structure against the card's criteria, not every line | none needed |  |
+| #383 | [ENG-QA-01] P1 / LAI 16 — Cross-engine contract matrix and reference a | COMPLETE CANDIDATE | docs/engineering/integration/cross-engine-contracts.md (298 cited paths, 2 intentionally described as broken or branch-only) and reference-adventure.md (13 steps) on main, commit 4a240eb1 'ENG-QA-01 v2'; I read the structure against the card's criteria, not every line. Present only as a docs deliverable (Proposed design doc, read for structure, not every line) | none needed |  |
 | #384 | [LAI-AI-20] P1 / LAI 09 — Declare AI engine settings in base.py (AI-02 | COMPLETE CANDIDATE | #304 eddd99f2; base.py:459/479; test_ai_engine_settings, test_ai_settings pass (my run); file-level mapping | none needed |  |
 | #385 | [GE-STAB-01] P2 / LAI 11 — Game Engine status docs reconciliation and  | COMPLETE CANDIDATE | PR #303 af0a73a4; 63 cited commits ancestors of main; treasureCoveExitsNoArithmetic.test.ts in main CI c9d95ca4 | none needed |  |
 | #389 | [GE-ER-10] P1 / LAI 11 — Shared carry and deposit (pick up, hold, depo | DEVELOPMENT COMPLETE | #306 eec07fbd; no realm adopts carry | not applicable until adopted |  |
 | #390 | [GE-ER-11] P1 / LAI 11 — Shared discrete-state mechanisms (switch-driv | DEVELOPMENT COMPLETE | #315 6ad10413; no realm adopts mechanisms | not applicable until adopted |  |
 | #393 | [LAI-NAV-09] P0 / LAI 06 — Protect BRIDGE_REPAIRED and TIDE_GATE_SET:  | DEVELOPMENT COMPLETE | #320 21a25ba2, #482 bd992676 | D-NAV-5 decision; 2e proposal |  |
 | #394 | [DEV-ENV-01] P1 / LAI 16 — Dev defaults to dev-lai / dev-api / dev-lad | DEVELOPMENT COMPLETE | #308 1776635c; nothing run against live AWS | none recorded |  |
-| #395 | [ENG-QA-02] P1 / LAI 16 — Consolidated desktop and tablet walkthrough  | COMPLETE CANDIDATE | owner-walkthrough-movement-platforming.md on main (PR #316 merged); sections A-H, ADR table s4, ADR-076 package s5, ADR-049 pending; 74 cited paths resolve; the walkthrough itself is an owner script not yet run | script not yet run by owner |  |
+| #395 | [ENG-QA-02] P1 / LAI 16 — Consolidated desktop and tablet walkthrough | DEVELOPMENT COMPLETE | owner-walkthrough-movement-platforming.md on main (PR #316 merged); sections A-H, ADR table s4, ADR-076 package s5, ADR-049 pending; 74 cited paths resolve; the walkthrough itself is an owner script not yet run | Owner walkthrough script prepared, not yet run by the owner; uncovered by Sessions A to F (it is its own script) |  |
 | #396 | [LAI-AI-21] P2 / LAI 10 — Document the two adaptive variant selectors  | DEVELOPMENT COMPLETE (candidate once evidence added) | #309 3e261625; doc section 3 stale on main; fix in draft #672 e8ce1fd2 (my read: 24 citations resolve) | none needed |  |
 | #400 | [ASSET-LIC-02] P1 / LAI 14 — Report-only licence gate for models and a | DEVELOPMENT COMPLETE | #350 48495717 | none recorded |  |
 | #401 | [LAI-AI-23] P1 / LAI 09 — Make the AI rate-limit drill test determinis | DEVELOPMENT COMPLETE | #317 2ca8dabc; gap: apps/npcs/tests/test_ai_hint_api.py rate-limit test lacks frozen_limiter_clock; LAI-09 fixing | none needed |  |
