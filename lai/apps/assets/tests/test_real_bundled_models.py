@@ -6,7 +6,7 @@ Imports the real content export, then dry-runs the bundled import against the re
 
 import pytest
 
-from apps.assets.importer import import_bundled
+from apps.assets.importer import DEVELOPMENT_PLACEHOLDERS, import_bundled
 from apps.catalog.importer import import_content
 
 pytestmark = [
@@ -21,4 +21,6 @@ def test_every_shipped_bundled_model_validates():
     import_content()
     report = import_bundled(dry_run=True)
     assert report.imported, "the export should name bundled models"
-    assert report.unresolved == []
+    # Only the development placeholder is refused (MLI-06, D5); every other model validates.
+    assert [u for u in report.unresolved if u.get("reason") != "development_placeholder"] == []
+    assert {u["asset"] for u in report.unresolved} <= DEVELOPMENT_PLACEHOLDERS
