@@ -9,10 +9,16 @@ import {
   SNAPSHOT_LIGHTHOUSE_READY,
 } from './islandSnapshot.fixtures';
 import { createIslandSlotsExtension, MY_ISLAND_SLOTS_EXTENSION_ID } from './islandSlotsScene';
-import { BUILT_PLATE, READY_PLATE } from './islandSlotView';
+import { BUILT_PLATE, D5_PLACEHOLDER_ASSET_ID, READY_PLATE } from './islandSlotView';
 import { createIslandSnapshotSource } from './islandSnapshotSource';
 
-function setup(options: { quality?: 'LOW' | 'MEDIUM' | 'HIGH'; reducedMotion?: boolean } = {}) {
+function setup(
+  options: {
+    quality?: 'LOW' | 'MEDIUM' | 'HIGH';
+    reducedMotion?: boolean;
+    resolvePlaceholder?: boolean;
+  } = {},
+) {
   const scene = new Scene();
   const source = createIslandSnapshotSource();
   const loads: Array<{ assetId: string; resolve: (model: Object3D) => void; reject: () => void }> =
@@ -35,7 +41,9 @@ function setup(options: { quality?: 'LOW' | 'MEDIUM' | 'HIGH'; reducedMotion?: b
     ),
     config: {},
   } as unknown as WorldExtensionContext;
-  const mount = createIslandSlotsExtension(source).mount(context) as { dispose(): void };
+  const mount = createIslandSlotsExtension(source, {
+    resolvePlaceholder: options.resolvePlaceholder,
+  }).mount(context) as { dispose(): void };
   const root = scene.getObjectByName('my-island-slots') as Group;
   const site = (slotId: string) => root.getObjectByName(`site:${slotId}`) as Group;
   const plate = (slotId: string) => site(slotId).children[0] as Mesh;
@@ -146,5 +154,24 @@ describe('My Island slots scene extension (MLI-06)', () => {
     a.source.set(SNAPSHOT_LIGHTHOUSE_READY);
     expect(a.plate('lighthouse').visible).toBe(true);
     expect(b.plate('lighthouse').visible).toBe(false);
+  });
+
+  it('QA build: a built pending lighthouse loads the placeholder once and disposes it on exit', async () => {
+    const t = setup({ resolvePlaceholder: true });
+    t.source.set(SNAPSHOT_LIGHTHOUSE_BUILT_PENDING);
+    expect(t.context.loadModel).toHaveBeenCalledTimes(1);
+    expect(t.context.loadModel).toHaveBeenCalledWith(D5_PLACEHOLDER_ASSET_ID);
+    const model = new Object3D();
+    t.loads[0]!.resolve(model);
+    await tick();
+    expect(t.site('lighthouse').children).toContain(model);
+    t.mount.dispose();
+    expect(t.scene.getObjectByName('my-island-slots')).toBeUndefined();
+  });
+
+  it('production build: the same snapshot loads nothing', () => {
+    const t = setup({ resolvePlaceholder: false });
+    t.source.set(SNAPSHOT_LIGHTHOUSE_BUILT_PENDING);
+    expect(t.context.loadModel).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BUILT_PLATE, READY_PLATE, islandSlotView } from './islandSlotView';
+import {
+  BUILT_PLATE,
+  D5_PLACEHOLDER_ASSET_ID,
+  READY_PLATE,
+  islandSlotView,
+} from './islandSlotView';
 import {
   FIXTURE_MODEL_ASSET_ID,
   SNAPSHOT_ALL_UNDEVELOPED,
@@ -75,5 +80,44 @@ describe('islandSlotView (MLI-06)', () => {
     expect(
       islandSlotView({ slotId: 'museum', state: 'built', chosen: null }, 'museum'),
     ).toMatchObject(calm);
+  });
+
+  describe('the D5 placeholder lighthouse (local and QA only)', () => {
+    const slot = SNAPSHOT_LIGHTHOUSE_BUILT_PENDING.slots.find((s) => s.slotId === 'lighthouse');
+
+    it('resolves the pending lighthouse to the placeholder only when asked', () => {
+      expect(islandSlotView(slot, 'lighthouse', { resolvePlaceholder: true })).toEqual({
+        slotId: 'lighthouse',
+        overlayColor: BUILT_PLATE,
+        modelAssetId: D5_PLACEHOLDER_ASSET_ID,
+      });
+      expect(islandSlotView(slot, 'lighthouse', {}).modelAssetId).toBeNull();
+      expect(
+        islandSlotView(slot, 'lighthouse', { resolvePlaceholder: false }).modelAssetId,
+      ).toBeNull();
+    });
+
+    it('LOW tier keeps the plate and fetches nothing', () => {
+      expect(
+        islandSlotView(slot, 'lighthouse', { resolvePlaceholder: true, quality: 'LOW' }),
+      ).toEqual({ slotId: 'lighthouse', overlayColor: BUILT_PLATE, modelAssetId: null });
+    });
+
+    it('is only for the lighthouse and only for the D5 reason', () => {
+      const wrongSlot = { ...slot!, slotId: 'museum' as const };
+      expect(
+        islandSlotView(wrongSlot, 'museum', { resolvePlaceholder: true }).modelAssetId,
+      ).toBeNull();
+      const otherReason = {
+        ...slot!,
+        chosen: {
+          ...slot!.chosen!,
+          assetRef: { kind: 'pending', pendingReason: 'OTHER' },
+        },
+      } as unknown as typeof slot;
+      expect(
+        islandSlotView(otherReason, 'lighthouse', { resolvePlaceholder: true }).modelAssetId,
+      ).toBeNull();
+    });
   });
 });

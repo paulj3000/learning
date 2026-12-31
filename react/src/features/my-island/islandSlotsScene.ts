@@ -20,7 +20,10 @@ export { MY_ISLAND_SLOTS_EXTENSION_ID };
  * model that finishes loading after the visit has ended is never added. A loaded model's own
  * geometry and textures belong to the shared asset cache and are not disposed here.
  */
-export function createIslandSlotsExtension(source: IslandSnapshotSource): WorldExtension {
+export function createIslandSlotsExtension(
+  source: IslandSnapshotSource,
+  options: { resolvePlaceholder?: boolean } = {},
+): WorldExtension {
   return {
     id: MY_ISLAND_SLOTS_EXTENSION_ID,
     mount(context: WorldExtensionContext) {
@@ -53,7 +56,7 @@ export function createIslandSlotsExtension(source: IslandSnapshotSource): WorldE
           const view = islandSlotView(
             snapshot?.slots.find((slot) => slot.slotId === entry.site.slotId),
             entry.site.slotId,
-            { quality: context.quality },
+            { quality: context.quality, resolvePlaceholder: options.resolvePlaceholder },
           );
           entry.plate.visible = view.overlayColor !== null;
           if (view.overlayColor !== null) entry.material.color.setHex(view.overlayColor);
@@ -96,4 +99,10 @@ export function createIslandSlotsExtension(source: IslandSnapshotSource): WorldE
   };
 }
 
-export const myIslandSlotsExtension = createIslandSlotsExtension(islandSnapshotSource);
+/**
+ * The placeholder lighthouse resolves only outside a production build (`import.meta.env.PROD` is
+ * true in `vite build`), so local development and QA see it and production never does.
+ */
+export const myIslandSlotsExtension = createIslandSlotsExtension(islandSnapshotSource, {
+  resolvePlaceholder: (import.meta as { env?: { PROD?: boolean } }).env?.PROD !== true,
+});
