@@ -2,7 +2,7 @@
 
 - **Status:** Development in progress (draft, flag off, local only). Not Development Complete, Integration Complete, Owner QA Passed or Production Ready.
 - **Owner:** LAI-12 (co-owner with LAI-10; LAI-14 reviews each exact head)
-- **Ticket:** Trello MLI-04. Branch `feature/MLI-04-eligibility`, stacked on `feature/MLI-02-definitions` (PR #679) until it lands; base `integration/my-living-island`.
+- **Ticket:** Trello MLI-04. Branch `feature/MLI-04-eligibility`, stacked on `feature/MLI-02-definitions` (PR #679, merged at a7725c39) until it lands; base `integration/my-living-island`.
 
 ## What changed
 
@@ -12,7 +12,7 @@
 
 ## Checks actually run
 
-- `POSTGRES_DB=lai_ge102 LAI_REQUIRE_POSTGRES=1 pytest apps/personal_island`: 56 passed (35 in `test_eligibility.py`, counting parameters, plus LAI-10's 21). `ruff check` and `ruff format --check` clean on `apps/personal_island`.
+- `POSTGRES_DB=lai_ge102 LAI_REQUIRE_POSTGRES=1 pytest apps/personal_island`: 65 passed after merging `feature/MLI-02-definitions` at a7725c39 (35 in `test_eligibility.py`, counting parameters, plus LAI-10's 30); `makemigrations --check` reports no changes. `ruff check` and `ruff format --check` clean on `apps/personal_island`.
 - Five mutants of `eligibility.py` each fail the tests and were restored: matching the key at any location; dropping the quest requirement; ignoring the quest status; treating an unknown kind as met; treating an empty rule as eligible.
 - Cases covered: both conditions required; unfinished quest; the key at another location; each of the three age bands; a sibling and another family do not inherit; reading writes nothing and repeats the same; replay adds no row; a child who finished before the island qualifies without a backfill; 18 malformed rules fail closed; an unknown quest; exactly two queries; and the forged-key tests: a client POST of `TREASURE_COVE_QUEST_COMPLETE` at the bay or elsewhere is refused with 400 `protected_change_key`, writes no row and leaves the child ineligible, and the registry lists it as server-only at `pirate-builder-bay` with producer `quest:pips-missing-treasure`.
 - Not run: the full backend suite, the frontend, Playwright, a browser, CI.
