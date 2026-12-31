@@ -1,9 +1,12 @@
 # My Living Island, Phase 1: consolidated Owner QA checklist (MLI-08, draft)
 
-Status: draft by LAI-14 from spec sections 14 and 14.1 (SPECIFICATION.md, in PR #675; update this pointer when #675 merges)
-(commit a5a69993, branch claude/happy-hopper-nfj7c3). Nothing here has been run. Only the owner passes Owner QA.
-No implementation exists yet; it cannot be used until MLI-02 to MLI-07 are on a tested head. Owner decisions D5, D6 and D10 are still open.
-Until D5 (the lighthouse asset) is answered, QA04 to QA07 and QA10 cannot run, because they need a real lighthouse and its appearances.
+Status: UPDATED draft by LAI-14 against integration head e22655a3 (Phase 1 stack merged into `integration/my-living-island`,
+flags OFF, not on `main`). Nothing here has been run by the owner. Only the owner passes Owner QA.
+The spec is `SPECIFICATION.md` (this folder); the decisions are `OWNER_DECISIONS.md`; the local setup is `QA_SETUP.md`.
+D1 to D15 are answered (D5: original placeholder lighthouse for QA, owner supplies the production model; D6: a parent's quest
+clear erases the selection; D10: ADR-100 reserved). **What can run today:** the backend steps in `QA_SETUP.md` section 4
+(eligibility, choose, reset, erasure, isolation, flag off). **What cannot run until the scene reads the server snapshot
+(LAI-11's pending PR, not merged at e22655a3):** the on-screen parts of QA02 to QA07, QA10 and QA12. Mark those Blocked, not Fail.
 
 ## Record for every run (spec 14.1)
 Result (Pass / Fail / Blocked) | exact main or QA commit SHA | feature-flag configuration | device | defect ticket.
@@ -38,14 +41,26 @@ environment, two children in one family plus a second family for MLI-QA09. No pr
 | 15 Targeted backend, contract, frontend, regression tests pass | exact-head CI (3 jobs) and the named test paths | LAI-14 reads CI |
 | 17 Activation and release only after separate owner approval | owner's explicit word per PR and per activation | owner |
 Backend cases the spec lists for security and concurrency: forged eligibility, unrelated-family access, retries,
-conflicting selections, deleted or retired content, existing deletion pathways. The deletion case waits on the
-owner's answer to the erasure/privacy question (D6), still open.
+conflicting selections, deleted or retired content, existing deletion pathways. The deletion case is covered: D6 is answered
+(a parent's quest clear erases an unqualified selection in one transaction) and tested through the real `DELETE /children/<id>/quests/`.
 
 ## Gates (kept separate, spec 14.2)
 Development Complete | Integration Complete | Owner QA Passed (owner only) | Production Ready. This checklist can
 at most support Owner QA Passed for the Phase 1 scope; it does not authorize merge, activation or deployment.
 
-## Not yet decidable (from the cards and spec; goes to LAI-10's audit and the owner)
-Flag name and default off; ADR numbers (reserve in the main registry first); release-candidate scope (lighthouse only,
-or MLI-09 demonstrations too); dependence on ADR-091 to ADR-099 (all Proposed); exact main SHA at the implementation
-baseline; the erasure/privacy answer; supported touch device for QA12.
+## What the owner must supply or decide before Owner QA can finish
+| Item | Why | Where |
+|---|---|---|
+| The production lighthouse model (owner upload, with author, licence evidence, date, checksum; AI-generated needs the tool, plan and terms) | QA runs on the original placeholder (D5); rights are not verified until the real model passes intake | `docs/assets/ISLAND-LIGHTHOUSE-PRODUCTION-MODEL-INTAKE.md` |
+| Which touch device counts for QA12 | The only spec step that needs a named device | the owner |
+| Whether Phase 1 ships the lighthouse only, or MLI-09 demonstrations too | Release scope; MLI-09 to 17 are not authorized | the owner |
+| A word on ADR-091 to ADR-099 (all Proposed) | Phase 1 does not depend on them (stars only, D1 option C) | the owner |
+| `manage.py check_island_rules` run after every content import | A rule that cannot be judged makes a parent's quest clear fail closed (503) | `QA_SETUP.md` section 7 |
+
+## Development Complete cards that tie in (do not merge them into this walkthrough; accept or fail each on its own card)
+- MLI-QA11 (regression) and QA01 (flag off) overlap the Development Complete navigation cards: NAV-ENGINE-02, -03, -04 (cards #386, #387, #388) and the review tickets #419, #421, #422, which need a real browser. Run them in one sitting with QA11 so the owner opens the browser once.
+- Card #413 (secret-Place unlock on Place-scoped routes) has automated route-walk proof and does not need an owner step.
+
+## Answered since the first draft
+Flag names (`LAI_MY_ISLAND_ENABLED`, `VITE_LAI_MY_ISLAND_ENABLED`, both default off); ADR-100 reserved; the erasure and
+privacy answer (D6). Still open: the items in the table above and the exact QA commit SHA, recorded per run.
