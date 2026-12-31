@@ -43,7 +43,7 @@
 
 Source: Trello comments, read 2026-12-30. The comments are posted from the shared account and read as
 the owner's reported results; authorship could not be told from the account. **No comment gives the SHA
-the owner tested** (the AU12 to AU14 rows carry the pin `fae774bd`). The shard files in `docs/status/oqa-shards/`
+the owner tested** (no pin is supplied for AU12 to AU14 either). The shard files in `docs/status/oqa-shards/`
 record no owner pass, and the Crocodile Creek CC01 to CC20 results come from the card #288 comment of
 2026-12-18, not from the brief files, which only repeat them second-hand.
 
@@ -83,8 +83,9 @@ These are the only things this document asks you to confirm without playing:
 1. **WH01 to WH08** (Welcome Harbor): were these passed as reported on 2026-12-17 at baseline
    `f0b9f4a5`? The shards say yes; Trello #264 says no pass is recorded.
 2. **AU01** (child sign-in): no result is recorded anywhere I could read. Did you pass it? (AU07, AU09
-   and AU13 are recorded as PASS on 2026-12-26 with a request to retest them after the AU08 fix; the
-   2026-12-30 reconciliation calls that "a post-fix retest, not a failure". The AU08 fix is not on main yet,
+   and AU13 are recorded as PASS on 2026-12-26; the owner's comment of that day asks only for an AU08 retest. The
+   idea of a post-fix retest of AU07, AU09 and AU13 comes from the 2026-12-30 reconciliation comment, which
+   calls it "a post-fix retest, not a failure"; it is not the owner's own wording. The AU08 fix is not on main yet,
    so there is nothing new to retest for them until it is.)
 3. **The TR18 to TR29 numbering** in Session C: does it match your own list?
 
