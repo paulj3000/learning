@@ -17,7 +17,7 @@ Server code reads the flag with `getattr(settings, "LAI_MY_ISLAND_ENABLED", Fals
 
 ## 2. Stable identifiers
 
-- **Template:** `templateId = "my-island"`, integer `templateVersion` starting at 1. Scene region id `my-island` through the generic `/island/:childId/explore/:regionId` route. Spawn id `spawn-dock`; exit id `exit-home` (standard exit to the child home).
+- **Template:** `templateId = "my-island"`, integer `templateVersion` starting at 1. Scene region id `my-island` through the generic `/island/:childId/explore/:regionId` route. Spawn id `spawn-dock`; exit id `exit-home` (the existing standard exit "Back to Welcome Harbor", D-NAV-16; no new route).
 - **Slot ids (fixed, never renamed or reused):** `lighthouse`, `library`, `botanical-garden`, `invention-workshop`, `museum`. One occupant per slot.
 - **Variant key:** lowercase kebab-case, unique within a slot. **Definition id:** `<slot-id>.<variant-key>`. Each slot has exactly one default variant (`default`).
 - **Lighthouse variants (pending D5):** `default`, `variant-a`, `variant-b`. These are keys, not looks; the colourways and the model are an owner decision.
@@ -104,3 +104,5 @@ Answers (LAI-10, on main 722e48f1):
 1. **Pending options are selectable.** Until D5 is answered every lighthouse option carries the pending reference, so QA05 and QA06 can show state changes, the options list and persistence, but **not a real lighthouse model**. A real appearance needs a published, licence-confirmed asset (D5).
 2. **Distinct 409 codes** (section 5): `not_eligible` and `stale_revision` are separate `code` values in the error body.
 3. **Privacy inventory.** The selection row, the D15 settings row and its audit row are three child-owned tables (`ChildIslandSelection`, `ChildIslandSettings`, `ChildIslandSettingsAudit`). MLI-03/05 add one row each to `docs/platform/PARENT_CONSENT_PRIVACY_DESIGN.md` section 3 (required by `users/tests/test_child_data_inventory.py`) and propose any consent wording; LAI-13 reviews it. The only data are a slot id, a variant key, a revision, a switch value and audit fields (parent, child, old, new, time); no free text.
+4. **Definitions are never deleted.** A child's confirmed choice refers to a stable definition id, so a definition is retired (never removed; the admin has no delete). Published and retired content is frozen (edit means retire and add a new variant); publishing and retiring need the dedicated `publish_island_content` permission, not `change`; the database allows one published default per slot.
+5. **Read-time asset re-check.** The asset's licence gate runs at publish time only, so the snapshot re-checks at read time that an `asset` reference still has a published default version, and leaves the option out (the slot falls back to the pending marker) if it does not.
