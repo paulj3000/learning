@@ -109,13 +109,13 @@ def _choose(child, slot_id, variant_key, expected_revision, evaluate) -> None:
 def reset(child) -> None:
     """Every built slot goes back to its default look. Rows stay (the slot stays built); a slot
     already at default is left alone, so the revision moves only for a real change."""
-    defaults = {
-        d.slot_id: d.variant_key
-        for d in IslandImprovementDefinition.objects.filter(
-            is_default=True, status=Status.PUBLISHED
-        )
-    }
     with transaction.atomic():
+        defaults = {
+            d.slot_id: d.variant_key
+            for d in IslandImprovementDefinition.objects.filter(
+                is_default=True, status=Status.PUBLISHED
+            )
+        }
         rows = (
             ChildIslandSelection.objects.select_for_update().filter(child=child).order_by("slot_id")
         )

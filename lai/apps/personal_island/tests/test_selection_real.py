@@ -131,3 +131,15 @@ def test_choose_applies_the_d6_switch_when_the_slot_is_ineligible(
     monkeypatch.setattr(erasure_rule, "SELECTION_SURVIVES_SOURCE_ERASURE", False)
     assert put(api(content.a), slot_url(child), body).status_code == 409
     assert ChildIslandSelection.objects.filter(child=child).count() == 0
+
+
+def test_a_first_write_with_a_non_zero_revision_is_stale(content, api, cognito):
+    """With no stored row the only valid expected revision is 0 (kills the dropped-check mutant)."""
+    child = content.a1
+    complete_cove(child)
+    client = api(content.a)
+    stale = put(client, slot_url(child), {"variantKey": "variant-a", "expectedRevision": 3})
+    assert stale.status_code == 409 and stale.json()["code"] == "stale_revision"
+    assert not ChildIslandSelection.objects.filter(child=child).exists()
+    ok = put(client, slot_url(child), {"variantKey": "variant-a", "expectedRevision": 0})
+    assert ok.status_code == 200
