@@ -1,7 +1,8 @@
 # My Living Island, Phase 1: consolidated Owner QA checklist (MLI-08, draft)
 
-Status: UPDATED draft by LAI-14 against integration head e22655a3 (Phase 1 stack merged into `integration/my-living-island`,
-flags OFF, not on `main`). Nothing here has been run by the owner. Only the owner passes Owner QA.
+Status: UPDATED draft by LAI-14 against `main` 9e00f18a (the Phase 1 stack is merged into `main`; the server flag
+`LAI_MY_ISLAND_ENABLED` defaults ON in code by owner decision 2026-12-31, the web flag `VITE_LAI_MY_ISLAND_ENABLED` is still
+off, nothing is deployed). With no seeded island content the island answers 404. Nothing here has been run by the owner. Only the owner passes Owner QA.
 The spec is `SPECIFICATION.md` (this folder); the decisions are `OWNER_DECISIONS.md`; the local setup is `QA_SETUP.md`.
 D1 to D15 are answered (D5: original placeholder lighthouse for QA, owner supplies the production model; D6: a parent's quest
 clear erases the selection; D10: ADR-100 reserved). **What can run today:** the backend steps in `QA_SETUP.md` section 4
