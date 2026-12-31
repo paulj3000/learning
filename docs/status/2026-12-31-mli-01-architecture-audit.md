@@ -17,4 +17,4 @@ Documents only, under `docs/design/my-living-island/`: the audit and design, the
 
 ## Open
 
-Owner approval of the design and decisions D1 to D14 before MLI-02 to MLI-08 may start; an ADR number reservation (ADR-100) is not made; a real lighthouse asset does not exist on main.
+Owner approval of the design and decisions D1 to D15 before MLI-02 to MLI-08 may start; an ADR number reservation is not made; a real lighthouse asset does not exist on main.

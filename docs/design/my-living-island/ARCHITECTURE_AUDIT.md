@@ -12,9 +12,9 @@ Method: three read-only code audits (backend, 3D host and assets, Trello and Git
 
 1. **The Phase 1 slice is feasible with no new engine and no second ledger.** Eligibility is derived at read time from rows that already exist; the only new persisted data is one child-owned row per cosmetic slot choice.
 2. **Treasure Cove has a clean trusted source**: `WorldChange(pirate-builder-bay, TREASURE_COVE_QUEST_COMPLETE)` plus `QuestProgress(pips-missing-treasure) = COMPLETED`, written once, idempotently, by `refresh_quest` (section 3.1). Pirate's Leap has no equivalent single record. Which adventure counts is an owner decision (D1).
-3. **There is no lighthouse model on main** (no GLB, no ledger row; `tr2-lighthouse` is only a requirement). Phase 1 is blocked on one real, ledgered, owner-confirmed lighthouse asset or an owner-approved procedural substitute (D5). Nobody but the owner confirms a licence.
+3. **The real gate is D5.** There is no lighthouse model on main (no GLB, no ledger row; `tr2-lighthouse` is only a requirement). Phase 1 is blocked on one real, ledgered, owner-confirmed lighthouse asset or an owner-approved procedural substitute (D5). Nobody but the owner confirms a licence.
 4. **Nothing in Phase 1 depends on an unadopted engine.** QPE has no live caller of its cross-realm read; LWE, OIE, NBDE, CAE and CAPE stay optional. Fixed daytime is the Phase 1 lighting (spec section 7, fallback).
-5. **Two new things need an owner decision before MLI-02**: a new ADR number (reserve ADR-100 in the main registry first) and a privacy-inventory row for the new child-owned model. The D6 erasure tombstone remains an open owner and legal decision and touches any new child-island data (section 9).
+5. **Two new things need an owner decision before MLI-02**: a new ADR number (reserve it in the main registry first) and a privacy-inventory row for the new child-owned model. The D6 erasure tombstone remains an open owner and legal decision and touches any new child-island data (section 9).
 6. **Recommended minimum**: one new Django app `personal_island`, one child-owned selection model, code-seeded and admin-editable status-guarded definitions, one snapshot read route, one slot write route, one reset route, a flag-gated link (not a destination row), a bundled source manifest with five fixed anchors, and a view extension that mounts the chosen asset at each anchor.
 
 ## 2. What exists on main and what it gives us
@@ -80,9 +80,9 @@ Reuse first (spec 11): there is no existing model for a per-child island choice,
 | Portfolio | later (MLI-10) | No | Out of Phase 1 |
 
 Semantics:
-- A selection row exists only after the child confirms a choice. A site with an eligible improvement and no row shows the "ready to build" marker; the row's existence records the child's own act, and it is the one fact that cannot be derived.
+- A selection row exists only after the child confirms a choice. **State after reset (pinned):** the slot is `built` with the default look, not `ready`; the child's confirmation is kept. A site with an eligible improvement and no row shows the "ready to build" marker; the row's existence records the child's own act, and it is the one fact that cannot be derived.
 - **Cosmetic reset sets `variant_key` to the default variant and bumps `revision`; it does not delete the row and never touches `WorldChange`, `QuestProgress`, stars, mastery or inventory.** Earned status therefore survives reset by construction (QA10).
-- On read every selection is re-validated against current eligibility and published definitions. If the source disappears (erasure) or the variant is retired, the response falls back to the default variant or the undeveloped marker; nothing breaks and nothing is resurrected.
+- On read every selection is re-validated against current eligibility and published definitions. If the source disappears (erasure) or the variant is retired, the response falls back to the undeveloped marker or the default variant. **Known limit (LAI-14 review):** the selection row survives source erasure, so if eligibility later returns (the child replays and earns it again) the old choice reappears. Options for D4/D6: delete the child's selection rows when the source is erased, or accept the reappearance as the child's own earlier choice. I recommend deleting selection rows for a slot whenever it is evaluated as ineligible on a write path, and treating a read-only fallback as display only.
 - Concurrency: `PUT` carries `expected_revision`; a stale value returns 409 with the current snapshot. The write runs under `select_for_update` on the `(child, slot_key)` row (or `get_or_create` for the first write; the unique constraint decides races, as `record_world_change` does). Repeating the same body is a no-op that returns the same state (idempotent).
 - Single occupancy is structural: one row per slot.
 - Migrations: one new app, one initial migration (tables above). No migration to an existing app. Latest existing numbers are unchanged (progression 0002, quests 0001, characters 0006, regions 0012, users 0012).
@@ -149,7 +149,7 @@ Server and client flags can disagree mid-rollout; the client tolerates a 404 sna
 
 ## 10. ADR, flags and governance
 
-- The registry's last row is **ADR-099** (`docs/DECISIONS.md:5961` area; header says "Next free identifier number: 100"). Any new ADR (recommended: **ADR-100, "My Living Island: per-child island preferences over derived eligibility"**) needs its `Reserved` row on `main` first by the registry-only procedure in `docs/engineering/multi-agent-workflow.md:102-118`. **I have not created or reserved a number**; that waits for owner approval (D10).
+- The registry's last row is **ADR-099** (`docs/DECISIONS.md:5961` area; header says "Next free identifier number: 100"). Any new ADR (suggested title: "My Living Island: per-child island preferences over derived eligibility") needs its `Reserved` row on `main` first by the registry-only procedure in `docs/engineering/multi-agent-workflow.md:102-118`. **I have not created or reserved a number**; that waits for owner approval (D10).
 - ADR-091 to ADR-099 are **Proposed**, none accepted (registry rows at `DECISIONS.md:116-124`; ADR-092 is shown Reserved on main until #668). The design **depends on none of them to function**. It must respect: ADR-099 (no currency, XP or levels, Proposed), ADR-098 (reference assets cannot ship), ADR-093 (LWE does not own persistent world records), ADR-094 (OIE opt-in), ADR-097/096 (CAE and CAPE optional). It builds on accepted ADR-005 (persistent world consequences), ADR-033 (one backbone, no second progress model) and ADR-047 (Django authoritative content).
 - ADR-033 test: the new app adds a **preference** table and **definition** tables, not a catalog, content loader, child-owned progress base or progress model. This is the argument the ADR must record.
 - The DS9 independence guard (`test_ds9_production_independence.py`) forbids importing unfinished engines from outside their packages except reviewed edges; the island imports none.
@@ -168,14 +168,17 @@ Assumes accepted contracts, one licensed lighthouse asset available, about three
 | MLI-06 | Source manifest, view extension, link, walkability, disposal, flag-off regression tests | 2 to 4 |
 | MLI-07 | Real vertical slice on a local QA stack, asset published, owner walkthrough support | 1 to 3 (plus asset lead time, unestimated) |
 | MLI-08 | Integration, safety and privacy review, CI, QA package | 2 to 4 |
-| Phase 1 elapsed | With overlap | 5 to 10 (spec) |
+| Sum of the ranges above | Arithmetic only | about 10.5 to 21 |
+| Phase 1 elapsed (spec) | With overlap and about three agents | 5 to 10 |
+
+The per-ticket ranges add up to roughly twice the spec's 5 to 10 days. Reaching the spec figure needs the heavy overlap and agent parallelism the spec assumes (MLI-03/04 and MLI-05/06 in parallel); my own planning figure is the ticket sum divided by realistic parallelism, about 7 to 14 elapsed days, and it is only an estimate.
 
 Asset commissioning, licence confirmation, Owner QA scheduling and legal review are outside these ranges.
 
 ## 12. Sequence and dependency matrix
 
 ```text
-MLI-01 approved (owner) + ADR-100 reserved + asset decision D5 + D6 privacy decision
+MLI-01 approved (owner) + a new ADR number reserved + asset decision D5 + D6 privacy decision
    |
 MLI-02 definitions  ----+
    |                    |
@@ -192,7 +195,7 @@ MLI-08 integration, safety, privacy, owner QA (needs 01 to 07)
 
 | Ticket | Needs | Parallel with |
 |---|---|---|
-| MLI-02 | MLI-01 approved, D3, D5, ADR-100 | none |
+| MLI-02 | MLI-01 approved, D3, D5, ADR number reserved | none |
 | MLI-03 | 02 contract, D6 | 04 |
 | MLI-04 | 02 contract, D1 | 03 |
 | MLI-05 | 02, 03, 04 | 06 |
@@ -269,7 +272,7 @@ Backend negative cases listed by the spec (forgery, unrelated family, concurrenc
 | R3 | `DESTINATIONS`, `worldGraph()` and source-manifest tests would change with the flag off | Link in `IslandExplorer`, flag-conditional manifest and extension, flag-aware tests (D7) |
 | R4 | D6 erasure tombstone undecided | Decide before MLI-03; derived eligibility avoids retained copies |
 | R5 | Protected-key registry is `lru_cache(1)` over `read_export()` (`protected_changes.py:130`) | No new island key is needed; if one is, it is SERVER_ONLY and added with the registry change |
-| R6 | Treasure Cove eligibility by age band is UNVERIFIED | MLI-04 test per band; the island never hides the site by band, only the improvement's eligibility |
+| R6 | Whether the Cove quest is available to each age band is UNVERIFIED (not read) | Verified in MLI-04 by reading the quest's band rules in `content/exported/quests.json` and `quests/services.py` and a service test per band (Sprouts, Pathfinders, Explorers) that creates a child of each band and attempts the completion path; the island never hides the site by band, only the improvement's eligibility |
 | R7 | OIE types are a closed union; #642 open | Use `interactionAssist` in Phase 1 |
 | R8 | CAPE `validation_hook` and `dependency_hook` are not wired | Use the status-guarded table pattern now; register with CAPE later |
 | R9 | Overlap search incomplete (CAE, SEA, "my island" pages) | Recheck before MLI-02 |

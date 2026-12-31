@@ -15,10 +15,11 @@
 | D7 | Navigation entry | (a) Flag-gated link in `IslandExplorer`; (b) a `DESTINATIONS` row | (a) | World graph, standard-exit and parity tests stay unchanged with the flag off |
 | D8 | Release-candidate scope | (a) Lighthouse only (MLI-07); (b) also the MLI-09 demonstrations (target three overall) | (a). Spec 14: Phase 1 gate is one real demonstration; the other four sites are definitions only | MLI-09 and later stay unauthorized; the mid-February release is not displaced |
 | D9 | Backfill | (a) None, evaluate at read time; (b) a data migration | (a) | Existing children see the lighthouse ready on first visit; a deployed data change stays a separate decision |
-| D10 | ADR | Reserve **ADR-100** in the main registry (registry-only change, owner merges), then write the ADR | Approve the reservation | I have not reserved or created any number. ADR-091 to 099 are Proposed; the design depends on none of them to function |
+| D10 | ADR | Reserve the next free ADR number in the main registry (registry-only change, owner merges), then write the ADR | Approve the reservation | I have not reserved or created any number. ADR-091 to 099 are Proposed; the design depends on none of them to function |
 | D11 | Lighting | (a) Fixed daytime in Phase 1; (b) wait for LWE adoption | (a) | LWE is added later with one binding line behind its own flag |
-| D12 | May a child session change cosmetics | (a) Yes, if the parent switch allows (CAE pattern); (b) parent only | (a) | One new parent-controlled switch is needed, or reuse the CAE `customization.child_may_change` meaning if you approve that reuse |
+| D12 | May a child session change cosmetics | (a) Yes, if a parent allows it; (b) parent only | (a), as its own decision (D15) | Needs the switch decided in D15 |
 | D13 | Snapshot transport | (a) Dedicated `island/` endpoint; (b) extend the region-play payload | (a) | Keeps region-play and Treasure Cove untouched |
 | D14 | Hosted environments | Local QA only | Local QA only | No deploy, no AWS, no purchase, no flag activation without separate authorization |
 
 Spec items answered by the owner's file (no longer inferred): the 17 Phase 1 criteria (spec 14) and MLI-QA01 to 12 (spec 14.1).
+| D15 | Parent switch for child cosmetic changes | (a) New island-specific switch; (b) reuse the CAE `customization.child_may_change` meaning | (a) | One new parent-controlled setting (model field, parent route outside the child allowlist, tests), kept apart from CAE |
