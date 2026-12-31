@@ -1,6 +1,6 @@
-# MLI-06 slices 1 and 2: My Island manifest, registration and homepage entry (LAI-11)
+# MLI-06 slices 1 to 3: My Island manifest, registration and homepage entry (LAI-11)
 
-Status: DEVELOPMENT in progress. Slices 1 and 2 of MLI-06 only (slice 2 is below). Not Development Complete, not Integration Complete, no Owner QA claimed. Flag OFF.
+Status: DEVELOPMENT in progress. Slices 1 to 3 of MLI-06 (below). Not Development Complete, not Integration Complete, no Owner QA claimed. Flag OFF.
 Branch `feature/MLI-06-island-host`, stacked on LAI-10's contract PR #678 (head e048c8f9). Draft PR into `integration/my-living-island`. Until #678 merges, this PR's diff also shows #678's commit; rebase if the contract changes.
 
 ## Built in this slice
@@ -38,10 +38,25 @@ Branch `feature/MLI-06-island-host`, stacked on LAI-10's contract PR #678 (head 
 The worktree's `node_modules` are hard-linked copies of a sibling worktree's (no install, no new dependency). They are untracked and ignored.
 
 ## Slice 2: flag-gated entry (D7)
-- Finding: `features/island/IslandExplorer.tsx` has no live caller (only its own tests and the portal CSS list); the live child home is `routes/WelcomeHarbor.tsx`, whose "Realm Explorer" card is the existing way out to realms. The My Island entry is therefore a small `MyIslandEntry` section placed directly after that card, drawn only when `VITE_LAI_MY_ISLAND_ENABLED` is exactly `true` (read at render like the CAE flag). `IslandExplorer` is untouched. If the owner meant a different surface for D7, say so.
+- Finding: `features/island/IslandExplorer.tsx` has no live caller (only its own tests and the portal CSS list); the live child home is `routes/WelcomeHarbor.tsx`, whose "Realm Explorer" card is the existing way out to realms. The My Island entry is therefore a small `MyIslandEntry` section placed directly after that card, drawn only when `VITE_LAI_MY_ISLAND_ENABLED` is exactly `true` (read at render like the CAE flag). `IslandExplorer` is untouched. **Owner-confirmed 2026-12-31 (relayed by the manager): D7 surface = `routes/WelcomeHarbor.tsx`, not IslandExplorer.** The section stays flag-gated and easy to move.
 - The link is the generic route `/island/:childId/explore/my-island`; the exit, return and standard exits are the existing ones. `portal.css` lists the new file in its `@source` paths (a test requires it); that adds classes to the built CSS even with the flag off and changes no behaviour.
 - Tests (by path, react/): `routes/WelcomeHarbor.test.tsx` 18 passed (4 new: flag off draws nothing and keeps every link; flag true shows one link to the island route; TRUE, 1, yes and " true" stay off; flag on adds exactly one link and removes none). `portalCss.test.ts`, `my-island` pass.
 - Flag-off regression run, by path: `features/portal`, `routes`, `app`, `features/island`, `features/realms`, `features/discovery`, `features/island-map/three/runtime`, `features/my-island`: 358 files, 4080 tests; the one failure (`portalCss.test.ts`, the new file missing from the CSS list) is fixed and its file now passes. These include the world graph validation, standard exit, portal gate and parity tests, all unchanged and passing with the flag off.
 - Mutants, all failing the tests: entry always drawn (6 failed), wrong region in the link (2 failed), flag read loosely as any non-empty string (4 failed in WelcomeHarbor, 1 in my-island).
 - Contract: merged #678 e7ec931b (docs only); no code impact. LAI-10 confirmed `exit-home` is the standard "Back to Welcome Harbor".
 - Still not done: snapshot-driven slot rendering with fixtures, reduced-motion and low-performance paths, disposal test, touch/desktop verification, anything in a browser.
+
+## Collision check for the WelcomeHarbor edit
+Open PRs touching `routes/WelcomeHarbor.tsx`: only #526 (a "DO NOT MERGE" combined QA-STAB-01 release candidate, base main), which changes a different hunk (around line 194). `git merge-tree` of #680 with #526 is clean. No open Welcome Harbor P0 PR other than that touches the file, UNVERIFIED for PRs not yet opened.
+
+## Slice 3: snapshot-driven landmark sites, from fixtures
+- `islandSlotView.ts` (pure): `undeveloped` leaves the manifest's flat plate alone; `ready` is a brighter plate with no animation or timer; `built` with a published asset shows the model on a settled plate (LOW render tier fetches no model and keeps the plate); `built` with the pending D5 reference, a built slot with no choice, or a missing slot stays the calm site, never a stand-in model.
+- `islandSnapshotSource.ts`: a tiny store the scene reads; MLI-03 will write it. `null` draws the plain template.
+- `islandSlotsScene.ts`: the `my-island-slots` extension. No frame callback is registered, so nothing moves and there is nothing for reduced motion to slow. Disposal removes the scene objects, frees the plate geometry and materials, stops listening and drops a model that loads late. A loaded model's own geometry and textures belong to the shared cache and are not disposed here. It is added to `SOURCE_WORLD_EXTENSIONS` only when the flag is exactly `true`; the manifest binds it by id (`islandSlotsExtensionId.ts`, kept free of `three`).
+- `islandSnapshot.fixtures.ts`: typed fixtures (all undeveloped; lighthouse ready; lighthouse built with the pending reference; library built with a fixture asset id that names no real model).
+- Tests (by path, react/): `features/my-island` 34 passed. Wide flag-off run: `features/portal`, `routes`, `app`, `features/island`, `features/realms`, `features/discovery`, `features/island-map`, `features/my-island`: 360 files, 4097 tests passed. tsc and Prettier clean.
+- Mutants, all failing the tests: LOW tier still loads the model (2), pending draws a plate (2), no unsubscribe on dispose (1), late model added after dispose (1), plate geometry not disposed (1), a frame callback registered (2), ready identical to undeveloped (3), extension registered with the flag off (1).
+- Merged `origin/integration/my-living-island` (25cbf69a, MLI-01 audit) into the branch, no force push.
+
+## Still not done
+Touch and desktop control verification, safe arrival and the standard exit exercised through the real route, anything in a browser or WebGL, the server snapshot fetch (MLI-03), and the lighthouse model (D5). The cue colours are placeholders for an owner look.
