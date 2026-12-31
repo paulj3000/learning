@@ -28,8 +28,9 @@ original, contains no child data, is small, and is unreachable from any producti
 Alternatives not taken: a build step that deletes it from `dist/` (new tooling, not approved) or
 moving it outside `public/` (the shared asset loader and the manifest test serve and check
 `/models/` paths). **Removal condition:** delete the file, its generator function, its manifest
-entry and this record when the production lighthouse model replaces it (D5, later). The owner may
-prefer to exclude it from production builds instead; that is their call.
+entry and this record when the production lighthouse model replaces it (D5, later). **Owner-accepted 2026-12-31 (relayed by the manager): it is acceptable that the 29 KB placeholder
+stays in production builds, unused, until the real model arrives.** The removal condition above
+stands.
 
 Not done: no Django asset record exists for it (the asset library is not touched by this PR), the
 licence ledger `docs/ASSET_LICENCES.md` is not edited (it records third-party files), and no
