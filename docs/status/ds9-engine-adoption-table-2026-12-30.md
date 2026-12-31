@@ -34,6 +34,25 @@ draft #660 proposes retiring that unmounted client; that is consistent with this
 | **LAE** (ADR-095) | `apps.analytics`, routes under `children/<id>/analytics/`, signal on `SkillEvidence` | **Yes**: parent dashboard `LearningAnalyticsPanel`; realm-agnostic. The AI Adventure Engine route has no React caller. | No flag for analytics (always on, read-only). The adventure director is gated by `LAI_AI_ADVENTURE_*` (off). | None for analytics. | Accept ADR-095 (recommendation: accept; it never writes progress). |
 | **CAPE** (ADR-096) | `apps.cape` registry, admin, two commands, CAE publishing hook | Registry bootstrap, admin, commands and CAE publishing only. No URLs, no React, no realm publish path. | No flag; unused by realms. | CAPE hooks deferred; CAPE-08 blocked on LAI-0805 (spatial layouts). | Accept as a contract only, or hold until a realm publishes through it. |
 
+## PR state, read from the GitHub API on 2026-12-30
+
+State, draft flag and head come from `gh api repos/.../pulls/<n>`, not from titles. A head moves when
+the author pushes, so re-read before relying on one.
+
+| PR | What | State | Head |
+|---|---|---|---|
+| #609 | CAE NPC migration | merged (draft false) | 27ecf245 |
+| #631 | #212 erasure tombstone (scoring track) | merged | 8598e438 |
+| #641 | world-state persistence tests | merged | eb4bee53 |
+| #643 | QPE-13 verification and revived QPE DB tests | merged | 6dd99c64 |
+| #642 | OIE-05 bay adapter, `VITE_LAI_OIE_ENABLED` | open, draft | 3912e3a7 |
+| #644 | LWE day cycle in Pirate Builder Bay, `VITE_LAI_LWE_ENABLED` | open, draft | 35a09f98 |
+| #660 | QPE-12: retire the unmounted journal client | open, draft | d87bcc4a |
+| #639 | DS9 independence guard and flag runbook | open, draft | 4420f76f |
+| #633 | ADR-091 to 096 owner package | open, draft | 116044d6 |
+| #632 | DS9 adoption audit | open, draft | 1cc935df |
+| #343, #344 | EML-03, EML-04 (base `feature/EML-03-config-schemas` for #344) | open, draft | fd99cbed, 7b7aec49 |
+
 ## Flags, in one place
 
 No DS9 engine has a server flag of its own. Engine-related switches that exist are `LAI_WSE_ENABLED`,
@@ -49,8 +68,8 @@ from the NGE flags (#639).
 - Nothing was run for this table, and no browser or device was used.
 - The per-realm NPC content of Pirate Builder Bay, Wonderwild, Dragon's Sanctuary, Fossil Ridge and
   Bolt's was not inspected row by row (unchanged from the first audit).
-- Draft PR statuses were read from titles, descriptions and heads on 2026-12-30; none was reviewed
-  by me beyond #643 and #644, which are mine.
+- I did not review the content of PRs other than my own (#632, #633, #639, #641, #643, #644, #661,
+  #662, #663); their state is below.
 
 ## Owner decisions in one list
 
