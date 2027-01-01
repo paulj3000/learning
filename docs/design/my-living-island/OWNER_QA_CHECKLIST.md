@@ -1,15 +1,25 @@
 # My Living Island, Phase 1: consolidated Owner QA checklist (MLI-08, draft)
 
-Status: UPDATED draft by LAI-14 against `main` 9e00f18a (the Phase 1 stack is merged into `main`; the server flag
-`LAI_MY_ISLAND_ENABLED` defaults ON in code by owner decision 2026-12-31, the web flag `VITE_LAI_MY_ISLAND_ENABLED` is ON unless set
-to `false` (web default-on PR; manager's reading of the same decision); per the agent manager, nothing is deployed). With no seeded island content the island answers 404. Nothing here has been run by the owner. Only the owner passes Owner QA.
-The spec is `SPECIFICATION.md` (this folder); the decisions are `OWNER_DECISIONS.md`; the local setup is `QA_SETUP.md`.
-D1 to D15 are answered according to the manager's relay of the owner (the answers are not all written into `OWNER_DECISIONS.md` yet; only the D10 ADR-100 reservation is in `DECISIONS.md`) (D5: original placeholder lighthouse for QA, owner supplies the production model; D6: a parent's quest
-clear erases the selection; D10: ADR-100 reserved). **What can run today:** the backend steps in `QA_SETUP.md` section 4
-(eligibility, choose, reset, erasure, isolation, flag off). **What cannot run until the scene reads the server snapshot
-(LAI-11's pending PR; the scene fetch is still absent on `main` 9e00f18a):** the on-screen parts of QA02 to QA07, QA10 and QA12. Mark those Blocked, not Fail.
+Status: UPDATED draft by LAI-14 against `main` ed590aec. The whole Phase 1 stack is on `main`, including the snapshot fetch wiring
+(#696) and the web default (#699). The server flag `LAI_MY_ISLAND_ENABLED` defaults ON in code and the web flag
+`VITE_LAI_MY_ISLAND_ENABLED` is ON unless it is exactly `false` (owner decision 2026-12-31, "go ahead and turn on MLI as LAI has not
+been launched", as relayed by the agent manager; the manager read it as both flags and the owner can correct that reading). Per the
+manager, nothing is deployed. With no seeded island content the island answers 404 and the scene shows the plain template. Nothing here
+has been run by the owner. Only the owner passes Owner QA.
+The spec is `SPECIFICATION.md` (this folder); the decisions and the owner's recorded answers are `OWNER_DECISIONS.md`; the local setup is
+`QA_SETUP.md`. Answers in force (from the manager's relay, recorded in `OWNER_DECISIONS.md`): D5 original placeholder lighthouse for QA, the owner
+supplies the production model; D6 a parent's quest clear erases an unqualified island selection (it does not settle the scoring
+tombstone or the parent erase wording, GE-109); D10 ADR-100 reserved.
 
-**Snapshot fetch wiring (#696):** its browser-level behaviour (the island drawn from the snapshot, the plain template when the fetch fails, touch and keyboard) has NOT been run in any browser: UNVERIFIED until a browser run happens. The spec idea is in `docs/status/2026-12-31-mli-06-snapshot-wiring.md`.
+**What can run today.** The backend steps in `QA_SETUP.md` section 4 (eligibility, choose, reset, erasure, isolation, flag off), and
+now the on-screen steps QA02 to QA07, QA10 and QA12 need only a browser, a seeded local island (`seed_my_island --apply`) and a
+qualifying child. **None of the browser steps has been run by anyone**: the wiring (#696) and the web default (#699) were reviewed by
+reading code and running unit tests, not in a browser, and CI's End-to-end job does not cover the island. Until a browser run happens
+the on-screen behaviour is UNVERIFIED, and a step you cannot run is Blocked, not Fail.
+
+**Read before QA05 to QA08.** The lighthouse model is the D5 placeholder, which is served but never rendered to a child in any build.
+What a child sees on a built lighthouse site is therefore the site state, not a model; write down what you see and do not record a
+missing lighthouse model as a defect of the flow. (I have not seen the scene in a browser, so I cannot say what it looks like.)
 
 ## Record for every run (spec 14.1)
 Result (Pass / Fail / Blocked) | exact main or QA commit SHA | feature-flag configuration | device | defect ticket.
@@ -19,8 +29,8 @@ environment, two children in one family plus a second family for MLI-QA09. No pr
 ## Walkthrough (spec 14.1, MLI-QA01 to 12) and the acceptance criteria each one covers
 | Test | Steps (from the spec) | Expected | Covers criteria (spec 14) | Result | SHA | Flag | Device | Ticket |
 |---|---|---|---|---|---|---|---|---|
-| MLI-QA01 Flag off | Parent signs in, enters the child experience with the feature disabled | Navigation, Realms and adventures unchanged; no My Island access by direct route | 1, 13 | | | | | |
-| MLI-QA02 First visit | Flag on; select My Island for a child with no eligible improvements | Attractive starter template, safe arrival, authored intro | 2, 3 | | | | | |
+| MLI-QA01 Flag off | Build the web with `VITE_LAI_MY_ISLAND_ENABLED=false` and start the server with `LAI_MY_ISLAND_ENABLED=false`; parent signs in, enters the child experience | Navigation, Realms and adventures unchanged; no My Island access by direct route | 1, 13 | | | | | |
+| MLI-QA02 First visit | Default flags (both on); open "Visit My Island" on the Welcome Harbor page for a child with no eligible improvements | Attractive starter template, safe arrival, authored intro | 2, 3 | | | | | |
 | MLI-QA03 Movement and exit | Walk cottage, plaza, garden, dock | Collisions, camera, touch controls, non-jump paths work; exit to child home or Realms | 3, 16 | | | | | |
 | MLI-QA04 Unavailable landmark | Inspect the lighthouse site before the accomplishment | Not falsely granted; free exploring | 4, 6 | | | | | |
 | MLI-QA05 Cross-realm learning | Complete the approved Treasure Cove adventure (Pip's Missing Treasure, decision D1); return | Lighthouse option appears only after verified completion | 4, 5 | | | | | |
@@ -31,6 +41,12 @@ environment, two children in one family plus a second family for MLI-QA09. No pr
 | MLI-QA10 Cosmetic reset | Reset or change the lighthouse appearance | Earned improvement and learning records intact (discoveries, achievements, stars, mastery) | 11 | | | | | |
 | MLI-QA11 Regression | Another Realm; complete and replay an activity; return | Progression, scoring behaviour and other scenes unchanged | 12, 13 | | | | | |
 | MLI-QA12 Device and fallback | Repeat the core walk on desktop and a supported touch device | Fallback presentation, loading, asset bounds, reduced motion, scene cleanup | 14, 16 | | | | | |
+
+## Added checks (not in the spec's twelve; run them in the same sitting)
+| Check | Steps | Expected | Result | SHA | Flag | Device | Ticket |
+|---|---|---|---|---|---|---|---|
+| Quiet errors | During QA03 and QA06 keep the browser's network panel open; with a child who has no island content and with one who has | A failed island request (404 with no seeded content, or a refused choice) shows the child nothing alarming: the plain template or the spec's refusal message, no error page, no raw text | | | | | |
+| Checkpoint 409 | Same sitting: look for a request that saves a checkpoint for the island (`my-island:spawn-dock`) | None is expected from the client. If one appears and the server answers 409 `unknown_checkpoint`, the child sees nothing and play continues. Record it either way | | | | | |
 
 ## Criteria with no owner step (evidence the owner reads, not tests the owner runs)
 | Spec 14 criterion | Evidence required | Who |
@@ -58,6 +74,8 @@ at most support Owner QA Passed for the Phase 1 scope; it does not authorize mer
 | Which touch device counts for QA12 | The only spec step that needs a named device | the owner |
 | Whether Phase 1 ships the lighthouse only, or MLI-09 demonstrations too | Release scope; MLI-09 to 17 are not authorized | the owner |
 | A word on ADR-091 to ADR-099 (all Proposed) | Phase 1 adds no new score, currency or reward (spec criterion 12), so it does not depend on them | the owner |
+| Licence evidence for the production lighthouse (author, licence, date, checksum, archived evidence; decision D-H1) | The asset gate does not pass without it | `docs/assets/ISLAND-LIGHTHOUSE-PRODUCTION-MODEL-INTAKE.md` |
+| A decision on the follow-up to validate `lastCheckpointId` (PATCH `world-state/` stores any value of the right shape, so `my-island:spawn-dock` can be stored for the child; a child-owned string, no personal data, pre-existing) | Ticket text is with LAI-10 and LAI-13; not a Phase 1 blocker | the owner, via the manager |
 | `manage.py check_island_rules` run after every content import | A rule that cannot be judged makes a parent's quest clear fail closed (503) | `QA_SETUP.md` section 7 |
 
 ## Development Complete cards that tie in (do not merge them into this walkthrough; accept or fail each on its own card)
@@ -65,5 +83,6 @@ at most support Owner QA Passed for the Phase 1 scope; it does not authorize mer
 - Card #413 (secret-Place unlock on Place-scoped routes): LAI-14 ran `lai/apps/regions/tests/test_bolts_workshop_gate.py` on `main` d477c789 on 2026-12-31 (28 passed; removing the gate fails route tests), so it is a candidate to close without an owner step; the manager decides.
 
 ## Answered since the first draft
-Flag names (`LAI_MY_ISLAND_ENABLED`, server, default ON in code since 2026-12-31; `VITE_LAI_MY_ISLAND_ENABLED`, web, default ON unless `false`); ADR-100 reserved; the erasure and
-privacy answer (D6). Still open: the items in the table above and the exact QA commit SHA, recorded per run.
+Flag names and defaults (server `LAI_MY_ISLAND_ENABLED`, default ON in code; web `VITE_LAI_MY_ISLAND_ENABLED`, ON unless exactly `false`); ADR-100 reserved;
+the island-selection erasure answer (D6). Still open: the items in the table above, a browser run of every on-screen step, and the
+exact QA commit SHA, recorded per run.

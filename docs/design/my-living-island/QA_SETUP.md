@@ -19,7 +19,8 @@ Check out `main` (the whole My Living Island Phase 1 stack is merged there).
 ```bash
 make up                         # local PostgreSQL on 127.0.0.1:5432 (Makefile target `up`, checked)
 # The server flag is ON by default in code (owner decision 2026-12-31); set LAI_MY_ISLAND_ENABLED=false to turn it off.
-# The client flag is read as in react/src/features/my-island/config.ts (off unless 'true' until the web default PR lands).
+# The client flag is ON by default too (react/src/features/my-island/config.ts); set VITE_LAI_MY_ISLAND_ENABLED=false and rebuild to turn it off.
+# The export below only makes the default explicit.
 export VITE_LAI_MY_ISLAND_ENABLED=true
 cd lai && python manage.py migrate
 python manage.py seed_my_island            # dry run: says what it would do
@@ -30,7 +31,7 @@ make web                        # Vite on 5183 (VITE_DEV_PORT), proxying /api
 ```
 
 `seed_my_island` is excluded from `seed_all` on purpose (flag-off, local only). Set the server flag to `false`
-and the client flag to anything but on, and the feature disappears: no link, every island route
+and the client flag to `false` (the exact string), and the feature disappears: no link, every island route
 answers 404 after sign-in. With no seeded template the snapshot is 404 as well.
 
 ## 3. Get a child who qualifies
@@ -55,7 +56,7 @@ Builder Bay, Treasure Cove). A child who has not finished it sees the lighthouse
 ## 5. Screens, 3D scene and the lighthouse model (to be confirmed by LAI-11 and LAI-14)
 
 - Where the entry is: a **My Island** section on the child home (Welcome Harbor) behind the client
-  flag. The scene (#680) is merged; the exact label and position depend on LAI-11's wiring PR (#696) and the web flag, which are still open. To be confirmed once they merge.
+  flag. The scene (#680), the snapshot fetch (#696) and the web default (#699) are merged; the link reads "Visit My Island" and goes to `/island/<childId>/explore/my-island`. Not yet seen in a browser.
 - The island scene and its exit ("Back to Welcome Harbor"): to be confirmed.
 - **Placeholder lighthouse:** the model you will see is an original placeholder, labelled as such
   and project-owned. Per the owner's acceptance it stays in production builds, served but never
